@@ -7,7 +7,6 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import {
-  CheckCircle2,
   ChevronDown,
   ChevronRight,
   Clapperboard,
@@ -18,11 +17,11 @@ import {
   Loader2,
   RefreshCw,
   Subtitles,
-  XCircle,
 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
 import { BackButton, Empty } from '@/components/common'
@@ -73,11 +72,12 @@ const STATUS_NODE: Record<ComposeStepStatus, string> = {
   failed: 'border-rose-500/30 bg-rose-500/10 text-rose-600',
 }
 
+// pending 保留 Clock(等待);running/succeeded/failed 是 1:1 通用语义走真相源。
 const STATUS_ICON: Record<ComposeStepStatus, React.ComponentType<{ className?: string }>> = {
   pending: Clock,
-  running: Loader2,
-  succeeded: CheckCircle2,
-  failed: XCircle,
+  running: semanticIconComponent('loading'),
+  succeeded: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
 }
 
 const STEP_ICON: Record<ComposeStepName, React.ComponentType<{ className?: string }>> = {

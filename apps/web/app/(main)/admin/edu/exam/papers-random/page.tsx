@@ -4,12 +4,13 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { Loader2, ChevronLeft, Shuffle, Wand2 } from 'lucide-react'
+import { Loader2, ChevronLeft, Shuffle } from 'lucide-react'
 import { eduApi, selectClass } from '@/lib/edu'
 import { BackButton } from '@/components/common'
 import {
@@ -24,6 +25,7 @@ import {
   Card,
   CardContent,
 } from '@ihui/ui-react'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 interface Paper {
   id: string
@@ -199,7 +201,7 @@ export default function EduExamPapersRandomPage() {
             {mut.isPending ? (
               <Loader2 className="h-4 w-4 animate-spin" />
             ) : (
-              <Wand2 className="h-4 w-4" />
+              <MagicIcon className="h-4 w-4" />
             )}
             {t('startRandom')}
           </Button>

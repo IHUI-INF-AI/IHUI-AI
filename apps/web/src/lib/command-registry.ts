@@ -19,7 +19,6 @@ import {
   Bot,
   Plug,
   Store,
-  Wand2,
   Library,
   Boxes,
   ListPlus,
@@ -31,6 +30,7 @@ import {
   Clock,
   Image as ImageIcon,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { IDETabType } from '@ihui/types'
 
 /**
@@ -161,7 +161,7 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
   {
     id: 'skill',
     group: 'settings',
-    icon: Sparkles,
+    icon: semanticIconComponent('skill'),
     action: { type: 'navigate', href: '/ai-skills' },
   },
   {
@@ -179,7 +179,7 @@ export const BUILTIN_COMMANDS: CommandDef[] = [
   {
     id: 'skillsMarket',
     group: 'settings',
-    icon: Wand2,
+    icon: semanticIconComponent('skill'),
     action: { type: 'navigate', href: '/skills-market' },
   },
   {

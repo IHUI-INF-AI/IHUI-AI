@@ -14,9 +14,10 @@
  * AGENTS.md §3:禁 any,精确类型
  */
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Loader2, Sparkles, Wand2, Tag, FileText, Search, ImageIcon, Zap } from 'lucide-react'
+import { Loader2, Sparkles, Tag, FileText, Search, ImageIcon, Zap } from 'lucide-react'
 import {
   streamChat,
   analyzePublishSeo,
@@ -27,6 +28,7 @@ import type { SeoReport, AiAnalyzeAllResult } from '@ihui/api-client'
 import { Button, Collapsible, CollapsibleTrigger, CollapsibleContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useChatStore } from '@/stores/chat'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 export interface AiWritingAssistantProps {
   readonly content: string
@@ -114,7 +116,7 @@ const AI_FUNCTIONS: readonly {
   labelKey: string
 }[] = [
   { fn: 'titles', icon: Sparkles, labelKey: 'ai.generateTitles' },
-  { fn: 'polish', icon: Wand2, labelKey: 'ai.polishContent' },
+  { fn: 'polish', icon: MagicIcon, labelKey: 'ai.polishContent' },
   { fn: 'tags', icon: Tag, labelKey: 'ai.recommendTags' },
   { fn: 'summary', icon: FileText, labelKey: 'ai.generateSummary' },
   { fn: 'seo', icon: Search, labelKey: 'ai.seoAnalysis' },

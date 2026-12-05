@@ -11,13 +11,13 @@
  * 挂载方式:浮动按钮(FAB),点击打开 Dialog 向导
  * 激活:调用 createProviderV2 创建真实 provider 配置,平台自动开启 5-20% 抽成
  */
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
-  Wand2,
   ClipboardPaste,
   Loader2,
   Check,
@@ -43,6 +43,7 @@ import { Tooltip } from '@/components/feedback'
 import { verifyLlmKey } from '@ihui/api-client'
 import { createProviderV2 } from './helpers-v2'
 import type { ProviderFormState } from './types-v2'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 // =============================================================================
 // 厂商列表(8+ 厂商,免费/付费徽章)
@@ -295,7 +296,7 @@ export function ByokWizard() {
         onClick={() => setOpen(true)}
         className="fixed bottom-6 right-6 z-sticky flex items-center gap-2 ui-control rounded-md bg-emerald-600 px-4 py-3 text-body font-medium text-white shadow-elevation-lg transition-colors hover:bg-emerald-700"
       >
-        <Wand2 className="h-4 w-4" />
+        <MagicIcon className="h-4 w-4" />
         {t('trigger')}
       </button>
 

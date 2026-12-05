@@ -3,18 +3,20 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // Spec 模式面板:智能生成标签页(2026-07-23 超越创新)
-import { Wand2, Loader2 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
+import { Loader2 } from 'lucide-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
 import { MarkdownViewer } from '@/components/media/MarkdownViewer'
 import type { SpecPanelApi } from './useSpecPanel'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
   const { t } = p
   return (
     <div className="space-y-2">
       <div className="flex flex-wrap items-center gap-2">
-        <Wand2 className="h-3 w-3 text-muted-foreground" />
+        <MagicIcon className="h-3 w-3 text-muted-foreground" />
         <Tooltip content={t('requirementFormat')}>
           <select
             value={p.requirementFormat}
@@ -41,7 +43,7 @@ export function SpecGenerateTab({ p }: { p: SpecPanelApi }) {
           {p.genLoading ? (
             <Loader2 className="h-3 w-3 animate-spin" />
           ) : (
-            <Wand2 className="h-3 w-3" />
+            <MagicIcon className="h-3 w-3" />
           )}
           <span>{p.genLoading ? '生成中' : '生成 spec 草稿'}</span>
         </button>

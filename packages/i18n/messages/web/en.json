@@ -1947,7 +1947,23 @@
           "reset": "Reset",
           "subtitle": "Audit course/video modifications and publishing",
           "title": "Course Audit",
-          "totalItems": "{count} items"
+          "totalItems": "{count} items",
+          "field": {
+            "title": "Title",
+            "subtitle": "Subtitle",
+            "content": "Content",
+            "binding": "Binding",
+            "stage": "Stage",
+            "sort": "Sort Order",
+            "isHidden": "Hidden",
+            "remark": "Remark",
+            "remarkFile": "Remark Attachment",
+            "createdAt": "Created At",
+            "updatedAt": "Updated At"
+          },
+          "type": {
+            "unknown": "Unknown Type"
+          }
         },
         "categories": {
           "backToCourse": "Back to Course Management",
@@ -2475,7 +2491,15 @@
           "titleRequired": "Question title is required",
           "typeFilterLabel": "Type Filter",
           "unpublishedSuffix": " (Unpublished)",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "typeLabel": {
+            "single_choice": "Single Choice",
+            "multi_choice": "Multiple Choice",
+            "judgment": "True / False",
+            "fill_blank": "Fill in the Blank",
+            "subjective": "Subjective",
+            "programming": "Programming"
+          }
         },
         "questionsType": {
           "actions": "Actions",
@@ -2675,7 +2699,25 @@
       },
       "index": {
         "subtitle": "Exams, Answers, Learning, Students, Teachers, Courses, Classes, Certificates, Finance Management",
-        "title": "Education Admin"
+        "title": "Education Admin",
+        "courseTitle": "Course Management",
+        "courseDesc": "Categories, chapters and audit",
+        "examTitle": "Exam Management",
+        "examDesc": "Papers, assembly, grades and ranking",
+        "answerTitle": "Answer Management",
+        "answerDesc": "Online, programming and card answers",
+        "learnTitle": "Learning Management",
+        "learnDesc": "Live, recorded, homework and progress",
+        "studentTitle": "Student Management",
+        "studentDesc": "Profiles, levels and identities",
+        "teacherTitle": "Teacher Management",
+        "teacherDesc": "Profiles and onboarding review",
+        "classTitle": "Class Management",
+        "classDesc": "Classes, members and schedules",
+        "certificateTitle": "Certificate Management",
+        "certificateDesc": "Templates and issued records",
+        "financeTitle": "Finance Management",
+        "financeDesc": "Bills, invoices and statistics"
       },
       "learn": {
         "community": {
@@ -2805,7 +2847,21 @@
           "totalItems": "{count} courses",
           "totalSignups": "Total Signups",
           "unpublished": "Unpublished",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "subLink": {
+            "community": "Community",
+            "homework": "Homework",
+            "live": "Live",
+            "maps": "Maps",
+            "materials": "Materials",
+            "plan": "Plan",
+            "progress": "Progress",
+            "ranking": "Ranking",
+            "recorded": "Recorded",
+            "records": "Records",
+            "remind": "Reminder",
+            "topics": "Topics"
+          }
         },
         "live": {
           "backToLearn": "Back to Learning",
@@ -3132,7 +3188,14 @@
           "titleRequired": "Title cannot be empty",
           "total": "{total} total",
           "unread": "Unread",
-          "updateSuccess": "Updated successfully"
+          "updateSuccess": "Updated successfully",
+          "type": {
+            "exam": "Exam",
+            "homework": "Homework",
+            "live": "Live",
+            "study": "Study",
+            "system": "System"
+          }
         },
         "topics": {
           "backToLearn": "Back to Learning",
@@ -10840,7 +10903,7 @@
     "importJsonEmpty": "Please paste JSON data",
     "importJsonInvalid": "Invalid JSON format",
     "importNameRequired": "Missing name field",
-    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand2\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
+    "importPlaceholder": "'''{'''\n  \"name\": \"my-skill\",\n  \"description\": \"...\",\n  \"icon\": \"wand-sparkles\",\n  \"category\": \"ai-top\",\n  \"tags\": [],\n  \"promptTemplate\": \"...\",\n  \"sourceUrl\": \"\"\n'''}'''",
     "importSuccess": "Imported {name}",
     "importTitle": "Import AI Skill",
     "importing": "Importing…",
@@ -22622,7 +22685,25 @@
       "successRate": "Success rate",
       "title": "Analytics",
       "totalPublished": "Total published",
-      "trend": "Trend"
+      "trend": "Trend",
+      "douyin": {
+        "title": "Douyin official data",
+        "subtitle": "Daily snapshots from the official API with cumulative interactions of all videos",
+        "openWorkspace": "Open library",
+        "needAuthHint": "Scan the QR code in Library first; official data appears here afterwards",
+        "videos": "Videos",
+        "digg": "Likes",
+        "comment": "Comments",
+        "share": "Shares",
+        "collect": "Saves",
+        "capturedAt": "Captured {date}",
+        "diggDelta": "vs previous {value}",
+        "footnote": "Scope: current cumulative values from the official API",
+        "trend": "Likes trend",
+        "refresh": "Refresh",
+        "refreshed": "Snapshot updated",
+        "refreshTooSoon": "Just refreshed. Try again in a minute."
+      }
     },
     "batchImport": {
       "colCreds": "Credentials count",
@@ -22890,7 +22971,8 @@
       "calendar": "Publish Calendar",
       "history": "Publish History",
       "new": "New Task",
-      "monitor": "Monitor"
+      "monitor": "Monitor",
+      "workspace": "Workspace"
     },
     "taskAllComplete": "All completed",
     "taskProgress": "Completed",
@@ -22931,6 +23013,54 @@
       "expiresAt": "Expires at {time}",
       "rate7d": "7-Day Success Rate",
       "rateUnknown": "Unknown"
+    },
+    "workspace": {
+      "title": "Douyin Workspace",
+      "subtitle": "Read your own posts, official transcripts and favorites with official authorization",
+      "readOnly": "Read-only",
+      "statusLoggedIn": "Authorized",
+      "statusLoggedOut": "Not authorized",
+      "expiresAtLabel": "Expires at",
+      "accountLabel": "Account",
+      "expiresHint": "Just scan again when it expires. Other publish features keep working.",
+      "isolatedHint": "This login belongs only to your IHUI account; signing out won't affect anyone else.",
+      "expiresSoon": "This login expires in under 30 minutes. Scan again now to avoid interruptions.",
+      "login": "Scan to log in",
+      "relogin": "Scan again",
+      "refresh": "Refresh",
+      "retryQr": "Get a new QR code",
+      "loginTitle": "Scan with the Douyin app",
+      "loginWaiting": "Waiting for confirmation…",
+      "loginExpired": "QR code expired, please get a new one",
+      "loginSuccess": "Authorized",
+      "videosTab": "My posts",
+      "favoritesTab": "My favorites",
+      "loadMore": "Load more",
+      "emptyVideos": "No posts yet. Make sure you authorized your own account.",
+      "emptyFavorites": "No favorites, or the current authorization excludes favorites",
+      "emptyTranscript": "Douyin returned no text for this post (no captions or still processing)",
+      "transcriptTitle": "Official transcript",
+      "transcriptLoading": "Fetching official transcript…",
+      "statDigg": "Likes",
+      "statComment": "Comments",
+      "statShare": "Shares",
+      "statCollect": "Saves",
+      "copy": "Copy text",
+      "copied": "Copied",
+      "errCliMissing": "The server cannot call the Douyin CLI. Contact the administrator, then refresh.",
+      "errNotOwnVideo": "This post does not belong to the authorized account. Please scan again.",
+      "errLoad": "Failed to load. Make sure you have scanned and authorized.",
+      "useAsDraft": "Use as draft",
+      "saveToKnowledge": "Save to knowledge",
+      "savedToKnowledge": "Saved to knowledge",
+      "exportCsv": "Export all CSV",
+      "errExport": "Export failed, please retry",
+      "logout": "Log out",
+      "cancel": "Cancel",
+      "logoutDone": "Logged out of Douyin",
+      "logoutFailed": "Logout failed, please retry",
+      "logoutConfirmTitle": "Log out of Douyin?",
+      "logoutConfirmDesc": "This clears the Douyin login for your IHUI account. Works, favorites and analytics snapshots stop updating until you scan again. Other accounts are not affected."
     }
   },
   "publishMonitor": {

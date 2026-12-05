@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { AlertCircle, CheckCircle2, ChevronDown, ChevronRight, Loader2 } from 'lucide-react'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import {
   CodeBlock,
   Collapsible,
@@ -14,6 +14,7 @@ import {
   LogViewer,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 export interface CollapsibleOutputProps {
   title: React.ReactNode
@@ -34,9 +35,10 @@ const STATUS_CONFIG: Record<
   StatusKey,
   { icon: React.ComponentType<{ className?: string }>; className: string }
 > = {
-  running: { icon: Loader2, className: 'animate-spin text-primary' },
-  success: { icon: CheckCircle2, className: 'text-emerald-500' },
-  error: { icon: AlertCircle, className: 'text-red-500' },
+  // idle 域专属保留 ChevronRight;running/success/error 是 1:1 通用语义走真相源。
+  running: { icon: semanticIconComponent('loading'), className: 'animate-spin text-primary' },
+  success: { icon: semanticIconComponent('success'), className: 'text-emerald-500' },
+  error: { icon: semanticIconComponent('error'), className: 'text-red-500' },
   idle: { icon: ChevronRight, className: 'text-muted-foreground' },
 }
 

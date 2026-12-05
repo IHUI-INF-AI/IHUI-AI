@@ -18,14 +18,17 @@
  * 边界:记录不进后端上下文/历史(独立 store,不混入 `messages`),只是客户端可视 trace。
  */
 import type { ReactElement } from 'react'
-import { AlertTriangle, Check, Info, X } from 'lucide-react'
+import { Info } from 'lucide-react'
 import type { ChatNotice, NoticeKind } from '@ihui/shared/chat/notice-log'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useNoticeLog } from '@/lib/notice-log-store'
 
-const ICONS: Readonly<Record<NoticeKind, typeof Check>> = {
-  success: Check,
-  error: X,
-  warning: AlertTriangle,
+// success/error/warning 语义走全端真相源(不再两端各用旧别名 X/AlertTriangle);
+// info 真相源无对应语义 key,保留 Info。
+const ICONS: Readonly<Record<NoticeKind, React.ComponentType<{ className?: string }>>> = {
+  success: semanticIconComponent('success'),
+  error: semanticIconComponent('error'),
+  warning: semanticIconComponent('warning'),
   info: Info,
 }
 

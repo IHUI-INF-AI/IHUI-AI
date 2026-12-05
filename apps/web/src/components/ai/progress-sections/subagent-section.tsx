@@ -5,9 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Check, X, AlertTriangle, ChevronRight } from 'lucide-react'
+import { Loader2, AlertTriangle, ChevronRight } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Tooltip } from '@/components/feedback'
 import { FoldableSection, formatDuration, formatRelativeTime } from './foldable-section'
 import { streamKindIcon } from '@/components/chat/stream/stream-ui'
@@ -21,11 +22,13 @@ interface SubagentSectionProps {
   subagents: Subagent[]
 }
 
+// 通用状态语义(running/done/failed)从真相源取,与全端一致;
+// spawned/dead 是子代理域专属态(真相源无 1:1 key),保留原字形。
 const SUBAGENT_STATUS_ICON: Record<SubagentStatus, React.ComponentType<{ className?: string }>> = {
   spawned: Loader2,
-  running: Loader2,
-  done: Check,
-  failed: X,
+  running: semanticIconComponent('loading'),
+  done: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
   dead: AlertTriangle,
 }
 const SUBAGENT_STATUS_CLS: Record<SubagentStatus, string> = {

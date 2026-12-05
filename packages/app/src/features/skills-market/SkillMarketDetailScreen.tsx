@@ -4,7 +4,8 @@
 
 import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Calendar, Download, Star, User, Wand2 } from 'lucide-react-native'
+import { Calendar, Download, Star, User } from 'lucide-react-native'
+import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { SkillMarketDetailScreenProps, SkillMarketEntryView } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -12,6 +13,9 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 export type { SkillMarketDetailScreenProps, SkillMarketEntryView }
+
+/** 技能图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
+const SkillIcon = semanticIconComponent('skill')
 
 /** 星行几何与主题无关(只有颜色走 token),故不进 createStyles */
 const starStyle = StyleSheet.create({
@@ -136,7 +140,7 @@ export function SkillMarketDetailScreen({
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.titleRow}>
           <View style={styles.iconBox}>
-            <Wand2 size={20} color={tk.brandAccent.deep} strokeWidth={2} />
+            <SkillIcon size={20} color={tk.brandAccent.deep} strokeWidth={2} />
           </View>
           <View style={styles.titleMain}>
             <Text style={styles.name}>{entry.name}</Text>

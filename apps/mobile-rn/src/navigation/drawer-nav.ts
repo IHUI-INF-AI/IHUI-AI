@@ -79,9 +79,9 @@ import {
   Video,
   Wallet,
   Workflow,
-  Wrench,
   Zap,
 } from 'lucide-react-native'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import type { HubGlyph, DomainKey } from './domain-hub'
 import type { MainTabKey } from './tab-utils'
 // type-only import:编译期擦除,不引入运行时 require cycle(同 tab-utils.ts 既有先例)
@@ -751,7 +751,7 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
       },
       {
         labelKey: 'menu.aiSkill',
-        Icon: Wrench,
+        Icon: semanticIconComponent('skill'),
         route: 'AiSkill',
         target: { type: 'route', name: 'AiSkill' },
       },

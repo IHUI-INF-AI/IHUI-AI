@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { ArrowLeft, Sparkles, Loader2, Target, Zap, Lock, FileText, Wrench } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { IconButton, SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { Tooltip } from '@/components/feedback'
@@ -17,6 +18,9 @@ import { isTopOverlay } from '@/lib/overlay-stack'
 /** 层栈 id(见 @/lib/overlay-stack):斜杠命令面板 open 期间为一层,自有 Esc 只在栈顶消费
  *  (同一 id 传给 PortalPanel 后由其统一 push/pop,两层 Esc 共用同一 isTopOverlay 判定) */
 const SLASH_COMMAND_PALETTE_OVERLAY_ID = 'slash-command-palette'
+
+/** 技能语义图标 —— 从全端单一真相源取,勿在本文档内另选字形 */
+const SkillIcon = semanticIconComponent('skill')
 
 /** 命令分组(2026-07-29 立,按重要性排序)
  * 2026-07-29 二次深化:新增 skill 分组(AI 技能,从 /api/ai-skills 拉取)
@@ -31,7 +35,7 @@ export interface ArgSuggestion {
   description?: string
   /** 选中后插入 textarea 的完整文本(含命令前缀,如 "/goal 修复所有 TS 错误") */
   insertText: string
-  /** 可选图标(覆盖默认 Sparkles) */
+  /** 可选图标(覆盖默认图标) */
   icon?: React.ReactNode
 }
 
@@ -75,7 +79,7 @@ interface SlashCommandPaletteProps {
 }
 
 /** 分组元信息(2026-07-29 立,深度重构:命令分组提升可发现性)
- * 2026-07-29 二次深化:新增 skill 分组(AI 技能,Sparkles 图标)
+ * 2026-07-29 二次深化:新增 skill 分组(AI 技能,字形走 semanticIconComponent('skill'))
  * - labelKey:分组小标题的 i18n 键(slashPalette 命名空间,渲染处取词;
  *   模块级常量拿不到 t,按"存键名 + 渲染处取词"落地,避免搬进组件引起重渲染)
  * - icon:分组图标(小标题左侧)
@@ -95,7 +99,7 @@ const CATEGORY_META: Record<SlashCommandCategory, { labelKey: string; icon: Reac
   },
   skill: {
     labelKey: 'categorySkill',
-    icon: <Sparkles className="h-3 w-3" />,
+    icon: <SkillIcon className="h-3 w-3" />,
   },
   tools: {
     labelKey: 'categoryTools',

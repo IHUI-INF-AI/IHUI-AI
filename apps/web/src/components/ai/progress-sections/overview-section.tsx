@@ -5,18 +5,10 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Activity,
-  Loader2,
-  CheckCircle2,
-  XCircle,
-  AlertCircle,
-  Circle,
-  Clipboard,
-  Check,
-} from 'lucide-react'
+import { Activity, AlertCircle, Circle, Clipboard, Check } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { Tooltip } from '@/components/feedback'
 import { FoldableSection, formatDuration } from './foldable-section'
 import { buildOverviewSummaryMarkdown, STATUS_LABEL_KEY } from './overview-summary'
@@ -34,11 +26,13 @@ interface OverviewSectionProps {
   contextUsage?: number
 }
 
+// 通用状态语义(running/completed/failed)从真相源取,与全端一致;
+// idle/interrupted 是总览域专属态(真相源无 1:1 key),保留原字形。
 const STATUS_ICON: Record<AgentOverview['status'], React.ComponentType<{ className?: string }>> = {
   idle: Circle,
-  running: Loader2,
-  completed: CheckCircle2,
-  failed: XCircle,
+  running: semanticIconComponent('loading'),
+  completed: semanticIconComponent('success'),
+  failed: semanticIconComponent('error'),
   interrupted: AlertCircle,
 }
 const STATUS_CLS: Record<AgentOverview['status'], string> = {

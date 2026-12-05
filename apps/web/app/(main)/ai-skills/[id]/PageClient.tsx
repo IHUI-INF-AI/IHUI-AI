@@ -18,13 +18,13 @@ import {
   FileText,
   Loader2,
   Sparkles,
-  Wand2,
   CheckCircle2,
   Send,
   XCircle,
   MessageSquare,
   Star,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { toast } from 'sonner'
 
 import {
@@ -66,13 +66,16 @@ import { useChatStore } from '@/stores/chat'
  * - 输入字段级验证提示
  */
 
+/** 技能语义图标 —— 全端单一真相源 */
+const SkillIcon = semanticIconComponent('skill')
+
 const CATEGORY_ICON: Record<
   AiSkillMeta['category'],
   React.ComponentType<{ className?: string }>
 > = {
   code: Code,
   media: FileText,
-  'ai-top': Sparkles,
+  'ai-top': SkillIcon,
 }
 
 async function fetchSkill(id: string): Promise<AiSkillMeta> {
@@ -146,7 +149,7 @@ export default function AiSkillDetailPage() {
     )
   }
 
-  const Icon = CATEGORY_ICON[skill.category] ?? Wand2
+  const Icon = CATEGORY_ICON[skill.category] ?? SkillIcon
   const detectedVars = parseVariables(skill.promptTemplate)
   const renderVars = detectedVars.length > 0 ? detectedVars : skill.available ? ['content'] : []
 
@@ -683,7 +686,7 @@ function RecommendationsSection({
             >
               <div className="flex items-center gap-2">
                 <div className="flex h-8 w-8 shrink-0 items-center justify-center rounded-md bg-cta/10 text-primary">
-                  <Wand2 className="h-4 w-4" />
+                  <SkillIcon className="h-4 w-4" />
                 </div>
                 <span className="truncate text-body font-medium">{rec.name}</span>
               </div>

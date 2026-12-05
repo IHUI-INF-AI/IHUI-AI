@@ -12,8 +12,9 @@
  * 开启后优先级高于预设主色(globals.css 的自定义主题段在 accent 段之后)。
  */
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
-import { Moon, Palette, RotateCcw, Sun, Wand2 } from 'lucide-react'
+import { Moon, Palette, RotateCcw, Sun } from 'lucide-react'
 import { toast } from 'sonner'
 
 import { Button } from '@ihui/ui-react'
@@ -25,6 +26,7 @@ import {
 } from '@/stores/appearance-settings'
 
 import { SectionCard, ToggleField } from './controls'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 const PALETTE_KEYS = ['primary', 'background', 'foreground', 'card', 'muted', 'border'] as const
 type PaletteKey = (typeof PALETTE_KEYS)[number]
@@ -185,7 +187,7 @@ export function CustomThemeCard() {
             onClick={autoFixContrast}
             data-testid="appearance-custom-theme-auto-contrast"
           >
-            <Wand2 className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
+            <MagicIcon className="mr-1.5 h-3.5 w-3.5" aria-hidden="true" />
             {t('autoContrast')}
           </Button>
           <Button

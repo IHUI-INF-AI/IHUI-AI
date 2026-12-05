@@ -19,11 +19,12 @@
  *  - advancedJson 非空 → 高级 JSON 优先(允许完全覆盖)
  *  - 高级 JSON 为空 → 使用结构化字段生成 jsonb
  */
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import { useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronDown, Code2, Copy, Loader2, Settings2, Sparkles, Wand2 } from 'lucide-react'
+import { ChevronDown, Code2, Copy, Loader2, Settings2, Sparkles } from 'lucide-react'
 
 import {
   Badge,
@@ -46,6 +47,7 @@ import type {
   UserLlmModel,
   UserLlmProvider,
 } from './types-v2'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 interface Props {
   open: boolean
@@ -180,7 +182,7 @@ export function ModelFormDialog({ open, provider, model, onClose, onSaved }: Pro
       <DialogContent className="max-h-[90vh] max-w-xl overflow-y-auto">
         <DialogHeader>
           <DialogTitle className="flex items-center gap-2">
-            <Wand2 className="h-4 w-4 text-primary" />
+            <MagicIcon className="h-4 w-4 text-primary" />
             {isEdit ? t('editTitle') : t('newTitle')}
             {provider ? ` · ${provider.name}` : ''}
           </DialogTitle>

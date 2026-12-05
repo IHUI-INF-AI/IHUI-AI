@@ -2,21 +2,12 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
-import {
-  Bug,
-  TestTube,
-  RefreshCw,
-  Wand2,
-  Package,
-  BookMarked,
-  X,
-  Code,
-  Power,
-  Timer,
-} from 'lucide-react'
+import { Bug, TestTube, RefreshCw, Package, BookMarked, X, Code, Power, Timer } from 'lucide-react'
 
 import type { ArgSuggestion } from '@/components/ai/slash-command-palette'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 /** /goal 命令参数候选模板(2026-07-29 二次深化,内置常见 goal 目标条件)
  * 参考 AGENTS.md §8 goal 模式工作流示例 + AI 编程主流场景
@@ -51,7 +42,7 @@ export function createGoalArgTemplates(t: (key: string) => string): ArgSuggestio
       label: t('commandArg.goalLint.label'),
       description: t('commandArg.goalLint.description'),
       insertText: '/goal 运行 pnpm lint,修复所有 lint 错误和警告直到全绿',
-      icon: React.createElement(Wand2, { className: iconCls }),
+      icon: React.createElement(MagicIcon, { className: iconCls }),
     },
     {
       label: t('commandArg.goalMigrateShared.label'),

@@ -504,4 +504,6 @@
 {"version":"7","idx":502,"when":1796034000000,"tag": "20261130180000_add_device_push_provider","breakpoints":true},
 {"version":"7","idx":503,"when":1796043600000,"tag": "20261130210000_free_token_welfare","breakpoints":true},
 {"version":"7","idx":504,"when":1796133600000,"tag": "20261201120000_free_token_reports_links","breakpoints":true}
+,
+{"version":"7","idx":505,"when":1796472000000,"tag":"20261205120000_douyin_workspace_snapshot","breakpoints":true}
 ]}

@@ -83,13 +83,13 @@ import {
   QrCode,
   RefreshCw,
   Share2,
-  Sparkles,
   Star,
   Trash2,
   Video,
   Volume2,
   X,
 } from 'lucide-react-native'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
   batchOperateConversations,
   claimShareFirstReward,
@@ -424,7 +424,7 @@ const FALLBACK_MODELS: LlmModel[] = SHARED_FALLBACK_MODELS.map((m) => ({
 /** 7 种模型类型按钮(对齐 Uniapp ai_index.vue 的 model-type-btn;
  *  2026-10-18:原第 8 项「素材」(sck/我的创作)移入输入行「+」面板主入口行) */
 const MODEL_TYPES: readonly ModelTypeConfig[] = [
-  { key: 'skills', label: 'chat.assetCatSkills', Icon: Sparkles },
+  { key: 'skills', label: 'chat.assetCatSkills', Icon: semanticIconComponent('skill') },
   { key: 'talk', label: 'chat.assetCatTalk', Icon: MessageCircle },
   { key: 'image', label: 'chat.assetCatImage', Icon: ImageIcon },
   { key: 'video', label: 'chat.assetCatVideo', Icon: Video },

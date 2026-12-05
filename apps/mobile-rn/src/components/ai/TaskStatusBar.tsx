@@ -14,7 +14,8 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
-import { Check, ChevronDown, ChevronUp, CircleDashed, Loader2, X } from 'lucide-react-native'
+import { ChevronDown, ChevronUp, CircleDashed } from 'lucide-react-native'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { humanizeToolText, deriveTaskStatusBar } from '@ihui/shared'
 import type { TaskStatusKind, TaskStatusStepView } from '@ihui/shared'
 import type { PlanStepStatus, ToolCall } from '@ihui/types'
@@ -59,10 +60,17 @@ function StatusIcon({ glyph, spinning }: { glyph: StatusGlyph; spinning: boolean
   if (glyph.icon === 'loader' && spinning) {
     return <ActivityIndicator size="small" color={glyph.color} />
   }
-  if (glyph.icon === 'check') return <Check size={14} color={glyph.color} />
-  if (glyph.icon === 'x') return <X size={14} color={glyph.color} />
-  if (glyph.icon === 'loader') return <Loader2 size={14} color={glyph.color} />
-  return <CircleDashed size={14} color={glyph.color} />
+  // 通用语义(check/x/loader)从全端真相源取字形,与 web/extension 同构。
+  // dash 是域专属态(idle/interrupted/pending/skipped),保留 CircleDashed。
+  const Icon =
+    glyph.icon === 'check'
+      ? semanticIconComponent('success')
+      : glyph.icon === 'x'
+        ? semanticIconComponent('error')
+        : glyph.icon === 'loader'
+          ? semanticIconComponent('loading')
+          : CircleDashed
+  return <Icon size={14} color={glyph.color} />
 }
 
 function StepRow({
@@ -191,7 +199,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: rnSpacing.md,
     paddingVertical: rnSpacing.sm,
   },
-  headline: { flex: 1, fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tokens.text.primary },
+  headline: {
+    flex: 1,
+    fontSize: rnType.label.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
   meta: {
     fontSize: rnType.label.size,
     color: tokens.text.secondary,

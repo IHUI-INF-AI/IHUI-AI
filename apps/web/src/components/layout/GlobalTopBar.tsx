@@ -20,9 +20,7 @@ import {
   GitCompare,
   Bot,
   Plug,
-  Sparkles,
   Store,
-  Wand2,
   Library,
   Boxes,
   LayoutGrid,
@@ -31,6 +29,7 @@ import {
   Minus,
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { rnRadius } from '@ihui/design-tokens'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
@@ -141,10 +140,10 @@ const ECOSYSTEM_MARKETS: ReadonlyArray<{
   href: string
   icon: LucideIcon
 }> = [
-  { key: 'aiSkills', href: '/ai-skills', icon: Sparkles },
+  { key: 'aiSkills', href: '/ai-skills', icon: semanticIconComponent('skill') },
   { key: 'mcpStore', href: '/mcp-store', icon: Store },
   { key: 'capabilityMarket', href: '/capability-market', icon: Boxes },
-  { key: 'skillsMarket', href: '/skills-market', icon: Wand2 },
+  { key: 'skillsMarket', href: '/skills-market', icon: semanticIconComponent('skill') },
   { key: 'connectors', href: '/connectors', icon: Library },
 ]
 

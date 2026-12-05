@@ -19,7 +19,6 @@ import {
   Wrench,
   Database,
   MessageSquare,
-  Sparkles,
   Terminal as TerminalIcon,
   RefreshCw,
   Copy,
@@ -27,6 +26,7 @@ import {
   Loader2,
   AlertCircle,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { SearchInput } from '@ihui/ui-react'
 import {
   listMCPTools,
@@ -53,7 +53,7 @@ const TABS: Array<{
   { key: 'tools', icon: Wrench, labelKey: 'mcpPane.tools' },
   { key: 'resources', icon: Database, labelKey: 'mcpPane.resources' },
   { key: 'prompts', icon: MessageSquare, labelKey: 'mcpPane.prompts' },
-  { key: 'skills', icon: Sparkles, labelKey: 'mcpPane.skills' },
+  { key: 'skills', icon: semanticIconComponent('skill'), labelKey: 'mcpPane.skills' },
   { key: 'slash', icon: TerminalIcon, labelKey: 'mcpPane.slash' },
 ]
 

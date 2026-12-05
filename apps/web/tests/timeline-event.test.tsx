@@ -74,6 +74,11 @@ vi.mock('lucide-react', async (importOriginal) => {
     // 类型图标位其余几档也走 IconSpan(真 lucide 渲染 <svg>,className 是 SVGAnimatedString,
     // 断言读不到字符串);漏一档就会静默落回真模块。
     MessageCircleQuestion: IconSpan,
+    // 2026-12-05 状态语义收敛到真相源后,STATUS_ICON 从生成物取这几个字形,
+    // 同样要 mock 成 IconSpan 才能被 [data-lucide-span] 断言定位。
+    Check: IconSpan,
+    CircleX: IconSpan,
+    LoaderCircle: IconSpan,
   }
 })
 

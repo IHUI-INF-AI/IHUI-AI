@@ -4,13 +4,17 @@
 
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Check, KeyRound, Wand2, X } from 'lucide-react-native'
+import { Check, KeyRound, X } from 'lucide-react-native'
+import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+
+/** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
+const MagicIcon = semanticIconComponent('aiMagic')
 
 /**
  * LLM 供应商设置(BYOK)共享屏 —— 渲染真相源(web 基准 = settings/llm:MVP 范围)。
@@ -104,7 +108,7 @@ export function LlmSettingsScreen({
           pressedStyle={styles.btnPressed}
           accessibilityRole="button"
         >
-          <Wand2 size={16} color={tk.brand.ctaForeground} />
+          <MagicIcon size={16} color={tk.brand.ctaForeground} />
           <Text style={styles.fabText}>{t('byok.fab')}</Text>
         </Tappable>
       </View>

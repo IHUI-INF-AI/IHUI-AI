@@ -8,7 +8,8 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from '@/components/common'
-import { Download, Trash2, Loader2, Package, CheckCircle2 } from 'lucide-react'
+import { Download, Trash2, Loader2, CheckCircle2 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { Button, SearchInput, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import {
@@ -18,6 +19,9 @@ import {
   uninstallSkill,
   type SkillItem,
 } from '@/lib/openclaw-api'
+
+/** 技能项图标:语义单一真相源 packages/shared/src/icons/semantic-icons.ts */
+const SkillIcon = semanticIconComponent('skill')
 
 export function SkillsPanel() {
   const t = useTranslations('floatingChat.openclaw')
@@ -96,7 +100,7 @@ export function SkillsPanel() {
                   key={s.id}
                   className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
                 >
-                  <Package className="h-4 w-4 shrink-0 text-primary" />
+                  <SkillIcon className="h-4 w-4 shrink-0 text-primary" />
                   <div className="min-w-0 flex-1">
                     <p className="break-words text-body font-medium">{s.name}</p>
                     {s.description && (
@@ -159,7 +163,7 @@ export function SkillsPanel() {
                     key={s.id}
                     className="flex items-center gap-3 rounded-md border border-border bg-background px-3 py-2"
                   >
-                    <Package className="h-4 w-4 shrink-0 text-primary" />
+                    <SkillIcon className="h-4 w-4 shrink-0 text-primary" />
                     <div className="min-w-0 flex-1">
                       <p className="break-words text-body font-medium">{s.name}</p>
                       {s.description && (

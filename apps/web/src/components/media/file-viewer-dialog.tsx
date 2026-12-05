@@ -4,6 +4,7 @@
 
 'use client'
 
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import * as React from 'react'
 import {
   Download,
@@ -13,7 +14,6 @@ import {
   MessageSquare,
   Minimize2,
   Sparkles,
-  Wand2,
 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
@@ -26,6 +26,7 @@ import { AiDocumentPanel, canAnalyzeWithAi } from './ai-document-panel'
 import { AiRevisionPanel } from './ai-revision-panel'
 import { FileVersionHistory } from './file-version-history'
 import { UniversalFilePreview } from './universal-file-preview'
+const MagicIcon = semanticIconComponent('aiMagic')
 
 /**
  * 统一文件查看器弹窗(2026-11-26 立,文档中心 / 项目文件 / IDE 共用)。
@@ -229,7 +230,7 @@ export function FileViewerDialog({ target, onClose }: Props) {
                   title={t('aiRevise')}
                   className="gap-1.5"
                 >
-                  <Wand2 className="h-4 w-4 text-violet-600 dark:text-violet-400" />
+                  <MagicIcon className="h-4 w-4 text-violet-600 dark:text-violet-400" />
                   <span className="font-[weight:inherit] hidden text-label sm:inline">
                     {t('aiRevise')}
                   </span>

@@ -12,13 +12,11 @@ import {
   CheckCheck,
   ListTodo,
   Info,
-  CheckCircle2,
-  AlertTriangle,
-  XCircle,
   ArrowUpRight,
   Trash2,
   type LucideIcon,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { Button } from '@ihui/ui-react'
 import { formatDate } from '@/lib/date-utils'
@@ -63,10 +61,20 @@ export interface NotificationCenterProps {
  *  2026-11-27 导出供 NoticeDetailDialog 复用 —— 详情头部与列表行必须同一套图标/色阶,
  *  端内再抄一份就会在新增类型时漂移。 */
 export const NOTICE_TYPE_META: Record<NoticeItem['type'], { icon: LucideIcon; tone: string }> = {
+  // info 是通知域专属保留 Info;success/warning/error 是 1:1 通用语义走真相源。
   info: { icon: Info, tone: 'bg-primary/10 text-primary' },
-  success: { icon: CheckCircle2, tone: 'bg-green-500/10 text-green-600 dark:text-green-400' },
-  warning: { icon: AlertTriangle, tone: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400' },
-  error: { icon: XCircle, tone: 'bg-red-500/10 text-red-600 dark:text-red-400' },
+  success: {
+    icon: semanticIconComponent('success'),
+    tone: 'bg-green-500/10 text-green-600 dark:text-green-400',
+  },
+  warning: {
+    icon: semanticIconComponent('warning'),
+    tone: 'bg-yellow-500/10 text-yellow-600 dark:text-yellow-400',
+  },
+  error: {
+    icon: semanticIconComponent('error'),
+    tone: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  },
 }
 
 /** 通知中心组件,展示通知列表并提供全部已读与关闭操作。

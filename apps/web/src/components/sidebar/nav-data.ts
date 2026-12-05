@@ -102,6 +102,7 @@ import {
   Briefcase,
   Send,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { ADMIN_NAV_GROUPS, type AdminNavGroup } from '@/components/layout/admin-nav-groups'
 import type { Language } from '@/stores/language'
 import type { NavItem } from './types'
@@ -191,7 +192,12 @@ const MODELS_CHILDREN: NavItem[] = [
   { href: '/models/referral', labelKey: 'modelsReferral', icon: Gift, advancedOnly: 'relayOps' },
   { href: '/models/openclaw', labelKey: 'modelsOpenclaw', icon: Rocket, advancedOnly: 'relayOps' },
   { href: '/models/api-docs', labelKey: 'modelsApiDocs', icon: BookOpen, advancedOnly: 'relayOps' },
-  { href: '/models/skills', labelKey: 'modelsSkills', icon: Sparkles, advancedOnly: 'relayOps' },
+  {
+    href: '/models/skills',
+    labelKey: 'modelsSkills',
+    icon: semanticIconComponent('skill'),
+    advancedOnly: 'relayOps',
+  },
 ]
 
 /** /messages 6 项作为 /messages 的三级子菜单(带未读数 badge) */

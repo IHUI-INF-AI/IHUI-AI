@@ -9,7 +9,6 @@ import { useTranslations } from 'next-intl'
 import {
   type LucideIcon,
   Terminal,
-  Bot,
   Brain,
   GitFork,
   Clock,
@@ -17,12 +16,13 @@ import {
   Layers,
   Wrench,
 } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { cn } from '@/lib/utils'
 import type { StepType } from './types'
 
 const PALETTE_ITEMS: { type: StepType; icon: LucideIcon; desc: string }[] = [
   { type: 'echo', icon: Terminal, desc: '返回固定内容,用于测试' },
-  { type: 'skill', icon: Bot, desc: '调用 AI 技能处理文本' },
+  { type: 'skill', icon: semanticIconComponent('skill'), desc: '调用 AI 技能处理文本' },
   { type: 'llm', icon: Brain, desc: '直接调用 LLM 模型' },
   { type: 'condition', icon: GitFork, desc: '基于条件分支执行' },
   { type: 'delay', icon: Clock, desc: '等待指定时长' },

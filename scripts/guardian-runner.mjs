@@ -8729,6 +8729,46 @@ const pushGateChecks = [
       '',
     ].join('\n'),
   },
+  // --- 334 (2026-12-05 新增,语义图标单一真相源,blocking) ---
+  // 背景:技能图标曾散在 27+ 文件,Sparkles/Wand2/wand-sparkles 混用;根因是
+  //   「语义→图标」没有唯一决策点。现收敛为 shared/icons/semantic-icons.ts 一处真相,
+  //   五端适配表由 gen-semantic-icons.mjs 生成。本门守两条:生成物不漂移 + UI 层零硬编码。
+  {
+    id: '334',
+    label: '🎯 语义图标单一真相源(生成物漂移/技能图标硬编码即红)',
+    script: 'check-semantic-icons.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: [
+      'packages/shared/src/icons/',
+      'apps/web/src/lib/generated/semantic-icons.ts',
+      'apps/extension/src/lib/generated/semantic-icons.ts',
+      'apps/mobile-rn/src/lib/generated/semantic-icons.ts',
+      'packages/app/src/lib/generated/semantic-icons.ts',
+      'apps/miniapp-taro/src/components/LineIcon/semantic-icons.ts',
+      'apps/miniapp-taro/src/components/LineIcon/icons.ts',
+      'scripts/gen-semantic-icons.mjs',
+      'scripts/check-semantic-icons.mjs',
+      'apps/web/',
+      'apps/mobile-rn/',
+      'packages/app/',
+      'apps/extension/',
+      'apps/miniapp-taro/',
+      'scripts/migrate-ai-magic-icons.mjs',
+    ],
+    skipEnv: 'HUSKY_SKIP_SEMANTIC_ICONS',
+    onFailHint: [
+      '',
+      '  💡 红 = 语义图标真相源被绕过:要么五端生成物没跟上真相源,',
+      '     要么某处又硬编码了 Wand2/wand-sparkles。',
+      '     改法:语义映射只改 packages/shared/src/icons/semantic-icons.ts,',
+      '           然后 node scripts/gen-semantic-icons.mjs --write 再生五端;',
+      "           UI 层用 semanticIconComponent('skill'|'aiMagic')/semanticIconName 取。",
+      '     单独复验:node scripts/check-semantic-icons.mjs',
+      '     紧急跳过(不推荐):HUSKY_SKIP_SEMANTIC_ICONS=1 git commit ...',
+      '',
+    ].join('\n'),
+  },
 ]
 
 // === CLI 解析 ===

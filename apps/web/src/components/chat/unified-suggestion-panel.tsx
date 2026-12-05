@@ -14,7 +14,8 @@
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Bot, Cable, FileText, ListTodo, Loader2, Puzzle, Sparkles, X } from 'lucide-react'
+import { Bot, Cable, FileText, ListTodo, Loader2, Puzzle, X } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 import { SearchInput } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -41,7 +42,7 @@ const UNIFIED_SUGGESTION_PANEL_OVERLAY_ID = 'unified-suggestion-panel'
 /** 每源固定 lucide 图标(禁止 emoji;顺序与 SUGGESTION_SOURCE_KINDS 同形) */
 const SOURCE_ICON: Record<SuggestionSourceKind, React.ComponentType<{ className?: string }>> = {
   task: ListTodo,
-  skill: Sparkles,
+  skill: semanticIconComponent('skill'),
   plugin: Puzzle,
   connector: Cable,
   agent: Bot,

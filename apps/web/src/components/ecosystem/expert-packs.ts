@@ -4,8 +4,9 @@
 
 // 平台特有:D17 生态统一入口的"专家包"注册表,仅描述本端路由拓扑,不适合共享层。
 
-import { Library, Rocket, Sparkles, Store, Wand2, Wrench, Boxes } from 'lucide-react'
+import { Library, Rocket, Store, Wrench, Boxes } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 /** 生态里的五个既有能力市场(D17 收敛对象,老 URL 一律继续可达) */
 export type MarketKey = 'aiSkills' | 'mcpStore' | 'capabilityMarket' | 'skillsMarket' | 'connectors'
@@ -27,7 +28,7 @@ export const MARKETS: Record<MarketKey, MarketMeta> = {
   aiSkills: {
     key: 'aiSkills',
     href: '/ai-skills',
-    icon: Sparkles,
+    icon: semanticIconComponent('skill'),
     // apps/web/app/(main)/ai-skills/[id]/page.tsx 在库
     detailHref: aiSkillDetailHref,
   },
@@ -36,7 +37,7 @@ export const MARKETS: Record<MarketKey, MarketMeta> = {
   skillsMarket: {
     key: 'skillsMarket',
     href: '/skills-market',
-    icon: Wand2,
+    icon: semanticIconComponent('skill'),
     // apps/web/app/(main)/skills-market/[id]/page.tsx 在库(动态段是 skill name)
     detailHref: skillDetailHref,
   },

@@ -57,7 +57,6 @@ import {
   CheckCircle2,
   Calendar,
   Trophy,
-  Brain,
   MessageSquare,
   Image as ImageIcon,
   Music,
@@ -70,6 +69,7 @@ import {
   UserPlus,
   MessageCircle,
 } from 'lucide-react-native'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { tokens } from '../theme/active-tokens'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -155,7 +155,14 @@ import { inferVendor } from '../lib/vendor-infer'
 import TabBar, { type TabBarKey } from '../components/TabBar'
 import { tabBarDockSpacer } from '../components/TabBar.styles'
 
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, taroSpacing } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  taroSpacing,
+} from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
@@ -727,7 +734,7 @@ export function HomeScreen() {
   )
   const modelTypeOptions = useMemo<ModelTypeOption[]>(
     () => [
-      { type: 'skills', label: t('home.modelSkills'), icon: Brain },
+      { type: 'skills', label: t('home.modelSkills'), icon: semanticIconComponent('skill') },
       { type: 'talk', label: t('home.modelTalk'), icon: MessageSquare },
       { type: 'image', label: t('home.modelImage'), icon: ImageIcon },
       { type: 'video', label: t('home.modelVideo'), icon: Clapperboard },

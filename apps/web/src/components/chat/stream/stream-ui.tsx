@@ -5,39 +5,9 @@
 'use client'
 
 import * as React from 'react'
-import {
-  Bot,
-  Brain,
-  Check,
-  ChevronRight,
-  CircleDashed,
-  FileCode,
-  FileDiff,
-  FilePen,
-  FileSearch,
-  FileText,
-  FileX,
-  Flag,
-  Globe,
-  History,
-  Image,
-  ListTodo,
-  Loader2,
-  MessageCircleQuestion,
-  MessageSquareText,
-  Minus,
-  Monitor,
-  Plug,
-  Settings2,
-  Sparkles,
-  Terminal,
-  TriangleAlert,
-  Video,
-  Workflow,
-  Wrench,
-  X,
-} from 'lucide-react'
+import { Check, ChevronRight, CircleDashed, Loader2, Minus, TriangleAlert, X } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
+import { SEMANTIC_ICON_COMPONENTS } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
 import { cn } from '@/lib/utils'
 import { formatDuration } from '@/components/ai/progress-sections/foldable-section'
@@ -86,32 +56,14 @@ export type StreamKind =
   | 'replay'
   | 'code'
 
-/** 语义档 → 行首图标(全消息流唯一口径;新增容器先在此登记,调用方只经 streamKindIcon 取) */
-const STREAM_KIND_ICONS: Readonly<Record<StreamKind, LucideIcon>> = {
-  thinking: Brain,
-  narration: MessageSquareText,
-  steps: Workflow,
-  plan: ListTodo,
-  tool: Wrench,
-  fileRead: FileText,
-  fileWrite: FilePen,
-  fileDelete: FileX,
-  search: FileSearch,
-  web: Globe,
-  terminal: Terminal,
-  preview: Monitor,
-  mcp: Plug,
-  skill: Sparkles,
-  image: Image,
-  video: Video,
-  question: MessageCircleQuestion,
-  env: Settings2,
-  end: Flag,
-  subagent: Bot,
-  diff: FileDiff,
-  replay: History,
-  code: FileCode,
-}
+/**
+ * 语义档 → 行首图标(全消息流唯一口径)。
+ *
+ * 2026-12-05 收敛:本表不再是 web 端手抄的独立真相,而是从 shared 单一真相源生成的
+ * `SEMANTIC_ICON_COMPONENTS` 取视图。StreamKind 是 SemanticIconKey 的子集,结构兼容。
+ * 新增/改档位图标请改 packages/shared/src/icons/semantic-icons.ts 后跑生成器,勿在此手改。
+ */
+const STREAM_KIND_ICONS: Readonly<Record<StreamKind, LucideIcon>> = SEMANTIC_ICON_COMPONENTS
 
 /** 语义档 → 图标组件(折叠区段头等只需要「图标本体」的调用方从这里取) */
 export function streamKindIcon(kind: StreamKind): LucideIcon {
