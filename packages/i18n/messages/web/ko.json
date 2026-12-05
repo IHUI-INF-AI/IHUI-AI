@@ -9945,7 +9945,8 @@
     "pageAssist": {
       "looking": "AI가 보고 있는 페이지: {page}",
       "analyze": "이 페이지 분석"
-    },    "actions": {
+    },
+    "actions": {
       "archive": "보관",
       "compressTo1m": "100만 자로 압축",
       "compressTo200k": "20만 자로 압축",
@@ -14531,7 +14532,9 @@
       "rechargeOk": "충전 완료",
       "rechargeInvalid": "양수 금액을 입력하세요",
       "rechargeConfirm": "충전 확인",
-      "needLogin": "로그인 후 API 키 관리"
+      "needLogin": "로그인 후 API 키 관리",
+      "oneClickSetupLabel": "Codex 원클릭 연결(비기술 사용자용)",
+      "oneClickSetupHint": "오른쪽 명령 전체를 복사해 Windows에서 PowerShell을 열고 붙여넣은 뒤 Enter를 누르세요. 안내에 따라 위의 \"전체 접속 정보\"를 붙여넣으면 Codex 설치와 설정이 자동으로 진행되고 실제 호출로 검증합니다."
     },
     "relayUsage": {
       "title": "사용량 상세",
@@ -17346,6 +17349,10 @@
     "allArticles": "전체 글"
   },
   "home": {
+    "greetingMorning": "좋은 아침이에요",
+    "greetingNoon": "좋은 점심이에요",
+    "greetingAfternoon": "좋은 오후예요",
+    "greetingEvening": "좋은 저녁이에요",
     "announcement": {
       "close": "공지 닫기",
       "welcomeMessage": "지혜AI 교육 플랫폼에 오신 것을 환영합니다. 스마트 학습 여정을 시작하세요!"

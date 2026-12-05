@@ -48,7 +48,7 @@ export function HomeModules() {
   const t = useTranslations('home.modules')
   const tUnits = useTranslations('home.units')
   return (
-    <div className="space-y-5">
+    <div className="grid gap-5 lg:grid-cols-2">
       <ModuleSection
         title={t('courses')}
         englishTitle={t('coursesEn')}

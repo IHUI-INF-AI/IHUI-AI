@@ -751,15 +751,6 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "已放量(2026-12-05 第二十二批):档案加载器当前不存在 —— _MCP_PERMISSION_PROFILES 是模块级常量且全仓无赋值点(只有 256 行定义与 5258 行读取),打开后走「档案为空 ⇒ 跳过」分支,与现状逐字节等价。等加载器接进来后自动生效",
     },
     {
-        "key": "mcp_permissions_instructions",
-        "env": "MCP_PERMISSIONS_INSTRUCTIONS_ENABLED",
-        "default": "false",
-        "category": "开关类",
-        "owner_module": "app.services.mcp_server",
-        "doc_ref": "app/services/mcp_server.py:157",
-        "reason_if_off": "注入位置不对:这段是 codex 的**模型可见**权限指令(<permissions instructions>),要进的是引擎的 system prompt 装配;MCP 服务端回执是给客户端/调用方看的,不是模型上下文。本仓引擎已用 permission_mode(default/plan/auto)+ permission_axis_gate 表达边界,再在回执里贴一份英文 sandbox 模板对客户端没有意义",
-    },
-    {
         "key": "mcp_office_tools",
         "env": "MCP_OFFICE_TOOLS_ENABLED",
         "default": "true",
@@ -1327,10 +1318,6 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
     "mcp_openai_file_rewrite": (
         "hold-external",
         "缺 uploader:模块里 Uploader 是 Protocol,真正的服务端上传(upload_openai_file)、鉴权、远端存储都不在本仓(移植说明第 14 行自述);要接线得先有对象存储与上传端点。纯算法部分已实现并有测试",
-    ),
-    "mcp_permissions_instructions": (
-        "hold-design",
-        "注入位置不对:这段是 codex 的**模型可见**权限指令(<permissions instructions>),要进的是引擎 system prompt 装配;MCP 服务端回执是给客户端/调用方看的,不是模型上下文。本仓引擎已用 permission_mode + permission_axis_gate 表达边界",
     ),
 }
 

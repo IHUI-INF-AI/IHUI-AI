@@ -816,6 +816,15 @@ export function HomeScreen() {
   const [selectedModel, setSelectedModel] = useState<SelectedModel | null>(null)
   // 真实模型列表(fetchModels,按 provider 分组;加载成功替换 PLACEHOLDER_MODELS 占位样例)
   const [realModelGroups, setRealModelGroups] = useState<ModelListGroup[]>([])
+  /**
+   * 模型目录懒加载(2026-12-05 首屏取数裁剪):
+   * 首页首屏只需要课程/直播/进度三请求,模型目录只在用户第一次打开模型弹窗时拉一次。
+   * 此前挂在 mount 上,等于每次进首页都为「可能不打开」的弹窗拉全量目录。
+   * modelsRequestedRef 防重复;失败时复位,下次打开弹窗可重试。
+   */
+  const modelsRequestedRef = useRef(false)
+  /** 卸载后不再写模型目录状态(与首页三请求的 isCancelled 守卫同因) */
+  const homeAliveRef = useRef(true)
   // ── 模型参数配置弹窗(对齐 Uniapp ai_index showModelaConfig → ModelConfigDialog) ──
   const [showModelConfig, setShowModelConfig] = useState(false)
   // 模型选择弹窗(2026-10-15 用户定:弹窗内顶部横向分类 tab,点击切换对应分类模型列表)
@@ -1073,6 +1082,63 @@ export function HomeScreen() {
 
   // ── 模型类型按钮(对齐 Uniapp handleModelTypeClick / toggleSkillsPopup / toggleMaterialPopup) ──
   // 入口统一:输入区模型钮/九宫格等入口 → openModelModal(tab) 打开同一弹窗,弹窗内 tab 切换分类
+  /**
+   * 拉一次模型目录(懒加载)。分组口径不变:按 provider 分组、category 透传、
+   * 组内 latest→standard→legacy;普通用户只按用途看,不显示接入平台。
+   * 仅在首次打开模型弹窗时触发;失败复位,下次打开可重试。
+   */
+  const ensureChatModels = useCallback((): void => {
+    if (modelsRequestedRef.current) return
+    modelsRequestedRef.current = true
+    void fetchChatModels()
+      .then((res) => {
+        if (!homeAliveRef.current) return
+        const list = res?.models ?? []
+        if (list.length === 0) return
+        const grouped = new Map<string, ModelListItem[]>()
+        for (const m of list) {
+          const key = t('home.availableModels')
+          const models = grouped.get(key) ?? []
+          models.push({
+            id: m.id,
+            name: publicModelLabel(m.name),
+            description:
+              m.model_tier && MODEL_TIER_LABELS[m.model_tier]
+                ? t(MODEL_TIER_LABELS[m.model_tier] ?? '')
+                : '',
+            // 厂商品牌图标优先:vendor 有值时 ModelList 渲染 BrandIcon 真实矢量。
+            // 唯一解析入口在 @ihui/shared/model-vendor，未知厂商由 BrandIcon 用平台图标兜底。
+            icon: (m.provider || 'M').charAt(0).toUpperCase(),
+            vendor:
+              resolveModelVendorAsset({
+                id: m.id,
+                name: publicModelLabel(m.name),
+                provider: m.provider,
+              }) ?? 'platform',
+            isFree: !m.input_price,
+            category: m.category,
+            modelTier: m.model_tier,
+          })
+          grouped.set(key, models)
+        }
+        setRealModelGroups(
+          Array.from(grouped.entries()).map(([vendor, models]) => ({
+            vendor,
+            // 组内代次排序:最新在前(web 同语义),同档保持原序
+            models: [...models].sort(
+              (a, b) =>
+                (MODEL_TIER_ORDER[a.modelTier ?? 'latest'] ?? 0) -
+                (MODEL_TIER_ORDER[b.modelTier ?? 'latest'] ?? 0),
+            ),
+          })),
+        )
+      })
+      .catch(() => {
+        // 目录拉取失败不打扰用户:弹窗继续用 PLACEHOLDER_MODELS 兜底,下次打开重试
+        modelsRequestedRef.current = false
+      })
+  }, [t])
+
   /** 关闭模型选择弹窗(搜索词与展开态一并重置,重开时是干净的分类浏览态) */
   const closeModelModal = (): void => {
     setShowModelSelect(false)
@@ -1081,6 +1147,8 @@ export function HomeScreen() {
   }
   /** 打开模型选择弹窗(tab 预选:入口可带分类,如九宫格技能入口 → 'skills') */
   const openModelModal = (tab: ModelType = selectedModel?.type ?? 'talk'): void => {
+    // 首屏不再预拉模型目录,打开弹窗才是真实需求点(占位列表先渲染,目录到达后替换)
+    ensureChatModels()
     setModelModalTab(tab)
     setShowModelSelect(true)
   }
@@ -1567,54 +1635,14 @@ export function HomeScreen() {
 
   useEffect(() => {
     let cancelled = false
+    // StrictMode 双挂载时 cleanup 会置 false,二次挂载必须复位,否则懒拉的模型目录永远不落状态
+    homeAliveRef.current = true
     // 守卫按值传:load 内部两次跨 await 写状态,卸载后一律不写
     void load(false, () => cancelled)
-    // 2026-12-03 统一目录:fetchChatModels → /chat/models(平台 + 个人/运营号池,
-    // 每行带 channel);按 provider 分组;category 透传 —— 弹窗分类 tab 过滤依赖它。
-    // description 显示代次档位(厂商名与分组标题重复,无信息量);组内按 latest→standard→legacy 排序)
-    void fetchChatModels()
-      .then((res) => {
-        if (cancelled) return
-        const list = res?.models ?? []
-        if (list.length > 0) {
-          const grouped = new Map<string, ModelListItem[]>()
-          for (const m of list) {
-            // 普通用户只按用途看模型，不再按接入平台分组（平台名仅 admin 可见）。
-            const key = t('home.availableModels')
-            const models = grouped.get(key) ?? []
-            models.push({
-              id: m.id,
-              name: publicModelLabel(m.name),
-              description:
-                m.model_tier && MODEL_TIER_LABELS[m.model_tier]
-                  ? t(MODEL_TIER_LABELS[m.model_tier] ?? '')
-                  : '',
-              // 厂商品牌图标优先:vendor 有值时 ModelList 渲染 BrandIcon 真实矢量。
-              // 唯一解析入口在 @ihui/shared/model-vendor，未知厂商由 BrandIcon 用平台图标兜底。
-              icon: (m.provider || 'M').charAt(0).toUpperCase(),
-              vendor: resolveModelVendorAsset({ id: m.id, name: publicModelLabel(m.name), provider: m.provider }) ?? 'platform',
-              isFree: !m.input_price,
-              category: m.category,
-              modelTier: m.model_tier,
-            })
-            grouped.set(key, models)
-          }
-          setRealModelGroups(
-            Array.from(grouped.entries()).map(([vendor, models]) => ({
-              vendor,
-              // 组内代次排序:最新在前(web 同语义),同档保持原序
-              models: [...models].sort(
-                (a, b) =>
-                  (MODEL_TIER_ORDER[a.modelTier ?? 'latest'] ?? 0) -
-                  (MODEL_TIER_ORDER[b.modelTier ?? 'latest'] ?? 0),
-              ),
-            })),
-          )
-        }
-      })
-      .catch(() => undefined)
+    // 模型目录不再随首屏加载:改由 ensureChatModels 在首次打开模型弹窗时懒拉(见该函数注释)。
     return () => {
       cancelled = true
+      homeAliveRef.current = false
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [])

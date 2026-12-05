@@ -150,5 +150,26 @@ describe('persistPoolAssistantMessage', () => {
       costUsd: null,
     })
   })
+
+  it('buildPoolUsageDetail:上游缺思考分项时用思考正文补展示拆项,不改总量', async () => {
+    const { buildPoolUsageDetail } = await import('../pool-chat-persist.js')
+    const detail = buildPoolUsageDetail({
+      promptTokens: 1440,
+      completionTokens: 510,
+      totalTokens: 1950,
+      reasoningText: '先分析题意，再给出结论。',
+      firstTokenMs: 812,
+      durationMs: 2103,
+      model: 'glm-5.3',
+    })
+    expect(detail).toMatchObject({
+      totalTokens: 1950,
+      promptTokens: 1440,
+      completionTokens: 510,
+      reasoningTokens: 8,
+      reasoningTokensEstimated: true,
+      model: 'glm-5.3',
+    })
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

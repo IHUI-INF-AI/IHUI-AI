@@ -31,7 +31,6 @@ DEFAULT_OFF_SWITCHES = [
     ("MCP_ELICITATION_PAUSE_ENABLED", ms._mcp_elicitation_pause_enabled_from_env),
     ("MCP_OPENAI_FILE_REWRITE_ENABLED", ms._mcp_openai_file_rewrite_enabled_from_env),
     ("MCP_PERMISSION_PROFILES_ENABLED", ms._mcp_permission_profiles_enabled_from_env),
-    ("MCP_PERMISSIONS_INSTRUCTIONS_ENABLED", ms._mcp_permissions_instructions_enabled_from_env),
 ]
 SWITCHES = DEFAULT_ON_SWITCHES + DEFAULT_OFF_SWITCHES
 

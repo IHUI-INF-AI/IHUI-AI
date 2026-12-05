@@ -15,6 +15,7 @@
  * - metadata 浅合并,保留占位行已有的 pendingQuestion 等键。
  */
 import type { CitationEntry } from '@ihui/types'
+import { estimateTokens } from '@ihui/shared/utils/token-estimate'
 import { createMessage, findMessageById, updateMessage } from '../db/chat-queries.js'
 
 export interface PoolAssistantToolCall {
@@ -57,6 +58,8 @@ export interface PoolUsageDetail {
   completionTokens: number
   /** 未知一律 null(不写 0 冒充"没有思考") */
   reasoningTokens: number | null
+  /** 思考 token 是否由思考正文估算(上游未回分项时);不影响正文/总 token 与计费 */
+  reasoningTokensEstimated?: boolean
   firstTokenMs: number
   durationMs: number
   model: string
@@ -69,6 +72,8 @@ export interface PoolUsageDetailInput {
   completionTokens: number
   totalTokens: number
   reasoningTokens?: number | null
+  /** 上游未回思考分项时,用本轮真实思考正文估算展示值(标记 estimated,不冒充上游计量) */
+  reasoningText?: string
   firstTokenMs?: number
   durationMs?: number
   model: string
@@ -91,14 +96,22 @@ export function buildPoolUsageDetail(
   const reportedTotal = nonNegativeInt(input.totalTokens)
   const totalTokens = reportedTotal > 0 ? reportedTotal : promptTokens + completionTokens
   if (totalTokens <= 0) return undefined
+  const upstreamReasoning =
+    typeof input.reasoningTokens === 'number' && Number.isFinite(input.reasoningTokens)
+      ? nonNegativeInt(input.reasoningTokens)
+      : null
+  // 号池多数上游只给正文+思考文本、不回 reasoning_tokens 分项。这里只补“展示拆项”,
+  // completionTokens/totalTokens 仍原样采用上游值,绝不把估算加进总量或计费。
+  const estimatedReasoning =
+    upstreamReasoning === null && input.reasoningText?.trim()
+      ? estimateTokens(input.reasoningText)
+      : null
   return {
     totalTokens,
     promptTokens,
     completionTokens,
-    reasoningTokens:
-      typeof input.reasoningTokens === 'number' && Number.isFinite(input.reasoningTokens)
-        ? nonNegativeInt(input.reasoningTokens)
-        : null,
+    reasoningTokens: upstreamReasoning ?? estimatedReasoning,
+    ...(estimatedReasoning !== null ? { reasoningTokensEstimated: true } : {}),
     firstTokenMs: nonNegativeInt(input.firstTokenMs),
     durationMs: nonNegativeInt(input.durationMs),
     model: input.model,

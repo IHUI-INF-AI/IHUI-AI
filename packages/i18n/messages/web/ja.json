@@ -9945,7 +9945,8 @@
     "pageAssist": {
       "looking": "AI が見ているページ:{page}",
       "analyze": "このページを分析"
-    },    "actions": {
+    },
+    "actions": {
       "archive": "アーカイブ",
       "compressTo1m": "100万文字に圧縮",
       "compressTo200k": "20万文字に圧縮",
@@ -14531,7 +14532,9 @@
       "rechargeOk": "チャージ完了",
       "rechargeInvalid": "正の金額を入力してください",
       "rechargeConfirm": "チャージ確認",
-      "needLogin": "ログイン後、APIキーを管理してください"
+      "needLogin": "ログイン後、APIキーを管理してください",
+      "oneClickSetupLabel": "Codex ワンクリック接続（非技術者向け）",
+      "oneClickSetupHint": "右側のコマンド全体をコピーし、Windows で PowerShell を開いて貼り付け、Enter を押します。表示に従って上の「完全な接続情報」を貼り付けると、Codex のインストールと設定が自動で行われ、実際の呼び出しで検証します。"
     },
     "relayUsage": {
       "title": "使用量の詳細",
@@ -17346,6 +17349,10 @@
     "allArticles": "すべての記事"
   },
   "home": {
+    "greetingMorning": "おはようございます",
+    "greetingNoon": "こんにちは",
+    "greetingAfternoon": "こんにちは",
+    "greetingEvening": "こんばんは",
     "announcement": {
       "close": "お知らせを閉じる",
       "welcomeMessage": "智匯AI教育プラットフォームへようこそ、スマート学習の旅を始めましょう！"

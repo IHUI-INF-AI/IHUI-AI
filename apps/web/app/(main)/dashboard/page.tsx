@@ -4,12 +4,15 @@
 
 import { AnnouncementBar } from '@/components/home/AnnouncementBar'
 import { HomeBanner } from '@/components/home/HomeBanner'
+import { HomeGreeting } from '@/components/home/HomeGreeting'
 import { MemberCard } from '@/components/home/MemberCard'
 import { HomeModules } from '@/components/home/HomeModules'
+import { LearningProgressCard } from '@/components/home/LearningProgressCard'
 
 export default function DashboardPage() {
   return (
     <div className="mx-auto w-full max-w-[1240px] space-y-4 px-4 py-4">
+      <HomeGreeting />
       <AnnouncementBar />
       <section className="overflow-hidden rounded-lg border bg-card shadow-elevation-sm">
         <div className="flex flex-col min-[768px]:flex-row">
@@ -17,6 +20,7 @@ export default function DashboardPage() {
           <MemberCard />
         </div>
       </section>
+      <LearningProgressCard />
       <HomeModules />
     </div>
   )

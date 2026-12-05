@@ -70,12 +70,6 @@ const CLEAN_CWD = arg('cwd', process.env.QODER_BRIDGE_CWD || '')
 const MAX_CONCURRENCY = Number(process.env.QODER_BRIDGE_MAX_CONCURRENCY || 4)
 const REQUEST_TIMEOUT_MS = Number(process.env.QODER_BRIDGE_TIMEOUT_MS || 180000)
 
-// 2026-12-05:便携模式。QODER_SDK_DIR 直接指向官方 Agent SDK 包目录(或它的 dist)。
-// 该包的 package.json 自述 engines.node>=18、dependencies 只有公开的
-// @modelcontextprotocol/sdk、peerDependencies 只有 zod —— 没有任何 Electron 运行时期望。
-// 因此只要 SDK 目录在,不安装 Qoder 客户端、不拉 Qoder CN.exe 也能把桥跑起来。
-const SDK_DIR_ENV = String(process.env.QODER_SDK_DIR || arg('sdk-dir', '') || '').trim()
-
 const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 
 /** 候选安装根目录（env 优先,其余为仓根内约定落点与常见安装位置） */
@@ -130,7 +124,7 @@ function resolveRuntimeRoot() {
 }
 
 // ─────────────────── 非 Electron：自举为 Electron-as-Node ───────────────────
-if (!process.versions.electron && !SDK_DIR_ENV) {
+if (!process.versions.electron) {
   const rt = resolveRuntimeRoot()
   if (!rt) {
     console.error('QODER_APP_NOT_FOUND: 未找到 Qoder CN 安装（设置 QODER_APP_DIR）')
@@ -150,8 +144,8 @@ if (!process.versions.electron && !SDK_DIR_ENV) {
 
 // ───────────────────────── 加载官方 SDK ─────────────────────────
 const rt = resolveRuntimeRoot()
-if (!rt && !SDK_DIR_ENV) {
-  console.error('QODER_APP_NOT_FOUND: 既没有 Qoder CN 安装目录,也没有设置 QODER_SDK_DIR')
+if (!rt) {
+  console.error('QODER_APP_NOT_FOUND')
   process.exit(3)
 }
 // 2026-12-05:Qoder CN 2.4.3 起 SDK 变成解包实体 @qoder-ai/qoder-agent-sdk
@@ -161,20 +155,12 @@ if (!rt && !SDK_DIR_ENV) {
 // 正解:优先走 app.asar.unpacked 的物理路径,再退回 asar 虚拟层(主进程形态可用),
 // 最后才认新版外置的 resources/agent-sdk。全失败时把试过的路径全列出来。
 const SDK_ENTRY_CANDIDATES = [
-  // 便携模式优先:QODER_SDK_DIR 给的是包目录(含 dist)或 dist 本身,两种形态都认
-  ...(SDK_DIR_ENV
-    ? [path.join(SDK_DIR_ENV, 'dist', 'index.js'), path.join(SDK_DIR_ENV, 'index.js')]
-    : []),
-  ...(rt
-    ? [
-        'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
-        'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
-        'resources/agent-sdk/dist/index.js',
-        'resources/app.asar/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
-        'resources/app.asar/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
-      ].map((rel) => path.join(rt.root, rel))
-    : []),
-]
+  'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
+  'resources/app.asar.unpacked/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
+  'resources/agent-sdk/dist/index.js',
+  'resources/app.asar/node_modules/@qoder-ai/qoder-cn-agent-sdk/dist/index.js',
+  'resources/app.asar/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js',
+].map((rel) => path.join(rt.root, rel))
 const sdkEntry = SDK_ENTRY_CANDIDATES.find((p) => fs.existsSync(p))
 if (!sdkEntry) {
   const NL = String.fromCharCode(10)
@@ -458,7 +444,7 @@ const server = http.createServer(async (req, res) => {
       ok: true,
       pid: process.pid,
       sdk: SDK_VERSION,
-      runtime: rt ? rt.version : 'portable',
+      runtime: rt.version,
       uptime_ms: Date.now() - startedAt,
       inflight,
       queued: queue.length,
@@ -686,7 +672,7 @@ const server = http.createServer(async (req, res) => {
 server.listen(PORT, '127.0.0.1', () => {
   const actual = server.address().port
   process.stdout.write(
-    `QODER_BRIDGE_READY ${JSON.stringify({ port: actual, pid: process.pid, runtime: rt ? rt.version : 'portable', cwd: workDir })}\n`,
+    `QODER_BRIDGE_READY ${JSON.stringify({ port: actual, pid: process.pid, runtime: rt.version, cwd: workDir })}\n`,
   )
   log(`listening 127.0.0.1:${actual} cwd=${workDir} tools=[] keyed=${KEY ? 'yes' : 'no'}`)
 })
