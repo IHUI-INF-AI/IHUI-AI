@@ -5,7 +5,13 @@
 ' (previous direct node launch had no log and crash causes were invisible).
 ' 2026-12-04 fix: use absolute cmd.exe path. wscript-launched shells do not always inherit
 ' PATH entries for cmd.exe; a bare "cmd" silently failed and the gateway never started.
+' 2026-12-05 fix: repo root was hard-coded to C:\IHUI-AI, but that directory is only an
+' anchor (deploy/douyin-cli-integration); scripts\pool-gw.cmd does not exist there, so every
+' run opened a cmd, failed with "path not found" and exited instantly (a visible black flash).
+' Resolve the root from this script's own location instead.
 Option Explicit
-Dim shell
+Dim fso, root, shell
+Set fso = CreateObject("Scripting.FileSystemObject")
 Set shell = CreateObject("WScript.Shell")
-shell.Run "C:\Windows\System32\cmd.exe /d /c ""C:\IHUI-AI\scripts\pool-gw.cmd""", 0, False
+root = fso.GetParentFolderName(fso.GetParentFolderName(WScript.ScriptFullName))
+shell.Run "C:\Windows\System32\cmd.exe /d /c """ & root & "\scripts\pool-gw.cmd""", 0, False
