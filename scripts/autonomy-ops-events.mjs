@@ -102,14 +102,31 @@ export async function probeHealth({ url = process.env.IHUI_OPS_HEALTH || 'http:/
 }
 
 /** router 5xx：只读日志尾；没有日志路径 = undetermined，绝不猜。 */
-export function probeRouter5xx({ logPath = process.env.IHUI_ROUTER_LOG || '', threshold = 5, tailLines = 400 } = {}) {
+export function probeRouter5xx({ logPath = process.env.IHUI_ROUTER_LOG || '', threshold = 5, tailLines = 400, freshMs = 10 * 60_000, now = Date.now(), lines: injectedLines = null } = {}) {
   const candidates = [logPath, 'D:/DevEnv/logs/svc-api-router.log'].filter(Boolean)
   const file = candidates.find((p) => existsSync(p))
-  if (!file) return result('router5xx', 'undetermined', [], `router 日志不可用:${logPath || '(未配置 IHUI_ROUTER_LOG)'}`)
+  if (!injectedLines && !file) return result('router5xx', 'undetermined', [], `router 日志不可用:${logPath || '(未配置 IHUI_ROUTER_LOG)'}`)
   try {
-    const lines = readFileSync(file, 'utf8').split(/\r?\n/).filter(Boolean).slice(-tailLines)
-    const hits = lines.filter((l) => /\s5\d\d\s/.test(l))
-    if (hits.length < threshold) return result('router5xx', 'ok', [], `5xx=${hits.length}/${threshold}`)
+    const lines = (injectedLines || readFileSync(file, 'utf8').split(/\r?\n/)).filter(Boolean).slice(-tailLines)
+    const lineTime = (line) => {
+      const m = line.match(/"time"\s*:\s*"([^"]+)"/)
+      if (!m) return null
+      const t = Date.parse(m[1])
+      return Number.isFinite(t) ? t : null
+    }
+    const isFive = (line) =>
+      /\s5\d\d\s/.test(line) ||
+      /"(?:status|statusCode)"\s*:\s*5\d\d/.test(line) ||
+      /"msg"\s*:\s*"proxy error"/i.test(line) ||
+      /ECONNREFUSED|api upstream unavailable/i.test(line)
+    // 只认新鲜日志：本次真实 502 是 JSON 行，旧正则只认“空格包围的 5xx”导致漏报。
+    // 10 分钟窗口外的旧错误不再重复建票；没有时间戳的旧格式行保持兼容。
+    const hits = lines.filter((line) => {
+      if (!isFive(line)) return false
+      const t = lineTime(line)
+      return t === null || now - t <= freshMs
+    })
+    if (hits.length < threshold) return result('router5xx', 'ok', [], `5xx=${hits.length}/${threshold}(window=${Math.round(freshMs / 60000)}min)`)
     return result('router5xx', 'fault', [
       {
         source: 'router5xx',
@@ -379,6 +396,29 @@ function selfTest() {
       },
     })
     ok('五类事件源都能采集', Object.keys(collected).length === 5 && Object.values(collected).every((x) => x.state === 'fault'))
+
+    // 回归：真实 502 日志是 JSON（"status":502 / proxy error/ECONNREFUSED），
+    // 旧正则只认空格包围的 5xx，会把整段故障漏成 ok。
+    const t502 = Date.parse('2026-12-05T11:48:00.000Z')
+    const hit = probeRouter5xx({
+      lines: [
+        '{"time":"2026-12-05T11:47:50.000Z","level":"error","msg":"proxy error","port":8842,"code":"ECONNREFUSED"}',
+        '{"time":"2026-12-05T11:47:51.000Z","status":502,"url":"/api/health"}',
+        '{"time":"2026-12-05T11:47:52.000Z","statusCode":503,"url":"/api/health"}',
+      ],
+      threshold: 2,
+      now: t502,
+    })
+    ok('router5xx 识别 JSON 502/代理拒绝', hit.state === 'fault' && hit.events.length === 1)
+    const stale = probeRouter5xx({
+      lines: [
+        '{"time":"2026-12-05T11:30:00.000Z","status":502}',
+        '{"time":"2026-12-05T11:31:00.000Z","msg":"proxy error","code":"ECONNREFUSED"}',
+      ],
+      threshold: 2,
+      now: t502,
+    })
+    ok('router5xx 窗口外旧日志不重复报', stale.state === 'ok')
 
     const t0 = 1_800_000_000_000
     const d1 = debounceEvents({ events: [events[0]], state: {}, now: t0 })
