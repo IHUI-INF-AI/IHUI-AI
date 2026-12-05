@@ -1,0 +1,114 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""运行时生效值探针的判据。
+
+立因（2026-12-05 第三十三批）：代码默认、`.env` 覆盖、实际生效值三列对账，
+此前没有任何机器判据 —— 台账说已开、代码默认 true、探针判 WIRED-FN 三项全绿，
+而 `.env` 里一行 `X=false` 就能让它实际不跑。
+"""
+
+from __future__ import annotations
+
+from bench.probe_runtime_effective import (
+    EffectiveRow,
+    classify,
+    normalize_flag,
+    parse_env_file,
+    scan_env_defaults,
+)
+
+
+def test_normalize_flag_maps_truthy_and_falsy() -> None:
+    assert normalize_flag("TRUE") == "ON"
+    assert normalize_flag("  Yes ") == "ON"
+    assert normalize_flag("off") == "OFF"
+    assert normalize_flag("0") == "OFF"
+
+
+def test_normalize_flag_keeps_numbers() -> None:
+    """数值阈值不是布尔开关，原样返回，不能被折成 ON/OFF。"""
+    assert normalize_flag("100") == "100"
+    assert normalize_flag("0.5") == "0.5"
+
+
+def test_parse_env_file_skips_comments_and_garbage(tmp_path) -> None:
+    env = tmp_path / ".env"
+    env.write_text(
+        "# 注释\n\nA=1\nB = 'on' \n这不是键值\n=空键\nC=true\n",
+        encoding="utf-8",
+    )
+    parsed = parse_env_file(str(env))
+    assert parsed == {"A": "1", "B": "'on'", "C": "true"}
+
+
+def test_parse_env_file_missing_returns_empty(tmp_path) -> None:
+    assert parse_env_file(str(tmp_path / "不存在.env")) == {}
+
+
+def test_scan_env_defaults_handles_both_call_forms() -> None:
+    files = {
+        "a.py": [
+            'x = os.environ.get("FOO_ENABLED", "1")',
+            'y = os.getenv("BAR_ENABLED", "on")',
+        ]
+    }
+    found = scan_env_defaults(files)
+    assert found["FOO_ENABLED"] == ["1"]
+    assert found["BAR_ENABLED"] == ["on"]
+
+
+def test_scan_env_defaults_records_missing_default_as_empty() -> None:
+    """没有默认值的读取（不配置就是 None）不能被当成默认值空串。"""
+    files = {"a.py": ['x = os.environ.get("BAZ_ENABLED")']}
+    assert scan_env_defaults(files)["BAZ_ENABLED"] == [""]
+
+
+def test_classify_env_conflict_when_dotenv_contradicts_ledger() -> None:
+    row = EffectiveRow(
+        key="news_cron", env="NEWS_CRON_ENABLED", ledger_default="false", env_file="true"
+    )
+    assert classify(row) == "ENV-CONFLICT"
+
+
+def test_classify_env_same_when_dotenv_matches_ledger() -> None:
+    row = EffectiveRow(
+        key="k", env="E_ENABLED", ledger_default="true", env_file="on"
+    )
+    assert classify(row) == "ENV-SAME"
+
+
+def test_classify_ledger_gap_for_settings_field_mismatch() -> None:
+    row = EffectiveRow(
+        key="k",
+        env="E_ENABLED",
+        ledger_default="false",
+        settings_field="e_enabled",
+        settings_default="True",
+    )
+    assert classify(row) == "LEDGER-GAP"
+
+
+def test_classify_multi_default_points_at_two_opposite_values() -> None:
+    """双默认值是这一批真正抓到的那一类：AGENT_BUDGET_ENABLED 曾为 false | true。"""
+    row = EffectiveRow(
+        key="agent_budget",
+        env="AGENT_BUDGET_ENABLED",
+        ledger_default="true",
+        code_default="false | true",
+    )
+    assert classify(row) == "MULTI-DEFAULT"
+
+
+def test_classify_code_gap_when_literal_differs_from_ledger() -> None:
+    row = EffectiveRow(
+        key="k", env="E_ENABLED", ledger_default="true", code_default="false"
+    )
+    assert classify(row) == "CODE-GAP"
+
+
+def test_classify_no_env_when_ledger_row_has_empty_env() -> None:
+    row = EffectiveRow(key="k", env="", ledger_default="true")
+    assert classify(row) == "NO-ENV"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

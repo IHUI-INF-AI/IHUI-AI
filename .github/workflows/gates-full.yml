@@ -55,6 +55,15 @@ jobs:
           node-version: 22
           cache: pnpm
 
+      - name: 能力台账对账(全量面)
+        # 2026-12-05 第三十批:这道门此前只挂在 pre-commit(--staged),CI 上从不执行 ——
+        # 台账与代码的默认值漂移只在本地提交时被拦,PR 流水线完全看不见。
+        # 干净 checkout 下工作树 == HEAD,默认档判磁盘面即判提交面,读数与本地一致。
+        # 纯 node + 文件读取(扫 apps/ai-service/app 下 py 文件),不依赖 gate-prep 装的
+        # 依赖与 packages dist,所以刻意放在公共取材面之前,让它失败得更早。
+        shell: bash
+        run: node scripts/check-capability-matrix.mjs
+
       - name: 公共取材面(依赖 + packages 构建 + python/uv)
         # 与 guardian-full 腿共用同一份,禁止在此处另行拼装:此前本腿只 install 依赖,
         # 缺 packages dist 与 uv 执行器 ⇒ 门 4/98/254 在两条全量腿上结论不同。

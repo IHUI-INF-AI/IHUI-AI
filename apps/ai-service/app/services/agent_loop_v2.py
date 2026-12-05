@@ -82,6 +82,7 @@ from ..core.agent_failure_vocabulary import (
 from ..core.agent_failure_vocabulary import (
     stall_stage_for_error_family as _stall_stage_for_error_family,
 )
+from ..core.env_flags import flag_enabled
 
 # 守门 247(2026-11-01 收口):fire-and-forget 后台任务唯一出口 —— 事件循环只握弱引用,
 # 裸 create_task 的返回值一丢,任务可能被 GC 静默回收且零报错。
@@ -636,10 +637,11 @@ def _agent_budget_enabled_from_env() -> bool:
     - 无 Redis / 无配置时 check_budget 以内存零用量返回 allowed=True(取不到用量才
       fail-open),不会把正常调用误阻断;真实超限发生在有配置且用量可读的场景,
       那种场景下 `allowed=False` 一定被尊重。
+    2026-12-05 第三十三批:默认值改由 `app/core/env_flags.DEFAULTS` 单源提供。
+    此前本函数写 "true" 而 `routers/usage.get_agent_budget_usage` 写 "false",
+    同一个开关两个相反默认值 —— `.env` 不设时面板报「未启用」而这里正在硬拦。
     """
-    return os.environ.get("AGENT_BUDGET_ENABLED", "true").strip().lower() in (
-        "on", "1", "true", "yes",
-    )
+    return flag_enabled("AGENT_BUDGET_ENABLED")
 
 
 def _rollout_budget_limit_from_env() -> int:

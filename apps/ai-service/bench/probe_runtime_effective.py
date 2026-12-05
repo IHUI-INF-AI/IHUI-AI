@@ -1,0 +1,317 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""运行时生效值探针：回答「这台机器上这些能力到底开没开」。
+
+前面各批的探针都在读代码文本 —— 它证明得了「代码里有读取点、默认值是什么」，
+证明不了「部署配置有没有把它关掉」。台账写 default=true、代码默认 true、探针判
+WIRED-FN，三项全绿，而 ``.env`` 里一行 ``X=false`` 就能让它实际不跑。这一类在
+代码侧永远抓不到，只能拿运行时真值去对。
+
+四列取证，一列判读：
+
+- ``ledger_default``   台账声称的默认值
+- ``settings_default`` pydantic 字段默认（settings 形态的代码真值）
+- ``env_file``         ``.env`` 里的显式值（部署侧覆盖）
+- ``effective``        运行时生效值（``.env`` 优先，其次 pydantic 默认）
+
+判读：``MATCH`` / ``ENV-SAME`` / ``ENV-CONFLICT`` / ``LEDGER-GAP`` /
+``NO-FIELD`` / ``NO-ENV``。
+
+只读，不改任何配置。``ENV-CONFLICT`` 与 ``LEDGER-GAP`` 是两种真问题：
+前者说明部署把台账说已开的能力关掉了（或反过来），后者说明台账跟代码默认值对不上。
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import os
+import re
+import sys
+from dataclasses import dataclass
+from typing import Any
+
+from pydantic_core import PydanticUndefined
+
+from app.core.env_flags import DEFAULTS as FLAG_DEFAULTS
+from bench.probe_capability_wiring import APP_ROOT, load_py_files
+
+#: 权威 .env 位置按本文件位置定位（与 app/core/config.py 的 ENV_FILE 同源口径），
+#: 不按当前工作目录 —— 脚本从仓库根启动时 cwd 不是 apps/ai-service。
+ENV_FILE = os.path.join(
+    os.path.dirname(os.path.dirname(os.path.abspath(__file__))), ".env"
+)
+
+ON_WORDS = frozenset({"1", "true", "yes", "on"})
+OFF_WORDS = frozenset({"0", "false", "no", "off"})
+_ENV_KEY_RE = re.compile(r"[A-Za-z_][A-Za-z0-9_]*")
+
+#: 抓「读 env 并给字面量默认值」的调用：os.environ.get("X", "y") / os.getenv("X", "y")。
+#: 无默认值的调用（os.environ.get("X")）group(2) 为 None，记为「无默认」，不冒充空串。
+ENV_READ_RE = re.compile(
+    r"""os\.environ\.get\(\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*(?:,\s*["']([^"']*)["'])?\s*\)"""
+    r"""|os\.getenv\(\s*["']([A-Za-z_][A-Za-z0-9_]*)["']\s*(?:,\s*["']([^"']*)["'])?\s*\)"""
+)
+
+
+def normalize_flag(raw: str) -> str:
+    """把布尔写法归一成 ON / OFF；非布尔值原样返回（数值阈值等）。"""
+    text = (raw or "").strip().strip('"').strip("'").strip().lower()
+    if text in ON_WORDS:
+        return "ON"
+    if text in OFF_WORDS:
+        return "OFF"
+    return text
+
+
+def parse_env_file(path: str) -> dict[str, str]:
+    """读 .env 的显式键值；跳过注释/空行/非法键，键统一大写。
+
+    多行值的续行不含 ``=``，会被 ``partition`` 挡掉；带引号的值只去一层引号由
+    ``normalize_flag`` 负责，这里保留原文以便原样展示。
+    """
+    out: dict[str, str] = {}
+    if not os.path.exists(path):
+        return out
+    with open(path, encoding="utf-8", errors="replace") as fh:
+        for line in fh:
+            stripped = line.strip()
+            if not stripped or stripped.startswith("#") or "=" not in stripped:
+                continue
+            name, _, value = stripped.partition("=")
+            name = name.strip()
+            if not _ENV_KEY_RE.fullmatch(name):
+                continue
+            out[name.upper()] = value.strip()
+    return out
+
+
+@dataclass
+class EffectiveRow:
+    key: str
+    env: str
+    ledger_default: str
+    settings_field: str = ""
+    settings_default: str = ""
+    code_default: str = ""
+    env_file: str = ""
+    effective: str = ""
+    verdict: str = ""
+
+    def to_dict(self) -> dict[str, str]:
+        return {
+            "key": self.key,
+            "env": self.env,
+            "ledger_default": self.ledger_default,
+            "settings_field": self.settings_field,
+            "settings_default": self.settings_default,
+            "code_default": self.code_default,
+            "env_file": self.env_file,
+            "effective": self.effective,
+            "verdict": self.verdict,
+        }
+
+
+def scan_env_defaults(files: dict[str, list[str]]) -> dict[str, list[str]]:
+    """env 名 → 代码里出现过的默认值列表（去重前，保留重复以便判「多处一致」）。
+
+    只收带字面量默认值的调用；``os.environ.get("X")`` 无默认的可读点收为空串，
+    它意味着「不配置就是 None」，行为取决于调用方，不能算默认值。
+    """
+    out: dict[str, list[str]] = {}
+    for lines in files.values():
+        for line in lines:
+            for match in ENV_READ_RE.finditer(line):
+                name = (match.group(1) or match.group(3) or "").upper()
+                if not name:
+                    continue
+                raw = match.group(2) if match.group(1) else match.group(4)
+                out.setdefault(name, []).append(raw if raw is not None else "")
+    return out
+
+
+def classify(row: EffectiveRow) -> str:
+    """判读一行：部署显式值 > pydantic 字段默认 > 代码字面量默认，逐层降级。"""
+    if not row.env:
+        return "NO-ENV"
+    if row.env_file:
+        same = normalize_flag(row.env_file) == normalize_flag(row.ledger_default)
+        return "ENV-SAME" if same else "ENV-CONFLICT"
+    if row.settings_field:
+        same = normalize_flag(row.settings_default) == normalize_flag(row.ledger_default)
+        return "MATCH" if same else "LEDGER-GAP"
+    if row.code_default:
+        if " | " in row.code_default:
+            return "MULTI-DEFAULT"
+        same = normalize_flag(row.code_default) == normalize_flag(row.ledger_default)
+        return "CODE-MATCH" if same else "CODE-GAP"
+    return "NO-FIELD"
+
+
+def collect(
+    only: str | None = None, files: dict[str, list[str]] | None = None
+) -> list[EffectiveRow]:
+    """对台账每一条取「代码默认 / .env 覆盖 / 生效值」三列。
+
+    取不到 Settings 会向上抛 —— 调用方据此判未判定，不回落成「全部 NO-FIELD」
+    冒充已经查过。``files`` 可由调用方传入已扫好的源码表，避免重复遍历。
+    """
+    from app.core.capability_matrix import get_capability_matrix
+    from app.core.config import Settings
+
+    model_fields = Settings.model_fields
+    env_map = parse_env_file(ENV_FILE)
+    source = files if files is not None else load_py_files(APP_ROOT)
+    code_defaults = scan_env_defaults(source)
+    rows: list[EffectiveRow] = []
+    for item in get_capability_matrix():
+        key = str(item.get("key") or "")
+        if only and key != only:
+            continue
+        env = str(item.get("env") or "")
+        row = EffectiveRow(
+            key=key,
+            env=env,
+            ledger_default=str(item.get("default") or ""),
+        )
+        if env:
+            env_name = env.strip().upper()
+            field_name = env.strip().lower()
+            info = model_fields.get(field_name)
+            if info is not None:
+                row.settings_field = field_name
+                raw: Any = info.default
+                row.settings_default = "" if raw is PydanticUndefined else str(raw)
+            hits = code_defaults.get(env_name, [])
+            distinct = sorted({value for value in hits})
+            if len(distinct) == 1:
+                row.code_default = distinct[0]
+            elif len(distinct) > 1:
+                # 同一 env 有多个不同默认值 —— 行为取决于走哪条调用路径，
+                # 这是比「默认值写错」更隐蔽的一类，原样并列出来。
+                row.code_default = " | ".join(distinct)
+            if not row.code_default and env_name in FLAG_DEFAULTS:
+                # 已迁到 app/core/env_flags 的开关：默认值只在 DEFAULTS 里写一次，
+                # 代码里不再有字面量，探针必须读同一张表才知道它默认是什么。
+                row.code_default = FLAG_DEFAULTS[env_name]
+            row.env_file = env_map.get(env_name, "")
+            if row.env_file:
+                row.effective = row.env_file
+            elif row.settings_field:
+                row.effective = row.settings_default
+            elif row.code_default and " | " not in row.code_default:
+                row.effective = row.code_default
+            else:
+                # 纯 env 型且 .env 未设、代码里又无唯一字面量默认：
+                # 生效值取不到，留空表示「未取到」，不拿台账冒充实测。
+                row.effective = ""
+        row.verdict = classify(row)
+        rows.append(row)
+    return rows
+
+
+def summarize(rows: list[EffectiveRow]) -> dict[str, int]:
+    counts: dict[str, int] = {}
+    for row in rows:
+        counts[row.verdict] = counts.get(row.verdict, 0) + 1
+    return counts
+
+
+def effective_on_off(rows: list[EffectiveRow]) -> tuple[int, int, int]:
+    """返回（判定为 ON 的条数，判定为 OFF 的条数，判不出的条数）。"""
+    on = off = unknown = 0
+    for row in rows:
+        norm = normalize_flag(row.effective)
+        if norm == "ON":
+            on += 1
+        elif norm == "OFF":
+            off += 1
+        else:
+            unknown += 1
+    return on, off, unknown
+
+
+def render_text(rows: list[EffectiveRow]) -> str:
+    counts = summarize(rows)
+    on, off, unknown = effective_on_off(rows)
+    lines = [
+        "# 运行时生效值",
+        "",
+        f"台账 {len(rows)} 条；生效值判读 ON {on} 条 / OFF {off} 条 / 判不出 {unknown} 条。",
+        "",
+        "## 判读分布",
+        "",
+    ]
+    for verdict in sorted(counts):
+        lines.append(f"- {verdict}: {counts[verdict]}")
+    conflicts = [r for r in rows if r.verdict == "ENV-CONFLICT"]
+    gaps = [r for r in rows if r.verdict == "LEDGER-GAP"]
+    multi = [r for r in rows if r.verdict == "MULTI-DEFAULT"]
+    codegaps = [r for r in rows if r.verdict == "CODE-GAP"]
+    lines.extend(["", f"## 部署覆盖与台账相反（{len(conflicts)} 条）", ""])
+    if conflicts:
+        for r in conflicts:
+            lines.append(
+                f"- `{r.key}`：台账 {r.ledger_default!r} → .env {r.env_file!r}"
+                f"（{r.env}）"
+            )
+    else:
+        lines.append("无。")
+    lines.extend(["", f"## 台账与代码默认不一致（{len(gaps)} 条）", ""])
+    if gaps:
+        for r in gaps:
+            lines.append(
+                f"- `{r.key}`：台账 {r.ledger_default!r} vs "
+                f"`Settings.{r.settings_field}` {r.settings_default!r}"
+            )
+    else:
+        lines.append("无。")
+    lines.extend(["", f"## 同一 env 多个不同默认值（{len(multi)} 条）", ""])
+    if multi:
+        for r in multi:
+            lines.append(f"- `{r.key}`（{r.env}）：{r.code_default}")
+    else:
+        lines.append("无。")
+    lines.extend(["", f"## 台账与代码字面量默认不一致（{len(codegaps)} 条）", ""])
+    if codegaps:
+        for r in codegaps:
+            lines.append(f"- `{r.key}`（{r.env}）：台账 {r.ledger_default!r} vs 代码 {r.code_default!r}")
+    else:
+        lines.append("无。")
+    return "\n".join(lines)
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description="对账运行时生效值：代码默认 / .env / 生效")
+    parser.add_argument("--json", action="store_true", help="输出 JSON 而不是 Markdown")
+    parser.add_argument("--only", type=str, default=None, help="只看某一条 key")
+    args = parser.parse_args(argv)
+
+    try:
+        rows = collect(only=args.only)
+    except Exception as exc:  # noqa: BLE001 - 取不到 Settings 或台账 ⇒ 未判定
+        print(f"运行时生效值取不到，判未判定：{exc}", file=sys.stderr)
+        return 2
+
+    if args.json:
+        print(
+            json.dumps(
+                {
+                    "total": len(rows),
+                    "counts": summarize(rows),
+                    "rows": [row.to_dict() for row in rows],
+                },
+                ensure_ascii=False,
+                indent=2,
+            )
+        )
+    else:
+        print(render_text(rows))
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

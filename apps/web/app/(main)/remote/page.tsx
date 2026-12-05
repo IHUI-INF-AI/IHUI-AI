@@ -8,7 +8,7 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, MonitorPlay, Power, Radio } from 'lucide-react'
+import { Loader2, Maximize2, Minimize2, MonitorPlay, Power, Radio } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
 import { fetchApi } from '@/lib/api'
@@ -104,8 +104,100 @@ export default function RemotePage() {
   const [hostInfo, setHostInfo] = React.useState<HostStatus | null>(null)
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
+  const videoRef = React.useRef<HTMLVideoElement>(null)
+  // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
+  const surfaceRef = React.useRef<HTMLDivElement>(null)
+  // 手机浏览器里「全屏」必须由用户手势发起，脚本不能自己调，所以挂在触摸落下那一刻。
+  // 布局本身已经按 immersive 铺满整屏，全屏 API 只是额外把地址栏也收掉；
+  // 拿不到权限时画面照样满屏，不会退回半屏。
+  const rootRef = React.useRef<HTMLDivElement>(null)
+  const [fullscreen, setFullscreen] = React.useState(false)
+  // 桌面 16:9、手机竖握 9:19.5，等比缩放必然上下留黑；锁横屏是不裁画面又能铺满的唯一办法。
+  // Chrome 安卓只允许在全屏态里锁方向，所以必须排在 requestFullscreen 成功之后。
+  const lockLandscape = React.useCallback((dbg: (m: string) => void) => {
+    const so = typeof screen !== 'undefined' ? screen.orientation : undefined
+    if (!so || typeof so.lock !== 'function') {
+      dbg('no-orient')
+      return
+    }
+    try {
+      const r = so.lock('landscape')
+      if (r && typeof r.then === 'function') {
+        r.then(() => dbg('land')).catch((err: unknown) => dbg('land-err:' + String(err)))
+      }
+    } catch (err) {
+      dbg('land-throw:' + String(err))
+    }
+  }, [])
+  const unlockOrientation = React.useCallback(() => {
+    // 退出全屏必须解锁，否则用户会一直卡在横屏
+    try {
+      const so = typeof screen !== 'undefined' ? screen.orientation : undefined
+      if (so && typeof so.unlock === 'function') so.unlock()
+    } catch {
+      // 忽略
+    }
+  }, [])
+  React.useEffect(() => {
+    const onChange = () => {
+      const fs = Boolean(document.fullscreenElement)
+      setFullscreen(fs)
+      if (!fs) unlockOrientation()
+    }
+    document.addEventListener('fullscreenchange', onChange)
+    onChange()
+    return () => document.removeEventListener('fullscreenchange', onChange)
+  }, [unlockOrientation])
+  const enterFullscreen = React.useCallback(() => {
+    if (typeof document === 'undefined') return
+    // 失败原因留在 dataset 上，真机排查时能从调试器一眼看到
+    const dbg = (m: string) => {
+      try {
+        document.documentElement.dataset.fsLast = m
+      } catch {
+        // 忽略
+      }
+    }
+    if (document.fullscreenElement) return
+    const el = rootRef.current
+    if (!el) {
+      dbg('no-el')
+      return
+    }
+    if (!document.fullscreenEnabled) {
+      dbg('disabled')
+      return
+    }
+    try {
+      const p = el.requestFullscreen()
+      dbg('called')
+      if (p && typeof p.then === 'function') {
+        p.then(() => lockLandscape(dbg)).catch((err: unknown) => dbg('reject:' + String(err)))
+      }
+    } catch (err) {
+      // 某些 WebView 里没有这个入口，忽略：布局本身已经是满屏
+      dbg('throw:' + String(err))
+    }
+  }, [lockLandscape])
+  const toggleFullscreen = React.useCallback(() => {
+    if (typeof document === 'undefined') return
+    if (document.fullscreenElement) {
+      unlockOrientation()
+      void document.exitFullscreen().catch(() => {})
+      return
+    }
+    enterFullscreen()
+  }, [enterFullscreen, unlockOrientation])
   const wsRef = React.useRef<WebSocket | null>(null)
   const decoderRef = React.useRef<VideoDecoder | null>(null)
+  // 安卓 Chrome 至今没有 WebCodecs（VideoDecoder 为 undefined），只能走 MSE 播 fMP4；
+  // 桌面 Chrome 有 WebCodecs，走原来的 AVCC 直解，延迟更低。
+  const [transport, setTransport] = React.useState<'avcc' | 'fmp4'>('avcc')
+  const transportRef = React.useRef<'avcc' | 'fmp4'>('avcc')
+  const msRef = React.useRef<MediaSource | null>(null)
+  const sourceBufferRef = React.useRef<SourceBuffer | null>(null)
+  const sbCodecRef = React.useRef('')
+  const mseQueueRef = React.useRef<ArrayBuffer[]>([])
   const framesRef = React.useRef(0)
   const bytesRef = React.useRef(0)
   const phaseRef = React.useRef<Phase>('idle')
@@ -140,9 +232,103 @@ export default function RemotePage() {
       decoderRef.current.close()
     }
     decoderRef.current = null
+    const ms = msRef.current
+    if (ms) {
+      try {
+        if (sourceBufferRef.current && ms.readyState === 'open')
+          ms.removeSourceBuffer(sourceBufferRef.current)
+      } catch {
+        // 已经 detached 就什么都不用做
+      }
+      msRef.current = null
+      sourceBufferRef.current = null
+      sbCodecRef.current = ''
+      mseQueueRef.current = []
+    }
   }, [])
 
   React.useEffect(() => () => teardown(), [teardown])
+
+  // 一进页面就把传输面定下来：有 WebCodecs 用 AVCC 直解，没有就用 fMP4+MSE 播放。
+  // 安卓 Chrome 全系没有 VideoDecoder，判定必须在建连之前完成。
+  React.useEffect(() => {
+    const can = typeof window !== 'undefined' && 'VideoDecoder' in window
+    const pick = can ? 'avcc' : 'fmp4'
+    transportRef.current = pick
+    setTransport(pick)
+  }, [])
+
+  const flushMse = React.useCallback(() => {
+    const sb = sourceBufferRef.current
+    const ms = msRef.current
+    if (!sb || !ms || ms.readyState !== 'open' || sb.updating) return
+    const next = mseQueueRef.current.shift()
+    if (!next) return
+    try {
+      sb.appendBuffer(next)
+    } catch {
+      // 坏片丢掉，等下一片；updateend 会继续把队列推下去
+    }
+  }, [])
+
+  const onMseUpdate = React.useCallback(() => {
+    const video = videoRef.current
+    if (video && video.buffered.length > 0) {
+      const end = video.buffered.end(video.buffered.length - 1)
+      // fMP4 分片只进不出会把延迟越拖越大，超过 0.4 秒就追到最新
+      if (end - video.currentTime > 0.4) video.currentTime = end - 0.15
+    }
+    flushMse()
+  }, [flushMse])
+
+  const setupMse = React.useCallback(
+    (codec: string) => {
+      const video = videoRef.current
+      if (!video) return
+      // 幂等：被控端可能重复下发 ready；每来一次就重建 MediaSource 会把已经
+      // 排队等着的初始化段（ftyp+moov）清掉，之后所有分片都因缺初始化而解析失败。
+      // 这里只认“同一个 codec 已经建过”，不要求 sourceBuffer 已就绪——sourceopen
+      // 是异步的，若等到 sb 建好才认为“已初始化”，中间来的第二个 ready 仍会重建。
+      if (msRef.current && sbCodecRef.current === codec) return
+      const ms = new MediaSource()
+      msRef.current = ms
+      sourceBufferRef.current = null
+      sbCodecRef.current = codec
+      mseQueueRef.current = []
+      video.src = URL.createObjectURL(ms)
+      const open = () => {
+        try {
+          // 被控端报的 codec 来自真实 SPS；再兜几个常见档位，避免大小写或档位差异导致整条流播不了
+          const candidates = [
+            `video/mp4; codecs="${codec}"`,
+            'video/mp4; codecs="avc1.42C01F"',
+            'video/mp4; codecs="avc1.42E01E"',
+            'video/mp4; codecs="avc1.640028"',
+            'video/mp4; codecs="avc1.640033"',
+          ]
+          const mime = candidates.find((m) => MediaSource.isTypeSupported(m))
+          if (!mime) {
+            setPhase('error')
+            setMessage(`这台设备的 MSE 不支持 H.264（${codec}）`)
+            return
+          }
+          const sb = ms.addSourceBuffer(mime)
+          sb.mode = 'segments'
+          sb.addEventListener('updateend', onMseUpdate)
+          sb.addEventListener('error', () => setMessage('视频分片被拒绝：编码档位与该设备不匹配'))
+          sourceBufferRef.current = sb
+          flushMse()
+        } catch (e) {
+          setPhase('error')
+          setMessage(`MSE 初始化失败：${String(e)}`)
+        }
+      }
+      if (ms.readyState === 'open') open()
+      else ms.addEventListener('sourceopen', open, { once: true })
+      void video.play().catch(() => {})
+    },
+    [flushMse, onMseUpdate],
+  )
 
   const onFrame = React.useCallback((frame: VideoFrame) => {
     const canvas = canvasRef.current
@@ -174,7 +360,16 @@ export default function RemotePage() {
     const now = Date.now()
     if (!force && now - startSentAt.current < 1500) return
     startSentAt.current = now
-    ws.send(JSON.stringify({ type: 'start', codec: 'h264', bitrateMbps: 20, fps: 60 }))
+    ws.send(
+      JSON.stringify({
+        type: 'start',
+        codec: 'h264',
+        bitrateMbps: 20,
+        fps: 60,
+        // 被控端据此选封装：avcc 出裸 NAL+9 字节头，fmp4 出 moof+mdat 分片
+        transport: transportRef.current,
+      }),
+    )
   }, [])
 
   const handleControl = React.useCallback(
@@ -182,6 +377,13 @@ export default function RemotePage() {
       const kind = String(msg.type ?? '')
       if (kind === 'ready') {
         const codec = String(msg.codec ?? 'avc1.42E01E')
+        if (String(msg.transport ?? '') === 'fmp4' || transportRef.current === 'fmp4') {
+          // 手机端没有 WebCodecs：用 MSE 播被控端打好的 fMP4 分片
+          setupMse(codec)
+          setPhase('streaming')
+          setMessage('')
+          return
+        }
         const description = base64ToBytes(String(msg.description ?? ''))
         const decoder = new VideoDecoder({
           output: onFrame,
@@ -232,7 +434,7 @@ export default function RemotePage() {
         setMessage(String(msg.message ?? '被控端报错'))
       }
     },
-    [onFrame, sendStart],
+    [onFrame, sendStart, setupMse],
   )
 
   const onMessage = React.useCallback(
@@ -246,6 +448,17 @@ export default function RemotePage() {
         return
       }
       const buffer = ev.data as ArrayBuffer
+      if (transportRef.current === 'fmp4') {
+        // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
+        bytesRef.current += buffer.byteLength
+        mseQueueRef.current.push(buffer)
+        // 最多压 120 片（约 2 秒），再多丢最旧的，防止内存被拖爆
+        if (mseQueueRef.current.length > 120)
+          mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
+        flushMse()
+        framesRef.current += 1
+        return
+      }
       if (buffer.byteLength < 9) return
       bytesRef.current += buffer.byteLength
       const decoder = decoderRef.current
@@ -267,7 +480,7 @@ export default function RemotePage() {
         // 个别坏帧不打断整条流，等下一个关键帧
       }
     },
-    [handleControl],
+    [handleControl, flushMse],
   )
 
   const connect = React.useCallback(
@@ -348,8 +561,8 @@ export default function RemotePage() {
   }, [zoom])
 
   React.useEffect(() => {
-    const canvas = canvasRef.current
-    if (!canvas) return
+    const surface = surfaceRef.current
+    if (!surface) return
     // 触控板模式的虚拟光标：跨手势保持位置，手感像笔记本触控板
     const pointer = { x: 0.5, y: 0.5 }
     let startX = 0
@@ -371,7 +584,7 @@ export default function RemotePage() {
     let lastEndAt = 0
 
     const toNorm = (clientX: number, clientY: number) => {
-      const rect = canvas.getBoundingClientRect()
+      const rect = surface.getBoundingClientRect()
       return {
         x: (clientX - rect.left) / Math.max(1, rect.width),
         y: (clientY - rect.top) / Math.max(1, rect.height),
@@ -480,7 +693,7 @@ export default function RemotePage() {
         sendInput({ type: 'mouse_move', x: p.x, y: p.y })
       } else {
         // 触控板：手指走一屏 ≈ 光标走一屏；按画布尺寸归一化，被控端分辨率无关
-        const rect = canvas.getBoundingClientRect()
+        const rect = surface.getBoundingClientRect()
         pointer.x = Math.min(1, Math.max(0, pointer.x + dx / Math.max(1, rect.width)))
         pointer.y = Math.min(1, Math.max(0, pointer.y + dy / Math.max(1, rect.height)))
         startX = t.clientX
@@ -515,6 +728,9 @@ export default function RemotePage() {
         }
         sendInput({ type: 'mouse_button', button: 'left', down: true })
         sendInput({ type: 'mouse_button', button: 'left', down: false })
+        // 轻点顺手把地址栏也收掉：浏览器只认用户手势里发起的 requestFullscreen。
+        // 拿不到权限也不影响使用，布局本身已经铺满整屏。
+        enterFullscreen()
       }
       // 三指轻点 = 软键盘
       if (threeAt > 0 && now - threeAt < 450) setKeyboardOpen((v) => !v)
@@ -524,18 +740,18 @@ export default function RemotePage() {
       moved = false
     }
 
-    canvas.addEventListener('touchstart', onStart, { passive: false })
-    canvas.addEventListener('touchmove', onMove, { passive: false })
-    canvas.addEventListener('touchend', onEnd, { passive: false })
-    canvas.addEventListener('touchcancel', onEnd, { passive: false })
+    surface.addEventListener('touchstart', onStart, { passive: false })
+    surface.addEventListener('touchmove', onMove, { passive: false })
+    surface.addEventListener('touchend', onEnd, { passive: false })
+    surface.addEventListener('touchcancel', onEnd, { passive: false })
     return () => {
       window.clearTimeout(holdTimer)
-      canvas.removeEventListener('touchstart', onStart)
-      canvas.removeEventListener('touchmove', onMove)
-      canvas.removeEventListener('touchend', onEnd)
-      canvas.removeEventListener('touchcancel', onEnd)
+      surface.removeEventListener('touchstart', onStart)
+      surface.removeEventListener('touchmove', onMove)
+      surface.removeEventListener('touchend', onEnd)
+      surface.removeEventListener('touchcancel', onEnd)
     }
-  }, [sendInput])
+  }, [sendInput, enterFullscreen])
 
   const sendCompose = React.useCallback(() => {
     const text = compose
@@ -662,6 +878,9 @@ export default function RemotePage() {
 
   const busy = phase === 'connecting' || phase === 'waiting'
   const showDevicePicker = (phase === 'idle' || phase === 'error') && devices.length > 0
+  // 有画面（或正在等画面）时，手机上必须是画面铺满、控件浮层，和 UU 远程一致；
+  // 没画面时才退回文档流，方便选设备。
+  const immersive = phase === 'streaming' || phase === 'waiting'
 
   // 手机 App 点某台设备进来时会带 ?device=<id>：列表一拉到就直接连，
   // 不用在手机上再点一次卡片；同一台只自动连一次，避免掉线后被反复重连。
@@ -679,11 +898,29 @@ export default function RemotePage() {
     // 层级取 1005：高于浮层档（--z-overlay:1000，AI 面板用的 z-sticky 是 990），
     // 低于弹窗档（--z-modal:2000），保证登录弹窗/确认框仍能盖在页面上。
     <div
-      data-remote-build="uu-2"
-      className="mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 max-md:fixed max-md:inset-0 max-md:z-[1005] max-md:mx-0 max-md:max-w-none max-md:overflow-y-auto max-md:bg-background"
+      ref={rootRef}
+      data-remote-build="uu-4"
+      className={
+        'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 ' +
+        'max-md:fixed max-md:inset-0 max-md:z-[1005] max-md:mx-0 max-md:max-w-none ' +
+        (immersive
+          ? 'max-md:gap-0 max-md:overflow-hidden max-md:bg-black max-md:p-0 '
+          : 'max-md:overflow-y-auto max-md:bg-background')
+      }
     >
-      <div className="flex flex-wrap items-center gap-3">
-        <div className="flex items-center gap-2 text-lg font-semibold">
+      <div
+        className={
+          'flex flex-wrap items-center gap-3 ' +
+          (immersive
+            ? 'max-md:absolute max-md:inset-x-0 max-md:top-0 max-md:z-20 max-md:flex-nowrap max-md:gap-2 max-md:bg-black/60 max-md:px-3 max-md:py-2'
+            : '')
+        }
+      >
+        <div
+          className={
+            'flex items-center gap-2 text-lg font-semibold ' + (immersive ? 'max-md:hidden' : '')
+          }
+        >
           <MonitorPlay className="h-5 w-5" />
           远程控制
         </div>
@@ -700,13 +937,37 @@ export default function RemotePage() {
           <button
             type="button"
             onClick={disconnect}
-            className="inline-flex h-9 items-center gap-2 rounded-md border border-stroke-strong px-4 text-sm hover:bg-black/5 dark:hover:bg-white/5"
+            aria-label="断开"
+            className={
+              'inline-flex h-9 items-center gap-2 rounded-md border border-stroke-strong px-4 text-sm hover:bg-black/5 dark:hover:bg-white/5 ' +
+              (immersive
+                ? 'max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
+                : '')
+            }
           >
             <Power className="h-4 w-4" />
-            断开
+            <span className="max-md:hidden">断开</span>
           </button>
         )}
-        <span className="inline-flex items-center gap-1.5 text-sm text-black/60 dark:text-white/60">
+        {immersive && (
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            aria-label={fullscreen ? '退出全屏' : '全屏'}
+            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+          >
+            {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
+            <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
+          </button>
+        )}
+        <span
+          className={
+            'inline-flex items-center gap-1.5 text-sm text-black/60 dark:text-white/60 ' +
+            (immersive
+              ? 'max-md:ml-auto max-md:whitespace-nowrap max-md:text-xs max-md:text-white/75'
+              : '')
+          }
+        >
           {busy ? <Loader2 className="h-4 w-4 animate-spin" /> : <Radio className="h-4 w-4" />}
           {phase === 'idle' && '未连接'}
           {phase === 'connecting' && '正在连接…'}
@@ -715,7 +976,12 @@ export default function RemotePage() {
           {phase === 'error' && '连接异常'}
         </span>
         {stats.width > 0 && (
-          <span className="text-sm tabular-nums text-black/60 dark:text-white/60">
+          <span
+            className={
+              'text-sm tabular-nums text-black/60 dark:text-white/60 ' +
+              (immersive ? 'max-md:hidden' : '')
+            }
+          >
             {stats.width}×{stats.height} · {stats.fps} 帧/秒 · {stats.kbps} kbps
           </span>
         )}
@@ -797,18 +1063,35 @@ export default function RemotePage() {
         </div>
       )}
 
-      <div className="relative overflow-hidden rounded-xl border border-stroke-default bg-black">
+      <div
+        className={
+          immersive
+            ? 'relative flex-1 overflow-hidden bg-black max-md:min-h-0 max-md:rounded-none max-md:border-0'
+            : 'relative overflow-hidden rounded-xl border border-stroke-default bg-black'
+        }
+      >
         {/* 缩放/平移只作用于本地画面，被控端分辨率不变；canvas 的 getBoundingClientRect
             会反映变换后的尺寸，所以触摸坐标归一化在放大后依然是准的 */}
         <div
-          className="origin-center"
+          ref={surfaceRef}
+          className={
+            immersive
+              ? 'absolute inset-0 flex items-center justify-center'
+              : 'relative origin-center'
+          }
           style={{ transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})` }}
         >
           <canvas
             ref={canvasRef}
             tabIndex={0}
             className="block h-auto w-full touch-none outline-none"
-            style={{ aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9' }}
+            style={{
+              display: transport === 'fmp4' ? 'none' : 'block',
+              aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9',
+              ...(immersive
+                ? { width: '100%', height: '100%', objectFit: 'contain' as const }
+                : {}),
+            }}
             onMouseMove={(e) => {
               const p = normalized(e)
               sendInput({ type: 'mouse_move', x: p.x, y: p.y })
@@ -832,6 +1115,21 @@ export default function RemotePage() {
               sendInput({ type: 'key', code: e.code, down: false })
             }}
           />
+          {/* 手机端没有 WebCodecs，画面由 MSE 播 fMP4；video 与 canvas 共用同一套手势层 */}
+          <video
+            ref={videoRef}
+            playsInline
+            muted
+            autoPlay
+            className="block h-auto w-full touch-none outline-none"
+            style={{
+              display: transport === 'fmp4' ? 'block' : 'none',
+              aspectRatio: stats.width > 0 ? `${stats.width} / ${stats.height}` : '16 / 9',
+              ...(immersive
+                ? { width: '100%', height: '100%', objectFit: 'contain' as const }
+                : {}),
+            }}
+          />
         </div>
         {phase !== 'streaming' && (
           <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-white/50">
@@ -841,7 +1139,13 @@ export default function RemotePage() {
       </div>
 
       {/* 手机上没有鼠标，操作方式必须显式告诉人；手感与 UU 远程一致 */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+      <div
+        className={
+          immersive
+            ? 'flex flex-wrap items-center justify-between gap-2 text-xs max-md:absolute max-md:inset-x-0 max-md:bottom-0 max-md:z-20 max-md:gap-1.5 max-md:bg-black/60 max-md:px-2 max-md:py-2 max-md:[&_button]:border-white/25 max-md:[&_button]:text-white/85'
+            : 'flex flex-wrap items-center justify-between gap-2 text-xs'
+        }
+      >
         <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
           {(
             [
@@ -872,7 +1176,7 @@ export default function RemotePage() {
           >
             缩小
           </button>
-          <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50">
+          <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
             {Math.round(zoom * 100)}%
           </span>
           <button
@@ -908,13 +1212,20 @@ export default function RemotePage() {
       </div>
 
       {keyboardOpen && (
-        <div className="flex flex-col gap-2 rounded-md border border-stroke-default p-2">
+        <div
+          className={
+            'flex flex-col gap-2 rounded-md border border-stroke-default p-2 ' +
+            (immersive
+              ? 'max-md:absolute max-md:inset-x-0 max-md:bottom-11 max-md:z-30 max-md:border-white/20 max-md:bg-black/85 max-md:[&_button]:border-white/25 max-md:[&_button]:text-white/85'
+              : '')
+          }
+        >
           <textarea
             value={compose}
             onChange={(e) => setCompose(e.target.value)}
             rows={2}
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
-            className="w-full resize-none rounded border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus"
+            className="w-full resize-none rounded border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
           />
           <div className="flex flex-wrap gap-1 text-xs">
             <button
@@ -952,7 +1263,7 @@ export default function RemotePage() {
         </div>
       )}
 
-      <p className="text-xs text-black/50 dark:text-white/50">
+      <p className="text-xs text-black/50 dark:text-white/50 max-md:hidden">
         手势和 UU 远程一致：单指轻点=左键、长按=按住左键拖拽、双指轻点=右键、双指上下滑=滚动、
         双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；
         浏览器需要支持 WebCodecs（Chrome 94+ / Edge 94+）。

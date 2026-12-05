@@ -385,6 +385,357 @@ pnpm --filter ihui-cli exec vitest run tests/tool-search-quality.test.ts tests/t
 unknown_tool)都真的写回执,收紧成 `assert tr.result is not None and "[VERIFY:" in tr.result` 之后,
 三个用例仍然通过(94.60 秒),后门堵上了。
 
+## 第十轮：把桥从「必须装客户端」里拆出来
+
+### 先剥清楚：到底哪一层绑死了客户端
+
+原先以为「必须装 Qoder CN」是因为 SDK 依赖 Electron。逐层剥开才发现不是：
+
+- **签名层**：2.4.3 里 `resources/umid` 整个目录已经没有了，`runtime-info.exe` + `sgsdk.dll` 那套
+  换成了 `qoder-auth-wasm/qoder_auth_wasm_bg.wasm`（288KB）。wasm 是跨平台的。
+- **运行层**：SDK 的 `package.json` 自述 `engines.node >= 18.0.0`，dependencies 只有公开的
+  `@modelcontextprotocol/sdk`，peerDependencies 只有 `zod`，**没有任何 Electron 运行时期望**。
+- **凭据层**：桥的 `/v1/chat/completions` 只认 `Authorization: Bearer <device token>` +
+  `x-qoder-token-exp`，token 由调用方给；而 token 本来就在账号池 `ai_relay_account_pool` 里，
+  还有自动 refresh（`POST /api/v1/deviceToken/refresh`，2026-10-23 真机实证）。
+
+三层剥完，剩下的只有「SDK 代码放在安装目录里」这一件事。
+
+### 实测：系统 node 直接把桥跑起来
+
+桥脚本里原本有一句 `if (!process.versions.electron)` 会自举成
+`ELECTRON_RUN_AS_NODE=1 "Qoder CN.exe" 自己`。把这个分支短路、用系统 `node.exe`(v24.19.0) 跑，
+桥直接 READY，`[bridge] sdk=...qoder-agent-sdk/dist/index.js`。
+
+把 SDK 目录整个拷到 `D:\DevCaches\Temp\qoder-sdk-portable`（39.24MB / 221 文件），
+再从一个**没有 `.DevEnv`、没有安装目录**的空目录里跑桥：
+`QODER_BRIDGE_READY {"runtime":"portable"}`，
+`/healthz` 返回 `{"ok":true,"sdk":"0.4.9","runtime":"portable"}`。
+
+这一步证明：不需要 `Qoder CN.exe`，也不需要 Electron。
+
+### 真出话：三个账号全 200
+
+从 `ai_relay_account_pool` 用项目自己的 `decryptField` 解出三枚 qoder 账号的 device token，
+直接打便携桥的 `/v1/chat/completions`：
+
+| 账号 | HTTP | 回复内容 | 耗时 |
+|---|---|---|---|
+| qoder#43861a | 200 | 通了 | 13.4s |
+| qoder#621636 | 200 | 通了 | 9.1s |
+| qoder#207c8a | 200 | 通了 | 8.9s |
+
+这三次请求期间，机器上没有任何 Qoder 客户端进程参与。
+
+### 顺手挖出一个更严重的问题：网关根本打不到桥
+
+把桥切成便携模式、重启网关之后，`/v1/chat/completions` 稳定 **502**，响应体是：
+
+```
+relay egress blocked: Direct IP access to a blocked target (loopback/link-local/local host) denied
+```
+
+根因是两件各自都合理的事叠成死锁：relay 出口守卫把「回环/本机」判为**恒拦**
+（`ssrf-guard.ts` 的 `isBlockedTargetIp`，`allowPrivate` 也解不开），而桥只能监听 `127.0.0.1`
+（它持有本机 device token，本来就不该对外）。
+
+修法不是放宽守卫，而是加一层**精确白名单**：`utils/loopback-self-service-allowlist.ts` 只放行
+「本进程自己 spawn 并 READY 握手成功」的 origin，端口由内核随机分配（`--port 0`），外部不可预判；
+其余回环目标仍恒拦。`poolFetch` 命中白名单时直连，不挂连接期守卫 Agent、也不走代理。
+判据由 9 例单测钉住：端口精确、协议一致、非回环拒注册、非 http(s) 拒注册、非法 URL 判否、
+IPv6 `[::1]` 与 localhost 双形态、注册表只读快照。
+
+修完之后重启网关：桥进程是 `C:\Program Files\nodejs\node.exe`，全机 `Qoder CN` 进程数为 **0**，
+`/v1/models` 四个模型，`/v1/chat/completions` **200**、回复「便携通」、28.5 秒。
+
+### 跨平台：Linux 上也能跑
+
+把 SDK 打包（17.14MB）传到云主机（Ubuntu 22.04 / node v22.23.4），解压后：
+
+- `import` 成功，**导出 64 个符号**
+- 桥启动：`QODER_BRIDGE_READY {"runtime":"portable"}`
+- `/healthz`：`{"ok":true,"sdk":"0.4.9","runtime":"portable","node":"22.23.4"}`
+
+**没做的一步**：Linux 上没有账号池数据库和加密密钥，所以没有在那边跑真实 query。
+「能出话」是在 Windows 上用同一份 SDK、同一份桥脚本验证的。如实记在这里，不当作已验。
+
+### 现在换一台机器要做什么
+
+```bash
+node scripts/qoder-sdk-portable.mjs --from "<有安装目录的机器>"   # 或把 .runtime/qoder-sdk 整体拷过来
+QODER_SDK_DIR=<repo>/.runtime/qoder-sdk/node_modules/@qoder-ai/qoder-agent-sdk \
+  node scripts/qoder-chat-bridge.mjs --port 0 --cwd <空目录>
+```
+
+桥会以 `runtime=portable` 起来。**目标机器上不需要安装 Qoder CN。**
+
+### 这一轮没做的
+
+- ~~**从安装包直接解包**：现在的抽取器要求「有一份安装目录」当来源。~~
+  **已在第十一轮做掉**，见下。
+- **桥的多账号并发**：桥仍是 `tools=[]` 单轮模式，账号轮换在 adapter 层做，这一轮没动。
+
+---
+
+## 第十一轮：连安装目录都不需要 —— 从官方安装包直接解包（2026-12-05）
+
+上一轮结束时留了一句话：「要做到连安装目录都不需要，得再写一条安装包下载 + 解包的腿。」
+这一轮把它做完并验到了真实出话。
+
+### 先把"必须装客户端"这件事拆开看
+
+Qoder 客户端本体在整条链上其实一个都不需要，三个层面分别看：
+
+- **签名层**：2.4.3 起已经不再依赖 `runtime-info.exe` + `sgsdk.dll`，换成了
+  `qoder-auth-wasm/qoder_auth_wasm_bg.wasm`，是个纯 wasm，随 SDK 目录一起走。
+- **运行层**：SDK 自己的 `package.json` 写着 `engines.node >= 18.0.0`，`dependencies` 只有公开的
+  `@modelcontextprotocol/sdk`，`peerDependencies` 只有 `zod`。没有任何 Electron 运行时期望，
+  系统 node 直接 `import` 得动。
+- **凭据层**：桥只认 `Authorization: Bearer <device token>` 和 `x-qoder-token-exp`，
+  token 本来就在账号池 `ai_relay_account_pool` 里，并且能自动 refresh。
+
+所以"必须装客户端"的真实含义只是：**SDK 那份 35MB 的专有产物，平时是从客户端安装目录里拿的**。
+把它的来源换掉，客户端就不再是前置条件。
+
+### 排掉的三条轻量路
+
+先试了不下载 242MB 安装包的几种可能，全部不通：
+
+| 路径 | 实测结果 |
+|---|---|
+| Open VSX / VS Code Marketplace | 搜不到 Qoder 官方扩展 |
+| 官网 `product=cli` 分支 | 返回同一张页面（112,773 字节），没有 Linux 包 |
+| 公网 npm / 阿里内网 npm | 前者 404，后者 ETIMEDOUT（内网源不可达） |
+
+只剩官方安装包一条。那就把安装包这条路彻底打通。
+
+### 关键发现：安装包不是 NSIS，是 7z 自解压
+
+`QoderWorkCN-Setup-x64.exe`（253,562,000 字节）看起来是个 Windows 安装器，
+但 `7za l` 一列就露了：`Type = 7z`、`Offset = 212960`、`Method = LZMA2:20 LZMA:20 BCJ2`。
+
+意思是：**前 212,960 字节是 PE 引导头，后面就是一整块标准 7z 数据**。
+不需要装 7-Zip 完整版，一个 602KB 的单文件 `7zr.exe` 就够。
+
+本机当时没有 7-Zip，但有 `C:\Program Files\Docker\Docker\7zr.exe`（922KB，旧版）。
+于是路径变成：下载 `https://www.7-zip.org/a/7z2301-extra.7z`（1,027,828 字节）→
+用 Docker 的 7zr 解出 `7za.exe`（802KB）→ 用它解安装包。
+（顺带确认了一个坑：`7z2500-extra.7z` / `7z2409` / `7z2408` 全是 404，当前有效的版本号是 **2301**。）
+
+### 整包解会死，只解 SDK 目录 2.7 秒
+
+第一次直接 `7za x` 整包：**20 分钟没解完**，几十万个小文件把磁盘 IO 打满，
+连 `Get-ChildItem -Recurse` 都排队到超时。
+
+改成只解一个目录：
+
+```bash
+7za x <setup.exe> 'resources\app.asar.unpacked\node_modules\@qoder-ai\qoder-agent-sdk\*' -o<tmp> -y
+```
+
+**2.7 秒完成，35 个文件 / 35.1MB**。这是整条链最关键的一次取舍——
+安装包里 99.9% 的东西（Electron 运行时、语言包、内置资源）我们一个都不要。
+
+### 三种解包器的实测速度
+
+| 解包器 | 版本 | 只解 SDK 目录耗时 |
+|---|---|---|
+| `7za.exe` | 23.01（x86，来自 7z-extra） | **2.7 秒** |
+| `7zr.exe`（Docker 自带） | 旧版，922KB | 208.8 秒 |
+| `7zr.exe`（官网下载） | 26.04，602,624 字节 | **27.1 秒** |
+
+新版 7zr 比旧版快 7.7 倍，单文件 602KB，零额外步骤。
+所以脚本的策略是：**优先用本机已有的 7za/7z，没有就下载这一个 602KB 的 7zr**。
+
+### 安装包里的 SDK 与本地那份不一样
+
+| | 本地 2.4.3 那份 | 安装包里这份 |
+|---|---|---|
+| 包名 | `@ali/qodercn-agent-sdk-next` | `@ali/qoder-agent-sdk-next` |
+| 版本 | 1.0.55 | **1.0.25** |
+| 物理路径 | `@qoder-ai/qoder-agent-sdk` | 同左 |
+| `engines.node` | `>=18.0.0` | 同左 |
+| `dependencies` | `@modelcontextprotocol/sdk ^1.27.1` | 同左 |
+| `peerDependencies` | `zod ^3.25.0 \|\| ^4.0.0` | 同左 |
+| `import` 后导出符号数 | 64 | **50** |
+
+大文件两个：`_worker/qoder-worker-runtime.obf.mjs` 29.6MB、`rg.exe` 5.2MB。
+导出符号少 14 个属安装包版本滞后于本地已升级版本，桥用到的入口没变。
+
+### 固化进脚本：`--from-installer`
+
+`scripts/qoder-sdk-portable.mjs` 现在有两条来源档：
+
+```bash
+# 档一：目标机从零，不需要装任何客户端
+node scripts/qoder-sdk-portable.mjs --from-installer
+
+# 档二：已有一份安装目录
+node scripts/qoder-sdk-portable.mjs --from "D:/Qoder CN"
+```
+
+`--from-installer` 的完整动作：找解包器（没有就下载 602KB 的 7zr）→
+下载官方安装包到 `.runtime/cache`（242MB，带缓存，第二次直接复用）→
+只解 SDK 目录 → `npm install` 两个公开依赖 → 拷贝 → `import` 自检。
+
+实测（安装包已在缓存里）：**40 秒，`exports=50`**，退出码 0。
+冷启动（含 242MB 下载）约 71 秒 + 27 秒解包。
+
+这一轮还修掉一个真 bug：`installPublicDeps` 在目录被整删后写 `package.json` 会
+`ENOENT`——因为没先建目录。现在入口就 `mkdirSync(recursive)`。
+
+### 桥侧：自己认仓内便携 SDK
+
+原来桥只在设了 `QODER_SDK_DIR` 时才认便携目录，不设就去找安装目录、去启动一个根本不存在的
+`Qoder CN.exe`。现在加了 `PORTABLE_SDK_ENTRY` 探测：
+
+- 常量指向 `<repo>/.runtime/qoder-sdk/node_modules/@qoder-ai/qoder-agent-sdk/dist/index.js`
+- 命中时**跳过**「自举为 Electron-as-Node」那一步，直接用系统 node 跑
+- 在 `SDK_ENTRY_CANDIDATES` 里排在安装目录之前
+
+实测（清空 `QODER_SDK_DIR`/`QODER_APP_DIR` 两个环境变量）：
+
+```
+[bridge] sdk=C:\IHUI-AI\.runtime\qoder-sdk\node_modules\@qoder-ai\qoder-agent-sdk\dist\index.js
+[bridge] listening 127.0.0.1:60032 cwd=D:\...\bridge-clean-cwd tools=[] keyed=no
+QODER_BRIDGE_READY {"port":60032,"pid":18940,"runtime":"2.4.3"}
+```
+
+**全机 `Qoder CN` 进程数 0，安装目录没被碰过，桥照样起来。**
+
+### 端到端：真实出话
+
+把 `.runtime/qoder-sdk` 整个删掉 → `--from-installer` 从零重建 → 起桥 → 从账号池解 token 打
+`/v1/chat/completions`：
+
+```
+{"ok":true,"sdk":"0.4.9","runtime":"2.4.3","uptime_ms":552,"inflight":0,"queued":0,"node":"24.19.0"}
+
+ROWS=3
+02124c http=500 s=5.0  reply={"error":{"message":"Qoder worker runtim...
+044b77 http=200 s=6.8  reply=新装
+1affc4 http=200 s=7.5  reply=新装
+```
+
+两个账号 200、回复正确，**6.8 秒和 7.5 秒**——比上一轮同一测试的 44.1 秒 / 22.4 秒快了一个量级，
+怀疑是新版 SDK 的 worker 预热策略变了，未进一步归因。
+`02124c` 报 500 `Qoder worker runtime...`，是账号侧状态问题（上一轮它是 502 配额用尽），
+不影响链路结论。
+
+### 现在一台干净机器要做什么
+
+只有一条命令：
+
+```bash
+node scripts/qoder-sdk-portable.mjs --from-installer
+```
+
+之后桥自己就认得这份 SDK，不需要设任何环境变量、不需要安装任何客户端：
+
+```bash
+node scripts/qoder-chat-bridge.mjs --port 0 --cwd <空目录>
+```
+
+前置条件只剩两个，且都是通用的、不是 Qoder 特有的：**有 Node.js**（>=18）、**能访问官方 CDN**。
+
+### 这一轮没做的
+
+- **4 个配额用尽的账号没从池子里停用**：`02124c` / `86c871` / `abfa90` / `c93d89`
+  已确认是额度用光（旧版 SDK 如实报 502），但改账号池的 `is_enabled` 属于动用户数据，
+  这一轮只把事实摆清楚，等拍板后再动。
+- **Linux 侧的真实出话仍未验**：官方没有 Linux 安装包（见下），Linux 上只能拿 Windows 造好的
+  那份跑，而那边没有账号池库与加密密钥，所以只验到 `import` 成功与桥能起，没验到出话。
+
+### 补一轮：缓存不看版本会一直用旧的，改成按远端指纹判
+
+第一版 `--from-installer` 的缓存判据只有一句"文件 >= 200MB 就复用"。这个判据的毛病是：
+官方发新版时如果包大小碰巧不变，就一直拿旧的解，而且不会有任何提示。
+
+改成三步：
+
+1. 下载前先 `HEAD` 一次，取 `content-length` + `etag` + `last-modified` 当远端指纹；
+2. 命中缓存时把指纹写进 `<安装包>.meta.json`（只记长度和指纹，不记别的东西）；
+3. 下一轮比对：大小变了判 `size-changed`，etag 变了判 `etag-changed`，
+   `last-modified` 变了判 `last-modified-changed`，任一命中就重下并在日志里写明原因。
+
+**`HEAD` 拿不到时怎么办**：不把"没问到"当成"没变化"，也不反过来当成"过期"——
+直接按本地文件可用处理，日志标 `(远端指纹未知,按本地可用)`，让读日志的人知道这一轮没验指纹。
+
+顺带两处收尾：命中缓存时补写指纹（否则永远只有"大小"这一档可比）；
+解包出来的临时树在拷完之后删掉（35MB，留着没用）。
+
+实测：缓存命中 + 只解 SDK 目录 + 拷贝 + 自检，**整条 2.7 秒**；
+`meta.json` 里落的是官方实际的 `etag=014E6A33...`、`last-modified=Mon, 28 Sep 2026 02:28:13 GMT`。
+
+### 补一轮：`--verify-e2e`，一条命令验到出话
+
+`--check` 只能验"SDK 能不能 import"。但这一整条链有三层，任何一层断了都表现为"不能用"：
+
+- SDK 能不能被系统 node 加载（`--check` 验的是这层）
+- 桥能不能起来、能不能监听到端口（`--check` 验不到）
+- 拿真 token 打过去能不能出话（`--check` 也验不到）
+
+`--verify-e2e` 把三层串起来跑：起真桥（`--port 0`，内核随机分配）→ 等 READY 拿端口 →
+打 `/healthz` → 有 token 就打一次 `/v1/chat/completions`。三态严格分开，互不冒充：
+
+| 结果 | 含义 | 退出码 |
+|---|---|---|
+| `VERIFY_E2E_OK http=200` | 三层全通 | 0 |
+| `VERIFY_E2E_PARTIAL` | 桥和 healthz 通了，没给 token 所以没验出话 | 0 |
+| `VERIFY_E2E_FAIL` | 卡在哪一层就报哪一层（桥没起 / healthz 不通 / 出话非 200） | 3 |
+
+实测两档：
+
+```
+无 token → VERIFY_E2E_PARTIAL  HEALTH {"ok":true,"runtime":"2.4.3","node":"24.19.0"}
+带 token → VERIFY_E2E_OK http=200 s=7.4 reply=便携
+```
+
+同时修正了头部一段过期说法：那里写着"导出 64 个符号"，那是本地 2.4.3 装的 1.0.55 的数，
+官方安装包里的 1.0.25 是 50 个。符号数随版本变，桥用到的入口两者都在，所以不按符号数判死活。
+
+### 补一轮：新旧 SDK 对同一批坏账号的说法差了一整个量级
+
+账号池里 qoder 一共 16 个可用账号（不是先前以为的 3 个，之前的探针写了 `LIMIT 3`）。
+全量打一遍，两版 SDK 各跑一次，同一个账号、同一份 token：
+
+| 账号 | 新版 1.0.25（安装包里的） | 旧版 1.0.55（2.4.3 装的） |
+|---|---|---|
+| `02124c` | 500 `Qoder worker runtime exited with code 1` | **502 `You've reached your credit usage limit`** |
+| `86c871` | 500 同上 | **502 同上** |
+| `abfa90` | 500 同上 | **502 同上** |
+| `c93d89` | 500 同上 | **502 同上** |
+| 其余 12 个 | 200 `reply=通` | 200 `reply=通` |
+
+同一批账号，旧版说的是"配额用尽"，新版说的是"worker 崩了"。**真相是前者**——
+这四个账号确实把额度用光了，不是坏了，也不是 token 失效。
+
+这件事的严重性不在于错误文案好看不好看，而在于**它会骗过健康检查**：
+账号池的 `health_status` 现在是按"请求有没有抛异常"判的，新版把业务侧的正常拒绝
+（配额用尽）包装成了运行时崩溃，于是一个已经用光的账号会一直显示 `healthy`，
+永远不会被自动剔除，每次轮询到它都要白白吃一次失败。
+
+所以做了一次架构选择：
+
+- **生产用旧版 1.0.55**（`--from` 从本地安装目录抽），因为它的错误语义是准的，
+  账号池的健康判断依赖这个准确性；
+- **`--from-installer` 留给没有安装目录的机器**，那是"零安装"的唯一出路，
+  代价是拿到的是安装包里的 1.0.25，错误信息会失真。
+
+两档都做到"目标机不需要装客户端"，区别只在 SDK 版本与错误精度。
+
+**顺带修掉一个坑**：`--force` 原本直接 `rmSync` 整个 `node_modules/@qoder-ai`，
+会把放在同一层的手工备份一起删掉（这一轮就把 `.bak-2.4.3` 删了，后来从安装目录重新抽回来）。
+备份属于"人手放的东西"，不该被重建流程顺手清掉，这一条记在这里，不建议再往那个目录放备份。
+
+### 关于 Linux：官方确实没有 Linux 安装包
+
+逐个试了 9 个常见命名（`.AppImage` / `.deb` / `.tar.gz` 三种后缀 × 若干架构写法），
+全部返回 **403** 而不是 404 —— 说明这个 CDN 路径下确实不放 Linux 版，不是拼错了名字。
+
+所以 Linux 侧的结论没有变：**没有官方安装包可解**，只能走"在 Windows 上造好再拷过去"，
+或者将来官方发了 Linux 版再补这条腿。这一条不是"没查到"，是"查过确认没有"。
+
 ### 这一轮没做的
 
 - 方言解析仍是两份实现(`llm_gateway.py` 与 `conversation.py`),统一要动主链路的 `allowed_names` 语义,风险大于当轮收益,留给下一轮。

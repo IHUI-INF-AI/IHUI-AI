@@ -239,17 +239,6 @@ def _mcp_permission_profiles_enabled_from_env() -> bool:
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
-def _mcp_permissions_instructions_enabled_from_env() -> bool:
-    """权限指令片段开关(env MCP_PERMISSIONS_INSTRUCTIONS_ENABLED,默认 off)。
-
-    遵循统一工程规范。on 时把权限指令片段并入回执;默认 off
-    时不注入任何片段(逐字节等价)。
-    """
-    return os.environ.get(
-        "MCP_PERMISSIONS_INSTRUCTIONS_ENABLED", "false"
-    ).strip().lower() in ("on", "1", "true", "yes")
-
-
 # 模块级可注入配置(测试/生产可注入,默认 None = 不触发改写,off 逐字节等价)
 _MCP_OPENAI_FILE_INPUT_FIELDS: dict[str, list[str]] | None = None
 _MCP_WORLD_STATE_DEFERRED_NAMESPACES: dict[str, str] | None = None

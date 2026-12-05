@@ -28,6 +28,7 @@ import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { redactCredentialText } from '../utils/redact-credential-text.js'
+import { registerLoopbackSelfService } from '../utils/loopback-self-service-allowlist.js'
 
 const HERE = path.dirname(fileURLToPath(import.meta.url))
 /** apps/api/src/services → repo root */
@@ -43,7 +44,7 @@ const READY_TIMEOUT_MS = Number(process.env.QODER_BRIDGE_READY_TIMEOUT_MS || 90_
 const MAX_START_ATTEMPTS = Number(process.env.QODER_BRIDGE_START_ATTEMPTS || 3)
 
 const QODER_BRIDGE_UNAVAILABLE =
-  'QODER_BRIDGE_UNAVAILABLE: 本机 Qoder chat 桥未就绪（需安装 Qoder CN 桌面端，或用 QODER_APP_DIR 指定安装根目录）'
+  'QODER_BRIDGE_UNAVAILABLE: Qoder chat 桥未就绪（需安装 Qoder CN 桌面端，或先跑 node scripts/qoder-sdk-portable.mjs 生成便携 SDK，或设 QODER_APP_DIR / QODER_SDK_DIR）'
 
 export interface QoderBridgeEndpoint {
   baseUrl: string
@@ -124,6 +125,26 @@ function resolveQoderAppRoot(): { root: string; version: string } | null {
   return null
 }
 
+/**
+ * 便携 SDK 目录（2026-12-05）：不装 Qoder 客户端也能跑桥。
+ *
+ * SDK 的 package.json 自述 engines.node>=18、依赖只有公开的 @modelcontextprotocol/sdk 与 zod，
+ * 实测系统 node 可直接 import（导出 64 个符号），桥在无安装目录的空目录里 READY 报 runtime=portable，
+ * 用账号池真实 token 打 /v1/chat/completions 得 http=200。
+ * 目录由 `node scripts/qoder-sdk-portable.mjs` 从安装目录抽取，落到 .runtime/qoder-sdk（不入库）。
+ */
+function resolvePortableSdkDir(): string | null {
+  const explicit = process.env.QODER_SDK_DIR?.trim()
+  const candidates = [
+    explicit,
+    path.join(REPO_ROOT, '.runtime/qoder-sdk/node_modules/@qoder-ai/qoder-agent-sdk'),
+  ].filter((x): x is string => typeof x === 'string' && x.length > 0)
+  for (const dir of candidates) {
+    if (isFile(path.join(dir, 'dist', 'index.js'))) return dir
+  }
+  return null
+}
+
 /** 当前可用端点；未就绪返回 null（调用方必须如实报错，不得伪造成功） */
 export function getQoderBridgeEndpoint(): QoderBridgeEndpoint | null {
   return endpoint
@@ -134,16 +155,20 @@ export function describeQoderBridgeFailure(): string {
 }
 
 function launchOnce(): Promise<QoderBridgeEndpoint> {
-  const app = resolveQoderAppRoot()
-  if (!app) {
-    throw new Error('未找到 Qoder CN 安装（可用 QODER_APP_DIR 指定）')
+  const portableSdk = resolvePortableSdkDir()
+  const app = portableSdk ? null : resolveQoderAppRoot()
+  if (!portableSdk && !app) {
+    throw new Error(
+      '既没有 Qoder CN 安装，也没有便携 SDK（先跑 node scripts/qoder-sdk-portable.mjs；或用 QODER_APP_DIR / QODER_SDK_DIR 指定）',
+    )
   }
   if (!isFile(BRIDGE_SCRIPT)) {
     throw new Error(`桥脚本缺失: ${BRIDGE_SCRIPT}`)
   }
   fs.mkdirSync(BRIDGE_CWD, { recursive: true })
 
-  const exe = path.join(app.root, 'Qoder CN.exe')
+  // 便携模式用当前进程的 node 直接跑桥（SDK 自述只需 Node>=18）；安装模式仍用客户端内置的 Electron-as-Node
+  const exe = portableSdk ? process.execPath : path.join(app!.root, 'Qoder CN.exe')
   const key = crypto.randomBytes(16).toString('hex')
 
   return new Promise<QoderBridgeEndpoint>((resolve, reject) => {
@@ -151,7 +176,14 @@ function launchOnce(): Promise<QoderBridgeEndpoint> {
     // QODER_BRIDGE_KEY —— 桥脚本 arg('key', process.env.QODER_BRIDGE_KEY) 本就支持该
     // 回退,且其自重启分支继承 env,行为等价且不再泄漏到进程列表。
     const proc = spawn(exe, [BRIDGE_SCRIPT, '--port', '0', '--cwd', BRIDGE_CWD], {
-      env: { ...process.env, ELECTRON_RUN_AS_NODE: '1', QODER_BRIDGE_KEY: key },
+      env: {
+        ...process.env,
+        // 便携模式跑的是纯 node，不需要 Electron 旗；但若宿主本身是 Electron（桌面端内嵌），
+        // 仍要这个旗才会以 node 身份执行。安装模式固定要旗（那时 execPath 就是 Qoder CN.exe）。
+        ELECTRON_RUN_AS_NODE: portableSdk ? (process.versions.electron ? '1' : undefined) : '1',
+        QODER_BRIDGE_KEY: key,
+        ...(portableSdk ? { QODER_SDK_DIR: portableSdk } : {}),
+      },
       stdio: ['ignore', 'pipe', 'pipe'],
       windowsHide: true,
     })
@@ -190,9 +222,13 @@ function launchOnce(): Promise<QoderBridgeEndpoint> {
         try {
           const info = JSON.parse(line) as BridgeReadyLine
           if (Number.isInteger(info.port) && info.port > 0) {
+            const baseUrl = `http://127.0.0.1:${info.port}`
+            // 桥是本进程自己 spawn、并刚刚完成 READY 握手的本机服务 → 登记到出口白名单，
+            // 否则 relay 的 SSRF 守卫会把回环恒拦，网关永远打不到它（2026-12-05 实测 502）。
+            registerLoopbackSelfService(baseUrl)
             finish(() =>
               resolve({
-                baseUrl: `http://127.0.0.1:${info.port}`,
+                baseUrl,
                 key,
                 pid: info.pid ?? proc.pid ?? 0,
               }),

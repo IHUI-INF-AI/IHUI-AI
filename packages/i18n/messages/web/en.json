@@ -10000,6 +10000,10 @@
     "title": "AI Career Guidance"
   },
   "aiChat": {
+    "pageAssist": {
+      "looking": "AI is viewing: {page}",
+      "analyze": "Analyze this page"
+    },
     "bindIssue": "Bind issue",
     "actions": {
       "archive": "Archive",
