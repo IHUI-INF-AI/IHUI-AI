@@ -1227,3 +1227,51 @@ INTERNALERROR> OSError: [WinError 6] 句柄无效。
 ### 这一批真正的交付
 
 不是修了十几条测试，是**本机的全量回归从「不存在」变成「能跑」**。第四十一批那两条红星的根因（桩签名漂移、真实环境依赖）本来只要全量跑一次就会暴露 —— 它们红着，恰恰证明之前没有可用的全量回归。现在有了。
+## 第四十四批：模型桩签名与输出契约的批量清偿
+
+这两个问题此前被当成"某几个文件的偶发失败"，实际是**跨 51 个文件、贯穿全部测试面的系统性漂移**。它们的共同点是：测试替身（mock）与生产契约之间的接口没有单点，每个用例各写一份，生产一改就成片失效。
+
+### 桩签名漂移：`tool_choice`
+
+`agent_loop_v2` 调模型时固定带 `tool_choice`（告诉模型"这一轮是否必须调工具"的参数）。只收 `(messages, tools)` 两个位置参数的桩会直接抛 `TypeError: unexpected keyword argument 'tool_choice'`，而主循环对瞬时失败有重试策略 —— 每条用例重试三次，单条耗时两分多钟，失败面上看像"用例本身有问题"。
+
+第四十一批按固定函数名（`mock_llm` / `fake_llm` / `__call__`）扫到 31 个文件。本轮用**参数形态**兜底再扫，抓出 20 个自定义命名的漏网者：`mock_llm_pause`、`mock_llm_finish`、`_noop_llm`、`ok_llm`、`bad_llm`、`_flaky_llm`、`_llm`、`_mock`、`_ok_llm`。全仓合计 **51 个文件**。
+
+修法上有个必须守住的边界：**不能盲目加 `**kwargs`**。`agent_loop_v2` 的 `_detect_on_chunk_support` 把"显式 `on_chunk` 参数或 `**kwargs`"任一命中判为"支持流式回调"，加 `**kwargs` 会让桩意外支持流式，把被测路径改掉。所以统一加**显式 `tool_choice=None`**。
+
+### 输出契约缺口：`tool` 字段
+
+`TOOL_OUTPUT_SCHEMAS`（工具输出契约表）对写文件/读文件/跑命令等工具要求回包带 `ok` + `tool` 两个必填键。缺 `tool` 时执行后置校验判 `output_invalid`，工具结果从"成功"翻成"失败"：
+
+- 回执状态从 `settled_ok`（已结算成功）掉成 `settled_error`（已结算失败），跨进程恢复用例的断言全部拿不到；
+- 交付物 `filesChanged` 归零，看着像"工具没执行"；
+- 权限模式用例里"审批通过后工具执行"的断言拿到的是 error 不是结果。
+
+这一条特别值得记：**工具真的执行了、副作用真的发生了，但结果是"被判定为失败"**。表面是测试断言不过，实际是生产契约在替身上失效。
+
+### 逐文件结果
+
+- `test_agent_crossprocess_resume`：6 failed → **10 passed**（4 分 22 秒）
+- `test_agent_loop_compaction`：10 failed → **12 passed**
+- `test_agent_loop_micro_compaction`：**4 passed**
+- `test_agent_loop_v2`：**2 passed**
+- `test_permission_modes`：7 failed → **15 passed**
+- `test_agent_checkpoint` / `test_agent_deliverables` / `test_agent_engine` / `test_agent_engine_router`：各 1-2 条转绿
+
+全仓 **1565 个测试文件 `py_compile` 全通**。
+
+### 两条测试契约修正（不是为过测试改测试）
+
+**压缩组加自动生效的 fixture，关掉入口 guidance 注入。** `run()` 默认会往历史里追加 4-6 条 `developer` 片段（交付物与文件引用规则、自助工具语义、PTC 提示、沙箱策略、`context_fragments` 补课、世界状态）。它们对压缩是纯噪声：既抬高 token 把"小上下文不该压缩"的用例顶过 micro 回收线，又让"零差异"里"消息数 == 原样"的断言数不准。补课注入本身仍然生效（它有自己的用例），这里只是不让它污染压缩计量。
+
+**`fake_compact_with_llm` 补守线判断。** 真实现只在占用越过触发线时才压，mock 无条件返回 `compressed=True`，第二轮（token 已回落）还会再记一条 `llm` 事件 —— "只压一次"的断言永远不成立。mock 必须遵守被测对象的真实守线。
+
+### 一个真 bug
+
+`apps/ai-service/app/skills/content_engine/tools/distribute_article.py`：取适配器后直接 `adapter.publish(...)`，**没有给 `adapter.db_account_id` 赋值**。适配器内部靠这个键拿账号身份、落画像目录、起浏览器会话；不注入会拿不到身份，甚至串到别的账号。判据 `test_adapter_identity_db_id_injected` 抓到，已补注入并留安全性注释。
+
+这类 bug 的特征是：**功能"能用"，只是可能发到错的账号上**。没有判据盯着就永远发现不了。
+
+### 这一批的真正交付
+
+不是修了 19 条测试，是**把"测试替身与生产契约的接口"这件事从隐性变成显性**：桩要收哪些参数、回包要带哪些键、注入的 developer 片段算不算历史。这三条以前散在 51 个文件里各写一份，现在每一处都有注释说明为什么这么写。
