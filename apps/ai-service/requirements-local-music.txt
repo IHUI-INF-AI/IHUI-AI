@@ -3,6 +3,8 @@
 #   uv pip install torch==2.9.1+cu128 torchaudio==2.9.1+cu128 \
 #     --index-url https://mirrors.nju.edu.cn/pytorch/whl/cu128
 #   uv pip install -r requirements-local-music.txt
+# 注意：uv sync（默认 exact）会把本文件装的包判为多余并卸载；装完请改用 `uv sync --inexact`，
+#       或在需要本机功能期间不要再跑 uv sync（2026-12-06 登记）。
 # 然后下载模型：
 #   python scripts/download_local_music_model.py
 torch==2.9.1+cu128
