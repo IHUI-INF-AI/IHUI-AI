@@ -1,12 +1,13 @@
 # © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 """成本预检区间口径测试(2026-12-05 二次校准)。
 
 锁住三件事:
-- 短输入优先用输入桶内 P50/P75,不再被全局输出/输入比抬到 500+;
+- 短输入优先用输入桶内 P50/P90,不再被全局输出/输入比抬到 500+;
 - 桶样本不足才回落全局分位,且比例必须封顶;
-- API 同时返回 P50 下界与 P75 上界,协商继续用上界。
+- API 同时返回 P50 下界与 P90(1.5×P75 封顶)上界,协商继续用上界。
 """
 
 from __future__ import annotations
@@ -23,9 +24,16 @@ def _stats() -> dict:
         "samples": 26,
         "p50Output": 134,
         "p75Output": 368,
+        "p90Output": 520,
         "p75Ratio": 0.397,
+        "p90Ratio": 0.397,
         "buckets": {
-            "2": {"samples": 22, "p50Output": 134, "p75Output": 407},
+            "2": {
+                "samples": 22,
+                "p50Output": 134,
+                "p75Output": 407,
+                "p90Output": 610,
+            },
         },
     }
 
@@ -33,8 +41,8 @@ def _stats() -> dict:
 def test_bucket_range_ignores_global_ratio() -> None:
     low, high, source = ce._estimate_output_tokens_range(1447, 0.05, _stats())
 
-    assert (low, high) == (134, 407)
-    assert source == "bucket_p50_p75:2"
+    assert (low, high) == (134, 610)
+    assert source == "bucket_p50_p90:2"
 
 
 def test_missing_bucket_falls_back_with_capped_ratio() -> None:
@@ -43,10 +51,10 @@ def test_missing_bucket_falls_back_with_capped_ratio() -> None:
 
     low, high, source = ce._estimate_output_tokens_range(1447, 0.05, stats)
 
-    assert (low, high) == (134, 368)
-    # 旧口径 0.397 × 1447 = 575,新口径比例封顶 0.25 后不再压过绝对 P75
+    assert (low, high) == (134, 520)
+    # 旧口径 0.397 × 1447 = 575,新口径比例封顶 0.25 后不再压过绝对 P90
     assert high < 575
-    assert source == "global_p50_p75_ratio"
+    assert source == "global_p50_p90_ratio"
 
 
 def test_no_samples_keeps_point_fallback() -> None:
@@ -95,8 +103,9 @@ def test_endpoint_returns_low_and_high(monkeypatch) -> None:
     data = resp.json()["data"]
     assert data["estimatedTokensIn"] == 1500
     assert data["estimatedTokensOutLow"] == 134
-    assert data["estimatedTokensOut"] == 407
+    assert data["estimatedTokensOut"] == 610
     assert data["estimatedTokensLow"] == 1634
-    assert data["estimatedTokensHigh"] == 1907
+    assert data["estimatedTokensHigh"] == 2110
     assert data["estimatedCostUsdLow"] < data["estimatedCostUsd"]
-    assert data["estimateSource"] == "bucket_p50_p75:2"
+    assert data["estimateSource"] == "bucket_p50_p90:2"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

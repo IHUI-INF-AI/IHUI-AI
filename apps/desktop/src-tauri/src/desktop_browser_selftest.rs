@@ -739,6 +739,30 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     }
     let _ = call(&app, "resume", json!({})).await?;
 
+    // 8b) waitSecs=5 且不点击 → 必须 CONFIRM_TIMEOUT,条子也要收掉
+    // 等待上限可配(5..180 秒)才让这条分支在自检里跑得动;默认 60 秒会把自检拖死。
+    let t = Instant::now();
+    let timed_out = call(
+        &app,
+        "confirm",
+        json!({
+            "targetAction": "click",
+            "targetParams": { "selector": "#go" },
+            "message": "这张条没人点,应当 5 秒超时",
+            "waitSecs": 5
+        }),
+    )
+    .await?;
+    step(&mut steps, "confirm_timeout", t, &timed_out);
+    if timed_out.get("code").and_then(Value::as_str) != Some("CONFIRM_TIMEOUT") {
+        return Err(format!("waitSecs=5 没有按超时收尾: {timed_out}"));
+    }
+    tokio::time::sleep(Duration::from_millis(500)).await;
+    let after_timeout = page_agent_ui(&app).await?;
+    if after_timeout.get("confirm").and_then(Value::as_str) == Some("flex") {
+        return Err(format!("超时后确认条没有消失: {after_timeout}"));
+    }
+
     let t = Instant::now();
     let shot = call(&app, "screenshot", json!({})).await?;
     step(&mut steps, "screenshot", t, &shot);

@@ -5,29 +5,31 @@
 'use client'
 
 /**
- * 总管主动开口（2026-12-05 立）。
+ * 总管留言条（2026-12-05 立，同日扩成「留言中心」）。
  *
- * 审计里最刺眼的一条：总管只在被问的时候说话，事情卡住了它也沉默。
- * 这里补的是「它先说一句」——两件真会卡住用户的事：
- *  1. 删除申请压着（待确认 > 0）：审批不过，总管动不了手；
- *  2. 本会话派出去的任务 24 小时内失败过：用户可能已经关掉页面走了。
+ * 总管只在被问的时候说话，事情卡住了它也沉默 —— 这里补三件它该先开口的事，按优先级：
+ *  1. 刚有结果：本会话的顶层 run 从活跃走到终态（成功/失败），把结果主动说出来；
+ *  2. 审批压着：待确认 > 0，审批不过它动不了手；
+ *  3. 旧账兜底：24 小时内失败过、但当次没播报到的，再提醒一次。
  *
- * 不做第三件（长时间没动静的搭话）：那是噪音，不是提醒。
- * 数据全部复用现成接口，不新开后端：
- *  - 待确认：useMasterPendingCount()（与侧栏角标、托盘徽章同一份）
- *  - 失败：GET /api/agent-registry/runs?sessionId=…&status=failed&limit=1
+ * 「刚有结果」的判定用 localStorage 记每个会话最后播报到的 endedAt（不是内存快照）——
+ * 这样用户关掉页面、过一阵回来，期间跑完的任务回来时仍会说一句，而不是静默吞掉。
+ * 首次进入某会话只写下当前时刻，不翻旧账，避免一进页面就刷屏。
  */
 
 import * as React from 'react'
-import { Bot, ShieldAlert } from 'lucide-react'
+import { Bot, CheckCircle2, ShieldAlert, X } from 'lucide-react'
+import { TERMINAL_RUN_STATUSES } from '@ihui/shared'
 
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { cn } from '@/lib/utils'
 import type { MasterRunView } from './master-types'
 import { stripInternalIds } from './master-utils'
 
-const POLL_MS = 30_000
+const POLL_MS = 8_000
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
+const REPORT_KEY_PREFIX = 'master:run-report-at:'
+const TERMINAL: ReadonlySet<string> = new Set(TERMINAL_RUN_STATUSES)
 
 interface ApiBody<T> {
   code: number
@@ -54,79 +56,111 @@ function reasonOf(run: MasterRunView): string {
   return oneLine.length > 48 ? `${oneLine.slice(0, 48)}…` : oneLine
 }
 
+function durationText(start: string | null | undefined, end: string | null | undefined): string {
+  if (!start || !end) return ''
+  const from = Date.parse(start)
+  const to = Date.parse(end)
+  if (!Number.isFinite(from) || !Number.isFinite(to) || to <= from) return ''
+  const seconds = Math.round((to - from) / 1000)
+  if (seconds < 60) return `${seconds} 秒`
+  const minutes = Math.floor(seconds / 60)
+  const rest = seconds % 60
+  return rest > 0 ? `${minutes} 分 ${rest} 秒` : `${minutes} 分`
+}
+
+function titleOf(run: MasterRunView): string {
+  return stripInternalIds(run.goal || run.definitionName || '') || '刚才那件'
+}
+
 interface NudgeProps {
-  tone: 'gold' | 'red'
+  tone: 'gold' | 'red' | 'green'
   icon: typeof Bot
   title: string
   body: string
   className?: string
+  onClose?: () => void
 }
 
-/**
- * 一条「留言」而不是一条「状态」：第一人称、说清后果、指明去处。
- * 不给跳转按钮 —— 这个组件同时活在主窗口、420×640 悬浮窗和移动端，
- * 同一个按钮在三种宿主里的导航语义不一样，先不引这个坑；文案里写明去哪。
- */
-function Nudge({ tone, icon: Icon, title, body, className }: NudgeProps) {
+/** 一条「留言」而不是一条「状态」：第一人称、说清后果、指明去处。 */
+function Nudge({ tone, icon: Icon, title, body, className, onClose }: NudgeProps) {
   return (
     <div
       className={cn(
         'mx-4 mb-1.5 flex gap-2 rounded-lg border border-master-soft-4 px-2.5 py-2',
-        tone === 'gold' ? 'bg-master-gold-soft' : 'bg-master-red-soft',
+        tone === 'gold' && 'bg-master-gold-soft',
+        tone === 'red' && 'bg-master-red-soft',
+        tone === 'green' && 'bg-master-green-soft',
         className,
       )}
     >
       <Icon
         className={cn(
           'mt-[1px] h-3.5 w-3.5 shrink-0',
-          tone === 'gold' ? 'text-master-gold' : 'text-master-red',
+          tone === 'gold' && 'text-master-gold',
+          tone === 'red' && 'text-master-red',
+          tone === 'green' && 'text-master-green',
         )}
         aria-hidden
       />
-      <div className="min-w-0">
+      <div className="min-w-0 flex-1">
         <p
           className={cn(
             'text-[11px] font-medium leading-4',
-            tone === 'gold' ? 'text-master-gold' : 'text-master-red',
+            tone === 'gold' && 'text-master-gold',
+            tone === 'red' && 'text-master-red',
+            tone === 'green' && 'text-master-green',
           )}
         >
           {title}
         </p>
         <p className="mt-0.5 break-words text-[11px] leading-4 text-master-ink-muted">{body}</p>
       </div>
+      {onClose && (
+        <button
+          type="button"
+          onClick={onClose}
+          aria-label="关掉这条留言"
+          className="mt-0.5 h-4 w-4 shrink-0 rounded text-master-ink-faint transition-colors hover:bg-master-soft-2 hover:text-master-ink"
+        >
+          <X className="mx-auto h-3 w-3" aria-hidden />
+        </button>
+      )}
     </div>
   )
 }
 
 export interface MasterNudgeProps {
-  /** 当前总管会话；为空时不查失败任务（待确认是全局量，照常显示）。 */
+  /** 当前总管会话；为空时不查任务（待确认是全局量，照常显示）。 */
   sessionId?: string
   className?: string
 }
 
+interface RunReport {
+  runId: string
+  ok: boolean
+  title: string
+  detail: string
+}
+
 export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
   const pending = useMasterPendingCount()
-  const [failed, setFailed] = React.useState<MasterRunView | null>(null)
+  const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
+  const [report, setReport] = React.useState<RunReport | null>(null)
 
   React.useEffect(() => {
-    if (!sessionId) {
-      setFailed(null)
-      return
-    }
+    setRuns(null)
+    setReport(null)
+    if (!sessionId) return
     let cancelled = false
     let timer: number | undefined
 
     const load = async () => {
       try {
         const data = await api<{ items?: MasterRunView[] }>(
-          `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&status=failed&limit=1&excludeHidden=1`,
+          `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=10&excludeHidden=1`,
         )
         if (cancelled) return
-        const item = (data.items ?? [])[0]
-        const at = item ? Date.parse(item.createdAt) : Number.NaN
-        const fresh = Boolean(item) && Number.isFinite(at) && Date.now() - at <= FAILED_WINDOW_MS
-        if (fresh && item) setFailed(item)
-        else setFailed(null)
+        setRuns(data.items ?? [])
       } catch {
         // 取不到就保持上一轮：一条已经说过的提醒，不该因为一次网络抖动突然消失。
       }
@@ -160,7 +194,87 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
     }
   }, [sessionId])
 
+  // 本会话刚完成的任务：用 localStorage 记播报水位，关页面再回来也能补上。
+  React.useEffect(() => {
+    if (!sessionId || !runs) return
+    const key = `${REPORT_KEY_PREFIX}${sessionId}`
+    let stored: string | null = null
+    try {
+      stored = window.localStorage.getItem(key)
+    } catch {
+      // 无痕模式禁 localStorage：退化成「本次页面内不播报」，不影响其他功能。
+      return
+    }
+    const nowIso = new Date().toISOString()
+    if (!stored) {
+      try {
+        window.localStorage.setItem(key, nowIso)
+      } catch {
+        /* 同上 */
+      }
+      return
+    }
+    const since = Date.parse(stored)
+    if (!Number.isFinite(since)) {
+      try {
+        window.localStorage.setItem(key, nowIso)
+      } catch {
+        /* 同上 */
+      }
+      return
+    }
+    const finished = runs
+      .filter((run) => !run.parentRunId && TERMINAL.has(run.status) && run.endedAt)
+      .filter((run) => {
+        const at = Date.parse(run.endedAt ?? '')
+        return Number.isFinite(at) && at > since
+      })
+      .sort((a, b) => Date.parse(b.endedAt ?? '') - Date.parse(a.endedAt ?? ''))
+    if (finished.length === 0) return
+    const latest = finished[0]
+    if (!latest) return
+    try {
+      window.localStorage.setItem(key, latest.endedAt ?? nowIso)
+    } catch {
+      /* 同上 */
+    }
+    const title = titleOf(latest)
+    if (latest.status === 'succeeded') {
+      const parts: string[] = []
+      if (latest.artifactCount > 0) parts.push(`产物 ${latest.artifactCount} 个`)
+      const spent = durationText(latest.startedAt ?? latest.createdAt, latest.endedAt)
+      if (spent) parts.push(`耗时 ${spent}`)
+      setReport({
+        runId: latest.id,
+        ok: true,
+        title: '你让我做的事有结果了',
+        detail: `「${title}」做完了${parts.length > 0 ? `，${parts.join('，')}` : ''}。`,
+      })
+    } else {
+      const reason = reasonOf(latest)
+      setReport({
+        runId: latest.id,
+        ok: false,
+        title: '有一件没跑成',
+        detail: `「${title}」没跑成${reason ? `：${reason}` : ''}。要我换个做法就说一声。`,
+      })
+    }
+  }, [runs, sessionId])
+
   const pendingCount = pending ?? 0
+
+  if (report) {
+    return (
+      <Nudge
+        tone={report.ok ? 'green' : 'red'}
+        icon={report.ok ? CheckCircle2 : Bot}
+        title={report.title}
+        body={report.detail}
+        className={className}
+        onClose={() => setReport(null)}
+      />
+    )
+  }
 
   if (pendingCount > 0) {
     return (
@@ -174,9 +288,17 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
     )
   }
 
-  if (failed) {
-    const title = stripInternalIds(failed.goal || failed.definitionName || '') || '刚才那件'
-    const reason = reasonOf(failed)
+  if (!runs) return null
+
+  const recentFailure = runs.find((run) => {
+    if (run.parentRunId || run.status !== 'failed') return false
+    const at = Date.parse(run.endedAt ?? run.createdAt)
+    return Number.isFinite(at) && Date.now() - at <= FAILED_WINDOW_MS
+  })
+
+  if (recentFailure) {
+    const title = titleOf(recentFailure)
+    const reason = reasonOf(recentFailure)
     return (
       <Nudge
         tone="red"
