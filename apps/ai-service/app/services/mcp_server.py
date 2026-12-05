@@ -8047,6 +8047,9 @@ _DESKTOP_BROWSER_ACTIONS = frozenset(
         "control",
         "handoff",
         "resume",
+        # 页内确认(2026-12-05):敏感动作执行前,请用户在页面顶部点一次
+        # 「同意执行」;同意后带 preApproved=true 执行(端侧校验一次性凭据)。
+        "confirm",
     }
 )
 
@@ -8112,13 +8115,14 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
                 "errorCode": "CONFIRM_REQUIRED",
                 "error": (
                     f"输入内容命中敏感数据类别({'/'.join(classes)}),须先向用户说清"
-                    "填什么、填到哪个站点的哪个字段,得到明确同意后带 preApproved=true 重试;"
-                    "更稳的做法是 action='handoff' 让用户自己填。"
+                    "填什么、填到哪个站点的哪个字段。更稳的做法是 action='confirm' "
+                    "(targetAction='type'、targetParams=本次参数)让用户在页面顶部点「同意执行」,"
+                    "或 action='handoff' 让用户自己填。"
                 ),
                 "friction": "always_confirm",
                 "riskCategory": "transmit_sensitive",
             }
-    if risk and action not in ("control", "handoff", "resume", "state"):
+    if risk and action not in ("control", "handoff", "resume", "confirm", "state"):
         from .browser_confirmation_policy import FRICTION_HANDOFF, classify_browser_action
 
         decision = classify_browser_action(
@@ -8148,8 +8152,9 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
                 "ok": False,
                 "errorCode": "CONFIRM_REQUIRED",
                 "error": (
-                    "这一步会传输/提交数据,须先向用户说清具体操作与目的地,"
-                    "得到明确同意后再调用(确认后带 preApproved=true 重试);"
+                    "这一步会传输/提交数据,须先向用户说清具体操作与目的地。"
+                    "先 action='confirm'(targetAction=原动作、targetParams=原参数)让用户在"
+                    "页面顶部点「同意执行」,approved=true 后再带 preApproved=true 重试;"
                     "或者更稳:action='handoff' 让用户亲自完成。"
                     + (f" {decision.confirmation_detail}" if decision.confirmation_detail else "")
                 ),
@@ -16048,7 +16053,10 @@ _TOOLS: list[MCPTool] = [
             "先 action='handoff' 把控制权交给用户(用 message 写清要用户做什么),"
             "用户点「我已完成」后 action='resume' 再继续;用户主动点「接管」时,"
             "后续页面动作会返回 USER_TAKEOVER,不要硬试。"
-            "提交/支付/上传/删除这类传输动作,先向用户确认,确认后带 preApproved=true。"
+            "敏感动作(提交/支付/上传/删除/填密码验证码)先 action='confirm':"
+            "传 targetAction=原动作、targetParams=原参数、message=给用户看的一句话,"
+            "页面顶部会弹「同意执行 / 我自己来」;approved=true 后再带 preApproved=true "
+            "执行原动作,端侧校验一次性凭据(120 秒、同目标),用户选「我自己来」会进等待态。"
             "默认开启;需要关闭时在桌面端进程环境设 IHUI_DESKTOP_BROWSER_CONTROL=0,"
             "关闭后工具会返回明确错误。"
         ),
@@ -16076,8 +16084,9 @@ _TOOLS: list[MCPTool] = [
                         "control",
                         "handoff",
                         "resume",
+                        "confirm",
                     ],
-                    "description": "动作;state=窗口/标签/页面现状,navigate=导航,click=点击,type=输入,extract_dom=读可见 DOM,scroll=滚动,wait_for_element=等元素,screenshot=截图,control=只读控制态,handoff=交权给用户,resume=收回,其余为标签/前进后退",
+                    "description": "动作;state=窗口/标签/页面现状,navigate=导航,click=点击,type=输入,extract_dom=读可见 DOM,scroll=滚动,wait_for_element=等元素,screenshot=截图,control=只读控制态,handoff=交权给用户,resume=收回,confirm=页内确认敏感动作,其余为标签/前进后退",
                 },
                 "selector": {
                     "type": "string",
@@ -16105,7 +16114,15 @@ _TOOLS: list[MCPTool] = [
                 "timeout": {"type": "integer", "default": 30000, "description": "整个动作的服务端超时毫秒"},
                 "message": {
                     "type": "string",
-                    "description": "handoff 时给用户看的一句话(显示在浏览器工具条下方,如:请完成扫码登录)",
+                    "description": "handoff 时给用户看的一句话(显示在浏览器工具条下方,如:请完成扫码登录);confirm 时是确认条上的说明",
+                },
+                "targetAction": {
+                    "type": "string",
+                    "description": "confirm 必填:要确认的动作名(click/type/navigate/new_tab 等页面动作)",
+                },
+                "targetParams": {
+                    "type": "object",
+                    "description": "confirm 必填:该动作的完整参数(如 {selector,text});执行时指纹必须与之一致",
                 },
                 "risk": {
                     "type": "string",
@@ -16114,7 +16131,7 @@ _TOOLS: list[MCPTool] = [
                 "preApproved": {
                     "type": "boolean",
                     "default": False,
-                    "description": "用户已明确同意这一步(仅对须确认类放行)",
+                    "description": "用户已在页内确认条点过「同意执行」。端侧校验一次性凭据(120 秒、同动作同目标);没点过会返回 CONFIRM_REQUIRED",
                 },
             },
             "required": ["action"],

@@ -747,6 +747,11 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
     let mut builder = WebviewBuilder::new(label.clone(), WebviewUrl::External(url.clone()))
         .user_agent(crate::embedded_browser::CHROME_UA)
         .additional_browser_args(crate::embedded_browser::WEBVIEW2_BROWSER_ARGS)
+        // 停靠形态也必须挂交收权胶囊/提示条/确认条(2026-12-05):旧实现只注入
+        // pick_script,页面里没有 __ihuiAgentBadge/__ihuiAgentConfirm —— AI 交权
+        // 或要确认时,dock 用户屏幕上什么提示都没有。同一份 BAR_JS 以"只挂 agent UI"
+        // 模式注入,不画页面工具条(标签栏/地址栏由主窗 React 负责)。
+        .initialization_script(crate::embedded_browser::bar_js_agent_only(&token))
         .initialization_script(pick_script(&token))
         .on_navigation(move |u| {
             if let Some(data) = is_pick_navigation(u, &token_nav) {
@@ -755,6 +760,19 @@ fn create_tab(app: &AppHandle, url: Url, rect: DockRect) -> Result<u64, String> 
                     "embedded-browser://element-picked",
                     data,
                 );
+                return false;
+            }
+            // 停靠形态的交收权/确认哨兵(2026-12-05):旧实现直接放行,点胶囊会
+            // 导航到 browser.ihui.invalid/agent-control 这个不存在的域,页面直接跳走。
+            // 与独立窗同一条派发入口,令牌校验同样强制。
+            if let Some(action) = crate::embedded_browser::parse_sentinel(u) {
+                if !crate::embedded_browser::sentinel_dispatch_allowed(u, &action, &token_nav) {
+                    return false;
+                }
+                let a = app_nav.clone();
+                tauri::async_runtime::spawn(async move {
+                    crate::embedded_browser::handle_sentinel(a, action).await;
+                });
                 return false;
             }
             true

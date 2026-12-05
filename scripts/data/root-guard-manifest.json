@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-05T06:29:46.639Z",
+  "sealedAt": "2026-12-05T07:34:10.771Z",
   "sealedBy": "root-guard --seal",
-  "reason": "2026-12-05 对齐生产封存面:补门334/335完整注册,按索引面重封",
+  "reason": "2026-12-05 15:2x 远端清单被 397f57383f 封为不存在的 7426adf9(该提交只改清单未改文件),生产 root-guard fail-closed;按实际文件 6d7283(门334版)重封对齐",
   "targets": [
     {
       "id": "guardian-runner",

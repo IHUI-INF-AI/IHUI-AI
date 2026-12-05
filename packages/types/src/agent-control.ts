@@ -44,6 +44,8 @@ export type DesktopBrowserActionType =
   | 'control'
   | 'handoff'
   | 'resume'
+  // 页内确认(2026-12-05):敏感动作执行前请用户在页面顶部点一次「同意执行」
+  | 'confirm'
 
 // ================== Browser Control(由 extension 执行)==================
 

@@ -72,6 +72,9 @@ pub const AGENT_ACTIONS: &[&str] = &[
     "control",
     "handoff",
     "resume",
+    // 页内确认(2026-12-05):敏感动作在执行前请用户在页面顶部点「同意执行」,
+    // 同意后签发一次性批准凭据;执行时带 preApproved=true 才放行。
+    "confirm",
 ];
 
 fn action_enabled() -> bool {
@@ -275,6 +278,224 @@ pub(crate) fn apply_user_control(to_user: bool, done: bool) {
     }
 }
 
+// ==================== 页内确认(2026-12-05) ====================
+//
+// 交收权解决"谁在操作";本段解决"这一步要不要用户点头"。
+// 只靠模型在对话里自报"用户同意了"不算证据 —— 模型可能忘问,也可能被上下文
+// 带偏。确认条把同意变成页面顶部的一次真实点击:
+//
+//   AI confirm(targetAction/targetParams) → 页面弹「同意执行 / 我自己来」
+//     → 同意:签发一条只绑定"动作+目标"、120 秒内有效、只能用一次的批准凭据
+//     → AI 带 preApproved=true 执行原动作 → 端侧校验并消费凭据
+//
+// 凭据不出端侧:页面拿不到,模型也不需要拿到;端侧只认指纹匹配。
+// 用户点「我自己来」= 直接进 waiting_user(与 handoff 同一语义),AI 必须停手。
+
+#[derive(Default)]
+struct ConfirmState {
+    /// 正在等用户点击的请求。
+    pending_action: String,
+    pending_target: String,
+    pending_message: String,
+    pending_expires_ms: u128,
+    /// 用户的选择:None=等待,Some(true)=同意,Some(false)=拒绝。
+    decision: Option<bool>,
+    /// 拒绝/超时的原因码,随下一次读取取走。
+    code: Option<String>,
+    /// 已签发、尚未消费的批准凭据(绑定动作与目标)。
+    grant_action: String,
+    grant_target: String,
+    grant_expires_ms: u128,
+    seq: u64,
+}
+
+static CONFIRM: std::sync::OnceLock<std::sync::Mutex<ConfirmState>> = std::sync::OnceLock::new();
+
+fn confirm_lock() -> std::sync::MutexGuard<'static, ConfirmState> {
+    let m = CONFIRM.get_or_init(|| std::sync::Mutex::new(ConfirmState::default()));
+    match m.lock() {
+        Ok(g) => g,
+        Err(poisoned) => poisoned.into_inner(),
+    }
+}
+
+/// 等用户点击的上限。超过就按"没同意"处理,不能让工具调用无限挂着。
+const CONFIRM_WAIT_SECS: u64 = 60;
+/// 同意后凭据的有效期:给模型留出"看到 approved 再发执行"的往返时间。
+const CONFIRM_GRANT_MS: u128 = 120_000;
+
+fn stable_hash(s: &str) -> u64 {
+    use std::hash::{Hash, Hasher};
+    let mut h = std::collections::hash_map::DefaultHasher::new();
+    s.hash(&mut h);
+    h.finish()
+}
+
+/// 确认目标指纹:只取会改变页面/传输数据的字段,text 只留哈希。
+/// 密码/验证码原文不能因为"确认"再进一份内存、日志或回执。
+fn confirm_target(action: &str, params: &Value) -> String {
+    let mut parts = vec![action.to_string()];
+    for key in [
+        "selector", "url", "direction", "amount", "tabId", "index", "clear",
+    ] {
+        if let Some(v) = params.get(key) {
+            parts.push(format!("{key}={v}"));
+        }
+    }
+    if let Some(text) = params.get("text").and_then(Value::as_str) {
+        parts.push(format!("text#{:016x}", stable_hash(text)));
+    }
+    parts.join("|")
+}
+
+/// 哪些动作值得让用户点一次确认:只读动作不烦用户,交收权/确认自身也不在此列。
+fn is_confirmable_action(action: &str) -> bool {
+    !matches!(
+        action,
+        "state"
+            | "extract_dom"
+            | "screenshot"
+            | "wait_for_element"
+            | "control"
+            | "handoff"
+            | "resume"
+            | "confirm"
+    )
+}
+
+/// 推给页面确认条的公开快照(不吐凭据/指纹)。
+pub(crate) fn confirm_public() -> Value {
+    let s = confirm_lock();
+    let pending = !s.pending_action.is_empty()
+        && s.decision.is_none()
+        && now_ms() < s.pending_expires_ms;
+    json!({
+        "pending": pending,
+        "action": if s.pending_action.is_empty() {
+            Value::Null
+        } else {
+            Value::String(s.pending_action.clone())
+        },
+        "message": if s.pending_message.is_empty() {
+            Value::Null
+        } else {
+            Value::String(s.pending_message.clone())
+        },
+        "approved": s.decision,
+        "code": s.code,
+        "seq": s.seq,
+    })
+}
+
+fn begin_confirm(action: &str, target: &str, message: &str) {
+    let mut s = confirm_lock();
+    s.pending_action = action.to_string();
+    s.pending_target = target.to_string();
+    s.pending_message = message.to_string();
+    s.pending_expires_ms = now_ms() + (CONFIRM_WAIT_SECS as u128) * 1000;
+    s.decision = None;
+    s.code = None;
+    // 新请求一起步就作废旧凭据,避免"上一次同意"被这一轮误用。
+    s.grant_action.clear();
+    s.grant_target.clear();
+    s.grant_expires_ms = 0;
+    s.seq += 1;
+}
+
+/// 用户点击确认条(哨兵进来)。返回是否真的改了等待中的请求。
+pub(crate) fn apply_user_confirm(ok: bool) -> bool {
+    let mut s = confirm_lock();
+    if s.pending_action.is_empty() || s.decision.is_some() {
+        return false;
+    }
+    if now_ms() >= s.pending_expires_ms {
+        return false;
+    }
+    s.decision = Some(ok);
+    if ok {
+        // 凭据绑定本次请求的动作与目标;执行时指纹必须逐字一致。
+        s.grant_action = s.pending_action.clone();
+        s.grant_target = s.pending_target.clone();
+        s.grant_expires_ms = now_ms() + CONFIRM_GRANT_MS;
+        s.code = None;
+    } else {
+        s.code = Some("CONFIRM_REJECTED".to_string());
+        // 用户说"我自己来" = 他要接手,直接进等待态,AI 不能再偷偷执行。
+        mark_waiting(Some("你选择了自己完成这一步,做完点「我已完成」。".to_string()));
+    }
+    s.seq += 1;
+    true
+}
+
+/// 取走一次确认结果(同意/拒绝/超时)。没有等待中的请求返回 None。
+fn confirm_decision() -> Option<Result<bool, String>> {
+    let mut s = confirm_lock();
+    if s.pending_action.is_empty() {
+        return None;
+    }
+    if let Some(ok) = s.decision {
+        s.pending_action.clear();
+        s.pending_target.clear();
+        s.pending_message.clear();
+        s.decision = None;
+        let code = s.code.take().unwrap_or_default();
+        s.seq += 1;
+        return Some(if ok {
+            Ok(true)
+        } else {
+            Err(if code.is_empty() {
+                "CONFIRM_REJECTED".to_string()
+            } else {
+                code
+            })
+        });
+    }
+    if now_ms() >= s.pending_expires_ms {
+        s.pending_action.clear();
+        s.pending_target.clear();
+        s.pending_message.clear();
+        s.decision = None;
+        s.code = Some("CONFIRM_TIMEOUT".to_string());
+        s.seq += 1;
+        return Some(Err("CONFIRM_TIMEOUT".to_string()));
+    }
+    None
+}
+
+/// 执行前消费批准凭据。失败返回 (错误码, 给模型/用户看的话)。
+fn consume_grant(action: &str, target: &str) -> Result<(), (String, String)> {
+    let mut s = confirm_lock();
+    if s.grant_action.is_empty() {
+        return Err((
+            "CONFIRM_REQUIRED".to_string(),
+            "这一步需要用户在内置浏览器页面顶部点「同意执行」。先调用 action='confirm',\
+             传 targetAction(要执行的动作)与 targetParams(该动作的参数),等用户点击后再带 preApproved=true 执行。"
+                .to_string(),
+        ));
+    }
+    if now_ms() > s.grant_expires_ms {
+        s.grant_action.clear();
+        s.grant_target.clear();
+        s.seq += 1;
+        return Err((
+            "CONFIRM_EXPIRED".to_string(),
+            "用户上一次同意已过期(120 秒)。请重新 action='confirm' 让用户确认。".to_string(),
+        ));
+    }
+    if s.grant_action != action || s.grant_target != target {
+        return Err((
+            "CONFIRM_MISMATCH".to_string(),
+            "用户同意的是另一个动作/目标,与本次执行不一致。请按原目标执行,或重新确认。".to_string(),
+        ));
+    }
+    // 一次性:消费即作废,同一份同意不能执行第二次。
+    s.grant_action.clear();
+    s.grant_target.clear();
+    s.grant_expires_ms = 0;
+    s.seq += 1;
+    Ok(())
+}
+
 /// 把内置浏览器带到用户眼前(交收权专用):AI 说"轮到你操作"时,
 /// 窗口若在后台/最小化,提示条等于没提示 —— 交权必须可见。
 ///
@@ -294,12 +515,44 @@ fn bring_to_front(app: &AppHandle) {
     }
 }
 
+/// 当前有没有"能承载提示条"的活动页(2026-12-05)。
+///
+/// `bring_to_front` 只把窗口提起来,窗口没开/标签全关时页面上根本没有
+/// `__ihuiAgentBadge` / `__ihuiAgentHint` 可挂 —— AI 拿到 `handoff ok=true`,
+/// 用户屏幕上却什么都没有。交权前先问这一句,没有页就先开兜底页。
+fn has_visible_page(app: &AppHandle) -> bool {
+    if dock::has_tabs(app) {
+        return true;
+    }
+    if app.get_window(crate::embedded_browser::BROWSER_WINDOW_LABEL).is_none() {
+        return false;
+    }
+    // 独立窗存在但可能是空会话(标签全关),再问一次会话账本。
+    !crate::embedded_browser::embedded_browser_state(app.clone())
+        .tabs
+        .is_empty()
+}
+
+/// 交权/确认前保证有一个能挂提示条的页面;没有就先开兜底页。
+async fn ensure_confirm_page(app: &AppHandle) -> Result<(), String> {
+    if has_visible_page(app) {
+        return Ok(());
+    }
+    dock::open_default(app.clone(), crate::embedded_browser::HOME_URL.to_string())
+        .await
+        .map(|_| ())
+        .map_err(|e| format!("需要打开内置浏览器,但兜底页打开失败: {e}"))
+}
+
 /// 把控制态快照推给工具条胶囊。失败一律忽略 —— UI 更新不许影响动作本身。
+/// 确认条与胶囊同一批推(2026-12-05):导航到新页面后两者都要重新画上,
+/// 否则"AI 等你确认"的条只在旧文档里存在。
 pub(crate) fn push_badge(app: &AppHandle) {
     let snapshot = control_snapshot();
+    let confirm = confirm_public();
     let script = format!(
-        "(function(){{try{{if(window.__ihuiAgentBadge)window.__ihuiAgentBadge({});}}catch(e){{}}}})();",
-        snapshot
+        "(function(){{try{{if(window.__ihuiAgentBadge)window.__ihuiAgentBadge({});if(window.__ihuiAgentConfirm)window.__ihuiAgentConfirm({});}}catch(e){{}}}})();",
+        snapshot, confirm
     );
     let app = app.clone();
     tauri::async_runtime::spawn(async move {
@@ -948,6 +1201,10 @@ async fn embedded_browser_agent_inner(
         let message = p_str(&params, "message")
             .or_else(|| p_str(&params, "reason"))
             .unwrap_or_else(|| "AI 需要你完成当前页面上的这一步,完成后点「我已完成」。".to_string());
+        // 交权必须有一个能挂提示条的活动页(2026-12-05):窗口没开/标签全关时
+        // 先开兜底页,否则 push_badge 打空,AI 收到 ok 而用户屏幕上没有任何提示。
+        let opened_page = !has_visible_page(&app);
+        ensure_confirm_page(&app).await?;
         mark_waiting(Some(message));
         // 交权必须让用户看得见:窗口在后台时提示条等于没提示(2026-12-03)。
         bring_to_front(&app);
@@ -957,6 +1214,7 @@ async fn embedded_browser_agent_inner(
             "action": "handoff",
             "control": control_snapshot(),
             "awaitingUser": true,
+            "openedPage": opened_page,
             "hint": "控制权已交给用户。等用户点「我已完成」,或调用 action='resume' 收回后再继续。",
         }));
     }
@@ -975,6 +1233,104 @@ async fn embedded_browser_agent_inner(
         mark_operating("resume");
         push_badge(&app);
         return Ok(json!({"ok": true, "action": "resume", "control": control_snapshot()}));
+    }
+    if action == "confirm" {
+        // 页内确认(2026-12-05):AI 在执行敏感动作前,请用户在页面顶部点一次
+        // 「同意执行」。只接受具体的页面动作,不接受只读/交收权动作 —— 那些
+        // 要么无需点头,要么本身就是"请用户接手"。
+        if is_user_owned() {
+            return Ok(json!({
+                "ok": false,
+                "code": "USER_TAKEOVER",
+                "error": "用户已接管,不能再发页内确认。等用户点「交还 AI」。",
+                "control": control_snapshot(),
+            }));
+        }
+        if awaiting_user() {
+            return Ok(json!({
+                "ok": false,
+                "code": "AWAITING_USER",
+                "error": "AI 已在等用户完成当前步骤,不能再叠加一个确认。等用户点「我已完成」或 resume。",
+                "control": control_snapshot(),
+            }));
+        }
+        let target_action = p_str(&params, "targetAction")
+            .ok_or_else(|| "confirm 缺少 targetAction(要确认的动作名)".to_string())?;
+        if !is_confirmable_action(&target_action) {
+            return Err(format!(
+                "动作 {target_action} 不需要页内确认(只读、交收权或 confirm 自身)"
+            ));
+        }
+        let target_params = params
+            .get("targetParams")
+            .cloned()
+            .unwrap_or_else(|| json!({}));
+        if !target_params.is_object() {
+            return Err("confirm 的 targetParams 必须是对象".to_string());
+        }
+        let target = confirm_target(&target_action, &target_params);
+        let message = p_str(&params, "message").unwrap_or_else(|| {
+            format!("AI 想执行「{target_action}」这一步,请确认目标无误后允许。")
+        });
+        ensure_confirm_page(&app).await?;
+        begin_confirm(&target_action, &target, &message);
+        // 确认期间按「等你操作」挡 AI 的其它页面动作;message 留空,
+        // 让页面只显示确认条,不叠一条重复的提示条。
+        mark_waiting(None);
+        bring_to_front(&app);
+        push_badge(&app);
+
+        loop {
+            if let Some(result) = confirm_decision() {
+                match result {
+                    Ok(true) => {
+                        mark_operating("confirm");
+                        push_badge(&app);
+                        return Ok(json!({
+                            "ok": true,
+                            "action": "confirm",
+                            "approved": true,
+                            "control": control_snapshot(),
+                            "hint": "用户已同意。现在带 preApproved=true 执行原动作(120 秒内、同一目标、只能用一次)。",
+                        }));
+                    }
+                    Ok(false) => {
+                        // 兜底:当前 confirm_decision 只在同意时返回 Ok(true),
+                        // 未来若改成三态,这里按拒绝处理,不能让 match 漏项。
+                        push_badge(&app);
+                        return Ok(json!({
+                            "ok": false,
+                            "action": "confirm",
+                            "approved": false,
+                            "code": "CONFIRM_REJECTED",
+                            "error": "用户没有同意这一步,AI 必须停手。",
+                            "control": control_snapshot(),
+                        }));
+                    }
+                    Err(code) => {
+                        if code == "CONFIRM_TIMEOUT" {
+                            // 超时不是"用户拒绝",把控制态收回待命,AI 可重试或 handoff。
+                            apply_user_control(false, true);
+                        }
+                        push_badge(&app);
+                        let msg = if code == "CONFIRM_TIMEOUT" {
+                            "等用户确认超时(60 秒),没有执行。可以重新 confirm 或 handoff。"
+                        } else {
+                            "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。"
+                        };
+                        return Ok(json!({
+                            "ok": false,
+                            "action": "confirm",
+                            "approved": false,
+                            "code": code,
+                            "error": msg,
+                            "control": control_snapshot(),
+                        }));
+                    }
+                }
+            }
+            tokio::time::sleep(Duration::from_millis(100)).await;
+        }
     }
     // 只读动作放行(2026-12-03):`state`/`control` 不改页面、不抢控制权,是 AI 判断
     // "现在到哪一步了"的唯一手段 —— 用户接管期间连这个都拦,AI 就彻底瞎了,
@@ -996,6 +1352,25 @@ async fn embedded_browser_agent_inner(
             "error": "AI 已交权,正在等用户完成当前步骤。用户点「我已完成」或调用 action='resume' 后再继续。",
             "control": control_snapshot(),
         }));
+    }
+    // preApproved 不再等于"模型自批"(2026-12-05):必须先在页内点过「同意执行」。
+    // 凭据绑定动作+目标、120 秒有效、一次性;没有凭据就引导模型先走 confirm。
+    // 只读动作没有确认入口,也不消费凭据。
+    let pre_approved = params
+        .get("preApproved")
+        .and_then(Value::as_bool)
+        .unwrap_or(false);
+    if pre_approved && !read_only {
+        let target = confirm_target(&action, &params);
+        if let Err((code, msg)) = consume_grant(&action, &target) {
+            return Ok(json!({
+                "ok": false,
+                "code": code,
+                "error": msg,
+                "control": control_snapshot(),
+                "confirm": confirm_public(),
+            }));
+        }
     }
     if !read_only {
         mark_operating(&action);
@@ -1254,9 +1629,145 @@ mod tests {
 
     #[test]
     fn handoff_actions_are_whitelisted() {
-        for a in ["control", "handoff", "resume"] {
+        for a in ["control", "handoff", "resume", "confirm"] {
             assert!(AGENT_ACTIONS.contains(&a), "缺动作 {a}");
         }
+    }
+
+    #[test]
+    fn confirmable_actions_exclude_readonly_and_control() {
+        // 只读与交收权自身不该弹确认条:否则 AI 每看一眼页面都烦用户一次。
+        for a in [
+            "state",
+            "extract_dom",
+            "screenshot",
+            "wait_for_element",
+            "control",
+            "handoff",
+            "resume",
+            "confirm",
+        ] {
+            assert!(!is_confirmable_action(a), "{a} 不该要确认");
+        }
+        for a in ["click", "type", "navigate"] {
+            assert!(is_confirmable_action(a), "{a} 应当要确认");
+        }
+    }
+
+    #[test]
+    fn confirm_target_binds_action_and_hashes_secret_text() {
+        let a = confirm_target("click", &json!({ "selector": "#pay", "text": "密码123" }));
+        assert!(a.starts_with("click|selector="), "指纹缺动作/选择器: {a}");
+        // 原文不能进指纹(指纹会随快照/回执进模型上下文)
+        assert!(!a.contains("密码123"), "指纹泄漏了原文");
+        // 同动作同目标稳定;换动作、换选择器、换文本都必须变
+        assert_eq!(
+            a,
+            confirm_target("click", &json!({ "selector": "#pay", "text": "密码123" }))
+        );
+        assert_ne!(
+            a,
+            confirm_target("click", &json!({ "selector": "#pay", "text": "密码124" }))
+        );
+        assert_ne!(
+            a,
+            confirm_target("click", &json!({ "selector": "#other", "text": "密码123" }))
+        );
+        assert_ne!(
+            a,
+            confirm_target("type", &json!({ "selector": "#pay", "text": "密码123" }))
+        );
+    }
+
+    #[test]
+    fn confirm_grant_is_single_use_and_bound_to_target() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#pay" }));
+        begin_confirm("click", &target, "将点击支付按钮");
+
+        // 等待中的公开快照:页面只看到动作与文案,拿不到凭据
+        let pubv = confirm_public();
+        assert_eq!(pubv.get("pending").and_then(Value::as_bool), Some(true));
+        assert_eq!(pubv.get("action").and_then(Value::as_str), Some("click"));
+        assert!(pubv.get("grant").is_none(), "快照泄漏了凭据字段");
+
+        // 用户点「同意执行」
+        assert!(apply_user_confirm(true));
+        assert_eq!(confirm_decision(), Some(Ok(true)));
+
+        // 凭据绑定动作+目标,可用一次
+        assert!(consume_grant("click", &target).is_ok());
+        // 同一份同意执行第二次必须拒绝
+        assert_eq!(
+            consume_grant("click", &target).unwrap_err().0,
+            "CONFIRM_REQUIRED"
+        );
+    }
+
+    #[test]
+    fn confirm_grant_rejects_mismatch_and_expiry() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#pay" }));
+        begin_confirm("click", &target, "点支付");
+        assert!(apply_user_confirm(true));
+        let _ = confirm_decision();
+
+        // 用户同意的是 #pay,改成 #refund 不认
+        let other = confirm_target("click", &json!({ "selector": "#refund" }));
+        assert_eq!(
+            consume_grant("click", &other).unwrap_err().0,
+            "CONFIRM_MISMATCH"
+        );
+        // 目标不符不消费凭据,按原目标仍可执行一次
+        assert!(consume_grant("click", &target).is_ok());
+
+        // 超过 120 秒的同意作废
+        begin_confirm("click", &target, "点支付");
+        assert!(apply_user_confirm(true));
+        let _ = confirm_decision();
+        confirm_lock().grant_expires_ms = now_ms() - 1;
+        assert_eq!(
+            consume_grant("click", &target).unwrap_err().0,
+            "CONFIRM_EXPIRED"
+        );
+    }
+
+    #[test]
+    fn confirm_reject_hands_control_to_user_and_blocks_ai() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("click", &json!({ "selector": "#pay" }));
+        begin_confirm("click", &target, "点支付");
+        assert!(apply_user_confirm(false));
+        assert_eq!(
+            confirm_decision(),
+            Some(Err("CONFIRM_REJECTED".to_string()))
+        );
+        // 用户点「我自己来」= 接手;AI 不能靠一次拒绝后的空凭据执行
+        assert_eq!(
+            control_snapshot().get("phase").and_then(Value::as_str),
+            Some("waiting_user")
+        );
+        assert!(consume_grant("click", &target).is_err());
+    }
+
+    #[test]
+    fn confirm_wait_times_out_without_hanging() {
+        let _guard = control_test_lock();
+        *confirm_lock() = ConfirmState::default();
+        let target = confirm_target("type", &json!({ "selector": "#q", "text": "hi" }));
+        begin_confirm("type", &target, "填入");
+        // 60 秒到期:不阻塞到工具超时,直接给模型可读的超时码
+        confirm_lock().pending_expires_ms = now_ms() - 1;
+        assert_eq!(
+            confirm_decision(),
+            Some(Err("CONFIRM_TIMEOUT".to_string()))
+        );
+        // 超时后迟到的点击不算数,也不能签发凭据
+        assert!(!apply_user_confirm(true));
+        assert!(consume_grant("type", &target).is_err());
     }
 
     #[test]
