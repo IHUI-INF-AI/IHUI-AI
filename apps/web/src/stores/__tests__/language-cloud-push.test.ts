@@ -12,7 +12,7 @@
  */
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const updatePreferences = vi.fn(() => Promise.resolve({ success: true }))
+const updatePreferences = vi.fn((..._args: unknown[]) => Promise.resolve({ success: true }))
 
 vi.mock('@ihui/api-client', () => ({
   updatePreferences: (...args: unknown[]) => updatePreferences(...args),

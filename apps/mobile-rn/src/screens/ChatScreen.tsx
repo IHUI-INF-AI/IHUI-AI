@@ -595,7 +595,7 @@ function voiceDurationSec(durationSec: number): number {
 
 export function ChatScreen() {
   const { resolvedTheme } = useTheme()
-  const { t } = useI18n()
+  const { t, locale } = useI18n()
   // 账号级回复风格预热(2026-12-05):进聊天页拉一次云端外观快照(内存+本地缓存),
   // 之后的每一轮发送都用同步值拼 extraBody,不在发送链上等网络。
   useEffect(() => {
@@ -1511,7 +1511,8 @@ export function ChatScreen() {
     const roundChannel = modelChannelRef.current === 'pool' ? ('pool' as const) : undefined
     const roundPoolScope = roundChannel ? modelPoolScopeRef.current : undefined
     // 账号级回复风格快照:一次取两个用途(判空 + 塞 extraBody),避免同轮两次编译
-    const styleDirective = getAiStyleDirective()
+    // 第二参数 = 当前界面语言,给"auto + 未勾跟随提问"的用户兜底(界面英文 ⇒ 回答英文)
+    const styleDirective = getAiStyleDirective(locale)
     // 差距①第 ① 腿(2026-11-13,对齐小程序端/ web 同一形态):本轮发送的稳定输入 ID。
     // 由共享 `createInputId()` 生成(端内不造第二源);服务端凭它回显准入回执并判 duplicate。
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。

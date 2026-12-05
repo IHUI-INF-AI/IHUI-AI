@@ -113,8 +113,21 @@ export function parseBannedWords(raw: string): string[] {
   return [...unique]
 }
 
-/** 编译为系统指令;全默认返回 '' */
-export function buildAiStyleDirective(config: AiStyleConfig): string {
+/**
+ * 编译为系统指令;全默认返回 ''。
+ *
+ * `fallbackLocale` 是界面语言兜底(2026-12-05 立):用户在电脑上把界面切成英文、
+ * 却没单独设过"AI 回答语言"时,模型应当也说英文 —— 否则界面是他选的、回答是他
+ * 看不懂的,这是明确的体验缺陷,不是风格偏好。
+ *
+ * 只在 `aiLanguage === 'auto'` 且未勾"跟随提问语言"时生效,显式语言永远优先。
+ * 排除 `zh-CN`:中文界面是默认值,给它补一句"始终使用简体中文"会改变所有存量
+ * 用户的请求体,收益为零、风险非零,不做。
+ */
+export function buildAiStyleDirective(
+  config: AiStyleConfig,
+  fallbackLocale?: Exclude<AiStyleConfig['aiLanguage'], 'auto'>,
+): string {
   const lines: string[] = []
 
   if (config.aiLanguage !== 'auto') {
@@ -122,6 +135,8 @@ export function buildAiStyleDirective(config: AiStyleConfig): string {
   } else if (config.followQuestionLanguage) {
     // 显式语言优先:两者同时设置时只输出上面那条语言行
     lines.push('- 语言:使用与用户提问相同的语言回答。')
+  } else if (fallbackLocale && fallbackLocale !== 'zh-CN') {
+    lines.push(`- 语言:${LANGUAGE_LINES[fallbackLocale]}`)
   }
   if (config.tone !== 'default') lines.push(`- 语气:${TONE_LINES[config.tone]}`)
   if (config.aiLength !== 'medium') lines.push(`- 篇幅:${LENGTH_LINES[config.aiLength]}`)

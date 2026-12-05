@@ -90,8 +90,13 @@ export async function warmAiStyleConfig(): Promise<void> {
 /**
  * 取本轮发送要带的风格指令。
  * 同步返回(缓存未就绪时返回空串),调用方直接塞 extraBody,不用 await 拖慢首字。
+ *
+ * `fallbackLocale` 由调用方传当前界面语言(2026-12-05):用户把界面切成英文却没设过
+ * 回答语言时,模型应当也说英文。显式语言与"跟随提问"永远压过它。
  */
-export function getAiStyleDirective(): string {
+export function getAiStyleDirective(
+  fallbackLocale?: 'zh-CN' | 'zh-TW' | 'en' | 'ja' | 'ko',
+): string {
   if (!cachedConfig) return ''
   const merged: AiStyleConfig = {
     tone: 'default',
@@ -108,7 +113,7 @@ export function getAiStyleDirective(): string {
     customStyle: '',
     ...cachedConfig,
   }
-  return buildAiStyleDirective(merged)
+  return buildAiStyleDirective(merged, fallbackLocale)
 }
 
 /** 退出登录时清掉内存值(本地缓存保留,下次同账号登录直接可用) */

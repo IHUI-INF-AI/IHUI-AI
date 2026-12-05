@@ -90,8 +90,15 @@ export function warmAiStyleConfig(): void {
   if (!cachedConfig) cachedConfig = loadCached()
 }
 
-/** 取本轮发送要带的风格指令;全默认/未预热 ⇒ 空串,不写该键 */
-export function getAiStyleDirective(): string {
+/**
+ * 取本轮发送要带的风格指令;全默认/未预热 ⇒ 空串,不写该键。
+ *
+ * `fallbackLocale` = 当前界面语言(2026-12-05):用户把界面切成英文却没设过回答语言时,
+ * 模型应当也说英文。显式语言与"跟随提问"永远压过它。
+ */
+export function getAiStyleDirective(
+  fallbackLocale?: 'zh-CN' | 'zh-TW' | 'en' | 'ja' | 'ko',
+): string {
   if (!cachedConfig) return ''
   const merged: AiStyleConfig = {
     tone: 'default',
@@ -108,6 +115,6 @@ export function getAiStyleDirective(): string {
     customStyle: '',
     ...cachedConfig,
   }
-  return buildAiStyleDirective(merged)
+  return buildAiStyleDirective(merged, fallbackLocale)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

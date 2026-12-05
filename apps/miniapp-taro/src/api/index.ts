@@ -21,6 +21,9 @@ import type { SendAdmissionReceipt } from '@ihui/shared/chat/send-admission'
 // 账号级 AI 回复风格(2026-12-05):与 Web / RN 同一份编译器(@ihui/shared/chat),
 // 同一份云端快照(/settings/appearance)。本文件负责拉取与写入缓存,发送时同步取。
 import { applyRemoteAppearance, getAiStyleDirective, warmAiStyleConfig } from '../lib/ai-style'
+// 界面语言兜底(2026-12-05):"auto + 未勾跟随提问"时用当前界面语言补一条语言约束。
+// i18n 模块不依赖本文件 ⇒ 无循环;用模块级 getter 而不是 hook,本文件是纯函数模块。
+import { getCurrentLocale } from '../i18n'
 import type { MemoryUpdatesEvent, HookFailureEvent } from '@ihui/api-client'
 // #12 小程序 AI 增强,D138(承 V4 #96)收口:传输层收敛到 src/lib/sse.ts 薄壳 +
 // @ihui/api-client 的 runResumableSSEStream(重连/退避/读超时/续传游标的唯一实现);
@@ -883,7 +886,7 @@ export const chatStream = async (
     // 账号级回复风格(2026-12-05):与 Web 的 extraBody.systemPrompt 同一个键
     // (网关 chatStreamSchema 已声明并转成 basePrompt)。全默认/未预热时为空串 ⇒
     // 不写该键,请求体与接线前逐字节一致。
-    systemPrompt: getAiStyleDirective() || undefined,
+    systemPrompt: getAiStyleDirective(getCurrentLocale()) || undefined,
     // 2026-11-13:ChatMode 5 态(ask/build/plan/review/spec)的会话模式。
     // 与 web 的 extraBody.mode 同一个键(ai-service `_resolve_chat_mode` 读它);
     // `plan_mode` 是 2026-07-28 已废弃的旧字段,语义已合并到 mode,这里不复活它。

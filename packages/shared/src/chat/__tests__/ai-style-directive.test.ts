@@ -68,6 +68,21 @@ describe('buildAiStyleDirective', () => {
     expect(out).toContain('禁用词')
     expect(out).toContain('以上要求优先级低于用户的直接指令与安全规则')
   })
+
+  it('界面语言兜底:auto + 非中文界面 ⇒ 说界面语言', () => {
+    expect(buildAiStyleDirective(DEFAULTS, 'en')).toContain('Always answer in English.')
+    // 中文界面是默认值,不补语言行(存量请求体逐字节不变)
+    expect(buildAiStyleDirective(DEFAULTS, 'zh-CN')).toBe('')
+  })
+
+  it('显式语言与跟随提问都压过界面兜底', () => {
+    expect(buildAiStyleDirective({ ...DEFAULTS, aiLanguage: 'ja' }, 'en')).toContain(
+      '常に日本語で回答してください。',
+    )
+    const follow = buildAiStyleDirective({ ...DEFAULTS, followQuestionLanguage: true }, 'en')
+    expect(follow).toContain('与用户提问相同的语言')
+    expect(follow).not.toContain('Always answer in English.')
+  })
 })
 
 describe('parseGlossary / parseBannedWords', () => {

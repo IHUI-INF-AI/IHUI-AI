@@ -40,12 +40,20 @@ Web 侧的原文件退化成一个转出薄壳，四个调用方的 import 路�
 
 未登录 / 请求失败 / 快照不存在时返回空串，请求体与接入前逐字节一致；拉取失败保留上一次成功值，不清空偏好；编译放在读取时而不是拉取时，用户改完 Web 设置回手机，下一次发送就用新指令。
 
+**界面语言兜底（同笔补齐）**
+
+原来有个更隐蔽的洞：用户把界面切成英文，但"AI 回答语言"这一项没动（默认 `auto`），于是界面上每个按钮都是英文、模型回答却是中文。这不是风格偏好，是明确的体验缺陷。
+
+编译器加了可选第二参数 `fallbackLocale`：只在 `aiLanguage === 'auto'` 且未勾"跟随提问语言"时生效，显式语言与"跟随提问"永远优先；排除 `zh-CN`——中文界面是默认值，给它补一句"始终使用简体中文"会改变全部存量用户的请求体，收益为零、风险非零，不做。三端各传自己的当前界面语言（Web 读 `useLanguageStore`，RN 读 `useI18n().locale`，小程序读模块级 `getCurrentLocale()`）。
+
+
 ## 验证
 
-- `packages/shared/src/chat/__tests__/ai-style-directive.test.ts` 7/7：全默认返回空串、只设语言只出一行、显式语言优先于跟随提问、术语表与禁用词进指令、坏行跳过、禁用词多分隔符去重。
+- `packages/shared/src/chat/__tests__/ai-style-directive.test.ts` 9/9：全默认返回空串、只设语言只出一行、显式语言优先于跟随提问、术语表与禁用词进指令、坏行跳过、禁用词多分隔符去重、界面语言兜底（auto + 英文界面 ⇒ 说英文；zh-CN 不补行）、显式语言与跟随提问都压过兜底。
 - `apps/web` 的 `appearance-settings.test.ts` 22/22 仍全绿——下沉后的共享实现与 Web 原实现行为逐条一致。
 - `apps/miniapp-taro` 的 `chat-stream-goal-update` 与 `chat-stream-finish-reason` 共 25/25 通过。
-- 六个 Web 改动文件过 `check-staged-typecheck.mjs --files`；四个新文件过 esbuild 语法校验。
+- Web 六个改动文件过 `check-staged-typecheck.mjs --files`；四个新文件过 esbuild 语法校验。
+- `packages/shared` 全量 `tsc --noEmit` 零错误；Web 全量 `tsc --noEmit` 里本笔相关文件零错误（顺带修掉上一笔测试文件的一处 `TS2556`：`vi.fn` 的无参签名无法承接 `...args` 展开）。
 
 ## AI 增量（第五问）
 
