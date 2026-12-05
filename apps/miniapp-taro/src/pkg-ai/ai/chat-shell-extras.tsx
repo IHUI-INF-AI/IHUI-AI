@@ -411,10 +411,13 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
 
   /**
    * 斜杠命令:2026-11-27 与 RN 同源下沉 `@ihui/shared/chat/slash-commands`。
-   * 本端可真执行 `/new /clear /model /status /help` 与模板类;`/compact` 依赖手动压缩端点,
-   * 小程序暂未接,先不出现在候选里,避免"点了没反应"的假 affordance。
+   * 本端可真执行 `/new /clear /model /status /help` 与模板类;`/compact` 依赖手动压缩端点、
+   * `/goal` 依赖 RN 目标卡与 goal_updated 落点,小程序暂未接,先不出现在候选里,
+   * 避免"点了没反应"的假 affordance。
    */
-  const slashCommands = resolveSlashCommands(t).filter((cmd) => cmd.id !== 'slashCompact')
+  const slashCommands = resolveSlashCommands(t).filter(
+    (cmd) => cmd.id !== 'slashCompact' && cmd.id !== 'slashGoal',
+  )
   const slashCandidates = inputValue.trimStart().startsWith('/')
     ? matchSlashCommands(inputValue, slashCommands)
     : []

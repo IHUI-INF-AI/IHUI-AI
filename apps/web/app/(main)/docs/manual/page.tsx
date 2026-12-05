@@ -14,6 +14,7 @@ import {
   HelpCircle,
   ChevronRight,
   ChevronLeft,
+  Terminal,
 } from 'lucide-react'
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
@@ -174,6 +175,14 @@ const chapters = [
     descKey: 'manual.faq.desc',
     
     icon: HelpCircle,
+  },
+  {
+    num: '08',
+    href: '/docs/manual/developer-access',
+    titleKey: 'manual.developer-access.title',
+    descKey: 'manual.developer-access.desc',
+    
+    icon: Terminal,
   },
 ]
 

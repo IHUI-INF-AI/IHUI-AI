@@ -9549,94 +9549,6 @@
         "WRITE_NOT_ALLOWED": {
           "title": "不允许写入",
           "action": "检查连接器写权限"
-        },
-        "AGENT_DISPATCH_FAILED": {
-          "title": "Could not dispatch this subtask",
-          "action": "Adjust and try again"
-        },
-        "AGENT_RUN_CANCELED": {
-          "title": "This run was cancelled",
-          "action": "Start it again if needed"
-        },
-        "AIHOT_ARG_INVALID": {
-          "title": "Trending search filters are invalid",
-          "action": "Change the keyword or board"
-        },
-        "AIHOT_NETWORK_ERROR": {
-          "title": "Trending service is unreachable",
-          "action": "Try again shortly"
-        },
-        "CLOUD_EXECUTOR_DISABLED": {
-          "title": "Cloud executor is turned off",
-          "action": "Enable it in settings first"
-        },
-        "CLOUD_EXECUTOR_UNAUTHORIZED": {
-          "title": "Cloud executor is not authorized",
-          "action": "Sign in again or ask an admin"
-        },
-        "CONFIRM_REQUIRED": {
-          "title": "This step needs your confirmation",
-          "action": "Confirm now"
-        },
-        "COPY_TABLE_FAILED": {
-          "title": "Table content was not copied",
-          "action": "Retry or export instead"
-        },
-        "EMPTY_CLIPBOARD": {
-          "title": "Clipboard is empty",
-          "action": "Copy some text first"
-        },
-        "EXTRACT_DOM_FAILED": {
-          "title": "Could not read the page content",
-          "action": "Refresh the page and retry"
-        },
-        "HANDOFF_REQUIRED": {
-          "title": "This step needs you to take over",
-          "action": "Follow the on-page prompt"
-        },
-        "HUB_ACTION_FAILED": {
-          "title": "Browser action did not succeed",
-          "action": "Retry or rephrase the request"
-        },
-        "HUB_SESSION_FAILED": {
-          "title": "Browser session could not start",
-          "action": "Retry or reopen the page"
-        },
-        "LAST_TAB": {
-          "title": "This is the last tab",
-          "action": "Open a new tab before closing"
-        },
-        "MASTER_NOTIFY_EMPTY": {
-          "title": "Nothing to notify about",
-          "action": "Add the content to push first"
-        },
-        "NO_TABLE_CANVAS": {
-          "title": "No readable table on this page",
-          "action": "Open a page with a table first"
-        },
-        "SCROLL_FAILED": {
-          "title": "Page scroll did not take effect",
-          "action": "Retry or jump straight to it"
-        },
-        "SELECT_OPTION_FAILED": {
-          "title": "Dropdown option was not selected",
-          "action": "Retry or pick it manually"
-        },
-        "SELECTOR_NOT_FOUND": {
-          "title": "Target element not found on the page",
-          "action": "Make sure the page is loaded"
-        },
-        "TAB_INDEX_OUT_OF_RANGE": {
-          "title": "Tab index is out of range",
-          "action": "Use a tab count that exists"
-        },
-        "TOOL_NOT_READ_ONLY": {
-          "title": "This tool is unavailable in read-only mode",
-          "action": "Switch to a writable mode"
-        },
-        "WAIT_TIMEOUT": {
-          "title": "Timed out waiting for the page to change",
-          "action": "Retry or relax the wait condition"
         }
       },
       "worktree": {
@@ -10376,11 +10288,7 @@
       "ckDownloadExportDone": "产物核对完成"
     },
     "resizeFloatHint": "调整大小",
-    "earlier": "更早",
-    "pageAssist": {
-      "looking": "AI 正在查看：{page}",
-      "analyze": "分析此页面"
-    }
+    "earlier": "更早"
   },
   "aiCost": {
     "budgetAlerts": "预算告警",
@@ -12598,19 +12506,7 @@
       "setAsDefault": "设为全局默认",
       "setDefaultHint": "未显式配置的工作区将沿用此模式",
       "setDefaultDone": "已设为全局默认",
-      "setDefaultFailed": "设置失败,请重试",
-      "ctxEduParentNotice": "Write a parent notice",
-      "ctxEduParentNoticeContent": "Draft a class notice to send to parents:",
-      "ctxEduExercises": "Create practice questions",
-      "ctxEduExercisesContent": "Create a set of practice questions for the current topic:",
-      "ctxEduCourseware": "Outline a lesson",
-      "ctxEduCoursewareContent": "Design a lesson outline for the current topic:",
-      "ctxNewsSummary": "Summarize this news",
-      "ctxNewsSummaryContent": "Summarize this news in 100 characters:",
-      "ctxNewsTitle": "Suggest titles",
-      "ctxNewsTitleContent": "Suggest 5 titles for this content:",
-      "ctxNewsPost": "Turn into an article",
-      "ctxNewsPostContent": "Rewrite this content as a WeChat article:"
+      "setDefaultFailed": "设置失败,请重试"
     },
     "permissionAlreadyActive": "当前已是 {mode} 模式",
     "permissionLabelAsk": "请求批准",
@@ -13203,8 +13099,7 @@
     "reviewTargetCommitLabel": "Commit SHA",
     "reviewTargetCommitPlaceholder": "输入 Commit SHA",
     "reasoningEffortDefault": "默认",
-    "officePreviewLabel": "预览",
-    "recentConversations": "最近对话"
+    "officePreviewLabel": "预览"
   },
   "chatHistory": {
     "moveToGroup": "移动到分组",
@@ -15405,6 +15300,10 @@
       "faq": {
         "title": "常见问题",
         "desc": "登录失败、积分异常、模型不可用、数据导出等高频问答。"
+      },
+      "developer-access": {
+        "title": "开发者接入",
+        "desc": "创建 API Key、获取模型列表、一键接入 Codex 等客户端。"
       }
     }
   },
@@ -18046,8 +17945,7 @@
       "settings": "设置",
       "terminal": "终端",
       "unpin": "取消置顶",
-      "pin": "置顶窗口",
-      "commandPalette": "搜索全部功能"
+      "pin": "置顶窗口"
     },
     "viewSwitcher": {
       "groupSettings": "设置",
@@ -21742,9 +21640,7 @@
     "messagesShort": "消息",
     "allFeatures": "全部功能",
     "unknown": "未知",
-    "forge": "研发流水线",
-    "moreGroupLabel": "更多",
-    "marketShort": "Market"
+    "forge": "研发流水线"
   },
   "news": {
     "allCategories": "全部分类",

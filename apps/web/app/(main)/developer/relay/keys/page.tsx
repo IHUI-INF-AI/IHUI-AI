@@ -19,6 +19,8 @@ import {
   Loader2,
   Power,
   Wallet,
+  Terminal,
+  Wifi,
 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import {
@@ -128,6 +130,11 @@ export default function RelayKeysPage() {
   const [walletBalance, setWalletBalance] = React.useState<number | null>(null)
   const [secretVisible, setSecretVisible] = React.useState(false)
   const [visible, setVisible] = React.useState<Record<string, boolean>>({})
+  // 2026-12-05 新增:创建/重置成功弹窗内的「测试连接」自检状态
+  const [testState, setTestState] = React.useState<{
+    status: 'idle' | 'loading' | 'ok' | 'fail'
+    msg?: string
+  }>({ status: 'idle' })
   // 一键接入配置生成器弹窗状态(2026-09-16)
   const [useOpen, setUseOpen] = React.useState(false)
   const [useTarget, setUseTarget] = React.useState<{ id: string; name: string } | null>(null)
@@ -174,6 +181,7 @@ export default function RelayKeysPage() {
       setScopes(['chat:write', 'models:read'])
       setCreated({ mode: 'create', ...data })
       setSecretVisible(false)
+      setTestState({ status: 'idle' })
     },
     onError: (e: Error) => toast.error(e.message),
   })
@@ -213,6 +221,7 @@ export default function RelayKeysPage() {
       qc.invalidateQueries({ queryKey: ['developer', 'relay', 'keys'] })
       setCreated({ mode: 'reset', ...data })
       setSecretVisible(false)
+      setTestState({ status: 'idle' })
       toast.success(t('resetToast'))
     },
     onError: (e: Error) => toast.error(e.message),
@@ -435,6 +444,26 @@ export default function RelayKeysPage() {
                       </p>
                     </div>
                     <div className="flex shrink-0 gap-1">
+                      {/* 2026-12-05 新增:列表页「接入」——重置凭证并弹出完整凭证+一键接入命令,
+                          面向非技术客户:不用先点「重置」再找弹窗 */}
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={async () => {
+                          if (
+                            await confirm({
+                              title: `为「${k.name}」生成新的接入凭证？旧凭证会立即失效；若已有客户端在用，需要改用新凭证。`,
+                              variant: 'destructive',
+                            })
+                          ) {
+                            resetMut.mutate(k.id)
+                          }
+                        }}
+                        disabled={resetMut.isPending}
+                      >
+                        <Terminal className="h-3.5 w-3.5" aria-hidden />
+                        <span>接入</span>
+                      </Button>
                       <Button
                         size="sm"
                         variant="outline"
@@ -606,6 +635,14 @@ export default function RelayKeysPage() {
           </DialogHeader>
           <div className="space-y-3 py-2">
             <Alert variant="warning" title={t('saveSecretNow')} description={t('secretOnceHint')} />
+            {/* 2026-12-05 新增:余额为 0 时醒目提示——新 Key 默认 0 余额,客户接上即遇 402 */}
+            {created &&
+              typeof (created.apiKey as { tokenBalance?: number }).tokenBalance === 'number' &&
+              ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
+                <p className="rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-label text-amber-700 dark:text-amber-400">
+                  该密钥当前余额为 0：直接调用会提示「余额不足」。请先在列表页点「充值」，从钱包划入额度后再使用。
+                </p>
+              )}
             <div className="space-y-1">
               <Label className="text-body">{t('keyIdLabel')}</Label>
               <div className="flex items-center gap-2">
@@ -689,6 +726,69 @@ export default function RelayKeysPage() {
                 </Button>
               </div>
               <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
+            </div>
+            {/* 2026-12-05 新增:测试连接自检——用当前完整凭证请求平台模型列表,
+                一次验证「凭证有效 + 网络可达 + 余额就绪」,客户不用来回问客服 */}
+            <div className="space-y-1.5 rounded-md border bg-muted/30 p-2.5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={testState.status === 'loading' || !created}
+                  onClick={async () => {
+                    if (!created) return
+                    setTestState({ status: 'loading' })
+                    try {
+                      const r = await fetch('/v1/models', {
+                        headers: {
+                          Authorization: `Bearer ${created.apiKey.key}.${created.secret}`,
+                        },
+                      })
+                      if (r.ok) {
+                        const j = (await r.json()) as { data?: unknown[] }
+                        setTestState({
+                          status: 'ok',
+                          msg: `连接正常，平台可用模型 ${j.data?.length ?? 0} 个`,
+                        })
+                      } else if (r.status === 402) {
+                        setTestState({
+                          status: 'fail',
+                          msg: '密钥有效，但余额不足：请先点「充值」再使用',
+                        })
+                      } else {
+                        setTestState({
+                          status: 'fail',
+                          msg: `连接失败（HTTP ${r.status}），请重置后重试或联系客服`,
+                        })
+                      }
+                    } catch (e) {
+                      setTestState({ status: 'fail', msg: `网络异常：${(e as Error).message}` })
+                    }
+                  }}
+                >
+                  {testState.status === 'loading' ? (
+                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                  ) : (
+                    <Wifi className="h-3.5 w-3.5" aria-hidden />
+                  )}
+                  测试连接
+                </Button>
+                {testState.msg && (
+                  <span
+                    className={cn(
+                      'text-label',
+                      testState.status === 'ok'
+                        ? 'text-emerald-600 dark:text-emerald-400'
+                        : 'text-rose-600 dark:text-rose-400',
+                    )}
+                  >
+                    {testState.msg}
+                  </span>
+                )}
+              </div>
+              <p className="text-label text-muted-foreground">
+                会请求平台模型列表，一次验证「凭证 + 网络 + 余额」是否就绪。
+              </p>
             </div>
             {/* 2026-09-13 实测闭环补注:网关鉴权 Bearer 用 Key 标识(ihui_ 开头),sk_ Secret 仅用于 X-Api-Secret 辅助校验——不注明用户拿 sk_ 调用会 401 */}
             <p className="rounded-md bg-muted px-3 py-2 text-label text-muted-foreground">

@@ -1,0 +1,609 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 会话目标卡 RN 腿(对齐 Web `apps/web/src/components/ai/goal-card.tsx` 的能力面):
+// 目标文本/六档状态徽章/进度条/阻塞原因/自动续跑/暂停·恢复·完成·清除/折叠/编辑。
+//
+// 分层:
+//  - 状态与读写盘在 `hooks/use-chat-goal`(服务端帧落点也在那里);
+//  - 本文件只做渲染与两个必须打服务端的动作(暂停/恢复);
+//  - 顶栏目标条 `GoalBanner` 是会话内常驻入口,不占顶栏图标位(顶栏已有 5 个图标)。
+
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
+import {
+  Check,
+  CheckCircle2,
+  ChevronDown,
+  ChevronRight,
+  ChevronUp,
+  Pause,
+  Pencil,
+  Play,
+  Plus,
+  Target,
+  Trash2,
+  X,
+  Zap,
+} from 'lucide-react-native'
+import { controlGoalState, resumeSessionGoal } from '@ihui/api-client'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
+import { TextField } from '@ihui/rn-app'
+import { Tappable } from '@ihui/ui-native'
+import { currentRnTheme, tokens } from '../../theme/active-tokens'
+import { useI18n } from '../../i18n'
+import { rpx } from '../../utils/rpx'
+import type { ChatGoal } from '../../hooks/use-chat-goal'
+import type { GoalStatus } from '@ihui/types'
+
+type NotifyKind = 'info' | 'success' | 'error'
+
+function statusKey(status: GoalStatus): string {
+  switch (status) {
+    case 'active':
+      return 'goalCard.statusActive'
+    case 'paused':
+      return 'goalCard.statusPaused'
+    case 'blocked':
+      return 'goalCard.statusBlocked'
+    case 'done':
+      return 'goalCard.statusDone'
+    case 'usageLimited':
+      return 'chat.goal.status.usageLimited'
+    case 'budgetLimited':
+      return 'chat.goal.status.budgetLimited'
+  }
+}
+
+function statusTone(status: GoalStatus): { bg: string; fg: string } {
+  switch (status) {
+    case 'active':
+      return { bg: tokens.success.lighter, fg: tokens.success.deepText }
+    case 'paused':
+      return { bg: tokens.warning.light, fg: tokens.warning.amberText }
+    case 'blocked':
+      return { bg: tokens.error.bg, fg: tokens.error.onBg }
+    case 'done':
+      return { bg: tokens.brandAccent.light, fg: tokens.brandAccent.deep }
+    case 'usageLimited':
+    case 'budgetLimited':
+      return { bg: tokens.warning.light, fg: tokens.warning.amberText }
+  }
+}
+
+function formatDuration(ms: number): string {
+  const sec = Math.max(0, Math.floor(ms / 1000))
+  const min = Math.floor(sec / 60)
+  const h = Math.floor(min / 60)
+  if (h > 0) return `${h}h ${min % 60}m`
+  if (min > 0) return `${min}m ${sec % 60}s`
+  return `${sec}s`
+}
+
+export function GoalBanner({ goal, onPress }: { goal: ChatGoal; onPress: () => void }) {
+  const { t } = useI18n()
+  const tone = statusTone(goal.status)
+  return (
+    <Tappable
+      style={s.banner}
+      onPress={onPress}
+      accessibilityLabel={t('goalCard.open')}
+      accessibilityRole="button"
+    >
+      <Target size={14} color={tokens.brand.DEFAULT} />
+      <Text style={s.bannerText} numberOfLines={1}>
+        {goal.text}
+      </Text>
+      <View style={[s.badge, { backgroundColor: tone.bg }]}>
+        <Text style={[s.badgeText, { color: tone.fg }]}>{t(statusKey(goal.status))}</Text>
+      </View>
+      <Text style={s.bannerProgress}>{goal.progress}%</Text>
+      <ChevronRight size={14} color={tokens.text.medium} />
+    </Tappable>
+  )
+}
+
+export interface GoalCardProps {
+  visible: boolean
+  goal: ChatGoal | null
+  conversationId: string | null
+  onClose: () => void
+  onSetGoal: (text: string) => void
+  onRenameGoal: (text: string) => void
+  onSetProgress: (progress: number) => void
+  onAdvance: (delta: number) => void
+  onAddBlocker: (text: string) => void
+  onRemoveBlocker: (index: number) => void
+  onSetStatus: (status: GoalStatus) => void
+  onClear: () => void
+  /** 自动续跑:把生成好的续跑指令交宿主直接发送(与 Web draftAutoSend 同语义) */
+  onContinue: (prompt: string) => void
+  notify: (kind: NotifyKind, message: string) => void
+}
+
+export function GoalCard(props: GoalCardProps) {
+  const { t } = useI18n()
+  const colorScheme = currentRnTheme()
+  const [expanded, setExpanded] = useState(true)
+  const [editing, setEditing] = useState(false)
+  const [editDraft, setEditDraft] = useState('')
+  const [blockerDraft, setBlockerDraft] = useState('')
+  const [busy, setBusy] = useState<'pause' | 'resume' | null>(null)
+
+  useEffect(() => {
+    if (!props.visible) {
+      setEditing(false)
+      setBlockerDraft('')
+      setBusy(null)
+    }
+  }, [props.visible])
+
+  const goal = props.goal
+  const achievedMs = useMemo(
+    () => (goal ? (goal.elapsedMs ?? goal.updatedAt - goal.createdAt) : 0),
+    [goal],
+  )
+
+  const handleResume = useCallback(async () => {
+    if (!goal || busy) return
+    const previous = goal.status
+    props.onSetStatus('active')
+    if (!props.conversationId) return
+    setBusy('resume')
+    try {
+      const ack = await resumeSessionGoal(props.conversationId)
+      if (ack.ok && ack.accepted) {
+        props.notify('success', t('goalCard.resumeServerOk'))
+        return
+      }
+      if (!ack.ok) return
+      props.onSetStatus(previous)
+      if (ack.reason === 'already_active') props.notify('info', t('goalCard.resumeAlreadyActive'))
+      else if (ack.reason === 'terminal') props.notify('error', t('goalCard.resumeTerminal'))
+      else if (ack.reason === 'no_goal') props.notify('error', t('goalCard.resumeNoGoal'))
+      else props.notify('error', t('goalCard.resumeFailed', { message: ack.reason ?? '' }))
+    } catch (e) {
+      props.onSetStatus(previous)
+      props.notify('error', t('goalCard.resumeFailed', { message: (e as Error)?.message ?? '' }))
+    } finally {
+      setBusy(null)
+    }
+  }, [busy, goal, props, t])
+
+  const handlePause = useCallback(async () => {
+    if (!goal || busy) return
+    const previous = goal.status
+    props.onSetStatus('paused')
+    if (!props.conversationId) return
+    setBusy('pause')
+    const ack = await controlGoalState(props.conversationId, 'pause')
+    setBusy(null)
+    if (ack.ok) return
+    if (ack.status === 404) {
+      props.notify('info', t('goalCard.pauseLocalOnly'))
+      return
+    }
+    props.onSetStatus(previous)
+    props.notify('error', t('goalCard.pauseFailed', { message: ack.error ?? 'HTTP' }))
+  }, [busy, goal, props, t])
+
+  const handleContinue = useCallback(() => {
+    if (!goal) return
+    const blockersText =
+      goal.blockers.length > 0 ? `,${t('goalCard.blockers')}: ${goal.blockers.join('; ')}` : ''
+    props.onContinue(
+      t('goalCard.continuePrompt', {
+        goal: goal.text,
+        progress: goal.progress,
+        blockers: blockersText,
+      }),
+    )
+  }, [goal, props, t])
+
+  const startEditing = (): void => {
+    if (!goal) return
+    setEditDraft(goal.text)
+    setEditing(true)
+  }
+
+  const saveEditing = (): void => {
+    props.onRenameGoal(editDraft)
+    setEditing(false)
+  }
+
+  return (
+    <Modal visible={props.visible} transparent animationType="slide" onRequestClose={props.onClose}>
+      <Tappable style={s.backdrop} onPress={props.onClose}>
+        <Tappable style={s.sheet} onPress={() => {}}>
+          <View style={s.chrome}>
+            <Target size={16} color={tokens.brand.DEFAULT} />
+            <Text style={s.sheetTitle}>{t('goalCard.title')}</Text>
+            <Tappable hitSlop={8} onPress={props.onClose} accessibilityLabel={t('goalCard.close')}>
+              <X size={18} color={tokens.text.medium} />
+            </Tappable>
+          </View>
+
+          {!goal ? (
+            <View style={s.empty}>
+              <Target size={28} color={tokens.text.medium} />
+              <Text style={s.emptyTitle}>{t('goalCard.empty')}</Text>
+              <Text style={s.emptyHint}>{t('goalCard.emptyHint')}</Text>
+              <TextField
+                colorScheme={colorScheme}
+                value={blockerDraft}
+                onChangeText={setBlockerDraft}
+                placeholder={t('goalCard.createPlaceholder')}
+                style={s.createInput}
+              />
+              <Tappable
+                style={[s.action, s.primaryAction, !blockerDraft.trim() && s.disabled]}
+                disabled={!blockerDraft.trim()}
+                onPress={() => {
+                  const text = blockerDraft.trim()
+                  if (!text) return
+                  props.onSetGoal(text)
+                  setBlockerDraft('')
+                }}
+              >
+                <Plus size={14} color={tokens.brand.ctaForeground} />
+                <Text style={[s.actionText, s.primaryActionText]}>{t('goalCard.create')}</Text>
+              </Tappable>
+            </View>
+          ) : (
+            <ScrollView
+              style={s.body}
+              contentContainerStyle={s.bodyInner}
+              keyboardShouldPersistTaps="handled"
+            >
+              <View style={s.headRow}>
+                <Target size={16} color={tokens.brand.DEFAULT} />
+                {editing ? (
+                  <TextField
+                    colorScheme={colorScheme}
+                    value={editDraft}
+                    onChangeText={setEditDraft}
+                    placeholder={t('goalCard.editPlaceholder')}
+                    style={s.editInput}
+                  />
+                ) : (
+                  <Text style={s.goalText}>{goal.text}</Text>
+                )}
+                <View style={[s.badge, { backgroundColor: statusTone(goal.status).bg }]}>
+                  <Text style={[s.badgeText, { color: statusTone(goal.status).fg }]}>
+                    {t(statusKey(goal.status))}
+                  </Text>
+                </View>
+                {editing ? (
+                  <>
+                    <Tappable
+                      hitSlop={6}
+                      onPress={saveEditing}
+                      accessibilityLabel={t('goalCard.editSave')}
+                    >
+                      <Check size={16} color={tokens.success.deepText} />
+                    </Tappable>
+                    <Tappable
+                      hitSlop={6}
+                      onPress={() => setEditing(false)}
+                      accessibilityLabel={t('goalCard.editCancel')}
+                    >
+                      <X size={16} color={tokens.text.medium} />
+                    </Tappable>
+                  </>
+                ) : (
+                  <>
+                    <Tappable
+                      hitSlop={6}
+                      onPress={startEditing}
+                      accessibilityLabel={t('goalCard.editAriaLabel')}
+                    >
+                      <Pencil size={14} color={tokens.text.medium} />
+                    </Tappable>
+                    <Tappable
+                      hitSlop={6}
+                      onPress={() => setExpanded((v) => !v)}
+                      accessibilityLabel={expanded ? t('goalCard.collapse') : t('goalCard.expand')}
+                    >
+                      {expanded ? (
+                        <ChevronUp size={16} color={tokens.text.medium} />
+                      ) : (
+                        <ChevronDown size={16} color={tokens.text.medium} />
+                      )}
+                    </Tappable>
+                  </>
+                )}
+              </View>
+
+              {expanded ? (
+                <>
+                  {goal.status === 'done' ? (
+                    <View style={s.doneBar}>
+                      <CheckCircle2 size={13} color={tokens.brand.DEFAULT} />
+                      <Text style={s.doneText}>
+                        {t('goalCard.achievedInTime', {
+                          totalTime: formatDuration(achievedMs),
+                        })}
+                      </Text>
+                    </View>
+                  ) : null}
+
+                  <View style={s.section}>
+                    <View style={s.sectionHead}>
+                      <Text style={s.sectionLabel}>{t('goalCard.progress')}</Text>
+                      <Text style={s.progressValue}>{goal.progress}%</Text>
+                    </View>
+                    <View style={s.track}>
+                      <View style={[s.trackFill, { width: `${goal.progress}%` }]} />
+                    </View>
+                    <View style={s.pillRow}>
+                      <Tappable style={s.pill} onPress={() => props.onAdvance(-10)}>
+                        <Text style={s.pillText}>-10</Text>
+                      </Tappable>
+                      <Tappable style={s.pill} onPress={() => props.onAdvance(10)}>
+                        <Text style={s.pillText}>+10</Text>
+                      </Tappable>
+                      <Tappable
+                        style={s.pill}
+                        onPress={() => props.onSetProgress(goal.progress >= 100 ? 0 : 100)}
+                      >
+                        <Text style={s.pillText}>
+                          {goal.progress >= 100
+                            ? t('goalCard.resetProgress')
+                            : t('goalCard.fullProgress')}
+                        </Text>
+                      </Tappable>
+                    </View>
+                  </View>
+
+                  <View style={s.section}>
+                    <Text style={s.sectionLabel}>
+                      {t('goalCard.blockers')}
+                      {goal.blockers.length === 0 ? (
+                        <Text style={s.muted}> ({t('goalCard.noBlockers')})</Text>
+                      ) : null}
+                    </Text>
+                    {goal.blockers.map((blocker, index) => (
+                      <View key={`${index}-${blocker}`} style={s.blockerRow}>
+                        <Text style={s.blockerText}>{blocker}</Text>
+                        <Tappable
+                          hitSlop={6}
+                          onPress={() => props.onRemoveBlocker(index)}
+                          accessibilityLabel={t('goalCard.blockerRemove')}
+                        >
+                          <X size={13} color={tokens.text.medium} />
+                        </Tappable>
+                      </View>
+                    ))}
+                    <View style={s.blockerInputRow}>
+                      <TextField
+                        colorScheme={colorScheme}
+                        value={blockerDraft}
+                        onChangeText={setBlockerDraft}
+                        placeholder={t('goalCard.blockerPlaceholder')}
+                        style={s.blockerInput}
+                      />
+                      <Tappable
+                        style={[s.pill, !blockerDraft.trim() && s.disabled]}
+                        disabled={!blockerDraft.trim()}
+                        onPress={() => {
+                          props.onAddBlocker(blockerDraft)
+                          setBlockerDraft('')
+                        }}
+                      >
+                        <Plus size={12} color={tokens.text.primary} />
+                        <Text style={s.pillText}>{t('goalCard.blockerAdd')}</Text>
+                      </Tappable>
+                    </View>
+                  </View>
+
+                  <View style={s.actionRow}>
+                    <Tappable style={[s.action, s.primaryAction]} onPress={handleContinue}>
+                      <Zap size={14} color={tokens.brand.ctaForeground} />
+                      <Text style={[s.actionText, s.primaryActionText]}>
+                        {t('goalCard.continue')}
+                      </Text>
+                    </Tappable>
+                    {goal.status === 'paused' ? (
+                      <Tappable
+                        style={[s.action, busy === 'resume' && s.disabled]}
+                        disabled={busy !== null}
+                        onPress={() => void handleResume()}
+                      >
+                        <Play size={14} color={tokens.text.primary} />
+                        <Text style={s.actionText}>{t('goalCard.resume')}</Text>
+                      </Tappable>
+                    ) : (
+                      <Tappable
+                        style={[s.action, busy === 'pause' && s.disabled]}
+                        disabled={busy !== null}
+                        onPress={() => void handlePause()}
+                      >
+                        <Pause size={14} color={tokens.text.primary} />
+                        <Text style={s.actionText}>{t('goalCard.pause')}</Text>
+                      </Tappable>
+                    )}
+                    <Tappable style={s.action} onPress={() => props.onSetStatus('done')}>
+                      <CheckCircle2 size={14} color={tokens.text.primary} />
+                      <Text style={s.actionText}>{t('goalCard.done')}</Text>
+                    </Tappable>
+                    <Tappable style={[s.action, s.clearAction]} onPress={props.onClear}>
+                      <Trash2 size={14} color={tokens.error.onBg} />
+                      <Text style={[s.actionText, s.clearText]}>{t('goalCard.clear')}</Text>
+                    </Tappable>
+                  </View>
+                </>
+              ) : null}
+            </ScrollView>
+          )}
+        </Tappable>
+      </Tappable>
+    </Modal>
+  )
+}
+
+const s = StyleSheet.create({
+  banner: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(6),
+    marginHorizontal: rpx(12),
+    marginTop: rpx(6),
+    paddingHorizontal: rpx(10),
+    paddingVertical: rpx(8),
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: tokens.border.light,
+    backgroundColor: tokens.surface.card,
+  },
+  bannerText: { flex: 1, fontSize: rnType.bodySm.size, color: tokens.text.primary },
+  bannerProgress: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  badge: {
+    flexShrink: 0,
+    paddingHorizontal: rpx(6),
+    paddingVertical: rpx(2),
+    borderRadius: rnRadiusFor.tiny,
+  },
+  badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.medium },
+  backdrop: { flex: 1, backgroundColor: rnCssLight.black45, justifyContent: 'flex-end' },
+  sheet: {
+    maxHeight: '82%',
+    flexDirection: 'column',
+    gap: rnSpacing.sm,
+    padding: rnSpacing.md,
+    borderTopLeftRadius: rnRadiusFor.panel,
+    borderTopRightRadius: rnRadiusFor.panel,
+    backgroundColor: tokens.surface.bg,
+  },
+  chrome: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm, flexShrink: 0 },
+  sheetTitle: {
+    flex: 1,
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  body: { flexGrow: 0, flexShrink: 1 },
+  bodyInner: { gap: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
+  headRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rpx(6) },
+  goalText: {
+    flex: 1,
+    minWidth: 0,
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
+  editInput: {
+    flex: 1,
+    minHeight: rnControlHeight.compact,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: tokens.border.medium,
+    backgroundColor: tokens.surface.inputBg,
+    fontSize: rnType.body.size,
+    color: tokens.text.primary,
+  },
+  doneBar: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(6),
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.brandAccent.light,
+  },
+  doneText: { fontSize: rnType.caption.size, color: tokens.brandAccent.deep },
+  section: { gap: rpx(6) },
+  sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  sectionLabel: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  muted: { color: tokens.text.medium },
+  progressValue: { fontSize: rnType.caption.size, color: tokens.text.secondary },
+  track: {
+    height: rpx(6),
+    borderRadius: rnRadiusFor.full,
+    backgroundColor: tokens.surface.muted,
+    overflow: 'hidden',
+  },
+  trackFill: { height: '100%', borderRadius: rnRadiusFor.full, backgroundColor: tokens.brand.cta },
+  pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rpx(6) },
+  pill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(3),
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rpx(4),
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: tokens.border.medium,
+  },
+  pillText: { fontSize: rnType.caption.size, color: tokens.text.primary },
+  blockerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rpx(4),
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.error.bg,
+  },
+  blockerText: { flex: 1, fontSize: rnType.caption.size, color: tokens.error.onBg },
+  blockerInputRow: { flexDirection: 'row', alignItems: 'center', gap: rpx(6) },
+  blockerInput: {
+    flex: 1,
+    minHeight: rnControlHeight.compact,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: tokens.border.medium,
+    backgroundColor: tokens.surface.inputBg,
+    fontSize: rnType.bodySm.size,
+    color: tokens.text.primary,
+  },
+  actionRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rpx(6), paddingTop: rnSpacing.xs },
+  action: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(4),
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rpx(6),
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: tokens.border.medium,
+    backgroundColor: tokens.surface.card,
+  },
+  primaryAction: { backgroundColor: tokens.brand.cta, borderColor: tokens.brand.cta },
+  actionText: { fontSize: rnType.caption.size, color: tokens.text.primary },
+  primaryActionText: { color: tokens.brand.ctaForeground, fontWeight: FONT_WEIGHTS.medium },
+  clearAction: { marginLeft: 'auto', backgroundColor: tokens.error.bg },
+  clearText: { color: tokens.error.onBg },
+  disabled: { opacity: 0.5 },
+  empty: { alignItems: 'center', gap: rnSpacing.sm, paddingVertical: rnSpacing.xl },
+  emptyTitle: { fontSize: rnType.body.size, color: tokens.text.primary },
+  emptyHint: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+    textAlign: 'center',
+    paddingHorizontal: rnSpacing.md,
+  },
+  createInput: {
+    alignSelf: 'stretch',
+    minHeight: rnControlHeight.touch,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: tokens.border.medium,
+    backgroundColor: tokens.surface.inputBg,
+    fontSize: rnType.body.size,
+    color: tokens.text.primary,
+  },
+})

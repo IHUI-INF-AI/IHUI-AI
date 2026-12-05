@@ -8,6 +8,8 @@ export * from './render-model'
 export * from './conversation-export'
 // 任务进度状态条派生层(跨端单一真相源:纯函数,无平台依赖)
 export * from './task-status'
+// 逐轮轨迹(每轮模型/耗时/token/工具数;Web 侧栏与 RN 轨迹面板共用同一份纯函数)
+export * from './turn-trace'
 // 工具码名 → i18n 键展示映射(界面禁止直显英文工具码名)
 export * from './tool-display'
 export * from './tool-activity'
