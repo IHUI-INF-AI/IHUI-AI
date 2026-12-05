@@ -188,8 +188,21 @@ function main() {
         }
       }
       console.log(`⑤ 双远端: ${dual.json?.code ?? 'unparsed'} rc=${dual.rc}${dual.json?.detail ? ` (${dual.json.detail})` : ''}`)
+      // “同 SHA”是强口径；并发期另一会话可能已把本地提交包含进远端并继续前推，
+      // 此时 local 是 origin/gitee 的祖先：本地没有未推提交，属于已收敛，不是失败。
+      let dualOk = dual.rc === 0 && dual.json?.ok === true
+      if (!dualOk && dual.json?.code === 'origin-behind') {
+        const anc = (ref) => run('git', ['merge-base', '--is-ancestor', 'HEAD', ref], 60_000).rc === 0
+        const inOrigin = anc('origin/main')
+        const inGitee = anc('gitee/main')
+        if (inOrigin && inGitee) {
+          dualOk = true
+          rec.pushContained = { local: beforeSha, origin: dual.json?.before?.origin ?? null, gitee: dual.json?.before?.gitee ?? null }
+          console.log('⑤+ 本地提交已被双远端包含，按已收敛记（工作树落后交由 mainline-sync）')
+        }
+      }
       const didPush = Array.isArray(dual.json?.pushed) && dual.json.pushed.length > 0
-      if (dual.rc === 0 && dual.json?.ok === true && didPush) {
+      if (dualOk && didPush) {
         const ph = run(POST_HEALTH, ['--previous', beforeSha, '--wait', '300000', '--json'], 360_000)
         rec.postHealth = { rc: ph.rc, ms: ph.ms, json: ph.json }
         console.log(`⑥ 发布后健康门: ${ph.json?.state ?? 'unparsed'} rc=${ph.rc} ${Math.round(ph.ms / 1000)}s`)
@@ -200,7 +213,7 @@ function main() {
       const kpi = run(KPI, ['--json'], 60_000)
       rec.kpi = { rc: kpi.rc, ms: kpi.ms, json: kpi.json }
       console.log(`⑦ KPI: 日均落账=${kpi.json?.artifactCommittedPerDay ?? '未判定'} 首过率=${kpi.json?.firstPassYield ?? '未判定'}`)
-      rec.ok = rec.ok !== false && dual.rc === 0 && dual.json?.ok === true
+      rec.ok = rec.ok !== false && dualOk
     } else {
       rec.pushGuard = { rc: null, skipped: 'auto-evolve-failed' }
       rec.pushDual = { rc: null, skipped: 'auto-evolve-failed' }
