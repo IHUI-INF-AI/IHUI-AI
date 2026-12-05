@@ -34,7 +34,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { requireApiKeyAuth, requireApiKeyQuota } from '../plugins/api-key-auth.js'
-import { requireCapabilityRules, requireAnyCapability } from '../utils/capability-guard.js'
+import { requireAnyCapability } from '../utils/capability-guard.js'
 import {
   checkQuota,
   recordCall,

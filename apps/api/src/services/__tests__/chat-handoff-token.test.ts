@@ -39,7 +39,7 @@ describe('chat-handoff-token', () => {
 
   it('改签名 / 换密钥 / 改载荷都拒绝', () => {
     const { token } = issueChatHandoffToken({ conversationId: 'c', userId: 'u' }, SECRET, NOW)
-    const [body, sig] = token.split('.')
+    const [body = '', sig = ''] = token.split('.')
     expect(verifyChatHandoffToken(`${body}.${sig.slice(0, -1)}x`, SECRET, NOW).ok).toBe(false)
     expect(verifyChatHandoffToken(token, `${SECRET}z`, NOW).ok).toBe(false)
     const forged = Buffer.from(
