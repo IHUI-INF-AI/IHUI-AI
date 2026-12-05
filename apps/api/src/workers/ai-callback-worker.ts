@@ -11,6 +11,7 @@ import { db } from '../db/index.js'
 import { createMessage, findMessageById, updateMessage } from '../db/chat-queries.js'
 import { consumeElementPackFrames } from '../db/element-pack-queries.js'
 import { resolveAiCost } from '../plugins/ai-cost.js'
+import { attachUsageCostSnapshot } from '../services/usage-cost-snapshot.js'
 import { settleLlmPointsUsage, type LlmPointsSettlement } from '../services/ai-points-billing.js'
 // D64⑤:元素包 metadata 形状的唯一构造出口(空数组返回 null ⇒ 不写 key)。
 // parseElementPackFrames 是读侧守卫:暂存表 jsonb 读回的帧是宽类型,
@@ -149,13 +150,27 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
         }),
       )
 
+      // 2026-12-05:平台腿同样落人民币价目快照。落库后再查价会让刷新读到新价,
+      // 老消息费用随调价漂移;这里在写面算一次,失败则保持旧行为(读侧回退当前价)。
+      const metadataUsage =
+        metadata && typeof metadata.usageDetail === 'object' && metadata.usageDetail !== null
+          ? (metadata.usageDetail as Record<string, unknown>)
+          : prevMeta && typeof prevMeta.usageDetail === 'object' && prevMeta.usageDetail !== null
+            ? (prevMeta.usageDetail as Record<string, unknown>)
+            : undefined
+      const usageWithCost = await attachUsageCostSnapshot(metadataUsage, model)
+      const metadataWithCost: Record<string, unknown> | undefined =
+        metadata || usageWithCost
+          ? { ...(metadata ?? {}), ...(usageWithCost ? { usageDetail: usageWithCost } : {}) }
+          : undefined
+
       let savedMessage
       if (messageId) {
         // 更新已有的占位 assistant 消息(前端预先创建的场景)
         // 只 catch "消息不存在"的预期错误,DB 错误应 rethrow 触发 BullMQ 重试
         const mergedMetadata: Record<string, unknown> = {
           ...(prevMeta ?? {}),
-          ...metadata,
+          ...(metadataWithCost ?? {}),
           // D64⑤:元素包归并进消息 metadata(D24 toolCalls 同一落库面);
           // 空帧数组 ⇒ packMeta 为 null ⇒ 不写 key(不覆盖既有/不落冗余)。
           ...(elementPackMeta ? { elementPack: elementPackMeta } : {}),
@@ -213,7 +228,7 @@ export function startAiCallbackWorker(server: FastifyInstance): Worker {
             parentMessageId,
             siblingIndex,
             metadata: {
-              ...(metadata ?? {}),
+              ...(metadataWithCost ?? {}),
               // D64⑤:同 update 路径 —— 元素包随创建一次性落库,不做二次 UPDATE
               ...(elementPackMeta ? { elementPack: elementPackMeta } : {}),
             },

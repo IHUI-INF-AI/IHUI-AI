@@ -21,6 +21,8 @@ export interface CalculateCostParams {
   outputTokens: number
   region?: string // 默认 'cn'
   discountCode?: string // 预留: 折扣码（当前折扣规则以定价配置内的 discount 为准）
+  /** 按指定时刻取生效价目；缺省 = 当前时刻（历史审计/回填用，不改变线上计价） */
+  at?: Date
 }
 
 export interface CalculateCostResult {
@@ -30,6 +32,8 @@ export interface CalculateCostResult {
   discountMultiplier: number // 折扣系数
   totalCost: number // 总成本（分）
   currency: string
+  /** 本次计算命中的定价行生效时刻；null = 无有效价目，调用方不得把它当 0 元账单。 */
+  pricingEffectiveAt: Date | null
 }
 
 export interface UpsertPricingInput {
@@ -102,8 +106,11 @@ function computeDiscountMultiplier(discount: unknown, totalTokens: number): numb
  * 内部标题、推荐问题等调用因此长期漏记成本。这里按“原样优先、裸名兜底”查，
  * 与 llm-points-pricing 的候选口径保持一致。
  */
-export async function findActivePricing(modelId: string): Promise<AiPricing | undefined> {
-  const now = new Date()
+export async function findActivePricing(
+  modelId: string,
+  at: Date = new Date(),
+): Promise<AiPricing | undefined> {
+  const now = at
   for (const candidate of pricingModelCandidates(modelId)) {
     const rows = await db
       .select()
@@ -266,7 +273,7 @@ export async function upsertPricing(input: UpsertPricingInput): Promise<AiPricin
  */
 export async function calculateCost(params: CalculateCostParams): Promise<CalculateCostResult> {
   const region = params.region ?? DEFAULT_REGION
-  const pricing = await findActivePricing(params.modelId)
+  const pricing = await findActivePricing(params.modelId, params.at)
 
   // 无定价配置: 回退 0 成本
   if (!pricing) {
@@ -277,6 +284,7 @@ export async function calculateCost(params: CalculateCostParams): Promise<Calcul
       discountMultiplier: DEFAULT_DISCOUNT_MULTIPLIER,
       totalCost: 0,
       currency: DEFAULT_CURRENCY,
+      pricingEffectiveAt: null,
     }
   }
 
@@ -305,6 +313,7 @@ export async function calculateCost(params: CalculateCostParams): Promise<Calcul
     discountMultiplier,
     totalCost,
     currency: pricing.currency,
+    pricingEffectiveAt: pricing.effectiveAt,
   }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
