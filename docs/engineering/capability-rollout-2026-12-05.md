@@ -1186,3 +1186,44 @@ MCP 协议里的 elicitation 是服务端向用户发起输入请求的通道。
 28 条没有一条是「忘了做」或「懒得做」。逐类的阻断原因分别是：成本红线（8）、外部条件（3）、外部服务（5）、安全决策（4）、设计取舍（7）、外部信息缺失（1）。
 
 体检面与放量面到这里都到了边界：能对账的 107 条全部对上（108 减去 1 条设计边界），能放量的 80 条全部默认开，剩下的 28 条每条都有可复核的阻断理由。再往下走需要的不是写代码，是成本基线、证书、外部确认这类本机无法自证的东西。
+
+## 第四十一、四十二批：全量回归第一次在本机跑通，以及它藏了多久
+
+第四十批收口时点出「全量 pytest 从未跑通」，这两批把它追到底。
+
+### 为什么两条测试能长期红星没人知道
+
+本机 `pyproject.toml` 的 addopts 写的是 `-n auto --dist loadfile`（2026-09-20 立，CI 里把 12.4k 用例从 29.5 分钟压到 3 分钟）。本机跑任何 pytest 都会走并行，然后立刻崩：
+
+```
+INTERNALERROR> h = _winapi.DuplicateHandle(...)
+INTERNALERROR> OSError: [WinError 6] 句柄无效。
+```
+
+`-n 2`、`-n 4`、`-n 8` 全崩，只有 `-n 0` 能跑。串行跑近两千个测试文件是小时级，没人愿意等，于是全量回归在本机事实上不存在 —— 红的测试没人看见，就一直红着。
+
+### 根因是两件事叠在一起
+
+`sys._base_executable` 指向 `...\cpython-3.12.13-windows-x86_64-none\pythonw.exe`（uv 建的 venv，基础解释器是无控制台的窗口版）。pytest 默认 `--capture=fd`，会把子进程的 stdout/stderr 重定向到临时文件；xdist 启 worker 走 `subprocess`，在 fd 捕获下复制句柄这一步抛 `WinError 6`。
+
+验证很直接：`pytest ... -n 2 --capture=sys` 立刻正常（43 条 10.47 秒）；`-s`（`--capture=no`）同样正常。
+
+### 修法：把规避写进配置，而不是每次手打
+
+`tests/conftest.py` 新增 `pytest_configure`：只在 win32 + 已启用并行（`--numprocesses` 非 0）+ 仍是默认 `fd` 这三个条件同时成立时，把捕获降级为 `sys`。串行档（`-n 0`）、显式 `--capture`、Linux CI 一律不动。
+
+从此本机直接 `pytest` 就能并行跑全量，不再需要每次记得加 `-n 0` 或 `-s`。
+
+### 三条长期红星（第四十一、四十二批）
+
+**`test_agent_budget_governor`：5 条恒红。** 8 个 `mock_llm` 桩签名是 `(messages, tools)`，而 `agent_loop_v2` 调用时传了 `tool_choice` ⇒ `TypeError` ⇒ 每条用例重试三次后失败，单条要耗 2 分多钟。桩统一放开 `**kwargs` 后 8 条全绿。
+
+**`run_command` 的 `git_status` 用例恒红。** 它直接在仓库根跑 `git status`，真实仓有数百个未提交文件，单次超过 60 秒命令上限。改成 `tmp_path` 里 `git init` 的小仓库，判据（命令透传 + 退出码 + 非空输出）不变。
+
+**`git_operations` 的 `status`/`log`/`branch` 三条。** 同样在真实仓根跑，`status` 同样超时。新增 `_init_mini_repo`（`git init` + 一条空提交），三条全部改自包含，`git` 不在 PATH 时 skip。
+
+整文件复验：**188 passed**；预算测试：**8 passed**；`run_command` 整组：**14 passed**。
+
+### 这一批真正的交付
+
+不是修了十几条测试，是**本机的全量回归从「不存在」变成「能跑」**。第四十一批那两条红星的根因（桩签名漂移、真实环境依赖）本来只要全量跑一次就会暴露 —— 它们红着，恰恰证明之前没有可用的全量回归。现在有了。
