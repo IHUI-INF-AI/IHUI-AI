@@ -38,6 +38,7 @@ import {
   updateKey,
   rotateSecret,
   revokeKey,
+  deleteKey,
 } from '../services/developer-api-keys-service.js'
 import { claimCoupon, listUserCoupons } from '../services/coupon-service.js'
 import { listUserCommissions } from '../services/relay-commission-service.js'
@@ -354,6 +355,28 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  // ===== 1c. DELETE /developer/relay/keys/:id — 彻底删除 Key =====
+  // 2026-12-05:与吊销(revoked,可重新启用)不同,删除是不可恢复的整行移除。
+  // 前端已有二次确认弹窗(「删除后不可恢复」),后端只做归属校验后直删。
+  server.delete('/developer/relay/keys/:id', async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '未登录'))
+    const p = idParamSchema.safeParse(request.params)
+    if (!p.success) return reply.status(400).send(error(400, '参数错误'))
+    // 2026-12-05:id 是 uuid 列,非 uuid 字符串会让 DB 抛 22P02 变 500;
+    // 对客户端来说「这个 id 没有对应 Key」就是 404,不能让格式错误升级成服务端错误。
+    if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(p.data.id)) {
+      return reply.status(404).send(error(404, 'API Key 不存在或无权操作'))
+    }
+    try {
+      const okDeleted = await deleteKey(p.data.id, userId)
+      if (!okDeleted) return reply.status(404).send(error(404, 'API Key 不存在或无权操作'))
+      return reply.send(success({ deleted: true }))
+    } catch (e) {
+      request.log.error(e)
+      return reply.status(500).send(error(500, '删除 API Key 失败'))
+    }
+  })
   // ===== 2. GET /developer/relay/usage — 用量明细(按模型/按日 聚合) =====
   server.get('/developer/relay/usage', async (request, reply) => {
     const userId = request.userId

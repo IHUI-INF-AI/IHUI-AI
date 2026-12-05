@@ -1220,7 +1220,10 @@
     "rename": "重命名",
     "unarchive": "批量取消归档",
     "batchArchiveDone": "已批量归档",
-    "noFolders": "暂无分组"
+    "noFolders": "暂无分组",
+    "handoffToDevice": "跨设备继续",
+    "handoffNeedConversation": "先打开一个已有对话，才能接力到其他设备",
+    "handoffFailed": "接力链接生成失败，请稍后再试"
   },
   "error": {
     "network": "网络错误,请稍后重试"

@@ -98,6 +98,7 @@ import {
   ListChecks,
   LogIn,
   LogOut,
+  MonitorSmartphone,
   Moon,
   Plus,
   Settings,
@@ -172,6 +173,8 @@ export interface DrawerProps {
   onOpenSettings: () => void // 设置
   onOpenMessages: () => void // 消息
   onGoHome: () => void // 回到主页
+  /** 跨设备接力:签发一次性链接并唤起系统分享 */
+  onHandoffToDevice?: () => void
 }
 
 // ── 常量 ──
@@ -670,6 +673,7 @@ export function Drawer(props: DrawerProps) {
     onOpenMessages,
     onClaimFree,
     onGoHome,
+    onHandoffToDevice,
   } = props
 
   const insets = useSafeAreaInsets()
@@ -992,6 +996,19 @@ export function Drawer(props: DrawerProps) {
             onOpenSettings()
           },
         },
+        ...(onHandoffToDevice
+          ? [
+              {
+                key: 'handoff',
+                labelKey: 'drawer.handoffToDevice',
+                Icon: MonitorSmartphone,
+                onPress: () => {
+                  setUserMenuOpen(false)
+                  onHandoffToDevice()
+                },
+              },
+            ]
+          : []),
         {
           // 主题切换(对齐 web SidebarUserRow 下拉里的主题项):RN 无独立主题页,
           // 直接在菜单里 light/dark 对切(ThemeContext.setThemeMode 单点生效)。

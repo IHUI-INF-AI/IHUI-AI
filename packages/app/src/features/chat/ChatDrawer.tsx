@@ -73,6 +73,8 @@ export interface ChatDrawerProps {
   onOpenMessages?: () => void
   onGoHome?: () => void
   onClaimFree?: () => void
+  /** 跨设备接力:有当前会话时签发一次性链接并唤起系统分享 */
+  onHandoffToDevice?: () => void
   onNavigateDomain?: (key: string) => void
 }
 
@@ -94,6 +96,7 @@ export function ChatDrawer({
   onOpenMessages,
   onGoHome,
   onClaimFree,
+  onHandoffToDevice,
 }: ChatDrawerProps) {
   const tokens = useMemo(() => getTokens(colorScheme), [colorScheme])
   const styles = useMemo(() => createStyles(tokens), [tokens])
@@ -245,6 +248,16 @@ export function ChatDrawer({
           )}
 
           <View style={styles.footer}>
+            {onHandoffToDevice ? (
+              <TouchableOpacity
+                style={styles.footerButton}
+                activeOpacity={0.7}
+                onPress={onHandoffToDevice}
+                accessibilityRole="button"
+              >
+                <Text style={styles.footerText}>{t('drawer.handoffToDevice')}</Text>
+              </TouchableOpacity>
+            ) : null}
             {onOpenSettings ? (
               <TouchableOpacity
                 style={styles.footerButton}
