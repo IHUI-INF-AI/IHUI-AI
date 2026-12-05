@@ -670,3 +670,17 @@ cd apps/ai-service
 
 **它不判红**：是取证器不是门。红的判定仍在 `check-capability-matrix`（登记完整性）与人工复核。
 理由见 §0.2 恒红门禁令 —— 把"这一档判得对不对"做成红门，会在每次措辞调整时误伤提交链。
+
+### 第二十批：`exec_shell_detect` 根因查清——不是"转义没修好"，是"没有存在必要"
+
+前十二批把它冻结在 `hold-compat`，理由写的是「派生 argv 走 exec 后带引号命令静默丢输出，修好转义才谈放量」。这句话把处置方向指错了：它暗示只要写个更聪明的转义器就能放量，而实际上这条路在 Windows 上走不通。
+
+查证链条：Python 的 `asyncio.create_subprocess_exec` 在 Windows 上会用 `subprocess.list2cmdline` 把 argv 拼成命令行，内层引号变成 `"`。cmd.exe 的引号规则是 `^"` 或双写 `""`，**不认 `"`**。所以 `cmd /c` 收到 `python -c "print(42)"` 时，Python 实际拿到的参数里带着反斜杠，语法错误，rc 仍是 0（因为 cmd 只要启动成功就返回 0），stdout 自然为空。这不是"某个边角没转义好"，是 `list2cmdline` 与 cmd.exe 两套规则的**结构冲突**。
+
+更关键的一层：这个开关想做的事——用派生 argv 取代 `create_subprocess_shell`——**本身就是多余的**。`create_subprocess_shell(command)` 在 Windows 上就是 `cmd.exe /c <command>`，正是"用 cmd 语义跑整条命令"的正确实现；而 argv 直传的目的是**绕过** cmd 语义，那与开关名里的"shell detect"正好相反。也就是说，开关的意图与实现手段互相矛盾。
+
+结论：档位从 `hold-compat` 改到 `hold-design`，理由重写成上面这条查证链，并写明"若要重开，得先写一个 cmd.exe 专用的引号转义器并用带引号命令做回归"。**不放量不是欠账，是这个开关没有存在的必要**。
+
+读数：`held=33` 不变，`hold-compat 3→2`（只剩 `llm_responses_assembly` / `llm_concurrent_reasoning_summaries`，两条都是"非标 `stream_options` 键，需确认网关接受度"）、`hold-design 8→9`。台账 109 条 / 可判默认关 38 个 / 门禁全绿。
+
+探针复核：`--only hold-design` 下 `exec_shell_detect` 是 `WIRED-FN`（有函数且被调用），**它不是"零调用点"那一类**，冻结的理由从来不是"没人用"，是"用了不如不用"。这条与 `agent_startup_prewarm` 正好构成同一档位下的两种病理：一个是接好了但实现是空壳，一个是接好了但语义自相矛盾。

@@ -474,9 +474,7 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "category": "开关类",
         "owner_module": "app.services.sandbox",
         "doc_ref": "app/services/sandbox.py:36",
-        "reason_if_off": "兼容性冻结(2026-12-05 实测):派生 argv 走 exec 后,带内层引号的命令"
-        "(如 python -c \"print(42)\")rc=0 但 stdout 为空,与 create_subprocess_shell 不等价;"
-        "修好 Windows 参数转义前不开",
+        "reason_if_off": "终态(非欠账,已查清):这个开关要做的「用 shell_detect 派生 argv 取代 create_subprocess_shell」在 Windows 上不可能等价 —— Python 对 exec 的参数走 subprocess.list2cmdline 转义(内层引号变反斜杠加引号),而 cmd.exe 不认这种写法(它认 ^ 加引号或双写引号),于是 cmd /c 调用带内层引号的命令,派生后 rc=0 但 stdout 为空。现状的 create_subprocess_shell 本身就是 cmd /c 加整条命令的正确实现,本开关没有存在的必要;真要 argv 直传就得放弃 cmd 语义(不经 shell),那是另一件事。若要重开,得先写一个 cmd.exe 专用的引号转义器并用带引号命令做回归",
     },
     {
         "key": "exec_capture_policy",
@@ -1314,11 +1312,8 @@ DISPOSITIONS: dict[str, tuple[str, str]] = {
         "两者必须一起评估、一起开",
     ),
     "exec_shell_detect": (
-        "hold-compat",
-        "实测证据(2026-12-05):派生 argv ['cmd.exe','/c','python -c \"print(42)\"'] "
-        "经 create_subprocess_exec 执行 rc=0 但 stdout 为空,而 create_subprocess_shell "
-        "能输出 42 —— Windows 参数转义把内层引号吃掉,带引号的命令会静默丢输出。"
-        "修好转义(或改用不经 shell 的 argv 直传)前不开",
+        "hold-design",
+        "终态(非欠账,已查清):这个开关要做的「用 shell_detect 派生 argv 取代 create_subprocess_shell」在 Windows 上不可能等价 —— Python 对 exec 的参数走 subprocess.list2cmdline 转义(内层引号变反斜杠加引号),而 cmd.exe 不认这种写法(它认 ^ 加引号或双写引号),于是 cmd /c 调用带内层引号的命令,派生后 rc=0 但 stdout 为空。现状的 create_subprocess_shell 本身就是 cmd /c 加整条命令的正确实现,本开关没有存在的必要;真要 argv 直传就得放弃 cmd 语义(不经 shell),那是另一件事。若要重开,得先写一个 cmd.exe 专用的引号转义器并用带引号命令做回归",
     ),
     # ---- 接线未开始(全仓零调用点,2026-12-05 全量扫过) ----
     "mcp_elicitation_pause": (
