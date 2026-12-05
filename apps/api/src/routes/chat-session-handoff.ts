@@ -50,7 +50,8 @@ export const chatSessionHandoffRoutes: FastifyPluginAsync = async (server) => {
       token,
       expiresAt,
       deepLink: `ihui://chat/handoff?token=${encodeURIComponent(token)}`,
-      miniappPath: `/pages/chat/index?handoff=${encodeURIComponent(token)}`,
+      // 小程序首页壳在分包 pkg-mirror2;主包 pages/index 只是重定向入口
+      miniappPath: `/pkg-mirror2/home/index?handoff=${encodeURIComponent(token)}`,
     })
   })
 
