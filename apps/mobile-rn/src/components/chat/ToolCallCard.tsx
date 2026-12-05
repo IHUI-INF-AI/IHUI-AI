@@ -25,10 +25,6 @@ const styles = StyleSheet.create({
     marginTop: rpx(8),
     gap: rpx(4),
   },
-  execRowText: {
-    fontSize: rnType.badge.size,
-    color: tokens.text.medium,
-  },
   // ── D113 工具调用行(流中 diff 预览的挂载点) ──
   toolRow: {
     flexDirection: 'row',
@@ -68,6 +64,47 @@ const styles = StyleSheet.create({
   },
   // 等宽字体与 ChatMessageList.codeBlockContent 同一 Platform.select 口径
   toolDiffContent: {
+    fontSize: rnType.badge.size,
+    lineHeight: rpx(16),
+    color: tokens.text.secondary,
+    fontFamily: Platform.select({
+      ios: RN_FONT_FAMILIES.monoIos,
+      android: RN_FONT_FAMILIES.mono,
+      default: RN_FONT_FAMILIES.mono,
+    }),
+  },
+  terminalRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(4),
+    paddingVertical: rpx(2),
+  },
+  terminalCommand: {
+    flexShrink: 1,
+    fontSize: rnType.badge.size,
+    color: tokens.text.primary,
+    fontFamily: Platform.select({
+      ios: RN_FONT_FAMILIES.monoIos,
+      android: RN_FONT_FAMILIES.mono,
+      default: RN_FONT_FAMILIES.mono,
+    }),
+  },
+  terminalMeta: {
+    fontSize: rnType.badge.size,
+    color: tokens.text.medium,
+  },
+  terminalBody: {
+    marginTop: rpx(2),
+    padding: rpx(8),
+    borderRadius: rnRadius.md,
+    backgroundColor: tokens.surface.muted,
+    gap: rpx(4),
+  },
+  terminalLabel: {
+    fontSize: rnType.badge.size,
+    color: tokens.text.medium,
+  },
+  terminalMono: {
     fontSize: rnType.badge.size,
     lineHeight: rpx(16),
     color: tokens.text.secondary,
@@ -172,6 +209,69 @@ function ToolCallRow({ call }: { call: ToolCallItem }) {
   )
 }
 
+/**
+ * 终端任务行(2026-12-05 从「只有命令+状态」补成可展开输出):
+ * 折叠态一行命令 + 状态 + 耗时;展开态显示退出码、等宽 stdout/stderr、
+ * 以及后端截断交代。移动端不复制 N8n 屏的 live 增量与键盘输入口 ——
+ * 前者聊天流没有 terminal_delta 缓冲,后者手机没有可靠上行通道,给了也是假入口。
+ */
+function TerminalTaskRow({
+  task,
+}: {
+  task: NonNullable<ToolCallCardProps['terminalTasks']>[number]
+}) {
+  const { t } = useI18n()
+  const [expanded, setExpanded] = useState(false)
+  const durationText = formatDurationMs(task.durationMs)
+  const statusLabel =
+    task.status === 'completed'
+      ? t('aiAssistantN8n.terminalStatusCompleted')
+      : task.status === 'failed'
+        ? t('aiAssistantN8n.terminalStatusFailed')
+        : t('aiAssistantN8n.terminalStatusRunning')
+  return (
+    <View>
+      <Tappable
+        style={styles.terminalRow}
+        onPress={() => setExpanded((v) => !v)}
+        accessibilityRole="button"
+        accessibilityLabel={task.command}
+      >
+        <Text style={styles.terminalCommand} numberOfLines={1}>
+          {`$ ${task.command}`}
+        </Text>
+        <Text style={styles.terminalMeta}>
+          {` · ${statusLabel}${durationText ? ` · ${durationText}` : ''}`}
+        </Text>
+      </Tappable>
+      {expanded ? (
+        <View style={styles.terminalBody}>
+          {task.exitCode !== undefined ? (
+            <Text style={styles.terminalLabel}>
+              {t('aiAssistantN8n.terminalExitCode')}: {task.exitCode}
+            </Text>
+          ) : null}
+          {task.output ? (
+            <>
+              <Text style={styles.terminalLabel}>{t('aiAssistantN8n.terminalOutput')}</Text>
+              <Text style={styles.terminalMono} selectable>
+                {task.output}
+              </Text>
+              {task.truncated ? (
+                <Text style={styles.terminalLabel}>
+                  {t('aiAssistantN8n.terminalTruncated', {
+                    total: task.totalChars ?? task.output.length,
+                  })}
+                </Text>
+              ) : null}
+            </>
+          ) : null}
+        </View>
+      ) : null}
+    </View>
+  )
+}
+
 interface ToolCallCardProps {
   /** 失败轮不渲染工具/终端可视态(对齐 renderMessage isFailed 守卫) */
   isFailed: boolean
@@ -194,11 +294,7 @@ export function ToolCallCard({ isFailed, terminalTasks, toolCalls }: ToolCallCar
   return (
     <View style={styles.execRows}>
       {terminalTasks?.map((task) => (
-        <Text key={task.id} style={styles.execRowText} numberOfLines={1}>
-          {`$ ${task.command} · ${task.status}${
-            task.durationMs !== undefined ? ` · ${formatDurationMs(task.durationMs)}` : ''
-          }`}
-        </Text>
+        <TerminalTaskRow key={task.id} task={task} />
       ))}
       {toolCalls?.map((call) => (
         <ToolCallRow key={call.id} call={call} />
