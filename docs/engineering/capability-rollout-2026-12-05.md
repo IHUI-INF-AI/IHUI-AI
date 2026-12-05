@@ -1057,3 +1057,36 @@ CODE-MATCH 74 / KNOB 21 / MATCH 7 / ENV-SAME 2 / ENV-CONFLICT 2 / NO-FIELD 1 / W
 
 `ENV-CONFLICT 2`（`news_cron`、`checkin_cron_enabled`）保持原样：台账记关、本机 `.env` 开，是真实部署覆盖，体检里只记录不判红。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 第三十八批：收口验证与五条路线的现读对照
+
+三十七批改到的六个模块一次性回归，全部通过。这一批不改代码，只把「到底做完了什么、还剩什么」用现读数字钉住。
+
+### 回归结果
+
+`test_probe_runtime_effective` / `test_probe_capability_wiring` / `test_env_flags` / `test_mcp_wiring_58b` / `test_token_compaction_integration` / `test_capability_health` 六个文件合计 **70 passed in 384.03s**。
+
+`node scripts/check-capability-matrix.mjs` 退出码 0：台账 108 条、扫描 1148 个 py 文件、代码可读到的 env 名 172 个，其中可判「默认关」31 个已全部登记（比第三十四批少的那 1 个是 `MCP_PERMISSION_PROFILES_ENABLED` 第三十五批翻成默认开）；settings 族布尔字段 17 个，默认关 9。
+
+`python -m bench.capability_health` 判 **HEALTHY**、退出码 0：结构一致性 H1–H4 全绿，接线探针 `INLINE 44 / WIRED-FN 41 / GHOST-FN 2 / SETTINGS 6 / KNOB 15`，运行时对账 `CODE-MATCH 74 / KNOB 21 / MATCH 7 / ENV-SAME 2 / ENV-CONFLICT 2 / WRAPPER 1 / NO-FIELD 1`。
+
+### 五条路线的现读对照
+
+| 路线 | 载体 | 现读证据 |
+| --- | --- | --- |
+| 模型质量评测 | `bench/model_matrix.py` + `run_model_matrix.py` | 真跑 `agnes/agnes-3.0-flash --limit 1`：1/1 PASS、4 轮 |
+| 能力放量 | `app/core/capability_matrix.py` | 108 条：待放量 0、灰度中 0、已定档 28 |
+| 执行后校验 | `app/services/tool_result_verifier.py` | 六家族（write/edit/run/search/mutate/unknown）+ mcp 前缀与驼峰归一，34 例全绿 |
+| 感知统一装配 | `app/services/perception_context.py` | stt（`voice_stt.py:455`）与 vision（`vision_helper.py:224`）已接线；工具回包桥在 `agent_loop_v2.py` 三处注入（`_inject_perception_context`，默认开） |
+| 评测常态化 | `bench/README.md` + `gates-full.yml` | 两档基线 `tasks_v1` 47/47、`tasks_convo_golden` 30/30；台账对账已进 CI |
+
+### 剩余边界（不是欠账）
+
+运行时对账剩两条取不到确定判读，性质各不相同，都不是「还没查」：
+
+- `computer_automation`：`tool_surface.py` 的读取点按设计就在台账 `current_for_entry` 里，模块内只留常量字面量供对账门做存续证据。探针排除台账是对的。
+- `provider_cap_snapshot_fence`：`fence_enabled()` 里空串返回 `True`、`reranker._env_flag` 里空串返回 `False` —— 同一个空串语义相反，取决于调用方。静态扫不出那一支等于几，如实记 WRAPPER。
+
+接线探针的 2 条 GHOST-FN 各有外部依赖：`mcp_openai_file_rewrite` 缺对象存储与上传端点，`mcp_elicitation_pause` 等 MCP 真有 elicitation 请求路径。28 条已定档条目全部是真实终态或外部依赖（hold-cost 8 受零付费红线约束、hold-env 3 需证书/STT 通道/自托管模型）。
+
+再往下压只有一条路：人读那几个包装函数把默认值登记进探针。但那会造出第二份真相源 —— 代码一改它就漂，而探针现在这份是每次现扫的。停在这里比带一份会腐烂的映射表更可靠。
