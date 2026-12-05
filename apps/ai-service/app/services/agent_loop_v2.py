@@ -2337,11 +2337,12 @@ def _additional_context_enabled_from_env() -> bool:
 def _context_fragments_enabled_from_env() -> bool:
     """上下文片段组装开关(env AGENT_CONTEXT_FRAGMENTS_ENABLED)。
 
-    对标 codex context-fragments crate。默认 off:不注入任何 recap/answered_question
-    片段(与现状逐零差异)。on/1/true/yes 时启用。
+    对标 codex context-fragments crate。默认 on(2026-12-05 第十三批放量):装载点
+    已补两道门 —— 空历史不注入、同一会话只注入一次;健谈会话首轮贴一次有界补课
+    提示。显式 off/0/false/no 或非法值 时回滚为不注入任何 recap 片段。
     """
     return os.environ.get(
-        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "false"
+        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -3231,9 +3232,12 @@ class AgentLoopV2:
         self._guardian_review_reminder: bool = os.environ.get(
             "AGENT_GUARDIAN_REVIEW_REMINDER", "false"
         ).strip().lower() in ("on", "1", "true", "yes")
-        # 批58(接线):上下文片段组装(对标 codex context-fragments crate)。
-        # 默认 off:不注入任何 recap/answered_question 片段,与现状逐零差异。
+        # 批58(接线)+ 2026-12-05 放量:上下文片段组装(对标 codex context-fragments crate)。
+        # 默认 on:两道门(空历史不注入 / 同会话只贴一次)齐备后才放量。
         self._context_fragments_enabled: bool = _context_fragments_enabled_from_env()
+        # 2026-12-05 放量前置:补课提示同一会话只贴一次
+        # (每轮重贴等于把整段历史再灌一遍,输入 token 近似翻倍)
+        self._context_fragments_injected: bool = False
         # 批58(接线):Session 前缀片段(对标 codex session_prefix.rs)。
         # 默认 off:不注入任何 inter-agent 完成片段,与现状逐零差异。
         self._session_prefix_enabled: bool = _session_prefix_enabled_from_env()
@@ -10535,21 +10539,32 @@ class AgentLoopV2:
             return ""
 
     def _inject_context_fragments(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线):上下文片段组装注入(对标 codex context-fragments crate)。
+        """批58(接线)+ 2026-12-05 修:上下文片段组装注入(对标 codex context-fragments crate)。
 
         开关关闭时直接返回(零片段、与现状逐零差异)。开启时用本轮对话历史经
         build_recap_prompt 生成有界补课提示词,作为 developer 片段追加;注入失败
         隔离,不阻塞回合。
+
+        两道门(2026-12-05 放量前置):
+        1. 空历史不注入 —— build_recap_prompt 空 history 恒返回「指令前缀 + 对话
+           历史:」的空壳(契约如此,有测试钉住),贴进 prompt 只有噪声;
+        2. 同一会话只注入一次 —— 补课提示的语义是「回到任务时交代历史」,每轮重贴
+           等于把整段历史再灌一遍;首轮贴一次足够。
         """
         if not self._context_fragments_enabled:
+            return
+        if self._context_fragments_injected:
             return
         try:
             from app.core.context_fragments import build_recap_prompt
 
             _history = self._derive_recap_history(messages)
+            if not _history.strip():
+                return
             _recap = build_recap_prompt(_history)
             if _recap:
                 messages.append({"role": "developer", "content": _recap})
+                self._context_fragments_injected = True
         except Exception as e:  # noqa: BLE001 - 注入失败隔离,不阻塞回合
             logger.debug("context_fragments 注入异常(降级跳过): %s", e)
 

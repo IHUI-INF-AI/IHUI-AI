@@ -429,17 +429,34 @@ export const PAGE_NAMES: Record<string, string> = {
   '/openclaw': 'OpenClaw',
 }
 
-/** 路径 → 中文页名:精确命中 > 最长前缀命中 > 末段可读化。 */
-export function pageNameFromPath(pathname: string): string {
+/** 去掉 query/hash/尾斜杠,并归一空路径为 `/`(与 pageNameFromPath 同一口径)。 */
+function cleanPathname(pathname: string): string {
   const withoutQuery = pathname.split('?')[0] ?? ''
-  const clean = (withoutQuery.split('#')[0] ?? '').replace(/\/+$/, '') || '/'
+  return (withoutQuery.split('#')[0] ?? '').replace(/\/+$/, '') || '/'
+}
+
+/**
+ * 只认字典登记过的页名(精确 > 最长前缀),**不做末段可读化兜底**。
+ *
+ * 与 pageNameFromPath 的差别只在最后一步:遇到 `/circle` 这种没登记的路径,
+ * 本函数返回 null 而不是 "circle"。给"端路由映射"这类需要判断"这个路径到底
+ * 有没有登记过"的场景用 —— 兜底出来的英文词不是页名,拿它当上下文会让 AI 认错现场。
+ */
+export function knownPageNameFromPath(pathname: string): string | null {
+  const clean = cleanPathname(pathname)
   const exact = PAGE_NAMES[clean]
   if (exact) return exact
   const prefix = Object.keys(PAGE_NAMES)
     .filter((key) => key !== '/' && clean.startsWith(`${key}/`))
     .sort((a, b) => b.length - a.length)[0]
-  const prefixName = prefix ? PAGE_NAMES[prefix] : undefined
-  if (prefixName) return prefixName
+  return prefix ? (PAGE_NAMES[prefix] ?? null) : null
+}
+
+/** 路径 → 中文页名:精确命中 > 最长前缀命中 > 末段可读化。 */
+export function pageNameFromPath(pathname: string): string {
+  const known = knownPageNameFromPath(pathname)
+  if (known) return known
+  const clean = cleanPathname(pathname)
   const seg = clean.split('/').filter(Boolean).pop() ?? ''
   if (!seg) return '首页'
   // 动态段(纯数字/uuid)不当作页名,退回上一段

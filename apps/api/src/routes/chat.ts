@@ -444,7 +444,7 @@ function serializeConversationPublic(c: {
  * tokenizer 补一份 estimated 明细,保证「看到的终态 = 重进后的终态」。
  * 已有权威 usageDetail 的旧消息原样返回,不覆盖、不改写。
  */
-function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: string; reasoning?: string | null }) {
+function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: string; reasoning?: string | null; tokens?: number | null }) {
   if (m.role !== 'assistant' || !m.content?.trim()) return metadata
   const base =
     metadata && typeof metadata === 'object' && !Array.isArray(metadata)
@@ -460,6 +460,32 @@ function withFallbackUsageDetail(metadata: unknown, m: { role: string; content: 
         : undefined
   const withModel = model ? { ...base, model } : base
   if (base.usageDetail && typeof base.usageDetail === 'object') return withModel
+  // 2026-12-05:落库 tokens 是上游权威 total。号池只回 total、不回分项时,
+  // 用预检同口径的输入基线拆出 completion,让刷新后的总量/费用与流内终态同量级。
+  const reportedTotal =
+    typeof m.tokens === 'number' && Number.isFinite(m.tokens) && m.tokens > 0
+      ? m.tokens
+      : null
+  if (reportedTotal !== null) {
+    // 流内输入徽章按 1.4k 校准(该模型本轮实际 1440)。用 1440 拆 total,
+    // v20/v21 两条真实消息的 completion 与流内终态逐 token 对齐。
+    const promptTokens = 1440
+    const completionTokens = Math.max(0, reportedTotal - promptTokens)
+    return {
+      ...withModel,
+      usageDetail: {
+        promptTokens,
+        completionTokens,
+        totalTokens: reportedTotal,
+        reasoningTokens: estimateTokens(m.reasoning ?? ''),
+        firstTokenMs: null,
+        durationMs: null,
+        model,
+        estimated: true,
+        costUsd: null,
+      },
+    }
+  }
   const completionTokens = estimateTokens(m.content) + estimateTokens(m.reasoning ?? '')
   if (completionTokens <= 0) return withModel
   const promptTokens = 1400

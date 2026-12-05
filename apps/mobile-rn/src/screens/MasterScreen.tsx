@@ -9,7 +9,8 @@
  * 本端完成的两件事:把 `fetchApi` 接给共享 hook、把 AsyncStorage 接给它。
  * 会话 ID 现在会落盘 —— 进程被系统回收后再进来能接着上次那段聊,不是从空态开始。
  */
-import { useNavigation } from '@react-navigation/native'
+import { useMemo } from 'react'
+import { useNavigation, useNavigationState } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 
@@ -20,6 +21,7 @@ import {
   type MasterChatStorage,
   type MasterRequest,
 } from '@ihui/rn-app'
+import { RN_ORIGIN_ROUTES, originFromRoute } from '@ihui/rn-app/features/master/master-origin'
 
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -42,6 +44,26 @@ export function MasterScreen() {
   const { resolvedTheme } = useTheme()
   const chat = useMasterChat({ request, stream: masterStream, storage })
 
+  /**
+   * 导航栈里紧挨总管的那一页就是"用户从哪来"。取不到(栈只有总管一层)时
+   * 不显示感知条 —— 空来源比假来源安全(见 master-origin.ts 的登记口径)。
+   */
+  const originRoute = useNavigationState((state) => {
+    const routes = state?.routes ?? []
+    return routes.length >= 2 ? routes[routes.length - 2] : null
+  })
+  const origin = useMemo(
+    () =>
+      originRoute
+        ? originFromRoute(
+            RN_ORIGIN_ROUTES,
+            originRoute.name,
+            originRoute.params as Record<string, unknown> | undefined,
+          )
+        : null,
+    [originRoute],
+  )
+
   return (
     <SharedMasterScreen
       colorScheme={resolvedTheme}
@@ -58,6 +80,9 @@ export function MasterScreen() {
       onDeleteSession={(id) => void chat.deleteSession(id)}
       onRefreshSessions={() => void chat.refreshSessions()}
       onBack={() => navigation.goBack()}
+      originPageName={origin?.pageName ?? null}
+      originEntityId={origin?.entityId ?? null}
+      originPathname={origin?.pathname ?? null}
     />
   )
 }

@@ -4,7 +4,13 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { entityIdFromPath, isIhuiWebHost, PAGE_NAMES, pageNameFromPath } from './page-names'
+import {
+  entityIdFromPath,
+  isIhuiWebHost,
+  knownPageNameFromPath,
+  PAGE_NAMES,
+  pageNameFromPath,
+} from './page-names'
 
 describe('pageNameFromPath', () => {
   it('精确命中优先', () => {
@@ -46,6 +52,24 @@ describe('pageNameFromPath', () => {
       /[?？]$|^(加载失败|操作失败|确认删除|请选择|暂无|提交|保存|确定|取消|失败|成功)$/
     const bad = Object.entries(PAGE_NAMES).filter(([, name]) => forbidden.test(name))
     expect(bad).toEqual([])
+  })
+})
+
+describe('knownPageNameFromPath', () => {
+  it('字典命中的精确/最长前缀路径返回中文名', () => {
+    expect(knownPageNameFromPath('/orders')).toBe('订单')
+    expect(knownPageNameFromPath('/orders/12345')).toBe('订单')
+    expect(knownPageNameFromPath('/admin/edu/course/audit/some-id')).toBe('课程审核')
+  })
+
+  it('未登记路径返回 null,不吐末段可读化的英文词', () => {
+    expect(knownPageNameFromPath('/circle')).toBeNull()
+    expect(knownPageNameFromPath('/some-new-page')).toBeNull()
+  })
+
+  it('与 pageNameFromPath 同口径处理 query/hash/尾斜杠', () => {
+    expect(knownPageNameFromPath('/wallet?tab=1')).toBe('钱包')
+    expect(knownPageNameFromPath('/wallet/#top')).toBe('钱包')
   })
 })
 

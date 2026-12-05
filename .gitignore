@@ -1249,3 +1249,6 @@ apps/mobile-rn/harmony/.hvigorw/
 apps/web/.rollback.stage-*/
 apps/web/.next-green*/
 apps/web/.next-blue*/
+
+# 运行时审计账本(每次API写都会变;只留盘上,不入库)
+apps/api/runtime-policy.json.audit.jsonl

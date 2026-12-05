@@ -133,6 +133,22 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     errorBarText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    // ── 来源页感知条(2026-12-05)──
+    // 站在输入框正上方:用户一眼看到"我能接着这页聊",点一下就把上下文写进草稿。
+    originBar: {
+      marginHorizontal: rnSpacing.md,
+      marginBottom: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+    },
+    originBarText: {
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
     // ── 会话抽屉(2026-12-04)──
     // 覆盖层压在整屏之上,不做页面跳转:翻历史时草稿还在,关掉抽屉能接着打字。
     sheetBackdrop: {

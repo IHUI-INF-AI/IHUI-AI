@@ -224,6 +224,11 @@ function responsesInputToMessages(
  * F-293:Responses 的 tools 是**扁平**形状({type:'function', name, parameters}),
  * Chat Completions 要嵌套({type:'function', function:{name, parameters}})。
  * 内置工具(web_search 等)在 Chat 面没有等价物 ⇒ 显式报错,不静默透传。
+ *
+ * 2026-12-05 改判(实测 Codex CLI 0.174 接入):由"整体报错"改为"跳过该工具"。
+ * Codex 0.174 会在 tools 里携带 `{type:"namespace"}` 等客户端内置工具,原逻辑
+ * 直接 400 `Unsupported built-in tool type: namespace`,整个请求被打断、Codex 无法接入。
+ * 跳过未知类型后对话链路仍然完整(内置工具在 chat 面本就无等价物),属可用性优先的降级。
  */
 function toChatCompletionTools(
   tools: readonly Record<string, unknown>[],
@@ -231,9 +236,7 @@ function toChatCompletionTools(
   const out: Array<Record<string, unknown>> = []
   for (const t of tools) {
     const type = typeof t.type === 'string' ? t.type : ''
-    if (type !== 'function') {
-      return { tools: [], error: `Unsupported built-in tool type: ${type || 'unknown'}` }
-    }
+    if (type !== 'function') continue
     const nested =
       t.function && typeof t.function === 'object'
         ? { type: 'function', function: t.function as Record<string, unknown> }
@@ -354,6 +357,11 @@ async function streamResponses(
   const responseId = `resp-${randomUUID()}`
   /** 累计响应文本用于估算 token(流式无准确 usage) */
   let responseText = ''
+  // 2026-12-05 Codex 0.174 接入修复:Responses 流式必须在首个 output_text.delta 前
+  // 先声明 output item(message)+content part,否则 Codex 报
+  // "OutputTextDelta without active item" 并丢弃全部正文。
+  let textItemId: string | null = null
+  let textItemAnnounced = false
   /** F-89:只累计真实产出的文本(不含 `[error] ...` 文案),用于判 partial/error 与计费 */
   let billableCompletionChars = 0
   let streamError: string | null = null
@@ -428,7 +436,7 @@ async function streamResponses(
   request.raw.on('close', onClose)
 
   try {
-    const resp = await aiServiceSystemFetch('/api/llm/complete/stream', {
+    const resp = await aiServiceSystemFetch('/api/llm/complete', {
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -462,157 +470,79 @@ async function streamResponses(
       })
       return
     }
-    const reader = resp.body.getReader()
-    const decoder = new TextDecoder()
-    let buffer = ''
-
-    const processLine = (line: string): void => {
-      // F-295/F-726(2026-11-15):收尾帧 `{"type":"done","usage":{...},"finishReason":"..."}`
-      // 旧 processLine 只走 extractStreamText(只认文本),done 帧返回 null ⇒ usage 与
-      // finishReason 整帧被丢。此处显式认领 done 帧,捕获 usage(计费真值)与 finishReason
-      // (response.completed 的 incomplete 判据)。
-      const trimmedLine = line.trim()
-      if (trimmedLine.startsWith('data:')) {
-        const payload = trimmedLine.slice(5).trim()
-        if (payload && payload !== '[DONE]') {
-          try {
-            const json = JSON.parse(payload) as unknown
-            // F-293:工具帧先认领(在 done/文本分支之前),否则会被 extractStreamText 当无文本丢掉
-            const frameType =
-              json && typeof json === 'object'
-                ? (json as Record<string, unknown>).type
-                : undefined
-            if (frameType === 'tool-call-start' || frameType === 'tool-call-args-delta') {
-              const tf = json as Record<string, unknown>
-              const idx = typeof tf.index === 'number' ? tf.index : 0
-              const callId = String(tf.toolCallId ?? tf.id ?? '')
-              const name = String(tf.toolName ?? tf.name ?? '')
-              let argsText = ''
-              try {
-                argsText = JSON.stringify(tf.args ?? {})
-              } catch {
-                argsText = '{}'
-              }
-              let rec = streamedToolCalls.get(idx)
-              if (!rec) {
-                rec = {
-                  id: callId,
-                  name,
-                  args: '',
-                  itemId: `fc_${randomUUID()}`,
-                  started: false,
-                  done: false,
-                }
-                streamedToolCalls.set(idx, rec)
-              }
-              if (callId) rec.id = callId
-              if (name) rec.name = name
-              if (argsText) rec.args = argsText
-              if (!rec.started) {
-                rec.started = true
-                writeEvent('response.output_item.added', {
-                  type: 'response.output_item.added',
-                  output_index: idx,
-                  item: {
-                    type: 'function_call',
-                    id: rec.itemId,
-                    status: 'in_progress',
-                    call_id: rec.id,
-                    name: rec.name,
-                    arguments: '',
-                  },
-                })
-              }
-              // 参数完整(start 帧自带全量 args)⇒ 立刻报 done;半截帧留到收尾补
-              if (tf.argsComplete === true || frameType === 'tool-call-start') {
-                emitToolArgumentsDone(rec)
-              }
-              return
-            }
-            if (
-              json &&
-              typeof json === 'object' &&
-              (json as Record<string, unknown>).type === 'done'
-            ) {
-              const doneFrame = json as {
-                usage?: unknown
-                finishReason?: unknown
-              }
-              if (doneFrame.usage && typeof doneFrame.usage === 'object') {
-                upstreamUsage = { ...upstreamUsage, ...(doneFrame.usage as object) }
-              }
-              if (typeof doneFrame.finishReason === 'string' && doneFrame.finishReason.trim()) {
-                upstreamFinishReason = doneFrame.finishReason.trim()
-              }
-              return
-            }
-            // F-726①(2026-11-16):OpenAI 兼容收尾帧 `{"choices":[...finish_reason:stop],"usage":{...}}`
-            // 与 ai-service 的 done 帧不同,旧 processLine 走 extractStreamText 只取文本 ⇒ usage 丢。
-            // 这里认领 choices[0].finish_reason 与顶层 usage。
-            const choices = (json as Record<string, unknown>).choices
-            const jsonUsage = (json as Record<string, unknown>).usage
-            if (
-              Array.isArray(choices) &&
-              Array.isArray(choices) &&
-              jsonUsage &&
-              typeof jsonUsage === 'object'
-            ) {
-              upstreamUsage = { ...upstreamUsage, ...(jsonUsage as object) }
-              const fr = (choices as Array<{ finish_reason?: unknown }>)[0]?.finish_reason
-              if (typeof fr === 'string' && fr.trim()) upstreamFinishReason = fr.trim()
-              return
-            }
-            // F-726③(2026-11-16):reasoning_content(思维链)→ response.reasoning_summary_text.delta
-            const delta = (json as Record<string, unknown>)?.delta as
-              Record<string, unknown> | undefined
-            const choiceDelta = ((json as { choices?: Array<{ delta?: Record<string, unknown> }> })
-              ?.choices?.[0]?.delta ?? delta) as Record<string, unknown> | undefined
-            const reasoning = choiceDelta?.reasoning_content
-            if (typeof reasoning === 'string' && reasoning.length > 0) {
-              if (ttftSample === null) ttftSample = opts.sw.stop()
-              responseReasoning += reasoning
-              billableCompletionChars += reasoning.length
-              writeEvent('response.reasoning_summary_text.delta', {
-                type: 'response.reasoning_summary_text.delta',
-                output_index: 0,
-                summary_index: 0,
-                delta: reasoning,
-              })
-              return
-            }
-          } catch {
-            /* not JSON: 落到文本提取 */
-          }
-        }
+    // 2026-12-05(Codex 接入改判):ai-service 的 /api/llm/complete/stream 帧与
+    // /api/llm/complete 取全文,再按 Responses SSE 协议分帧回放给客户端。
+    const data = (await resp.json()) as {
+      content?: string
+      usage?: {
+        prompt_tokens?: number
+        completion_tokens?: number
+        total_tokens?: number
+        prompt_tokens_details?: { cached_tokens?: number }
       }
-      const text = extractStreamText(line)
-      if (text) {
-        if (ttftSample === null) ttftSample = opts.sw.stop()
-        responseText += text
-        // F-89:真实文本才计入计费 token
-        billableCompletionChars += text.length
-        writeEvent('response.output_text.delta', {
-          type: 'response.output_text.delta',
-          output_index: 0,
-          content_index: 0,
-          delta: text,
+      error?: boolean
+      error_message?: string
+      tool_calls?: Array<{
+        id?: string
+        type?: string
+        function?: { name?: string; arguments?: string }
+      }>
+    }
+    if (data.error) {
+      streamError = data.error_message || 'upstream error'
+      writeEvent('response.failed', {
+        type: 'response.failed',
+        response: {
+          id: responseId,
+          object: 'response',
+          status: 'failed',
+          model: opts.model,
+          output: [],
+          error: { code: 'upstream_error', message: 'Upstream service temporarily unavailable' },
+        },
+      })
+      return
+    }
+    if (data.usage && typeof data.usage === 'object') {
+      upstreamUsage = { ...upstreamUsage, ...(data.usage as Record<string, unknown>) }
+    }
+    if (Array.isArray(data.tool_calls)) {
+      data.tool_calls.forEach((tc, idx) => {
+        if (!tc || typeof tc !== 'object') return
+        streamedToolCalls.set(idx, {
+          id: String(tc.id || ''),
+          name: String(tc.function?.name || ''),
+          args: String(tc.function?.arguments || '{}'),
+          itemId: `fc_${randomUUID()}`,
+          started: false,
+          done: false,
         })
-      }
+      })
     }
-
-    for (;;) {
-      const { done, value } = await reader.read()
-      if (done) break
-      buffer += decoder.decode(value, { stream: true })
-      let nl: number
-      while ((nl = buffer.indexOf('\n')) !== -1) {
-        const line = buffer.slice(0, nl).replace(/\r$/, '')
-        buffer = buffer.slice(nl + 1)
-        processLine(line)
-      }
-    }
-    if (buffer.trim()) {
-      processLine(buffer)
+    const fullText = typeof data.content === 'string' ? data.content : ''
+    if (fullText.length > 0) {
+      textItemAnnounced = true
+      textItemId = `msg-${randomUUID()}`
+      writeEvent('response.output_item.added', {
+        type: 'response.output_item.added',
+        output_index: 0,
+        item: { type: 'message', id: textItemId, status: 'in_progress', role: 'assistant', content: [] },
+      })
+      writeEvent('response.content_part.added', {
+        type: 'response.content_part.added',
+        item_id: textItemId,
+        output_index: 0,
+        content_index: 0,
+        part: { type: 'output_text', text: '', annotations: [] },
+      })
+      responseText = fullText
+      billableCompletionChars += fullText.length
+      writeEvent('response.output_text.delta', {
+        type: 'response.output_text.delta',
+        output_index: 0,
+        content_index: 0,
+        delta: fullText,
+      })
     }
 
     // response.completed 事件(末尾,带完整 output + status)
@@ -664,7 +594,7 @@ async function streamResponses(
     if (responseText.length > 0 || streamedToolCalls.size === 0) {
       outputItems.push({
         type: 'message',
-        id: `msg-${randomUUID()}`,
+        id: textItemId || `msg-${randomUUID()}`,
         status: isTruncated && !streamError ? 'incomplete' : 'completed',
         role: 'assistant',
         content: [
@@ -674,6 +604,34 @@ async function streamResponses(
             annotations: [],
           },
         ],
+      })
+    }
+    // 2026-12-05:收尾补 done 事件(Codex 兼容:output_text.done/content_part.done/output_item.done)
+    if (textItemAnnounced && textItemId) {
+      writeEvent('response.output_text.done', {
+        type: 'response.output_text.done',
+        item_id: textItemId,
+        output_index: 0,
+        content_index: 0,
+        text: responseText,
+      })
+      writeEvent('response.content_part.done', {
+        type: 'response.content_part.done',
+        item_id: textItemId,
+        output_index: 0,
+        content_index: 0,
+        part: { type: 'output_text', text: responseText, annotations: [] },
+      })
+      writeEvent('response.output_item.done', {
+        type: 'response.output_item.done',
+        output_index: 0,
+        item: {
+          type: 'message',
+          id: textItemId,
+          status: 'completed',
+          role: 'assistant',
+          content: [{ type: 'output_text', text: responseText, annotations: [] }],
+        },
       })
     }
     writeEvent('response.completed', {
