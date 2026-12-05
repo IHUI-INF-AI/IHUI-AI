@@ -8786,7 +8786,7 @@ const pushGateChecks = [
   //   「语义→图标」没有唯一决策点。现收敛为 shared/icons/semantic-icons.ts 一处真相,
   //   五端适配表由 gen-semantic-icons.mjs 生成。本门守两条:生成物不漂移 + UI 层零硬编码。
   {
-    id: '334',
+    id: '336',
     label: '🎯 语义图标单一真相源(生成物漂移/技能图标硬编码即红)',
     script: 'check-semantic-icons.mjs',
     args: [],
