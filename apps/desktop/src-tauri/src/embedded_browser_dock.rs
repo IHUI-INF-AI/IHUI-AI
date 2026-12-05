@@ -1169,6 +1169,8 @@ pub fn destroy(app: &AppHandle) {
         s.active = None;
         s.open = false;
     }
+    // 条子跟着停靠栏一起没了:让等着的确认立刻作废,别让模型白等到超时。
+    crate::embedded_browser_agent::expire_pending_confirm();
     emit_tabs(app);
 }
 
