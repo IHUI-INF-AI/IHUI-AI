@@ -104,7 +104,7 @@ async def test_llm_retry_event_emitted_with_rate_limited_flag(_mock_hook_engine)
     """LLM 调用失败重试时发 llm.retry;429 语义标注 rate_limited(对齐 StreamError)。"""
     calls = {"n": 0}
 
-    async def _flaky_llm(messages, tools):
+    async def _flaky_llm(messages, tools, tool_choice=None):
         calls["n"] += 1
         if calls["n"] == 1:
             raise RuntimeError("HTTP 429 rate limit exceeded")
@@ -142,7 +142,7 @@ async def test_no_model_params_keeps_call_signature_zero_diff():
     """未配置 model_params 时不追加任何 kwargs(与现状逐零差异,mock 无 **kwargs 也不炸)。"""
     calls: list[tuple] = []
 
-    async def _llm(messages, tools):
+    async def _llm(messages, tools, tool_choice=None):
         calls.append((messages, tools))
         return {"content": "ok", "tool_calls": None, "usage": None, "model": "m"}
 

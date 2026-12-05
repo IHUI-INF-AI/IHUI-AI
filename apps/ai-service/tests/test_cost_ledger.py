@@ -711,7 +711,7 @@ async def test_g941_loop_producer_chain_end_to_end_baseline_not_swallowed(tmp_pa
     rec = _recorder(tmp_path)
 
     def _final_llm(prompt_tokens: int):
-        async def _mock(messages, tools):
+        async def _mock(messages, tools, tool_choice=None):
             return {
                 "content": "ok",
                 "tool_calls": None,

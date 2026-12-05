@@ -37,7 +37,7 @@ from app.services.agent_loop_v2 import (
 
 
 def _make_loop(approval_timeout: float = 30.0) -> AgentLoopV2:
-    async def mock_llm(messages: list[dict[str, Any]], tools: list[Any]) -> dict[str, Any]:
+    async def mock_llm(messages: list[dict[str, Any]], tools: list[Any], tool_choice=None) -> dict[str, Any]:
         return {"content": "ok", "tool_calls": None}
 
     async def _executor(args: dict[str, Any]) -> dict[str, Any]:

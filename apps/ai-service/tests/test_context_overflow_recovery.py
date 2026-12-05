@@ -159,7 +159,7 @@ async def test_overflow_recovery_works_with_proactive_compaction_off() -> None:
     seen_counts: list[int] = []
     calls = {"n": 0}
 
-    async def mock_llm(messages: list, tools: object) -> dict:
+    async def mock_llm(messages: list, tools: object, tool_choice=None) -> dict:
         seen_counts.append(len(messages))
         calls["n"] += 1
         if calls["n"] == 1:
@@ -190,7 +190,7 @@ async def test_overflow_recovery_needs_no_retry_slot() -> None:
     """
     calls = {"n": 0}
 
-    async def mock_llm(messages: list, tools: object) -> dict:
+    async def mock_llm(messages: list, tools: object, tool_choice=None) -> dict:
         calls["n"] += 1
         if calls["n"] == 1:
             raise RuntimeError("Error code: 400 - prompt is too long: 90000 tokens")
@@ -213,7 +213,7 @@ async def test_proactive_path_untouched_when_no_overflow() -> None:
     """上游没报溢出 ⇒ 一行都不动:不压缩、不多调、事件为空(与改动前逐字节同形)。"""
     seen_counts: list[int] = []
 
-    async def mock_llm(messages: list, tools: object) -> dict:
+    async def mock_llm(messages: list, tools: object, tool_choice=None) -> dict:
         seen_counts.append(len(messages))
         return {"content": "完成", "tool_calls": None}
 
@@ -235,7 +235,7 @@ async def test_ordinary_5xx_keeps_existing_retry_path_and_does_not_compact() -> 
     """非溢出错误走原退避重试,不得被顺手压缩(静默丢历史是比失败更糟的结果)。"""
     calls = {"n": 0}
 
-    async def mock_llm(messages: list, tools: object) -> dict:
+    async def mock_llm(messages: list, tools: object, tool_choice=None) -> dict:
         calls["n"] += 1
         if calls["n"] <= 2:
             raise RuntimeError("Error code: 502 - Bad Gateway")
@@ -267,7 +267,7 @@ async def test_gray_release_total_switch_off_disables_recovery_too(
     monkeypatch.setenv("AGENT_COMPACTION_MODE", "off")
     calls = {"n": 0}
 
-    async def mock_llm(messages: list, tools: object) -> dict:
+    async def mock_llm(messages: list, tools: object, tool_choice=None) -> dict:
         calls["n"] += 1
         raise RuntimeError(_OVERFLOW_TEXT)
 
@@ -290,7 +290,7 @@ async def test_unknown_context_window_leaves_behaviour_unchanged() -> None:
     """窗口取不到(limit<=0)⇒ 不压缩,原始错误照常上抛(与改动前同形)。"""
     calls = {"n": 0}
 
-    async def mock_llm(messages: list, tools: object) -> dict:
+    async def mock_llm(messages: list, tools: object, tool_choice=None) -> dict:
         calls["n"] += 1
         raise RuntimeError(_OVERFLOW_TEXT)
 
@@ -312,7 +312,7 @@ async def test_persistent_overflow_terminates_and_reports_original_error() -> No
     """反复溢出:必须收手(不变成无限重试),且失败原因仍是上游那一条。"""
     calls = {"n": 0}
 
-    async def mock_llm(messages: list, tools: object) -> dict:
+    async def mock_llm(messages: list, tools: object, tool_choice=None) -> dict:
         calls["n"] += 1
         raise RuntimeError(_OVERFLOW_TEXT)
 
@@ -364,7 +364,7 @@ async def test_recovery_budget_resets_per_run() -> None:
     判据按载荷长度而非调用序号:每个 run 的首试都带全量历史 ⇒ 必溢出,压过即通过。
     """
 
-    async def mock_llm(messages: list, tools: object) -> dict:
+    async def mock_llm(messages: list, tools: object, tool_choice=None) -> dict:
         if len(messages) > 15:
             raise RuntimeError(_OVERFLOW_TEXT)
         return {"content": "完成", "tool_calls": None}

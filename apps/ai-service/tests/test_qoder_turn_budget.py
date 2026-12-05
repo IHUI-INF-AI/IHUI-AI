@@ -124,7 +124,7 @@ async def test_loop_injects_nudge_once_and_keeps_exhaustion_contract(monkeypatch
     monkeypatch.delenv(AGENT_MAX_ITERATIONS_ENV, raising=False)
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append([dict(m) for m in messages])
         return {
             "content": "",
@@ -165,7 +165,7 @@ async def test_no_nudge_when_turn_finishes_before_window(monkeypatch):
     monkeypatch.delenv(AGENT_MAX_ITERATIONS_ENV, raising=False)
     seen: list[list[dict]] = []
 
-    async def mock_llm(messages, tools):
+    async def mock_llm(messages, tools, tool_choice=None):
         seen.append([dict(m) for m in messages])
         if len(seen) == 1:
             return {

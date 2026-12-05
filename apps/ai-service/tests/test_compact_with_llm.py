@@ -47,7 +47,7 @@ async def test_not_over_threshold_returns_original_and_skips_llm():
     messages = [{"role": "user", "content": "你好"}, {"role": "user", "content": "继续"}]
     calls: list[list[dict[str, Any]]] = []
 
-    async def fake_llm(msgs: list[dict[str, Any]]) -> dict[str, Any]:
+    async def fake_llm(msgs: list[dict[str, Any]], tool_choice=None) -> dict[str, Any]:
         calls.append(msgs)
         return {"content": _SEMANTIC_SUMMARY}
 
@@ -65,7 +65,7 @@ async def test_over_threshold_llm_success_injects_custom_summary():
     messages = _make_long_messages()
     calls: list[list[dict[str, Any]]] = []
 
-    async def fake_llm(msgs: list[dict[str, Any]]) -> dict[str, Any]:
+    async def fake_llm(msgs: list[dict[str, Any]], tool_choice=None) -> dict[str, Any]:
         calls.append(msgs)
         return {"content": _SEMANTIC_SUMMARY}
 
@@ -124,7 +124,7 @@ async def test_pair_groups_preserved():
     messages.append({"role": "tool", "tool_call_id": "t1", "content": "工具结果:done"})
     calls: list[Any] = []
 
-    async def fake_llm(msgs: list[Any]) -> dict[str, Any]:
+    async def fake_llm(msgs: list[Any], tool_choice=None) -> dict[str, Any]:
         calls.append(msgs)
         return {"content": _SEMANTIC_SUMMARY}
 
@@ -156,7 +156,7 @@ async def test_over_budget_summary_is_truncated():
     huge_summary = "冗余信息。" * 20000
     calls: list[Any] = []
 
-    async def fake_llm(msgs: list[Any]) -> dict[str, Any]:
+    async def fake_llm(msgs: list[Any], tool_choice=None) -> dict[str, Any]:
         calls.append(msgs)
         return {"content": huge_summary}
 

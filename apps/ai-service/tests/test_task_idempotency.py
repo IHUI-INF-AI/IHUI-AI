@@ -111,7 +111,7 @@ async def test_duplicate_submit_while_running_never_reexecutes() -> None:
     key = f"dup-{_uid()}"
     state = {"calls": 0}
 
-    async def fake_llm(messages: list[dict[str, Any]], _m: str | None) -> dict[str, Any]:
+    async def fake_llm(messages: list[dict[str, Any]], _m: str | None, tool_choice=None) -> dict[str, Any]:
         state["calls"] += 1
         await asyncio.sleep(0.4)
         return {"content": str(messages[0]["content"])}
@@ -184,7 +184,7 @@ async def _drive_batch(
     cancel_event = asyncio.Event()
     state = {"inflight": 0, "peak": 0}
 
-    async def fake_llm(messages: list[dict[str, Any]], _m: str | None) -> dict[str, Any]:
+    async def fake_llm(messages: list[dict[str, Any]], _m: str | None, tool_choice=None) -> dict[str, Any]:
         prompt = str(messages[0]["content"])
         idx = int(prompt.split(":")[1])
         log[idx] = log.get(idx, 0) + 1
