@@ -710,12 +710,13 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     }
 
     // 8) 用户点「我自己来」→ 拒绝并进 waiting_user;resume 收尾
+    // 按钮顺序:0=同意执行 1=记住 5 分钟 2=我自己来(2026-12-05 加记住档后台位后移)
     let app_bg = app.clone();
     tauri::async_runtime::spawn(async move {
         tokio::time::sleep(Duration::from_millis(900)).await;
         let _ = click_page(
             &app_bg,
-            "document.querySelectorAll('#__ihui_agent_confirm button')[1].click()",
+            "document.querySelectorAll('#__ihui_agent_confirm button')[2].click()",
         )
         .await;
     });
@@ -761,6 +762,55 @@ pub async fn run(app: AppHandle) -> Result<Value, String> {
     let after_timeout = page_agent_ui(&app).await?;
     if after_timeout.get("confirm").and_then(Value::as_str) == Some("flex") {
         return Err(format!("超时后确认条没有消失: {after_timeout}"));
+    }
+
+    // 8c) 「同意并记住 5 分钟」:同目标第二次执行不再要新凭据
+    let _ = call(&app, "resume", json!({})).await?;
+    let app_bg = app.clone();
+    tauri::async_runtime::spawn(async move {
+        tokio::time::sleep(Duration::from_millis(900)).await;
+        // 0=同意执行 1=记住 5 分钟 2=我自己来
+        let _ = click_page(
+            &app_bg,
+            "document.querySelectorAll('#__ihui_agent_confirm button')[1].click()",
+        )
+        .await;
+    });
+    let t = Instant::now();
+    let remembered = call(
+        &app,
+        "confirm",
+        json!({
+            "targetAction": "click",
+            "targetParams": { "selector": "#go" },
+            "message": "记住这次选择,5 分钟内不再问"
+        }),
+    )
+    .await?;
+    step(&mut steps, "confirm_remembered", t, &remembered);
+    if remembered.get("approved").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("记住路径没有拿到同意: {remembered}"));
+    }
+    let first = call(
+        &app,
+        "click",
+        json!({ "selector": "#go", "preApproved": true }),
+    )
+    .await?;
+    step(&mut steps, "remember_first_click", t, &first);
+    if first.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("记住后第一次点击没执行: {first}"));
+    }
+    // 一次性凭据已被第一次消费;第二次能过,靠的是「记住」窗口而不是凭据。
+    let second = call(
+        &app,
+        "click",
+        json!({ "selector": "#go", "preApproved": true }),
+    )
+    .await?;
+    step(&mut steps, "remember_second_click", t, &second);
+    if second.get("ok").and_then(Value::as_bool) != Some(true) {
+        return Err(format!("记住窗口内第二次点击被拦: {second}"));
     }
 
     let t = Instant::now();
