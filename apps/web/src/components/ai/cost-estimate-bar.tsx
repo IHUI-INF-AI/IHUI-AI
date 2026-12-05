@@ -7,12 +7,14 @@
 import { Coins } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { useCostGuardStore } from '@/stores/cost-guard'
-import { formatCny } from '@/lib/display-currency'
+import { formatUsd } from '@/lib/display-currency'
 
 /**
  * CostEstimateBar — 成本预检/对比条(P3 #43 v1,2026-09-16 立)。
  *
  * 发送前:显示预检估算(tokens + 费用;priced=false 时标注兜底价仅供参考);
+ * 费用字段 estimatedCostUsd* 是 USD,必须走 formatUsd 按实时汇率换算;直接 formatCny
+ * 会把 USD 数值当人民币标注(2026-12-05 修正)。
  * 流结束后:实际 tokens vs 预估对比。竞品全部只有事后账单——这里是**事前知情**。
  * 阻塞式协商(超预算弹确认)为阶段2。
  */
@@ -37,7 +39,7 @@ export function CostEstimateBar() {
           {estimate
             ? t('negotiationLine', {
                 tokens: (estimate.estimatedTokensIn + estimate.estimatedTokensOut).toLocaleString(),
-                cost: formatCny(estimate.estimatedCostUsd, { digits: 6 }),
+                cost: formatUsd(estimate.estimatedCostUsd, { digits: 6 }),
               })
             : t('negotiationFallback')}
         </span>
@@ -96,12 +98,12 @@ export function CostEstimateBar() {
           ? t('estimateRangeLine', {
               tokensLow: estTotalLow.toLocaleString(),
               tokensHigh: estTotal.toLocaleString(),
-              costLow: formatCny(lowCost, { digits: 6 }),
-              costHigh: formatCny(estimate.estimatedCostUsd, { digits: 6 }),
+              costLow: formatUsd(lowCost, { digits: 6 }),
+              costHigh: formatUsd(estimate.estimatedCostUsd, { digits: 6 }),
             })
           : t('estimateLine', {
               tokens: estTotal.toLocaleString(),
-              cost: formatCny(estimate.estimatedCostUsd, { digits: 6 }),
+              cost: formatUsd(estimate.estimatedCostUsd, { digits: 6 }),
             })}
         {!estimate.priced && <span className="ml-1 opacity-60">({t('fallbackPrice')})</span>}
       </span>

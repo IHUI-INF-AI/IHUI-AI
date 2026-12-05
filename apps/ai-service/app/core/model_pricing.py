@@ -87,6 +87,14 @@ _MODEL_PRICES_PER_1M: dict[str, dict[str, float]] = {
     "deepseek-reasoner": {"input": 0.28, "output": 0.42},
     "deepseek-chat": {"input": 0.28, "output": 0.42},
     # 智谱
+    # GLM-5.3 系列(2026-12-05 补齐):源 ai_pricing 现行 CNY 分/千 token 行,
+    # 按当日实时汇率 USD/CNY=6.68063 折算为 USD/1M。裸 glm-5.3 为 0.12/0.42 分/千
+    # (≈¥1.2/¥4.2 per 1M);变体按长度降序优先命中,避免 Flash 被裸名高价误伤。
+    "glm-5.3-prime": {"input": 9.05, "output": 28.45},
+    "glm-5.3-flashx-legal": {"input": 1.20, "output": 4.04},
+    "glm-5.3-flashx": {"input": 0.04, "output": 0.13},
+    "glm-5.3-flash": {"input": 0.36, "output": 1.13},
+    "glm-5.3": {"input": 0.18, "output": 0.63},
     "glm-4.5-air": {"input": 0.20, "output": 1.10},
     "glm-4.5": {"input": 0.60, "output": 2.20},
     "glm-4-flash": {"input": 0.0, "output": 0.0},
