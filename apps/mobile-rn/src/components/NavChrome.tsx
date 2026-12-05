@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import { useId } from 'react'
 import type { ReactNode } from 'react'
 import { StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
@@ -13,9 +14,10 @@ import {
   GLASS_BAR_SURFACE,
 } from '../theme/glass-bar-surface'
 import { tokens } from '../theme/active-tokens'
-import { hasAndroidPlatformBackdrop, nativeGlassTarget } from '../theme/native-glass'
+import { loadAndroidGlassModule, nativeGlassTarget } from '../theme/native-glass'
 import { GlassBarLighting } from './GlassBarLighting'
 import { NativeGlassSurface } from './NativeGlassSurface'
+import { NavGlassAmbient } from './NavGlassAmbient'
 
 /**
  * 悬浮顶栏为内容让出的高度(px)。
@@ -66,19 +68,38 @@ export interface NavChromeProps {
 
 export function NavChrome({ children, backdropSource, overlay = false }: NavChromeProps) {
   const target = nativeGlassTarget()
-  // iOS 26 的系统玻璃自带材质,不需要取样源;Android 13–16 必须有取样源,
-  // 17 QPR(SDK 37.2)+ 平台自己透背景,没有取样源也能启用。
-  const nativeGlass =
-    target === 'ios' || (target === 'android' && (!!backdropSource || hasAndroidPlatformBackdrop()))
+  // 2026-12-05 二级页边界:没有页面级取样源时,在玻璃自身位置铺一层品牌环境光,
+  // 再用同尺寸的 GlassBackdropSource 供 Android 13–16 采样。这样 69 个二级页
+  // 不需要逐屏改滚动布局,也能拿到同一枚系统材质;主 Tab 有真实正文取样源时不加,
+  // 避免把已有内容折射盖掉。
+  const ambientSource = `ihui-nav-ambient-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
+  const localAmbient = !backdropSource
+  const nativeGlass = target === 'ios' || target === 'android'
+  const GlassBackdropSource =
+    target === 'android' && localAmbient ? loadAndroidGlassModule()?.GlassBackdropSource : null
 
   if (nativeGlass) {
     return (
       <View style={[styles.wrap, styles.nativeWrap, overlay && styles.overlay]}>
+        {localAmbient ? (
+          GlassBackdropSource ? (
+            <GlassBackdropSource name={ambientSource} style={styles.ambient} pointerEvents="none">
+              <NavGlassAmbient />
+            </GlassBackdropSource>
+          ) : (
+            <View pointerEvents="none" style={styles.ambient}>
+              <NavGlassAmbient />
+            </View>
+          )
+        ) : null}
         <NativeGlassSurface
           style={styles.nativeClip}
           cornerRadius={rnRadius.xl}
           variant="clear"
-          backdropSource={backdropSource}
+          blurRadius={8}
+          backdropSource={
+            backdropSource ?? (localAmbient && target === 'android' ? ambientSource : undefined)
+          }
         >
           {children}
         </NativeGlassSurface>
@@ -117,6 +138,16 @@ const styles = StyleSheet.create({
   /** 真玻璃外框:只留投影,透明底/去描边交给系统材质。 */
   nativeWrap: {
     ...GLASS_BAR_NATIVE_OVERRIDE,
+  },
+  /** 顶栏自身的环境取样层:与玻璃同尺寸,不是全屏 RenderNode。 */
+  ambient: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    bottom: 0,
+    borderRadius: rnRadius.xl,
+    overflow: 'hidden',
   },
   /** 悬浮顶栏:内容铺到 y=0,顶栏作为绝对兄弟层压在内容之上。 */
   overlay: {

@@ -72,8 +72,12 @@ describe('glass bar 四向投影结构', () => {
     expect(src, 'NavChrome 没写 position:relative,zIndex 在 Web 不生效').toMatch(
       /position:\s*'relative'/,
     )
-    // 投影面自身不能再出现裁剪,否则前两层白拆
-    expect(src, 'NavChrome 的投影面又被加回 overflow:hidden').not.toMatch(/overflow:\s*'hidden'/)
+    // 投影面自身不能再出现裁剪,否则前两层白拆。
+    // 唯一允许的 overflow 是二级页环境取样层(styles.ambient):它必须按玻璃圆角
+    // 裁掉 SVG 四角,但不是投影面。
+    const wrap = src.match(/wrap:\s*\{[\s\S]*?\n  \},/)?.[0] ?? ''
+    expect(wrap, 'NavChrome 的投影面又被加回 overflow:hidden').not.toMatch(/overflow:\s*'hidden'/)
+    expect(src, '环境取样层丢失圆角裁剪').toMatch(/ambient:\s*\{[\s\S]*?overflow:\s*'hidden'/)
   })
 
   it('TabBar 同样拆层,底栏圆角仍收住 BlurView/受光层', () => {
