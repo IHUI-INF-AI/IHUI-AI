@@ -715,12 +715,15 @@ node scripts/qoder-chat-bridge.mjs --port 0 --cwd <空目录>
 （配额用尽）包装成了运行时崩溃，于是一个已经用光的账号会一直显示 `healthy`，
 永远不会被自动剔除，每次轮询到它都要白白吃一次失败。
 
-所以做了一次架构选择：
+所以当时做了一次临时选择：
 
 - **生产用旧版 1.0.55**（`--from` 从本地安装目录抽），因为它的错误语义是准的，
   账号池的健康判断依赖这个准确性；
 - **`--from-installer` 留给没有安装目录的机器**，那是"零安装"的唯一出路，
   代价是拿到的是安装包里的 1.0.25，错误信息会失真。
+
+**这个判断在下一节被推翻了**：失真不是 SDK 造成的，是桥自己把已经拿到的错误丢了。
+修完之后两版语义一致，这条取舍不再必要。
 
 两档都做到"目标机不需要装客户端"，区别只在 SDK 版本与错误精度。
 
@@ -728,7 +731,81 @@ node scripts/qoder-chat-bridge.mjs --port 0 --cwd <空目录>
 会把放在同一层的手工备份一起删掉（这一轮就把 `.bak-2.4.3` 删了，后来从安装目录重新抽回来）。
 备份属于"人手放的东西"，不该被重建流程顺手清掉，这一条记在这里，不建议再往那个目录放备份。
 
-### 关于 Linux：官方确实没有 Linux 安装包
+### 补一轮：把新版 SDK 吞掉的错误原因捞回来（这才是根因）
+
+上一节得出的结论是"生产只能用旧版，因为新版把配额用尽说成 worker 崩溃"。
+那句话是现象，不是根因。再往下一层挖，发现真正的问题在桥自己身上。
+
+**先看 SDK 到底吐了什么。** 写了个探针直接调 `mod.query()`，把每一帧原样打印。
+新版 1.0.25 对配额用尽的账号，其实是先发一条完整的 result 帧：
+
+```json
+{"type":"result","subtype":"error_during_execution","is_error":true,
+ "errors":["You've reached your credit usage limit. Please upgrade your subscription plan..."],
+ "error_code":500}
+```
+
+**然后才**因为 worker 进程退出抛 `QoderWorkerRuntimeError`（异常对象上还带着
+`code=QODER_WORKER_RUNTIME_ERROR`、`exitCode=1`、`stderr=undefined`）。
+
+所以真实原因并不缺，缺的是桥把它留住的机制：
+
+```js
+for await (const msg of it) { ... }   // 异常一出，整个循环断掉
+```
+
+`for await` 一旦抛出，前面已经收进 `errored` / `errorText` 的那条结构化错误就跟着作废，
+外层 catch 拿到的是异常对象，只能回一句"worker 崩了"。**是桥自己把话丢了。**
+
+**改法：改成手动迭代，保住已经拿到的结构化错误。**
+
+```js
+while (true) {
+  let step
+  try { step = await it.next() }
+  catch (e) {
+    if (!errored) throw e        // 真崩溃：没拿到结构化错误，照常上抛
+    log('iterator threw after structured error; keeping structured error', e?.name, e?.message)
+    break                        // 已拿到真实原因：异常只记日志，不上抛
+  }
+  if (step.done) break
+  const msg = step.value
+  ...
+}
+```
+
+判据只有一条：**先收到过 `result.is_error` 就以它为准**，因为那是上游自己写的；
+没收到过才把异常当真相。这样"真崩溃"和"业务侧拒绝但 worker 顺带退出"就分开了。
+
+**修完之后用同一批账号复测（全程跑在新版 1.0.25 上）：**
+
+| 账号 | 修复前 | 修复后 |
+|---|---|---|
+| `02124c` | 500 `Qoder worker runtime exited with code 1` | **502 `You've reached your credit usage limit`** |
+| `86c871` | 500 同上 | **502 同上** |
+| `abfa90` | 500 同上 | **502 同上** |
+| `c93d89` | 500 同上 | **502 同上** |
+| `044b77` / `1affc4` | 200 | 200 |
+
+桥日志里四次 `keeping structured error QoderWorkerRuntimeError`，与四个坏账号一一对应。
+
+**这条修完之后，上一节那个"生产只能用旧版"的结论就可以放宽了**：
+新版不再是"错误信息失真"的版本，两档的错误语义已经一致。
+生产仍然留在 1.0.55，理由改成功能面（导出 64 个符号 vs 50 个），不再是因为它会说谎。
+
+### 官方只发 latest，历史版本拿不到
+
+想把 1.0.55 也做成可下载的安装包，试过这些：
+
+| 尝试 | 结果 |
+|---|---|
+| `releases/latest/latest.yml` / `.json` / `version.json` 等 6 个清单名 | 全 403 |
+| `releases/` 目录列表 | 403 |
+| `releases/2.4.3/`、`v2.4.3/`、`2.4.3.0/`、`2.4.2~2.5.0` 共 7 个版本 × 2 个文件名 | 全 403 |
+| 下载页 HTML 里的链接抽取 | 只有 5 条，全部指向 `latest/` |
+
+结论：**官方只保留最新版，历史安装包拿不到**。所以"用 `--from-installer` 拿到与生产同版本"
+这条路走不通，能做的只有把新版的错误语义修对——也就是上一节做完的事。
 
 逐个试了 9 个常见命名（`.AppImage` / `.deb` / `.tar.gz` 三种后缀 × 若干架构写法），
 全部返回 **403** 而不是 404 —— 说明这个 CDN 路径下确实不放 Linux 版，不是拼错了名字。
