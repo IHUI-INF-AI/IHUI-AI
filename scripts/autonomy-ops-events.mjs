@@ -250,6 +250,41 @@ export function planRemediation(event) {
   return { level: 'L4', action: 'manual', why: '未知源转人工', execute: false }
 }
 
+/** P4-4 回滚门：发布后观察 waitMs；健康探针一红即返回 rollback（不自己执行切换）。 */
+export async function rollbackGate({
+  previousSha = '',
+  health,
+  waitMs = 60_000,
+  intervalMs = 5_000,
+  sleep = (ms) => new Promise((r) => setTimeout(r, ms)),
+  now = () => Date.now(),
+} = {}) {
+  if (!previousSha) return { state: 'undetermined', why: 'previous SHA 缺失，无法回滚' }
+  if (typeof health !== 'function') return { state: 'undetermined', why: 'health 探针缺失' }
+  const deadline = now() + waitMs
+  let checks = 0
+  let last = null
+  while (now() < deadline) {
+    checks++
+    try {
+      last = await health()
+    } catch (e) {
+      last = { ok: false, why: String(e?.message ?? e) }
+    }
+    if (!last?.ok) {
+      return {
+        state: 'rollback',
+        action: 'switch-to-previous',
+        previousSha,
+        checks,
+        why: `健康门失败:${last?.why || 'health not ok'}`,
+      }
+    }
+    await sleep(Math.min(intervalMs, Math.max(0, deadline - now())))
+  }
+  return { state: 'healthy', action: null, previousSha, checks, why: `${waitMs}ms 观察窗通过` }
+}
+
 export function loadState(file = STATE_FILE) {
   try {
     return JSON.parse(readFileSync(file, 'utf8'))
@@ -313,6 +348,11 @@ function selfTest() {
     ok('L1 服务/健康', planRemediation(events[0]).level === 'L1' && planRemediation(events[1]).level === 'L1')
     ok('L2 资源/证书', planRemediation(events[3]).level === 'L2' && planRemediation(events[4]).level === 'L2')
     ok('L3 路由 5xx', planRemediation(events[2]).level === 'L3')
+
+    const rb = await rollbackGate({ previousSha: 'abc123', health: async () => ({ ok: false, why: '502' }), waitMs: 1000, sleep: async () => {} })
+    ok('回滚门:健康红即 rollback', rb.state === 'rollback' && rb.action === 'switch-to-previous' && rb.previousSha === 'abc123')
+    const rb2 = await rollbackGate({ previousSha: '', health: async () => ({ ok: true }), waitMs: 1, sleep: async () => {} })
+    ok('回滚门:缺 previous SHA 记未判定', rb2.state === 'undetermined')
 
     if (failed) {
       console.error(`self-test: ${failed}/${total} 红`)
