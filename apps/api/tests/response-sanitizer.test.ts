@@ -71,6 +71,18 @@ describe('response-sanitizer — isSensitiveKey', () => {
     })
   })
 
+  // 2026-12-05:成本预检区间是计量数字,不是凭据;P50/P75 四个字段都必须原样返回。
+  it('成本预检 P50/P75 区间字段不得打码', () => {
+    const estimate = {
+      estimatedTokensOutLow: 134,
+      estimatedTokensOutHigh: 407,
+      estimatedTokensLow: 1548,
+      estimatedTokensHigh: 1821,
+      estimatedCostUsdLow: 0.001816,
+    }
+    expect(sanitizeData(estimate, keys)).toEqual(estimate)
+  })
+
   // 2026-10-27:号池列表行投影里的三个字段被 "token" 子串误伤成 *** —— 前两个是时间戳、
   // 后一个是布尔,前端 `new Date('***')` 抛 RangeError 整页崩(admin 真机复现)。
   it('号池行的时间戳与「有无票」布尔不得打码', () => {
