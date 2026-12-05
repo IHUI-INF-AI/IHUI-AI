@@ -397,20 +397,21 @@ class ForgePipeline:
         except Exception as exc:  # noqa: BLE001 - 读不到不能当空表覆盖
             logger.warning("[forge] 读不到运行台账，暂不覆盖: %s", exc)
             return
-        if dropped:
-            logger.info("[forge] 加载清理过期/坏记录 %d 条", dropped)
-        if isinstance(raw, dict):
-            for key, value in raw.items():
-                if not isinstance(value, dict):
-                    continue
-                run = ForgeRun.from_dict(value)
-                if not run.run_id:
-                    continue
-                if run.status == "running":
-                    # 进程重启后不能假装还在跑；标中断，允许显式 resume。
-                    run.status = "interrupted"
-                self._runs[str(key)] = run
-        self._loaded = True
+        else:
+            if dropped:
+                logger.info("[forge] 加载清理过期/坏记录 %d 条", dropped)
+            if isinstance(raw, dict):
+                for key, value in raw.items():
+                    if not isinstance(value, dict):
+                        continue
+                    run = ForgeRun.from_dict(value)
+                    if not run.run_id:
+                        continue
+                    if run.status == "running":
+                        # 进程重启后不能假装还在跑；标中断，允许显式 resume。
+                        run.status = "interrupted"
+                    self._runs[str(key)] = run
+            self._loaded = True
 
     def _persist(self) -> None:
         if not self._loaded or json_archive_blocks_replace(self._file, expect="object"):

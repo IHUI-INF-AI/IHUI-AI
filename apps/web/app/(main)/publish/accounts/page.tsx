@@ -346,7 +346,7 @@ export default function AccountsPage() {
                 >
                   <span className="font-medium">{s.platformName}</span>
                   <span
-                    className="rounded-xs bg-muted px-1 text-[10px] font-semibold leading-4 text-muted-foreground tabular-nums"
+                    className="rounded-xs bg-muted px-1 text-size-badge font-semibold leading-4 text-muted-foreground tabular-nums"
                     aria-label={`${platformTierOf(s.platformId)} 档 ${PLATFORM_TIER_LABELS[platformTierOf(s.platformId) as 1 | 2 | 3 | 4] ?? ''}`}
                   >
                     {platformTierOf(s.platformId)}档

@@ -544,3 +544,4 @@
 {"web":"edu/edu-management/history","status":"excluded","reason":"B 端教务「飞书历史数据归一化结果页」（学生/缴费/出勤/食谱/来源/待复核六视图，数据迁移校验工具）；仅 Web 管理端使用，App/小程序不承载。","at":"2026-12-03","reviewBy":"2027-06-30"}
 {"web":"plaza/[id]","rn":"apps/mobile-rn/src/screens/PostDetailScreen.tsx","status":"aligned","note":"2026-12-03 新增: Web 需求详情页 GET /api/plaza/:id;RN PostDetailScreen.tsx 同端点同字段(title/description/imgs/价格/周期/联系方式/截止时间)。","at":"2026-12-03","state":"verified","data":{"kind":"direct","via":"api-client","evidence":"apps/mobile-rn/src/screens/PostDetailScreen.tsx:38 getPlazaDetail"},"verifiedAt":"2026-12-03"}
 {"web":"master-float","status":"excluded","reason":"桌面 AI 总管浮窗（master-float）：常驻置顶的窄条浮窗，靠桌面窗口层级与快捷键唤起；移动端无窗口浮层形态，同等能力由 /m/master 单页承载，不镜像浮窗。","at":"2026-12-04","reviewBy":"2027-06-30"}
+{"web":"feature-center/sdks","status":"excluded","reason":"feature-center 是官网能力目录页,SDKs 子页仅展示接入说明与文档链接,无用户数据/无后端取数;RN 与小程序端不承载官网目录","at":"2026-12-05"}

@@ -72,7 +72,7 @@ function StatusBadge({
       <span
         aria-label={label}
         className={cn(
-          'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-[10px] font-semibold leading-none tabular-nums',
+          'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums',
           tone,
         )}
       >
@@ -161,11 +161,11 @@ export function MasterStatusBar({ className }: MasterStatusBarProps) {
     <div className={cn('flex items-center gap-1', className)}>
       {unknown ? (
         <Tooltip content="状态暂时取不到，稍后自动重试">
-          <span className="text-[10px] leading-none text-master-ink-faint">未同步</span>
+          <span className="text-badge leading-none text-master-ink-faint">未同步</span>
         </Tooltip>
       ) : quiet ? (
         <Tooltip content="现在没有在跑的任务，也没有待确认">
-          <span className="inline-flex items-center gap-1 text-[10px] leading-none text-master-ink-faint">
+          <span className="inline-flex items-center gap-1 text-badge leading-none text-master-ink-faint">
             <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
             空闲
           </span>

@@ -98,12 +98,19 @@ export function buildCsp({ nonce, dev }: BuildCspOptions): string {
         // `next/image` 校验尺寸、PDF.js 读字节、Office 解包都会 `fetch(blob:)`。blob: 只能由
         // 同源脚本创建,不是外部域,放行它不引入跨域外泄面;不放则所有带鉴权文件预览显示
         // “没有可预览内容”(生产首次部署已实测)。dev 档同样补,否则本地验证与生产分叉。
-        "connect-src 'self' blob: https://api.aizhs.top wss://api.aizhs.top http://ipc.localhost https://ipc.localhost http://127.0.0.1:8803",
+        // 2026-12-05 增补:直播 HLS 走独立灰云子域 live.aizhs.top(hls.js 拉清单/分片走
+        // fetch ⇒ connect-src),只放这一个精确主机,不放开 https: 通配。
+        "connect-src 'self' blob: https://api.aizhs.top wss://api.aizhs.top http://ipc.localhost https://ipc.localhost http://127.0.0.1:8803 https://live.aizhs.top",
     // 2026-10-30 末已根治收紧:视频/音频全部走同源代理(<video src="/api/media/stream?url=…">,
     // 经 web rewrites 同源访问,浏览器自动带 httpOnly auth cookie),故不需要 https: 通配;
     // 后端复用下载代理的 SSRF 闸门并透传 Range(播放器可拖拽 seek)。blob: 保留 —— 下载按钮
     // 走 fetch→ObjectURL 落盘,正是 blob: 源。
-    "media-src 'self' blob:",
+    // 2026-12-05 例外:直播 HLS 在独立灰云子域 live.aizhs.top,走 MediaMTX 直出,
+    // Chrome 的 hls.js 分支直连(connect-src 已放行);Safari 原生 HLS 回退给 video.src,
+    // 必须让 media-src 放行该精确主机,否则 Safari 黑屏。dev 档只放本机测试口 8888。
+    dev
+      ? "media-src 'self' blob: http://127.0.0.1:8888"
+      : "media-src 'self' blob: https://live.aizhs.top",
     "object-src 'none'",
     "base-uri 'self'",
     // 必须是 'self' 而非 'none' —— WorkPanel 内置浏览器用 iframe 嵌同源页面,

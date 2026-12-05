@@ -36,6 +36,22 @@ function isFlvStream(url: string): boolean {
   return /\.flv(\?|$)/i.test(url)
 }
 
+/**
+ * MediaMTX 的 HLS 默认要求 cookie 会话；跨域 hls.js 不带 cookie 会 302/401。
+ * 服务端配置 hlsCDNSecret 后，带 `Authorization: Bearer <secret>` 可跳过会话校验。
+ * 只对自家直播域加头，避免把密钥泄露给第三方 HLS 源、也避免触发无关预检。
+ */
+function isOwnLiveHost(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase()
+    return host === 'live.aizhs.top' || host === '127.0.0.1' || host === 'localhost'
+  } catch {
+    return false
+  }
+}
+
+const HLS_CDN_SECRET = process.env.NEXT_PUBLIC_HLS_CDN_SECRET ?? ''
+
 export function LivePlayer({
   src,
   poster,
@@ -111,6 +127,13 @@ export function LivePlayer({
             enableWorker: true,
             lowLatencyMode: true,
             backBufferLength: 90,
+            ...(HLS_CDN_SECRET && isOwnLiveHost(url)
+              ? {
+                  xhrSetup: (xhr: XMLHttpRequest) => {
+                    xhr.setRequestHeader('Authorization', `Bearer ${HLS_CDN_SECRET}`)
+                  },
+                }
+              : {}),
           })
           hlsRef.current = hls
           hls.loadSource(url)

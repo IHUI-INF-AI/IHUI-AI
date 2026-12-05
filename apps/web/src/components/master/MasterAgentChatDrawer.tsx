@@ -259,11 +259,13 @@ export function MasterAgentChatDrawer({
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
         <Bot className="h-5 w-5 text-master-gold" />
       </span>
-      <h3 className="mt-4 text-[15px] font-semibold text-master-ink">{displayName}</h3>
+      <h3 className="mt-4 text-size-strong font-semibold text-master-ink">{displayName}</h3>
       {agent.description && (
-        <p className="mt-1.5 text-[12px] leading-5 text-master-ink-subtle">{agent.description}</p>
+        <p className="mt-1.5 text-size-label leading-5 text-master-ink-subtle">
+          {agent.description}
+        </p>
       )}
-      <p className="mt-4 rounded-md border border-master-soft-4 bg-master-canvas px-3 py-2 text-[11px] leading-5 text-master-ink-muted">
+      <p className="mt-4 rounded-md border border-master-soft-4 bg-master-canvas px-3 py-2 text-size-caption leading-5 text-master-ink-muted">
         这是单独对话，不派单、不改配置。要它干活，回总管下达任务。
       </p>
     </div>
@@ -291,8 +293,8 @@ export function MasterAgentChatDrawer({
             <Bot className="h-4 w-4 text-master-gold" />
           </span>
           <div className="min-w-0 flex-1">
-            <p className="truncate text-[14px] font-semibold text-master-ink">{displayName}</p>
-            <p className="truncate text-[11px] text-master-ink-subtle">
+            <p className="truncate text-size-body font-semibold text-master-ink">{displayName}</p>
+            <p className="truncate text-size-caption text-master-ink-subtle">
               单独对话 · 能直接动手 · 治理与发布回总管
             </p>
           </div>

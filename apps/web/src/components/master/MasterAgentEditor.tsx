@@ -272,11 +272,11 @@ export function MasterAgentEditor({
           <div className="min-w-0">
             <h3
               id="agent-editor-title"
-              className="truncate text-[16px] font-semibold text-master-ink"
+              className="truncate text-size-title font-semibold text-master-ink"
             >
               {detail ? `编辑「${detail.displayName || detail.name}」` : '编辑智能体'}
             </h3>
-            <p className="mt-0.5 text-[11px] text-master-ink-subtle">
+            <p className="mt-0.5 text-size-caption text-master-ink-subtle">
               {detail ? `v${detail.version} · 保存会生成新版本，可随时回到旧版` : '正在读取…'}
             </p>
           </div>
@@ -297,7 +297,7 @@ export function MasterAgentEditor({
               key={key}
               type="button"
               onClick={() => setTab(key)}
-              className={`inline-flex items-center gap-1 rounded-t-md px-3 py-2 text-[12px] transition ${
+              className={`inline-flex items-center gap-1 rounded-t-md px-3 py-2 text-size-label transition ${
                 tab === key
                   ? 'bg-master-canvas font-medium text-master-ink'
                   : 'text-master-ink-muted hover:bg-master-soft-2'
@@ -314,14 +314,14 @@ export function MasterAgentEditor({
         </div>
 
         {error && (
-          <p className="mx-5 mt-3 rounded-md bg-master-red-soft px-3 py-2 text-[12px] text-master-red">
+          <p className="mx-5 mt-3 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
             {error}
           </p>
         )}
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 py-4">
           {loading ? (
-            <p className="py-16 text-center text-[12px] text-master-ink-faint">正在读取…</p>
+            <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取…</p>
           ) : tab === 'edit' && detail ? (
             <div className="space-y-4">
               <Field label="显示名">
@@ -391,7 +391,7 @@ export function MasterAgentEditor({
                 </Field>
               </div>
 
-              <label className="flex items-center gap-2 text-[12px] text-master-ink-muted">
+              <label className="flex items-center gap-2 text-size-label text-master-ink-muted">
                 <input
                   type="checkbox"
                   checked={isDispatchable}
@@ -429,9 +429,11 @@ export function MasterAgentEditor({
           ) : tab === 'versions' ? (
             <div>
               {versionsLoading ? (
-                <p className="py-16 text-center text-[12px] text-master-ink-faint">正在读取版本…</p>
+                <p className="py-16 text-center text-size-label text-master-ink-faint">
+                  正在读取版本…
+                </p>
               ) : versions.length === 0 ? (
-                <p className="py-16 text-center text-[12px] text-master-ink-faint">
+                <p className="py-16 text-center text-size-label text-master-ink-faint">
                   还没有历史版本。
                 </p>
               ) : (
@@ -444,14 +446,14 @@ export function MasterAgentEditor({
                         className="flex items-start justify-between gap-3 rounded-lg border border-master-soft-4 bg-master-canvas px-3.5 py-3"
                       >
                         <div className="min-w-0">
-                          <p className="text-[12px] font-medium text-master-ink">
+                          <p className="text-size-label font-medium text-master-ink">
                             v{item.version}
                             {current ? ' · 当前' : ''}
                           </p>
-                          <p className="mt-0.5 line-clamp-2 text-[11px] leading-5 text-master-ink-subtle">
+                          <p className="mt-0.5 line-clamp-2 text-size-caption leading-5 text-master-ink-subtle">
                             {item.changeSummary || '无变更说明'}
                           </p>
-                          <p className="mt-0.5 text-[10px] text-master-ink-faint">
+                          <p className="mt-0.5 text-size-badge text-master-ink-faint">
                             {new Date(item.createdAt).toLocaleString('zh-CN')}
                           </p>
                         </div>
@@ -459,7 +461,7 @@ export function MasterAgentEditor({
                           <button
                             type="button"
                             onClick={() => setRollbackTarget(item)}
-                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-[11px] text-master-ink-muted transition hover:bg-master-soft-2"
+                            className="inline-flex shrink-0 items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                           >
                             <RotateCcw className="h-3 w-3" />
                             回到这版
@@ -480,7 +482,7 @@ export function MasterAgentEditor({
               type="button"
               onClick={onClose}
               disabled={saving}
-              className="rounded-md border border-master-line px-3.5 py-2 text-[12px] text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+              className="rounded-md border border-master-line px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
             >
               取消
             </button>
@@ -488,7 +490,7 @@ export function MasterAgentEditor({
               type="button"
               onClick={() => void save()}
               disabled={saving}
-              className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3.5 py-2 text-[12px] font-medium text-master-surface transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3.5 py-2 text-size-label font-medium text-master-surface transition hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="h-3.5 w-3.5 animate-spin" />
@@ -513,17 +515,17 @@ export function MasterAgentEditor({
               aria-modal="true"
               className="relative w-full max-w-[420px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
             >
-              <h4 className="text-[15px] font-semibold text-master-ink">
+              <h4 className="text-size-strong font-semibold text-master-ink">
                 回到 v{rollbackTarget.version}？
               </h4>
-              <p className="mt-1.5 text-[12px] leading-5 text-master-ink-muted">
+              <p className="mt-1.5 text-size-label leading-5 text-master-ink-muted">
                 会把这一版的内容复制成新的一版，当前版本和中间版本都保留，不会丢。
               </p>
               <div className="mt-4 flex justify-end gap-2">
                 <button
                   type="button"
                   onClick={() => setRollbackTarget(null)}
-                  className="rounded-md border border-master-line px-3 py-1.5 text-[12px] text-master-ink-muted"
+                  className="rounded-md border border-master-line px-3 py-1.5 text-size-label text-master-ink-muted"
                 >
                   取消
                 </button>
@@ -531,7 +533,7 @@ export function MasterAgentEditor({
                   type="button"
                   onClick={() => void rollback()}
                   disabled={saving}
-                  className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-1.5 text-[12px] text-master-surface disabled:opacity-50"
+                  className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-1.5 text-size-label text-master-surface disabled:opacity-50"
                 >
                   {saving && <Loader2 className="h-3 w-3 animate-spin" />}
                   确认回滚
@@ -546,12 +548,14 @@ export function MasterAgentEditor({
 }
 
 const inputClass =
-  'w-full rounded-md border border-master-line-2 bg-master-canvas px-2.5 py-2 text-[12px] text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint'
+  'w-full rounded-md border border-master-line-2 bg-master-canvas px-2.5 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint'
 
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <label className="block">
-      <span className="mb-1 block text-[11px] font-medium text-master-ink-muted">{label}</span>
+      <span className="mb-1 block text-size-caption font-medium text-master-ink-muted">
+        {label}
+      </span>
       {children}
     </label>
   )
@@ -585,13 +589,15 @@ function TokenListField({
 
   return (
     <div>
-      <span className="mb-1 block text-[11px] font-medium text-master-ink-muted">{label}</span>
+      <span className="mb-1 block text-size-caption font-medium text-master-ink-muted">
+        {label}
+      </span>
       {value.length > 0 && (
         <div className="mb-1.5 flex flex-wrap gap-1.5">
           {value.map((name) => (
             <span
               key={name}
-              className="inline-flex items-center gap-1 rounded-md bg-master-soft-3 px-2 py-1 text-[11px] text-master-ink-muted"
+              className="inline-flex items-center gap-1 rounded-md bg-master-soft-3 px-2 py-1 text-size-caption text-master-ink-muted"
             >
               {name}
               <button
@@ -634,7 +640,7 @@ function TokenListField({
           <Plus className="h-3.5 w-3.5" />
         </button>
       </div>
-      <p className="mt-1 text-[10px] text-master-ink-faint">{hint}</p>
+      <p className="mt-1 text-size-badge text-master-ink-faint">{hint}</p>
     </div>
   )
 }

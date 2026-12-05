@@ -131,11 +131,23 @@ export function toMediaDownloadUrl(url?: string | null): string {
  * `'self' blob:`(无 https: 通配),任意外部 http(s) 媒体直链都必须走同源代理,
  * 否则被 media-src 直接拦截。data: 媒体 URI 亦不在 media-src 白名单(本代理无法
  * 代理 data:,原样返回,沿用既有行为);same-origin / blob: 原样返回。
+ *
+ * 2026-12-05 例外:直播 HLS 放在独立灰云子域 live.aizhs.top(MediaMTX 直出),
+ * 单 URL 代理不会重写 m3u8 里的相对分片地址 —— Safari 原生 HLS 回退若走代理,
+ * 会把清单取回来、分片却拼到 /api/media/ 下,表现为黑屏。aizhs.top 及其子域是
+ * 自家可控源,且 CSP media-src 已精确放行 live.aizhs.top,故原样直连。
  */
 export function toMediaStreamUrl(url?: string | null): string {
   const value = normalizeInput(url)
   if (!value) return ''
   if (/^https?:\/\//i.test(value)) {
+    try {
+      const u = new URL(value)
+      const host = u.hostname.toLowerCase()
+      if (host === 'aizhs.top' || host.endsWith('.aizhs.top')) return value
+    } catch {
+      // 解析失败仍走代理,由后端 SSRF 闸门兜底
+    }
     return `/api/media/stream?url=${encodeURIComponent(value)}`
   }
   return passThroughNonHttp(value, DATA_MEDIA)

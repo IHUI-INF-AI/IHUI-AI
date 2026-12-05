@@ -159,8 +159,7 @@ export function PublishScreen({
   const totalCount = stats?.total ?? tasks.length
   const successCount = stats?.success ?? tasks.filter((i) => i.status === 'success').length
   const failedCount =
-    stats?.failed ??
-    tasks.filter((i) => i.status === 'failed' || i.status === 'partial').length
+    stats?.failed ?? tasks.filter((i) => i.status === 'failed' || i.status === 'partial').length
   // 草稿未进调度,不拉低成功率分母(与 web StatsCards 同口径)。
   const executedCount = Math.max(0, totalCount - (stats?.draft ?? 0))
   const successRate =
@@ -306,7 +305,7 @@ export function PublishScreen({
                         onPress={() => onRetryTask(item)}
                         disabled={busy}
                         accessibilityRole="button"
-                        accessibilityLabel={t('publish.history.retry')}
+                        accessibilityLabel={t('publish.history.tryAgain')}
                       >
                         {({ pressed }) => (
                           <View
@@ -317,7 +316,7 @@ export function PublishScreen({
                             ]}
                           >
                             <Text style={styles.actionBtnPrimaryText}>
-                              {t('publish.history.retry')}
+                              {t('publish.history.tryAgain')}
                             </Text>
                           </View>
                         )}

@@ -103,6 +103,11 @@ async function seedLive() {
   }
 
   // 3. 直播频道(2026-07 真实热点)
+  // 注意：这些只是「选题草稿」，不是可播放的直播。没有 playUrl 的频道一旦
+  // isPublished=true + isLive=true，就会在 /live 列表里显示“直播中”，点进去却
+  // 没有流——2026-12 线上 15 条“假直播”就是这么来的。因此统一按草稿写入：
+  // 不发布、不标记直播中、不随机观看数、不伪造开始时间。真实直播由主播中心
+  // 创建，并在 playUrl 填 HLS 地址或 B 站官方 iframe 地址后再发布。
   const channels = [
     {
       title: 'GPT-5.6 Sol 首发深度解读:三档分层如何重塑 AI 编程?',
@@ -225,12 +230,12 @@ async function seedLive() {
         categoryId: catMap[ch.category] ?? null,
         lecturerId: lectMap[ch.lecturer] ?? null,
         lecturerName: ch.lecturer,
-        isLive: ch.isLive,
-        isPublished: true,
-        viewCount: Math.floor(Math.random() * 5000) + 500,
+        isLive: false,
+        isPublished: false,
+        viewCount: 0,
         sort: ch.sort,
         status: 1,
-        startTime: new Date(Date.now() - Math.random() * 30 * 86400 * 1000),
+        startTime: null,
       },
     })
     if (action === 'inserted') count++

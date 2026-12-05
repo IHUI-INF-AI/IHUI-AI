@@ -41,7 +41,7 @@ export function HomeGreeting() {
       <h1 suppressHydrationWarning className="text-heading font-bold leading-7 text-foreground">
         {greeting}，{user?.nickname || t('guest')}
       </h1>
-      <p className="text-[13px] leading-[18px] text-muted-foreground">{t('welcome')}</p>
+      <p className="text-size-body-sm leading-[18px] text-muted-foreground">{t('welcome')}</p>
     </div>
   )
 }

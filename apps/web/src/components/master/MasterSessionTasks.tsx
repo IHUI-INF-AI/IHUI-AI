@@ -172,7 +172,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
           type="button"
           onClick={() => setExpanded((value) => !value)}
           aria-expanded={expanded}
-          className="inline-flex min-w-0 items-center gap-1.5 text-[11px] leading-none text-master-ink-muted transition-colors hover:text-master-ink"
+          className="inline-flex min-w-0 items-center gap-1.5 text-size-caption leading-none text-master-ink-muted transition-colors hover:text-master-ink"
         >
           <Activity className="h-3 w-3 shrink-0 text-master-gold" aria-hidden />
           <span className="truncate">{runs.length} 个任务</span>
@@ -182,7 +182,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
             aria-hidden
           />
         </button>
-        <span className="shrink-0 text-[10px] leading-none text-master-ink-faint">
+        <span className="shrink-0 text-size-badge leading-none text-master-ink-faint">
           {notice || (latest ? masterStatusLabel(latest.status) : '')}
         </span>
       </div>
@@ -198,16 +198,16 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                 <div className="flex items-center gap-1.5">
                   <span
                     className={cn(
-                      'shrink-0 rounded px-1 py-0.5 text-[10px] leading-none',
+                      'shrink-0 rounded px-1 py-0.5 text-size-badge leading-none',
                       masterStatusStyle(run.status),
                     )}
                   >
                     {masterStatusLabel(run.status)}
                   </span>
-                  <span className="min-w-0 flex-1 truncate text-[11px] leading-4 text-master-ink">
+                  <span className="min-w-0 flex-1 truncate text-size-caption leading-4 text-master-ink">
                     {titleOf(run)}
                   </span>
-                  <span className="shrink-0 text-[10px] leading-none text-master-ink-faint">
+                  <span className="shrink-0 text-size-badge leading-none text-master-ink-faint">
                     {clockOf(run.createdAt)}
                   </span>
                 </div>
@@ -217,7 +217,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'pause')}
-                      className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-[10px] leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
+                      className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2 disabled:opacity-40"
                     >
                       <Pause className="h-2.5 w-2.5" aria-hidden />
                       暂停
@@ -228,7 +228,7 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                       type="button"
                       disabled={busy !== null}
                       onClick={() => void control(run.id, 'resume')}
-                      className="inline-flex items-center gap-0.5 rounded border border-master-green-soft bg-master-green-soft px-1.5 py-0.5 text-[10px] leading-none text-master-green transition-colors disabled:opacity-40"
+                      className="inline-flex items-center gap-0.5 rounded border border-master-green-soft bg-master-green-soft px-1.5 py-0.5 text-size-badge leading-none text-master-green transition-colors disabled:opacity-40"
                     >
                       <Play className="h-2.5 w-2.5" aria-hidden />
                       继续
@@ -238,24 +238,24 @@ export function MasterSessionTasks({ sessionId, className }: MasterSessionTasksP
                     type="button"
                     onClick={() => void toggleLogs(run.id)}
                     aria-expanded={openLogsFor === run.id}
-                    className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-[10px] leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
+                    className="inline-flex items-center gap-0.5 rounded border border-master-line-2 px-1.5 py-0.5 text-size-badge leading-none text-master-ink-subtle transition-colors hover:bg-master-soft-2"
                   >
                     <FileText className="h-2.5 w-2.5" aria-hidden />
                     日志
                   </button>
                   {run.artifactCount > 0 && (
-                    <span className="text-[10px] leading-none text-master-ink-faint">
+                    <span className="text-size-badge leading-none text-master-ink-faint">
                       产物 {run.artifactCount}
                     </span>
                   )}
                   {run.status === 'blocked' && (
-                    <span className="text-[10px] leading-none text-master-red">
+                    <span className="text-size-badge leading-none text-master-red">
                       等你确认，去主窗口处理
                     </span>
                   )}
                 </div>
                 {openLogsFor === run.id && (
-                  <div className="mt-1 rounded bg-master-surface px-2 py-1.5 text-[10px] leading-4 text-master-ink-subtle">
+                  <div className="mt-1 rounded bg-master-surface px-2 py-1.5 text-size-badge leading-4 text-master-ink-subtle">
                     {logState?.error ? (
                       <p className="text-master-red">{logState.error}</p>
                     ) : !logState ? (

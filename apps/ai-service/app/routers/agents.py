@@ -1260,7 +1260,7 @@ def _compact_search_hit(hit: Any) -> dict[str, Any]:
 def _search_tool_cards(
     hits: list[Any],
     two_stage: bool,
-    already_loaded: set[str] | None = None,
+    schema_returned: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """渐进装载：两阶段下只给 Top-1 预装 schema，其余候选留轻量卡。
 
@@ -1269,7 +1269,7 @@ def _search_tool_cards(
     通常就是目标，模型可以直接 invoke_tool；只有 Top-1 不对时才需要为后续候选
     拉 schema。相对旧版“5 条候选全带 schema”，仍砍掉 4 份完整契约。
 
-    `already_loaded` 非 None 时按“本会话已返回过完整 schema”短路：同一查询重复
+    `schema_returned` 非 None 时按“本会话已返回过完整 schema”短路：同一查询重复
     检索不再重贴同一份参数，只回一行说明（对齐 CLI 的响应经济学）。刚给出去又
     收回会逼模型多走一轮，所以短路只作用于**上一次已给过**的那一枚。
     """
@@ -1278,13 +1278,13 @@ def _search_tool_cards(
     cards = [_compact_search_hit(hit) for hit in hits]
     if cards:
         top_name = str(getattr(hits[0], "name", "") or "")
-        if already_loaded is not None and top_name in already_loaded:
+        if schema_returned is not None and top_name in schema_returned:
             cards[0]["schema_already_returned"] = True
         else:
             cards[0]["input_schema"] = dict(getattr(hits[0], "input_schema", None) or {})
             cards[0]["schema_loaded"] = True
-            if already_loaded is not None:
-                already_loaded.add(top_name)
+            if schema_returned is not None:
+                schema_returned.add(top_name)
     return cards
 
 

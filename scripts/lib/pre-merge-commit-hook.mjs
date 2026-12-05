@@ -38,6 +38,7 @@ const root = (() => {
   // 不依赖 process.cwd():git 目前把钩子 cwd 设在 worktree 根,但那是实现细节。
   // 用 rev-parse 问仓库自己,子目录/裸仓/符号链接三种形态都指得准。
   const r = spawnSync('git', ['rev-parse', '--show-toplevel'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
     windowsHide: true,
     timeout: 30_000,
@@ -47,6 +48,7 @@ const root = (() => {
 })()
 const gitDir = (() => {
   const r = spawnSync('git', ['rev-parse', '--git-dir'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
     encoding: 'utf8',
     windowsHide: true,
     timeout: 30_000,
@@ -57,6 +59,7 @@ const gitDir = (() => {
 
 function run(args, input) {
   return spawnSync('git', args, {
+    stdio: ['pipe', 'pipe', 'pipe'],
     cwd: root,
     encoding: 'utf8',
     windowsHide: true,

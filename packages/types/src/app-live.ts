@@ -11,6 +11,7 @@
  * 要加类型请加到对应域文件;不要让类型回到 app.ts(app.ts 只允许再导出)。
  */
 
+import type { ReactNode } from 'react'
 import type { ListPaginationProps, TFunction } from './app-shared.js'
 import type { OnNavigate, OnToast } from './app-host-ports.js'
 
@@ -183,6 +184,11 @@ export interface LiveDetailScreenProps {
   onSubscribe: () => void
   /** 直播互动入口按钮(可选):渲染「互动」按钮,点击跳转直播聊天屏 */
   onOpenChat?: () => void
+  /**
+   * 视频区渲染器(可选)。传了就用宿主平台的播放器(WebView/HLS/iframe),
+   * 不传则保留原来的占位图 —— 共享层不直接依赖 react-native-webview。
+   */
+  renderVideo?: (live: LiveDetailItem) => ReactNode
   onBack: () => void
   colorScheme?: 'light' | 'dark'
 }

@@ -4551,7 +4551,7 @@
     "platformJuejin": "Juejin",
     "platformShipinhao": "WeChat Channels",
     "history": {
-      "retry": "Retry"
+      "tryAgain": "Retry"
     },
     "accounts": {
       "cancelScan": "Cancel scan"
