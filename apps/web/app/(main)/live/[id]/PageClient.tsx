@@ -14,7 +14,7 @@ import { PlayCircle, Eye, Loader2, ArrowLeft, Radio, Calendar } from 'lucide-rea
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Card, CardContent } from '@ihui/ui-react'
-import { LivePlayer } from '@/components/media'
+import { LiveStreamPlayer } from '@/components/media'
 
 interface ChannelDetail {
   id: string
@@ -138,7 +138,7 @@ export default function LiveDetailPage() {
       <Card className="overflow-hidden">
         {channel.playUrl ? (
           <div className="relative aspect-video bg-black">
-            <LivePlayer
+            <LiveStreamPlayer
               src={channel.playUrl}
               poster={channel.coverImage ?? undefined}
               autoPlay={channel.isLive}

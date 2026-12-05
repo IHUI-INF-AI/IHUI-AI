@@ -84,6 +84,7 @@ export function LiveDetailScreen({
   onSend,
   onSubscribe,
   onRetry,
+  renderVideo,
   colorScheme = 'light',
 }: LiveDetailScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
@@ -155,9 +156,15 @@ export function LiveDetailScreen({
       </View>
 
       <View style={styles.videoArea}>
-        <Play size={24} color={rnCssLight.white95} />
-        <Text style={styles.videoHint}>{t('liveDetail.title')}</Text>
-        {live.playUrl ? (
+        {renderVideo && live.playUrl ? (
+          renderVideo(live)
+        ) : (
+          <>
+            <Play size={24} color={rnCssLight.white95} />
+            <Text style={styles.videoHint}>{t('liveDetail.title')}</Text>
+          </>
+        )}
+        {(!renderVideo || !live.playUrl) && live.playUrl ? (
           <Text style={styles.videoUrl} numberOfLines={1}>
             {live.playUrl}
           </Text>

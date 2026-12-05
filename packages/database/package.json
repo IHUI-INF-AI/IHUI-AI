@@ -29,6 +29,10 @@
     "seed": "tsx seed/index.ts",
     "migrate:overseas-images": "tsx seed/migrate-overseas-images.ts",
     "check:image-domains": "node scripts/check-image-source-domains.mjs",
+    "cleanup:demo-live": "node scripts/cleanup-demo-live.mjs",
+    "seed:demo-live": "node scripts/seed-live-demo.mjs",
+    "seed:bilibili-live": "node scripts/seed-bilibili-live.mjs",
+    "sync:live-status": "node scripts/sync-live-status.mjs",
     "clean": "rimraf dist .turbo node_modules"
   },
   "dependencies": {
