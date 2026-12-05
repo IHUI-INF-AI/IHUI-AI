@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-05**
+- 📚 문서:自动块补记 8ae0dc4 (ad840dc3ec7)
 - 🚀 기능/개선:第二十二批——mcp_permission_profiles 放量 + 成本档补上「能不能热开」这一维 (1b95b2bf476)
 - 📚 문서:近期更新区补记最新提交 (923839392ef)
 - 📚 문서:近期更新区回填收敛期提交 (0e0dba8a9c7)
