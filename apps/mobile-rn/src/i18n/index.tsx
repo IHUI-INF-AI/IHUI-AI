@@ -15,7 +15,9 @@ import {
 import { LOCALE_STORAGE_KEY } from '@ihui/shared/constants'
 import { mergeMessages, translate, getValueByPath } from '@ihui/i18n/loader'
 import { DEFAULT_LOCALE, type Locale, type Messages } from '@ihui/i18n/types'
+import { updatePreferences } from '@ihui/api-client'
 import { createAsyncStorageTransport } from '../stores/storage-adapter'
+import { tokenStore } from '../lib/token'
 // shared 通用 + mobile-rn 端 override,mergeMessages 深合并修复浅 spread bug
 import sharedZhCN from '@ihui/i18n/messages/shared/zh-CN.json'
 import sharedEn from '@ihui/i18n/messages/shared/en.json'
@@ -107,6 +109,13 @@ export function I18nProvider({ children }: { children: ReactNode }) {
   const setLocale = async (next: Locale) => {
     await transport.setItem(LOCALE_STORAGE_KEY, next)
     setLocaleState(next)
+    // 账号级语言偏好上推(2026-12-05):服务端出站文案与通知按
+    // user_preferences(group='preferences', key='language') 渲染(apps/api/src/services/i18n-outbound.ts),
+    // 而 RN 此前只写 AsyncStorage ⇒ 服务端永远读到空、一律回落 zh-CN:
+    // 界面切成英文后收到的邮件仍是中文。只推不拉 —— 语言允许每台设备用另一种,拉取会覆盖本机选择。
+    if (tokenStore.getToken()) {
+      void updatePreferences({ language: next }).catch(() => {})
+    }
   }
 
   // setLocale 每次渲染都是新函数,用 ref 兜住最新实现,注册出去的代理保持稳定(只注册一次)

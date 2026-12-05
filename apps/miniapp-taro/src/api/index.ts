@@ -1766,7 +1766,16 @@ export const updateNotificationSettingsKv = (data: Record<string, unknown>) =>
 export const clearCache = () => post('/settings/cache/clear')
 export const clearCacheSize = () => get<{ size: string }>('/settings/cache/size')
 export const setLanguage = (lang: string) => post('/settings/language', { language: lang })
-export const setTheme = (theme: string) => post('/settings/theme', { theme })
+/**
+ * 主题偏好上报(服务端存 user_preferences group='preferences' key='theme')。
+ *
+ * 值域必须与 Web(next-themes)/RN 一致:`system|light|dark`。小程序**端内**偏好叫 `'auto'`
+ * (见 lib/theme.ts 的 ThemePreference),只在这一处出口做映射。
+ * 不映射的后果(2026-12-05 发现):设置页切「跟随系统」会把 `'auto'` 写进服务端,
+ * 而 Web / RN 的云同步只认 `system|light|dark`,读到 `'auto'` 当无效值丢弃 ⇒ 三端永远对不齐。
+ */
+export const setTheme = (theme: string) =>
+  post('/settings/theme', { theme: theme === 'auto' ? 'system' : theme })
 
 /* ============ 智能体市场 ============ */
 // 注：getAgentList / getAgentDetail 已在上方 AI 模块定义，此处不再重复声明
