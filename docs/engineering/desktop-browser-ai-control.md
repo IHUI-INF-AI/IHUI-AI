@@ -32,9 +32,9 @@
 
 ## 协议契约(四处逐项一致)
 
-动作 18 个(2026-12-03 增 `control/handoff/resume` 三枚交收权动作):
+动作 19 个(2026-12-03 增 `control/handoff/resume` 三枚交收权动作;2026-12-05 增 `confirm`):
 `state / navigate / click / type / extract_dom / scroll / wait_for_element / screenshot /
-new_tab / switch_tab / close_tab / back / forward / reload / home / control / handoff / resume`
+new_tab / switch_tab / close_tab / back / forward / reload / home / control / handoff / resume / confirm`
 
 同步点:
 
@@ -85,6 +85,7 @@ AI 工具 desktop_browser
 | new_tab | `url?` | `window` | 窗口没开时会先建窗 + 首标签;不再静默空转 |
 | switch_tab / close_tab | `tabId` 或 `index` | `window` | 复用 `handle_sentinel` 状态机 |
 | back/forward/reload/home | — | `ok` | 同上 |
+| confirm | `targetAction,targetParams,message?` | `approved,action,code` | 在页面顶部弹确认条,阻塞等用户真实点击(封顶 60s);同意后签发一次性凭据,AI 再带 `preApproved=true` 执行原动作 |
 
 ## 交收权(2026-12-03 补)
 
@@ -172,6 +173,39 @@ AI 卡在登录墙/验证码时也只能干等。本版补齐四相状态机 + �
   没有 ASCII 词边界),实测"我的密码是abc123"判 False。现已中英分写 —— 英文词保留
   `\\b` 防 `tokenize` 这类误报,中文词裸写。
 
+### 页内确认(2026-12-05)
+
+上一版的 `preApproved=true` 是模型自报:模型说"用户同意了"就放行,端侧没有任何证据。
+模型被提示注入、或把上一轮同意挪用到下一个动作时,用户根本没点过。
+
+现在敏感动作的同意是**页面上的一次真实点击**,凭据只在端侧:
+
+```
+AI confirm(targetAction, targetParams)          # 阻塞等待,期间不执行任何页面动作
+  → 确认条 #__ihui_agent_confirm 弹在工具条下方(40px,「同意执行」/「我自己来」)
+  → 用户点「同意执行」→ 端侧签发 grant:绑定动作+目标指纹、120 秒、一次性
+  → confirm 返回 {approved:true} → AI 带 preApproved=true 执行原动作
+  → 端侧 consume_grant 逐字校验动作与指纹 → 放行并立刻作废
+```
+
+- 指纹 `confirm_target(action, params)` 只取 `selector/url/direction/amount/tabId/index/clear`,
+  `text` 只留 `stable_hash` 十六进制 —— 密码/验证码原文不能因为"确认"再进一份内存、日志或回执。
+- 换动作、换选择器、换文本都必须重新确认(`CONFIRM_MISMATCH`)。
+- 凭据 120 秒过期(`CONFIRM_EXPIRED`);消费即作废,同一份同意执行不了第二次(`CONFIRM_REQUIRED`)。
+- 用户点「我自己来」= 走 `mark_waiting`,控制态直接进 `waiting_user`,并回 `CONFIRM_REJECTED`;
+  AI 后续动作被 `AWAITING_USER` 挡住,不能靠"拒绝后重试"绕过。
+- 60 秒没人点 = `CONFIRM_TIMEOUT`,不把工具调用挂到服务端超时。
+- 只读动作(`state/extract_dom/screenshot/wait_for_element`)与交收权自身
+  (`control/handoff/resume/confirm`)不要确认 —— 否则 AI 每看一眼页面就烦用户一次。
+- 确认条与胶囊同批推送(`push_bar_state` 同时刷 `__ihuiAgentBadge` 与
+  `__ihuiAgentConfirm`),导航后不会丢;点击走 `agent-confirm` 哨兵,与接管/完成一样
+  必须带 per-webview 令牌,第三方页面伪造不了"用户同意"。
+
+**交权提示必须可见(2026-12-05)**:`handoff` 原先只改状态、不保证窗口在。
+窗口没开或标签全关时,提示条没有承载页,"等你操作"用户永远看不到。
+现在 `handoff` 在 `mark_waiting` 之前调 `ensure_confirm_page`:没有可见页就先开窗、
+建首标签并导航到可操作页,返回体带 `openedPage=true`;已有活动页则不动用户画面。
+
 ### 与 Browser Hub handoff 的区别
 
 `browser_auth_handoff` / `browser_confirmation_policy` 原本只服务 Browser Hub(服务端
@@ -211,9 +245,10 @@ Chromium)的纸面判据;本版把 `classify_browser_action` 第一次真正接�
 单测:
 
 ```
-cargo test --lib embedded_browser_agent          # Rust 纯判据 13 项
+cargo test --lib embedded_browser                   # Rust 浏览器族 37 项(含确认状态机 6 项)
 pnpm -C apps/web exec vitest run src/hooks/__tests__/use-agent-control-desktop-browser.test.ts
 pnpm -C apps/api exec vitest run tests/agent-control-ui.test.ts
+node scripts/check-desktop-browser-actions-parity.mjs --worktree   # 三处动作面逐项一致
 ```
 
 真机(真实 WebView2 + 本地测试页,无登录态依赖):
@@ -222,14 +257,64 @@ pnpm -C apps/api exec vitest run tests/agent-control-ui.test.ts
 cargo build --features desktop-browser-selftest --bin ihui-desktop
 set IHUI_DESKTOP_BROWSER_SELFTEST=1
 set IHUI_DESKTOP_BROWSER_SELFTEST_OUT=D:\IHUI-Build\desktop-browser-selftest.json
+set IHUI_DESKTOP_BROWSER_SELFTEST_PNG=D:\IHUI-Build\desktop-browser-selftest.png
 ihui-desktop.exe
 ```
 
-自检流程:navigate → **主窗 IPC 探针** → wait_for_element → type → click → extract_dom
-校验文字 → screenshot 落 PNG → state 校验 URL → **失焦挂起后唤醒** → new_tab/switch_tab/
-close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
+要连线上 API 再验一枪时,额外加 `IHUI_DESKTOP_BROWSER_SELFTEST_API=1` 与
+`IHUI_DESKTOP_BROWSER_SELFTEST_API_ORIGIN=https://api.aizhs.top`;探针用主窗现成登录态,
+不冒充身份、不需要手填令牌。
 
-**本次实测(2026-11-30 最终版,双远端同源提交 + 本机真实 WebView2)**:
+自检流程(2026-12-05 起 24 步;开了 `SELFTEST_API=1` 再加 1 步 api 探针):navigate → **主窗 IPC 探针** → wait_for_element → type →
+click → extract_dom 校验文字 → **交收权 8 组**(handoff 后提示条可见并带 message → 点
+「我已完成」回 idle → resume 回 operating → 点胶囊接管变 user_taken 且 AI click 被
+`USER_TAKEOVER` 拦 → 再点胶囊交还回 operating → 后台点「同意执行」+ confirm 得
+approved 且确认条可见 → 带 preApproved 执行成功、第二次被 `CONFIRM_REQUIRED` 拒 →
+点「我自己来」得 approved=false 且控制态 waiting_user)→ screenshot 落 PNG → state
+校验 URL → **失焦挂起后唤醒** → new_tab/switch_tab/close_tab/reload → 关窗后再
+new_tab(验开窗)→ 收尾关窗。
+
+这 8 组读的是真实 DOM、点的是真实按钮:只调 Rust 函数证明不了"用户屏幕上真的看得到
+提示条/确认条",也证明不了哨兵回路带 per-webview 令牌能走通。
+
+**本次实测(2026-12-05,双远端同源 + 本机真实 WebView2 + 停靠形态)**:
+`ok=true`,24 步全程 10,492ms,截图 76,543 字节。三处收口本轮补齐:
+
+- `handoff` 在无可见页时先开兜底页(返回体带 `openedPage`),不再"AI 说交权了、用户屏幕上什么都没有";
+- 停靠形态的子 webview 也注入交收权三块 UI(`bar_js_agent_only`),并修掉
+  `handle_sentinel` 见不到独立窗就 `return` 的老账 —— 旧实现里 dock 用户点胶囊、
+  点「我已完成」、点「同意执行」全部石沉大海,AI 侧一直等状态变;
+- 敏感动作页内确认条 + 一次性批准凭据(动作+目标指纹、120 秒、消费即作废)。
+
+| 步骤 | 结果 | 耗时 |
+|---|---|---|
+| navigate / ipc_probe | ok | 419 / 611ms |
+| wait_for_element / type / click / extract_dom | ok | 0 / 4 / 3 / 2ms |
+| handoff(提示条可见且带 message) | ok | 0ms |
+| user_done(点「我已完成」→ idle) | ok | 911ms |
+| resume(→ operating) | ok | 0ms |
+| user_takeover(点胶囊 → user_taken) | ok | 915ms |
+| **ai_blocked_by_takeover** | `USER_TAKEOVER`(预期被拦) | 915ms |
+| user_release(再点胶囊 → operating) | ok | 904ms |
+| confirm_approved(点「同意执行」→ approved) | ok | 965ms |
+| click_after_confirm(带 preApproved 执行成功) | ok | 169ms |
+| **confirm_single_use** | `CONFIRM_REQUIRED`(预期一次性) | 169ms |
+| **confirm_rejected**(点「我自己来」) | `CONFIRM_REJECTED` + waiting_user | 965ms |
+| screenshot / state | ok | 650 / 0ms |
+| suspend_resume | ok | 1,203ms |
+| new_tab / switch_tab / close_tab / reload | ok | 504 / 25 / 0 / 0ms |
+| new_tab after closed | ok | 687ms |
+
+证据:`docs/benchmark-evidence/2026-12/desktop-browser-ai-selftest-2026-12-05.json` 与同名
+`.png`(76,543 字节)。三行 `ok=false` 是**否定断言**:被接管时 AI 点击必须回
+`USER_TAKEOVER`、同一份同意第二次必须回 `CONFIRM_REQUIRED`、用户拒绝必须回
+`CONFIRM_REJECTED` —— 它们失败才说明拦截生效。
+
+同轮补跑 `api_chain_probe` 时,本机主窗没有有效登录态,`GET /status` 返回 401。
+按"端到端自检不冒充身份"原则如实失败,未纳入本次绿证;该链路的 2026-12-01 绿证
+仍然有效,登录态恢复后用同一命令可复跑。
+
+**历史实测(2026-11-30 最终版,双远端同源提交 + 本机真实 WebView2)**:
 `ok=true`,全程 6948ms;十四项全过,关键项:
 
 | 步骤 | 结果 | 耗时 |
@@ -318,6 +403,9 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
    桌面壳侧还要三处同时登记,少一处线上页就报 `not allowed. Plugin not found`:
    `lib.rs` 的 `invoke_handler`、`build.rs` 的 `AppManifest::commands`、
    `capabilities/default.json` 的 `allow-embedded-browser-agent`。
+   2026-12-05 起还有第二条注入点:停靠形态的子 webview(`embedded_browser_dock.rs`)
+   也要注入 `bar_js_agent_only`(只挂交收权胶囊/提示条/确认条),否则默认形态里
+   AI 交权、要确认时页面上没有任何可见 UI。
 
 只发其中一部分的典型症状:
 
@@ -333,7 +421,7 @@ close_tab/reload → 关窗后再 new_tab(验开窗)→ 收尾关窗。
 
 自检里的 `api_chain_probe`(环境变量 `IHUI_DESKTOP_BROWSER_SELFTEST_API=1`)就是给
 发布后复验用的:它用主窗真实 `auth_token` 走 JWT,先查 `/status` 断言
-`desktopBrowserActions≥18`,再发一条 `category='desktop_browser'` 的 `state`,
+`desktopBrowserActions≥19`,再发一条 `category='desktop_browser'` 的 `state`,
 断言回执 `success=true` 且 `executedBy='desktop'`。
 生产主域走 EdgeOne 时 Bearer 头会被边缘折叠,复验可加
 `IHUI_DESKTOP_BROWSER_SELFTEST_API_ORIGIN=https://api.aizhs.top`,让探针直连同一

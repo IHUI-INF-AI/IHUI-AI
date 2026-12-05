@@ -118,6 +118,8 @@ const DESKTOP_BROWSER_ACTIONS: DesktopBrowserActionType[] = [
   'control',
   'handoff',
   'resume',
+  // 页内确认(2026-12-05):敏感动作执行前请用户在页面顶部点一次同意
+  'confirm',
 ]
 
 /** requestId 去重集,防止 WS 重连后重复推送导致同一操作执行两次(与 extension bridge 一致)。 */

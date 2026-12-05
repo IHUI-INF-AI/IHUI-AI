@@ -1,0 +1,578 @@
+{
+  "apiChain": null,
+  "durationMs": 10492,
+  "feature": "desktop_browser_ai_control",
+  "ok": true,
+  "sample": "智汇AI自检-20261130",
+  "screenshotBytes": 76543,
+  "screenshotPath": "D:\\IHUI-Build\\desktop-browser-selftest-confirm-20261205.png",
+  "steps": [
+    {
+      "ms": 419,
+      "ok": true,
+      "result": {
+        "action": "navigate",
+        "ok": true,
+        "url": "http://127.0.0.1:39403/",
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "http://127.0.0.1:39403/",
+              "url": "about:blank"
+            }
+          ],
+          "url": "about:blank"
+        }
+      },
+      "step": "navigate"
+    },
+    {
+      "ms": 611,
+      "ok": true,
+      "result": {
+        "attempts": 1,
+        "ok": true,
+        "result": {
+          "control": {
+            "lastAction": "navigate",
+            "message": null,
+            "owner": "agent",
+            "phase": "operating",
+            "seq": 1,
+            "since": 1796456059864
+          },
+          "ok": true,
+          "page": {
+            "loginWall": false,
+            "ok": true,
+            "readyState": "loading",
+            "scrollY": 0,
+            "title": "",
+            "url": "http://127.0.0.1:39403/",
+            "viewport": {
+              "h": 731,
+              "w": 922
+            }
+          },
+          "window": {
+            "active": 1,
+            "degraded": false,
+            "docked": true,
+            "open": true,
+            "tabs": [
+              {
+                "active": true,
+                "id": 1,
+                "title": "http://127.0.0.1:39403/",
+                "url": "about:blank"
+              }
+            ],
+            "url": "about:blank"
+          }
+        },
+        "via": "main-window-ipc"
+      },
+      "step": "ipc_probe"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "found": true,
+        "ok": true,
+        "selector": "#kw",
+        "visible": true
+      },
+      "step": "wait_for_element #kw"
+    },
+    {
+      "ms": 4,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "selector": "#kw",
+        "sensitive": false,
+        "value": "智汇AI自检-20261130"
+      },
+      "step": "type #kw"
+    },
+    {
+      "ms": 3,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "rect": {
+          "h": 25.33333396911621,
+          "w": 42.66666793823242,
+          "x": 181.59375,
+          "y": 89.875
+        },
+        "selector": "#go",
+        "sensitive": false,
+        "tag": "BUTTON",
+        "text": "搜索",
+        "url": "http://127.0.0.1:39403/"
+      },
+      "step": "click #go"
+    },
+    {
+      "ms": 2,
+      "ok": true,
+      "result": {
+        "count": 1,
+        "nodes": [
+          {
+            "id": "out",
+            "rect": {
+              "h": 23,
+              "w": 906,
+              "x": 8,
+              "y": 115
+            },
+            "tag": "div",
+            "text": "结果:智汇AI自检-20261130"
+          }
+        ],
+        "ok": true,
+        "title": "已点击:智汇AI自检-20261130",
+        "url": "http://127.0.0.1:39403/"
+      },
+      "step": "extract_dom #out"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "handoff",
+        "awaitingUser": true,
+        "control": {
+          "lastAction": "extract_dom",
+          "message": "请确认输入框内容",
+          "owner": "agent",
+          "phase": "waiting_user",
+          "seq": 6,
+          "since": 1796456061116
+        },
+        "hint": "控制权已交给用户。等用户点「我已完成」,或调用 action='resume' 收回后再继续。",
+        "ok": true,
+        "openedPage": false
+      },
+      "step": "handoff"
+    },
+    {
+      "ms": 911,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-done",
+          "message": null,
+          "owner": "agent",
+          "phase": "idle",
+          "seq": 7,
+          "since": 1796456061634
+        },
+        "ok": true
+      },
+      "step": "user_done"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "resume",
+        "control": {
+          "lastAction": "resume",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 8,
+          "since": 1796456062540
+        },
+        "ok": true
+      },
+      "step": "resume"
+    },
+    {
+      "ms": 915,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-takeover",
+          "message": null,
+          "owner": "user",
+          "phase": "user_taken",
+          "seq": 9,
+          "since": 1796456063060
+        },
+        "ok": true
+      },
+      "step": "user_takeover"
+    },
+    {
+      "ms": 915,
+      "ok": false,
+      "result": {
+        "code": "USER_TAKEOVER",
+        "control": {
+          "lastAction": "user-takeover",
+          "message": null,
+          "owner": "user",
+          "phase": "user_taken",
+          "seq": 9,
+          "since": 1796456063060
+        },
+        "error": "用户已接管内置浏览器,AI 动作已暂停。等用户点「交还 AI」后再继续。",
+        "ok": false
+      },
+      "step": "ai_blocked_by_takeover"
+    },
+    {
+      "ms": 904,
+      "ok": true,
+      "result": {
+        "action": "control",
+        "control": {
+          "lastAction": "user-release",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 10,
+          "since": 1796456063974
+        },
+        "ok": true
+      },
+      "step": "user_release"
+    },
+    {
+      "ms": 965,
+      "ok": true,
+      "result": {
+        "action": "confirm",
+        "approved": true,
+        "control": {
+          "lastAction": "confirm",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 12,
+          "since": 1796456065838
+        },
+        "hint": "用户已同意。现在带 preApproved=true 执行原动作(120 秒内、同一目标、只能用一次)。",
+        "ok": true
+      },
+      "step": "confirm_approved"
+    },
+    {
+      "ms": 169,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "rect": {
+          "h": 25.33333396911621,
+          "w": 42.66666793823242,
+          "x": 181.59375,
+          "y": 89.875
+        },
+        "selector": "#go",
+        "sensitive": false,
+        "tag": "BUTTON",
+        "text": "搜索",
+        "url": "http://127.0.0.1:39403/"
+      },
+      "step": "click_after_confirm"
+    },
+    {
+      "ms": 169,
+      "ok": false,
+      "result": {
+        "code": "CONFIRM_REQUIRED",
+        "confirm": {
+          "action": null,
+          "approved": null,
+          "code": null,
+          "message": null,
+          "pending": false,
+          "seq": 4
+        },
+        "control": {
+          "lastAction": "click",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 13,
+          "since": 1796456065838
+        },
+        "error": "这一步需要用户在内置浏览器页面顶部点「同意执行」。先调用 action='confirm',传 targetAction(要执行的动作)与 targetParams(该动作的参数),等用户点击后再带 preApproved=true 执行。",
+        "ok": false
+      },
+      "step": "confirm_single_use"
+    },
+    {
+      "ms": 965,
+      "ok": false,
+      "result": {
+        "action": "confirm",
+        "approved": false,
+        "code": "CONFIRM_REJECTED",
+        "control": {
+          "lastAction": "click",
+          "message": "你选择了自己完成这一步,做完点「我已完成」。",
+          "owner": "agent",
+          "phase": "waiting_user",
+          "seq": 15,
+          "since": 1796456066918
+        },
+        "error": "用户选择了自己完成这一步,AI 必须停手,等用户点「我已完成」。",
+        "ok": false
+      },
+      "step": "confirm_rejected"
+    },
+    {
+      "ms": 650,
+      "ok": true,
+      "result": {
+        "docked": true,
+        "height": 1096,
+        "ok": true,
+        "screenshotBase64Length": 102060,
+        "width": 1382
+      },
+      "step": "screenshot"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "control": {
+          "lastAction": "screenshot",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 17,
+          "since": 1796456066973
+        },
+        "ok": true,
+        "page": {
+          "loginWall": false,
+          "ok": true,
+          "readyState": "complete",
+          "scrollY": 0,
+          "title": "已点击:智汇AI自检-20261130",
+          "url": "http://127.0.0.1:39403/",
+          "viewport": {
+            "h": 731,
+            "w": 922
+          }
+        },
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:智汇AI自检-20261130",
+              "url": "http://127.0.0.1:39403/"
+            }
+          ],
+          "url": "http://127.0.0.1:39403/"
+        }
+      },
+      "step": "state"
+    },
+    {
+      "ms": 1203,
+      "ok": true,
+      "result": {
+        "control": {
+          "lastAction": "screenshot",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 17,
+          "since": 1796456066973
+        },
+        "ok": true,
+        "page": {
+          "loginWall": false,
+          "ok": true,
+          "readyState": "complete",
+          "scrollY": 0,
+          "title": "已点击:智汇AI自检-20261130",
+          "url": "http://127.0.0.1:39403/",
+          "viewport": {
+            "h": 731,
+            "w": 922
+          }
+        },
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:智汇AI自检-20261130",
+              "url": "http://127.0.0.1:39403/"
+            }
+          ],
+          "url": "http://127.0.0.1:39403/"
+        }
+      },
+      "step": "suspend_resume"
+    },
+    {
+      "ms": 504,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 2,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": false,
+              "id": 1,
+              "title": "已点击:智汇AI自检-20261130",
+              "url": "http://127.0.0.1:39403/"
+            },
+            {
+              "active": true,
+              "id": 2,
+              "title": "http://127.0.0.1:39403/",
+              "url": "http://127.0.0.1:39403/"
+            }
+          ],
+          "url": "http://127.0.0.1:39403/"
+        }
+      },
+      "step": "new_tab"
+    },
+    {
+      "ms": 25,
+      "ok": true,
+      "result": {
+        "action": "switch_tab",
+        "ok": true,
+        "tabId": 1,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:智汇AI自检-20261130",
+              "url": "http://127.0.0.1:39403/"
+            },
+            {
+              "active": false,
+              "id": 2,
+              "title": "http://127.0.0.1:39403/",
+              "url": "about:blank"
+            }
+          ],
+          "url": "http://127.0.0.1:39403/"
+        }
+      },
+      "step": "switch_tab index=0"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "close_tab",
+        "ok": true,
+        "tabId": 2,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:智汇AI自检-20261130",
+              "url": "http://127.0.0.1:39403/"
+            }
+          ],
+          "url": "http://127.0.0.1:39403/"
+        }
+      },
+      "step": "close_tab index=1"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "reload",
+        "ok": true,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "已点击:智汇AI自检-20261130",
+              "url": "http://127.0.0.1:39403/"
+            }
+          ],
+          "url": "http://127.0.0.1:39403/"
+        }
+      },
+      "step": "reload"
+    },
+    {
+      "ms": 687,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 3,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": false,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:39403/"
+            },
+            {
+              "active": true,
+              "id": 3,
+              "title": "http://127.0.0.1:39403/",
+              "url": "http://127.0.0.1:39403/"
+            }
+          ],
+          "url": "http://127.0.0.1:39403/"
+        }
+      },
+      "step": "new_tab after closed"
+    }
+  ],
+  "url": "http://127.0.0.1:39403/"
+}
