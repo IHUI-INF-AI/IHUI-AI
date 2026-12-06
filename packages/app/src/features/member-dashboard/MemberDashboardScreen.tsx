@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 会员中心首页共享屏(2026-10-29 立)。
@@ -77,10 +78,10 @@ export function MemberDashboardScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('memberDashboard.title')}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.grid}>
           {cards.map((c) => (

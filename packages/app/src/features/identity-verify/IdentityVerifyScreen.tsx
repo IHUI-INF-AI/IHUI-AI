@@ -10,6 +10,7 @@ import type { IdentityVerifyStatus, IdentityVerifyScreenProps } from '../../type
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { IdentityVerifyStatus, IdentityVerifyScreenProps }
 
@@ -57,10 +58,10 @@ export function IdentityVerifyScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('identityVerify.title')}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView style={styles.body} contentContainerStyle={{ padding: rnSpacing['md-loose'] }}>
         <View style={styles.card}>
           <Text style={styles.subtitle}>{t('identityVerify.subtitle')}</Text>

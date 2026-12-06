@@ -14,6 +14,7 @@ import { getImageHistory } from '@ihui/api-client'
 import { Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface GenItem {
   id: string
@@ -90,6 +91,7 @@ export default function ImageGenHistoryPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
           <History className="h-8 w-8 opacity-40" />
           <p className="text-body">暂无生成记录</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'image_gen.history_empty' }} />
         </div>
       ) : (
         <div className="grid grid-cols-2 gap-3 min-[640px]:grid-cols-3 min-[1024px]:grid-cols-4">

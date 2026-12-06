@@ -45,6 +45,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type {
   TeamMemberStatus,
@@ -159,7 +160,7 @@ export function TeamScreen({
   return (
     <View style={styles.container}>
       {showHeader ? (
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -168,7 +169,7 @@ export function TeamScreen({
           />
           <Text style={styles.title}>{t('distribution.teamTitle')}</Text>
           <Text style={styles.subtitle}>{t('team.subtitle')}</Text>
-        </View>
+        </GlassHeader>
       ) : null}
 
       {stats ? (

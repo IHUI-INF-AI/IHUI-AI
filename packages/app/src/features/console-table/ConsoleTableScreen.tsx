@@ -9,6 +9,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 通用控制台列表屏 —— 61 条控制台类页面(models/developer 网关族)的规模化杠杆:
@@ -79,10 +80,10 @@ export function ConsoleTableScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{title}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={

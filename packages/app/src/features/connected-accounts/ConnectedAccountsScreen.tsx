@@ -17,6 +17,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
@@ -96,10 +97,10 @@ export function ConnectedAccountsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('connectedAccounts.title')}</Text>
-      </View>
+      </GlassHeader>
 
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>

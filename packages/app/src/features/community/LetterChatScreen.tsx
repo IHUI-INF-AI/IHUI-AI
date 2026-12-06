@@ -10,6 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
@@ -66,7 +67,7 @@ export function LetterChatScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
         <View style={styles.avatarBox}>
           <Text style={styles.avatarText}>{(memberName || '?').slice(0, 1)}</Text>
@@ -74,7 +75,7 @@ export function LetterChatScreen({
         <Text style={styles.headerName} numberOfLines={1}>
           {memberName}
         </Text>
-      </View>
+      </GlassHeader>
 
       {loading ? (
         <View style={styles.centerBlock}>
@@ -170,7 +171,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      backgroundColor: tk.surface.muted,
     },
     avatarBox: {
       width: 36,

@@ -28,6 +28,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
@@ -82,7 +83,7 @@ export function HelpScreen({
     const dateText = a.updatedAt && formatArticleDate ? formatArticleDate(a.updatedAt) : a.updatedAt
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron
             onPress={onCloseArticle ?? onBack}
             label={t('common.back')}
@@ -91,7 +92,7 @@ export function HelpScreen({
           <Text style={styles.title} numberOfLines={1}>
             {t('help.title')}
           </Text>
-        </View>
+        </GlassHeader>
         <ScrollView contentContainerStyle={styles.articleBody}>
           <Text style={styles.articleTitle}>{a.title}</Text>
           <View style={styles.articleMetaRow}>
@@ -147,10 +148,10 @@ export function HelpScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('help.title')}</Text>
-      </View>
+      </GlassHeader>
 
       {error && items.length > 0 ? (
         <View style={styles.errorBar}>

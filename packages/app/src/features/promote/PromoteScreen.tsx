@@ -15,6 +15,7 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
@@ -73,7 +74,7 @@ export function PromoteScreen({
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -82,7 +83,7 @@ export function PromoteScreen({
         />
         <Text style={styles.title}>{t('promote.title')}</Text>
         <Text style={styles.subtitle}>{t('promote.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       {info ? (
         <>

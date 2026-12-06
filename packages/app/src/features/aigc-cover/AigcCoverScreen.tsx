@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** AIGC 封面选择共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps }
@@ -61,13 +62,13 @@ export function AigcCoverScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('aigcCover.title')}</Text>
         <Text style={styles.subtitle} numberOfLines={1}>
           {t('aigcCover.subtitle', { title: workTitle })}
         </Text>
-      </View>
+      </GlassHeader>
 
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         {selected ? (

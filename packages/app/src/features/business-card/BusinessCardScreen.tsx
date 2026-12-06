@@ -10,6 +10,7 @@ import type { BusinessCardItem, BusinessCardScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 电子名片共享屏 — props 注入式跨端组件 */
 export type { BusinessCardItem, BusinessCardScreenProps }
@@ -49,10 +50,10 @@ export function BusinessCardScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>电子名片</Text>
-      </View>
+      </GlassHeader>
 
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />

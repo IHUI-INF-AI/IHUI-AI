@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { GlassHeader } from '../../components/GlassHeader'
 /** Agent 统计共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentStatScreenProps }
 
@@ -66,10 +67,10 @@ export function AgentStatScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('agentStat.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         {metrics.map(([label, value]) => (
           <View key={label} style={styles.row}>

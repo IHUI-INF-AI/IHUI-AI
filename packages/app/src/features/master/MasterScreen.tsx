@@ -17,6 +17,7 @@ import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 总管对话里的一条气泡。网络与持久化在宿主,屏内只管画。 */
 export interface MasterChatMessage {
@@ -266,7 +267,7 @@ export function MasterScreen({
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
         <Text style={styles.headerTitle} numberOfLines={1}>
           {masterName}
@@ -291,7 +292,7 @@ export function MasterScreen({
           <Plus size={14} color={tk.text.secondary} />
           <Text style={styles.headerActionText}>{newSessionLabel}</Text>
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       {messages.length === 0 ? (
         empty

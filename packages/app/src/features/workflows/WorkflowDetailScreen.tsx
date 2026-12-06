@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import type { WfTriggerType, WorkflowListRow } from './WorkflowListScreen'
 import type { WfInstanceStatus, WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface WorkflowInfoInput {
   name: string
@@ -158,10 +159,10 @@ export function WorkflowDetailScreen({
   }
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('workflowsPage.detailTitle')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {

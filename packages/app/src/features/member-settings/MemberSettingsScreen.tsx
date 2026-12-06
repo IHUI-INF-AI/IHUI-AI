@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 会员偏好设置共享屏(2026-10-29 立)。
@@ -81,11 +82,11 @@ export function MemberSettingsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('memberSettings.title')}</Text>
         {saving ? <Text style={styles.saving}>{t('memberSettings.saving')}</Text> : null}
-      </View>
+      </GlassHeader>
       <ScrollView contentContainerStyle={styles.body}>
         {renderGroup(t('memberSettings.notification'), 'notifications', NOTIF_KEYS, notifications)}
         {renderGroup(t('memberSettings.privacy'), 'privacy', PRIVACY_KEYS, privacy)}

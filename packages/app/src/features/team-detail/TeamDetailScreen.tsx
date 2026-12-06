@@ -10,6 +10,7 @@ import type { TeamDetailScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
 export type { TeamDetailScreenProps }
@@ -61,10 +62,10 @@ export function TeamDetailScreen({
   if (!member) {
     return (
       <View style={styles.root}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
-        </View>
+        </GlassHeader>
         {loading ? (
           <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
         ) : error ? (
@@ -88,10 +89,10 @@ export function TeamDetailScreen({
 
   return (
     <View style={styles.root}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>
           <View style={styles.avatar}>

@@ -9,6 +9,7 @@ import { Loader2 } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export interface TokenUsageItem {
   sessionLabel: string
@@ -89,9 +90,16 @@ export function TokenUsageChart({ agentId, timeRange, refreshKey }: TokenUsageCh
             加载中...
           </div>
         ) : data.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">
-            {error ? '接口暂不可用,暂无数据' : '暂无 Token 消耗记录'}
-          </p>
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+            <p>{error ? '接口暂不可用,暂无数据' : '暂无 Token 消耗记录'}</p>
+            <AiAssistButton
+              ctx={{
+                channel: 'list',
+                errorCode: 'agent_runtime.token_usage_empty',
+                errorText: error ? '接口暂不可用,暂无数据' : undefined,
+              }}
+            />
+          </div>
         ) : (
           <div className="space-y-4">
             <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-2">

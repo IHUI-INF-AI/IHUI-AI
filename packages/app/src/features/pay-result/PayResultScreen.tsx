@@ -18,6 +18,7 @@ import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 支付结果三态(对齐 miniapp PayStatus) */
 export type PayResultStatus = 'pending' | 'paid' | 'failed'
@@ -82,7 +83,7 @@ export function PayResultScreen({
   return (
     <View style={styles.container}>
       {/* 顶部导航行(对齐 RN NavBar:返回 + 居中标题) */}
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <View style={styles.headerRow}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.headerTitle} numberOfLines={1}>
@@ -90,7 +91,7 @@ export function PayResultScreen({
           </Text>
           <View style={styles.sidePlaceholder} />
         </View>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         {/* 状态圆标(对齐 miniapp 160rpx 圆角图标位) */}
         <View style={[styles.statusIcon, { backgroundColor: statusBg[status] }]}>

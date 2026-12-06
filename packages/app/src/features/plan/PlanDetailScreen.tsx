@@ -32,6 +32,7 @@ import {
   type PlanStepFieldKey,
   type PlanVersionSnapshot,
 } from './plan-version-core'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface PlanDetailScreenProps {
   t: TFunction
@@ -133,7 +134,7 @@ export function PlanDetailScreen({
   const headerTitle = plan ? plan.title : t('planPage.title')
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {headerTitle}
@@ -165,7 +166,7 @@ export function PlanDetailScreen({
           </TouchableOpacity>
         </>
       ) : null}
-    </View>
+    </GlassHeader>
   )
 
   if (loading && !plan) {

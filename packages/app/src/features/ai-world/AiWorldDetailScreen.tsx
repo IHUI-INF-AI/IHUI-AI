@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
 import { createAiWorldDetailStyles } from './ai-world-detail-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 条目详情展示数据 — 由 wrapper 从 GET /api/ai-world/:id 的 world DTO 映射 */
 export interface AiWorldDetailData {
@@ -87,10 +88,10 @@ export function AiWorldDetailScreen({
   const styles = useMemo(() => createAiWorldDetailStyles(tk), [tk])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('aiWorldDetailPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (loading && !data) {

@@ -9,6 +9,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createToolsStyles } from './tools-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 工具分类(与 web /api/tools 的 category 字段同枚举)。 */
 export type ToolCategory = 'ai' | 'dev' | 'efficiency'
@@ -66,10 +67,10 @@ export function ToolsScreen({
   const styles = useMemo(() => createToolsStyles(tk), [tk])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('toolsPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {

@@ -25,6 +25,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 资讯分类页共享屏 —— 承载 web /news/category/[id](PageClient 同口径:分类头图缺失
@@ -94,13 +95,13 @@ export function NewsCategoryScreen({
   if (!categoryName) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron
             onPress={onBack}
             label={t('newsCategoryPage.backToList')}
             colorScheme={colorScheme}
           />
-        </View>
+        </GlassHeader>
         <View style={styles.centerBlock}>
           <FolderOpen size={36} color={tk.text.secondary} />
           <Text style={styles.muted}>{categoriesError ?? t('newsCategoryPage.notFound')}</Text>
@@ -111,13 +112,13 @@ export function NewsCategoryScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron
           onPress={onBack}
           label={t('newsCategoryPage.backToList')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassHeader>
       <View style={styles.titleRow}>
         <FolderOpen size={22} color={tk.brand.DEFAULT} />
         <Text style={styles.title}>{categoryName}</Text>

@@ -10,6 +10,7 @@ import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { fetchApi } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export interface ErrorCell {
   time: string
@@ -96,9 +97,16 @@ export function ErrorHeatmap({ agentId, timeRange, refreshKey }: ErrorHeatmapPro
             加载中...
           </div>
         ) : cells.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">
-            {error ? '接口暂不可用,暂无数据' : '暂无错误记录'}
-          </p>
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+            <p>{error ? '接口暂不可用,暂无数据' : '暂无错误记录'}</p>
+            <AiAssistButton
+              ctx={{
+                channel: 'list',
+                errorCode: 'agent_runtime.errors_empty',
+                errorText: error ? '接口暂不可用,暂无数据' : undefined,
+              }}
+            />
+          </div>
         ) : (
           <div className="space-y-2">
             <div className="overflow-auto">

@@ -38,6 +38,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** VIP 操盘手统计项(由 wrapper 从 CommissionOverview 构建) */
 export interface VipTraderStat {
@@ -149,11 +150,11 @@ export function VipTraderScreen({
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('vipTrader.title')}</Text>
         <Text style={styles.subtitle}>{t('vipTrader.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.heroCard}>
         <View style={styles.heroTop}>

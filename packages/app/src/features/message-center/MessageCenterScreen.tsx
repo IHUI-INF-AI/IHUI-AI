@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageCenterItem, MessageConversationItem, MessageCenterScreenProps, MessageTab }
 
@@ -106,7 +107,7 @@ export function MessageCenterScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('messageCenter.title')}</Text>
         {onPressSettings ? (
@@ -120,7 +121,7 @@ export function MessageCenterScreen({
             <Settings size={20} color={tk.text.secondary} />
           </Tappable>
         ) : null}
-      </View>
+      </GlassHeader>
 
       {/* 通知横幅(小程序 NavBar notification 插槽同形):有文案才渲染,可点则整条可点 */}
       {notification ? (

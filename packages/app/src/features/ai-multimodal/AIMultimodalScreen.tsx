@@ -26,6 +26,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AIMultimodalScreenProps, AiMultimodalMode } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
 export type { AIMultimodalScreenProps }
@@ -67,12 +68,12 @@ export function AIMultimodalScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('aiMultimodal.title')}</Text>
         <Text style={styles.subtitle}>{t('aiMultimodal.subtitle')}</Text>
         {userName ? <Text style={styles.userText}>{userName}</Text> : null}
-      </View>
+      </GlassHeader>
 
       <View style={styles.modeRow}>
         {MODE_KEYS.map((m) => {

@@ -19,6 +19,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
@@ -174,10 +175,10 @@ export function TeamWorkspaceScreen({
     }
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('teamsPage.backToList')} colorScheme={colorScheme} />
       <Text style={styles.title}>{team ? team.name : t('teamsPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (loading && !team) {

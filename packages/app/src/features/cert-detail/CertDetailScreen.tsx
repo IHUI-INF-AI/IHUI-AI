@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 证书详情共享屏 — 平台无关 UI 渲染。
@@ -56,10 +57,10 @@ export function CertDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('certDetail.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.certTitle}>{item.title}</Text>

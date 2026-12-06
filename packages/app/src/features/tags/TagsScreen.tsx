@@ -16,6 +16,7 @@ import {
   tagCloudColorAt,
   tagFontTierAt,
 } from './tags-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface TagCloudItem {
   id: string
@@ -63,10 +64,10 @@ export function TagsScreen({
   }, [list])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('tagsPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {

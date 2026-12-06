@@ -16,6 +16,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
@@ -61,12 +62,12 @@ export function AgentMarketScreen({
     <View style={styles.container}>
       {/* 2026-11-28:返回键与大标题包回同一 header row(与 Wallet/AgentChat/ProfileEdit 页头惯例一致;
           原先缩进显示 BackChevron 从 header View 里掉出,孤行返回箭头 + 标题下移) */}
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         {showBack ? (
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         ) : null}
         <Text style={styles.title}>{t('agentMarket.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.searchRow}>
         <TextField
           colorScheme={colorScheme}

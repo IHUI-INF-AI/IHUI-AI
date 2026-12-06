@@ -10,6 +10,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 搜索共享屏 — props 注入式跨端组件 */
 export type { SearchScreenItem, SearchScreenProps }
@@ -40,10 +41,10 @@ export function SearchScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('common.search')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.searchRow}>
         <SearchInput

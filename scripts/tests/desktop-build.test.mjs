@@ -422,13 +422,19 @@ test('形状锁:四个桌面入口都接了 rustup 家钉正,判据与三态日�
 })
 
 test('正例:VCVARS 捕获命令必须先切 UTF-8 码页(cmd 默认 OEM 码页,按 utf8 解会把中文路径读成 U+FFFD)', () => {
-  // 判据住在源码里,这里只钉住"chcp 65001 必须在 set 之前、且 call 用裸文件名"
+  // 判据住在源码里,这里只钉住"chcp 65001 必须在最前、call 用裸文件名、且不屏蔽 vcvars 输出"
+  // 形态更新(2026-12-06):6a3e5caee 起命令串有意保留 vcvars 输出原文(注入失败时那段提示是
+  // 唯一能定位的线索,见 desktop-build.mjs 的 captureVsEnv 头注释),旧断言钉的 `>nul 2>&1`
+  // 形态已过期;意图不变,只把形态跟到新实现。
   const src = readSrc('../desktop-build.mjs')
   const masked = maskCommentsAndStrings(src)
   assert.ok(!masked.includes('chcp 65001'), '本断言读的是字面量面,须在遮罩前验;若结构变了请同步改这里')
-  const at = src.indexOf("'chcp 65001 >nul && call vcvars64.bat >nul 2>&1 && set'")
+  const at = src.indexOf('chcp 65001 >nul && ')
   assert.ok(at !== -1, 'captureVsEnv 的命令串必须含 chcp 65001 前缀')
-  assert.ok(src.indexOf('chcp 65001', at) < src.indexOf('&& set', at), 'chcp 必须排在 set 之前')
+  const callAt = src.indexOf('call vcvars64.bat', at)
+  assert.ok(callAt > at, 'call vcvars64.bat 必须出现在 chcp 之后的同一条命令串')
+  assert.ok(src.indexOf('&& set', callAt) > callAt, 'set 必须排在 call vcvars64.bat 之后')
+  assert.ok(!src.slice(callAt, callAt + 60).includes('>nul 2>&1'), 'vcvars 输出不得被屏蔽(注入失败原文是唯一线索)')
   assert.ok(src.includes("['/d', '/s', '/c'"), '必须带 /d /s /c(关 AutoRun + 正确取参)')
 })
 

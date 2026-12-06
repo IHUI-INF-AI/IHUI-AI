@@ -71,7 +71,8 @@ async def _index(root: Path, repo_id: str = "repo-1") -> _Round:
     idx._api_base_url = "http://localhost:8801"
     round_ = _Round()
 
-    async def fake_write(_repo_id, chunks, token=None, internal_user_id=None):
+    async def fake_write(_repo_id, chunks, token=None, internal_user_id=None, root=None):
+        # `root=` 是生产写通道的落盘目录参数,桩必须同签名(见同族 rename 文件的说明)。
         round_.written.extend(chunks)
         return {}
 

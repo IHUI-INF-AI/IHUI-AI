@@ -31,6 +31,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import {
   listPublishPools,
   bootstrapPublishPools,
@@ -291,6 +292,9 @@ export default function AccountPoolPage() {
             <Button onClick={() => void bootstrap()} disabled={busy === 'bootstrap'}>
               一键建池
             </Button>
+            <div className="flex justify-center">
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'publish.account_pool_empty' }} />
+            </div>
           </CardContent>
         </Card>
       ) : (

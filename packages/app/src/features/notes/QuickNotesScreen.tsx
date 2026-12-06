@@ -29,6 +29,7 @@ import { TextField } from '../../components/TextField'
 import { QuickNoteEditor } from './QuickNoteEditor'
 import { createQuickNotesStyles, formatQuickNoteStamp } from './quick-notes-styles'
 import type { QuickNote } from '@ihui/shared/stores'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface QuickNoteDraft {
   title: string
@@ -89,7 +90,7 @@ export function QuickNotesScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('quickNotes.title')}</Text>
         <TouchableOpacity
@@ -102,7 +103,7 @@ export function QuickNotesScreen({
           <Plus size={16} color={tk.brand.ctaForeground} />
           <Text style={styles.addBtnText}>{t('quickNotes.new')}</Text>
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       <View style={styles.searchRow}>
         <Search size={14} color={tk.text.secondary} />

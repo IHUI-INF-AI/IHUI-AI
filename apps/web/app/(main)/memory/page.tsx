@@ -18,6 +18,7 @@ import { MemoryCard } from '@/components/memory/MemoryCard'
 import { MemoryScopeTabs, type ScopeFilter } from '@/components/memory/MemoryScopeTabs'
 import { MemoryTypeFilter, type TypeFilter } from '@/components/memory/MemoryTypeFilter'
 import { BackButton } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 /**
  * 「自动记忆」开关的初始状态判定(2026-10-03 极性反转收敛)
@@ -308,12 +309,15 @@ export default function MemoryListPage() {
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border bg-card py-8 text-center">
           <Brain className="h-10 w-10 text-muted-foreground/50" />
           <p className="text-label text-muted-foreground">还没有记忆条目</p>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/memory/new">
-              <Plus className="h-4 w-4" />
-              创建第一条记忆
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/memory/new">
+                <Plus className="h-4 w-4" />
+                创建第一条记忆
+              </Link>
+            </Button>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'memory.empty' }} />
+          </div>
         </div>
       )}
 

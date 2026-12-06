@@ -13,6 +13,7 @@ import { AlertCircle, ArrowLeft, Loader2, RotateCw } from 'lucide-react'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchCompressionStats } from '@/lib/context-api'
 import { CompressionStatsTable } from '@/components/context/CompressionStatsTable'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export default function ContextCompressionPage() {
   // 2026-10-15 登录态门(与 knowledge-base 同型):未就绪/未登录不发注定 401 的查询
@@ -65,7 +66,10 @@ export default function ContextCompressionPage() {
           <span>加载失败:{(statsQ.error as Error).message}</span>
         </div>
       ) : !stats ? (
-        <div className="py-8 text-center text-body text-muted-foreground">暂无数据</div>
+        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+          <p>暂无数据</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.compression_empty' }} />
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">

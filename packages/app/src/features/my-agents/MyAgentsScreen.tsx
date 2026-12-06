@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 我的智能体列表共享屏(2026-10-29 立)。
@@ -58,10 +59,10 @@ export function MyAgentsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('myAgentsPage.title')}</Text>
-      </View>
+      </GlassHeader>
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}

@@ -9,6 +9,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { UsageRulesScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { UsageRulesScreenProps }
 
@@ -292,10 +293,10 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('settings.usageRules', { fallback: '使用规范' })}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.introCard}>
           {INTRO_PARAGRAPHS.map((p, i) => (

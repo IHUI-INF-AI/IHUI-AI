@@ -14,6 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface AiWorldItem {
   id: string
@@ -89,6 +90,7 @@ export default function AiWorldHistoryPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
           <History className="h-8 w-8 opacity-40" />
           <p className="text-body">暂无历史记录</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.history_empty' }} />
         </div>
       ) : (
         <div className="space-y-3">

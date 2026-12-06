@@ -18,6 +18,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { ListPager } from './ListPager'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface MyCommentItem {
   id: string
@@ -84,10 +85,10 @@ export function MyCommentsScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('myCommentsPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {

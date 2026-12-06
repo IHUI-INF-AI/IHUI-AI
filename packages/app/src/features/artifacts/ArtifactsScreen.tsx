@@ -30,6 +30,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
@@ -260,13 +261,13 @@ export function ArtifactsScreen({
   )
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.headerTitleRow}>
         <PackageOpen size={18} color={tk.text.primary} />
         <Text style={styles.headerTitle}>{t('artifacts.title')}</Text>
       </View>
-    </View>
+    </GlassHeader>
   )
 
   const renderItem = (item: ArtifactItem) => {

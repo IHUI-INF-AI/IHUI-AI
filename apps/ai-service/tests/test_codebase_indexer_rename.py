@@ -54,7 +54,9 @@ async def _index(root: Path, repo_id: str = "repo-1", *, incremental: bool = Tru
     idx._api_base_url = "http://localhost:8801"
     round_ = _Round()
 
-    async def fake_write(_repo_id, chunks, token=None, internal_user_id=None):
+    async def fake_write(_repo_id, chunks, token=None, internal_user_id=None, root=None):
+        # `root=` 是生产写通道的落盘目录参数(实现按文件记所属仓库根),桩必须同签名,
+        # 否则 TypeError 会被实现当成"写入批次失败"吞掉,连带改名判定拿不到 deleted_paths。
         round_.written.extend(chunks)
         return {}
 

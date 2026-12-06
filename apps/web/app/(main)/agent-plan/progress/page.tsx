@@ -34,6 +34,7 @@ import {
   type PlanTasksResult,
   type PlanVersionsResult,
 } from '@/api/agent-plan-api'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 const RECENT_KEY = 'agentPlan.recent.v1'
 
@@ -269,9 +270,12 @@ export default function AgentPlanProgressPage() {
             <p className="mb-2 text-label text-muted-foreground">其中阻塞 {blocked}</p>
           )}
           {tasksData && tasksData.tasks.length === 0 ? (
-            <p className="text-body text-muted-foreground">
-              暂无任务,可稍后在“计划工作台”生成任务后刷新查看。
-            </p>
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-body text-muted-foreground">
+                暂无任务,可稍后在“计划工作台”生成任务后刷新查看。
+              </p>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'agent_plan.no_tasks' }} />
+            </div>
           ) : (
             <ul className="space-y-1.5">
               {tasksData?.tasks.map((t) => (

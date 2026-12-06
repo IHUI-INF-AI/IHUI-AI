@@ -10,6 +10,7 @@ import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
@@ -30,10 +31,10 @@ export function QrCodeScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('qrCode.title')}</Text>
-        </View>
+        </GlassHeader>
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
       </View>
     )
@@ -42,10 +43,10 @@ export function QrCodeScreen({
   if (error || !info) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('qrCode.title')}</Text>
-        </View>
+        </GlassHeader>
         {error ? (
           <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
         ) : (
@@ -57,10 +58,10 @@ export function QrCodeScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('qrCode.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.qrBox}>

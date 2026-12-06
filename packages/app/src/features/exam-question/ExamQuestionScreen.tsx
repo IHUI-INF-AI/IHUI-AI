@@ -17,6 +17,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { ExamQuestionItem, ExamQuestionPaper, ExamQuestionScreenProps }
 
@@ -102,7 +103,7 @@ export function ExamQuestionScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title} numberOfLines={1}>
           {exam.title}
@@ -117,7 +118,7 @@ export function ExamQuestionScreen({
             {timerText}
           </Text>
         ) : null}
-      </View>
+      </GlassHeader>
       <Text style={styles.progress}>
         {current + 1}/{exam.questions.length}
       </Text>

@@ -14,6 +14,7 @@ import { invoke } from '@tauri-apps/api/core'
 import { fetchApi } from '@/lib/api'
 import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { isTauri } from '@/lib/tauri-bridge'
+import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 type Phase = 'idle' | 'connecting' | 'waiting' | 'streaming' | 'error'
 
@@ -1064,8 +1065,11 @@ export default function RemotePage() {
       )}
 
       {!showDevicePicker && devicesKnown && (phase === 'idle' || phase === 'error') && (
-        <div className="rounded-lg border border-stroke-subtle px-3 py-2 text-sm text-black/60 dark:text-white/60">
-          账号下还没有在线的电脑。在电脑上打开智汇AI 桌面端并登录，这里就会出现一台可点开的设备。
+        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-subtle px-3 py-2 text-sm text-black/60 dark:text-white/60">
+          <span>
+            账号下还没有在线的电脑。在电脑上打开智汇AI 桌面端并登录，这里就会出现一台可点开的设备。
+          </span>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'remote.no_devices' }} />
         </div>
       )}
 
@@ -1112,8 +1116,33 @@ export default function RemotePage() {
       )}
 
       {message && (
-        <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
-          {message}
+        <div className="space-y-2">
+          <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+            {message}
+          </div>
+          {phase === 'error' && (
+            <AiDiagnosisCard
+              ctx={{ channel: 'generic', errorCode: 'remote.connect_failed', errorText: message }}
+              plan={{
+                id: 'remote-reconnect',
+                title: '重连远程设备',
+                steps: [
+                  {
+                    id: 'refresh-devices',
+                    label: '刷新在线设备列表',
+                    kind: 'read',
+                    run: async () => {
+                      const res = await fetchApi<OnlineDevice[]>('/remote/devices')
+                      if (!res.success) throw new Error(res.error || '刷新失败')
+                      setDevices(Array.isArray(res.data) ? res.data : [])
+                      setDevicesKnown(true)
+                    },
+                  },
+                  { id: 'reconnect', label: '重新发起连接', kind: 'write', run: () => connect() },
+                ],
+              }}
+            />
+          )}
         </div>
       )}
 

@@ -10,6 +10,7 @@ import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
@@ -53,7 +54,7 @@ export function CouponScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -62,7 +63,7 @@ export function CouponScreen({
         />
         <Text style={styles.title}>{t('coupon.title')}</Text>
         <Text style={styles.subtitle}>{t('coupon.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.tabs}>
         {TABS.map((s) => {

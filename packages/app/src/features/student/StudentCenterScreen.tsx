@@ -29,6 +29,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type StudentReportFormat = 'pdf' | 'excel' | 'json'
 
@@ -115,10 +116,10 @@ export function StudentCenterScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('studentPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {
