@@ -1203,7 +1203,7 @@ export default function UserIndex() {
                 <View className="flex flex-wrap px-[8rpx] pb-[16rpx] bg-card rounded-lg">
                   {membershipBenefits.map((b) => (
                     <View key={b.key} className="w-1/3 flex flex-col items-center py-[16rpx]">
-                      {renderIcon(b.icon, 'text-[length:44rpx]', 'w-[44rpx] h-[44rpx]')}
+                      {renderIcon(b.icon, 'text-[length:var(--text-headline)]', 'w-[44rpx] h-[44rpx]')}
                       <Text className="mt-[8rpx] text-label text-foreground text-center">
                         {tf(b.key, b.fallback)}
                       </Text>
@@ -1458,7 +1458,7 @@ export default function UserIndex() {
                 hoverClass="opacity-60"
                 onClick={() => goPage(entry.path)}
               >
-                {renderIcon(entry.icon, 'text-[length:44rpx]', 'w-[44rpx] h-[44rpx]')}
+                {renderIcon(entry.icon, 'text-[length:var(--text-headline)]', 'w-[44rpx] h-[44rpx]')}
                 <Text className="mt-[6rpx] text-label text-foreground">{t(entry.key)}</Text>
               </View>
             ))}
@@ -1476,7 +1476,7 @@ export default function UserIndex() {
               hoverClass="opacity-60"
               onClick={() => goMenu(item)}
             >
-              {renderIcon(item.icon, 'text-[length:40rpx]', 'w-[40rpx] h-[40rpx]')}
+              {renderIcon(item.icon, 'text-[length:var(--text-heading)]', 'w-[40rpx] h-[40rpx]')}
               <Text className="flex-1 ml-[20rpx] text-strong text-foreground">
                 {item.fallback ? tt(item.key, item.fallback) : t(item.key)}
               </Text>

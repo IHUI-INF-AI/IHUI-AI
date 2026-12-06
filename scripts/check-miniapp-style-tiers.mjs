@@ -67,6 +67,8 @@ const ELEVATION_REL = 'packages/design-tokens/src/elevation.ts'
 /** Tailwind v4 默认档(小程序产物引擎同源):这些键**不跟项目档表**。 */
 const TW_TEXT_KEYS = ['xs', 'sm', 'base', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl', '7xl', '8xl', '9xl']
 const TW_SPACING_CLASSES = ['p', 'px', 'py', 'pt', 'pb', 'pl', 'pr', 'm', 'mx', 'my', 'mt', 'mb', 'ml', 'mr', 'gap', 'space-x', 'space-y', 'size', 'w', 'h', 'min-w', 'min-h', 'max-w', 'max-h', 'inset', 'top', 'right', 'bottom', 'left']
+/** 这几类属性是组件几何/定位,不是间距;不得用 spacing 档代偿(2026-12-06)。 */
+const DIMENSION_LITERAL_PROPS = new Set(['width', 'height', 'minWidth', 'minHeight', 'maxWidth', 'maxHeight', 'top', 'right', 'bottom', 'left'])
 /** 项目间距档名(与 SPACING_STEPS 键同源;此处只是类名的形状白名单,值仍从档表取)。 */
 const PROJECT_SPACING_KEYS = ['none', '2xs', 'xs', 'xs-loose', 'sm', 'sm-loose', 'md', 'lg', 'xl', '2xl', '3xl', '4xl', '5xl', '6xl']
 const PROJECT_RADIUS_KEYS = ['xs', 'sm', 'md', 'lg', 'xl', '2xl']
@@ -120,6 +122,13 @@ export function scanText(text, table) {
     spaceDefaultNumeric: 0,
     spaceLiteral: 0,
     spaceLiteralHittable: 0,
+    /**
+     * 组件几何字面量(width/height/min/max/top/right/bottom/left)。
+     * 2026-12-06 立:旧口径把它们全塞进 `spaceLiteral`,读数 348 里 330 处其实是
+     * 图标盒/图片/定位偏移,不是间距;拿 spacing 档硬代偿会改布局。单列一桶,
+     * 仍计入 `literal` 总债务,只是不再冒充"间距可落档"。
+     */
+    dimensionLiteral: 0,
     radiusProject: 0,
     radiusLiteral: 0,
     shadowProject: 0,
@@ -180,6 +189,10 @@ export function scanText(text, table) {
       out.radiusLiteral++
       continue
     }
+    if (DIMENSION_LITERAL_PROPS.has(prop)) {
+      out.dimensionLiteral++
+      continue
+    }
     out.spaceLiteral++
     if (table.spacingPx.has(px)) {
       out.spaceLiteralHittable++
@@ -211,6 +224,7 @@ export function reduceCounts(list) {
     'spaceDefaultNumeric',
     'spaceLiteral',
     'spaceLiteralHittable',
+    'dimensionLiteral',
     'radiusProject',
     'radiusLiteral',
     'shadowProject',
@@ -227,7 +241,7 @@ export function reduceCounts(list) {
   }
   const project = total.textProject + total.spaceProjectNamed + total.tsRefs + total.cssVarRefs + total.radiusProject + total.shadowProject
   const defaulted = total.textDefault + total.spaceDefaultNumeric
-  const literal = total.textArbitrary + total.spaceLiteral + total.radiusLiteral
+  const literal = total.textArbitrary + total.spaceLiteral + total.dimensionLiteral + total.radiusLiteral
   const all = project + defaulted + literal
   return {
     ...total,
@@ -333,6 +347,11 @@ const SELF_TEST_CASES = [
     expect: (c) => c.spaceLiteral === 2 && c.spaceLiteralHittable === 2,
   },
   {
+    name: '组件尺寸/定位字面量单列 dimension,不得冒充间距档',
+    text: "style={{ width: '44rpx', height: '44rpx', top: '10rpx', left: '8rpx' }}",
+    expect: (c) => c.dimensionLiteral === 4 && c.spaceLiteral === 0 && c.spaceLiteralHittable === 0,
+  },
+  {
     name: '具名间距类 vs 默认数字类分流',
     text: 'className="p-md gap-lg p-3 gap-2"',
     expect: (c) => c.spaceProjectNamed === 2 && c.spaceDefaultNumeric === 2,
@@ -383,7 +402,7 @@ function runSelfTest() {
     if (ok) pass++
     else {
       fail++
-      console.error(`✗ ${c.name} — 实得 ${JSON.stringify({ textProject: got.textProject, textDefault: got.textDefault, textArbitrary: got.textArbitrary, textArbitraryHittable: got.textArbitraryHittable, spaceProjectNamed: got.spaceProjectNamed, spaceDefaultNumeric: got.spaceDefaultNumeric, spaceLiteral: got.spaceLiteral, spaceLiteralHittable: got.spaceLiteralHittable, tsRefs: got.tsRefs, cssVarRefs: got.cssVarRefs })}`)
+      console.error(`✗ ${c.name} — 实得 ${JSON.stringify({ textProject: got.textProject, textDefault: got.textDefault, textArbitrary: got.textArbitrary, textArbitraryHittable: got.textArbitraryHittable, spaceProjectNamed: got.spaceProjectNamed, spaceDefaultNumeric: got.spaceDefaultNumeric, spaceLiteral: got.spaceLiteral, spaceLiteralHittable: got.spaceLiteralHittable, dimensionLiteral: got.dimensionLiteral, tsRefs: got.tsRefs, cssVarRefs: got.cssVarRefs })}`)
     }
   }
   console.log(`--self-test: ${pass} passed / ${fail} failed`)
@@ -419,6 +438,7 @@ function main() {
     console.log(`小程序非色档三桶对账(取材面:${FACE},文件 ${listed.files.length} 个)`)
     console.log(`  字号  项目档 ${r.textProject} · Tailwind默认 ${r.textDefault} · 任意值 ${r.textArbitrary}(其中 ${r.textArbitraryHittable} 处值命中档表)`)
     console.log(`  间距  具名档 ${r.spaceProjectNamed} · 默认数字档 ${r.spaceDefaultNumeric} · rpx字面量 ${r.spaceLiteral}(其中 ${r.spaceLiteralHittable} 处值命中档表)`)
+    console.log(`  几何  组件尺寸/定位字面量 ${r.dimensionLiteral}(不用 spacing 档代偿,单列计债)`)
     console.log(`  圆角  具名档 ${r.radiusProject} · 字面量 ${r.radiusLiteral}`)
     console.log(`  阴影  项目档 ${r.shadowProject}`)
     console.log(`  引用  TS 档 ${r.tsRefs} · CSS 变量 ${r.cssVarRefs}`)
