@@ -255,6 +255,13 @@ const TOOL_DISPLAY_KEYS: Readonly<Record<string, string>> = {
   sheet_formula_validate: 'toolSheetFormulaValidate',
   subagent_job: 'toolSubagentJob',
   terminal: 'toolTerminal',
+  // 2026-12-06 拆分试点：terminal 的 6 个公开动作拆为单动作工具（薄壳转发，行为一致）
+  terminal_open: 'toolTerminalOpen',
+  terminal_send: 'toolTerminalSend',
+  terminal_read: 'toolTerminalRead',
+  terminal_signal: 'toolTerminalSignal',
+  terminal_close: 'toolTerminalClose',
+  terminal_list: 'toolTerminalList',
   // 2026-11-28 补齐(守门 55):发布草稿/发布任务/财务/人事/代码检索与项目规则 22 枚工具
   // 在 mcp_server 已注册但本表无映射,界面会退化成英文码名。
   apply_patch_set: 'toolApplyPatchSet',

@@ -77,6 +77,13 @@ export const LOCAL_ENGINE_TOOL_WHITELIST = [
   'resolve_conflict',
   // 终端与 git
   'terminal',
+  // 2026-12-06 拆分试点：terminal 的 6 个公开动作拆为单动作工具，本地引擎链路必须同批放行
+  'terminal_open',
+  'terminal_send',
+  'terminal_read',
+  'terminal_signal',
+  'terminal_close',
+  'terminal_list',
   'run_command',
   'sandbox_session',
   'git_operations',

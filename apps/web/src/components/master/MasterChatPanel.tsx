@@ -693,7 +693,7 @@ export function MasterChatPanel({
           type="button"
           onClick={() => setHistoryOpen((open) => !open)}
           aria-expanded={historyOpen}
-          className="relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+          className="font-[weight:inherit] relative z-50 inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
         >
           <History className="h-3.5 w-3.5" aria-hidden />
           <span>历史对话</span>
@@ -701,13 +701,13 @@ export function MasterChatPanel({
         {historyOpen ? (
           <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
             {sessionsQuery.isPending ? (
-              <p className="px-3 py-6 text-center text-xs text-master-ink-muted">正在读取…</p>
+              <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">正在读取…</p>
             ) : sessionsQuery.isError ? (
-              <p className="px-3 py-6 text-center text-xs text-master-ink-muted">
+              <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
                 会话列表读取失败，稍后再试。
               </p>
             ) : (sessionsQuery.data?.length ?? 0) === 0 ? (
-              <p className="px-3 py-6 text-center text-xs leading-5 text-master-ink-muted">
+              <p className="font-[weight:inherit] px-3 py-6 text-center text-label leading-5 text-master-ink-muted">
                 还没有历史对话。从这里开始，你跟我说过的每一段都会记在这。
               </p>
             ) : (
@@ -721,10 +721,10 @@ export function MasterChatPanel({
                         item.session_id === sessionId ? 'bg-master-soft' : ''
                       }`}
                     >
-                      <span className="block truncate text-xs font-medium text-master-ink">
+                      <span className="block truncate text-label font-medium text-master-ink">
                         {item.title}
                       </span>
-                      <span className="mt-0.5 flex items-center gap-1 text-xs text-master-ink-muted">
+                      <span className="font-[weight:inherit] mt-0.5 flex items-center gap-1 text-label text-master-ink-muted">
                         <span className="truncate">{item.last_message}</span>
                         <span className="shrink-0">{formatSessionTime(item.updated_at)}</span>
                       </span>
@@ -759,7 +759,7 @@ export function MasterChatPanel({
       <button
         type="button"
         onClick={startNewSession}
-        className="inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
+        className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md px-2 py-1 text-label text-master-ink-muted transition-colors hover:bg-master-soft hover:text-master-ink"
       >
         <Plus className="h-3.5 w-3.5" aria-hidden />
         <span>新对话</span>

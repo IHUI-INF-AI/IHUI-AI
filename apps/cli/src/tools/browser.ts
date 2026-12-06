@@ -767,6 +767,12 @@ const browserNavigate: Tool = {
     '在浏览器中打开指定 URL,等待页面加载完成,返回页面标题与最终 URL。浏览器未运行时自动以 headless 模式拉起 Chrome/Edge。',
   parameters: {
     url: { type: 'string', description: '要打开的完整 URL(含 https:// 前缀)' },
+    waitUntil: {
+      type: 'string',
+      enum: ['load', 'domcontentloaded', 'networkidle0', 'networkidle2'],
+      description: '等哪个加载状态(默认 load);networkidle* 以 load 后 800ms 静默近似',
+    },
+    timeout: { type: 'number', description: '导航与等待的超时毫秒(默认 30000,上限 120000)' },
   },
   required: ['url'],
   dangerLevel: 'write',
@@ -798,11 +804,23 @@ const browserNavigate: Tool = {
         return fail(new Error(navigable.reason), 'permission');
       }
       const { session } = await getBrowserSession();
-      await session.send('Page.navigate', { url: navigable.url }, 60_000);
+      const timeoutMs =
+        typeof args.timeout === 'number' && args.timeout > 0
+          ? Math.min(Math.max(args.timeout, 1000), 120_000)
+          : 30_000;
+      const waitUntil = (args.waitUntil as string) ?? 'load';
+      await session.send('Page.navigate', { url: navigable.url }, timeoutMs);
+      // CDP 只有 load / domContentLoaded 两个确定性事件；playwright 的 networkidle0/2
+      // 在这里用「load 之后静默 800ms」近似，避免为了一个等待档位引入网络空闲探测。
+      const event =
+        waitUntil === 'domcontentloaded' ? 'Page.domContentEventFired' : 'Page.loadEventFired';
       try {
-        await session.waitEvent('Page.loadEventFired', undefined, 60_000);
+        await session.waitEvent(event, undefined, timeoutMs);
       } catch {
         // 单页应用/重定向可能不触发 load,不视为失败,继续取快照
+      }
+      if (waitUntil.startsWith('networkidle')) {
+        await new Promise((resolve) => setTimeout(resolve, 800));
       }
       const snap = await collectPageSnapshot(session, 1500);
       return ok(`已打开 ${snap.url}\n标题: ${snap.title}\n\n${snap.text}`);
@@ -856,7 +874,13 @@ const browserScreenshot: Tool = {
     '对当前浏览器页面截图并保存为 PNG 文件,返回文件路径。默认保存到工作区 .ihui/screenshots/ 下。',
   parameters: {
     save_path: { type: 'string', description: 'PNG 保存路径(可选,默认 .ihui/screenshots/browser-<时间戳>.png)' },
-    full_page: { type: 'boolean', description: '是否截取整页滚动内容,默认 false(仅视口)' },
+    full_page: { type: 'boolean', description: '是否截取整页滚动内容,默认 false(仅视口);等价 area=fullpage' },
+    area: {
+      type: 'string',
+      enum: ['viewport', 'fullpage', 'element'],
+      description: '截图范围:viewport 视口(默认)/fullpage 整页/element 指定元素',
+    },
+    selector: { type: 'string', description: "area='element' 时的 CSS 选择器" },
   },
   required: [],
   dangerLevel: 'write',
@@ -880,7 +904,36 @@ const browserScreenshot: Tool = {
   async execute(args, ctx) {
     try {
       const { session } = await getBrowserSession();
-      const fullPage = args.full_page === true;
+      const fullPage = args.full_page === true || args.area === 'fullpage';
+      const isElement = args.area === 'element';
+      const selector = typeof args.selector === 'string' ? args.selector.trim() : '';
+      if (isElement && !selector) {
+        return { success: false, output: '', error: "area='element' 时 selector 必填" };
+      }
+      let clip: { x: number; y: number; width: number; height: number; scale: number } | undefined;
+      if (isElement) {
+        // CDP 元素截图三步：拿文档 → 查节点 → 取盒模型，再按盒模型矩形裁切。
+        const doc = await session.send<{ root: { nodeId: number } }>('DOM.getDocument', { depth: -1 }, 15_000);
+        const found = await session.send<{ nodeId: number }>(
+          'DOM.querySelector',
+          { nodeId: doc.root.nodeId, selector },
+          15_000,
+        );
+        if (!found.nodeId) {
+          return { success: false, output: '', error: `找不到元素: ${selector}` };
+        }
+        const box = await session.send<{ model: { border: number[] } }>(
+          'DOM.getBoxModel',
+          { nodeId: found.nodeId },
+          15_000,
+        );
+        const b = box.model.border;
+        const xs = [b[0]!, b[2]!, b[4]!, b[6]!];
+        const ys = [b[1]!, b[3]!, b[5]!, b[7]!];
+        const x = Math.min(...xs);
+        const y = Math.min(...ys);
+        clip = { x, y, width: Math.max(...xs) - x, height: Math.max(...ys) - y, scale: 1 };
+      }
       const metrics = await session.send<{ contentSize: { width: number; height: number } }>(
         'Page.getLayoutMetrics',
         {},
@@ -894,7 +947,11 @@ const browserScreenshot: Tool = {
           mobile: false,
         });
       }
-      const shot = await session.send<{ data: string }>('Page.captureScreenshot', { format: 'png' }, 30_000);
+      const shot = await session.send<{ data: string }>(
+        'Page.captureScreenshot',
+        clip ? { format: 'png', clip, captureBeyondViewport: true } : { format: 'png' },
+        30_000,
+      );
       if (fullPage) {
         await session.send('Emulation.clearDeviceMetricsOverride');
       }
@@ -905,7 +962,8 @@ const browserScreenshot: Tool = {
       fs.mkdirSync(path.dirname(savePath), { recursive: true });
       fs.writeFileSync(savePath, Buffer.from(shot.data, 'base64'));
       const size = fs.statSync(savePath).size;
-      return ok(`截图已保存: ${savePath}(${(size / 1024).toFixed(1)} KB${fullPage ? ', 整页' : ''})`);
+      const areaLabel = isElement ? `元素 ${selector}` : fullPage ? '整页' : '视口';
+      return ok(`截图已保存: ${savePath}(${(size / 1024).toFixed(1)} KB, ${areaLabel})`);
     } catch (err) {
       return fail(err);
     }

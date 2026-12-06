@@ -344,7 +344,7 @@ export default function RelayKeysPage() {
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3">
           <div>
             <p className="text-label text-muted-foreground">近 {probeStats.days} 天接入成功率</p>
-            <p className="text-2xl font-bold tabular-nums">
+            <p className="text-display font-bold tabular-nums">
               {probeStats.rate === null ? '—' : `${probeStats.rate}%`}
             </p>
           </div>

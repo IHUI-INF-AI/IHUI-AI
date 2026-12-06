@@ -129,6 +129,8 @@ interface TerminalSession {
   lastActivityAt: number;
   outputBuffer: string; // 累积输出
   lastReadOffset: number; // 上次读取位置
+  seq: number; // 已产生的输出块序号(服务端 since_seq/next_seq 同口径)
+  seqMarks: Array<{ seq: number; offset: number }>; // 每块结束时的缓冲区长度
   exited: boolean;
   exitCode?: number;
   mode: 'pty' | 'spawn';
@@ -153,8 +155,32 @@ function getDefaultShell(): string {
   return process.env.SHELL || '/bin/bash';
 }
 
+/**
+ * 合并"附加环境变量"到已过滤的环境。附加项也要过一道保守的敏感名检查 ——
+ * 否则模型可以用 env 把刚被过滤掉的凭据名再塞回子进程（过滤器只跑 process.env）。
+ */
+function mergeEnv(extra?: Record<string, string>): Record<string, string> {
+  const base = buildFilteredEnv(
+    DEFAULT_BLOCKED_ENV_VARS,
+    TERMINAL_CLI_CREDENTIAL_ALLOWLIST,
+  ) as Record<string, string>;
+  if (!extra) return base;
+  for (const [key, value] of Object.entries(extra)) {
+    if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(key)) continue;
+    if (/(KEY|TOKEN|SECRET|PASSWORD|PASSWD|CREDENTIAL|COOKIE)/i.test(key)) continue;
+    base[key] = value;
+  }
+  return base;
+}
+
 /** 用 node-pty 创建 PTY 会话句柄,并立即注入要执行的命令 */
-function spawnPty(command: string, cwd: string, cols: number, rows: number): SessionProc {
+function spawnPty(
+  command: string,
+  cwd: string,
+  cols: number,
+  rows: number,
+  extraEnv?: Record<string, string>,
+): SessionProc {
   if (!ptyMod) throw new Error('node-pty 未安装');
   const shell = getDefaultShell();
   const pty = ptyMod.spawn(shell, [], {
@@ -162,7 +188,7 @@ function spawnPty(command: string, cwd: string, cols: number, rows: number): Ses
     cols,
     rows,
     cwd,
-    env: buildFilteredEnv(DEFAULT_BLOCKED_ENV_VARS, TERMINAL_CLI_CREDENTIAL_ALLOWLIST) as Record<string, string>,
+    env: mergeEnv(extraEnv),
   }) as unknown as IPty;
   pty.write(`${command}\r`); // 立即注入命令
   return {
@@ -182,8 +208,14 @@ function spawnPty(command: string, cwd: string, cols: number, rows: number): Ses
 }
 
 /** 降级:用 child_process.spawn 模拟 TTY(无 PTY,但设置 FORCE_COLOR 启用颜色) */
-function spawnFallback(command: string, cwd: string, _cols: number, _rows: number): SessionProc {
-  const env = { ...buildFilteredEnv(DEFAULT_BLOCKED_ENV_VARS, TERMINAL_CLI_CREDENTIAL_ALLOWLIST), FORCE_COLOR: '1' } as Record<string, string>;
+function spawnFallback(
+  command: string,
+  cwd: string,
+  _cols: number,
+  _rows: number,
+  extraEnv?: Record<string, string>,
+): SessionProc {
+  const env = { ...mergeEnv(extraEnv), FORCE_COLOR: '1' };
   const child = spawnChild(command, {
     shell: true,
     cwd,
@@ -245,7 +277,7 @@ function pruneStaleSessions(): void {
 
 export const terminal_open: Tool = {
   name: 'terminal_open',
-  description: '创建长驻 PTY 终端会话(交互式 shell,如 pnpm dev / python repl)。参数:command(要执行的命令),cwd(可选,工作目录,默认工作区根),cols(可选,列数,默认 80),rows(可选,行数,默认 24)。返回 sessionId。',
+  description: '创建长驻 PTY 终端会话(交互式 shell,如 pnpm dev / python repl)。参数:command(可选,要执行的命令;省略则只开交互 shell),cwd(可选,工作目录,默认工作区根),cols(可选,列数,默认 80),rows(可选,行数,默认 24),env(可选,附加环境变量)。返回 terminal_id(旧名 sessionId 等价)。',
   dangerLevel: 'dangerous',
   contract: {
     shape: { visibleToProvider: true, input: { type: 'object' } },
@@ -265,39 +297,48 @@ export const terminal_open: Tool = {
     },
   },
   parameters: {
-    command: { type: 'string', description: '要执行的 shell 命令(如 pnpm dev)' },
+    command: { type: 'string', description: '要执行的 shell 命令(省略则只开一个交互式 shell)' },
     cwd: { type: 'string', description: '工作目录(默认工作区根目录)' },
     cols: { type: 'number', description: '终端列数(默认 80)' },
     rows: { type: 'number', description: '终端行数(默认 24)' },
+    env: {
+      type: 'object',
+      description: '附加环境变量(仍受沙箱黑名单约束,敏感名一律丢弃)',
+    },
   },
-  required: ['command'],
+  required: [],
   async execute(args, ctx): Promise<ToolResult> {
-    const command = args.command as string;
-    if (!command) return { success: false, output: '', error: '缺少 command 参数' };
+    const command = typeof args.command === 'string' ? args.command.trim() : '';
+    // command 从"必填"放开：服务端允许只开 shell、后续用 terminal_send 逐步输入。
+    const launch = command || '';
 
     // 安全:与 run_command 走**同一个**闸门判定(command-safety 的 gateCommandExecution
     // + describeCommandBlock),两档语义一处实现:危险档可被 IHUI_YOLO 越,
     // alwaysConfirm 档连逃生舱也不放行;免确认资格只给"只读且非破坏性"。
-    const gate = gateCommandExecution(command);
-    const blockMessage = describeCommandBlock(gate, !!process.env.IHUI_YOLO);
-    if (blockMessage) {
-      return { success: false, output: blockMessage };
-    }
-    if (!gate.autoApprovable) {
-      // 经唯一判定出口问人:无渠道与人答假都是拒绝(可观测行为与原两支逐字等价)。
-      const confirmation = await resolveDangerousConfirmation(ctx, terminal_open, args);
-      if (confirmation.kind !== 'approved') {
-        return { success: false, output: '', error: `危险操作被拒绝(需用户确认): ${terminal_open.name}` };
+    // 空命令（只开 shell）不过命令闸门：没有命令就没有可判的危险，
+    // 后续 terminal_send 每一步都会各自再过一次 gateCommandExecution。
+    if (launch) {
+      const gate = gateCommandExecution(launch);
+      const blockMessage = describeCommandBlock(gate, !!process.env.IHUI_YOLO);
+      if (blockMessage) {
+        return { success: false, output: blockMessage };
+      }
+      if (!gate.autoApprovable) {
+        // 经唯一判定出口问人:无渠道与人答假都是拒绝(可观测行为与原两支逐字等价)。
+        const confirmation = await resolveDangerousConfirmation(ctx, terminal_open, args);
+        if (confirmation.kind !== 'approved') {
+          return { success: false, output: '', error: `危险操作被拒绝(需用户确认): ${terminal_open.name}` };
+        }
       }
     }
     const preResult = await runPreToolCall('terminal', { command, cwd: args.cwd ?? ctx.workspacePath }, ctx.signal);
     if (!preResult.proceed) return { success: false, output: '', error: preResult.reason };
 
     // 沙箱预检(sandbox.enabled=true 时生效;默认关闭,完全向后兼容)
-    if (isSandboxEnabled()) {
+    if (launch && isSandboxEnabled()) {
       // 授权根只认服务端可信的工作区,绝不取自工具入参 args.cwd ——
       // 否则传一个 cwd 就能把 allowRead/allowWrite 的默认边界挪出工作区。
-      const decision = precheckSandboxedCommand(buildSandboxPolicy(ctx.workspacePath), command);
+      const decision = precheckSandboxedCommand(buildSandboxPolicy(ctx.workspacePath), launch);
       if (!decision.allowed) {
         return {
           success: false,
@@ -316,12 +357,18 @@ export const terminal_open: Tool = {
     const cwd = (args.cwd as string) || ctx.workspacePath;
     const cols = (args.cols as number) ?? 80;
     const rows = (args.rows as number) ?? 24;
+    const extraEnv =
+      args.env && typeof args.env === 'object' && !Array.isArray(args.env)
+        ? (args.env as Record<string, string>)
+        : undefined;
     const id = genId();
     const mode: 'pty' | 'spawn' = ptyMod ? 'pty' : 'spawn';
 
     let proc: SessionProc;
     try {
-      proc = ptyMod ? spawnPty(command, cwd, cols, rows) : spawnFallback(command, cwd, cols, rows);
+      proc = ptyMod
+        ? spawnPty(launch, cwd, cols, rows, extraEnv)
+        : spawnFallback(launch, cwd, cols, rows, extraEnv);
     } catch (e) {
       return { success: false, output: '', error: `终端创建失败: ${(e as Error).message}` };
     }
@@ -332,6 +379,8 @@ export const terminal_open: Tool = {
       lastActivityAt: Date.now(),
       outputBuffer: '',
       lastReadOffset: 0,
+      seq: 0,
+      seqMarks: [{ seq: 0, offset: 0 }],
       exited: false,
       mode,
     };
@@ -340,11 +389,22 @@ export const terminal_open: Tool = {
       session.lastActivityAt = Date.now();
       if (session.outputBuffer.length < MAX_OUTPUT_BUFFER) {
         session.outputBuffer += data;
+        session.seq += 1;
+        session.seqMarks.push({ seq: session.seq, offset: session.outputBuffer.length });
         if (session.outputBuffer.length >= MAX_OUTPUT_BUFFER) {
-          // 超限时保留最新 1MB,同步修正 lastReadOffset 避免负差
+          // 超限时保留最新 1MB,同步修正 lastReadOffset 避免负差;
+          // seq 标记也要一起平移,否则 since_seq 会指向已被裁掉的区域。
           const overflow = session.outputBuffer.length - MAX_OUTPUT_BUFFER;
           session.outputBuffer = session.outputBuffer.slice(overflow);
           session.lastReadOffset = Math.max(0, session.lastReadOffset - overflow);
+          session.seqMarks = session.seqMarks
+            .filter((mark) => mark.offset > overflow)
+            .map((mark) => ({ seq: mark.seq, offset: mark.offset - overflow }));
+          // 第一个被保留的块必须知道"从哪开始",补一个零偏移锚点。
+          if (session.seqMarks.length === 0 || session.seqMarks[0]!.offset > 0) {
+            const firstSeq = session.seqMarks[0]?.seq ?? session.seq;
+            session.seqMarks.unshift({ seq: Math.max(0, firstSeq - 1), offset: 0 });
+          }
         }
       }
     });
@@ -357,14 +417,14 @@ export const terminal_open: Tool = {
     sessions.set(id, session);
     return {
       success: true,
-      output: `终端会话已创建\n  sessionId: ${id}\n  command: ${command}\n  cwd: ${cwd}\n  size: ${cols}x${rows}\n  mode: ${mode}${mode === 'spawn' ? '(node-pty 未安装,降级 child_process)' : ''}\n  用 terminal_send ${id} <input> 发送输入,terminal_read ${id} 读取输出,terminal_close ${id} 关闭`,
+      output: `终端会话已创建\n  terminal_id: ${id}\n  sessionId: ${id}(旧名,等价)\n  command: ${command}\n  cwd: ${cwd}\n  size: ${cols}x${rows}\n  mode: ${mode}${mode === 'spawn' ? '(node-pty 未安装,降级 child_process)' : ''}\n  用 terminal_send ${id} <input> 发送输入,terminal_read ${id} 读取输出,terminal_close ${id} 关闭`,
     };
   },
 };
 
 export const terminal_send: Tool = {
   name: 'terminal_send',
-  description: '向 PTY 终端会话发送输入(模拟键盘输入)。参数:sessionId,input(要发送的文本),pressEnter(可选,默认 false,是否在末尾追加 \\r 回车)。',
+  description: '向 PTY 终端会话发送输入(模拟键盘输入)。参数:terminal_id(或旧名 sessionId),input(要发送的文本),enter(可选,默认 false,是否在末尾追加 \\r 回车)。',
   dangerLevel: 'write',
   contract: {
     shape: { visibleToProvider: true, input: { type: 'object' } },
@@ -384,16 +444,18 @@ export const terminal_send: Tool = {
     },
   },
   parameters: {
-    sessionId: { type: 'string', description: 'terminal_open 返回的 sessionId' },
+    terminal_id: { type: 'string', description: 'terminal_open 返回的会话号(服务端同名参数)' },
+    sessionId: { type: 'string', description: '旧名,与 terminal_id 等价(二选一)' },
     input: { type: 'string', description: '要发送的输入文本' },
-    pressEnter: { type: 'boolean', description: '是否在输入末尾追加回车(\\r,默认 false)' },
+    enter: { type: 'boolean', description: '是否在输入末尾追加回车(\\r,默认 false;服务端同名)' },
+    pressEnter: { type: 'boolean', description: '旧名,与 enter 等价' },
   },
-  required: ['sessionId', 'input'],
+  required: ['input'],
   async execute(args, ctx): Promise<ToolResult> {
-    const sessionId = args.sessionId as string;
+    const sessionId = (args.terminal_id ?? args.sessionId) as string;
     const input = args.input as string;
-    const pressEnter = args.pressEnter === true;
-    if (!sessionId) return { success: false, output: '', error: '缺少 sessionId 参数' };
+    const pressEnter = args.enter === true || args.pressEnter === true;
+    if (!sessionId) return { success: false, output: '', error: '缺少 terminal_id 参数' };
     if (input === undefined || input === null) return { success: false, output: '', error: '缺少 input 参数' };
 
     const session = sessions.get(sessionId);
@@ -443,7 +505,7 @@ export const terminal_send: Tool = {
 
 export const terminal_read: Tool = {
   name: 'terminal_read',
-  description: '读取 PTY 终端会话的累积输出(返回自上次读取以来的新输出)。参数:sessionId,timeout(可选,等待新输出的超时毫秒数,默认 3000)。',
+  description: '读取 PTY 终端会话的累积输出(返回自上次读取以来的新输出)。参数:terminal_id(或旧名 sessionId),timeout(可选,等待新输出的超时毫秒数,默认 3000),wait_s(可选,等待秒数,优先于 timeout),since_seq(可选,从上次返回的 next_seq 续读),max_chars(可选,本次最多返回字符数,默认 16000)。返回里带 next_seq,下次直接回传即可续读。',
   dangerLevel: 'read',
   contract: {
     shape: { visibleToProvider: true, input: { type: 'object' } },
@@ -462,37 +524,59 @@ export const terminal_read: Tool = {
     },
   },
   parameters: {
-    sessionId: { type: 'string', description: 'terminal_open 返回的 sessionId' },
+    terminal_id: { type: 'string', description: 'terminal_open 返回的会话号(服务端同名参数)' },
+    sessionId: { type: 'string', description: '旧名,与 terminal_id 等价(二选一)' },
     timeout: { type: 'number', description: '等待新输出的超时毫秒数(默认 3000)' },
+    wait_s: { type: 'number', description: '等待秒数(0-10,优先于 timeout)' },
+    since_seq: { type: 'number', description: '从该序号之后开始读(用上次返回的 next_seq)' },
+    max_chars: { type: 'number', description: '本次最多返回字符数(默认 16000)' },
   },
-  required: ['sessionId'],
+  required: [],
   async execute(args, _ctx): Promise<ToolResult> {
-    const sessionId = args.sessionId as string;
-    const timeout = (args.timeout as number) ?? 3000;
-    if (!sessionId) return { success: false, output: '', error: '缺少 sessionId 参数' };
+    const sessionId = (args.terminal_id ?? args.sessionId) as string;
+    const waitS = typeof args.wait_s === 'number' ? Math.min(Math.max(args.wait_s, 0), 10) : null;
+    const timeout = waitS !== null ? waitS * 1000 : ((args.timeout as number) ?? 3000);
+    const maxChars = typeof args.max_chars === 'number' && args.max_chars > 0 ? args.max_chars : 16_000;
+    if (!sessionId) return { success: false, output: '', error: '缺少 terminal_id 参数' };
 
     const session = sessions.get(sessionId);
     if (!session) return { success: false, output: '', error: `会话 ${sessionId} 不存在` };
 
+    // 起点：给了 since_seq 就从该序号对应的边界读，否则沿用"上次读到哪"。
+    let offset = session.lastReadOffset;
+    if (typeof args.since_seq === 'number') {
+      const base = session.seqMarks.filter((m) => m.seq <= (args.since_seq as number)).pop();
+      offset = base?.offset ?? 0;
+    }
+
     // 等待新输出(若已读到末尾,短暂轮询等待新数据到达)
     const start = Date.now();
     while (
-      session.outputBuffer.length <= session.lastReadOffset &&
+      session.outputBuffer.length <= offset &&
       !session.exited &&
       Date.now() - start < timeout
     ) {
       await new Promise((r) => setTimeout(r, 50));
     }
 
-    const newOutput = session.outputBuffer.slice(session.lastReadOffset);
+    let newOutput = session.outputBuffer.slice(offset);
     session.lastReadOffset = session.outputBuffer.length;
+    let truncated = false;
+    if (newOutput.length > maxChars) {
+      newOutput = newOutput.slice(0, maxChars);
+      truncated = true;
+    }
 
     const parts: string[] = [];
     if (newOutput) parts.push(newOutput);
+    if (truncated) parts.push(`\n...(已截断到 ${maxChars} 字符)`);
     if (session.exited) parts.push(`\n[会话已退出 exitCode=${session.exitCode ?? '-'}]`);
     if (!newOutput && !session.exited) parts.push('(暂无新输出)');
 
-    return { success: true, output: parts.join('').trimEnd() || '(无输出)' };
+    return {
+      success: true,
+      output: `${parts.join('').trimEnd() || '(无输出)'}\n[next_seq=${session.seq}${session.exited ? ', exited' : ''}]`,
+    };
   },
 };
 
@@ -517,16 +601,17 @@ export const terminal_resize: Tool = {
     },
   },
   parameters: {
-    sessionId: { type: 'string', description: 'terminal_open 返回的 sessionId' },
+    terminal_id: { type: 'string', description: 'terminal_open 返回的会话号(服务端同名参数)' },
+    sessionId: { type: 'string', description: '旧名,与 terminal_id 等价(二选一)' },
     cols: { type: 'number', description: '新的列数' },
     rows: { type: 'number', description: '新的行数' },
   },
-  required: ['sessionId', 'cols', 'rows'],
+  required: ['cols', 'rows'],
   async execute(args, _ctx): Promise<ToolResult> {
-    const sessionId = args.sessionId as string;
+    const sessionId = (args.terminal_id ?? args.sessionId) as string;
     const cols = args.cols as number;
     const rows = args.rows as number;
-    if (!sessionId) return { success: false, output: '', error: '缺少 sessionId 参数' };
+    if (!sessionId) return { success: false, output: '', error: '缺少 terminal_id 参数' };
     if (!cols || !rows || cols < 1 || rows < 1) return { success: false, output: '', error: 'cols 和 rows 必须为正整数' };
 
     const session = sessions.get(sessionId);
@@ -572,12 +657,13 @@ export const terminal_close: Tool = {
     },
   },
   parameters: {
-    sessionId: { type: 'string', description: 'terminal_open 返回的 sessionId' },
+    terminal_id: { type: 'string', description: 'terminal_open 返回的会话号(服务端同名参数)' },
+    sessionId: { type: 'string', description: '旧名,与 terminal_id 等价(二选一)' },
   },
-  required: ['sessionId'],
+  required: [],
   async execute(args, _ctx): Promise<ToolResult> {
-    const sessionId = args.sessionId as string;
-    if (!sessionId) return { success: false, output: '', error: '缺少 sessionId 参数' };
+    const sessionId = (args.terminal_id ?? args.sessionId) as string;
+    if (!sessionId) return { success: false, output: '', error: '缺少 terminal_id 参数' };
 
     const session = sessions.get(sessionId);
     if (!session) return { success: false, output: '', error: `会话 ${sessionId} 不存在` };

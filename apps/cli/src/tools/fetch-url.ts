@@ -82,6 +82,27 @@ async function readBodyWithLimit(res: Response, limitBytes: number): Promise<Bod
   return { ok: true, text: buf.toString('utf8') };
 }
 
+/** 只抽页面级元信息：title / description / og:* / canonical。轻量正则，不引 DOM 解析。 */
+function extractMetadata(html: string): string {
+  const one = (re: RegExp): string => {
+    const m = html.match(re);
+    return m?.[1]?.trim() ?? '';
+  };
+  const meta = (name: string): string =>
+    one(new RegExp(`<meta[^>]+(?:name|property)=["']${name}["'][^>]*content=["']([^"']*)["']`, 'i')) ||
+    one(new RegExp(`<meta[^>]+content=["']([^"']*)["'][^>]*(?:name|property)=["']${name}["']`, 'i'));
+  const fields: Array<[string, string]> = [
+    ['title', one(/<title[^>]*>([\s\S]*?)<\/title>/i)],
+    ['description', meta('description')],
+    ['og:title', meta('og:title')],
+    ['og:description', meta('og:description')],
+    ['og:image', meta('og:image')],
+    ['canonical', one(/<link[^>]+rel=["']canonical["'][^>]*href=["']([^"']*)["']/i)],
+  ];
+  const lines = fields.filter(([, v]) => v).map(([k, v]) => `${k}: ${v}`);
+  return lines.length ? lines.join('\n') : '(页面无 title/description/og 元信息)';
+}
+
 function htmlToText(html: string): string {
   let text = html;
   text = text.replace(/<script[\s\S]*?<\/script>/gi, '');
@@ -109,7 +130,7 @@ function htmlToText(html: string): string {
 
 export const fetch_url: Tool = {
   name: 'fetch_url',
-  description: '抓取 URL 内容并转为纯文本(去脚本/样式/导航)。参数:url(http/https URL,必填)。',
+  description: '抓取 URL 内容并转为纯文本(去脚本/样式/导航)。参数:url(http/https URL,必填),mode(text 纯文本/html 原始 HTML/metadata 仅标题与 og,默认 text),max_chars(最大返回字符数,默认 8000)。',
   dangerLevel: 'read',
   contract: {
     shape: { visibleToProvider: true, input: { type: 'object' } },
@@ -131,6 +152,15 @@ export const fetch_url: Tool = {
   },
   parameters: {
     url: { type: 'string', description: '要抓取的 http/https URL' },
+    mode: {
+      type: 'string',
+      enum: ['text', 'html', 'metadata'],
+      description: '返回模式:text(默认,纯文本/markdown)/html(原始 HTML)/metadata(仅 title/description/og)',
+    },
+    max_chars: {
+      type: 'number',
+      description: '最大返回字符数(默认 8000,避免上下文爆炸)',
+    },
   },
   required: ['url'],
   async execute(args, _ctx): Promise<ToolResult> {
@@ -215,19 +245,31 @@ export const fetch_url: Tool = {
         };
       }
       const raw = body.text;
+      const mode = (args.mode as string) ?? 'text';
+      const maxChars =
+        typeof args.max_chars === 'number' && args.max_chars > 0
+          ? Math.min(args.max_chars, MAX_OUTPUT_CHARS)
+          : MAX_OUTPUT_CHARS;
       let output: string;
+      let label = contentType;
 
-      if (contentType.includes('text/html')) {
+      if (mode === 'metadata') {
+        output = extractMetadata(raw);
+        label = 'metadata';
+      } else if (mode === 'html') {
+        output = raw;
+        label = contentType || 'text/html';
+      } else if (contentType.includes('text/html')) {
         output = htmlToText(raw);
       } else {
         output = raw;
       }
 
-      if (output.length > MAX_OUTPUT_CHARS) {
-        output = output.slice(0, MAX_OUTPUT_CHARS) + '\n...(truncated)';
+      if (output.length > maxChars) {
+        output = output.slice(0, maxChars) + '\n...(truncated)';
       }
 
-      const header = `[${status}] ${finalUrl} (${contentType || 'unknown'})\n\n`;
+      const header = `[${status}] ${finalUrl} (${label || 'unknown'})\n\n`;
       return { success: true, output: header + output };
     } catch (err) {
       const msg = err instanceof Error ? err.message : String(err);

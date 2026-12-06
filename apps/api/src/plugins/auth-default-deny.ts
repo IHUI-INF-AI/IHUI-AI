@@ -98,6 +98,26 @@ const SELF_AUTHENTICATED_PREFIXES: readonly string[] = [
   // ai-service 的 edu_my_bills 工具用 mcp-edu 短期票调用)。本闸只认 Authorization/cookie,
   // 不豁免就会把内部票调用挡在 handler 之前,实测响应是 401 Authentication required。
   '/api/edu-ai-management/my-bills',
+  // 2026-12-06:ai-service 教育长尾工具(edu_list_students / edu_list_payment_records /
+  // edu_list_refund_records / edu_list_fee_reminders / edu_list_tuition_fees 等)走的
+  // 同一族读面。为什么能豁免:这些路由的 handler 首行是 `requireEduManage` /
+  // `requireEduView`(routes/edu-ai-management.ts:257/263),而它们的实现
+  // `requireAnyPermission`(plugins/require-permission.ts:126-147)在 JWT 失败且带内部票头时
+  // 降级调 `checkInternalServiceToken` 验票 + 核对 X-User-Id 与票 sub 一致,再按真实用户
+  // roleId/RBAC 判权 —— 即"认证换通道、授权照旧",不是绕过。本闸只认 Authorization,
+  // 不豁免就会把内部票调用挡在 handler 之前(实测 401 Authentication required)。
+  // 刻意逐条精确登记(本表不带斜杠即全等匹配),不用 `/edu-ai-management/` 大前缀:
+  // 该文件还有 160 余条路由的 handler 首行也是 requireEduManage,但它们的入参形态未经本轮取证,
+  // 不一次性放开。
+  '/api/edu-ai-management/student-roster',
+  '/api/edu-ai-management/tuition-fee',
+  '/api/edu-ai-management/tuition-standard',
+  '/api/edu-ai-management/payment-record',
+  '/api/edu-ai-management/payment-record/summary',
+  '/api/edu-ai-management/refund-record',
+  '/api/edu-ai-management/refund',
+  '/api/edu-ai-management/fee-reminder',
+  '/api/edu-ai-management/fee-reminder/batch',
   // RP-40 超工 webhook 回调落账(RP-40 票):routes/super-agent-webhook.ts 回调腿对原始
   // payload 做 HMAC-SHA256 验签(X-Webhook-Signature,经 internal-service-token 的
   // secretsEqual 常量时间出口);匿名请求穿过闸后仍被该验签拒掉,变的只是"谁在拒"。

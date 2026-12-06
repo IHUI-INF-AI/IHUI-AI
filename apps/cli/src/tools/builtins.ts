@@ -13,7 +13,7 @@
 import * as fs from 'node:fs';
 import * as path from 'node:path';
 import { spawnSync } from 'node:child_process';
-import { runSandboxed, runSandboxedAsync, precheckSandbox, DEFAULT_BLOCKED_ENV_VARS } from '../sandbox/index.js';
+import { runSandboxed, runSandboxedAsync, precheckSandbox, DEFAULT_BLOCKED_ENV_VARS, isPathAllowedWithRealpath } from '../sandbox/index.js';
 import type { SandboxResult } from '../sandbox/index.js';
 import { isToolHostAvailable, runOnToolHost } from '../sandbox/tool-host.js';
 // build 配置的 noUnusedLocals 不会把只在 tool-host 分支里出现的导入算作读取;
@@ -1547,6 +1547,9 @@ export const run_command: Tool = {
     command: { type: 'string', description: '要执行的 shell 命令' },
     background: { type: 'boolean', description: '后台执行,立即返回 task_id(用 list_background_tasks/get_command_output/wait_command 查询)' },
     timeout_ms: { type: 'number', description: '前台超时毫秒(可选,默认 30000,范围 1000~600000);超时且命令可收编时自动转后台' },
+    timeout: { type: 'number', description: '同 timeout_ms 但单位是秒(服务端同名字段,默认 60;与 timeout_ms 同时给时以秒为准)' },
+    cwd: { type: 'string', description: '执行目录(可选,必须在工作区内;默认工作区根)' },
+    max_timeout: { type: 'number', description: '最长允许秒数(服务端同名字段,默认 600);实际超时取 timeout 与此值的较小者' },
   },
   required: ['command'],
   async execute(args, ctx): Promise<ToolResult> {
@@ -1573,10 +1576,28 @@ export const run_command: Tool = {
     }
     // F-097:preToolCall 由统一执行入口(executeToolCall)派发,这里不再重复调用。
 
+    // cwd（服务端同名字段）：模型可以按目标目录执行，但目录必须落在工作区/已授权路径内。
+    // 用带 symlink 解析的同一把尺子，避免 `src/link` 指向外部时形式路径过关、真实读写逃逸。
+    let runCwd = ctx.workspacePath;
+    if (typeof args.cwd === 'string' && args.cwd.trim()) {
+      const requested = args.cwd.trim();
+      const abs = path.resolve(ctx.workspacePath, requested);
+      const allowedRoots = [ctx.workspacePath, ...(ctx.sandbox?.allowedPaths ?? [])];
+      if (!isPathAllowedWithRealpath(abs, ctx.workspacePath, allowedRoots, fs.realpathSync)) {
+        return {
+          success: false,
+          output: '',
+          error: `cwd 必须在工作区内: ${requested}`,
+          errorType: 'cwd_outside_workspace',
+        };
+      }
+      runCwd = abs;
+    }
+
     if (background) {
       // 后台执行:启动异步沙盒,注册任务,立即返回 task_id
       const handle = runSandboxedAsync(command, {
-        cwd: ctx.workspacePath,
+        cwd: runCwd,
         timeoutMs: 600_000, // 后台任务 10 分钟超时
         allowedPaths: [ctx.workspacePath, ...(ctx.sandbox?.allowedPaths ?? [])],
         commandAllowlist: ctx.sandbox?.commandAllowlist,
@@ -1606,9 +1627,17 @@ export const run_command: Tool = {
     // 同步执行。可收编的命令(G-896416)走"到点不杀、收编进后台"变体;其余命令保持
     // runSandboxed 同步原路径逐字不变(失败现场诊断 failureKind/fsExhaustion 只在
     // 同步结算里,不给非收编路径降级)。
-    const timeoutMs = clampForegroundTimeout(args.timeout_ms);
+    // 超时口径：服务端是秒（timeout / max_timeout），CLI 历史是毫秒（timeout_ms）。
+    // 两个名字都接，秒优先；最终统一钳到 1000~600000ms。
+    const timeoutMs = (() => {
+      const base =
+        typeof args.timeout === 'number' ? args.timeout * 1000 : args.timeout_ms;
+      const capped =
+        typeof args.max_timeout === 'number' ? args.max_timeout * 1000 : 600_000;
+      return Math.min(clampForegroundTimeout(base), clampForegroundTimeout(capped));
+    })();
     const sandboxOpts = {
-      cwd: ctx.workspacePath,
+      cwd: runCwd,
       timeoutMs,
       allowedPaths: [ctx.workspacePath, ...(ctx.sandbox?.allowedPaths ?? [])],
       commandAllowlist: ctx.sandbox?.commandAllowlist,
@@ -1641,7 +1670,7 @@ export const run_command: Tool = {
       try {
         const host = await runOnToolHost({
           command,
-          cwd: ctx.workspacePath,
+          cwd: runCwd,
           timeoutMs,
           blockedEnvVars: sandboxOpts.blockedEnvVars ?? defaultBlockedEnvVars,
           integrity: 'appcontainer',

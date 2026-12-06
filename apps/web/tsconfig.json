@@ -2,7 +2,11 @@
   "compilerOptions": {
     "baseUrl": ".",
     "target": "ES2022",
-    "lib": ["dom", "dom.iterable", "ES2023"],
+    "lib": [
+      "dom",
+      "dom.iterable",
+      "ES2023"
+    ],
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "resolveJsonModule": true,
@@ -13,7 +17,9 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "skipLibCheck": true,
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "jsx": "react-jsx",
     "allowJs": false,
     "noEmit": true,
@@ -30,11 +36,16 @@
       }
     ],
     "paths": {
-      "@/*": ["./src/*"]
+      "@/*": [
+        "./src/*"
+      ]
     },
     "isolatedModules": true
   },
-  "files": ["next-env.d.ts", "nativewind-env.d.ts"],
+  "files": [
+    "next-env.d.ts",
+    "nativewind-env.d.ts"
+  ],
   "include": [
     "next-env.d.ts",
     "**/*.ts",
@@ -54,7 +65,17 @@
     ".next-b61/types/**/*.ts",
     ".next-b61/dev/types/**/*.ts",
     ".next-prod-candidate/types/**/*.ts",
-    ".next-prod-candidate/dev/types/**/*.ts"
+    ".next-prod-candidate/dev/types/**/*.ts",
+    ".next-e2e-8877/types/**/*.ts",
+    ".next-e2e-8877/dev/types/**/*.ts",
+    ".next-candidate/types/**/*.ts",
+    ".next-candidate/dev/types/**/*.ts",
+    ".next-prod-stage/types/**/*.ts",
+    ".next-prod-stage/dev/types/**/*.ts",
+    ".next-shot/types/**/*.ts",
+    ".next-shot/dev/types/**/*.ts",
+    ".next-e2e-8877-prod/types/**/*.ts",
+    ".next-e2e-8877-prod/dev/types/**/*.ts"
   ],
   "exclude": [
     "**/node_modules.*",
