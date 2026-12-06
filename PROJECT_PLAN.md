@@ -14,3 +14,5 @@
 - [ ] G-71 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-05/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)（等条件@2026-12-06:工作树 639 项在途改动,改 pnpm-lock 必撞车;待工作树清空后做）
 
 - [ ] D85 [auto-triage] API 5xx 错误签名聚类(POST /api/internal/tool-ledger/invocation 500)(登记@2026-12-06/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 82 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/internal/tool-ledger/invocation → 500 POST /api/internal/tool-ledger/invocation -> 500)
+
+- [ ] D86 [auto-triage] API 5xx 错误签名聚类(POST /v:n/chat/completions 503)(登记@2026-12-06/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 10 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /v1/chat/completions → 503 POST /v1/chat/completions -> 503)
