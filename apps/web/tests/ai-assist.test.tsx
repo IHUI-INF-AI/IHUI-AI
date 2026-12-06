@@ -14,7 +14,7 @@
  *
  * next-intl 用回显 key 的桩(断言键名,不复制五语文案 —— §22c);stores 与 fetchApi 走替身。
  */
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const mocks = vi.hoisted(() => {
@@ -62,6 +62,7 @@ import {
   buildAiAssistPrompt,
   runAiAssistPlan,
 } from '../src/components/ai/ai-assist'
+import { AiStuckHint } from '../src/components/ai/ai-stuck-hint'
 
 function tStub() {
   return ((key: string, params?: Record<string, unknown>) =>
@@ -478,6 +479,49 @@ describe('AiAssistResumer', () => {
     await Promise.resolve()
     await Promise.resolve()
     expect(mocks.openPanel).not.toHaveBeenCalled()
+  })
+})
+
+describe('AiStuckHint', () => {
+  it('未在加载时零渲染(不给正常快加载制造噪音)', () => {
+    render(<AiStuckHint active={false} />)
+    expect(screen.queryByTestId('ai-assist-button')).toBeNull()
+  })
+
+  it('加载超过阈值才浮现提示与「交给 AI」按钮', async () => {
+    vi.useFakeTimers()
+    try {
+      render(<AiStuckHint active delayMs={3000} />)
+      expect(screen.queryByTestId('ai-assist-button')).toBeNull()
+      await act(async () => {
+        vi.advanceTimersByTime(2999)
+      })
+      expect(screen.queryByTestId('ai-assist-button')).toBeNull()
+      await act(async () => {
+        vi.advanceTimersByTime(1)
+      })
+      expect(screen.getByText(/aiAssist\.stuckTitle/)).toBeTruthy()
+      expect(screen.getByTestId('ai-assist-button')).toBeTruthy()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('加载中途结束时计时作废,不浮现', async () => {
+    vi.useFakeTimers()
+    try {
+      const { rerender } = render(<AiStuckHint active delayMs={3000} />)
+      await act(async () => {
+        vi.advanceTimersByTime(2000)
+      })
+      rerender(<AiStuckHint active={false} delayMs={3000} />)
+      await act(async () => {
+        vi.advanceTimersByTime(5000)
+      })
+      expect(screen.queryByTestId('ai-assist-button')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
