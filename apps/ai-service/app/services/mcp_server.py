@@ -22313,6 +22313,82 @@ _install_code_exec_tool()
 
 
 # =============================================================================
+# 后台命令 + 增量输出(2026-12-07 立,补 cc-monitor 那一格)
+# =============================================================================
+# 对标 Claude Code 的 Bash(run_in_background=true) + BashOutput(bash_id):跑一条长命令
+# 立刻拿句柄,之后按偏移量逐段读输出。
+# 与 run_in_background 的区别:那个提交的是预定义任务类型(走 task_executors spec 表),
+# 跑内置作业;这两枚跑任意白名单命令,命令面与 sandbox.py 三道闸同源。
+# 与 run_command 的区别:那个同步等结果,长命令会把回合卡死。
+def _install_bg_command_tools() -> None:
+    """注册 run_command_background / bg_command_output（幂等）。"""
+    from app.services import bg_commands as _bg
+
+    if "run_command_background" in _TOOL_HANDLERS:
+        return
+
+    async def _tool_run_command_background(arguments: dict[str, Any]) -> dict[str, Any]:
+        return await _bg.start(arguments)
+
+    async def _tool_bg_command_output(arguments: dict[str, Any]) -> dict[str, Any]:
+        payload = arguments if isinstance(arguments, dict) else {}
+        if not str(payload.get("bg_id") or "").strip():
+            return await _bg.list_all(payload.get("__user_id"))
+        return await _bg.read_output(payload)
+
+    start_tool = MCPTool(
+        name="run_command_background",
+        description=(
+            "把一条命令放到后台跑，立刻返回 bg_id，不阻塞当前回合。"
+            "适合构建、测试、长脚本、批量转换这类要跑几十秒到几十分钟的活。"
+            "命令走沙箱白名单（git/ls/cat/python/node/pnpm/pytest 等），工作目录必须在服务端工作区根内。"
+            "命令里不要用分号拼接多条语句——会被判成命令注入直接拒绝；多语句请写成脚本文件再 python 跑，或用 run_python。"
+            "起来后用 bg_command_output 按偏移量读输出。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "command": {"type": "string", "description": "要执行的命令，首 token 必须在白名单内"},
+                "workdir": {"type": "string", "description": "工作目录绝对路径，须在工作区根内，不传用默认根"},
+                "timeout": {
+                    "type": "integer",
+                    "description": f"超时秒数，1..{_bg.MAX_TIMEOUT_S}，不传按 {_bg.DEFAULT_TIMEOUT_S}；超时会被杀掉",
+                    "minimum": 1,
+                    "maximum": _bg.MAX_TIMEOUT_S,
+                },
+            },
+            "required": ["command"],
+            "additionalProperties": False,
+        },
+    )
+    output_tool = MCPTool(
+        name="bg_command_output",
+        description=(
+            "读后台命令的输出。传 bg_id 读那一条的增量（offset 从上次的 next_offset 续）；"
+            "不传 bg_id 则列出当前所有后台命令。返回 running/exit_code/next_offset/has_more，"
+            "单次最多回 32KB。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "bg_id": {"type": "string", "description": "后台命令 id；不传则列全部"},
+                "offset": {"type": "integer", "description": "字节偏移，从上次返回的 next_offset 续读，首读传 0"},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    )
+    for spec, handler in ((start_tool, _tool_run_command_background), (output_tool, _tool_bg_command_output)):
+        strict_tool = _strictify_input_schemas([spec])[0]
+        _TOOLS.append(strict_tool)
+        _TOOL_HANDLERS[spec.name] = handler
+        _register_deferred_schema(strict_tool)
+
+
+_install_bg_command_tools()
+
+
+# =============================================================================
 # 媒体批处理三枚接线(2026-12-06 立)
 # =============================================================================
 # 事实:app/services/media_skills.py 里的三枚真实能力(batch_images / edit_video /
