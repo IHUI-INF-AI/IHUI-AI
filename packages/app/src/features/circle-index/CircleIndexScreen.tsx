@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     joinedBadge: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.surface.light,
     },
     joinedText: {
@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       bottom: rnSpacing['2xl'],
       width: rnSpacing['3xl'],
       height: rnSpacing['3xl'],
-      borderRadius: rnRadius['2xl'],
+      borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       color: tk.brand.ctaForeground,
       alignItems: 'center',

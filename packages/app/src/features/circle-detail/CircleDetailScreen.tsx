@@ -272,7 +272,7 @@ function createStyles(tk: AppThemeTokens) {
     postCard: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,

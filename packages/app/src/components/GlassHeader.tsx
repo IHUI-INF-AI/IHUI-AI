@@ -363,6 +363,7 @@ const styles = StyleSheet.create({
   },
   fallbackGlass: {
     borderWidth: 1,
+    borderColor: tk.border.light,
     backdropFilter: 'blur(14px)',
     WebkitBackdropFilter: 'blur(14px)',
   } as ViewStyle,
