@@ -16,7 +16,7 @@
 
 - `pnpm turbo typecheck --filter=@ihui/web` → 7/7 全绿（含 AiStuckHint 与全站遮罩接入）
 - `pnpm turbo typecheck --filter=@ihui/rn-app` → 绿；`@ihui/mobile-rn` 仅剩他人存量红（LiveDetailScreen / GlassHeader / DomainHubScreen），与本轮变更无交集
-- 门 337（空态 AI 覆盖防回退）：全量档读 HEAD 面「未覆盖=0」；`--self-test` 7 例全绿；已注册进 guardian-runner（id 337，blocking，stagedTriggers 限 `apps/web/app/(main)/**`）
+- 门 337（空态 AI 覆盖防回退）：全量档读 HEAD 面「未覆盖=0」；`--self-test` 8 例全绿；判据先剥块注释与行注释再匹配（`https://` 形态受保护），白名单从 14 条收到 8 条；已注册进 guardian-runner（id 337，blocking，stagedTriggers 限 `apps/web/app/(main)/**`）
 - 词表：web 五语各补 5 键（cause×3 + step×2）+ stuckTitle 1 键；mobile-rn 五语各补 accountPool.askAi 1 键，JSON 校验通过；`check-i18n-parity` 的 web 段存量漂移（27882/27769/27769/27898/27769）与本轮无关，本轮五语同步增减不加剧
 - 水印：新增源文件 `ai-stuck-hint.tsx` 已 inject 并 verify 通过；本轮触碰的全部文件 verify 完整
 - 真实链路：三端空态入口全部复用既有交接通道（web 写草稿→助手面板→直发；Taro 跳对话页带 prompt 自动发送；RN 用既有 `Chat.autoSendPrompt` 参数），未新造 LLM 调用链
@@ -50,5 +50,5 @@ web 全站在路由加载遮罩底部（加载超 8 秒浮现）；小程序每�
 - guardian 周期腿已评估并放弃：门 105（四端 ui-routes 自述钉）已在提交链 blocking，新增自动重生成腿属重复且有自动改文件风险
 - RN 铺开已由 AiAskScope 全域作用域一次完成（导航树根部一处挂载，130+ 屏自动继承），后续只需按真实噪音反馈逐个传 `askAiLabel={false}`，不再需要逐屏接入
 - `packages/app/src/lib/generated/semantic-icons.ts` 引用 lucide-react-native 中不存在的 ShieldX/Terminal/WandSparkles，挡住小程序 typecheck 全绿，属历史遗留待持有方处理
-- 门 337 白名单里 7 条「仅注释命中」属判据正则无法区分注释所致，后续可给判据加剥注释步骤收窄白名单
+- RN 与小程序侧暂无与门 337 对等的提交链守门（web 有）；RN 依靠 AiAskScope 默认生效天然覆盖，小程序靠组件默认值，新增屏若显式关闭需人工把关
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
