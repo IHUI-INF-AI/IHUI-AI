@@ -66,6 +66,7 @@ describe('完整工作台 WebView 入口', () => {
         enhanceAction?: string
         advancedTitle?: string
         impactAction?: string
+        requirementAction?: string
       }
     }
     expect(zh.chatWorkbenchPage?.openWebWorkbench).toBe('打开桌面工作台')
@@ -74,6 +75,7 @@ describe('完整工作台 WebView 入口', () => {
     expect(zh.spec?.enhanceAction).toBe('智能增强')
     expect(zh.spec?.advancedTitle).toBe('高级工作流')
     expect(zh.spec?.impactAction).toBe('影响分析')
+    expect(zh.spec?.requirementAction).toBe('需求生成')
 
     for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
       const b64 = readFileSync(
@@ -88,6 +90,7 @@ describe('完整工作台 WebView 入口', () => {
           enhanceAction?: string
           advancedTitle?: string
           impactAction?: string
+          requirementAction?: string
         }
       }
       expect(messages.chatWorkbenchPage?.openWebWorkbench, locale).toBeTruthy()
@@ -96,6 +99,7 @@ describe('完整工作台 WebView 入口', () => {
       expect(messages.spec?.enhanceAction, locale).toBeTruthy()
       expect(messages.spec?.advancedTitle, locale).toBeTruthy()
       expect(messages.spec?.impactAction, locale).toBeTruthy()
+      expect(messages.spec?.requirementAction, locale).toBeTruthy()
     }
   })
 })
