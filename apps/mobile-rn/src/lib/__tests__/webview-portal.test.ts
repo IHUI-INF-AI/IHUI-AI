@@ -1,0 +1,52 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+/**
+ * 完整工作台入口回归（2026-12-06 立）。
+ *
+ * Web 的 Spec 八页签 / 分屏 / 终端面板是桌面 IDE 扩展，移动端不复制本地树；
+ * 移动端只保留一个真实入口：用已登录 WebView 打开同一张 `/chat/workbench`。
+ * 本测试钉三件事：① URL 构造不出现双斜杠；② 入口从共享屏到 RN 宿主真接线；
+ * ③ 两端五语都有文案，不裸 key 上屏。
+ */
+import { readFileSync } from 'node:fs'
+import { resolve } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+import { buildChatWorkbenchWebUrl } from '../webview-portal-config'
+
+const ROOT = resolve(process.cwd())
+
+describe('完整工作台 WebView 入口', () => {
+  it('构造 /chat/workbench 绝对地址且不出现双斜杠', () => {
+    const url = buildChatWorkbenchWebUrl()
+    expect(url).toMatch(/^https?:\/\//)
+    expect(url.endsWith('/chat/workbench')).toBe(true)
+    expect(url).not.toContain('//chat/workbench')
+  })
+
+  it('共享屏暴露入口、RN 宿主接到 WebView 路由', () => {
+    const shared = readFileSync(
+      resolve(ROOT, '../../packages/app/src/features/chat-workbench/ChatWorkbenchScreen.tsx'),
+      'utf8',
+    )
+    expect(shared).toContain('onOpenWebWorkbench')
+    expect(shared).toContain("t('chatWorkbenchPage.openWebWorkbench')")
+
+    const host = readFileSync(resolve(ROOT, 'src/screens/ChatWorkbenchScreen.tsx'), 'utf8')
+    expect(host).toContain('buildChatWorkbenchWebUrl')
+    expect(host).toContain('onOpenWebWorkbench')
+    expect(host).toMatch(/navigation\.navigate\('WebView'/)
+  })
+
+  it('两端五语都带入口文案，不裸 key 上屏', () => {
+    for (const app of ['mobile-rn', 'miniapp-taro']) {
+      for (const locale of ['zh-CN', 'zh-TW', 'en', 'ja', 'ko']) {
+        const messages = JSON.parse(
+          readFileSync(resolve(ROOT, `../../packages/i18n/messages/${app}/${locale}.json`), 'utf8'),
+        ) as { chatWorkbenchPage?: { openWebWorkbench?: string } }
+        expect(messages.chatWorkbenchPage?.openWebWorkbench, `${app}/${locale}`).toBeTruthy()
+      }
+    }
+  })
+})

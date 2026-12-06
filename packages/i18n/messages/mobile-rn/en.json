@@ -7578,7 +7578,8 @@
     "searchPlaceholder": "Type to search...",
     "empty": "Start a conversation",
     "searchNoResult": "No results",
-    "retry": "Retry"
+    "retry": "Retry",
+    "openWebWorkbench": "Open desktop workbench"
   },
   "learnMapPage": {
     "completed": "Completed",

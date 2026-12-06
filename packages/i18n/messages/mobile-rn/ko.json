@@ -7578,7 +7578,8 @@
     "searchPlaceholder": "키워드 입력...",
     "empty": "콘텐츠가 없습니다",
     "searchNoResult": "결과 없음",
-    "retry": "재시도"
+    "retry": "재시도",
+    "openWebWorkbench": "데스크톱 워크벤치 열기"
   },
   "learnMapPage": {
     "completed": "완료됨",

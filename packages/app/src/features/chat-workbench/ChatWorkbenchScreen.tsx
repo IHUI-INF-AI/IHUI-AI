@@ -18,7 +18,7 @@
  * 排序与选中两个算式一律 import @ihui/shared,不在本件复算(AGENTS §0.6)。
  */
 import { useMemo } from 'react'
-import { History, Plus } from 'lucide-react-native'
+import { History, Monitor, Plus } from 'lucide-react-native'
 import { Text, TouchableOpacity, View } from 'react-native'
 import { sortPinnedFirst } from '@ihui/shared/utils'
 
@@ -51,6 +51,12 @@ export interface ChatWorkbenchScreenProps {
   onNewConversation?: () => void
   /** A2(2026-11-05):跳 AI 会话历史(共享 ConversationHistoryScreen)的入口;不传 = 不渲染 */
   onOpenHistory?: () => void
+  /**
+   * 完整工作台入口(2026-12-06):Web `/chat/workbench` 的桌面能力(Spec 八页签、分屏、
+   * 终端/轨迹/检查点等)不搬进移动端本地树,这里交给宿主用已登录 WebView 打开。
+   * 不传 = 不渲染,避免没有承载体的小程序壳出现死入口。
+   */
+  onOpenWebWorkbench?: () => void
   onRefresh?: () => void
 }
 
@@ -84,6 +90,7 @@ export function ChatWorkbenchScreen({
   onSelectConversation,
   onNewConversation,
   onOpenHistory,
+  onOpenWebWorkbench,
 }: ChatWorkbenchScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createChatWorkbenchStyles(tk), [tk])
@@ -100,6 +107,17 @@ export function ChatWorkbenchScreen({
           {t('chatWorkbenchPage.title')}
         </Text>
         <View style={styles.headerActions}>
+          {onOpenWebWorkbench ? (
+            <TouchableOpacity
+              style={styles.headBtn}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={t('chatWorkbenchPage.openWebWorkbench')}
+              onPress={onOpenWebWorkbench}
+            >
+              <Monitor size={16} color={tk.text.primary} strokeWidth={2} />
+            </TouchableOpacity>
+          ) : null}
           {onOpenHistory ? (
             <TouchableOpacity
               style={styles.headBtn}

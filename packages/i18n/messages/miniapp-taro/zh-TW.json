@@ -5352,7 +5352,8 @@
     "searchPlaceholder": "輸入關鍵詞搜索...",
     "empty": "開始新的任務",
     "searchNoResult": "無匹配結果",
-    "retry": "重試"
+    "retry": "重試",
+    "openWebWorkbench": "開啟桌面工作台"
   },
   "activityDetail": {
     "title": "活動詳情",

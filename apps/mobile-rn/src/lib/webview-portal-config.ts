@@ -37,6 +37,14 @@ export function buildWebUrl(entry: WebPortalEntry): string {
   return buildWebPortalUrl(WEB_BASE_URL, entry)
 }
 
+/**
+ * 完整聊天工作台(2026-12-06):移动端不重建 Web 的 Spec 八页签/分屏/终端面板,
+ * 统一用已登录 WebView 打开同一张工作台。路径与 web `app/(main)/chat/workbench` 逐字一致。
+ */
+export function buildChatWorkbenchWebUrl(): string {
+  return `${WEB_BASE_URL.replace(/\/+$/, '')}/chat/workbench`
+}
+
 /** 绑定 RN 底座:记忆详情页 URL(路径形状见 @ihui/shared/constants 的 buildMemoryDetailUrl) */
 export function buildMemoryDetailWebUrl(id: string): string {
   return buildMemoryDetailUrl(WEB_BASE_URL, id)

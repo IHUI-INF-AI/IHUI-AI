@@ -7578,7 +7578,8 @@
     "searchPlaceholder": "输入关键词搜索...",
     "empty": "开始新的任务",
     "searchNoResult": "无匹配结果",
-    "retry": "重试"
+    "retry": "重试",
+    "openWebWorkbench": "打开桌面工作台"
   },
   "learnMapPage": {
     "completed": "已完成",

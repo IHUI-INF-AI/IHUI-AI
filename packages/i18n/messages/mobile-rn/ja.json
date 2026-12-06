@@ -7578,7 +7578,8 @@
     "searchPlaceholder": "キーワードを入力...",
     "empty": "コンテンツはまだありません。おしみに",
     "searchNoResult": "結果なし",
-    "retry": "再試行"
+    "retry": "再試行",
+    "openWebWorkbench": "デスクトップワークベンチを開く"
   },
   "learnMapPage": {
     "completed": "完了",

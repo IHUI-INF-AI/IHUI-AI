@@ -12,6 +12,7 @@ import {
 } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { buildChatWorkbenchWebUrl } from '../lib/webview-portal-config'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -95,6 +96,12 @@ export function ChatWorkbenchScreen() {
       onSelectConversation={(conversationId) => navigation.navigate('Chat', { conversationId })}
       onNewConversation={() => navigation.navigate('Chat', {})}
       onOpenHistory={() => navigation.navigate('ConversationHistory')}
+      onOpenWebWorkbench={() =>
+        navigation.navigate('WebView', {
+          url: buildChatWorkbenchWebUrl(),
+          title: t('chatWorkbenchPage.openWebWorkbench'),
+        })
+      }
       onRefresh={() => void load()}
     />
   )
