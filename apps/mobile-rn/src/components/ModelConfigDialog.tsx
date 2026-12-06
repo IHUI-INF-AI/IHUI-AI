@@ -40,6 +40,7 @@ import {
 } from '@ihui/shared/ui/model-config-dialog-spec'
 import { TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
+import { PERSONALITY_PRESETS } from '@ihui/shared/chat/personality-presets'
 
 const toUnit = (px: number) => px
 
@@ -48,19 +49,9 @@ const toUnit = (px: number) => px
 // 但 export 关键字原本就在,删 export 会改变公开 API 表面)。
 export type ModelType = ModelConfigType
 
-export interface ModelConfig {
-  temperature: number
-  maxTokens: number
-  topP: number
-  /** Top-K 采样；undefined = 不向上游注入该键，沿用模型默认 */
-  topK?: number
-  systemPrompt: string
-  streamEnabled: boolean
-  aspectRatio?: string
-  resolution?: string
-  frameCount?: number
-  timbre?: string
-}
+import type { ModelConfig } from '../lib/model-config'
+
+export type { ModelConfig } from '../lib/model-config'
 
 /** 模型配置弹窗变体 */
 export type ModelConfigDialogVariant = 'index'
@@ -520,6 +511,23 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
           <Text className="text-xs" style={{ color: tokens.text.medium }}>
             1 - 1000
           </Text>
+        </View>
+      </Row>
+
+      <Row label={t('profile.cfgPersonality')}>
+        <View className="flex-row flex-wrap">
+          {PERSONALITY_PRESETS.map((preset) => {
+            const prompt = t(preset.promptKey)
+            const active = config.systemPrompt === prompt
+            return (
+              <Chip
+                key={preset.id}
+                label={t(preset.labelKey)}
+                active={active}
+                onPress={() => update({ systemPrompt: active ? '' : prompt })}
+              />
+            )
+          })}
         </View>
       </Row>
 

@@ -249,6 +249,8 @@ import {
   type DrawerTab,
 } from '../components/Drawer'
 import { ModelConfigDialog, type ModelConfig } from '../components/ModelConfigDialog'
+import { changedModelConfigKeys, resolveModelConfig } from '../lib/model-config'
+import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
@@ -667,19 +669,6 @@ export function ChatScreen() {
   const [modelConfigVisible, setModelConfigVisible] = useState(false)
   const [modelListVisible, setModelListVisible] = useState(false)
   const [agentListVisible, setAgentListVisible] = useState(false)
-  const [modelConfig, setModelConfig] = useState<ModelConfig>({
-    temperature: 0.7,
-    maxTokens: 2048,
-    topP: 0.9,
-    systemPrompt: '',
-    streamEnabled: true,
-  })
-  // 只把用户显式改过的键带给上游：未改过的键不发，沿用模型默认（与 Web 采样面板的
-  // "undefined = 不注入" 同义）。此前这份配置只改本地 state、发送链完全没读，等于死 UI。
-  const [modelConfigTouched, setModelConfigTouched] = useState<Set<keyof ModelConfig>>(
-    () => new Set(),
-  )
-  const modelConfigRef = useRef(modelConfig)
   // ── 弹层内容高度:单一真相源 src/lib/dialog-geometry.ts ──
   // RN 0.86 Fabric 下百分比 maxHeight 不给子节点确定高度 ⇒ 内部 ScrollView / FlatList
   // 无法滚动,且 overflow:'hidden' 会把底部内容裁掉。此前只有「模型列表」补了确定高度,
@@ -699,6 +688,27 @@ export function ChatScreen() {
   // 当前对话 DB id(Profile/Drawer 跳转加载历史对话时写入;新会话为 null → 收藏降级为本地 UI 状态)
   const [conversationId, setConversationId] = useState<string | null>(
     route.params?.conversationId ?? null,
+  )
+  // 模型采样参数按会话持久化：store 只存用户显式改过的键，callee 读默认 + 本会话覆盖。
+  // 与 Web `useSamplingParamsStore` 同一语义（defaults / byConversation / 删除即回落）。
+  const modelConfigDefaults = useModelConfigStore((s) => s.defaults)
+  const modelConfigByConversation = useModelConfigStore((s) => s.byConversation)
+  const setModelConfigParam = useModelConfigStore((s) => s.setParam)
+  const modelConfig = useMemo(
+    () =>
+      resolveModelConfig(
+        modelConfigDefaults,
+        conversationId ? modelConfigByConversation[conversationId] : undefined,
+      ),
+    [conversationId, modelConfigByConversation, modelConfigDefaults],
+  )
+  /** 当前会话真正显式覆盖的键；undefined/缺席 = 不向上游注入 */
+  const modelConfigOverrides = useMemo(
+    () => ({
+      ...modelConfigDefaults,
+      ...(conversationId ? modelConfigByConversation[conversationId] : undefined),
+    }),
+    [conversationId, modelConfigByConversation, modelConfigDefaults],
   )
   const chatGoal = useChatGoal(conversationId)
   const [prompt, setPrompt] = useState('')
@@ -1533,9 +1543,7 @@ export function ChatScreen() {
     const styleDirective = getAiStyleDirective(locale)
     // 模型配置弹窗里的自定义 system prompt 与账号级风格、文档修订指令同形合并：
     // 只有用户显式改过 systemPrompt 才计入，空串不写键（与 Web send-message 的合并顺序一致）。
-    const customSystemPrompt = modelConfigTouched.has('systemPrompt')
-      ? modelConfig.systemPrompt.trim()
-      : ''
+    const customSystemPrompt = modelConfigOverrides.systemPrompt ?? ''
     const mergedSystemPrompt = [customSystemPrompt, styleDirective]
       .map((s) => s.trim())
       .filter((s) => s.length > 0)
@@ -1550,14 +1558,29 @@ export function ChatScreen() {
       channel: roundChannel ?? 'platform',
       ...(roundPoolScope ? { poolScope: roundPoolScope } : {}),
       messages: apiMessages,
-      // 采样参数只发用户显式改过的键：没碰过的参数缺席，沿用模型默认。
-      // topK 为 undefined 时同样不发（后端 zod 只接受 1–1000，0 是非法值）。
-      ...(modelConfigTouched.has('temperature') ? { temperature: modelConfig.temperature } : {}),
-      ...(modelConfigTouched.has('topP') ? { topP: modelConfig.topP } : {}),
-      ...(modelConfigTouched.has('topK') && modelConfig.topK !== undefined
-        ? { topK: modelConfig.topK }
+      // 采样参数只发当前会话真正显式覆盖的键；没改过的参数缺席，沿用模型默认。
+      // 这里再做一次范围守门：弹窗允许输入中间态，非法值宁可不发也不能让整轮 400。
+      ...(typeof modelConfigOverrides.temperature === 'number' &&
+      modelConfigOverrides.temperature >= 0 &&
+      modelConfigOverrides.temperature <= 2
+        ? { temperature: modelConfigOverrides.temperature }
         : {}),
-      ...(modelConfigTouched.has('maxTokens') ? { maxTokens: modelConfig.maxTokens } : {}),
+      ...(typeof modelConfigOverrides.topP === 'number' &&
+      modelConfigOverrides.topP >= 0 &&
+      modelConfigOverrides.topP <= 1
+        ? { topP: modelConfigOverrides.topP }
+        : {}),
+      ...(typeof modelConfigOverrides.topK === 'number' &&
+      Number.isInteger(modelConfigOverrides.topK) &&
+      modelConfigOverrides.topK >= 1 &&
+      modelConfigOverrides.topK <= 1000
+        ? { topK: modelConfigOverrides.topK }
+        : {}),
+      ...(typeof modelConfigOverrides.maxTokens === 'number' &&
+      Number.isInteger(modelConfigOverrides.maxTokens) &&
+      modelConfigOverrides.maxTokens >= 1
+        ? { maxTokens: modelConfigOverrides.maxTokens }
+        : {}),
       // 差距①(2026-11-13):上行两把配对键。
       // ① inputId —— 服务端生产判据:缺席 ⇒ 不发 admission 帧。
       // ② metadata.conversationId —— 回执**有信息量**的前提:ai-service 的 take_admission
@@ -2760,18 +2783,14 @@ export function ChatScreen() {
   }
 
   /**
-   * 模型配置弹窗编辑：逐键记录用户改过哪些字段。
-   * 发送时只带 touched 键 —— 用户没碰过的参数不发，避免把弹窗展示默认值
-   * 当成显式覆盖写到上游（Web 采样面板同样只在有值时注入）。
+   * 模型配置弹窗编辑：把整表单 diff 成「这次实际改动的键」，逐键写 store。
+   * 不把弹窗展示的默认值当覆盖写盘；某个键清空时 store 会 delete，自然回落默认。
+   * conversationId 为空（纯本地新聊）时写全局 defaults，与 Web 的会话作用域同义。
    */
   const handleModelConfigEdited = (next: ModelConfig): void => {
-    const changed = new Set(modelConfigTouched)
-    for (const key of ['temperature', 'maxTokens', 'topP', 'topK', 'systemPrompt'] as const) {
-      if (next[key] !== modelConfigRef.current[key]) changed.add(key)
+    for (const key of changedModelConfigKeys(modelConfig, next)) {
+      setModelConfigParam(conversationId, key, next[key])
     }
-    modelConfigRef.current = next
-    setModelConfigTouched(changed)
-    setModelConfig(next)
   }
 
   // ── 共享组件渲染回调 ──
