@@ -10,9 +10,19 @@
  * 本门把「空态必有 AI 出口」从一次性人肉成果变成长效判据(AGENTS §0b 验收载体的配套)。
  *
  * 判据(逐文件):
- *   路径 ∈ apps/web/app/(main)/**\/*.tsx(页面与页内组件),内容含空态文案模式
- *   (中文串「暂无」「还没有」「空空如也」「没有找到」),但整文件不出现 AiAssistButton /
- *   AiDiagnosisCard / AiAlert 三者任一 ⇒ 记一条未覆盖。
+ *   web 面:路径 ∈ apps/web/app/(main)/**\/*.tsx(页面与页内组件),
+ *   RN 面:路径 ∈ apps/mobile-rn/src/** 或 packages/app/src/**,
+ *   小程序面:路径 ∈ apps/miniapp-taro/src/**。
+ *   内容含空态文案模式(中文串「暂无」「还没有」「空空如也」「没有找到」),但整文件不出现
+ *   对应端的 AI 出口标记:
+ *     web  → AiAssistButton / AiDiagnosisCard / AiAlert
+ *     RN   → EmptyState / AiAskScope / askAiLabel / aiPrompt / AiAssistButton
+ *     小程序 → EmptyState / AiAskScope / aiPrompt / AiAssistButton
+ *   ⇒ 记一条未覆盖。
+ *
+ * 显式关闭(askAiLabel={false} / aiPrompt={false})不是"有入口":
+ *   必须同文件写 `ai-entry-exempt: <≥8 字原因>`;否则按未覆盖判红,防"加个 false 就静默关掉"。
+ *
  *
  * 白名单(scripts/data/ai-empty-state-allowlist.json,逐条带原因):
  *   ① admin 后台纯表格空态(空表本身即答案,硬塞按钮是噪音 — 2026-12-06 产品决策);
@@ -48,7 +58,26 @@ const ROOT = dirname(HERE)
 const ALLOWLIST_PATH = join(ROOT, 'scripts', 'data', 'ai-empty-state-allowlist.json')
 
 const EMPTY_PATTERNS = ['暂无', '还没有', '空空如也', '没有找到']
-const AI_MARKERS = ['AiAssistButton', 'AiDiagnosisCard', 'AiAlert']
+export const WEB_AI_MARKERS = ['AiAssistButton', 'AiDiagnosisCard', 'AiAlert']
+export const RN_AI_MARKERS = ['EmptyState', 'AiAskScope', 'askAiLabel', 'aiPrompt', 'AiAssistButton']
+export const MINIAPP_AI_MARKERS = ['EmptyState', 'AiAskScope', 'aiPrompt', 'AiAssistButton']
+const AI_MARKERS = WEB_AI_MARKERS
+const EXPLICIT_OFF_RE = /(?:askAiLabel|aiPrompt)\s*=\s*\{\s*false\s*\}/
+const EXEMPT_RE = /ai-entry-exempt:\s*(\S.{7,})/
+
+/** 三端扫描面:同一份判据按路径选标记集,避免 RN/小程序各写一份门。 */
+export const AI_EMPTY_FACES = [
+  { id: 'web', prefix: 'apps/web/app/(main)/', markers: WEB_AI_MARKERS },
+  { id: 'rn', prefix: 'apps/mobile-rn/src/', markers: RN_AI_MARKERS },
+  { id: 'rn-shared', prefix: 'packages/app/src/', markers: RN_AI_MARKERS },
+  { id: 'miniapp', prefix: 'apps/miniapp-taro/src/', markers: MINIAPP_AI_MARKERS },
+]
+export function faceOf(path) {
+  return AI_EMPTY_FACES.find((f) => path.startsWith(f.prefix)) ?? null
+}
+export function markersOf(path) {
+  return faceOf(path)?.markers ?? AI_MARKERS
+}
 
 const argv = process.argv.slice(2)
 const isStaged = argv.includes('--staged')
@@ -79,11 +108,15 @@ export function stripComments(src) {
 }
 
 /** 纯判据:一段源码是否"有空态文案却零 AI 出口"。导出供测试 import,禁复制(§22c)。 */
-export function classifySource(content) {
-  const code = stripComments(content)
+export function classifySource(content, markers = AI_MARKERS) {
+  const raw = String(content ?? '')
+  const exempt = raw.match(EXEMPT_RE)
+  const code = stripComments(raw)
   const hasEmptyText = EMPTY_PATTERNS.some((p) => code.includes(p))
   if (!hasEmptyText) return { verdict: 'not-empty-state' }
-  const hasAi = AI_MARKERS.some((m) => code.includes(m))
+  if (exempt) return { verdict: 'exempt', reason: exempt[1].trim() }
+  if (EXPLICIT_OFF_RE.test(code)) return { verdict: 'uncovered', reason: 'explicit-off-no-exempt' }
+  const hasAi = markers.some((m) => code.includes(m))
   if (hasAi) return { verdict: 'covered' }
   return { verdict: 'uncovered' }
 }
@@ -110,13 +143,17 @@ export function auditFiles(files, entries) {
   const allowlisted = []
   const skipped = []
   for (const { path, content } of files) {
-    const { verdict } = classifySource(content)
+    const { verdict, reason } = classifySource(content, markersOf(path))
     if (verdict === 'not-empty-state') {
       skipped.push(path)
       continue
     }
     if (verdict === 'covered') {
       covered.push(path)
+      continue
+    }
+    if (verdict === 'exempt') {
+      allowlisted.push({ path, reason })
       continue
     }
     const hit = matchAllowlist(path, entries)
@@ -126,30 +163,35 @@ export function auditFiles(files, entries) {
   return { uncovered, covered, allowlisted, skipped }
 }
 
+function isScannedTsx(path) {
+  return (
+    Boolean(faceOf(path)) &&
+    path.endsWith('.tsx') &&
+    !path.includes('/__tests__/') &&
+    !/\.(test|spec)\.tsx$/.test(path)
+  )
+}
+
 function listStagedFiles() {
   const out = git(['diff', '--cached', '--name-only', '--diff-filter=ACM'])
     .toString('utf8')
     .split('\n')
     .map((s) => s.trim())
     .filter(Boolean)
-  return out.filter(
-    (p) =>
-      p.startsWith('apps/web/app/(main)/') &&
-      p.endsWith('.tsx') &&
-      !p.includes('/__tests__/') &&
-      !/\.(test|spec)\.tsx$/.test(p),
-  )
+  return out.filter(isScannedTsx)
 }
 
 function listHeadFiles() {
-  const out = git(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'apps/web/app/(main)'])
-    .toString('utf8')
-    .split('\n')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  return out.filter(
-    (p) => p.endsWith('.tsx') && !p.includes('/__tests__/') && !/\.(test|spec)\.tsx$/.test(p),
-  )
+  const paths = []
+  for (const face of AI_EMPTY_FACES) {
+    const out = git(['ls-tree', '-r', '--name-only', 'HEAD', '--', face.prefix])
+      .toString('utf8')
+      .split('\n')
+      .map((s) => s.trim())
+      .filter(Boolean)
+    paths.push(...out)
+  }
+  return [...new Set(paths)].filter(isScannedTsx)
 }
 
 function readStaged(path) {
@@ -182,6 +224,37 @@ function selfTest() {
       want: 'allowlisted',
       allow: [{ path: 'apps/web/app/(main)/admin/', reason: '后台表格空态即答案' }],
       filePath: 'apps/web/app/(main)/admin/users/page.tsx',
+    },
+    {
+      name: 'RN 空态 + EmptyState ⇒ covered',
+      content: '<EmptyState title="暂无订单" />',
+      want: 'covered',
+      filePath: 'apps/mobile-rn/src/screens/OrdersScreen.tsx',
+    },
+    {
+      name: '小程序空态 + EmptyState ⇒ covered',
+      content: '<EmptyState text="还没有记录" />',
+      want: 'covered',
+      filePath: 'apps/miniapp-taro/src/pages/orders/index.tsx',
+    },
+    {
+      name: '显式关闭但无豁免理由 ⇒ uncovered',
+      content: '<EmptyState title="暂无数据" askAiLabel={false} />',
+      want: 'uncovered',
+      filePath: 'apps/mobile-rn/src/screens/AdminTableScreen.tsx',
+    },
+    {
+      name: '显式关闭 + ai-entry-exempt 理由 ⇒ exempt',
+      content:
+        '<EmptyState title="暂无数据" askAiLabel={false} />\n// ai-entry-exempt: 纯后台表格空态即答案，接 AI 只会制造噪音',
+      want: 'allowlisted',
+      filePath: 'apps/mobile-rn/src/screens/AdminTableScreen.tsx',
+    },
+    {
+      name: '裸 ai-entry-exempt 不足 8 字 ⇒ uncovered',
+      content: '<EmptyState title="暂无数据" askAiLabel={false} />\n// ai-entry-exempt: 噪音',
+      want: 'uncovered',
+      filePath: 'apps/mobile-rn/src/screens/AdminTableScreen.tsx',
     },
   ]
   let failed = 0
@@ -249,13 +322,14 @@ function main() {
     }
     let paths = []
     try {
+      const prefixes = AI_EMPTY_FACES.map((f) => f.prefix)
       paths = git([
         'ls-files',
         '--cached',
         '--others',
         '--exclude-standard',
         '--',
-        'apps/web/app/(main)',
+        ...prefixes,
       ])
         .toString('utf8')
         .split('\n')
@@ -266,12 +340,7 @@ function main() {
       process.exit(2)
     }
     for (const path of paths) {
-      if (
-        !path.endsWith('.tsx') ||
-        path.includes('/__tests__/') ||
-        /\.(test|spec)\.tsx$/.test(path)
-      )
-        continue
+      if (!isScannedTsx(path)) continue
       let content = ''
       try {
         content = readFileSync(join(ROOT, path), 'utf8')
@@ -305,7 +374,9 @@ function main() {
   if (files.length > 0) {
     for (const e of entries) {
       const hit = files.some(
-        (f) => classifySource(f.content).verdict === 'uncovered' && f.path.startsWith(e.path),
+        (f) =>
+          classifySource(f.content, markersOf(f.path)).verdict === 'uncovered' &&
+          f.path.startsWith(e.path),
       )
       if (!hit) decayed.push(e.path)
     }
