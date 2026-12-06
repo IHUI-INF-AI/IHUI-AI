@@ -18,6 +18,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupFailScreenProps }
@@ -40,11 +41,15 @@ export function TopupFailScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>充值结果</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>充值结果</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.body}>
         <XCircle size={64} color={tk.danger.deepText} />
         <Text style={styles.titleText}>{t('wallet.rechargeFail')}</Text>
@@ -70,7 +75,7 @@ export function TopupFailScreen({
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

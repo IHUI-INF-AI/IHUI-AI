@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
@@ -71,11 +72,15 @@ export function QrCodeScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.qrBox}>
@@ -90,7 +95,7 @@ export function QrCodeScreen({
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

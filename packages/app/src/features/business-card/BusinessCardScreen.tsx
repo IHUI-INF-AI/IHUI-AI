@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 电子名片共享屏 — props 注入式跨端组件 */
 export type { BusinessCardItem, BusinessCardScreenProps }
@@ -49,12 +50,15 @@ export function BusinessCardScreen({
     : []
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>电子名片</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>电子名片</Text>
+        </GlassHeader>
+      }
+    >
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       ) : error ? (
@@ -127,7 +131,7 @@ export function BusinessCardScreen({
           <Text style={styles.actionBtnText}>朋友圈</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

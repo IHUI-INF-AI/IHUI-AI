@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
@@ -103,12 +104,15 @@ export function FeedbackScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('feedback.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('feedback.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.label}>{t('feedback.type')}</Text>
@@ -197,7 +201,7 @@ export function FeedbackScreen({
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 课程问答提问共享屏 — props 注入式跨端组件 */
 export type { CourseQAAskScreenProps }
@@ -30,12 +31,15 @@ export function CourseQAAskScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('courseQAAsk.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('courseQAAsk.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.body}>
         <Text style={styles.label}>{t('courseQAAsk.question')}</Text>
         <TextField
@@ -64,7 +68,7 @@ export function CourseQAAskScreen({
           )}
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 
