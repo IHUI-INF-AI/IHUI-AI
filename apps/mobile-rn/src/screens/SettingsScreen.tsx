@@ -14,7 +14,7 @@ import type {
   SharedMenuItem,
   SharedNotificationToggles,
 } from '@ihui/rn-app'
-import { fetchApi, updatePassword } from '@ihui/api-client'
+import { fetchApi, resolveFileUrl, updatePassword } from '@ihui/api-client'
 import SideMenu, { type SideMenuItem } from '../components/SideMenu'
 import { NavBar, type NavBarAction } from '../components/NavBar'
 import { NavChrome } from '../components/NavChrome'
@@ -429,7 +429,9 @@ export default function SettingsScreen() {
             ? {
                 id: user.id,
                 nickname: user.nickname,
-                avatar: user.avatar ?? null,
+                // 2026-12-06:兼容历史相对地址(/uploads/...)与 Web 端上传结果;
+                // 不做归一化时 RN Image 只认绝对 URL,头像会空白。
+                avatar: user.avatar ? resolveFileUrl(user.avatar) : null,
                 email: user.email,
                 phone: user.phone,
               }

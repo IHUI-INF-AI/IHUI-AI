@@ -668,7 +668,8 @@ export function ProfileScreen() {
                     ? {
                         id: user.id,
                         nickname: user.nickname || user.username,
-                        avatar: user.avatar ?? null,
+                        // 兼容 Web 端上传的相对地址(/uploads/...),RN Image 必须绝对 URL
+                        avatar: user.avatar ? resolveFileUrl(user.avatar) : null,
                         email: user.email,
                         phone: user.phone,
                       }

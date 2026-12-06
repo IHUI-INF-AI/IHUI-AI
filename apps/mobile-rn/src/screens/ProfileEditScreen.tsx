@@ -90,7 +90,7 @@ export function ProfileEditScreen() {
       setNickname(res.data.nickname ?? '')
       setBio(res.data.bio ?? '')
       setGender((res.data.gender ?? 0) as Gender)
-      setAvatar(res.data.avatar ?? null)
+      setAvatar(res.data.avatar ? resolveFileUrl(res.data.avatar) : null)
     } else {
       setError(apiFailureToText(res, uniappT('profileEdit.loadFailed')))
     }
