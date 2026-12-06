@@ -76,7 +76,9 @@ const styles = StyleSheet.create({
   },
   wrap: {
     marginHorizontal: GLASS_HEADER_INSET_PX,
-    marginTop: TAB_BAR_GAP_TOP_PX,
+    // 与共享 `<GlassHeader>` 同顶线:状态栏下直接起玻璃壳,不再留 6dp 顶隙。
+    // 悬浮档的 `NAV_CHROME_OVERLAY_HEIGHT` 仍保留 56 + 6,多出的 6 作正文让位。
+    marginTop: 0,
     // 下投影必须越过后续屏体:正文是后挂的不透明兄弟层,仅靠 DOM 顺序会被它整片盖住。
     // zIndex 在 Web/iOS 生效;Android 同时有 surface 的 elevation=10 抬层。
     position: 'relative',
