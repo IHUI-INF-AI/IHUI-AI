@@ -33047,5 +33047,38 @@
     "trackDesign": "设计",
     "trackMarket": "市场",
     "trackOperation": "运营"
+  },
+  "myResourcesPage": {
+    "title": "我的资源",
+    "subtitle": "我上传的资源",
+    "statusPending": "待审核",
+    "statusPublished": "已发布",
+    "statusOffline": "已下架",
+    "statusRejected": "已驳回"
+  },
+  "myCommentsPage": {
+    "title": "我的评论",
+    "subtitle": "我发表的评论与目标对象",
+    "targetLabel": "对象",
+    "typeArticle": "文章",
+    "typeNews": "资讯",
+    "typeResource": "资源",
+    "typeLesson": "课时",
+    "typeAsk": "问答"
+  },
+  "myLessonsPage": {
+    "title": "我的课程",
+    "statusInProgress": "学习中",
+    "statusCompleted": "已完成",
+    "statusRefunded": "已退款",
+    "progressLabel": "学习进度 {value}%"
+  },
+  "studentPage": {
+    "retry": "重试",
+    "empty": "暂无数据",
+    "delete": "删除",
+    "prev": "上一页",
+    "next": "下一页",
+    "pageInfo": "第 {page} / {total} 页"
   }
 }

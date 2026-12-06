@@ -52,7 +52,7 @@ vi.mock('@/hooks/use-auth-gate', () => ({ useAuthGate: () => ({ ready: true, all
 vi.mock('@/components/common', () => ({ AuthGatePrompt: () => React.createElement('div') }))
 
 vi.mock('@/lib/api', () => ({
-  apiOrThrow: (url: string, init?: { method?: string; body?: string }) => {
+  apiOrThrow: (_url: string, init?: { method?: string; body?: string }) => {
     if (init?.method === 'POST') {
       mocks.posts.push(JSON.parse(init.body ?? '{}'))
       return Promise.resolve({ feedback: { id: 'f2' } })

@@ -68,9 +68,7 @@ export function FeedbackHistoryScreen({
                 colorScheme={colorScheme}
               >
                 <View style={styles.titleRow}>
-                  <Text style={styles.cardType}>
-                    {labels?.type?.[item.type] ?? item.type}
-                  </Text>
+                  <Text style={styles.cardType}>{labels?.type?.[item.type] ?? item.type}</Text>
                   <Text style={[styles.cardStatus, { color: statusColor(item.status) }]}>
                     {labels?.status?.[item.status] ?? item.status}
                   </Text>

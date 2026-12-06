@@ -33047,5 +33047,38 @@
     "trackDesign": "Design",
     "trackMarket": "Marketing",
     "trackOperation": "Operations"
+  },
+  "myResourcesPage": {
+    "title": "My Resources",
+    "subtitle": "Resources you uploaded",
+    "statusPending": "Pending Review",
+    "statusPublished": "Published",
+    "statusOffline": "Offline",
+    "statusRejected": "Rejected"
+  },
+  "myCommentsPage": {
+    "title": "My Comments",
+    "subtitle": "Comments you posted and their targets",
+    "targetLabel": "Target",
+    "typeArticle": "Article",
+    "typeNews": "News",
+    "typeResource": "Resource",
+    "typeLesson": "Lesson",
+    "typeAsk": "Q&A"
+  },
+  "myLessonsPage": {
+    "title": "My Lessons",
+    "statusInProgress": "In Progress",
+    "statusCompleted": "Completed",
+    "statusRefunded": "Refunded",
+    "progressLabel": "Progress {value}%"
+  },
+  "studentPage": {
+    "retry": "Retry",
+    "empty": "No data",
+    "delete": "Delete",
+    "prev": "Previous",
+    "next": "Next",
+    "pageInfo": "Page {page} / {total}"
   }
 }

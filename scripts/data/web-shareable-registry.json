@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 29,
+    "adopted": 33,
     "desktop-only": 61,
     "missing": 12,
     "not-a-screen": 13,
@@ -646,6 +646,30 @@
       "route": "workflows",
       "verdict": "desktop-only",
       "reason": "Web 工作流详情桌面布局"
+    },
+    {
+      "route": "student/my-resources",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 92 行,渲染体走共享屏 MyResourcesScreen(与 RN / 小程序同一份):标题/副标题/空态/状态徽章(待审核·已发布·已下架·已驳回)/浏览·下载计数/文件类型·大小/日期/删除/分页。取数 GET /api/resources/mine,删除 DELETE /api/resources/:id,点行跳 /resources/:id。桌面三列卡片网格 → 单列列表(形态降级已定档);web 词包补 myResourcesPage.* 与 studentPage.* 同键词条。"
+    },
+    {
+      "route": "student/my-comments",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 106 行,渲染体走共享屏 MyCommentsScreen:目标类型图标(文章/资讯/资源/课时/问答)、目标标题、评论正文、类型标签 + 日期、删除、分页。取数 GET /api/comments/mine,删除 DELETE /api/comments/:id,点行按 targetType 跳详情(未知类型不跳)。桌面卡片 → 单列列表(形态降级已定档)。"
+    },
+    {
+      "route": "student/my-lessons",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 68 行,渲染体走共享屏 MyLessonsScreen:封面/占位图、标题、学习进度条、状态徽章(学习中·已完成·已退款)、分页。取数 GET /api/edu/my-lessons,点行跳 /learn/:lessonId。桌面卡片网格 → 单列列表(形态降级已定档)。"
+    },
+    {
+      "route": "lecturers",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 24 批):承载器 42 行,渲染体走共享屏 LecturerListScreen —— 该屏本就按 web `/lecturers` 同口径实现(页头 + 副标题 + 搜索框纯前端按 name/title/intro 拼串匹配 + 讲师卡 + 空态/错误态),props 零新增。取数 GET /api/live/lecturers,点卡跳 /lecturers/:id;Web 的域返回 chip 收为共享屏标准页头(形态降级已定档)。"
     }
   ],
   "updatedAt": "2026-12-06"

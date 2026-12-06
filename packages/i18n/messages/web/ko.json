@@ -33047,5 +33047,38 @@
     "trackDesign": "디자인",
     "trackMarket": "마케팅",
     "trackOperation": "운영"
+  },
+  "myResourcesPage": {
+    "title": "내 리소스",
+    "subtitle": "내가 업로드한 리소스",
+    "statusPending": "심사 대기",
+    "statusPublished": "게시됨",
+    "statusOffline": "내려됨",
+    "statusRejected": "반려됨"
+  },
+  "myCommentsPage": {
+    "title": "내 댓글",
+    "subtitle": "내가 작성한 댓글과 대상",
+    "targetLabel": "대상",
+    "typeArticle": "기사",
+    "typeNews": "뉴스",
+    "typeResource": "리소스",
+    "typeLesson": "레슨",
+    "typeAsk": "Q&A"
+  },
+  "myLessonsPage": {
+    "title": "내 코스",
+    "statusInProgress": "학습 중",
+    "statusCompleted": "완료",
+    "statusRefunded": "환불됨",
+    "progressLabel": "학습 진행률 {value}%"
+  },
+  "studentPage": {
+    "retry": "재시도",
+    "empty": "데이터가 없습니다",
+    "delete": "삭제",
+    "prev": "이전",
+    "next": "다음",
+    "pageInfo": "{page} / {total} 페이지"
   }
 }

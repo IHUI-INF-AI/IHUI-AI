@@ -196,4 +196,19 @@ export type {
   ModelRecordScreenProps,
   ModelRecordStats,
 } from '@ihui/types'
+// web 收编第二十三批(2026-12-06):学生中心三页(我的资源 / 我的评论 / 我的课程)—— 三屏与 RN 同一份渲染,
+// props 全注入式(items / page / totalPages / onPageChange / onDelete / onRefresh);词条走根翻译器
+// (屏内用 myResourcesPage.* / myCommentsPage.* / myLessonsPage.* / studentPage.*,web 词包已同键补齐)。
+export { MyResourcesScreen } from './features/student/MyResourcesScreen'
+export { MyCommentsScreen } from './features/student/MyCommentsScreen'
+export { MyLessonsScreen } from './features/student/MyLessonsScreen'
+export type { MyResourceItem, MyResourcesScreenProps } from './features/student/MyResourcesScreen'
+export type { MyCommentItem, MyCommentsScreenProps } from './features/student/MyCommentsScreen'
+export type { MyLessonItem, MyLessonsScreenProps } from './features/student/MyLessonsScreen'
+
+// web 收编第二十四批(2026-12-06):直播讲师列表 —— 屏按 web `/lecturers` 同口径实现(前端拼串搜索、
+// 讲师卡、空态/错误态),props 零新增;词条走根翻译器(lecturer.* 与 common.*,web 词包同名键齐备)。
+export { LiveLecturerListScreen } from './features/lecturer/LecturerListScreen'
+export type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

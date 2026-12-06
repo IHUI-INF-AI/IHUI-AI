@@ -42,6 +42,8 @@ export interface MyCommentsScreenProps {
   onDelete?: (comment: MyCommentItem) => void
   deleting?: boolean
   onRefresh?: () => void
+  /** 点行主体(打开评论所属目标)。web 用目标路由跳转;不传则行不可点。 */
+  onPressItem?: (comment: MyCommentItem) => void
 }
 
 const TARGET_ICONS: Record<string, LucideIcon> = {
@@ -80,6 +82,7 @@ export function MyCommentsScreen({
   onDelete,
   deleting = false,
   onRefresh,
+  onPressItem,
 }: MyCommentsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
@@ -141,7 +144,14 @@ export function MyCommentsScreen({
                   key={comment.id}
                   style={[styles.row, idx === items.length - 1 ? { borderBottomWidth: 0 } : null]}
                 >
-                  <View style={styles.rowMain}>
+                  <TouchableOpacity
+                    style={styles.rowMain}
+                    activeOpacity={0.85}
+                    disabled={!onPressItem}
+                    accessibilityRole={onPressItem ? 'button' : undefined}
+                    accessibilityLabel={onPressItem ? (comment.targetTitle ?? typeLabel) : undefined}
+                    onPress={() => onPressItem?.(comment)}
+                  >
                     <View
                       style={{
                         flexDirection: 'row',
@@ -161,7 +171,7 @@ export function MyCommentsScreen({
                       </Text>
                       <Text style={styles.rowSub}>{formatDate(comment.createdAt)}</Text>
                     </View>
-                  </View>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.iconBtn}
                     activeOpacity={0.85}

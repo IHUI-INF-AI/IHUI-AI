@@ -33047,5 +33047,38 @@
     "trackDesign": "設計",
     "trackMarket": "市場",
     "trackOperation": "運營"
+  },
+  "myResourcesPage": {
+    "title": "我的資源",
+    "subtitle": "我上傳的資源",
+    "statusPending": "待審核",
+    "statusPublished": "已發布",
+    "statusOffline": "已下架",
+    "statusRejected": "已駁回"
+  },
+  "myCommentsPage": {
+    "title": "我的評論",
+    "subtitle": "我發表的評論與目標對象",
+    "targetLabel": "對象",
+    "typeArticle": "文章",
+    "typeNews": "資訊",
+    "typeResource": "資源",
+    "typeLesson": "課時",
+    "typeAsk": "問答"
+  },
+  "myLessonsPage": {
+    "title": "我的課程",
+    "statusInProgress": "學習中",
+    "statusCompleted": "已完成",
+    "statusRefunded": "已退款",
+    "progressLabel": "學習進度 {value}%"
+  },
+  "studentPage": {
+    "retry": "重試",
+    "empty": "暫無資料",
+    "delete": "刪除",
+    "prev": "上一頁",
+    "next": "下一頁",
+    "pageInfo": "第 {page} / {total} 頁"
   }
 }
