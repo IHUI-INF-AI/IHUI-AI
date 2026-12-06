@@ -72,8 +72,17 @@ def test_任意出网取数必须判高危():
 
 
 def test_幽灵名被清后等价真名仍在():
-    """清掉 computer_key_type / computer_screenshot 后,真身必须仍被 computer_ 前缀覆盖。"""
+    """清掉 computer_key_type / computer_screenshot 后,真身必须仍在高危面。
+
+    2026-12-06 起本用例分两半:改状态的键盘输入仍由 computer_ 前缀判高危;
+    截屏改为**显式只读观察豁免**(见 tests/test_readonly_observe_tools.py) ——
+    它是只读动作且在 DEFAULT_CORE_TOOLS 常驻,不再走前缀族。
+    """
     _, loop = _load()
-    for n in ("computer_keyboard_type", "computer_screenshot_screen"):
-        assert loop._matches_high_risk_name(n), f"{n} 应被 computer_ 前缀判高危"
+    assert loop._matches_high_risk_name("computer_keyboard_type"), (
+        "computer_keyboard_type 应被 computer_ 前缀判高危"
+    )
+    assert not loop._matches_high_risk_name("computer_screenshot_screen"), (
+        "computer_screenshot_screen 属只读观察,已移出高危族"
+    )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

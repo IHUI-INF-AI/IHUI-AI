@@ -678,7 +678,7 @@ async def _build_tool_search_tools(
                 "error": f"{name} 是高危工具，必须直接调用以进入审批门",
             }
         invalid = _validate_tool_arguments(
-            getattr(by_name[name], "input_schema", None), raw_args
+            getattr(by_name[name], "input_schema", None), raw_args, tool_name=name
         )
         if invalid is not None:
             return invalid
@@ -755,7 +755,7 @@ async def _build_tool_search_tools(
             args: dict[str, Any], _name: str = name, _meta: Any = meta
         ) -> Any:
             invalid = _validate_tool_arguments(
-                getattr(_meta, "input_schema", None), args
+                getattr(_meta, "input_schema", None), args, tool_name=_name
             )
             if invalid is not None:
                 return invalid
@@ -920,7 +920,9 @@ def _is_valid_tool_parameters(schema: Any) -> bool:
     return True
 
 
-def _validate_tool_arguments(schema: Any, arguments: dict[str, Any]) -> dict[str, Any] | None:
+def _validate_tool_arguments(
+    schema: Any, arguments: dict[str, Any], *, tool_name: str = ""
+) -> dict[str, Any] | None:
     """执行前做 JSON Schema 2020-12 参数校验，返回可重试的结构化错误。
 
     这不是“替模型改参数”，而是把参数错误从 handler 的 missing_argument /
@@ -937,13 +939,27 @@ def _validate_tool_arguments(schema: Any, arguments: dict[str, Any]) -> dict[str
         return None
     if not isinstance(schema, dict):
         return None
+    # 2026-12-06 修：宿主注入的键（`__user_id` / `__session_id` 等 `__` 前缀）不是
+    # 模型传的参数，必须在 schema 校验前剥掉。此前一律送进 Draft202012Validator，
+    # 而零参工具的 schema 是 `{properties:{}, additionalProperties:false}` —— 注入键
+    # 被判 "Additional properties are not allowed"，于是 `hr_my_payroll_periods` /
+    # `todo_read` / `terminal_list` / `browser_close_tab` / `computer_active_window` /
+    # `edu_my_bills` 这 6 枚零参工具在 agent 直调路径上全部失败。更糟的是错误体
+    # 缺 `tool` 字段，又被输出契约校验拦一次，最后报成"输出不符合 outputSchema"，
+    # 把参数层问题伪装成契约层问题（`task-hr-payroll-periods` 的失败现场）。
+    # 只剥 `__` 前缀：模型真传的额外键仍按 schema 拒。
+    check_args = (
+        {k: v for k, v in arguments.items() if not str(k).startswith("__")}
+        if isinstance(arguments, dict)
+        else arguments
+    )
     try:
         from jsonschema import Draft202012Validator
         from jsonschema.exceptions import ValidationError
 
         validator = Draft202012Validator(schema)
         errors = sorted(
-            validator.iter_errors(arguments),
+            validator.iter_errors(check_args),
             key=lambda err: (list(err.absolute_path), err.message),
         )
     except Exception:  # noqa: BLE001 - 坏 schema 已在上层丢弃，这里只降级
@@ -972,6 +988,9 @@ def _validate_tool_arguments(schema: Any, arguments: dict[str, Any]) -> dict[str
         "expected": str(first.validator),
         "got": got,
         "retryable": True,
+        # 2026-12-06：补 tool 名。参数错误体也是工具输出，缺它就会被输出契约
+        # （required 含 tool）再判一次 "输出不符合 outputSchema"，把参数问题说成契约问题。
+        **({"tool": tool_name} if tool_name else {}),
     }
 
 
@@ -1085,7 +1104,7 @@ def _build_run_tool_plan_tool(
             coerced_args = coerce_tool_arguments(schema, raw_args)
             if not isinstance(coerced_args, dict):
                 coerced_args = raw_args
-            invalid = _validate_tool_arguments(schema, coerced_args)
+            invalid = _validate_tool_arguments(schema, coerced_args, tool_name=name)
             if invalid is not None:
                 return {
                     **invalid,
@@ -1260,7 +1279,7 @@ def _compact_search_hit(hit: Any) -> dict[str, Any]:
 def _search_tool_cards(
     hits: list[Any],
     two_stage: bool,
-    schema_returned: set[str] | None = None,
+    already_loaded: set[str] | None = None,
 ) -> list[dict[str, Any]]:
     """渐进装载：两阶段下只给 Top-1 预装 schema，其余候选留轻量卡。
 
@@ -1269,7 +1288,7 @@ def _search_tool_cards(
     通常就是目标，模型可以直接 invoke_tool；只有 Top-1 不对时才需要为后续候选
     拉 schema。相对旧版“5 条候选全带 schema”，仍砍掉 4 份完整契约。
 
-    `schema_returned` 非 None 时按“本会话已返回过完整 schema”短路：同一查询重复
+    `already_loaded` 非 None 时按“本会话已返回过完整 schema”短路：同一查询重复
     检索不再重贴同一份参数，只回一行说明（对齐 CLI 的响应经济学）。刚给出去又
     收回会逼模型多走一轮，所以短路只作用于**上一次已给过**的那一枚。
     """
@@ -1278,13 +1297,13 @@ def _search_tool_cards(
     cards = [_compact_search_hit(hit) for hit in hits]
     if cards:
         top_name = str(getattr(hits[0], "name", "") or "")
-        if schema_returned is not None and top_name in schema_returned:
+        if already_loaded is not None and top_name in already_loaded:
             cards[0]["schema_already_returned"] = True
         else:
             cards[0]["input_schema"] = dict(getattr(hits[0], "input_schema", None) or {})
             cards[0]["schema_loaded"] = True
-            if schema_returned is not None:
-                schema_returned.add(top_name)
+            if already_loaded is not None:
+                already_loaded.add(top_name)
     return cards
 
 
@@ -1414,7 +1433,7 @@ async def _build_loop_v2_tools(
 
         async def _exec(args: dict[str, Any], _name: str = mt.name, _mt: Any = mt) -> Any:
             invalid = _validate_tool_arguments(
-                getattr(_mt, "input_schema", None), args
+                getattr(_mt, "input_schema", None), args, tool_name=_name
             )
             if invalid is not None:
                 return invalid

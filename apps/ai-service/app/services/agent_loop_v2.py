@@ -504,9 +504,21 @@ _DEFAULT_HIGH_RISK_TOOLS: frozenset[str] = frozenset({
     "resolve_conflict",
     # 命令类
     "run_command",
+    # 2026-12-06:terminal 曾是唯一漏网的执行面 —— schema 自述"与 run_command 同档审批",
+    # 实际只在 _ADMIN_ONLY_TOOLS(角色门槛)里、不在本名单(审批门)。它开的是真 PTY,
+    # 能绕过 run_command 的命令白名单,能力面反而更大。实测 _matches_high_risk_name
+    # ("terminal") 曾为 False,已补;拆分后的 terminal_* 由 _HIGH_RISK_PREFIXES 覆盖。
+    "terminal",
+    # 2026-12-06:同型第二处。sandbox_session 的 action 含 exec / write_file / rollback,
+    # 危险等级表判 high、角色门槛也在,唯独审批门漏名 —— 三处名单一致性的校验器
+    # (test_tool_surface_consistency) 首次运行就抓到了它。
+    "sandbox_session",
     "computer_mouse_click",
     "computer_keyboard_type",
-    "computer_screenshot_screen",
+    # 2026-12-06:computer_screenshot_screen 已移出本表 —— 它是只读观察动作(只截屏、
+    # 不改任何本地状态),且本来就在 DEFAULT_CORE_TOOLS(核心常驻 15 枚)里。
+    # "常驻必带 + 一调就审批"是自相矛盾的设计。现由 _READONLY_OBSERVE_TOOLS 显式豁免。
+    # 剪贴板读取**不豁免**:clipboard_get 能读到密码管理器里的明文凭据,风险属实。
     # 浏览器交互类
     "browser_click_element",
     "browser_type_text",
@@ -544,8 +556,28 @@ _DEFAULT_HIGH_RISK_TOOLS: frozenset[str] = frozenset({
     "feishu_message_send",
 })
 
-# 前缀高危:computer_* 系列(电脑控制)整体视为高危
-_HIGH_RISK_PREFIXES: tuple[str, ...] = ("computer_",)
+# 前缀高危:computer_* 系列(电脑控制)整体视为高危;terminal_* 是 terminal 拆分后的
+# 单动作工具(2026-12-06),同等能力面必须同等门禁 —— 拆分不得成为绕过审批的通道。
+_HIGH_RISK_PREFIXES: tuple[str, ...] = ("computer_", "terminal_")
+
+# 前缀高危族内的**只读观察豁免**(2026-12-06 立)。
+# 判据只有一条:这个动作读的是"用户屏幕上已经显示的东西",不写入、不发送、不改状态。
+# 命中即免审批,但它仍是能力面登记的一部分 —— 只是不弹窗,不是不可用。
+#
+# 逐条理由:
+#   computer_screenshot_screen —— 截当前屏幕。只读;且在 DEFAULT_CORE_TOOLS 里常驻,
+#       "常驻必带 + 一调就审批"矛盾。截图内容会包含屏幕上的一切,这是用户自己的屏幕,
+#       不产生新的外发通道。
+#   computer_active_window —— 只读前台窗口标题/进程名,连截图内容都没有。
+#
+# 刻意**不在**此表的:
+#   computer_clipboard_get —— 能读到密码管理器里的明文凭据。宁可让 4 条评测用例
+#       走"应当被审批门拦住"的判定,也不放开这条真实隐私通道。
+#   computer_mouse_* / keyboard_* / clipboard_set —— 全都会改本地状态。
+_READONLY_OBSERVE_TOOLS: frozenset[str] = frozenset({
+    "computer_screenshot_screen",
+    "computer_active_window",
+})
 
 # 运行时注入的高危入口(2026-11-13 立,对齐守门 108"豁免必须带原因且逐条登记"):
 # 两座 API 桥接(api_tools_bridge / ai_service_bridge)的字符串转发入口经
@@ -590,7 +622,12 @@ def _matches_high_risk_name(name: str) -> bool:
 
     单独成函数是为了让"名字本身"与"名字所代表的能力"用**同一把尺**
     —— 高危名单只有这一份真相,任何一侧要改都只改 `_DEFAULT_HIGH_RISK_TOOLS`。
+
+    只读观察豁免(`_READONLY_OBSERVE_TOOLS`)排在最前:它们落在 `computer_` 前缀内,
+    但只读不改状态,判为免审批。
     """
+    if name in _READONLY_OBSERVE_TOOLS:
+        return False
     if name in _DEFAULT_HIGH_RISK_TOOLS:
         return True
     return any(name.startswith(prefix) for prefix in _HIGH_RISK_PREFIXES)
@@ -637,6 +674,7 @@ def _agent_budget_enabled_from_env() -> bool:
     - 无 Redis / 无配置时 check_budget 以内存零用量返回 allowed=True(取不到用量才
       fail-open),不会把正常调用误阻断;真实超限发生在有配置且用量可读的场景,
       那种场景下 `allowed=False` 一定被尊重。
+
     2026-12-05 第三十三批:默认值改由 `app/core/env_flags.DEFAULTS` 单源提供。
     此前本函数写 "true" 而 `routers/usage.get_agent_budget_usage` 写 "false",
     同一个开关两个相反默认值 —— `.env` 不设时面板报「未启用」而这里正在硬拦。
@@ -2226,11 +2264,16 @@ def _build_reasoning_effort_pin_from_env() -> Any | None:
 def _compaction_retention_budget_enabled_from_env() -> bool:
     """保留区逐组预算精修开关(env AGENT_COMPACTION_RETENTION_BUDGET_ENABLED)。
 
-    默认 off:压缩产物保留区原样(与现状逐零差异);on/1/true/yes 时按 token 预算
-    从新到旧逐组纳入保留区、超长 agent 消息截断(对标 codex compact_remote_v2)。
+    2026-12-05 第十六批放量:默认 **on**。压缩产物保留区按 token 预算从新到旧
+    逐组纳入、超长 agent 消息截断(对标 codex compact_remote_v2)。
+
+    为什么敢默认开:这段只作用于压缩产物的保留区段(摘要/系统前缀原位不动),
+    纯确定性零 LLM;预算内无需淘汰 / 无保留区 / 任何异常都原样返回,与接线前
+    逐零差异;且"预算极小会把保留区整体淘汰时不动产物"的护栏已在,宁可保留
+    也不清空活上下文。回滚:显式设 false。
     """
     return os.environ.get(
-        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "false"
+        "AGENT_COMPACTION_RETENTION_BUDGET_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2256,10 +2299,12 @@ def _compaction_retention_budget_tokens_from_env() -> int:
 def _compaction_retention_image_budget_from_env() -> bool:
     """图片是否计入保留区预算(env AGENT_COMPACTION_RETENTION_IMAGE_BUDGET)。
 
-    默认 off = codex RetainedImageBudget::Disabled(图片不计入保留判定)。
+    2026-12-05 第十六批放量:默认 **on**。图片按固定占位 token(1200)计入保留
+    判定,否则一张大图在预算里等于不存在,保留区会被图片撑爆才发现。
+    这是计量口径修正,不是行为改写;回滚:显式设 false。
     """
     return os.environ.get(
-        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET", "false"
+        "AGENT_COMPACTION_RETENTION_IMAGE_BUDGET", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2326,32 +2371,36 @@ def _world_state_sections_enabled_from_env() -> bool:
     """世界状态片段开关(env AGENT_WORLD_STATE_SECTIONS_ENABLED)。
 
     对标 codex model.rs / context_window_guidance.rs / token_budget_context.rs。
-    默认 off:不注入任何 developer 片段(与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 放量第二十六批:默认改 on。安全性来自装载点条件化 —— 预算未知、
+    窗 id 缺失时一律不注入,默认档零注入(与接线前逐零差异);只有真实数据才产出片段。
+    显式 AGENT_WORLD_STATE_SECTIONS_ENABLED=false 即回滚。
     """
     return os.environ.get(
-        "AGENT_WORLD_STATE_SECTIONS_ENABLED", "false"
+        "AGENT_WORLD_STATE_SECTIONS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
 def _additional_context_enabled_from_env() -> bool:
     """附加上下文存储开关(env AGENT_ADDITIONAL_CONTEXT_ENABLED)。
 
-    对标 codex state/additional_context.rs。默认 off:不持有存储实例、不注入任何
-    片段(与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 第十二批:默认 **on**。开启只是持有存储实例,**不主动注入任何片段**
+    —— 片段是否真进上下文仍由调用方投递决定,普通 run 与关闭时零差异。
+    显式 set false 即回滚到不持有实例。
     """
     return os.environ.get(
-        "AGENT_ADDITIONAL_CONTEXT_ENABLED", "false"
+        "AGENT_ADDITIONAL_CONTEXT_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
 def _context_fragments_enabled_from_env() -> bool:
     """上下文片段组装开关(env AGENT_CONTEXT_FRAGMENTS_ENABLED)。
 
-    对标 codex context-fragments crate。默认 off:不注入任何 recap/answered_question
-    片段(与现状逐零差异)。on/1/true/yes 时启用。
+    对标 codex context-fragments crate。默认 on(2026-12-05 第十三批放量):装载点
+    已补两道门 —— 空历史不注入、同一会话只注入一次;健谈会话首轮贴一次有界补课
+    提示。显式 off/0/false/no 或非法值 时回滚为不注入任何 recap 片段。
     """
     return os.environ.get(
-        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "false"
+        "AGENT_CONTEXT_FRAGMENTS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2369,11 +2418,12 @@ def _session_prefix_enabled_from_env() -> bool:
 def _instructional_fragments_enabled_from_env() -> bool:
     """指令片段构造开关(env AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED)。
 
-    对标 codex core/src/context/*_instructions.rs。默认 off:不注入任何指令片段
-    (与现状逐零差异)。on/1/true/yes 时启用。
+    2026-12-05 第十二批:默认 **on**。第二道门是构造入参 instructional_inputs ——
+    不传该入参时不注入任何片段(与关闭逐零差异),只有承载层显式提供片段内容才生效。
+    显式 set false 即回滚。
     """
     return os.environ.get(
-        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "false"
+        "AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -2475,11 +2525,12 @@ def instructional_inputs_from_env(
 def _startup_prewarm_enabled_from_env() -> bool:
     """会话启动预热开关(env AGENT_STARTUP_PREWARM_ENABLED)。
 
-    对标 codex session_startup_prewarm.rs。默认 off:不发起预热、不兑现(与现状
-    逐零差异,首回合零额外延迟)。on/1/true/yes 时启用。
+    对标 codex session_startup_prewarm.rs。2026-12-05 第二十三批放量默认 on:
+    _prewarm_factory 已换成真实预热体(拉起共享 DB 连接池),首回合直接复用建好的池。
+    显式设 false 即回滚为不发起、不兑现(与接线前逐零差异)。
     """
     return os.environ.get(
-        "AGENT_STARTUP_PREWARM_ENABLED", "false"
+        "AGENT_STARTUP_PREWARM_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -3233,8 +3284,12 @@ class AgentLoopV2:
                 self._repeat_failure_guard = RepeatFailureGuard()
             except Exception as e:  # noqa: BLE001 - 守卫缺失不得阻断主链路
                 logger.warning("重复失败守卫构造失败(降级关闭): %s", e)
-        # 批58(接线):世界状态片段(对标 codex model.rs 等)。默认 off 不注入片段。
+        # 批58(接线):世界状态片段(对标 codex model.rs 等)。
+        # 2026-12-05 第二十六批:默认开;装载点条件化 + 窗 id 去重。
         self._world_state_sections_enabled: bool = _world_state_sections_enabled_from_env()
+        # 已注入过的上下文窗 id:同窗每轮重贴同一段窗元数据等于白占 token,
+        # compaction 换窗(window_id 变化)后才再注入一次。
+        self._world_state_window_id_injected: str | None = None
         # 批58(接线):附加上下文存储(对标 codex state/additional_context.rs)。
         # 默认 off → 无实例、无片段;set_additional_context 在 off 时为空操作。
         self._additional_context_enabled: bool = _additional_context_enabled_from_env()
@@ -3248,9 +3303,12 @@ class AgentLoopV2:
         self._guardian_review_reminder: bool = os.environ.get(
             "AGENT_GUARDIAN_REVIEW_REMINDER", "false"
         ).strip().lower() in ("on", "1", "true", "yes")
-        # 批58(接线):上下文片段组装(对标 codex context-fragments crate)。
-        # 默认 off:不注入任何 recap/answered_question 片段,与现状逐零差异。
+        # 批58(接线)+ 2026-12-05 放量:上下文片段组装(对标 codex context-fragments crate)。
+        # 默认 on:两道门(空历史不注入 / 同会话只贴一次)齐备后才放量。
         self._context_fragments_enabled: bool = _context_fragments_enabled_from_env()
+        # 2026-12-05 放量前置:补课提示同一会话只贴一次
+        # (每轮重贴等于把整段历史再灌一遍,输入 token 近似翻倍)
+        self._context_fragments_injected: bool = False
         # 批58(接线):Session 前缀片段(对标 codex session_prefix.rs)。
         # 默认 off:不注入任何 inter-agent 完成片段,与现状逐零差异。
         self._session_prefix_enabled: bool = _session_prefix_enabled_from_env()
@@ -8385,26 +8443,166 @@ class AgentLoopV2:
             retry_count=retry_count,
         )
 
-    async def _gather_tools_readonly_gated(self, tool_calls: list[ToolCall]) -> list[Any]:
-        """并行批调度:空闲即可开工;在跑的全是只读且本工具也只读才并发。
+    async def _resolve_network_approval(
+        self,
+        tc: ToolCall,
+        tool: ToolDefinition,
+        result: Any,
+        start: float,
+        retry_count: int,
+    ) -> ToolResult | None:
+        """网络访问审批:handler 返回 NETWORK_APPROVAL_DENIED → 转真实用户审批。
 
-        遇到不能开工的非只读工具就停,不跳过它去跑后面的。已结束项按
-        return_exceptions 收进槽位(_LoopInterrupted / 其它异常原样保留)。
+        2026-12-06 立因:全仓**零处**调用过 `network_approval.set_requester`,
+        默认门 `_default_gate` 的 requester 恒为 None ⇒ 一律 fail-closed。后果是
+        `fetch_readable` / `map_site` / `crawl_site` / `extract_web` 四枚工具在
+        进程内**永远不可用**,而且用户点不到任何按钮——正是"造好没装车"。
+
+        这里把拒绝升级为 `tool.approval` 弹窗,形态与 exec_policy 那份逐项对齐:
+        - 目标只从 `tc.args` 的 `TARGET_ARG_KEYS` 现读,不信任 handler 自报;
+        - 目标全被静态策略判死(本地/私网/解析不出)⇒ 不弹窗,保持拒绝
+          (弹一个永远不可能放行的按钮是在骗用户);
+        - 批准 ⇒ `grant_network_target("session")` 落库,handler 内 `ap.check`
+          随即命中主体键 ⇒ 重执行放行;
+        - 拒绝/超时 ⇒ 回填 NETWORK_APPROVAL_DENIED(与原错误码一致)。
+        """
+        if not (
+            isinstance(result, dict)
+            and result.get("errorCode") == "NETWORK_APPROVAL_DENIED"
+        ):
+            return None
+        if not self._approval_enabled:
+            return None
+        from .network_approval import (
+            NETWORK_SCOPE_SESSION,
+            grant_network_target,
+            pending_network_targets,
+            select_grantable_target,
+        )
+
+        targets = pending_network_targets(
+            tc.args if isinstance(tc.args, dict) else None,
+            owner=getattr(self, "_user_id", None),
+        )
+        fact = select_grantable_target(targets)
+        if fact is None:
+            # 全部目标都被静态策略判死:弹窗放行不了,保持拒绝。
+            return None
+        logger.info(
+            "网络访问待授权,转真实用户审批: tool=%s target=%s session=%s",
+            tc.name,
+            fact.display,
+            self._session_id or "",
+        )
+        denial = await self._request_approval(tc)
+        if denial is not None:
+            error_msg = (
+                "Network access denied: user_rejected"
+                if denial == "user_rejected"
+                else "Network access denied: approval_timeout"
+            )
+            self._report_tool_error(
+                tc, error_msg, denial, (time.time() - start) * 1000
+            )
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result={
+                    "ok": False,
+                    "errorCode": "NETWORK_APPROVAL_DENIED",
+                    "error": error_msg,
+                },
+                error=error_msg,
+                duration_ms=(time.time() - start) * 1000,
+                retry_count=retry_count,
+                error_type=denial,
+            )
+        if not grant_network_target(fact, NETWORK_SCOPE_SESSION):
+            msg = f"网络放行规则落库失败,target={fact.display}"
+            logger.warning("%s, session=%s", msg, self._session_id or "")
+            self._report_tool_error(tc, msg, "unknown", (time.time() - start) * 1000)
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result={
+                    "ok": False,
+                    "errorCode": "NETWORK_APPROVAL_DENIED",
+                    "error": msg,
+                },
+                error=msg,
+                duration_ms=(time.time() - start) * 1000,
+                retry_count=retry_count,
+                error_type="unknown",
+            )
+        self._decision_hints[tc.id] = (
+            "network_approved",
+            f"网络访问经用户批准: {fact.display}",
+        )
+        _budget = resolve_tool_timeout_budget(
+            tc.name, tc.args, default_s=self.tool_timeout
+        )
+        try:
+            new_result = await asyncio.wait_for(
+                tool.executor(tc.args),
+                timeout=_budget.loop_timeout_s,
+            )
+        except TimeoutError:
+            error_msg = _format_timeout_message(_budget.tool_budget_s)
+            self._report_tool_error(tc, error_msg, "timeout", (time.time() - start) * 1000)
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result=None,
+                error=error_msg,
+                duration_ms=(time.time() - start) * 1000,
+                retry_count=retry_count,
+                error_type="timeout",
+            )
+        except Exception as e:  # noqa: BLE001
+            error_type = self._classify_error(e)
+            self._report_tool_error(tc, str(e), error_type, (time.time() - start) * 1000)
+            return ToolResult(
+                tool_call_id=tc.id,
+                name=tc.name,
+                result=None,
+                error=str(e),
+                duration_ms=(time.time() - start) * 1000,
+                retry_count=retry_count,
+                error_type=error_type,
+            )
+        return ToolResult(
+            tool_call_id=tc.id,
+            name=tc.name,
+            result=new_result,
+            duration_ms=(time.time() - start) * 1000,
+            retry_count=retry_count,
+        )
+
+    async def _gather_tools_readonly_gated(self, tool_calls: list[ToolCall]) -> list[Any]:
+        """并行批调度(C01,2026-12-06 起按资源依赖):无冲突的只读可跨过在跑的写开工。
+
+        旧行为:AIS-062 的"全只读才并发、上限 5,遇到非只读就停"。问题是批内第一枚是写,
+        后面所有只读都得排队——一轮里的文件探索被一次写操作整批堵死。
+        新行为(对齐 CLI `executeToolCallsWithDependencyGraph` 的保守子集):
+        - 写操作仍单发,且必须等所有在跑项结束(审批逐个弹,顺序必须可解释);
+        - 只读可跨过在跑的写,前提是资源键可判定且不相交;
+        - 资源键取 path/file_path/cwd/files[].path 等,相对路径按工作区根展开;
+        - 资源不可判定时判冲突(选择等,不选择赌)。
+        已结束项按 return_exceptions 收进槽位(_LoopInterrupted / 其它异常原样保留)。
         """
         slots: list[Any] = [None] * len(tool_calls)
-        next_index = 0
         inflight: list[tuple[int, ToolCall, asyncio.Task[Any]]] = []
 
-        def can_start(tc: ToolCall) -> bool:
-            # AIS-062:只读工具并行批加并发上限(默认 5),防止单轮海量只读调用
-            # 打爆文件句柄/内存/事件循环;非只读工具仍单发(全只读才并发)。
-            if len(inflight) >= 5:
-                return False
-            if not inflight:
-                return True
-            if not is_readonly_tool(tc.name):
-                return False
-            return all(is_readonly_tool(running.name) for _, running, _ in inflight)
+        from .mcp_server import _get_workspace_roots
+        from .tool_scheduler import scheduler_for
+
+        _roots = _get_workspace_roots()
+        scheduler = scheduler_for(
+            [(tc.name, getattr(tc, "args", None)) for tc in tool_calls],
+            is_readonly=is_readonly_tool,
+            workspace_root=_roots[0] if _roots else None,
+            limit=5,
+        )
 
         def take_done(done: set[asyncio.Task[Any]]) -> None:
             nonlocal inflight
@@ -8420,16 +8618,19 @@ class AgentLoopV2:
                 slots[idx] = exc if exc is not None else task.result()
             inflight = still
 
-        while next_index < len(tool_calls) or inflight:
-            while next_index < len(tool_calls) and can_start(tool_calls[next_index]):
-                tc = tool_calls[next_index]
+        while True:
+            # 每次从最小未启动索引扫起:能早开工的早开工,被冲突挡住的跳过。
+            while True:
+                index = scheduler.next_startable([idx for idx, _, _ in inflight])
+                if index is None:
+                    break
+                tc = tool_calls[index]
                 # 守门 247:原为裸 `asyncio.create_task(...)` 塞进元组后 append,
                 # 持有判据落在那枚局部 `inflight` 列表上(liveness 链级判不了,W2 只报数)。
                 # 改走唯一出口:`spawn` 内部即 asyncio.create_task,起任务的时刻、传参、
                 # 返回值全部不变,只是额外挂一层模块级强引用(完成回调自摘)。
                 # 这里不能 await:并行派发是本函数的前提,await 会把并发度打回串行。
-                inflight.append((next_index, tc, spawn(self._execute_single(tc))))
-                next_index += 1
+                inflight.append((index, tc, spawn(self._execute_single(tc))))
             if not inflight:
                 break
             done, _pending = await asyncio.wait(
@@ -10231,6 +10432,13 @@ class AgentLoopV2:
                     if tr_override is not None:
                         self._trace_result_ready(tc)
                         return tr_override
+                    # 2026-12-06:网络访问未授权 → 转真实用户审批(取证见函数 docstring)。
+                    net_override = await self._resolve_network_approval(
+                        tc, tool, result, start, retry_count
+                    )
+                    if net_override is not None:
+                        self._trace_result_ready(tc)
+                        return net_override
                     from .tool_schema import validate_tool_output
 
                     output_error = validate_tool_output(tc.name, result)
@@ -10479,9 +10687,12 @@ class AgentLoopV2:
         """批58(接线):世界状态片段注入(对标 codex model.rs / context_window_guidance.rs
         / token_budget_context.rs)。开关关闭时直接返回(与现状逐零差异)。
 
-        注入 developer 片段:剩余 token 预算(始终,取 rollout_budget.tokens_left();
-        未知为 None);上下文窗元数据 ``<context_window>``(仅当 auto_compact_window
-        实例存在时,用真实窗 id,不得伪造)。窗 id 缺失时仅注入上述静态片段,绝不报错。
+        2026-12-05 放量第二十六批:片段只在**有真实数据**时注入 ——
+        - 剩余 token 预算:仅当 rollout_budget 存在且 tokens_left() 给出数字;未知不注入。
+          此前无条件追加,默认档渲染出 "You have unknown tokens left",每轮白占一段
+          token 且信息量为零(这就是台账原判"先配预算再谈放量"的根因)。
+        - 上下文窗元数据 ``<context_window>``:仅当 auto_compact_window 实例存在(真实窗 id)。
+        两者都无 ⇒ 零注入,默认档与关闭逐字节等价。注入失败隔离,不阻塞回合。
         """
         if not self._world_state_sections_enabled:
             return
@@ -10491,23 +10702,25 @@ class AgentLoopV2:
                 build_context_window_fragment,
             )
 
-            # 剩余 token 片段(始终注入,developer 角色)
-            messages.append(
-                TokenBudgetRemainingContext(tokens_left=self._context_tokens_left()).render()
-            )
+            # 剩余 token 片段:只在预算已知(真实数字)时注入
+            _left = self._context_tokens_left()
+            if _left is not None:
+                messages.append(TokenBudgetRemainingContext(tokens_left=_left).render())
             # 上下文窗元数据片段(依赖 auto_compact_window 真实窗 id,缺失则跳过)
             _acw = getattr(self, "_auto_compact_window", None)
             if _acw is not None:
                 _ids = _acw.ids
-                messages.append(
-                    build_context_window_fragment(
-                        agent_name=self._session_id or "ihui-agent",
-                        first_window_id=_ids.first_window_id,
-                        previous_window_id=_ids.previous_window_id,
-                        window_id=_ids.window_id,
-                        thread_hint=None,
+                if _ids.window_id != getattr(self, "_world_state_window_id_injected", None):
+                    messages.append(
+                        build_context_window_fragment(
+                            agent_name=self._session_id or "ihui-agent",
+                            first_window_id=_ids.first_window_id,
+                            previous_window_id=_ids.previous_window_id,
+                            window_id=_ids.window_id,
+                            thread_hint=None,
+                        )
                     )
-                )
+                    self._world_state_window_id_injected = _ids.window_id
         except Exception as e:  # noqa: BLE001 - 注入失败隔离,不阻塞回合
             logger.warning("world_state_sections 注入异常(降级跳过): %s", e)
 
@@ -10607,21 +10820,32 @@ class AgentLoopV2:
             return ""
 
     def _inject_context_fragments(self, messages: list[dict[str, Any]]) -> None:
-        """批58(接线):上下文片段组装注入(对标 codex context-fragments crate)。
+        """批58(接线)+ 2026-12-05 修:上下文片段组装注入(对标 codex context-fragments crate)。
 
         开关关闭时直接返回(零片段、与现状逐零差异)。开启时用本轮对话历史经
         build_recap_prompt 生成有界补课提示词,作为 developer 片段追加;注入失败
         隔离,不阻塞回合。
+
+        两道门(2026-12-05 放量前置):
+        1. 空历史不注入 —— build_recap_prompt 空 history 恒返回「指令前缀 + 对话
+           历史:」的空壳(契约如此,有测试钉住),贴进 prompt 只有噪声;
+        2. 同一会话只注入一次 —— 补课提示的语义是「回到任务时交代历史」,每轮重贴
+           等于把整段历史再灌一遍;首轮贴一次足够。
         """
         if not self._context_fragments_enabled:
+            return
+        if self._context_fragments_injected:
             return
         try:
             from app.core.context_fragments import build_recap_prompt
 
             _history = self._derive_recap_history(messages)
+            if not _history.strip():
+                return
             _recap = build_recap_prompt(_history)
             if _recap:
                 messages.append({"role": "developer", "content": _recap})
+                self._context_fragments_injected = True
         except Exception as e:  # noqa: BLE001 - 注入失败隔离,不阻塞回合
             logger.debug("context_fragments 注入异常(降级跳过): %s", e)
 
@@ -10896,13 +11120,23 @@ class AgentLoopV2:
             pass
 
     async def _prewarm_factory(self) -> None:
-        """最佳努力的网关连接预热占位(对标 codex 预热体)。
+        """真实预热体:拉起共享 DB 连接池(2026-12-05 第二十三批)。
 
-        默认空操作:真实预热体由调用方注入的实现扩展(本仓 LLM 网关连接已随首次
-        请求自然建立)。本方法仅用于驱动 startup_prewarm 的机械(发起→限时兑现),
-        不引入外部依赖、不调用模型。
+        原来这里是 ``await asyncio.sleep(0)`` 空占位,注释说「真实预热体由调用方注入
+        的实现扩展」,但全仓没有任何注入点 —— 于是 startup_prewarm 开了也只是空转,
+        这正是第十九批探针把它判成「接好了但实现是空壳」的由来。
+
+        预热什么:``app.core.db_pool.get_shared_pool()`` 的共享 asyncpg 连接池
+        (min_size=2)是首回合的固定冷启动成本 —— 第一次读模型配置/会话都要等建池。
+        这里提前拉起,首回合直接复用。不调用模型、不发业务网络请求(只建 DB 连接),
+        失败静默降级,不影响主链路。
         """
-        await asyncio.sleep(0)
+        try:
+            from app.core.db_pool import get_shared_pool
+
+            await get_shared_pool()
+        except Exception as e:  # noqa: BLE001 - 预热失败只降级,绝不冒泡
+            logger.debug("startup_prewarm 预热 DB 池失败(降级跳过): %s", e)
 
     async def _maybe_start_startup_prewarm(self) -> None:
         """批58(接线):后台发起会话启动预热(对标 codex session_startup_prewarm.rs)。

@@ -86,7 +86,9 @@ def _validate_ssrf(url: str) -> str | None:
         return f"SSRF 校验异常: {type(e).__name__}: {e}"
 
 
-def _network_gate_reason(url: str, tool: str) -> str | None:
+def _network_gate_reason(
+    url: str, tool: str, *, owner: str | None = None
+) -> str | None:
     """AIS-084:抓取族与 fetch_url 同过网络审批门(SSRF 硬防线之外的第二层)。
 
     此前只有 fetch_url / webhook 走审批门,新抓取族仅做 SSRF 校验 —— 用户拒绝了
@@ -94,11 +96,16 @@ def _network_gate_reason(url: str, tool: str) -> str | None:
     ``extract_web`` 访问同一 URL 仍是同一个出站,策略被同能力工具旁路。
     审批门自身故障不改变既有放行行为(与 ``mcp_server._tool_fetch_url`` 同语义);
     判定 deny 时返回可读拒绝文案,由调用方以 ``NETWORK_APPROVAL_DENIED`` 收口。
+
+    ``owner`` 是令牌主体(取 ``arguments['__user_id']``,宿主注入):D159 的
+    "本次对话允许/始终允许"落的是**主体绑定键**,不传 owner 就永远命中不了。
     """
     try:
         from ..services.network_approval import evaluate_network_access_detailed
 
-        verdict, denial = evaluate_network_access_detailed(url, reason=f"tool:{tool}")
+        verdict, denial = evaluate_network_access_detailed(
+            url, reason=f"tool:{tool}", owner=owner
+        )
     except Exception:  # noqa: BLE001 - 审批门故障不改变既有放行行为
         return None
     if verdict != "deny":
@@ -513,7 +520,9 @@ async def fetch_readable(arguments: dict[str, Any]) -> dict[str, Any]:
     ssrf_reason = _validate_ssrf(url)
     if ssrf_reason:
         return _fail("fetch_readable", ssrf_reason, "SSRF_BLOCKED")
-    net_reason = _network_gate_reason(url, "fetch_readable")
+    net_reason = _network_gate_reason(
+        url, "fetch_readable", owner=arguments.get("__user_id")
+    )
     if net_reason:
         return _fail("fetch_readable", net_reason, "NETWORK_APPROVAL_DENIED")
     if not _HTTPX_OK:
@@ -571,7 +580,9 @@ async def map_site(arguments: dict[str, Any]) -> dict[str, Any]:
     ssrf_reason = _validate_ssrf(url)
     if ssrf_reason:
         return _fail("map_site", ssrf_reason, "SSRF_BLOCKED")
-    net_reason = _network_gate_reason(url, "map_site")
+    net_reason = _network_gate_reason(
+        url, "map_site", owner=arguments.get("__user_id")
+    )
     if net_reason:
         return _fail("map_site", net_reason, "NETWORK_APPROVAL_DENIED")
     if not _HTTPX_OK:
@@ -638,7 +649,9 @@ async def crawl_site(arguments: dict[str, Any]) -> dict[str, Any]:
     ssrf_reason = _validate_ssrf(url)
     if ssrf_reason:
         return _fail("crawl_site", ssrf_reason, "SSRF_BLOCKED")
-    net_reason = _network_gate_reason(url, "crawl_site")
+    net_reason = _network_gate_reason(
+        url, "crawl_site", owner=arguments.get("__user_id")
+    )
     if net_reason:
         return _fail("crawl_site", net_reason, "NETWORK_APPROVAL_DENIED")
     if not _HTTPX_OK:
@@ -945,7 +958,9 @@ async def extract_web(arguments: dict[str, Any]) -> dict[str, Any]:
     ssrf_reason = _validate_ssrf(url)
     if ssrf_reason:
         return _fail("extract_web", ssrf_reason, "SSRF_BLOCKED")
-    net_reason = _network_gate_reason(url, "extract_web")
+    net_reason = _network_gate_reason(
+        url, "extract_web", owner=arguments.get("__user_id")
+    )
     if net_reason:
         return _fail("extract_web", net_reason, "NETWORK_APPROVAL_DENIED")
     if not _HTTPX_OK:

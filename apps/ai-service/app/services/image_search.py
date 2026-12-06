@@ -23,6 +23,7 @@
 
 from __future__ import annotations
 
+import html
 import ipaddress
 import re
 from typing import TYPE_CHECKING, Any
@@ -33,6 +34,8 @@ if TYPE_CHECKING:  # pragma: no cover - 仅类型面
 
 DDG_HTML_URL = "https://duckduckgo.com/"
 DDG_IMAGES_JSON_URL = "https://duckduckgo.com/i.js"
+# 2026-12-06:国内可达的兜底图搜后端(无 key、纯 JSON)。本机 DDG 实测 ConnectTimeout。
+BAIDU_ACJSON_URL = "https://image.baidu.com/search/acjson"
 
 _UA = (
     "Mozilla/5.0 (Windows NT 10.0; Win64; x64) "
@@ -261,6 +264,130 @@ def _parse_images_payload(payload: dict[str, Any], max_results: int) -> list[dic
     return out
 
 
+_TAG_RE = re.compile(r"<[^>]+>")
+
+
+def _clean_title(raw: object) -> str:
+    """百度标题带 <strong> 高亮标签与 HTML 实体,清成纯文本;取不到就给空串。"""
+    text = str(raw or "")
+    if not text:
+        return ""
+    text = _TAG_RE.sub("", text)
+    text = html.unescape(text)
+    return text.strip()
+
+
+def _parse_baidu_payload(
+    payload: dict[str, Any], max_results: int
+) -> list[dict[str, Any]]:
+    """把百度图片 acjson 的 ``data`` 投影成与 DDG 同形的结果。
+
+    字段映射(百度 → 本工具):middleURL/hoverURL → imageUrl、thumbURL → thumbnailUrl、
+    fromURL → sourceUrl、fromPageTitleEnc → title。末项常是空对象,按"缺 imageUrl"跳过。
+    """
+    items = payload.get("data")
+    if not isinstance(items, list):
+        return []
+    out: list[dict[str, Any]] = []
+    for item in items:
+        if len(out) >= max_results:
+            break
+        if not isinstance(item, dict):
+            continue
+        image = item.get("middleURL") or item.get("hoverURL") or item.get("thumbURL")
+        if not isinstance(image, str) or not image.strip():
+            continue
+        thumb = item.get("thumbURL")
+        width = item.get("width")
+        height = item.get("height")
+        parsed: dict[str, Any] = {
+            "title": _clean_title(item.get("fromPageTitleEnc") or item.get("fromPageTitle")),
+            "imageUrl": image.strip(),
+            "thumbnailUrl": str(thumb).strip() if isinstance(thumb, str) else image.strip(),
+            "sourceUrl": str(item.get("fromURL") or "").strip(),
+            "width": width if isinstance(width, int) else 0,
+            "height": height if isinstance(height, int) else 0,
+            "source": "baidu",
+        }
+        parsed["trust"] = assess_trust(parsed)
+        out.append(parsed)
+    return out
+
+
+async def _search_baidu(
+    query: str,
+    max_results: int,
+    *,
+    client: Any | None = None,
+) -> dict[str, Any]:
+    """百度图片检索(国内可达,无 API key)。DuckDuckGo 不通时的兜底后端。
+
+    2026-12-06 立因:本机直连 duckduckgo.com 实测 ``ConnectTimeout``(无出网代理,
+    境外站点不可达),``image_search`` 因此在这台机器上**永远返回 0 条**。
+    百度 acjson 同一台机器实测 200 / 50KB,纯 JSON 无需 token。
+    """
+    headers = {"User-Agent": _UA, "Referer": "https://image.baidu.com/"}
+    own = client is None
+    if own:
+        # httpx 是可选依赖(模块级只在 TYPE_CHECKING 下导入),此处必须局部导入:
+        # 上一版写成模块级 httpx.AsyncClient 直接 NameError,而 NameError 被下方
+        # except 吞成"检索失败",表现是"降级了但永远没结果"。
+        import httpx
+
+        active = httpx.AsyncClient(timeout=12.0, follow_redirects=True)
+    else:
+        active = client
+    try:
+        resp = await active.get(
+            BAIDU_ACJSON_URL,
+            params={
+                "tn": "resultjson_com",
+                "logid": "1",
+                "ipn": "rj",
+                "ct": "201326592",
+                "is": "",
+                "fp": "result",
+                "word": query,
+                "pn": "0",
+                "rn": str(max(10, min(max_results * 2, 60))),
+            },
+            headers=headers,
+        )
+        resp.raise_for_status()
+        payload = resp.json()
+        if not isinstance(payload, dict):
+            raise ValueError("acjson 返回的不是 JSON 对象")
+        results = _parse_baidu_payload(payload, max(1, int(max_results)))
+        results.sort(key=lambda item: item["trust"]["score"], reverse=True)
+        return {
+            "tool": "image_search",
+            "ok": True,
+            "query": query,
+            "results": results,
+            "total": len(results),
+            "backend": "baidu",
+            "message": _summary(results),
+        }
+    except Exception as e:  # noqa: BLE001
+        from .error_detail import describe_exc
+
+        detail, suffix, hint = describe_exc(e, offshore=False)
+        return {
+            "tool": "image_search",
+            "ok": False,
+            "query": query,
+            "results": [],
+            "total": 0,
+            "backend": "baidu",
+            "message": f"图片检索失败: {detail}{hint}",
+            "error": detail,
+            "errorCode": f"IMAGE_SEARCH_{suffix}",
+        }
+    finally:
+        if own:
+            await active.aclose()
+
+
 def _summary(results: list[dict[str, Any]]) -> str:
     """摘要:总条数 + unsafe 条数(有则点名),不让"来源不可信"只藏在明细里。"""
     if not results:
@@ -360,6 +487,28 @@ async def search_images(
         from .error_detail import describe_exc
 
         detail, suffix, hint = describe_exc(e, offshore=True)
+        # 2026-12-06 补:主后端不可达时降级到国内可达的百度图搜。
+        # 只在**未注入 client**的生产路径上降级 —— 注入 client 的调用方(测试)明确
+        # 是在验某一条路径,替它换后端会把"验超时"变成"验成功"。
+        if own_client and suffix == "UNREACHABLE":
+            fb = await _search_baidu(query, max_results)
+            if fb.get("ok"):
+                fb["fallbackFrom"] = f"duckduckgo:{detail}"
+                return fb
+            fb_detail = str(fb.get("error") or "")
+            return {
+                "tool": "image_search",
+                "ok": False,
+                "query": query,
+                "results": [],
+                "total": 0,
+                "message": (
+                    f"图片检索不可达:主后端 DuckDuckGo {detail};"
+                    f"兜底后端百度 {fb_detail or '未知错误'}"
+                ),
+                "error": f"{detail} / {fb_detail}",
+                "errorCode": f"IMAGE_SEARCH_{suffix}",
+            }
         return {
             "tool": "image_search",
             "ok": False,

@@ -58,7 +58,10 @@ from ..core.llm_gateway import llm_gateway
 #     - 数据库: db_query —— 含写操作(UPDATE/DELETE/INSERT),改写数据
 #     - 子 agent: dispatch_subagent —— 派发执行,超出"只读计划"语义
 #     - 排程: schedule_task —— 创建后台任务,改变系统状态
-#     - 电脑控制前缀 computer_* 系列 —— 键鼠/剪贴板/截屏控制,改写本地状态
+#     - 电脑控制前缀 computer_* 系列 —— 键鼠/剪贴板控制改写本地状态。
+#       例外(2026-12-06):computer_screenshot_screen / computer_active_window 是纯观察,
+#       只读屏幕与窗口标题、不写入,与 screenshot_url / vision_analyze 同档,已进本表;
+#       computer_clipboard_get 仍在表外(能读到密码管理器明文凭据,不进计划阶段)。
 #     - 浏览器交互可变: browser_click_element / browser_type_text —— 向远端页面
 #       注入点击/输入,产生副作用(与 agent_loop_v2 高危工具清单一致,故排除)
 READONLY_TOOLS: frozenset[str] = frozenset(
@@ -97,6 +100,10 @@ READONLY_TOOLS: frozenset[str] = frozenset(
         # 视觉/截图
         "screenshot_url",
         "vision_analyze",
+        # 本地屏幕只读观察(2026-12-06):截当前屏幕、读活动窗口标题 —— 与截图/视觉同档,
+        # 只读不改状态;剪贴板读取(clipboard_get)刻意不进(能读到密码类明文)。
+        "computer_screenshot_screen",
+        "computer_active_window",
         # 浏览器观察类(只读)
         "browser_screenshot",
         "browser_scroll",
@@ -130,6 +137,10 @@ READONLY_TOOLS: frozenset[str] = frozenset(
         "word_read",
         "pdf_read",
         "pdf_batch_read",
+        # 财务纯计算(2026-12-06):只读入参、输出明细到 tmp/artifacts,不改业务状态。
+        # 同族的 ai_tax_filing / finance_ledger_ops / finance_tax_ops 是写面,不在此表。
+        "social_insurance_calc",
+        "special_deduction_calc",
     }
 )
 

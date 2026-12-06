@@ -31,6 +31,12 @@ PLAN_TOOL_ALIASES: dict[str, str] = {
     "head": "read_file",
     "grep": "file_search",
     "find": "file_search",
+    # 2026-12-06:OpenAI/Claude 生态的惯用名 `web_search` 与本仓注册名 `search_web`
+    # 词序相反,模型写前者是常态;而 `web_search` 已被 `_MODEL_HIDDEN_TOOL_ALIASES`
+    # 从模型清单面隐藏(两枚同义件只留一枚),于是计划器按"不在会话可见面"整份拒掉:
+    # `TOOL_NOT_VISIBLE: step[0] 工具不在当前会话可见面: web_search`。
+    # 收口到真名后计划可执行(dispatch 层两枚都可达,收口只改名字不改能力)。
+    "web_search": "search_web",
 }
 
 # run_tool_plan 的“只读”承诺必须在执行前真的守住:此前只挡了高危名单,
@@ -79,6 +85,12 @@ PLAN_READ_ONLY_EXACT: frozenset[str] = frozenset(
         "workflow_instance_status",
         "todo_read",
         "social_insurance_calc",
+        # 2026-12-06:与 social_insurance_calc 同族的纯计算工具,当时只登记了前者。
+        # 后果是「个税专项附加 + 社保」这类纯算数计划被判含非只读步骤 ⇒ 整份计划进审批
+        # ⇒ 60 秒无人点 ⇒ Approval timeout(评测 task-fin-tax-social 就卡在这)。
+        # 它只读 employees/period 入参、输出明细到 tmp/artifacts,不改任何业务状态,
+        # 与 generate_chart(同在 READONLY_TOOLS)同档。
+        "special_deduction_calc",
         "edu_list_arrears",
         "edu_payment_summary",
     }

@@ -99,6 +99,13 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 📚 Docs:记录 Vip 页头归位与知识库搜索框修复 (9dce417dc)
+- 🐞 Fix:修复 Vip 页头错位与知识库搜索框宽度 (7a10dfe0d)
+- 🚀 Feature/Improvement:收编帮助文章详情页(复用阅读屏)(第 32 批) (c7cbbdd1f)
+- 🚀 Feature/Improvement:收编 AI 世界详情页(补 footer 槽)(第 31 批) (81caadad1)
+- 🚀 Feature/Improvement:收编圈子发帖页(推翻原 desktop-only 裁决)(第 30 批) (4f350b148)
+- 🚀 Feature/Improvement:收编工具检索/网关/计划模式/技能与测试改动 (85a22ad02)
+- 🐞 Fix:取消模型目录保底,历史代一律不进目录 (32da9b864)
 - 🚀 Feature/Improvement:实名认证审核页与自动审核 (bad8251fb)
 - 📚 Docs:报告补齐 AI 增量五问并过接受度自检 (5745fea0d)
 - 📚 Docs:Web 全页收编共享屏的收益与穷尽边界报告 (9b96351df)
