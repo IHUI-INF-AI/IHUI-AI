@@ -799,6 +799,14 @@ export default function RelayKeysPage() {
                 </Button>
               </div>
               <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
+              {/* 2026-12-06 新增:零门槛入口——不会开 PowerShell 的用户直接下载 .cmd 双击运行 */}
+              <a
+                href="/downloads/ihui-codex-setup.cmd"
+                download
+                className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-background px-2.5 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/10"
+              >
+                下载双击安装包（不会命令行也能装）
+              </a>
             </div>
             {/* 2026-12-05 新增:测试连接自检——用当前完整凭证请求平台模型列表,
                 一次验证「凭证有效 + 网络可达 + 余额就绪」,客户不用来回问客服 */}
