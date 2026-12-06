@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI 總管",
+    "masterHint": "一句話交代，自己拆解並派給智慧體",
     "profile": "我的",
     "agents": "智慧體",
     "courses": "課程"

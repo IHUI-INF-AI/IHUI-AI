@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI Master",
+    "masterHint": "Say it once — it plans and dispatches to agents",
     "profile": "Profile",
     "agents": "Agents",
     "courses": "Courses"
