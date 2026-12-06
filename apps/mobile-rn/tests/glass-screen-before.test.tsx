@@ -118,5 +118,20 @@ describe('GlassScreen 夹层布局', () => {
     expect(screen.getByText('副标题').style.textAlign).toBe('center')
     expect(screen.getByTestId('titleBox').style.flexGrow).toBe('0')
   })
+
+  it('带 onPress 的 View 不会被误当标题容器吞进中心列', () => {
+    const BackStub = (_props: { onPress?: () => void }) => createElement(View, { testID: 'back' })
+    const ActionStub = (_props: { onPress?: () => void }) =>
+      createElement(View, { testID: 'action' }, createElement(Text, null, '保存'))
+    render(
+      createElement(
+        GlassHeader,
+        null,
+        createElement(BackStub, { key: 'back', onPress: () => {} }),
+        createElement(ActionStub, { key: 'action', onPress: () => {} }),
+      ),
+    )
+    expect(screen.getByText('保存').style.textAlign).not.toBe('center')
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
