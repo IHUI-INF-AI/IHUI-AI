@@ -50,8 +50,14 @@ $hostAddr = if ($env:IHUI_WEB_HOST) { $env:IHUI_WEB_HOST } else { '0.0.0.0' }
 # 打到旧 8802，新接口 404，页面却看起来正常）。这里按 API 端口算出期望值并核对
 # 构建产物，对不上直接拒绝启动，避免“进程换了、代码没换”的假切换。
 $apiPort = if ($env:IHUI_API_PORT) { [int]$env:IHUI_API_PORT } else { 8802 }
-$expectedApiBase = "http://127.0.0.1:$apiPort"
-if (-not $env:IHUI_API_PROXY_TARGET) { $env:IHUI_API_PROXY_TARGET = $expectedApiBase }
+# 反代目标以显式 IHUI_API_PROXY_TARGET 为准，否则按 API 端口推导；两者必须与构建产物
+# 完全一致。此前只用端口推导，导致调用方明明传了 8805 目标，仍被按默认 8802 判失败。
+$expectedApiBase = if ($env:IHUI_API_PROXY_TARGET) {
+  $env:IHUI_API_PROXY_TARGET.TrimEnd('/')
+} else {
+  "http://127.0.0.1:$apiPort"
+}
+$env:IHUI_API_PROXY_TARGET = $expectedApiBase
 $routesManifest = Join-Path $web '.next-prod\routes-manifest.json'
 if (Test-Path -LiteralPath $routesManifest) {
   $manifest = Get-Content -LiteralPath $routesManifest -Raw | ConvertFrom-Json
