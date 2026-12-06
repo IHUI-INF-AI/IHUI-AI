@@ -4058,6 +4058,16 @@ async def llm_complete(
         if _billing_uid
         else {}
     )
+    # 2026-12-07:测连通(metadata.testOnly)属内部探活 —— 成败只写模型健康状态,
+    # 不计用户级 SLO 与上游尝试/错误指标。路由层打标:request.state 供审计中间件收口,
+    # ContextVar 供网关内 complete/递归重试/流式分支自动继承。
+    _probe_call = bool(isinstance(req.metadata, dict) and req.metadata.get("testOnly"))
+    _probe_token = None
+    if _probe_call:
+        from ..middleware.llm_metrics import mark_probe_call, reset_probe_call
+
+        request.state.probe_call = True
+        _probe_token = mark_probe_call()
     try:
         result = await llm_gateway.complete(
             messages, model=req.model, owner_uuid=owner_uuid, **_billing_kwargs, **kwargs
@@ -4071,6 +4081,11 @@ async def llm_complete(
                 req.model or "", False, f"{type(exc).__name__}: {exc}"
             )
         raise
+    finally:
+        if _probe_token is not None:
+            from ..middleware.llm_metrics import reset_probe_call
+
+            reset_probe_call(_probe_token)
     # 单模型"测试连通"结果即时同步到模型级健康状态(2026-11-07 立):
     # 测试失败 => 该模型立刻从 /llm/models 列表消失,不必等 30 分钟自动复测。
     if isinstance(req.metadata, dict) and req.metadata.get("testOnly"):
@@ -4705,6 +4720,9 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
     await _ensure_restricted_model_access(request, req.model)
     if req.metadata is not None:
         await record_raw_metadata(req.metadata)
+    # 2026-12-07:测连通探活(metadata.testOnly)隔离出用户 SLO,与非流式端点同源。
+    if isinstance(req.metadata, dict) and req.metadata.get("testOnly"):
+        request.state.probe_call = True
     owner_uuid = _resolve_owner_uuid(request)
     # 逐条落库(2026-10-22):llm_call_logs 归属主体 = JWT 令牌主体,在本端点入口
     # 一次性解析并显式下传给网关(不从 owner_uuid 反推、不信客户端自报);
@@ -4989,6 +5007,12 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
         # 提问标记解析器:检测 LLM 输出中的 [[ASK_USER:JSON]] 标记,转换为结构化 question 事件
         # 标记本身从内容中剥离,不污染对话文本;跨 chunk 分片自动累积
         question_parser = QuestionStreamParser()
+        # 2026-12-07:测连通探活(metadata.testOnly)在生成器内打上下文标记,网关 astream
+        # 内的尝试/错误/用户级埋点据此跳过 SLO 计数(与非流式 /llm/complete 同一道隔离)。
+        if isinstance(req.metadata, dict) and req.metadata.get("testOnly"):
+            from ..middleware.llm_metrics import mark_probe_call
+
+            mark_probe_call()
         # 工具调用历史(2026-07-31 立,A2 任务:tool-summary SSE 事件聚合统计用)
         # 每次 tool-call-start 事件发出时 append 一条记录,tool-result 事件到达时更新 result/durationMs/isError。
         # 在 SSE 流末尾(每个 done 事件之前)聚合统计,发出 tool-summary 事件。

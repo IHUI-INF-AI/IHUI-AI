@@ -483,6 +483,16 @@ class ModelAvailabilityService:
                                 last_check=time.time(),
                                 error="key configured in env but no api_base to ping",
                             )
+            else:
+                # 2026-12-07:既无配置 key、又不属于 zero_cost/local 的厂商(cursor/zcode/
+                # opencode/minimax 等未接渠道)直接判 NOT_CONFIGURED,不发起真实对话探测,
+                # 避免 401/404/5xx 探活噪音灌进健康面板与上游错误统计。
+                async with self._lock:
+                    self._health[p.provider_code] = ProviderHealth(
+                        status=ProviderHealthStatus.NOT_CONFIGURED,
+                        last_check=time.time(),
+                        error="no api key configured",
+                    )
 
         # 并发 ping
         semaphore = asyncio.Semaphore(PING_CONCURRENCY)

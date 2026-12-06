@@ -1367,7 +1367,9 @@ def _default_model_chain() -> list[str]:
     # 2026-10-26:末位兜底原为 stepfun/step-3.7-flash。stepfun 订阅失效
     # (余额 -0.09 CNY,chat 恒定 400)且机主明确不再续费 ⇒ 永久退役,换成 2026-10-26
     # 实测直连 200 的两条腿(与 COMBO_CHAINS.maximize-free 同序)。
-    return chain or ["agnes/agnes-2.5-flash", "pollinations/openai-fast"]
+    # 2026-12-07:末位兜底原为 agnes/pollinations 已耗尽免费渠道,改号池实测腿,
+    # 与 _default_fallbacks(5716)同一口径;只动常量,不改选链逻辑。
+    return chain or ["ihui_relay/raccoon/sn-qwen4-max", "workbuddy/deepseek-v4-flash"]
 
 
 def _infer_tier_from_model_id(model_id: str) -> int:
@@ -5714,9 +5716,8 @@ class FallbackRouter:
         # 用户自配本地模型时使用,绝不进默认链/兜底链。configure()/set_default_fallbacks()
         # 均可覆盖本默认;置空表即关闭。
         self._default_fallbacks: list[str] = [
-            "pollinations/openai-fast",
-            "agnes/agnes-3.0-flash",
-            "agnes/agnes-2.5-flash",
+            "ihui_relay/raccoon/sn-qwen4-max",
+            "workbuddy/deepseek-v4-flash",
         ]
         # 2026-12-04 立:号池强模型降级链。千问4(Qwen4-Max)全线失败(额度耗尽/上游 5xx/
         # 桥断)时,同一号池里的 MiniMax-M4 兜底 —— 同一套凭据、同一条网关,不需要任何
