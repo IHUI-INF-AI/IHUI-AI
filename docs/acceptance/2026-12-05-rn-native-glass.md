@@ -31,11 +31,11 @@
 - Android 16 真机（`2411DRN47C`，SDK 36.0）→ 现有 debug APK 报 `Unable to load script`，Metro 与 `adb reverse` 均正常但应用未发起 bundle 请求；本项未判定
 - Android 16 debug 明文根因 → main 的 `network_security_config.xml` 写了 `cleartextTrafficPermitted="false"`，它的优先级高于 debug 清单的 `usesCleartextTraffic="true"`，Metro 的 HTTP 被系统拦掉。已新增 debug 源集同名资源覆盖（插件 `withDebugNetworkSecurityConfig.cjs`），合并后的 `merged_res/debug` 已证 `cleartextTrafficPermitted=true`；`pm clear` 冷启动后设备出现 Metro `Bundling 81%` 进度条，证明 HTTP 已放行。完整首屏仍受并发 `pnpm install --force` 破坏 node_modules（`lucide-react-native`、`react-native-css-interop` 文件被裁剪）影响，本项未判定
 - iOS 26 → GitHub Actions run `47510061453`（commit `82e35cc8942030c315cc6c9bb9bfb85c1cb6c1ea`，已包含玻璃提交 `260e600e`）→ **success**：prebuild、CocoaPods、Xcode Release 编译、IPA 打包、Release 资产发布全部通过；证明 `expo-glass-effect` 能在 macOS 26 / Xcode 26 工具链中编译进包，但尚未做模拟器或真机截图
-- 双远端 → `260e600eb9a49915e030a13da670bdfa33f52807` 已同时进入 `origin/main` 与 `gitee/main`
+- 双远端 → 本次两个提交 `dc31e48617a4a97845ee19866a79a02c9d8f3b6d`（共享页头插槽）与 `a0e2da50bbefb0a3ba67ee3d1a70f1b7a2dd79be`（192 个共享页头）已同时进入 `origin/main` 与 `gitee/main`；核对时刻两支 tip 同为 `5fb5e1af13fa88d5e0dbb2e4f606d11c9c84579b`（该 tip 还包含共享工作区其他会话并行提交）
 
 ## AI 增量
 
-不适用：本次只调整移动端顶栏与底栏的原生玻璃材质和取样边界，不新增用户可见的 AI 能力入口或智能体工具。
+不适用：本次只调整移动端顶栏、底栏与共享页头的原生玻璃材质和取样边界，不新增用户可见的 AI 能力入口或智能体工具。
 
 ## 后续工作
 
