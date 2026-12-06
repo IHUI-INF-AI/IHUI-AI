@@ -195,7 +195,7 @@ vi.mock('@ihui/ui-native', () => ({
  */
 vi.mock('@ihui/rn-app', () => ({
   BackChevron: () => null,
-  GlassHeader: ({ children }: { children?: unknown }) => createElement('div', null, children),
+  GlassHeader: ({ children }: { children?: ReactNode }) => createElement('div', null, children),
   getTokens: () => ({
     surface: { bg: '#ffffff', card: '#fafafa' },
     brand: { cta: '#000000', ctaForeground: '#ffffff' },

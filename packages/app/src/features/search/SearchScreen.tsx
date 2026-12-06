@@ -221,9 +221,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-      // 标题栏与状态栏之间留一档呼吸位；搜索框再与标题栏拉开两档，
-      // 避免页面一进来输入框贴着标题（2026-12-06 用户实报）。
-      paddingTop: rnSpacing.lg,
     },
     headerBlock: {
       marginBottom: rnSpacing['2xl'],
@@ -281,14 +278,14 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xl'],
       fontSize: rnType.bodySm.size,
       lineHeight: 20,
-      color: tk.text.secondary,
+      color: tk.text.tertiary,
       textAlign: 'center',
     },
     error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.sm },
     separator: { height: 12 },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,

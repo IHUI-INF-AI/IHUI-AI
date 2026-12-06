@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { getTokens } from '../theme/tokens'
+import { getTokens, tokens as tk } from '../theme/tokens'
 import { useGlassScreenSource } from './GlassScreen'
 
 /**
@@ -298,7 +298,7 @@ function centerTitleTexts(node: ReactNode): ReactNode {
  * 只比 `node.type === View` 会让嵌在标题容器里的第二层 View 停止递归,
  * 里面的标题文本仍然靠左(真机日志同款问题)。
  */
-function isViewNode(node: ReactNode): boolean {
+function isViewNode(node: ReactNode): node is ReactElement<{ children?: ReactNode }> {
   if (!isValidElement(node)) return false
   if (node.type === View || node.type === 'View') return true
   const type = node.type as unknown as { displayName?: string; name?: string }

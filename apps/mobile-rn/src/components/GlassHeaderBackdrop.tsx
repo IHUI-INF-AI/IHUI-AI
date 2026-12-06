@@ -7,6 +7,8 @@ import { StyleSheet, View } from 'react-native'
 import { loadAndroidGlassModule, nativeGlassTarget } from '../theme/native-glass'
 import { NativeGlassSurface } from './NativeGlassSurface'
 import { NavGlassAmbient } from './NavGlassAmbient'
+import { useTheme } from '../context/ThemeContext'
+import { tokens as tk } from '../theme/active-tokens'
 
 /**
  * 共享屏页头的 RN 真玻璃背景(2026-12-06)。
@@ -27,6 +29,8 @@ export function GlassHeaderBackdrop({
   const target = nativeGlassTarget()
   const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const sourceId = `ihui-header-ambient-${rawId}`
+  const { resolvedTheme } = useTheme()
+  const baseColor = resolvedTheme === 'dark' ? tk.surface.dark : tk.surface.light
 
   if (!target) return null
 
@@ -56,6 +60,8 @@ export function GlassHeaderBackdrop({
     <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
       {GlassBackdropSource ? (
         <GlassBackdropSource name={sourceId} style={StyleSheet.absoluteFill} pointerEvents="none">
+          {/* 取样源必须有实底，NavGlassAmbient 自身是半透明；否则 capture 读到透明并渲染成黑条。 */}
+          <View style={[StyleSheet.absoluteFill, { backgroundColor: baseColor }]} />
           <NavGlassAmbient borderRadius={borderRadius} />
         </GlassBackdropSource>
       ) : (
