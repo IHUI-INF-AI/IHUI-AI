@@ -11,9 +11,11 @@ import { useTranslations, useLocale } from 'next-intl'
 import { ArrowLeft, Loader2, CheckCircle, XCircle, Clock, Wallet } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
+import { syncPaymentStatus } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
 
@@ -106,6 +108,7 @@ export default function OrderDetailPage() {
     data: order,
     isLoading,
     error,
+    refetch,
   } = useQuery({
     queryKey: ['order', params.id],
     queryFn: () => fetchOrder(params.id),
@@ -157,6 +160,41 @@ export default function OrderDetailPage() {
         <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
           {(error as Error)?.message ?? t('empty')}
         </div>
+        <AiDiagnosisCard
+          ctx={{
+            channel: 'list',
+            errorCode: 'order.detail_load_failed',
+            errorText: (error as Error)?.message,
+          }}
+          plan={{
+            id: 'order-detail-reload',
+            title: '订单详情加载失败',
+            steps: [
+              {
+                id: 'reload-order',
+                label: '重新加载订单',
+                kind: 'read',
+                run: () => refetch().then(() => undefined),
+              },
+              {
+                id: 'sync-payment',
+                label: '主动同步支付状态',
+                kind: 'write',
+                // 幂等对账:只向支付渠道核对结果并回写订单状态,没有可逆状态需要回滚
+                run: async () => {
+                  const res = await syncPaymentStatus(params.id)
+                  if (!res.success) throw new Error(res.error || '同步失败')
+                },
+              },
+              {
+                id: 'reload-order-after-sync',
+                label: '刷新订单状态',
+                kind: 'read',
+                run: () => refetch().then(() => undefined),
+              },
+            ],
+          }}
+        />
       </div>
     )
   }
