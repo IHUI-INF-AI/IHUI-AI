@@ -1223,6 +1223,9 @@ def fetch_ws_ticket(api_base: str, access_token: str) -> str:
             "Authorization": f"Bearer {access_token}",
             "X-Requested-With": "XMLHttpRequest",
             "Content-Type": "application/json",
+            # Cloudflare WAF 按 UA 拦截扫描器：Python-urllib 默认 UA 会被 /ws/ticket
+            # 直接 403（2026-12-06 实测：curl/PowerShell 同 URL 均 200，仅 Python 403）。
+            "User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)",
         },
         data=b"{}",
     )
@@ -1239,7 +1242,11 @@ def login_for_token(api_base: str, account: str, password: str) -> str:
     req = urllib.request.Request(
         api_base.rstrip("/") + "/api/auth/login",
         method="POST",
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            # 同上：Cloudflare WAF 拦 Python 默认 UA，换票失效后的自动重登也会 403。
+            "User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)",
+        },
         data=json.dumps({"account": account, "password": password}).encode(),
     )
     with urllib.request.urlopen(req, timeout=15) as resp:

@@ -20,11 +20,11 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
-import { rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
-import { API_BASE_URL, WEB_BASE_URL } from '../lib/config'
+import { fetchApi } from '@ihui/api-client'
+import { WEB_BASE_URL } from '../lib/config'
 import {
   hostingStatus,
   openAccessibilitySettings,
@@ -75,14 +75,16 @@ export function RemoteScreen() {
       return
     }
     try {
-      const res = await fetch(`${API_BASE_URL}/api/remote/devices`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const body = (await res.json()) as { data?: OnlineDevice[] }
+      // 走统一客户端而不是裸 fetch:401 时由 api-client 自动续期并重试。
+      // 裸 fetch 的旧写法在 access token 过期时只会得到 401,页面笼统报「读取失败」,
+      // 用户不知道是 token 过期还是网络坏(2026-12-06 模拟器实测)。
+      const r = await fetchApi<OnlineDevice[]>('/api/remote/devices')
       if (!aliveRef.current) return
-      if (res.ok && Array.isArray(body?.data)) {
-        setDevices(body.data)
+      if (r.success && Array.isArray(r.data)) {
+        setDevices(r.data)
         setError('')
+      } else if (r.status === 401 || r.status === 403) {
+        setError('登录已过期：到「我的」重新登录一次就能看到电脑')
       } else {
         setError('设备列表读取失败，稍后自动重试')
       }
@@ -242,11 +244,11 @@ export function RemoteScreen() {
             ) : null}
             {hostRunning ? (
               <>
-                <Text className={faint} style={{ fontSize: rnType.caption.size }}>
+                <Text className={`text-[11px] ${faint}`}>
                   推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
                 </Text>
                 <TouchableOpacity onPress={() => void openBatterySettings()}>
-                  <Text className={faint} style={{ fontSize: rnType.caption.size }}>
+                  <Text className={`text-[11px] ${faint}`}>
                     息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
                   </Text>
                 </TouchableOpacity>
