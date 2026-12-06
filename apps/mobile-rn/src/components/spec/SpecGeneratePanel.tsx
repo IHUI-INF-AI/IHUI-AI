@@ -175,6 +175,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     const text = result?.spec ?? ''
     if (!text) return
     setCopyNotice('')
+    setTasksNotice('')
     setCopyError('')
     try {
       await Clipboard.setString(text)
@@ -195,6 +196,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     })
     const text = `\n## Spec 拆分任务(${date})\n\n${lines.join('\n')}\n`
     setTasksNotice('')
+    setCopyNotice('')
     setCopyError('')
     try {
       await Clipboard.setString(text)
