@@ -62,7 +62,7 @@ export default function ManualDeveloperAccessPage() {
               弹窗会显示<strong>完整接入凭证</strong>（形如 <code className="rounded bg-muted px-1 text-label">ihui_xxx.sk_yyy</code>
               ）。<strong>这个凭证只显示一次</strong>，请立即点复制保存
             </li>
-            <li>弹窗里点「测试连接」，会验证凭证是否可用；再点「一键接入」复制安装命令</li>
+            <li>弹窗里点「下载一键安装包（已含密钥）」即可；点「测试连接」可当场自检。忘记保存就回列表点「重置」换一个新凭证</li>
           </ol>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <Lightbulb className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
@@ -76,52 +76,46 @@ export default function ManualDeveloperAccessPage() {
         <h2 className="text-heading font-bold">8.2 一键接入 Codex（推荐，全程自动）</h2>
         <div className="font-[weight:inherit] rounded-lg border bg-card p-3 space-y-3 text-body">
           <p className="text-muted-foreground">
-            复制下面这行命令，粘贴到 PowerShell 窗口回车，然后按提示粘贴刚才保存的「完整接入凭证」。脚本会自动完成：
-            安装 Node.js（缺则自动装）→ 安装 Codex → 写入配置 → 保存凭证 → 真实调用验证。
+            最省事的方式：打开接入向导，粘贴「完整接入凭证」就能生成含密钥的双击安装包。
+            脚本自动完成装 Node → 装 Codex → 写配置 → 真实调用验证。
           </p>
-          <div className="space-y-2">
-            <div className="text-label font-medium">方式 A · 一行命令（Windows PowerShell）</div>
-            <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
-              <code>{PS1_CMD}</code>
-            </pre>
-            <div className="text-label font-medium">方式 B · 完全不懂命令？下载双击安装包（Windows，最省事）</div>
-            <p className="text-label text-muted-foreground">
-              <strong>首选</strong>：在「创建成功」弹窗里点
-              <strong>「下载一键安装包（已含密钥，双击即装）」</strong>
-              —— 密钥已经写进安装包，下载后直接双击，全程不用复制粘贴任何东西。
-              也可以下载通用安装包（运行后按提示粘贴凭证）：
-              <a
-                href="/downloads/ihui-codex-setup.cmd"
-                className="ml-1 font-medium text-primary underline underline-offset-2"
-                download
-              >
-                下载 ihui-codex-setup.cmd
-              </a>
-              （若系统提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可）
-            </p>
-            <p className="text-label text-muted-foreground">
-              📺 想先看「三步图文 + 60 秒视频」演示？
-              <a
-                href="/downloads/connect.html"
-                target="_blank"
-                rel="noreferrer"
-                className="ml-1 font-medium text-primary underline underline-offset-2"
-              >
-                三步接入演示页
-              </a>
-            </p>
-            <p className="text-label text-muted-foreground">
-              🍎 Mac 用户：创建弹窗里点「下载 Mac 一键包（.command）」，下载后
-              <b>右键 → 打开</b>即可自动安装（首次可能需在「系统设置 → 隐私与安全性」点「仍要打开」）。
-            </p>
-            <div className="text-label font-medium">macOS / Linux（终端）</div>
-            <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
-              <code>{SH_CMD}</code>
-            </pre>
+          <div className="flex flex-wrap gap-2">
+            <a
+              href="/downloads/start.html"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-md bg-primary px-3 py-1.5 text-label font-medium text-primary-foreground hover:opacity-90"
+            >
+              🧭 打开接入向导（粘贴即装）
+            </a>
+            <a
+              href="/downloads/connect.html"
+              target="_blank"
+              rel="noreferrer"
+              className="rounded-md border px-3 py-1.5 text-label font-medium text-primary hover:bg-primary/10"
+            >
+              先看 60 秒演示
+            </a>
           </div>
+          <p className="text-label text-muted-foreground">
+            也可以在「创建成功」弹窗里点一次「下载一键安装包」：Windows 出 <code className="rounded bg-muted px-1">.cmd</code>，
+            macOS 出 <code className="rounded bg-muted px-1">.command</code>（首次右键 → 打开）。
+            系统提示「Windows 已保护你的电脑」时点「更多信息 → 仍要运行」。
+          </p>
+          <details className="rounded-md border px-3 py-2">
+            <summary className="cursor-pointer text-label font-medium">进阶：手动命令（PowerShell / macOS 终端）</summary>
+            <div className="mt-2 space-y-2">
+              <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
+                <code>{PS1_CMD}</code>
+              </pre>
+              <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
+                <code>{SH_CMD}</code>
+              </pre>
+            </div>
+          </details>
           <p className="font-[weight:inherit] rounded bg-muted/60 p-3 text-label">
             <Terminal className="mr-1 inline h-3.5 w-3.5 align-text-bottom" aria-hidden />
-            看到「✔ 接入成功！你的 Codex 已经连上智汇AI 模型」就完成了。以后打开终端输入 <code className="rounded bg-muted px-1">codex</code> 即可使用。
+            看到「✔ 接入成功」后，新开终端输入 <code className="rounded bg-muted px-1">codex</code> 即可使用。
           </p>
         </div>
       </section>
