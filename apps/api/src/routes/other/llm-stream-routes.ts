@@ -20,10 +20,18 @@ import { traceIdFromRequest } from '../../utils/trace-context.js'
 const llmStreamSchema = z.object({
   messages: z
     .array(
-      z.object({
-        role: z.enum(['user', 'assistant', 'system']),
-        content: z.string().min(1).max(32000),
-      }),
+      z
+        .object({
+          // 2026-12-06:tool 角色是 agent 多轮的合法消息 —— ai-service 的 LLMMessage
+          // (app/types/api_client.py) 本来就写 Literal["user","assistant","system","tool"]。
+          // 这里只放三种 ⇒ CLI 一旦带上工具结果就 400,文案正是台账里那条
+          // `Invalid option: expected one of "user"|"assistant"|"system"`。
+          // 转发面必须原样透传(assistant.tool_calls / tool_call_id 丢一个上游就不认),
+          // 故补 'tool' 并 passthrough 未列字段,不在此处做语义裁剪。
+          role: z.enum(['user', 'assistant', 'system', 'tool']),
+          content: z.string().min(1).max(32000),
+        })
+        .passthrough(),
     )
     .min(1)
     .max(50),
