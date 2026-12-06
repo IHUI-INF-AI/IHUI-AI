@@ -65,12 +65,22 @@ const createPlazaSchema = z.object({
 // =============================================================================
 
 export const plazaRoutes: FastifyPluginAsync = async (server) => {
-  server.addHook('preHandler', async (request: FastifyRequest, reply: FastifyReply) => {
-    if (!(await checkAuth(request, reply))) return
-  })
+  // 2026-12-06:整组强制鉴权改成逐路由。GET /list 与 GET /:id 是公开浏览面 ——
+  // 与 apps/web 的 (main)/plaza 没有登录守卫一致(游客可看需求广场),
+  // 小程序 H5 游客进来也不会再吃 401 显示"加载失败"。
+  // 写操作(POST /、PUT /:id、DELETE /:id)与 /need(私有需求偏好)保留鉴权。
+  const requireAuth = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    await checkAuth(request, reply)
+  }
+  // 公开读:不带 Authorization 头直接放行(游客可看广场/详情,与 web 一致);
+  // 带了头就照常校验 —— 过期/伪造的票仍返回 401,不让用户误以为登录态还活着。
+  const optionalAuth = async (request: FastifyRequest, reply: FastifyReply): Promise<void> => {
+    if (!request.headers.authorization) return
+    await checkAuth(request, reply)
+  }
 
   // GET /list - 广场智能体列表
-  server.get('/list', async (request, reply) => {
+  server.get('/list', { preHandler: optionalAuth }, async (request, reply) => {
     const parsed = plazaListQuerySchema.safeParse(request.query)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -121,7 +131,7 @@ export const plazaRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ list, total: totalRows[0]?.count ?? 0, page, pageSize }))
   })
 
-  server.post('/', async (request, reply) => {
+  server.post('/', { preHandler: requireAuth }, async (request, reply) => {
     const parsed = createPlazaSchema.safeParse(request.body)
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -163,7 +173,7 @@ export const plazaRoutes: FastifyPluginAsync = async (server) => {
     budget: z.string().max(32).default(''),
   })
 
-  server.get('/need', async (request, reply) => {
+  server.get('/need', { preHandler: requireAuth }, async (request, reply) => {
     const { list } = await findUserPreferences(request.userId!, USER_PREFERENCE_GROUPS.plazaNeed)
     const row = list.find((p) => p.key === 'profile')
     let profile: unknown = {}
@@ -177,7 +187,7 @@ export const plazaRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(profile))
   })
 
-  server.post('/need', async (request, reply) => {
+  server.post('/need', { preHandler: requireAuth }, async (request, reply) => {
     const parsed = plazaNeedSchema.safeParse(request.body ?? {})
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
@@ -191,7 +201,7 @@ export const plazaRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success(parsed.data))
   })
 
-  server.get('/:id', async (request, reply) => {
+  server.get('/:id', { preHandler: optionalAuth }, async (request, reply) => {
     const parsed = z.object({ id: z.uuid() }).safeParse(request.params)
     if (!parsed.success) return reply.status(400).send(error(400, '无效的广场条目 ID'))
     const [item] = await db
@@ -207,7 +217,7 @@ export const plazaRoutes: FastifyPluginAsync = async (server) => {
   const updatePlazaSchema = createPlazaSchema.partial().extend({
     taskStatus: z.string().max(20, 'taskStatus 过长').optional(),
   })
-  server.put('/:id', async (request, reply) => {
+  server.put('/:id', { preHandler: requireAuth }, async (request, reply) => {
     const idParsed = z.object({ id: z.uuid() }).safeParse(request.params)
     if (!idParsed.success) return reply.status(400).send(error(400, '无效的广场条目 ID'))
     const parsed = updatePlazaSchema.safeParse(request.body)
@@ -251,7 +261,7 @@ export const plazaRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // DELETE /:id — 删除广场需求(G-962 #85: 消费方 business.ts:268,仅创建者本人可删)
-  server.delete('/:id', async (request, reply) => {
+  server.delete('/:id', { preHandler: requireAuth }, async (request, reply) => {
     const idParsed = z.object({ id: z.uuid() }).safeParse(request.params)
     if (!idParsed.success) return reply.status(400).send(error(400, '无效的广场条目 ID'))
     const [existing] = await db
