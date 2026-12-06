@@ -1215,6 +1215,7 @@
     "empty": "No browsing history",
     "loadFailed": "Failed to load history",
     "refresh": "Refresh",
+    "clear": "Clear",
     "title": "Browsing History",
     "type": {
       "article": "Article",

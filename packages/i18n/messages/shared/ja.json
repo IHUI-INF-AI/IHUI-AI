@@ -1101,6 +1101,7 @@
     "empty": "閲覧履歴がありません",
     "loadFailed": "履歴の読み込みに失敗しました",
     "refresh": "更新",
+    "clear": "クリア",
     "title": "閲覧履歴",
     "type": {
       "article": "記事",

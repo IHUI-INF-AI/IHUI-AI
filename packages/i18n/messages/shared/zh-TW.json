@@ -1215,6 +1215,7 @@
     "empty": "暫無瀏覽歷史",
     "loadFailed": "載入歷史失敗",
     "refresh": "重新整理",
+    "clear": "清空",
     "title": "瀏覽歷史",
     "type": {
       "article": "文章",

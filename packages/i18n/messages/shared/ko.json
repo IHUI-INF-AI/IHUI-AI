@@ -1101,6 +1101,7 @@
     "empty": "검색 기록이 없습니다",
     "loadFailed": "기록 로드에 실패했습니다",
     "refresh": "새로고침",
+    "clear": "지우기",
     "title": "검색 기록",
     "type": {
       "article": "기사",

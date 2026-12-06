@@ -32,6 +32,8 @@ export function HistoryScreen({
   onPressItem,
   onBack,
   colorScheme = 'light',
+  onClear,
+  clearing = false,
 }: HistoryScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -58,6 +60,19 @@ export function HistoryScreen({
       <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('history.title')}</Text>
+        {onClear ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityState={{ disabled: clearing }}
+            disabled={clearing}
+            onPress={onClear}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={[styles.clearText, clearing && styles.clearTextDisabled]}>
+              {t('history.clear')}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity
           accessibilityRole="button"
           onPress={onRefresh}
@@ -123,6 +138,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     refreshText: { fontSize: rnType.body.size, color: tk.success.deepText },
+    clearText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    clearTextDisabled: { opacity: 0.45 },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,

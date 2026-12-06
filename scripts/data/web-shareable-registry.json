@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "web-richer": 35,
+    "web-richer": 34,
     "desktop-only": 59,
-    "adopted": 8,
+    "adopted": 9,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -355,8 +355,8 @@
     },
     {
       "route": "member/history",
-      "verdict": "web-richer",
-      "reason": "Web 有清除历史 mutation,HistoryScreen 无 onClear 槽位"
+      "verdict": "adopted",
+      "reason": "第六批收编:共享屏补 onClear 后,web 只做取数与时间格式化"
     },
     {
       "route": "member/settings",

@@ -179,6 +179,14 @@ export interface HistoryScreenProps {
   onBack: () => void
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
+  /**
+   * 清空历史(可选,2026-12-06 增补)。给了才渲染页头「清空」按钮 ——
+   * 此前 Web 浏览历史有清空、共享屏没有 ⇒ 该页只能整页手抄。
+   * 确认弹窗由宿主负责(屏内不做二次确认,RN 与 Web 的系统确认形态不同)。
+   */
+  onClear?: () => void
+  /** 清空进行中(可选);真值时按钮禁用 */
+  clearing?: boolean
 }
 
 /** 证书状态(与后端 /api/certificates 契约对齐) */
