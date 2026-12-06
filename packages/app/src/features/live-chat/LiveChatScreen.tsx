@@ -10,8 +10,8 @@ import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 直播聊天消息(平台注入,字段对齐 mobile-rn LiveChatScreen ChatMsg) */
@@ -84,13 +84,13 @@ export function LiveChatScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('liveChat.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <FlatList
@@ -127,7 +127,7 @@ export function LiveChatScreen({
           <Text style={styles.sendText}>{t('liveChat.send')}</Text>
         </TouchableOpacity>
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

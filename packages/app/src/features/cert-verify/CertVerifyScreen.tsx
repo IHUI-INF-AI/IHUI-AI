@@ -9,8 +9,8 @@ import type { CertVerifyScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /** 证书验证共享屏 — props 注入式跨端组件 */
@@ -33,12 +33,12 @@ export function CertVerifyScreen({
   const canSubmit = certNo.trim().length > 0 && !loading
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('certVerify.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -100,7 +100,7 @@ export function CertVerifyScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

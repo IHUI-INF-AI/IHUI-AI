@@ -25,8 +25,8 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HelpListItem, HelpScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
@@ -88,10 +88,10 @@ export function HelpScreen({
     const a = articleDetail.article
     const dateText = a.updatedAt && formatArticleDate ? formatArticleDate(a.updatedAt) : a.updatedAt
     return (
-      <GlassScreen
+      <GlassPage
         style={styles.container}
         header={
-          <GlassHeader>
+          <GlassPage.Header>
             <BackChevron
               onPress={onCloseArticle ?? onBack}
               label={t('common.back')}
@@ -100,7 +100,7 @@ export function HelpScreen({
             <Text style={styles.title} numberOfLines={1}>
               {t('help.title')}
             </Text>
-          </GlassHeader>
+          </GlassPage.Header>
         }
       >
         <ScrollView contentContainerStyle={styles.articleBody}>
@@ -152,16 +152,16 @@ export function HelpScreen({
             </View>
           ) : null}
         </ScrollView>
-      </GlassScreen>
+      </GlassPage>
     )
   }
 
   return (
     <View style={styles.container}>
-      <GlassHeader>
+      <GlassPage.Header>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('help.title')}</Text>
-      </GlassHeader>
+      </GlassPage.Header>
 
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
@@ -318,13 +318,6 @@ export function HelpScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     errorBar: { paddingHorizontal: rnSpacing['sm-loose'], paddingVertical: rnSpacing.sm },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },

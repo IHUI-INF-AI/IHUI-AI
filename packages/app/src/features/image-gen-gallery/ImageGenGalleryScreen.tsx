@@ -19,8 +19,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
@@ -137,13 +136,13 @@ export function ImageGenGalleryScreen({
   )
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('imageGenGallery.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <FlatList
@@ -198,7 +197,7 @@ export function ImageGenGalleryScreen({
           ) : null
         }
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

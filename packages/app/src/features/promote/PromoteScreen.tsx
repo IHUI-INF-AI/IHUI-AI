@@ -15,8 +15,7 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
@@ -71,9 +70,9 @@ export function PromoteScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -82,7 +81,7 @@ export function PromoteScreen({
           />
           <Text style={styles.title}>{t('promote.title')}</Text>
           <Text style={styles.subtitle}>{t('promote.subtitle')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView
@@ -182,7 +181,7 @@ export function PromoteScreen({
           </>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -196,7 +195,6 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       marginTop: rnSpacing.sm,
     },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

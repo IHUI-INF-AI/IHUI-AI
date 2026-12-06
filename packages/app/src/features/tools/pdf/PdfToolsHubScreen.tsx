@@ -21,8 +21,7 @@ import { getTokens } from '../../../theme/tokens'
 import { BackChevron } from '../../../components/BackChevron'
 import { TextField } from '../../../components/TextField'
 import { createPdfToolsStyles } from './pdf-tools-styles'
-import { GlassHeader } from '../../../components/GlassHeader'
-import { GlassScreen } from '../../../components/GlassScreen.js'
+import { GlassPage } from '../../../components/GlassPage.js'
 
 /** 三入口(对齐 web /tools/pdf/{merge,split,watermark} 三路由)。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
@@ -650,13 +649,13 @@ export function PdfToolsHubScreen({
   )
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle}>{t('pdfToolsPage.title')}</Text>
-        </GlassHeader>
+          <Text>{t('pdfToolsPage.title')}</Text>
+        </GlassPage.Header>
       }
     >
       <View style={styles.tabStrip}>
@@ -689,7 +688,7 @@ export function PdfToolsHubScreen({
         {tab === 'split' ? splitContent : null}
         {tab === 'watermark' ? watermarkContent : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -28,8 +28,8 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -302,12 +302,12 @@ export function MemoryScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle}>{t('memory.title')}</Text>
+          <Text>{t('memory.title')}</Text>
           <TouchableOpacity
             accessibilityRole="button"
             onPress={onOpenCreate}
@@ -315,7 +315,7 @@ export function MemoryScreen({
           >
             <Text style={styles.createText}>{t('memory.create')}</Text>
           </TouchableOpacity>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {showTabs ? (
@@ -523,7 +523,7 @@ export function MemoryScreen({
           </View>
         </View>
       </Modal>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -593,6 +593,8 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       paddingHorizontal: rnSpacing.lg,
       gap: rnSpacing.sm,
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: tk.border.light,
     },
     tabItem: {
       flex: 1,

@@ -36,8 +36,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
@@ -82,6 +81,7 @@ function formatLocalDate(value: string | null | undefined): string {
 export function ModelRecordScreen({
   t,
   title,
+  subtitle,
   onBack,
   query,
   onKeywordChange,
@@ -196,20 +196,20 @@ export function ModelRecordScreen({
   const nextDisabled = page >= totalPages || loading
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <View style={styles.headerText}>
             <Text style={styles.title} numberOfLines={1}>
               {title ?? t('modelRecord.title')}
             </Text>
             <Text style={styles.subtitle} numberOfLines={1}>
-              {t('modelRecord.desc')}
+              {subtitle ?? t('modelRecord.desc')}
             </Text>
           </View>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView
@@ -477,7 +477,7 @@ export function ModelRecordScreen({
           <Text style={styles.noticeText}>{t('modelRecord.notice')}</Text>
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -580,13 +580,6 @@ function SelectField({ t, label, value, options, onChange, styles, tk }: SelectF
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     headerText: { flexShrink: 1, gap: rnSpacing['2xs'] },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { fontSize: rnType.label.size, color: tk.text.medium },

@@ -17,8 +17,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupSuccessScreenProps }
@@ -60,14 +59,14 @@ export function TopupSuccessScreen({
   ]
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
         showBack ? (
-          <GlassHeader>
+          <GlassPage.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{title ?? '充值结果'}</Text>
-          </GlassHeader>
+          </GlassPage.Header>
         ) : null
       }
     >
@@ -135,7 +134,7 @@ export function TopupSuccessScreen({
           </TouchableOpacity>
         ) : null}
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -184,13 +183,6 @@ const rowStyles = StyleSheet.create({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

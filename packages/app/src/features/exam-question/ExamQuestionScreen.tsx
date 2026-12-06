@@ -17,8 +17,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { ExamQuestionItem, ExamQuestionPaper, ExamQuestionScreenProps }
 
@@ -103,9 +102,9 @@ export function ExamQuestionScreen({
       : null
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title} numberOfLines={1}>
             {exam.title}
@@ -120,7 +119,7 @@ export function ExamQuestionScreen({
               {timerText}
             </Text>
           ) : null}
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -209,7 +208,7 @@ export function ExamQuestionScreen({
           )}
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -248,7 +247,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['3xl'],
     },
-    header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

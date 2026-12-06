@@ -10,8 +10,7 @@ import type { InviteInfo, InviteRecordItem, InviteScreenProps } from '@ihui/type
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { InviteInfo, InviteRecordItem, InviteScreenProps }
@@ -40,13 +39,13 @@ export function InviteScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('invite.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -124,20 +123,13 @@ export function InviteScreen({
           )}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

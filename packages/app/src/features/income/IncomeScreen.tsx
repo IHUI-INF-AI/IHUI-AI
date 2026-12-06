@@ -11,8 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 收益记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { IncomeCommissionItem, IncomeData, IncomeScreenProps }
@@ -87,10 +86,10 @@ export function IncomeScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('income.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </View>
     )
@@ -99,23 +98,23 @@ export function IncomeScreen({
   if (error) {
     return (
       <View style={styles.container}>
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('income.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
       </View>
     )
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('income.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
@@ -228,20 +227,13 @@ export function IncomeScreen({
           }}
         />
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -11,8 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 实名认证共享屏 — props 注入式跨端组件 */
 export type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps }
@@ -44,10 +43,10 @@ export function RealNameAuthScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('realNameAuth.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </View>
     )
@@ -57,13 +56,13 @@ export function RealNameAuthScreen({
   const showForm = currentStatus !== 'verified' && currentStatus !== 'pending'
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('realNameAuth.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <View style={styles.body}>
@@ -113,20 +112,13 @@ export function RealNameAuthScreen({
           </View>
         ) : null}
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
     card: {

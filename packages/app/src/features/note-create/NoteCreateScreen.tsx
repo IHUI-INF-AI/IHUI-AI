@@ -16,8 +16,8 @@ import type { NoteCreateScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理,isPublic 用模拟 Switch) */
@@ -52,12 +52,12 @@ export function NoteCreateScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('noteCreate.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -116,7 +116,7 @@ export function NoteCreateScreen({
           </Text>
         </TouchableOpacity>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

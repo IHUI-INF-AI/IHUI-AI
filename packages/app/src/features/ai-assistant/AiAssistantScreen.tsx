@@ -17,8 +17,8 @@ import type { AiAssistantScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
@@ -49,14 +49,14 @@ export function AiAssistantScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle}>{t('aiAssistant.title')}</Text>
-          <Text style={styles.headerSub}>{t('aiAssistant.subtitle')}</Text>
-        </GlassHeader>
+          <Text>{t('aiAssistant.title')}</Text>
+          <Text>{t('aiAssistant.subtitle')}</Text>
+        </GlassPage.Header>
       }
     >
       <View style={styles.searchRow}>
@@ -151,7 +151,7 @@ export function AiAssistantScreen({
           </PressableCard>
         )}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -159,17 +159,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     backBtn: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.md },
-    header: {
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingTop: rnSpacing.xs,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    headerSub: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     searchRow: { paddingHorizontal: rnSpacing['sm-loose'], marginTop: rnSpacing.sm },
     searchInput: {
       minHeight: rnControlHeight.touch,

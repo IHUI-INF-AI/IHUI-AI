@@ -16,8 +16,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
@@ -60,14 +59,14 @@ export function AgentMarketScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           {showBack ? (
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           ) : null}
           <Text style={styles.title}>{t('agentMarket.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <View style={styles.container}>
@@ -125,7 +124,7 @@ export function AgentMarketScreen({
           )}
         />
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -135,12 +134,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
     },
     btnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
     title: {

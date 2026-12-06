@@ -30,8 +30,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { Sag2ScreenProps, Sag2StatusView } from '@ihui/types'
 
@@ -338,13 +338,13 @@ export function Sag2Screen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.screen}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.navTitle}>{t('sag2Lexical.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {/* 2026-11-19:错误面补真 onRetry(守门 296 报的「该屏 ErrorState 无 onRetry」)——
@@ -381,7 +381,7 @@ export function Sag2Screen({
           <EmptyState title={t('sag2Lexical.empty')} colorScheme={colorScheme} />
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -394,6 +394,8 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: tk.border.light,
     } as ViewStyle,
     navTitle: {
       fontSize: rnType.title.size,

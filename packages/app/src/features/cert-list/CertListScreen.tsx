@@ -10,8 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 证书列表共享屏 — props 注入式跨端组件 */
 export type { CertListScreenProps }
@@ -31,13 +30,13 @@ export function CertListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('student.myCertsTitle')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {error ? <Text style={styles.errorBar}>{error}</Text> : null}
@@ -73,20 +72,13 @@ export function CertListScreen({
           )}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

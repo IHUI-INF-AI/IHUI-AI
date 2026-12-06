@@ -10,8 +10,8 @@ import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { ExamResultActions, ExamResultReviewList, ExamResultStats } from './exam-result-sections'
@@ -82,12 +82,12 @@ export function ExamResultScreen({
   const handleViewList = onViewList ?? (() => onNavigate('Exam'))
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{item.examTitle ?? t('examHistory.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
@@ -123,7 +123,7 @@ export function ExamResultScreen({
           shareAction={shareAction}
         />
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

@@ -10,8 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityDetailItem, ActivityDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 活动详情共享屏 — props 注入式跨端组件 */
 export type { ActivityDetailItem, ActivityDetailScreenProps }
@@ -33,17 +32,17 @@ export function ActivityDetailScreen({
 
   if (loading) {
     return (
-      <GlassScreen
+      <GlassPage
         style={styles.container}
         header={
-          <GlassHeader>
+          <GlassPage.Header>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('activityDetail.title')}</Text>
-          </GlassHeader>
+          </GlassPage.Header>
         }
       >
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassScreen>
+      </GlassPage>
     )
   }
 
@@ -52,10 +51,10 @@ export function ActivityDetailScreen({
     // 重试与返回是两个独立 affordance:返回恒由页头 BackChevron 承担,重试只在调用方注入 onRetry 时出现。
     return (
       <View style={styles.container}>
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('activityDetail.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
         <ErrorState
           message={error || t('activities.notFound')}
           onRetry={onRetry}
@@ -67,10 +66,10 @@ export function ActivityDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <GlassHeader>
+      <GlassPage.Header>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('activityDetail.title')}</Text>
-      </GlassHeader>
+      </GlassPage.Header>
       <View style={styles.body}>
         <Text style={styles.itemTitle}>{item.title}</Text>
         <View style={styles.metaRow}>
@@ -120,13 +119,6 @@ export function ActivityDetailScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
     itemTitle: {

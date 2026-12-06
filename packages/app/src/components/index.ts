@@ -20,6 +20,9 @@ export type { BackChevronProps } from './BackChevron'
 export { GlassScreen, GlassScreenBackdropProvider } from './GlassScreen'
 export type { GlassScreenProps, GlassScreenBackdropRenderer } from './GlassScreen'
 
+export { GlassPage } from './GlassPage'
+export type { GlassPageProps } from './GlassPage'
+
 export {
   GLASS_HEADER_HEIGHT_PX,
   GLASS_HEADER_INSET_PX,

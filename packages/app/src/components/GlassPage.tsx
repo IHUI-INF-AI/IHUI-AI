@@ -47,10 +47,7 @@ function hasStandardHeader({
   actions,
 }: Pick<GlassPageProps, 'title' | 'subtitle' | 'onBack' | 'actions'>): boolean {
   return (
-    title !== undefined ||
-    subtitle !== undefined ||
-    onBack !== undefined ||
-    actions !== undefined
+    title !== undefined || subtitle !== undefined || onBack !== undefined || actions !== undefined
   )
 }
 
@@ -69,22 +66,16 @@ function GlassPageRoot({
   const systemScheme = useColorScheme()
   const scheme: AppThemeMode = colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light')
   const standardHeader = hasStandardHeader({ title, subtitle, onBack, actions })
-  const effectiveHeader = hideHeader
-    ? null
-    : header !== undefined
-      ? header
-      : standardHeader
-        ? (
-            <GlassHeader colorScheme={scheme}>
-              {onBack ? (
-                <BackChevron onPress={onBack} label={backLabel} colorScheme={scheme} />
-              ) : null}
-              {title !== undefined ? <Text>{title}</Text> : null}
-              {subtitle !== undefined ? <Text>{subtitle}</Text> : null}
-              {actions}
-            </GlassHeader>
-          )
-        : null
+  const effectiveHeader = hideHeader ? null : header !== undefined ? (
+    header
+  ) : standardHeader ? (
+    <GlassHeader colorScheme={scheme}>
+      {onBack ? <BackChevron onPress={onBack} label={backLabel} colorScheme={scheme} /> : null}
+      {title !== undefined ? <Text>{title}</Text> : null}
+      {subtitle !== undefined ? <Text>{subtitle}</Text> : null}
+      {actions}
+    </GlassHeader>
+  ) : null
 
   return (
     <GlassScreen {...screenProps} header={effectiveHeader}>

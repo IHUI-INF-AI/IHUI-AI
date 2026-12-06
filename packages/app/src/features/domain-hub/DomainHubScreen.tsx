@@ -11,8 +11,7 @@ import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/des
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * DomainHubScreen — 跨端共享「域入口二级屏」(G-921,2026-10-21)。
@@ -62,13 +61,13 @@ export function DomainHubScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           {title ? <Text style={styles.title}>{title}</Text> : null}
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
@@ -89,14 +88,13 @@ export function DomainHubScreen({
           </TouchableOpacity>
         ))}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,

@@ -22,8 +22,7 @@ import type { LearnCategory, LearnScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** LearnScreen props re-export(单一来源 @ihui/types) */
 export type { LearnCategory, LearnScreenProps }
@@ -78,13 +77,13 @@ export function LearnScreen({
   )
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>学习</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {loading ? (
@@ -237,7 +236,7 @@ export function LearnScreen({
           </View>
         </ScrollView>
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -247,13 +246,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

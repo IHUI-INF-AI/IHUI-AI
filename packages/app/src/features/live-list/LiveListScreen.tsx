@@ -26,8 +26,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 直播列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type {
@@ -91,10 +90,10 @@ export function LiveListScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -103,7 +102,7 @@ export function LiveListScreen({
           />
           <Text style={styles.title}>{t('liveList.title')}</Text>
           <Text style={styles.subtitle}>{t('liveList.subtitle')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {quickActions ? <LiveQuickActions {...quickActions} /> : null}
@@ -186,14 +185,13 @@ export function LiveListScreen({
           )}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.heading.size,

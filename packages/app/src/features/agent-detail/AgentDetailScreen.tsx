@@ -10,8 +10,8 @@ import type { AgentDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -52,9 +52,9 @@ export function AgentDetailScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.name}>{item.name}</Text>
           <Text style={styles.category}>{item.category}</Text>
@@ -64,7 +64,7 @@ export function AgentDetailScreen({
               <Text style={styles.editBtnText}>{t('common.edit')}</Text>
             </TouchableOpacity>
           ) : null}
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container}>
@@ -185,7 +185,7 @@ export function AgentDetailScreen({
           </TouchableOpacity>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

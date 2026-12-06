@@ -11,8 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { Tappable } from '@ihui/ui-native'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
 
@@ -112,15 +111,15 @@ export function ShareLandingScreen({
   const lists = answer.lists ?? []
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title} numberOfLines={1}>
             {t('share.creation.title')}
           </Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {state === 'loading' ? (
@@ -296,7 +295,7 @@ export function ShareLandingScreen({
           )}
         </ScrollView>
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -321,14 +320,6 @@ function FallbackVideo({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.sm,
-      paddingBottom: rnSpacing.sm,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

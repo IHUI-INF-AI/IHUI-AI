@@ -37,7 +37,7 @@ describe('统一页头布局', () => {
 
     const offenders = globSync('packages/app/src/features/**/*.tsx', {
       cwd: join(import.meta.dirname, '..', '..', '..'),
-    }).filter((file) => /<GlassHeader[^>]*\sstyle=/s.test(read(file)))
+    }).filter((file) => /<Glass(?:Page\.Header|Header)[^>]*\sstyle=/s.test(read(file)))
     expect(offenders).toEqual([])
   })
 
@@ -97,16 +97,62 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/export function useGlassScreenSource/)
   })
 
-  it('简单页已套 GlassScreen,页头调用量没有回退', () => {
+  it('所有有页头的页面只走 GlassPage,页面不再直接 import GlassScreen/GlassHeader', () => {
     const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
-    const headerCalls = screens.reduce(
-      (count, file) => count + (read(file).match(/<GlassHeader/g)?.length ?? 0),
+    const normalized = screens.map((file) => file.replaceAll('\\', '/'))
+    const glassPages = normalized.filter((file) => read(file).includes('<GlassPage'))
+    expect(glassPages.length).toBe(256)
+
+    const headerCalls = glassPages.reduce(
+      (count, file) => count + (read(file).match(/<GlassPage\.Header/g)?.length ?? 0),
       0,
     )
-    expect(headerCalls).toBeGreaterThanOrEqual(200)
+    expect(headerCalls).toBeGreaterThanOrEqual(260)
 
-    const glassScreens = screens.filter((file) => read(file).includes('<GlassScreen'))
-    expect(glassScreens.length).toBeGreaterThanOrEqual(256)
+    const directImports = normalized.filter((file) =>
+      /import\s*\{[^}]*Glass(?:Screen|Header|HeaderSurface)[^}]*\}\s*from/.test(read(file)),
+    )
+    expect(directImports).toEqual([])
+
+    const directTags = normalized.filter((file) =>
+      /<Glass(?:Screen|Header|HeaderSurface)(?=[\s/>])/.test(read(file)),
+    )
+    expect(directTags).toEqual([])
+
+    // 这 27 页不是漏迁:13 个 Tab 根页/NavChrome、4 个宿主 NavBar、10 个嵌入流程或无页头页。
+    // 其余 256 页必须有 GlassPage;少一页就说明有人把页面退回逐页手写页头。
+    const noPageHeader = normalized.filter((file) => !read(file).includes('<GlassPage'))
+    expect(noPageHeader.sort()).toEqual(
+      [
+        'packages/app/src/features/api-keys/ApiKeysScreen.tsx',
+        'packages/app/src/features/automations/AutomationsScreen.tsx',
+        'packages/app/src/features/change-phone/ChangePhoneScreen.tsx',
+        'packages/app/src/features/chat/ChatScreen.tsx',
+        'packages/app/src/features/chat/ConversationHistoryScreen.tsx',
+        'packages/app/src/features/community-home/CommunityHomeScreen.tsx',
+        'packages/app/src/features/conversation-import/ConversationImportScreen.tsx',
+        'packages/app/src/features/course-detail/CourseDetailScreen.tsx',
+        'packages/app/src/features/course-tab/CourseTabScreen.tsx',
+        'packages/app/src/features/dashboard/DashboardScreen.tsx',
+        'packages/app/src/features/developer/DeveloperScreen.tsx',
+        'packages/app/src/features/groups/GroupsScreen.tsx',
+        'packages/app/src/features/home/HomeScreen.tsx',
+        'packages/app/src/features/live-detail/LiveDetailScreen.tsx',
+        'packages/app/src/features/login/LoginScreen.tsx',
+        'packages/app/src/features/patrol/PatrolScreen.tsx',
+        'packages/app/src/features/plaza/PlazaScreen.tsx',
+        'packages/app/src/features/privacy/PrivacyScreen.tsx',
+        'packages/app/src/features/profile/ProfileScreen.tsx',
+        'packages/app/src/features/ranking-detail/RankingDetailScreen.tsx',
+        'packages/app/src/features/recruitment/RecruitmentScreen.tsx',
+        'packages/app/src/features/repo-wiki/RepoWikiScreen.tsx',
+        'packages/app/src/features/settings/SettingsScreen.tsx',
+        'packages/app/src/features/study-index/StudyIndexScreen.tsx',
+        'packages/app/src/features/study-publish/StudyPublishScreen.tsx',
+        'packages/app/src/features/team-knowledge/TeamKnowledgeScreen.tsx',
+        'packages/app/src/features/workflows/WorkflowsScreen.tsx',
+      ].sort(),
+    )
 
     for (const file of [
       'packages/app/src/features/about/AboutScreen.tsx',
@@ -115,9 +161,9 @@ describe('统一页头布局', () => {
       'packages/app/src/features/exam-history/ExamHistoryScreen.tsx',
     ]) {
       const src = read(file)
-      expect(src).toMatch(/import \{ GlassScreen \}/)
-      expect(src).toMatch(/<GlassScreen[\s\S]*?<GlassHeader/)
-      expect(src).toMatch(/<\/GlassScreen>/)
+      expect(src).toMatch(/import \{ GlassPage \}/)
+      expect(src).toMatch(/<GlassPage[\s\S]*?<GlassPage\.Header/)
+      expect(src).toMatch(/<\/GlassPage>/)
     }
   })
 })

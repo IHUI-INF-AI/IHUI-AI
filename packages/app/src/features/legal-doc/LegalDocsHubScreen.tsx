@@ -10,8 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { LegalDocScreen, type LegalDocSection, type LegalDocTagGroup } from './LegalDocScreen'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 法律文档四入口(web /legal/* 四路由,顺序对齐 web layout NAV_ITEMS)。 */
 export type LegalDocKind = 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms'
@@ -137,13 +136,13 @@ export function LegalDocsHubScreen({
   const [doc, setDoc] = useState<LegalDocKind>(initialDoc)
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle}>{t('legal.title')}</Text>
-        </GlassHeader>
+          <Text>{t('legal.title')}</Text>
+        </GlassPage.Header>
       }
     >
       <ScrollView
@@ -186,26 +185,13 @@ export function LegalDocsHubScreen({
         groups={doc === 'supportedRegions' ? buildRegionsGroups(t) : undefined}
         onBack={onBack}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createHubStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.xs,
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     tabStrip: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, gap: rnSpacing.sm },
     tab: {
       flexDirection: 'row',

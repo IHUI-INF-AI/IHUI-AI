@@ -10,8 +10,7 @@ import type { EarnCommissionScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 分佣计划/Props 类型 re-export(单一来源 @ihui/types) */
 export type { EarnCommissionScreenProps }
@@ -60,13 +59,13 @@ export function EarnCommissionScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.root}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('earnCommission.title') || '分佣计划'}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {loading && !overview ? (
@@ -190,20 +189,13 @@ export function EarnCommissionScreen({
           </Pressable>
         </ScrollView>
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -22,8 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
@@ -205,14 +204,12 @@ export function AiWorldScreen({
   ]
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {t('aiWorld.title')}
-          </Text>
+          <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
           <View style={styles.headerActions}>
             <TouchableOpacity
               accessibilityRole="button"
@@ -229,7 +226,7 @@ export function AiWorldScreen({
               <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
             </TouchableOpacity>
           </View>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {/* 顶栏:返回 + 标题 + 收藏/浏览历史入口 */}
@@ -445,7 +442,7 @@ export function AiWorldScreen({
           />
         </View>
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

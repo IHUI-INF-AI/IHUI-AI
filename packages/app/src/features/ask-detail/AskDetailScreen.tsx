@@ -10,8 +10,8 @@ import type { AskDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 问答详情共享屏 — props 注入式跨端组件 */
@@ -48,12 +48,12 @@ export function AskDetailScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{item.title}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container}>
@@ -87,7 +87,7 @@ export function AskDetailScreen({
           ))
         )}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

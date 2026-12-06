@@ -38,8 +38,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
@@ -125,16 +124,14 @@ export function KnowledgeBaseListScreen({
   ]
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {t('knowledgeBase.title')}
-          </Text>
+          <Text numberOfLines={1}>{t('knowledgeBase.title')}</Text>
           <View style={styles.headerSpacer} />
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {/* header 常驻:加载/错误也不连导航一起消失 */}
@@ -258,7 +255,7 @@ export function KnowledgeBaseListScreen({
           )}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

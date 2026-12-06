@@ -22,8 +22,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 import {
   FONT_WEIGHTS,
@@ -86,10 +85,10 @@ export function AiGroupScreen({
 
   if (selectedItem) {
     return (
-      <GlassScreen
+      <GlassPage
         style={styles.container}
         header={
-          <GlassHeader>
+          <GlassPage.Header>
             <BackChevron
               onPress={onBackToList}
               label={t('common.back')}
@@ -98,7 +97,7 @@ export function AiGroupScreen({
             <Text style={styles.detailTitle} numberOfLines={1}>
               {selectedItem.name}
             </Text>
-          </GlassHeader>
+          </GlassPage.Header>
         }
       >
         <ScrollView
@@ -151,7 +150,7 @@ export function AiGroupScreen({
             <Text style={styles.enterBtnText}>{t('aiGroup.detailEnter')}</Text>
           </TouchableOpacity>
         </ScrollView>
-      </GlassScreen>
+      </GlassPage>
     )
   }
 

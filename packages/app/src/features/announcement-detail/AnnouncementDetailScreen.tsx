@@ -9,8 +9,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementDetailItem, AnnouncementDetailScreenProps } from '../../types'
 
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 公告详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -47,12 +47,12 @@ export function AnnouncementDetailScreen({
     )
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{item.title}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container}>
@@ -62,7 +62,7 @@ export function AnnouncementDetailScreen({
         </View>
         <Text style={styles.content}>{item.content}</Text>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

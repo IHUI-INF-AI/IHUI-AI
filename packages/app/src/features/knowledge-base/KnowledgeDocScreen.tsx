@@ -9,8 +9,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 文档详情(结构对齐 @ihui/api-client KnowledgeDocDetail,wrapper 直接传其值)。
@@ -90,16 +89,14 @@ export function KnowledgeDocScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {title}
-          </Text>
+          <Text numberOfLines={1}>{title}</Text>
           <View style={styles.headerSpacer} />
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题(路由参数)/ 右侧占位 */}
@@ -136,7 +133,7 @@ export function KnowledgeDocScreen({
           </>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

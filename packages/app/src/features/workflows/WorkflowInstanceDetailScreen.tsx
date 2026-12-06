@@ -9,8 +9,7 @@ import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ih
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 实例/任务状态(与后端 instance status 同域)。 */
 export type WfInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -134,10 +133,10 @@ export function WorkflowInstanceDetailScreen({
   const [openTasks, setOpenTasks] = useState<Record<string, boolean>>({})
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('workflowsPage.instanceTitle')}</Text>
-    </GlassHeader>
+      <Text>{t('workflowsPage.instanceTitle')}</Text>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
@@ -177,7 +176,7 @@ export function WorkflowInstanceDetailScreen({
   const filteredLogs = logs.filter((l) => logLevel === 'all' || l.level === logLevel)
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -309,26 +308,13 @@ export function WorkflowInstanceDetailScreen({
           )}
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     card: {
       backgroundColor: tk.surface.light,

@@ -10,8 +10,8 @@ import type { CourseCommentScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 课程评论共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
@@ -49,13 +49,13 @@ export function CourseCommentScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('courseComment.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <FlatList
@@ -78,7 +78,7 @@ export function CourseCommentScreen({
           </View>
         )}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

@@ -21,8 +21,8 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 export type { KnowledgePlanetScreenProps }
 
 export function KnowledgePlanetScreen({
@@ -45,13 +45,13 @@ export function KnowledgePlanetScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('knowledgePlanet.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {planet ? (
@@ -127,7 +127,7 @@ export function KnowledgePlanetScreen({
           )}
         </View>
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -137,13 +137,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -19,8 +19,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 私聊消息(平台注入,字段对齐 mobile-rn MessageChatScreen ChatMsg) */
 export interface MessageChatMessage {
@@ -105,15 +104,15 @@ export function MessageChatScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <FlatList
@@ -149,7 +148,7 @@ export function MessageChatScreen({
           <Text style={styles.sendText}>{t('messageChat.send')}</Text>
         </TouchableOpacity>
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -172,12 +171,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.error.onBg,
       marginBottom: rnSpacing.sm,
       textAlign: 'center',
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginBottom: rnSpacing.sm,
     },
     title: {
       flex: 1,

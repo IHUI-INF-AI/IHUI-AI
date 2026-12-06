@@ -17,8 +17,8 @@ import type {
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
@@ -79,10 +79,10 @@ export function ModelEditScreen({
     cycleOptions.find((option) => option.value === fields.cycle)?.label ?? fields.cycle
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           {showCancel ? (
             <TouchableOpacity
               accessibilityRole="button"
@@ -94,9 +94,9 @@ export function ModelEditScreen({
           ) : (
             <View style={styles.headerSpacer} />
           )}
-          <Text style={styles.headerTitle}>{t('modelEdit.headerTitle')}</Text>
+          <Text>{t('modelEdit.headerTitle')}</Text>
           <View style={styles.headerSpacer} />
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView
@@ -345,26 +345,14 @@ export function ModelEditScreen({
           </Text>
         </TouchableOpacity>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-    },
     backText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     headerSpacer: { width: 40 },
     body: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },

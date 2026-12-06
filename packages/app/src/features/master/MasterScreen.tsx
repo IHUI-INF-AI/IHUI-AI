@@ -17,8 +17,8 @@ import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { MasterAgentEditorSheet } from './MasterAgentEditorSheet'
 import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
 
@@ -451,13 +451,11 @@ export function MasterScreen({
   )
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {masterName}
-          </Text>
+          <Text numberOfLines={1}>{masterName}</Text>
           {onRefreshAgents ? (
             <TouchableOpacity
               style={styles.headerAction}
@@ -489,7 +487,7 @@ export function MasterScreen({
             <Plus size={14} color={tk.text.secondary} />
             <Text style={styles.headerActionText}>{newSessionLabel}</Text>
           </TouchableOpacity>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <KeyboardAvoidingView
@@ -732,7 +730,7 @@ export function MasterScreen({
           />
         ) : null}
       </KeyboardAvoidingView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

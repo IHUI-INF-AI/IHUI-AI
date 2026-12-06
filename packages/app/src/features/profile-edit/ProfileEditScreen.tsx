@@ -20,8 +20,7 @@ import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../ty
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
@@ -272,9 +271,9 @@ export function ProfileEditScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -282,7 +281,7 @@ export function ProfileEditScreen({
             style={styles.backBtn}
           />
           <Text style={styles.title}>{t('profileEdit.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView
@@ -358,19 +357,13 @@ export function ProfileEditScreen({
           )}
         </TouchableOpacity>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.muted },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing.xs,
-      paddingVertical: rnSpacing.sm,
-    },
     backBtn: { marginRight: rnSpacing.md },
     title: { ...rnType.heading, color: tk.text.primary },
     fieldCard: {

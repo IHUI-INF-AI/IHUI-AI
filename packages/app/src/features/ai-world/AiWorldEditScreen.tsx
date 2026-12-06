@@ -20,8 +20,7 @@ import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
@@ -87,10 +86,10 @@ export function AiWorldEditScreen({
   const styles = useMemo(() => createAiWorldEditStyles(tk), [tk])
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('aiWorldEditPage.title')}</Text>
-    </GlassHeader>
+      <Text>{t('aiWorldEditPage.title')}</Text>
+    </GlassPage.Header>
   )
 
   if (loading) {
@@ -117,7 +116,7 @@ export function AiWorldEditScreen({
   }
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aiWorldEditPage.subtitle')}</Text>
 
@@ -228,7 +227,7 @@ export function AiWorldEditScreen({
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -261,13 +260,6 @@ function Chip({
 function createAiWorldEditStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     headerTitle: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,

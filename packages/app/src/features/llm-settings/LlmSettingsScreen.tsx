@@ -12,8 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
 const MagicIcon = semanticIconComponent('aiMagic')
@@ -100,10 +99,10 @@ export function LlmSettingsScreen({
   const selected = wizardProviders.find((p) => p.code === selectedCode) ?? null
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('llmSettings.title')}</Text>
           <Tappable
@@ -115,7 +114,7 @@ export function LlmSettingsScreen({
             <MagicIcon size={16} color={tk.brand.ctaForeground} />
             <Text style={styles.fabText}>{t('byok.fab')}</Text>
           </Tappable>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
@@ -300,7 +299,7 @@ export function LlmSettingsScreen({
           </View>
         </View>
       </Modal>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

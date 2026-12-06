@@ -22,8 +22,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -90,13 +89,11 @@ export function SkillMarketPurchasesScreen({
   const [reason, setReason] = useState('')
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {t('skillsMarket.myPurchasesTitle')}
-      </Text>
+      <Text numberOfLines={1}>{t('skillsMarket.myPurchasesTitle')}</Text>
       <View style={styles.headerSpacer} />
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   if (loading && items.length === 0) {
@@ -123,7 +120,7 @@ export function SkillMarketPurchasesScreen({
   }
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       {notice ? (
         <View
           style={[
@@ -312,7 +309,7 @@ export function SkillMarketPurchasesScreen({
           )
         }}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -326,12 +323,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      flexShrink: 1,
-      fontSize: rnType.title.size,
-      fontWeight: FONT_WEIGHTS.medium,
-      color: tk.text.primary,
     },
     headerSpacer: { width: 32 },
     notice: {

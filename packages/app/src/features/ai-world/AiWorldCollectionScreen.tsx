@@ -21,8 +21,7 @@ import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 收藏/历史列表行 — 由 wrapper 从 GET /api/ai-world/{favorites|history} 的 list 行映射 */
 export interface AiWorldCollectionRow {
@@ -95,10 +94,10 @@ export function AiWorldCollectionScreen({
   const styles = useMemo(() => createAiWorldCollectionStyles(tk), [tk])
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{title}</Text>
-    </GlassHeader>
+      <Text>{title}</Text>
+    </GlassPage.Header>
   )
 
   if (loginRequiredText) {
@@ -144,7 +143,7 @@ export function AiWorldCollectionScreen({
   const Icon = variant === 'favorites' ? Star : Clock
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -194,20 +193,13 @@ export function AiWorldCollectionScreen({
           </TouchableOpacity>
         )}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createAiWorldCollectionStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     headerTitle: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,

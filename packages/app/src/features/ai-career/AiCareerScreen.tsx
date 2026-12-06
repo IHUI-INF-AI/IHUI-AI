@@ -10,8 +10,8 @@ import type { AiCareerScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
@@ -45,13 +45,13 @@ export function AiCareerScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle}>AI生涯指导</Text>
-          <Text style={styles.headerSub}>填写孩子学业情况问卷，提交后获取 AI 学业建议</Text>
-        </GlassHeader>
+          <Text>AI生涯指导</Text>
+          <Text>填写孩子学业情况问卷，提交后获取 AI 学业建议</Text>
+        </GlassPage.Header>
       }
     >
       <ScrollView
@@ -191,7 +191,7 @@ export function AiCareerScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -200,18 +200,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     content: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
     backBtn: { paddingBottom: rnSpacing.xs },
-    header: { paddingTop: rnSpacing.xs, paddingBottom: rnSpacing.lg },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    headerSub: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-      lineHeight: rnType.body.lineHeight,
-    },
     questionCard: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,

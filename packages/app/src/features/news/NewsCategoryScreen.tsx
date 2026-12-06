@@ -25,8 +25,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
 export type { NewsCategoryArticle, NewsCategoryScreenProps }
@@ -83,18 +82,16 @@ export function NewsCategoryScreen({
   const showNotFound = !loading && !showError && !categoryName && items.length === 0
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron
         onPress={onBack}
         label={t('news.categoryBackToList')}
         colorScheme={colorScheme}
       />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {categoryName || t('news.title')}
-      </Text>
+      <Text numberOfLines={1}>{categoryName || t('news.title')}</Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   if (showSkeleton) {
@@ -136,7 +133,7 @@ export function NewsCategoryScreen({
   }
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <FlatList<NewsCategoryArticle>
         data={items}
         keyExtractor={(item) => item.id}
@@ -224,7 +221,7 @@ export function NewsCategoryScreen({
           </PressableCard>
         )}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -235,14 +232,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
     headerTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,

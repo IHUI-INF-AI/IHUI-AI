@@ -27,8 +27,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
@@ -171,10 +170,10 @@ export function KnowledgeBaseScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
           <TouchableOpacity
@@ -184,7 +183,7 @@ export function KnowledgeBaseScreen({
           >
             <Text style={styles.addText}>{t('knowledgeBase.add')}</Text>
           </TouchableOpacity>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题 / 新建入口(跳转由 wrapper 的 onCreate 决定) */}
@@ -271,7 +270,7 @@ export function KnowledgeBaseScreen({
           renderItem={renderItem}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

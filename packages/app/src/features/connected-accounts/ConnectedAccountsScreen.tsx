@@ -17,8 +17,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
@@ -138,13 +137,13 @@ export function ConnectedAccountsScreen({
   )
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{L.title}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
@@ -193,9 +192,7 @@ export function ConnectedAccountsScreen({
                     <View style={styles.rowMain}>
                       <Text style={styles.platformName}>{platformName(platform)}</Text>
                       <Text style={styles.meta}>
-                        {binding
-                          ? `${L.boundAt}: ${binding.createdAtText}`
-                          : L.unbound}
+                        {binding ? `${L.boundAt}: ${binding.createdAtText}` : L.unbound}
                       </Text>
                     </View>
                     {binding ? (
@@ -208,9 +205,7 @@ export function ConnectedAccountsScreen({
                         accessibilityLabel={L.unbind}
                       >
                         <Link2Off size={13} color={tk.danger.deepText} />
-                        <Text style={styles.dangerLink}>
-                          {L.unbind}
-                        </Text>
+                        <Text style={styles.dangerLink}>{L.unbind}</Text>
                       </TouchableOpacity>
                     ) : (
                       <TouchableOpacity
@@ -230,9 +225,7 @@ export function ConnectedAccountsScreen({
               {extraBindings.map((binding) => (
                 <View key={binding.id} style={styles.row}>
                   <View style={styles.rowMain}>
-                    <Text style={styles.platformName}>
-                      {platformName(binding.platform)}
-                    </Text>
+                    <Text style={styles.platformName}>{platformName(binding.platform)}</Text>
                     <Text style={styles.meta}>
                       {L.boundAt}: {binding.createdAtText}
                     </Text>
@@ -255,14 +248,13 @@ export function ConnectedAccountsScreen({
           )}
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,
@@ -360,4 +352,3 @@ function createStyles(tk: AppThemeTokens) {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

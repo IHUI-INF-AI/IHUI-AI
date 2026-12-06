@@ -9,8 +9,8 @@ import type { CourseChapterItem, CourseChapterScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import {
   EmptyState,
   ErrorState,
@@ -50,13 +50,13 @@ export function CourseChapterScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('courseChapter.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <FlatList<CourseChapterItem>
@@ -81,7 +81,7 @@ export function CourseChapterScreen({
           </PressableCard>
         )}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

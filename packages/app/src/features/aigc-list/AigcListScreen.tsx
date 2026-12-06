@@ -28,8 +28,7 @@ import type { AigcCategory, AigcFileType, AigcListItem, AigcListScreenProps } fr
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort, isCapabilityOff, resolveOptionalPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
@@ -200,14 +199,14 @@ export function AigcListScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('aigcList.title')}</Text>
-          <Text style={styles.headerSubtitle}>{t('aigcList.subtitle')}</Text>
-        </GlassHeader>
+          <Text>{t('aigcList.subtitle')}</Text>
+        </GlassPage.Header>
       }
     >
       {carousel && carousel.items.length > 0 ? (
@@ -301,7 +300,7 @@ export function AigcListScreen({
       >
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
       </TouchableOpacity>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -340,17 +339,11 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       color: tk.brand.DEFAULT,
     },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
-    },
-    headerSubtitle: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
     },
     categoryBar: { maxHeight: 48 },
     categoryContent: {

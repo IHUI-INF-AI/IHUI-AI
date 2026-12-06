@@ -9,8 +9,7 @@ import { ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 会员偏好设置共享屏(2026-10-29 立)。
@@ -82,14 +81,14 @@ export function MemberSettingsScreen({
   )
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('memberSettings.title')}</Text>
           {saving ? <Text style={styles.saving}>{t('memberSettings.saving')}</Text> : null}
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
@@ -100,20 +99,13 @@ export function MemberSettingsScreen({
           <Text style={styles.hintText}>{t('memberSettings.hint')}</Text>
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-    },
     title: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -41,8 +41,7 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type {
   AiWorkspaceConvertResult,
@@ -117,12 +116,12 @@ export function AiWorkspaceProjectScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('aiWorkspace.title')}</Text>
+      <Text>{t('aiWorkspace.title')}</Text>
       {/* 右侧占位：与左侧返回键等宽，标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   if (loading && !project) {
@@ -166,7 +165,7 @@ export function AiWorkspaceProjectScreen({
   const memberCount = project.memberCount ?? members.length
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* 项目头 —— 对齐 web ProjectHeader（名称 + 描述，描述空则回退到「项目描述」） */}
         <View style={styles.projectCard}>
@@ -366,7 +365,7 @@ export function AiWorkspaceProjectScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
