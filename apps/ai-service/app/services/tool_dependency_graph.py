@@ -24,8 +24,9 @@
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping, Sequence
 from dataclasses import dataclass, field
-from typing import Any, Iterable, Mapping, Sequence
+from typing import Any
 
 #: 通用参数：出现在几乎每个工具里，不能当业务键（否则整张图会连成一团）。
 COMMON_KEYS: frozenset[str] = frozenset(
