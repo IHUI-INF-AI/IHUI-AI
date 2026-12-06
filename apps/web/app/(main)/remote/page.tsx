@@ -1210,7 +1210,7 @@ export default function RemotePage() {
             type="button"
             onClick={toggleFullscreen}
             aria-label={fullscreen ? '退出全屏' : '全屏'}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
           >
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
@@ -1223,7 +1223,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => sendCombo('KeyD')}
               aria-label="显示桌面"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
             >
               <AppWindow className="h-4 w-4" />
               <span className="max-md:hidden">桌面</span>
@@ -1232,7 +1232,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => sendCombo('Tab')}
               aria-label="切换窗口"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
             >
               <Layers className="h-4 w-4" />
               <span className="max-md:hidden">窗口</span>
@@ -1241,7 +1241,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => sendKey('AudioVolumeDown')}
               aria-label="音量减"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
             >
               <Volume1 className="h-4 w-4" />
             </button>
@@ -1249,7 +1249,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => sendKey('AudioVolumeMute')}
               aria-label="静音"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
             >
               <VolumeX className="h-4 w-4" />
             </button>
@@ -1257,7 +1257,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => sendKey('AudioVolumeUp')}
               aria-label="音量加"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
             >
               <Volume2 className="h-4 w-4" />
             </button>
@@ -1270,7 +1270,7 @@ export default function RemotePage() {
               }}
               aria-label={privacyOn ? '关闭隐私屏幕' : '开启隐私屏幕'}
               aria-pressed={privacyOn}
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
             >
               {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
             </button>
@@ -1280,7 +1280,7 @@ export default function RemotePage() {
               onClick={() => setCssRotate((v) => !v)}
               aria-label={cssRotate ? '恢复竖屏方向' : '旋转到横屏'}
               aria-pressed={cssRotate}
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
             >
               <RotateCw className="h-4 w-4" />
             </button>
@@ -1322,7 +1322,7 @@ export default function RemotePage() {
                 key={d.deviceId}
                 type="button"
                 onClick={() => void connect(d.deviceId)}
-                className="flex min-w-[220px] items-center gap-3 rounded-lg border border-stroke-strong p-3 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                className="flex min-w-[220px] items-center gap-3 rounded-md border border-stroke-strong p-3 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/5"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
                   <MonitorSmartphone className="h-5 w-5" />
@@ -1529,7 +1529,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => setTouchMode(mode)}
               className={
-                'rounded px-2 py-1 transition-colors ' +
+                'rounded-md px-2 py-1 transition-colors ' +
                 (touchMode === mode
                   ? 'bg-cta text-cta-foreground'
                   : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
@@ -1543,7 +1543,7 @@ export default function RemotePage() {
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             缩小
           </button>
@@ -1553,7 +1553,7 @@ export default function RemotePage() {
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             放大
           </button>
@@ -1563,7 +1563,7 @@ export default function RemotePage() {
               setZoom(1)
               setPan({ x: 0, y: 0 })
             }}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             复位
           </button>
@@ -1571,7 +1571,7 @@ export default function RemotePage() {
             type="button"
             onClick={() => setKeyboardOpen((v) => !v)}
             className={
-              'rounded border px-2 py-1 transition-colors ' +
+              'rounded-md border px-2 py-1 transition-colors ' +
               (keyboardOpen
                 ? 'border-transparent bg-cta text-cta-foreground'
                 : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
@@ -1596,13 +1596,13 @@ export default function RemotePage() {
             onChange={(e) => setCompose(e.target.value)}
             rows={2}
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
-            className="w-full resize-none rounded border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
+            className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
           />
           <div className="flex flex-wrap gap-1 text-xs">
             <button
               type="button"
               onClick={sendCompose}
-              className="rounded bg-cta px-3 py-1 text-cta-foreground"
+              className="rounded-md bg-cta px-3 py-1 text-cta-foreground"
             >
               发送
             </button>
@@ -1625,7 +1625,7 @@ export default function RemotePage() {
                   sendInput({ type: 'key', code, down: true })
                   sendInput({ type: 'key', code, down: false })
                 }}
-                className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
               >
                 {label}
               </button>

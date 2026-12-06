@@ -10,6 +10,7 @@
  */
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
+import { rnRadius } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
@@ -265,7 +266,7 @@ export function AiDiagnosisCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      borderRadius: 12,
+      borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.card,
@@ -300,7 +301,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 6,
-      borderRadius: 8,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,
       paddingHorizontal: 12,
@@ -311,7 +312,7 @@ function createStyles(tk: AppThemeTokens) {
     buttonText: { fontSize: 13, fontWeight: '500', color: tk.text.primary },
     buttonArrow: { fontSize: 13, color: tk.text.secondary },
     ghostBtn: {
-      borderRadius: 8,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: 12,

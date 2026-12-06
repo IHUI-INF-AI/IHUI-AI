@@ -10,6 +10,7 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
+import { rnRadius } from '@ihui/design-tokens'
 import {
   runAiAssistPlan,
   type AiAssistPlan,
@@ -170,7 +171,7 @@ export function AiPlanCard({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     card: {
-      borderRadius: 12,
+      borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.card,
@@ -197,7 +198,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: 6,
       alignSelf: 'flex-start',
-      borderRadius: 8,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,
       paddingHorizontal: 12,
@@ -215,7 +216,7 @@ function createStyles(tk: AppThemeTokens) {
     confirmDesc: { fontSize: 12, lineHeight: 17, color: tk.text.secondary },
     confirmRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 },
     ghostBtn: {
-      borderRadius: 8,
+      borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: 12,
@@ -224,7 +225,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     ghostBtnText: { fontSize: 12, color: tk.text.primary },
     primaryBtn: {
-      borderRadius: 8,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       paddingHorizontal: 12,
       minHeight: 30,
