@@ -79,6 +79,10 @@ def _no_convergence_env(monkeypatch: pytest.MonkeyPatch) -> None:
     """用例体内先于一切断言清场:三键都不在环境里(防宿主 .env / 并行用例泄漏)。"""
     for key in _ALL_KEYS:
         monkeypatch.delenv(key, raising=False)
+    # 2026-12-06:会话启动预热自第二十三批起默认 on,会把 ``get_shared_pool`` 拉起来 ——
+    # 那是生产侧的本意,但本文件判的是"收敛链零 PG",预热属另一条后台链,
+    # 必须在本文件内显式关掉,否则哨兵被一条与票面无关的路径碰红。
+    monkeypatch.setenv("AGENT_STARTUP_PREWARM_ENABLED", "false")
 
 
 @pytest.fixture(autouse=True)
