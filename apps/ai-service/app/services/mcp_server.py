@@ -20318,6 +20318,105 @@ def _close_input_schemas(tools: list[MCPTool]) -> list[MCPTool]:
     return closed
 
 
+def _nullable_property(prop: dict[str, Any]) -> dict[str, Any]:
+    """把一个可选属性改写成可空形态（浅拷贝，不就地改原 dict）。"""
+    out = dict(prop)
+    raw_type = out.get("type")
+    if isinstance(raw_type, str):
+        if raw_type != "null":
+            out["type"] = [raw_type, "null"]
+    elif isinstance(raw_type, list):
+        if "null" not in raw_type:
+            out["type"] = [*raw_type, "null"]
+    elif "anyOf" in out:
+        branches = list(out["anyOf"])
+        if {"type": "null"} not in branches:
+            out["anyOf"] = [*branches, {"type": "null"}]
+    elif "oneOf" in out:
+        branches = list(out["oneOf"])
+        if {"type": "null"} not in branches:
+            out["oneOf"] = [*branches, {"type": "null"}]
+    else:
+        # $ref 或缺 type：整支包一层 anyOf，null 作兄弟分支（strict 只认这种形状）
+        inner = {k: v for k, v in out.items() if k not in ("description", "title")}
+        wrapped: dict[str, Any] = {"anyOf": [inner, {"type": "null"}]}
+        if out.get("description"):
+            wrapped["description"] = out["description"]
+        out = wrapped
+    enum = out.get("enum")
+    if isinstance(enum, list) and None not in enum:
+        out["enum"] = [*enum, None]
+    return out
+
+
+def _strictify_input_schemas(tools: list[MCPTool]) -> list[MCPTool]:
+    """把每枚工具的参数面改成 strict 可用形态：required 补齐到全部属性。
+
+    为什么在这层做：与 `_close_input_schemas` 同一条理由 —— 清单面、反查面、
+    服务端校验读的是同一份 `_TOOLS`，逐工具手写必漏且两面漂移。
+
+    可选参数不能真变成必填：把类型扩成 `[原类型, "null"]`，模型传 null 表示
+    「不传」；出口 `_drop_null_arguments` 在 dispatch 最外层摘掉 null 键，handler
+    读到的仍是「键不存在」形态，`.get(k, default)` 语义一点不变。默认值从属性里
+    摘走、写进描述尾部，避免「strict 面看不到默认值」这个新盲点。
+    """
+    sentinel = object()
+    out: list[MCPTool] = []
+    for tool in tools:
+        schema = tool.input_schema or {}
+        props = schema.get("properties") or {}
+        if not props:
+            out.append(tool)
+            continue
+        required = set(schema.get("required") or [])
+        new_props: dict[str, Any] = {}
+        for key, prop in props.items():
+            if not isinstance(prop, dict):
+                new_props[key] = prop
+                continue
+            item = dict(prop)
+            if key in required:
+                new_props[key] = item
+                continue
+            default = item.pop("default", sentinel)
+            item = _nullable_property(item)
+            if default is not sentinel:
+                tail = f"（不传或传 null 时默认：{default}）"
+                desc = (item.get("description") or "").rstrip()
+                item["description"] = f"{desc}{tail}" if desc else tail
+            new_props[key] = item
+        out.append(
+            MCPTool(
+                name=tool.name,
+                description=tool.description,
+                input_schema={
+                    **schema,
+                    "properties": new_props,
+                    "required": list(props.keys()),
+                    "additionalProperties": False,
+                },
+                input_examples=tool.input_examples,
+                output_schema=tool.output_schema,
+            )
+        )
+    return out
+
+
+def _drop_null_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
+    """摘掉顶层值为 None 的键。
+
+    strict 面把可选参数写成可空类型，模型据此传 null 表示「不传」。这里在最外层
+    摘掉，handler 读到的仍是「键不存在」，`.get(k, default)` 拿到默认值。
+    只摘顶层 —— 嵌套对象里的 null 是数据本身（比如 env 里要把某个变量显式置空），
+    不许动。
+    """
+    if not arguments:
+        return arguments
+    if not any(value is None for value in arguments.values()):
+        return arguments
+    return {key: value for key, value in arguments.items() if value is not None}
+
+
 def _apply_auto_output_schemas(tools: list[MCPTool]) -> list[MCPTool]:
     """给 stable 档工具回填 outputSchema（B02 扩展）。
 
@@ -21197,11 +21296,15 @@ def register_external_tool(tool: MCPTool, handler: Any) -> bool:
     """
     if tool.name in _TOOL_HANDLERS:
         return False
-    _TOOLS.append(tool)
+    # B04(2026-12-07):外部工具与内置工具同尺 —— strict 化必须在入表这一刻做,
+    # 否则注册进来的那批永远停在 required 不全的形态(清单面 171 枚里 91% 达标、
+    # 剩 10 枚全是这里进来的,就是这么来的)。
+    strict_tool = _strictify_input_schemas([tool])[0]
+    _TOOLS.append(strict_tool)
     _TOOL_HANDLERS[tool.name] = handler
     _EXTERNAL_TOOL_NAMES.add(tool.name)
     # 同步写入 deferral 注册表:外部工具也需可被 get_tool_schema 反查完整 schema。
-    _register_deferred_schema(tool)
+    _register_deferred_schema(strict_tool)
     return True
 
 
@@ -21536,7 +21639,7 @@ class MCPServer:
             from ..core.mcp_tool_approval import apply_host_credit_facts
 
             args_with_role = apply_host_credit_facts(
-                arguments,
+                _drop_null_arguments(arguments),
                 balance=credit_balance,
                 approval=credit_approval,
             )
@@ -21712,6 +21815,10 @@ mcp_server = MCPServer()
 _TOOLS = _close_input_schemas(_TOOLS)
 # B02 扩展:stable 档工具的 outputSchema 回填,同样必须在 deferral 注册表灌入之前。
 _TOOLS = _apply_auto_output_schemas(_TOOLS)
+# B04(2026-12-07):strict 全量。参数面补齐 required + 可选参数改可空,与
+# `_drop_null_arguments` 成对 —— 出口摘 null 后 handler 语义不变。放在 deferral 灌入
+# 之前,清单面/反查面/服务端校验三面同尺。
+_TOOLS = _strictify_input_schemas(_TOOLS)
 
 # 模块加载末段:把全部内置工具(含本文件新增的 get_tool_schema)的完整 schema 灌入
 # deferral 注册表。外部工具在 register_external_tool 时各自增量写入,二者共同覆盖两来源。
@@ -22046,13 +22153,127 @@ def _install_master_tools() -> None:
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:
             continue
-        tool = MCPTool(name=name, description=desc, input_schema=schema)
+        # B04(2026-12-07):与内置工具同尺 —— 这条增量注入路径同样要 strict 化,
+        # 否则总管七枚永远停在 required 不全的形态(全量 171 枚里剩的那一批就是这里来的)。
+        tool = _strictify_input_schemas(
+            [MCPTool(name=name, description=desc, input_schema=schema)]
+        )[0]
         _TOOLS.append(tool)
         _TOOL_HANDLERS[name] = handler
         _register_deferred_schema(tool)
 
 
 _install_master_tools()
+
+
+# =============================================================================
+# 批量工具调用（B05，2026-12-07）
+# =============================================================================
+# 缺口：agent_loop 的 `parallel_tool_calls=True` 只在模型**一轮返回多个 tool_calls**
+# 时生效；本地 qwen2.5、部分免费档一轮只吐一个，于是「读五个文件、查三个统计」这种
+# 任务要走五轮模型往返 —— 每轮都把全量上下文重新算一遍，token 和延迟都翻倍。
+# 本工具把 N 个调用压成一次模型调用，服务端按序执行、逐条回执；模型只需要会「列清单」，
+# 不需要会「并行」。
+# 安全：仍走 mcp_server.call_tool 同一条入口（角色矩阵 / 能力门 / 身份注入 / 审计 /
+# 截断全同源），唯一额外规则是不许递归调自己 —— 否则一次调用就能把预算烧穿。
+def _install_batch_tool() -> None:
+    """注册 invoke_tools_batch（幂等，重复调用安全）。"""
+    name = "invoke_tools_batch"
+    if name in _TOOL_HANDLERS:
+        return
+
+    async def _tool_invoke_tools_batch(arguments: dict[str, Any]) -> dict[str, Any]:
+        calls = arguments.get("calls") or []
+        if not isinstance(calls, list) or not calls:
+            return {"ok": False, "error": "calls 必须是非空数组"}
+        if len(calls) > 20:
+            return {"ok": False, "error": f"一次最多 20 个调用（收到 {len(calls)} 个）"}
+        user_role = int(arguments.get("__user_role") or 0)
+        user_id = arguments.get("__user_id")
+        session_id = arguments.get("__session_id")
+        stop_on_error = bool(arguments.get("stop_on_error") or False)
+        results: list[dict[str, Any]] = []
+        for index, call in enumerate(calls):
+            if not isinstance(call, dict):
+                results.append({"index": index, "ok": False, "error": "调用项必须是对象"})
+                continue
+            target = str(call.get("name") or "").strip()
+            if not target:
+                results.append({"index": index, "ok": False, "error": "缺少 name"})
+                continue
+            if target == name:
+                results.append(
+                    {"index": index, "name": target, "ok": False, "error": "不许递归调用 invoke_tools_batch"}
+                )
+                continue
+            raw_args = call.get("arguments")
+            if raw_args is None:
+                raw_args = {}
+            if not isinstance(raw_args, dict):
+                results.append(
+                    {"index": index, "name": target, "ok": False, "error": "arguments 必须是对象"}
+                )
+                continue
+            outcome = await mcp_server.call_tool(
+                target,
+                raw_args,
+                user_role=user_role,
+                user_id=user_id,
+                session_id=session_id,
+            )
+            ok = bool(isinstance(outcome, dict) and outcome.get("ok", True))
+            results.append({"index": index, "name": target, "ok": ok, "result": outcome})
+            if not ok and stop_on_error:
+                break
+        failed = [item for item in results if not item.get("ok")]
+        return {
+            "ok": not failed,
+            "summary": {"requested": len(calls), "executed": len(results), "failed": len(failed)},
+            "results": results,
+        }
+
+    tool = MCPTool(
+        name=name,
+        description=(
+            "批量调用工具：一次给出多个 {name, arguments}，服务端按序执行并逐条回执。"
+            "用途是把「读五个文件」「查三个统计」「连续两次编辑」压成一次模型调用 —— 本地小模型"
+            "和不支持并行 tool_calls 的上游一轮只能吐一个调用，靠本工具同样能一回合跑完。"
+            "calls 最多 20 条；stop_on_error 为 true 时遇到第一个失败即停。"
+            "每个子调用仍走完整权限矩阵与审计，高危工具照样需要 admin。本工具不能递归调用自己。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "calls": {
+                    "type": "array",
+                    "description": '调用清单，每项形如 {"name": "read_file", "arguments": {...}}',
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string", "description": "工具名"},
+                            "arguments": {"type": "object", "description": "该工具的参数对象"},
+                        },
+                        "required": ["name"],
+                        "additionalProperties": False,
+                    },
+                },
+                "stop_on_error": {
+                    "type": "boolean",
+                    "description": "遇到第一个失败是否立即停止（默认 false，继续跑完）",
+                    "default": False,
+                },
+            },
+            "required": ["calls"],
+            "additionalProperties": False,
+        },
+    )
+    strict_tool = _strictify_input_schemas([tool])[0]
+    _TOOLS.append(strict_tool)
+    _TOOL_HANDLERS[name] = _tool_invoke_tools_batch
+    _register_deferred_schema(strict_tool)
+
+
+_install_batch_tool()
 
 
 # =============================================================================
@@ -22215,7 +22436,10 @@ def _install_media_skills() -> None:
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:
             continue
-        tool = MCPTool(name=name, description=desc, input_schema=schema)
+        # B04(2026-12-07):媒体三枚同尺 strict 化(与 _install_master_tools 同一纪律)。
+        tool = _strictify_input_schemas(
+            [MCPTool(name=name, description=desc, input_schema=schema)]
+        )[0]
         _TOOLS.append(tool)
         _TOOL_HANDLERS[name] = handler
         _register_deferred_schema(tool)

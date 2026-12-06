@@ -41,9 +41,19 @@ def count_tokens(payload: Any) -> int:
 
 
 def strict_compatible(schema: dict[str, Any]) -> bool:
+    """strict 语法合规：闭合对象 ∧ required 覆盖全部属性。
+
+    零参工具（properties 为空）在 strict 语义下本来就合规 —— required 必须是空集，
+    而不是判它「没有属性所以不算」。旧判据用 `bool(props)` 一刀切，把 5 枚零参工具
+    误判成不合规（2026-12-07 收）。
+    """
     props = schema.get("properties") or {}
     required = set(schema.get("required") or [])
-    return bool(props) and schema.get("additionalProperties") is False and required == set(props)
+    if schema.get("additionalProperties") is not False:
+        return False
+    if not props:
+        return not required
+    return required == set(props)
 
 
 def normalize_name(name: str) -> str:
