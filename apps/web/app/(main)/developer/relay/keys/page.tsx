@@ -166,6 +166,21 @@ export default function RelayKeysPage() {
     enabled: allow,
   })
   const list = data?.list ?? []
+  // 2026-12-06 新增:近 7 天「测试连接」自检成功率看板(后端 JSONL 埋点聚合)
+  const { data: probeStats } = useQuery({
+    queryKey: ['developer', 'relay', 'probe-stats'],
+    queryFn: () =>
+      apiOrThrow<{
+        days: number
+        total: number
+        ok: number
+        fail: number
+        rate: number | null
+        failReasons: Array<{ name: string; count: number }>
+      }>('/api/developer/relay/probe-stats?days=7').catch(() => null),
+    enabled: allow,
+    staleTime: 60_000,
+  })
 
   // 2026-09-13 修复:原 POST /api/developer/keys + scopes 字段名均错误,
   // 改为中转站端点 /api/developer/relay/keys + permissions 字段
@@ -324,6 +339,41 @@ export default function RelayKeysPage() {
           {t('createKey')}
         </Button>
       </div>
+
+      {/* 2026-12-06 新增:近 7 天接入成功率看板——用真实自检数据回答「客户到底能不能连上」 */}
+      {probeStats && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3">
+          <div>
+            <p className="text-label text-muted-foreground">近 {probeStats.days} 天接入成功率</p>
+            <p className="text-2xl font-bold tabular-nums">
+              {probeStats.rate === null ? '—' : `${probeStats.rate}%`}
+            </p>
+          </div>
+          <div className="text-label text-muted-foreground">
+            {probeStats.total === 0 ? (
+              <span>还没有自检记录：点任意 Key 的「测试连接」即可开始统计</span>
+            ) : (
+              <span>
+                自检 {probeStats.total} 次 · 通过 {probeStats.ok} 次
+                {probeStats.fail > 0 ? ` · 未通过 ${probeStats.fail} 次` : ''}
+              </span>
+            )}
+          </div>
+          {probeStats.failReasons.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-label">
+              <span className="text-muted-foreground">未通过项：</span>
+              {probeStats.failReasons.map((f) => (
+                <span
+                  key={f.name}
+                  className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
+                >
+                  {f.name} ×{f.count}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <AiAlert
