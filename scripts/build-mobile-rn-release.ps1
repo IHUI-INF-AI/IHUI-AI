@@ -86,6 +86,9 @@
   缺省 = apps/mobile-rn/package.json 的 version(手工构建的旧行为)。
   自动发版传 `<base>.<UTC yyyyMMddHH>` 形态(4 段,compareVersions 认),每次构建都严格大于上一版,
   否则 App 端 `latestVersion > currentVersion` 不成立 ⇒ 包发了但没人收到更新提示。
+.PARAMETER SshConfig
+远程发布腿使用的 SSH 配置路径。出包机 `~/.ssh` 被沙箱 ACL 挡住时,传临时目录里的 config
+(与 publish-mobile-apk-remote.ps1 的 -SshConfig 同义);缺省读环境变量 IHUI_SSH_CONFIG。
 .PARAMETER NoPublish
   只出包、不发布到公网固定地址(2026-10-29 立的第 5 步默认开启)。
   默认动作:构建+回读+验签全过后,调 `node scripts/publish-mobile-apk.mjs` 发到站点 CDN 腿
@@ -110,6 +113,9 @@ param(
   [string]$WsBaseUrl = '',
   [switch]$AllowLocalBackend,
   [string]$VersionName = '',
+  # 远程发布腿的 SSH 配置(出包机 ~/.ssh 被沙箱 ACL 挡住时传临时 config)。
+  # 缺省读环境变量 IHUI_SSH_CONFIG;两者都没有则让 publish-mobile-apk-remote.ps1 走默认 ~/.ssh/config。
+  [string]$SshConfig = '',
   [string]$SelfTestApk = '',
   [string]$ClientSignSecretFile = '',
   # 仅限「门链红因与本包无关、且已在交付记录里点名」的抢修出包;正常出包禁止带此开关。
@@ -1159,6 +1165,9 @@ if ($NoPublish) {
       Write-Host "[publish] 本机无生产 checkout,改走远程发布腿 (ssh aizhs.top)" -ForegroundColor Yellow
       $remoteArgs = @{ Apk = $Apk; Version = $VersionName; VersionCode = $VersionCode }
       if ($FastUrl) { $remoteArgs.DownloadUrl = $FastUrl }
+      # 出包机 ~/.ssh 被沙箱 ACL 挡住时,显式配置必须透传,否则 scp/ssh 退化成直连 22 端口超时。
+      $SshConfigEffective = if ($SshConfig) { $SshConfig } elseif ($env:IHUI_SSH_CONFIG) { $env:IHUI_SSH_CONFIG } else { '' }
+      if ($SshConfigEffective) { $remoteArgs.SshConfig = $SshConfigEffective }
       & (Join-Path $RepoRoot 'scripts/publish-mobile-apk-remote.ps1') @remoteArgs
       if ($LASTEXITCODE -ne 0) { throw "远程发布腿失败 (exit=$LASTEXITCODE) —— 站点腿或版本登记未完成" }
     }
