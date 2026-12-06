@@ -14620,7 +14620,7 @@
       "deleteConfirm": "彻底删除「{name}」？删除后不可恢复（与吊销不同，吊销还能重新启用）",
       "deletedToast": "已彻底删除",
       "composedCredentialLabel": "完整接入凭证（复制整段）",
-      "composedCredentialHint": "整段「Key 标识.Secret」作为 Bearer 凭证可直接用于任何 OpenAI 兼容客户端；Secret 只在本次重置后显示一次，请立即复制保存。"
+      "composedCredentialHint": "整段复制，任何 OpenAI 兼容客户端直接可用。"
     },
     "relayUsage": {
       "title": "用量明细",
@@ -32990,10 +32990,7 @@
       "searchEmpty": "没有找到匹配结果,换个关键词可能更好",
       "uploadFailed": "文件上传没有成功,可能是大小超出限制或网络中断",
       "listServiceError": "列表数据加载失败,可能是服务暂时抖动",
-      "genericUnknown": "遇到了未预期的问题",
-      "loginSessionExpired": "登录态已过期,需要重新登录",
-      "uploadTooLarge": "文件大小超出了上限",
-      "listEmptyFiltered": "当前筛选条件太窄,没有匹配到内容"
+      "genericUnknown": "遇到了未预期的问题"
     },
     "step": {
       "relogin": "重新登录",
@@ -33006,9 +33003,7 @@
       "repurchase": "重新发起支付",
       "shortenQuery": "缩短或简化关键词",
       "browse": "浏览推荐内容",
-      "checkFileSize": "检查文件大小是否超出限制",
-      "compressFile": "压缩或裁剪文件后重试",
-      "clearFilter": "清空筛选条件看全部内容"
+      "checkFileSize": "检查文件大小是否超出限制"
     },
     "planRun": "执行修复计划",
     "planConfirmTitle": "确认执行修复计划",
@@ -33019,8 +33014,7 @@
     "planDone": "已完成",
     "planRolledBack": "已回滚",
     "planRollbackFailed": "回滚失败",
-    "planClose": "关闭",
-    "stuckTitle": "加载超过 {seconds} 秒还没出来"
+    "planClose": "关闭"
   },
   "plazaMarket": {
     "detailTitle": "需求详情",

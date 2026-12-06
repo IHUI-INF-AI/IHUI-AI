@@ -52,12 +52,12 @@ export default function HomePage() {
         <HomeSections schema={schema} />
       </main>
 
-      {/* 2026-12-06:首页常驻入口——非技术用户 3 步接入 Codex 的引导页 */}
+      {/* 2026-12-06:首页常驻入口——直达接入向导(粘贴密钥即可),演示页在向导内可回看 */}
       <a
-        href="/downloads/connect.html"
+        href="/downloads/start.html"
         className="fixed bottom-4 left-4 z-sticky inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-label font-medium text-primary-foreground shadow-elevation-lg transition-transform hover:scale-[1.03]"
       >
-        🔑 3 步接入 Codex（1 分钟）
+        🔑 1 分钟接入 Codex
       </a>
 
       {/* 右侧分页指示器 */}
