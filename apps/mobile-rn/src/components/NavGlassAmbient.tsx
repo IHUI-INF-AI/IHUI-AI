@@ -5,7 +5,7 @@
 import { useId } from 'react'
 import { StyleSheet, View } from 'react-native'
 import Svg, { Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadius, withAlpha } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens as tk } from '../theme/active-tokens'
 
@@ -28,44 +28,64 @@ export function NavGlassAmbient({ borderRadius = rnRadius.xl }: { borderRadius?:
   const sheenId = `nav-ambient-sheen-${uid}`
   const edgeId = `nav-ambient-edge-${uid}`
   const shadeId = `nav-ambient-shade-${uid}`
+  const prismRedId = `nav-ambient-prism-red-${uid}`
+  const prismCyanId = `nav-ambient-prism-cyan-${uid}`
   const brand = dark ? '#C25A49' : tk.brand.DEFAULT
   const jade = dark ? '#7FB09B' : tk.brandAccent.deep
 
   return (
     <View
       pointerEvents="none"
-      style={[styles.fill, { backgroundColor: tk.surface.card, borderRadius }]}
+      style={[
+        styles.fill,
+        {
+          backgroundColor: withAlpha(tk.surface.card, dark ? 0.26 : 0.36),
+          borderRadius,
+        },
+      ]}
     >
       <Svg width="100%" height="100%">
         <Defs>
           <RadialGradient id={brandId} cx="0.04" cy="0" r="0.42">
-            <Stop offset="0" stopColor={brand} stopOpacity={dark ? 0.12 : 0.1} />
-            <Stop offset="0.55" stopColor={brand} stopOpacity={dark ? 0.035 : 0.03} />
+            <Stop offset="0" stopColor={brand} stopOpacity={dark ? 0.34 : 0.28} />
+            <Stop offset="0.55" stopColor={brand} stopOpacity={dark ? 0.1 : 0.08} />
             <Stop offset="1" stopColor={brand} stopOpacity={0} />
           </RadialGradient>
           <RadialGradient id={jadeId} cx="0.96" cy="0" r="0.36">
-            <Stop offset="0" stopColor={jade} stopOpacity={dark ? 0.09 : 0.07} />
-            <Stop offset="0.55" stopColor={jade} stopOpacity={dark ? 0.025 : 0.02} />
+            <Stop offset="0" stopColor={jade} stopOpacity={dark ? 0.28 : 0.24} />
+            <Stop offset="0.55" stopColor={jade} stopOpacity={dark ? 0.08 : 0.06} />
             <Stop offset="1" stopColor={jade} stopOpacity={0} />
           </RadialGradient>
           <LinearGradient id={sheenId} x1="0" y1="0" x2="0.9" y2="1">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={dark ? 0.05 : 0.12} />
-            <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity={dark ? 0.012 : 0.02} />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={dark ? 0.12 : 0.22} />
+            <Stop offset="0.55" stopColor="#FFFFFF" stopOpacity={dark ? 0.03 : 0.05} />
             <Stop offset="1" stopColor="#FFFFFF" stopOpacity={0} />
           </LinearGradient>
           <LinearGradient id={edgeId} x1="0" y1="0" x2="1" y2="0">
-            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={dark ? 0.16 : 0.2} />
+            <Stop offset="0" stopColor="#FFFFFF" stopOpacity={dark ? 0.38 : 0.46} />
             <Stop offset="0.05" stopColor="#FFFFFF" stopOpacity="0" />
             <Stop offset="0.95" stopColor="#FFFFFF" stopOpacity="0" />
-            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={dark ? 0.12 : 0.16} />
+            <Stop offset="1" stopColor="#FFFFFF" stopOpacity={dark ? 0.3 : 0.38} />
           </LinearGradient>
           <LinearGradient id={shadeId} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#000000" stopOpacity={dark ? 0.08 : 0.02} />
+            <Stop offset="0" stopColor="#000000" stopOpacity={dark ? 0.06 : 0.02} />
             <Stop offset="1" stopColor="#000000" stopOpacity={0} />
           </LinearGradient>
+          <RadialGradient id={prismRedId} cx="0" cy="0.5" r="0.5">
+            <Stop offset="0" stopColor="#FF6B5A" stopOpacity={dark ? 0.2 : 0.14} />
+            <Stop offset="0.55" stopColor="#FF8A5C" stopOpacity={dark ? 0.06 : 0.04} />
+            <Stop offset="1" stopColor="#FF8A5C" stopOpacity={0} />
+          </RadialGradient>
+          <RadialGradient id={prismCyanId} cx="1" cy="0.5" r="0.5">
+            <Stop offset="0" stopColor="#62D8FF" stopOpacity={dark ? 0.16 : 0.12} />
+            <Stop offset="0.55" stopColor="#7FB09B" stopOpacity={dark ? 0.05 : 0.035} />
+            <Stop offset="1" stopColor="#7FB09B" stopOpacity={0} />
+          </RadialGradient>
         </Defs>
         <Rect width="100%" height="100%" fill={`url(#${brandId})`} />
         <Rect width="100%" height="100%" fill={`url(#${jadeId})`} />
+        <Rect width="100%" height="100%" fill={`url(#${prismRedId})`} />
+        <Rect width="100%" height="100%" fill={`url(#${prismCyanId})`} />
         <Rect width="100%" height="100%" fill={`url(#${sheenId})`} />
         <Rect width="100%" height="100%" fill={`url(#${edgeId})`} />
         <Rect width="100%" height="100%" fill={`url(#${shadeId})`} />

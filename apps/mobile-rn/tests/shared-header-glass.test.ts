@@ -62,6 +62,14 @@ describe('共享屏页头玻璃插槽', () => {
     expect(help).not.toMatch(/<View style=\{styles\.header\}>/)
   })
 
+  it('本地环境底是半透明且有左右色散,不得退回实心卡底', () => {
+    const src = read('apps/mobile-rn/src/components/NavGlassAmbient.tsx')
+    expect(src).toMatch(/withAlpha\(tk\.surface\.card, dark \? 0\.26 : 0\.36\)/)
+    expect(src).toMatch(/nav-ambient-prism-red-/)
+    expect(src).toMatch(/nav-ambient-prism-cyan-/)
+    expect(src).not.toMatch(/backgroundColor: tk\.surface\.card[,}]/)
+  })
+
   it('共享页头迁移覆盖量没有回退,且 NavChrome 已带页头的两屏不重复叠玻璃', () => {
     const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
     const migrated = screens.filter((file) => read(file).includes('<GlassHeader'))
