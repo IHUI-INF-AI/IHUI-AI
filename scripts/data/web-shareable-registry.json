@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 38,
+    "adopted": 39,
     "desktop-only": 61,
     "missing": 12,
     "not-a-screen": 13,
@@ -709,6 +709,14 @@
       "sharedScreen": "InvitationsScreen",
       "webPage": "apps/web/app/(main)/invitations/page.tsx",
       "reason": "2026-12-06 收编:屏 props 完整覆盖(邀请码列表 / 被邀请人列表 / 生成 / 复制回填 copiedId / 登录门)。屏吃预格式化行视图(rewardText/expiresText/registeredText),承载器按原页同一套 Intl.DateTimeFormat 参数与文案模板拼好;复制走 navigator.clipboard。词块 invitationsPage(21 键)从 mobile-rn 补进 web 五语言。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "ai-world/edit/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "AiWorldEditScreen",
+      "webPage": "apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:屏 props 完整覆盖(表单/分类 chips/封面/校验/保存)。Web 原页多一个 config 输入框,但后端 PUT 的 zod 无 config 字段、提交即静默 strip ⇒ 该框填了也不生效(骗人的输入),收编时去掉并如实记录;水合只做一次(不覆盖用户输入);提交成功后 toast + 跳详情。",
       "adoptedAt": "2026-12-06"
     }
   ],
