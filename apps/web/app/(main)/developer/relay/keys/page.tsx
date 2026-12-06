@@ -681,25 +681,28 @@ export default function RelayKeysPage() {
 
       {/* 2026-09-13 新增:创建/重置成功后展示明文 secret,仅此一次可复制 */}
       <Dialog open={!!created} onOpenChange={(o) => !o && setCreated(null)}>
-        <DialogContent>
+        {/* 2026-12-06 修复:DialogContent 为 grid + 隐式列 auto,长命令/凭证把列撑到 1249px,
+            导致「去充值」「我已保存,关闭」被推到视口外不可见不可点。用 minmax(0,1fr) 强制列宽=容器宽。 */}
+        <DialogContent className="grid-cols-[minmax(0,1fr)]">
           <DialogHeader>
             <DialogTitle>
               {created?.mode === 'reset' ? t('secretResetTitle') : t('keyCreatedTitle')}
             </DialogTitle>
           </DialogHeader>
-          <div className="space-y-3 py-2">
+          <div className="min-w-0 space-y-3 py-2">
             <Alert variant="warning" title={t('saveSecretNow')} description={t('secretOnceHint')} />
             {/* 2026-12-05 新增:余额为 0 时醒目提示——新 Key 默认 0 余额,客户接上即遇 402 */}
             {created &&
               typeof (created.apiKey as { tokenBalance?: number }).tokenBalance === 'number' &&
               ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
-                  <p className="text-label text-amber-700 dark:text-amber-400">
+                  <p className="min-w-0 text-label text-amber-700 dark:text-amber-400">
                     该密钥当前余额为 0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。
                   </p>
                   {/* 2026-12-06 新增:直达充值——点一下关掉本弹窗并打开充值弹窗,不让客户自己去找 */}
                   <Button
                     size="sm"
+                    className="shrink-0"
                     onClick={() => {
                       if (!created) return
                       setCreated(null)
@@ -776,8 +779,8 @@ export default function RelayKeysPage() {
             {/* 2026-12-05 新增：一键接入 Codex（面向非技术用户，一条命令完成安装+配置+验证） */}
             <div className="space-y-1 rounded-md border border-dashed border-primary/30 bg-primary/5 p-2.5">
               <Label className="text-body">{t('oneClickSetupLabel')}</Label>
-              <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 text-label">
+              <div className="flex items-start gap-2">
+                <code className="min-w-0 flex-1 whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1.5 text-label">
                   powershell -ExecutionPolicy Bypass -Command &quot;irm
                   https://www.aizhs.top/downloads/ihui-codex-setup.ps1 -OutFile
                   $env:TEMP\ihui-codex-setup.ps1; &amp; $env:TEMP\ihui-codex-setup.ps1&quot;
@@ -785,6 +788,7 @@ export default function RelayKeysPage() {
                 <Button
                   size="sm"
                   variant="outline"
+                  className="shrink-0"
                   onClick={() =>
                     copyKey(
                       'powershell -ExecutionPolicy Bypass -Command "irm https://www.aizhs.top/downloads/ihui-codex-setup.ps1 -OutFile $env:TEMP\\ihui-codex-setup.ps1; & $env:TEMP\\ihui-codex-setup.ps1"',
