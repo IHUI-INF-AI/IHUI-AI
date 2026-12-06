@@ -56,8 +56,10 @@ DEFAULT_CATALOG = CATALOG_HOME / "model-catalog.local.json"
 VERIFY_CACHE = CATALOG_HOME / ".catalog-verify.json"
 GATEWAY = os.environ.get("IHUI_GATEWAY_URL", "http://127.0.0.1:8821")
 VERIFY_TTL_HOURS = 6
-TIMEOUT = 25
-MAX_WORKERS = 20
+TIMEOUT = 30
+# 2026-12-06 实测教训:并发 20 跑 410 条会把上游账号打到限流全超时
+# (连平时秒回的 Doubao-Seed-Code 都 60 秒不回)。降到 6:慢一点,但不打爆渠道。
+MAX_WORKERS = 6
 
 # Codex 目录里 thinking 不支持时的兜底档:Codex 的 UI 至少要一档能渲染。
 FALLBACK_LEVELS = [{"effort": "medium", "description": "默认"}]
