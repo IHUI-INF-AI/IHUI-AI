@@ -14,6 +14,7 @@ import { apiOrThrow } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Agent {
   agentId: string
@@ -88,6 +89,7 @@ export default function FeaturedAgentsPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
           <Star className="h-8 w-8 opacity-40" />
           <p className="text-body">暂无精选智能体</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.featured_empty' }} />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

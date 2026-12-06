@@ -8,6 +8,7 @@ import * as React from 'react'
 import { Loader2, ChevronRight } from 'lucide-react'
 import { Badge, cn } from '@ihui/ui-react'
 import type { AgentSession } from '@/hooks/use-agent-runtime'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Props {
   nodes: AgentSession[]
@@ -98,7 +99,10 @@ export function SessionTree({ nodes, loading }: Props) {
             <Loader2 className="mr-2 h-4 w-4 animate-spin" /> 加载中...
           </div>
         ) : nodes.length === 0 ? (
-          <div className="py-8 text-center text-label text-muted-foreground">暂无 Session</div>
+          <div className="flex flex-col items-center gap-2 py-8 text-center text-label text-muted-foreground">
+            <span>暂无 Session</span>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'agent_sessions.empty' }} />
+          </div>
         ) : (
           <div className="space-y-0.5">
             {nodes.map((n) => (

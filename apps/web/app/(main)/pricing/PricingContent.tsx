@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Check, Crown, Loader2, Sparkles } from 'lucide-react'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchApi } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
@@ -115,8 +116,9 @@ export function PricingContent(): React.JSX.Element {
             {(error as Error).message}
           </div>
         ) : levels.length === 0 ? (
-          <div className="col-span-full rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
-            暂无定价方案
+          <div className="col-span-full flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+            <span>暂无定价方案</span>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'pricing.empty' }} />
           </div>
         ) : (
           levels.map((level, idx) => {
