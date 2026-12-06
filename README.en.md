@@ -99,6 +99,14 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 🚀 Feature/Improvement:实名认证审核页与自动审核 (bad8251fb)
+- 📚 Docs:报告补齐 AI 增量五问并过接受度自检 (5745fea0d)
+- 📚 Docs:Web 全页收编共享屏的收益与穷尽边界报告 (9b96351df)
+- 🚀 Feature/Improvement:AI 首页顶部常驻「AI 总管」入口卡,首屏一键进总管 (97981615f)
+- 🚀 Feature/Improvement:收编成绩趋势页修三个假字段 + 四条 desktop-only 裁决归位(第 29 批) (0b1ab4dc1)
+- 🚀 Feature/Improvement:收编课程作业页并修提交恒 400 的真相 bug(第 28 批) (c8f35f283)
+- 🚀 Feature/Improvement:模型目录按"最新两代"退役历史版本 (2a93c1c1b)
+- 🚀 Feature/Improvement:收编 AI 世界条目编辑页(第 27 批) (0129d02f8)
 - 📚 Docs:记录 RN 本端页头收口与 release SVG 双实例修复 (39cab37e8)
 - 🐞 Fix:收口本端页头并修复 release SVG 双实例 (1db08c3d1)
 - 🚀 Feature/Improvement:收编邀请奖励页(第 26 批) (ef97ce411)

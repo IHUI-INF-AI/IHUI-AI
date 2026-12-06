@@ -224,6 +224,48 @@ export function probeRuntimeVersion(readText, { a = '0.0.5.20261101', b = '0.0.5
   }
 }
 
+/**
+ * OTA 版本 env 双写判据(2026-12-06 补齐 M17):app.config 必须同时消费
+ * `IHUI_MOBILE_VERSION`(运行时/显示版本)与 `EXPO_PUBLIC_IHUI_MOBILE_VERSION`(客户端内联版本);
+ * 只写一个 ⇒ 客户端上报版本与运行时桶分叉,OTA 发出去没人收得到。
+ * 两个 env 都必须在、且同值才算 FOUND;app.config 里连这两个键都没有 ⇒ UNJUDGED(判据被删,不冒绿)。
+ */
+export function assertOtaVersionPair(appConfigSrc, env = {}) {
+  const src = String(appConfigSrc ?? '')
+  const usesRuntime = src.includes('IHUI_MOBILE_VERSION')
+  const usesPublic = src.includes('EXPO_PUBLIC_IHUI_MOBILE_VERSION')
+  if (!usesRuntime && !usesPublic) {
+    return {
+      status: STATUS.UNJUDGED,
+      detail: 'app.config 未消费 IHUI_MOBILE_VERSION / EXPO_PUBLIC_IHUI_MOBILE_VERSION,判据被删,拒绝放行',
+    }
+  }
+  if (!usesRuntime || !usesPublic) {
+    return {
+      status: STATUS.MISSING,
+      detail: `app.config 只消费 ${usesRuntime ? 'IHUI_MOBILE_VERSION' : 'EXPO_PUBLIC_IHUI_MOBILE_VERSION'},缺另一侧 ⇒ 客户端版本与运行时桶会分叉`,
+    }
+  }
+  const runtime = env.IHUI_MOBILE_VERSION
+  const publicVersion = env.EXPO_PUBLIC_IHUI_MOBILE_VERSION
+  if (!runtime || !publicVersion) {
+    return {
+      status: STATUS.MISSING,
+      detail: `OTA 环境缺 ${!runtime ? 'IHUI_MOBILE_VERSION' : ''}${!runtime && !publicVersion ? '、' : ''}${!publicVersion ? 'EXPO_PUBLIC_IHUI_MOBILE_VERSION' : ''}`,
+    }
+  }
+  if (runtime !== publicVersion) {
+    return {
+      status: STATUS.MISSING,
+      detail: `版本不一致:IHUI_MOBILE_VERSION=${runtime} vs EXPO_PUBLIC_IHUI_MOBILE_VERSION=${publicVersion}`,
+    }
+  }
+  return {
+    status: STATUS.FOUND,
+    detail: `运行时与客户端内联版本同值 ${runtime}`,
+  }
+}
+
 export function firstMeaningfulLine(text) {
   return (
     String(text ?? '')
@@ -812,8 +854,11 @@ export function buildLegs(ev) {
             '默认体检不发外网请求 ⇒ 跑 --diagnose-play(实测已授权:alpha 轨挂着 0.0.6/26101921)',
         },
       ],
+      // 2026-12-06:禁止裸 gradlew 出 AAB —— 裸命令不带 -PversionCode 时 build.gradle 会回落到
+      // 旧模板号(26160106),与已发版本同号;versionCode 只能由一键构建脚本现读并显式注入。
+      // 上架要指定号时加 -VersionCode <本次号>;不给则按“机上已装版本+1”自动取,取不到会大声说明。
       command:
-        'cd apps/mobile-rn/android && ./gradlew bundleRelease -PreactNativeArchitectures=arm64-v8a && eas submit -p android -e production --path apps/mobile-rn/android/app/build/outputs/bundle/release/app-release.aab --non-interactive',
+        'pwsh -File scripts/build-mobile-rn-release.ps1 -NoPublish && eas submit -p android -e production --path apps/mobile-rn/android/app/build/outputs/bundle/release/app-release.aab --non-interactive',
     },
     {
       id: 'app-store',
@@ -1225,6 +1270,7 @@ export const __test__ = {
   CLI_VALUE_FLAGS,
   CLI_BOOL_FLAGS,
   probeRuntimeVersion,
+  assertOtaVersionPair,
   buildLegs,
   buildStoreLegs,
   render,
