@@ -35,7 +35,7 @@ describe('共享屏页头玻璃插槽', () => {
     expect(src).toMatch(/backgroundColor: 'transparent'/)
     expect(src).toMatch(/function normalizeHeaderChildren/)
     expect(src).toMatch(/fontSize: rnType\.subtitle\.size/)
-    expect(src).toMatch(/fontWeight: '600'/)
+    expect(src).toMatch(/fontWeight: FONT_WEIGHTS\.semibold/)
     expect(src).toMatch(/fontSize: rnType\.label\.size/)
     expect(src).toMatch(/marginTop: rnSpacing\['2xs'\]/)
   })

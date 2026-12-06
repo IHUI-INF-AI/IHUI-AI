@@ -35,6 +35,8 @@ vi.mock('react-native', () => {
     Text: el('span'),
     ScrollView: el('div'),
     Pressable: el('button'),
+    // GlassScreen 需要 FlatList 身份判定;本屏不渲染列表,空桩即可。
+    FlatList: () => null,
     StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s },
     PixelRatio: {
       get: () => 2,
@@ -132,18 +134,20 @@ describe('ExamResultScreen(共享屏)', () => {
     const { container } = render(
       createElement(ExamResultScreen, { ...baseProps, onNavigate, onBack, shareAction }),
     )
-    const buttons = container.querySelectorAll('button')
-
-    fireEvent.click(buttons[0]!)
+    const back = container.querySelector('button[data-back]')!
+    fireEvent.click(back)
     expect(onBack).toHaveBeenCalledTimes(1)
 
-    fireEvent.click(buttons[1]!)
+    // 页头进入 GlassScreen 后返回钮也在 button 集合里;动作区只取非页头按钮。
+    const buttons = container.querySelectorAll('button:not([data-back])')
+
+    fireEvent.click(buttons[0]!)
     expect(onNavigate).toHaveBeenNthCalledWith(1, 'ExamQuestion', { examId: 'exam-1' })
 
-    fireEvent.click(buttons[2]!)
+    fireEvent.click(buttons[1]!)
     expect(onNavigate).toHaveBeenNthCalledWith(2, 'Exam')
 
-    fireEvent.click(buttons[3]!)
+    fireEvent.click(buttons[2]!)
     expect(onShare).toHaveBeenCalledTimes(1)
   })
 
@@ -158,7 +162,7 @@ describe('ExamResultScreen(共享屏)', () => {
         onBack,
       }),
     )
-    const retry = document.querySelectorAll('button')[1]!
+    const retry = document.querySelectorAll('button:not([data-back])')[0]!
     fireEvent.click(retry)
     expect(onNavigate).not.toHaveBeenCalled()
     expect(onBack).toHaveBeenCalledTimes(1)

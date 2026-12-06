@@ -72,10 +72,11 @@ const { GlassHeader } = await import('../../../packages/app/src/components/Glass
 
 function renderScreen(children: ReactNode) {
   return render(
-    createElement(GlassScreen, {
-      header: createElement('div', { 'data-testid': 'header' }),
+    createElement(
+      GlassScreen,
+      { header: createElement('div', { 'data-testid': 'header' }) },
       children,
-    }),
+    ),
   )
 }
 
@@ -104,10 +105,11 @@ describe('GlassScreen 夹层布局', () => {
 
   it('header 显式传 null 时不画页头层,也不给正文预留高度', () => {
     render(
-      createElement(GlassScreen, {
-        header: null,
-        children: createElement(ScrollView, { testID: 'bare-list' }),
-      }),
+      createElement(
+        GlassScreen,
+        { header: null },
+        createElement(ScrollView, { testID: 'bare-list' }),
+      ),
     )
     expect(screen.queryByTestId('header')).toBeNull()
     expect(screen.getByTestId('bare-list').getAttribute('data-padding-top')).toBe('0')

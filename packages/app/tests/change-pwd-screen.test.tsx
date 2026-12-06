@@ -59,6 +59,9 @@ vi.mock('react-native', () => {
     Text,
     TouchableOpacity,
     Pressable,
+    // GlassScreen 会用 FlatList 做「页面主滚动体」身份判定,缺这个导出会在渲染期直接抛。
+    FlatList: () => null,
+    ScrollView: (p: Record<string, unknown>) => createElement('div', {}, p.children as never),
     StyleSheet: { flatten, create: (s: unknown) => s },
     Platform: { OS: 'web' },
     PixelRatio: { getFontScale: () => 1 },

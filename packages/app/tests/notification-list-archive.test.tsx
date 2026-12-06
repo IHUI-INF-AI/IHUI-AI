@@ -55,6 +55,8 @@ vi.mock('react-native', () => {
     Pressable,
     TouchableOpacity: Pressable,
     ScrollView: (p: Record<string, unknown>) => createElement('div', {}, p.children as never),
+    // GlassScreen 需要 FlatList 身份判定;本屏用 ScrollView,空桩即可。
+    FlatList: () => null,
     RefreshControl: () => createElement('div', { 'data-testid': 'rn-refresh' }),
     StyleSheet: { create: (s: unknown) => s, flatten: (s: unknown) => s },
     PixelRatio: { getFontScale: () => 1 },

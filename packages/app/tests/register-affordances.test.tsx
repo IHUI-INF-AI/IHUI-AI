@@ -83,6 +83,9 @@ vi.mock('react-native', () => {
     TouchableOpacity: box('div'),
     TextInput,
     ActivityIndicator: () => createElement('div', { 'data-testid': 'rn-activity' }),
+    // GlassScreen 需要 FlatList 身份判定;本屏不渲染列表,空桩即可。
+    FlatList: () => null,
+    ScrollView: box('div'),
     Image: () => createElement('img', { 'data-testid': 'rn-image' }),
     Linking: { openURL: () => Promise.resolve() },
     StyleSheet: { create: (s: unknown) => s, flatten: (s: unknown) => s ?? {}, hairlineWidth: 1 },

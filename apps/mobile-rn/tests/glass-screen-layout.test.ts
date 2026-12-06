@@ -46,7 +46,7 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/function normalizeHeaderChildren/)
     expect(src).toMatch(/key="glass-header-text"/)
     expect(src).toMatch(/fontSize: rnType\.subtitle\.size/)
-    expect(src).toMatch(/fontWeight: '600'/)
+    expect(src).toMatch(/fontWeight: FONT_WEIGHTS\.semibold/)
     expect(src).toMatch(/fontSize: rnType\.label\.size/)
     expect(src).toMatch(/marginTop: rnSpacing\['2xs'\]/)
     expect(src).toMatch(/numberOfLines: title\.props\.numberOfLines \?\? 1/)

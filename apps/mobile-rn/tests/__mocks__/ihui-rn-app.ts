@@ -25,8 +25,6 @@ export function GlassHeaderProvider({ children }: { children?: ReactNode }) {
 export function GlassScreenBackdropProvider({ children }: { children?: ReactNode }) {
   return children
 }
-/** 共享页头高度常量:端内按别名取用时替身必须给出同一个值。 */
-export const GLASS_HEADER_HEIGHT_PX = 56
 
 export const plazaScreenPropsCaptured: Array<Record<string, unknown>> = []
 
