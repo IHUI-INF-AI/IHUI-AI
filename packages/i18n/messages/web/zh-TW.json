@@ -33121,5 +33121,22 @@
     "submitFailed": "提交失敗",
     "urlRequired": "請填寫答案連結",
     "deadlineLabel": "截止 {deadline}"
+  },
+  "circlePostPage": {
+    "title": "圈子",
+    "back": "返回",
+    "cardTitle": "發帖",
+    "selectCircle": "選擇圈子",
+    "titleLabel": "標題",
+    "titlePlaceholder": "請輸入帖子標題",
+    "contentLabel": "內容",
+    "contentPlaceholder": "請輸入帖子內容",
+    "images": "圖片",
+    "submit": "提交",
+    "cancel": "取消",
+    "errorCircleRequired": "請選擇圈子",
+    "errorTitleContentRequired": "標題和內容不能為空",
+    "uploadFailed": "上傳失敗",
+    "error": "加載失敗"
   }
 }

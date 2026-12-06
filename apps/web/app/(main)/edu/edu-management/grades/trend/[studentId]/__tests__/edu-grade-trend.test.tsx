@@ -88,19 +88,20 @@ describe('成绩趋势页承载器', () => {
     renderPage()
     await waitFor(() => expect(screen.getByTestId('weaknesses').textContent).toBe('1'))
     const p = mocks.captured
-    const rows = p.weaknesses as Array<Record<string, unknown>>
+    expect(p).not.toBeNull()
+    const rows = p!.weaknesses as Array<Record<string, unknown>>
     expect(rows[0]).toMatchObject({ subject: '数学', percentage: 55, isWeak: true, examCount: 3 })
-    expect((p.entries as Array<Record<string, unknown>>)[0]).toMatchObject({ score: 88, totalScore: 100 })
+    expect((p!.entries as Array<Record<string, unknown>>)[0]).toMatchObject({ score: 88, totalScore: 100 })
   })
 
   it('未选科目时不带 subject 参数,选科后第二次请求带 subject', async () => {
     renderPage()
     await waitFor(() => expect(mocks.trend).toHaveBeenCalled())
-    expect(mocks.trend.mock.calls[0][1]).toEqual({ subject: undefined })
+    expect(mocks.trend.mock.calls[0]?.[1]).toEqual({ subject: undefined })
 
     screen.getByText('pick-subject').click()
     await waitFor(() => expect(mocks.trend.mock.calls.length).toBeGreaterThan(1))
-    expect(mocks.trend.mock.lastCall[1]).toEqual({ subject: '数学' })
+    expect(mocks.trend.mock.lastCall?.[1]).toEqual({ subject: '数学' })
     await waitFor(() => expect(screen.getByTestId('selected').textContent).toBe('数学'))
   })
 })

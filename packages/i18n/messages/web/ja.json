@@ -33121,5 +33121,22 @@
     "submitFailed": "提出に失敗しました",
     "urlRequired": "回答リンクを入力してください",
     "deadlineLabel": "締切 {deadline}"
+  },
+  "circlePostPage": {
+    "title": "コミュニティ",
+    "back": "戻る",
+    "cardTitle": "新規投稿",
+    "selectCircle": "サークルを選択",
+    "titleLabel": "タイトル",
+    "titlePlaceholder": "投稿タイトルを入力",
+    "contentLabel": "内容",
+    "contentPlaceholder": "投稿内容を入力",
+    "images": "画像",
+    "submit": "送信",
+    "cancel": "キャンセル",
+    "errorCircleRequired": "サークルを選択してください",
+    "errorTitleContentRequired": "タイトルと内容は必須です",
+    "uploadFailed": "アップロードに失敗しました",
+    "error": "読み込み失敗"
   }
 }

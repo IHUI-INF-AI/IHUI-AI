@@ -33121,5 +33121,22 @@
     "submitFailed": "提交失败",
     "urlRequired": "请填写答案链接",
     "deadlineLabel": "截止 {deadline}"
+  },
+  "circlePostPage": {
+    "title": "圈子",
+    "back": "返回",
+    "cardTitle": "发帖",
+    "selectCircle": "选择圈子",
+    "titleLabel": "标题",
+    "titlePlaceholder": "请输入帖子标题",
+    "contentLabel": "内容",
+    "contentPlaceholder": "请输入帖子内容",
+    "images": "图片",
+    "submit": "提交",
+    "cancel": "取消",
+    "errorCircleRequired": "请选择圈子",
+    "errorTitleContentRequired": "标题和内容不能为空",
+    "uploadFailed": "上传失败",
+    "error": "加载失败"
   }
 }
