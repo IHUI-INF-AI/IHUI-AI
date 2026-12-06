@@ -13983,7 +13983,8 @@
     "followed": "팔로잉",
     "follow": "팔로우",
     "logout": "로그아웃",
-    "brandSlogan": "IHUI AI · 사무의 경계를 넘어"
+    "brandSlogan": "IHUI AI · 사무의 경계를 넘어",
+    "loginRequired": "먼저 로그인해 주세요"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -33173,5 +33174,19 @@
     "recentOrders": "최근 주문",
     "viewAll": "전체 보기",
     "noOrders": "주문이 없습니다"
+  },
+  "eduDashboard": {
+    "studyHours": "학습 시간",
+    "totalCourses": "과정 수",
+    "completedCourses": "완료",
+    "inProgressCourses": "학습 중",
+    "avgProgress": "평균 진도",
+    "totalExams": "시험 수",
+    "passedExams": "합격",
+    "totalCerts": "자격증",
+    "title": "학습 대시보드",
+    "recentCourses": "최근 학습",
+    "noCourses": "학습 기록이 없습니다",
+    "progress": "진도"
   }
 }

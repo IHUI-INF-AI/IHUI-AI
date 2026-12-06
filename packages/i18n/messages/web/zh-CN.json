@@ -13963,7 +13963,8 @@
     "followed": "已关注",
     "follow": "关注",
     "logout": "退出登录",
-    "brandSlogan": "智汇AI · 不止于办公"
+    "brandSlogan": "智汇AI · 不止于办公",
+    "loginRequired": "请先登录后查看"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -33173,5 +33174,19 @@
     "recentOrders": "最近订单",
     "viewAll": "查看全部",
     "noOrders": "暂无订单"
+  },
+  "eduDashboard": {
+    "studyHours": "学习时长",
+    "totalCourses": "课程总数",
+    "completedCourses": "已完成课程",
+    "inProgressCourses": "进行中",
+    "avgProgress": "平均进度",
+    "totalExams": "考试总数",
+    "passedExams": "已通过考试",
+    "totalCerts": "证书数",
+    "title": "学习面板",
+    "recentCourses": "最近学习",
+    "noCourses": "还没有学习记录",
+    "progress": "进度"
   }
 }

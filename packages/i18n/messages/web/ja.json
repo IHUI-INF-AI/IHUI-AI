@@ -13983,7 +13983,8 @@
     "followed": "フォロー中",
     "follow": "フォロー",
     "logout": "ログアウト",
-    "brandSlogan": "IHUI AI · オフィスの枠を超えて"
+    "brandSlogan": "IHUI AI · オフィスの枠を超えて",
+    "loginRequired": "先にログインしてください"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -33173,5 +33174,19 @@
     "recentOrders": "最近の注文",
     "viewAll": "すべて見る",
     "noOrders": "注文はありません"
+  },
+  "eduDashboard": {
+    "studyHours": "学習時間",
+    "totalCourses": "コース数",
+    "completedCourses": "完了",
+    "inProgressCourses": "学習中",
+    "avgProgress": "平均進捗",
+    "totalExams": "試験数",
+    "passedExams": "合格",
+    "totalCerts": "証明書",
+    "title": "学習ダッシュボード",
+    "recentCourses": "最近の学習",
+    "noCourses": "学習記録はまだありません",
+    "progress": "進捗"
   }
 }

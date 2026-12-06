@@ -13953,7 +13953,8 @@
     "followed": "Followed",
     "follow": "Follow",
     "logout": "Log out",
-    "brandSlogan": "IHUI AI · Beyond Office"
+    "brandSlogan": "IHUI AI · Beyond Office",
+    "loginRequired": "Please sign in first"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -33173,5 +33174,19 @@
     "recentOrders": "Recent orders",
     "viewAll": "View all",
     "noOrders": "No orders yet"
+  },
+  "eduDashboard": {
+    "studyHours": "Study hours",
+    "totalCourses": "Total courses",
+    "completedCourses": "Completed",
+    "inProgressCourses": "In progress",
+    "avgProgress": "Avg progress",
+    "totalExams": "Total exams",
+    "passedExams": "Passed",
+    "totalCerts": "Certificates",
+    "title": "Learning dashboard",
+    "recentCourses": "Recently learned",
+    "noCourses": "No learning records yet",
+    "progress": "Progress"
   }
 }

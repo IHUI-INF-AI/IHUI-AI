@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 49,
-    "desktop-only": 58,
+    "adopted": 50,
+    "desktop-only": 57,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -222,8 +222,8 @@
     },
     {
       "route": "edu/dashboard",
-      "verdict": "desktop-only",
-      "reason": "桌面仪表盘"
+      "verdict": "adopted",
+      "reason": "共享屏 EduDashboardScreen（2026-12-07 收编）：9 张统计卡 + 最近课程列表，新增 onPressCourse / onPressViewAll 两个槽回填课程下钻与查看全部；Web 承载器只做取数与路由注入"
     },
     {
       "route": "edu/edu-management/history",
