@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 50,
-    "desktop-only": 57,
+    "adopted": 51,
+    "desktop-only": 56,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -19,8 +19,8 @@
     },
     {
       "route": "account-pool",
-      "verdict": "desktop-only",
-      "reason": "Web 账号池桌面表格"
+      "verdict": "adopted",
+      "reason": "共享屏 AccountPoolScreen（2026-12-07 收编）：列表/新增/启停/签到/删除全由屏渲染，新增 onBackToCheckin 槽；Web 承载器只做取数、mutation 与 toast"
     },
     {
       "route": "agreement",
