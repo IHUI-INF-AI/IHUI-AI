@@ -33,6 +33,8 @@ interface ModelConfigState {
   ) => void
   /** 清空某会话全部覆盖，回落到全局默认 */
   clearConversation: (conversationId: string) => void
+  /** 把某会话当前覆盖提升为全局默认，并清掉该会话覆盖（对齐 Web promoteToDefaults） */
+  promoteToDefaults: (conversationId: string | null | undefined) => void
   /** 清空全局默认 */
   resetDefaults: () => void
 }
@@ -88,6 +90,14 @@ export const useModelConfigStore = create<ModelConfigState>()(
           const nextMap = { ...state.byConversation }
           delete nextMap[conversationId]
           return { byConversation: nextMap }
+        }),
+      promoteToDefaults: (conversationId) =>
+        set((state) => {
+          const scoped = conversationId ? state.byConversation[conversationId] : undefined
+          const merged = { ...state.defaults, ...(scoped ?? {}) }
+          const nextMap = { ...state.byConversation }
+          if (conversationId) delete nextMap[conversationId]
+          return { defaults: merged, byConversation: nextMap }
         }),
       resetDefaults: () => set({ defaults: {} }),
     }),

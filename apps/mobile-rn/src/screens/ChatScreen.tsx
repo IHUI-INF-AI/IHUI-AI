@@ -694,6 +694,7 @@ export function ChatScreen() {
   const modelConfigDefaults = useModelConfigStore((s) => s.defaults)
   const modelConfigByConversation = useModelConfigStore((s) => s.byConversation)
   const setModelConfigParam = useModelConfigStore((s) => s.setParam)
+  const promoteModelConfigDefaults = useModelConfigStore((s) => s.promoteToDefaults)
   const modelConfig = useMemo(
     () =>
       resolveModelConfig(
@@ -4406,6 +4407,9 @@ export function ChatScreen() {
         config={modelConfig}
         onChange={handleModelConfigEdited}
         onClose={() => setModelConfigVisible(false)}
+        onPromoteToDefaults={
+          conversationId ? () => promoteModelConfigDefaults(conversationId) : undefined
+        }
       />
 
       {/* ModelList 模型列表弹窗(对齐 Uniapp ai_index.vue 行 32 ModelList) */}

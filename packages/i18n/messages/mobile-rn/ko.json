@@ -580,7 +580,8 @@
     "editProfile": "프로필 편집",
     "notLoggedIn": "미로그인",
     "clickRetry": "탭하여 재시도",
-    "cfgPersonality": "개성 프리셋"
+    "cfgPersonality": "개성 프리셋",
+    "cfgPromoteDefaults": "전역 기본값으로 설정"
   },
   "payResult": {
     "title": "결제 결과",

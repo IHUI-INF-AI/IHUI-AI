@@ -74,6 +74,8 @@ export interface ModelConfigDialogProps {
   config: ModelConfig
   onChange: (config: ModelConfig) => void
   onClose: () => void
+  /** 把当前会话覆盖提升为全局默认（有会话级覆盖时由父组件传入） */
+  onPromoteToDefaults?: () => void
   /** 变体选择,默认 'index' */
   variant?: ModelConfigDialogVariant
 
@@ -547,19 +549,6 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
         />
       </Row>
 
-      <Row label="Stream">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-xs" style={{ color: tokens.text.secondary }}>
-            {config.streamEnabled ? t('profile.cfgEnabledOn') : t('profile.cfgEnabledOff')}
-          </Text>
-          <Switch
-            value={config.streamEnabled}
-            onValueChange={(v) => update({ streamEnabled: v })}
-            trackColor={{ false: tokens.border.light, true: tokens.brand.DEFAULT }}
-          />
-        </View>
-      </Row>
-
       {isImage ? (
         <>
           <Row label={t('profile.cfgImgRatio')}>
@@ -660,6 +649,7 @@ function BasicModelConfigDialog({
   config,
   onChange,
   onClose,
+  onPromoteToDefaults,
   variables = [],
   systemVoices,
 }: ModelConfigDialogProps) {
@@ -713,6 +703,16 @@ function BasicModelConfigDialog({
           </ScrollView>
 
           <View className="flex-row gap-2 px-4 pb-4 pt-2">
+            {onPromoteToDefaults ? (
+              <Pressable
+                onPress={onPromoteToDefaults}
+                className="items-center justify-center rounded-md px-2 py-2.5 active:opacity-60"
+              >
+                <Text className="text-xs" style={{ color: tokens.text.secondary }}>
+                  {t('profile.cfgPromoteDefaults')}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={onClose}
               className="flex-1 items-center rounded-md py-2.5 active:opacity-60"

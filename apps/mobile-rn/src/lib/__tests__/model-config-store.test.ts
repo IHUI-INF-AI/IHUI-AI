@@ -58,4 +58,17 @@ describe('model-config-store 会话级覆盖', () => {
     store.setParam('c1', 'topP', Number.POSITIVE_INFINITY)
     expect(useModelConfigStore.getState().byConversation.c1).toBeUndefined()
   })
+
+  it('promoteToDefaults 把会话覆盖并入全局默认并清掉会话覆盖', () => {
+    const store = useModelConfigStore.getState()
+    store.setParam(null, 'topP', 0.4)
+    store.setParam('c1', 'temperature', 1.1)
+    store.setParam('c1', 'systemPrompt', '你是老师')
+    useModelConfigStore.getState().promoteToDefaults('c1')
+
+    const state = useModelConfigStore.getState()
+    expect(state.defaults).toEqual({ topP: 0.4, temperature: 1.1, systemPrompt: '你是老师' })
+    expect(state.byConversation.c1).toBeUndefined()
+    expect(resolveModelConfig(state.defaults).temperature).toBe(1.1)
+  })
 })

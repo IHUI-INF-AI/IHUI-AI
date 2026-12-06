@@ -580,7 +580,8 @@
     "editProfile": "Edit Profile",
     "notLoggedIn": "Not signed in",
     "clickRetry": "Tap to retry",
-    "cfgPersonality": "Personality"
+    "cfgPersonality": "Personality",
+    "cfgPromoteDefaults": "Set as default"
   },
   "payResult": {
     "title": "Payment Result",

@@ -580,7 +580,8 @@
     "editProfile": "編輯資料",
     "notLoggedIn": "未登入",
     "clickRetry": "點擊重試",
-    "cfgPersonality": "個性預設"
+    "cfgPersonality": "個性預設",
+    "cfgPromoteDefaults": "設為全域預設"
   },
   "payResult": {
     "title": "支付結果",

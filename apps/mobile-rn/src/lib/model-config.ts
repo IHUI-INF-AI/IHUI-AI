@@ -14,6 +14,7 @@ export interface ModelConfig {
   /** Top-K 采样；undefined = 不向上游注入该键，沿用模型默认 */
   topK?: number
   systemPrompt: string
+  /** 历史字段：当前发送链恒为流式，弹窗已不渲染该开关（避免假可操作）；保留字段兼容旧持久化 */
   streamEnabled: boolean
   /** 媒体模型参数（仅 image/video/audio 弹窗使用，不随文本采样参数上行） */
   aspectRatio?: string

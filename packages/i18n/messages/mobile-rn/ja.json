@@ -580,7 +580,8 @@
     "editProfile": "プロフィール編集",
     "notLoggedIn": "未ログアウト",
     "clickRetry": "タップして再試行",
-    "cfgPersonality": "パーソナリティ"
+    "cfgPersonality": "パーソナリティ",
+    "cfgPromoteDefaults": "グローバル既定に設定"
   },
   "payResult": {
     "title": "支払い結果",
