@@ -659,6 +659,11 @@ class CapturePipeline:
         self.sent_ready = False
         self.width = 0
         self.height = 0
+        # AVCC 路径的编码缩放（2026-12-06 补）：此前只有 fMP4 路径按
+        # IHUI_ENCODE_WIDTH 缩放，AVCC 把 2560x1440 全量推，线上经 Cloudflare
+        # 代理实测只剩 1.5fps；手机屏宽 1080，推 1440p 本来就是浪费带宽。
+        # 与 Fmp4Pipeline 同口径：IHUI_ENCODE_WIDTH 环境变量，默认 1920，设 0 关闭。
+        self.encode_width = int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
 
     def start(self) -> None:
         if self.running:
@@ -691,7 +696,14 @@ class CapturePipeline:
 
         h, w = first.shape[:2]
         self.width, self.height = w, h
-        ctx, _name = make_encoder(w, h, self.fps, self.bitrate_mbps)
+        out_w, out_h = w, h
+        if self.encode_width and w > self.encode_width:
+            out_w = self.encode_width
+            out_h = max(2, int(round(h * (out_w / w))) & ~1)
+        need_scale = (out_w, out_h) != (w, h)
+        if need_scale:
+            print(f"[host] 编码缩放 {w}x{h} → {out_w}x{out_h}", flush=True)
+        ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
         interval = 1.0 / self.fps
         pts = 0
         last_frame = first
@@ -702,6 +714,9 @@ class CapturePipeline:
             # 光标不在桌面位图里，必须自己画（否则控制端看不见指针）
             frame = draw_cursor(frame)
             vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
+            if need_scale:
+                # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
+                vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
             vf.pts = pts
             pts += 1
             for packet in ctx.encode(vf):
