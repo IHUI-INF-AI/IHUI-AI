@@ -1,0 +1,101 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "sn-qwen4-max",
+  "scope": "轮级 tool_calls 集合与官方 ground_truth 相等；不含官方状态执行校验",
+  "startedAt": "2026-12-03T07:12:14.182Z",
+  "elapsedMs": 9984,
+  "items": 3,
+  "plannedItems": 3,
+  "totalTurns": 13,
+  "passedTurns": 0,
+  "turnAccuracy": 0,
+  "fullItemPass": 0,
+  "itemAccuracy": 0,
+  "rateLimitedItems": 3,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "error": "fetch failed",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='document')",
+            "mkdir(dir_name='temp')",
+            "mv(source='final_report.pdf', destination='temp')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            },
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='temp')",
+            "grep(file_name='final_report.pdf',pattern='budget analysis')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "calls": [],
+          "truth": [
+            "sort('final_report.pdf')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "error": "fetch failed"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_1",
+      "turns": 4,
+      "passed": 0,
+      "error": "fetch failed",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "fetch failed"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "turns": 5,
+      "passed": 0,
+      "error": "fetch failed",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "fetch failed"
+        }
+      ]
+    }
+  ]
+}
