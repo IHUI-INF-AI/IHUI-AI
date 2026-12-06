@@ -33,7 +33,7 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, appendFileSync, mkdirSync, statSync, renameSync } from 'node:fs'
 import { join, dirname } from 'node:path'
 
-const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8' }).trim()
+const ROOT = execFileSync('git', ['rev-parse', '--show-toplevel'], { encoding: 'utf8', windowsHide: true }).trim()
 const args = process.argv.slice(2)
 const APPLY = args.includes('--apply')
 const JSON_OUT = args.includes('--json')
@@ -51,6 +51,7 @@ function git(argv, opts = {}) {
     cwd: ROOT,
     encoding: 'utf8',
     maxBuffer: 256 * 1024 * 1024,
+    windowsHide: true,
     ...opts,
   })
 }

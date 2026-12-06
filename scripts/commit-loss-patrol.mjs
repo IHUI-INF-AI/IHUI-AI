@@ -111,6 +111,7 @@ try {
   execFileSync(process.execPath, [GATE, '--blocking', '--filter-stash'], {
     cwd: ROOT,
     stdio: ['ignore', fdOut, fdErr],
+    windowsHide: true,
   })
 } catch (e) {
   // e.status 为 undefined 只可能有两种情况：信号杀死，或 stdio 层自身出错。
