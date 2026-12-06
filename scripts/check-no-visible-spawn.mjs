@@ -493,6 +493,17 @@ export function readFaceContent(root, face, rels, batch = null) {
   return out
 }
 
+/**
+ * 归档快照目录(§0.14 外来改动快照 / §0.18 明令禁复制的生产副本留证)。
+ *
+ * 里面的文件是**生产机上原样搬进来的证据**:它们从前在生产机上跑、写法本来就是那边的写法,
+ * 漏 `windowsHide` 是既成事实。要求给它们补 windowsHide = 改写证据(快照就不再是原样);
+ * 不改则本门对任何提交恒红(§12e),并把全部落地逼到 `--no-verify`。
+ * 故按语义移出扫描面 —— 与 `check-workspace-hygiene` 的 RESCUE_ARCHIVE 同一条口径。
+ * 射程缺口如实报数:`rescue/` 内命中条数单独打一行,不进退出码。
+ */
+const RESCUE_ARCHIVE_RE = /(^|[\\/])rescue[\\/]/
+
 /** 文件是否进入扫描范围(扩展名 / 跳过目录 / 声明文件 / 真实存在)。
  *  导出给镜像测试复用,避免测试里再抄一份判据常量(§22c 镜像漂移)。
  *  存在性按 ROOT 判:此前 `resolve(f)` 依 cwd,而本门曾要求"必须在仓库根跑",
@@ -501,6 +512,7 @@ export function passesFilter(f) {
   return (
     SOURCE_EXT.has(extname(f).toLowerCase()) &&
     !SKIP_DIR.test(f) &&
+    !RESCUE_ARCHIVE_RE.test(f) &&
     !f.endsWith('.d.ts') &&
     existsSync(resolve(ROOT, f))
   )

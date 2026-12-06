@@ -33,6 +33,7 @@ const r = spawnSync('node', [
   timeout: 180000,
   encoding: 'utf8',
   maxBuffer: 20 * 1024 * 1024,
+  windowsHide: true,
 })
 
 console.log('WORK=' + work)
