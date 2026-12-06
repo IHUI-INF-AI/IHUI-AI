@@ -33137,5 +33137,22 @@
     "submitFailed": "제출 실패",
     "urlRequired": "답변 링크를 입력하세요",
     "deadlineLabel": "마감 {deadline}"
+  },
+  "circlePostPage": {
+    "title": "커뮤니티",
+    "back": "뒤로",
+    "cardTitle": "새 게시물",
+    "selectCircle": "서클 선택",
+    "titleLabel": "제목",
+    "titlePlaceholder": "게시물 제목을 입력하세요",
+    "contentLabel": "내용",
+    "contentPlaceholder": "게시물 내용을 입력하세요",
+    "images": "이미지",
+    "submit": "제출",
+    "cancel": "취소",
+    "errorCircleRequired": "서클을 선택해 주세요",
+    "errorTitleContentRequired": "제목과 내용은 필수입니다",
+    "uploadFailed": "업로드 실패",
+    "error": "로드 실패"
   }
 }

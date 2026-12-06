@@ -33137,5 +33137,22 @@
     "submitFailed": "Submit failed",
     "urlRequired": "Answer link is required",
     "deadlineLabel": "Due {deadline}"
+  },
+  "circlePostPage": {
+    "title": "Circles",
+    "back": "Back",
+    "cardTitle": "New Post",
+    "selectCircle": "Select Circle",
+    "titleLabel": "Title",
+    "titlePlaceholder": "Enter post title",
+    "contentLabel": "Content",
+    "contentPlaceholder": "Enter post content",
+    "images": "Images",
+    "submit": "Submit",
+    "cancel": "Cancel",
+    "errorCircleRequired": "Please select a circle",
+    "errorTitleContentRequired": "Title and content cannot be empty",
+    "uploadFailed": "Upload failed",
+    "error": "Failed to load"
   }
 }
