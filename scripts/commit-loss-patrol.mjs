@@ -98,6 +98,14 @@ let fdOut = null
 let fdErr = null
 try {
   mkdirSync(STATE, { recursive: true })
+  // 轮转：上一轮完整输出保留为 .prev。门体在 1.1 万枚存量下的明细可达 85MB，
+  // 直接 open(...,'w') 会把上一轮证据无声截掉，出了事就再也回看不到原始点名。
+  try {
+    if (existsSync(OUT_RAW)) renameSync(OUT_RAW, `${OUT_RAW}.prev`)
+  } catch {}
+  try {
+    if (existsSync(ERR_RAW)) renameSync(ERR_RAW, `${ERR_RAW}.prev`)
+  } catch {}
   fdOut = openSync(OUT_RAW, 'w')
   fdErr = openSync(ERR_RAW, 'w')
   execFileSync(process.execPath, [GATE, '--blocking', '--filter-stash'], {
