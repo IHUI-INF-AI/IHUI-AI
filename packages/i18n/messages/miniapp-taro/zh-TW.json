@@ -4475,8 +4475,26 @@
   "spec": {
     "empty": "暫無模板",
     "title": "規範模板庫",
-    "desktopHint": "模板瀏覽僅作參考;Spec 生成需服務端 workspace 路徑,請在 Web/桌面端使用完整生成流程",
-    "generateEntry": "去 Web 端生成"
+    "desktopHint": "範本瀏覽僅供參考；生成在下方原生完成，與 Web 使用同一介面。",
+    "generateEntry": "去 Web 端生成",
+    "nativeTitle": "原生生成規範",
+    "nativeHint": "直接呼叫 Web 同一介面 /api/spec/generate，不開啟網頁。",
+    "workspaceLabel": "伺服器工作區",
+    "workspacePlaceholder": "伺服器工作區路徑",
+    "workspacePreparing": "正在準備工作區…",
+    "workspaceFailed": "工作區準備失敗，可手填伺服器路徑",
+    "scopeWorkspace": "整個工作區",
+    "scopeDir": "指定目錄",
+    "scopeFile": "指定檔案",
+    "scopePathPlaceholder": "相對路徑，如 apps/web",
+    "generate": "生成規範",
+    "generating": "生成中…",
+    "generateNoWorkspace": "請先填寫伺服器工作區路徑",
+    "generateNoScopePath": "請填寫目錄或檔案路徑",
+    "generateSuccess": "規範已生成",
+    "generateFailed": "生成失敗",
+    "resultTitle": "生成結果",
+    "stats": "掃描 {files} 檔案 · {symbols} 符號 · {duration}ms"
   },
   "settingsAccount": {
     "title": "帳號管理",

@@ -17,13 +17,14 @@ import { Tappable } from '@ihui/ui-native'
  * SpecScreen 规范模板库(共享层)
  *
  * 2026-09-15 承接 mobile-rn SpecScreen 1:1 迁移(M3 web /spec 移动端原生入口):
- * - 结构:顶部导航行(返回 + 标题 + 刷新)→ 桌面提示条(可选生成入口)
- *   → 模板卡(名称/id 徽章/描述/章节 tags)
+ * - 结构:顶部导航行(返回 + 标题 + 刷新)→ 提示条(可选生成入口)
+ *   → 模板卡(名称/id 徽章/描述/章节 tags)→ footer 扩展区
  * - 平台无关:API(listSpecTemplates)、Alert、导航由 wrapper 注入;
- *   生成流程强依赖服务端 workspace 路径,onGenerate 回调由 wrapper 注入
- *   (RN 端跳 WebView 门户,桌面/Web 端可接原生流程)
+ *   2026-12-06 起 RN/小程序把原生 SpecGeneratePanel 放进 footer,直接调
+ *   POST /api/spec/generate,与 Web 共用同一接口和默认工作区,不再跳 WebView。
+ *   onGenerate 仅保留给有独立生成入口的宿主,缺省时不渲染入口。
  * - 样式:getTokens(colorScheme) 语义 token(零 hex),对齐原屏 tailwind 间距(dp)
- * - i18n:复用 spec 与 common 既有 key;生成入口新 key spec.generateEntry
+ * - i18n:复用 spec 与 common 既有 key
  */
 
 /** 规格模板展示项(结构对齐 @ihui/api-client SpecTemplate,wrapper 直接传入) */
@@ -40,8 +41,13 @@ export interface SpecScreenProps {
   loading: boolean
   /** 头部刷新(重新拉取模板列表) */
   onReload: () => void
-  /** 生成入口(桌面/Web 场景;RN wrapper 跳 WebView 门户。缺省不显示入口) */
+  /** 独立生成入口(可选;RN 已改用 footer 原生面板,不再传此回调) */
   onGenerate?: () => void
+  /**
+   * 模板列表之后的扩展区(2026-12-06):RN/小程序把原生 Spec 生成面板放这里,
+   * 与模板库共用同一个 ScrollView,不另起一张嵌套滚动页。
+   */
+  footer?: ReactNode
   onBack: () => void
   colorScheme?: 'light' | 'dark'
 }
@@ -53,6 +59,7 @@ export function SpecScreen({
   loading,
   onReload,
   onGenerate,
+  footer,
   onBack,
   colorScheme = 'light',
 }: SpecScreenProps) {
@@ -77,7 +84,7 @@ export function SpecScreen({
         }
       />
 
-      {/* 桌面提示条:模板浏览仅作参考;可选生成入口(onGenerate 存在时显示) */}
+      {/* 说明条:生成已原生接入;onGenerate 仅给需要独立入口的宿主 */}
       <View style={styles.hintBar}>
         <Text style={styles.hintText}>{t('spec.desktopHint')}</Text>
         {onGenerate ? (
@@ -121,6 +128,7 @@ export function SpecScreen({
             ))}
           </View>
         )}
+        {footer}
       </ScrollView>
     </View>
   )

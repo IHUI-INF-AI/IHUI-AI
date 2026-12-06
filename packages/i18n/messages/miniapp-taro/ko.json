@@ -4475,8 +4475,26 @@
   "spec": {
     "empty": "템플릿 없음",
     "title": "스펙 템플릿",
-    "desktopHint": "템플릿 열람은 참고용입니다. Spec 생성은 서버 측 workspace 경로가 필요하므로 Web/데스크톱에서 전체 흐름을 사용하세요",
-    "generateEntry": "웹에서 생성"
+    "desktopHint": "템플릿은 참고용이며, 생성은 아래 네이티브 기능에서 Web과 동일한 API로 실행합니다.",
+    "generateEntry": "웹에서 생성",
+    "nativeTitle": "네이티브 사양 생성",
+    "nativeHint": "브라우저를 열지 않고 Web과 동일한 /api/spec/generate를 직접 호출합니다.",
+    "workspaceLabel": "서버 워크스페이스",
+    "workspacePlaceholder": "서버 워크스페이스 경로",
+    "workspacePreparing": "워크스페이스 준비 중…",
+    "workspaceFailed": "워크스페이스 준비에 실패했습니다. 서버 경로를 직접 입력하세요",
+    "scopeWorkspace": "전체 워크스페이스",
+    "scopeDir": "지정 폴더",
+    "scopeFile": "지정 파일",
+    "scopePathPlaceholder": "상대 경로, 예: apps/web",
+    "generate": "사양 생성",
+    "generating": "생성 중…",
+    "generateNoWorkspace": "먼저 서버 워크스페이스 경로를 입력하세요",
+    "generateNoScopePath": "폴더 또는 파일 경로를 입력하세요",
+    "generateSuccess": "사양이 생성되었습니다",
+    "generateFailed": "생성 실패",
+    "resultTitle": "생성 결과",
+    "stats": "{files}개 파일 · {symbols}개 심볼 · {duration}ms"
   },
   "settingsAccount": {
     "title": "계정 관리",

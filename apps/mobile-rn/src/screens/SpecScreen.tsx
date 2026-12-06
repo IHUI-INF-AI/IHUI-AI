@@ -8,8 +8,8 @@
  * 2026-09-15 迁移:UI 与展示逻辑下沉共享层 @ihui/rn-app SpecScreen,
  * 本 wrapper 仅保留平台特定职责:
  * - 数据:listSpecTemplates(GET /api/spec/templates,ai-service 不可用时后端降级)
- * - 生成入口:onGenerate 跳 WebView 门户加载 web /spec 完整生成流程
- *   (生成流程强依赖服务端 workspace 路径,属桌面/Web 场景)
+ * - 生成入口:模板列表下方直接挂原生 SpecGeneratePanel,调 Web 同一
+ *   `/api/spec/generate` 与同一默认工作区,不再跳 WebView
  * - 加载失败 Alert;导航 goBack;主题色 / i18n 注入
  */
 import { useCallback, useEffect, useState } from 'react'
@@ -18,7 +18,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { listSpecTemplates, type SpecTemplate } from '@ihui/api-client'
 import { SpecScreen as SpecScreenView } from '@ihui/rn-app'
-import { WEB_BASE_URL } from '../lib/webview-portal-config'
+import { SpecGeneratePanel } from '../components/spec/SpecGeneratePanel'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -26,10 +26,9 @@ import type { RootStackParamList } from '../navigation/RootNavigator'
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
 /**
- * 规范模板库(M3 补齐:web /spec 的移动端原生入口)。
- * 数据源:GET /api/spec/templates(ai-service 不可用时后端降级返回内置模板)。
- * 生成流程强依赖服务端 workspace 路径,属桌面/Web 场景——移动端做模板浏览,
- * 生成入口由 M4 WebView 门户承载。
+ * 规范模板库 + 原生生成(M3 补齐:web /spec 的移动端原生入口)。
+ * 数据源:GET /api/spec/templates;生成走 POST /api/spec/generate,
+ * 工作区由 /api/workspace/agent/default-workspace 提供,不依赖 WebView。
  */
 export function SpecScreen() {
   const { t } = useI18n()
@@ -61,12 +60,7 @@ export function SpecScreen() {
       templates={templates}
       loading={loading}
       onReload={() => void load()}
-      onGenerate={() =>
-        navigation.navigate('WebView', {
-          url: `${WEB_BASE_URL}/spec`,
-          title: t('spec.title'),
-        })
-      }
+      footer={<SpecGeneratePanel t={t} />}
       onBack={() => navigation.goBack()}
       colorScheme={resolvedTheme}
     />
