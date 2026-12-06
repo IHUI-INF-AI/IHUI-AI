@@ -5,11 +5,11 @@
   "counts": {
     "adopted": 22,
     "desktop-only": 59,
-    "web-richer": 14,
+    "web-richer": 13,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
-    "not-a-screen": 8,
+    "not-a-screen": 9,
     "marketing": 2
   },
   "entries": [
@@ -31,7 +31,7 @@
     {
       "route": "ai-career",
       "verdict": "web-richer",
-      "reason": "AiCareerScreen 有表单,但 Web 有结果导出与格式切换,需逐项对"
+      "reason": "两端问卷字段集不同:Web CareerForm 8 字段(含 target),共享屏 AiCareerFormData 13 字段(含 personalityTest*/learningGoal),提交契约需先对齐"
     },
     {
       "route": "ai-world",
@@ -340,13 +340,13 @@
     },
     {
       "route": "member/exam/sign-up",
-      "verdict": "web-richer",
-      "reason": "SignUpScreen props 未解析,Web 有报名表单"
+      "verdict": "not-a-screen",
+      "reason": "Web 是考试报名管理页(281 行):getMySignUps 查询 + cancelSignUp 取消 + submitSignUp 提交 + confirmDialog + AiAlert;共享屏 SignUpScreen 为只读报名列表,无 mutation"
     },
     {
       "route": "member/feedback",
       "verdict": "web-richer",
-      "reason": "Web 有提交表单与筛选"
+      "reason": "Web 单页同时承载列表与新建表单(useQuery /api/feedbacks + useMutation),共享屏拆为 FeedbackHistoryScreen(只读列表)与 FeedbackScreen(提交表单)两屏,收编需拼装与槽位"
     },
     {
       "route": "member/help",
@@ -496,7 +496,7 @@
     {
       "route": "settings/model-record",
       "verdict": "web-richer",
-      "reason": "Web 有分页与图片预览,ModelRecordScreen 接近但需逐项对"
+      "reason": "Web 是 7 列桌面表格(模型名称/算法类型/申请者/产品/用途/备案号/批次)带复制与来源外链;共享屏为移动卡片形,收编将牺牲桌面表格密度"
     },
     {
       "route": "settings/privacy",
