@@ -285,7 +285,7 @@ describe('③ 两端壳接线(每个导出常量都要 import 且真消费)', ()
   })
 
   it('本锁有牙:RN 壳把消费改回字面量(import 还在,消费断开)⇒ 判据必须红', () => {
-    const dirty = RN_SRC.replace('LIST_HEIGHT_CLASS[TABS_LIST_HEIGHT_PX]', "'h-9'")
+    const dirty = RN_SRC.replace('height: TABS_LIST_HEIGHT_PX', 'height: 36')
     expect(dirty).not.toBe(RN_SRC)
     expect(specWiringProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })
@@ -316,10 +316,7 @@ describe('④ 平台专属项:允许不同形,但不许下沉时误删', () => {
   })
 
   it('本锁有牙:RN 壳删掉 flex-1 ⇒ 平台专属判据必须红', () => {
-    const dirty = RN_SRC.replace(
-      "'flex-1 items-center justify-center'",
-      "'items-center justify-center'",
-    )
+    const dirty = RN_SRC.replace('className="flex-1"', 'className=""')
     expect(dirty).not.toBe(RN_SRC)
     expect(platformOnlyProblems(dirty, 'RN').length).toBeGreaterThan(0)
   })

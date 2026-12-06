@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import type { ComponentProps } from 'react'
-import { Pressable, Text, View } from './rn'
-import { cn } from '@ihui/design-tokens'
+import { StyleSheet } from 'react-native'
+import { Pressable, Text, View, useColorScheme } from './rn'
+import { getRnTokens, rnRadius } from '@ihui/design-tokens'
 import {
   TABS_LIST_HEIGHT_PX,
   TABS_LIST_PADDING_PX,
@@ -13,13 +14,6 @@ import {
   TABS_TRIGGER_PADDING_Y_PX,
   TABS_TRIGGER_RADIUS_TIER,
 } from '@ihui/shared/ui/tabs-spec'
-
-const LIST_RADIUS_CLASS: Record<typeof TABS_LIST_RADIUS_TIER, string> = { lg: 'rounded-lg' }
-const LIST_PADDING_CLASS: Record<number, string> = { 4: 'p-xs' }
-const LIST_HEIGHT_CLASS: Record<number, string> = { 36: 'h-9' }
-const TRIGGER_RADIUS_CLASS: Record<typeof TABS_TRIGGER_RADIUS_TIER, string> = { md: 'rounded-md' }
-const TRIGGER_FONT_CLASS: Record<number, string> = { 14: 'text-body' }
-const TRIGGER_PADDING_Y_CLASS: Record<number, string> = { 4: 'py-xs' }
 
 export interface TabItem {
   value: string
@@ -32,16 +26,22 @@ export interface TabsProps extends Omit<ComponentProps<typeof View>, 'children'>
   onChange?: (value: string) => void
 }
 
-export function Tabs({ tabs, value, onChange, className, ...props }: TabsProps) {
+export function Tabs({ tabs, value, onChange, className, style, ...props }: TabsProps) {
+  const scheme = useColorScheme() === 'dark' ? 'dark' : 'light'
+  const tk = getRnTokens(scheme)
   return (
     <View
-      className={cn(
-        'flex-row bg-muted',
-        LIST_RADIUS_CLASS[TABS_LIST_RADIUS_TIER],
-        LIST_HEIGHT_CLASS[TABS_LIST_HEIGHT_PX],
-        LIST_PADDING_CLASS[TABS_LIST_PADDING_PX],
-        className,
-      )}
+      className={className}
+      style={[
+        styles.list,
+        {
+          height: TABS_LIST_HEIGHT_PX,
+          padding: TABS_LIST_PADDING_PX,
+          borderRadius: rnRadius[TABS_LIST_RADIUS_TIER],
+          backgroundColor: tk.surface.muted,
+        },
+        style,
+      ]}
       accessibilityRole="tablist"
       {...props}
     >
@@ -53,20 +53,26 @@ export function Tabs({ tabs, value, onChange, className, ...props }: TabsProps) 
             onPress={() => onChange?.(tab.value)}
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
-            className={cn(
-              'flex-1 items-center justify-center',
-              TRIGGER_RADIUS_CLASS[TABS_TRIGGER_RADIUS_TIER],
-              TRIGGER_PADDING_Y_CLASS[TABS_TRIGGER_PADDING_Y_PX],
-              'active:opacity-60',
-              active && 'bg-background',
-            )}
+            className="flex-1"
+            style={[
+              styles.trigger,
+              {
+                borderRadius: rnRadius[TABS_TRIGGER_RADIUS_TIER],
+                paddingVertical: TABS_TRIGGER_PADDING_Y_PX,
+              },
+              active && {
+                backgroundColor: scheme === 'dark' ? tk.surface.dark : tk.surface.card,
+              },
+            ]}
           >
             <Text
-              className={cn(
-                'font-medium',
-                TRIGGER_FONT_CLASS[TABS_TRIGGER_FONT_SIZE_PX],
-                active ? 'text-foreground' : 'text-muted-foreground',
-              )}
+              style={[
+                styles.label,
+                {
+                  fontSize: TABS_TRIGGER_FONT_SIZE_PX,
+                  color: active ? tk.text.primary : tk.text.secondary,
+                },
+              ]}
             >
               {tab.label}
             </Text>
@@ -76,4 +82,18 @@ export function Tabs({ tabs, value, onChange, className, ...props }: TabsProps) 
     </View>
   )
 }
+
+const styles = StyleSheet.create({
+  list: {
+    flexDirection: 'row',
+  },
+  trigger: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  label: {
+    fontWeight: '500',
+  },
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

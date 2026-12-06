@@ -21,8 +21,15 @@
 import { t as tStatic } from '../i18n'
 import * as React from 'react'
 import { AppState, Modal, Pressable, StyleSheet, Text, View } from 'react-native'
-import { ShieldCheck } from 'lucide-react-native'
-import { FONT_WEIGHTS, ELEVATION_STEPS, rnRadius, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import { ShieldCheck, X } from 'lucide-react-native'
+import {
+  FONT_WEIGHTS,
+  ELEVATION_STEPS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 import { tokens } from '../theme/active-tokens'
 import { Tappable } from '@ihui/ui-native'
 import {
@@ -142,12 +149,27 @@ export function AutoInstallGuide(): React.JSX.Element | null {
     void openAutoInstallSettings()
   }, [])
 
+  /**
+   * 明确关闭:不是"已开启",只是用户不想现在处理。
+   * 仍要落 ack(7 天降噪),否则卡片会每次冷启动继续糊在页面底部、继续挡内容。
+   */
+  const handleDismiss = React.useCallback(() => {
+    setVisible(false)
+    setNotDetected(false)
+    void ackAutoInstallGuide()
+  }, [])
+
   if (!visible) return null
 
   const restricted = status?.restrictedRisk === true
 
   return (
-    <View style={styles.card} accessibilityRole="alert" accessibilityLabel="开启全自动更新">
+    <View
+      style={styles.card}
+      pointerEvents="box-none"
+      accessibilityRole="alert"
+      accessibilityLabel="开启全自动更新"
+    >
       <View style={styles.header}>
         <View style={styles.iconBadge}>
           <ShieldCheck size={16} color={tokens.brandAccent.deep} />
@@ -163,6 +185,14 @@ export function AutoInstallGuide(): React.JSX.Element | null {
             <Text style={styles.warning}>{tStatic('uiText.autoInstallNotDetected')}</Text>
           ) : null}
         </View>
+        <Tappable
+          onPress={handleDismiss}
+          style={styles.closeBtn}
+          accessibilityRole="button"
+          accessibilityLabel="关闭自动更新提示"
+        >
+          <X size={16} color={tokens.text.tertiary} />
+        </Tappable>
       </View>
       <View style={styles.footer}>
         <Tappable
@@ -288,7 +318,19 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.brandAccent.light,
   },
   titleWrap: { flex: 1, minWidth: 0, gap: rnSpacing['2xs'] },
-  title: { color: tokens.text.primary, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold },
+  closeBtn: {
+    width: 32,
+    height: 32,
+    marginTop: -4,
+    marginRight: -4,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  title: {
+    color: tokens.text.primary,
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+  },
   body: { color: tokens.text.secondary, fontSize: rnType.label.size, lineHeight: 19 },
   warning: { color: tokens.brandAccent.deep, fontSize: rnType.label.size, lineHeight: 18 },
   footer: {

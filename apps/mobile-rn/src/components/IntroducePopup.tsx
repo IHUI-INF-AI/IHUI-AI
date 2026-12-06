@@ -447,7 +447,10 @@ const styles = StyleSheet.create({
     color: tokens.brandAccent.deep,
   } as TextStyle,
   benefitsScroll: {
-    flex: 1,
+    // 弹层自身是内容高度 + maxHeight，flex:1 在这种父级里会塌成 0，权益列表整段看不见。
+    // 改成按内容增高、到上限再滚动：短列表不撑空，长列表仍可滚。
+    flexShrink: 1,
+    maxHeight: 320,
     marginTop: rnSpacing.md,
   } as ViewStyle,
   benefitsContent: {

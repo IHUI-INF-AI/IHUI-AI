@@ -266,6 +266,24 @@ export function VipScreen() {
   // 私董会服务弹窗(对齐 Uniapp privateAdvisory.vue 行 100-114 名片二维码弹窗)
   const [servicePopupVisible, setServicePopupVisible] = useState(false)
 
+  /**
+   * 等级介绍弹层的数据必须来自真实等级接口，不能再用 10 条写死的 i18n 键：
+   * 语言包删键后那 10 条会直接回显 `introducePopup.levelIndex.lv*`，而且数据库里
+   * 实际有几档、每档叫什么、有哪些权益都无法从写死文案里反映出来。
+   * 这里按 levelValue 升序拼成「Lv.N 名称：权益1、权益2」，空权益只显示等级名。
+   */
+  const levelIntroBenefits = useMemo(
+    () =>
+      [...levels]
+        .sort((a, b) => a.levelValue - b.levelValue)
+        .map((level) => {
+          const title = `Lv.${level.levelValue} ${level.levelName || ''}`.trim()
+          const benefits = level.benefits?.filter(Boolean) ?? []
+          return benefits.length > 0 ? `${title}：${benefits.join('、')}` : title
+        }),
+    [levels],
+  )
+
   const load = useCallback(
     async (refresh = false) => {
       if (refresh) setRefreshing(true)
@@ -761,6 +779,7 @@ export function VipScreen() {
         onClose={() => setLevelIntroVisible(false)}
         variant="levelIndex"
         level={membership?.level ?? 0}
+        benefits={levelIntroBenefits}
         onConfirm={openPaymentFromLevel}
       />
       {/* index 变体:会员权益介绍(行 65 options.type == 'IntroducePopup') */}

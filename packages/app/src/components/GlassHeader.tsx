@@ -22,7 +22,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { getTokens, tokens as tk } from '../theme/tokens'
+import { getTokens } from '../theme/tokens'
 import { useGlassScreenSource } from './GlassScreen'
 
 /**
@@ -146,10 +146,17 @@ export function GlassHeaderSurface({
       {...rest}
       style={[
         styles.surface,
-        { borderRadius: glassRadius },
+        {
+          borderRadius: glassRadius,
+          // 原生玻璃材质本身不画外框：白底页上胶囊边界会整个消失，页头和正文糊成一片。
+          // 这里补一条中性 hairline(取 border.medium，随明暗切)，只描边、不盖折射层；
+          // 不用白色描边(用户明确拒绝白圈)，也不把玻璃底铺在原生材质外面。
+          borderWidth: 1,
+          borderColor: tk.border.medium,
+        },
         inset > 0 && { marginHorizontal: inset },
         fallbackGlass && styles.fallbackGlass,
-        fallbackGlass && { backgroundColor: tk.glass.bg, borderColor: tk.border.light },
+        fallbackGlass && { backgroundColor: tk.glass.bg },
         style,
       ]}
     >
@@ -362,8 +369,6 @@ const styles = StyleSheet.create({
     gap: rnSpacing.md,
   },
   fallbackGlass: {
-    borderWidth: 1,
-    borderColor: tk.border.light,
     backdropFilter: 'blur(14px)',
     WebkitBackdropFilter: 'blur(14px)',
   } as ViewStyle,
