@@ -23,7 +23,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { publicUploadsDir } from '../utils/upload-paths.js'
-import { eq, and, isNull, desc, sql, or, ne } from 'drizzle-orm'
+import { eq, and, isNull, desc, sql, or } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   fetchProviderHealth,
@@ -475,12 +475,13 @@ async function fetchModels(
           // 2026-11-23 根治私有配置泄漏:公开目录只认全局配置(owner_uuid IS NULL)。
           // owner 名下的 BYOK/号池行即使历史数据 is_relay_public=true 也不得对外。
           isNull(aiModelConfig.ownerUuid),
-          // 2026-12-06 立:模型级实测失败(probe 落库 last_test_status=FAIL)不得进目录。
-          // 判据来源 = 渠道健康探测/实调回写;NULL 表示未测,按原样保留(不冒充可用,也不误杀)。
-          or(
-            isNull(aiModelConfigModels.lastTestStatus),
-            ne(aiModelConfigModels.lastTestStatus, 'FAIL'),
-          ),
+          // 2026-12-06 立(用户口径"必须保证百分百能调通才能进来"):
+          // 只出实测 PASS 且有实测时间戳的模型 —— NULL(从未测过)不再放行,
+          // 否则目录里大半是从没被任何探测碰过的库存条目(实测 422 条脏数据)。
+          eq(aiModelConfigModels.lastTestStatus, 'PASS'),
+          sql`${aiModelConfigModels.lastTestedAt} IS NOT NULL`,
+          // 同批口径:图像/语音/OCR/嵌入/视频类不是对话模型,不进 OpenAI 兼容目录。
+          sql`${aiModelConfigModels.modelId} !~* '(image|audio|asr|ocr|tts|speech|embed|whisper|video|wan2|moss-image)'`,
         ),
       )
       .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)
@@ -586,9 +587,21 @@ async function fetchModels(
       )
       // 官方名归一兜底(2026-09-13 立):同一模型(大小写不敏感)目录只允许出现一条,
       // relaySortOrder 升序在前者优先,防 DB 存量大小写重复导致目录双条目。
+      // 2026-12-06 补:去重键按"裸名"比 —— 同一模型挂在不同渠道下会以
+      // `openrouter/thinkingmachines/x` 与 `thinkingmachines/x` 两种形态各占一条,
+      // 客户端看到重复项(实测 26 条里就有这样一对)。
       const seenModelIds = new Set<string>()
-      const dedupedRelayList = relayList.filter((m) => {
-        const key = normalizeModelId(m.id)
+      // 2026-12-06:组内先让"不带 openrouter/ 前缀"的形态排前面 —— 同名的两条都能调通时,
+      // 客户端应该拿到更短的那个 id(裸名一致性好,也不会被误当成另一个模型)。
+      const orderedRelayList = [...relayList].sort((a, b) => {
+        const pa = a.id.startsWith('openrouter/') ? 1 : 0
+        const pb = b.id.startsWith('openrouter/') ? 1 : 0
+        return pa - pb
+      })
+      const dedupedRelayList = orderedRelayList.filter((m) => {
+        let bare = m.id
+        while (bare.includes('/')) bare = bare.slice(bare.indexOf('/') + 1)
+        const key = normalizeModelId(bare)
         if (seenModelIds.has(key)) return false
         seenModelIds.add(key)
         return true
