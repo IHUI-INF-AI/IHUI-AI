@@ -261,8 +261,7 @@ export default function RelayKeysPage() {
   // 2026-12-05 新增:彻底删除 Key(与吊销不同——吊销可恢复,删除不可恢复;
   // 后端 DELETE /api/developer/relay/keys/:id,前端强制二次确认)
   const deleteMut = useMutation({
-    mutationFn: (id: string) =>
-      apiOrThrow(`/api/developer/relay/keys/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => apiOrThrow(`/api/developer/relay/keys/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['developer', 'relay', 'keys'] })
       toast.success(t('deletedToast'))
@@ -747,7 +746,8 @@ export default function RelayKeysPage() {
               ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
                   <p className="min-w-0 text-label text-amber-700 dark:text-amber-400">
-                    该密钥当前余额为 0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。
+                    该密钥当前余额为
+                    0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。
                   </p>
                   {/* 2026-12-06 新增:直达充值——点一下关掉本弹窗并打开充值弹窗,不让客户自己去找 */}
                   <Button
@@ -850,13 +850,50 @@ export default function RelayKeysPage() {
               </div>
               <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
               {/* 2026-12-06 新增:零门槛入口——不会开 PowerShell 的用户直接下载 .cmd 双击运行 */}
-              <a
-                href="/downloads/ihui-codex-setup.cmd"
-                download
-                className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-background px-2.5 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/10"
-              >
-                下载双击安装包（不会命令行也能装）
-              </a>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  size="sm"
+                  className="shrink-0"
+                  onClick={() => {
+                    if (!created) return
+                    // 2026-12-06:把刚生成的完整凭证直接写进 .cmd——用户下载后双击即可，
+                    // 不用再复制粘贴任何东西（真·傻瓜式）；文件只落在用户本机，不走服务端。
+                    const credential = `${created.apiKey.key}.${created.secret}`
+                    const lines = [
+                      '@echo off',
+                      'chcp 65001 >nul',
+                      'title IHUI AI - Codex Setup',
+                      `set "IHUI_KEY=${credential}"`,
+                      'set "IHUI_BASE=https://www.aizhs.top/v1"',
+                      'echo.',
+                      'echo   IHUI AI - One-click Codex Setup',
+                      'echo.',
+                      "powershell -NoProfile -ExecutionPolicy Bypass -Command \"try { $p=Join-Path $env:TEMP 'ihui-codex-setup.ps1'; Invoke-WebRequest 'https://www.aizhs.top/downloads/ihui-codex-setup.ps1' -OutFile $p -UseBasicParsing; & $p } catch { Write-Host ('Download failed: ' + $_.Exception.Message) -ForegroundColor Red; pause }\"",
+                      'if errorlevel 1 pause',
+                    ]
+                    const blob = new Blob([lines.join('\r\n')], {
+                      type: 'application/octet-stream',
+                    })
+                    const url = URL.createObjectURL(blob)
+                    const a = document.createElement('a')
+                    a.href = url
+                    a.download = 'IHUI-Codex-一键接入.cmd'
+                    document.body.appendChild(a)
+                    a.click()
+                    a.remove()
+                    setTimeout(() => URL.revokeObjectURL(url), 10000)
+                  }}
+                >
+                  ⬇ 下载一键安装包（已含密钥，双击即装）
+                </Button>
+                <a
+                  href="/downloads/ihui-codex-setup.cmd"
+                  download
+                  className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-background px-2.5 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/10"
+                >
+                  下载通用安装包（需粘贴密钥）
+                </a>
+              </div>
             </div>
             {/* 2026-12-05 新增:测试连接自检——用当前完整凭证请求平台模型列表,
                 一次验证「凭证有效 + 网络可达 + 余额就绪」,客户不用来回问客服 */}
