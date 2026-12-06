@@ -4484,7 +4484,8 @@ export function ChatScreen() {
         onClose={() => setTurnTraceVisible(false)}
         onOpenStreamInspector={() => {
           setTurnTraceVisible(false)
-          setStreamInspectorVisible(true)
+          // 两个弹层不能在同一帧交接：等轨迹面板收起动画走完再打开流帧面板
+          setTimeout(() => setStreamInspectorVisible(true), 320)
         }}
       />
 
