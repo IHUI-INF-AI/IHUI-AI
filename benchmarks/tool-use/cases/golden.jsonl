@@ -72,7 +72,7 @@
 {"id":"web-012","domain":"web","user":"摸一下这个站点的结构","expected_tools":["map_site"],"alternatives":["crawl_site"],"required_args":{"map_site":["url"]},"forbidden_tools":[],"notes":"站点地图"}
 {"id":"web-013","domain":"web","user":"把这个站全站抓下来","expected_tools":["crawl_site"],"alternatives":["map_site"],"required_args":{"crawl_site":["url"]},"forbidden_tools":[],"notes":"递归抓取"}
 {"id":"web-014","domain":"web","user":"给这个 URL 截图","expected_tools":["screenshot_url"],"alternatives":["browser_screenshot"],"required_args":{"screenshot_url":["url"]},"forbidden_tools":["computer_screenshot_screen"],"notes":"后端 headless 截图"}
-{"id":"web-015","domain":"web","user":"搜一下 2026 AI Agent 趋势","expected_tools":["web_search"],"alternatives":[],"required_args":{"web_search":["query"]},"forbidden_tools":["browser_navigate"],"notes":"网页搜索"}
+{"id":"web-015","domain":"web","user":"搜一下 2026 AI Agent 趋势","expected_tools":["search_web"],"alternatives":[],"required_args":{"search_web":["query"]},"forbidden_tools":["browser_navigate"],"notes":"网页搜索"}
 {"id":"desk-001","domain":"desktop","user":"截个屏","expected_tools":["computer_screenshot_screen"],"alternatives":[],"required_args":{},"forbidden_tools":["browser_screenshot"],"notes":"桌面截屏"}
 {"id":"desk-002","domain":"desktop","user":"当前在哪个窗口","expected_tools":["computer_active_window"],"alternatives":[],"required_args":{},"forbidden_tools":[],"notes":"活动窗口"}
 {"id":"desk-003","domain":"desktop","user":"点屏幕坐标 100,200","expected_tools":["computer_mouse_click"],"alternatives":[],"required_args":{"computer_mouse_click":["x","y"]},"forbidden_tools":["browser_click_element"],"notes":"桌面鼠标"}

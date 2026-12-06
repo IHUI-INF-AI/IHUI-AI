@@ -87,7 +87,11 @@ def find_duplicate_pairs(tools) -> list[dict[str, Any]]:
 
 def deferral_view(tools) -> dict[str, int] | None:
     try:
-        from app.routers.agents import _deferral_tool_description, _deferral_tool_parameters
+        from app.routers.agents import (
+            _TOOL_DEFERRAL_DESC_LIMIT,
+            _deferral_tool_description,
+            _deferral_tool_parameters,
+        )
     except Exception:
         return None
     full = light = truncated = 0
@@ -96,7 +100,9 @@ def deferral_view(tools) -> dict[str, int] | None:
         short = _deferral_tool_description(tool.description)
         light += count_tokens({"name": tool.name, "description": short, "parameters": _deferral_tool_parameters(tool.name, tool.input_schema)})
         first_line = (tool.description or "").split("\n", 1)[0].strip()
-        if len(short) < len(first_line):
+        # 只有「首行本来就超上限、因而被截短」才算截断；清洗 markdown 符号导致的变短
+        # 不是信息丢失（符号对语义无贡献），不能混进同一个计数（B04,2026-12-06）。
+        if len(first_line) > _TOOL_DEFERRAL_DESC_LIMIT and len(short) < len(first_line):
             truncated += 1
     return {"full_tokens": full, "deferral_tokens": light, "truncated": truncated}
 
@@ -192,10 +198,43 @@ def render_markdown(report: dict[str, Any]) -> str:
     return "\n".join(lines) + "\n"
 
 
+def compare_baseline(report: dict[str, Any], baseline: dict[str, Any]) -> list[str]:
+    """只拦“把存量改坏”，不拦“新增工具把比例摊薄”。
+
+    strict_ratio 会随工具总数增长自然下降；那不是回退，是新增未 strict 工具。
+    这里比较绝对数：存量 strict / 示例 / 输出结构少一枚即回退，截断多一枚即回退。
+    """
+    regressions: list[str] = []
+    for key, label in (
+        ("strict_compatible", "strict 兼容工具数"),
+        ("tools_with_examples", "带示例工具数"),
+        ("tools_with_output_schema", "带 outputSchema 工具数"),
+    ):
+        current = int(report.get(key) or 0)
+        previous = int(baseline.get(key) or 0)
+        if current < previous:
+            regressions.append(f"{label}: {previous} → {current}")
+    current_truncated = int(report.get("truncated") or 0)
+    previous_truncated = int(baseline.get("truncated") or 0)
+    if current_truncated > previous_truncated:
+        regressions.append(f"描述被截断: {previous_truncated} → {current_truncated}")
+    return regressions
+
+
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", dest="json_path", default="benchmarks/tool-use/reports/tool-surface-baseline.json")
     parser.add_argument("--md", dest="md_path", default="benchmarks/tool-use/reports/tool-surface-baseline.md")
+    parser.add_argument(
+        "--baseline",
+        default="benchmarks/tool-use/reports/tool-surface-baseline.json",
+        help="回归基线 JSON；与当前读数比较绝对数",
+    )
+    parser.add_argument(
+        "--fail-on-regression",
+        action="store_true",
+        help="任一存量指标回退即 exit 1；基线缺失 exit 2",
+    )
     parser.add_argument("--quiet", action="store_true")
     args = parser.parse_args()
 
@@ -207,6 +246,20 @@ def main() -> int:
     md_path.write_text(render_markdown(report), encoding="utf-8")
     if not args.quiet:
         print(render_markdown(report))
+
+    if args.fail_on_regression:
+        baseline_path = REPO_ROOT / args.baseline
+        if not baseline_path.exists():
+            print(f"[tool-surface] baseline missing: {baseline_path}", file=sys.stderr)
+            return 2
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+        regressions = compare_baseline(report, baseline)
+        if regressions:
+            print("[tool-surface] REGRESSION", file=sys.stderr)
+            for item in regressions:
+                print(f"  - {item}", file=sys.stderr)
+            return 1
+        print("[tool-surface] no regression", file=sys.stderr)
     return 0
 
 

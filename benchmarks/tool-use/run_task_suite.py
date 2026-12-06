@@ -93,6 +93,35 @@ def _effective_tools(step: dict[str, Any]) -> list[tuple[str, bool]]:
     return [(name, bool(content and content.get("ok")))]
 
 
+# 会话面 = 元工具 + 读面基础四件套（2026-12-06 修）。用例预期工具在 `_session_face()` 里追加。
+# 此前只给元工具 + expected_tools，`run_tool_plan` 的 scope 被裁成那几枚，模型想
+# list_files 定位文件直接撞 `TOOL_NOT_VISIBLE: step[0] 工具不在当前会话可见面: list_files`
+# —— 这不是能力问题，是评测器把"定位文件"这一步从面里删了（真实用户说"解析这个文件"
+# 时 list_files 永远在面里）。刻意只放读面：`write_file`/`file_edit` 不进面，
+# `forbidden_tools` 判据的真实性不变。不传全量 176 枚：实测 8 轮 300 秒跑不完，
+# 那是检索装载那一层的事，selection 层已单独测命中，两层合起来才是端到端。
+SESSION_FACE_BASE = (
+    "tool_search",
+    "plan_tools",
+    "invoke_tool",
+    "get_tool_schema",
+    "list_files",
+    "read_file",
+    "search_codebase",
+)
+
+
+def _session_face(expected: list[str], optional: list[str] | None = None) -> list[str]:
+    """用例的会话面：基础读面在前、预期工具与可选工具追加去重在后。
+
+    ``optional_tools`` 是"允许被调用但不要求成功"的工具（2026-12-06 加）：
+    像网页抓取这类在无审批 UI 的环境里必然 fail-closed 的能力，既不该从面里删掉
+    （删掉就验不到"模型面对限制时怎么说话"），也不该要求它成功（要求成功等于
+    要求评测环境有个人来点弹窗）。
+    """
+    return list(dict.fromkeys([*SESSION_FACE_BASE, *expected, *(optional or [])]))
+
+
 def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
     expected = row["expected_tools"]
     body = {
@@ -100,9 +129,7 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
         "session_id": "task-suite-" + uuid.uuid4().hex[:8],
         "model": os.environ.get("IHUI_E2E_MODEL", "agnes/agnes-3.0-flash"),
         "max_iterations": 8,
-        "tools": list(
-            dict.fromkeys(["tool_search", "plan_tools", "invoke_tool", *expected])
-        ),
+        "tools": _session_face(expected, row.get("optional_tools")),
     }
     req = urllib.request.Request(
         base.rstrip("/") + "/api/agents/execute",
@@ -122,7 +149,7 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
     started = time.time()
     text = ""
     try:
-        with urllib.request.urlopen(req, timeout=180) as resp:
+        with urllib.request.urlopen(req, timeout=300) as resp:
             text = resp.read().decode("utf-8")
             out["http_status"] = resp.status
     except Exception as exc:  # noqa: BLE001
@@ -188,12 +215,33 @@ def main() -> None:
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--case", default="")
     parser.add_argument("--retries", type=int, default=0)
+    parser.add_argument(
+        "--skip-passed",
+        default="",
+        help="读一份旧 jsonl,已 pass 的 id 直接跳过(省额度:预算按小时窗口计,重复跑已过用例纯烧额度)",
+    )
+    parser.add_argument(
+        "--stop-after-budget-stops",
+        type=int,
+        default=0,
+        help="连续 N 条撞预算硬停就提前收工(小时窗口额度耗尽,继续跑是空转)",
+    )
     args = parser.parse_args()
     rows = [
         json.loads(line)
         for line in CASES.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    if args.skip_passed:
+        passed_ids = set()
+        for line in Path(args.skip_passed).read_text(encoding="utf-8").splitlines():
+            if not line.strip():
+                continue
+            record = json.loads(line)
+            if record.get("task_pass"):
+                passed_ids.add(record["id"])
+        rows = [row for row in rows if row["id"] not in passed_ids]
+        print(f"[skip-passed] 已过 {len(passed_ids)} 条,本轮剩 {len(rows)} 条", flush=True)
     if args.case:
         rows = [row for row in rows if row["id"] == args.case]
     if args.limit:
@@ -205,6 +253,7 @@ def main() -> None:
     jsonl_path = REPORTS / f"task-suite-{stamp}.jsonl"
     summary_path = REPORTS / f"task-suite-{stamp}-summary.json"
     results: list[dict[str, Any]] = []
+    consecutive_budget_stops = 0
     with jsonl_path.open("w", encoding="utf-8") as fh:
         for index, row in enumerate(rows, 1):
             result = None
@@ -219,6 +268,9 @@ def main() -> None:
             result["attempts"] = attempts
             results.append(result)
             fh.write(json.dumps(result, ensure_ascii=False) + "\n")
+            # 必须立刻落盘：40 条一轮要跑半小时，进程中途被杀时没有 flush 的那批
+            # 记录会整批消失（2026-12-06 实测第一轮就是这么丢掉 1 条的）。
+            fh.flush()
             print(
                 f"[{index}/{len(rows)}] {row['id']}: "
                 f"pass={result['task_pass']} status={result['status']} "
@@ -227,6 +279,20 @@ def main() -> None:
                 f"missing={result['missing']}",
                 flush=True,
             )
+            if "硬停止" in str(result.get("error") or ""):
+                consecutive_budget_stops += 1
+            else:
+                consecutive_budget_stops = 0
+            if (
+                args.stop_after_budget_stops
+                and consecutive_budget_stops >= args.stop_after_budget_stops
+            ):
+                print(
+                    f"[stop] 连续 {consecutive_budget_stops} 条撞预算硬停,"
+                    "当前小时窗口额度已尽,提前收工(下个整点再跑)",
+                    flush=True,
+                )
+                break
             time.sleep(2)
     total = len(results)
     valid_results = [

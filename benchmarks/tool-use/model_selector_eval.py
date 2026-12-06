@@ -23,7 +23,6 @@ sys.path.insert(0, str(ROOT))
 import tool_retrieval as tr  # noqa: E402
 import embedding_retrieval_eval as er  # noqa: E402
 import hybrid_retrieval_eval as hr  # noqa: E402
-from score_multitool import build_bm25  # noqa: E402
 
 CASES = ROOT / "cases"
 REPORTS = ROOT / "reports"
@@ -53,7 +52,7 @@ def chat(config: dict[str, Any], model: str, prompt: str, max_tokens: int = 1024
         "temperature": 0,
         "max_tokens": max_tokens,
     }
-    for attempt in range(3):
+    for attempt in range(5):
         response = requests.post(
             url,
             headers={"Authorization": f"Bearer {config['api_key']}", "Content-Type": "application/json"},
@@ -61,7 +60,11 @@ def chat(config: dict[str, Any], model: str, prompt: str, max_tokens: int = 1024
             timeout=30,
         )
         if response.status_code == 429 or response.status_code >= 500:
-            time.sleep(2 ** attempt + 1)
+            # 免费池限流是常态：先看 Retry-After，没有就指数退避。退避不够会把
+            # "被限流"记成"模型选错"，读数是假的（2026-12-06 实测 44/200 条撞这一型）。
+            retry_after = (response.headers.get("Retry-After") or "").strip()
+            wait = float(retry_after) if retry_after.replace(".", "", 1).isdigit() else 3 * 2**attempt
+            time.sleep(min(wait, 30))
             continue
         response.raise_for_status()
         break
@@ -110,14 +113,19 @@ def main() -> int:
     parser.add_argument("--topk", type=int, default=5)
     parser.add_argument("--sleep", type=float, default=1.5)
     parser.add_argument("--max-tokens", type=int, default=1024)
-    parser.add_argument("--retrieval", choices=("bm25", "hybrid"), default="bm25")
+    parser.add_argument(
+        "--retrieval",
+        choices=("production", "bm25", "hybrid"),
+        default="production",
+        help="production=生产检索器（默认）；bm25/hybrid 是历史对照，自带复制品，勿用于基线",
+    )
     parser.add_argument("--alpha", type=float, default=0.4)
     parser.add_argument("--embed-provider", default="nvidia")
     parser.add_argument("--embed-model", default="nvidia/nemotron-3.5-embed-1b")
     args = parser.parse_args()
 
-    tools = tr.load_tools()
-    bm25 = build_bm25(tools)
+    tools = tr.load_tools_map()
+    index = tr.build_production_index() if args.retrieval == "production" else None
     synonyms = json.loads((DATA / "query-synonyms.json").read_text(encoding="utf-8"))
     case_path = CASES / f"{args.cases}.jsonl"
     cases = tr.load_cases(case_path)
@@ -125,8 +133,13 @@ def main() -> int:
         cases = cases[: args.limit]
     config = provider_config(args.provider)
 
+    bm25 = None
     doc_vectors = None
     query_vectors = None
+    if args.retrieval in ("bm25", "hybrid"):
+        from score_multitool import build_bm25  # 历史对照专用，生产路径不依赖
+
+        bm25 = build_bm25(tools)
     if args.retrieval == "hybrid":
         aliases = json.loads((DATA / "tool-aliases.json").read_text(encoding="utf-8"))
         embed_config = provider_config(args.embed_provider)
@@ -135,11 +148,13 @@ def main() -> int:
 
     rows = []
     usage_total = {"prompt_tokens": 0, "completion_tokens": 0, "total_tokens": 0}
-    for index, case in enumerate(cases):
-        if args.retrieval == "hybrid":
-            ranking = hr.rank_case(case, tools, bm25, doc_vectors, query_vectors[index], args.alpha, synonyms)[: args.topk]
+    for index_no, case in enumerate(cases):
+        if args.retrieval == "production":
+            ranking = [hit.name for hit in index.search(case["user"], limit=args.topk)]
+        elif args.retrieval == "hybrid":
+            ranking = hr.rank_case(case, tools, bm25, doc_vectors, query_vectors[index_no], args.alpha, synonyms)[: args.topk]
         else:
-            ranking = [name for name, _ in bm25.rank(tr.expand_terms(tr.expand_query(case["user"], synonyms)))[: args.topk]]
+            ranking = [name for name, _ in bm25.rank(case["user"])[: args.topk]]
         names = ranking
         expected = set(case["expected_tools"]) | set(case.get("alternatives") or [])
         started = time.time()
@@ -190,7 +205,10 @@ def main() -> int:
         "rows": rows,
     }
     REPORTS.mkdir(exist_ok=True)
-    stem = f"model-selector-{args.retrieval}-{args.cases}-{args.model.replace('/', '_')}"
+    # 模型名里的 `/` 和 `:` 在 Windows 上都是非法文件名字符（`qwen3.5:4b` 曾因此
+    # 写完报告时静默失败），统一折成 `_`。
+    safe_model = args.model.replace("/", "_").replace(":", "_")
+    stem = f"model-selector-{args.retrieval}-{args.cases}-{safe_model}"
     (REPORTS / f"{stem}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({key: report[key] for key in ("provider", "model", "cases", "total", "correct", "top1", "invalid", "usage")}, ensure_ascii=False, indent=2))
     for row in report["misses"]:
