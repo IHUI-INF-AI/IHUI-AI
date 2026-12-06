@@ -38,7 +38,7 @@ export function buildWebUrl(entry: WebPortalEntry): string {
 }
 
 /**
- * 完整聊天工作台(2026-12-06):移动端不重建 Web 的 Spec 八页签/分屏/终端面板,
+ * 完整聊天工作台(2026-12-06):移动端不重建 Web 的 Spec 全页签(现读十个)/分屏/终端面板,
  * 统一用已登录 WebView 打开同一张工作台。路径与 web `app/(main)/chat/workbench` 逐字一致。
  */
 export function buildChatWorkbenchWebUrl(): string {

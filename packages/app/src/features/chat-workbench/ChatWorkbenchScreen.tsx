@@ -52,7 +52,7 @@ export interface ChatWorkbenchScreenProps {
   /** A2(2026-11-05):跳 AI 会话历史(共享 ConversationHistoryScreen)的入口;不传 = 不渲染 */
   onOpenHistory?: () => void
   /**
-   * 完整工作台入口(2026-12-06):Web `/chat/workbench` 的桌面能力(Spec 八页签、分屏、
+   * 完整工作台入口(2026-12-06):Web `/chat/workbench` 的桌面能力(Spec 全页签(现读十个)、分屏、
    * 终端/轨迹/检查点等)不搬进移动端本地树,这里交给宿主用已登录 WebView 打开。
    * 不传 = 不渲染,避免没有承载体的小程序壳出现死入口。
    */
