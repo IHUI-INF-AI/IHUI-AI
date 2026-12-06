@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 📚 文档:同步最近更新区块 (0e4a542f07e)
 - 🐞 修复:重生成按需词包并批取 HEAD 修 W7 超时 (35077c5a4ff)
 - 🐞 修复:清零全量测试红项并补齐共享替身出口 (96d095f09eb)
 - 🐞 修复:清零 main 剩余红项（web/API/rn-app） (f086feb6720)

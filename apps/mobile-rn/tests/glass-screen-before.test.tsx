@@ -72,13 +72,10 @@ const { GlassHeader } = await import('../../../packages/app/src/components/Glass
 
 function renderScreen(children: ReactNode) {
   return render(
-    createElement(
-      GlassScreen,
-      {
-        header: createElement('div', { 'data-testid': 'header' }),
-      },
+    createElement(GlassScreen, {
+      header: createElement('div', { 'data-testid': 'header' }),
       children,
-    ),
+    }),
   )
 }
 
