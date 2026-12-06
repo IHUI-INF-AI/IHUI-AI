@@ -34,10 +34,12 @@ import {
  * 共享层不依赖原生玻璃包:页头由调用方传入,RN 宿主仍由 GlassHeaderProvider 注入
  * 真玻璃;Web / 小程序没有 Provider 时,页头保持原样,布局仍按悬浮条工作。
  *
- * 只接受一个滚动子节点(ScrollView / FlatList),其余非滚动子节点原样渲染。
- * 复杂页(页头 + Tab + 搜索框 + 列表)不能硬套本组件:那些页应把 Tab/搜索框
- * 放进 FlatList 的 ListHeaderComponent,再整体交给本组件,否则滚动体不在同一层,
- * 页头仍然折射不到正文。
+ * 页头之后、主滚动体之前的搜索条 / 标签条 / 错误条不会被绝对定位的页头盖住:
+ * 它们与主滚动体一起进入固定顶部区,再按实测页头高度整体下移;滚动体仍吃满
+ * 剩余高度,视觉与原来“页头在流内”一致。
+ *
+ * 横向 ScrollView / FlatList 只当页内标签条,不是页面主滚动体,不会被拉成
+ * flex:1,也不会被补页头内边距。
  */
 export interface GlassScreenProps {
   header: ReactNode
