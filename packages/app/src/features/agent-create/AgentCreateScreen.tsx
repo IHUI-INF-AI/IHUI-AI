@@ -17,6 +17,7 @@ import type { AgentCreateScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { TextField } from '../../components/TextField'
 
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
@@ -54,77 +55,82 @@ export function AgentCreateScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('agent.createTitle')}</Text>
-      </GlassHeader>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.label}>{t('agent.fieldName')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={name}
-        onChangeText={onNameChange}
-        placeholder={t('agentCreate.namePlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      {variant === 'market' ? (
-        <>
-          <Text style={styles.label}>{t('agent.fieldCategory')}</Text>
-          <TextField
-            colorScheme={colorScheme}
-            style={styles.input}
-            value={category}
-            onChangeText={onCategoryChange}
-            placeholder={t('agentCreate.categoryPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-          />
-          <Text style={styles.label}>{t('agent.fieldDescription')}</Text>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.inputMultiline]}
-            value={description}
-            onChangeText={onDescriptionChange}
-            placeholder={t('agentCreate.descPlaceholder')}
-            placeholderTextColor={tk.text.secondary}
-            multiline
-            textAlignVertical="top"
-          />
-        </>
-      ) : null}
-      <Text style={styles.label}>{t('agentCreate.systemPrompt')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[styles.input, styles.inputMultiline]}
-        value={systemPrompt}
-        onChangeText={onSystemPromptChange}
-        placeholder={t('agentCreate.promptPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
-      {variant === 'market' ? (
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('agent.createTitle')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Text style={styles.label}>{t('agent.fieldName')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={name}
+          onChangeText={onNameChange}
+          placeholder={t('agentCreate.namePlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        {variant === 'market' ? (
+          <>
+            <Text style={styles.label}>{t('agent.fieldCategory')}</Text>
+            <TextField
+              colorScheme={colorScheme}
+              style={styles.input}
+              value={category}
+              onChangeText={onCategoryChange}
+              placeholder={t('agentCreate.categoryPlaceholder')}
+              placeholderTextColor={tk.text.secondary}
+            />
+            <Text style={styles.label}>{t('agent.fieldDescription')}</Text>
+            <TextField
+              colorScheme={colorScheme}
+              style={[styles.input, styles.inputMultiline]}
+              value={description}
+              onChangeText={onDescriptionChange}
+              placeholder={t('agentCreate.descPlaceholder')}
+              placeholderTextColor={tk.text.secondary}
+              multiline
+              textAlignVertical="top"
+            />
+          </>
+        ) : null}
+        <Text style={styles.label}>{t('agentCreate.systemPrompt')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={[styles.input, styles.inputMultiline]}
+          value={systemPrompt}
+          onChangeText={onSystemPromptChange}
+          placeholder={t('agentCreate.promptPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          textAlignVertical="top"
+        />
+        {variant === 'market' ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.publicToggle}
+            onPress={onTogglePublic}
+          >
+            <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
+            <Text style={styles.publicValue}>
+              {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
+            </Text>
+          </TouchableOpacity>
+        ) : null}
         <TouchableOpacity
           accessibilityRole="button"
-          style={styles.publicToggle}
-          onPress={onTogglePublic}
+          style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
+          onPress={onSubmit}
+          disabled={saving}
         >
-          <Text style={styles.publicLabel}>{t('agentCreate.isPublic')}</Text>
-          <Text style={styles.publicValue}>
-            {isPublic ? t('agentCreate.public') : t('agentCreate.private')}
-          </Text>
+          <Text style={styles.submitBtnText}>{t('agentCreate.submit')}</Text>
         </TouchableOpacity>
-      ) : null}
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.submitBtn, saving ? styles.submitBtnDisabled : null]}
-        onPress={onSubmit}
-        disabled={saving}
-      >
-        <Text style={styles.submitBtnText}>{t('agentCreate.submit')}</Text>
-      </TouchableOpacity>
-    </ScrollView>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

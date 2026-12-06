@@ -11,6 +11,7 @@ import type { NoteDetailItem, NoteDetailScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 笔记详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -57,41 +58,46 @@ export function NoteDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{item.title}</Text>
-      </GlassHeader>
-      <View style={styles.metaRow}>
-        <Text style={styles.author}>{item.author}</Text>
-        <Text style={styles.meta}>
-          {/* views 不在 /api/notes/:id 投影里 ⇒ 缺失时不渲染该段,只显示时间 */}
-          {item.views !== null && item.views !== undefined
-            ? `${t('noteDetail.views', { count: item.views })} · `
-            : ''}
-          {item.createdAt}
-        </Text>
-      </View>
-      {(item.tags ?? []).length > 0 ? (
-        <View style={styles.tagRow}>
-          {(item.tags ?? []).map((tag) => (
-            <Text key={tag} style={styles.tag}>
-              #{tag}
-            </Text>
-          ))}
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{item.title}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.metaRow}>
+          <Text style={styles.author}>{item.author}</Text>
+          <Text style={styles.meta}>
+            {/* views 不在 /api/notes/:id 投影里 ⇒ 缺失时不渲染该段,只显示时间 */}
+            {item.views !== null && item.views !== undefined
+              ? `${t('noteDetail.views', { count: item.views })} · `
+              : ''}
+            {item.createdAt}
+          </Text>
         </View>
-      ) : null}
-      <Text style={styles.content}>{item.content}</Text>
-      {/* likes 同为可选字段:后端没给就不渲染点赞统计,不以 0 顶位 */}
-      {item.likes !== null && item.likes !== undefined ? (
-        <View style={styles.statRow}>
-          <View style={styles.stat}>
-            <Heart size={12} color={tk.text.medium} />
-            <Text style={styles.statText}>{item.likes}</Text>
+        {(item.tags ?? []).length > 0 ? (
+          <View style={styles.tagRow}>
+            {(item.tags ?? []).map((tag) => (
+              <Text key={tag} style={styles.tag}>
+                #{tag}
+              </Text>
+            ))}
           </View>
-        </View>
-      ) : null}
-    </ScrollView>
+        ) : null}
+        <Text style={styles.content}>{item.content}</Text>
+        {/* likes 同为可选字段:后端没给就不渲染点赞统计,不以 0 顶位 */}
+        {item.likes !== null && item.likes !== undefined ? (
+          <View style={styles.statRow}>
+            <View style={styles.stat}>
+              <Heart size={12} color={tk.text.medium} />
+              <Text style={styles.statText}>{item.likes}</Text>
+            </View>
+          </View>
+        ) : null}
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

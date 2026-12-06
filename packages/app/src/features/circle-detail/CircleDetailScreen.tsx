@@ -18,6 +18,7 @@ import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 圈子详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -72,99 +73,104 @@ export function CircleDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{item.name}</Text>
-      </GlassHeader>
-      <View style={styles.statsRow}>
-        <View style={styles.statBadge}>
-          <Text style={styles.statText}>
-            {item.memberCount} {t('circleDetail.members')}
-          </Text>
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{item.name}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.statsRow}>
+          <View style={styles.statBadge}>
+            <Text style={styles.statText}>
+              {item.memberCount} {t('circleDetail.members')}
+            </Text>
+          </View>
+          <View style={styles.statBadge}>
+            <Text style={styles.statText}>
+              {item.postCount} {t('circleDetail.posts')}
+            </Text>
+          </View>
         </View>
-        <View style={styles.statBadge}>
-          <Text style={styles.statText}>
-            {item.postCount} {t('circleDetail.posts')}
-          </Text>
-        </View>
-      </View>
-      <Text style={styles.description}>{item.description || '—'}</Text>
-      <View style={styles.actions}>
-        {item.isJoined ? (
-          <>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={[styles.actionBtn, styles.actionBtnSecondary]}
-              onPress={onPressMembers}
-            >
-              <Text style={styles.actionBtnSecondaryText}>{t('circleDetail.membersAction')}</Text>
-            </TouchableOpacity>
+        <Text style={styles.description}>{item.description || '—'}</Text>
+        <View style={styles.actions}>
+          {item.isJoined ? (
+            <>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.actionBtn, styles.actionBtnSecondary]}
+                onPress={onPressMembers}
+              >
+                <Text style={styles.actionBtnSecondaryText}>{t('circleDetail.membersAction')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.actionBtn, styles.actionBtnPrimary]}
+                onPress={onPressPost}
+              >
+                <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.post')}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.actionBtn, styles.actionBtnOutline]}
+                onPress={onLeave}
+              >
+                <Text style={styles.actionBtnOutlineText}>{t('circleDetail.leave')}</Text>
+              </TouchableOpacity>
+            </>
+          ) : (
             <TouchableOpacity
               accessibilityRole="button"
               style={[styles.actionBtn, styles.actionBtnPrimary]}
-              onPress={onPressPost}
+              onPress={onJoin}
             >
-              <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.post')}</Text>
+              <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.join')}</Text>
             </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={[styles.actionBtn, styles.actionBtnOutline]}
-              onPress={onLeave}
-            >
-              <Text style={styles.actionBtnOutlineText}>{t('circleDetail.leave')}</Text>
-            </TouchableOpacity>
-          </>
-        ) : (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[styles.actionBtn, styles.actionBtnPrimary]}
-            onPress={onJoin}
-          >
-            <Text style={styles.actionBtnPrimaryText}>{t('circleDetail.join')}</Text>
-          </TouchableOpacity>
-        )}
-      </View>
+          )}
+        </View>
 
-      <View style={styles.postsSection}>
-        <Text style={styles.postsTitle}>{t('circleDetail.posts')}</Text>
-        {postsLoading ? (
-          <View style={styles.postsState}>
-            <ActivityIndicator color={tk.text.secondary} />
-            <Text style={styles.postsStateText}>{t('circle.index.loading')}</Text>
-          </View>
-        ) : postsError ? (
-          <Text style={styles.postsError}>{postsError}</Text>
-        ) : posts.length === 0 ? (
-          <Text style={styles.postsEmpty}>{t('circle.empty')}</Text>
-        ) : (
-          posts.map((post) => (
-            <View key={post.id} style={styles.postCard}>
-              <Text style={styles.postTitle} numberOfLines={2}>
-                {post.title}
-              </Text>
-              {post.content ? (
-                <Text style={styles.postContent} numberOfLines={3}>
-                  {post.content}
+        <View style={styles.postsSection}>
+          <Text style={styles.postsTitle}>{t('circleDetail.posts')}</Text>
+          {postsLoading ? (
+            <View style={styles.postsState}>
+              <ActivityIndicator color={tk.text.secondary} />
+              <Text style={styles.postsStateText}>{t('circle.index.loading')}</Text>
+            </View>
+          ) : postsError ? (
+            <Text style={styles.postsError}>{postsError}</Text>
+          ) : posts.length === 0 ? (
+            <Text style={styles.postsEmpty}>{t('circle.empty')}</Text>
+          ) : (
+            posts.map((post) => (
+              <View key={post.id} style={styles.postCard}>
+                <Text style={styles.postTitle} numberOfLines={2}>
+                  {post.title}
                 </Text>
-              ) : null}
-              <View style={styles.postMeta}>
-                {post.authorName ? (
-                  <Text style={styles.postMetaText} numberOfLines={1}>
-                    {post.authorName}
+                {post.content ? (
+                  <Text style={styles.postContent} numberOfLines={3}>
+                    {post.content}
                   </Text>
                 ) : null}
-                <Text style={styles.postMetaText}>{post.createdAt.slice(0, 10)}</Text>
-                <View style={styles.postMetaStat}>
-                  <MessageSquare size={12} color={tk.text.secondary} />
-                  <Text style={styles.postMetaText}>{post.replyCount}</Text>
+                <View style={styles.postMeta}>
+                  {post.authorName ? (
+                    <Text style={styles.postMetaText} numberOfLines={1}>
+                      {post.authorName}
+                    </Text>
+                  ) : null}
+                  <Text style={styles.postMetaText}>{post.createdAt.slice(0, 10)}</Text>
+                  <View style={styles.postMetaStat}>
+                    <MessageSquare size={12} color={tk.text.secondary} />
+                    <Text style={styles.postMetaText}>{post.replyCount}</Text>
+                  </View>
                 </View>
               </View>
-            </View>
-          ))
-        )}
-      </View>
-    </ScrollView>
+            ))
+          )}
+        </View>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

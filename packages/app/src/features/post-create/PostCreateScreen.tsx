@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useUiField } from '@ihui/shared/ui-control/field-registry'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { TextField } from '../../components/TextField'
 
 /** 发帖共享屏 — props 注入式跨端组件(表单类) */
@@ -80,50 +81,55 @@ export function PostCreateScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('postCreate.title')}</Text>
-      </GlassHeader>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.label}>{t('postCreate.titleLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={title}
-        onChangeText={onTitleChange}
-        placeholder={t('postCreate.titlePlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <Text style={styles.label}>{t('postCreate.contentLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[styles.input, styles.textarea]}
-        value={content}
-        onChangeText={onContentChange}
-        placeholder={t('postCreate.contentPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
-      <Text style={styles.label}>{t('postCreate.tagsLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={tags}
-        onChangeText={onTagsChange}
-        placeholder={t('postCreate.tagsPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.submitBtn, saving && styles.submitDisabled]}
-        onPress={onSubmit}
-        disabled={saving}
-      >
-        <Text style={styles.submitText}>{t('postCreate.submit')}</Text>
-      </TouchableOpacity>
-    </ScrollView>
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('postCreate.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Text style={styles.label}>{t('postCreate.titleLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={title}
+          onChangeText={onTitleChange}
+          placeholder={t('postCreate.titlePlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <Text style={styles.label}>{t('postCreate.contentLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={[styles.input, styles.textarea]}
+          value={content}
+          onChangeText={onContentChange}
+          placeholder={t('postCreate.contentPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          textAlignVertical="top"
+        />
+        <Text style={styles.label}>{t('postCreate.tagsLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={tags}
+          onChangeText={onTagsChange}
+          placeholder={t('postCreate.tagsPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.submitBtn, saving && styles.submitDisabled]}
+          onPress={onSubmit}
+          disabled={saving}
+        >
+          <Text style={styles.submitText}>{t('postCreate.submit')}</Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

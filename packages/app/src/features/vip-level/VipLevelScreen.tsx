@@ -16,6 +16,7 @@ import type { VipLevelScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export function VipLevelScreen({
   t,
@@ -49,27 +50,32 @@ export function VipLevelScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('vipLevel.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <Text style={styles.levelName}>{item.levelName}</Text>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('vipLevel.price')}</Text>
-          <Text style={styles.price}>¥{item.price.toFixed(2)}</Text>
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('vipLevel.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <Text style={styles.levelName}>{item.levelName}</Text>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('vipLevel.price')}</Text>
+            <Text style={styles.price}>¥{item.price.toFixed(2)}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('vipLevel.duration')}</Text>
+            <Text style={styles.value}>
+              {item.durationDays} {t('vipLevel.days')}
+            </Text>
+          </View>
+          <Text style={styles.benefitsTitle}>{t('vipLevel.benefits')}</Text>
+          <Text style={styles.benefits}>{item.benefits}</Text>
         </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('vipLevel.duration')}</Text>
-          <Text style={styles.value}>
-            {item.durationDays} {t('vipLevel.days')}
-          </Text>
-        </View>
-        <Text style={styles.benefitsTitle}>{t('vipLevel.benefits')}</Text>
-        <Text style={styles.benefits}>{item.benefits}</Text>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

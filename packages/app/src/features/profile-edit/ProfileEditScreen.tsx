@@ -21,6 +21,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
@@ -271,89 +272,93 @@ export function ProfileEditScreen({
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={{ padding: rnSpacing['md-loose'], gap: rnSpacing.md }}
-      keyboardShouldPersistTaps="handled"
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+          <Text style={styles.title}>{t('profileEdit.title')}</Text>
+        </GlassHeader>
+      }
     >
-      <GlassHeader>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{t('profileEdit.title')}</Text>
-      </GlassHeader>
-
-      {avatarEditor}
-
-      <View style={styles.fieldCard}>
-        <Text style={styles.fieldLabel}>{t('profileEdit.nickname')}</Text>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.fieldInput}
-          value={nickname}
-          onChangeText={onNicknameChange}
-          placeholder={t('profileEdit.nicknamePlaceholder')}
-          placeholderTextColor={tk.text.secondary}
-          maxLength={32}
-        />
-      </View>
-
-      <View style={styles.fieldCard}>
-        <Text style={styles.fieldLabel}>{t('profileEdit.gender')}</Text>
-        <View style={styles.genderRow}>
-          {GENDERS.map((g) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={g.value}
-              onPress={() => onGenderChange(g.value)}
-              style={[styles.genderItem, gender === g.value && styles.genderItemActive]}
-            >
-              <Text style={[styles.genderText, gender === g.value && styles.genderTextActive]}>
-                {t(GENDER_KEYS[g.key])}
-              </Text>
-            </TouchableOpacity>
-          ))}
-        </View>
-      </View>
-
-      <View style={styles.fieldCard}>
-        <Text style={styles.fieldLabel}>{t('profileEdit.bio')}</Text>
-        <TextField
-          colorScheme={colorScheme}
-          style={[styles.fieldInput, styles.bioInput]}
-          value={bio}
-          onChangeText={onBioChange}
-          placeholder={t('profileEdit.bioPlaceholder')}
-          placeholderTextColor={tk.text.secondary}
-          multiline
-          maxLength={200}
-          textAlignVertical="top"
-        />
-        <Text style={styles.bioCounter}>{bio.length}/200</Text>
-      </View>
-
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
-
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.saveBtn, saving && styles.btnDisabled]}
-        onPress={onSave}
-        disabled={saving}
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={{ padding: rnSpacing['md-loose'], gap: rnSpacing.md }}
+        keyboardShouldPersistTaps="handled"
       >
-        {saving ? (
-          <ActivityIndicator color={tk.brand.ctaForeground} />
-        ) : (
-          <Text style={styles.saveText}>{t('profileEdit.save')}</Text>
-        )}
-      </TouchableOpacity>
-    </ScrollView>
+        {avatarEditor}
+
+        <View style={styles.fieldCard}>
+          <Text style={styles.fieldLabel}>{t('profileEdit.nickname')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.fieldInput}
+            value={nickname}
+            onChangeText={onNicknameChange}
+            placeholder={t('profileEdit.nicknamePlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            maxLength={32}
+          />
+        </View>
+
+        <View style={styles.fieldCard}>
+          <Text style={styles.fieldLabel}>{t('profileEdit.gender')}</Text>
+          <View style={styles.genderRow}>
+            {GENDERS.map((g) => (
+              <TouchableOpacity
+                accessibilityRole="button"
+                key={g.value}
+                onPress={() => onGenderChange(g.value)}
+                style={[styles.genderItem, gender === g.value && styles.genderItemActive]}
+              >
+                <Text style={[styles.genderText, gender === g.value && styles.genderTextActive]}>
+                  {t(GENDER_KEYS[g.key])}
+                </Text>
+              </TouchableOpacity>
+            ))}
+          </View>
+        </View>
+
+        <View style={styles.fieldCard}>
+          <Text style={styles.fieldLabel}>{t('profileEdit.bio')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={[styles.fieldInput, styles.bioInput]}
+            value={bio}
+            onChangeText={onBioChange}
+            placeholder={t('profileEdit.bioPlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            multiline
+            maxLength={200}
+            textAlignVertical="top"
+          />
+          <Text style={styles.bioCounter}>{bio.length}/200</Text>
+        </View>
+
+        {error ? (
+          <View style={styles.errorBar}>
+            <Text style={styles.errorText}>{error}</Text>
+          </View>
+        ) : null}
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.saveBtn, saving && styles.btnDisabled]}
+          onPress={onSave}
+          disabled={saving}
+        >
+          {saving ? (
+            <ActivityIndicator color={tk.brand.ctaForeground} />
+          ) : (
+            <Text style={styles.saveText}>{t('profileEdit.save')}</Text>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

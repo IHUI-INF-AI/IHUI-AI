@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 文档详情(结构对齐 @ihui/api-client KnowledgeDocDetail,wrapper 直接传其值)。
@@ -89,15 +90,19 @@ export function KnowledgeDocScreen({
   }
 
   return (
-    <View style={styles.container}>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {title}
+          </Text>
+          <View style={styles.headerSpacer} />
+        </GlassHeader>
+      }
+    >
       {/* 顶部导航行:返回 / 标题(路由参数)/ 右侧占位 */}
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {title}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </GlassHeader>
 
       <ScrollView style={styles.scroll}>
         {error ? (
@@ -131,7 +136,7 @@ export function KnowledgeDocScreen({
           </>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

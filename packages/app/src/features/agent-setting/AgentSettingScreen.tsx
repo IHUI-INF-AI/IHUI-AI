@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** Agent 设置共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
 export type { AgentSettingScreenProps }
@@ -40,62 +41,67 @@ export function AgentSettingScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('agentSetting.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <Text style={styles.label}>{t('agentSetting.name')}</Text>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={setting.name}
-          onChangeText={(v) => onChange({ name: v })}
-          placeholderTextColor={tk.text.secondary}
-        />
-        <Text style={styles.label}>{t('agentSetting.model')}</Text>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={setting.model}
-          onChangeText={(v) => onChange({ model: v })}
-          placeholderTextColor={tk.text.secondary}
-        />
-        <Text style={styles.label}>
-          {t('agentSetting.temperature')}: {setting.temperature.toFixed(2)}
-        </Text>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          keyboardType="numeric"
-          value={String(setting.temperature)}
-          onChangeText={(v) => onChange({ temperature: Number(v) || 0 })}
-          placeholderTextColor={tk.text.secondary}
-        />
-        <View style={styles.switchRow}>
-          <Text style={styles.label}>{t('agentSetting.enabled')}</Text>
-          <Switch
-            value={setting.enabled}
-            onValueChange={(v) => onChange({ enabled: v })}
-            trackColor={{ false: tk.border.light, true: tk.brand.DEFAULT }}
-            thumbColor={tk.brand.DEFAULT}
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('agentSetting.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.body}>
+          <Text style={styles.label}>{t('agentSetting.name')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={setting.name}
+            onChangeText={(v) => onChange({ name: v })}
+            placeholderTextColor={tk.text.secondary}
           />
-        </View>
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.saveBtn, saving ? styles.saveBtnDisabled : null]}
-          onPress={onSave}
-          disabled={saving}
-        >
-          <Text style={styles.saveBtnText}>
-            {saving ? t('common.loading') : t('agentSetting.save')}
+          <Text style={styles.label}>{t('agentSetting.model')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={setting.model}
+            onChangeText={(v) => onChange({ model: v })}
+            placeholderTextColor={tk.text.secondary}
+          />
+          <Text style={styles.label}>
+            {t('agentSetting.temperature')}: {setting.temperature.toFixed(2)}
           </Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            keyboardType="numeric"
+            value={String(setting.temperature)}
+            onChangeText={(v) => onChange({ temperature: Number(v) || 0 })}
+            placeholderTextColor={tk.text.secondary}
+          />
+          <View style={styles.switchRow}>
+            <Text style={styles.label}>{t('agentSetting.enabled')}</Text>
+            <Switch
+              value={setting.enabled}
+              onValueChange={(v) => onChange({ enabled: v })}
+              trackColor={{ false: tk.border.light, true: tk.brand.DEFAULT }}
+              thumbColor={tk.brand.DEFAULT}
+            />
+          </View>
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {toast ? <Text style={styles.toast}>{toast}</Text> : null}
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.saveBtn, saving ? styles.saveBtnDisabled : null]}
+            onPress={onSave}
+            disabled={saving}
+          >
+            <Text style={styles.saveBtnText}>
+              {saving ? t('common.loading') : t('agentSetting.save')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

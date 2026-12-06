@@ -11,6 +11,7 @@ import type { FeedbackDetailItem, FeedbackDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 反馈详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FeedbackDetailItem, FeedbackDetailScreenProps }
@@ -54,27 +55,32 @@ export function FeedbackDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('feedbackDetail.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <View style={styles.badgeRow}>
-          <Text style={styles.typeBadge}>{item.type}</Text>
-          <Text style={styles.statusBadge}>{item.status}</Text>
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('feedbackDetail.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <View style={styles.badgeRow}>
+            <Text style={styles.typeBadge}>{item.type}</Text>
+            <Text style={styles.statusBadge}>{item.status}</Text>
+          </View>
+          <Text style={styles.labelTitle}>{t('feedbackDetail.content')}</Text>
+          <Text style={styles.content}>{item.content}</Text>
+          <Text style={styles.createdAt}>{item.createdAt}</Text>
+          <Text style={styles.labelTitle}>{t('feedbackDetail.reply')}</Text>
+          {item.reply ? (
+            <Text style={styles.reply}>{item.reply}</Text>
+          ) : (
+            <Text style={styles.replyEmpty}>{t('common.empty')}</Text>
+          )}
         </View>
-        <Text style={styles.labelTitle}>{t('feedbackDetail.content')}</Text>
-        <Text style={styles.content}>{item.content}</Text>
-        <Text style={styles.createdAt}>{item.createdAt}</Text>
-        <Text style={styles.labelTitle}>{t('feedbackDetail.reply')}</Text>
-        {item.reply ? (
-          <Text style={styles.reply}>{item.reply}</Text>
-        ) : (
-          <Text style={styles.replyEmpty}>{t('common.empty')}</Text>
-        )}
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

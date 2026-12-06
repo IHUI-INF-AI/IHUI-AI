@@ -43,6 +43,7 @@ import type { PostDetailScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -106,103 +107,108 @@ export function PostDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{item.title}</Text>
-      </GlassHeader>
-      <View style={styles.metaRow}>
-        <Text style={styles.author}>{item.author}</Text>
-        {item.circleName ? <Text style={styles.circle}>#{item.circleName}</Text> : null}
-        <Text style={styles.meta}>{item.createdAt}</Text>
-      </View>
-      <Text style={styles.content}>{item.content}</Text>
-      {imageUrls.length > 0 ? (
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          contentContainerStyle={styles.imageRow}
-        >
-          {imageUrls.map((url, index) => (
-            // 图片同样只读:共享屏 props 里没有"看大图"端口,原先包一层 TouchableOpacity
-            // 只是让图片按下去变暗再弹回,没有任何后续。改 View 后视觉不变、不再假装可点。
-            <View key={`${url}-${index}`}>
-              <Image source={{ uri: url }} style={styles.detailImage} />
-            </View>
-          ))}
-        </ScrollView>
-      ) : null}
-      {item.types?.length || item.categories?.length ? (
-        <Text style={styles.detailText}>
-          类型：{item.types?.join('、') || '-'} 分类：{item.categories?.join('、') || '-'}
-        </Text>
-      ) : null}
-      {item.taskStatus || item.status ? (
-        <Text style={styles.detailText}>
-          任务状态：{item.taskStatus || '-'} 审核状态：{item.status || '-'}
-        </Text>
-      ) : null}
-      {item.lowestPrice !== null ||
-      item.lowestPrice !== undefined ||
-      item.peakPrice !== null ||
-      item.peakPrice !== undefined ? (
-        <Text style={styles.detailText}>
-          价格：￥{item.lowestPrice ?? '-'} - ￥{item.peakPrice ?? '-'}
-        </Text>
-      ) : null}
-      {item.cycle ? (
-        <Text style={styles.detailText}>
-          周期：{item.cycle}
-          {item.cycleUnit ?? ''}
-        </Text>
-      ) : null}
-      {item.closingTime ? (
-        <Text style={styles.detailText}>截止时间：{item.closingTime}</Text>
-      ) : null}
-      {item.contact ? <Text style={styles.detailText}>联系方式：{item.contact}</Text> : null}
-      {/* 互动动作栏:项数/顺序/可点性全部由 `@ihui/shared/social/post-actions` 判定,不再在此硬编码。
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{item.title}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.metaRow}>
+          <Text style={styles.author}>{item.author}</Text>
+          {item.circleName ? <Text style={styles.circle}>#{item.circleName}</Text> : null}
+          <Text style={styles.meta}>{item.createdAt}</Text>
+        </View>
+        <Text style={styles.content}>{item.content}</Text>
+        {imageUrls.length > 0 ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.imageRow}
+          >
+            {imageUrls.map((url, index) => (
+              // 图片同样只读:共享屏 props 里没有"看大图"端口,原先包一层 TouchableOpacity
+              // 只是让图片按下去变暗再弹回,没有任何后续。改 View 后视觉不变、不再假装可点。
+              <View key={`${url}-${index}`}>
+                <Image source={{ uri: url }} style={styles.detailImage} />
+              </View>
+            ))}
+          </ScrollView>
+        ) : null}
+        {item.types?.length || item.categories?.length ? (
+          <Text style={styles.detailText}>
+            类型：{item.types?.join('、') || '-'} 分类：{item.categories?.join('、') || '-'}
+          </Text>
+        ) : null}
+        {item.taskStatus || item.status ? (
+          <Text style={styles.detailText}>
+            任务状态：{item.taskStatus || '-'} 审核状态：{item.status || '-'}
+          </Text>
+        ) : null}
+        {item.lowestPrice !== null ||
+        item.lowestPrice !== undefined ||
+        item.peakPrice !== null ||
+        item.peakPrice !== undefined ? (
+          <Text style={styles.detailText}>
+            价格：￥{item.lowestPrice ?? '-'} - ￥{item.peakPrice ?? '-'}
+          </Text>
+        ) : null}
+        {item.cycle ? (
+          <Text style={styles.detailText}>
+            周期：{item.cycle}
+            {item.cycleUnit ?? ''}
+          </Text>
+        ) : null}
+        {item.closingTime ? (
+          <Text style={styles.detailText}>截止时间：{item.closingTime}</Text>
+        ) : null}
+        {item.contact ? <Text style={styles.detailText}>联系方式：{item.contact}</Text> : null}
+        {/* 互动动作栏:项数/顺序/可点性全部由 `@ihui/shared/social/post-actions` 判定,不再在此硬编码。
           (2026-11-14 契约已迁到 shared;本包内的兼容壳 post-actions.contract.ts 于 2026-11-20 删除,
            注释同批改指真相源,免得后人照着去找一个不存在的文件。)
           2026-11-14 的教训:这里曾写死两颗 TouchableOpacity —— 按下去会变暗、却什么都不发生,
           是标准的假按钮。契约里"没回调 ⇒ interactive=false ⇒ 渲染只读 View"就是那条判据的固化。 */}
-      <View style={styles.statRow}>
-        {projectPostActions(
-          {
-            likes: item.likes ?? 0,
-            comments: item.comments ?? 0,
-            favorites: item.favorites ?? 0,
-            shares: item.shares ?? 0,
-          },
-          { liked: item.liked, favorited: item.favorited },
-          actionHandlers,
-        ).map((action) => {
-          const Icon = actionIcon(action.id)
-          const content = (
-            <>
-              <Icon size={12} color={action.active ? tk.brand.DEFAULT : tk.text.medium} />
-              <Text style={styles.statText}>{action.count}</Text>
-            </>
-          )
-          // 可点性由契约唯一判定:interactive=false 一律渲染只读 View
-          return action.interactive ? (
-            <TouchableOpacity
-              key={action.id}
-              style={styles.statBtn}
-              onPress={action.onPress}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={t(`postDetail.action.${action.id}`)}
-            >
-              {content}
-            </TouchableOpacity>
-          ) : (
-            <View key={action.id} style={styles.statBtn}>
-              {content}
-            </View>
-          )
-        })}
-      </View>
-    </ScrollView>
+        <View style={styles.statRow}>
+          {projectPostActions(
+            {
+              likes: item.likes ?? 0,
+              comments: item.comments ?? 0,
+              favorites: item.favorites ?? 0,
+              shares: item.shares ?? 0,
+            },
+            { liked: item.liked, favorited: item.favorited },
+            actionHandlers,
+          ).map((action) => {
+            const Icon = actionIcon(action.id)
+            const content = (
+              <>
+                <Icon size={12} color={action.active ? tk.brand.DEFAULT : tk.text.medium} />
+                <Text style={styles.statText}>{action.count}</Text>
+              </>
+            )
+            // 可点性由契约唯一判定:interactive=false 一律渲染只读 View
+            return action.interactive ? (
+              <TouchableOpacity
+                key={action.id}
+                style={styles.statBtn}
+                onPress={action.onPress}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={t(`postDetail.action.${action.id}`)}
+              >
+                {content}
+              </TouchableOpacity>
+            ) : (
+              <View key={action.id} style={styles.statBtn}>
+                {content}
+              </View>
+            )
+          })}
+        </View>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

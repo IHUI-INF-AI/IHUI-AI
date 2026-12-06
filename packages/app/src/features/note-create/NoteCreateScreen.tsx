@@ -17,6 +17,7 @@ import type { NoteCreateScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { TextField } from '../../components/TextField'
 
 /** 笔记创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理,isPublic 用模拟 Switch) */
@@ -51,64 +52,71 @@ export function NoteCreateScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('noteCreate.title')}</Text>
-      </GlassHeader>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.label}>{t('noteCreate.titleLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={title}
-        onChangeText={onTitleChange}
-        placeholder={t('noteCreate.titlePlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <Text style={styles.label}>{t('noteCreate.contentLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[styles.input, styles.textarea]}
-        value={content}
-        onChangeText={onContentChange}
-        placeholder={t('noteCreate.contentPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
-      <Text style={styles.label}>{t('noteCreate.tagsLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={tags}
-        onChangeText={onTagsChange}
-        placeholder={t('noteCreate.tagsPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={styles.visibilityRow}
-        onPress={onTogglePublic}
-      >
-        <Text style={styles.visibilityLabel}>{t('noteCreate.isPublic')}</Text>
-        <View style={[styles.switchTrack, isPublic ? styles.switchTrackOn : styles.switchTrackOff]}>
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('noteCreate.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Text style={styles.label}>{t('noteCreate.titleLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={title}
+          onChangeText={onTitleChange}
+          placeholder={t('noteCreate.titlePlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <Text style={styles.label}>{t('noteCreate.contentLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={[styles.input, styles.textarea]}
+          value={content}
+          onChangeText={onContentChange}
+          placeholder={t('noteCreate.contentPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          textAlignVertical="top"
+        />
+        <Text style={styles.label}>{t('noteCreate.tagsLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={tags}
+          onChangeText={onTagsChange}
+          placeholder={t('noteCreate.tagsPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={styles.visibilityRow}
+          onPress={onTogglePublic}
+        >
+          <Text style={styles.visibilityLabel}>{t('noteCreate.isPublic')}</Text>
           <View
-            style={[styles.switchThumb, isPublic ? styles.switchThumbOn : styles.switchThumbOff]}
-          />
-        </View>
-      </TouchableOpacity>
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.submitBtn, saving && styles.submitDisabled]}
-        onPress={onSubmit}
-        disabled={saving}
-      >
-        <Text style={styles.submitText}>
-          {saving ? t('common.loading') : t('noteCreate.submit')}
-        </Text>
-      </TouchableOpacity>
-    </ScrollView>
+            style={[styles.switchTrack, isPublic ? styles.switchTrackOn : styles.switchTrackOff]}
+          >
+            <View
+              style={[styles.switchThumb, isPublic ? styles.switchThumbOn : styles.switchThumbOff]}
+            />
+          </View>
+        </TouchableOpacity>
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.submitBtn, saving && styles.submitDisabled]}
+          onPress={onSubmit}
+          disabled={saving}
+        >
+          <Text style={styles.submitText}>
+            {saving ? t('common.loading') : t('noteCreate.submit')}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

@@ -18,6 +18,7 @@ import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 主播端共享屏 — props 注入式跨端组件(纯 UI,推流/SRS API 由 wrapper 注入) */
 export type { LiveHostProduct, LiveHostStatus, LiveHostStreamData, LiveHostScreenProps }
@@ -83,135 +84,139 @@ export function LiveHostScreen({
   ]
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('liveHost.title')}</Text>
-        <View style={[styles.badge, { backgroundColor: badgeColor }]}>
-          <Text style={styles.badgeText}>{t(statusBadgeLabelKey(status))}</Text>
-        </View>
-      </GlassHeader>
-
-      {error ? (
-        <View style={styles.errorWrap}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
-
-      <View style={styles.previewArea}>
-        <Text style={styles.previewText}>
-          {status === 'active' ? t('liveHost.previewActive') : t('liveHost.previewIdle')}
-        </Text>
-      </View>
-
-      <View style={styles.sectionBox}>
-        <Text style={styles.sectionLabel}>{t('liveHost.streamTitle')}</Text>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={streamTitle}
-          onChangeText={onStreamTitleChange}
-          placeholder={t('liveHost.streamTitlePlaceholder')}
-          placeholderTextColor={tk.text.secondary}
-          editable={status === 'idle'}
-        />
-        {stream ? (
-          <View style={styles.streamInfo}>
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={() => stream.pushUrl && onCopyText(stream.pushUrl, t('liveHost.pushUrl'))}
-            >
-              <Text style={styles.streamInfoText} numberOfLines={1}>
-                {t('liveHost.pushUrl')}:{stream.pushUrl || '—'}({t('liveHost.copyHint')})
-              </Text>
-            </TouchableOpacity>
-            <TouchableOpacity
-              accessibilityRole="button"
-              onPress={() => onCopyText(stream.streamKey, t('liveHost.streamKey'))}
-            >
-              <Text style={styles.streamInfoText} numberOfLines={1}>
-                {t('liveHost.streamKey')}:{stream.streamKey}({t('liveHost.copyHint')})
-              </Text>
-            </TouchableOpacity>
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('liveHost.title')}</Text>
+          <View style={[styles.badge, { backgroundColor: badgeColor }]}>
+            <Text style={styles.badgeText}>{t(statusBadgeLabelKey(status))}</Text>
+          </View>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        {error ? (
+          <View style={styles.errorWrap}>
+            <Text style={styles.errorText}>{error}</Text>
           </View>
         ) : null}
-      </View>
 
-      <View style={styles.actionRow}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[
-            styles.actionBtn,
-            styles.btnSuccess,
-            (loading || status !== 'idle') && styles.btnDisabled,
-          ]}
-          onPress={onStartLive}
-          disabled={loading || status !== 'idle'}
-        >
-          <Text style={styles.actionBtnText}>
-            {loading && status === 'idle' ? t('liveHost.starting') : t('liveHost.startLive')}
+        <View style={styles.previewArea}>
+          <Text style={styles.previewText}>
+            {status === 'active' ? t('liveHost.previewActive') : t('liveHost.previewIdle')}
           </Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[
-            styles.actionBtn,
-            styles.btnDanger,
-            (loading || status !== 'active') && styles.btnDisabled,
-          ]}
-          onPress={onEndLive}
-          disabled={loading || status !== 'active'}
-        >
-          <Text style={[styles.actionBtnText, styles.actionBtnTextDanger]}>
-            {loading && status === 'active' ? t('liveHost.ending') : t('liveHost.endLive')}
-          </Text>
-        </TouchableOpacity>
-      </View>
+        </View>
 
-      <View style={styles.sectionBox}>
-        <Text style={styles.sectionTitle}>{t('liveHost.stats')}</Text>
-        <View style={styles.statsRow}>
-          {stats.map((s) => (
-            <View key={s.label} style={styles.statItem}>
-              <Text style={styles.statLabel}>{s.label}</Text>
-              <Text style={styles.statValue}>{s.value}</Text>
+        <View style={styles.sectionBox}>
+          <Text style={styles.sectionLabel}>{t('liveHost.streamTitle')}</Text>
+          <TextField
+            colorScheme={colorScheme}
+            style={styles.input}
+            value={streamTitle}
+            onChangeText={onStreamTitleChange}
+            placeholder={t('liveHost.streamTitlePlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            editable={status === 'idle'}
+          />
+          {stream ? (
+            <View style={styles.streamInfo}>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => stream.pushUrl && onCopyText(stream.pushUrl, t('liveHost.pushUrl'))}
+              >
+                <Text style={styles.streamInfoText} numberOfLines={1}>
+                  {t('liveHost.pushUrl')}:{stream.pushUrl || '—'}({t('liveHost.copyHint')})
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                accessibilityRole="button"
+                onPress={() => onCopyText(stream.streamKey, t('liveHost.streamKey'))}
+              >
+                <Text style={styles.streamInfoText} numberOfLines={1}>
+                  {t('liveHost.streamKey')}:{stream.streamKey}({t('liveHost.copyHint')})
+                </Text>
+              </TouchableOpacity>
+            </View>
+          ) : null}
+        </View>
+
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[
+              styles.actionBtn,
+              styles.btnSuccess,
+              (loading || status !== 'idle') && styles.btnDisabled,
+            ]}
+            onPress={onStartLive}
+            disabled={loading || status !== 'idle'}
+          >
+            <Text style={styles.actionBtnText}>
+              {loading && status === 'idle' ? t('liveHost.starting') : t('liveHost.startLive')}
+            </Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[
+              styles.actionBtn,
+              styles.btnDanger,
+              (loading || status !== 'active') && styles.btnDisabled,
+            ]}
+            onPress={onEndLive}
+            disabled={loading || status !== 'active'}
+          >
+            <Text style={[styles.actionBtnText, styles.actionBtnTextDanger]}>
+              {loading && status === 'active' ? t('liveHost.ending') : t('liveHost.endLive')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.sectionBox}>
+          <Text style={styles.sectionTitle}>{t('liveHost.stats')}</Text>
+          <View style={styles.statsRow}>
+            {stats.map((s) => (
+              <View key={s.label} style={styles.statItem}>
+                <Text style={styles.statLabel}>{s.label}</Text>
+                <Text style={styles.statValue}>{s.value}</Text>
+              </View>
+            ))}
+          </View>
+        </View>
+
+        <View style={[styles.sectionBox, styles.lastSection]}>
+          <View style={styles.productHeader}>
+            <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onAddProduct}
+              style={styles.productAddBtn}
+            >
+              <Text style={styles.productAddText}>{t('liveHost.productAddBtn')}</Text>
+            </TouchableOpacity>
+          </View>
+          {productsLoading ? (
+            <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
+          ) : null}
+          {productsError ? <Text style={styles.productError}>{productsError}</Text> : null}
+          {products.length === 0 ? (
+            <Text style={styles.productHint} numberOfLines={2}>
+              {t('liveHost.productEmpty')}
+            </Text>
+          ) : null}
+          {/* 外层已是纵向 ScrollView:再套同向 FlatList(哪怕 scrollEnabled={false})会触发 VirtualizedList
+            嵌套告警,而且列表永远拿不到虚拟化。这里是"随页一起滚的一段列表",用 map 直接摊平。 */}
+          {products.map((item) => (
+            <View key={item.id} style={styles.productItem}>
+              <Text style={styles.productName} numberOfLines={1}>
+                {item.name}
+              </Text>
+              <Text style={styles.productPrice}>¥{item.price}</Text>
             </View>
           ))}
         </View>
-      </View>
-
-      <View style={[styles.sectionBox, styles.lastSection]}>
-        <View style={styles.productHeader}>
-          <Text style={styles.sectionTitle}>{t('liveHost.productManage')}</Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={onAddProduct}
-            style={styles.productAddBtn}
-          >
-            <Text style={styles.productAddText}>{t('liveHost.productAddBtn')}</Text>
-          </TouchableOpacity>
-        </View>
-        {productsLoading ? (
-          <ScreenSkeleton variant="list" count={2} colorScheme={colorScheme} />
-        ) : null}
-        {productsError ? <Text style={styles.productError}>{productsError}</Text> : null}
-        {products.length === 0 ? (
-          <Text style={styles.productHint} numberOfLines={2}>
-            {t('liveHost.productEmpty')}
-          </Text>
-        ) : null}
-        {/* 外层已是纵向 ScrollView:再套同向 FlatList(哪怕 scrollEnabled={false})会触发 VirtualizedList
-            嵌套告警,而且列表永远拿不到虚拟化。这里是"随页一起滚的一段列表",用 map 直接摊平。 */}
-        {products.map((item) => (
-          <View key={item.id} style={styles.productItem}>
-            <Text style={styles.productName} numberOfLines={1}>
-              {item.name}
-            </Text>
-            <Text style={styles.productPrice}>¥{item.price}</Text>
-          </View>
-        ))}
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

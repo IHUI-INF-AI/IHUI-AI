@@ -28,6 +28,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 列表项(结构对齐 @ihui/api-client KnowledgeDocSummary,wrapper 直接传其值)。
@@ -170,19 +171,23 @@ export function KnowledgeBaseScreen({
   }
 
   return (
-    <View style={styles.container}>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onCreate}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.addText}>{t('knowledgeBase.add')}</Text>
+          </TouchableOpacity>
+        </GlassHeader>
+      }
+    >
       {/* 顶部导航行:返回 / 标题 / 新建入口(跳转由 wrapper 的 onCreate 决定) */}
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.titleText}>{t('knowledgeBase.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onCreate}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.addText}>{t('knowledgeBase.add')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
 
       {onToggleSelectionMode ? (
         <View style={styles.toolbar}>
@@ -266,7 +271,7 @@ export function KnowledgeBaseScreen({
           renderItem={renderItem}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

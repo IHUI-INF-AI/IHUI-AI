@@ -11,6 +11,7 @@ import type { StudyProgressData, StudyProgressScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 学习进度共享屏 — props 注入式跨端组件 */
@@ -48,48 +49,53 @@ export function StudyProgressScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('studyProgress.title')}</Text>
-      </GlassHeader>
-      <View style={styles.statGrid}>
-        <View style={styles.statCard}>
-          <Text style={styles.statValue}>
-            {progress.completedCourses}/{progress.totalCourses}
-          </Text>
-          <Text style={styles.statLabel}>{t('studyProgress.courses')}</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statValue}>{progress.totalMinutes}</Text>
-          <Text style={styles.statLabel}>{t('studyProgress.totalMinutes')}</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statValue}>{progress.weekMinutes ?? 0}</Text>
-          <Text style={styles.statLabel}>{t('eduProgressPage.weeklyHours')}</Text>
-        </View>
-        <View style={styles.statCard}>
-          <Text style={styles.statValue}>{progress.streakDays}</Text>
-          <Text style={styles.statLabel}>{t('studyProgress.streak')}</Text>
-        </View>
-      </View>
-      <Text style={styles.sectionTitle}>{t('studyProgress.courseProgress')}</Text>
-      {progress.courses.length === 0 ? (
-        <Text style={styles.muted}>{t('eduProgressPage.noData')}</Text>
-      ) : (
-        progress.courses.map((c) => (
-          <View key={c.id} style={styles.card}>
-            <Text style={styles.cardTitle} numberOfLines={1}>
-              {c.title}
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('studyProgress.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.statGrid}>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>
+              {progress.completedCourses}/{progress.totalCourses}
             </Text>
-            <View style={styles.bar}>
-              <View style={[styles.barFill, { width: `${c.progress}%` }]} />
-            </View>
-            <Text style={styles.meta}>{c.progress}%</Text>
+            <Text style={styles.statLabel}>{t('studyProgress.courses')}</Text>
           </View>
-        ))
-      )}
-    </ScrollView>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{progress.totalMinutes}</Text>
+            <Text style={styles.statLabel}>{t('studyProgress.totalMinutes')}</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{progress.weekMinutes ?? 0}</Text>
+            <Text style={styles.statLabel}>{t('eduProgressPage.weeklyHours')}</Text>
+          </View>
+          <View style={styles.statCard}>
+            <Text style={styles.statValue}>{progress.streakDays}</Text>
+            <Text style={styles.statLabel}>{t('studyProgress.streak')}</Text>
+          </View>
+        </View>
+        <Text style={styles.sectionTitle}>{t('studyProgress.courseProgress')}</Text>
+        {progress.courses.length === 0 ? (
+          <Text style={styles.muted}>{t('eduProgressPage.noData')}</Text>
+        ) : (
+          progress.courses.map((c) => (
+            <View key={c.id} style={styles.card}>
+              <Text style={styles.cardTitle} numberOfLines={1}>
+                {c.title}
+              </Text>
+              <View style={styles.bar}>
+                <View style={[styles.barFill, { width: `${c.progress}%` }]} />
+              </View>
+              <Text style={styles.meta}>{c.progress}%</Text>
+            </View>
+          ))
+        )}
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

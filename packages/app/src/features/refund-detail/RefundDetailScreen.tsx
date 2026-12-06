@@ -12,6 +12,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 /**
  * 退款详情共享屏 — 平台无关渲染层。
  *
@@ -57,34 +58,39 @@ export function RefundDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('refundDetail.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('refundDetail.orderNo')}</Text>
-          <Text style={styles.value}>{item.orderNo}</Text>
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('refundDetail.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('refundDetail.orderNo')}</Text>
+            <Text style={styles.value}>{item.orderNo}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('refundDetail.amount')}</Text>
+            <Text style={styles.value}>¥{item.amount.toFixed(2)}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('refundDetail.status')}</Text>
+            <Text style={[styles.value, styles.valueSuccess]}>{item.status}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('refundDetail.reason')}</Text>
+            <Text style={styles.value}>{item.reason}</Text>
+          </View>
+          <View style={styles.row}>
+            <Text style={styles.label}>{t('refundDetail.createdAt')}</Text>
+            <Text style={styles.value}>{item.createdAt}</Text>
+          </View>
         </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('refundDetail.amount')}</Text>
-          <Text style={styles.value}>¥{item.amount.toFixed(2)}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('refundDetail.status')}</Text>
-          <Text style={[styles.value, styles.valueSuccess]}>{item.status}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('refundDetail.reason')}</Text>
-          <Text style={styles.value}>{item.reason}</Text>
-        </View>
-        <View style={styles.row}>
-          <Text style={styles.label}>{t('refundDetail.createdAt')}</Text>
-          <Text style={styles.value}>{item.createdAt}</Text>
-        </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

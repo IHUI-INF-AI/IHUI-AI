@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 文章详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -50,36 +51,41 @@ export function ArticleDetailScreen({
     )
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{item.title}</Text>
-      </GlassHeader>
-      <View style={styles.metaRow}>
-        <Text style={styles.author}>{item.author}</Text>
-        <Text style={styles.meta}>{item.publishedAt}</Text>
-      </View>
-      <View style={styles.statRow}>
-        <Text style={styles.stat}>{t('articleDetail.views', { count: item.views })}</Text>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: tk.surface.card,
-            paddingHorizontal: rnSpacing.sm,
-            paddingVertical: rnSpacing['2xs'],
-            borderRadius: rnRadius.lg,
-            gap: rnSpacing.xs,
-          }}
-        >
-          <Heart size={11} color={tk.text.secondary} />
-          <Text style={{ fontSize: rnType.caption.size, color: tk.text.secondary }}>
-            {item.likes}
-          </Text>
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{item.title}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.metaRow}>
+          <Text style={styles.author}>{item.author}</Text>
+          <Text style={styles.meta}>{item.publishedAt}</Text>
         </View>
-      </View>
-      <Text style={styles.content}>{item.content}</Text>
-    </ScrollView>
+        <View style={styles.statRow}>
+          <Text style={styles.stat}>{t('articleDetail.views', { count: item.views })}</Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: tk.surface.card,
+              paddingHorizontal: rnSpacing.sm,
+              paddingVertical: rnSpacing['2xs'],
+              borderRadius: rnRadius.lg,
+              gap: rnSpacing.xs,
+            }}
+          >
+            <Heart size={11} color={tk.text.secondary} />
+            <Text style={{ fontSize: rnType.caption.size, color: tk.text.secondary }}>
+              {item.likes}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.content}>{item.content}</Text>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

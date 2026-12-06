@@ -17,6 +17,7 @@ import type { CircleCreateScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { TextField } from '../../components/TextField'
 
 /** 圈子创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
@@ -47,43 +48,48 @@ export function CircleCreateScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('circleCreate.title')}</Text>
-      </GlassHeader>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.label}>{t('circleCreate.name')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={name}
-        onChangeText={onNameChange}
-        placeholder={t('circleCreate.namePlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <Text style={styles.label}>{t('circleCreate.description')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[styles.input, styles.textarea]}
-        value={description}
-        onChangeText={onDescriptionChange}
-        placeholder={t('circleCreate.descPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.submitBtn, saving && styles.submitDisabled]}
-        onPress={onSubmit}
-        disabled={saving}
-      >
-        <Text style={styles.submitText}>
-          {saving ? t('common.loading') : t('circleCreate.submit')}
-        </Text>
-      </TouchableOpacity>
-    </ScrollView>
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('circleCreate.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Text style={styles.label}>{t('circleCreate.name')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={name}
+          onChangeText={onNameChange}
+          placeholder={t('circleCreate.namePlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <Text style={styles.label}>{t('circleCreate.description')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={[styles.input, styles.textarea]}
+          value={description}
+          onChangeText={onDescriptionChange}
+          placeholder={t('circleCreate.descPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          textAlignVertical="top"
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.submitBtn, saving && styles.submitDisabled]}
+          onPress={onSubmit}
+          disabled={saving}
+        >
+          <Text style={styles.submitText}>
+            {saving ? t('common.loading') : t('circleCreate.submit')}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 
