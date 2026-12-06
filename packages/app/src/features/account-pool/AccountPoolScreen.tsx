@@ -59,6 +59,8 @@ export interface AccountPoolScreenProps {
   onBack: () => void
   /** 空态里的「回签到助手」入口;未给则不渲染(平台未必有该路由) */
   onBackToCheckin?: () => void
+  /** 空态「问 AI」交接(宿主注入,通常跳 AI 对话屏并把上下文作为首条消息);未给则不渲染 */
+  onAskAi?: () => void
   colorScheme?: 'light' | 'dark'
 }
 
@@ -78,6 +80,7 @@ export function AccountPoolScreen({
   onRefresh,
   onBack,
   onBackToCheckin,
+  onAskAi,
   colorScheme = 'light',
 }: AccountPoolScreenProps) {
   const tk = getTokens(colorScheme)
@@ -115,6 +118,8 @@ export function AccountPoolScreen({
             desc={t('accountPool.emptyHint')}
             actionLabel={onBackToCheckin ? t('accountPool.backToCheckin') : undefined}
             onAction={onBackToCheckin}
+            askAiLabel={t('accountPool.askAi')}
+            onAskAi={onAskAi}
             colorScheme={colorScheme}
           />
         ) : (

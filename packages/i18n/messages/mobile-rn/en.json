@@ -5770,6 +5770,7 @@
   },
   "accountPool": {
     "backToCheckin": "Back to Check-in Assistant",
+    "askAi": "Ask AI",
     "calls": "Calls",
     "title": "My Account Pool",
     "subtitle": "Your own third-party AI account pool — the same accounts as Check-in Assistant, signed in daily, and used first for your own relay requests.",

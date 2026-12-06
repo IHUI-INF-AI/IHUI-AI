@@ -125,6 +125,12 @@ export interface EmptyStateProps {
   desc?: string
   actionLabel?: string
   onAction?: () => void
+  /**
+   * 「问 AI」按钮文案(与 onAskAi 成对给才渲染;AGENTS §0b:空态默认要有 AI 接手路径)。
+   * 宿主负责 onAskAi 的具体交接(通常 navigation.navigate('Chat', { autoSendPrompt }))。
+   */
+  askAiLabel?: string
+  onAskAi?: () => void
   colorScheme?: Scheme
   testID?: string
 }
@@ -136,6 +142,8 @@ export function EmptyState({
   desc,
   actionLabel,
   onAction,
+  askAiLabel,
+  onAskAi,
   colorScheme = 'light',
   testID,
 }: EmptyStateProps) {
@@ -151,6 +159,11 @@ export function EmptyState({
       {actionLabel && onAction ? (
         <Tappable style={styles.stateBtn} onPress={onAction} accessibilityRole="button">
           <Text style={styles.stateBtnText}>{actionLabel}</Text>
+        </Tappable>
+      ) : null}
+      {askAiLabel && onAskAi ? (
+        <Tappable style={styles.stateGhostBtn} onPress={onAskAi} accessibilityRole="button">
+          <Text style={styles.stateGhostBtnText}>{askAiLabel}</Text>
         </Tappable>
       ) : null}
     </View>
@@ -323,6 +336,20 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
+    },
+    // 「问 AI」次按钮:中性描边、不取墨档(AGENTS §4 描边规则)
+    stateGhostBtn: {
+      marginTop: rnSpacing['xs-loose'],
+      paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
+      paddingVertical: 9,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+    },
+    stateGhostBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.medium,
     },
     // 按压卡片
     pressCard: {
