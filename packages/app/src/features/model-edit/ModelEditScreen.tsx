@@ -18,6 +18,7 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
@@ -78,22 +79,26 @@ export function ModelEditScreen({
     cycleOptions.find((option) => option.value === fields.cycle)?.label ?? fields.cycle
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        {showCancel ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={onCancel}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Text style={styles.backText}>{t('common.cancel')}</Text>
-          </TouchableOpacity>
-        ) : (
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          {showCancel ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onCancel}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={styles.backText}>{t('common.cancel')}</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.headerSpacer} />
+          )}
+          <Text style={styles.headerTitle}>{t('modelEdit.headerTitle')}</Text>
           <View style={styles.headerSpacer} />
-        )}
-        <Text style={styles.headerTitle}>{t('modelEdit.headerTitle')}</Text>
-        <View style={styles.headerSpacer} />
-      </GlassHeader>
+        </GlassHeader>
+      }
+    >
       <ScrollView
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}
@@ -340,7 +345,7 @@ export function ModelEditScreen({
           </Text>
         </TouchableOpacity>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

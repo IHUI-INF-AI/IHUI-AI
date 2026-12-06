@@ -21,7 +21,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native'
-import { rnRadius } from '@ihui/design-tokens'
+import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens } from '../theme/tokens'
 import { useGlassScreenSource } from './GlassScreen'
 
@@ -68,6 +68,15 @@ const GlassHeaderContext = createContext<GlassHeaderBackdropRenderer | null>(nul
  * 不再出现「关于我们贴边、搜索页有边」的分叉(2026-12-06 用户实报)。
  */
 export const GLASS_HEADER_INSET_PX = 10
+
+/**
+ * 玻璃页头统一高度(px)。
+ *
+ * 共享 `<GlassHeader>` 与原生 `<NavChrome>` 必须同高:原生 `NavBar` 的内容行
+ * 仍是 44(标题/副标题各自的既有行高),由 `NavChrome` 在玻璃壳内垂直居中,
+ * 玻璃壳本身统一撑到 56 —— 用户看到的是同一根页头,不是两套壳。
+ */
+export const GLASS_HEADER_HEIGHT_PX = 56
 
 export interface GlassHeaderProviderProps {
   renderBackdrop: GlassHeaderBackdropRenderer
@@ -280,10 +289,10 @@ const styles = StyleSheet.create({
   host: {
     flexDirection: 'row',
     alignItems: 'center',
-    minHeight: 56,
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    gap: 12,
+    minHeight: GLASS_HEADER_HEIGHT_PX,
+    paddingHorizontal: rnSpacing.lg,
+    paddingVertical: rnSpacing.sm,
+    gap: rnSpacing.md,
   },
   fallbackGlass: {
     borderWidth: 1,
@@ -300,14 +309,14 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  trailing: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  trailing: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
   title: {
     flexGrow: 0,
     flexShrink: 0,
     flexBasis: 'auto',
     alignSelf: 'stretch',
     margin: 0,
-    fontSize: 18,
+    fontSize: rnType.subtitle.size,
     fontWeight: '600',
     textAlign: 'center',
   },
@@ -316,8 +325,8 @@ const styles = StyleSheet.create({
     flexShrink: 0,
     flexBasis: 'auto',
     alignSelf: 'stretch',
-    marginTop: 2,
-    fontSize: 12,
+    marginTop: rnSpacing['2xs'],
+    fontSize: rnType.label.size,
     fontWeight: '400',
     textAlign: 'center',
   },

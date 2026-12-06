@@ -23,11 +23,12 @@ describe('统一页头布局', () => {
   it('页头布局只由 GlassHeader 决定,调用方连 style 都传不进来', () => {
     const src = read('packages/app/src/components/GlassHeader.tsx')
     expect(src).toMatch(/export function GlassHeader\(\{[\s\S]*?\}: GlassHeaderProps\)/)
-    expect(src).toMatch(/inset = 10/)
+    expect(src).toMatch(/GLASS_HEADER_INSET_PX = 10/)
+    expect(src).toMatch(/inset = GLASS_HEADER_INSET_PX/)
     expect(src).toMatch(/styles\.host/)
     expect(src).toMatch(/minHeight: 56/)
-    expect(src).toMatch(/paddingHorizontal: 16/)
-    expect(src).toMatch(/gap: 12/)
+    expect(src).toMatch(/paddingHorizontal: rnSpacing\.lg/)
+    expect(src).toMatch(/gap: rnSpacing\.md/)
     expect(src).not.toMatch(/mergeHeaderStyle/)
     expect(src).not.toMatch(/headerRadiusOf/)
     const props = src.match(/export interface GlassHeaderProps[\s\S]*?\n\}/)?.[0] ?? ''
@@ -43,10 +44,10 @@ describe('统一页头布局', () => {
     const src = read('packages/app/src/components/GlassHeader.tsx')
     expect(src).toMatch(/function normalizeHeaderChildren/)
     expect(src).toMatch(/key="glass-header-text"/)
-    expect(src).toMatch(/fontSize: 18/)
+    expect(src).toMatch(/fontSize: rnType\.subtitle\.size/)
     expect(src).toMatch(/fontWeight: '600'/)
-    expect(src).toMatch(/fontSize: 12/)
-    expect(src).toMatch(/marginTop: 2/)
+    expect(src).toMatch(/fontSize: rnType\.label\.size/)
+    expect(src).toMatch(/marginTop: rnSpacing\['2xs'\]/)
     expect(src).toMatch(/numberOfLines: title\.props\.numberOfLines \?\? 1/)
     // NativeWind 的 css-interop 把 Text 包成 CssInterop.Text(displayName 带前缀)。
     // 只比 `node.type === Text` 会让标题退回行内布局、永远靠左;这里锁按后缀识别。
@@ -67,8 +68,15 @@ describe('统一页头布局', () => {
     const src = read('packages/app/src/components/GlassScreen.tsx')
     expect(src).toMatch(/position: 'absolute'/)
     expect(src).toMatch(/onLayout=\{onHeaderLayout\}/)
-    expect(src).toMatch(/paddingTop: baseTop \+ headerHeight/)
-    expect(src).toMatch(/node\.type === ScrollView \|\| node\.type === FlatList/)
+    expect(src).toMatch(/paddingTop: baseTop \+ extraTop/)
+    expect(src).toMatch(/before\.length === 0 \? headerHeight : 0/)
+    expect(src).toMatch(/node\.type !== ScrollView && node\.type !== FlatList/)
+    // 横向标签条不是页面主滚动体:误判会把它拉成 flex:1 并给标签栏补页头高度。
+    expect(src).toMatch(/horizontal !== true/)
+    // 页头与主滚动体之间还夹着搜索条/标签条的页面,固定顶部区整体下移,
+    // 不能被绝对定位的页头盖住。
+    expect(src).toMatch(/before\.length > 0/)
+    expect(src).toContain('styles.fixedTop')
     expect(src).toMatch(/styles\.scroll/)
     expect(src).toMatch(/renderBackdropSource/)
     expect(src).toMatch(/backdropSource: sourceId/)
@@ -86,11 +94,13 @@ describe('统一页头布局', () => {
     expect(headerCalls).toBeGreaterThanOrEqual(200)
 
     const glassScreens = screens.filter((file) => read(file).includes('<GlassScreen'))
-    expect(glassScreens.length).toBeGreaterThanOrEqual(30)
+    expect(glassScreens.length).toBeGreaterThanOrEqual(70)
 
     for (const file of [
       'packages/app/src/features/about/AboutScreen.tsx',
       'packages/app/src/features/my-agents/MyAgentsScreen.tsx',
+      'packages/app/src/features/ai-assistant/AiAssistantScreen.tsx',
+      'packages/app/src/features/exam-history/ExamHistoryScreen.tsx',
     ]) {
       const src = read(file)
       expect(src).toMatch(/import \{ GlassScreen \}/)

@@ -27,6 +27,7 @@ import type { AIMultimodalScreenProps, AiMultimodalMode } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** AI 多模态对话共享屏 — props 注入式跨端组件(纯 UI,wrapper 保留 API 调用) */
 export type { AIMultimodalScreenProps }
@@ -67,14 +68,17 @@ export function AIMultimodalScreen({
   const hasDisabled = disabledSet.size > 0
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('aiMultimodal.title')}</Text>
-        <Text style={styles.subtitle}>{t('aiMultimodal.subtitle')}</Text>
-        {userName ? <Text style={styles.userText}>{userName}</Text> : null}
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('aiMultimodal.title')}</Text>
+          <Text style={styles.subtitle}>{t('aiMultimodal.subtitle')}</Text>
+          {userName ? <Text style={styles.userText}>{userName}</Text> : null}
+        </GlassHeader>
+      }
+    >
       <View style={styles.modeRow}>
         {MODE_KEYS.map((m) => {
           const disabled = disabledSet.has(m)
@@ -174,7 +178,7 @@ export function AIMultimodalScreen({
           <Text style={styles.clearText}>{t('aiMultimodal.clear')}</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

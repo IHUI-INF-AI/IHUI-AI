@@ -10,6 +10,7 @@ import type { AgentScreenProps, AgentScreenItem } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
 import type { CategoryItem } from '../../components/category/types'
 import {
@@ -246,11 +247,15 @@ export function AgentScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('agentScreen.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('agentScreen.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {categoryBar}
       <FlatList
         data={visibleItems}
@@ -261,7 +266,7 @@ export function AgentScreen({
         ListEmptyComponent={<EmptyState title={t('common.empty')} colorScheme={colorScheme} />}
         renderItem={({ item }) => renderCard(item)}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
@@ -72,11 +73,15 @@ export function AppTopupScreen({
   const submitLabel = submitting ? (tx.submitting ?? '充值中…') : (tx.submit ?? '立即充值')
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{tx.title ?? '充值'}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{tx.title ?? '充值'}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
@@ -202,7 +207,7 @@ export function AppTopupScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassScreen>
   )
 }
 

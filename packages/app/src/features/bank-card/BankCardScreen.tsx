@@ -13,6 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
@@ -123,23 +124,28 @@ export function BankCardScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('bankCard.title')}</Text>
-        {onAddCard ? (
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={() => (adding ? resetForm() : setAdding(true))}
-            disabled={formBusy}
-            accessibilityRole="button"
-            testID="bank-card-add"
-          >
-            <Text style={styles.addBtnText}>{adding ? t('common.cancel') : t('bankCard.add')}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('bankCard.title')}</Text>
+          {onAddCard ? (
+            <TouchableOpacity
+              style={styles.addBtn}
+              onPress={() => (adding ? resetForm() : setAdding(true))}
+              disabled={formBusy}
+              accessibilityRole="button"
+              testID="bank-card-add"
+            >
+              <Text style={styles.addBtnText}>
+                {adding ? t('common.cancel') : t('bankCard.add')}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
 
@@ -340,7 +346,7 @@ export function BankCardScreen({
           )
         }}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

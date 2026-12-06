@@ -19,6 +19,7 @@ import { TextField } from '../../components/TextField'
 import { BackChevron } from '../../components/BackChevron'
 import { createFinanceAiStyles, FINANCE_AI_PALETTE } from './finance-ai-styles'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 财务部板块共享屏(RP-46 miniapp-taro/RN 镜像,2026-11-12 立)。
@@ -142,14 +143,18 @@ export function FinanceAiHubScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        {cardIcon(Wallet)}
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t(k('title'))}
-        </Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          {cardIcon(Wallet)}
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {t(k('title'))}
+          </Text>
+        </GlassHeader>
+      }
+    >
       {/* keyboardShouldPersistTaps="handled":本屏滚动区内有代账/问答两类输入框,
           缺省 'never' 会让键盘弹起后的第一下点击只收键盘(不触发按钮),用户要点两次。 */}
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
@@ -426,7 +431,7 @@ export function FinanceAiHubScreen({
           )}
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -28,6 +28,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * WrongQuestionsScreen — 跨端共享「错题本屏」(门 39 六屏共享化第二批)。
@@ -147,12 +148,15 @@ export function WrongQuestionsScreen({
   ]
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('student.wrongBookTitle')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('student.wrongBookTitle')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.filterZone}>
         <View style={styles.statRow}>
           {statCards.map((c) => (
@@ -297,7 +301,7 @@ export function WrongQuestionsScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassScreen>
   )
 }
 

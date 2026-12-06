@@ -10,6 +10,7 @@ import type { ExamHistoryItem, ExamHistoryScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import {
   EmptyState,
   ErrorState,
@@ -58,11 +59,15 @@ export function ExamHistoryScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('examHistory.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('examHistory.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -93,7 +98,7 @@ export function ExamHistoryScreen({
           </PressableCard>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

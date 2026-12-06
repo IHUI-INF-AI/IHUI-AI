@@ -18,6 +18,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 export type { AccountCancelScreenProps }
@@ -50,11 +51,15 @@ export function AccountCancelScreen({
   const submitDisabled = submitting || pageCountdown
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('settings.accountDeletionTitle')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('settings.accountDeletionTitle')}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <Text style={styles.desc}>{t('settings.accountDeletionWarning')}</Text>
 
@@ -186,7 +191,7 @@ export function AccountCancelScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassScreen>
   )
 }
 

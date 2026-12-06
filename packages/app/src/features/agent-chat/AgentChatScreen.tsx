@@ -13,6 +13,7 @@ import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
 const PENDING_MESSAGE_ID = '__streaming_assistant__'
@@ -80,13 +81,17 @@ export function AgentChatScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+        </GlassHeader>
+      }
+    >
       <FlatList
         ref={(r) => {
           listRef.current = r
@@ -152,7 +157,7 @@ export function AgentChatScreen({
           )}
         </View>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

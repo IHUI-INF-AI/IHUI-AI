@@ -88,7 +88,12 @@ type ScrollableProps = {
 }
 
 function isScrollable(node: ReactNode): node is ReactElement<ScrollableProps> {
-  return isValidElement(node) && (node.type === ScrollView || node.type === FlatList)
+  if (!isValidElement(node)) return false
+  if (node.type !== ScrollView && node.type !== FlatList) return false
+  // 横向 ScrollView/FlatList 是页内标签条、筛选条,不是页面主滚动体。
+  // 把它当主滚动体会给它补 flex 和 paddingTop,整条标签栏被拉高、正文反而没让位。
+  const horizontal = (node.props as { horizontal?: unknown }).horizontal
+  return horizontal !== true
 }
 
 /** 取原 contentContainerStyle 的顶部内边距,叠加页头高度时不能把原 padding 丢掉。 */
@@ -117,15 +122,24 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
   }, [])
 
   const items = Children.toArray(children)
-  const hasScrollable = items.some(isScrollable)
-  const content = items.map((child) => {
+  const scrollIndex = items.findIndex(isScrollable)
+  const hasScrollable = scrollIndex >= 0
+  // 页头之后、主滚动体之前还有搜索条/标签条/错误条的页面,不能把它们留在流里直
+  // 接让滚动体上浮:那会被绝对定位的页头盖住。这里把它们和滚动体一起放进固定
+  // 顶部区,再按实测页头高度整体下移;滚动体仍吃满剩余高度,视觉与原来的“页头
+  // 在流内”一致,但页头已由统一组件接管。
+  const before = hasScrollable ? items.slice(0, scrollIndex) : []
+  const content = items.map((child, index) => {
     if (!isScrollable(child)) return child
     const baseTop = topPaddingOf(child.props.contentContainerStyle)
+    // 有固定顶部区时,让位量已经由外层 paddingTop 提供,不能再给滚动内容重复补,
+    // 否则正文会多空出一条页头高度。
+    const extraTop = index === scrollIndex && before.length === 0 ? headerHeight : 0
     return cloneElement(child, {
       style: [child.props.style, styles.scroll],
       contentContainerStyle: [
         child.props.contentContainerStyle,
-        { paddingTop: baseTop + headerHeight },
+        { paddingTop: baseTop + extraTop },
       ],
     })
   })
@@ -133,7 +147,16 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
   // 有滚动体时把让位量加进 contentContainerStyle,正文才能从玻璃背后穿过;
   // 没有滚动体的页(表单/静态页)退回整块下移,至少不会被页头压住。
   const body = hasScrollable ? (
-    content
+    <>
+      {before.length > 0 ? (
+        <View style={[styles.fixedTop, { paddingTop: headerHeight }]}>
+          {content.slice(0, scrollIndex + 1)}
+        </View>
+      ) : (
+        content[scrollIndex]
+      )}
+      {content.slice(scrollIndex + 1)}
+    </>
   ) : (
     <View style={[styles.content, { paddingTop: headerHeight }]}>{content}</View>
   )
@@ -162,6 +185,7 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
+  fixedTop: { flex: 1 },
   scroll: { flex: 1 },
   content: { flex: 1 },
   headerLayer: {

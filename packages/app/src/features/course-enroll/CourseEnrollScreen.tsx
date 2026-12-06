@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 课程报名共享屏 — props 注入式跨端组件 */
 export type { CourseEnrollItem, CourseEnrollScreenProps }
@@ -42,14 +43,17 @@ export function CourseEnrollScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('courseEnroll.title')}</Text>
-        <Text style={styles.subtitle}>{t('courseEnroll.subtitle')}</Text>
-        {userNickname ? <Text style={styles.userText}>{userNickname}</Text> : null}
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('courseEnroll.title')}</Text>
+          <Text style={styles.subtitle}>{t('courseEnroll.subtitle')}</Text>
+          {userNickname ? <Text style={styles.userText}>{userNickname}</Text> : null}
+        </GlassHeader>
+      }
+    >
       <View style={styles.searchRow}>
         <TextField
           colorScheme={colorScheme}
@@ -133,7 +137,7 @@ export function CourseEnrollScreen({
           )
         }}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

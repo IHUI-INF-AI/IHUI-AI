@@ -18,6 +18,7 @@ import type { AiAssistantScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
@@ -48,13 +49,16 @@ export function AiAssistantScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('aiAssistant.title')}</Text>
-        <Text style={styles.headerSub}>{t('aiAssistant.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle}>{t('aiAssistant.title')}</Text>
+          <Text style={styles.headerSub}>{t('aiAssistant.subtitle')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.searchRow}>
         <TextField
           colorScheme={colorScheme}
@@ -147,7 +151,7 @@ export function AiAssistantScreen({
           </PressableCard>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

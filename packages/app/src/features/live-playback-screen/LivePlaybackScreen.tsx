@@ -27,6 +27,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 直播回放共享屏 — props 注入式跨端组件(纯 UI,API/Modal 状态由 wrapper 注入) */
 export type { LivePlaybackScreenItem, LivePlaybackScreenProps }
@@ -64,14 +65,17 @@ export function LivePlaybackScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('livePlayback.title')}</Text>
-        <Text style={styles.subtitle}>{t('livePlayback.subtitle')}</Text>
-        {userName ? <Text style={styles.userText}>{userName}</Text> : null}
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('livePlayback.title')}</Text>
+          <Text style={styles.subtitle}>{t('livePlayback.subtitle')}</Text>
+          {userName ? <Text style={styles.userText}>{userName}</Text> : null}
+        </GlassHeader>
+      }
+    >
       <FlatList<LivePlaybackScreenItem>
         style={styles.list}
         data={items}
@@ -155,7 +159,7 @@ export function LivePlaybackScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassScreen>
   )
 }
 

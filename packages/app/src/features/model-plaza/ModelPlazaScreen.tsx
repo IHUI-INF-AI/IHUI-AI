@@ -35,6 +35,7 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS } from './provider-colors'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
@@ -141,20 +142,23 @@ export function ModelPlazaScreen({
     typeFilter === 'all' ? listByProvider : listByProvider.filter((m) => m.type === typeFilter)
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('modelPlaza.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.compareBtn}
-          onPress={onPressCompare}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle}>{t('modelPlaza.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.compareBtn}
+            onPress={onPressCompare}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
+          </TouchableOpacity>
+        </GlassHeader>
+      }
+    >
       <View style={styles.providerSection}>
         <Text style={styles.sectionLabel}>{t('modelPlaza.selectProviderLabel')}</Text>
         <ScrollView
@@ -295,7 +299,7 @@ export function ModelPlazaScreen({
           )
         }}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

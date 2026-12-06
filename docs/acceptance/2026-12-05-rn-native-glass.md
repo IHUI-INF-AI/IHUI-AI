@@ -69,4 +69,14 @@
 - **验证**：`glass-screen-layout` + `shared-header-glass` + `about-screen-render` → 21 passed（2026-12-06 14:19 现跑）；`@ihui/mobile-rn`、`@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误（14:19 现跑）。`@ihui/rn-app` 仍被仓库既有的 `packages/app/src/features/master/__tests__/use-master-agents.remove-definition.test.ts` 一条泛型 `MasterRequest` 类型错误挡住，该文件在工作区无改动、非本轮范围。
 - **真机最终复验**：Android 16 `24018RPACC` 重装 debug 1.28.7（versionCode 26160106，DEBUGGABLE）加载 14:22 编出的 bundle（5926 modules，40,672,010 字节）。`内容发布` 标题已居中、玻璃胶囊左右各留 10；`关于我们` 标题居中，滚动后正文从玻璃背后穿过。证据：`.screenshots/rn-shared-header-20261206/final8-publish-small.jpg`、`final8-about-small.jpg`、`final8-about-scrolled-small.jpg`。
 - **验收坑（再次实证）**：debug 包在 14:17 被并行安装成 release 26160105，页头玻璃当场消失；`dumpsys package` 的 `flags` 无 `DEBUGGABLE` 即判为假包，必须重装 `app-debug.apk` 再截图。另有 LogBox 重复 key `$005e3fcf-7e07-41f6-ac03-8c51ddf67c74` 与 `VipScreen` 裸 key `introducePopup.levelIndex.*` 仍是既有问题，不在本轮范围。
+
+## 2026-12-06 统一页头收口（第六刀：批量扩面与夹层布局）
+
+- `GlassScreen` 页面从 34 个扩到 75 个：对「页头 + 纵向滚动体」的 41 个二级页做批量套用，覆盖 `ai-assistant`、`follow`、`favorite`、`ranking`、`model-plaza`、`note`、`quick-notes`、`course-enroll`、`distribution-order-list`、`bank-card`、`payment`、`wallet`、`exam`、`topic-detail`、`pdf-tools` 等高频页。共享层页头组件不变，变的只是页面级取样与悬浮让位，正文因此能滚到玻璃背后。
+- **夹层不再被页头盖住**：很多页在页头与列表之间还夹着搜索条、标签条、错误提示。`GlassScreen` 新增固定顶部区：把页头之后的非滚动子节点与主滚动体一起按实测页头高度整体下移，滚动体仍吃满剩余高度；这类页不再强行把搜索条塞进 `ListHeaderComponent`，避免逐页重排。
+- **横向标签条不误判**：`isScrollable` 只认纵向 `ScrollView` / `FlatList`，横向标签条/筛选条保持原高度，不会被拉成 `flex:1`，也不会给标签栏补页头内边距。
+- **不重复补让位量**：有固定顶部区时，让位由外层 `paddingTop` 一次提供；没有夹层时，才把页头高度加进滚动内容的 `contentContainerStyle`。两条路径由 `before.length` 分流。
+- **测试**：`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render` 四套 23 passed（2026-12-06 14:56 现跑）；`@ihui/mobile-rn`、`@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误（14:56 现跑）。
+- **bundle**：Android 开发 bundle 已重编，5931 modules，14:52 写出；本机无线真机在安装阶段掉线（`adb devices` 无设备、`192.168.1.249:42819` 不可达），本轮没有新增真机截图，真机复验待设备重连后执行。
+- 说明：`GlassHeader` 的固定间距/字号在同日被并行会话改成 `rnSpacing` / `rnType` token，行为值不变；本轮测试已改为按 token 断言，避免下一次换 token 就假红。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

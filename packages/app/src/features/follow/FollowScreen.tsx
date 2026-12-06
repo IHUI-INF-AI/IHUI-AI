@@ -20,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 关注/粉丝列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FollowScreenProps, FollowTab, FollowUserItem }
@@ -76,12 +77,15 @@ export function FollowScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('follow.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('follow.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {showTabs ? (
         <View style={styles.tabs}>
           {TABS.map((tab) => {
@@ -94,7 +98,9 @@ export function FollowScreen({
                 style={[styles.tab, active && styles.tabActive]}
                 hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
               >
-                <Text style={[styles.tabText, active && styles.tabTextActive]}>{tabLabel(tab)}</Text>
+                <Text style={[styles.tabText, active && styles.tabTextActive]}>
+                  {tabLabel(tab)}
+                </Text>
               </TouchableOpacity>
             )
           })}
@@ -188,7 +194,7 @@ export function FollowScreen({
           )
         }}
       />
-    </View>
+    </GlassScreen>
   )
 }
 
