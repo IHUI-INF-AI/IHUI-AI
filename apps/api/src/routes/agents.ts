@@ -70,7 +70,6 @@ import {
   findAgentByAgentId,
   unpublishAgentByAgentId,
   findAgentSuggestions,
-  disableLinkedDefinitions,
   type UpdateAgentInput,
   type CreateSettlementInput,
   type UpdateExamineInput,
@@ -626,22 +625,11 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // DELETE /agents/:agentId - 删除代理
+  // 结算拒删与调度定义停用在服务层（agent-service.deleteAgent）统一做，
+  // 路由保持薄壳：这里不碰 db，测试才能只 mock 服务层。
   server.delete('/agents/:agentId', async (request, reply) => {
     const { agentId } = agentIdParam.parse(request.params)
     if (!isUuidString(agentId)) return reply.status(400).send(error(400, 'agentId 格式不正确'))
-    // 2026-12-06：与总管对话删除同一口径 —— 有结算记录的一律拒删（钱的事不靠一次点击）。
-    const settlementRows = await db
-      .select({ agentId: agentSettlements.agentId })
-      .from(agentSettlements)
-      .where(eq(agentSettlements.agentId, agentId))
-      .limit(1)
-    if (settlementRows.length > 0) {
-      return reply
-        .status(409)
-        .send(error(409, '该智能体有结算记录，不能删除；请先完成结算或联系管理员'))
-    }
-    // 先停用挂在它上面的调度定义（删完外键就解链找不到了），再删行。
-    await disableLinkedDefinitions(agentId)
     const agent = await deleteAgent(agentId, request.userId)
     if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
     return reply.send(success({ deleted: true }))

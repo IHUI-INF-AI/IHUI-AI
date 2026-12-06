@@ -250,7 +250,7 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
               hasSettlements,
               message: hasSettlements
                 ? `「${agent.name}」有结算记录，删除会被拒绝；请在工作台处理或联系管理员。`
-                : `即将删除「${agent.name}」。分类归档与任务记录一并清理，已接的调度定义只解链不删除。确认删除请再调一次并带 confirm=true。`,
+                : `即将删除「${agent.name}」。分类归档与任务记录一并清理，已接的调度定义会一并停用（总管不会再找到它派活）。确认删除请再调一次并带 confirm=true。`,
             },
           }),
         )

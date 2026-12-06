@@ -9,7 +9,8 @@
 
 import { eq, and, sql, gt } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
-import { agents, users, zhsAgentBuy } from '@ihui/database'
+import { agents, agentSettlements, users, zhsAgentBuy } from '@ihui/database'
+import { AppError } from '../errors/AppError.js'
 import {
   findAgentById,
   findAgentsList,
@@ -17,6 +18,7 @@ import {
   createAgent as createAgentRow,
   updateAgent as updateAgentRow,
   deleteAgent as deleteAgentRow,
+  disableLinkedDefinitions,
   createExamine,
   type AgentListQuery,
   type CreateAgentInput,
@@ -114,6 +116,21 @@ export async function executeAgent(agentId: string): Promise<{
 
 /** 删除 Agent。 */
 export async function deleteAgent(agentId: string, userId?: string) {
+  // 2026-12-06：有结算记录的一律拒删（钱的事不靠一次点击）；与总管对话内部面同一口径。
+  const settlementRows = await db
+    .select({ agentId: agentSettlements.agentId })
+    .from(agentSettlements)
+    .where(eq(agentSettlements.agentId, agentId))
+    .limit(1)
+  if (settlementRows.length > 0) {
+    throw new AppError(
+      '该智能体有结算记录，不能删除；请先完成结算或联系管理员',
+      409,
+      'AGENT_HAS_SETTLEMENTS',
+    )
+  }
+  // 先停用挂在它上面的调度定义（删完外键就解链找不到了），再删行。
+  await disableLinkedDefinitions(agentId)
   return deleteAgentRow(agentId, userId)
 }
 
