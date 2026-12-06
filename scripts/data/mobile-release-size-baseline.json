@@ -1,17 +1,17 @@
 {
-  "updatedAt": "2026-11-28T09:31:26.140Z",
+  "updatedAt": "2026-12-06T20:26:17.993Z",
   "policy": {
     "warnRatio": 0.15,
     "failRatio": 0.3
   },
   "entries": {
     "apk": {
-      "bytes": 182047065,
-      "versionCode": 26112806
+      "bytes": 107157650,
+      "versionCode": 26160109
     },
     "aab": {
-      "bytes": 144488505,
-      "versionCode": 26112806
+      "bytes": 122358538,
+      "versionCode": 26160109
     }
   }
 }

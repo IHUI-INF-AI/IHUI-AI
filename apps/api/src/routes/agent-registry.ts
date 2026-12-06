@@ -48,6 +48,7 @@ import {
   rollbackAgentDefinition,
   setAgentDefinitionEnabled,
   updateAgentDefinition,
+  type AgentDefinitionStats,
   type AgentDefinitionView,
   type AgentRegistryActor,
   type CloneAgentDefinitionInput,
@@ -97,6 +98,8 @@ export interface UnifiedAgentItem {
   definitionName?: string | null
   /** 工作台项专用：对应定义的 id —— 前端「编辑提示词与模型」必须用它，不能拿 agentId 硬猜。 */
   definitionId?: string | null
+  /** 注册表项专用：近 7 天与累计战绩（2026-12-06 透传，列表卡片直接显示）。 */
+  stats?: AgentDefinitionStats
 }
 
 export interface UnifiedWorkspaceAgentInput {
@@ -178,6 +181,7 @@ export function assembleUnifiedAgents(input: {
       updatedAt: row.updatedAt,
       tools: Array.isArray(row.tools) ? row.tools : [],
       actions: UNIFIED_ACTIONS.registry,
+      ...(row.stats ? { stats: row.stats } : {}),
     })),
     ...input.workspace.map((row) => ({
       id: row.agentId,

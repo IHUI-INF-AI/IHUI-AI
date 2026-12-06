@@ -84,7 +84,7 @@ logs-*-restart*.txt
 /__*
 # check-staged-typecheck.mjs 生成的临时 tsconfig(Windows 偶发 unlink 延迟,
 # 崩溃/中断可能残留;防误入库)
-**/tsconfig.staged-typecheck.json
+**/tsconfig.staged-typecheck*.json
 
 # act 本地 CI 演练 secrets(从 .secrets.act.example 复制)
 .secrets.act

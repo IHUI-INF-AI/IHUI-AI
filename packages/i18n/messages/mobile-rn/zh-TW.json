@@ -3740,6 +3740,8 @@
     "lvMonth": "月度會員",
     "lvQuarter": "季度會員",
     "lvYear": "年度會員",
+    "lvPermanent": "永久會員",
+    "permanentOnce": "一次購買，永久有效",
     "benefitsA11y": "會員權益介紹",
     "traderA11y": "操盤手權益介紹",
     "advisorA11y": "私人顧問介紹",
@@ -8100,7 +8102,7 @@
     "levelIndex": {
       "title": "會員等級說明",
       "levelText": "成長值決定會員等級，等級越高，專享權益越多",
-      "btnConfirm": "我知道了"
+      "btnConfirm": "去開通"
     }
   },
   "businessCardManage": {

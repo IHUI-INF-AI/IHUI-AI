@@ -81,7 +81,8 @@ export function RealNameAuthScreen() {
     try {
       const resp = await fetchApi<unknown>('/auth/realname/submit', {
         method: 'POST',
-        body: JSON.stringify({ realName: name, idCard: idNumber, authSource: 'manual' }),
+        // 渠道由客户端如实申报，服务端只接受 pc/h5/miniapp/app 四档（旧 manual 归一为 app），核验方式只能由服务端写。
+        body: JSON.stringify({ realName: name, idCard: idNumber, authSource: 'app' }),
       })
       if (!resp.success) {
         // 提交失败要说明原因(姓名与证件号不匹配/已在审核中/次数超限),否则用户只能盲改重试。

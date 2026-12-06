@@ -128,7 +128,8 @@ export default function RealnameAuditPage() {
       <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2.5 text-label text-amber-800 dark:text-amber-300">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          “格式预审”只校验身份证号格式、出生日期和校验位，不连接公安人口库，不能证明姓名与号码属于同一人。国家网络身份认证公共服务（公安联网核验）接入后，会在“核验方式”里单独标注。
+          “格式预审”只校验身份证号格式、出生日期和校验位，不连接公安人口库，不能证明姓名与号码属于同一人。国家网络身份认证公共服务（公安联网核验）通道申请已提交，等待平台分配
+          orgID、businessID 与接入证书；接入后会在“来源 / 核验”里单独标注。
         </span>
       </div>
 

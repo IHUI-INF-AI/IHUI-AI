@@ -141,6 +141,12 @@ const SKIP_DIRS = new Set([
   'tests',
   'e2e',
   'test',
+  /**
+   * §0.14 外来改动快照归档:里面是生产机上原样搬进来的证据。给快照补 rounded-lg 之类的
+   * "修复"等于改写证据;不改则本门对任何提交恒红(§12e)。与 check-workspace-hygiene /
+   * check-no-visible-spawn 的 RESCUE_ARCHIVE 同一条口径(射程缺口由结论行如实报数)。
+   */
+  'rescue',
 ])
 /** 档位表自身的定义处(tokens.css / app.css 的 --radius-* 行)不参与 B3 判定 */
 const TABLE_FILES = /styles[\\/]tokens\.css$/

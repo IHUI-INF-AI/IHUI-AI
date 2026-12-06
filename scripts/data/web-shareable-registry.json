@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 46,
-    "desktop-only": 61,
+    "adopted": 52,
+    "desktop-only": 55,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -19,8 +19,8 @@
     },
     {
       "route": "account-pool",
-      "verdict": "desktop-only",
-      "reason": "Web 账号池桌面表格"
+      "verdict": "adopted",
+      "reason": "共享屏 AccountPoolScreen（2026-12-07 收编）：列表/新增/启停/签到/删除全由屏渲染，新增 onBackToCheckin 槽；Web 承载器只做取数、mutation 与 toast"
     },
     {
       "route": "agreement",
@@ -57,8 +57,8 @@
     },
     {
       "route": "artifacts",
-      "verdict": "desktop-only",
-      "reason": "Web 产物库桌面布局"
+      "verdict": "adopted",
+      "reason": "共享屏 ArtifactsScreen（2026-12-07 收编）：列表/分页/刷新/下载/预览/会话跳转全由屏渲染，Web 承载器只做三条链路注入"
     },
     {
       "route": "automations",
@@ -222,8 +222,8 @@
     },
     {
       "route": "edu/dashboard",
-      "verdict": "desktop-only",
-      "reason": "桌面仪表盘"
+      "verdict": "adopted",
+      "reason": "共享屏 EduDashboardScreen（2026-12-07 收编）：9 张统计卡 + 最近课程列表，新增 onPressCourse / onPressViewAll 两个槽回填课程下钻与查看全部；Web 承载器只做取数与路由注入"
     },
     {
       "route": "edu/edu-management/history",
@@ -242,8 +242,8 @@
     },
     {
       "route": "edu/notes",
-      "verdict": "desktop-only",
-      "reason": "Web 笔记桌面布局"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 EduNotesScreen 渲染(搜索框 + 卡片网格 1/2/3 列 + 单条删除 + 空态/错误/未登录位),Web 承载器只做 300ms 防抖、GET /api/edu/notes 取数与 DELETE;日期在端侧按 locale 格式化。"
     },
     {
       "route": "exam",
@@ -343,8 +343,8 @@
     },
     {
       "route": "member/dashboard",
-      "verdict": "desktop-only",
-      "reason": "桌面个人中心仪表盘"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 MemberDashboardScreen 渲染(等级/积分/券/订单四卡 + 最近订单)。同时纠正取数:GET /api/members/me 不返回 points/couponCount/orderCount,旧页靠 ?? 0 静默回退,三个数字长期为 0;现按屏注释的 recon 组合取数(积分 getUserStatistics、券数 getCoupons.total、订单数 getOrders.total、最近订单 getOrders(pageSize:5)),金额走 shared formatPrice(分入参)。"
     },
     {
       "route": "member/exam/sign-up",
@@ -371,8 +371,8 @@
     },
     {
       "route": "member/settings",
-      "verdict": "desktop-only",
-      "reason": "桌面设置形态"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 MemberSettingsScreen 渲染(切换即保存,无独立保存按钮),Web 承载器只做取数与提交。同时纠正契约:旧页读写 /api/member/settings 与后端形状不符(开关读不到真值、保存不落库),改用权威腿 GET/PUT /api/settings/{notifications,privacy},值按字符串折布尔。"
     },
     {
       "route": "memory",

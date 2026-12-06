@@ -2,7 +2,7 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-"""从数据库拉实测 PASS 的模型,逐个真打网关验证,重建 Codex 模型目录。
+"""从数据库拉号池全量候选,逐个真打网关验证,重建 Codex 模型目录。
 
 为什么必须实调(2026-12-06 定):
   DB 的 last_test_status 是"某个渠道某次探测"的历史结论,不代表这个统一名
@@ -11,13 +11,20 @@
   thinkingmachines/inkling-2-mini 带前缀 402、剥成裸名反而 200。
   所以目录只收"刚刚真的回了 200"的,slug 用那个真能通的名字。
 
-口径:
-- 候选池 = last_test_status='PASS' 且 is_relay_public is not false 的去重名
-- 排除图像/语音/OCR/向量类(Codex 只吃对话)
-- 候选名按 裸名 → 原名 → 原名小写 逐个试,第一个 200 的当 slug
-- 全都不通:不写目录,并把该统一名回写 FAIL(下次探测会重判)
-- 验证结果缓存 6 小时,避免守护每 10 分钟全量重打
-- Doubao-Seed-Code 固定 priority=1
+口径(2026-12-06 第二版,用户要求"号池能获取的全"+"按真实能力区分"):
+- 候选池 = enabled 且 config.enabled 且 owner_uuid IS NULL 的全部模型名,
+  **不再只看 last_test_status='PASS'** —— 库里有 400 多条从未被探测过的
+  (NULL),它们里的能调通,漏掉就是"获取不全"。
+- 排除图像/语音/OCR/向量类(Codex 只吃对话)。
+- 能力字段按平台唯一判据 `apps/api/src/services/relay-model-spec.ts` 推导
+  (经 `apps/api/scripts/model-spec-export.mjs` 出口),不再对所有模型硬编码
+  "128000 + 三档推理 + 纯文本"。
+- 上下文窗口取该模型所有配置里的 max(context_length) —— 同模型常有默认
+  32000 的假值与真实 1M 两条并存,取小会把长对话切碎。
+- 候选名按 原名 → 裸名 → 裸名小写 逐个试,第一个 200 的当 slug。
+- 全都不通:不写目录,并把该统一名回写 FAIL(下次探测会重判)。
+- 验证结果缓存 6 小时,避免守护每 10 分钟全量重打。
+- Doubao-Seed-Code 固定 priority=1。
 
 用法:
     python scripts/ops/sync-codex-catalog.py [--catalog <path>] [--no-verify] [--verify-ttl-hours N]
@@ -35,16 +42,26 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from model_family import filter_latest_two, is_chat_candidate  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 PSQL = Path(r"C:\Program Files\PostgreSQL\18\bin\psql.exe")
-EXCLUDE = re.compile(r"image|ocr|asr|whisper|diarize|audio|voice|tts|embed|video|speech", re.I)
-SPECIAL = re.compile(r"[:~]|^person-|^sn-|^custom_|^pro/|^~|^test-|^sre-|^azureml")
+# 候选面判据(EXCLUDE/SPECIAL)已收进 model_family.py 单一真相源 —— 本文件不再私抄。
 CATALOG_HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 DEFAULT_CATALOG = CATALOG_HOME / "model-catalog.local.json"
 VERIFY_CACHE = CATALOG_HOME / ".catalog-verify.json"
 GATEWAY = os.environ.get("IHUI_GATEWAY_URL", "http://127.0.0.1:8821")
 VERIFY_TTL_HOURS = 6
-TIMEOUT = 45
+TIMEOUT = 30
+# 2026-12-06 实测教训:并发 20 跑 410 条会把上游账号打到限流全超时
+# (连平时秒回的 Doubao-Seed-Code 都 60 秒不回)。降到 6:慢一点,但不打爆渠道。
+MAX_WORKERS = 2  # 2026-12-07 实测:并发 6 仍会把免费渠道打到限流(agnes 429/pollinations 402),
+# 24 条真能通的模型被误标 FAIL,再进不了目录。宁可慢,不能把活的标死。
+
+# Codex 目录里 thinking 不支持时的兜底档:Codex 的 UI 至少要一档能渲染。
+FALLBACK_LEVELS = [{"effort": "medium", "description": "默认"}]
+LEVEL_DESC = {"low": "快速响应", "medium": "均衡", "high": "深度推理"}
 
 
 def db_conn() -> tuple[str, str, str]:
@@ -78,15 +95,45 @@ def api_key() -> str:
     raise SystemExit("config.toml 里找不到 Bearer key")
 
 
+def load_specs(names: list[str]) -> dict:
+    """调平台唯一的能力判据(TS 侧 deriveModelSpec),Python 不复制一份判据。
+
+    tsx 冷启动约 5-10 秒,一次性批量传全部候选名,不逐条起进程。
+    """
+    if not names:
+        return {}
+    inp = json.dumps(names, ensure_ascii=False)
+    tsx = ROOT / "node_modules" / "tsx" / "dist" / "cli.mjs"
+    node = Path(r"C:\Program Files\nodejs\node.exe")
+    if not tsx.exists() or not node.exists():
+        print(json.dumps({"warn": "tsx/node 不可用,能力字段退回默认"}, ensure_ascii=False), file=sys.stderr)
+        return {}
+    proc = subprocess.run([str(node), str(tsx), "apps/api/scripts/model-spec-export.mjs"],
+                          input=inp, capture_output=True, text=True, encoding="utf-8", errors="ignore",
+                          cwd=str(ROOT), timeout=120)
+    if proc.returncode != 0:
+        print(json.dumps({"warn": "能力导出失败,退回默认", "err": proc.stderr[:200]}, ensure_ascii=False), file=sys.stderr)
+        return {}
+    try:
+        return json.loads(proc.stdout)
+    except Exception:
+        return {}
+
+
 def classify(status: int) -> str:
     """把探测结果分类:只有真·上游不可用才配标 FAIL。
 
     401/403 是凭证或权限问题,不是模型坏了 —— 一次 key 抄错不能把整库标死。
+    429/402 是号池限流/额度(实测免费号:agnes 429 "rate limit for free users",
+    pollinations 402 "1 reply every 45 seconds per IP")—— 同样不能标模型坏死,
+    否则下次额度恢复后目录里已经没它了。
     """
     if status == 200:
         return "ok"
     if status in (401, 403):
         return "credential"
+    if status in (402, 429):
+        return "quota"
     if status == 0:
         return "timeout"
     return "upstream"
@@ -109,7 +156,7 @@ def probe(model: str, key: str, retries: int = 1) -> tuple[int, str]:
         except Exception as e:  # 超时/连接失败
             last = (0, f"{type(e).__name__}: {e}")
         if attempt < retries:
-            time.sleep(2)
+            time.sleep(1)
     return last
 
 
@@ -154,6 +201,50 @@ def load_cache() -> dict:
     return {}
 
 
+def build_entry(slug: str, db_row: dict, spec: dict, priority: int) -> dict:
+    """按平台判据组装一条目录项。能力字段不再硬编码。"""
+    caps = set(spec.get("capabilities") or [])
+    thinking = spec.get("thinking") or {}
+    # 上下文窗口优先取平台判据表(它登记的是"有公开一手出处"的值,如 GLM-5.3 的 1M),
+    # DB 的 context_length 只在判据表没有时兜底 —— 库里有 789 条是抓取时没拿到真值的默认 32000。
+    ctx = spec.get("contextWindow") or db_row.get("ctx") or 0
+    if not ctx or ctx <= 0:
+        ctx = 128000
+    vision = "vision" in caps
+    tools = "tools" in caps
+    levels = thinking.get("levels") or []
+    supported_levels = (
+        [{"effort": lv, "description": LEVEL_DESC.get(lv, lv)} for lv in levels]
+        if thinking.get("supported") and levels
+        else FALLBACK_LEVELS
+    )
+    default_level = thinking.get("defaultLevel") or ("medium" if supported_levels else None)
+    # truncation_policy 是 Codex 发请求前切分文本的字节上限,跟着上下文联动,
+    # 但不超过 100000(Codex 默认 10000 对 1M 上下文的模型太碎)。
+    trunc = min(max(int(ctx * 0.05), 10000), 100000)
+    return {
+        "slug": slug,
+        "display_name": slug,
+        "description": "IHUI AI 平台 · 实测可调通",
+        "default_reasoning_level": default_level,
+        "supported_reasoning_levels": supported_levels,
+        "context_window": int(ctx),
+        "effective_context_window_percent": 95,
+        "supports_parallel_tool_calls": bool(tools),
+        "supports_image_detail_original": bool(vision),
+        "input_modalities": ["text", "image"] if vision else ["text"],
+        "shell_type": "default",
+        "visibility": "list",
+        "supported_in_api": True,
+        "priority": priority,
+        "base_instructions": "",
+        "support_verbosity": False,
+        "supports_reasoning_summaries": bool(thinking.get("supported")),
+        "experimental_supported_tools": [],
+        "truncation_policy": {"mode": "bytes", "limit": trunc},
+    }
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
@@ -163,100 +254,126 @@ def main() -> None:
     catalog: Path = args.catalog
 
     user, password, host = db_conn()
-    names = [l.strip() for l in psql(
-        "select distinct model_id from ai_model_config_models "
-        "where last_test_status='PASS' and is_relay_public is not false order by 1;",
+    # 候选池 = 平台上架(is_relay_public=true)的号池全量名。
+    # 2026-12-06 改:不再只看 PASS —— 618 条上架名里有 403 条从未被探测过,
+    # 它们里的能调通,漏掉就是"获取不全";退役(is_relay_public=false)的仍排除,
+    # 那是 legacy-model-retire 判过“历史代”的,不能因为能调通就回流。
+    out = psql(
+        "select model_id, coalesce(max(context_length),0), coalesce(max(max_output_tokens),0), "
+        "bool_or(coalesce(supports_vision,false)), bool_or(coalesce(supports_tool_call,false)) "
+        "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
+        "where m.enabled and c.enabled and c.owner_uuid is null and m.is_relay_public = true "
+        "group by model_id order by 1;",
+        user, password, host)
+    db_rows: dict[str, dict] = {}
+    for line in out.splitlines():
+        if not line.strip():
+            continue
+        parts = line.split("|")
+        if len(parts) < 5:
+            continue
+        db_rows[parts[0]] = {"ctx": int(parts[1] or 0), "maxout": int(parts[2] or 0),
+                             "vision": parts[3] == "t", "tool": parts[4] == "t"}
+
+    names = [n for n in db_rows if is_chat_candidate(n)]
+    if not names:
+        print(json.dumps({"ok": False, "reason": "no candidates"}, ensure_ascii=False))
+        return
+
+    # 代际过滤:候选池必须先过"同族只留最新两代",否则号池里能通的 M2.7 这类
+    # 历史代会被测进来(用户 2026-12-06:"2.7 都是八百代前了怎么能留着")。
+    # 基准取平台全量库存(不限公开状态),判据唯一真相源 = scripts/ops/model_family.py。
+    inventory = [l.strip() for l in psql(
+        "select distinct model_id from ai_model_config_models order by 1;",
         user, password, host).splitlines() if l.strip()]
-    chat = [n for n in names if not EXCLUDE.search(n) and not SPECIAL.search(n)]
-    if not chat:
-        print(json.dumps({"ok": False, "reason": "no pass models"}, ensure_ascii=False))
+    names, legacy_drop = filter_latest_two(names, inventory)
+    if not names:
+        print(json.dumps({"ok": False, "reason": "all candidates filtered by generation rule"}, ensure_ascii=False))
         return
 
     key = api_key()
     cache = load_cache()
     results: dict[str, dict] = {}
     to_probe = []
-    for n in chat:
+    for n in names:
         hit = cache.get(n)
-        if isinstance(hit, dict) and hit.get("ok"):
+        # 2026-12-06:成功与失败都复用缓存(TTL 6 小时)——否则每轮把 200 条
+        # 调不通的再打一遍,守护每 10 分钟一轮会把网关压垮;过期后自动重测。
+        if isinstance(hit, dict) and hit.get("kind") in ("ok", "upstream", "timeout"):
             results[n] = hit
         else:
             to_probe.append(n)
 
     if not args.no_verify and to_probe:
-        with futures.ThreadPoolExecutor(max_workers=6) as ex:
+        with futures.ThreadPoolExecutor(max_workers=MAX_WORKERS) as ex:
             for r in ex.map(lambda n: verify_one(n, key), to_probe):
                 results[r["model"]] = r
 
     if not args.no_verify:
         # 只把"上游不可用/超时"标 FAIL;凭证错误单独报,不动状态
-        failed = [n for n in chat if results.get(n, {}).get("kind") in ("upstream", "timeout")]
-        cred_err = [n for n in chat if results.get(n, {}).get("kind") == "credential"]
+        failed = [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")]
+        cred_err = [n for n in names if results.get(n, {}).get("kind") == "credential"]
         if cred_err:
             print(json.dumps({"warn": "credential error, key 可能抄错,未改任何状态", "models": cred_err[:5]},
                              ensure_ascii=False), file=sys.stderr)
         if failed:
-            sql_vals = ",".join("('%s','%s')" % (n.replace("'", "''"), results[n].get("error", "")[:180].replace("'", "''")) for n in failed)
-            psql(
-                "update ai_model_config_models set last_test_status='FAIL', last_tested_at=now(), "
-                "last_test_error=v.err from (values %s) as v(mid,err) where model_id=v.mid;" % sql_vals,
-                user, password, host)
+            for i in range(0, len(failed), 200):
+                chunk = failed[i:i + 200]
+                sql_vals = ",".join("('%s','%s')" % (n.replace("'", "''"), results[n].get("error", "")[:180].replace("'", "''")) for n in chunk)
+                psql(
+                    "update ai_model_config_models set last_test_status='FAIL', last_tested_at=now(), "
+                    "last_test_error=v.err from (values %s) as v(mid,err) where model_id=v.mid;" % sql_vals,
+                    user, password, host)
 
-        ok_names = [n for n in chat if results.get(n, {}).get("ok")]
+        ok_names = [n for n in names if results.get(n, {}).get("ok")]
         if ok_names:
-            sql_ok = ",".join("'%s'" % n.replace("'", "''") for n in ok_names)
-            psql(
-                "update ai_model_config_models set last_test_status='PASS', last_tested_at=now(), last_test_error=null "
-                "where model_id = any(array[%s]::text[]) and last_test_status is distinct from 'PASS';" % sql_ok,
-                user, password, host)
+            for i in range(0, len(ok_names), 200):
+                chunk = ok_names[i:i + 200]
+                sql_ok = ",".join("'%s'" % n.replace("'", "''") for n in chunk)
+                psql(
+                    "update ai_model_config_models set last_test_status='PASS', last_tested_at=now(), last_test_error=null "
+                    "where model_id = any(array[%s]::text[]) and last_test_status is distinct from 'PASS';" % sql_ok,
+                    user, password, host)
 
         VERIFY_CACHE.write_text(json.dumps({**results, "_ts": time.time()}, ensure_ascii=False, indent=1), encoding="utf-8")
 
-    rows = []
-    for n in chat:
-        r = results.get(n)
-        if args.no_verify:
-            rows.append({"slug": n, "display_name": n})
-        elif r and r.get("ok"):
-            rows.append({"slug": r["slug"], "display_name": n})
-    # 去掉 slug 重复(同 slug 只留 display 最短的)
-    dedup = {}
-    for row in rows:
-        cur = dedup.get(row["slug"])
-        if cur is None or len(row["display_name"]) < len(cur["display_name"]):
-            dedup[row["slug"]] = row
-    rows = list(dedup.values())
-    rows.sort(key=lambda r: (r["display_name"] != "Doubao-Seed-Code", r["display_name"]))
-    for i, row in enumerate(rows):
-        row["priority"] = i + 1
-
-    if not rows:
+    ok_names = [n for n in names if args.no_verify or results.get(n, {}).get("ok")]
+    if not ok_names:
         print(json.dumps({"ok": False, "reason": "all candidates failed live probe"}, ensure_ascii=False))
         return
 
+    specs = load_specs(ok_names)
+    rows: list[dict] = []
+    seen_slug: dict[str, int] = {}
+    for n in ok_names:
+        slug = n if args.no_verify else results[n]["slug"]
+        spec = specs.get(n) or {}
+        entry = build_entry(slug, db_rows[n], spec, 0)
+        # 同一 slug 只留描述更短的一条(裸名优先)
+        if slug in seen_slug:
+            continue
+        seen_slug[slug] = 1
+        rows.append(entry)
+
+    rows.sort(key=lambda r: (r["slug"] != "Doubao-Seed-Code", r["slug"]))
+    for i, row in enumerate(rows):
+        row["priority"] = i + 1
+
     old = json.loads(catalog.read_text(encoding="utf-8")) if catalog.exists() else {"models": []}
-    old_slugs = [m.get("slug") for m in old.get("models", [])]
-    old_pairs = [(m.get("slug"), m.get("display_name")) for m in old.get("models", [])]
-    new_pairs = [(r["slug"], r["slug"]) for r in rows]
-    if old_pairs == new_pairs:
+    old_models = old.get("models", [])
+    old_sig = [(m.get("slug"), m.get("context_window"), tuple(m.get("input_modalities") or [])) for m in old_models]
+    new_sig = [(r["slug"], r["context_window"], tuple(r["input_modalities"])) for r in rows]
+    if old_sig == new_sig:
         print(json.dumps({"ok": True, "changed": False, "count": len(rows),
-                          "failed": [n for n in chat if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
+                          "legacy_dropped": legacy_drop,
+                          "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                          ensure_ascii=False))
         return
 
-    tpl = old["models"][0] if old.get("models") else {}
-    models = []
-    for row in rows:
-        m = dict(tpl)
-        m["slug"] = row["slug"]
-        # 下拉里显示的和发出去的名字保持一致:vendor 前缀(moonshotai/ 等)
-        # 对用户是噪音,slug 已经验证能通,就拿它当显示名
-        m["display_name"] = row["slug"]
-        m["priority"] = row["priority"]
-        models.append(m)
-    catalog.write_text(json.dumps({"models": models}, ensure_ascii=False, indent=2), encoding="utf-8")
-    print(json.dumps({"ok": True, "changed": True, "before": len(old_slugs), "after": len(rows),
-                      "failed": [n for n in chat if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
+    catalog.write_text(json.dumps({"models": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({"ok": True, "changed": True, "before": len(old_models), "after": len(rows),
+                      "candidates": len(names), "legacy_dropped": legacy_drop,
+                      "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                      ensure_ascii=False))
 
 

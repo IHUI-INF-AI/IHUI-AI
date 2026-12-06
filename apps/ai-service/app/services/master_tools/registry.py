@@ -78,7 +78,9 @@ INPUT_SCHEMA: dict[str, Any] = {
 
 DESCRIPTION = (
     "管理智能体定义：list/inspect/create/update/clone/disable/enable/rollback/"
-    "precheck_delete/delete/restore。list 传 mine=true 只列当前用户自己创建的定义。"
+    "precheck_delete/delete/restore。list 传 mine=true 只列当前用户自己创建的定义，"
+    "q 按名称/描述/角色搜（用户说能力词也能命中），回执带近 7 天与累计战绩 stats"
+    "（runs7d/runsTotal/successRate/lastRunAt/lastRunStatus）。"
     "delete 只发起审批，不立即删除；不确定工具名先 inspect 内置样例。"
 )
 
@@ -217,11 +219,14 @@ class AgentRegistryTool:
                                 "id",
                                 "name",
                                 "displayName",
+                                "description",
                                 "scope",
                                 "status",
+                                "role",
                                 "isDispatchable",
                                 "version",
                                 "updatedAt",
+                                "stats",
                             )
                             if isinstance(item, dict) and key in item
                         }

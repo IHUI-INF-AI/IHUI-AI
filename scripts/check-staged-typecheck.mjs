@@ -479,7 +479,13 @@ function getOriginalInclude(pkg) {
  * @returns {string} 临时文件绝对路径
  */
 function writeTempTsconfig(pkg) {
-  const tempPath = join(pkg.dir, 'tsconfig.staged-typecheck.json')
+  // 并发提交时多个钩子会同时写同一个 package；固定文件名会让 A 的 cleanup 删掉
+  // B 正在编译的 tsconfig，tsc 只报"找不到配置"且没有 error TS 行，最终被误判为
+  // "无 staged 文件错误输出"。文件名必须带 pid + 时间戳，做到一次调用一份。
+  const tempPath = join(
+    pkg.dir,
+    `tsconfig.staged-typecheck.${process.pid}.${Date.now()}.json`,
+  )
   const config = {
     extends: './tsconfig.json',
     include: getOriginalInclude(pkg),
@@ -570,6 +576,12 @@ function runPackageTypecheck(pkg, files) {
     // 临时 tsconfig 相对路径, 相对于 package 根, 用 ./ 前缀
     const tempRel = relative(pkg.dir, tempPath).replace(/\\/g, '/')
     const args = ['--filter', pkg.name, 'exec', '--', 'tsc', '--noEmit', '-p', tempRel]
+    // 2026-12-07: apps/api 全量 typecheck 在 Node 默认 4GB 堆下 OOM(exit 1 且无 error TS
+    // 行, 被本门判成"tsc 未能真正运行"), 必须显式抬高堆上限; 保留调用方已有的其他
+    // NODE_OPTIONS 旗标, 只覆盖 --max-old-space-size。
+    const inheritedNodeOptions = (process.env.NODE_OPTIONS || '')
+      .replace(/--max-old-space-size=\d+/g, '')
+      .trim()
     const result = spawnSync('pnpm', args, {
       cwd: AUDIT_ROOT,
       encoding: 'utf8',
@@ -577,6 +589,10 @@ function runPackageTypecheck(pkg, files) {
       stdio: ['ignore', 'pipe', 'pipe'],
       shell: true,
       windowsHide: true, // 防 Windows 弹可见 cmd 窗口
+      env: {
+        ...process.env,
+        NODE_OPTIONS: `${inheritedNodeOptions} --max-old-space-size=8192`.trim(),
+      },
     })
     const raw = (result.stderr || '') + (result.stdout || '')
     const filtered = filterTscOutputForStagedFiles(raw, pkg, files)

@@ -152,6 +152,12 @@ class BaseProvider(ABC):
     safety_settings 等),通用部分(重试/限流/模型路由)仍由 LiteLLM 兜底。
     """
 
+    #: 是否支持在 tools[].function 上传 `strict: true`（约束解码，服务端保证参数
+    #: 形状合法）。只有明确支持该字段的厂商才能置 True —— 往不支持的端点塞这个键
+    #: 会 400。schema 侧的 strict 化（required 补齐 + 可选参数改可空）与这里是两件事：
+    #: 前者全部厂商都吃（模型看到的参数形状更明确），后者只有这里为 True 才发。
+    supports_tool_strict: bool = False
+
     def __init__(self, api_key: str, api_base: str | None = None, timeout: float = 60.0):
         self.api_key = api_key
         self.api_base = api_base

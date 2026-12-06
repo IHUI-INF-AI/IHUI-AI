@@ -296,8 +296,8 @@ export async function verifyDirectory(dir, manifest) {
   return verifyUpdateFileManifest(manifest, actualFiles)
 }
 
-/** 生成清单并写盘。 */
-export async function writeUpdateFileManifest(dir, outPath) {
+/** 生成清单并写盘。outPath 缺省 = 目录内 update-files.json(发布链只传目录的调用形态)。 */
+export async function writeUpdateFileManifest(dir, outPath = join(dir, UPDATE_MANIFEST_FILENAME)) {
   const manifest = await buildUpdateFileManifest(dir)
   mkdirSync(dirname(resolve(outPath)), { recursive: true })
   writeFileSync(resolve(outPath), `${JSON.stringify(manifest, null, 2)}\n`, 'utf-8')

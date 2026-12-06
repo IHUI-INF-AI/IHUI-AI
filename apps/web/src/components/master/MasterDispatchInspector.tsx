@@ -25,7 +25,12 @@ import {
 } from 'lucide-react'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
-import { fetchDispatchDag, fetchDispatchMessages, fetchDispatchQuotas } from '@/lib/subagents-api'
+import {
+  fetchDispatchDag,
+  fetchDispatchMessages,
+  fetchDispatchQuotas,
+  openDispatchMessagesStream,
+} from '@/lib/subagents-api'
 import { DagGraph } from '@/components/subagents/DagGraph'
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { QuotaBar } from '@/components/subagents/QuotaBar'
@@ -254,7 +259,34 @@ function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
     void load()
   }, [load])
 
-  // 消息：有单在跑 2 秒一拍，静止 8 秒；失败不覆盖已有消息，下一拍自然补齐。
+  // 消息：优先真 SSE（服务端变化时主动推），连不上才回落自适应轮询。
+  // liveStatus 由流上的 status 更新，避免父级列表还没刷新时继续轮询。
+  const [liveStatus, setLiveStatus] = useState(dispatch.status)
+  const [streaming, setStreaming] = useState(false)
+  useEffect(() => {
+    setLiveStatus(dispatch.status)
+  }, [dispatch.status])
+  const running = liveStatus === 'running' || liveStatus === 'pending'
+
+  useEffect(() => {
+    if (!running) return
+    setStreaming(true)
+    const close = openDispatchMessagesStream(dispatch.id, {
+      onMessages: (next) => {
+        setMessages(next)
+        setMsgsError('')
+      },
+      // 服务端只发派单契约内的状态（pending/running/completed/failed/cancelled/paused），
+      // 联合类型从 SubagentDispatch 取，别在这里另立一份状态表。
+      onStatus: (status) => setLiveStatus(status as SubagentDispatch['status']),
+      onDone: () => setStreaming(false),
+    })
+    return () => {
+      close()
+      setStreaming(false)
+    }
+  }, [dispatch.id, running])
+
   const refreshMessages = useCallback(
     () =>
       fetchDispatchMessages(dispatch.id)
@@ -267,8 +299,8 @@ function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
         }),
     [dispatch.id],
   )
-  const running = dispatch.status === 'running' || dispatch.status === 'pending'
-  useSmartPoll(refreshMessages, { active: running, activeMs: 2000, idleMs: 8000 })
+  // SSE 在线时零轮询；流断开/终态后才让轮询接管。
+  useSmartPoll(refreshMessages, { active: running && !streaming, activeMs: 2000, idleMs: 8000 })
 
   return (
     <div className="space-y-4 pt-1">

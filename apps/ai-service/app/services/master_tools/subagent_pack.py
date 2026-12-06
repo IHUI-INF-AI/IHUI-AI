@@ -55,6 +55,9 @@ DENIED_TOOLS: Final = frozenset(
         "ask_user_question",
         "skill",
         "db_query",
+        # 总管专属（2026-12-06）：子智能体不碰注册表/工作台上架/角色管理。
+        "workspace_agents",
+        "subagent_roles",
     }
 )
 

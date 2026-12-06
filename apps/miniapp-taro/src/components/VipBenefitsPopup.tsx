@@ -19,6 +19,8 @@ const pigeonaImg = aizhsUrl('remote-images/pigeona.png')
 // 已在 @/constants/remote-icons 注册为 defaultMingpian2 / erweima,故按注册表取用。
 const mingpianImg = icon('defaultMingpian2')
 const erweimaImg = icon('erweima')
+// 版权行跟随当前年份与真实品牌，避免再出现 "2024 IKUIINE-AI" 这种过期且错误的署名。
+const COPYRIGHT_TEXT = `© ${new Date().getFullYear()} IHUI AI (智汇AI) ALL RIGHTS RESERVED.`
 
 /**
  * 会员权益介绍弹窗 — 对齐原项目 introduce-popup 4 个变体
@@ -420,7 +422,13 @@ export default function VipBenefitsPopup({
         >
           {/* level variant 顶部 0 级提示(对齐原项目 levelIndex.vue:level-text 在 benefits-list 之前) */}
           {variant === 'level' && (
-            <Text style={{ color: 'var(--color-brand)', fontSize: taroType.label.fontSize, marginBottom: '10rpx' }}>
+            <Text
+              style={{
+                color: 'var(--color-brand)',
+                fontSize: taroType.label.fontSize,
+                marginBottom: '10rpx',
+              }}
+            >
               {levelIntro}
             </Text>
           )}
@@ -472,7 +480,7 @@ export default function VipBenefitsPopup({
               marginTop: '10rpx',
             }}
           >
-            COPYRIGHT © 2024 IKUIINE-AI ALL RIGHTS RESERVED.
+            {COPYRIGHT_TEXT}
           </View>
 
           {/* 底部按钮 */}

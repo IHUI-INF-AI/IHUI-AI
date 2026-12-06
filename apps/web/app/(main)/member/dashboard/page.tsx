@@ -4,210 +4,146 @@
 
 'use client'
 
-import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
+import * as React from 'react'
+import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { Crown, Coins, Ticket, ShoppingBag, Loader2, ArrowRight } from 'lucide-react'
-
+import { useQuery } from '@tanstack/react-query'
+import { getCoupons, getOrders, getUserStatistics, type Order } from '@ihui/api-client'
+import { formatPrice } from '@ihui/shared/utils/format'
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
-import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-
-import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { useTheme } from '@/hooks/use-theme'
+import {
+  MemberDashboardScreen,
+  type MemberCardKey,
+  type MemberOrderRow,
+} from '@ihui/rn-app/pilot'
 
 interface MemberSummary {
   levelName?: string
-  levelValue?: number
   points?: number
   couponCount?: number
   orderCount?: number
   expireAt?: string | null
 }
 
-interface OrderRow {
-  id: string
-  orderNo: string
-  targetTitle?: string | null
-  payAmount: string
-  status: string
-  createdAt: string
+const CARD_HREF: Record<MemberCardKey, string> = {
+  level: '/member/benefits',
+  points: '/points',
+  coupons: '/member/coupons',
+  orders: '/orders',
 }
 
-const STAT_KEY: Record<string, string> = {
-  level: 'stats.level',
-  points: 'stats.points',
-  coupon: 'stats.coupon',
-  orders: 'stats.orders',
-}
-
+/**
+ * 会员中心首页承载器。
+ *
+ * 数据面照共享屏注释里的 recon(2026-10-29):`GET /api/members/me` 只回
+ * `{member:{user, vipLevel}}`,**不返回** points / couponCount / orderCount ——
+ * 旧页对三个字段做 `?? 0` 静默回退,于是三个数字长期显示 0。
+ * 本承载器改为组合取数:积分 `getUserStatistics().points`、券数 `getCoupons().total`、
+ * 订单数 `getOrders().total`、最近订单 `getOrders({pageSize:5})`;金额统一走
+ * shared 的 `formatPrice`(按分入参)。
+ */
 export default function MemberDashboardPage() {
-  const t = useTranslations('memberDashboardPage')
+  const router = useRouter()
+  const t = useTranslations()
   const locale = useLocale()
-  // 2026-09-30 登录态门
+  const { resolvedTheme } = useTheme()
   const { allow } = useAuthGate()
+
   const summaryQ = useQuery({
     queryKey: ['member', 'summary'],
     queryFn: () => apiOrThrow<MemberSummary>('/api/members/me').catch(() => ({}) as MemberSummary),
     enabled: allow,
   })
+  const statsQ = useQuery({
+    queryKey: ['member', 'statistics'],
+    queryFn: async () => {
+      const r = await getUserStatistics()
+      return r.success ? r.data : null
+    },
+    enabled: allow,
+  })
+  const couponsQ = useQuery({
+    queryKey: ['member', 'coupons-total'],
+    queryFn: async () => {
+      const r = await getCoupons({ page: 1, pageSize: 1 })
+      return r.success ? (r.data?.total ?? 0) : 0
+    },
+    enabled: allow,
+  })
   const ordersQ = useQuery({
     queryKey: ['member', 'recent-orders'],
-    queryFn: () =>
-      apiOrThrow<{ list: OrderRow[] }>('/api/orders/me?pageSize=5').then((d) => d.list ?? []),
+    queryFn: async () => {
+      const r = await getOrders({ page: 1, pageSize: 5 })
+      return r.success
+        ? { total: r.data?.total ?? 0, list: (r.data?.list ?? []) as Order[] }
+        : { total: 0, list: [] as Order[] }
+    },
     enabled: allow,
   })
 
-  if (!allow) {
-    return (
-      <div className="px-4 space-y-4">
-        <BackButton />
-        <AuthGatePrompt message="请先登录后查看会员中心" />
-      </div>
-    )
-  }
+  const dateFmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    [locale],
+  )
 
-  const summary = summaryQ.data ?? {}
-  const orders = ordersQ.data ?? []
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-  const currencyFmt = new Intl.NumberFormat('zh-CN', {
-    style: 'currency',
-    currency: 'CNY',
-  })
+  const summary = (summaryQ.data ?? {}) as MemberSummary
+  const ordersData = ordersQ.data ?? { total: 0, list: [] }
 
-  const stats = [
-    {
-      labelKey: 'level' as const,
-      value: summary.levelName ?? t('defaultLevel'),
-      icon: Crown,
-      href: '/member/benefits',
-      cls: 'text-amber-600 dark:text-amber-400',
-    },
-    {
-      labelKey: 'points' as const,
-      value: summary.points ?? 0,
-      icon: Coins,
-      href: '/points',
-      cls: 'text-emerald-600 dark:text-emerald-400',
-    },
-    {
-      labelKey: 'coupon' as const,
-      value: summary.couponCount ?? 0,
-      icon: Ticket,
-      href: '/member/coupons',
-      cls: 'text-primary',
-    },
-    {
-      labelKey: 'orders' as const,
-      value: summary.orderCount ?? 0,
-      icon: ShoppingBag,
-      href: '/orders',
-      cls: 'text-teal-600 dark:text-teal-400',
-    },
-  ]
+  const recentOrders: MemberOrderRow[] = React.useMemo(
+    () =>
+      ordersData.list.map((o) => {
+        const d = new Date(o.createdAt)
+        return {
+          orderNo: o.orderNo,
+          title: o.targetTitle ?? o.orderNo,
+          amountText: formatPrice(o.payAmount),
+          statusText: o.status,
+          createdAt: Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d),
+        }
+      }),
+    [ordersData.list, dateFmt],
+  )
+
+  const expireAtText = React.useMemo(() => {
+    if (!summary.expireAt) return null
+    const d = new Date(summary.expireAt)
+    return Number.isNaN(d.getTime()) ? null : dateFmt.format(d)
+  }, [summary.expireAt, dateFmt])
+
+  const loading =
+    allow &&
+    (summaryQ.isLoading || statsQ.isLoading || couponsQ.isLoading || ordersQ.isLoading)
+  const err = summaryQ.error || statsQ.error || couponsQ.error || ordersQ.error
 
   return (
-    <div className="px-4 space-y-4">
-      <BackButton />
-      <div>
-        <h1 className="text-heading font-bold tracking-tight">{t('title')}</h1>
-        <p className="mt-0.5 text-body text-muted-foreground">{t('description')}</p>
-      </div>
-
-      {summaryQ.error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.member.dashboard.error' }}
-          variant="danger"
-          description={(summaryQ.error as Error).message}
-        />
-      )}
-
-      <div className="grid grid-cols-2 gap-3 min-[1024px]:grid-cols-4">
-        {stats.map((s) => {
-          const Icon = s.icon
-          return (
-            <Link
-              key={s.labelKey}
-              href={s.href}
-              className="group rounded-lg border bg-card p-3 transition-colors hover:bg-accent"
-            >
-              <div className="flex items-center justify-between">
-                <Icon className={cn('h-5 w-5', s.cls)} />
-                <ArrowRight className="h-3.5 w-3.5 text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100" />
-              </div>
-              <p className="mt-2 truncate text-lg font-semibold">{s.value}</p>
-              <p className="text-label text-muted-foreground">
-                {t(STAT_KEY[s.labelKey] ?? `stats.${s.labelKey}`)}
-              </p>
-            </Link>
-          )
-        })}
-      </div>
-
-      {summary.expireAt && (
-        <Card className="border-amber-500/30 bg-amber-50/40 dark:bg-amber-950/10">
-          <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3 text-body">
-            <span className="text-muted-foreground">
-              {t('expireAt')}{' '}
-              <span className="font-medium text-foreground">
-                {dateFmt.format(new Date(summary.expireAt))}
-              </span>
-            </span>
-            <Link href="/vip" className="text-amber-600 hover:underline dark:text-amber-400">
-              {t('renew')}
-            </Link>
-          </CardContent>
-        </Card>
-      )}
-
-      <Card>
-        <CardContent className="p-0">
-          <div className="flex items-center justify-between px-4 py-2.5">
-            <h2 className="text-body font-semibold">{t('recentOrders')}</h2>
-            <Link
-              href="/orders"
-              className="inline-flex items-center text-label text-muted-foreground hover:text-foreground"
-            >
-              {t('viewAll')}
-              <ArrowRight className="ml-0.5 h-3 w-3" />
-            </Link>
-          </div>
-          {ordersQ.isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
-              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-              {t('loading')}
-            </div>
-          ) : orders.length === 0 ? (
-            <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
-          ) : (
-            <ul className="space-y-2">
-              {orders.map((o) => (
-                <li key={o.id} className="flex items-center gap-3 px-4 py-2.5">
-                  <div className="min-w-0 flex-1">
-                    <p className="truncate text-body font-medium">{o.targetTitle ?? o.orderNo}</p>
-                    <p className="text-label text-muted-foreground">
-                      {dateFmt.format(new Date(o.createdAt))}
-                    </p>
-                  </div>
-                  <span className="shrink-0 text-body font-medium">
-                    {currencyFmt.format(Number(o.payAmount))}
-                  </span>
-                  <span className="shrink-0 rounded-md bg-muted px-2 py-0.5 text-label text-muted-foreground">
-                    {o.status}
-                  </span>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+    <MemberDashboardScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      levelName={summary.levelName ?? t('memberDashboardPage.defaultLevel')}
+      expireAtText={expireAtText}
+      points={statsQ.data?.points ?? summary.points ?? 0}
+      couponCount={couponsQ.data ?? summary.couponCount ?? 0}
+      orderCount={ordersData.total || (summary.orderCount ?? 0)}
+      recentOrders={recentOrders}
+      loading={loading}
+      error={err ? (err as Error).message : ''}
+      onRetry={() => {
+        void summaryQ.refetch()
+        void statsQ.refetch()
+        void couponsQ.refetch()
+        void ordersQ.refetch()
+      }}
+      onBack={() => router.back()}
+      onPressCard={(key) => router.push(CARD_HREF[key])}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

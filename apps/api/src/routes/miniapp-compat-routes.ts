@@ -2517,8 +2517,7 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, '验证码错误或已过期'))
       // DB-35:phone 列存密文,占用检查走 phone_lookup 盲索引;写入加密+维护 lookup。
       const phoneNorm = normalizeUserContact('phone', phone)
-      if (phoneNorm === '')
-        return reply.status(400).send(error(400, '手机号格式不正确'))
+      if (phoneNorm === '') return reply.status(400).send(error(400, '手机号格式不正确'))
       const [occupied] = await dbRead
         .select({ id: users.id })
         .from(users)
@@ -2559,8 +2558,7 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(400).send(error(400, '验证码错误或已过期'))
       // DB-35:email 列存密文,占用检查走 email_lookup 盲索引;写入加密+维护 lookup。
       const emailNorm = normalizeUserContact('email', email)
-      if (emailNorm === '')
-        return reply.status(400).send(error(400, '邮箱格式不正确'))
+      if (emailNorm === '') return reply.status(400).send(error(400, '邮箱格式不正确'))
       const [occupied] = await dbRead
         .select({ id: users.id })
         .from(users)
@@ -2618,12 +2616,11 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
       .object({
         realName: z.string().min(1).max(50),
         idCard: z.string().min(1).max(20),
-        authSource: z.string().max(50).optional(),
       })
       .safeParse(request.body)
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    const { realName, idCard, authSource } = parsed.data
+    const { realName, idCard } = parsed.data
     await db
       .insert(userAuthInfo)
       .values({
@@ -2631,7 +2628,8 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
         realName,
         idCard,
         authStatus: 'pending',
-        authSource,
+        // 小程序兼容接口的提交渠道由服务端固定写入，客户端不能自报核验方式。
+        authSource: 'miniapp',
       })
       .onConflictDoUpdate({
         target: userAuthInfo.userUuid,
@@ -2639,7 +2637,7 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
           realName,
           idCard,
           authStatus: 'pending',
-          authSource,
+          authSource: 'miniapp',
           rejectReason: null,
           updatedAt: new Date(),
         },
@@ -2841,7 +2839,10 @@ export const miniappCompatRoutes: FastifyPluginAsync = async (server) => {
       return reply
         .status(400)
         .send(
-          error(400, `通知偏好键数超限:最多支持 ${NOTIFICATION_PREF_KEYS_MAX} 个键,收到 ${requestedKeys.length} 个`),
+          error(
+            400,
+            `通知偏好键数超限:最多支持 ${NOTIFICATION_PREF_KEYS_MAX} 个键,收到 ${requestedKeys.length} 个`,
+          ),
         )
     }
     if (requestedKeys.length === 0) {

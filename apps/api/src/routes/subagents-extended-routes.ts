@@ -28,8 +28,11 @@
  */
 
 import type { FastifyPluginAsync, FastifyRequest, FastifyReply } from 'fastify'
-import { randomBytes } from 'node:crypto'
 import { z } from 'zod'
+import { and, asc, eq, ne } from 'drizzle-orm'
+import { subagentCustomRoles } from '@ihui/database'
+import { db } from '../db/index.js'
+import { isUuidString } from '../utils/uuid.js'
 import { authenticate } from '../plugins/auth.js'
 import { requireAdminRouteGuard } from '../plugins/require-permission.js'
 import { success, error } from '../utils/response.js'
@@ -86,7 +89,6 @@ interface EvolutionHistory {
   recentRecords: AgentEvolutionRecord[]
 }
 
-const customRoles = new Map<string, CustomRole>()
 /**
  * 演化历史(2026-11-02):键从「role」改为「`${userId}:${role}`」。
  *
@@ -103,22 +105,198 @@ function evolutionKey(userId: string, role: string): string {
 }
 
 /**
- * 自定义角色归属判据(单一实现)。不存在(undefined)与「非本人」都返回 false,
- * 调用方统一映射成 404 —— 不告诉调用方该 id 是否真实存在(防枚举,无 403)。
+ * 只读出口(总管统一清单用):只返回本人角色,与外层 404 防枚举口径一致 ——
+ * 别人的角色在这个出口根本不出现在结果里,而不是出现后再由调用方过滤。
+ *
+ * 2026-12-07 落库：读的是 `subagent_custom_roles`（此前是进程内 Map，
+ * 多实例不共享、重启即丢）。
  */
-function isCustomRoleOwnedBy(
-  role: CustomRole | undefined,
-  userId: string | undefined,
-): role is CustomRole {
-  return role?.ownerUserId === userId
+async function listCustomRolesDb(userId: string): Promise<CustomRole[]> {
+  const rows = await db
+    .select()
+    .from(subagentCustomRoles)
+    .where(eq(subagentCustomRoles.ownerUserId, userId))
+    .orderBy(asc(subagentCustomRoles.createdAt))
+  return rows.map(toCustomRole)
 }
 
 /**
- * 只读出口(总管统一清单用):只返回本人角色,与外层 404 防枚举口径一致 ——
- * 别人的角色在这个出口根本不出现在结果里,而不是出现后再由调用方过滤。
+ * 写出口：HTTP 路由与内部票面（`subagent-roles-internal.ts`）共用同一套
+ * 归属/唯一性判定，不各写一遍。不存在与非本人统一当「不存在」，防枚举。
  */
-export function listCustomRolesByOwner(userId: string): CustomRole[] {
-  return Array.from(customRoles.values()).filter((role) => isCustomRoleOwnedBy(role, userId))
+async function getCustomRoleDb(userId: string, id: string): Promise<CustomRole | undefined> {
+  // 非 uuid 直接当不存在：不让 PG 的 22P02 冒成 500，也不给调用方探测形状的机会
+  if (!isUuidString(id)) return undefined
+  const rows = await db
+    .select()
+    .from(subagentCustomRoles)
+    .where(and(eq(subagentCustomRoles.ownerUserId, userId), eq(subagentCustomRoles.id, id)))
+    .limit(1)
+  return rows[0] ? toCustomRole(rows[0]) : undefined
+}
+
+export type CustomRoleWriteResult =
+  { ok: true; role: CustomRole } | { ok: false; code: 'ROLE_TAKEN' | 'NOT_FOUND'; message: string }
+
+async function createCustomRoleDb(
+  userId: string,
+  input: Omit<CustomRole, 'id' | 'ownerUserId' | 'createdAt' | 'updatedAt'>,
+): Promise<CustomRoleWriteResult> {
+  const taken = await db
+    .select({ id: subagentCustomRoles.id })
+    .from(subagentCustomRoles)
+    .where(
+      and(eq(subagentCustomRoles.ownerUserId, userId), eq(subagentCustomRoles.role, input.role)),
+    )
+    .limit(1)
+  if (taken.length > 0) {
+    return { ok: false, code: 'ROLE_TAKEN', message: `角色技术名 ${input.role} 已存在` }
+  }
+  try {
+    const [row] = await db
+      .insert(subagentCustomRoles)
+      .values({ ownerUserId: userId, ...input })
+      .returning()
+    return { ok: true, role: toCustomRole(row!) }
+  } catch (err) {
+    // 并发下先查后插仍有窗口，唯一索引是最终裁决（23505 = 违反唯一约束）
+    if (isUniqueViolation(err)) {
+      return { ok: false, code: 'ROLE_TAKEN', message: `角色技术名 ${input.role} 已存在` }
+    }
+    throw err
+  }
+}
+
+async function updateCustomRoleDb(
+  userId: string,
+  id: string,
+  input: Omit<CustomRole, 'id' | 'ownerUserId' | 'createdAt' | 'updatedAt'>,
+): Promise<CustomRoleWriteResult> {
+  if (!isUuidString(id)) return { ok: false, code: 'NOT_FOUND', message: '角色不存在' }
+  const taken = await db
+    .select({ id: subagentCustomRoles.id })
+    .from(subagentCustomRoles)
+    .where(
+      and(
+        eq(subagentCustomRoles.ownerUserId, userId),
+        eq(subagentCustomRoles.role, input.role),
+        ne(subagentCustomRoles.id, id),
+      ),
+    )
+    .limit(1)
+  if (taken.length > 0) {
+    return { ok: false, code: 'ROLE_TAKEN', message: `角色技术名 ${input.role} 已存在` }
+  }
+  try {
+    const [row] = await db
+      .update(subagentCustomRoles)
+      .set({ ...input, updatedAt: new Date() })
+      .where(and(eq(subagentCustomRoles.ownerUserId, userId), eq(subagentCustomRoles.id, id)))
+      .returning()
+    if (!row) return { ok: false, code: 'NOT_FOUND', message: '角色不存在' }
+    return { ok: true, role: toCustomRole(row) }
+  } catch (err) {
+    if (isUniqueViolation(err)) {
+      return { ok: false, code: 'ROLE_TAKEN', message: `角色技术名 ${input.role} 已存在` }
+    }
+    throw err
+  }
+}
+
+async function deleteCustomRoleDb(userId: string, id: string): Promise<boolean> {
+  if (!isUuidString(id)) return false
+  const rows = await db
+    .delete(subagentCustomRoles)
+    .where(and(eq(subagentCustomRoles.ownerUserId, userId), eq(subagentCustomRoles.id, id)))
+    .returning({ id: subagentCustomRoles.id })
+  return rows.length > 0
+}
+
+function toCustomRole(row: typeof subagentCustomRoles.$inferSelect): CustomRole {
+  return {
+    id: row.id,
+    ownerUserId: row.ownerUserId,
+    role: row.role,
+    displayName: row.displayName,
+    systemPrompt: row.systemPrompt,
+    skills: Array.isArray(row.skills) ? row.skills : [],
+    recommendedTasks: Array.isArray(row.recommendedTasks) ? row.recommendedTasks : [],
+    createdAt: row.createdAt.toISOString(),
+    updatedAt: row.updatedAt.toISOString(),
+  }
+}
+
+/**
+ * PostgreSQL 唯一约束冲突（23505）：只认这一档，别把别的库错误也当"重名"。
+ *
+ * drizzle 0.38 会把驱动错误包一层（`Error` → `cause: PostgresError`），
+ * `code` 不在最外层 —— 沿 cause 链找，否则并发重名会冒成 500 而不是 409。
+ */
+function isUniqueViolation(err: unknown): boolean {
+  let current: unknown = err
+  for (let depth = 0; depth < 5; depth += 1) {
+    if (typeof current !== 'object' || current === null) return false
+    if ((current as { code?: unknown }).code === '23505') return true
+    current = (current as { cause?: unknown }).cause
+  }
+  return false
+}
+
+// ---------- 存储接口（2026-12-07 落库，去进程内 Map） ----------
+
+export type CustomRoleInput = Omit<CustomRole, 'id' | 'ownerUserId' | 'createdAt' | 'updatedAt'>
+
+/**
+ * 存储接口：只换介质、不换判据。
+ * 生产唯一实现 = 上面的 Db 五函数（`subagent_custom_roles` 表，多实例共享、重启不丢）；
+ * 测试可注入内存替身 —— `apps/api/vitest.config.ts` 的默认档是 mock 测试，
+ * 不能让两个租户隔离用例被迫连真库。
+ */
+export interface CustomRoleRepository {
+  list(ownerUserId: string): Promise<CustomRole[]>
+  get(ownerUserId: string, id: string): Promise<CustomRole | undefined>
+  create(ownerUserId: string, input: CustomRoleInput): Promise<CustomRoleWriteResult>
+  update(ownerUserId: string, id: string, input: CustomRoleInput): Promise<CustomRoleWriteResult>
+  remove(ownerUserId: string, id: string): Promise<boolean>
+}
+
+const dbCustomRoleRepository: CustomRoleRepository = {
+  list: listCustomRolesDb,
+  get: getCustomRoleDb,
+  create: createCustomRoleDb,
+  update: updateCustomRoleDb,
+  remove: deleteCustomRoleDb,
+}
+
+let customRoleRepository: CustomRoleRepository = dbCustomRoleRepository
+
+/** 只读出口(总管统一清单用):只返回本人角色（跨租户一条都不出现，防枚举）。 */
+export function listCustomRolesByOwner(userId: string): Promise<CustomRole[]> {
+  return customRoleRepository.list(userId)
+}
+
+/** 写出口：HTTP 路由与内部票面共用；不存在与非本人统一当「不存在」。 */
+export function getCustomRoleByOwner(userId: string, id: string): Promise<CustomRole | undefined> {
+  return customRoleRepository.get(userId, id)
+}
+
+export function createCustomRoleByOwner(
+  userId: string,
+  input: CustomRoleInput,
+): Promise<CustomRoleWriteResult> {
+  return customRoleRepository.create(userId, input)
+}
+
+export function updateCustomRoleByOwner(
+  userId: string,
+  id: string,
+  input: CustomRoleInput,
+): Promise<CustomRoleWriteResult> {
+  return customRoleRepository.update(userId, id, input)
+}
+
+export function deleteCustomRoleByOwner(userId: string, id: string): Promise<boolean> {
+  return customRoleRepository.remove(userId, id)
 }
 
 /** 内置角色初始 prompt(对应 5 个 SubagentRole) */
@@ -132,12 +310,6 @@ const INITIAL_PROMPTS: Record<string, string> = {
 
 function nowIso(): string {
   return new Date().toISOString()
-}
-
-function genId(): string {
-  // 2026-08-02 安全审计加固:用 CSPRNG 替代 Math.random()。
-  // cr_ ID 作为自定义角色唯一标识,Math.random() 可预测 → 攻击者可枚举他人角色 ID。
-  return `cr_${Date.now().toString(36)}_${randomBytes(4).toString('hex')}`
 }
 
 /** 从任务描述生成 kebab-case 角色 slug(用于 auto-generate 桩) */
@@ -356,10 +528,9 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
     const userId = request.userId
     if (!userId) return
 
-    // 只列本人创建的角色:全局 Map 里混着别的租户的 id / systemPrompt,不能整表返回
-    const roles = Array.from(customRoles.values())
-      .filter((r) => isCustomRoleOwnedBy(r, userId))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    // 只列本人创建的角色:库里混着别的租户的 id / systemPrompt,不能整表返回
+    // （落库后排序在 SQL 里做：`order by created_at`）
+    const roles = await listCustomRolesByOwner(userId)
     return reply.send(success({ roles }))
   })
 
@@ -380,22 +551,11 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
       // role 唯一性校验:只在**本人**的角色集合内判重(2026-11-02)。
       // 原实现是全租户唯一 ⇒ 别的租户先占了同名,本租户就被 409 挡下 —— 既泄漏
       // 「全局已有该名」的存在性,又让租户之间的命名互相干扰。跨租户同名现在各自成立。
-      for (const r of customRoles.values()) {
-        if (isCustomRoleOwnedBy(r, userId) && r.role === input.role) {
-          return reply.status(409).send(error(409, `角色技术名 ${input.role} 已存在`))
-        }
+      const created = await createCustomRoleByOwner(userId, input)
+      if (!created.ok) {
+        return reply.status(409).send(error(409, created.message))
       }
-
-      const now = nowIso()
-      const role: CustomRole = {
-        id: genId(),
-        ownerUserId: userId,
-        ...input,
-        createdAt: now,
-        updatedAt: now,
-      }
-      customRoles.set(role.id, role)
-      return reply.send(success({ role }))
+      return reply.send(success({ role: created.role }))
     },
   )
 
@@ -407,9 +567,9 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (!userId) return
 
     const { id } = request.params as { id: string }
-    const role = customRoles.get(id)
     // 不存在与「非本人」合并成同一个 404(无 403):不让调用方探测 id 是否真实存在
-    if (!isCustomRoleOwnedBy(role, userId)) {
+    const role = await getCustomRoleByOwner(userId, id)
+    if (!role) {
       return reply.status(404).send(error(404, '角色不存在'))
     }
     return reply.send(success({ role }))
@@ -425,9 +585,9 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
       const userId = request.userId
       if (!userId) return reply.status(401).send(error(401, '请先登录'))
 
-      const existing = customRoles.get(id)
+      const existing = await getCustomRoleByOwner(userId, id)
       // 归属闸在解析 body 之前:跨租户请求无论 body 是否合法都只得到 404,不暴露记录的存否
-      if (!isCustomRoleOwnedBy(existing, userId)) {
+      if (!existing) {
         return reply.status(404).send(error(404, '角色不存在'))
       }
 
@@ -438,19 +598,12 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
       const input = parsed.data
 
       // role 唯一性校验(排除自身,且只在本人角色集合内判重 —— 与创建同口径)
-      for (const r of customRoles.values()) {
-        if (r.id !== id && isCustomRoleOwnedBy(r, userId) && r.role === input.role) {
-          return reply.status(409).send(error(409, `角色技术名 ${input.role} 已存在`))
-        }
+      const updated = await updateCustomRoleByOwner(userId, id, input)
+      if (!updated.ok) {
+        const status = updated.code === 'ROLE_TAKEN' ? 409 : 404
+        return reply.status(status).send(error(status, updated.message))
       }
-
-      const updated: CustomRole = {
-        ...existing,
-        ...input,
-        updatedAt: nowIso(),
-      }
-      customRoles.set(id, updated)
-      return reply.send(success({ role: updated }))
+      return reply.send(success({ role: updated.role }))
     },
   )
 
@@ -461,12 +614,10 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
     { preHandler: requireAdminRouteGuard },
     async (request, reply) => {
       const { id } = request.params as { id: string }
-      const existing = customRoles.get(id)
-      // 归属闸在删除之前:跨租户 DELETE 一律 404,且绝不能先删后补(别人的记录原样留在 Map 里)
-      if (!isCustomRoleOwnedBy(existing, request.userId)) {
-        return reply.status(404).send(error(404, '角色不存在'))
-      }
-      const deleted = customRoles.delete(id)
+      const userId = request.userId
+      if (!userId) return reply.status(401).send(error(401, '请先登录'))
+      // 归属闸在删除之前:跨租户 DELETE 一律 404,且绝不能先删后补(别人的记录原样留在库里)
+      const deleted = await deleteCustomRoleByOwner(userId, id)
       if (!deleted) {
         return reply.status(404).send(error(404, '角色不存在'))
       }
@@ -760,9 +911,20 @@ export default subagentsExtendedRoutes
  * 只给测试注入/读取进程内 Map,不挂任何路由、不改变对外契约。
  */
 export const __test__ = {
-  customRoles,
   evolutionHistories,
   evolutionKey,
-  isCustomRoleOwnedBy,
+  /**
+   * 注入内存替身（只换介质、不换判据）。落库后默认档测试不该被逼连真库：
+   * `apps/api/vitest.config.ts` 的 include 面是 mock 测试，真库用例走 *.real.test.ts。
+   */
+  setCustomRoleRepository(repo: CustomRoleRepository) {
+    customRoleRepository = repo
+  },
+  /** 恢复生产实现（DB）。 */
+  resetCustomRoleRepository() {
+    customRoleRepository = dbCustomRoleRepository
+  },
+  /** 唯一冲突判据（drizzle 会把 code 包进 cause，单测直接钉形状）。 */
+  isUniqueViolation,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

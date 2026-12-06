@@ -31,8 +31,12 @@ class FakeMemoryService:
         self.saved: list[dict[str, Any]] = []
         self.deleted: list[tuple[str, str]] = []
         self.exists = True
+        # 命中过滤类用例用：给定时按原样返回，不造 "query:top_k" 假条目
+        self.rows: list[dict[str, Any]] | None = None
 
     async def recall(self, user_id: str, query: str, top_k: int) -> list[dict[str, Any]]:
+        if self.rows is not None:
+            return list(self.rows)
         return [{"id": "mem-1", "content": f"{query}:{top_k}", "userId": user_id}]
 
     async def save(self, **kwargs: Any) -> dict[str, Any]:
@@ -90,13 +94,69 @@ async def test_forget_rejects_other_users_memory() -> None:
 
 
 @pytest.mark.asyncio
-async def test_agent_scope_is_explicitly_unsupported() -> None:
+async def test_agent_scope_requires_scope_id() -> None:
     envelope = await MasterMemoryTool(FakeMemoryService()).handle(
         {"action": "memory_search", "query": "决策", "scope": "agent"},
         user_id="user-1",
     )
 
-    assert envelope["error"]["code"] == "MEMORY_SCOPE_UNSUPPORTED"
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "MEMORY_SCOPE_ID_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_agent_scope_write_marks_metadata_and_keeps_user_owner() -> None:
+    service = FakeMemoryService()
+    envelope = await MasterMemoryTool(service).handle(
+        {
+            "action": "memory_write",
+            "content": "这个子智能体偏好先跑单测",
+            "scope": "agent",
+            "scopeId": "agent-a",
+            "kind": "preference",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["scope"] == "agent"
+    assert envelope["data"]["agentId"] == "agent-a"
+    saved = service.saved[0]
+    assert saved["user_id"] == "user-1"
+    assert saved["metadata"] == {
+        "kind": "preference",
+        "scope": "agent",
+        "agent": "agent-a",
+        "source": None,
+    }
+
+
+@pytest.mark.asyncio
+async def test_agent_scope_search_filters_by_agent_and_widens_recall() -> None:
+    service = FakeMemoryService()
+    service.rows = [
+        {"id": "m-a", "entry": {"metadata": {"scope": "agent", "agent": "agent-a"}}},
+        {"id": "m-b", "entry": {"metadata": {"scope": "agent", "agent": "agent-b"}}},
+        {"id": "m-user", "entry": {"metadata": {"kind": "fact"}}},
+        {"id": "m-plain", "content": "没有 entry 的旧行"},
+    ]
+
+    envelope = await MasterMemoryTool(service).handle(
+        {"action": "memory_search", "query": "偏好", "scope": "agent", "scopeId": "agent-a"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert [item["id"] for item in envelope["data"]["items"]] == ["m-a"]
+    assert envelope["data"]["agentId"] == "agent-a"
+
+    # 语义召回先放宽 4 倍再过滤：别的 agent / 别的 scope 一条都不能串进来
+    widened = await MasterMemoryTool(FakeMemoryService()).handle(
+        {"action": "memory_search", "query": "偏好", "scope": "agent", "scopeId": "agent-a"},
+        user_id="user-1",
+    )
+    assert widened["data"]["items"] == []
+    assert widened["data"]["agentId"] == "agent-a"
 
 
 def _team_tool(handler: Any) -> MasterMemoryTool:

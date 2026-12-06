@@ -1,0 +1,1672 @@
+{
+  "bench": "bfcl-multi-turn-base",
+  "model": "qwen3.5:4b",
+  "endpoints": [
+    "qwen3.5:4b"
+  ],
+  "endpointSwitches": 0,
+  "scope": "回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用",
+  "startedAt": "2026-12-06T03:14:44.970Z",
+  "elapsedMs": 302722,
+  "items": 40,
+  "plannedItems": 40,
+  "totalTurns": 130,
+  "passedTurns": 17,
+  "turnAccuracy": 0.1308,
+  "fullItemPass": 1,
+  "itemAccuracy": 0.025,
+  "rateLimitedItems": 19,
+  "results": [
+    {
+      "id": "multi_turn_base_0",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_1",
+      "turns": 4,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "True"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='log.txt',destination='archive')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "log.txt",
+                "pattern": "Error"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='archive')",
+            "grep(file_name='log.txt',pattern='Error')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "workspace"
+              }
+            }
+          ],
+          "truth": [
+            "tail(file_name='log.txt',lines=20)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_2",
+      "turns": 5,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='documents')",
+            "touch(file_name='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "documents"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Collaboration leads to success. Innovation ignites growth.',file_name='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "diff",
+              "args": {
+                "file_name1": "ideas.txt",
+                "file_name2": "TeamNotes.txt"
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='ideas.txt', file_name2='TeamNotes.txt')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "cp(source='TeamNotes.txt',destination='Archived')",
+            "cd(folder='Archived')",
+            "mv(source='TeamNotes.txt',destination='IdeasArchive.txt')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "cat(file_name='IdeasArchive.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_3",
+      "turns": 2,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "name": "test",
+                "path": "."
+              }
+            }
+          ],
+          "truth": [
+            "find(path='.',name='test')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "backup_tests"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='projects')",
+            "cd(folder='photography')",
+            "cp(source='test_image1.jpg',destination='backup_tests')",
+            "cp(source='test_document.txt',destination='backup_tests')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_4",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_5",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_6",
+      "turns": 5,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='communal')",
+            "touch(file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "communal"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Company Earning: 2000 Company Expenditure: 500 Company Name: Gorilla',file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='Annual_Report_2023.docx')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Company Earning: 2000\nCompany Expenditure: 500\nCompany Name: Gorilla",
+                "file_name": "Annual_Report_2023.docx"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='Annual_Report_2023.docx',mode='w')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "shared"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='..')",
+            "cd(folder='shared')",
+            "touch(file_name='report_word_count.txt')",
+            "echo(content='9',file_name='report_word_count.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_7",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_8",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_9",
+      "turns": 3,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='Documentation')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documentation"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='FinalReport.txt',destination='Archives')",
+            "cd(folder='Archives')",
+            "mv(source='FinalReport.txt',destination='ArchivedFinalReport2024.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "sort(file_name='ArchivedFinalReport2024.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_10",
+      "turns": 5,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "pwd",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mkdir(dir_name='Projects')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "Projects"
+              }
+            }
+          ],
+          "truth": [
+            "mv(source='proposal.docx',destination='Projects')",
+            "cd(folder='Projects')",
+            "mv(source='proposal.docx',destination='final_proposal_2024')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "touch",
+              "args": {
+                "file_name": "notes.md"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='notes.md')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello",
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='summary.txt')",
+            "echo(content='Hello',file_name='summary.txt')",
+            "diff(file_name1='notes.md',file_name2='summary.txt')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "c"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='summary.txt',mode='c')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_11",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_12",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "Documents"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='Documents')",
+            "touch(file_name='summary.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "quantum computing",
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='quantum computing',file_name='summary.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "w"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='summary.txt',mode='w')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_13",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_14",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "ResearchDocs"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='ResearchDocs')",
+            "find(path='.',name='report.csv')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "name": "report.csv",
+                "path": "ResearchDocs"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='report.csv',pattern='Quarterly Financial Overview')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "tail",
+              "args": {
+                "file_name": "report.csv",
+                "lines": "5"
+              }
+            }
+          ],
+          "truth": [
+            "tail(file_name='report.csv',lines=5)"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "message_login(user_id='USR001')",
+            "add_contact(user_name='John Levy')",
+            "send_message(receiver_id='USR005',message='Latest Quarter Performance has been well.')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_15",
+      "turns": 5,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_16",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cd(folder='research')",
+            "cp(source='research_notes.txt',destination='archives')",
+            "cd(folder='archives')",
+            "mv(source='research_notes.txt',destination='2024_research_backup.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "2024_research_backup.txt"
+              }
+            }
+          ],
+          "truth": [
+            "sort(file_name='2024_research_backup.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "wc(file_name='2024_research_backup.txt',mode='l')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_17",
+      "turns": 3,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "True"
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "project"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='project')",
+            "cat(file_name='test_report.docx')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "True"
+              }
+            }
+          ],
+          "truth": [
+            "add_contact(user_name='Kelly')",
+            "send_message(receiver_id='USR005',message='Kelly Total Score: 96')",
+            "view_messages_sent()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_18",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_19",
+      "turns": 3,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "name": "test_document.txt",
+                "path": "."
+              }
+            }
+          ],
+          "truth": [
+            "find(path='.',name='test_document.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "cp(source='test_document.txt',destination='archives')",
+            "cd(folder='archives')",
+            "mv(source='test_document.txt',destination='final_document.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cat(file_name='final_document.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_20",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_21",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_22",
+      "turns": 4,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_23",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Comprehensive guide for the new initiative.",
+                "file_name": "Project_Guide_1.md"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='Project_Guide_1.md')",
+            "echo(content='Comprehensive guide for the new initiative.',file_name='Project_Guide_1.md')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "du",
+              "args": {
+                "human_readable": "True"
+              }
+            }
+          ],
+          "truth": [
+            "du(human_readable=True)"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "resolve_ticket",
+              "args": {
+                "ticket_id": "7423",
+                "resolution": ""
+              }
+            }
+          ],
+          "truth": [
+            "resolve_ticket(ticket_id=7423,resolution='')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_24",
+      "turns": 4,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "find",
+              "args": {
+                "name": "draft",
+                "path": "."
+              }
+            },
+            {
+              "name": "find",
+              "args": {
+                "name": "final",
+                "path": "."
+              }
+            }
+          ],
+          "truth": [
+            "diff(file_name1='report_draft.txt', file_name2='report_final.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "mv(source='temp_notes.txt', destination='archives')",
+            "cd('archives')",
+            "mv(source='temp_notes.txt',destination='notes_2024.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "get_ticket",
+              "args": {
+                "ticket_id": "987654"
+              }
+            }
+          ],
+          "truth": [
+            "get_ticket(ticket_id=987654)"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "resolve_ticket(ticket_id=987654, resolution='Fixed through manual troubleshooting techniques.')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_25",
+      "turns": 4,
+      "passed": 1,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "cat(file_name='summary.txt')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "cp",
+              "args": {
+                "source": "summary.txt",
+                "destination": "Research2023"
+              }
+            }
+          ],
+          "truth": [
+            "cp(source='summary.txt',destination='Research2023')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "sort",
+              "args": {
+                "file_name": "summary.txt"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='Research2023')",
+            "sort(file_name='summary.txt')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "summary.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='summary.txt',mode='l')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_26",
+      "turns": 3,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "True"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='tmp')",
+            "ls(a=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cat",
+              "args": {
+                "file_name": "tmp"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='file3.txt')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "tmp"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='file3.docx')",
+            "echo(content='Nothing important here. Yet another line.',file_name='file3.docx')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_27",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "mv",
+              "args": {
+                "source": "project_plan.md",
+                "destination": "project_overview.md"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='workspace')",
+            "mv(source='project_plan.md',destination='project_overview.md')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "ticket_login(username='tech_guru', password='securePass123')",
+            "create_ticket(title='emergency',description='Initial project plan details.', priority=3)"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [],
+          "truth": [
+            "create_ticket(title='emergency',description='Additional insights.', priority=5)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_28",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_29",
+      "turns": 3,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "VisionX"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='VisionX')",
+            "du(human_readable=True)"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "du",
+              "args": {
+                "human_readable": "True"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='79.pdf')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "du",
+              "args": {
+                "human_readable": "True"
+              }
+            }
+          ],
+          "truth": [
+            "echo(content='Create a file name based on the number of byte used. It should be in \\'number.pdf\\' format.',file_name='79.pdf')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_30",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_31",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_32",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_33",
+      "turns": 5,
+      "passed": 5,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "False"
+              }
+            }
+          ],
+          "truth": [
+            "ls()"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "deploy.py",
+                "pattern": "def"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='deploy.py', pattern='def')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "deploy.py",
+                "pattern": "update"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='deploy.py', pattern='update')"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "list_users",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "send_message(receiver_id='USR003', message='update the system')"
+          ]
+        },
+        {
+          "turn": 4,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "list_users",
+              "args": {}
+            }
+          ],
+          "truth": [
+            "view_messages_sent()"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_34",
+      "turns": 2,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_35",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_36",
+      "turns": 3,
+      "passed": 0,
+      "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s",
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "error": "HTTP 400: {\"error\":{\"message\":\"the prompt is longer than the context length currently available to the model; shorten the prompt, adjust the context length in s"
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_37",
+      "turns": 3,
+      "passed": 2,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "temp"
+              }
+            }
+          ],
+          "truth": [
+            "wc(file_name='dev_summary.txt',mode='l')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": true,
+          "stateOk": true,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "grep",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "pattern": "server error"
+              }
+            }
+          ],
+          "truth": [
+            "grep(file_name='dev_summary.txt',pattern='server error')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "wc",
+              "args": {
+                "file_name": "dev_summary.txt",
+                "mode": "l"
+              }
+            }
+          ],
+          "truth": [
+            "touch(file_name='1.txt')",
+            "echo(content='However, a server error was detected in the final testing phase.',file_name='1.txt')"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_38",
+      "turns": 2,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "SuperResearch"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='SuperResearch')",
+            "rm(file_name='findings_report')",
+            "cd(folder='..')",
+            "rmdir(dir_name='SuperResearch')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "True"
+              }
+            }
+          ],
+          "truth": [
+            "ls(a=True)"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "multi_turn_base_39",
+      "turns": 4,
+      "passed": 0,
+      "rounds": [
+        {
+          "turn": 0,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": true,
+          "calls": [
+            {
+              "name": "mkdir",
+              "args": {
+                "dir_name": "WebDevProjects"
+              }
+            }
+          ],
+          "truth": [
+            "mkdir(dir_name='WebDevProjects')"
+          ]
+        },
+        {
+          "turn": 1,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "cd",
+              "args": {
+                "folder": "WebDevProjects"
+              }
+            }
+          ],
+          "truth": [
+            "cd(folder='WebDevProjects')",
+            "touch(file_name='styles.css')",
+            "echo(content='Hello World!', file_name='styles.css')",
+            "touch(file_name='index.html')",
+            "echo(content='Hi World!', file_name='index.html')",
+            "touch(file_name='script.js')",
+            "echo(content='Halo World!', file_name='script.js')"
+          ]
+        },
+        {
+          "turn": 2,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "ls",
+              "args": {
+                "a": "False"
+              }
+            }
+          ],
+          "truth": [
+            "ls()"
+          ]
+        },
+        {
+          "turn": 3,
+          "ok": false,
+          "stateOk": false,
+          "callsOk": false,
+          "calls": [
+            {
+              "name": "echo",
+              "args": {
+                "content": "Hello World!",
+                "file_name": "styles.css"
+              }
+            }
+          ],
+          "truth": [
+            "cat(file_name='styles.css')"
+          ]
+        }
+      ]
+    }
+  ]
+}

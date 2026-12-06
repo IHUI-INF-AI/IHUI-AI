@@ -69,7 +69,12 @@ function walk(dir, acc = []) {
 /** 索引面读法:git show :<rel>,取不到回落工作区并标注 */
 function readStaged(rel) {
   try {
-    return execFileSync('git', ['show', `:${rel}`], { cwd: ROOT, encoding: 'utf8', maxBuffer: 32 * 1024 * 1024 })
+    return execFileSync('git', ['show', `:${rel}`], {
+    cwd: ROOT,
+    encoding: 'utf8',
+    maxBuffer: 32 * 1024 * 1024,
+    windowsHide: true,
+  })
   } catch {
     return null
   }

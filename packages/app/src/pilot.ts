@@ -259,6 +259,22 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十八批(2026-12-07):会员中心首页 —— 等级/积分/券/订单四卡 + 最近订单。
+export { MemberDashboardScreen } from './features/member-dashboard/MemberDashboardScreen'
+export type {
+  MemberCardKey,
+  MemberDashboardScreenProps,
+  MemberOrderRow,
+} from './features/member-dashboard/MemberDashboardScreen'
+
+// web 收编第三十七批(2026-12-07):教育域笔记列表 —— 搜索 + 卡片网格 + 单条删除。
+export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
+export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduNotesScreen'
+
+// web 收编第三十六批(2026-12-07):会员通知/隐私偏好 —— 切换即保存的开关组。
+export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
+export type { MemberPrefs, MemberSettingsScreenProps } from './features/member-settings/MemberSettingsScreen'
+
 // web 收编第三十五批(2026-12-07):工作台首页 —— 问候/公告/学习进度三段屏内渲染,
 // banner 会员卡与模块网格走 hero/modules 槽由端侧回填。
 export { HomeDashboardScreen } from './features/home-dashboard/HomeDashboardScreen'
@@ -305,3 +321,12 @@ export type {
 } from '@ihui/types'
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export { EduDashboardScreen } from './features/edu-dashboard/EduDashboardScreen'
+export type { EduDashboardData, EduDashboardScreenProps } from './features/edu-dashboard/EduDashboardScreen'
+
+export { AccountPoolScreen } from './features/account-pool/AccountPoolScreen'
+export type { AccountPoolRow, AccountPoolDraft, AccountPoolScreenProps } from './features/account-pool/AccountPoolScreen'
+
+export { ArtifactsScreen } from './features/artifacts/ArtifactsScreen'
+export type { ArtifactItem, ArtifactsScreenProps } from './features/artifacts/ArtifactsScreen'

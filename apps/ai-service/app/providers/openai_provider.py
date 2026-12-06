@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import json
 import logging
+import os
 from collections.abc import AsyncIterator
 from typing import Any, cast
 
@@ -25,8 +26,40 @@ from .base_provider import BaseProvider, ProviderError, first_choice_or_raise
 logger = logging.getLogger(__name__)
 
 
+def _with_strict(tools: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """给每枚工具的 function 打上 strict:true。
+
+    strict 是**约束解码**：服务端保证模型吐出的 arguments 严格符合 parameters 里
+    那个 schema（键集、类型、必填全约束）。前提是 schema 语法合规 —— required 必须
+    覆盖全部属性、additionalProperties 必须为 false，这两条由 mcp_server 的
+    `_strictify_input_schemas` 在注册表侧统一收口（2026-12-07，B04）。
+    已带 strict 的不重复打；非 function 形态（部分端点的内置工具）原样透传。
+    """
+    out: list[dict[str, Any]] = []
+    for tool in tools:
+        fn = tool.get("function")
+        if not isinstance(fn, dict) or fn.get("strict") is True:
+            out.append(tool)
+            continue
+        out.append({**tool, "function": {**fn, "strict": True}})
+    return out
+
+
 class OpenAIProvider(BaseProvider):
     """OpenAI 原生 API 适配器(也兼容 OpenAI 兼容 endpoint)。"""
+
+    #: OpenAI 原生与主流兼容端点都认 tools[].function.strict（约束解码）。
+    #: 应急开关 IHUI_TOOL_STRICT=0 可整体关掉（字段被拒时不用改代码）。
+    supports_tool_strict = True
+
+    def _tool_strict_enabled(self) -> bool:
+        """strict 开关：环境变量优先，否则按 provider 能力。"""
+        raw = os.environ.get("IHUI_TOOL_STRICT", "").strip().lower()
+        if raw in {"0", "false", "off", "no"}:
+            return False
+        if raw in {"1", "true", "on", "yes"}:
+            return True
+        return bool(type(self).supports_tool_strict)
 
     def __init__(self, api_key: str, api_base: str | None = None, timeout: float = 60.0):
         super().__init__(api_key, api_base, timeout)
@@ -73,7 +106,7 @@ class OpenAIProvider(BaseProvider):
         }
         # function calling:OpenAI 用 JSON schema 格式,直接透传 tools/tool_choice
         if tools:
-            payload["tools"] = tools
+            payload["tools"] = _with_strict(tools) if self._tool_strict_enabled() else tools
             if "tool_choice" in kwargs:
                 payload["tool_choice"] = kwargs.pop("tool_choice")
         # stream options:流式时在最后一帧返回 usage

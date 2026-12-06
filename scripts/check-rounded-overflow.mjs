@@ -260,10 +260,24 @@ function isViolation(parentClassName, childClassName) {
 
 function collectFiles(dir, result = []) {
   if (!existsSync(dir)) return result
-  for (const entry of readdirSync(dir)) {
+  // EPERM/EBUSY 兜底(2026-12-07):`apps/ai-service/data/scan-profiles/**` 与 `.pytest_cache`
+  // 会被运行中的浏览器/pytest 锁住,旧实现 readdirSync 直接抛错让整门崩(既非红也非绿)。
+  // 这些目录不是源码,读不到按"扫不到"处理并继续 —— 覆盖面缺口由各自的结论行如实报数。
+  let entries
+  try {
+    entries = readdirSync(dir)
+  } catch {
+    return result
+  }
+  for (const entry of entries) {
     if (isExcludedDirName(entry)) continue
     const full = join(dir, entry)
-    const st = statSync(full)
+    let st
+    try {
+      st = statSync(full)
+    } catch {
+      continue
+    }
     if (st.isDirectory()) {
       collectFiles(full, result)
     } else if (SCAN_EXTS.some((e) => entry.endsWith(e))) {

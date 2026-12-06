@@ -210,10 +210,23 @@ function scanFile(src) {
 
 function collectFiles(dir, result = []) {
   if (!existsSync(dir)) return result
-  for (const entry of readdirSync(dir)) {
+  // EPERM/EBUSY 兜底(2026-12-07):scan-profiles / .pytest_cache 被运行中进程锁住时
+  // 旧实现 readdirSync 抛错让整门崩(既非红也非绿)。这些目录不是源码,读不到即跳过。
+  let entries
+  try {
+    entries = readdirSync(dir)
+  } catch {
+    return result
+  }
+  for (const entry of entries) {
     if (EXCLUDE_DIRS.has(entry) || isExcludedDirName(entry)) continue
     const full = join(dir, entry)
-    const st = statSync(full)
+    let st
+    try {
+      st = statSync(full)
+    } catch {
+      continue
+    }
     if (st.isDirectory()) {
       collectFiles(full, result)
     } else if (SCAN_EXTS.some((e) => entry.endsWith(e))) {

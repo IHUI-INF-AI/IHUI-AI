@@ -330,13 +330,9 @@ module.exports = ({ config }) => {
       './plugins/withAutoInstaller.cjs',
       // 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)
       // 字体文件:assets/fonts/AlimamaFangYuanTiVF-Thin.ttf
-      // build-time linking,font-family 名称取字体内部 PostScript name
-      [
-        'expo-font',
-        {
-          fonts: ['./assets/fonts/AlimamaFangYuanTiVF-Thin.ttf'],
-        },
-      ],
+      // 2026-12-07:移除 build-time expo-font 插件。运行时 App.tsx 的 useFonts 已 require
+      // 同一字体资产;插件会再把 7.4MB 字体以 res/DK.ttf 嵌一份,APK 内出现两份完全相同的
+      // 字体(实测 sha256 相同),纯属重复。保留运行时加载即可,字体名仍取 PostScript name。
       // 端侧小模型(2026-11-28):llama.rn 已安装才挂 plugin;未安装时整段为空,
       // 现有构建面逐字节不变。模型文件与启用步骤见 docs/engineering/on-device-model-rn-2026-11-28.md
       ...(hasLlamaRn()

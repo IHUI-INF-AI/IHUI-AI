@@ -205,7 +205,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
     },
     sessionRowActive: { backgroundColor: tk.surface.muted },
-    sessionBody: { flex: 1, gap: 2 },
+    sessionBody: { flex: 1, gap: rnSpacing['2xs'] },
     sessionTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -264,7 +264,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
     },
     agentBadgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     agentActionRow: {
-      marginTop: 2,
+      marginTop: rnSpacing['2xs'],
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
@@ -273,7 +273,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: 3,
-      paddingVertical: 2,
+      paddingVertical: rnSpacing['2xs'],
     },
     agentActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     // ── 删除二次确认(自绘,替代平台 Alert)──
@@ -386,7 +386,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.xs,
     },
     editorSwitchBox: {
-      marginTop: 2,
+      marginTop: rnSpacing['2xs'],
       width: 18,
       height: 18,
       borderRadius: rnRadius.md,
