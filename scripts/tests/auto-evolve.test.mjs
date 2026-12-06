@@ -1971,3 +1971,46 @@ test('⓮ 被上限掐死的一班归 cancelled:killed / 到顶 SIGTERM / 早退
   )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+test('Ⓡ 票类冷却:同类连续 N 轮无产出 ⇒ 停 H 小时;中间出一次成功就清零(2026-12-06 立)', async () => {
+  const ae = await import('../auto-evolve.mjs')
+  const WL = ['测试', 'i18n', '文档']
+  assert.equal(ae.classOfTicket('- [ ] O94 测试: 补断言', WL), '测试')
+  assert.equal(ae.classOfTicket('- [ ] 任意标题 **i18n** 说明', WL), 'i18n')
+  assert.equal(ae.classOfTicket('- [ ] 什么都没命中', WL), null)
+
+  const NOW = new Date('2026-12-06T12:00:00+08:00')
+  const rows = [
+    { action: 'session-no-progress', ts: '2026-12-05T10:00:00+08:00', ticketLine: '测试: 甲' },
+    { action: 'session-no-write', ts: '2026-12-06T09:00:00+08:00', ticketLine: '测试: 乙' },
+    { action: 'session-no-progress', ts: '2026-12-06T10:00:00+08:00', ticketLine: '测试: 丙' },
+  ]
+  const classOf = (t) => ae.classOfTicket(t, WL)
+  const cool = ae.classCoolingOf(rows, '测试', { limit: 3, cooldownHours: 24, now: NOW, classOf })
+  assert.equal(cool.cooling, true, '连续三轮没产出必须冷却:' + JSON.stringify(cool))
+  assert.equal(cool.streak, 3)
+  assert.equal(cool.until, '2026-12-07T02:00:00.000Z', '到期 = 末次 + 24h(UTC 口径)')
+
+  // 中间出现一次成功 ⇒ 连续被打断,不得继续冷却
+  const broken = [...rows, { action: 'session-ok', ts: '2026-12-06T11:00:00+08:00', ticketLine: '测试: 丁' }]
+  assert.equal(
+    ae.classCoolingOf(broken, '测试', { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+    '成功一次必须清零连续计数',
+  )
+  // 不足门限 ⇒ 不拦
+  assert.equal(
+    ae.classCoolingOf(rows.slice(0, 2), '测试', { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+  )
+  // 取不到类名 ⇒ 不拦(不拿"判不出"去饿死环)
+  assert.equal(
+    ae.classCoolingOf(rows, null, { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+  )
+  // 别的类不受牵连
+  assert.equal(
+    ae.classCoolingOf(rows, 'i18n', { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+  )
+})

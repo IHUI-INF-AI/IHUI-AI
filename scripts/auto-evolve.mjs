@@ -410,6 +410,74 @@ export function matchWhitelist(rowText, patterns, explicitClasses = null) {
 }
 
 /**
+ * 票面 → 命中的**第一个**白名单类(与 matchWhitelist 完全同一份取词口径)。
+ * 白名单只答"能不能派",类级冷却要答"这一类最近有没有产出",所以必须取到类名而不是布尔。
+ */
+export function classOfTicket(rowText, patterns, explicitClasses = null) {
+  const m = explicitClasses === null ? /\*\*([^*]+)\*\*/.exec(String(rowText)) : null
+  const hay =
+    explicitClasses !== null
+      ? explicitClasses.join(' ').toLowerCase()
+      : (m ? m[1] : String(rowText).slice(0, 60)).toLowerCase()
+  const hit = patterns.find((p) => hay.includes(String(p).toLowerCase()))
+  return hit ? String(hit) : null
+}
+
+/**
+ * 票类级冷却(2026-12-06 立)。
+ *
+ * 立因(近 30 天台账现读):i18n 派 50 次 0 成功(36 次 no_progress)、索引 43 次 0 成功、
+ * readme 15 次全败、检索 14 次全败 —— 唯一有产出的是"测试"类(20%)。日预算只有 6 轮,
+ * 这些类每天都在把额度吃光而不产出。机制层先止血:**同一类连续 N 轮没有一次 session-ok**,
+ * 该类冷却 H 小时,不占当日票额;票行仍在,冷却到期自动回到派单面。
+ *
+ * 判据口径(§0.3):只认"连续"——中间出现一次 session-ok 就清零;行序取不到时间的一律不参与,
+ * 取不到类名的不拦(不拿"判不出"去饿死环)。
+ */
+export function classCoolingOf(
+  rows,
+  klass,
+  { limit = 3, cooldownHours = 24, now = new Date(), classOf } = {},
+) {
+  const blank = { cooling: false, streak: 0, until: null, lastAction: null, why: '' }
+  if (!klass) return { ...blank, why: '无类名(未命中白名单)⇒ 不拦' }
+  if (typeof classOf !== 'function') return { ...blank, why: 'classOf 缺失 ⇒ 未判定,不拦' }
+  const mine = (Array.isArray(rows) ? rows : [])
+    .filter(
+      (r) =>
+        r &&
+        String(r.action ?? '').startsWith('session') &&
+        r.ticketLine &&
+        classOf(String(r.ticketLine)) === klass,
+    )
+    .sort((a, b) => {
+      const ta = Date.parse(a.ts)
+      const tb = Date.parse(b.ts)
+      return (Number.isFinite(ta) ? ta : 0) - (Number.isFinite(tb) ? tb : 0)
+    })
+  if (!mine.length) return { ...blank, why: '该类无历史会话 ⇒ 不拦' }
+  let streak = 0
+  for (let i = mine.length - 1; i >= 0; i--) {
+    if (String(mine[i].action) === 'session-ok') break
+    streak++
+  }
+  const last = mine[mine.length - 1]
+  const lastTs = Date.parse(last.ts)
+  if (!Number.isFinite(lastTs)) return { ...blank, streak, why: '末次时刻不可解析 ⇒ 不拦' }
+  const untilMs = lastTs + Number(cooldownHours) * 3600_000
+  const cooling = streak >= Number(limit) && now.getTime() < untilMs
+  return {
+    cooling,
+    streak,
+    until: cooling ? new Date(untilMs).toISOString() : null,
+    lastAction: String(last.action),
+    why: cooling
+      ? `连续 ${streak} 轮无产出(末次 ${last.action})`
+      : `连续 ${streak} 轮 < 门限 ${limit} 或已到期`,
+  }
+}
+
+/**
  * 解析 plan-tasks 派单面输出:只认「判定面」标记之后的 `  L<行号>  - [ ] …` 登记行,
  * 元信息行(--exclude-inflight 摘除/惰判/剔除统计)一律忽略。
  */
@@ -3602,6 +3670,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     let landedSkipped = 0
     let supplyHoldSkipped = 0
     let placeholderSkipped = 0
+    let classCooled = 0
     for (const ticket of rows) {
       const key = ticketKeyOf(ticket.text)
       // 未取号占位行排在白名单判定**之前**:否则它会算进"命中白名单"里,
@@ -3619,6 +3688,33 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       if (!matchWhitelist(ticket.text, gates.ticketWhitelist, ticketClassesOf(ticket.text))) {
         console.log(`⏭ L${ticket.line} 未命中票类白名单 ⇒ 跳过(第一期保守起步)`)
         continue
+      }
+      // 2026-12-06:票类级冷却 —— 同一类连续 N 轮没有一次 session-ok ⇒ 该类先停 H 小时。
+      // 日预算只有 6 轮,而现读 i18n 类 50 派 0 成、索引 43 派 0 成:不能继续拿额度喂同一个坑。
+      // 票行不动,冷却到期自动回到派单面(§豁免必须会到期)。
+      {
+        const klass = classOfTicket(
+          ticket.text,
+          gates.ticketWhitelist,
+          ticketClassesOf(ticket.text),
+        )
+        const cool = classCoolingOf(ledger, klass, {
+          limit: gates.classFailureStreakLimit ?? 3,
+          cooldownHours: gates.classCooldownHours ?? 24,
+          classOf: (t) => classOfTicket(t, gates.ticketWhitelist, ticketClassesOf(t)),
+        })
+        if (cool.cooling) {
+          classCooled++
+          console.log(`⏭ L${ticket.line} 票类「${klass}」${cool.why} ⇒ 冷却至 ${cool.until},本轮不占额度`)
+          record({
+            mode: dryRun ? 'dryrun' : 'dispatch',
+            action: 'class-cooled',
+            ticketKey: key,
+            ticketLine: ticket.text.slice(0, 200),
+            why: `票类「${klass}」${cool.why} ⇒ 冷却至 ${cool.until}`,
+          })
+          continue
+        }
       }
       // 本环已把这张票的产物落进 HEAD 而票行还没结清 ⇒ 不再重派(判据单源见
       // `landedCommitOfTicket` 头注;取不到不拦,与"advisory 不饿死环"同一条失效方向)。
@@ -4113,7 +4209,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     })
     const whitelistHitCount = whitelistCensus.filter((c) => c.hits > 0).length
     console.log(
-      `ℹ 本轮无派发(未命中白名单或在封;其中已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistHitCount}/${whitelistCensus.length} 档`,
+      `ℹ 本轮无派发(未命中白名单或在封;其中票类冷却 ${classCooled} 枚 ⇒ 该类近期零产出先停、已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistHitCount}/${whitelistCensus.length} 档`,
     )
     // 供给腿(2026-12-04 立):只在真轮、且白名单零命中时跑。造出的票下一轮才进派单面,
     // 本轮不重读台账(那张票要经 plan-tasks 的归属/在飞/封禁全套过滤才可派,不能在这里抄近路)。
@@ -4154,7 +4250,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       ),
       // 供给腿读数:造了哪张票/为什么没造。不是"本轮派了谁",下一轮才可能派。
       supply: supply ?? null,
-      note: `${summary} / 已落地待结清跳过 ${landedSkipped} 枚 / 账面挂账跳过 ${supplyHoldSkipped} 枚 / 未取号占位跳过 ${placeholderSkipped} 枚`,
+      note: `${summary} / 票类冷却跳过 ${classCooled} 枚 / 已落地待结清跳过 ${landedSkipped} 枚 / 账面挂账跳过 ${supplyHoldSkipped} 枚 / 未取号占位跳过 ${placeholderSkipped} 枚`,
     })
     // 轮级终局:同型连续 N 轮(缺省 6 轮;现读调度节拍约每小时一轮 ⇒ 6 小时无人管即响)。
     // 与 runner-face-parked-round 同一条纪律:去重按**串首**、邮件不带 ticketKey、不摘任何豁免。
