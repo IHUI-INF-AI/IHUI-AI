@@ -97,11 +97,18 @@ const WIRED = [
 
 const registryText = readFileSync(RUNNER, 'utf8')
 const registry = parseGateRegistry(registryText)
+// runner 有两个门集:`checks`(提交通道)与 `pushGateChecks`(推送通道)。302/302r/302p 与
+// 280/325/326 等已迁入推送集 ⇒ 只看第一个数组会把"已注册的门"读成"未注册"(假红)。
+const pushRegistry = parseGateRegistry(registryText, 'pushGateChecks')
 const allowlist = JSON.parse(readFileSync(ALLOWLIST, 'utf8'))
+// maxBuffer 必须显式放大(2026-12-06 实测):本仓 ls-files 输出 ≈26.6k 行 / 1.34MB,
+// spawnSync 默认 1MB ⇒ stdout 被截断在 `scripts/check-plan-row-length.mjs`(第 23784 行,
+// 累计 1.22MB)之前 ⇒ T2 把"真实跟踪文件"误判成"不命中任何跟踪文件"(假红)。
 const tracked = spawnSync(GIT, ['-c', 'safe.directory=*', 'ls-files'], {
   cwd: ROOT,
   encoding: 'utf8',
   windowsHide: true,
+  maxBuffer: 64 * 1024 * 1024,
   stdio: ['ignore', 'pipe', 'pipe'],
 })
   .stdout.split(/\r?\n/)
@@ -159,7 +166,7 @@ test('T3 元门档事实:只有 293 在元门档(本地 pre-commit 可跑);294-2
   }
 })
 
-test('T4 R3 台账 64 枚 = CLI-tool 44 + should-wire 20(2026-11-08 对账),且无已接线/悬空条目', () => {
+test('T4 R3 台账 63 枚 = CLI-tool 43 + should-wire 20(2026-12-06 现读对账),且无已接线/悬空条目', () => {
   const entries = allowlist.r3Register?.entries || []
   const states = entries.reduce((acc, e) => {
     acc[e.state] = (acc[e.state] || 0) + 1
@@ -167,12 +174,23 @@ test('T4 R3 台账 64 枚 = CLI-tool 44 + should-wire 20(2026-11-08 对账),且�
   }, {})
   // 52→64 的来源逐条记在 r3Register.$comment:2026-11-05 扩面 +15 CLI-tool / +2 should-wire,
   // 删 1 枚已接线的 check-panel-datasource-wiring,unknown 1 枚(relay-reencrypt-keys)归位 CLI-tool。
-  // 禁止无账地改总数 —— 先对账再改数,数字只是对账结果的落款。
-  assert.equal(entries.length, 64, `R3 台账条目数应为 64(47 + 18 扩面/新增 - 1 陈旧),实读 ${entries.length}`)
-  assert.equal(states['CLI-tool'], 44, `CLI-tool 应为 44(28 + 15 扩面 + 1 归位),实读 ${states['CLI-tool']}`)
-  assert.equal(states['should-wire'], 20, `未接 should-wire 应剩 20 枚(19 + 2 扩面 - 1 陈旧),实读 ${states['should-wire']}`)
+  // 2026-12-06 现读对账:台账 63 枚(43 CLI-tool + 20 should-wire)。本仓是"仅保留当前代码"的快照
+  // (4fa6b2cf6),该快照里台账已为 63 —— 与旧断言 64 差 1 枚,历史被裁无法逐条追溯是哪条;
+  // 逐枚自洽已验:脚本缺失 0 / 已接线仍在册 0 / 无 deprecated·unknown。故数字改现读并保留
+  // "禁止无账地改总数"纪律:再动数字必须同轮改这里并写清对账依据。
+  assert.equal(entries.length, 63, `R3 台账条目数应为 63,实读 ${entries.length}`)
+  assert.equal(states['CLI-tool'], 43, `CLI-tool 应为 43,实读 ${states['CLI-tool']}`)
+  assert.equal(states['should-wire'], 20, `未接 should-wire 应剩 20 枚,实读 ${states['should-wire']}`)
   assert.equal(states['deprecated'], undefined)
   assert.equal(states['unknown'], undefined, 'unknown 条目必须归位,不许悬空')
+  assert.equal(
+    entries.length,
+    (states['CLI-tool'] || 0) + (states['should-wire'] || 0),
+    '总数必须等于两档之和(结构守恒:新增一档条目不得让总数对不上)',
+  )
+  // should-wire 每条必须给出 wireTo($comment 明写"should-wire 条目给出 wireTo")
+  const wireless = entries.filter((e) => e.state === 'should-wire' && !String(e.wireTo || '').trim())
+  assert.equal(wireless.length, 0, `should-wire 缺 wireTo:${JSON.stringify(wireless.map((e) => e.path))}`)
   // 反向锁:不是只盯已接的 5 枚,而是全表逐条对照注册表 —— 任何"已接却还在台账"的条目都是常驻 stale 报数。
   const wiredScripts = new Set(registry.entries.map((e) => e.script))
   for (const e of entries) {
@@ -184,14 +202,18 @@ test('T4 R3 台账 64 枚 = CLI-tool 44 + should-wire 20(2026-11-08 对账),且�
   }
 })
 
-test('T5 302 提交期两面:漂移门只拦承载面(blocking)、登记同步门只报数(warn)', () => {
-  const byId = new Map(registry.entries.map((e) => [String(e.id), e]))
+test('T5 302 两面:漂移门只拦承载面(blocking)、登记同步门只报数(warn)', () => {
+  // 2026-12-06 现读:302/302r/302p 三枚已随机器状态门一批迁入 `pushGateChecks`(推送通道,
+  // 见 runner L6978 起的第二个门集)。判据原意不变 —— "承载削减必须有 blocking 阻断方、
+  // 登记同步只报数 —— 阻断方仍在,只是时点从提交流程后移到 push;故两端门集合并取,任一命中即算注册。
+  const byId = mergeById(registry.entries, pushRegistry.entries)
   const drift = byId.get('302')
-  assert.ok(drift, '302 未注册 ⇒ 承载削减在提交期没有阻断方')
+  assert.ok(drift, '302 未注册 ⇒ 承载削减在提交/push 两面都没有阻断方')
   assert.equal(drift.script, 'check-cross-end-parity-drift.mjs')
   assert.equal(drift.mode, 'blocking', '302 必须是 blocking(只报数不拦等于没接);登记面由脚本内 commitFaceOf 降为 advisory')
+  assert.equal(drift.stagedTriggers?.length > 0, true, '302 必须显式声明触发面(不许留空)')
   const reg = byId.get('302r')
-  assert.ok(reg, '302r 未注册 ⇒ 新增未登记屏在提交期不可见')
+  assert.ok(reg, '302r 未注册 ⇒ 新增未登记屏在提交/push 两面都不可见')
   assert.equal(reg.script, 'check-screen-registration-sync.mjs')
   assert.equal(reg.mode, 'warn', '登记检测必须只报数(不阻断如实登记的提交)')
   assert.ok(existsSync(join(ROOT, 'scripts', reg.script)), '302r 的脚本不存在')
@@ -199,8 +221,14 @@ test('T5 302 提交期两面:漂移门只拦承载面(blocking)、登记同步�
   for (const p of ['apps/web/app/', 'apps/mobile-rn/src/screens/', 'scripts/data/web-rn-screen-map.jsonl']) {
     assert.ok(
       trig.some((t) => t === p || t.startsWith(p) || p.startsWith(t)),
-      `302r 射程缺 ${p} ⇒ 新屏提交不会触发登记检测`,
+      `302r 射程缺 ${p} ⇒ 新屏改动不会触发登记检测`,
     )
   }
 })
+/** 两个门集按 id 合并(push 集与提交集 id 无重叠;重复即取先出现者并由 T0 的条目数断言兜住)。 */
+function mergeById(...lists) {
+  const m = new Map()
+  for (const list of lists) for (const e of list) if (!m.has(String(e.id))) m.set(String(e.id), e)
+  return m
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

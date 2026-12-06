@@ -8609,7 +8609,10 @@ export function auditSmsChannelHealth(opts = {}) {
  * 提交链门判的是文本,结构上判不出"这台机此刻能不能起会话" ⇒ 按 §12e 不能做成 blocking 门。
  * 病灶实测:auto-evolve 48 轮派发仅 1 成功,持续 6 天无任何判据在跑 —— 失败被记成"票失败"并封票,
  * 真因一行也没被点名。本函数是这条尺子唯一调度器。
- * drift ⇒ 经到人通道(身份 = state+维度名+计数,不掺时刻/明细,§5e-3);unjudged ⇒ 只写日志(§0.3)。
+ * drift ⇒ 经到人通道(身份 = state+维度名+计数,不掺时刻/明细,§5e-3);
+ * 盲区四型(尺子不在位 / 结论解析不出 / unjudged / 派发异常)一律**到人**,
+ * 身份取 `AUTONOMY_LEG_BLIND_IDENTITIES` 的固定串(§5e-3 同族)。"只写日志"那一档已于 2026-11-05 废止:
+ * 审计席实测四型当时零邮件零维度,把环弄瞎比让环报红容易。
  */
 const AUTONOMY_HEALTH_TICK = join(WORKTREE, '.ihui-agent', 'state', 'autonomy-leg-health-tick.ts')
 const AUTONOMY_HEALTH_LAST = join(WORKTREE, '.ihui-agent', 'state', 'autonomy-leg-health-last.json')
@@ -8617,6 +8620,33 @@ const AUTONOMY_HEALTH_INTERVAL_MS = Number(
   process.env.IHUI_AUTONOMY_HEALTH_INTERVAL_MS || 30 * 60 * 1000,
 )
 const AUTONOMY_HEALTH_TIMEOUT_MS = Number(process.env.IHUI_AUTONOMY_HEALTH_TIMEOUT_MS || 240_000)
+
+/**
+ * 盲区四型的**稳定身份**（§5e-3：dedupKey 不掺计数 / 时刻 / sha / 明细——那些是会抖动的东西）。
+ *
+ * 立因（2026-11-05 审计席实测，契约测试 `scripts/tests/autonomy-leg-health-dispatch.test.mjs` D3–D5/W2 锁定）：
+ * 尺子不在位 / 结论解析不出 / unjudged / 派发抛异常四型当时**零邮件、零维度、零台账 action**
+ * ⇒ 底下 12 条腿有没有漂无人判——"把环弄瞎"比"让环报红"容易，这是结构性漏洞。
+ * 故四型一律到人，且身份是固定串（同型 4h 内只寄一封，不因明细抖动反复喊）。
+ */
+export const AUTONOMY_LEG_BLIND_IDENTITIES = Object.freeze({
+  'ruler-missing': 'autonomy-leg-health;blind=ruler-missing',
+  unjudged: 'autonomy-leg-health;blind=unjudged',
+  unparsed: 'autonomy-leg-health;blind=unparsed',
+  'dispatch-error': 'autonomy-leg-health;blind=dispatch-error',
+})
+
+/** 盲区到人的单一出口（四型共用同一版式；身份表只在上面一处）。 */
+function notifyLegBlind(kind, { notify, logger, detail = '' }) {
+  const dedupKey = AUTONOMY_LEG_BLIND_IDENTITIES[kind]
+  if (!dedupKey) throw new Error(`未知盲区类型:${kind}`)
+  notify(
+    '发起腿健康判据"瞎了"（不等于健康，等于这条链无人判）',
+    `盲区类型:${kind}\n${detail ? `现场:${detail}\n` : ''}含义:本轮没得出结论，不是"没问题"—— 底下腿有没有漂，此刻无人判。\n尺子:scripts/check-autonomy-leg-health.mjs\n取证:node scripts/check-autonomy-leg-health.mjs --json`,
+    { severity: 'critical', dedupKey },
+  )
+  logger(`⚠️ 发起腿健康盲区(${kind})已到人:${dedupKey}${detail ? ` — ${detail}` : ''}`)
+}
 
 export function sweepAutonomyLegHealth(opts = {}) {
   const {
@@ -8633,6 +8663,12 @@ export function sweepAutonomyLegHealth(opts = {}) {
     logger(
       'ℹ️ 发起腿健康:尺子脚本不在位(scripts/check-autonomy-leg-health.mjs)⇒ 本轮跳过,不记为已探测',
     )
+    // 尺子不在位 = 这条链整轮无人判,必须到人（W2/D 组契约:盲区不许只在本地日志里烂掉）
+    try {
+      notifyLegBlind('ruler-missing', { notify, logger })
+    } catch {
+      /* 发信腿自身失败不能改变"未派生"的结论,也不能吞掉原返回值 */
+    }
     return { ran: false, why: '尺子脚本不在位' }
   }
   let lastTick = NaN
@@ -8674,9 +8710,14 @@ export function sweepAutonomyLegHealth(opts = {}) {
       /* 落到未判定 */
     }
     if (!parsed || !['ok', 'drift', 'unjudged'].includes(parsed.verdict)) {
-      logger(
-        `⚠️ 发起腿健康未产出结论(未判定,不记为已探测):rc=${call.status} ${([call.stderr, call.stdout].filter(Boolean).join(' ⊕ ') || '(无输出)').split(/\r?\n/)[0].slice(0, 140)}`,
-      )
+      const why = `rc=${call.status} ${([call.stderr, call.stdout].filter(Boolean).join(' ⊕ ') || '(无输出)').split(/\r?\n/)[0].slice(0, 140)}`
+      logger(`⚠️ 发起腿健康未产出结论(未判定,不记为已探测):${why}`)
+      // 结论解析不出 = 尺子哑了,必须到人（旧契约"只写日志"已废,见 D4）
+      try {
+        notifyLegBlind('unparsed', { notify, logger, detail: why.slice(0, 200) })
+      } catch {
+        /* 发信腿失败不改变未判定结论 */
+      }
       return { ran: true, judged: false, why: '结论不可解析' }
     }
     try {
@@ -8703,13 +8744,27 @@ export function sweepAutonomyLegHealth(opts = {}) {
       return { ran: true, judged: true, breaches: bad.length, unjudged: 0 }
     }
     if (parsed.verdict === 'unjudged') {
-      logger(`ℹ️ 发起腿健康:未判定 —— ${(parsed.summary || '无原因').slice(0, 200)}`)
+      const why = String(parsed.summary || '无原因').slice(0, 200)
+      logger(`⚠️ 发起腿健康:未判定 —— ${why}`)
+      // unjudged ≠ 健康:必须到人（D3;旧契约"只写日志"是审计席实测到的结构性漏洞）
+      try {
+        notifyLegBlind('unjudged', { notify, logger, detail: why })
+      } catch {
+        /* 发信腿失败不改变未判定结论 */
+      }
       return { ran: true, judged: false, why: '未判定' }
     }
     logger(`✅ 发起腿健康:${(parsed.summary || '').slice(0, 160)}`)
     return { ran: true, judged: true, breaches: 0, unjudged: 0 }
   } catch (e) {
-    logger('⚠️ 发起腿健康派发失败(不阻断其余守护): ' + String((e && e.message) || e).slice(0, 160))
+    const why = String((e && e.message) || e).slice(0, 160)
+    logger('⚠️ 发起腿健康派发失败(不阻断其余守护): ' + why)
+    // 派发抛异常 = 本轮压根没跑成,必须到人（D5;不许把"没跑"记成"健康"）
+    try {
+      notifyLegBlind('dispatch-error', { notify, logger, detail: why })
+    } catch {
+      /* 发信腿失败不改变"未派生"结论 */
+    }
     return { ran: false, why: '派发异常' }
   }
 }

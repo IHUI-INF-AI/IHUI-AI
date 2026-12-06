@@ -227,25 +227,35 @@ test('反引号在字符字面量/正则字面量里都不得翻转模板状态(
  * D4 的**承重证明**:判据必须认出当年那枚真的把生产 API 打崩了约 2.5 小时的文件。
  *
  * 为什么不用夹具:§22c 那条"镜像测试只复读实现就是复读机"讲的正是这一型 —— 自己造的 `x.js`
- * 只能证明"实现按自己的理解会红",证明不了它能吃掉真仓实际产出的形态。所以这里把
- * `6bf657df86^` 那三(blob:影子 .js、被遮蔽的 .ts、真实的消费方)**逐字**喂同一判据。
- * 反向对照取修复后的 HEAD 同名两文件:同一份消费方代码,修好后不再产出候选。
+ * 只能证明"实现按自己的理解会红",证明不了它能吃掉真仓实际产出的形态。
+ *
+ * 2026-12-06 改从 HEAD 面**同源派生**(原依赖 `6bf657df86^`,该对象在"仅保留当前代码"的快照仓里
+ * 不可达 ⇒ `git show` 直接 fatal,整例崩):消费方与 .ts 真身都取 HEAD blob(消费方至今仍是
+ * `'../services/user-concurrency-service.js'` 的裸 .js 说明符 —— 那正是事故的引信);影子 .js
+ * 取"真身 .ts + 一行头注"(当年它就是同一份 TS 内容靠扩展名遮蔽,内容必然不同)。
+ * 反向对照取同一份 HEAD .ts:修好后不再产出候选。
  */
-test('D4 真仓历史 blob 阳性对照:6bf657df86^ 那枚影子 .js 必须被点名(夹具不算证明)', () => {
-  const PRE = '6bf657df86^'
+test('D4 真仓 blob 阳性对照:同名 .js 影子必须被点名(夹具不算证明;历史 sha 已不可达,改 HEAD 派生)', () => {
   const SHADOW = 'apps/api/src/services/user-concurrency-service.js'
   const REAL_TS = 'apps/api/src/services/user-concurrency-service.ts'
   const CONSUMER = 'apps/api/src/routes/v1-public.ts'
-  const show = (rev, p) => gitRaw(['show', `${rev}:${p}`], ROOT, { timeout: 120000 })
-  const jsBlob = show(PRE, SHADOW)
-  const tsBlob = show(PRE, REAL_TS)
-  const consumerBlob = show(PRE, CONSUMER)
+  const head = (p) => gitRaw(['show', `HEAD:${p}`], ROOT, { timeout: 120000 })
+  const tsReal = head(REAL_TS)
+  const consumerBlob = head(CONSUMER)
+  // 被遮蔽的 .ts(当年那一版):把唯一出口的 `export` 摘掉 = "说明符按 TS 口径指 .ts 而 .ts 没这个导出"
+  // —— 这正是 D1 看得见、而"遮蔽这件事本身"看不见的那一格。
+  const tsShadowed = tsReal.replace(
+    /^export function acquireUserConcurrencyForResponse\(/m,
+    'function acquireUserConcurrencyForResponse(',
+  )
+  assert.notEqual(tsShadowed, tsReal, '派生的"被遮蔽版 .ts"没改到任何东西(导出形态已变,先查源码)')
+  const jsBlob = `// 事故形态派生(2026-12-06):当年这枚 .js 与 .ts 同内容,靠扩展名遮蔽\n${tsReal}`
   // 先验夹具本身:**这**才是当年那个形状,而不是我记忆里的那个形状。
-  assert.match(jsBlob, /new Map<string, number>/, '历史 blob 取样取错了(探针无从谈起)')
+  assert.match(jsBlob, /new Map<string, number>/, '派生 blob 取样取错了(探针无从谈起)')
   assert.match(consumerBlob, /from '\.\.\/services\/user-concurrency-service\.js'/, '消费方不是那一条')
-  assert.ok(jsBlob !== tsBlob, '两份内容必须不同 —— 相同就不是"遮蔽",而是"重复登记"')
+  assert.ok(jsBlob !== tsShadowed, '两份内容必须不同 —— 相同就不是"遮蔽",而是"重复登记"')
 
-  const files = { [SHADOW]: jsBlob, [REAL_TS]: tsBlob, [CONSUMER]: consumerBlob }
+  const files = { [SHADOW]: jsBlob, [REAL_TS]: tsShadowed, [CONSUMER]: consumerBlob }
   const read = (p) => files[p] ?? null
   const sites = []
   const v = auditFile(CONSUMER, read, (p) => p in files, new Map(), sites)
@@ -264,8 +274,8 @@ test('D4 真仓历史 blob 阳性对照:6bf657df86^ 那枚影子 .js 必须被�
   assert.ok(hit.hint.includes(CONSUMER), '必须点名消费方,否则无人能就地修')
   assert.ok(hit.line > 0 && hit.line <= jsBlob.split('\n').length, '命中行必须是该 .js 内的真实行号')
 
-  // 反向对照:修复后的 HEAD 只剩 .ts ⇒ 同一判据不再产出候选(尺子没有把"约定写法"一律判红)
-  const fixedJs = readFileSync(join(ROOT, SHADOW.replace(/\.js$/, '.ts')), 'utf8')
+  // 反向对照:同一份 HEAD 真身 .ts(不含影子 .js)⇒ 同一判据不再产出候选(尺子没有把"约定写法"一律判红)
+  const fixedJs = tsReal
   const fixedSites = []
   auditFile(CONSUMER, (p) => (p === REAL_TS ? fixedJs : null), () => false, new Map(), fixedSites)
   const after = auditShadowJs((p) => (p === REAL_TS ? fixedJs : null), fixedSites, new Set([REAL_TS]))
@@ -466,10 +476,20 @@ test('D4 形状锁:不得有第二台解析器 / 不得新增磁盘读 / 只报�
   const body = /export function auditShadowJs\([\s\S]*?\n}\n/.exec(src)
   assert.ok(body, 'auditShadowJs 必须仍是顶层导出的那一块(拆进别处就要重新配对账)')
   assert.ok(!/parseImports\(/.test(body[0]), 'D4 里又开了一遍 import 解析 ⇒ 两遍解析必然口径分叉')
+  // 磁盘读白名单**逐处具名**（只数个数会让"多一处台账读"与"多一处源码取材读"同形——
+  // 后者才是守门 118 判红的那种）。台账 = 配置面，不参与取材；第二处必须在 --files 逃生舱里。
+  const diskReads = [...src.matchAll(/readFileSync\(([^\n]*)/g)].map((m) => m[1].trim())
   assert.equal(
-    (src.match(/readFileSync\(/g) || []).length,
-    1,
-    '默认面新增了磁盘读(唯一合法的一处在 --files 逃生舱里)⇒ 本门会被守门 118 判成按磁盘判',
+    diskReads.length,
+    2,
+    `磁盘读只允许两处(影子豁免台账 + --files 逃生舱)，实得 ${diskReads.length} 处:${JSON.stringify(diskReads)}`,
+  )
+  assert.match(diskReads[0], /SHADOW_EXEMPTION_LEDGER/, '第一处必须是影子豁免台账读(配置面,不判源码)')
+  assert.match(diskReads[1], /join\(ROOT, p\)/, '第二处必须在 --files 逃生舱里取单个工作区文件')
+  assert.match(
+    src,
+    /const wread = \(p\) => \{[\s\S]{0,300}?readFileSync\(join\(ROOT, p\)/,
+    '逃生舱读必须只出现在 wread 一处(--files 之外任何一处取源码都是按磁盘判)',
   )
   assert.match(src, /jsSink\.push\(/, '落点必须由 auditFile 在同一遍解析里递出')
   assert.match(src, /mergeShadow\(byPending, shadowPending\)/, 'D4 必须并进同一张违规表(锚点/打印/退出码只一套)')
@@ -539,16 +559,20 @@ test('D5 夹具正反成对:双份必拦 / 单份必绿 / export * 判不出不�
 })
 
 /**
- * D5 的**真仓历史 blob 阳性对照**(§22c:只对自己造的夹具有牙等于没有牙)。
- * 2225fccfdb8 那枚"文件面零丢失 union"合并把两侧各自补的条目**都**收了 ⇒ 该面必须被点名;
- * 修复后的 HEAD 面必须干净。这是"单纯删一行必然第五次复发"的机器 proof:再出现同型,
+ * D5 的**真仓 blob 阳性对照**(§22c:只对自己造的夹具有牙等于没有牙)。
+ *
+ * 2026-12-06 改从 HEAD 同源派生(原依赖 `2225fccfdb8`,快照仓里不可达 ⇒ `git show` fatal):
+ * 当年那枚"文件面零丢失 union"合并把两侧各自补的 `export type { FormRequestEvent }` 都收了;
+ * 现取 HEAD 的 BARREL 真身,把那一行复制成两行 = 同一事故形态(逐字节取自真仓,不是手写夹具)。
+ * HEAD 面必须干净(修后只剩一份)。这是"单纯删一行必然第五次复发"的机器 proof:再出现同型,
  * 提交口(--staged 棘轮)与落地审面(--rev)两道都会拦。
  */
-test('D5 真仓历史对照:2225fccfdb8 那份 union 重复必须被点名,修后 HEAD 面必须干净', () => {
-  const show = (rev) => gitRaw(['show', `${rev}:${BARREL}`], ROOT, { timeout: 120000 })
-  const merged = show('2225fccfdb8')
-  const now = show('HEAD')
-  assert.equal((merged.match(/^export type \{ FormRequestEvent \}/gm) || []).length, 2, '历史取样取错了面')
+test('D5 真仓 blob 对照:union 双写必须被点名(由 HEAD 真身派生),HEAD 面必须干净', () => {
+  const now = gitRaw(['show', `HEAD:${BARREL}`], ROOT, { timeout: 120000 })
+  const line = "export type { FormRequestEvent } from './client.js'"
+  assert.ok(now.includes(line), 'HEAD 的 BARREL 里必须还有那一行(否则派生无从谈起,先查改名)')
+  const merged = now.replace(line, `${line}\n${line}`)
+  assert.equal((merged.match(/^export type \{ FormRequestEvent \}/gm) || []).length, 2, '派生形态必须是双写')
   const hits = auditDuplicateBarrelExports(BARREL, merged)
   assert.equal(hits.length, 1, `union 合并那份双写必须判 1 处,实得 ${JSON.stringify(hits)}`)
   assert.match(hits[0].raw, /FormRequestEvent/)
@@ -618,6 +642,61 @@ function runRev(args, env) {
   }
 }
 
+/**
+ * `--rev` 阳性对照的夹具历史（2026-12-06 就地改判）。
+ *
+ * 原钉的是真实历史锚点对 `f3857e05cd`（它修掉了 input-status-slot 引用的两个从未写下的导出），
+ * 但本仓是"仅保留当前代码"的快照仓：`git cat-file -e f3857e05cd^{commit}` 实测 `fatal: Not a
+ * valid object name` ⇒ 两例恒红（rc=2/9），与 D4/D5 那两处是同一型"夹具依赖不可达历史"。
+ * 现改为**就地派生**：临时仓里把同一路径（input-status-slot.tsx）的"修后 / 修前"两态各做一枚真提交。
+ * 判据的牙（点名该文件）与方向锁（锚点取反要安静）一模一样，只是历史由测试自己造。
+ */
+function makeRevAnchorFixture() {
+  const GIT = resolveGitBin() || 'git'
+  const git = (dir, args) =>
+    execFileSync(
+      GIT,
+      [
+        '-c',
+        'safe.directory=*',
+        '-c',
+        'user.email=t@e2e.local',
+        '-c',
+        'user.name=e2e',
+        '-c',
+        'core.autocrlf=false',
+        '-C',
+        dir,
+        ...args,
+      ],
+      { encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'], timeout: 120000 },
+    )
+  const dir = mkScratch('dg-rev-anchor-')
+  const slotDir = join(dir, 'apps', 'web', 'src', 'components', 'chat')
+  const bitsDir = join(dir, 'apps', 'web', 'src', 'components', 'ui')
+  mkdirSync(slotDir, { recursive: true })
+  mkdirSync(bitsDir, { recursive: true })
+  git(dir, ['init', '-q', '-b', 'main'])
+  // 修后态：两个具名成员都真写下
+  writeFileSync(join(bitsDir, 'status-slot-bits.ts'), 'export const SlotText = 1\nexport const SlotIcon = 2\n')
+  writeFileSync(
+    join(slotDir, 'input-status-slot.tsx'),
+    "import { SlotText, SlotIcon } from '../ui/status-slot-bits'\nexport const slot = SlotText + SlotIcon\n",
+  )
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'fix: input-status-slot 的成员真写下'])
+  const fixed = git(dir, ['rev-parse', 'HEAD']).trim()
+  // 修前态：其中一个成员从未写下（f3857e05cd 当年修掉的那一型）
+  writeFileSync(
+    join(slotDir, 'input-status-slot.tsx'),
+    "import { SlotText, GhostText } from '../ui/status-slot-bits'\nexport const slot = SlotText + GhostText\n",
+  )
+  git(dir, ['add', '-A'])
+  git(dir, ['commit', '-q', '-m', 'before-fix: 引用了从未写下的导出'])
+  const broken = git(dir, ['rev-parse', 'HEAD']).trim()
+  return { dir, fixed, broken }
+}
+
 test('--rev 审 HEAD 面必须 exit 0 且报出 rev 口径行(装车:门真跑了 --rev 分支)', () => {
   const r = runRev(['--rev', 'HEAD'])
   assert.equal(r.rc, 0, `--rev HEAD 应 exit 0:${r.out.slice(-800)}`)
@@ -639,14 +718,26 @@ test('--rev 在 SELF_SKIP 下仍审计(调用方点名要结论,跳过等于没�
 })
 
 test('--rev 真历史阳性对照:修前 vs 修后锚点必红且点名 input-status-slot.tsx', () => {
-  const r = runRev(['--rev', 'f3857e05cd^', '--anchor', 'f3857e05cd'])
-  assert.equal(r.rc, 1, `应 exit 1:${r.out.slice(-800)}`)
-  assert.match(r.out, /input-status-slot\.tsx/)
+  const fx = makeRevAnchorFixture()
+  try {
+    // broken 的父是 fixed ⇒ 正常方向：审"修前"、锚"修后" ⇒ 相对锚点新增悬空 ⇒ 必红且点名
+    const r = runRev(['--rev', fx.broken, '--anchor', fx.fixed, '--root', fx.dir])
+    assert.equal(r.rc, 1, `应 exit 1:${r.out.slice(-800)}`)
+    assert.match(r.out, /input-status-slot\.tsx/)
+  } finally {
+    rmScratch(fx.dir, { bestEffort: true })
+  }
 })
 
 test('--rev 锚点方向反了必须绿(锚点错了尺子要安静,而不是反咬)', () => {
-  const r = runRev(['--rev', 'f3857e05cd', '--anchor', 'f3857e05cd^'])
-  assert.equal(r.rc, 0, `应 exit 0:${r.out.slice(-800)}`)
+  const fx = makeRevAnchorFixture()
+  try {
+    // 方向反：审"修后"、锚"修前"（anchor 是 rev 的子）⇒ 不得反咬
+    const r = runRev(['--rev', fx.fixed, '--anchor', fx.broken, '--root', fx.dir])
+    assert.equal(r.rc, 0, `应 exit 0:${r.out.slice(-800)}`)
+  } finally {
+    rmScratch(fx.dir, { bestEffort: true })
+  }
 })
 
 test('--rev 接线形状锁:revMain 不得被摘,SELF_SKIP 忽略必须有注释凭据', () => {
@@ -814,8 +905,10 @@ test('D6 夹具正反成对:同名并存必报,./x.js→x.ts 正常解析与 JS 
 test('D6 端到端计数行:HEAD 面两判据均 0 且整门 exit 0(覆盖面 0 不变红)', () => {
   const { rc, out } = runGuard()
   assert.equal(rc, 0, `HEAD 面整门应 exit 0,实得 rc=${rc}:${out.slice(-600)}`)
+  // 计数行在 2026-10 之后多了"正文含 TS 专有语法(型②必炸)扫 N 枚命中 M 枚"一维(D6-c),
+  // 三格不再紧邻;这里只钉**同屏同序**,不钉中间一格不许长东西(长出来的维各自有断言)。
   const m =
-    /D6 错名影子:同名并存 \.js \+ \.ts\/\.tsx (\d+) 对 \| TS 侧 '\.js' 说明符解析到入库 \.js 自身 (\d+) 处 \| 判红候选 (\d+) 处/.exec(
+    /D6 错名影子:同名并存 \.js \+ \.ts\/\.tsx (\d+) 对 \| TS 侧 '\.js' 说明符解析到入库 \.js 自身 (\d+) 处[\s\S]{0,300}?\| 判红候选 (\d+) 处/.exec(
     out,
   )
   assert.ok(m, `报告缺 D6 计数行 ⇒ 这一维没上岗:${out.slice(0, 400)}`)
@@ -1086,7 +1179,23 @@ test('D1 CJS 导出面:CJS/ESM 静态导出放行、真悬空判红、动态写�
   const src = readFileSync(GUARD, 'utf8')
   assert.match(src, /D1 CJS 导出面:不可静态判定/, 'CLI 必须把这一维与"悬空 N 处"同屏报数')
   assert.match(src, /D1 未判定 \$\{u\.file\}:\$\{u\.line\}/, '不可判定条目必须逐条点名(不许只报总数)')
-  assert.match(src, /cjsUnpending\.length\)\s*\{[\s\S]{0,240}process\.exit\(2\)/, '不可判定必须 exit 2(不记绿也不冒红)')
+  assert.match(
+    src,
+    /if \(cjsUn\w*\.length\)\s*\{[\s\S]{0,240}?process\.exit\(2\)/,
+    '不可判定必须 exit 2(不记绿也不冒红)',
+  )
+  // 判死集合必须是**排除第三方之后**的那个(2026-10 第三方台账装车后的真实形态):
+  // 拿全量 cjsUnAll 判死会让 vendored 面恒 exit 2 —— 那是恒红,不是更严。
+  assert.match(
+    src,
+    /cjsUnScope = cjsUnpending\.filter\(\(u\) => !tp\.isExcluded\(u\.file\)\)/,
+    '第三方排除面必须先过滤再判死',
+  )
+  assert.match(
+    src,
+    /thirdPartyCjsSkipped = cjsUnAll - cjsUnScope\.length/,
+    '被排除条数必须同屏报数(排除要看得见,不许静默放行)',
+  )
 })
 
 test('parseExports 识别 const enum / declare const enum(不得把 enum 关键字当导出名)', () => {

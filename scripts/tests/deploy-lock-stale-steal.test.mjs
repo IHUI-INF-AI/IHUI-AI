@@ -172,11 +172,12 @@ test('⑤源码反向锁:removeLock 只剩"定义 + 持有者自释",抢占与�
   assert.ok(codeOnly.includes('const claim = claimStaleLock('), '代为收口/抢占两支都须接 claimStaleLock')
   assert.equal(
     (codeOnly.match(/claimStaleLock\(/g) || []).length,
-    4,
-    // G-412 加了第四支合法抢占路径(break-stale 人工出口),它同样**必须**走原子改名:
-    // 计数从 3 提到 4 是"分支变多"的如实登记,不是放宽 —— 方向仍是"每一支抢占/收口都要点名,
+    5,
+    // G-412 加了第四支合法抢占路径(break-stale 人工出口),它同样**必须**走原子改名;
+    // 其后 break-stale 在 Windows EPERM 场景加了重试(首调 + 重试各一次调用,同一分支):
+    // 计数从 4 提到 5 是"调用点变多"的如实登记,不是放宽 —— 方向仍是"每一支抢占/收口都要点名,
     // 任何一支回到直接 removeLock 就红(上面 calls<=2 那条)";若将来摘掉某支,这条照样红。
-    '定义 1 处 + acquire 抢占 1 处 + release 代为收口 1 处 + break-stale 人工出口 1 处,少一处就是有一支又回到直接删',
+    '定义 1 处 + acquire 抢占 1 处 + release 代为收口 1 处 + break-stale 人工出口 2 处(首调 + EPERM 重试),少一处就是有一支又回到直接删',
   )
   // G-412 反向锁:break-stale 这支自己也得守规矩 —— 带理由、先归档、走 claimStaleLock,
   // 空理由即拒绝(按函数体切片钉形态,不做跨全文的近似正则)。

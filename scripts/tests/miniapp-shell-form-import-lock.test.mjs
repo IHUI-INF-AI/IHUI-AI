@@ -71,14 +71,21 @@ test('L2 门体冷启动不再以 SyntaxError 结束:退出码 ∈{0,1} 且无�
 })
 
 test('L3 镜像测试套件可加载(它同样直接 import retirementShortfall)', () => {
+  // 模式按"T22 + 空格边界"选(`^T22$` 已失效:现名是 `T22 S2「可摘」真值锁:…`,精确等于会选 0 枚);
+  // 空格边界保证不误伤同族的 T22b。
   const r = spawnSync(
     process.execPath,
-    ['--test', '--test-name-pattern', '^T22$', join(ROOT, 'scripts', 'tests', 'miniapp-shell-form.test.mjs')],
+    ['--test', '--test-name-pattern', '^T22\\s', join(ROOT, 'scripts', 'tests', 'miniapp-shell-form.test.mjs')],
     { cwd: ROOT, encoding: 'utf8', windowsHide: true, env: spawnEnv() },
   )
   const all = `${r.stdout ?? ''}${r.stderr ?? ''}`
   assert.doesNotMatch(all, /skipping running files/, '孙辈 runner 继承 NODE_TEST_CONTEXT 静默空转 ⇒ 锁失牙')
-  assert.match(all, /ℹ tests 1/, '必须真选中恰好一枚 T22(0 枚 = 空转,§0.3 判死不记绿)')
+  // reporter 两形态都收:管道下是 TAP(`# tests 1`),TTY 下是 spec(`ℹ tests 1`)——只认一种会在另一种上假红。
+  assert.match(
+    all,
+    /(?:ℹ|#) tests 1/,
+    '必须真选中恰好一枚 T22(0 枚 = 空转,§0.3 判死不记绿)',
+  )
   assert.doesNotMatch(all, /does not provide an export named/, '镜像测试加载期断链 ⇒ 与 L1 同一格回归')
   assert.equal(r.status, 0, `T22(纯函数真值锁,不读词包)必须绿;现读 rc=${String(r.status)}`)
 })

@@ -252,24 +252,40 @@ ok(
     )
   })(),
 )
+// L2 口径于 2026-11-21(第 66 项)演进过一遍,这里钉的是**演进后的真实形态**,不是放宽:
+// 旧档把"全期累计落地 0"直接判 drift,而它读的是全期存量 —— 存量修好后其后一枚会话都没跑过,
+// 判据仍然红 ⇒ 恒红门(§0.2/§12e)。现档:每轮都"答了话"(拒绝)且最后一条落账行晚于最后一次
+// session-ok ⇒ 属"会话成功但清单缺失"的历史存量,unjudged 并**点名拒绝分布**(照实报数不冒充产出);
+// 只有"新的会交产物的会话之后落账腿静默"才 drift(L2b 钉这一档,判据不是恒不红)。
+const L2_EV = []
+for (let i = 0; i < 9; i++) {
+  L2_EV.push({ action: 'session-ok', ticketKey: `k${i}`, ts: `2026-11-04T0${i}:00:00.000Z` })
+  L2_EV.push({
+    action: 'artifact-manifest-missing',
+    ticketKey: `k${i}`,
+    ts: `2026-11-04T0${i}:00:05.000Z`,
+  })
+}
 ok(
-  'L2 真况回放:9 枚会话结果档而落地档 0 ⇒ drift 且点名拒绝分布',
+  'L2 真况回放:9 枚会话结果档而落地档 0 ⇒ 存量档 unjudged 且点名拒绝分布(不恒红、不冒充产出)',
   (() => {
-    const ev = []
-    for (let i = 0; i < 9; i++) {
-      ev.push({ action: 'session-ok', ticketKey: `k${i}`, ts: `2026-11-04T0${i}:00:00.000Z` })
-      ev.push({
-        action: 'artifact-manifest-missing',
-        ticketKey: `k${i}`,
-        ts: `2026-11-04T0${i}:00:05.000Z`,
-      })
-    }
-    const r = judgeArtifactLanding(ev, { sessionResultActions: S13 })
+    const r = judgeArtifactLanding(L2_EV, { sessionResultActions: S13 })
     return (
-      r.state === 'drift' &&
+      r.state === 'unjudged' &&
       r.readout.includes('artifact-manifest-missing×9') &&
+      r.readout.includes('历史存量') &&
       r.dim === 'A13-artifact-landing'
     )
+  })(),
+)
+ok(
+  'L2b 对照:同一批存量之后再来一枚更晚 session-ok 而落账腿静默 ⇒ 必须 drift(判据不是恒不红)',
+  (() => {
+    const r = judgeArtifactLanding(
+      [...L2_EV, { action: 'session-ok', ticketKey: 'k9', ts: '2026-11-04T09:00:00.000Z' }],
+      { sessionResultActions: S13 },
+    )
+    return r.state === 'drift' && r.readout.includes('之后落账腿一枚没落')
   })(),
 )
 ok(

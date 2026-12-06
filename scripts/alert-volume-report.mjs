@@ -451,7 +451,59 @@ export function parseAttestation(text, { nowMs, hours = 24, days = 7 }) {
  * 锚定放宽为 `行首 或 { / , 之后`(单行条目里 `script:` 不在行首);两个字段同行时按出现先后
  * 配对,顺序语义不变。撞号与"script 读到 null"都如实报出,不静默认领邻门。
  */
+/**
+ * 剥 JS 注释(行注释 `//` 与块注释 `/* … *\/`),字符串原样保留。
+ *
+ * 立因(2026-12-06 实测):`guardian-runner.mjs` 的**块注释**里留着一条历史示例
+ * (`id: '329p'` 与它的说明),旁路正则把它当真条目认了出来 —— 但该注释块里没有 `script`,
+ * 于是 `329p` 恒以 null 落在 map 里 ⇒ 真仓面出现"认出 id 却反查不到脚本"的假盲区(T15 红)。
+ * 只剥注释、不改条目语法本身;偏移用空格补齐,出错时仍能按原文定位。
+ */
+export function stripComments(text) {
+  const t = String(text ?? '')
+  let out = ''
+  let i = 0
+  while (i < t.length) {
+    const c = t[i]
+    if (c === "'" || c === '"' || c === '`') {
+      let j = i + 1
+      while (j < t.length) {
+        if (t[j] === '\\') {
+          j += 2
+          continue
+        }
+        if (t[j] === c) {
+          j += 1
+          break
+        }
+        j += 1
+      }
+      out += t.slice(i, j)
+      i = j
+      continue
+    }
+    if (c === '/' && t[i + 1] === '/') {
+      const nl = t.indexOf('\n', i)
+      const end = nl < 0 ? t.length : nl
+      out += ' '.repeat(end - i)
+      i = end
+      continue
+    }
+    if (c === '/' && t[i + 1] === '*') {
+      const close = t.indexOf('*/', i + 2)
+      const end = close < 0 ? t.length : close + 2
+      out += t.slice(i, end).replace(/[^\n]/g, ' ')
+      i = end
+      continue
+    }
+    out += c
+    i += 1
+  }
+  return out
+}
+
 export function parseRegistry(text) {
+  const src = stripComments(text)
   const re = /(?:^[ \t]*|[,{][ \t]*)(id|script):\s*(['"])([^'"]*)\2/gm
   const map = new Map()
   const dupIds = []
@@ -460,7 +512,7 @@ export function parseRegistry(text) {
     if (cur !== null && !map.has(cur)) map.set(cur, null)
   }
   let m
-  while ((m = re.exec(text))) {
+  while ((m = re.exec(src))) {
     const field = m[1]
     const val = m[3]
     if (field === 'id') {
@@ -1319,6 +1371,7 @@ export const __test__ = {
   findStorms,
   parseAttestation,
   parseRegistry,
+  stripComments,
   loadRegistry,
   interpretAlertState,
   interpretDedupe,

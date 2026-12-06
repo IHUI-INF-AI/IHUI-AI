@@ -8,7 +8,7 @@
  *   2 = 未判定)。安装器以 `dirname(fileURLToPath(import.meta.url))` 的上层为 ROOT、**不看 cwd**,
  *   所以每个用例都把安装器复制到 `<临时仓库>/scripts/` 再跑,绝不触碰真实仓库的 git 配置。
  *   - 非 git 目录 ⇒ exit 2(钩子齐不齐都不报绿)
- *   - 临时仓库未装 + 7 枚钩子齐全 ⇒ `--check` exit 1 且点名 core.hooksPath
+ *   - 临时仓库未装 + 9 枚钩子齐全 ⇒ `--check` exit 1 且点名 core.hooksPath
  *   - 安装 ⇒ exit 0、core.hooksPath 落成 `.husky`、`--check` 转绿、重复安装幂等
  *   - 缺一枚钩子 ⇒ exit 2、点名缺失项,且拒绝写入 core.hooksPath
  */
@@ -20,14 +20,19 @@ import { join, resolve } from 'node:path'
 import test from 'node:test'
 
 const INSTALLER_SRC = resolve(import.meta.dirname, '..', 'install-git-hooks.mjs')
+// 清单与源脚本 REQUIRED_HOOKS 同步(2026-12-06 现读 9 枚;2026-12-04 补的 pre-merge-commit
+// 与 reference-transaction 随事故登记加入)。漂移不会静默:少建一枚 ⇒ 安装器三态自检 exit 2 并点名,
+// 正是本文件的 T2/T3 会红 —— 改源清单必须同步这里。
 const REQUIRED_HOOKS = [
   'pre-commit',
   'commit-msg',
   'pre-push',
+  'pre-merge-commit',
   'post-commit',
   'post-merge',
   'post-checkout',
   'pre-rebase',
+  'reference-transaction',
 ]
 
 /** 剥掉会把 git 指向别处的环境变量,保证临时仓库自成一界 */

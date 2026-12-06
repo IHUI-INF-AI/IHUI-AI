@@ -61,6 +61,9 @@ import {
   openSync,
   readSync,
   closeSync,
+  mkdirSync,
+  writeFileSync,
+  rmSync,
 } from 'node:fs'
 import { join, dirname } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -1925,7 +1928,11 @@ async function selfTest() {
       console.log(`  ❌ ${n}`)
     }
   }
-  const root = 'D:\\IHUI-AI'
+  // 仓根一律从脚本自身位置推导(§18:生产启动器与脚本禁止写死任何盘符路径)。
+  // 历史:`const root = 'D:\\IHUI-AI'` 硬编码,换盘/换机后 selfTest 第一步读
+  // scripts/data/human-valve-list.json 就 ENOENT 整轮崩 ⇒ 自检"跑而未成"。
+  // 需要"不存在的仓根"的用例各自显式造(D:/Nope-Repo-ZZZ),不靠这条兜底。
+  const root = ROOT
   ok(
     'H1 现读活配置给三态之一(不猜)',
     (() => {
@@ -2958,10 +2965,36 @@ async function selfTest() {
   ok(
     'H58 日志 tail 真跑:读得到 UTC 行且有字节上限',
     (() => {
-      const p = join(ROOT, GUARDIAN_LOG_REL)
-      if (!existsSync(p)) return false
-      const t = readGuardianLogTail(p)
-      return t.length > 0 && t.length <= LOG_TAIL_BYTES && /\[\d{4}-\d{2}-\d{2}T[^\]]+Z\]/.test(t)
+      const real = join(ROOT, GUARDIAN_LOG_REL)
+      if (existsSync(real)) {
+        const t = readGuardianLogTail(real)
+        return t.length > 0 && t.length <= LOG_TAIL_BYTES && /\[\d{4}-\d{2}-\d{2}T[^\]]+Z\]/.test(t)
+      }
+      // 真实守护日志不在位(守护未运行 / 换机初装 / 日志被轮转)= 正常态,不是判据红:
+      // 本用例的原意是"readGuardianLogTail 只读尾部且截断",不是"本机此刻有守护在写日志"。
+      // 用 >LOG_TAIL_BYTES 的超限夹具走同一函数真跑:首行标记必须被切掉(证明是尾部读)、
+      // 保留字节必须 ≤ 上限、尾行 UTC 必须读得到。夹具用完即删。
+      const dir = join(ROOT, '.ihui-agent', 'tmp', 'goal-autonomy')
+      mkdirSync(dir, { recursive: true })
+      const p = join(dir, `guardian-log-tail-${process.pid}.log`)
+      const headMarker = '[2026-01-01T00:00:00.000Z] HEAD-MARKER-SHOULD-BE-CUT'
+      const pad = `${'x'.repeat(1024 * 1024)}\n`
+      const tailLines = Array.from(
+        { length: 5 },
+        (_, i) => `[2026-11-04T01:38:2${i}.893Z] ❓ leg-${i} 夹具行`,
+      ).join('\n')
+      writeFileSync(p, headMarker + '\n' + pad.repeat(5) + tailLines + '\n')
+      try {
+        const t = readGuardianLogTail(p)
+        return (
+          t.length > 0 &&
+          t.length <= LOG_TAIL_BYTES &&
+          !t.includes('HEAD-MARKER-SHOULD-BE-CUT') &&
+          /\[\d{4}-\d{2}-\d{2}T[^\]]+Z\]/.test(t)
+        )
+      } finally {
+        rmSync(p, { force: true })
+      }
     })(),
   )
   ok(
