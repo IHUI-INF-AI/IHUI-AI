@@ -314,6 +314,12 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
 
                 {parentItems.map((parent) => {
                   const ParentIcon = parent.icon
+                  // 父项本身是可点入口，若某个子项与父项同 href（如 /favorites、/user/profile、
+                  // /knowledge-base），再渲染一张子卡就是同一地址的两张入口卡。这里只保留
+                  // 父项链接，子项列表去掉同址项；入口不丢，重复不画。
+                  const children = (parent.children ?? []).filter(
+                    (child) => child.href !== parent.href,
+                  )
                   return (
                     <div key={`parent-${parent.href}`} className={HUB_TOKENS.parentPanel}>
                       <Link href={parent.href} className={HUB_TOKENS.parentLink}>
@@ -322,15 +328,17 @@ export function DomainHub({ title, description, icon, sections, className }: Dom
                         </span>
                         <span className={HUB_TOKENS.parentTitle}>{getLabel(parent)}</span>
                         <span className={HUB_TOKENS.parentCount}>
-                          {t('subItems', { count: parent.children?.length ?? 0 })}
+                          {t('subItems', { count: children.length })}
                         </span>
                         <ArrowRight className={HUB_TOKENS.cardArrow} aria-hidden="true" />
                       </Link>
-                      <div className={HUB_TOKENS.parentGrid}>
-                        {(parent.children ?? []).map((child) => (
-                          <HubCard key={child.href} item={child} label={getLabel(child)} />
-                        ))}
-                      </div>
+                      {children.length > 0 && (
+                        <div className={HUB_TOKENS.parentGrid}>
+                          {children.map((child) => (
+                            <HubCard key={child.href} item={child} label={getLabel(child)} />
+                          ))}
+                        </div>
+                      )}
                     </div>
                   )
                 })}

@@ -17,6 +17,18 @@ export default function DeveloperLayout({ children }: { children: React.ReactNod
   if (pathname === '/developer/ide') {
     return <>{children}</>
   }
+  // 2026-12-06:子页统一单 H1。正文自带主题 <h1> 的页面,容器标题降级为 <p>;
+  // 只有正文没有主题标题的页面,才继续由容器标题充当该页唯一 H1。
+  // 新增子页时:正文有 <h1> 就不要加进本清单;正文没有,才加进来。
+  const shellTitledPaths = new Set([
+    '/developer',
+    '/developer/logs',
+    '/developer/notifications',
+    '/developer/settings',
+    '/developer/team',
+  ])
+  const cleanPath = pathname.replace(/\/+$/, '')
+  const shellOwnsHeading = shellTitledPaths.has(cleanPath)
   const navGroups: CategoryNavGroup[] = [
     {
       label: t('navDeveloper'),
@@ -39,6 +51,7 @@ export default function DeveloperLayout({ children }: { children: React.ReactNod
       description={t('shellSubtitle')}
       icon={Terminal}
       navGroups={navGroups}
+      contentOwnsH1={!shellOwnsHeading}
     >
       {children}
     </CategoryShell>

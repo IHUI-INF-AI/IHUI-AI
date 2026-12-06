@@ -72,6 +72,7 @@ export function DevelopersContent(): React.JSX.Element {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-20 text-muted-foreground">
+        <h1 className="sr-only">开发者门户</h1>
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         加载中...
       </div>
@@ -81,6 +82,7 @@ export function DevelopersContent(): React.JSX.Element {
   if (error || !data) {
     return (
       <div className="mx-auto max-w-2xl ui-card rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <h1 className="sr-only">开发者门户</h1>
         {(error as Error)?.message ?? '加载开发者信息失败'}
       </div>
     )

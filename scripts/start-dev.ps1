@@ -134,17 +134,32 @@ function Remove-PidEntry([string]$name) {
 # ============================================================
 # 函数:检测端口是否被占用
 # ============================================================
+# 2026-12-06:部分机器没有 NetTCPIP 模块,Get-NetTCPConnection 不可用。
+# 端口检测改为“优先 cmdlet,缺失时回退 netstat”,不改变原有启动/停止语义。
+function Get-ListeningOwner([int]$port) {
+  if (Get-Command Get-NetTCPConnection -ErrorAction SilentlyContinue) {
+    $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+    if ($null -eq $conn) { return $null }
+    $owner = ($conn | Select-Object -First 1).OwningProcess
+    if ($owner -le 0) { return $null }
+    return $owner
+  }
+  $line = netstat -ano | Select-String -Pattern ":$port\s+.*LISTENING" | Select-Object -First 1
+  if (-not $line) { return $null }
+  $parts = ($line.Line -split '\s+') | Where-Object { $_ }
+  if ($parts.Count -lt 5) { return $null }
+  $owner = 0
+  if (-not [int]::TryParse([string]$parts[-1], [ref]$owner)) { return $null }
+  if ($owner -le 0) { return $null }
+  return $owner
+}
+
 function Test-PortInUse([int]$port) {
-  $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
-  return ($null -ne $conn -and $conn.Count -gt 0)
+  return ($null -ne (Get-ListeningOwner $port))
 }
 
 function Get-PortOwner([int]$port) {
-  $conn = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
-  if ($null -eq $conn) { return $null }
-  $procId = ($conn | Select-Object -First 1).OwningProcess
-  if ($procId -le 0) { return $null }
-  return $procId
+  return (Get-ListeningOwner $port)
 }
 
 # ============================================================

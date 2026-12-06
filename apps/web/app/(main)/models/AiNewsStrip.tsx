@@ -130,7 +130,11 @@ function NewsCard({ item }: { item: AiNewsItem }) {
 
   return (
     <Link
-      href={item.relatedModelIds[0] ? `/models?provider=${item.relatedModelIds[0]}` : '/news'}
+      href={
+        item.relatedModelIds[0]
+          ? `/models?provider=${item.relatedModelIds[0]}`
+          : `/news/${encodeURIComponent(item.id)}`
+      }
       className="group flex h-full flex-col gap-1.5 rounded-md border border-border bg-background p-2.5 transition-colors hover:border-stroke-strong hover:bg-accent/40"
     >
       <div className="flex items-center gap-1 text-size-badge text-muted-foreground [&>span]:translate-y-[var(--text-vcenter-offset)]">

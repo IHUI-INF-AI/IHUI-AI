@@ -100,6 +100,12 @@ export interface CategoryShellProps {
    * 默认 false = 模块标题继续充当该页 H1(正文没有 hero 标题的模块保持原行为)。
    */
   contentOwnsH1?: boolean
+  /**
+   * 可选:隐藏整个模块头卡(2026-12-06 立)。
+   * 仅用于「内容页自带完整 hero」的索引页(如 /models、/docs 首页),避免模块标题
+   * 与内容 hero 两块大标题上下重复。无头卡时移动端导航触发器仍会渲染,桌面侧栏照常。
+   */
+  hideHead?: boolean
 }
 
 /**
@@ -179,6 +185,7 @@ export function CategoryShell({
   className,
   sidebarWidth = 'w-fit',
   contentOwnsH1 = false,
+  hideHead = false,
 }: CategoryShellProps) {
   const pathname = usePathname()
   const t = useTranslations('a11y')
@@ -206,6 +213,10 @@ export function CategoryShell({
     }
     return null
   }, [navGroups, pathname])
+
+  // 无分组导航时(如 /docs 首页已用卡片承载全部文档入口),不再渲染空的侧栏面板,
+  // 也不显示没有内容的移动端抽屉触发器;否则左侧会留一块空壳,与卡片重复。
+  const hasNav = React.useMemo(() => navGroups.some((group) => group.items.length > 0), [navGroups])
 
   // 内容页自带主题 H1 时,模块标题降级为普通段落(档位 token 一字不改,只让出标签语义)——
   // 保证「一页只有一个 H1,且它是本页主题」(a11y + SEO)。默认仍渲染 <h1>。
@@ -250,55 +261,63 @@ export function CategoryShell({
     </nav>
   )
 
+  const renderMobileNav = () =>
+    mounted && hasNav ? (
+      <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
+        <SheetTrigger asChild>
+          <button type="button" className={SHELL_TOKENS.trigger} aria-label={t('openNavMenu')}>
+            <Menu className={SHELL_TOKENS.triggerGlyph} />
+          </button>
+        </SheetTrigger>
+        <SheetContent side="left" className={SHELL_TOKENS.sheetContent}>
+          <div className={SHELL_TOKENS.sheetHead}>
+            <span className={SHELL_TOKENS.sheetHeadIcon} aria-hidden="true">
+              <HeadIcon className={SHELL_TOKENS.headIconGlyph} />
+            </span>
+            <p className={SHELL_TOKENS.sheetHeadText}>{title}</p>
+          </div>
+          <div className={SHELL_TOKENS.sheetScroll}>{renderNavGroups()}</div>
+        </SheetContent>
+      </Sheet>
+    ) : null
+
   return (
     <div className={cn(SHELL_TOKENS.root, className)}>
       {/* 页头卡(shrink-0 固定;表面语言与 /domains/* 域头卡同源) */}
-      <div className={SHELL_TOKENS.head}>
-        <div className={SHELL_TOKENS.headCard}>
-          <span className={SHELL_TOKENS.headGlow} aria-hidden="true" />
-          <div className={SHELL_TOKENS.headRow}>
-            {/* 移动端抽屉触发器(<640px 显示;客户端挂载后才渲染,见上方 mounted 注释) */}
-            {mounted && (
-              <Sheet open={mobileNavOpen} onOpenChange={setMobileNavOpen}>
-                <SheetTrigger asChild>
-                  <button
-                    type="button"
-                    className={SHELL_TOKENS.trigger}
-                    aria-label={t('openNavMenu')}
-                  >
-                    <Menu className={SHELL_TOKENS.triggerGlyph} />
-                  </button>
-                </SheetTrigger>
-                <SheetContent side="left" className={SHELL_TOKENS.sheetContent}>
-                  <div className={SHELL_TOKENS.sheetHead}>
-                    <span className={SHELL_TOKENS.sheetHeadIcon} aria-hidden="true">
-                      <HeadIcon className={SHELL_TOKENS.headIconGlyph} />
-                    </span>
-                    <p className={SHELL_TOKENS.sheetHeadText}>{title}</p>
-                  </div>
-                  <div className={SHELL_TOKENS.sheetScroll}>{renderNavGroups()}</div>
-                </SheetContent>
-              </Sheet>
-            )}
-            <span className={SHELL_TOKENS.headIcon} aria-hidden="true">
-              <HeadIcon className={SHELL_TOKENS.headIconGlyph} />
-            </span>
-            <div className={SHELL_TOKENS.headText}>
-              <TitleTag className={SHELL_TOKENS.title}>{title}</TitleTag>
-              {description && <p className={SHELL_TOKENS.description}>{description}</p>}
+      {!hideHead && (
+        <div className={SHELL_TOKENS.head}>
+          <div className={SHELL_TOKENS.headCard}>
+            <span className={SHELL_TOKENS.headGlow} aria-hidden="true" />
+            <div className={SHELL_TOKENS.headRow}>
+              {/* 移动端抽屉触发器(<640px 显示;客户端挂载后才渲染,见上方 mounted 注释) */}
+              {renderMobileNav()}
+              <span className={SHELL_TOKENS.headIcon} aria-hidden="true">
+                <HeadIcon className={SHELL_TOKENS.headIconGlyph} />
+              </span>
+              <div className={SHELL_TOKENS.headText}>
+                <TitleTag className={SHELL_TOKENS.title}>{title}</TitleTag>
+                {description && <p className={SHELL_TOKENS.description}>{description}</p>}
+              </div>
+              {/* 移动端当前项指示(<640px 显示) */}
+              {activeItem && <p className={SHELL_TOKENS.mobileActiveLabel}>{activeItem.label}</p>}
             </div>
-            {/* 移动端当前项指示(<640px 显示) */}
-            {activeItem && <p className={SHELL_TOKENS.mobileActiveLabel}>{activeItem.label}</p>}
           </div>
         </div>
-      </div>
+      )}
+
+      {/* 无头卡时,移动端仍保留导航入口(<640px 才显示) */}
+      {hideHead && hasNav && mounted && (
+        <div className="px-4 pt-3 min-[640px]:hidden">{renderMobileNav()}</div>
+      )}
 
       {/* 主体:侧边栏 + 内容区 */}
       <div className={SHELL_TOKENS.body}>
         {/* 桌面侧边栏(≥640px 固定显示,收进边框容器卡) */}
-        <aside className={cn(SHELL_TOKENS.sidebar, sidebarWidth)} aria-label={title}>
-          <div className={SHELL_TOKENS.sidebarPanel}>{renderNavGroups()}</div>
-        </aside>
+        {hasNav && (
+          <aside className={cn(SHELL_TOKENS.sidebar, sidebarWidth)} aria-label={title}>
+            <div className={SHELL_TOKENS.sidebarPanel}>{renderNavGroups()}</div>
+          </aside>
+        )}
 
         {/* 内容区(min-h-0 flex-1 内部滚动) */}
         <main className="min-h-0 min-w-0 flex-1 overflow-y-auto">{children}</main>

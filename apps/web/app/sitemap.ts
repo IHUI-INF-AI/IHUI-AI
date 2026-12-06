@@ -63,8 +63,8 @@ const PAGES: Array<{
   { path: '/agent-workbench', changeFrequency: 'weekly', priority: 0.7 },
 
   // 内容/社区
+  // /article 是 /articles 的永久跳转别名,不进 sitemap,避免同一内容两条 URL。
   { path: '/articles', changeFrequency: 'daily', priority: 0.8 },
-  { path: '/article', changeFrequency: 'daily', priority: 0.7 },
   { path: '/news', changeFrequency: 'daily', priority: 0.8 },
   { path: '/ai-news', changeFrequency: 'daily', priority: 0.7 },
   { path: '/ai-world', changeFrequency: 'daily', priority: 0.7 },
@@ -217,7 +217,7 @@ const PAGES: Array<{
   { path: '/computer-use', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/agent-plan', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/agent-step-recorder', changeFrequency: 'weekly', priority: 0.5 },
-  { path: '/cloud-agent', changeFrequency: 'weekly', priority: 0.6 },
+  // /cloud-agent 与 /cloud-run 是同一份 CloudRunsView;/cloud-agent 已永久跳转,只收录规范页。
   { path: '/cloud-run', changeFrequency: 'weekly', priority: 0.6 },
 ]
 

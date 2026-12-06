@@ -43,6 +43,7 @@ export default function RecruitmentPage() {
   if (isLoading) {
     return (
       <div className="px-4 flex items-center justify-center py-8 text-muted-foreground">
+        <h1 className="sr-only">{t('defaultSubtitle')}</h1>
         <Loader2 className="mr-2 h-5 w-5 animate-spin" />
         {t('loading')}
       </div>
@@ -52,6 +53,7 @@ export default function RecruitmentPage() {
   if (error) {
     return (
       <div className="mx-auto max-w-2xl ui-card rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
+        <h1 className="sr-only">{t('defaultSubtitle')}</h1>
         {(error as Error).message}
       </div>
     )
@@ -60,6 +62,7 @@ export default function RecruitmentPage() {
   if (!data) {
     return (
       <div className="px-4 flex flex-col items-center justify-center gap-2 ui-card rounded-lg border border-dashed py-8">
+        <h1 className="sr-only">{t('defaultSubtitle')}</h1>
         <Users className="h-8 w-8 text-muted-foreground" />
         <p className="text-body text-muted-foreground">{t('empty')}</p>
       </div>

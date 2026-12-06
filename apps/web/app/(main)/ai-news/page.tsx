@@ -24,6 +24,7 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default async function AiNewsPage() {
+  const t = await getTranslations('aiNews')
   // allSettled 降级:任一 fetch 失败不阻塞整页,用空数组/默认值降级
   const [channels, leaderboard, funding] = await Promise.allSettled([
     fetchAiLiveChannels(4),
@@ -68,6 +69,7 @@ export default async function AiNewsPage() {
         />
       ) : null}
       <div className="py-4 mx-auto w-full max-w-[1240px] space-y-4 px-4">
+        <h1 className="sr-only">{t('title')}</h1>
         <BackButton />
         <NewsFeed />
         <Leaderboard entries={leaderboardData} />

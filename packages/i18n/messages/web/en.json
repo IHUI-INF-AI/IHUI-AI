@@ -5174,20 +5174,6 @@
       "title": "Sensitive words",
       "total": "Total {total}"
     },
-    "sensitiveWords": {
-      "colCategory": "Category",
-      "colLevel": "Level",
-      "colStatus": "Status",
-      "colWord": "Word",
-      "disabled": "Disabled",
-      "enabled": "Enabled",
-      "levelBan": "Mute",
-      "levelBlock": "Block",
-      "levelReplace": "Replace",
-      "loading": "Loading...",
-      "noData": "No Data",
-      "title": "Title"
-    },
     "shop": {
       "funds": {
         "accountCount": "Account Count",
@@ -21322,6 +21308,7 @@
     "learn": "Learn",
     "lecturers": "Lecturers",
     "mainNav": "Main Navigation",
+    "domainDetail": "Features",
     "maximize": "Maximize",
     "mcpProjects": "MCP Projects",
     "member": "Member",
@@ -30456,7 +30443,7 @@
     "metaOgTitle": "Enterprise Knowledge Base RAG — IHUI AI",
     "metaOgDescription": "30+ data sources + hybrid retrieval + citation tracing + permission control",
     "list": {
-      "title": "Knowledge Base",
+      "title": "Knowledge Base Management",
       "subtitle": "Browse, search and manage knowledge base articles",
       "allCategories": "All categories",
       "empty": "No articles yet"

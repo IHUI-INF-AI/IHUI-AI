@@ -282,6 +282,14 @@ const ALL_COMPARISONS = [
   { group: '企业级', items: ['copilot-studio', 'voiceflow'] },
 ]
 
+// 顶部三张精选卡已经直达 Dify / FastGPT / n8n，下方索引不再重复列同一地址。
+const FEATURED_SLUGS = new Set(COMPARISONS.map(({ slug }) => slug.replace(/^ihui-vs-/, '')))
+const MORE_COMPARISONS = ALL_COMPARISONS.map(({ group, items }) => ({
+  group,
+  items: items.filter((slug) => !FEATURED_SLUGS.has(slug)),
+})).filter(({ items }) => items.length > 0)
+const MORE_COUNT = MORE_COMPARISONS.reduce((total, { items }) => total + items.length, 0)
+
 const LABELS: Record<string, string> = {
   dify: 'Dify',
   fastgpt: 'FastGPT',
@@ -418,14 +426,16 @@ export default function CompareIndexPage() {
           </div>
         </section>
 
-        {/* 全部 36 个深度对比 */}
+        {/* 其余 32 个深度对比（顶部已展示 Dify / FastGPT / n8n） */}
         <section className="mt-12">
           <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-            全部深度对比
+            更多深度对比
           </h2>
-          <p className="mt-1 text-body text-muted-foreground">IHUI-AI 与 36 个竞品的逐一深度对比</p>
+          <p className="mt-1 text-body text-muted-foreground">
+            IHUI-AI 与另外 {MORE_COUNT} 个竞品的逐一深度对比
+          </p>
           <div className="mt-6 space-y-4">
-            {ALL_COMPARISONS.map(({ group, items }) => (
+            {MORE_COMPARISONS.map(({ group, items }) => (
               <div key={group}>
                 <h3 className="text-body font-semibold text-muted-foreground">{group}</h3>
                 <div className="mt-2 flex flex-wrap gap-2">

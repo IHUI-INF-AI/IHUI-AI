@@ -260,7 +260,7 @@ function HooksHeader({ count, onCreate }: { count: number; onCreate: () => void 
   return (
     <div className="flex items-center justify-between gap-3">
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold leading-none">{t('manageTitle')}</h2>
+        <h1 className="text-lg font-semibold leading-none">{t('manageTitle')}</h1>
         <p className="text-label text-muted-foreground">{t('manageSubtitle', { count })}</p>
       </div>
       <Button onClick={onCreate} size="sm">

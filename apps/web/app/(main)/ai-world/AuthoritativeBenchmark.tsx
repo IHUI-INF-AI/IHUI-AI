@@ -177,10 +177,10 @@ function VendorLogo({ vendor, model }: { vendor: string; model: string }) {
     <>
       {/* eslint-disable-next-line @next/next/no-img-element -- 外链缩略图需保留原始比例,不走固定尺寸优化 */}
       <img
-      src={brand.src}
-      alt={`${brand.label} logo`}
-      title={`${brand.label} 厂商图标`}
-      className="h-6 w-6 shrink-0 rounded-md border border-stroke-subtle bg-white object-contain p-0.5"
+        src={brand.src}
+        alt={`${brand.label} logo`}
+        title={`${brand.label} 厂商图标`}
+        className="h-6 w-6 shrink-0 rounded-md border border-stroke-subtle bg-white object-contain p-0.5"
       />
     </>
   )
@@ -949,6 +949,9 @@ function BoardsTable({ data }: { data: Data }) {
 }
 
 function SourcesFooter({ data }: { data: Data }) {
+  // 2026-12-06:来源卡已经链到官方榜单页,底部不再重复同一 href 的“榜单”链;
+  // 只保留真正指向数据集的第二入口,消除同页同一地址出现两次。
+  const datasetSources = data.sources.filter((s) => Boolean(s.dataset))
   return (
     <div className="rounded-lg border bg-muted/20 p-3">
       <div className="flex items-center gap-1.5 text-label font-semibold">
@@ -984,20 +987,22 @@ function SourcesFooter({ data }: { data: Data }) {
         所有数据直接来自上述平台的官方页面或公开数据集；本页不做自建评测，也不生成新的能力分。各榜排名口径不同，不能把一个分数直接当成另一个榜单的分数。OpenRouter
         数据按 CC BY 4.0 署名。
       </p>
-      <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-badge text-muted-foreground">
-        {data.sources.map((s) => (
-          <a
-            key={`${s.id}-dataset`}
-            href={s.dataset ?? s.url}
-            target="_blank"
-            rel="noreferrer"
-            className="inline-flex items-center gap-1 hover:text-foreground"
-          >
-            <ExternalLink className="h-3 w-3" />
-            {s.name} {s.dataset ? '数据集' : '榜单'}
-          </a>
-        ))}
-      </div>
+      {datasetSources.length > 0 && (
+        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-badge text-muted-foreground">
+          {datasetSources.map((s) => (
+            <a
+              key={`${s.id}-dataset`}
+              href={s.dataset ?? s.url}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 hover:text-foreground"
+            >
+              <ExternalLink className="h-3 w-3" />
+              {s.name} 数据集
+            </a>
+          ))}
+        </div>
+      )}
     </div>
   )
 }
@@ -1137,4 +1142,3 @@ export function AuthoritativeBenchmark() {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

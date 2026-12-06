@@ -797,6 +797,18 @@ function runLintStaged() {
   )
   for (let attempt = 0; attempt <= maxAttempts; attempt++) {
     if (attempt > 0) {
+      // A failed `git add` can leave `<active>.idx.lock` behind; every later attempt then
+      // dies with "File exists" before it even starts. Remove only OUR active index lock,
+      // and only after the failed child is gone (>=1s old), so a live writer is never stolen.
+      if (INDEX_CTX && INDEX_CTX.active) {
+        const staleLock = `${INDEX_CTX.active}.lock`
+        try {
+          const st = require('node:fs').statSync(staleLock)
+          if (Date.now() - st.mtimeMs >= 1000) require('node:fs').unlinkSync(staleLock)
+        } catch {
+          /* absent or still held: leave it to the retry diagnostics */
+        }
+      }
       const backoff =
         shape === 'index-lock' ? LINT_STAGED_INDEX_LOCK_BACKOFF_MS : LINT_STAGED_EBUSY_BACKOFF_MS
       const wait = backoff[attempt - 1]

@@ -516,15 +516,16 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     groupKey: 'operation',
     icon: Settings,
+    // 操作日志与登录日志直接挂系统管理规范页；旧 /admin/operlog、/admin/login-logs 只作历史兜底。
     items: [
       {
-        href: '/admin/operlog',
+        href: '/admin/system/operation-logs',
         labelKey: 'dashboard',
         icon: Activity,
         dynamicLabel: '操作日志',
       },
       {
-        href: '/admin/login-logs',
+        href: '/admin/system/login-logs',
         labelKey: 'dashboard',
         icon: History,
         dynamicLabel: '登录信息',
@@ -585,7 +586,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '试卷审核',
       },
       {
-        href: '/admin/exam/questions',
+        href: '/admin/edu/exam/questions',
         labelKey: 'dashboard',
         icon: HelpCircle,
         dynamicLabel: '试题审核',
@@ -628,7 +629,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Banknote,
         dynamicLabel: '提现管理',
       },
-      { href: '/admin/invoices', labelKey: 'dashboard', icon: Receipt, dynamicLabel: '发票管理' },
+      {
+        href: '/admin/invoices/titles',
+        labelKey: 'dashboard',
+        icon: Receipt,
+        dynamicLabel: '发票管理',
+      },
       { href: '/admin/tax', labelKey: 'dashboard', icon: FileText, dynamicLabel: '税务管理' },
     ],
   },
@@ -797,27 +803,27 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: BookOpen,
         dynamicLabel: '课程章节',
       },
-      { href: '/admin/learn', labelKey: 'dashboard', icon: Network, dynamicLabel: '学习地图' },
+      { href: '/admin/edu/learn', labelKey: 'dashboard', icon: Network, dynamicLabel: '学习地图' },
       {
-        href: '/admin/certificate',
+        href: '/admin/edu/certificate',
         labelKey: 'dashboard',
         icon: Award,
         dynamicLabel: '证书管理',
       },
       {
-        href: '/admin/edu/answer',
+        href: '/admin/edu/answer/online',
         labelKey: 'dashboard',
         icon: FileText,
         dynamicLabel: '答卷管理',
       },
       {
-        href: '/admin/exam/categories',
+        href: '/admin/edu/exam/categories',
         labelKey: 'dashboard',
         icon: Tag,
         dynamicLabel: '考试分类',
       },
       {
-        href: '/admin/exam/records',
+        href: '/admin/edu/exam/records',
         labelKey: 'dashboard',
         icon: History,
         dynamicLabel: '考试记录',

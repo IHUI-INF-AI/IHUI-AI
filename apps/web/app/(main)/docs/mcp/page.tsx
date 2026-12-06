@@ -67,6 +67,7 @@ export async function generateMetadata(): Promise<Metadata> {
 export default function McpDocsPage() {
   return (
     <div className="px-4 space-y-4 py-4">
+      <h1 className="sr-only">MCP 工具集成</h1>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(mcpJsonLd) }}

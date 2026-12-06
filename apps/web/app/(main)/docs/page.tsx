@@ -203,11 +203,6 @@ const docSections = [
     description: 'API、SDK、Webhook',
     icon: Wrench,
     items: [
-      {
-        name: '开发者接入（API Key / Codex 一键配置）',
-        href: '/docs/manual/developer-access',
-        desc: '创建 Key + 一行命令配置 Codex，非技术客户也能用',
-      },
       { name: 'API 参考', href: '/docs/api', desc: 'REST API + OpenAPI 3.1' },
       { name: '团队协作', href: '/docs/team', desc: 'RBAC + SSO + 审计' },
     ],
@@ -270,7 +265,7 @@ export default function DocsIndexPage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 min-[768px]:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 min-[768px]:grid-cols-2">
         {docSections.map((section) => (
           <section key={section.title} className="rounded-lg border bg-card p-3">
             <div className="flex items-center gap-2">

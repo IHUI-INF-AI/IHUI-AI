@@ -68,6 +68,7 @@ export default function SecurityAuditPageClient() {
   if (!allow) {
     return (
       <div className="mx-auto w-full max-w-4xl px-4 py-4">
+        <h1 className="sr-only">{t('title')}</h1>
         <BackButton />
         <AuthGatePrompt message="请先登录后查看安全审计" />
       </div>
@@ -76,6 +77,7 @@ export default function SecurityAuditPageClient() {
 
   return (
     <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[480px] w-full max-w-4xl flex-col overflow-hidden px-4 py-4">
+      <h1 className="sr-only">{t('title')}</h1>
       <SecurityAuditScreen
         t={tShared}
         items={items}

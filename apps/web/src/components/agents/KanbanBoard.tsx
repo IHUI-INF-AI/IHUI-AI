@@ -211,7 +211,7 @@ export function KanbanBoard() {
       {/* 头部 */}
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+          <h1 className="text-display font-bold tracking-tight">{tc('agentKanban')}</h1>
         </div>
         <div className="flex items-center gap-2">
           {/* 2-2 团队过滤(无团队时隐藏) */}

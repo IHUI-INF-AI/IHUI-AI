@@ -167,7 +167,7 @@ export function PlayBetaContent(): React.JSX.Element {
                   />
                   <span>
                     {t('form.privacyPrefix')}{' '}
-                    <Link href="/privacy" className="text-primary hover:underline">
+                    <Link href="/agreement/privacy-policy" className="text-primary hover:underline">
                       {t('form.privacyLink')}
                     </Link>
                   </span>
