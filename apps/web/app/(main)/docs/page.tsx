@@ -225,7 +225,7 @@ export default function DocsIndexPage() {
               <Files className="h-5 w-5 text-primary" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-heading font-semibold">文档中心</h1>
+              <h2 className="text-heading font-semibold">文档中心</h2>
               <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
                 不下载也能看:Markdown、PDF、Word / Excel / PPTX 版式、旧版 .doc/.ppt 转换预览、CSV、图片、音视频、3D、压缩包统一预览;打开文档即可让 AI 读取正文、生成摘要、提取要点或继续问答,也能一键把文件带入主 AI 对话继续处理,原文件下载与全屏阅读随取随用。
               </p>
@@ -246,12 +246,14 @@ export default function DocsIndexPage() {
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            {/* 2026-12-06 新增:文档中心一级「开发者接入」入口——非技术客户的 Codex 一键配置全过程 */}
+            {/* 2026-12-06 新增:文档中心一级「开发者接入」入口。
+               2026-12-06 修死链:原指向 /docs/manual/developer-access（该页不存在，线上 404），
+               改指开发者门户；Codex 一键安装脚本（.ps1/.cmd）尚未落盘，待补齐后再挂专属手册页。 */}
             <Link
-              href="/docs/manual/developer-access"
+              href="/developer"
               className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              开发者接入（Codex 一键配置）
+              开发者接入
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link

@@ -294,7 +294,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/ai-cost', labelKey: 'aiCost', icon: Coins },
   // P3-9 模型定价看板(labelKey 复用 web nav.pricing 存量键,清孤儿键)
   { href: '/admin/model-pricing', labelKey: 'pricing', icon: BadgeDollarSign },
-  { href: '/admin/agents', labelKey: 'agentGovernance', icon: Gauge },
+  // 2026-12-06 去重复入口：原「Agent Token 治理」(agentGovernance) 指向 /admin/agents，
+  // 与上方「智能体市场」同址，且该页无 Token 治理功能 ⇒ 删除重复入口，避免同名不同用的两个菜单项。
   // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)
   { href: '/admin/org-governance', labelKey: 'orgGovernance', icon: Building2 },
   // [2026-10-17 收敛] monitoring-dashboard / backend-health 与 Grafana monitor_health

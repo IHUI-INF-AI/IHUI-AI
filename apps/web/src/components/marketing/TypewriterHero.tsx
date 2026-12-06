@@ -160,11 +160,12 @@ export function TypewriterHeroSection() {
           <GraduationCap className="mr-1.5 h-4 w-4" />
           {t('typewriter.ctaSecondary')}
         </Button>
-        {/* 2026-12-06 新增:首页直挂「开发者接入」——Codex 一键配置入口(非技术客户最容易卡的一步) */}
+        {/* 2026-12-06 新增:首页直挂「开发者接入」。
+           2026-12-06 修死链:原指向不存在的 /docs/manual/developer-access，改指开发者门户。 */}
         <Button
           size="lg"
           variant="outline"
-          onClick={() => router.push('/docs/manual/developer-access')}
+          onClick={() => router.push('/developer')}
           aria-label="开发者接入"
         >
           <Terminal className="mr-1.5 h-4 w-4" />
