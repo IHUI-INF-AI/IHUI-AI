@@ -176,15 +176,21 @@ def main() -> int:
 
     if args.only and OUT.exists():
         wanted = {v.strip() for v in args.only.split(",") if v.strip()}
-        picked: set[str] = set()
+        # 同名取**最后一条**:历史上有失败、后来修好的文件不该被反复复跑。
+        # 匹配键必须用文件名:记录里存的是完整路径,`f.name` 只有基名,
+        # 早先直接拿完整路径去比 `f.name` ⇒ 交集恒空、`--only` 静默命中 0 个。
+        latest: dict[str, dict] = {}
         for line in OUT.read_text(encoding="utf-8").splitlines():
             try:
                 row = json.loads(line)
             except ValueError:
                 continue
-            if row.get("verdict") in wanted:
-                picked.add(row["file"])
-        files = [f for f in files if f.name in picked]
+            if row.get("file"):
+                latest[Path(row["file"]).name] = row
+        picked = {name for name, row in latest.items() if row.get("verdict") in wanted}
+        # `--only` 必须基于**全量**文件重选:上面的 `files` 已被 `--start/--count`
+        # 截成前 N 个,拿它再过滤等于"只在第一页里找",命中恒为 0。
+        files = sorted(f for f in TESTS.glob("test_*.py") if f.name in picked)
         print(f"[only={args.only}] 命中 {len(files)} 个待复跑", flush=True)
 
     if args.dry_run:
