@@ -879,6 +879,12 @@ exceptions:
     file: apps/api/src/services/workspace-ai-service.ts
     until: 2027-03-31
     reason: 工作区 AI 服务把会话编排/工具路由/权限闸与流式落库同住;拆分前置=把工具路由与权限闸切到 services/workspace-ai/*,并与 API 契约/集成测试同批改读,单批动刀会撞在飞会话热点,故按例外续期并写死到期日
+  - id: EX-C1-6
+    rule: 'file-lines'
+    module: apps/api
+    file: apps/api/src/routes/edu-ai-management.ts
+    until: 2027-03-31
+    reason: 教育 AI 管理路由把学期/班级/课表/餐食/学习计划/考勤/请假/家长绑定八域同住(6423 行);拆分前置=按子域拆成 routes/edu-ai/*.ts 并让 index 注册与契约测试同批改读,现为在飞热点;本次只补 D3 公开入口,未增行,故按例外挂账并写死到期日
   # EX-C1-3 已于 2026-11-19 清偿并删除(原 2026-10-29 登记,until 2026-11-14):
   #   清偿动作 = SSE 流式对话段下沉 packages/api-client/src/stream.ts(client.ts 7334 → 5107 行),
   #   `export * from './stream.js'` 保公开面逐名等值;原条目按登记原文里那句"不得再挂第二条例外续期"删除。
