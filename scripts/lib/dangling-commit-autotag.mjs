@@ -48,7 +48,7 @@
  */
 /* eslint-disable no-console -- 保活器为 CLI 工具,结论行(AUTOTAG-RESULT)与点名行必须由 console 打到 stdout 给派发层读 */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, mkdirSync } from 'node:fs'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, renameSync, statSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 
@@ -297,6 +297,50 @@ export function defaultTagFace({ root = ROOT } = {}) {
   }
 }
 
+/**
+ * 回收本次 tag 尝试留下的锁(2026-12-06 立)。
+ *
+ * 立因(实测):history-guard 在引用事务层拒绝 `refs/tags/lost-commit/*` 后**不回收 `.lock`**
+ * (钩子在 prepared 阶段 exit 1,git 认为事务已由钩子处置)。于是每枚尝试都留一枚 41 字节锁 ——
+ * 2026-12-06 17:14 实读 `refs/tags/lost-commit/` 下 433 枚,全部产生于此前 6 分钟,即本器一轮的量。
+ * 锁越积越多会把这台机器上**所有** ref 写入拖住(不止 tag 腿)。
+ *
+ * 只删本次专属路径(tag 名唯一,撞不到别人的活锁);只 rename 不 unlink
+ * (本机删除类操作被系统层拦截、静默无效);落点不在 `refs/` 下
+ * (放 `refs/` 会被 git 当成 ref 名报 bad object,2026-11-22 事故)。
+ * 年龄闸 10s:update-ref 持锁是毫秒级,不到 10s 一律不动。
+ */
+export function reapTagLock(root, tag, { minAgeMs = 10_000, now = Date.now(), expectSha = '' } = {}) {
+  try {
+    const gd = String(gitRaw(['rev-parse', '--absolute-git-dir'], root, { timeout: 30_000 }) ?? '').trim()
+    if (!gd) return false
+    const lockPath = join(gd, 'refs', 'tags', `${tag}.lock`)
+    if (!existsSync(lockPath)) return false
+    const st = statSync(lockPath)
+    /**
+     * 年龄闸 10s 允许两条豁免,否则"刚失败、锁刚生成"这一型永远清不掉(实测 433 枚全是这种):
+     *  ① 内容里带着**本次要写的那个 sha** ⇒ 这枚锁确定出自我们这次失败尝试,当场可收;
+     *  ② 锁龄 ≥ 10s ⇒ update-ref 持锁是毫秒级,不可能是活锁。
+     * 两条都不成立就不动 —— 宁可留一枚也不误删别人正在写的锁。
+     */
+    let ours = false
+    if (expectSha) {
+      try {
+        ours = readFileSync(lockPath, 'utf8').includes(String(expectSha))
+      } catch {
+        ours = false
+      }
+    }
+    if (!ours && now - st.mtimeMs < minAgeMs) return false
+    const parking = join(gd, 'ihui-quarantine', 'reaped-tag-locks')
+    mkdirSync(parking, { recursive: true })
+    renameSync(lockPath, join(parking, `${tag.replace(/\//g, '__')}.lock.${now}`))
+    return true
+  } catch {
+    return false
+  }
+}
+
 /** 默认:单枚 `git tag`(只加不减;失败不抛,由调用方记 failed)。 */
 export function defaultCreateTag({ root = ROOT }) {
   return ({ tag, sha }) => {
@@ -307,7 +351,11 @@ export function defaultCreateTag({ root = ROOT }) {
       }).trim()
       return holds === sha ? { ok: true } : { ok: false, why: `回读指向 ${holds || '(空)'}` }
     } catch (e) {
-      return { ok: false, why: String(gitRawErrorText(e)).slice(0, 160) }
+      const why = String(gitRawErrorText(e)).slice(0, 160)
+      reapTagLock(root, tag, { expectSha: sha })
+      // `history-guard` 命中 = 本仓 tag 通道自 2026-11-22 定案起**结构性关闭**,
+      // 不是"这一枚碰巧失败"。带出去让调用方当轮熔断,别拿同一堵墙试 200 次。
+      return { ok: false, why, channelClosed: /history-guard/i.test(why) }
     }
   }
 }
@@ -540,10 +588,28 @@ export function autotagOnce(opts = {}) {
   const made = []
   const failedList = []
   const tagger = typeof createTag === 'function' ? createTag({ root }) : createTag
+  let channelClosed = false
   for (const item of plan.create) {
     const r = tagger(item)
-    if (r && r.ok) made.push(item.tag)
-    else failedList.push({ ...item, why: (r && r.why) || '未知失败' })
+    if (r && r.ok) {
+      made.push(item.tag)
+      continue
+    }
+    failedList.push({ ...item, why: (r && r.why) || '未知失败' })
+    if (r && r.channelClosed) {
+      // 2026-12-06:通道结构性关闭(history-guard,2026-11-22 定案「本仓不保留历史」)。
+      // 再试只是拿同一堵墙刷 200 次、留 200 枚残锁 ⇒ 当轮熔断,余量记 deferred 交代清楚。
+      channelClosed = true
+      const done = plan.create.indexOf(item)
+      const rest = plan.create.slice(done + 1).length
+      base.deferred += rest
+      logger(
+        `⚠️ tag 通道已被 history-guard 结构性关闭(机主 2026-11-22 定案「本仓不保留历史」)` +
+          `⇒ 当轮熔断:余 ${rest} 枚不再尝试(记 deferred),本轮不再产生残锁`,
+      )
+      base.why = 'tag 通道结构性关闭(history-guard)⇒ 本轮熔断'
+      break
+    }
   }
   base.tagged = made.length
   base.failed = failedList.length
