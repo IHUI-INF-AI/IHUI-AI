@@ -386,11 +386,15 @@ export type TtFn = (k: string, fb: string, params?: Record<string, string | numb
  * 通过 setTabBarItem 在运行时按当前 locale 覆盖;失败静默,如非 tab 页环境)
  */
 const TAB_BAR_ITEMS: ReadonlyArray<{ index: number; key: string; fb: string }> = [
-  { index: 0, key: 'tabBar.community', fb: '智汇社区' },
-  { index: 1, key: 'tabBar.agent', fb: 'AI agent' },
-  { index: 2, key: 'tabBar.square', fb: '广场' },
-  { index: 3, key: 'tabBar.user', fb: '我的' },
-  { index: 4, key: 'tabBar.share', fb: '分享星球' },
+  // 2026-12-06 对齐 app.config.ts 的 tabBar.list（= constants/tab-bar-pages.ts 的
+  // MINI_TAB_PAGE_ROUTES 顺序：market/plaza/chat/feed/me）。此前这里还是 11-24 退役的旧
+  // 五项（community/agent/square/user/share），H5 端用原生 taro-tabbar 渲染时文字与路由错位
+  // ——点"智汇社区"实际跳 agent-market。文案键与 list 顺序必须逐位同源。
+  { index: 0, key: 'tabBar.market', fb: 'AI应用商店' },
+  { index: 1, key: 'tabBar.plaza', fb: '广场' },
+  { index: 2, key: 'tabBar.chat', fb: '智汇AI' },
+  { index: 3, key: 'tabBar.feed', fb: '动态' },
+  { index: 4, key: 'tabBar.me', fb: '我的' },
 ]
 
 export function I18nProvider({ children }: { children: ReactNode }) {

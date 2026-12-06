@@ -434,6 +434,12 @@ export async function refreshAccessToken(): Promise<string | null> {
  * RN 端仍指向它自己的登录界面,两端**机制同形、目的地各按各的形态**,这是有意的。
  */
 export function onUnrecoverableUnauthorized(ctx: UnauthorizedContext): void {
+  // 游客态不接管(2026-12-06 补齐):手里没有凭据时 401 的含义是"这个接口要登录",
+  // 不是"会话死了" —— 清凭据是空操作,跳登录宿主只会把正在看广场/资讯的游客拽走。
+  // 判据与 unwrapApi 的分型同源(都在 getToken() 上读);此前注释声称这一条已落地,
+  // 实际只覆盖 fetchApi 返回值解包那条路,**api-client 的全局 401 出口没判游客**
+  // (游客无 token 时 isTokenStillCurrent(null) 恒真 ⇒ 每条 401 都 notify ⇒ 整站被拉回「我的」)。
+  if (getToken().length === 0) return
   // 与 RN 端同批改:不再以"手里有没有 token"作准入条件(2026-09-27 真机实测)。
   // 能进到这里的前提已经是"本应用主动发了一次需要身份的请求且它 401 了"。
   if (getCurrentPages().length === 0) {
