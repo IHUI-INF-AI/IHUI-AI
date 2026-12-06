@@ -30,6 +30,7 @@ import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
@@ -154,14 +155,18 @@ export function ArticleListScreen({
   }
 
   return (
-    <View style={styles.container}>
+    <GlassScreen
+      style={styles.container}
+      header={
+        !hideHeader ? (
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('articleList.title')}</Text>
+          </GlassHeader>
+        ) : null
+      }
+    >
       {/* header 始终渲染 — 保持页面框架可见(修复 P1 全灰屏连导航消失);宿主已有导航栏时隐藏 */}
-      {hideHeader ? null : (
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('articleList.title')}</Text>
-        </GlassHeader>
-      )}
 
       {/* 搜索栏:显式 props 控制,不传 onKeywordChange 则整段不存在 */}
       {onKeywordChange ? (
@@ -309,7 +314,7 @@ export function ArticleListScreen({
           style={{ position: 'absolute', right: scrollJumpInsetPx(), bottom: scrollJumpInsetPx() }}
         />
       ) : null}
-    </View>
+    </GlassScreen>
   )
 }
 

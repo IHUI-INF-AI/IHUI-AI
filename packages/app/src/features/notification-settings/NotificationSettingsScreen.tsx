@@ -18,6 +18,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
@@ -78,8 +79,7 @@ export function NotificationSettingsScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.desc}>{t('notificationSettings.desc')}</Text>
@@ -159,7 +159,7 @@ export function NotificationSettingsScreen({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

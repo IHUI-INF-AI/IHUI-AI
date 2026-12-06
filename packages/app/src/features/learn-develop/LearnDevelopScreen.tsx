@@ -29,6 +29,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { LearnDevelopEntry, LearnDevelopScreenProps }
 
@@ -60,13 +61,17 @@ export function LearnDevelopScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      {hideHeader ? null : (
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('learnDevelop.title', { fallback: '学习开发' })}</Text>
-        </GlassHeader>
-      )}
+    <GlassScreen
+      style={styles.container}
+      header={
+        !hideHeader ? (
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('learnDevelop.title', { fallback: '学习开发' })}</Text>
+          </GlassHeader>
+        ) : null
+      }
+    >
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {entriesTitle ? <Text style={styles.sectionTitle}>{entriesTitle}</Text> : null}
         <View style={styles.grid}>
@@ -186,7 +191,7 @@ export function LearnDevelopScreen({
           </Pressable>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

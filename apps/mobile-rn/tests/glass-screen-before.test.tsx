@@ -99,6 +99,17 @@ describe('GlassScreen 夹层布局', () => {
     expect(screen.getByTestId('list').getAttribute('data-padding-top')).toBe('60')
   })
 
+  it('header 显式传 null 时不画页头层,也不给正文预留高度', () => {
+    render(
+      createElement(GlassScreen, {
+        header: null,
+        children: createElement(ScrollView, { testID: 'bare-list' }),
+      }),
+    )
+    expect(screen.queryByTestId('header')).toBeNull()
+    expect(screen.getByTestId('bare-list').getAttribute('data-padding-top')).toBe('0')
+  })
+
   it('标题被页面包进 View 时仍收进中心列,内部文本统一居中', () => {
     const BackStub = (_props: { onPress?: () => void }) => createElement(View, { testID: 'back' })
     render(

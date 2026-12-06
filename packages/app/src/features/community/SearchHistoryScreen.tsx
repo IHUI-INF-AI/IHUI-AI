@@ -10,6 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息、点行带词重搜)。
@@ -57,79 +58,83 @@ export function SearchHistoryScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron
-          onPress={onBack}
-          label={t('searchHistoryPage.back')}
-          colorScheme={colorScheme}
-        />
-        <View style={styles.titleBox}>
-          <View style={styles.titleRow}>
-            <History size={20} color={tk.brand.DEFAULT} />
-            <Text style={styles.title}>{t('searchHistoryPage.title')}</Text>
-          </View>
-          <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
-        </View>
-        {rows.length > 0 && !loginRequiredText ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={styles.clearBtn}
-            onPress={onClearAll}
-            disabled={clearPending}
-          >
-            <Trash2 size={14} color={tk.text.primary} />
-            <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </GlassHeader>
-
-      {loginRequiredText ? (
-        <Text style={styles.loginHint}>{loginRequiredText}</Text>
-      ) : loading ? (
-        <View style={styles.centerBlock}>
-          <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
-          <Text style={styles.muted}>{t('searchHistoryPage.loading')}</Text>
-        </View>
-      ) : error ? (
-        <Text style={styles.error}>{error}</Text>
-      ) : rows.length === 0 ? (
-        <View style={styles.centerBlock}>
-          <Search size={30} color={tk.text.secondary} />
-          <Text style={styles.muted}>{t('searchHistoryPage.empty')}</Text>
-        </View>
-      ) : (
-        <View style={styles.listCard}>
-          {rows.map((item) => (
-            <View key={item.id} style={styles.row}>
-              <Clock size={15} color={tk.text.secondary} />
-              <TouchableOpacity
-                accessibilityRole="button"
-                disabled={!onSelect}
-                onPress={() => onSelect?.(item.query)}
-                style={styles.rowMain}
-              >
-                <Text style={styles.rowQuery}>{item.query}</Text>
-                <Text style={styles.rowMeta}>{item.metaText}</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={styles.deleteBtn}
-                onPress={() => onDelete(item.id)}
-                disabled={deletingId !== null}
-                hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-              >
-                {deletingId === item.id ? (
-                  <ActivityIndicator size="small" color={tk.text.secondary} />
-                ) : (
-                  <Trash2 size={15} color={tk.text.secondary} />
-                )}
-              </TouchableOpacity>
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron
+            onPress={onBack}
+            label={t('searchHistoryPage.back')}
+            colorScheme={colorScheme}
+          />
+          <View style={styles.titleBox}>
+            <View style={styles.titleRow}>
+              <History size={20} color={tk.brand.DEFAULT} />
+              <Text style={styles.title}>{t('searchHistoryPage.title')}</Text>
             </View>
-          ))}
-        </View>
-      )}
-    </View>
+            <Text style={styles.subtitle}>{t('searchHistoryPage.subtitle')}</Text>
+          </View>
+          {rows.length > 0 && !loginRequiredText ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.clearBtn}
+              onPress={onClearAll}
+              disabled={clearPending}
+            >
+              <Trash2 size={14} color={tk.text.primary} />
+              <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </GlassHeader>
+      }
+    >
+      <View style={styles.container}>
+        {loginRequiredText ? (
+          <Text style={styles.loginHint}>{loginRequiredText}</Text>
+        ) : loading ? (
+          <View style={styles.centerBlock}>
+            <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
+            <Text style={styles.muted}>{t('searchHistoryPage.loading')}</Text>
+          </View>
+        ) : error ? (
+          <Text style={styles.error}>{error}</Text>
+        ) : rows.length === 0 ? (
+          <View style={styles.centerBlock}>
+            <Search size={30} color={tk.text.secondary} />
+            <Text style={styles.muted}>{t('searchHistoryPage.empty')}</Text>
+          </View>
+        ) : (
+          <View style={styles.listCard}>
+            {rows.map((item) => (
+              <View key={item.id} style={styles.row}>
+                <Clock size={15} color={tk.text.secondary} />
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  disabled={!onSelect}
+                  onPress={() => onSelect?.(item.query)}
+                  style={styles.rowMain}
+                >
+                  <Text style={styles.rowQuery}>{item.query}</Text>
+                  <Text style={styles.rowMeta}>{item.metaText}</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.deleteBtn}
+                  onPress={() => onDelete(item.id)}
+                  disabled={deletingId !== null}
+                  hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                >
+                  {deletingId === item.id ? (
+                    <ActivityIndicator size="small" color={tk.text.secondary} />
+                  ) : (
+                    <Trash2 size={15} color={tk.text.secondary} />
+                  )}
+                </TouchableOpacity>
+              </View>
+            ))}
+          </View>
+        )}
+      </View>
+    </GlassScreen>
   )
 }
 

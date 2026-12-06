@@ -11,6 +11,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
@@ -154,8 +155,7 @@ export function WorkflowListScreen({
   )
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -330,7 +330,7 @@ export function WorkflowListScreen({
           })
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

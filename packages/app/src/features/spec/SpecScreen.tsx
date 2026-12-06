@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/des
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -61,25 +62,28 @@ export function SpecScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={t('spec.title')}
-        onBack={onBack}
-        backLabel={t('common.back')}
-        colorScheme={colorScheme}
-        styles={styles}
-        right={
-          <Tappable
-            onPress={onReload}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.retry')}
-          >
-            <Text style={styles.headerAction}>{t('common.retry')}</Text>
-          </Tappable>
-        }
-      />
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <Header
+          title={t('spec.title')}
+          onBack={onBack}
+          backLabel={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+          right={
+            <Tappable
+              onPress={onReload}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.retry')}
+            >
+              <Text style={styles.headerAction}>{t('common.retry')}</Text>
+            </Tappable>
+          }
+        />
+      }
+    >
       {/* 桌面提示条:模板浏览仅作参考;可选生成入口(onGenerate 存在时显示) */}
       <View style={styles.hintBar}>
         <Text style={styles.hintText}>{t('spec.desktopHint')}</Text>
@@ -125,7 +129,7 @@ export function SpecScreen({
           </View>
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

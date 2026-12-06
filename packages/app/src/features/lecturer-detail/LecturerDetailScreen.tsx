@@ -30,6 +30,7 @@ import { formatPrice } from '@ihui/shared/utils'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 讲师详情共享屏 — props 注入式跨端组件 */
 export type {
@@ -121,14 +122,18 @@ export function LecturerDetailScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={info?.nickname ?? t('teacher.list.title')}
-        onBack={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        styles={styles}
-      />
+    <GlassScreen
+      style={styles.container}
+      header={
+        <Header
+          title={info?.nickname ?? t('teacher.list.title')}
+          onBack={onBack}
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+        />
+      }
+    >
       <ScrollView contentContainerStyle={styles.scrollContent}>
         {/* 头部:头像 + 姓名/金牌徽章/头衔 + 关注按钮 */}
         <View style={styles.header}>
@@ -343,7 +348,7 @@ export function LecturerDetailScreen({
           </Pressable>
         )}
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

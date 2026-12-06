@@ -21,6 +21,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * SelfMediaScreen 自媒体助手(共享层)
@@ -120,15 +121,18 @@ export function SelfMediaScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={t('selfMedia.title')}
-        onBack={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        styles={styles}
-      />
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <Header
+          title={t('selfMedia.title')}
+          onBack={onBack}
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+        />
+      }
+    >
       {/* tab 切换 */}
       <View style={styles.tabRow}>
         {(['skills', 'records'] as const).map((key) => {
@@ -318,7 +322,7 @@ export function SelfMediaScreen({
           </View>
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

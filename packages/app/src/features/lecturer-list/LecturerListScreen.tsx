@@ -25,6 +25,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
 export interface LecturerListItem {
@@ -133,14 +134,18 @@ export function LecturerListScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={t('teacher.list.title')}
-        onBack={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        styles={styles}
-      />
+    <GlassScreen
+      style={styles.container}
+      header={
+        <Header
+          title={t('teacher.list.title')}
+          onBack={onBack}
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+        />
+      }
+    >
       <FlatList
         keyboardShouldPersistTaps="handled"
         data={items}
@@ -186,7 +191,7 @@ export function LecturerListScreen({
           ) : null
         }
       />
-    </View>
+    </GlassScreen>
   )
 }
 

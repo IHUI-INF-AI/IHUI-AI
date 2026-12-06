@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 搜索输入收起时高度为 0；展开后 = 输入井 48 + 与结果列表的 16 间距。 */
 const SEARCH_FIELD_HEIGHT = 48
@@ -88,8 +89,8 @@ export function SearchScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.headerBlock}>
+    <GlassScreen
+      header={
         <GlassHeader inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('common.search')}</Text>
@@ -109,109 +110,111 @@ export function SearchScreen({
             )}
           </TouchableOpacity>
         </GlassHeader>
+      }
+    >
+      <View style={styles.container}>
+        {searchMounted ? (
+          <Animated.View
+            style={[
+              styles.searchReveal,
+              {
+                height: reveal.interpolate({
+                  inputRange: [0, 1],
+                  outputRange: [0, SEARCH_REVEAL_HEIGHT],
+                }),
+                opacity: reveal,
+                transform: [
+                  {
+                    translateY: reveal.interpolate({
+                      inputRange: [0, 1],
+                      outputRange: [-SEARCH_REVEAL_HEIGHT, 0],
+                    }),
+                  },
+                ],
+              },
+            ]}
+          >
+            <View style={styles.searchRow}>
+              <SearchInput
+                key={searchSession}
+                value={keyword}
+                onChangeText={onKeywordChange}
+                placeholder={t('search.placeholder')}
+                onSubmit={onSearch}
+                voiceEnabled={false}
+                colorScheme={colorScheme}
+                containerStyle={styles.searchField}
+              />
+            </View>
+          </Animated.View>
+        ) : null}
+
+        {searchOpened &&
+        !loading &&
+        !error &&
+        !searched &&
+        results.length === 0 &&
+        !keyword.trim() ? (
+          <Animated.Text style={[styles.searchHint, { opacity: reveal }]}>
+            {t('search.startTyping')}
+          </Animated.Text>
+        ) : null}
+
+        {loading ? <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} /> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+
+        {!loading && searched && results.length === 0 ? (
+          <EmptyState
+            icon={<SearchX size={28} color={tk.text.secondary} />}
+            title={t('search.empty')}
+            colorScheme={colorScheme}
+          />
+        ) : null}
+
+        {showDiscover ? (
+          <Animated.View
+            style={[
+              styles.discover,
+              {
+                opacity: reveal.interpolate({
+                  inputRange: [0, 0.45, 1],
+                  outputRange: [1, 0, 0],
+                }),
+              },
+            ]}
+          >
+            <View style={styles.discoverIcon}>
+              <Search size={30} color={tk.brandAccent.deep} />
+            </View>
+            <Text style={styles.discoverHint}>{t('search.scope')}</Text>
+          </Animated.View>
+        ) : (
+          <FlatList<SearchScreenItem>
+            data={results}
+            keyExtractor={(item) => `${item.type}_${item.id}`}
+            ItemSeparatorComponent={() => <View style={styles.separator} />}
+            renderItem={({ item }) => (
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.card}
+                onPress={() => onPressItem(item)}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              >
+                <View style={styles.cardHead}>
+                  <Text style={styles.typeBadge}>{t(SEARCH_TYPE_KEYS[item.type])}</Text>
+                </View>
+                <Text style={styles.cardTitle} numberOfLines={2}>
+                  {item.title}
+                </Text>
+                <Text style={styles.cardSummary} numberOfLines={2}>
+                  {item.summary}
+                </Text>
+              </TouchableOpacity>
+            )}
+          />
+        )}
       </View>
-
-      {searchMounted ? (
-        <Animated.View
-          style={[
-            styles.searchReveal,
-            {
-              height: reveal.interpolate({
-                inputRange: [0, 1],
-                outputRange: [0, SEARCH_REVEAL_HEIGHT],
-              }),
-              opacity: reveal,
-              transform: [
-                {
-                  translateY: reveal.interpolate({
-                    inputRange: [0, 1],
-                    outputRange: [-SEARCH_REVEAL_HEIGHT, 0],
-                  }),
-                },
-              ],
-            },
-          ]}
-        >
-          <View style={styles.searchRow}>
-            <SearchInput
-              key={searchSession}
-              value={keyword}
-              onChangeText={onKeywordChange}
-              placeholder={t('search.placeholder')}
-              onSubmit={onSearch}
-              voiceEnabled={false}
-              colorScheme={colorScheme}
-              containerStyle={styles.searchField}
-            />
-          </View>
-        </Animated.View>
-      ) : null}
-
-      {searchOpened &&
-      !loading &&
-      !error &&
-      !searched &&
-      results.length === 0 &&
-      !keyword.trim() ? (
-        <Animated.Text style={[styles.searchHint, { opacity: reveal }]}>
-          {t('search.startTyping')}
-        </Animated.Text>
-      ) : null}
-
-      {loading ? <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} /> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-
-      {!loading && searched && results.length === 0 ? (
-        <EmptyState
-          icon={<SearchX size={28} color={tk.text.secondary} />}
-          title={t('search.empty')}
-          colorScheme={colorScheme}
-        />
-      ) : null}
-
-      {showDiscover ? (
-        <Animated.View
-          style={[
-            styles.discover,
-            {
-              opacity: reveal.interpolate({
-                inputRange: [0, 0.45, 1],
-                outputRange: [1, 0, 0],
-              }),
-            },
-          ]}
-        >
-          <View style={styles.discoverIcon}>
-            <Search size={30} color={tk.brandAccent.deep} />
-          </View>
-          <Text style={styles.discoverHint}>{t('search.scope')}</Text>
-        </Animated.View>
-      ) : (
-        <FlatList<SearchScreenItem>
-          data={results}
-          keyExtractor={(item) => `${item.type}_${item.id}`}
-          ItemSeparatorComponent={() => <View style={styles.separator} />}
-          renderItem={({ item }) => (
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.card}
-              onPress={() => onPressItem(item)}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            >
-              <View style={styles.cardHead}>
-                <Text style={styles.typeBadge}>{t(SEARCH_TYPE_KEYS[item.type])}</Text>
-              </View>
-              <Text style={styles.cardTitle} numberOfLines={2}>
-                {item.title}
-              </Text>
-              <Text style={styles.cardSummary} numberOfLines={2}>
-                {item.summary}
-              </Text>
-            </TouchableOpacity>
-          )}
-        />
-      )}
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -239,7 +242,7 @@ function createStyles(tk: AppThemeTokens) {
     searchField: {
       height: SEARCH_FIELD_HEIGHT,
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.xl,
       backgroundColor: tk.surface.card,
       borderColor: tk.stroke.default,
     },
@@ -285,7 +288,7 @@ function createStyles(tk: AppThemeTokens) {
     separator: { height: 12 },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,

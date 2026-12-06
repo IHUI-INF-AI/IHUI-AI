@@ -46,6 +46,7 @@ import {
 } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type {
   TeamMemberStatus,
@@ -158,20 +159,23 @@ export function TeamScreen({
   ).filter((m) => !kw || m.nickname.toLowerCase().includes(kw))
 
   return (
-    <View style={styles.container}>
-      {showHeader ? (
-        <GlassHeader>
-          <BackChevron
-            onPress={onBack}
-            label={t('common.back')}
-            colorScheme={colorScheme}
-            style={styles.backBtn}
-          />
-          <Text style={styles.title}>{t('distribution.teamTitle')}</Text>
-          <Text style={styles.subtitle}>{t('team.subtitle')}</Text>
-        </GlassHeader>
-      ) : null}
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        showHeader ? (
+          <GlassHeader>
+            <BackChevron
+              onPress={onBack}
+              label={t('common.back')}
+              colorScheme={colorScheme}
+              style={styles.backBtn}
+            />
+            <Text style={styles.title}>{t('distribution.teamTitle')}</Text>
+            <Text style={styles.subtitle}>{t('team.subtitle')}</Text>
+          </GlassHeader>
+        ) : null
+      }
+    >
       {stats ? (
         <View style={styles.statsCard}>
           {statsLayout === 'compact' ? (
@@ -502,7 +506,7 @@ export function TeamScreen({
           )
         }}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

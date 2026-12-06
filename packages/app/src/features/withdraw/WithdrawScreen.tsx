@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
 export type { WithdrawScreenProps }
@@ -76,15 +77,19 @@ export function WithdrawScreen({
   const busy = loading || submitting
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron
-          onPress={onBack}
-          label={tx.back ?? t('common.back')}
-          colorScheme={colorScheme}
-        />
-        <Text style={styles.title}>{tx.title ?? t('withdraw.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron
+            onPress={onBack}
+            label={tx.back ?? t('common.back')}
+            colorScheme={colorScheme}
+          />
+          <Text style={styles.title}>{tx.title ?? t('withdraw.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.body}>
         <View style={styles.balanceCard}>
           <Text style={styles.balanceLabel}>
@@ -233,7 +238,7 @@ export function WithdrawScreen({
           </View>
         ) : null}
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

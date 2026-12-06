@@ -20,6 +20,7 @@ import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -184,15 +185,18 @@ export function PublishScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={t('publish.title')}
-        onBack={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        styles={styles}
-      />
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <Header
+          title={t('publish.title')}
+          onBack={onBack}
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+        />
+      }
+    >
       {/* 统计条:总数 / 成功 / 失败 / 成功率(服务端时间窗聚合,对齐 web StatsCards) */}
       <View style={styles.statsRow}>
         <View style={[styles.statCard, { backgroundColor: tk.surface.muted }]}>
@@ -330,7 +334,7 @@ export function PublishScreen({
           }}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

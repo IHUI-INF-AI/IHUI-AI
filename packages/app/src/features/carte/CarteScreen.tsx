@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import type { CarteScreenProps } from '../../types'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 社群宣传卡共享屏(RN 端唯一实现,props 注入式跨端组件)。
@@ -79,16 +80,20 @@ export function CarteScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t(CARTE_I18N_KEYS.title)}</Text>
-      </GlassHeader>
-
-      <View style={styles.card} testID="carte-promo-card">
-        {CARTE_SEGMENTS.map((seg) => renderSegment(seg))}
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t(CARTE_I18N_KEYS.title)}</Text>
+        </GlassHeader>
+      }
+    >
+      <View style={styles.container}>
+        <View style={styles.card} testID="carte-promo-card">
+          {CARTE_SEGMENTS.map((seg) => renderSegment(seg))}
+        </View>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 
