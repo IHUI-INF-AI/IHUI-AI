@@ -239,7 +239,7 @@ function createStyles(tk: AppThemeTokens) {
     searchField: {
       height: SEARCH_FIELD_HEIGHT,
       paddingHorizontal: rnSpacing.lg,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
       borderColor: tk.stroke.default,
     },
@@ -285,7 +285,7 @@ function createStyles(tk: AppThemeTokens) {
     separator: { height: 12 },
     card: {
       padding: rnSpacing.lg,
-      borderRadius: rnRadius.xl,
+      borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.stroke.default,
       backgroundColor: tk.surface.card,
