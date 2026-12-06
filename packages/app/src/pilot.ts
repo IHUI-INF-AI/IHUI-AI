@@ -259,6 +259,14 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十五批(2026-12-07):工作台首页 —— 问候/公告/学习进度三段屏内渲染,
+// banner 会员卡与模块网格走 hero/modules 槽由端侧回填。
+export { HomeDashboardScreen } from './features/home-dashboard/HomeDashboardScreen'
+export type {
+  HomeDashboardProgressItem,
+  HomeDashboardScreenProps,
+} from './features/home-dashboard/HomeDashboardScreen'
+
 // web 收编第三十四批(2026-12-07):设置中心入口网格 —— 6 张入口卡纯展示,
 // 端侧注入文案与目的地,桌面/移动同一份渲染。
 export { SettingsHubScreen } from './features/settings-hub/SettingsHubScreen'

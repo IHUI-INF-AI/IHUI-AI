@@ -285,7 +285,11 @@
     "pubVideo": "发布视频",
     "pubGroup": "发布课程合集",
     "closePreview": "关闭预览",
-    "recentUsed": "最近使用"
+    "recentUsed": "最近使用",
+    "announcement": {
+      "close": "关闭公告",
+      "welcomeMessage": "欢迎使用智汇AI,有问题随时找 AI 助手"
+    }
   },
   "plaza": {
     "index": {

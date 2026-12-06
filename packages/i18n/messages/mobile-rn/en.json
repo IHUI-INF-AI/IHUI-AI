@@ -285,7 +285,11 @@
     "pubVideo": "Publish Video",
     "pubGroup": "Publish Collection",
     "closePreview": "Close preview",
-    "recentUsed": "Recently used"
+    "recentUsed": "Recently used",
+    "announcement": {
+      "close": "Dismiss announcement",
+      "welcomeMessage": "Welcome to IHUI AI — ask the assistant anytime"
+    }
   },
   "plaza": {
     "index": {

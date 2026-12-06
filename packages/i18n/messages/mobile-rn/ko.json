@@ -285,7 +285,11 @@
     "pubVideo": "영상 공개",
     "pubGroup": "컬렉션 공개",
     "closePreview": "미리보기 닫기",
-    "recentUsed": "최근 사용"
+    "recentUsed": "최근 사용",
+    "announcement": {
+      "close": "공지 닫기",
+      "welcomeMessage": "IHUI AI에 오신 것을 환영합니다. 언제든 AI 어시스턴트에게 물어보세요"
+    }
   },
   "plaza": {
     "index": {

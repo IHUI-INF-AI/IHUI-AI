@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 44,
-    "desktop-only": 63,
+    "adopted": 46,
+    "desktop-only": 61,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -132,8 +132,8 @@
     },
     {
       "route": "dashboard",
-      "verdict": "desktop-only",
-      "reason": "同上:桌面首页双栏"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:问候/公告/学习进度三段上移到共享屏 HomeDashboardScreen(时段文案、localStorage 关闭态、取数都在承载器),banner+会员卡与模块网格经 hero/modules 两槽回填,endpoint 与 RN HomeScreen 的进度段同源。"
     },
     {
       "route": "developer",
@@ -491,8 +491,8 @@
     },
     {
       "route": "settings/dashboard",
-      "verdict": "desktop-only",
-      "reason": "桌面设置仪表盘布局"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:6 条入口卡(个人资料/账单/关联账号/偏好/活动/安全)改由共享屏 SettingsHubScreen 渲染,Web 承载器只注入文案与目的地;屏的图标用字符串名映射 lucide-react-native,三端可共用同一份入口网格。"
     },
     {
       "route": "settings/devices",

@@ -285,7 +285,11 @@
     "pubVideo": "動画を公開",
     "pubGroup": "コレクションを公開",
     "closePreview": "プレビューを閉じる",
-    "recentUsed": "最近使ったもの"
+    "recentUsed": "最近使ったもの",
+    "announcement": {
+      "close": "お知らせを閉じる",
+      "welcomeMessage": "IHUI AI へようこそ。お気軽に AI アシスタントへ"
+    }
   },
   "plaza": {
     "index": {

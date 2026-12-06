@@ -285,7 +285,11 @@
     "pubVideo": "發布視頻",
     "pubGroup": "發布課程合集",
     "closePreview": "關閉預覽",
-    "recentUsed": "最近使用"
+    "recentUsed": "最近使用",
+    "announcement": {
+      "close": "關閉公告",
+      "welcomeMessage": "歡迎使用智匯AI,有問題隨時找 AI 助手"
+    }
   },
   "plaza": {
     "index": {
