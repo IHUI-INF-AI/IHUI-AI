@@ -119,6 +119,27 @@ describe('GlassScreen 夹层布局', () => {
     expect(screen.getByTestId('titleBox').style.flexGrow).toBe('0')
   })
 
+  it('标题容器里再套一层 CssInterop.View 时,深层文本仍居中', () => {
+    const BackStub = (_props: { onPress?: () => void }) => createElement(View, { testID: 'back' })
+    const CssInteropView = Object.assign(
+      ({ children }: { children?: ReactNode }) => createElement(View, null, children),
+      { displayName: 'CssInterop.View' },
+    )
+    render(
+      createElement(
+        GlassHeader,
+        null,
+        createElement(BackStub, { key: 'back', onPress: () => {} }),
+        createElement(
+          View,
+          { key: 'titleBox', testID: 'titleBox' },
+          createElement(CssInteropView, null, createElement(Text, null, '深层标题')),
+        ),
+      ),
+    )
+    expect(screen.getByText('深层标题').style.textAlign).toBe('center')
+  })
+
   it('带 onPress 的 View 不会被误当标题容器吞进中心列', () => {
     const BackStub = (_props: { onPress?: () => void }) => createElement(View, { testID: 'back' })
     const ActionStub = (_props: { onPress?: () => void }) =>
