@@ -4232,10 +4232,20 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         `🌱 供给器: ${supply?.action ?? 'unknown'}${supply?.id ? ` ⇒ ${supply.id}(${supply.classes?.join(',') ?? ''})` : ''}${supply?.reason ? ` — ${supply.reason}` : ''}`,
       )
     }
+    // 收尾动作必须与真实原因同形(2026-12-06 补):票类冷却导致的零派发**不是**供给断档 ——
+    // 面上有票、白名单也命中,只是那一类在冷却。若照旧记 `no-whitelist-hit`,连续 6 轮就会
+    // 触发 supply-mismatch 的误报邮件(用户口径:告警只许真实故障),而且读台账的人会去扩白名单。
+    // 单记 `class-cooled-round`:decideSupplyStall 见到未知动作即断链,这一串不算停摆。
+    const cooledOnlyRound = classCooled > 0 && whitelistHitCount > 0
     record({
       mode: dryRun ? 'dryrun' : 'dispatch',
-      action: openFaceCount === 0 ? 'no-open-tickets' : 'no-whitelist-hit',
+      action: cooledOnlyRound
+        ? 'class-cooled-round'
+        : openFaceCount === 0
+          ? 'no-open-tickets'
+          : 'no-whitelist-hit',
       openFaceCount,
+      classCooled,
       whitelistPatterns: whitelistCensus.length,
       whitelistHitPatterns: whitelistHitCount,
       // 只带非零命中档与" stranded 前两行"的短标题,防把整段票面塞进台账(§5e-3 不许把抖动明细写进身份)
