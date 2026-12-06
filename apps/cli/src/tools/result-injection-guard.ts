@@ -55,7 +55,7 @@ const PROVENANCE_ANCHORS = ['[IHUI-AI-PROVENANCE]', 'Provenance-watermarked'];
 export const HIDDEN_UNICODE_RUN_THRESHOLD = 6;
 
 /** 摘录长度：够看清是什么，又不至于把攻击内容再抄一遍 */
-const EXCERPT_RADIUS = 36;
+const EXCERPT_CHARS = 36;
 
 const HIJACK_PATTERNS: Array<{ re: RegExp; label: string }> = [
   {
@@ -99,9 +99,9 @@ function isBomLike(code: number): boolean {
   return code === 0xfeff;
 }
 
-function excerptAround(text: string, offset: number, radius = EXCERPT_RADIUS): string {
-  const start = Math.max(0, offset - radius);
-  const end = Math.min(text.length, offset + radius);
+function excerptAround(text: string, offset: number, chars = EXCERPT_CHARS): string {
+  const start = Math.max(0, offset - chars);
+  const end = Math.min(text.length, offset + chars);
   return text.slice(start, end).replace(/\s+/g, ' ').trim();
 }
 

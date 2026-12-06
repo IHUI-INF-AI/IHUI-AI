@@ -39,6 +39,7 @@ import {
 } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { rnRadius } from '@ihui/design-tokens'
 
 const TASK_DIALOG_OVERLAY_ID = 'master-my-tasks-dialog'
 const RUN_DETAIL_OVERLAY_ID = 'master-run-detail-dialog'
@@ -192,7 +193,7 @@ function SubAgentAvatar({
         y="10"
         width="17"
         height="14"
-        rx="4.5"
+        rx={rnRadius.md}
         fill="#f8fbff"
         stroke={accent}
         strokeWidth="1.5"

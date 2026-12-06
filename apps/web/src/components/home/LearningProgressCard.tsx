@@ -74,11 +74,11 @@ export function LearningProgressCard() {
                       </span>
                     </div>
                     <div
-                      className="mt-2 overflow-hidden rounded-[2px] bg-border"
+                      className="mt-2 overflow-hidden rounded-xs bg-border"
                       style={{ height: HOME_PROGRESS_BAR_HEIGHT_PX }}
                     >
                       <div
-                        className="rounded-[2px] bg-success"
+                        className="rounded-xs bg-success"
                         style={{ width: `${pct}%`, height: HOME_PROGRESS_BAR_HEIGHT_PX }}
                       />
                     </div>
