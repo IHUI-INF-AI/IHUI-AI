@@ -528,11 +528,11 @@ const s = StyleSheet.create({
   progressValue: { fontSize: rnType.caption.size, color: tokens.text.secondary },
   track: {
     height: rpx(6),
-    borderRadius: rnRadiusFor.full,
+    borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.surface.muted,
     overflow: 'hidden',
   },
-  trackFill: { height: '100%', borderRadius: rnRadiusFor.full, backgroundColor: tokens.brand.cta },
+  trackFill: { height: '100%', borderRadius: rnRadiusFor.chip, backgroundColor: tokens.brand.cta },
   pillRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rpx(6) },
   pill: {
     flexDirection: 'row',

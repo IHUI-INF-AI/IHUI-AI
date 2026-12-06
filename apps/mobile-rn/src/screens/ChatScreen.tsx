@@ -190,6 +190,7 @@ import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
 import { ChatSearchModal } from '../components/chat/ChatSearchModal'
 import { TurnTraceSheet, TurnTraceStrip } from '../components/chat/TurnTraceSheet'
+import { StreamInspectorSheet } from '../components/chat/StreamInspectorSheet'
 import { GoalBanner, GoalCard } from '../components/chat/GoalCard'
 import { useChatGoal } from '../hooks/use-chat-goal'
 import { NotesPanel } from '../components/chat/NotesPanel'
@@ -646,6 +647,7 @@ export function ChatScreen() {
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [chatSearchVisible, setChatSearchVisible] = useState(false)
   const [turnTraceVisible, setTurnTraceVisible] = useState(false)
+  const [streamInspectorVisible, setStreamInspectorVisible] = useState(false)
   // 会话目标(ChatScreen 顶栏下的常驻目标条 + 全屏卡):/goal 本地缓存 + 服务端帧落点
   const [goalVisible, setGoalVisible] = useState(false)
   const [qrCodeVisible, setQrCodeVisible] = useState(false)
@@ -4480,6 +4482,20 @@ export function ChatScreen() {
         messages={messages}
         t={t}
         onClose={() => setTurnTraceVisible(false)}
+        onOpenStreamInspector={() => {
+          setTurnTraceVisible(false)
+          setStreamInspectorVisible(true)
+        }}
+      />
+
+      {/* 原始 SSE 流帧检查器(与 Web stream-inspector 共用 api-client 环形缓冲) */}
+      <StreamInspectorSheet
+        visible={streamInspectorVisible}
+        t={t}
+        onClose={() => setStreamInspectorVisible(false)}
+        onToast={(message, type) => {
+          showToast(type ?? 'info', message)
+        }}
       />
 
       {/* 会话内搜索(对齐 Web 结果预览列表;点结果回列表定位) */}

@@ -13,7 +13,7 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, Modal, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   buildTurnTraceRows,
   type TurnTraceMessageLike,
@@ -21,7 +21,7 @@ import {
   type TurnTraceToolDetail,
 } from '@ihui/shared/chat/turn-trace'
 import { toolDisplayKey } from '@ihui/shared/chat'
-import { BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
+import { Activity, BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
@@ -62,9 +62,17 @@ export interface TurnTraceSheetProps {
   messages: readonly TurnTraceMessageLike[]
   t: TFunction
   onClose: () => void
+  /** 打开原始 SSE 流帧检查器(与 Web stream-inspector 同数据面) */
+  onOpenStreamInspector?: () => void
 }
 
-export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheetProps) {
+export function TurnTraceSheet({
+  visible,
+  messages,
+  t,
+  onClose,
+  onOpenStreamInspector,
+}: TurnTraceSheetProps) {
   const summary = useMemo(() => buildTurnTraceRows(messages), [messages])
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
 
@@ -90,14 +98,27 @@ export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheet
               <Text style={styles.title}>{t('chat.traceTitle')}</Text>
               <Text style={styles.subtitle}>{t('chat.traceSubtitle')}</Text>
             </View>
-            <Tappable
-              hitSlop={8}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-            >
-              <X size={rnType.title.size} color={tokens.text.medium} />
-            </Tappable>
+            <View style={styles.headerActions}>
+              {onOpenStreamInspector ? (
+                <Tappable
+                  style={styles.inspectorBtn}
+                  onPress={onOpenStreamInspector}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('chat.streamInspectorOpen')}
+                >
+                  <Activity size={rnType.caption.size} color={tokens.text.secondary} />
+                  <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
+                </Tappable>
+              ) : null}
+              <Tappable
+                hitSlop={8}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+              >
+                <X size={rnType.title.size} color={tokens.text.medium} />
+              </Tappable>
+            </View>
           </View>
 
           <FlatList
@@ -300,7 +321,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.xs,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
@@ -323,8 +344,8 @@ const styles = StyleSheet.create({
   sheet: {
     maxHeight: '82%',
     backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadius.xl,
-    borderTopRightRadius: rnRadius.xl,
+    borderTopLeftRadius: rnRadiusFor.panel,
+    borderTopRightRadius: rnRadiusFor.panel,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.md,
     paddingBottom: rnSpacing.lg,
@@ -339,6 +360,24 @@ const styles = StyleSheet.create({
   headerText: {
     flex: 1,
     gap: rnSpacing.xs,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+  },
+  inspectorBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: 4,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.surface.muted,
+  },
+  inspectorText: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
   },
   title: {
     fontSize: rnType.title.size,
@@ -359,7 +398,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   totalValue: {
@@ -379,7 +418,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     paddingHorizontal: rnSpacing.sm,
     marginBottom: rnSpacing.xs,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
@@ -446,7 +485,7 @@ const styles = StyleSheet.create({
   responseBlock: {
     marginTop: rnSpacing.xs,
     padding: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     gap: rnSpacing.xs,
   },
@@ -457,7 +496,7 @@ const styles = StyleSheet.create({
   },
   tool: {
     padding: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
