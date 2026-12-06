@@ -1,0 +1,632 @@
+{
+  "$schema": "ihui.web-shareable-registry/v2",
+  "generatedAt": "2026-12-06",
+  "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
+  "counts": {
+    "desktop-only": 59,
+    "adopted": 8,
+    "web-richer": 34,
+    "missing": 12,
+    "redirect": 6,
+    "needs-review": 1,
+    "marketing": 2,
+    "not-a-screen": 1
+  },
+  "entries": [
+    {
+      "route": "account-pool",
+      "verdict": "desktop-only",
+      "reason": "Web 账号池桌面表格"
+    },
+    {
+      "route": "agreement",
+      "verdict": "adopted",
+      "reason": "法律文档页收编"
+    },
+    {
+      "route": "ai-career",
+      "verdict": "web-richer",
+      "reason": "AiCareerScreen 有表单,但 Web 有结果导出与格式切换,需逐项对"
+    },
+    {
+      "route": "ai-world",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "ai-world/history",
+      "verdict": "web-richer",
+      "reason": "Web 渲染封面图/浏览量/状态徽章,HistoryScreen 只有类型+时间+标题"
+    },
+    {
+      "route": "ai-world/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
+    },
+    {
+      "route": "apps/settings",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "artifacts",
+      "verdict": "desktop-only",
+      "reason": "Web 产物库桌面布局"
+    },
+    {
+      "route": "automations",
+      "verdict": "desktop-only",
+      "reason": "Web 自动化桌面布局"
+    },
+    {
+      "route": "business-card",
+      "verdict": "desktop-only",
+      "reason": "Web 名片桌面布局"
+    },
+    {
+      "route": "business-card/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
+    },
+    {
+      "route": "business-license",
+      "verdict": "web-richer",
+      "reason": "共享屏 LICENSE_VALUES 混入广州信用代码与广州市监局,与吉林省主体不符;数据先修正再谈收编"
+    },
+    {
+      "route": "carte",
+      "verdict": "adopted",
+      "reason": "第五批收编:渲染体交给 CarteScreen,只注入 {uri} 图片源与取词器"
+    },
+    {
+      "route": "certificate",
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /certificate/verify"
+    },
+    {
+      "route": "chat",
+      "verdict": "needs-review",
+      "reason": "待逐项核对"
+    },
+    {
+      "route": "chat/history",
+      "verdict": "web-richer",
+      "reason": "Web 有会话搜索与删除弹窗,HistoryScreen 无搜索/删除槽位"
+    },
+    {
+      "route": "chat/settings",
+      "verdict": "web-richer",
+      "reason": "SettingsScreen 可承载,但 Web 有 AI 语言/通知细分,需逐项对"
+    },
+    {
+      "route": "chat/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
+    },
+    {
+      "route": "commission/plan",
+      "verdict": "desktop-only",
+      "reason": "Web 佣金计划桌面布局"
+    },
+    {
+      "route": "community",
+      "verdict": "desktop-only",
+      "reason": "Web 社区 18KB 桌面布局"
+    },
+    {
+      "route": "connectors",
+      "verdict": "desktop-only",
+      "reason": "Web 连接器桌面布局"
+    },
+    {
+      "route": "context",
+      "verdict": "desktop-only",
+      "reason": "Web 上下文管理桌面布局"
+    },
+    {
+      "route": "dashboard",
+      "verdict": "desktop-only",
+      "reason": "同上:桌面首页双栏"
+    },
+    {
+      "route": "developer",
+      "verdict": "desktop-only",
+      "reason": "Web 开发者中心桌面布局"
+    },
+    {
+      "route": "developer/relay/subscriptions",
+      "verdict": "web-richer",
+      "reason": "SubscriptionsScreen 可承载但 Web 有套餐详情弹窗"
+    },
+    {
+      "route": "developer/relay/usage",
+      "verdict": "desktop-only",
+      "reason": "Web 用量桌面图表"
+    },
+    {
+      "route": "developer/settings",
+      "verdict": "desktop-only",
+      "reason": "桌面开发者设置"
+    },
+    {
+      "route": "developer/team",
+      "verdict": "web-richer",
+      "reason": "TeamScreen 有树/统计,但 Web 有排序栏与更多列,需逐项对"
+    },
+    {
+      "route": "distribution",
+      "verdict": "desktop-only",
+      "reason": "Web 分销桌面布局"
+    },
+    {
+      "route": "distribution/referrer",
+      "verdict": "web-richer",
+      "reason": "ReferrerScreen 可承载但 Web 有二维码与邀请记录"
+    },
+    {
+      "route": "distribution/team",
+      "verdict": "desktop-only",
+      "reason": "Web 分销团队桌面布局"
+    },
+    {
+      "route": "distribution/withdraw",
+      "verdict": "web-richer",
+      "reason": "WithdrawScreen 可承载但 Web 有银行卡选择与记录入口"
+    },
+    {
+      "route": "docs/manual/knowledge-base",
+      "verdict": "marketing",
+      "reason": "文档站页,非知识库列表"
+    },
+    {
+      "route": "docs/team",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "domains/developer",
+      "verdict": "not-a-screen",
+      "reason": "Web 是 DomainHub 20 入口卡片网格,DeveloperScreen 是开发者中心页"
+    },
+    {
+      "route": "domains/edu",
+      "verdict": "web-richer",
+      "reason": "EduLeaveScreen props 未解析"
+    },
+    {
+      "route": "ecosystem/connectors",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
+    },
+    {
+      "route": "edu",
+      "verdict": "redirect",
+      "reason": "Web 教育域桌面布局"
+    },
+    {
+      "route": "edu-ai",
+      "verdict": "redirect",
+      "reason": "Web 教育 AI 桌面布局"
+    },
+    {
+      "route": "edu/courses/learn",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "edu/dashboard",
+      "verdict": "desktop-only",
+      "reason": "桌面仪表盘"
+    },
+    {
+      "route": "edu/edu-management/history",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "edu/edu-management/study-plan",
+      "verdict": "desktop-only",
+      "reason": "98KB 桌面学习计划"
+    },
+    {
+      "route": "edu/exam",
+      "verdict": "web-richer",
+      "reason": "ExamScreen 可承载但 Web 有报名与成绩"
+    },
+    {
+      "route": "edu/notes",
+      "verdict": "desktop-only",
+      "reason": "Web 笔记桌面布局"
+    },
+    {
+      "route": "exam",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "exam/wrong-questions",
+      "verdict": "desktop-only",
+      "reason": "Web 错题本桌面布局"
+    },
+    {
+      "route": "feedback",
+      "verdict": "web-richer",
+      "reason": "Web 有新建反馈入口与筛选"
+    },
+    {
+      "route": "finance-ai",
+      "verdict": "desktop-only",
+      "reason": "Web 财务 AI 桌面布局"
+    },
+    {
+      "route": "groups",
+      "verdict": "desktop-only",
+      "reason": "Web 群组桌面布局"
+    },
+    {
+      "route": "h5/share",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "help",
+      "verdict": "web-richer",
+      "reason": "Web 有分类筛选+文章详情页跳转,HelpScreen 无分类槽位"
+    },
+    {
+      "route": "home",
+      "verdict": "desktop-only",
+      "reason": "Web 首页是 1240px 双栏首页,HomeScreen 为移动单列"
+    },
+    {
+      "route": "image-gen/history",
+      "verdict": "web-richer",
+      "reason": "Web 渲染生成图缩略图,HistoryScreen 不渲染图片"
+    },
+    {
+      "route": "knowledge-base",
+      "verdict": "desktop-only",
+      "reason": "Web 知识库桌面布局"
+    },
+    {
+      "route": "knowledge-base/search",
+      "verdict": "web-richer",
+      "reason": "SearchScreen 可承载,但 Web 有分类与历史侧栏"
+    },
+    {
+      "route": "knowledge-planet",
+      "verdict": "adopted",
+      "reason": "知识星球页收编"
+    },
+    {
+      "route": "learn",
+      "verdict": "web-richer",
+      "reason": "LearnScreen 可承载但 Web 有课程卡与进度详情"
+    },
+    {
+      "route": "live",
+      "verdict": "adopted",
+      "reason": "直播页收编"
+    },
+    {
+      "route": "login",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "m/master",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "master",
+      "verdict": "web-richer",
+      "reason": "MasterScreen props 未解析,需逐项对"
+    },
+    {
+      "route": "mcp-store",
+      "verdict": "desktop-only",
+      "reason": "Web MCP 商店桌面布局"
+    },
+    {
+      "route": "member/dashboard",
+      "verdict": "desktop-only",
+      "reason": "桌面个人中心仪表盘"
+    },
+    {
+      "route": "member/exam/sign-up",
+      "verdict": "web-richer",
+      "reason": "SignUpScreen props 未解析,Web 有报名表单"
+    },
+    {
+      "route": "member/feedback",
+      "verdict": "web-richer",
+      "reason": "Web 有提交表单与筛选"
+    },
+    {
+      "route": "member/help",
+      "verdict": "web-richer",
+      "reason": "Web 有分类筛选+mailto 客服,HelpScreen 无这两个槽位"
+    },
+    {
+      "route": "member/history",
+      "verdict": "web-richer",
+      "reason": "Web 有清除历史 mutation,HistoryScreen 无 onClear 槽位"
+    },
+    {
+      "route": "member/settings",
+      "verdict": "desktop-only",
+      "reason": "桌面设置形态"
+    },
+    {
+      "route": "memory",
+      "verdict": "desktop-only",
+      "reason": "Web 记忆管理桌面布局"
+    },
+    {
+      "route": "models/groups",
+      "verdict": "web-richer",
+      "reason": "GroupsScreen props 未解析"
+    },
+    {
+      "route": "models/usage",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "news",
+      "verdict": "web-richer",
+      "reason": "NewsArticleScreen 可承载但 Web 有 SEO/分享/相关推荐"
+    },
+    {
+      "route": "patrol",
+      "verdict": "desktop-only",
+      "reason": "Web 巡检桌面布局"
+    },
+    {
+      "route": "payment",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "plan",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "plaza",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "points",
+      "verdict": "redirect",
+      "reason": "积分入口跳转"
+    },
+    {
+      "route": "publish",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "publish/account-pool",
+      "verdict": "desktop-only",
+      "reason": "Web 发布账号池桌面表格"
+    },
+    {
+      "route": "publish/history",
+      "verdict": "web-richer",
+      "reason": "Web 有筛选/删除/详情,HistoryScreen 只有基础列表"
+    },
+    {
+      "route": "ranking",
+      "verdict": "desktop-only",
+      "reason": "Web 是 Tabs+Table 桌面数据表,RankingScreen 是移动卡片榜"
+    },
+    {
+      "route": "recruitment",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "repo-wiki",
+      "verdict": "desktop-only",
+      "reason": "Web 仓库 wiki 桌面布局"
+    },
+    {
+      "route": "sag2",
+      "verdict": "desktop-only",
+      "reason": "Web 检索增强 61KB 桌面布局"
+    },
+    {
+      "route": "search",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "search/history",
+      "verdict": "web-richer",
+      "reason": "Web 有清除与搜索,HistoryScreen 无对应槽位"
+    },
+    {
+      "route": "security-audit",
+      "verdict": "adopted",
+      "reason": "安全审计屏收编"
+    },
+    {
+      "route": "settings",
+      "verdict": "desktop-only",
+      "reason": "Web 设置页 49KB 桌面卡片群(桌面偏好/托盘/主题/语言),SettingsScreen 为移动设置"
+    },
+    {
+      "route": "settings/activity",
+      "verdict": "desktop-only",
+      "reason": "Web 是表格+分页(Table/TableRow),移动端是活动卡片列表"
+    },
+    {
+      "route": "settings/api-keys",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "settings/connected-accounts",
+      "verdict": "web-richer",
+      "reason": "Web 有解绑确认弹窗与状态徽章"
+    },
+    {
+      "route": "settings/dashboard",
+      "verdict": "desktop-only",
+      "reason": "桌面设置仪表盘布局"
+    },
+    {
+      "route": "settings/devices",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "settings/icp-record",
+      "verdict": "adopted",
+      "reason": "ICP 备案屏收编"
+    },
+    {
+      "route": "settings/model-record",
+      "verdict": "web-richer",
+      "reason": "Web 有分页与图片预览,ModelRecordScreen 接近但需逐项对"
+    },
+    {
+      "route": "settings/privacy",
+      "verdict": "web-richer",
+      "reason": "Web 9 个合规开关,PrivacyScreen 仅 t/onBack 无开关模型"
+    },
+    {
+      "route": "settings/usage",
+      "verdict": "adopted",
+      "reason": "Token 用量屏收编"
+    },
+    {
+      "route": "share",
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /"
+    },
+    {
+      "route": "skills-market",
+      "verdict": "desktop-only",
+      "reason": "Web 技能市场桌面布局"
+    },
+    {
+      "route": "spec",
+      "verdict": "desktop-only",
+      "reason": "Web 规格页桌面布局"
+    },
+    {
+      "route": "sso/login",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "sso/register",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "status",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "student",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "student/notes",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "subscriptions",
+      "verdict": "web-richer",
+      "reason": "Web 有 5 个类型标签页+图标,SubscriptionsScreen 无 tabs"
+    },
+    {
+      "route": "support",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "tags",
+      "verdict": "web-richer",
+      "reason": "Web 是标签云(热度着色),TagsScreen 是列表"
+    },
+    {
+      "route": "team-knowledge",
+      "verdict": "desktop-only",
+      "reason": "Web 团队知识库桌面布局"
+    },
+    {
+      "route": "teams",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "token-value",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "tools",
+      "verdict": "desktop-only",
+      "reason": "Web 工具集桌面布局"
+    },
+    {
+      "route": "use-cases/knowledge-base",
+      "verdict": "marketing",
+      "reason": "SEO 营销页(JSON-LD),非知识库列表"
+    },
+    {
+      "route": "user/exam",
+      "verdict": "web-richer",
+      "reason": "Web 有报名状态机与说明文案,ExamScreen 为考试列表形态"
+    },
+    {
+      "route": "user/follow",
+      "verdict": "web-richer",
+      "reason": "FollowScreen 字段对得上,但缺 AI 入口槽位;Web 项目硬规则每页必须有 AI 入口"
+    },
+    {
+      "route": "user/profile",
+      "verdict": "desktop-only",
+      "reason": "Web 个人主页 48KB 桌面布局"
+    },
+    {
+      "route": "user/qr-code",
+      "verdict": "web-richer",
+      "reason": "Web 自绘二维码网格(169 格),QrCodeScreen 走图片源"
+    },
+    {
+      "route": "user/sign-up",
+      "verdict": "web-richer",
+      "reason": "同上"
+    },
+    {
+      "route": "vip",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "wallet",
+      "verdict": "redirect",
+      "reason": "钱包入口跳转"
+    },
+    {
+      "route": "wallet/withdraw",
+      "verdict": "adopted",
+      "reason": "提现屏收编"
+    },
+    {
+      "route": "workflows",
+      "verdict": "desktop-only",
+      "reason": "Web 工作流详情桌面布局"
+    }
+  ]
+}
