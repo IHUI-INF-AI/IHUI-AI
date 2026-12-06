@@ -16408,7 +16408,8 @@
     "loading": "Loading...",
     "searchPlaceholder": "Search notes...",
     "subtitle": "Record and review learning insights",
-    "title": "Study Notes"
+    "title": "Study Notes",
+    "loginHint": "Please sign in to view your notes"
   },
   "eduPoints": {
     "activeChannels": "Active Channels",

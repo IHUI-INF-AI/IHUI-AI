@@ -16418,7 +16418,8 @@
     "loading": "加载中...",
     "searchPlaceholder": "搜索笔记...",
     "subtitle": "记录与回顾学习心得",
-    "title": "学习笔记"
+    "title": "学习笔记",
+    "loginHint": "请先登录后查看我的笔记"
   },
   "eduPoints": {
     "activeChannels": "启用渠道",

@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 47,
-    "desktop-only": 60,
+    "adopted": 48,
+    "desktop-only": 59,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -242,8 +242,8 @@
     },
     {
       "route": "edu/notes",
-      "verdict": "desktop-only",
-      "reason": "Web 笔记桌面布局"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 EduNotesScreen 渲染(搜索框 + 卡片网格 1/2/3 列 + 单条删除 + 空态/错误/未登录位),Web 承载器只做 300ms 防抖、GET /api/edu/notes 取数与 DELETE;日期在端侧按 locale 格式化。"
     },
     {
       "route": "exam",

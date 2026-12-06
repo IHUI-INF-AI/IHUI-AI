@@ -16408,7 +16408,8 @@
     "loading": "加載中...",
     "searchPlaceholder": "搜索筆記...",
     "subtitle": "記錄與回顧學習心得",
-    "title": "學習筆記"
+    "title": "學習筆記",
+    "loginHint": "請先登入後查看我的筆記"
   },
   "eduPoints": {
     "activeChannels": "啟用渠道",

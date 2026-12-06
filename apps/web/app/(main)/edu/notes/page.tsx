@@ -5,19 +5,15 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useLocale, useTranslations } from 'next-intl'
-import { NotebookPen, Loader2, Trash2 } from 'lucide-react'
-
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, SearchInput } from '@ihui/ui-react'
-
-import { AuthGatePrompt } from '@/components/common'
-import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { useTheme } from '@/hooks/use-theme'
+import { EduNotesScreen, type EduNoteItem } from '@ihui/rn-app/pilot'
 
-interface Note {
+interface NoteRaw {
   id: string
   title: string
   content: string
@@ -26,13 +22,18 @@ interface Note {
   isPublic?: boolean
 }
 
+/**
+ * 教育域笔记列表承载器:搜索防抖 300ms、GET /api/edu/notes 取数、DELETE 单条,
+ * 渲染体走共享屏 EduNotesScreen;日期在端侧按当前 locale 格式化后传入。
+ */
 export default function EduNotesPage() {
+  const router = useRouter()
   const locale = useLocale()
-  const t = useTranslations('eduNotesPage')
+  const t = useTranslations()
   const tc = useTranslations('common')
-  const qc = useQueryClient()
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
+  const { resolvedTheme } = useTheme()
   const { allow } = useAuthGate()
+  const qc = useQueryClient()
   const [search, setSearch] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
 
@@ -41,14 +42,12 @@ export default function EduNotesPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['edu', 'notes', debounced],
     queryFn: () => {
       const qs = new URLSearchParams()
       if (debounced) qs.set('search', debounced)
-      return apiOrThrow<{ list: Note[] }>(`/api/edu/notes?${qs.toString()}`).then(
-        (d) => d.list ?? [],
-      )
+      return apiOrThrow<{ list: NoteRaw[] }>(`/api/edu/notes?${qs.toString()}`).then((d) => d.list ?? [])
     },
     enabled: allow,
   })
@@ -58,82 +57,49 @@ export default function EduNotesPage() {
     onSuccess: () => qc.invalidateQueries({ queryKey: ['edu', 'notes'] }),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
+  const dateFmt = React.useMemo(
+    () =>
+      new Intl.DateTimeFormat(locale, {
+        month: '2-digit',
+        day: '2-digit',
+        hour: '2-digit',
+        minute: '2-digit',
+      }),
+    [locale],
+  )
 
-  const notes = data ?? []
+  const notes: EduNoteItem[] = React.useMemo(
+    () =>
+      (data ?? []).map((n) => {
+        const d = new Date(n.createdAt)
+        return {
+          id: n.id,
+          title: n.title,
+          content: n.content,
+          courseName: n.courseName,
+          createdAt: Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d),
+          isPublic: n.isPublic,
+        }
+      }),
+    [data, dateFmt],
+  )
 
   return (
-    // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
-    // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
-    <FeaturePageShell
-      title={t('title')}
-      description={t('subtitle')}
-      icon={NotebookPen}
-      domain="edu"
-    >
-      <SearchInput
-        value={search}
-        onChange={(e) => setSearch(e.target.value)}
-        placeholder={t('searchPlaceholder')}
-        size="lg"
-        wrapperClassName="w-full max-w-xs"
-      />
-
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的笔记" />
-      ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loading')}
-        </div>
-      ) : error ? (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.edu.notes.error' }}
-          variant="danger"
-          description={(error as Error)?.message || tc('loadFailed')}
-        />
-      ) : notes.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-          <NotebookPen className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-          {notes.map((note) => (
-            <Card key={note.id} className="flex flex-col transition-colors hover:bg-accent">
-              <CardContent className="min-[640px]:p-3 flex-1 min-w-0 space-y-2 p-3">
-                <div className="flex items-start justify-between gap-2">
-                  <p className="line-clamp-1 font-medium">{note.title}</p>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    className="h-6 w-6 shrink-0 p-0 text-muted-foreground hover:text-destructive"
-                    disabled={delMut.isPending}
-                    onClick={() => delMut.mutate(note.id)}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </div>
-                <p className="line-clamp-3 text-body text-muted-foreground">{note.content}</p>
-                <div className="flex items-center justify-between text-label text-muted-foreground">
-                  <span>{note.courseName ?? t('generalNote')}</span>
-                  <span>{fmt(note.createdAt)}</span>
-                </div>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-    </FeaturePageShell>
+    <EduNotesScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      query={search}
+      onQueryChange={setSearch}
+      notes={notes}
+      loading={isLoading}
+      error={error ? (error as Error).message || tc('loadFailed') : ''}
+      authed={allow}
+      loginHint={t('eduNotesPage.loginHint')}
+      onDelete={(id) => delMut.mutate(id)}
+      deleting={delMut.isPending}
+      onRetry={() => void refetch()}
+      onBack={() => router.back()}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

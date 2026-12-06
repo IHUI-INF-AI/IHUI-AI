@@ -16438,7 +16438,8 @@
     "loading": "로딩 중...",
     "searchPlaceholder": "노트 검색...",
     "subtitle": "학습 통찰 기록 및 복습",
-    "title": "학습 노트"
+    "title": "학습 노트",
+    "loginHint": "로그인 후 노트를 볼 수 있습니다"
   },
   "eduPoints": {
     "activeChannels": "활성 채널",

@@ -259,6 +259,10 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十七批(2026-12-07):教育域笔记列表 —— 搜索 + 卡片网格 + 单条删除。
+export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
+export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduNotesScreen'
+
 // web 收编第三十六批(2026-12-07):会员通知/隐私偏好 —— 切换即保存的开关组。
 export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
 export type { MemberPrefs, MemberSettingsScreenProps } from './features/member-settings/MemberSettingsScreen'
