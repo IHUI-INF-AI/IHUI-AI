@@ -5120,7 +5120,22 @@
     "convertResult": "変換結果",
     "convertEmpty": "表示する内容がありません",
     "fileCount": "{count} 件のファイル",
-    "memberCount": "{count} 人のメンバー"
+    "memberCount": "{count} 人のメンバー",
+    "plan": {
+      "title": "アップロード失敗の修復",
+      "stepReload": "ファイル一覧を再読み込み",
+      "stepReupload": "「{name}」を再アップロード",
+      "stepRefresh": "ファイル一覧を更新",
+      "run": "修復プランを実行",
+      "running": "実行中...",
+      "stepRead": "読み取り",
+      "stepWrite": "書き込み",
+      "done": "修復完了",
+      "rolledBack": "ロールバック済み（途中のファイルは残りません）",
+      "rollbackFailed": "ロールバック失敗。アップロードされたファイルを確認してください",
+      "confirmTitle": "修復プランを実行しますか？",
+      "confirmDesc": "{count} 件の書き込み手順を実行し、失敗時は自動でロールバックします。続行しますか？"
+    }
   },
   "eduGradeTrend": {
     "allSubjects": "全教科",

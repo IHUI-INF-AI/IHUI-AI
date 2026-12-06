@@ -5120,7 +5120,22 @@
     "convertResult": "轉換結果",
     "convertEmpty": "暫無內容",
     "fileCount": "{count} 個檔案",
-    "memberCount": "{count} 位成員"
+    "memberCount": "{count} 位成員",
+    "plan": {
+      "title": "上傳失敗修復計劃",
+      "stepReload": "重載檔案列表",
+      "stepReupload": "重新上傳「{name}」",
+      "stepRefresh": "重新整理檔案列表",
+      "run": "執行修復計劃",
+      "running": "執行中...",
+      "stepRead": "唯讀",
+      "stepWrite": "寫入",
+      "done": "修復完成",
+      "rolledBack": "已回滾，未留下半截檔案",
+      "rollbackFailed": "回滾失敗，請手動檢查剛上傳的檔案",
+      "confirmTitle": "執行修復計劃？",
+      "confirmDesc": "將依次執行 {count} 個寫入步驟，失敗會自動回滾；確認繼續？"
+    }
   },
   "eduGradeTrend": {
     "allSubjects": "全部科目",

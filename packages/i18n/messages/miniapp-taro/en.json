@@ -5120,7 +5120,22 @@
     "convertResult": "Conversion result",
     "convertEmpty": "Nothing to show",
     "fileCount": "{count} files",
-    "memberCount": "{count} members"
+    "memberCount": "{count} members",
+    "plan": {
+      "title": "Repair failed upload",
+      "stepReload": "Reload file list",
+      "stepReupload": "Re-upload “{name}”",
+      "stepRefresh": "Refresh file list",
+      "run": "Run repair plan",
+      "running": "Running...",
+      "stepRead": "Read-only",
+      "stepWrite": "Write",
+      "done": "Repair complete",
+      "rolledBack": "Rolled back, no partial file left",
+      "rollbackFailed": "Rollback failed, check the uploaded file manually",
+      "confirmTitle": "Run repair plan?",
+      "confirmDesc": "This runs {count} write step(s) and rolls back on failure. Continue?"
+    }
   },
   "eduGradeTrend": {
     "allSubjects": "All subjects",
