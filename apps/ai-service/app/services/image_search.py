@@ -353,14 +353,22 @@ async def search_images(
             "message": _summary(results),
         }
     except Exception as e:  # noqa: BLE001 - 检索失败不拖垮工具链,由调用方按 ok=False 处理
+        # 2026-12-06 修：httpx 的连接类异常（ConnectTimeout/ConnectError）`str(e)` 是空串，
+        # 于是返回值里只剩"图片检索失败: "，调用方与模型都看不出是断网、超时还是被墙。
+        # 统一走 error_detail.describe_exc（单一真相源），offshore=True 是因为本工具后端
+        # 就是 DuckDuckGo（境外站点，这台机器实测 ConnectTimeout）。
+        from .error_detail import describe_exc
+
+        detail, suffix, hint = describe_exc(e, offshore=True)
         return {
             "tool": "image_search",
             "ok": False,
             "query": query,
             "results": [],
             "total": 0,
-            "message": f"图片检索失败: {e}",
-            "error": str(e),
+            "message": f"图片检索失败: {detail}{hint}",
+            "error": detail,
+            "errorCode": f"IMAGE_SEARCH_{suffix}",
         }
     finally:
         if own_client:

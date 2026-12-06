@@ -5779,11 +5779,11 @@ class FallbackRouter:
         candidates: list[str] = [
             str(p) for p in config.get("fallbacks", []) if isinstance(p, str)
         ]
+        # 2026-12-04 立:专有链为空时接出厂默认链(排除 primary 自身)。
         # 2026-12-06 修:额度耗尽分支**不接**默认链 —— 欠费时「同模型换厂商」才是第一优先
         # (能力不变),出厂默认链是「没有专有链」的兜底;抢在额度通道前面等于把模型换掉,
         # 与批次 60 钉住的顺序(同名其他通道 > 同族替代 > 报错)冲突。
         quota_hit = is_quota_exhaustion_error(primary_error)
-        # 2026-12-04 立:专有链为空时接出厂默认链(排除 primary 自身)。
         if not candidates and self._default_fallbacks and not quota_hit:
             candidates = [m for m in self._default_fallbacks if m != primary]
             logger.info(
