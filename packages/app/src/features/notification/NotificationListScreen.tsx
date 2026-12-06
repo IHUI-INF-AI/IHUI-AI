@@ -15,6 +15,7 @@ import type {
   NotificationType,
 } from '../../types'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 通知列表共享屏 — props 注入式跨端组件
@@ -62,12 +63,15 @@ export function NotificationListScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('notificationList.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('notificationList.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {/* D195 分区开关:隐藏必须可撤销,所以「返回动态 / 已归档」常驻在同一屏面上。 */}
       {onPartitionChange ? (
         <View style={styles.segment}>
@@ -131,7 +135,7 @@ export function NotificationListScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

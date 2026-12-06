@@ -11,6 +11,7 @@ import type { AgentReviewListItem, AgentReviewListScreenProps } from '../../type
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** Agent 评价列表共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentReviewListScreenProps }
@@ -63,11 +64,15 @@ export function AgentReviewListScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('agentReviewList.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('agentReviewList.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -84,7 +89,7 @@ export function AgentReviewListScreen({
           renderItem={renderCard}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

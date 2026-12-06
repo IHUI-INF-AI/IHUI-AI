@@ -11,6 +11,7 @@ import type { ActivityDetailItem, ActivityDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 活动详情共享屏 — props 注入式跨端组件 */
 export type { ActivityDetailItem, ActivityDetailScreenProps }
@@ -32,13 +33,17 @@ export function ActivityDetailScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('activityDetail.title')}</Text>
-        </GlassHeader>
+      <GlassScreen
+        style={styles.container}
+        header={
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('activityDetail.title')}</Text>
+          </GlassHeader>
+        }
+      >
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassScreen>
     )
   }
 

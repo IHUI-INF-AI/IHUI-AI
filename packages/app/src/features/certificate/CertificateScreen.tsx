@@ -12,6 +12,7 @@ import type { CertificateItem, CertificateScreenProps, CertificateStatus } from 
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 证书状态/列表项/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CertificateItem, CertificateScreenProps, CertificateStatus }
@@ -63,12 +64,15 @@ export function CertificateScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('certificate.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('certificate.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -116,7 +120,7 @@ export function CertificateScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

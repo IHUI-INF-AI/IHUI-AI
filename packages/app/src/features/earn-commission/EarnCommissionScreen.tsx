@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 分佣计划/Props 类型 re-export(单一来源 @ihui/types) */
 export type { EarnCommissionScreenProps }
@@ -59,11 +60,15 @@ export function EarnCommissionScreen({
   }
 
   return (
-    <View style={styles.root}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('earnCommission.title') || '分佣计划'}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.root}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('earnCommission.title') || '分佣计划'}</Text>
+        </GlassHeader>
+      }
+    >
       {loading && !overview ? (
         <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
       ) : error && !overview ? (
@@ -185,7 +190,7 @@ export function EarnCommissionScreen({
           </Pressable>
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

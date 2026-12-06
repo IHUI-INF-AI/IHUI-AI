@@ -20,6 +20,7 @@ import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../t
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 浏览历史共享屏 — props 注入式跨端组件
@@ -76,32 +77,35 @@ export function HistoryScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('history.title')}</Text>
-        {onClear ? (
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('history.title')}</Text>
+          {onClear ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: clearing }}
+              disabled={clearing}
+              onPress={onClear}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={[styles.clearText, clearing && styles.clearTextDisabled]}>
+                {t('history.clear')}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity
             accessibilityRole="button"
-            accessibilityState={{ disabled: clearing }}
-            disabled={clearing}
-            onPress={onClear}
+            onPress={onRefresh}
             hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
           >
-            <Text style={[styles.clearText, clearing && styles.clearTextDisabled]}>
-              {t('history.clear')}
-            </Text>
+            <Text style={styles.refreshText}>{t('history.refresh')}</Text>
           </TouchableOpacity>
-        ) : null}
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onRefresh}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.refreshText}>{t('history.refresh')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
@@ -167,7 +171,7 @@ export function HistoryScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

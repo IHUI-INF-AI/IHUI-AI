@@ -22,6 +22,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 /** 消息中心 Tab/Item/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageCenterItem, MessageConversationItem, MessageCenterScreenProps, MessageTab }
 
@@ -106,23 +107,26 @@ export function MessageCenterScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('messageCenter.title')}</Text>
-        {onPressSettings ? (
-          <Tappable
-            style={styles.headerAction}
-            onPress={onPressSettings}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-            accessibilityRole="button"
-            accessibilityLabel={t('messageCenter.settings')}
-          >
-            <Settings size={20} color={tk.text.secondary} />
-          </Tappable>
-        ) : null}
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('messageCenter.title')}</Text>
+          {onPressSettings ? (
+            <Tappable
+              style={styles.headerAction}
+              onPress={onPressSettings}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+              accessibilityRole="button"
+              accessibilityLabel={t('messageCenter.settings')}
+            >
+              <Settings size={20} color={tk.text.secondary} />
+            </Tappable>
+          ) : null}
+        </GlassHeader>
+      }
+    >
       {/* 通知横幅(小程序 NavBar notification 插槽同形):有文案才渲染,可点则整条可点 */}
       {notification ? (
         notification.onPress ? (
@@ -318,7 +322,7 @@ export function MessageCenterScreen({
           ) : null}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

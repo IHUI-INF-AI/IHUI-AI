@@ -19,6 +19,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
@@ -85,13 +86,16 @@ export function TeamsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('teamsPage.title')}</Text>
-        <Text style={styles.subtitle}>{t('teamsPage.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('teamsPage.title')}</Text>
+          <Text style={styles.subtitle}>{t('teamsPage.subtitle')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.actionRow}>
         <TouchableOpacity
           style={styles.newBtn}
@@ -222,7 +226,7 @@ export function TeamsScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 
