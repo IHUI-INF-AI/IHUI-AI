@@ -479,7 +479,13 @@ function getOriginalInclude(pkg) {
  * @returns {string} 临时文件绝对路径
  */
 function writeTempTsconfig(pkg) {
-  const tempPath = join(pkg.dir, 'tsconfig.staged-typecheck.json')
+  // 并发提交时多个钩子会同时写同一个 package；固定文件名会让 A 的 cleanup 删掉
+  // B 正在编译的 tsconfig，tsc 只报"找不到配置"且没有 error TS 行，最终被误判为
+  // "无 staged 文件错误输出"。文件名必须带 pid + 时间戳，做到一次调用一份。
+  const tempPath = join(
+    pkg.dir,
+    `tsconfig.staged-typecheck.${process.pid}.${Date.now()}.json`,
+  )
   const config = {
     extends: './tsconfig.json',
     include: getOriginalInclude(pkg),
