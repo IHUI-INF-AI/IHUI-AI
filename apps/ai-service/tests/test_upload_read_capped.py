@@ -14,6 +14,7 @@
 from __future__ import annotations
 
 import inspect
+import re
 
 from app.routers import media_tasks, publish, session_import
 from app.utils.upload_read import read_capped
@@ -71,9 +72,23 @@ async def test_exact_limit_is_allowed() -> None:
 
 
 def test_publish_and_session_import_and_media_tasks_use_capped_reader() -> None:
-    for module in (publish, session_import, media_tasks):
+    """三端各自走共享封顶层,且都不再有"无参整包读"。
+
+    2026-12-06 跟实现:publish 已从"读进内存再判长"(read_capped)升级为
+    "边读边落盘"(write_capped),media_tasks 的封顶对象是 httpx 响应流
+    (`_read_capped_response`)。按角色点名,不再假设三处都叫 read_capped。
+    """
+    owners = {
+        publish: "write_capped",
+        session_import: "read_capped",
+        media_tasks: "_read_capped_response",
+    }
+    for module, token in owners.items():
         src = inspect.getsource(module)
-        assert "read_capped" in src, f"{module.__name__} 仍是无上限 read"
+        assert token in src, f"{module.__name__} 未走封顶读写层(缺 {token})"
+        assert not re.search(r"await\s+\w+\.read\(\s*\)", src), (
+            f"{module.__name__} 仍有不带上限的无参整包读"
+        )
 
 
 class _Cfg:

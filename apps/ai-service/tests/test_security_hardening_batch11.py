@@ -133,17 +133,27 @@ def test_knowledge_workspace_root_default_cwd_also_gated(monkeypatch, roots_env,
 
 
 def test_connectors_safe_extra_booleanized():
+    """extra 走「键→布尔」旧契约;非凭据键另经 extra_fields 原值回填(2026-11-23),
+    凭据键即使出现在 extra_fields 白名单候选里也必须继续隐藏。"""
     rec = {
         "key": "feishu:k1",
         "type": "feishu",
         "name": "n",
         "app_id": "cli_a",
-        "extra": {"folder_token": "fldbXXX-secret", "user": "u1"},
+        "extra": {
+            "folder_token": "fldbXXX-folder-id",
+            "user": "u1",
+            "app_secret": "SECRET-SHOULD-STAY-HIDDEN",
+        },
         "enabled": True,
     }
     out = _safe(rec)
-    assert out["extra"] == {"folder_token": True, "user": True}
-    assert "fldbXXX-secret" not in json.dumps(out)
+    assert out["extra"] == {"folder_token": True, "user": True, "app_secret": True}
+    # 非凭据键回传原值:编辑语雀/飞书连接器要能回填 owner/repo/folder_token
+    assert out["extra_fields"] == {"folder_token": "fldbXXX-folder-id", "user": "u1"}
+    dumped = json.dumps(out)
+    assert "SECRET-SHOULD-STAY-HIDDEN" not in dumped
+    assert "cli_a" not in dumped
     assert out["configured"] is True
 
 
