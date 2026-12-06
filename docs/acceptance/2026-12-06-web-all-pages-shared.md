@@ -47,6 +47,28 @@
 - **`ai-world/[id]`「相关推荐」、`circles/post` 上传链路**：这两处是「屏缺能力」而非「Web 太特殊」，给屏补槽位后可再收编 2 页。
 - **help 页历史口径冲突**：早期有过「给 HelpScreen 补槽位并收编」的完成项，后来又改判 desktop-only，两者未对齐，需要核对旧提交后统一。
 
+## AI 增量
+
+### 它让 AI 多做了什么
+
+让三端共用同一份屏之后，AI 侧的页面级能力不再按端分叉：Web 与 RN / 小程序读到的是同一套字段与同一套渲染，智能体在任一端打开页面拿到的上下文一致；同时本轮修掉的 4 个假字段（知识库正文、作业提交体、AI 世界 config、成绩薄弱项）修完，AI 引用这些页面数据时才对得上真实后端返回。
+
+### 用户从哪个入口交给 AI
+
+共享屏内已有的 AI 助手位（如 `KnowledgeEntryReadingScreen`、`AiWorldDetailScreen` 的收藏与详情区）随收编一并带到 Web 承载器；但 `ai-world/favorites` 空态上的 AiAssistButton 按形态降级已去掉，这一处 Web 现在没有 AI 入口。
+
+### 空态与错误态能否交给 AI
+
+部分屏有余量：错误态给的是可重试按钮（`onRetry`），空态多数只有说明文案加跳转，没有「交给 AI」的动作；`ai-world/favorites` 空态的 AI 入口本轮被降级移除。这是真缺口，不是已完成项。
+
+### 后端能力是否可被智能体调用
+
+不适用：本次改的 `GET /api/knowledge-base/:id`、`POST /learn/:id/homework/:hwId/submit`、`GET /exam-score/trend|weakness/:id` 都是页面取数端点，服务页面渲染，未登记为智能体可调用的 tool。
+
+### 上下文是否贯通
+
+未贯通：跨页失败只带 error message 字符串，不带对象 id、渠道与时间；用户从错误态转人工或转 AI 时，接手方拿不到足够的定位信息，这个缺口在本轮之前就存在，收编未改变它。
+
 ## 复验入口
 
 ```bash
