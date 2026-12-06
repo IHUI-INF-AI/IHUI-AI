@@ -84,6 +84,46 @@
       "include": [
         "apps/ai-service/app/services/points_multiplier_rules.py"
       ]
+    },
+    {
+      "id": "semantic-icons-generated-adapters-apps",
+      "root": "apps/",
+      "markerRegex": "GENERATED FILE — 由 scripts/gen-semantic-icons.mjs 生成",
+      "generator": "scripts/gen-semantic-icons.mjs --write 的写盘步骤:从 packages/shared/src/icons/semantic-icons.ts 派生 web/extension/mobile-rn/miniapp 四端适配表",
+      "evidence": [
+        {
+          "file": "apps/web/src/lib/generated/semantic-icons.ts",
+          "contains": "GENERATED FILE — 由 scripts/gen-semantic-icons.mjs 生成"
+        }
+      ],
+      "owner": "语义图标单一真相源(2026-12-06 本轮)",
+      "reason": "四端适配表每次由生成器整份重写;手工 inject 的零宽载荷下一次 --write 即被洗掉,且会让 gen-semantic-icons --check 的「产物 == 生成结果」恒不相等。豁免只免这一族的载荷,不免前提:root 内不自述为生成物的源码照旧进覆盖面。",
+      "expires": "2027-06-06",
+      "include": [
+        "apps/web/src/lib/generated/semantic-icons.ts",
+        "apps/extension/src/lib/generated/semantic-icons.ts",
+        "apps/mobile-rn/src/lib/generated/semantic-icons.ts",
+        "apps/miniapp-taro/src/components/LineIcon/semantic-icons.ts"
+      ]
+    },
+    {
+      "id": "semantic-icons-generated-adapters-packages",
+      "root": "packages/",
+      "markerRegex": "GENERATED FILE — 由 scripts/gen-semantic-icons.mjs 生成",
+      "generator": "scripts/gen-semantic-icons.mjs --write 的写盘步骤:从 packages/shared/src/icons/semantic-icons.ts 派生 packages/app 与 packages/ui-react 两端适配表",
+      "evidence": [
+        {
+          "file": "packages/ui-react/src/lib/generated/semantic-icons.ts",
+          "contains": "GENERATED FILE — 由 scripts/gen-semantic-icons.mjs 生成"
+        }
+      ],
+      "owner": "语义图标单一真相源(2026-12-06 本轮)",
+      "reason": "两端适配表每次由生成器整份重写;手工 inject 的零宽载荷下一次 --write 即被洗掉,且会让 gen-semantic-icons --check 的「产物 == 生成结果」恒不相等。豁免只免这一族的载荷,不免前提:root 内不自述为生成物的源码照旧进覆盖面。",
+      "expires": "2027-06-06",
+      "include": [
+        "packages/app/src/lib/generated/semantic-icons.ts",
+        "packages/ui-react/src/lib/generated/semantic-icons.ts"
+      ]
     }
   ]
 }
