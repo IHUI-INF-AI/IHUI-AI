@@ -11,6 +11,7 @@ import { LegalDocScreen } from '../legal-doc/LegalDocScreen'
 import type { AgreementScreenProps, LegalDocSection } from '../../types'
 import { createAgreementStyles } from './agreement-styles'
 import { htmlToBlocks } from './agreement-type'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 按类型取当前协议时注入的视图模型(字段对齐 web agreement/[type] 渲染的 Agreement)。 */
 export interface AgreementContentView {
@@ -101,12 +102,12 @@ export function AgreementScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={scheme} />
         <Text style={styles.headerTitle} {...headingA11y(1)}>
           {title}
         </Text>
-      </View>
+      </GlassHeader>
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           <Text style={styles.subtitle}>{t('agreement.subtitle')}</Text>

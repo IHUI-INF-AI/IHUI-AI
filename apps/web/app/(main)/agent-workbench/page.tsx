@@ -22,6 +22,7 @@ import {
 } from '@ihui/ui-react'
 
 import { fetchApi } from '@/lib/api'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import {
   AgentCard,
   AgentDetailCard,
@@ -267,6 +268,7 @@ export default function AgentWorkbenchPage() {
                 <p className="text-body">
                   {isEmptyFilter ? '没有匹配的 Agent' : '还没有 Agent,点击右上角新建'}
                 </p>
+                <AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.empty' }} />
               </CardContent>
             </Card>
           ) : (

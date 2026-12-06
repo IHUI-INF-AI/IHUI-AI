@@ -18,6 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
@@ -85,11 +86,11 @@ export function TeamsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('teamsPage.title')}</Text>
         <Text style={styles.subtitle}>{t('teamsPage.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.actionRow}>
         <TouchableOpacity

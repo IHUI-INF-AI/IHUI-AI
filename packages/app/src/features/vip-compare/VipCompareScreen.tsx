@@ -15,6 +15,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { VipMatrix } from './VipMatrix'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** VIP 对比共享屏 — props 注入式跨端组件 */
 export type { VipCompareScreenProps }
@@ -69,10 +70,10 @@ export function VipCompareScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('vipCompare.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.tableWrap}>
         <VipMatrix
           columns={[

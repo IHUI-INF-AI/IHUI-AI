@@ -1,0 +1,76 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * 共享屏页头玻璃插槽锁(2026-12-06,二级页边界第二批)。
+ *
+ * packages/app 同时跑 Web / 小程序,不能直接依赖原生玻璃包;所以共享层只留
+ * GlassHeader 插槽,由 RN App 根部注入 GlassHeaderBackdrop。这里锁四件事:
+ * 1) 共享层 GlassHeader 只有在 Provider 注入时才铺背景,Web / 小程序保持原样;
+ * 2) RN 宿主必须在 ThemedNavigation 外包 Provider,否则全部共享页头拿不到玻璃;
+ * 3) GlassHeaderBackdrop 必须与 NavChrome 同一套 NativeGlassSurface + 本地 ambient 取样源;
+ * 4) 意见反馈 / 帮助中心这两个代表页头必须真的用 GlassHeader,不能只写组件不接线;
+ * 5) 共享页头批量迁移必须保持覆盖量,且 NavChrome 已带页头的两屏不能重复叠玻璃。
+ */
+const ROOT = join(import.meta.dirname, '..')
+const REPO = join(ROOT, '..', '..')
+const read = (rel: string): string => readFileSync(join(REPO, rel), 'utf8')
+
+describe('共享屏页头玻璃插槽', () => {
+  it('共享层只在 Provider 注入时铺背景,默认仍是普通 View', () => {
+    const src = read('packages/app/src/components/GlassHeader.tsx')
+    expect(src).toMatch(/createContext<GlassHeaderBackdropRenderer \| null>\(null\)/)
+    expect(src).toMatch(/renderBackdrop \? \(/)
+    expect(src).toMatch(/renderBackdrop\(\{ borderRadius: radius \}\)/)
+    expect(src).toMatch(/borderRadius \?\? headerRadiusOf\(mergedStyle\)/)
+    expect(src).toMatch(/styles\.host[\s\S]*?position: 'relative'/)
+  })
+
+  it('RN 根部在 ThemedNavigation 外包 GlassHeaderProvider', () => {
+    const app = read('apps/mobile-rn/App.tsx')
+    expect(app).toMatch(/import \{ GlassHeaderProvider \} from '@ihui\/rn-app'/)
+    expect(app).toMatch(/<GlassHeaderProvider renderBackdrop=\{renderGlassHeaderBackdrop\}>/)
+    expect(app).toMatch(/<ThemedNavigation \/>/)
+    expect(app).toMatch(/function renderGlassHeaderBackdrop/)
+  })
+
+  it('RN 背景器与 NavChrome 同一套原生玻璃和本地环境源', () => {
+    const src = read('apps/mobile-rn/src/components/GlassHeaderBackdrop.tsx')
+    expect(src).toMatch(/nativeGlassTarget\(\)/)
+    expect(src).toMatch(/loadAndroidGlassModule\(\)\?\.GlassBackdropSource/)
+    expect(src).toMatch(/<NavGlassAmbient borderRadius=\{borderRadius\} \/>/)
+    expect(src).toMatch(/<NativeGlassSurface/)
+    expect(src).toMatch(/variant="clear"/)
+    expect(src).toMatch(/blurRadius=\{8\}/)
+    expect(src).toMatch(/backdropSource=\{target === 'android' \? sourceId : undefined\}/)
+  })
+
+  it('意见反馈与帮助中心页头已改用 GlassHeader', () => {
+    const feedback = read('packages/app/src/features/feedback/FeedbackScreen.tsx')
+    expect(feedback).toMatch(/import \{ GlassHeader \} from '\.\.\/\.\.\/components\/GlassHeader'/)
+    expect(feedback).toMatch(/<GlassHeader style=\{styles\.header\}>/)
+    expect(feedback).not.toMatch(/<View style=\{styles\.header\}>/)
+
+    const help = read('packages/app/src/features/help/HelpScreen.tsx')
+    expect(help).toMatch(/import \{ GlassHeader \} from '\.\.\/\.\.\/components\/GlassHeader'/)
+    expect(help.match(/<GlassHeader style=\{styles\.header\}>/g)?.length).toBe(2)
+    expect(help).not.toMatch(/<View style=\{styles\.header\}>/)
+  })
+
+  it('共享页头迁移覆盖量没有回退,且 NavChrome 已带页头的两屏不重复叠玻璃', () => {
+    const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
+    const migrated = screens.filter((file) => read(file).includes('<GlassHeader'))
+    expect(migrated.length).toBeGreaterThanOrEqual(185)
+
+    const circle = read('apps/mobile-rn/src/screens/CircleIndexScreen.tsx')
+    expect(circle).toMatch(/hideHeader/)
+    const notification = read('apps/mobile-rn/src/screens/NotificationSettingsScreen.tsx')
+    expect(notification).toMatch(/showHeader=\{false\}/)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

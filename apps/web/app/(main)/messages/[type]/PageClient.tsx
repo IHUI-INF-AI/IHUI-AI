@@ -22,6 +22,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { NoticeDetailDialog } from '@/components/feature-center'
 import { useNavigateWithProgress } from '@/stores/navigation'
 import { useChatStore } from '@/stores/chat'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 type MessageType = 'notice' | 'like' | 'favorite' | 'comment' | 'fans' | 'private-letter'
 
@@ -227,6 +228,12 @@ export default function MessageTypePage() {
         <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <Icon className="h-8 w-8 opacity-40" />
           <p className="text-body">{isPrivateLetter ? tp('noConversations') : t('empty')}</p>
+          <AiAssistButton
+            ctx={{
+              channel: 'list',
+              errorCode: isPrivateLetter ? 'messages.no_conversations' : `messages.${type}_empty`,
+            }}
+          />
         </div>
       ) : (
         <ul className="max-h-[calc(100vh-22rem)] space-y-2 overflow-auto">

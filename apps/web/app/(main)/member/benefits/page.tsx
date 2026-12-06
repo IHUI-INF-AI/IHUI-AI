@@ -13,7 +13,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 
 import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Benefit {
   id: string
@@ -64,6 +64,7 @@ export default function MemberBenefitsPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Award className="h-8 w-8 text-muted-foreground opacity-40" />
           <p className="text-body text-muted-foreground">暂无权益数据</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'benefits.empty' }} />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">

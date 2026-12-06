@@ -15,6 +15,7 @@ import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { fetchVisualization } from '@/lib/context-api'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
 import { TokenHistoryChart } from '@/components/context/TokenHistoryChart'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export default function ContextVisualizationPage() {
   // 2026-10-15 登录态门(与 knowledge-base 同型):未就绪/未登录不发注定 401 的查询
@@ -85,7 +86,10 @@ export default function ContextVisualizationPage() {
           <span>加载失败:{(vizQ.error as Error).message}</span>
         </div>
       ) : !data ? (
-        <div className="py-8 text-center text-body text-muted-foreground">暂无数据</div>
+        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-body text-muted-foreground">
+          <p>暂无数据</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.visualization_empty' }} />
+        </div>
       ) : (
         <>
           <div className="grid grid-cols-1 gap-4 min-[1024px]:grid-cols-[360px_1fr]">

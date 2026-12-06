@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SecuritySettingsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 安全设置共享屏 — props 注入式跨端组件 */
 export type {
@@ -30,10 +31,10 @@ export function SecuritySettingsScreen(
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = showHeader ? (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.title}>{t('securitySettings.title')}</Text>
-    </View>
+    </GlassHeader>
   ) : null
 
   if (loading) {

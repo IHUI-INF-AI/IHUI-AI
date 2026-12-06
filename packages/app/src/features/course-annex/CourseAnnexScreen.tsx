@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseAnnexItem, CourseAnnexScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 课程附件共享屏 — props 注入式跨端组件 */
 export type { CourseAnnexItem, CourseAnnexScreenProps }
@@ -36,10 +37,10 @@ export function CourseAnnexScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('courseAnnex.title')}</Text>
-      </View>
+      </GlassHeader>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 

@@ -9,6 +9,7 @@ import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LegalDocSection, LegalDocScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 法律文档/Props 类型 re-export(单一来源 @ihui/types) */
 export type { LegalDocSection, LegalDocScreenProps }
@@ -64,10 +65,10 @@ export function LegalDocScreen({
   return (
     <View style={styles.container}>
       {!headerless && (
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{title}</Text>
-        </View>
+        </GlassHeader>
       )}
       <ScrollView contentContainerStyle={styles.body}>
         {hasMetaCard && (

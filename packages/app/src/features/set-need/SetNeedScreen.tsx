@@ -22,6 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface SetNeedScreenProps {
   t: TFunction
@@ -97,10 +98,10 @@ export function SetNeedScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>设置需求</Text>
-      </View>
+      </GlassHeader>
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"

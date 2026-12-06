@@ -10,6 +10,7 @@ import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 请假记录行(与 web attendance 页 LeaveRequest 同一数据面) */
 export interface EduLeaveItem {
@@ -56,10 +57,10 @@ export function EduLeaveScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('eduAttendance.leaveTitle') || '请假审批'}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.filterRow}>
         {(['pending', 'all'] as const).map((key) => (
           <TouchableOpacity

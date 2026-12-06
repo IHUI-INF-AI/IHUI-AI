@@ -6,6 +6,7 @@
 
 import { MapPin, Pencil, Trash2, Check } from 'lucide-react'
 import { Card, CardContent, Button } from '@ihui/ui-react'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import type { Address } from './types'
 
 interface Props {
@@ -30,6 +31,7 @@ export function AddressesList({
       <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
         <MapPin className="h-8 w-8 text-muted-foreground opacity-40" />
         <p className="text-body text-muted-foreground">还没有添加收货地址</p>
+        <AiAssistButton ctx={{ channel: 'list', errorCode: 'address.empty' }} />
       </div>
     )
   }

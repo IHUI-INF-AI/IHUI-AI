@@ -74,6 +74,7 @@ def _make_loop(monkeypatch: pytest.MonkeyPatch, events: _FakeEvents) -> AgentLoo
     # 走被测模块自己那一份实现 —— 不在测试里手搓第二份 ModePolicy、也不抄第二份默认值,
     # 更不给判定加 fallback(那等于把真缺属性洗成绿)。
     from app.services.agent_loop_v2 import (
+        _load_tool_contract_registry,
         _resolve_mode_policy,
         _tool_call_trace_enabled_from_env,
     )
@@ -118,6 +119,10 @@ def _make_loop(monkeypatch: pytest.MonkeyPatch, events: _FakeEvents) -> AgentLoo
     # 中断标志默认关闭
     loop._cancel_requested = False
     loop._pause_requested = False
+    # 2026-12-06:产品在 `__init__` 新增 `_tool_contracts`(契约注册表),`_call_tool` 里
+    # `self._tool_contracts.lookup(...)` 无条件读。本夹具绕过 __init__,必须同步补;
+    # 用被测模块自己那份加载器,不在测试里手搓第二份注册表。
+    loop._tool_contracts = _load_tool_contract_registry()
     return loop
 
 

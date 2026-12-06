@@ -20,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
 export interface OrderRefundItem {
@@ -103,11 +104,11 @@ export function OrderRefundScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('orderRefund.title')}</Text>
         <Text style={styles.subtitle}>{t('orderRefund.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       {error ? (
         <View style={styles.errorWrap}>

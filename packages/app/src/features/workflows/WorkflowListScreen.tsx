@@ -10,6 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
@@ -136,7 +137,7 @@ export function WorkflowListScreen({
   }
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('workflowsPage.title')}</Text>
       <TouchableOpacity
@@ -149,7 +150,7 @@ export function WorkflowListScreen({
         <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
       </TouchableOpacity>
-    </View>
+    </GlassHeader>
   )
 
   return (

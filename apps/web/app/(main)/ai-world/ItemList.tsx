@@ -13,6 +13,7 @@ import { Button, SearchInput } from '@ihui/ui-react'
 import { fetchAiWorldItems } from './helpers'
 import type { ItemKind } from './types'
 import { ItemCard } from './ItemCard'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Props {
   kind: ItemKind
@@ -161,8 +162,9 @@ export function ItemList({
           {(error as Error).message}
         </div>
       ) : items.length === 0 ? (
-        <div className="flex items-center justify-center rounded-md border border-dashed py-8 text-body text-muted-foreground">
-          {emptyHint}
+        <div className="flex flex-col items-center justify-center gap-2 rounded-md border border-dashed py-8 text-body text-muted-foreground">
+          <p>{emptyHint}</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: `ai_world.${kind}_empty` }} />
         </div>
       ) : (
         <>

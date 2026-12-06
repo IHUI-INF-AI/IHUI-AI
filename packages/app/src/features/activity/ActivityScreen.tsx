@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityItem, ActivityScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 活动屏/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ActivityItem, ActivityScreenProps }
@@ -54,10 +55,10 @@ export function ActivityScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('activity.title')}</Text>
-      </View>
+      </GlassHeader>
 
       {error ? (
         <ErrorState

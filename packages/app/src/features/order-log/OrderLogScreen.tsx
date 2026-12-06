@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { OrderLogItem, OrderLogScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 订单日志共享屏 — props 注入式跨端组件 */
 export type { OrderLogItem, OrderLogScreenProps }
@@ -29,10 +30,10 @@ export function OrderLogScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('orderLog.title')}</Text>
-      </View>
+      </GlassHeader>
 
       {error ? <Text style={styles.error}>{error}</Text> : null}
 

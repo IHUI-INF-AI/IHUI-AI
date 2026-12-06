@@ -9,12 +9,17 @@
 
 - 日期：2026-12-05
 - 任务：现场修复（RN 端玻璃边界，无 PROJECT_PLAN 编号）
-- 变更范围：`apps/mobile-rn` 顶栏、底栏、取样层、平台判据与测试；未改 Web、API、ai-service、小程序
-- 是否新增用户可见页面或功能：否，仅替换既有顶栏/底栏材质与取样实现
+- 变更范围：`apps/mobile-rn` 顶栏、底栏、取样层、平台判据与测试；`packages/app` 共享屏页头插槽与 192 个 `*Screen.tsx` 页头接入；未改 Web、API、ai-service、小程序
+- 是否新增用户可见页面或功能：否，仅替换既有顶栏/底栏/二级页页头材质与取样实现
 
 ## 验证证据
 
 - 7 个玻璃/明文测试文件（`nav-glass-overlay`、`native-glass-wiring`、`nav-chrome-route-parity`、`glass-bar-surface`、`tab-bar-blur-target-coverage`、`native-glass-platform`、`debug-cleartext-config`）→ 27 passed（2026-12-06 03:55 现跑）
+- 8 个玻璃/明文测试文件（再加 `shared-header-glass`）→ 32 passed（2026-12-06 09:06 现跑）；共享页头一组 5 条，覆盖插槽只在 Provider 注入时铺背景、RN 根部接线、`GlassHeaderBackdrop` 与 `NavChrome` 同源、代表页接线、覆盖量 ≥185 且两处已带 `NavChrome` 页头的屏不重复叠玻璃
+- 共享页头插槽（2026-12-06）：`packages/app` 同时跑 Web / 小程序，不能依赖原生玻璃包，只留 `GlassHeader` + `GlassHeaderProvider` 插槽；RN 宿主在 `ThemedNavigation` 外注入 `GlassHeaderBackdrop`。iOS 走 `GlassView`，Android 13+ 走同尺寸 `GlassBackdropSource` + `AndroidGlassView`（`clear`、`blurRadius=8`、本地 `NavGlassAmbient`），旧二进制 / Expo Go 返回 null、页头保持原透明布局，不补假渐变。192 个共享 `*Screen.tsx` 页头由 AST codemod 从 `<View style={styles.header}>` 改为 `<GlassHeader>`，圆角从页头样式读取；`LetterChatScreen`、`ModelPlazaScreen` 的实底页头背景已去掉，`VideoPlayerScreen` 的沉浸黑页头保持原样、不纳入
+- `@ihui/rn-app` 与 `@ihui/mobile-rn` 定向 `tsc --noEmit` → 均 0 错误（2026-12-06 09:05 现跑）
+- Android 开发 bundle `expo export:embed` → 成功，5920 modules，40,575,231 字节（2026-12-06 09:00），证明 192 个页头改动可被 Metro 正常解析打包
+- 共享页头真机视觉 → **未判定**：Android 16 `24018RPACC`（`192.168.1.249:42561`）在 08:19 左右离线，`adb devices` 为空、`ping` 失败、`adb connect` 无输出；192 个页头尚无改造后真机截图。现有 04:09–04:12 截图只覆盖 `NavChrome` 的 69 个入口与“意见反馈”改造前状态
 - 定向 `tsc --noEmit` → 本次改动文件 0 错误；仓库既有图片模块声明缺失、`@ihui/shared/icons` 缺失不在本次范围
 - 69 个 `NavChrome` 入口 / 66 个屏的二级页边界（2026-12-06）：主 Tab 继续用页面级 `BlurTargetView` 取样；其余没有页面取样源的页头，由 `NavChrome` 自动创建**与玻璃同尺寸**的本地 `GlassBackdropSource`，不新增全屏 RenderNode。`NavGlassAmbient` 只铺顶栏自身，品牌朱砂/山青收在左右上角（半径 0.42/0.36），中间保持页面底色，另加左右边缘受光带；`blurRadius=8`
 - Android 16 真机（`24018RPACC`，SDK 36.0）设置二级页：
@@ -26,16 +31,16 @@
 - Android 16 真机（`2411DRN47C`，SDK 36.0）→ 现有 debug APK 报 `Unable to load script`，Metro 与 `adb reverse` 均正常但应用未发起 bundle 请求；本项未判定
 - Android 16 debug 明文根因 → main 的 `network_security_config.xml` 写了 `cleartextTrafficPermitted="false"`，它的优先级高于 debug 清单的 `usesCleartextTraffic="true"`，Metro 的 HTTP 被系统拦掉。已新增 debug 源集同名资源覆盖（插件 `withDebugNetworkSecurityConfig.cjs`），合并后的 `merged_res/debug` 已证 `cleartextTrafficPermitted=true`；`pm clear` 冷启动后设备出现 Metro `Bundling 81%` 进度条，证明 HTTP 已放行。完整首屏仍受并发 `pnpm install --force` 破坏 node_modules（`lucide-react-native`、`react-native-css-interop` 文件被裁剪）影响，本项未判定
 - iOS 26 → GitHub Actions run `47510061453`（commit `82e35cc8942030c315cc6c9bb9bfb85c1cb6c1ea`，已包含玻璃提交 `260e600e`）→ **success**：prebuild、CocoaPods、Xcode Release 编译、IPA 打包、Release 资产发布全部通过；证明 `expo-glass-effect` 能在 macOS 26 / Xcode 26 工具链中编译进包，但尚未做模拟器或真机截图
-- 双远端 → `260e600eb9a49915e030a13da670bdfa33f52807` 已同时进入 `origin/main` 与 `gitee/main`
+- 双远端 → 本次两个提交 `dc31e48617a4a97845ee19866a79a02c9d8f3b6d`（共享页头插槽）与 `a0e2da50bbefb0a3ba67ee3d1a70f1b7a2dd79be`（192 个共享页头）已同时进入 `origin/main` 与 `gitee/main`；核对时刻两支 tip 同为 `5fb5e1af13fa88d5e0dbb2e4f606d11c9c84579b`（该 tip 还包含共享工作区其他会话并行提交）
 
 ## AI 增量
 
-不适用：本次只调整移动端顶栏与底栏的原生玻璃材质和取样边界，不新增用户可见的 AI 能力入口或智能体工具。
+不适用：本次只调整移动端顶栏、底栏与共享页头的原生玻璃材质和取样边界，不新增用户可见的 AI 能力入口或智能体工具。
 
 ## 后续工作
 
 - Android 17 QPR（SDK 37.2）真机或云真机视觉验收
 - iOS 26 模拟器或真机截图验收（编译、打包与 IPA 发布已由 run 47510061453 证明）
 - Android 16 debug 明文运行时复验（HTTP 已放行并有 Metro 打包进度证据；node_modules 被并发 `pnpm --force` 破坏，首屏待依赖完整后复验）
-- Android 16 二级页已从“只做主 Tab”推进到共享 `NavChrome` 全量覆盖（69 个入口 / 66 个屏）；后续若要进一步接近 Glisse 的“背景真实折射”，需要逐屏把正文滚动进页头后方，属于布局级改造，不再作为本次范围
+- Android 16 二级页已从“只做主 Tab”推进到 `NavChrome` 69 个入口 / 66 个屏，再推进到共享层 192 个 `*Screen.tsx` 页头；共享页头仍待真机视觉验收。后续若要进一步接近 Glisse 的“背景真实折射”，需要逐屏把正文滚动进页头后方，属于布局级改造，不再作为本次范围
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

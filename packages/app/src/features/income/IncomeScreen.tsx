@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 收益记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { IncomeCommissionItem, IncomeData, IncomeScreenProps }
@@ -85,10 +86,10 @@ export function IncomeScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('income.title')}</Text>
-        </View>
+        </GlassHeader>
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </View>
     )
@@ -97,10 +98,10 @@ export function IncomeScreen({
   if (error) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('income.title')}</Text>
-        </View>
+        </GlassHeader>
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
       </View>
     )
@@ -108,10 +109,10 @@ export function IncomeScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('income.title')}</Text>
-      </View>
+      </GlassHeader>
 
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.summaryCard}>

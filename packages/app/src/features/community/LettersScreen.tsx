@@ -10,6 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 私信会话列表共享屏 —— 承载 web /letters 左侧栏(同口径:昵称搜索 300ms 防抖、
@@ -58,10 +59,10 @@ export function LettersScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('lettersPage.title')}</Text>
-      </View>
+      </GlassHeader>
       <Text style={styles.subtitle}>{t('lettersPage.subtitle')}</Text>
 
       {loginRequiredText ? (

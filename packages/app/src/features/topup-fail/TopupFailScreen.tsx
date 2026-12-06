@@ -17,6 +17,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupFailScreenProps }
@@ -40,10 +41,10 @@ export function TopupFailScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>充值结果</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <XCircle size={64} color={tk.danger.deepText} />
         <Text style={styles.titleText}>{t('wallet.rechargeFail')}</Text>

@@ -9,6 +9,7 @@ import { BackChevron } from '../../components/BackChevron'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
+import { GlassHeader } from '../../components/GlassHeader'
 export type { DevEnterCoverScreenProps }
 
 export function DevEnterCoverScreen({
@@ -25,10 +26,10 @@ export function DevEnterCoverScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>开发者入驻</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.content}>
         <Text style={styles.desc}>成为平台开发者，发布智能体、课程和服务，获取佣金收益。</Text>
         <View style={styles.planSection}>

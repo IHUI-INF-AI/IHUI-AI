@@ -41,6 +41,7 @@ import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type {
   DistributionProduct,
@@ -165,11 +166,11 @@ export function DistributionScreen({
           style={styles.container}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <View style={styles.header}>
+          <GlassHeader style={styles.header}>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('distribution.title')}</Text>
             <Text style={styles.subtitle}>{t('distribution.subtitle')}</Text>
-          </View>
+          </GlassHeader>
 
           {overviewCard ? (
             <View style={styles.overviewCard}>

@@ -9,6 +9,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStatusStyles, STATUS_PALETTE } from './status-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type StatusServiceStatus = 'operational' | 'degraded' | 'outage'
 export type StatusSeverity = 'minor' | 'major' | 'critical'
@@ -160,10 +161,10 @@ export function StatusScreen({
   const styles = useMemo(() => createStatusStyles(tk), [tk])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('statusPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {

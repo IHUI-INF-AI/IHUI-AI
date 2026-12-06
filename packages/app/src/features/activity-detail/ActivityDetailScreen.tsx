@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityDetailItem, ActivityDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 活动详情共享屏 — props 注入式跨端组件 */
 export type { ActivityDetailItem, ActivityDetailScreenProps }
@@ -32,10 +33,10 @@ export function ActivityDetailScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('activityDetail.title')}</Text>
-        </View>
+        </GlassHeader>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </View>
     )
@@ -46,10 +47,10 @@ export function ActivityDetailScreen({
     // 重试与返回是两个独立 affordance:返回恒由页头 BackChevron 承担,重试只在调用方注入 onRetry 时出现。
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('activityDetail.title')}</Text>
-        </View>
+        </GlassHeader>
         <ErrorState
           message={error || t('activities.notFound')}
           onRetry={onRetry}
@@ -61,10 +62,10 @@ export function ActivityDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('activityDetail.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <Text style={styles.itemTitle}>{item.title}</Text>
         <View style={styles.metaRow}>

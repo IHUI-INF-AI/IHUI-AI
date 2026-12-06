@@ -31,6 +31,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
 import { VipBenefitsSection, VipPlansSection } from './VipSections'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 特权 id → 图标(平台无关数据只带 id,图标由共享屏兜底) */
 const FEATURE_ICONS: Record<string, AppIcon> = {
@@ -110,14 +111,14 @@ export function VipScreen({
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('vip.title')}</Text>
           <Text style={styles.subtitle}>{t('vip.subtitle')}</Text>
           {headerPrice !== undefined ? (
             <Text style={styles.headerPrice}>¥{headerPrice}</Text>
           ) : null}
-        </View>
+        </GlassHeader>
 
         {error ? (
           <View style={styles.errorBar}>

@@ -16,6 +16,7 @@ import { pushError } from '@/stores/error-banner'
 import { Avatar } from '@/components/data'
 import { Button } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface FollowUser {
   id: string
@@ -84,6 +85,7 @@ export default function FollowPage() {
         <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
           <UserPlus className="h-8 w-8 opacity-40" />
           <p className="text-body">{t('empty', { default: '目前还没有数据' })}</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'user.follow_empty' }} />
         </div>
       ) : (
         <ul className="space-y-2">

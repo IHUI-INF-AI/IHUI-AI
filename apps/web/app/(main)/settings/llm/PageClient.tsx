@@ -37,6 +37,7 @@ import {
 } from '@ihui/ui-react'
 import { Container } from '@/components/layout'
 import { Alert } from '@/components/feedback'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   BookOpen,
@@ -346,6 +347,7 @@ export default function UserLlmConfigsPage() {
                   <Sparkles className="mr-1.5 h-4 w-4 shrink-0" />
                   {tV2('firstProvider')}
                 </Button>
+                <AiAssistButton ctx={{ channel: 'list', errorCode: 'settings.llm_no_provider' }} />
                 {templates.length > 0 && (
                   <div className="mt-4 w-full">
                     <p className="mb-2 text-label text-muted-foreground">

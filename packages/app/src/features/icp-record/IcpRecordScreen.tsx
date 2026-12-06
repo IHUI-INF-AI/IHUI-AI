@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { IcpRecordScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { IcpRecordScreenProps }
 
@@ -48,10 +49,10 @@ export function IcpRecordScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('icpRecord.title')}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {onCopy ? (
           <View style={styles.card}>

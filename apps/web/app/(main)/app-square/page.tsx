@@ -25,6 +25,7 @@ import {
 import { cn } from '@/lib/utils'
 import { getSquare, reportSquareApp, toggleFavorite } from '@/gen-app/client'
 import type { GenAppSquareItem, GenAppSquareList } from '@/gen-app/types'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 const SORTS = [
   { key: 'recommend', label: '推荐', icon: Sparkles },
@@ -293,7 +294,10 @@ export default function AppSquarePage() {
         </div>
       ) : (data?.items.length ?? 0) === 0 ? (
         <div className="font-[weight:inherit] rounded-2xl border border-dashed border-slate-300 bg-white py-20 text-center text-body text-slate-500">
-          还没有应用。回对话里说一句“给我做一个应用”就能开始。
+          <p>还没有应用。回对话里说一句“给我做一个应用”就能开始。</p>
+          <div className="mt-3 flex justify-center">
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'app_square.empty' }} />
+          </div>
         </div>
       ) : (
         <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">

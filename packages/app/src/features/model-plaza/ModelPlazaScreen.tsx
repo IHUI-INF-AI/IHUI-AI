@@ -34,6 +34,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS } from './provider-colors'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
@@ -141,7 +142,7 @@ export function ModelPlazaScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('modelPlaza.title')}</Text>
         <TouchableOpacity
@@ -152,7 +153,7 @@ export function ModelPlazaScreen({
         >
           <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       <View style={styles.providerSection}>
         <Text style={styles.sectionLabel}>{t('modelPlaza.selectProviderLabel')}</Text>
@@ -318,7 +319,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
       paddingBottom: rnSpacing.sm,
-      backgroundColor: tk.surface.bg,
     },
     headerTitle: {
       fontSize: rnType.heading.size,

@@ -20,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ListPager } from '../student/ListPager'
 import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface CloudRunItem {
   run_id: string
@@ -83,14 +84,14 @@ export function CloudRunsScreen({
     const st = statusOf(detail.status, tk)
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron
             onPress={onCloseDetail ?? onBack}
             label={t('cloudRuns.back')}
             colorScheme={colorScheme}
           />
           <Text style={styles.headerTitle}>{t('cloudRuns.detailTitle')}</Text>
-        </View>
+        </GlassHeader>
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.cardRow}>
@@ -147,7 +148,7 @@ export function CloudRunsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <View style={{ flex: 1 }}>
           <Text style={styles.headerTitle}>{t('cloudRuns.title')}</Text>
@@ -165,7 +166,7 @@ export function CloudRunsScreen({
             <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </GlassHeader>
 
       {error ? (
         <View style={styles.errorBox}>

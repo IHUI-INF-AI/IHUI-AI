@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentReviewDetailItem, AgentReviewDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** Agent 评价详情共享屏 — props 注入式跨端组件 */
 export type { AgentReviewDetailItem, AgentReviewDetailScreenProps }
@@ -28,10 +29,10 @@ export function AgentReviewDetailScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-        </View>
+        </GlassHeader>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </View>
     )
@@ -40,10 +41,10 @@ export function AgentReviewDetailScreen({
   if (error || !item) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-        </View>
+        </GlassHeader>
         <ErrorState
           message={error || t('agentReviewDetail.empty')}
           onRetry={onRetry}
@@ -58,10 +59,10 @@ export function AgentReviewDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <Text style={styles.agentName}>{item.agentName}</Text>
         <View style={styles.metaRow}>

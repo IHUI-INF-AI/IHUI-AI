@@ -10,6 +10,7 @@ import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../..
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
@@ -56,11 +57,11 @@ export function TaskCenterScreen({
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('taskCenter.title')}</Text>
         <Text style={styles.subtitle}>{t('taskCenter.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.tabs}>
         {TABS.map((tab) => (

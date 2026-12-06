@@ -21,6 +21,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SubscriptionsItem, SubscriptionsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 订阅列表共享屏 — props 注入式跨端组件 */
 export type { SubscriptionsItem, SubscriptionsScreenProps }
@@ -135,10 +136,10 @@ export function SubscriptionsScreen({
   return (
     <View style={styles.container}>
       {onBack ? (
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('subscriptions.title')}</Text>
-        </View>
+        </GlassHeader>
       ) : null}
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}

@@ -36,6 +36,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
@@ -195,7 +196,7 @@ export function ModelRecordScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <View style={styles.headerText}>
           <Text style={styles.title} numberOfLines={1}>
@@ -205,7 +206,7 @@ export function ModelRecordScreen({
             {t('modelRecord.desc')}
           </Text>
         </View>
-      </View>
+      </GlassHeader>
 
       <ScrollView
         contentContainerStyle={styles.content}

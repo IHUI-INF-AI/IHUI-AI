@@ -18,6 +18,7 @@ import type { CourseFilterScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 课程筛选共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 
@@ -74,7 +75,7 @@ export function CourseFilterScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -83,7 +84,7 @@ export function CourseFilterScreen({
         />
         <Text style={styles.title}>{t('courseFilter.title')}</Text>
         <Text style={styles.subtitle}>{t('courseFilter.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.filterSection}>
         {/* 分类轴:选项一律来自服务端真实分类(中文 name + UUID id),端内不得硬编码。 */}

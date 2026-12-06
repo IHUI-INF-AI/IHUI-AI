@@ -20,6 +20,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createPlanStyles } from './plan-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 步骤草稿(与 web 端 PlanForm StepDraft 同形)。 */
 export interface PlanStepDraft {
@@ -149,10 +150,10 @@ export function PlanFormScreen({
   }
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{heading}</Text>
-    </View>
+    </GlassHeader>
   )
 
   return (

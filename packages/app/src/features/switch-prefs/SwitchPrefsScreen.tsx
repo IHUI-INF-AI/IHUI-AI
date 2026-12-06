@@ -8,6 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 通用开关偏好屏 —— 开关型设置页(developer/notifications、developer/settings、
@@ -52,10 +53,10 @@ export function SwitchPrefsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{title}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <View style={styles.center}>
