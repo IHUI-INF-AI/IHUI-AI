@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight, ShieldCheck, Sparkles } from 'lucide-react'
+import { ChevronLeft, ChevronRight, Info, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { BackButton } from '@/components/common'
@@ -64,7 +64,7 @@ export default function RealnameAuditPage() {
         body: JSON.stringify({ action: vars.action, rejectReason: vars.rejectReason }),
       }),
     onSuccess: (_data, vars) => {
-      toast.success(vars.action === 'approve' ? '已通过实名认证' : '已拒绝实名认证')
+      toast.success(vars.action === 'approve' ? '已通过（人工审核）' : '已拒绝实名认证')
       setRejectItem(null)
       setRejectReason('')
       qc.invalidateQueries({ queryKey: ['admin', 'realname-audit'] })
@@ -82,7 +82,7 @@ export default function RealnameAuditPage() {
     onSuccess: (result) => {
       setAutoOpen(false)
       setAutoResult(result)
-      toast.success(`自动审核完成：通过 ${result.approved} 条，跳过 ${result.skipped} 条`)
+      toast.success(`格式预审完成：通过 ${result.approved} 条，跳过 ${result.skipped} 条`)
       qc.invalidateQueries({ queryKey: ['admin', 'realname-audit'] })
     },
     onError: (e: Error) => toast.error(e.message),
@@ -114,15 +114,22 @@ export default function RealnameAuditPage() {
             实名认证审核
           </h1>
           <p className="mt-1 text-body text-muted-foreground">
-            审核用户提交的真实姓名与身份证信息；自动审核只放行格式与校验位都合法的记录。
+            审核用户提交的真实姓名与身份证信息。当前只做身份证号格式预审，不等于公安联网核验。
           </p>
         </div>
         <HasPermi code={`${PERM}:edit`}>
           <Button variant="outline" size="sm" onClick={() => setAutoOpen(true)}>
             <Sparkles className="h-4 w-4" />
-            自动审核
+            格式预审
           </Button>
         </HasPermi>
+      </div>
+
+      <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2.5 text-label text-amber-800 dark:text-amber-300">
+        <Info className="mt-0.5 h-4 w-4 shrink-0" />
+        <span>
+          “格式预审”只校验身份证号格式、出生日期和校验位，不连接公安人口库，不能证明姓名与号码属于同一人。国家网络身份认证公共服务（公安联网核验）接入后，会在“核验方式”里单独标注。
+        </span>
       </div>
 
       <RealnameAuditFilter

@@ -222,8 +222,9 @@ export const authIdentityRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ list, total, page, pageSize }))
   })
 
-  // POST /auth/realname/auto-audit - 管理员批量自动审核
-  // 只做本地格式/校验位判定:通过的置 approved,不通过的保持 pending 并逐条给出原因。
+  // POST /auth/realname/auto-audit - 管理员批量格式预审
+  // 只做本地格式/校验位判定:通过的置 approved(authSource=format-check),不通过的保持 pending 并逐条给出原因。
+  // 注意:这不是公安联网核验,不能证明姓名与身份证号属于同一人。
   server.post('/auth/realname/auto-audit', async (request, reply) => {
     await requireAdmin(request, reply)
     if (reply.sent) return
@@ -277,6 +278,7 @@ export const authIdentityRoutes: FastifyPluginAsync = async (server) => {
           .update(userAuthInfo)
           .set({
             authStatus: 'approved',
+            authSource: 'format-check',
             authAt: new Date(),
             rejectReason: null,
             updatedAt: new Date(),
@@ -335,6 +337,7 @@ export const authIdentityRoutes: FastifyPluginAsync = async (server) => {
         .update(userAuthInfo)
         .set({
           authStatus: 'approved',
+          authSource: 'manual',
           authAt: new Date(),
           rejectReason: null,
           updatedAt: new Date(),

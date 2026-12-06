@@ -42,4 +42,20 @@ export function maskIdCard(idCard: string | null): string {
 export function shortUserUuid(userUuid: string): string {
   return userUuid.length > 13 ? `${userUuid.slice(0, 8)}…${userUuid.slice(-4)}` : userUuid
 }
+
+/**
+ * 核验方式展示。当前只有三种来源：
+ * - ncidas：国家网络身份认证公共服务（公安联网核验）
+ * - format-check / auto：只做身份证号格式与校验位预审
+ * - manual：管理员人工审核
+ */
+export function verificationLabel(authSource: string | null): string {
+  if (!authSource) return '未标注'
+  if (authSource === 'ncidas' || authSource === 'ctid' || authSource === 'eid') {
+    return '国家网络身份认证'
+  }
+  if (authSource === 'format-check' || authSource === 'auto') return '格式预审'
+  if (authSource === 'manual') return '人工审核'
+  return authSource
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

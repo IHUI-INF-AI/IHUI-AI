@@ -43,9 +43,9 @@ export function RealnameRejectDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>拒绝实名认证</DialogTitle>
+          <DialogTitle>拒绝这条实名记录</DialogTitle>
           <DialogDescription>
-            将拒绝 {item?.realName || '该用户'} 的实名认证，用户可以修正后重新提交。
+            将拒绝 {item?.realName || '该用户'} 的实名记录，用户可以修正后重新提交。
           </DialogDescription>
         </DialogHeader>
         <div className="space-y-1.5">
@@ -56,7 +56,7 @@ export function RealnameRejectDialog({
             id="realname-reject-reason"
             value={reason}
             onChange={(e) => onReasonChange(e.target.value)}
-            placeholder="例如：身份证号与姓名不一致"
+            placeholder="例如：身份证号格式不正确"
             maxLength={255}
           />
         </div>
@@ -91,9 +91,9 @@ export function RealnameAutoAuditDialog({ open, pending, onConfirm, onClose }: A
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>自动审核待处理记录</DialogTitle>
+          <DialogTitle>格式预审待处理记录</DialogTitle>
           <DialogDescription>
-            系统会逐条校验身份证号格式、出生日期和校验位；只有全部通过的记录才会被设为“已通过”，其余记录保持“审核中”并列出原因。
+            系统会逐条校验身份证号格式、出生日期和校验位；只有全部通过的记录才会被设为“已通过”，其余记录保持“审核中”并列出原因。格式预审不连接公安人口库，不等于公安联网核验。
           </DialogDescription>
         </DialogHeader>
         <DialogFooter>
@@ -102,7 +102,7 @@ export function RealnameAutoAuditDialog({ open, pending, onConfirm, onClose }: A
           </Button>
           <Button type="button" onClick={onConfirm} disabled={pending}>
             {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-            开始自动审核
+            开始格式预审
           </Button>
         </DialogFooter>
       </DialogContent>
@@ -125,7 +125,7 @@ export function RealnameAutoAuditResultDialog({ result, onClose }: ResultProps) 
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>自动审核完成</DialogTitle>
+          <DialogTitle>格式预审完成</DialogTitle>
           <DialogDescription>
             共扫描 {result?.scanned ?? 0} 条，通过 {result?.approved ?? 0} 条，跳过{' '}
             {result?.skipped ?? 0} 条。

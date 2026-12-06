@@ -9,7 +9,14 @@ import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { cn } from '@/lib/utils'
 import { formatShortDateTime } from '@/lib/date-utils'
-import { PERM, STATUS_CLASS, STATUS_LABEL, maskIdCard, shortUserUuid } from './helpers'
+import {
+  PERM,
+  STATUS_CLASS,
+  STATUS_LABEL,
+  maskIdCard,
+  shortUserUuid,
+  verificationLabel,
+} from './helpers'
 import type { AuthItem } from './types'
 
 interface Props {
@@ -38,7 +45,7 @@ export function RealnameAuditTable({
             <th className="px-4 py-2.5 font-medium">真实姓名</th>
             <th className="px-4 py-2.5 font-medium">身份证号</th>
             <th className="px-4 py-2.5 font-medium">状态</th>
-            <th className="px-4 py-2.5 font-medium">来源</th>
+            <th className="px-4 py-2.5 font-medium">核验方式</th>
             <th className="px-4 py-2.5 font-medium">提交时间</th>
             <th className="px-4 py-2.5 text-right font-medium">操作</th>
           </tr>
@@ -88,7 +95,7 @@ export function RealnameAuditTable({
                   ) : null}
                 </td>
                 <td className="px-4 py-2.5 text-label text-muted-foreground">
-                  {item.authSource || '-'}
+                  {verificationLabel(item.authSource)}
                 </td>
                 <td className="px-4 py-2.5 text-label text-muted-foreground">
                   {formatShortDateTime(item.createdAt)}
