@@ -49,7 +49,9 @@ export interface SpecGenerateOutput {
 }
 
 /** POST /api/spec/generate — 生成 spec 文档 */
-export async function generateSpec(input: SpecGenerateInput): Promise<ApiResult<SpecGenerateOutput>> {
+export async function generateSpec(
+  input: SpecGenerateInput,
+): Promise<ApiResult<SpecGenerateOutput>> {
   return fetchApi<SpecGenerateOutput>('/api/spec/generate', {
     method: 'POST',
     body: JSON.stringify(input),

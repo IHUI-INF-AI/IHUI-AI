@@ -14,14 +14,7 @@
  * WebView 门户承载。没有工作区时如实报错，不伪造本地路径。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
-import {
-  ActivityIndicator,
-  Platform,
-  Pressable,
-  Text,
-  TextInput,
-  View,
-} from 'react-native'
+import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native'
 import { generateSpec, type SpecGenerateOutput, type SpecScopeType } from '@ihui/api-client'
 import { ensureAgentDefaultWorkspace } from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
@@ -151,9 +144,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
               onPress={() => setScopeType(s.key)}
               disabled={busy}
               className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                active
-                  ? 'bg-neutral-900 dark:bg-neutral-100'
-                  : 'bg-neutral-100 dark:bg-neutral-800'
+                active ? 'bg-neutral-900 dark:bg-neutral-100' : 'bg-neutral-100 dark:bg-neutral-800'
               }`}
             >
               <Text
@@ -183,9 +174,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         />
       ) : null}
 
-      {error ? (
-        <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</Text>
-      ) : null}
+      {error ? <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</Text> : null}
       {notice ? (
         <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">{notice}</Text>
       ) : null}
@@ -199,9 +188,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
             : 'bg-neutral-900 dark:bg-neutral-100'
         }`}
       >
-        {busy ? (
-          <ActivityIndicator size="small" color={tokens.text.inverse} />
-        ) : null}
+        {busy ? <ActivityIndicator size="small" color={tokens.text.inverse} /> : null}
         <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
           {busy ? t('spec.generating') : t('spec.generate')}
         </Text>
