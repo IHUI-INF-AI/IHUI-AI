@@ -133,4 +133,8 @@ export type { AboutEntry, SharedAboutScreenProps } from './features/about/AboutS
 // Web 用 scanHint+inviteCode 两键与自绘网格,移动端没有 DOM 走默认占位;原页的登录门与剪贴板分享留在承载器。
 export { QrCodeScreen } from './features/qr-code/QrCodeScreen'
 export type { QrCodeItem, QrCodeScreenProps } from '@ihui/types'
+// web 收编第十五批(2026-12-06):标签广场 —— 渲染体(云 + 热门前 5)早已按 web 同口径实现,
+// 只补 labels 覆盖槽解决词条归属分裂(Web 在 tags.*, 移动端在 tagsPage.*)。
+export { TagsScreen } from './features/tags/TagsScreen'
+export type { TagCloudItem, TagsScreenLabels, TagsScreenProps } from './features/tags/TagsScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
