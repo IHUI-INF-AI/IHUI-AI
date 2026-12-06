@@ -981,6 +981,9 @@ export function isDispatchedToday(entry, now = new Date()) {
   return (
     !!entry &&
     entry.action === 'dispatched' &&
+    // 2026-12-06:施工级故障(上游限流/凭据过期/并发上限/发起腿断)打 budgetCharged:false,
+    // 不占当日票额。旧行没有这个字段 ⇒ 一律按"占额"算(向后兼容,不改历史读数)。
+    entry.budgetCharged !== false &&
     localDayOf(entry.ts) !== null &&
     localDayOf(entry.ts) === todayKey(now)
   )
@@ -3838,12 +3841,21 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       dispatched++
       // 日预算的**跨轮**计数读的就是这一行(2026-11-04 实测:调度器重构后再没人发射过 `dispatched`,而
       // 两处计数器仍按 action==='dispatched' 数 ⇒ 每轮都读成"今日已派 0/6",日预算只剩轮内那一半)。
+      // 2026-12-06:施工级故障(上游限流/凭据过期/并发上限/发起腿断)不占当日票额 —— 否则一次上游抖动
+      // 就吃掉 6 轮里的一轮,环当天自我饿死,而这根本不是票的错。仍照记 `dispatched`(它是"派过一班"
+      // 的取证),但打 budgetCharged:false,两处日预算计数器都按它跳账。
+      const budgetCharged = !(
+        quota ||
+        isNonTicketFailure(res.failureKind) ||
+        res.action === 'runner-undetermined'
+      )
       record({
         mode: 'dispatch',
         action: 'dispatched',
         ticketKey: key,
         ticketLine: ticket.text.slice(0, 200),
-        why: `真派第 ${dispatched} 次(预算 ${gates.dailyDispatchBudget}/日)`,
+        budgetCharged,
+        why: `真派第 ${dispatched} 次(预算 ${gates.dailyDispatchBudget}/日)${budgetCharged ? '' : '，施工级故障不占票额'}`,
       })
       // ---- 故障分型(2026-11-01 立):发起腿级失败 ≠ 票面失败 ----
       // 环境级(ERR_MODULE_NOT_FOUND/ENOENT/路径不存在)是调度器自己的腿断了:

@@ -16964,7 +16964,14 @@ export function dispatchAutoEvolve(opts = {}) {
       } catch {
         continue
       }
-      if (e?.action === 'dispatched' && String(e.ts ?? '').startsWith(dayKey)) todayDispatched += 1
+      // 2026-12-06:与 auto-evolve 的 isDispatchedToday 同口径 —— budgetCharged:false 的班次
+      // 是施工级故障(上游限流/凭据过期/并发上限/发起腿断),不占当日票额;旧行无此字段照旧占额。
+      if (
+        e?.action === 'dispatched' &&
+        e?.budgetCharged !== false &&
+        String(e.ts ?? '').startsWith(dayKey)
+      )
+        todayDispatched += 1
     }
   } catch {
     /* 台账不存在 = 今日 0 轮(器物首跑同口径) */

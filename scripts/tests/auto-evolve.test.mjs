@@ -1562,6 +1562,18 @@ test('ⓝ 本地零点到八点这段窗口,今天(本地)的派班必须计入�
   ]
   const hit = rows.filter((r) => ae.isDispatchedToday(r, NOW))
   assert.equal(hit.length, 2, `应恰好计 2 枚(同一本地日的两条),实得 ${hit.length}`)
+  // 2026-12-06:施工级故障(上游限流/凭据过期/并发上限/发起腿断)的班次打 budgetCharged:false,
+  // 不占当日票额 —— 否则一次上游抖动就吃掉 6 轮里的一轮,环当天自我饿死。无字段的旧行照旧占额。
+  const charged = [
+    { action: 'dispatched', ts: '2026-11-05T16:07:13.000Z', budgetCharged: true },
+    { action: 'dispatched', ts: '2026-11-05T16:08:13.000Z', budgetCharged: false },
+    { action: 'dispatched', ts: '2026-11-05T16:09:13.000Z' },
+  ]
+  assert.equal(
+    charged.filter((r) => ae.isDispatchedToday(r, NOW)).length,
+    2,
+    'budgetCharged:false 必须跳过;无该字段的旧行按占额算(不改历史读数)',
+  )
   // 摘掉本次修复即翻红:旧口径是 `String(ts).startsWith(todayKey())`,本地日键对 UTC 串恒不匹配
   const oldCount = rows.filter(
     (r) => r.action === 'dispatched' && String(r.ts ?? '').startsWith(ae.todayKey(NOW)),
