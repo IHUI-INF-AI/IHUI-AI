@@ -70,7 +70,16 @@ import { useI18n, t as tStatic } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 import { FREE_RESOURCE_URL } from '../constants/links'
-import { type LucideIcon, Bot, Film, LayoutGrid, Palette, Search } from 'lucide-react-native'
+import {
+  type LucideIcon,
+  Bot,
+  ChevronRight,
+  Film,
+  LayoutGrid,
+  Palette,
+  Search,
+  Sparkles,
+} from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnRadius, rnCssLight, rnType, taroSpacing } from '@ihui/design-tokens'
 import { NavChrome, NAV_CHROME_OVERLAY_HEIGHT } from '../components/NavChrome'
@@ -704,6 +713,28 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
             />
           }
         >
+          {/* 2026-12-06:总管是主通用智能体,入口必须首屏可见。抽屉里它排在整列
+              历史对话之后,进 App 根本看不到,所以在 AI 首屏顶部常驻一张入口卡。 */}
+          <Pressable
+            onPress={() => navigation.navigate('Master')}
+            accessibilityRole="button"
+            accessibilityLabel={t('nav.master')}
+            style={styles.masterEntry}
+            android_ripple={{ color: tokens.surface.muted }}
+          >
+            <View style={styles.masterEntryIcon}>
+              <Sparkles size={18} color={tokens.text.primary} />
+            </View>
+            <View style={styles.masterEntryText}>
+              <Text numberOfLines={1} style={styles.masterEntryTitle}>
+                {t('nav.master')}
+              </Text>
+              <Text numberOfLines={1} style={styles.masterEntryHint}>
+                {t('nav.masterHint')}
+              </Text>
+            </View>
+            <ChevronRight size={18} color={tokens.text.medium} />
+          </Pressable>
           {banners.length > 0 ? (
             <View style={styles.carouselWrap}>
               <Carousel
@@ -959,6 +990,39 @@ const styles = StyleSheet.create({
     overflow: 'hidden',
   },
   sectionWrap: { marginHorizontal: rpx(taroSpacing.md), marginTop: rpx(16) },
+  // 总管入口卡(2026-12-06):AI 首屏顶部常驻,点一下进 Master 屏
+  masterEntry: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(12),
+    marginTop: rpx(16),
+    marginHorizontal: rpx(taroSpacing.md),
+    paddingHorizontal: rpx(taroSpacing.md),
+    paddingVertical: rpx(12),
+    borderRadius: rnRadius.lg,
+    borderWidth: 1,
+    borderColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.card,
+  },
+  masterEntryIcon: {
+    width: rpx(36),
+    height: rpx(36),
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadius.md,
+    backgroundColor: tokens.surface.muted,
+  },
+  masterEntryText: { flex: 1, minWidth: 0 },
+  masterEntryTitle: {
+    fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  masterEntryHint: {
+    marginTop: rpx(2),
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+  },
   tabBar: {
     flexDirection: 'row',
     paddingHorizontal: rpx(taroSpacing.md),
