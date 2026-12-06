@@ -21,12 +21,18 @@ import {
   diffSpecBranch,
   generateSpecPatch,
   generateSpecFromRequirement,
+  getSpecPipelineStatus,
+  getSpecWatchStatus,
   listSpecBranches,
   listSpecHistory,
   loadSpecVersion,
   mergeSpecBranch,
   previewSpecPatch,
   rejectSpecReview,
+  rollbackSpecPipeline,
+  runSpecFullPipeline,
+  startSpecWatch,
+  stopSpecWatch,
   submitSpecReview,
 } from './spec'
 
@@ -280,5 +286,65 @@ describe('Spec 高级工作流端点', () => {
         format: 'markdown',
       }),
     })
+  })
+
+  it('全流程默认不自动提交，状态与回滚走各自路由', async () => {
+    mockedFetchApi.mockResolvedValue({ success: true, data: {} })
+
+    await runSpecFullPipeline({
+      workspacePath: '/srv/workspaces/u1',
+      scope,
+      newSpec: '# 新规范',
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/full-pipeline', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        scope,
+        newSpec: '# 新规范',
+        autoCommit: false,
+      }),
+      timeoutMs: 15 * 60 * 1000,
+    })
+
+    await getSpecPipelineStatus({
+      workspacePath: '/srv/workspaces/u1',
+      scope,
+      pipelineId: 'abc12345',
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith(
+      '/api/spec/pipeline-status?workspacePath=%2Fsrv%2Fworkspaces%2Fu1&scopeType=dir&scopePath=apps%2Fweb&pipelineId=abc12345',
+    )
+
+    await rollbackSpecPipeline({
+      workspacePath: '/srv/workspaces/u1',
+      backupDir: '.ihui-agent/specs/backups/abc12345',
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/pipeline-rollback', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        backupDir: '.ihui-agent/specs/backups/abc12345',
+      }),
+    })
+  })
+
+  it('文件监听启动/停止/状态走各自路由', async () => {
+    mockedFetchApi.mockResolvedValue({ success: true, data: {} })
+
+    await startSpecWatch({ workspacePath: '/srv/workspaces/u1', scope })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/watch/start', {
+      method: 'POST',
+      body: JSON.stringify({ workspacePath: '/srv/workspaces/u1', scope }),
+    })
+
+    await stopSpecWatch('watch-1')
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/watch/stop', {
+      method: 'POST',
+      body: JSON.stringify({ watchId: 'watch-1' }),
+    })
+
+    await getSpecWatchStatus()
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/watch/status')
   })
 })

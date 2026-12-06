@@ -11,7 +11,8 @@
  * - 历史/加载/对比/任务拆分/智能增强(2026-12-06 继续原生接入,均复用 Web 同一路由)
  * - 影响分析/补丁预览确认/评审提交审批拒绝/分支列表与合并废弃(同日再接入)
  * - 需求描述生成 spec 草稿(同日再接入,只读生成)
- * - 全流程流水线/watch 等长任务或桌面运维动作仍由完整工作台 WebView 承载
+ * - 全流程流水线/状态查询/回滚、文件监听启停与状态(同日再接入,移动端二次确认)
+ * - 完整工作台 WebView 仍承载分屏/终端/轨迹等桌面 IDE 视图
  *
  * 生成仍以服务端工作区路径为输入;移动端先用
  * `/api/workspace/agent/default-workspace` 取当前账号的默认工作区,
@@ -393,5 +394,113 @@ export async function diffSpecBranch(
 ): Promise<ApiResult<SpecBranchDiffOutput>> {
   const query = `${specScopeQuery(input)}&branchName=${encodeURIComponent(input.branchName)}`
   return fetchApi<SpecBranchDiffOutput>(`/api/spec/branch/diff?${query}`)
+}
+
+export interface SpecPipelineStage {
+  name: string
+  status: 'pending' | 'running' | 'success' | 'failed' | 'skipped'
+  log: string
+  startedAt?: string
+  finishedAt?: string
+}
+
+export interface SpecFullPipelineOutput {
+  pipelineId: string
+  stages: SpecPipelineStage[]
+  overallStatus: 'running' | 'success' | 'failed' | 'partial'
+  backupDir: string
+  commitSha: string
+  error?: string
+}
+
+export interface SpecPipelineStatusOutput extends SpecFullPipelineOutput {
+  logs?: string[]
+  ran?: boolean
+}
+
+export interface SpecPipelineRollbackOutput {
+  rolled: number
+  errors: string[]
+  backupDir: string
+  error?: string
+}
+
+/** POST /api/spec/full-pipeline — 保存 spec、执行流水线，可选自动提交 */
+export async function runSpecFullPipeline(
+  input: SpecScopeInput & { newSpec: string; autoCommit?: boolean },
+): Promise<ApiResult<SpecFullPipelineOutput>> {
+  return fetchApi<SpecFullPipelineOutput>('/api/spec/full-pipeline', {
+    method: 'POST',
+    body: JSON.stringify({ ...input, autoCommit: input.autoCommit ?? false }),
+    timeoutMs: 15 * 60 * 1000,
+  })
+}
+
+/** GET /api/spec/pipeline-status — 按 pipelineId 查询流水线是否执行过 */
+export async function getSpecPipelineStatus(
+  input: SpecScopeInput & { pipelineId: string },
+): Promise<ApiResult<SpecPipelineStatusOutput>> {
+  const query = `${specScopeQuery(input)}&pipelineId=${encodeURIComponent(input.pipelineId)}`
+  return fetchApi<SpecPipelineStatusOutput>(`/api/spec/pipeline-status?${query}`)
+}
+
+/** POST /api/spec/pipeline-rollback — 按备份目录回滚 spec */
+export async function rollbackSpecPipeline(input: {
+  workspacePath: string
+  backupDir: string
+}): Promise<ApiResult<SpecPipelineRollbackOutput>> {
+  return fetchApi<SpecPipelineRollbackOutput>('/api/spec/pipeline-rollback', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export interface SpecWatcher {
+  watchId: string
+  scope: { type: string; path?: string } | null
+  workspacePath: string
+  webhookUrl: string | null
+  startedAt: string
+  watchPath: string
+}
+
+export interface SpecWatchStatusOutput {
+  watchers: SpecWatcher[]
+}
+
+export interface SpecWatchStartOutput {
+  watchId: string
+  status: string
+  watchPath: string
+  webhookUrl: string | null
+  error?: string
+}
+
+export interface SpecWatchStopOutput {
+  watchId: string
+  status: string
+}
+
+/** POST /api/spec/watch/start — 启动服务端文件监听 */
+export async function startSpecWatch(
+  input: SpecScopeInput,
+): Promise<ApiResult<SpecWatchStartOutput>> {
+  return fetchApi<SpecWatchStartOutput>('/api/spec/watch/start', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** POST /api/spec/watch/stop — 停止指定文件监听 */
+export async function stopSpecWatch(watchId: string): Promise<ApiResult<SpecWatchStopOutput>> {
+  return fetchApi<SpecWatchStopOutput>('/api/spec/watch/stop', {
+    method: 'POST',
+    body: JSON.stringify({ watchId }),
+  })
+}
+
+/** GET /api/spec/watch/status — 当前账号活跃的文件监听列表 */
+export async function getSpecWatchStatus(): Promise<ApiResult<SpecWatchStatusOutput>> {
+  return fetchApi<SpecWatchStatusOutput>('/api/spec/watch/status')
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

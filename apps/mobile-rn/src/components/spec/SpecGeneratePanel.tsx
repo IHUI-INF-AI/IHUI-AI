@@ -12,8 +12,8 @@
  *   3. 历史版本、版本对比、任务拆分、智能增强均调 Web 同一路由，结果端内渲染；
  *   4. 需求描述可生成 spec 草稿，确认后直接成为当前 spec，继续走评审/补丁；
  *   5. 结果在端内渲染，不再打开网页。
- * 不复制 Web 的十页签 UI；流水线/watch 等长任务或桌面运维动作仍由 WebView
- * 门户承载。没有工作区时如实报错，不伪造本地路径。
+ * 不复制 Web 的十页签 UI；流水线与 watch 由 `SpecOpsPanel` 原生承载。
+ * 没有工作区时如实报错，不伪造本地路径。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native'
@@ -40,6 +40,7 @@ import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
 import { SpecAdvancedPanel } from './SpecAdvancedPanel'
+import { SpecOpsPanel } from './SpecOpsPanel'
 
 export interface SpecGeneratePanelProps {
   t: TFunction
@@ -815,14 +816,13 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         workspacePath={workspacePath.trim()}
         scope={currentScope()}
         spec={result?.spec ?? ''}
-        onSpecChange={(next) => {
-          setResult((prev) =>
-            prev
-              ? { ...prev, spec: next }
-              : { spec: next, sections: [], stats: EMPTY_STATS, durationMs: 0 },
-          )
-          setLoadedVersion('')
-        }}
+        onSpecChange={applySpecText}
+      />
+      <SpecOpsPanel
+        t={t}
+        workspacePath={workspacePath.trim()}
+        scope={currentScope()}
+        spec={result?.spec ?? ''}
       />
     </>
   )
