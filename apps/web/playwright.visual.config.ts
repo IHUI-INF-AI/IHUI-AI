@@ -32,7 +32,10 @@ export default defineConfig({
     ? {}
     : {
         webServer: {
-          command: 'pnpm dev',
+          // 2026-12-06:PR 冒烟集只覆盖不依赖登录态/后端夹具的确定性外壳用例;
+          // CI 无 postgres/redis/api,不能让 dev-with-warmup 的后端门把前端按死。
+          // 逃生档 --no-backend 只跳过后端保证,页面/接口 500 的用例会被 spec 自身断言拦住。
+          command: 'pnpm dev -- --no-backend',
           url: 'http://localhost:8801',
           reuseExistingServer: !process.env.CI,
         },
