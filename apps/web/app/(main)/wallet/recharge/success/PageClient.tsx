@@ -19,6 +19,10 @@ import {
   PAYMENT_RESULT_POLL_INTERVAL_MS,
   normalizePaymentResultStatus,
 } from '@ihui/shared/pay'
+import {
+  createWebviewBridgeEvent,
+  postWebviewBridgeEvent,
+} from '@ihui/shared/constants/webview-bridge'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
   formatOrderAmount,
@@ -60,6 +64,22 @@ function SuccessContent() {
   // 支付成功必须让钱包缓存失效:全局 staleTime=5min 且不随窗口焦点重取,
   // 否则回到钱包页看到的仍是充值前的余额与流水(用户以为钱没到账)。
   const qc = useQueryClient()
+  // 充值页常被 App 内 WebView 打开：确认到账后把结果回传原生，原生据此刷新钱包/关闭页。
+  // 普通浏览器里 post 返回 false，不影响原流程；ref 保证轮询重启也只发一次。
+  const paidNotified = React.useRef(false)
+
+  React.useEffect(() => {
+    if (status !== 'paid' || !orderNo || paidNotified.current) return
+    paidNotified.current = true
+    postWebviewBridgeEvent(
+      createWebviewBridgeEvent({
+        type: 'payment',
+        action: 'paid',
+        status: 'ok',
+        payload: { orderNo, scene: 'wallet_recharge' },
+      }),
+    )
+  }, [status, orderNo])
 
   React.useEffect(() => {
     if (!allow) return
