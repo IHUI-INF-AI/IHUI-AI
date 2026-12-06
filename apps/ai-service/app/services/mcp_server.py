@@ -11740,13 +11740,30 @@ _AUDIO_EXTENSIONS = (".mp3", ".wav", ".ogg", ".flac")
 _MAX_AUDIO_BYTES = 50 * 1024 * 1024  # 50MB(Suno 风格成曲一般 3~8MB)
 
 
+def _media_save_path_abs_error(save_path: str) -> str | None:
+    """媒体**写**路径必须绝对:相对路径会被 `Path.resolve()` 拼上 cwd,
+    在 ai-service 里就是 `apps/ai-service/apps/ai-service/...` 这种重复前缀。
+
+    读路径(`_validate_path_in_workspace`)允许相对并会在各工作区根下探测,
+    那是 2026-07-27 为读场景定的;写路径不能共用那一层 —— 写错位置的代价
+    是文件凭空落到意料之外的目录。三份 `_validate_*_save_path` 共用本判据,
+    禁止各写一份 isabs 分支。
+    """
+    return None if os.path.isabs(save_path) else "PATH_NOT_ABSOLUTE"
+
+
 def _validate_video_save_path(save_path: str) -> tuple[bool, str, str | None]:
-    """校验视频 save_path:工作区白名单 + 后缀(.mp4)。"""
+    """校验视频 save_path:绝对路径 + 工作区白名单 + 后缀(.mp4)。"""
     if not save_path or not isinstance(save_path, str):
         return False, "", "MISSING_PARAMS"
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _VIDEO_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    # 后缀先判、绝对性后判:后缀错误是"请求本身不合法",与落点无关,
+    # 先报 PATH_NOT_ABSOLUTE 会把一个格式错误说成路径错误。
+    abs_err = _media_save_path_abs_error(save_path)
+    if abs_err:
+        return False, "", abs_err
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
@@ -11815,12 +11832,15 @@ async def _persist_video_for_save_path(
 
 
 def _validate_audio_save_path(save_path: str) -> tuple[bool, str, str | None]:
-    """校验音频 save_path:工作区白名单 + 后缀(.mp3/.wav/.ogg/.flac)。"""
+    """校验音频 save_path:绝对路径 + 工作区白名单 + 后缀(.mp3/.wav/.ogg/.flac)。"""
     if not save_path or not isinstance(save_path, str):
         return False, "", "MISSING_PARAMS"
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _AUDIO_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    abs_err = _media_save_path_abs_error(save_path)
+    if abs_err:
+        return False, "", abs_err
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
@@ -11846,7 +11866,7 @@ async def _persist_audio_to_disk(
 
 
 def _validate_image_save_path(save_path: str) -> tuple[bool, str, str | None]:
-    """校验 save_path:工作区白名单 + 后缀(.png/.jpg/.jpeg/.webp)。
+    """校验 save_path:绝对路径 + 工作区白名单 + 后缀(.png/.jpg/.jpeg/.webp)。
 
     Returns:
         (ok, resolved_path, error_code)
@@ -11856,6 +11876,9 @@ def _validate_image_save_path(save_path: str) -> tuple[bool, str, str | None]:
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _IMAGE_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    abs_err = _media_save_path_abs_error(save_path)
+    if abs_err:
+        return False, "", abs_err
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
