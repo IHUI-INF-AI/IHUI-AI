@@ -43,17 +43,11 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from model_family import filter_latest_two  # noqa: E402
+from model_family import filter_latest_two, is_chat_candidate  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PSQL = Path(r"C:\Program Files\PostgreSQL\18\bin\psql.exe")
-EXCLUDE = re.compile(r"image|ocr|asr|whisper|diarize|audio|voice|tts|embed|video|speech", re.I)
-# 非对话类:图像/嵌入/重排/安全审查/代码补全/GUI agent 一律不进 Codex 目录,
-# 它们即使 chat/completions 回了 200,Codex 也只会拿它当对话模型用出错。
-SPECIAL = re.compile(
-    r"[:~]|^person-|^sn-|^custom_|^pro/|^~|^test-|^sre-|^azureml|^\d+$"
-    r"|bge-|llama-guard|starcoder|moondream|ui-tars|rerank|flux-|schnell|seedance",
-    re.I)
+# 候选面判据(EXCLUDE/SPECIAL)已收进 model_family.py 单一真相源 —— 本文件不再私抄。
 CATALOG_HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 DEFAULT_CATALOG = CATALOG_HOME / "model-catalog.local.json"
 VERIFY_CACHE = CATALOG_HOME / ".catalog-verify.json"
@@ -281,7 +275,7 @@ def main() -> None:
         db_rows[parts[0]] = {"ctx": int(parts[1] or 0), "maxout": int(parts[2] or 0),
                              "vision": parts[3] == "t", "tool": parts[4] == "t"}
 
-    names = [n for n in db_rows if not EXCLUDE.search(n) and not SPECIAL.search(n)]
+    names = [n for n in db_rows if is_chat_candidate(n)]
     if not names:
         print(json.dumps({"ok": False, "reason": "no candidates"}, ensure_ascii=False))
         return

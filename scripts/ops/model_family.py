@@ -19,6 +19,23 @@
 import re
 from collections import defaultdict
 
+# ---- 候选面判据(两个脚本共用,禁止各写一份) ----
+# 非对话类:Codex 只会拿它当对话模型用,即使 chat/completions 回 200 也是错的。
+EXCLUDE = re.compile(r"image|ocr|asr|whisper|diarize|audio|voice|tts|embed|video|speech", re.I)
+# 功能性/非通用对话:嵌入、安全审查、代码补全、GUI agent、重排、图像生成。
+# `@cf/` 是 Cloudflare Workers AI 的命名空间:实测全量探测 0 通(免费额度独立且极紧),
+# 且带命名空间前缀的写法在客户端侧不友好,整段排除。
+SPECIAL = re.compile(
+    r"[:~]|^person-|^sn-|^custom_|^pro/|^~|^test-|^sre-|^azureml|^\d+$"
+    r"|bge-|llama-guard|starcoder|moondream|ui-tars|rerank|flux-|schnell|seedance"
+    r"|guard|safety|moderation|classif|detect|extract|summariz|^@cf/",
+    re.I)
+
+
+def is_chat_candidate(name: str) -> bool:
+    """这个名字能不能当"对话模型候选"进入探测。"""
+    return not EXCLUDE.search(name) and not SPECIAL.search(name)
+
 VARIANTS = (
     "ultra", "opus", "max", "pro", "plus", "turbo", "sonnet", "flash", "haiku",
     "thinking", "code", "coder", "instruct", "chat", "base", "lite", "mini",

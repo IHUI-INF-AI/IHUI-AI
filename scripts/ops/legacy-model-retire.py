@@ -30,11 +30,10 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from model_family import FORCE_KEEP, fam_info, top2_by_family, variant_sig  # noqa: E402
+from model_family import FORCE_KEEP, fam_info, is_chat_candidate, top2_by_family, variant_sig  # noqa: E402
 
 PSQL = Path(r"C:\Program Files\PostgreSQL\18\bin\psql.exe")
-EXCLUDE = re.compile(r"image|ocr|asr|whisper|diarize|audio|voice|tts|embed|video|speech", re.I)
-SPECIAL = re.compile(r"[:~]|^person-|^sn-|^custom_|^pro/|^~")
+# 候选面判据(EXCLUDE/SPECIAL)已收进 model_family.py 单一真相源。
 
 
 def db_conn():
@@ -92,10 +91,10 @@ def main() -> None:
         "select distinct model_id from ai_model_config_models order by 1;",
         user, password, host).splitlines() if l.strip()]
 
-    base_names = [n for n in all_names if not EXCLUDE.search(n) and not SPECIAL.search(n)]
+    base_names = [n for n in all_names if is_chat_candidate(n)]
     top2_by_fam = top2_by_family(base_names)
 
-    chat = [n for n in pass_names if not EXCLUDE.search(n) and not SPECIAL.search(n)]
+    chat = [n for n in pass_names if is_chat_candidate(n)]
     groups = defaultdict(list)
     for n in chat:
         fam, nums = fam_info(n)
