@@ -185,6 +185,10 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [roleDeleteTarget, setRoleDeleteTarget] = useState<UnifiedAgentItem | null>(null)
   const [roleDeleteBusy, setRoleDeleteBusy] = useState(false)
   const [roleDeleteError, setRoleDeleteError] = useState('')
+  /** 工作台智能体删除：物理删 agents 行，走一次自有确认弹层（禁原生 confirm）。 */
+  const [workspaceDeleteTarget, setWorkspaceDeleteTarget] = useState<UnifiedAgentItem | null>(null)
+  const [workspaceDeleteBusy, setWorkspaceDeleteBusy] = useState(false)
+  const [workspaceDeleteError, setWorkspaceDeleteError] = useState('')
 
   const load = useCallback(
     async (silent = false) => {
@@ -325,6 +329,28 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       setRoleDeleteError(err instanceof Error ? err.message : '删除失败')
     } finally {
       setRoleDeleteBusy(false)
+    }
+  }
+
+  /**
+   * 工作台智能体删除：物理删 agents 行。服务端有结算检查，
+   * 409 时把「有结算记录不能删」原样显示给用户，不吞成通用失败。
+   */
+  async function confirmWorkspaceDelete() {
+    if (!workspaceDeleteTarget || workspaceDeleteBusy) return
+    setWorkspaceDeleteBusy(true)
+    setWorkspaceDeleteError('')
+    try {
+      await api(`/api/agents/${encodeURIComponent(workspaceDeleteTarget.id)}`, {
+        method: 'DELETE',
+      })
+      setNotice(`已删除工作台智能体「${workspaceDeleteTarget.displayName}」。`)
+      setWorkspaceDeleteTarget(null)
+      await loadUnified(true)
+    } catch (err) {
+      setWorkspaceDeleteError(err instanceof Error ? err.message : '删除失败')
+    } finally {
+      setWorkspaceDeleteBusy(false)
     }
   }
 
@@ -726,6 +752,17 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                         >
                                           编辑提示词与模型
                                         </Link>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setWorkspaceDeleteTarget(item)
+                                            setWorkspaceDeleteError('')
+                                          }}
+                                          className="inline-flex items-center gap-1 text-master-red transition hover:opacity-80"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                          删除
+                                        </button>
                                       </span>
                                     ) : item.source === 'subagent-role' ? (
                                       <span className="inline-flex flex-wrap items-center gap-2">
@@ -971,6 +1008,71 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               >
                 {roleDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
                 {roleDeleteBusy ? '正在删除…' : '确认删除角色'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+      {workspaceDeleteTarget && (
+        <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
+          <button
+            type="button"
+            aria-label="关闭工作台智能体删除确认"
+            className="absolute inset-0 bg-black/35"
+            onClick={() => {
+              if (!workspaceDeleteBusy) setWorkspaceDeleteTarget(null)
+            }}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-workspace-title"
+            className="relative w-full max-w-[440px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
+          >
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-red-soft">
+                <Trash2 className="h-4 w-4 text-master-red" />
+              </span>
+              <div className="min-w-0">
+                <h3
+                  id="delete-workspace-title"
+                  className="text-size-title font-semibold text-master-ink"
+                >
+                  删除智能体「{workspaceDeleteTarget.displayName}」？
+                </h3>
+                <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
+                  这是物理删除，删掉不能恢复。分类归档和任务记录会一并清理；已接进总管的调度定义只解链、不删除。
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-4 rounded-md border border-master-red-soft bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
+              只删除这一个智能体，其他智能体和定义不受影响。如果它有结算记录，服务端会直接拒绝，不会部分删除。
+            </p>
+
+            {workspaceDeleteError && (
+              <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+                {workspaceDeleteError}
+              </p>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setWorkspaceDeleteTarget(null)}
+                disabled={workspaceDeleteBusy}
+                className="rounded-md border border-master-line bg-master-surface px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => void confirmWorkspaceDelete()}
+                disabled={workspaceDeleteBusy}
+                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-white transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {workspaceDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {workspaceDeleteBusy ? '正在删除…' : '确认删除智能体'}
               </button>
             </div>
           </div>

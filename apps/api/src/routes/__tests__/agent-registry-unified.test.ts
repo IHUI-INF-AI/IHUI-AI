@@ -97,7 +97,7 @@ describe('统一智能体清单（三套体系只读合并）', () => {
     })
     const byId = new Map(items.map((item) => [item.id, item]))
     expect(byId.get('def-1')?.actions).toEqual(['chat', 'edit', 'toggle', 'delete', 'restore'])
-    expect(byId.get('ws-1')?.actions).toEqual(['open'])
+    expect(byId.get('ws-1')?.actions).toEqual(['open', 'delete'])
     expect(byId.get('role-1')?.actions).toEqual(['open', 'delete'])
     // 工作台没写简介时给空串，避免前端对 null 再做一次判断
     expect(byId.get('ws-1')?.description).toBe('')

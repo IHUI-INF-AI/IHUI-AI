@@ -628,6 +628,17 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   server.delete('/agents/:agentId', async (request, reply) => {
     const { agentId } = agentIdParam.parse(request.params)
     if (!isUuidString(agentId)) return reply.status(400).send(error(400, 'agentId 格式不正确'))
+    // 2026-12-06：与总管对话删除同一口径 —— 有结算记录的一律拒删（钱的事不靠一次点击）。
+    const settlementRows = await db
+      .select({ agentId: agentSettlements.agentId })
+      .from(agentSettlements)
+      .where(eq(agentSettlements.agentId, agentId))
+      .limit(1)
+    if (settlementRows.length > 0) {
+      return reply
+        .status(409)
+        .send(error(409, '该智能体有结算记录，不能删除；请先完成结算或联系管理员'))
+    }
     const agent = await deleteAgent(agentId, request.userId)
     if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
     return reply.send(success({ deleted: true }))

@@ -134,7 +134,8 @@ export interface UnifiedAgentPayload {
  */
 const UNIFIED_ACTIONS: Record<UnifiedAgentSource, string[]> = {
   registry: ['chat', 'edit', 'toggle', 'delete', 'restore'],
-  workspace: ['open'],
+  // 工作台项 2026-12-06 起可删（面板确认弹层 + DELETE /api/agents/:id，服务端有结算检查）。
+  workspace: ['open', 'delete'],
   'subagent-role': ['open', 'delete'],
 }
 
