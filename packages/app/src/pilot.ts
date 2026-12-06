@@ -259,6 +259,14 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十一批(2026-12-06):AI 世界详情屏补 footer 槽
+// (相关推荐 + 无正文时的 AI 助手入口),related 双端点与分类解析留在承载器。
+export { AiWorldDetailScreen } from './features/ai-world/AiWorldDetailScreen'
+export type {
+  AiWorldDetailData,
+  AiWorldDetailScreenProps,
+} from './features/ai-world/AiWorldDetailScreen'
+
 // web 收编第三十批(2026-12-06):圈子发帖 —— 屏侧早就有 onPickImage/uploading 槽,
 // 承载器用隐藏 file input + 跨端同源 uploadFileMultipart 接住上传链路,
 // 因此该页从 desktop-only 改判可收编。
