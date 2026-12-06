@@ -85,6 +85,18 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-07**
+- 🔧 工程/其他:同步新增页面的 GlassPage 覆盖断言 (4bb2e3f20)
+- 🚀 新功能/改进:目录按真实能力区分,候选扩到号池全量上架名 (ea6169229)
+- 🚀 新功能/改进:注册表搜索扩到四字段, 战绩聚合出六项(累计/近7天/成功率/花费/最近时刻/最近结局) (ee1b3235a)
+- 📚 文档:Web 全页共享屏收编第一段收尾报告 + 剩余 59 条施工图 (b15c7d2e5)
+- 🚀 新功能/改进:收编会员中心首页 member/dashboard,修正三个长期为 0 的数字(第 38 批) (f92e6df72)
+- 🐞 修复:实名审核页标注国家网络身份认证接入进度 (767f45075)
+- 🚀 新功能/改进:程序化工具调用 run_python(第七轮) (f7b0d403b)
+- 🚀 新功能/改进:收编总管工具包/spec面板/模型配置与 bench 报告 (7339d41c8)
+- 📚 文档:追加 RN 第二轮真机验收与修复证据 (25cbeefe0)
+- 🐞 修复:RN Tabs 选中面层改独立 View (515e71178)
+- 🚀 新功能/改进:收编教育域笔记列表 edu/notes(第 37 批) (eff0a8d52)
+- 🚀 新功能/改进:收编会员偏好设置页,并纠正其取数契约(第 36 批) (fc65c46b4)
 - 🚀 新功能/改进:strict 全量 + 批量调用 + BFCL 真基线 (f77c8ce11)
 - 📚 文档:auto-triage 自动登记(api-logs;第 1 期感知层产线动作,O65) (c6cd8346a)
 - 📚 文档:auto-triage 自动登记(api-logs;第 1 期感知层产线动作,O65) (33ed14d04)

@@ -126,11 +126,16 @@ def classify(status: int) -> str:
     """把探测结果分类:只有真·上游不可用才配标 FAIL。
 
     401/403 是凭证或权限问题,不是模型坏了 —— 一次 key 抄错不能把整库标死。
+    429/402 是号池限流/额度(实测免费号:agnes 429 "rate limit for free users",
+    pollinations 402 "1 reply every 45 seconds per IP")—— 同样不能标模型坏死,
+    否则下次额度恢复后目录里已经没它了。
     """
     if status == 200:
         return "ok"
     if status in (401, 403):
         return "credential"
+    if status in (402, 429):
+        return "quota"
     if status == 0:
         return "timeout"
     return "upstream"
