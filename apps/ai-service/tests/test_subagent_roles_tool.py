@@ -5,7 +5,7 @@
 """总管 subagent_roles 工具：动作映射、字段裁剪、两段式删除、错误封闭。
 
 钉住四件事：
-1. list 只回白名单字段，并明确标 `persistence=process-memory`（不冒充持久化）；
+1. list 只回白名单字段，并标 `persistence=database`（2026-12-07 落库，不再是进程内 Map）；
 2. create/update 只透传 schema 内字段，多余键在发 HTTP 之前丢弃；
 3. delete 不带 confirm 时原样把预检摘要交给模型（不是错误，也不谎称已删）；
 4. 未知 action 零 HTTP 即拒；API 业务错误与网络错误都收敛成结构化信封。
@@ -68,7 +68,7 @@ async def test_list_unwraps_and_marks_process_memory() -> None:
     assert envelope["data"]["count"] == 1
     assert envelope["data"]["items"][0]["role"] == "copywriter"
     assert "systemPrompt" not in envelope["data"]["items"][0]
-    assert envelope["data"]["persistence"] == "process-memory"
+    assert envelope["data"]["persistence"] == "database"
     assert captured == {"action": "list"}
 
 

@@ -154,7 +154,8 @@ class SubagentRolesTool:
                         for item in items
                         if isinstance(item, dict)
                     ],
-                    "persistence": "process-memory",
+                    # 2026-12-07 起角色落 Postgres（subagent_custom_roles），不再是进程内 Map
+                    "persistence": "database",
                 }
             )
         return envelope(data=result)

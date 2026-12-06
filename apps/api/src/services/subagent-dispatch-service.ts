@@ -281,7 +281,7 @@ function statusReadView(dispatch: SubagentDispatch): { status: ExtendedDispatchS
  * 与 `isActiveDispatchStatus`(pending|running)互补 —— 未终态但也不占槽的 queued/interrupted
  * 既不出队也不被当终态结算。
  */
-function isTerminalDispatchStatus(status: string): boolean {
+export function isTerminalDispatchStatus(status: string): boolean {
   return (
     status === 'completed' ||
     status === 'failed' ||

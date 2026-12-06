@@ -39,6 +39,7 @@ import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import {
   subagentDispatchService,
+  isTerminalDispatchStatus,
   type DagVisualization,
   type DispatchResourceStats,
 } from '../services/subagent-dispatch-service.js'
@@ -1015,6 +1016,103 @@ export const subagentDispatchRoutes: FastifyPluginAsync = async (server) => {
 
     const messages = subagentDispatchService.getMessages(id)
     return reply.send(success({ messages }))
+  })
+
+  // ---------- GET /subagents/:id/messages/stream ----------
+  //
+  // 2026-12-07：派单实况改**真 SSE 推送**（此前前端 useSmartPoll 每 2s 打一次
+  // /messages，人多时等于把轮询搬到网络层）。这里保持长连接，服务端只在
+  // status / steps / messages / updatedAt 变化时 write 一帧；15s 心跳防中间层超时；
+  // 派单进终态立刻发 done 并关闭 —— 客户端不必自己判断"还要不要继续轮询"。
+  //
+  // 事件契约（前端 master-poll / EventSource 消费）：
+  //   - `update`：{ dispatchId, status, updatedAt, stepCount, messages }
+  //   - `done`  ：{ dispatchId, status }（终态，随后关闭连接）
+  //   - `gone`  ：{ dispatchId }（派单已被淘汰/重启丢失，前端应回落或收口）
+  server.get('/subagents/:id/messages/stream', async (request, reply) => {
+    await requireAuth(request, reply)
+    const userId = request.userId
+    if (!userId) return
+
+    const { id } = request.params as { id: string }
+    if (!id) {
+      return reply.status(400).send(error(400, '派单 ID 不能为空'))
+    }
+    if (!(await ownsDispatchById(id, userId, isAdminViewer(request)))) {
+      return reply.status(404).send(error(404, '派单不存在'))
+    }
+
+    reply.hijack()
+    const raw = reply.raw
+    raw.writeHead(200, {
+      'Content-Type': 'text/event-stream; charset=utf-8',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    })
+    raw.write(': connected\n\n')
+
+    let closed = false
+    let lastSignature = ''
+    /** 两条定时器；用对象挂住，close 可能在 setInterval 之前就发生（首帧即终态/派单已消失）。 */
+    const timers: { update?: NodeJS.Timeout; heartbeat?: NodeJS.Timeout } = {}
+
+    const close = () => {
+      if (closed) return
+      closed = true
+      if (timers.update) clearInterval(timers.update)
+      if (timers.heartbeat) clearInterval(timers.heartbeat)
+      try {
+        raw.end()
+      } catch {
+        // 客户端已断开：end 也会 throw，无需处理
+      }
+    }
+
+    const writeEvent = (event: string, data: unknown) => {
+      if (closed) return
+      raw.write(`event: ${event}\ndata: ${JSON.stringify(data)}\n\n`)
+    }
+
+    const publish = () => {
+      const dispatch = subagentDispatchService.findById(id)
+      if (!dispatch) {
+        writeEvent('gone', { dispatchId: id })
+        close()
+        return
+      }
+      const messages = subagentDispatchService.getMessages(id)
+      const stats = subagentDispatchService.getDispatchStats(id)
+      const stepCount = stats?.steps.length ?? 0
+      const signature = `${dispatch.status}|${stepCount}|${messages.length}|${dispatch.updatedAt}`
+      if (signature === lastSignature && lastSignature !== '') return
+      lastSignature = signature
+      writeEvent('update', {
+        dispatchId: id,
+        status: dispatch.status,
+        updatedAt: dispatch.updatedAt,
+        stepCount,
+        messages,
+      })
+      if (isTerminalDispatchStatus(dispatch.status)) {
+        writeEvent('done', { dispatchId: id, status: dispatch.status })
+        close()
+      }
+    }
+
+    request.raw.on('close', close)
+    publish()
+    if (closed) return
+    timers.update = setInterval(() => {
+      try {
+        publish()
+      } catch {
+        close()
+      }
+    }, 1000)
+    timers.heartbeat = setInterval(() => {
+      if (!closed) raw.write(': ping\n\n')
+    }, 15000)
   })
 }
 

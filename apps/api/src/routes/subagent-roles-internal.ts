@@ -71,9 +71,7 @@ export async function subagentRolesInternalRoutes(server: FastifyInstance): Prom
     }
 
     if (body.action === 'list') {
-      const roles = listCustomRolesByOwner(userId).sort((a, b) =>
-        a.createdAt.localeCompare(b.createdAt),
-      )
+      const roles = await listCustomRolesByOwner(userId)
       return reply.send(
         success({
           action: 'list',
@@ -105,7 +103,7 @@ export async function subagentRolesInternalRoutes(server: FastifyInstance): Prom
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const created = createCustomRoleByOwner(userId, parsed.data)
+      const created = await createCustomRoleByOwner(userId, parsed.data)
       if (!created.ok) {
         return reply.status(409).send(error(409, created.message))
       }
@@ -114,7 +112,7 @@ export async function subagentRolesInternalRoutes(server: FastifyInstance): Prom
 
     if (body.action === 'update') {
       const id = requireField(body.id, 'id')
-      if (!getCustomRoleByOwner(userId, id)) {
+      if (!(await getCustomRoleByOwner(userId, id))) {
         return reply.status(404).send(error(404, '角色不存在'))
       }
       const parsed = roleInputSchema.safeParse({
@@ -127,7 +125,7 @@ export async function subagentRolesInternalRoutes(server: FastifyInstance): Prom
       if (!parsed.success) {
         return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
       }
-      const updated = updateCustomRoleByOwner(userId, id, parsed.data)
+      const updated = await updateCustomRoleByOwner(userId, id, parsed.data)
       if (!updated.ok) {
         const status = updated.code === 'ROLE_TAKEN' ? 409 : 404
         return reply.status(status).send(error(status, updated.message))
@@ -136,7 +134,7 @@ export async function subagentRolesInternalRoutes(server: FastifyInstance): Prom
     }
 
     const id = requireField(body.id, 'id')
-    const existing = getCustomRoleByOwner(userId, id)
+    const existing = await getCustomRoleByOwner(userId, id)
     if (!existing) {
       return reply.status(404).send(error(404, '角色不存在'))
     }
@@ -149,12 +147,12 @@ export async function subagentRolesInternalRoutes(server: FastifyInstance): Prom
             id: existing.id,
             role: existing.role,
             displayName: existing.displayName,
-            message: `即将删除角色「${existing.displayName}」。它只存在当前服务进程里，删除后不可恢复；确认请再调一次并带 confirm=true。`,
+            message: `即将删除角色「${existing.displayName}」。删除后不可恢复；确认请再调一次并带 confirm=true。`,
           },
         }),
       )
     }
-    const deleted = deleteCustomRoleByOwner(userId, id)
+    const deleted = await deleteCustomRoleByOwner(userId, id)
     if (!deleted) {
       return reply.status(404).send(error(404, '角色不存在'))
     }

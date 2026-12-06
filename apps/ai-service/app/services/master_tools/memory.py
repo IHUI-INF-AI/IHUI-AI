@@ -83,7 +83,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "scopeId": {
             "type": "string",
             "maxLength": 128,
-            "description": "团队作用域必填：团队 UUID 或共享 workspace key",
+            "description": "team 作用域填团队 UUID 或共享 workspace key；agent 作用域填 agentId 或角色名",
         },
         "projectPath": {
             "type": "string",
@@ -129,9 +129,9 @@ DESCRIPTION = (
     "team 作用域写团队共享记忆，必须给 scopeId；project 作用域必须给 projectPath，"
     "可读项目白名单文件（AGENTS.md/README.md/PROJECT_PLAN.md/package.json/"
     "pnpm-workspace.yaml）并在项目内检索，写入落在当前用户的 project 记忆，路径必须在 "
-    "MASTER_PROJECT_ROOTS 白名单内。project_brief 直接返回项目摘要，不改任何文件。"
-    "只在明确“记住”或稳定偏好时写；一次性任务、日程、提醒、订阅不写。"
-    "agent 作用域未接：进程内记忆不是长期权威，不假装持久化。"
+    "MASTER_PROJECT_ROOTS 白名单内。agent 作用域记某个子智能体的长期经验，必须给 scopeId"
+    "（agentId 或角色名），与用户其它记忆同库但按 agent 隔离。project_brief 直接返回项目"
+    "摘要，不改任何文件。只在明确“记住”或稳定偏好时写；一次性任务、日程、提醒、订阅不写。"
 )
 
 
@@ -477,11 +477,7 @@ class MasterMemoryTool:
             project = _resolve_project_path(arguments)
             return action, _project_brief(project)
         if scope == "agent":
-            raise MemoryToolError(
-                "MEMORY_SCOPE_UNSUPPORTED",
-                "agent 作用域未接：进程内 agent_memory 不是长期权威",
-                suggestion="要长期保留请用 user / team / project 作用域",
-            )
+            return await self._agent_dispatch(action, arguments, user_id=user_id)
         if scope == "project":
             return await self._project_dispatch(action, arguments, user_id=user_id)
         if scope == "team":
@@ -530,6 +526,78 @@ class MasterMemoryTool:
                 details={"memoryId": memory_id},
             )
         return action, {"memoryId": memory_id, "status": "deleted"}
+
+    # ── 子智能体作用域：按 agentId 隔离的本人长期记忆（metadata 分层，不建新表） ──
+
+    async def _agent_dispatch(
+        self, action: str, arguments: dict[str, Any], *, user_id: str
+    ) -> tuple[str, Any]:
+        """`scope=agent` 的长期记忆（2026-12-07 接通）。
+
+        存储沿用 users 的语义记忆层：`metadata={scope:"agent", agent:<agentId>}` 做逻辑分层，
+        归属仍记在 user_id 上 —— 与 project 作用域同一套介质，不新建表、不新增迁移。
+        检索返回后按 metadata 精确过滤：语义检索召回再宽，也不会串到别的 agent 或别的 scope。
+        """
+        agent_id = str(arguments.get("scopeId") or "").strip()
+        if not agent_id:
+            raise MemoryToolError(
+                "MEMORY_SCOPE_ID_REQUIRED",
+                "agent 作用域需要 scopeId（子智能体的 agentId 或角色名）",
+            )
+        service = self._memory_service()
+
+        if action == "memory_search":
+            query = str(arguments.get("query") or "").strip()
+            if not query:
+                raise MemoryToolError("MEMORY_QUERY_REQUIRED", "memory_search 需要 query")
+            limit = int(arguments.get("limit") or 5)
+            rows = await service.recall(user_id, query, top_k=max(limit * 4, 10))
+            items: list[dict[str, Any]] = []
+            for row in rows:
+                entry = row.get("entry") if isinstance(row, dict) else None
+                metadata = (entry or {}).get("metadata") if isinstance(entry, dict) else None
+                if not isinstance(metadata, dict):
+                    continue
+                if metadata.get("scope") != "agent":
+                    continue
+                if str(metadata.get("agent") or "") != agent_id:
+                    continue
+                items.append(row)
+                if len(items) >= limit:
+                    break
+            return action, {"items": items, "agentId": agent_id, "scope": "agent"}
+
+        if action == "memory_write":
+            content = str(arguments.get("content") or "").strip()
+            if not content:
+                raise MemoryToolError("MEMORY_CONTENT_REQUIRED", "memory_write 需要 content")
+            metadata = {
+                "kind": arguments.get("kind") or "fact",
+                "scope": "agent",
+                "agent": agent_id,
+                "source": arguments.get("source"),
+            }
+            row = await service.save(
+                user_id=user_id,
+                content=content,
+                layer="semantic",
+                summary=arguments.get("summary"),
+                importance_score=arguments.get("importance"),
+                metadata=metadata,
+            )
+            return action, {"item": row, "agentId": agent_id, "scope": "agent"}
+
+        memory_id = str(arguments.get("memoryId") or "").strip()
+        if not memory_id:
+            raise MemoryToolError("MEMORY_ID_REQUIRED", "memory_forget 需要 memoryId")
+        deleted = await service.delete_semantic(user_id, memory_id)
+        if not deleted:
+            raise MemoryToolError(
+                "MEMORY_NOT_FOUND",
+                "记忆不存在或不属于当前用户",
+                details={"memoryId": memory_id, "agentId": agent_id},
+            )
+        return action, {"memoryId": memory_id, "status": "deleted", "agentId": agent_id}
 
     # ── 项目作用域：项目现场只读 + 当前用户的 project 记忆 ──
 
