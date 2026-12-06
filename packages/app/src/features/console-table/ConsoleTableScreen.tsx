@@ -102,7 +102,12 @@ export function ConsoleTableScreen({
             colorScheme={colorScheme}
           />
         ) : rows.length === 0 ? (
-          <EmptyState title={t('common.empty')} colorScheme={colorScheme} />
+          <EmptyState
+            title={t('common.empty')}
+            /* 通用后台表格:空表本身即答案,不挂「问 AI」入口(AGENTS §0b 噪音场景显式关闭) */
+            askAiLabel={false}
+            colorScheme={colorScheme}
+          />
         ) : (
           <View style={styles.list}>
             {rows.map((row) => (

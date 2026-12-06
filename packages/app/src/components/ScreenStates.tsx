@@ -8,7 +8,7 @@ import {
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
 
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
@@ -116,6 +116,23 @@ export function ScreenSkeleton({
 
 /* ────────────────────────── 2. 空状态 ────────────────────────── */
 
+/**
+ * 「问 AI」作用域:宿主在共享屏外层包一层 AiAskScope,
+ * 该屏下所有 EmptyState 自动带「问 AI」入口(显式 props 优先于作用域)。
+ * 这样接入新屏只需宿主包一层,不必逐个屏加 props。
+ */
+export interface AiAskScopeValue {
+  /** 按钮文案(宿主传自家词条,如 t('common.askAi')) */
+  label: string
+  onAskAi: () => void
+}
+
+const AiAskContext = createContext<AiAskScopeValue | null>(null)
+
+export function AiAskScope({ value, children }: { value: AiAskScopeValue; children: ReactNode }) {
+  return <AiAskContext.Provider value={value}>{children}</AiAskContext.Provider>
+}
+
 export interface EmptyStateProps {
   /** 顶部真图标(ReactNode,建议 lucide-react-native 组件)。与 glyph 二者其一,icon 优先 */
   icon?: ReactNode
@@ -126,10 +143,12 @@ export interface EmptyStateProps {
   actionLabel?: string
   onAction?: () => void
   /**
-   * 「问 AI」按钮文案(与 onAskAi 成对给才渲染;AGENTS §0b:空态默认要有 AI 接手路径)。
-   * 宿主负责 onAskAi 的具体交接(通常 navigation.navigate('Chat', { autoSendPrompt }))。
+   * 「问 AI」按钮文案。三态:
+   * - 不传:沿用外层 AiAskScope 作用域(宿主包了就有,没包就没有);
+   * - 传字符串:用调用方给的文案并覆盖作用域;
+   * - 传 false:显式关闭(纯后台表格等确属噪音的场景,需评论写明理由)。
    */
-  askAiLabel?: string
+  askAiLabel?: string | false
   onAskAi?: () => void
   colorScheme?: Scheme
   testID?: string
@@ -149,6 +168,10 @@ export function EmptyState({
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  // 作用域兜底:宿主包了 AiAskScope 时自动获得入口;显式字符串覆盖作用域,显式 false 关闭
+  const askScope = useContext(AiAskContext)
+  const resolvedAskLabel = askAiLabel === false ? undefined : (askAiLabel ?? askScope?.label)
+  const resolvedOnAskAi = askAiLabel === false ? undefined : (onAskAi ?? askScope?.onAskAi)
   return (
     <View style={styles.stateWrap} testID={testID}>
       <View style={styles.stateGlyphCircle}>
@@ -161,9 +184,9 @@ export function EmptyState({
           <Text style={styles.stateBtnText}>{actionLabel}</Text>
         </Tappable>
       ) : null}
-      {askAiLabel && onAskAi ? (
-        <Tappable style={styles.stateGhostBtn} onPress={onAskAi} accessibilityRole="button">
-          <Text style={styles.stateGhostBtnText}>{askAiLabel}</Text>
+      {resolvedAskLabel && resolvedOnAskAi ? (
+        <Tappable style={styles.stateGhostBtn} onPress={resolvedOnAskAi} accessibilityRole="button">
+          <Text style={styles.stateGhostBtnText}>{resolvedAskLabel}</Text>
         </Tappable>
       ) : null}
     </View>

@@ -6,12 +6,19 @@ export { AboutScreen } from './features/about/AboutScreen'
 // AI 总管共享屏(2026-12-04):RN 与小程序同一个屏,数据由各宿主注入
 export { MasterScreen } from './features/master/MasterScreen'
 export type {
+  MasterAgentSummary,
   MasterChatMessage,
   MasterSessionSummary,
   SharedMasterScreenProps,
 } from './features/master/MasterScreen'
 // 会话状态层与屏体同源导出:RN 走包根,小程序走 deep path(免把整棵 app 图拉进主包)。
 export { useMasterChat } from './features/master/use-master-chat'
+// 智能体清单状态层(2026-12-06):总管抽屉的取数与删除,RN/小程序共用同一份。
+export { useMasterAgents } from './features/master/use-master-agents'
+export type {
+  UseMasterAgentsOptions,
+  UseMasterAgentsResult,
+} from './features/master/use-master-agents'
 export type {
   MasterChatStorage,
   MasterRequest,
@@ -535,6 +542,8 @@ export { useFontMultiplier } from './components'
 
 export { BackChevron } from './components'
 export type { BackChevronProps } from './components'
+export { GlassScreen, GlassScreenBackdropProvider } from './components'
+export type { GlassScreenProps, GlassScreenBackdropRenderer } from './components'
 export { GlassHeader, GlassHeaderProvider } from './components'
 export type {
   GlassHeaderProps,
@@ -1477,8 +1486,15 @@ export type {
 // 屏幕状态四件套(骨架 / 空态 / 错误重试 / 按压卡):此前**没有从包出口导出**,
 // `exports` 通配也只有 `./features/*`,所以端内 `import ... from '@ihui/rn-app'` 取不到它们
 // —— 实测 apps/mobile-rn 全目录对该文件零消费方,空态于是各屏各写一行灰字(2026-11-26)。
-export { EmptyState, ErrorState, PressableCard, ScreenSkeleton } from './components/ScreenStates'
+export {
+  AiAskScope,
+  EmptyState,
+  ErrorState,
+  PressableCard,
+  ScreenSkeleton,
+} from './components/ScreenStates'
 export type {
+  AiAskScopeValue,
   EmptyStateProps,
   ErrorStateProps,
   PressableCardProps,

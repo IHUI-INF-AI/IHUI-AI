@@ -4,17 +4,25 @@
 
 'use client'
 
-import Link from 'next/link'
-import Image from 'next/image'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
-import { Loader2, History, ArrowLeft, Eye, Calendar } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
+
+import { HistoryScreen } from '@ihui/rn-app/pilot'
+import type { HistoryItem } from '@ihui/types'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
+import { AiAlert } from '@/components/ai/ai-assist'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { useTheme } from '@/hooks/use-theme'
+import { useAiPanelStore } from '@/stores/ai-panel'
+
+/**
+ * AI 世界历史版本(web 承载器):渲染体复用 HistoryScreen。
+ * 封面缩略图走 item.thumbnail、浏览量走 item.meta —— 共享屏 2026-12-06 补的两个槽位;
+ * 副标题与「问 AI」空态由本端注入,屏内不硬编码业务文案。
+ */
 
 interface AiWorldItem {
   id: string
@@ -32,12 +40,16 @@ interface ListData {
 }
 
 export default function AiWorldHistoryPage() {
+  const t = useTranslations()
   const locale = useLocale()
+  const router = useRouter()
+  const { resolvedTheme } = useTheme()
+  const openAiPanel = useAiPanelStore((s) => s.openPanel)
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ai-world', 'history'],
     queryFn: () => apiOrThrow<ListData>('/api/ai-world/history'),
     enabled: allow,
@@ -55,82 +67,48 @@ export default function AiWorldHistoryPage() {
     return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
   }
 
-  const items = data?.list ?? []
+  const items: HistoryItem[] = (data?.list ?? []).map((item) => ({
+    id: item.id,
+    targetId: item.id,
+    targetType: 'version',
+    title: item.title,
+    thumbnail: item.coverImage,
+    visitedAt: fmt(item.updatedAt),
+    meta: `${item.viewCount} 次浏览`,
+  }))
+
+  if (!allow) {
+    return (
+      <div className="px-4 py-4">
+        <AuthGatePrompt message="请先登录后查看历史版本" />
+      </div>
+    )
+  }
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
-      <Link
-        href="/ai-world"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        返回
-      </Link>
-
-      <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <History className="h-6 w-6 text-primary" />
-          历史版本
-        </h1>
-        <p className="mt-1 text-body text-muted-foreground">查看所有历史版本记录</p>
-      </div>
-
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看历史版本" />
-      ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
-        </div>
-      ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-          <History className="h-8 w-8 opacity-40" />
-          <p className="text-body">暂无历史记录</p>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.history_empty' }} />
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {items.map((item) => (
-            <Link key={item.id} href={`/ai-world/${item.id}`}>
-              <Card className="transition-colors hover:bg-accent/40">
-                <CardContent className="min-[640px]:p-3 flex items-center gap-4 p-3">
-                  <div className="relative h-12 w-12 shrink-0 overflow-hidden rounded-lg bg-muted">
-                    {item.coverImage ? (
-                      <Image
-                        fill
-                        src={item.coverImage}
-                        alt={item.title}
-                        className="h-full w-full object-cover"
-                      />
-                    ) : (
-                      <div className="flex h-full items-center justify-center">
-                        <History className="h-5 w-5 text-muted-foreground/40" />
-                      </div>
-                    )}
-                  </div>
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <h3 className="line-clamp-2 text-body font-medium">{item.title}</h3>
-                    <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
-                      <span className="inline-flex items-center gap-1">
-                        <Eye className="h-3 w-3" />
-                        {item.viewCount} 次浏览
-                      </span>
-                      <span className="inline-flex items-center gap-1">
-                        <Calendar className="h-3 w-3" />
-                        {fmt(item.updatedAt)}
-                      </span>
-                    </div>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
+    <div className="mx-auto w-full max-w-4xl space-y-3 px-4 py-3">
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.ai-world.history.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       )}
+      <HistoryScreen
+        t={t}
+        items={items}
+        loading={isLoading}
+        refreshing={false}
+        error={error ? (error as Error).message : ''}
+        onRefresh={() => void refetch()}
+        onPressItem={(item) => router.push(`/ai-world/${item.targetId}`)}
+        onBack={() => router.push('/ai-world')}
+        subtitle="查看所有历史版本记录"
+        emptyTitle="暂无历史记录"
+        askAiLabel={t('history.askAi')}
+        onAskAi={openAiPanel}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

@@ -1233,6 +1233,7 @@
     "network": "Network error, please retry"
   },
   "common": {
+    "askAi": "Ask AI",
     "free": "Free",
     "backToTop": "Jump to top",
     "ok": "OK",

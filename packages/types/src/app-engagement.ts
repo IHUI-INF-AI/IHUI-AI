@@ -164,6 +164,13 @@ export interface HistoryItem {
   title: string | null
   /** 访问时间(ISO 或格式化后字符串) */
   visitedAt: string
+  /**
+   * 次级说明(可选,2026-12-06 增补):宿主预格式化后传入,如"12 次浏览 · 2026/12/01 10:00"。
+   * 屏内不解析时间、不拼业务量词 —— 端与端之间只说字符串。
+   */
+  meta?: string
+  /** 缩略图地址(可选):给了才渲染 48×48 封面,否则退回统一占位 */
+  thumbnail?: string | null
 }
 
 /** History 屏 props */
@@ -187,6 +194,20 @@ export interface HistoryScreenProps {
   onClear?: () => void
   /** 清空进行中(可选);真值时按钮禁用 */
   clearing?: boolean
+  /** 页头下的副标题(可选):如"查看所有历史版本记录" */
+  subtitle?: string
+  /**
+   * 删除单条(可选,2026-12-06 增补)。给了才在卡片右侧渲染删除按钮;
+   * 二次确认由宿主负责(各端系统确认形态不同,屏内不弹窗)。
+   */
+  onDeleteItem?: (item: HistoryItem) => void
+  /** 正在删除的条目 id(可选);命中时该条按钮禁用 */
+  deletingId?: string
+  /** 空态标题覆盖(可选):如"暂无搜索记录";默认 t('history.empty') */
+  emptyTitle?: string
+  /** 空态「问 AI」文案(与 onAskAi 成对给才渲染;AGENTS §0b 空态必须有 AI 接手路径) */
+  askAiLabel?: string
+  onAskAi?: () => void
 }
 
 /** 证书状态(与后端 /api/certificates 契约对齐) */

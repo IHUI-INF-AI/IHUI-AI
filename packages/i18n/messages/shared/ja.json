@@ -1102,13 +1102,18 @@
     "loadFailed": "履歴の読み込みに失敗しました",
     "refresh": "更新",
     "clear": "クリア",
+    "delete": "削除",
+    "askAi": "AIに聞く",
     "title": "閲覧履歴",
     "type": {
       "article": "記事",
       "course": "コース",
       "live": "ライブ",
       "note": "ノート",
-      "post": "投稿"
+      "post": "投稿",
+      "search": "検索",
+      "image": "画像",
+      "version": "バージョン"
     }
   },
   "notificationList": {

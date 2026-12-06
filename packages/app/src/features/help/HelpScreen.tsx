@@ -25,10 +25,11 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HelpListItem, HelpScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { filterHelpItems } from './filter-help-items'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
 
 /** 帮助列表共享屏 — props 注入式跨端组件 */
 export type { HelpListItem, HelpScreenProps }
@@ -64,6 +65,11 @@ export function HelpScreen({
   onCloseArticle,
   onOpenNeighbor,
   formatArticleDate,
+  subtitle,
+  showSummary = false,
+  metaOf,
+  footerText,
+  onPressFooter,
 }: HelpScreenProps) {
   assertRequiredPort('onToast', onToast)
 
@@ -82,17 +88,21 @@ export function HelpScreen({
     const a = articleDetail.article
     const dateText = a.updatedAt && formatArticleDate ? formatArticleDate(a.updatedAt) : a.updatedAt
     return (
-      <View style={styles.container}>
-        <GlassHeader style={styles.header}>
-          <BackChevron
-            onPress={onCloseArticle ?? onBack}
-            label={t('common.back')}
-            colorScheme={colorScheme}
-          />
-          <Text style={styles.title} numberOfLines={1}>
-            {t('help.title')}
-          </Text>
-        </GlassHeader>
+      <GlassScreen
+        style={styles.container}
+        header={
+          <GlassHeader style={styles.header}>
+            <BackChevron
+              onPress={onCloseArticle ?? onBack}
+              label={t('common.back')}
+              colorScheme={colorScheme}
+            />
+            <Text style={styles.title} numberOfLines={1}>
+              {t('help.title')}
+            </Text>
+          </GlassHeader>
+        }
+      >
         <ScrollView contentContainerStyle={styles.articleBody}>
           <Text style={styles.articleTitle}>{a.title}</Text>
           <View style={styles.articleMetaRow}>
@@ -142,7 +152,7 @@ export function HelpScreen({
             </View>
           ) : null}
         </ScrollView>
-      </View>
+      </GlassScreen>
     )
   }
 
@@ -152,6 +162,8 @@ export function HelpScreen({
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('help.title')}</Text>
       </GlassHeader>
+
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
       {error && items.length > 0 ? (
         <View style={styles.errorBar}>
@@ -185,60 +197,72 @@ export function HelpScreen({
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         ListHeaderComponent={<Text style={styles.sectionTitle}>{t('webViewPortal.docs.faq')}</Text>}
         ListFooterComponent={
-          onSubmitFeedback ? (
-            <View style={styles.feedbackCard}>
-              <Text style={styles.sectionTitle}>{t('feedback.title')}</Text>
-              <Text style={styles.fieldLabel}>{t('certApply.name')}</Text>
-              <TextInput
-                style={styles.fieldInput}
-                value={feedbackName ?? ''}
-                onChangeText={onFeedbackNameChange}
-                placeholder={t('feedback.namePlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              <Text style={styles.fieldLabel}>{t('feedback.contact')}</Text>
-              <TextInput
-                style={styles.fieldInput}
-                value={feedbackContact ?? ''}
-                onChangeText={onFeedbackContactChange}
-                placeholder={t('feedback.contactPlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                autoCapitalize="none"
-                autoCorrect={false}
-              />
-              <Text style={styles.fieldLabel}>{t('courseQAAsk.question')}</Text>
-              <TextInput
-                style={[styles.fieldInput, styles.fieldInputMulti]}
-                value={feedbackContent ?? ''}
-                onChangeText={onFeedbackContentChange}
-                placeholder={t('feedback.contentPlaceholder')}
-                placeholderTextColor={tk.text.secondary}
-                multiline
-              />
-              <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
+          <>
+            {onSubmitFeedback ? (
+              <View style={styles.feedbackCard}>
+                <Text style={styles.sectionTitle}>{t('feedback.title')}</Text>
+                <Text style={styles.fieldLabel}>{t('certApply.name')}</Text>
+                <TextInput
+                  style={styles.fieldInput}
+                  value={feedbackName ?? ''}
+                  onChangeText={onFeedbackNameChange}
+                  placeholder={t('feedback.namePlaceholder')}
+                  placeholderTextColor={tk.text.secondary}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <Text style={styles.fieldLabel}>{t('feedback.contact')}</Text>
+                <TextInput
+                  style={styles.fieldInput}
+                  value={feedbackContact ?? ''}
+                  onChangeText={onFeedbackContactChange}
+                  placeholder={t('feedback.contactPlaceholder')}
+                  placeholderTextColor={tk.text.secondary}
+                  autoCapitalize="none"
+                  autoCorrect={false}
+                />
+                <Text style={styles.fieldLabel}>{t('courseQAAsk.question')}</Text>
+                <TextInput
+                  style={[styles.fieldInput, styles.fieldInputMulti]}
+                  value={feedbackContent ?? ''}
+                  onChangeText={onFeedbackContentChange}
+                  placeholder={t('feedback.contentPlaceholder')}
+                  placeholderTextColor={tk.text.secondary}
+                  multiline
+                />
+                <Text style={styles.feedbackTip}>{t('feedback.tip')}</Text>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={[
+                    styles.feedbackBtn,
+                    feedbackStatus === 'submitting' && styles.feedbackBtnOff,
+                  ]}
+                  onPress={onSubmitFeedback}
+                  disabled={feedbackStatus === 'submitting'}
+                >
+                  <Text style={styles.feedbackBtnText}>
+                    {feedbackStatus === 'submitting'
+                      ? t('feedback.submitting')
+                      : t('feedback.submit')}
+                  </Text>
+                </TouchableOpacity>
+                {feedbackError ? <Text style={styles.errorText}>{feedbackError}</Text> : null}
+                {feedbackStatus === 'success' ? (
+                  <Text style={styles.feedbackOk}>{t('feedback.success')}</Text>
+                ) : null}
+              </View>
+            ) : null}
+            {footerText && onPressFooter ? (
               <TouchableOpacity
                 accessibilityRole="button"
-                style={[
-                  styles.feedbackBtn,
-                  feedbackStatus === 'submitting' && styles.feedbackBtnOff,
-                ]}
-                onPress={onSubmitFeedback}
-                disabled={feedbackStatus === 'submitting'}
+                accessibilityLabel={footerText}
+                style={styles.footerBtn}
+                onPress={onPressFooter}
               >
-                <Text style={styles.feedbackBtnText}>
-                  {feedbackStatus === 'submitting'
-                    ? t('feedback.submitting')
-                    : t('feedback.submit')}
-                </Text>
+                <Text style={styles.footerBtnText}>{footerText}</Text>
               </TouchableOpacity>
-              {feedbackError ? <Text style={styles.errorText}>{feedbackError}</Text> : null}
-              {feedbackStatus === 'success' ? (
-                <Text style={styles.feedbackOk}>{t('feedback.success')}</Text>
-              ) : null}
-            </View>
-          ) : null
+            ) : null}
+          </>
         }
         ListEmptyComponent={
           firstLoadFailed ? (
@@ -275,6 +299,14 @@ export function HelpScreen({
                 {onOpenArticle && item.slug ? '›' : expandedId === item.id ? '−' : '+'}
               </Text>
             </TouchableOpacity>
+            {showSummary && item.summary ? (
+              <Text style={styles.itemSummary} numberOfLines={2}>
+                {item.summary}
+              </Text>
+            ) : null}
+            {metaOf ? (
+              <Text style={styles.itemMeta}>{metaOf(item) ?? ''}</Text>
+            ) : null}
             {!onOpenArticle && expandedId === item.id ? (
               <Text style={styles.answerText}>{item.answer}</Text>
             ) : null}
@@ -330,6 +362,35 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: tk.text.primary,
     },
+    subtitle: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing['2xs'],
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
+    itemSummary: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.bodySm.size,
+      color: tk.text.medium,
+      lineHeight: rnType.bodySm.lineHeight,
+    },
+    itemMeta: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.badge.size,
+      color: tk.text.secondary,
+    },
+    footerBtn: {
+      alignSelf: 'center',
+      marginTop: rnSpacing.md,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      height: rnControlHeight.compact,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    footerBtnText: { fontSize: rnType.body.size, color: tk.text.primary },
     toggle: { fontSize: rnType.heading.size, color: tk.success.deepText, marginLeft: rnSpacing.sm },
     answerText: {
       marginTop: rnSpacing.sm,
@@ -373,7 +434,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.xs,
       padding: rnSpacing.md,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.light,
     },
     neighborBtnRight: { justifyContent: 'flex-end' },

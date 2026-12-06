@@ -174,6 +174,8 @@ export interface HelpListItem {
   answer: string
   /** 后端行自带;移动端详情轴用它取 /help/articles/:slug */
   slug?: string
+  /** 列表摘要(可选,2026-12-06 增补):Web 帮助卡片的摘要行;给了 showSummary 才渲染 */
+  summary?: string
   category?: string
   updatedAt?: string
   viewCount?: number
@@ -240,6 +242,19 @@ export interface HelpScreenProps {
   onOpenNeighbor?: (slug: string) => void
   /** 详情页日期格式化(宿主注入,保证 RN/小程序同格式) */
   formatArticleDate?: (iso: string) => string
+  /** 页头副标题(可选):不传则不渲染 */
+  subtitle?: string
+  /**
+   * 列表项摘要展示(可选,2026-12-06 增补):默认 false。
+   * Web 帮助页每张卡都带摘要与分类/日期标签,RN 端当前不带 —— 用开关切换,
+   * 不改变移动端既有观感。
+   */
+  showSummary?: boolean
+  /** 列表项次级说明(可选):宿主预格式化(如"分类 · 2026/12/01"),给了才渲染 */
+  metaOf?: (item: HelpListItem) => string | undefined
+  /** 底部按钮文案(可选):给了 `onPressFooter` 才渲染,如"联系客服" mailto */
+  footerText?: string
+  onPressFooter?: () => void
 }
 
 /** AvatarEditor props(头像编辑共享组件:平台能力一律走注入回调,组件内零平台 API) */
