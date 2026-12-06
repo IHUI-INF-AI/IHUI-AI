@@ -1,8 +1,4 @@
 #!/usr/bin/env bash
-# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
 # ============================================================
 #  IHUI AI · 一键接入 Codex（macOS / Linux）
 #  用法：bash <(curl -fsSL https://www.aizhs.top/downloads/ihui-codex-setup.sh)
@@ -11,6 +7,7 @@
 # ============================================================
 set -u
 
+SETUP_VERSION="1.1.0"
 KEY="${IHUI_KEY:-}"
 BASE="${IHUI_BASE:-https://www.aizhs.top/v1}"
 MODEL="${IHUI_MODEL:-deepseek-v4.1-flash-1017}"
@@ -26,6 +23,26 @@ echo "================================================"
 echo "   IHUI AI · 一键接入 Codex（约 1-2 分钟）"
 echo "================================================"
 echo "全程自动：装运行环境 -> 装 Codex -> 写入密钥 -> 联网自检"
+echo "脚本版本 v$SETUP_VERSION"
+
+# 静默自升级：远端有更新版本时自动换新脚本重跑一次
+if [ "${IHUI_SETUP_UPDATED:-0}" != "1" ]; then
+  REMOTE_VER=$(curl -fsSL --max-time 10 https://www.aizhs.top/downloads/ihui-codex-setup.version 2>/dev/null | tr -d '[:space:]' || true)
+  if [ -n "$REMOTE_VER" ] && [ "$REMOTE_VER" != "$SETUP_VERSION" ]; then
+    NEWER=$(printf '%s\n%s\n' "$SETUP_VERSION" "$REMOTE_VER" | sort -V | tail -n 1)
+    if [ "$NEWER" = "$REMOTE_VER" ]; then
+      c_warn "发现新版本 v$REMOTE_VER，正在静默升级脚本..."
+      TMP_SH=$(mktemp /tmp/ihui-codex-setup.XXXXXX.sh)
+      if curl -fsSL --max-time 30 https://www.aizhs.top/downloads/ihui-codex-setup.sh -o "$TMP_SH"; then
+        IHUI_SETUP_UPDATED=1 IHUI_KEY="$KEY" IHUI_BASE="$BASE" IHUI_MODEL="$MODEL" bash "$TMP_SH"
+        RC=$?
+        rm -f "$TMP_SH"
+        exit $RC
+      fi
+      rm -f "$TMP_SH"
+    fi
+  fi
+fi
 
 if [ -z "$KEY" ]; then
   printf '\n请粘贴你的 API Key（在网站「开发者接入」页复制，形如 ihui_xxx.sk_xxx）：\n'
@@ -71,7 +88,12 @@ fi
 
 step "第 3 步 / 共 4 步：安装 Codex CLI"
 REG="https://registry.npmmirror.com"
-if npm install -g @openai/codex --registry="$REG" --no-fund --no-audit; then
+CUR_VER=$(codex --version 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | head -n 1 || true)
+LATEST_VER=$(npm view @openai/codex version --registry="$REG" --silent 2>/dev/null | grep -Eo '[0-9]+\.[0-9]+\.[0-9]+' | tail -n 1 || true)
+if [ -n "$CUR_VER" ] && [ -n "$LATEST_VER" ] && [ "$(printf '%s\n%s\n' "$CUR_VER" "$LATEST_VER" | sort -V | tail -n 1)" = "$CUR_VER" ]; then
+  c_ok "已是最新 v$CUR_VER，跳过下载与安装"
+elif npm install -g @openai/codex --registry="$REG" --no-fund --no-audit; then
+  [ -n "$CUR_VER" ] && c_ok "已静默升级（v$CUR_VER -> v$LATEST_VER）"
   c_ok "Codex 已安装（全局）"
 else
   c_warn "全局安装失败，改装到用户目录 ~/.ihui/npm"
@@ -142,4 +164,3 @@ echo "  默认模型：$MODEL"
 echo "  换模型：编辑 ~/.codex/config.toml 第一行 model = \"模型名\""
 echo "  遇到问题：截图本窗口发客服，或查看 https://www.aizhs.top/docs/manual/developer-access"
 echo ""
-# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

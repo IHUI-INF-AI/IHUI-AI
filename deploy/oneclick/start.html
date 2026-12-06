@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>接入向导 · IHUI AI 智汇AI</title>
+<meta name="description" content="粘贴密钥 → 下载双击包 → 输入 codex。非技术用户 1 分钟完成接入。" />
+<style>
+  :root{--bg:#0b1020;--card:#121a2f;--line:#22304f;--text:#e8eefc;--muted:#93a4c8;--brand:#4f8cff;--ok:#22c55e;--warn:#f59e0b}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1b2a52 0%,transparent 60%),var(--bg);color:var(--text);line-height:1.7}
+  .wrap{max-width:960px;margin:0 auto;padding:48px 20px 80px}
+  .top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:26px}
+  .brand{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.3px}
+  .brand img{width:30px;height:30px;border-radius:8px;background:#0c1428;border:1px solid var(--line);padding:4px}
+  .tag{display:inline-block;font-size:13px;color:#bcd0ff;background:rgba(79,140,255,.14);border:1px solid rgba(79,140,255,.35);padding:4px 10px;border-radius:999px}
+  h1{font-size:38px;line-height:1.25;margin:14px 0 10px;letter-spacing:-.5px}
+  h1 em{font-style:normal;color:#7fb0ff}
+  .sub{color:var(--muted);font-size:17px;margin:0 0 26px}
+  .bar{display:flex;gap:8px;margin:18px 0 30px;flex-wrap:wrap}
+  .bar span{font-size:13px;color:#9fb3d9;border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:rgba(255,255,255,.02)}
+  .bar span.on{color:#dbe8ff;border-color:rgba(79,140,255,.5);background:rgba(79,140,255,.12)}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.035),rgba(255,255,255,0));border:1px solid var(--line);border-radius:18px;padding:22px;margin-bottom:16px}
+  .card h2{margin:0 0 6px;font-size:19px;display:flex;align-items:center;gap:10px}
+  .n{width:30px;height:30px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:rgba(79,140,255,.16);color:#8db6ff;font-weight:700;font-size:14px;flex:none}
+  .card p{margin:6px 0;color:var(--muted);font-size:14px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:12px 18px;border-radius:12px;font-weight:600;text-decoration:none;font-size:15px;border:1px solid transparent;cursor:pointer}
+  .btn.primary{background:linear-gradient(180deg,#5b96ff,#3f78e6);color:#fff;box-shadow:0 10px 30px rgba(79,140,255,.28)}
+  .btn.ghost{border-color:var(--line);color:var(--text);background:rgba(255,255,255,.02)}
+  .btn:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+  .btn.mac{background:linear-gradient(180deg,#3a4256,#2b3245);color:#fff}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+  input[type=text]{width:100%;margin-top:12px;padding:12px 14px;border-radius:12px;border:1px solid var(--line);background:#0c1428;color:var(--text);font-size:15px;font-family:ui-monospace,Consolas,monospace}
+  input[type=text]:focus{outline:none;border-color:rgba(79,140,255,.6);box-shadow:0 0 0 3px rgba(79,140,255,.15)}
+  .hint{font-size:13px;color:#7f92b8;margin-top:8px}
+  .hint.bad{color:#f87171}
+  .hint.ok{color:#4ade80}
+  .mini{font-size:12.5px;color:#7f92b8}
+  .grid{display:grid;grid-template-columns:repeat(2,1fr);gap:12px;margin-top:12px}
+  @media(max-width:720px){.grid{grid-template-columns:1fr}h1{font-size:30px}}
+  code{background:#0c1428;border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:#bcd0ff;font-size:13px}
+  details{border:1px solid var(--line);border-radius:12px;padding:13px 16px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+  summary{cursor:pointer;font-weight:600;font-size:15px}
+  details p{color:var(--muted);margin:9px 0 0;font-size:14px}
+  .foot{margin-top:44px;color:#6f81a6;font-size:13px;text-align:center}
+  .foot a{color:#7fb0ff;text-decoration:none}
+  .toast{position:fixed;left:50%;bottom:28px;transform:translate(-50%,20px);background:#16233d;border:1px solid var(--line);color:#dbe8ff;padding:10px 16px;border-radius:10px;font-size:14px;opacity:0;transition:.2s;pointer-events:none}
+  .toast.show{opacity:1;transform:translate(-50%,0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="top">
+    <div class="brand"><img src="https://www.aizhs.top/images/logo.png" alt="IHUI" onerror="this.style.display='none'"/>IHUI AI · 智汇AI</div>
+    <a class="tag" href="./connect.html" style="text-decoration:none">← 返回图文演示</a>
+  </div>
+
+  <h1>接入向导：<em>粘贴密钥</em>，剩下的交给它</h1>
+  <p class="sub">不用登录弹窗、不用命令行。粘贴你的完整密钥，下载一个双击包，1 分钟后就能用 <code>codex</code>。</p>
+
+  <div class="bar"><span class="on">① 拿密钥</span><span>② 生成双击包</span><span>③ 验证成功</span></div>
+
+  <div class="card">
+    <h2><span class="n">1</span>先拿到完整密钥</h2>
+    <p>登录后打开「开发者中心 → API 密钥」，点「新建 Key」，名称随便填（例如“我的电脑”）。创建成功的弹窗里复制<strong>完整接入凭证</strong>，形如 <code>ihui_xxxx.sk_xxxx</code>，两段都要。</p>
+    <div class="row">
+      <a class="btn primary" href="https://www.aizhs.top/developer/relay/keys" target="_blank" rel="noopener">打开密钥管理（新窗口）</a>
+      <a class="btn ghost" href="https://www.aizhs.top/docs/manual/developer-access" target="_blank" rel="noopener">看图文教程</a>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">2</span>把完整密钥粘贴到这里</h2>
+    <p>密钥只在本页面拼装进安装包，不会上传到任何服务器。</p>
+    <input id="key" type="text" autocomplete="off" spellcheck="false" placeholder="ihui_xxxxxxxx.sk_xxxxxxxx" />
+    <div id="hint" class="hint">粘贴后按钮会自动亮起。密钥留在本机，关闭页面即忘。</div>
+
+    <div class="row">
+      <button id="win" class="btn primary" disabled onclick="dlWin()">⬇ 下载 Windows 双击包（.cmd）</button>
+      <button id="mac" class="btn mac" disabled onclick="dlMac()">🍎 下载 Mac 双击包（.command）</button>
+    </div>
+    <div class="row">
+      <a class="btn ghost" href="./ihui-codex-setup.cmd" download>通用 Windows 包（需再粘贴密钥）</a>
+      <a class="btn ghost" href="./ihui-codex-setup.sh" download>通用 macOS / Linux 脚本</a>
+    </div>
+    <p class="mini" style="margin-top:12px">Mac 用户：浏览器下载会去掉可执行权限，下载后<strong>右键 → 打开</strong>；若仍被拦，右键「显示简介 → 打开方式 → 终端」。</p>
+  </div>
+
+  <div class="card">
+    <h2><span class="n">3</span>双击运行，看到“接入成功”就完成了</h2>
+    <div class="grid">
+      <div>
+        <p><strong>Windows</strong></p>
+        <p>双击刚下载的 <code>.cmd</code>。若提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。脚本会自动装 Node、装 Codex、写入密钥、联网自检。</p>
+      </div>
+      <div>
+        <p><strong>macOS</strong></p>
+        <p>右键 <code>.command</code> → 打开。首次可能要在「系统设置 → 隐私与安全性」点「仍要打开」。跑完关掉窗口，重开终端输入 <code>codex</code>。</p>
+      </div>
+    </div>
+    <div class="row">
+      <a class="btn ghost" href="https://www.aizhs.top/developer/relay/keys" target="_blank" rel="noopener">去「测试连接」验证</a>
+      <a class="btn ghost" href="./ihui-3step-poster.png" download>下载群发海报</a>
+    </div>
+    <p class="hint">脚本会做两次自检：先验证密钥能列模型，再发 1 个 token 真聊一句。余额为 0 时只提示充值，不会中断安装。</p>
+  </div>
+
+  <h2 style="font-size:21px;margin:34px 0 12px">常见问题</h2>
+  <details><summary>提示「余额不足 / 402」怎么办？</summary><p>密钥没问题，是账户余额为 0。到网站「钱包 / 充值」充值后立刻可用，不用重装。</p></details>
+  <details><summary>下载的 .cmd 被浏览器或杀毒软件拦了？</summary><p>Windows 对未签名脚本的常规拦截，点「保留 / 更多信息 → 仍要运行」。也可以改用文档里的 PowerShell 一行命令。</p></details>
+  <details><summary>装完输入 codex 说找不到命令？</summary><p>关掉当前窗口，重新开一个 PowerShell / 终端再试，新窗口才会加载最新环境变量。</p></details>
+  <details><summary>密钥粘贴后按钮还是灰的？</summary><p>要复制<strong>完整接入凭证</strong>（两段：<code>ihui_...</code> 加 <code>.sk_...</code>），只复制前半段不行。</p></details>
+
+  <div class="foot">© 2026 IHUI AI（智汇AI）· <a href="https://www.aizhs.top">aizhs.top</a></div>
+</div>
+<div id="toast" class="toast"></div>
+
+<script>
+(function () {
+  var KEY_RE = /^ihui_[0-9a-fA-F]+\.sk_[0-9a-fA-F]+$/;
+  var input = document.getElementById('key');
+  var hint = document.getElementById('hint');
+  var winBtn = document.getElementById('win');
+  var macBtn = document.getElementById('mac');
+  var toast = document.getElementById('toast');
+
+  function toastMsg(t) {
+    toast.textContent = t;
+    toast.classList.add('show');
+    setTimeout(function () { toast.classList.remove('show'); }, 1800);
+  }
+  function keyVal() { return (input.value || '').trim(); }
+  function refresh() {
+    var v = keyVal();
+    var ok = KEY_RE.test(v);
+    winBtn.disabled = !ok;
+    macBtn.disabled = !ok;
+    if (!v) { hint.className = 'hint'; hint.textContent = '粘贴后按钮会自动亮起。密钥留在本机，关闭页面即忘。'; }
+    else if (!ok) { hint.className = 'hint bad'; hint.textContent = '格式不对：需要完整的两段，ihui_开头 + .sk_后半段。'; }
+    else { hint.className = 'hint ok'; hint.textContent = '识别成功，现在可以下载双击包了。'; }
+  }
+  input.addEventListener('input', refresh);
+
+  function save(name, text) {
+    var blob = new Blob([text], { type: 'text/plain;charset=utf-8' });
+    var a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = name;
+    document.body.appendChild(a); a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+    toastMsg('已生成 ' + name + '，去下载记录里双击它');
+  }
+
+  window.dlWin = function () {
+    var k = keyVal();
+    if (!KEY_RE.test(k)) return;
+    var cmd = [
+      '@echo off',
+      'chcp 65001 >nul',
+      'title IHUI AI - 一键接入 Codex',
+      'set "IHUI_KEY=' + k + '"',
+      'powershell -NoProfile -ExecutionPolicy Bypass -Command "$p=Join-Path $env:TEMP \'ihui-codex-setup.ps1\'; iwr \'https://www.aizhs.top/downloads/ihui-codex-setup.ps1\' -OutFile $p -UseBasicParsing; & $p"',
+      'pause'
+    ].join('\r\n');
+    save('IHUI-Codex-一键接入.cmd', cmd);
+  };
+
+  window.dlMac = function () {
+    var k = keyVal();
+    if (!KEY_RE.test(k)) return;
+    var sh = [
+      '#!/bin/bash',
+      'export IHUI_KEY=\'' + k + '\'',
+      'export IHUI_BASE="https://www.aizhs.top/v1"',
+      'echo "IHUI AI - 正在安装 Codex ..."',
+      'curl -fsSL https://www.aizhs.top/downloads/ihui-codex-setup.sh | bash',
+      'echo',
+      'read -n 1 -s -r -p "按任意键关闭..."'
+    ].join('\n') + '\n';
+    save('IHUI-Codex-一键接入.command', sh);
+  };
+})();
+</script>
+</body>
+</html>

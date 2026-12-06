@@ -1,8 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-# ============================================================
+﻿# ============================================================
 #  IHUI AI · 一键接入 Codex（Windows）
 #  普通用户：双击 IHUI-Codex-一键接入.cmd 即可，无需任何命令行知识
 #  高级用法：powershell -ExecutionPolicy Bypass -File ihui-codex-setup.ps1 -Key "ihui_xxx.sk_xxx"
@@ -11,8 +7,11 @@
 param(
   [string]$Key = $env:IHUI_KEY,
   [string]$Base = $(if ($env:IHUI_BASE) { $env:IHUI_BASE } else { 'https://www.aizhs.top/v1' }),
-  [string]$Model = $(if ($env:IHUI_MODEL) { $env:IHUI_MODEL } else { 'deepseek-v4.1-flash-1017' })
+  [string]$Model = $(if ($env:IHUI_MODEL) { $env:IHUI_MODEL } else { 'deepseek-v4.1-flash-1017' }),
+  [int]$SelfUpdate = $(if ($env:IHUI_SETUP_SELF_UPDATE) { [int]$env:IHUI_SETUP_SELF_UPDATE } else { 1 })
 )
+
+$SetupVersion = '1.1.0'
 
 $ErrorActionPreference = 'Stop'
 try { [Net.ServicePointManager]::SecurityProtocol = [Net.SecurityProtocolType]::Tls12 } catch { }
@@ -34,7 +33,24 @@ Write-Host '================================================' -ForegroundColor D
 Write-Host '   IHUI AI  ·  一键接入 Codex（约 1-2 分钟）' -ForegroundColor White
 Write-Host '================================================' -ForegroundColor DarkCyan
 Say '全程自动：装运行环境 -> 装 Codex -> 写入密钥 -> 联网自检'
+Say ('脚本版本 v' + $SetupVersion) 'DarkGray'
 Say ''
+
+# ---------- 0) 脚本自升级（静默） ----------
+if ($SelfUpdate -eq 1 -and $env:IHUI_SETUP_UPDATED -ne '1') {
+  try {
+    $verText = (Invoke-WebRequest -Uri 'https://www.aizhs.top/downloads/ihui-codex-setup.version' -UseBasicParsing -TimeoutSec 10).Content.Trim()
+    $remote = $null
+    if ([version]::TryParse($verText, [ref]$remote) -and $remote -gt [version]$SetupVersion) {
+      Say ('  发现新版本 v' + $remote + '，正在静默升级脚本...') 'Yellow'
+      $latest = Join-Path $env:TEMP 'ihui-codex-setup.latest.ps1'
+      Invoke-WebRequest -Uri 'https://www.aizhs.top/downloads/ihui-codex-setup.ps1' -OutFile $latest -UseBasicParsing -TimeoutSec 30
+      $env:IHUI_SETUP_UPDATED = '1'
+      & $latest -Key $Key -Base $Base -Model $Model -SelfUpdate 1
+      exit $LASTEXITCODE
+    }
+  } catch { }
+}
 
 # ---------- 0) 拿到 Key ----------
 if ([string]::IsNullOrWhiteSpace($Key)) {
@@ -116,26 +132,47 @@ if (-not (Test-Path $npmCmd)) { Oops '没有找到 npm（Node.js 安装可能不
 
 $registry = 'https://registry.npmmirror.com'
 $installOk = $false
-Say '  正在安装 Codex（首次约 1 分钟）...'
-try {
-  & $npmCmd install -g @openai/codex --registry=$registry --no-fund --no-audit 2>&1 | ForEach-Object { Write-Host "    $_" }
-  if ($LASTEXITCODE -eq 0) { $installOk = $true }
-} catch { $installOk = $false }
 
-if (-not $installOk) {
-  Say '  全局目录没有写入权限，改装到用户目录（不影响系统）...' 'Yellow'
-  $prefix = Join-Path $env:LOCALAPPDATA 'IHUI\npm'
-  New-Item -ItemType Directory -Force -Path $prefix | Out-Null
+# 先看本机是否已装 Codex：已是最新就跳过下载（“静默自升级”：旧版才升）
+$codexCmd = $null
+$c = Get-Command codex.cmd -ErrorAction SilentlyContinue
+if ($c) { $codexCmd = $c.Source }
+if (-not $codexCmd) {
+  foreach ($p in @((Join-Path $env:APPDATA 'npm\codex.cmd'), (Join-Path $env:LOCALAPPDATA 'IHUI\npm\codex.cmd'))) {
+    if (Test-Path $p) { $codexCmd = $p; break }
+  }
+}
+$curVer = $null; $latestVer = $null
+if ($codexCmd) {
+  try { $vl = (& $codexCmd --version) 2>$null | Select-Object -First 1; if ($vl -match '(\d+\.\d+\.\d+)') { $curVer = $Matches[1] } } catch { }
+  try { $lv = (& $npmCmd view '@openai/codex' version --registry=$registry --silent 2>$null | Select-Object -Last 1); if ("$lv" -match '(\d+\.\d+\.\d+)') { $latestVer = $Matches[1] } } catch { }
+}
+if ($curVer -and $latestVer -and ([version]$curVer -ge [version]$latestVer)) {
+  Say ("  已是最新 v" + $curVer + "，跳过下载与安装") 'DarkGray'
+  $installOk = $true
+} else {
+  if ($curVer) { Say ("  发现新版本（v" + $curVer + " -> v" + $latestVer + "），静默升级...") 'Yellow' }
+  Say '  正在安装 Codex（首次约 1 分钟）...'
   try {
-    & $npmCmd install -g @openai/codex --prefix $prefix --registry=$registry --no-fund --no-audit 2>&1 | ForEach-Object { Write-Host "    $_" }
+    & $npmCmd install -g @openai/codex --registry=$registry --no-fund --no-audit 2>&1 | ForEach-Object { Write-Host "    $_" }
     if ($LASTEXITCODE -eq 0) { $installOk = $true }
   } catch { $installOk = $false }
-  if ($installOk) {
-    $env:Path = $prefix + ';' + $env:Path
+
+  if (-not $installOk) {
+    Say '  全局目录没有写入权限，改装到用户目录（不影响系统）...' 'Yellow'
+    $prefix = Join-Path $env:LOCALAPPDATA 'IHUI\npm'
+    New-Item -ItemType Directory -Force -Path $prefix | Out-Null
     try {
-      $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
-      if ($userPath -notlike "*$prefix*") { [Environment]::SetEnvironmentVariable('Path', ($prefix + ';' + $userPath), 'User') }
-    } catch { }
+      & $npmCmd install -g @openai/codex --prefix $prefix --registry=$registry --no-fund --no-audit 2>&1 | ForEach-Object { Write-Host "    $_" }
+      if ($LASTEXITCODE -eq 0) { $installOk = $true }
+    } catch { $installOk = $false }
+    if ($installOk) {
+      $env:Path = $prefix + ';' + $env:Path
+      try {
+        $userPath = [Environment]::GetEnvironmentVariable('Path', 'User')
+        if ($userPath -notlike "*$prefix*") { [Environment]::SetEnvironmentVariable('Path', ($prefix + ';' + $userPath), 'User') }
+      } catch { }
+    }
   }
 }
 if (-not $installOk) { Oops 'Codex 安装失败（网络或 npm 源问题）' }
@@ -219,4 +256,3 @@ Write-Host ('  换模型：编辑 C:\Users\' + $env:USERNAME + '\.codex\config.t
 Write-Host '  遇到问题：截图本窗口发客服，或到 https://www.aizhs.top/docs/manual/developer-access 查看文档' -ForegroundColor DarkGray
 Write-Host ''
 Read-Host '  按回车键关闭'
-# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

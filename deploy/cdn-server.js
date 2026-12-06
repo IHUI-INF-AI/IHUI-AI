@@ -326,12 +326,20 @@ function serveStatic(req, res, root) {
       })
       return res.end(JSON.stringify({ missing: url, tip: '文件为 0 字节,请重新上传' }))
     }
-    const ext = path.extname(filePath)
+    const ext = path.extname(filePath).toLowerCase()
     const isTxt = ['.txt', '.md', '.json', '.js', '.css', '.html'].includes(ext)
+    // 安装脚本必须每次回源:客户端有长缓存会拿到旧版,自升级校验也会被旧版挡住
+    const isScript = ['.ps1', '.cmd', '.bat', '.sh', '.version'].includes(ext)
     const headers = {
       'Content-Type': mimeFor(ext),
       'Content-Length': data.length,
-      'Cache-Control': isTxt ? 'public,max-age=86400' : 'public,max-age=604800',
+      'Cache-Control': isScript
+        ? 'no-cache, must-revalidate'
+        : ext === '.html'
+          ? 'public,max-age=300'
+          : isTxt
+            ? 'public,max-age=86400'
+            : 'public,max-age=604800',
       'Access-Control-Allow-Origin': '*',
     }
     // APK/iOS 包等下载类型:强制附件下载并保留原始文件名(.ipa 不在 MIME 表里 ⇒ 按
