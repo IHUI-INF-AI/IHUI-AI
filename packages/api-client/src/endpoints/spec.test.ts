@@ -20,6 +20,7 @@ import {
   diffSpec,
   diffSpecBranch,
   generateSpecPatch,
+  generateSpecFromRequirement,
   listSpecBranches,
   listSpecHistory,
   loadSpecVersion,
@@ -258,6 +259,25 @@ describe('Spec 高级工作流端点', () => {
         workspacePath: '/srv/workspaces/u1',
         scope,
         branchName: 'feature-auth',
+      }),
+    })
+  })
+
+  it('需求生成只发 workspacePath/requirement/format，不夹带 scope', async () => {
+    mockedFetchApi.mockResolvedValue({ success: true, data: {} })
+
+    await generateSpecFromRequirement({
+      workspacePath: '/srv/workspaces/u1',
+      requirement: '登录页增加找回密码',
+      format: 'markdown',
+    })
+
+    expect(mockedFetchApi).toHaveBeenCalledWith('/api/spec/generate-from-requirement', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        requirement: '登录页增加找回密码',
+        format: 'markdown',
       }),
     })
   })

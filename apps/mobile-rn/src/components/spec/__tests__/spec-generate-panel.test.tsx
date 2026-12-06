@@ -13,6 +13,7 @@
  *  ④ 生成后自动刷新历史，点历史版本用 load 替换正文；
  *  ⑤ 对比当前走 diff 同一 scope，新增/删除行与 diff 正文上屏；
  *  ⑥ 任务拆分与智能增强都端内出结果，增强后正文同步更新。
+ *  ⑦ 需求描述生成草稿，确认采用后成为当前 Spec。
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -24,10 +25,12 @@ const loadMock = vi.fn()
 const diffMock = vi.fn()
 const tasksMock = vi.fn()
 const enhanceMock = vi.fn()
+const requirementMock = vi.fn()
 
 vi.mock('@ihui/api-client', () => ({
   ensureAgentDefaultWorkspace: (...args: unknown[]) => ensureMock(...args),
   generateSpec: (...args: unknown[]) => generateMock(...args),
+  generateSpecFromRequirement: (...args: unknown[]) => requirementMock(...args),
   listSpecHistory: (...args: unknown[]) => historyMock(...args),
   loadSpecVersion: (...args: unknown[]) => loadMock(...args),
   diffSpec: (...args: unknown[]) => diffMock(...args),
@@ -55,6 +58,7 @@ describe('SpecGeneratePanel 原生接线', () => {
     diffMock.mockReset()
     tasksMock.mockReset()
     enhanceMock.mockReset()
+    requirementMock.mockReset()
     ensureMock.mockResolvedValue({
       success: true,
       data: { workspacePath: '/srv/workspaces/u1', name: 'AI 默认工作区' },
@@ -193,5 +197,37 @@ describe('SpecGeneratePanel 原生接线', () => {
       scope: { type: 'workspace', path: undefined },
     })
     expect(await screen.findByText(/# 增强后的规范/)).toBeTruthy()
+  })
+
+  it('⑦ 需求生成草稿：带上所选格式，采用后成为当前 Spec', async () => {
+    requirementMock.mockResolvedValue({
+      success: true,
+      data: {
+        spec: '# 需求草稿\n\n登录页改造',
+        sections: [
+          { title: '概述', level: 1 },
+          { title: 'API 契约', level: 1 },
+        ],
+        format: 'markdown',
+      },
+    })
+    render(<SpecGeneratePanel t={t} />)
+    await screen.findByDisplayValue('/srv/workspaces/u1')
+    fireEvent.click(screen.getByText('spec.requirementAction'))
+    fireEvent.click(screen.getByText('spec.requirementFormatMarkdown'))
+    fireEvent.change(screen.getByPlaceholderText('spec.requirementPlaceholder'), {
+      target: { value: '登录页增加找回密码' },
+    })
+    fireEvent.click(screen.getByText('spec.requirementRun'))
+    await waitFor(() => expect(requirementMock).toHaveBeenCalledTimes(1))
+    expect(requirementMock).toHaveBeenCalledWith({
+      workspacePath: '/srv/workspaces/u1',
+      requirement: '登录页增加找回密码',
+      format: 'markdown',
+    })
+    expect(await screen.findByText(/# 需求草稿/)).toBeTruthy()
+    fireEvent.click(screen.getByText('spec.requirementAdopt'))
+    expect(await screen.findByText('spec.requirementAdopted')).toBeTruthy()
+    expect(screen.getAllByText(/# 需求草稿/).length).toBeGreaterThan(0)
   })
 })

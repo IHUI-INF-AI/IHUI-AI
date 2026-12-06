@@ -10,7 +10,8 @@
  * - 生成(POST /spec/generate,2026-12-06 起移动端原生接入,不再只做模板浏览)
  * - 历史/加载/对比/任务拆分/智能增强(2026-12-06 继续原生接入,均复用 Web 同一路由)
  * - 影响分析/补丁预览确认/评审提交审批拒绝/分支列表与合并废弃(同日再接入)
- * - 全流程流水线/watch/需求生成等长任务或桌面运维动作仍由完整工作台 WebView 承载
+ * - 需求描述生成 spec 草稿(同日再接入,只读生成)
+ * - 全流程流水线/watch 等长任务或桌面运维动作仍由完整工作台 WebView 承载
  *
  * 生成仍以服务端工作区路径为输入;移动端先用
  * `/api/workspace/agent/default-workspace` 取当前账号的默认工作区,
@@ -200,6 +201,33 @@ export async function generateSpec(
   input: SpecGenerateInput,
 ): Promise<ApiResult<SpecGenerateOutput>> {
   return fetchApi<SpecGenerateOutput>('/api/spec/generate', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export type SpecRequirementFormat = 'text' | 'markdown' | 'image_description'
+
+export interface SpecRequirementSection {
+  title: string
+  level: number
+}
+
+export interface SpecRequirementOutput {
+  spec: string
+  sections: SpecRequirementSection[]
+  format: string
+  error?: string
+  message?: string
+}
+
+/** POST /api/spec/generate-from-requirement — 从需求描述生成 spec 草稿(只读生成) */
+export async function generateSpecFromRequirement(input: {
+  workspacePath: string
+  requirement: string
+  format?: SpecRequirementFormat
+}): Promise<ApiResult<SpecRequirementOutput>> {
+  return fetchApi<SpecRequirementOutput>('/api/spec/generate-from-requirement', {
     method: 'POST',
     body: JSON.stringify(input),
   })

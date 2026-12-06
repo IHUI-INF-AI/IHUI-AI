@@ -12,7 +12,7 @@
  *   4. 分支：列表/创建/合并/废弃，合并与废弃都要二次确认。
  *
  * 请求体与 Web `useSpecHandlers.ts` 完全同形；不复制 Web 的十页签树。
- * 流水线/watch/需求生成等长任务或桌面运维动作仍由完整工作台 WebView 承载。
+ * 需求生成在主生成面板内完成；流水线/watch 等长任务或桌面运维动作仍由完整工作台 WebView 承载。
  */
 import { useCallback, useEffect, useState } from 'react'
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native'

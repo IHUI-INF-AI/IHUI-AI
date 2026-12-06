@@ -10,8 +10,9 @@
  *   1. `ensureAgentDefaultWorkspace()` 取当前账号的服务端默认工作区；
  *   2. `generateSpec()` 走 Web 完全同形的请求体；
  *   3. 历史版本、版本对比、任务拆分、智能增强均调 Web 同一路由，结果端内渲染；
- *   4. 结果在端内渲染，不再打开网页。
- * 不复制 Web 的十页签 UI；评审/代码生成/流水线/分支等写操作仍由 WebView
+ *   4. 需求描述可生成 spec 草稿，确认后直接成为当前 spec，继续走评审/补丁；
+ *   5. 结果在端内渲染，不再打开网页。
+ * 不复制 Web 的十页签 UI；流水线/watch 等长任务或桌面运维动作仍由 WebView
  * 门户承载。没有工作区时如实报错，不伪造本地路径。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -21,6 +22,7 @@ import {
   enhanceSpec,
   ensureAgentDefaultWorkspace,
   generateSpec,
+  generateSpecFromRequirement,
   listSpecHistory,
   loadSpecVersion,
   splitSpecTasks,
@@ -28,6 +30,8 @@ import {
   type SpecEnhanceOutput,
   type SpecGenerateOutput,
   type SpecHistoryEntry,
+  type SpecRequirementFormat,
+  type SpecRequirementOutput,
   type SpecScopeType,
   type SpecSplitTasksOutput,
 } from '@ihui/api-client'
@@ -41,7 +45,7 @@ export interface SpecGeneratePanelProps {
   t: TFunction
 }
 
-type SpecTool = 'history' | 'diff' | 'tasks' | 'enhance'
+type SpecTool = 'history' | 'diff' | 'tasks' | 'enhance' | 'requirement'
 
 const SCOPES: Array<{ key: SpecScopeType; label: string }> = [
   { key: 'workspace', label: 'spec.scopeWorkspace' },
@@ -49,11 +53,18 @@ const SCOPES: Array<{ key: SpecScopeType; label: string }> = [
   { key: 'file', label: 'spec.scopeFile' },
 ]
 
+const REQUIREMENT_FORMATS: Array<{ key: SpecRequirementFormat; label: string }> = [
+  { key: 'text', label: 'spec.requirementFormatText' },
+  { key: 'markdown', label: 'spec.requirementFormatMarkdown' },
+  { key: 'image_description', label: 'spec.requirementFormatImage' },
+]
+
 const TOOLS: Array<{ key: SpecTool; label: string }> = [
   { key: 'history', label: 'spec.historyTitle' },
   { key: 'diff', label: 'spec.diffAction' },
   { key: 'tasks', label: 'spec.tasksAction' },
   { key: 'enhance', label: 'spec.enhanceAction' },
+  { key: 'requirement', label: 'spec.requirementAction' },
 ]
 
 const EMPTY_STATS = { files: 0, symbols: 0, endpoints: 0, schemas: 0 }
@@ -82,6 +93,12 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
   const [enhancement, setEnhancement] = useState<SpecEnhanceOutput | null>(null)
   const [enhanceBusy, setEnhanceBusy] = useState(false)
   const [enhanceError, setEnhanceError] = useState('')
+  const [requirement, setRequirement] = useState('')
+  const [requirementFormat, setRequirementFormat] = useState<SpecRequirementFormat>('text')
+  const [requirementBusy, setRequirementBusy] = useState(false)
+  const [requirementError, setRequirementError] = useState('')
+  const [requirementResult, setRequirementResult] = useState<SpecRequirementOutput | null>(null)
+  const [requirementAdopted, setRequirementAdopted] = useState(false)
   const workspacePromiseRef = useRef<ReturnType<typeof ensureAgentDefaultWorkspace> | null>(null)
 
   useEffect(() => {
@@ -111,6 +128,13 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     }
   }, [t])
 
+  useEffect(() => {
+    // 需求草稿绑定当前工作区/scope;换目标后旧草稿不能再被“采用”。
+    setRequirementResult(null)
+    setRequirementError('')
+    setRequirementAdopted(false)
+  }, [scopePath, scopeType, workspacePath])
+
   const currentScope = useCallback(
     (type: SpecScopeType = scopeType, relPath: string = scopePath) => ({
       type,
@@ -127,6 +151,15 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     }
     return path
   }, [t, workspacePath])
+
+  const applySpecText = useCallback((next: string) => {
+    setResult((prev) =>
+      prev
+        ? { ...prev, spec: next }
+        : { spec: next, sections: [], stats: EMPTY_STATS, durationMs: 0 },
+    )
+    setLoadedVersion('')
+  }, [])
 
   const refreshHistory = useCallback(
     async (pathArg?: string, typeArg?: SpecScopeType, relArg?: string) => {
@@ -211,16 +244,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           setHistoryError(res.error || t('spec.loadFailed'))
           return
         }
-        setResult((prev) =>
-          prev
-            ? { ...prev, spec: res.data!.spec }
-            : {
-                spec: res.data!.spec,
-                sections: [],
-                stats: EMPTY_STATS,
-                durationMs: 0,
-              },
-        )
+        applySpecText(res.data.spec)
         setLoadedVersion(version)
       } catch (e) {
         setHistoryError(toFriendlyOr(e, t('spec.loadFailed')))
@@ -228,7 +252,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         setVersionBusy('')
       }
     },
-    [currentScope, requireWorkspace, t],
+    [applySpecText, currentScope, requireWorkspace, t],
   )
 
   const runDiff = useCallback(async () => {
@@ -283,17 +307,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
       }
       setEnhancement(res.data)
       if (res.data.spec) {
-        setResult((prev) =>
-          prev
-            ? { ...prev, spec: res.data!.spec }
-            : {
-                spec: res.data!.spec,
-                sections: [],
-                stats: EMPTY_STATS,
-                durationMs: 0,
-              },
-        )
-        setLoadedVersion('')
+        applySpecText(res.data.spec)
       }
       void refreshHistory(path, scopeType, scopeType === 'workspace' ? '' : scopePath)
     } catch (e) {
@@ -301,7 +315,41 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     } finally {
       setEnhanceBusy(false)
     }
-  }, [currentScope, refreshHistory, requireWorkspace, scopePath, scopeType, t])
+  }, [applySpecText, currentScope, refreshHistory, requireWorkspace, scopePath, scopeType, t])
+
+  const runRequirement = useCallback(async () => {
+    const path = requireWorkspace()
+    if (!path) return
+    if (!requirement.trim()) {
+      setRequirementError(t('spec.requirementEmpty'))
+      return
+    }
+    setRequirementBusy(true)
+    setRequirementError('')
+    setRequirementAdopted(false)
+    try {
+      const res = await generateSpecFromRequirement({
+        workspacePath: path,
+        requirement: requirement.trim(),
+        format: requirementFormat,
+      })
+      if (!res.success || !res.data?.spec) {
+        setRequirementError(res.error || t('spec.requirementFailed'))
+        return
+      }
+      setRequirementResult(res.data)
+    } catch (e) {
+      setRequirementError(toFriendlyOr(e, t('spec.requirementFailed')))
+    } finally {
+      setRequirementBusy(false)
+    }
+  }, [requireWorkspace, requirement, requirementFormat, t])
+
+  const adoptRequirement = useCallback(() => {
+    if (!requirementResult?.spec) return
+    applySpecText(requirementResult.spec)
+    setRequirementAdopted(true)
+  }, [applySpecText, requirementResult])
 
   const onToggleTool = useCallback(
     (next: SpecTool) => {
@@ -313,7 +361,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
       if (next === 'history') void refreshHistory()
       else if (next === 'diff') void runDiff()
       else if (next === 'tasks') void runTasks()
-      else void runEnhance()
+      else if (next === 'enhance') void runEnhance()
     },
     [refreshHistory, runDiff, runEnhance, runTasks, tool],
   )
@@ -656,6 +704,107 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                 <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
                   {enhancement.message}
                 </Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {tool === 'requirement' ? (
+            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                {t('spec.requirementTitle')}
+              </Text>
+              <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+                {t('spec.requirementHint')}
+              </Text>
+              <View className="mt-2 flex-row flex-wrap">
+                {REQUIREMENT_FORMATS.map((item) => {
+                  const active = requirementFormat === item.key
+                  return (
+                    <Pressable
+                      key={item.key}
+                      onPress={() => setRequirementFormat(item.key)}
+                      disabled={requirementBusy}
+                      className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
+                        active
+                          ? 'bg-neutral-900 dark:bg-neutral-100'
+                          : 'bg-neutral-100 dark:bg-neutral-800'
+                      }`}
+                    >
+                      <Text
+                        className={`text-xs ${
+                          active
+                            ? 'text-white dark:text-neutral-900'
+                            : 'text-neutral-700 dark:text-neutral-300'
+                        }`}
+                      >
+                        {t(item.label)}
+                      </Text>
+                    </Pressable>
+                  )
+                })}
+              </View>
+              <TextInput
+                value={requirement}
+                onChangeText={setRequirement}
+                editable={!requirementBusy}
+                multiline
+                numberOfLines={5}
+                textAlignVertical="top"
+                placeholder={t('spec.requirementPlaceholder')}
+                placeholderTextColor={tokens.text.secondary}
+                className="mt-1 min-h-28 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+              />
+              <Pressable
+                onPress={() => void runRequirement()}
+                disabled={requirementBusy}
+                className={`mt-2 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
+                  requirementBusy
+                    ? 'bg-neutral-300 dark:bg-neutral-700'
+                    : 'bg-neutral-900 dark:bg-neutral-100'
+                }`}
+              >
+                {requirementBusy ? (
+                  <ActivityIndicator size="small" color={tokens.text.inverse} />
+                ) : null}
+                <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
+                  {t(requirementBusy ? 'spec.requirementRunning' : 'spec.requirementRun')}
+                </Text>
+              </Pressable>
+              {requirementError ? (
+                <Text className="mt-1 text-xs text-red-600 dark:text-red-400">
+                  {requirementError}
+                </Text>
+              ) : null}
+              {requirementResult ? (
+                <View className="mt-2">
+                  {requirementResult.sections.length > 0 ? (
+                    <Text className="text-xs text-neutral-500 dark:text-neutral-400">
+                      {t('spec.requirementSections', {
+                        count: requirementResult.sections.length,
+                      })}
+                      : {requirementResult.sections.map((item) => item.title).join(' · ')}
+                    </Text>
+                  ) : null}
+                  <Text
+                    selectable
+                    className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+                  >
+                    {requirementResult.spec}
+                  </Text>
+                  <Pressable
+                    onPress={adoptRequirement}
+                    className="mt-2 flex-row items-center justify-center rounded-lg bg-emerald-600 px-4 py-2.5 dark:bg-emerald-500"
+                  >
+                    <Text className="text-sm font-semibold text-white">
+                      {t('spec.requirementAdopt')}
+                    </Text>
+                  </Pressable>
+                  {requirementAdopted ? (
+                    <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                      {t('spec.requirementAdopted')}
+                    </Text>
+                  ) : null}
+                </View>
               ) : null}
             </View>
           ) : null}
