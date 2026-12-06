@@ -107,9 +107,13 @@ export function judgeResolved({ resolved, floor, ceiling, now }) {
       problems.push(`versionCode ${vc} 低于号段下限 ${floor}(Expo 默认 1 或历史低值,同上)`)
     if (vc > ceiling)
       problems.push(`versionCode ${vc} 超过天花板 ${ceiling}(Android/Play 的 versionCode 上限)`)
-    if (vc > nowCode + 1)
+    // 未来号上限 = max(当前时钟, 已发布基线) + 1。号段语义 2026-12-06 从「纯时间戳」
+    // 升级为「单调基线」后,基线天然可能超前于时钟(1.29.1 = 26160107 发布当日,时钟号
+    // 只有 261206xx);仍按 nowCode 判会把合法构建当未来号打红。max() 保留了时钟漂移防线。
+    const futureLimit = Math.max(nowCode, floor) + 1
+    if (vc > futureLimit)
       problems.push(
-        `versionCode ${vc} 超过当前时钟 ${nowCode}(未来号:构建机时钟漂移或乱钉号,会让后续全部构建都成降级)`,
+        `versionCode ${vc} 超过未来号上限 ${futureLimit}(时钟 ${nowCode} / 基线 ${floor}:构建机时钟漂移或乱钉号,会让后续全部构建都成降级)`,
       )
   }
   if (typeof bn !== 'string' || !/^\d+$/.test(bn)) {

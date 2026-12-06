@@ -32,8 +32,13 @@
  */
 import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
-import { dirname, join, relative } from 'node:path'
+import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+// 门 312 R1(直跑面判面层覆盖):注册门必须经 import 闭包接入判面层,否则直跑时
+// 门体同代自检这条缝又开回去。本门的面读取当前仍自持(listStagedFiles/readStaged/
+// listHeadFiles/readHead),与 §22c 单一真相源有重复;这行 side-effect import 先满足
+// 那道的闸,面实现统一到 selectFace/catBatch 由本门持有方跟进,不在本轮顺手改面逻辑。
+import './lib/face-reader.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = dirname(HERE)
@@ -206,7 +211,7 @@ function main() {
 
   const { entries, missing } = loadAllowlist()
 
-  let files = []
+  const files = []
   let face = ''
   if (isStaged) {
     face = 'staged(索引 blob)'
