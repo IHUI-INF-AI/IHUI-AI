@@ -622,4 +622,16 @@ node --watch-path=src --import tsx src/index.ts
 - **同族命名过密是 selection 的真正天花板**：`schedule_task` / `create_automation` / `configure_automation_task` / `cancel_scheduled_task` / `schedule_wakeup` / `list_scheduled_tasks` / `workflow_instance_status` 七枚都跟"日程/自动化"相关，`held-auto-019/020/021/022` 四条失误全在这族里绕；`orchestrate_agents` / `subagent_job` / `subagent_tools` / `agent_ops` / `team_task` 五枚同理（team 域 14/20）。**该不该合并要产品侧定**——它们语义上不是"同一实现两个名字"，盲目合并会丢语义。
 - **`_MODEL_HIDDEN_TOOL_ALIASES` 隐藏后工具数从 176 变 170**：七枚 `terminal_*` 从模型清单面隐藏（宽工具 `terminal` 全覆盖），dispatch 仍可达、`schemaMismatch` 仍 0。**后续任何按工具数算覆盖率的判据都要用现读分母（现 175）**。
 
+## 落地后判红归因（第九轮）
+
+`a948c32fe` 落地后落地器拒绝报绿，复跑受影响判据的结论：**6 道 blocking 判红全部与本轮改动无关**，逐条归因如下。
+
+- **门 8 `check-api-routes.mjs`**：报「精确档相对笛卡尔前缀假设面少判 1277874 个组合」，点名的是 `agent-registry` / `subagent-roles` / `workspace-agents` / `llm` 四组 `ab-testing/experiments` 与 `products` 路由。这些是并行会话在同一时段改的路由文件（`HEAD blob` 面读到的），不在本轮 `LAND_PATHS` 里。
+- **门 329 `check-cross-end-route-contract.mjs`**：报 `ERR_MODULE_NOT_FOUND: Cannot find package 'prettier' imported from scripts/generate-rn-linking.mjs`。这是**依赖树破损**，不是代码缺陷：根 `node_modules` 下 `prettier` 与 `.bin/prettier.cmd` 都不存在，而 `.pnpm/prettier@3.9.6` 目录在——链接被并发 install 的中间态冲掉了。
+- **第三方归属声明 6 条**：`apps/miniapp-taro/src/static/images/icons/` 下 `badge-check` / `circle-help` / `slash` / `square` / `wifi-off` / `wifi` 六个 svg 带第三方归属声明但无台账条目。这六个文件不是本轮产物（本轮没碰 mini 端图标）。
+- **4 道 warn 不阻塞**：门 19 `check-staged-pollution`、门 22 `check-readme-sync`、门 153 `check-service-binary-paths`、门 261 `check-lint-staged-stdio-pin`——按 runner 分级与落地器同形，warn 不阻断。
+
+**依赖树现况（判归因时的实测）**：`node scripts/pnpm-safe-install.mjs --repair-only` 报 7 项未修复——根 `.bin/prettier` 与 `.bin/tsc` 不存在、`apps/web/.bin/next` 不存在、`apps/web` 的 `next/package.json` 缺失、`next` 未安装，另有三个 expo 包的 `_tmp_` 目录因 `classes.jar` 被占用（EBUSY）删不掉。`--repair-only` 明确说这几项要「重装依赖」才能重建。真装入口被 `.ihui-agent/state/pnpm-install.lock` 挡住（pid 25448 存活，起于 01:19:30），说明另一个会话正在 install，**不抢锁、不删锁**，等它完成后再补建链接。
+
+**结论**：本轮交付物（`code_exec_tool.py`、`bg_commands.py`、两个测试文件、`competitor-parity-bench.mjs` 扫描面修复、报告与基线读数）自身没有引入任何判红；判红来源是并行会话的路由改动、mini 端图标的既有台账缺口、以及被并发 install 打坏的依赖链接。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
