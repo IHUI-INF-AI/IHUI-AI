@@ -198,6 +198,42 @@
       "modificationNote": "两处 Windows 兼容补丁(2026-11-24,提交 a0855704):① bin/visual-check.mjs 补 spawnSync 导入、windowsProfileHolderPids / releaseWindowsProfileHolders 两函数、finishClose 的 win32 分支(taskkill /T /F → releasePipes → waitExit(2000))与按路径二次清扫;② renderers/shared/owned-temp-directory.mjs 的 cleanup() 恢复 {retries, delayMs} 参数化。除这 2 份外,其余跟踪文件与制品逐字节相同。补丁动因:上游 3.3.0 相对 3.2.0 删掉了四处 Windows 适配,导致 browser-check 在 win32 上必红(viewer/temp-cleanup-incomplete);补丁后同机同 candidate 连跑两次四门全绿。",
       "attributionBoundary": ".ihui/skills/archify/ 目录内全部跟踪文件归属上游 tt-a1i/archify;其中 modules/code-analysis/{import,overlay,}/vendor 与 story/vendor 四目录是该技能自身再 vendored 的第三方件(CodeQL/OASIS SARIF schema、three.js、pele、parse5 等),其许可原文随目录入库,并由技能自带的 THIRD_PARTY_NOTICES.md 与本条目录下 explainer/vendor/pele 的既有条目(pele-1.3.0-vendored-esm-subset)分别承载。本仓只主张上述 2 份补丁文件的改动,不主张对其余内容的著作权。",
       "obligations": "① 升级到 3.4.0+ 时同笔更新本条 version / gitRevision / acquisition 里的 artifact.sha256,并重跑 archify doctor 与 finalize 四门;② 不得对本目录批量 inject 水印 —— 那会把上游作品声明成本仓所有(P8 归属反噬判红);本条 roots 同时是水印层与 D1 悬空导入判据的排除面;③ D1 排除的语义边界:排除的是「本仓自研代码的导入规范」,不是「上游代码的正确性」—— 上游内部自洽性由上游与 P8 负责。"
+    },
+    {
+      "id": "lucide-static-icons",
+      "kind": "copied",
+      "name": "Lucide 图标(miniapp-taro 的 6 枚 SVG)",
+      "purpose": "apps/miniapp-taro 的小程序端图标不能依赖 React 组件库,由 scripts/gen-taro-lucide-icons.mjs 从 lucide-react 的 ESM 图标源解析 __iconNode 后落成静态 SVG,供 BackChevron / LineIcon 等组件直接引用。",
+      "upstream": {
+        "project": "lucide",
+        "repository": "https://github.com/lucide-icons/lucide",
+        "acquisition": "由本仓 node_modules 中 lucide-react 的 dist/esm/icons/*.mjs 解析生成(脚本 scripts/gen-taro-lucide-icons.mjs),非原样复制上游 SVG 文件",
+        "version": "1.31.0",
+        "gitRevision": null,
+        "gitRevisionNote": "生成脚本头部硬编码声明 lucide-static v1.31.0,数据源却是 .pnpm 里实际安装的 lucide-react 最高版本(版本随依赖升级漂移)。故本条只主张「图标名与图形数据来自 lucide 项目、版本锚点是脚本内声明的 1.31.0」,不主张与上游某次 commit 逐字节相等。"
+      },
+      "license": {
+        "spdx": "ISC",
+        "texts": [
+          {
+            "form": "externalOnly",
+            "fetchUrl": "https://github.com/lucide-icons/lucide/blob/main/LICENSE",
+            "note": "许可原文未单独入库:ISC 全文由上游仓库 LICENSE 承载,每个生成文件首行已保留 @license lucide-static v1.31.0 - ISC 归属声明。"
+          }
+        ]
+      },
+      "roots": [
+        "apps/miniapp-taro/src/static/images/icons/badge-check.svg",
+        "apps/miniapp-taro/src/static/images/icons/circle-help.svg",
+        "apps/miniapp-taro/src/static/images/icons/slash.svg",
+        "apps/miniapp-taro/src/static/images/icons/square.svg",
+        "apps/miniapp-taro/src/static/images/icons/wifi-off.svg",
+        "apps/miniapp-taro/src/static/images/icons/wifi.svg"
+      ],
+      "modification": "unmodified-copy",
+      "modificationNote": "图形数据未改(stroke 属性与描边宽度是生成器的固定模板,不属于内容修改);文件首行归属声明逐字保留。",
+      "attributionBoundary": "本条目只覆盖上述 6 枚 SVG;apps/miniapp-taro/src/static/images/icons/ 目录下新增的图标必须在首次入库时同笔扩 roots,自研绘制的图标不进本条。",
+      "obligations": "① 新增 lucide 图标时同笔扩 roots(否则 P2 反向判红);② lucide 升级导致图形数据变化时更新 version 与 gitRevisionNote;③ 对外分发小程序包时 ISC 只要求保留版权与许可声明,首行 @license 行即履行该义务,不得删除。"
     }
   ]
 }
