@@ -40,7 +40,7 @@ vi.mock('@ihui/ui-native', () => ({
     createElement('button', { onClick: onPress }, children as never),
 }))
 
-import { AiAskScope, EmptyState } from '../src/components/ScreenStates'
+import { AiAskScope, EmptyState, ErrorState } from '../src/components/ScreenStates'
 
 afterEach(() => cleanup())
 
@@ -84,6 +84,19 @@ describe('EmptyState × AiAskScope', () => {
     )
     expect(screen.getByText('页内文案')).toBeTruthy()
     expect(screen.queryByText('作用域文案')).toBeNull()
+  })
+
+  it('ErrorState 同样走作用域:错误态可问 AI', () => {
+    const onAskAi = vi.fn()
+    render(
+      createElement(
+        AiAskScope,
+        { value: { label: '问 AI', onAskAi } },
+        createElement(ErrorState, { message: '加载失败', onRetry: vi.fn() }),
+      ),
+    )
+    fireEvent.click(screen.getByText('问 AI'))
+    expect(onAskAi).toHaveBeenCalledTimes(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

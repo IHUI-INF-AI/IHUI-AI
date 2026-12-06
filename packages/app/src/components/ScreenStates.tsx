@@ -133,6 +133,18 @@ export function AiAskScope({ value, children }: { value: AiAskScopeValue; childr
   return <AiAskContext.Provider value={value}>{children}</AiAskContext.Provider>
 }
 
+/**
+ * 「问 AI」槽位的统一兜底:宿主包了 AiAskScope 时自动获得入口;
+ * 显式字符串覆盖作用域文案,显式 false 关闭。EmptyState 与 ErrorState 共用。
+ */
+function useAskAiSlot(askAiLabel?: string | false, onAskAi?: () => void) {
+  const scope = useContext(AiAskContext)
+  if (askAiLabel === false) return null
+  const label = askAiLabel ?? scope?.label
+  const handler = onAskAi ?? scope?.onAskAi
+  return label && handler ? { label, handler } : null
+}
+
 export interface EmptyStateProps {
   /** 顶部真图标(ReactNode,建议 lucide-react-native 组件)。与 glyph 二者其一,icon 优先 */
   icon?: ReactNode
@@ -168,10 +180,7 @@ export function EmptyState({
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
-  // 作用域兜底:宿主包了 AiAskScope 时自动获得入口;显式字符串覆盖作用域,显式 false 关闭
-  const askScope = useContext(AiAskContext)
-  const resolvedAskLabel = askAiLabel === false ? undefined : (askAiLabel ?? askScope?.label)
-  const resolvedOnAskAi = askAiLabel === false ? undefined : (onAskAi ?? askScope?.onAskAi)
+  const askSlot = useAskAiSlot(askAiLabel, onAskAi)
   return (
     <View style={styles.stateWrap} testID={testID}>
       <View style={styles.stateGlyphCircle}>
@@ -184,9 +193,9 @@ export function EmptyState({
           <Text style={styles.stateBtnText}>{actionLabel}</Text>
         </Tappable>
       ) : null}
-      {resolvedAskLabel && resolvedOnAskAi ? (
-        <Tappable style={styles.stateGhostBtn} onPress={resolvedOnAskAi} accessibilityRole="button">
-          <Text style={styles.stateGhostBtnText}>{resolvedAskLabel}</Text>
+      {askSlot ? (
+        <Tappable style={styles.stateGhostBtn} onPress={askSlot.handler} accessibilityRole="button">
+          <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
         </Tappable>
       ) : null}
     </View>
@@ -199,6 +208,9 @@ export interface ErrorStateProps {
   message: string
   onRetry?: () => void
   retryLabel?: string
+  /** 「问 AI」入口:不传走 AiAskScope 作用域,传字符串覆盖,传 false 关闭(错误态比空态更该能问) */
+  askAiLabel?: string | false
+  onAskAi?: () => void
   colorScheme?: Scheme
   testID?: string
 }
@@ -207,11 +219,14 @@ export function ErrorState({
   message,
   onRetry,
   retryLabel = '重试',
+  askAiLabel,
+  onAskAi,
   colorScheme = 'light',
   testID,
 }: ErrorStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const askSlot = useAskAiSlot(askAiLabel, onAskAi)
   return (
     <View style={styles.stateWrap} testID={testID}>
       <View style={styles.stateGlyphCircle}>
@@ -221,6 +236,11 @@ export function ErrorState({
       {onRetry ? (
         <Tappable style={styles.stateBtn} onPress={onRetry} accessibilityRole="button">
           <Text style={styles.stateBtnText}>{retryLabel}</Text>
+        </Tappable>
+      ) : null}
+      {askSlot ? (
+        <Tappable style={styles.stateGhostBtn} onPress={askSlot.handler} accessibilityRole="button">
+          <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
         </Tappable>
       ) : null}
     </View>

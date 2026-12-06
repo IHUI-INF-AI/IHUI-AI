@@ -1614,7 +1614,7 @@ export function RootNavigator() {
         const routeName = navigationRef.getCurrentRoute()?.name ?? ''
         const pageLabel = AI_ASK_ROUTE_LABELS[routeName] ?? routeName
         navigationRef.navigate('Chat', {
-          autoSendPrompt: `我在「${pageLabel}」页遇到空态,帮我判断原因并给出下一步该做什么。`,
+          autoSendPrompt: `我在「${pageLabel}」页遇到问题或空态,帮我判断原因并给出下一步该做什么。`,
         })
       },
     }),
