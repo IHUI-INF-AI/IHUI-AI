@@ -66,8 +66,15 @@ describe('顶栏悬浮玻璃条(小程序 / RN 同一条垂直边线)', () => {
     expect(flat).not.toContain('relativeflexw-fullitems-centerjustify-center')
   })
 
-  it('RN:NavChrome 左右留边取同一枚 tab-bar-spec 档', () => {
-    expect(squash(RN_CHROME)).toContain('marginHorizontal:TAB_BAR_MARGIN_H_PX')
+  it('RN:NavChrome 左右留边取统一页头档,且与底栏同值(单一源头)', () => {
+    // 2026-12-06:RN 顶栏改由 GlassHeaderSurface 的留边档承载(统一页头第四刀),
+    // 判据对准新真相源;等值断言守住"顶栏与底栏左右边线对齐"这条原始语义,
+    // 两档任一漂移都要红,而不是换个常量就悄悄放过。
+    expect(squash(RN_CHROME)).toContain('marginHorizontal:GLASS_HEADER_INSET_PX')
+    const header = readFileSync(join(ROOT, 'packages/app/src/components/GlassHeader.tsx'), 'utf8')
+    const literal = /export const GLASS_HEADER_INSET_PX = (\d+)/.exec(header)
+    expect(literal, '取不到 GLASS_HEADER_INSET_PX 字面值 ⇒ 判据取材前提失效').not.toBeNull()
+    expect(Number(literal![1])).toBe(TAB_BAR_MARGIN_H)
   })
 
   it('反向:留边改裸数字 / 容器退回横排,判据必须红', () => {

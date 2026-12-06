@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { View } from '@tarojs/components'
-import type { CSSProperties, PropsWithChildren } from 'react'
+import { createContext, useContext, type CSSProperties, type PropsWithChildren } from 'react'
 import NetworkBanner from '@/components/NetworkBanner'
 import { themeWindowBg, useThemeRoot } from '@/lib/theme'
 import { skinWindowBg, useSkinClass } from '@/lib/skin'
@@ -11,7 +11,23 @@ import { skinWindowBg, useSkinClass } from '@/lib/skin'
 interface ThemeRootProps extends PropsWithChildren<unknown> {
   className?: string
   style?: CSSProperties
+  /**
+   * 是否挂连通性浮层,默认 true。两层来源需要显式关:
+   * - 跳转占位页(`pages/index/index` 的 weapp 分支)只借一层背景色,不承载内容;
+   * - 嵌套场景由下方 ThemeRootNestedContext 自动去重,不靠人工传参。
+   */
+  banner?: boolean
 }
+
+/**
+ * 嵌套检测(2026-12-06):连通性浮层必须在整棵树里只有一枚。
+ *
+ * 反例(本次整站 H5 构建实测):`HomeEntry` 外层包了一层 `<ThemeRoot>`,
+ * 里面的 `H5HomePreview` 自带 `<ThemeRoot>`,两层各挂一枚 `NetworkBanner`,
+ * 430×932 视口下 y=9 完全重叠 ⇒ 同一句“暂时连不上服务器”叠成双影。
+ * 外层挂、内层不挂,是本组件唯一判据;跨页面栈的驻留页由 `banner={false}` 显式关闭。
+ */
+const ThemeRootNestedContext = createContext(false)
 
 /**
  * 页面主题根容器(2026-09-03 立)— 所有页面的最外层 View 统一替换为本组件。
@@ -28,23 +44,31 @@ interface ThemeRootProps extends PropsWithChildren<unknown> {
  * 用法:<ThemeRoot> 替换页面原根 <View className="page-xxx"> →
  *       <ThemeRoot className="page-xxx">(原 className 传入,不丢样式)。
  */
-export default function ThemeRoot({ children, className = '', style }: ThemeRootProps) {
+export default function ThemeRoot({
+  children,
+  className = '',
+  style,
+  banner = true,
+}: ThemeRootProps) {
   const { resolved, themeClass } = useThemeRoot()
   // 整屏皮肤(2026-12-01):与 .dark 同构的类名开关;CSS 变量块在 app.css 的 .skin-ink
   const skinClass = useSkinClass()
+  const nested = useContext(ThemeRootNestedContext)
   const cls = ['theme-root', themeClass, skinClass, className].filter(Boolean).join(' ')
   return (
-    <View
-      className={cls}
-      style={{
-        // 皮肤档的窗口底色跟宣纸/夜山走,不能继续用默认灰(状态栏垫高区会露色差)
-        backgroundColor: skinClass ? skinWindowBg('ink', resolved) : themeWindowBg(resolved),
-        ...style,
-      }}
-    >
-      {children}
-      {/* 连通性浮层(2026-12-06):单点挂载 ⇒ 每页自动都有;覆盖层不占布局 */}
-      <NetworkBanner />
-    </View>
+    <ThemeRootNestedContext.Provider value>
+      <View
+        className={cls}
+        style={{
+          // 皮肤档的窗口底色跟宣纸/夜山走,不能继续用默认灰(状态栏垫高区会露色差)
+          backgroundColor: skinClass ? skinWindowBg('ink', resolved) : themeWindowBg(resolved),
+          ...style,
+        }}
+      >
+        {children}
+        {/* 连通性浮层(2026-12-06):整棵树只挂最外层一枚;嵌套层由 context 自动跳过 */}
+        {banner && !nested ? <NetworkBanner /> : null}
+      </View>
+    </ThemeRootNestedContext.Provider>
   )
 }

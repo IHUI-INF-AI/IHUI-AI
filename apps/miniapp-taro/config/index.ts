@@ -658,6 +658,23 @@ export default defineConfig(async (merge) => {
                     ),
                     to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'panel-left-rounded.tsx'),
                   },
+                  // native-glass 运行时会 require expo-glass-effect / expo-android-glass-view,
+                  // 两包的构建产物是未编译 JSX(webpack 静态解析照样跟进)⇒ ModuleParseError。
+                  // 小程序没有这两套原生玻璃,置换到端内同签名替身(结论恒"不可用",走 expo-blur 兜底)。
+                  {
+                    base: path.resolve(
+                      __dirname,
+                      '..',
+                      '..',
+                      '..',
+                      'apps',
+                      'mobile-rn',
+                      'src',
+                      'theme',
+                      'native-glass',
+                    ),
+                    to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-glass.ts'),
+                  },
                 ],
                 'apps/mobile-rn/src/',
               ])
@@ -885,6 +902,21 @@ export default defineConfig(async (merge) => {
                 'PanelLeftRounded',
               ),
               to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'panel-left-rounded.tsx'),
+            },
+            // 同 mini 段:原生玻璃两包产物是未编译 JSX,H5 端置换到端内同签名替身。
+            {
+              base: path.resolve(
+                __dirname,
+                '..',
+                '..',
+                '..',
+                'apps',
+                'mobile-rn',
+                'src',
+                'theme',
+                'native-glass',
+              ),
+              to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-glass.ts'),
             },
           ],
           'apps/mobile-rn/src/',
