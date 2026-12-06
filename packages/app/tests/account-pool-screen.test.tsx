@@ -47,6 +47,7 @@ vi.mock('react-native', () => {
     hairlineWidth: 1,
   }
   return {
+    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),
@@ -162,11 +163,11 @@ describe('AccountPoolScreen 共享屏渲染条件', () => {
   })
 
   it('名称或 token 为空 ⇒ 保存按钮禁用(不把空凭证发给号池)', () => {
-    const { getAllByRole } = render(
+    const { getByText } = render(
       createElement(AccountPoolScreen, { ...baseProps, rows: [mkRow()] }),
     )
-    const buttons = getAllByRole('button')
-    expect((buttons.at(-1) as HTMLButtonElement).disabled).toBe(true)
+    const save = getByText('accountPool.save').closest('button') as HTMLButtonElement
+    expect(save.disabled).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

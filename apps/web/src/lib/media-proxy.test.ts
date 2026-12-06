@@ -96,6 +96,11 @@ describe('toMediaStreamUrl', () => {
     )
   })
 
+  it('仅 live.aizhs.top 直播 HLS 例外直连(CSP media-src 精确放行)', () => {
+    const src = 'https://live.aizhs.top/live/test/index.m3u8'
+    expect(toMediaStreamUrl(src)).toBe(src)
+  })
+
   it('协议相对与首尾空白同图片支', () => {
     expect(toMediaStreamUrl('//cdn.example.com/v.mp4')).toBe(
       `/api/media/stream?url=${encodeURIComponent('https://cdn.example.com/v.mp4')}`,

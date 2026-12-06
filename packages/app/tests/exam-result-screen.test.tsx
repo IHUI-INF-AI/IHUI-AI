@@ -30,6 +30,7 @@ vi.mock('react-native', () => {
     return createElement(tag, dom, children as never)
   }
   return {
+    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),

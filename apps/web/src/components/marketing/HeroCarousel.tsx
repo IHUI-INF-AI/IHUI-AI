@@ -109,7 +109,7 @@ export function HeroCarousel({
             <Button
               size="lg"
               variant="secondary"
-              className="bg-card/95 text-card-foreground hover:bg-card"
+              className="bg-card text-card-foreground hover:bg-card"
             >
               {t(slide.ctaKey)}
               <ArrowRight className="ml-1.5 h-4 w-4" />
@@ -139,7 +139,7 @@ export function HeroCarousel({
           >
             <span
               className={`block h-full w-full rounded-md transition-all ${
-                idx === current ? 'bg-card' : 'bg-card/40 hover:bg-card/70'
+                idx === current ? 'bg-card' : 'bg-card hover:bg-card/70'
               }`}
             />
           </button>
@@ -148,10 +148,7 @@ export function HeroCarousel({
 
       {/* 底部进度条：底轨不画静态细线，只保留进度填充 */}
       <div className="absolute bottom-0 left-0 h-1 w-full">
-        <div
-          key={current}
-          className={`h-full bg-card/85 ${paused ? '' : 'animate-hero-progress'}`}
-        />
+        <div key={current} className={`h-full bg-card ${paused ? '' : 'animate-hero-progress'}`} />
       </div>
     </div>
   )

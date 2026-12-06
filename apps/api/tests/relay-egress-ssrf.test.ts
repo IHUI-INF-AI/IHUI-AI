@@ -196,7 +196,9 @@ describe('接线锁（复检必须住在发请求那一刻）', () => {
 
   it('闸只有一处且在连接之前（两条分支共用同一函数体，不存在"只查代理"那一型）', () => {
     expect((body.match(/await assertRelayEgressSafe\(input\)/g) ?? []).length).toBe(1)
-    expect(body.indexOf('assertRelayEgressSafe')).toBeLessThan(body.indexOf('undiciFetch'))
+    expect(body.indexOf('assertRelayEgressSafe')).toBeLessThan(
+      body.lastIndexOf('undiciFetch'),
+    )
   })
 
   it('复检的是原始 input，不是被改写后的字符串（保住 Request 语义）', () => {

@@ -47,6 +47,7 @@ vi.mock('react-native', () => {
   const passThrough = (tag: string) => (p: Record<string, unknown>) =>
     createElement(tag, { children: p.children as never })
   return {
+    useColorScheme: () => 'light',
     View: passThrough('div'),
     Text: passThrough('span'),
     ScrollView: passThrough('div'),

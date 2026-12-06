@@ -49,8 +49,14 @@ vi.mock('react-native', () => {
     })
   }
   const Image = (p: Record<string, unknown>) => createElement('img', p)
-  const View = (p: Record<string, unknown>) => createElement('div', p)
-  const Text = (p: Record<string, unknown>) => createElement('span', p)
+  // RN 的 style 可能是数组;直接交给 react-dom 会撞 style 逐键 set 的 proxy trap。
+  // 统一摘掉 style、序列化进 data-style,只保结构与可断言面。
+  const domProps = (p: Record<string, unknown>) => {
+    const { style, ...rest } = p
+    return { ...rest, 'data-style': JSON.stringify(flatten(style)) }
+  }
+  const View = (p: Record<string, unknown>) => createElement('div', domProps(p))
+  const Text = (p: Record<string, unknown>) => createElement('span', domProps(p))
   // 迁屏回归用桩:按下/列表/加载指示,只保结构不保视觉
   const Pressable = (p: Record<string, unknown>) =>
     createElement('div', { onClick: p.onPress as never }, p.children as never)
@@ -72,6 +78,8 @@ vi.mock('react-native', () => {
     )
   const StyleSheet = { flatten, create: (s: unknown) => s }
   return {
+    useColorScheme: () => 'light',
+    ScrollView: (p: { children?: unknown }) => createElement('div', null, p.children as never),
     TextInput,
     Image,
     View,

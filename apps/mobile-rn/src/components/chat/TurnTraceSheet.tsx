@@ -25,6 +25,8 @@ import { BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
+import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
+import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 
 export interface TurnTraceStripProps {
   messages: readonly TurnTraceMessageLike[]
@@ -67,6 +69,8 @@ export interface TurnTraceSheetProps {
 export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheetProps) {
   const summary = useMemo(() => buildTurnTraceRows(messages), [messages])
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
+  // 有滚动列表的弹层:固定高度 + 上限配对,给 FlatList 确定测量边界。
+  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
 
   useEffect(() => {
     if (!visible) setExpanded(new Set())
@@ -84,7 +88,7 @@ export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheet
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, dialogHeightStyle]}>
           <View style={styles.header}>
             <View style={styles.headerText}>
               <Text style={styles.title}>{t('chat.traceTitle')}</Text>
@@ -103,6 +107,7 @@ export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheet
           <FlatList
             data={summary.rows}
             keyExtractor={(item, index) => `${item.ordinal}-${index}`}
+            style={styles.list}
             contentContainerStyle={styles.listContent}
             ListHeaderComponent={
               summary.rows.length > 0 ? (
@@ -321,7 +326,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.overlay.modal,
   },
   sheet: {
-    maxHeight: '82%',
+    maxHeight: undefined,
     backgroundColor: tokens.surface.card,
     borderTopLeftRadius: rnRadius.xl,
     borderTopRightRadius: rnRadius.xl,
@@ -335,6 +340,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
+    flexShrink: 0,
   },
   headerText: {
     flex: 1,
@@ -371,6 +377,9 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.xs,
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
+  },
+  list: {
+    flex: 1,
   },
   listContent: {
     paddingBottom: rnSpacing.sm,

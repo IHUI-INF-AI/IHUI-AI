@@ -252,7 +252,14 @@ function toChatCompletionTools(tools: readonly Record<string, unknown>[]): {
   const out: Array<Record<string, unknown>> = []
   for (const t of tools) {
     const type = typeof t.type === 'string' ? t.type : ''
-    if (type !== 'function') continue
+    if (type !== 'function') {
+      // Codex 0.174 会在 tools 里携带 {type:"namespace"} 等客户端内置工具;
+      // Chat Completions 没有等价物,跳过以保住对话链路(2026-12-05 改判)。
+      if (type === 'namespace' || type === 'custom') continue
+      // web_search/file_search 等平台内置工具同样无法转换,但静默丢弃会让客户端
+      // 以为工具可用;保持显式 400,让调用方尽早改走 Chat Completions。
+      return { tools: out, error: `Unsupported built-in tool type: ${type || 'unknown'}` }
+    }
     const nested =
       t.function && typeof t.function === 'object'
         ? { type: 'function', function: t.function as Record<string, unknown> }
@@ -359,12 +366,11 @@ async function streamResponses(
    * F-726③(2026-11-16):reasoning_content(思维链)累计,用于 response.completed 的 reasoning 输出项。
    * Responses API 把思维链作为独立 output item(type:'reasoning')下发。
    */
-  const responseReasoning = ''
-  /**
+  let responseReasoning = ''  /**
    * F-295(2026-11-15):上游收尾帧 `finishReason`(如 `length`)。response.completed 的
    * status 据此判 `incomplete`,不再一律 `completed`。
    */
-  const upstreamFinishReason: string | null = null
+  let upstreamFinishReason: string | null = null
   /**
    * F-293:流式工具帧累积(ai-service 的 tool-call-start / tool-call-args-delta)。
    * 收尾时按它产 function_call 输出项,并在帧到达时就向客户端发 output_item.added。
@@ -453,6 +459,8 @@ async function streamResponses(
     // /api/llm/complete 取全文,再按 Responses SSE 协议分帧回放给客户端。
     const data = (await resp.json()) as {
       content?: string
+      reasoning_content?: string
+      finish_reason?: string
       usage?: {
         prompt_tokens?: number
         completion_tokens?: number
@@ -485,17 +493,46 @@ async function streamResponses(
     if (data.usage && typeof data.usage === 'object') {
       upstreamUsage = { ...upstreamUsage, ...(data.usage as Record<string, unknown>) }
     }
+    if (typeof data.reasoning_content === 'string') {
+      responseReasoning = data.reasoning_content
+      if (responseReasoning.length > 0) {
+        writeEvent('response.reasoning_summary_text.delta', {
+          type: 'response.reasoning_summary_text.delta',
+          item_id: `rs_${randomUUID()}`,
+          output_index: 0,
+          summary_index: 0,
+          delta: responseReasoning,
+        })
+      }
+    }
+    if (typeof data.finish_reason === 'string') {
+      upstreamFinishReason = data.finish_reason
+    }
     if (Array.isArray(data.tool_calls)) {
       data.tool_calls.forEach((tc, idx) => {
         if (!tc || typeof tc !== 'object') return
-        streamedToolCalls.set(idx, {
+        const rec = {
           id: String(tc.id || ''),
           name: String(tc.function?.name || ''),
           args: String(tc.function?.arguments || '{}'),
           itemId: `fc_${randomUUID()}`,
           started: false,
           done: false,
+        }
+        streamedToolCalls.set(idx, rec)
+        writeEvent('response.output_item.added', {
+          type: 'response.output_item.added',
+          output_index: idx,
+          item: {
+            type: 'function_call',
+            id: rec.itemId,
+            status: 'in_progress',
+            call_id: rec.id,
+            name: rec.name,
+            arguments: '',
+          },
         })
+        emitToolArgumentsDone(rec)
       })
     }
     const fullText = typeof data.content === 'string' ? data.content : ''
@@ -833,11 +870,12 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         if (converted.error) {
           return reply.status(400).send(error(400, converted.error))
         }
-        // 2026-12-05(Codex 接入):工具注入让上游把本次调用路由进「工具链路」
-        // (实测 qwen3.8-flash 带 tools 时被转到无 key 的 OpenAI provider,401;
-        // 不带 tools 的同一模型 3/3 正常)。Codex 场景先保证文本回答可用,
-        // 暂不向上游注入 tools;需要 function calling 的客户端走 /v1/chat/completions。
-        // openaiBody.tools = converted.tools
+        // 2026-12-05(Codex 接入):自定义工具场景暂不向上游注入 tools,
+        // 避免 qwen3.8-flash 等 provider 因 tools 被路由到无 key 的 OpenAI 通道(401)。
+        // 标准 function 工具没有这个风险,继续转发,否则 Responses 工具调用形同虚设。
+        if (customToolNames.length === 0 && converted.tools.length > 0) {
+          openaiBody.tools = converted.tools
+        }
       }
       if (apiKey?.userId) {
         openaiBody.metadata = { userId: apiKey.userId }

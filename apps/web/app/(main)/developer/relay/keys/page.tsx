@@ -333,7 +333,13 @@ export default function RelayKeysPage() {
           </h1>
           <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
-        <Button size="sm" onClick={() => { setName('我的电脑'); setOpen(true) }}>
+        <Button
+          size="sm"
+          onClick={() => {
+            setName(t('defaultKeyName'))
+            setOpen(true)
+          }}
+        >
           <Plus className="h-4 w-4" />
           {t('createKey')}
         </Button>
@@ -343,24 +349,26 @@ export default function RelayKeysPage() {
       {probeStats && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3">
           <div>
-            <p className="text-label text-muted-foreground">近 {probeStats.days} 天接入成功率</p>
+            <p className="text-label text-muted-foreground">
+              {t('probeRateTitle', { days: probeStats.days })}
+            </p>
             <p className="text-2xl font-bold tabular-nums">
               {probeStats.rate === null ? '—' : `${probeStats.rate}%`}
             </p>
           </div>
           <div className="text-label text-muted-foreground">
             {probeStats.total === 0 ? (
-              <span>还没有自检记录：点任意 Key 的「测试连接」即可开始统计</span>
+              <span>{t('probeEmpty')}</span>
             ) : (
               <span>
-                自检 {probeStats.total} 次 · 通过 {probeStats.ok} 次
-                {probeStats.fail > 0 ? ` · 未通过 ${probeStats.fail} 次` : ''}
+                {t('probeSummary', { total: probeStats.total, ok: probeStats.ok })}
+                {probeStats.fail > 0 ? t('probeFailSuffix', { fail: probeStats.fail }) : ''}
               </span>
             )}
           </div>
           {probeStats.failReasons.length > 0 && (
             <div className="flex flex-wrap items-center gap-1.5 text-label">
-              <span className="text-muted-foreground">未通过项：</span>
+              <span className="text-muted-foreground">{t('probeFailReasons')}</span>
               {probeStats.failReasons.map((f) => (
                 <span
                   key={f.name}
@@ -523,7 +531,10 @@ export default function RelayKeysPage() {
                           } catch (e) {
                             setProbeState((s) => ({
                               ...s,
-                              [k.id]: { status: 'fail', msg: `测试失败：${(e as Error).message}` },
+                              [k.id]: {
+                                status: 'fail',
+                                msg: t('probeError', { message: (e as Error).message }),
+                              },
                             }))
                           }
                         }}
@@ -533,7 +544,7 @@ export default function RelayKeysPage() {
                         ) : (
                           <Wifi className="h-3.5 w-3.5" aria-hidden />
                         )}
-                        <span>测试连接</span>
+                        <span>{t('testConnection')}</span>
                       </Button>
                       {/* 2026-12-05 新增:列表页「接入」——重置凭证并弹出完整凭证+一键接入命令,
                           面向非技术客户:不用先点「重置」再找弹窗 */}
@@ -543,7 +554,7 @@ export default function RelayKeysPage() {
                         onClick={async () => {
                           if (
                             await confirm({
-                              title: `为「${k.name}」生成新的接入凭证？旧凭证会立即失效；若已有客户端在用，需要改用新凭证。`,
+                              title: t('regenerateConfirm', { name: k.name }),
                               variant: 'destructive',
                             })
                           ) {
@@ -553,7 +564,7 @@ export default function RelayKeysPage() {
                         disabled={resetMut.isPending}
                       >
                         <Terminal className="h-3.5 w-3.5" aria-hidden />
-                        <span>接入</span>
+                        <span>{t('connectAction')}</span>
                       </Button>
                       <Button
                         size="sm"
@@ -691,7 +702,7 @@ export default function RelayKeysPage() {
             </div>
             <details className="rounded-md border px-3 py-2">
               <summary className="cursor-pointer text-label font-medium text-muted-foreground">
-                高级：权限范围（默认已选对话与模型，够用）
+                {t('scopesLabel')}
               </summary>
               <div className="mt-2 space-y-2">
                 <div className="flex flex-wrap gap-2">
@@ -750,8 +761,7 @@ export default function RelayKeysPage() {
               ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
                   <p className="min-w-0 text-label text-amber-700 dark:text-amber-400">
-                    该密钥当前余额为
-                    0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。
+                    {t('zeroBalanceHint')}
                   </p>
                   {/* 2026-12-06 新增:直达充值——点一下关掉本弹窗并打开充值弹窗,不让客户自己去找 */}
                   <Button
@@ -765,7 +775,7 @@ export default function RelayKeysPage() {
                     }}
                   >
                     <Wallet className="h-3.5 w-3.5" aria-hidden />
-                    去充值
+                    {t('recharge')}
                   </Button>
                 </div>
               )}
@@ -828,9 +838,18 @@ export default function RelayKeysPage() {
               </div>
               <p className="text-label text-muted-foreground">{t('composedCredentialHint')}</p>
             </div>
+            <p className="text-label text-muted-foreground">
+              {t('gatewayHintA')}{' '}
+              <code className="rounded bg-muted px-1 py-0.5">
+                Authorization: Bearer {created ? `${created.apiKey.key}.${created.secret}` : '…'}
+              </code>{' '}
+              {t('gatewayHintB')}
+            </p>
             {/* 2026-12-06 精简:一个主按钮按系统自动出包,长命令/通用包/重复说明全部移出弹窗,
                 需要手动配置的用户走接入向导,不再在创建弹窗里堆技术细节 */}
             <div className="space-y-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5">
+              <p className="text-label font-medium">{t('oneClickSetupLabel')}</p>
+              <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
               <Button
                 size="sm"
                 onClick={() => {
@@ -842,14 +861,14 @@ export default function RelayKeysPage() {
                   const text = isMac
                     ? [
                         '#!/bin/bash',
-                        '# IHUI AI · macOS 一键接入 Codex（已含密钥；首次打开请右键 → 打开）',
+                        '# IHUI AI - macOS one-click Codex setup (key embedded; right-click > Open on first run)',
                         'set -e',
                         `export IHUI_KEY="${credential}"`,
                         'export IHUI_BASE="https://www.aizhs.top/v1"',
-                        'echo "正在安装，请稍候（约 1-2 分钟）..."',
+                        'echo "Installing, please wait (about 1-2 minutes)..."',
                         'curl -fsSL https://www.aizhs.top/downloads/ihui-codex-setup.sh | bash',
                         'echo',
-                        'read -n 1 -s -r -p "按任意键关闭窗口..."',
+                        'read -n 1 -s -r -p "Press any key to close..."',
                       ].join('\n')
                     : [
                         '@echo off',
@@ -869,87 +888,85 @@ export default function RelayKeysPage() {
                   const url = URL.createObjectURL(blob)
                   const a = document.createElement('a')
                   a.href = url
-                  a.download = isMac
-                    ? 'IHUI-Codex-一键接入.command'
-                    : 'IHUI-Codex-一键接入.cmd'
+                  a.download = isMac ? 'IHUI-Codex-Setup.command' : 'IHUI-Codex-Setup.cmd'
                   document.body.appendChild(a)
                   a.click()
                   a.remove()
                   setTimeout(() => URL.revokeObjectURL(url), 10000)
                 }}
               >
-                ⬇ 下载一键安装包（已含密钥，双击即装）
+                ⬇ {t('downloadSetupPackage')}
               </Button>
-              <p className="text-label text-muted-foreground">
-                自动按当前系统生成：Windows 为 .cmd，macOS 为 .command（Mac 首次请右键 →
-                打开）。密钥只写进本机文件。
-              </p>
+              <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
               <a
                 href="/downloads/start.html"
                 target="_blank"
                 rel="noopener noreferrer"
                 className="inline-block text-label text-primary hover:underline"
               >
-                其他系统或想手动配置？打开接入向导 →
+                {t('manualSetupLink')}
               </a>
             </div>
             {/* 2026-12-05 新增:测试连接自检——用当前完整凭证请求平台模型列表,
                 一次验证「凭证有效 + 网络可达 + 余额就绪」,客户不用来回问客服 */}
             <div className="flex flex-wrap items-center gap-2">
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={testState.status === 'loading' || !created}
-                  onClick={async () => {
-                    if (!created) return
-                    setTestState({ status: 'loading' })
-                    try {
-                      const r = await fetch('/v1/models', {
-                        headers: {
-                          Authorization: `Bearer ${created.apiKey.key}.${created.secret}`,
-                        },
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={testState.status === 'loading' || !created}
+                onClick={async () => {
+                  if (!created) return
+                  setTestState({ status: 'loading' })
+                  try {
+                    const r = await fetch('/v1/models', {
+                      headers: {
+                        Authorization: `Bearer ${created.apiKey.key}.${created.secret}`,
+                      },
+                    })
+                    if (r.ok) {
+                      const j = (await r.json()) as { data?: unknown[] }
+                      setTestState({
+                        status: 'ok',
+                        msg: t('testOk', { count: j.data?.length ?? 0 }),
                       })
-                      if (r.ok) {
-                        const j = (await r.json()) as { data?: unknown[] }
-                        setTestState({
-                          status: 'ok',
-                          msg: `连接正常，平台可用模型 ${j.data?.length ?? 0} 个`,
-                        })
-                      } else if (r.status === 402) {
-                        setTestState({
-                          status: 'fail',
-                          msg: '密钥有效，但余额不足：请先点「充值」再使用',
-                        })
-                      } else {
-                        setTestState({
-                          status: 'fail',
-                          msg: `连接失败（HTTP ${r.status}），请重置后重试或联系客服`,
-                        })
-                      }
-                    } catch (e) {
-                      setTestState({ status: 'fail', msg: `网络异常：${(e as Error).message}` })
+                    } else if (r.status === 402) {
+                      setTestState({
+                        status: 'fail',
+                        msg: t('testInsufficientBalance'),
+                      })
+                    } else {
+                      setTestState({
+                        status: 'fail',
+                        msg: t('testHttpFailed', { status: r.status }),
+                      })
                     }
-                  }}
-                >
-                  {testState.status === 'loading' ? (
-                    <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                  ) : (
-                    <Wifi className="h-3.5 w-3.5" aria-hidden />
-                  )}
-                  测试连接
-                </Button>
-                {testState.msg && (
-                  <span
-                    className={cn(
-                      'text-label',
-                      testState.status === 'ok'
-                        ? 'text-emerald-600 dark:text-emerald-400'
-                        : 'text-rose-600 dark:text-rose-400',
-                    )}
-                  >
-                    {testState.msg}
-                  </span>
+                  } catch (e) {
+                    setTestState({
+                      status: 'fail',
+                      msg: t('testNetworkError', { message: (e as Error).message }),
+                    })
+                  }
+                }}
+              >
+                {testState.status === 'loading' ? (
+                  <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                ) : (
+                  <Wifi className="h-3.5 w-3.5" aria-hidden />
                 )}
+                {t('testConnection')}
+              </Button>
+              {testState.msg && (
+                <span
+                  className={cn(
+                    'text-label',
+                    testState.status === 'ok'
+                      ? 'text-emerald-600 dark:text-emerald-400'
+                      : 'text-rose-600 dark:text-rose-400',
+                  )}
+                >
+                  {testState.msg}
+                </span>
+              )}
             </div>
             {/* 2026-12-06 精简:网关 Bearer 用法只在文档保留一处,创建弹窗不再重复 */}
           </div>

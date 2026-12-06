@@ -22,6 +22,7 @@ vi.mock('react-native', () => {
     ({ children }: { children?: ReactNode }) =>
       createElement(tag, null, children)
   return {
+    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),
@@ -157,16 +158,19 @@ describe('HrAttendanceScreen 共享屏(RN 端薄壳的 UI 承载面)', () => {
 
   it('签到按钮:工号或部门为空时禁用,填齐后启用', () => {
     const empty = render(createElement(HrAttendanceScreen, mkProps()))
-    const btns = empty.container.querySelectorAll('button')
-    const submit = btns[btns.length - 1] as HTMLButtonElement
-    expect(submit.disabled).toBe(true)
+    const emptyBtn = Array.from(empty.container.querySelectorAll('button')).find(
+      (b) => (b.textContent ?? '').trim() === 'hrAttendance.checkIn',
+    ) as HTMLButtonElement
+    expect(emptyBtn.disabled).toBe(true)
     cleanup()
 
     const filled = render(
       createElement(HrAttendanceScreen, mkProps({ employeeId: 'E001', departmentId: 'D01' })),
     )
-    const b2 = filled.container.querySelectorAll('button')
-    expect((b2[b2.length - 1] as HTMLButtonElement).disabled).toBe(false)
+    const filledBtn = Array.from(filled.container.querySelectorAll('button')).find(
+      (b) => (b.textContent ?? '').trim() === 'hrAttendance.checkIn',
+    ) as HTMLButtonElement
+    expect(filledBtn.disabled).toBe(false)
   })
 
   it('请求在途(busy)时按钮禁用且文案切到 loading —— 防重复提交的可见半边', () => {
@@ -176,8 +180,10 @@ describe('HrAttendanceScreen 共享屏(RN 端薄壳的 UI 承载面)', () => {
         mkProps({ employeeId: 'E001', departmentId: 'D01', busy: true }),
       ),
     )
-    const btns = container.querySelectorAll('button')
-    expect((btns[btns.length - 1] as HTMLButtonElement).disabled).toBe(true)
+    const submit = Array.from(container.querySelectorAll('button')).find(
+      (b) => (b.textContent ?? '').trim() === 'hrAttendance.loading',
+    ) as HTMLButtonElement
+    expect(submit.disabled).toBe(true)
     getByText('hrAttendance.loading')
   })
 
@@ -198,7 +204,10 @@ describe('HrAttendanceScreen 共享屏(RN 端薄壳的 UI 承载面)', () => {
       ),
     )
     const btns = container.querySelectorAll('button')
-    fireEvent.click(btns[btns.length - 1] as HTMLButtonElement)
+    const submit = Array.from(btns).find(
+      (b) => (b.textContent ?? '').trim() === 'hrAttendance.checkIn',
+    ) as HTMLButtonElement
+    fireEvent.click(submit)
     expect(onCheckIn).toHaveBeenCalledTimes(1)
 
     const input = container.querySelector('input') as HTMLInputElement

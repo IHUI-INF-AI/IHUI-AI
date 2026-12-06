@@ -130,7 +130,7 @@ export const AiPanelPlaceholder = () => (
         只做视觉示意、不承担几何 —— 外层几何 class/宽度一字不能动(见上方 CLS 注释),
         动了就是历史 0.21 CLS bug 复发。防回潮:global-shell-ai-panel-skeleton.test.tsx
         (S1 几何 / S2 ≥5 骨架块带底色 / S3 非空节点)+ check-ai-panel-mount-guards.mjs R1。 */}
-    <div className="flex h-full min-h-0 flex-col gap-2 rounded-xl border bg-background/40 p-3">
+    <div className="flex h-full min-h-0 flex-col gap-2 rounded-xl border bg-background p-3">
       {/* header:图标 + 标题 + 操作按钮组 */}
       <div className="flex items-center gap-2">
         <Skeleton className="h-7 w-7 rounded-md" />

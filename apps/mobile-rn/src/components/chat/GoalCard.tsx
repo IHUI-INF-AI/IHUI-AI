@@ -41,6 +41,8 @@ import { Tappable } from '@ihui/ui-native'
 import { currentRnTheme, tokens } from '../../theme/active-tokens'
 import { useI18n } from '../../i18n'
 import { rpx } from '../../utils/rpx'
+import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
+import { useDialogMaxHeightStyle } from '../../lib/use-dialog-height'
 import type { ChatGoal } from '../../hooks/use-chat-goal'
 import type { GoalStatus } from '@ihui/types'
 
@@ -137,6 +139,8 @@ export function GoalCard(props: GoalCardProps) {
   const [editDraft, setEditDraft] = useState('')
   const [blockerDraft, setBlockerDraft] = useState('')
   const [busy, setBusy] = useState<'pause' | 'resume' | null>(null)
+  // 内容短时自适应、内容长时封顶;数值上限给 ScrollView 确定测量边界。
+  const dialogMaxHeightStyle = useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
 
   useEffect(() => {
     if (!props.visible) {
@@ -222,7 +226,7 @@ export function GoalCard(props: GoalCardProps) {
   return (
     <Modal visible={props.visible} transparent animationType="slide" onRequestClose={props.onClose}>
       <Tappable style={s.backdrop} onPress={props.onClose}>
-        <Tappable style={s.sheet} onPress={() => {}}>
+        <Tappable style={[s.sheet, dialogMaxHeightStyle]} onPress={() => {}}>
           <View style={s.chrome}>
             <Target size={16} color={tokens.brand.DEFAULT} />
             <Text style={s.sheetTitle}>{t('goalCard.title')}</Text>
@@ -474,7 +478,7 @@ const s = StyleSheet.create({
   badgeText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.medium },
   backdrop: { flex: 1, backgroundColor: rnCssLight.black45, justifyContent: 'flex-end' },
   sheet: {
-    maxHeight: '82%',
+    maxHeight: undefined,
     flexDirection: 'column',
     gap: rnSpacing.sm,
     padding: rnSpacing.md,

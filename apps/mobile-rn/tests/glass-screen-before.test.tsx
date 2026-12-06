@@ -48,8 +48,11 @@ vi.mock('react-native', () => {
         {
           'data-testid': props.testID,
           'data-horizontal': props.horizontal ? '1' : '0',
-          'data-flex': flatStyle.flex == null ? '' : String(flatStyle.flex),
-          'data-padding-top': flatContent.paddingTop == null ? '' : String(flatContent.paddingTop),
+          'data-flex': flatStyle.flex === null || flatStyle.flex === undefined ? '' : String(flatStyle.flex),
+          'data-padding-top':
+            flatContent.paddingTop === null || flatContent.paddingTop === undefined
+              ? ''
+              : String(flatContent.paddingTop),
         },
         props.children,
       )
@@ -69,10 +72,13 @@ const { GlassHeader } = await import('../../../packages/app/src/components/Glass
 
 function renderScreen(children: ReactNode) {
   return render(
-    createElement(GlassScreen, {
-      header: createElement('div', { 'data-testid': 'header' }),
+    createElement(
+      GlassScreen,
+      {
+        header: createElement('div', { 'data-testid': 'header' }),
+      },
       children,
-    }),
+    ),
   )
 }
 

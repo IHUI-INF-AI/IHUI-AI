@@ -35,7 +35,7 @@ import {
   eduLeaveList,
 } from '@ihui/api-client'
 import { TruncatedText } from '@/components/common'
-import { FeaturePageShell } from '@/components/layout'
+import { FeaturePageShell } from '@/components/layout/FeaturePageShell'
 import {
   Card,
   CardContent,

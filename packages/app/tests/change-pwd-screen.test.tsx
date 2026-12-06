@@ -53,6 +53,7 @@ vi.mock('react-native', () => {
     createElement('div', { onClick: p.onPress as never }, p.children as never)
   const Pressable = TouchableOpacity
   return {
+    useColorScheme: () => 'light',
     TextInput,
     View,
     Text,

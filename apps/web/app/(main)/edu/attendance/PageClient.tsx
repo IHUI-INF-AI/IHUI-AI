@@ -17,7 +17,7 @@ import {
 import { useAuth } from '@/hooks/use-auth'
 import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { Alert } from '@/components/feedback'
-import { FeaturePageShell } from '@/components/layout'
+import { FeaturePageShell } from '@/components/layout/FeaturePageShell'
 import { SelfAttendanceTable, type StudentAttendanceRecord } from './SelfAttendanceTable'
 import { monthKey, monthRange, shiftMonth, todayStr } from './month'
 import { AiAlert } from '@/components/ai/ai-assist'

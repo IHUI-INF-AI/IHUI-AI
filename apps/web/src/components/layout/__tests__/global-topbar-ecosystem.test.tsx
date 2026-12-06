@@ -179,6 +179,18 @@ vi.mock('@/components/feedback', () => ({
 }))
 
 import { GlobalTopBar } from '../GlobalTopBar'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+
+// GlobalTopBar 的通知铃走 useQuery：测试需给 QueryClientProvider，
+// 否则渲染期抛 "No QueryClient set"，生态入口断言执行不到。
+function renderTopBar() {
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  return render(
+    <QueryClientProvider client={client}>
+      <GlobalTopBar />
+    </QueryClientProvider>,
+  )
+}
 
 const MARKET_HREFS = [
   '/ai-skills',
@@ -211,7 +223,7 @@ describe('GlobalTopBar / 生态市场单入口(D17)', () => {
   })
 
   it('装车:顶栏渲染 1 个生态市场入口,初始为闭合态', () => {
-    render(<GlobalTopBar />)
+    renderTopBar()
     expect(trigger()).toBeTruthy()
     expect(trigger().getAttribute('aria-expanded')).toBe('false')
     expect(trigger().getAttribute('aria-haspopup')).toBe('menu')
@@ -220,7 +232,7 @@ describe('GlobalTopBar / 生态市场单入口(D17)', () => {
   })
 
   it('点击拉开弹层:开合状态可断言(aria-expanded + data-state + 面板节点)', () => {
-    render(<GlobalTopBar />)
+    renderTopBar()
     fireEvent.click(trigger())
     expect(trigger().getAttribute('aria-expanded')).toBe('true')
     expect(trigger().getAttribute('data-state')).toBe('open')
@@ -232,7 +244,7 @@ describe('GlobalTopBar / 生态市场单入口(D17)', () => {
   })
 
   it('Esc 关闭(PortalPanel 统一关闭逻辑,不另起第二套实现)', () => {
-    render(<GlobalTopBar />)
+    renderTopBar()
     fireEvent.click(trigger())
     expect(ecosystemPanel()).not.toBeNull()
     fireEvent.keyDown(document, { key: 'Escape' })
@@ -241,7 +253,7 @@ describe('GlobalTopBar / 生态市场单入口(D17)', () => {
   })
 
   it('老 URL 一律继续可达:弹层含 /ecosystem 聚合页与 5 条直达 href', () => {
-    render(<GlobalTopBar />)
+    renderTopBar()
     fireEvent.click(trigger())
     const panel = ecosystemPanel()
     expect(panel?.querySelector('a[href="/ecosystem"]')).not.toBeNull()
@@ -258,7 +270,7 @@ describe('GlobalTopBar / 生态市场单入口(D17)', () => {
   })
 
   it('收敛:Plus 九宫格不再有 5 个并列市场入口(12 项 → 7 项)', () => {
-    render(<GlobalTopBar />)
+    renderTopBar()
     fireEvent.click(screen.getByRole('button', { name: '添加视图' }))
     const panel = plusPanel()
     expect(panel).not.toBeNull()
@@ -272,7 +284,7 @@ describe('GlobalTopBar / 生态市场单入口(D17)', () => {
   })
 
   it('无障碍:入口 aria-label 脱离上下文成立(入口名 + 5 个直达项名)', () => {
-    render(<GlobalTopBar />)
+    renderTopBar()
     const label = trigger().getAttribute('aria-label') ?? ''
     expect(label).toContain('生态市场')
     for (const name of ['AI 技能', 'MCP 商店', '能力市场', 'Skill 市场', '连接器']) {
@@ -284,13 +296,13 @@ describe('GlobalTopBar / 生态市场单入口(D17)', () => {
   })
 
   it('侧栏入口与顶栏入口指向同一聚合页(收敛不新增路由)', () => {
-    render(<GlobalTopBar />)
+    renderTopBar()
     fireEvent.click(trigger())
     const hub = ecosystemPanel()?.querySelector<HTMLAnchorElement>('a[href="/ecosystem"]')
     expect(hub?.getAttribute('href')).toBe('/ecosystem')
     // 顶栏不再有任何指向 5 个市场页的平行入口(弹层收起时)
     cleanup()
-    render(<GlobalTopBar />)
+    renderTopBar()
     for (const href of MARKET_HREFS) {
       expect(document.querySelector(`header a[href="${href}"], a[href="${href}"]`)).toBeNull()
     }
@@ -343,7 +355,7 @@ describe('GlobalTopBar / 最大化初值补查与事件闩锁(2026-09-28)', () =
   it('窗口挂载时就已最大化 ⇒ 按钮必须是「还原」,且 8 向缩放区不得挂上', async () => {
     mockDesktop.value = true
     maximizeScenario(true)
-    render(<GlobalTopBar />)
+    renderTopBar()
 
     await waitFor(() => {
       expect(screen.queryByRole('button', { name: '还原' })).not.toBeNull()
@@ -355,7 +367,7 @@ describe('GlobalTopBar / 最大化初值补查与事件闩锁(2026-09-28)', () =
   it('事件先到达、初值后回来 ⇒ 晚到的初值不得覆盖刚发生的事件(缺闩锁即翻红)', async () => {
     mockDesktop.value = true
     maximizeScenario('pending')
-    render(<GlobalTopBar />)
+    renderTopBar()
 
     // 阳性对照:组件确实订阅上了,否则下面两行都在对空数组说话
     const listener = maximizeHarness.listeners[0]
@@ -381,7 +393,7 @@ describe('GlobalTopBar / 最大化初值补查与事件闩锁(2026-09-28)', () =
     mockDesktop.value = false
     maximizeScenario(true)
     const subscribed = maximizeHarness.listeners
-    render(<GlobalTopBar />)
+    renderTopBar()
     await new Promise((r) => setTimeout(r, 0))
 
     expect(subscribed.length).toBe(0)

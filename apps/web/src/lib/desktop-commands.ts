@@ -27,6 +27,8 @@ export const DESKTOP_COMMANDS = {
   closeBrowserPipWindow: 'close_browser_pip_window',
   /** 把画中画窗口交还给系统浏览器(owner: tauri-bridge) */
   handoverBrowserPipWindow: 'handover_browser_pip_window',
+  /** 读取内置浏览器 dock 页签(owner: embedded-browser-dock) */
+  embeddedBrowserDockTabs: 'embedded_browser_dock_tabs',
   /** 建立远程传输连接(owner: remote-transport) */
   remoteTransportConnect: 'remote_transport_connect',
   /** 断开远程传输连接(owner: remote-transport) */

@@ -113,6 +113,7 @@ vi.mock('react-native', () => {
     return createElement(tag, dom, children as never)
   }
   return {
+    useColorScheme: () => 'light',
     View: rnEl('div'),
     Text: rnEl('span'),
     Pressable: rnEl('button'),

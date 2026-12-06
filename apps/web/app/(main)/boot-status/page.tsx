@@ -247,7 +247,7 @@ export default function BootStatusPage() {
       <BootStatusPanelGate />
       <BootStatusLiveRefresh />
       <div className="boot-status-frame pt-3 pb-4">
-        <section className="boot-status-card rounded-xl border border-border bg-card/80">
+        <section className="boot-status-card rounded-xl border border-border bg-card">
           <header className="boot-status-header flex flex-wrap items-center gap-2 px-3 pt-2 pb-1">
             {/* 豁免类别: 部署状态灯效果光(颜色取语义令牌,非层级投影) */}
             <span className="h-3 w-[3px] rounded-full bg-info shadow-[0_0_8px_color-mix(in_srgb,var(--color-info)_80%,transparent)]" />

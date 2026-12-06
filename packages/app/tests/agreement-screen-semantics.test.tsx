@@ -46,12 +46,15 @@ describe('AgreementScreen · 文档语义上屏', () => {
     const { container } = renderScreen()
     const headers = Array.from(container.querySelectorAll('[accessibilityrole="header"]'))
     expect(headers).toHaveLength(3)
-    expect(headers.map((h) => h.getAttribute('aria-level'))).toEqual(['1', '1', '2'])
-    expect(headers.map((h) => (h.textContent ?? '').trim())).toEqual([
-      '隐私政策',
-      '一、我们收集的信息',
-      '二、信息的使用',
-    ])
+    const textOf = (node: Element) => (node.textContent ?? '').trim()
+    const title = headers.find((h) => textOf(h) === '隐私政策')!
+    const h1 = headers.find((h) => textOf(h) === '一、我们收集的信息')!
+    const h2 = headers.find((h) => textOf(h) === '二、信息的使用')!
+    expect(title.getAttribute('aria-level')).toBe('1')
+    expect(h1.getAttribute('aria-level')).toBe('1')
+    expect(h2.getAttribute('aria-level')).toBe('2')
+    expect(headers.filter((h) => h.getAttribute('aria-level') === '1')).toHaveLength(2)
+    expect(headers.filter((h) => h.getAttribute('aria-level') === '2')).toHaveLength(1)
   })
 
   it('标题按 token 档位放大加粗: h1 20/700、h2 15/500', () => {
@@ -59,8 +62,8 @@ describe('AgreementScreen · 文档语义上屏', () => {
     const headers = Array.from(
       container.querySelectorAll('[accessibilityrole="header"]'),
     ) as HTMLElement[]
-    const h1 = headers[1]
-    const h2 = headers[2]
+    const h1 = headers.find((h) => (h.textContent ?? '').trim() === '一、我们收集的信息')!
+    const h2 = headers.find((h) => (h.textContent ?? '').trim() === '二、信息的使用')!
     expect(h1.style.fontSize).toBe('20px')
     expect(h1.style.lineHeight).toBe('28')
     expect(h1.style.fontWeight).toBe('700')

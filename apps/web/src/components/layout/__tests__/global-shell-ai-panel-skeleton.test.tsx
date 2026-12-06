@@ -72,6 +72,12 @@ vi.mock('@/components/ai/ai-side-panel', () => ({
   AISidePanel: () => <div data-testid="ai-side-panel-marker" />,
 }))
 
+// 2026-12-06 全量面修复:GlobalTopBar → TagsView → SearchBar 会经 search-input-rn
+// 拉入 RN 源码(Flow 语法),Vitest 解析不了。本测试只验 AI 面板首帧占位,搜索框用空替身。
+vi.mock('@/components/business', () => ({
+  SearchBar: () => null,
+}))
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
   usePathname: () => '/',

@@ -49,6 +49,7 @@ vi.mock('react-native', () => {
       p.children as never,
     )
   return {
+    useColorScheme: () => 'light',
     View,
     Text,
     Pressable,

@@ -15,8 +15,8 @@ const TOOLS_INIT = join(REPO_ROOT, 'apps/ai-service/app/tools/__init__.py')
 const MCP_SERVER = join(REPO_ROOT, 'apps/ai-service/app/services/mcp_server.py')
 
 describe('能力目录 v0', () => {
-  it('恰好 38 条能力', () => {
-    expect(CAPABILITY_CATALOG).toHaveLength(38)
+  it('恰好 39 条能力', () => {
+    expect(CAPABILITY_CATALOG).toHaveLength(39)
   })
 
   it('id 唯一且是 domain.verb 形态', () => {

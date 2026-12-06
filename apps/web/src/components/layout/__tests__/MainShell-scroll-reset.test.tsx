@@ -15,7 +15,10 @@ import { NextIntlClientProvider } from 'next-intl'
 const here = dirname(fileURLToPath(import.meta.url))
 const MESSAGES_ROOT = join(here, '../../../../../../packages/i18n/messages/web')
 function readMessages(locale: string): Record<string, unknown> {
-  return JSON.parse(readFileSync(join(MESSAGES_ROOT, `${locale}.json`), 'utf8')) as Record<string, unknown>
+  return JSON.parse(readFileSync(join(MESSAGES_ROOT, `${locale}.json`), 'utf8')) as Record<
+    string,
+    unknown
+  >
 }
 
 // 2026-11-10 回归:「右侧工作区向上偏移」根治验证。
@@ -59,14 +62,18 @@ function installScrollTopStore(el: HTMLElement, initial = 0) {
   })
 }
 
-function renderShell() {
-  const { container, rerender } = render(
+function shell() {
+  return (
     <NextIntlClientProvider locale="zh-CN" messages={readMessages('zh-CN') as never}>
       <MainShell>
         <div data-testid="page">page content</div>
       </MainShell>
-    </NextIntlClientProvider>,
+    </NextIntlClientProvider>
   )
+}
+
+function renderShell() {
+  const { container, rerender } = render(shell())
   const main = container.querySelector<HTMLElement>('#main')
   if (!main) throw new Error('main 滚动容器未渲染')
   return { main, rerender }
@@ -91,11 +98,7 @@ describe('MainShell 路由切换滚动归零(工作区向上偏移根治)', () =
 
     act(() => {
       mockPathname.value = '/admin/relay/account-pool'
-      rerender(
-        <MainShell>
-          <div data-testid="page">page content</div>
-        </MainShell>,
-      )
+      rerender(shell())
     })
     expect(main.scrollTop, '路由切换后 scrollTop 必须归零,新页面顶部不得被顶出可视区').toBe(0)
   })
@@ -109,11 +112,7 @@ describe('MainShell 路由切换滚动归零(工作区向上偏移根治)', () =
     })
 
     act(() => {
-      rerender(
-        <MainShell>
-          <div data-testid="page">page content</div>
-        </MainShell>,
-      )
+      rerender(shell())
     })
     expect(main.scrollTop, '同路由重渲染(如筛选/翻页)不得重置滚动位置').toBe(300)
   })

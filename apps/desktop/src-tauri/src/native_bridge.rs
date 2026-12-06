@@ -24,6 +24,10 @@ pub const BRIDGE_COMMANDS: &[&str] = &[
     "open_browser_pip_window",
     "close_browser_pip_window",
     "handover_browser_pip_window",
+    "embedded_browser_dock_tabs",
+    "remote_transport_connect",
+    "remote_transport_disconnect",
+    "remote_transport_status",
     "set_tray_always_visible",
     "set_caption_button_theme",
     "open_admin_window",
@@ -84,7 +88,7 @@ mod tests {
     #[test]
     fn digest_matches_web_contract() {
         // 这个常量由 web 侧同名算法算出;两边任何一侧改算法/改清单都会在这里红。
-        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "7547ee14");
+        assert_eq!(bridge_method_digest(BRIDGE_COMMANDS), "5f4a083d");
     }
 
     #[test]

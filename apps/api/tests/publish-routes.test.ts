@@ -3,10 +3,10 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * publish-routes 单测(P0-5 13 平台发布 adapter 可用性,2026-07-30 立)。
+ * publish-routes 单测(P0-5 12 平台发布 adapter 可用性,2026-07-30 立)。
  *
  * 覆盖点:
- * - PLATFORM_REGISTRY:13 平台元数据完整性(platformId 唯一、status 取值合法、needsBrowser 与 status 一致)
+ * - PLATFORM_REGISTRY:12 平台元数据完整性(platformId 唯一、status 取值合法、needsBrowser 与 status 一致)
  * - findPlatformEntry:命中 / 未命中
  * - computeDryRunResults:implemented → canPublish=true,needs_browser/needs_oauth/needs_sdk → false
  * - GET /publish/adapters/status:本地端点返回完整矩阵 + summary 统计
@@ -126,7 +126,7 @@ function makeReply(): FastifyReply & { sentPayload: unknown; sentStatus: number 
   return reply
 }
 
-describe('publish-routes — 13 平台发布 adapter 可用性', () => {
+describe('publish-routes — 12 平台发布 adapter 可用性', () => {
   beforeEach(() => {
     vi.clearAllMocks()
   })
@@ -135,12 +135,11 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
   // 1. PLATFORM_REGISTRY 元数据完整性
   // ===========================================================================
   describe('PLATFORM_REGISTRY 元数据完整性', () => {
-    it('13 平台已注册(platformId 唯一)', async () => {
+    it('12 平台已注册(platformId 唯一)', async () => {
       await publishRoutes(buildMockServer().server, {})
       // 直接测 findPlatformEntry 间接验证注册表
       const ids = [
         'zhihu',
-        'medium',
         'youtube',
         'bilibili',
         'wechat',
@@ -148,7 +147,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         'douyin',
         'kuaishou',
         'weibo',
-        'zhihu',
         'csdn',
         'juejin',
         'xiaohongshu',
@@ -158,7 +156,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         const entry = findPlatformEntry(id)
         expect(entry, `platformId=${id} 应在注册表中`).toBeDefined()
       }
-      // 总数 = 14(13 独立平台 + 视频号)
+      // 总数 = 14(12 独立平台 + 视频号)
       // findPlatformEntry 逐个验证已覆盖唯一性
     })
 
@@ -166,7 +164,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       // 通过 findPlatformEntry 反查每项,确认无重复 id
       const allIds = [
         'zhihu',
-        'medium',
         'youtube',
         'bilibili',
         'wechat',
@@ -174,7 +171,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         'douyin',
         'kuaishou',
         'weibo',
-        'zhihu',
         'csdn',
         'juejin',
         'xiaohongshu',
@@ -196,7 +192,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       ]
       const allIds = [
         'zhihu',
-        'medium',
         'youtube',
         'bilibili',
         'wechat',
@@ -204,7 +199,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         'douyin',
         'kuaishou',
         'weibo',
-        'zhihu',
         'csdn',
         'juejin',
         'xiaohongshu',
@@ -219,7 +213,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
     it('needs_browser status 的 needsBrowser=true,其他 status 的 needsBrowser=false', () => {
       const allIds = [
         'zhihu',
-        'medium',
         'youtube',
         'bilibili',
         'wechat',
@@ -227,7 +220,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         'douyin',
         'kuaishou',
         'weibo',
-        'zhihu',
         'csdn',
         'juejin',
         'xiaohongshu',
@@ -246,7 +238,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
     it('每项 setupHint 含 docs/PUBLISH_SETUP.md 引用', () => {
       const allIds = [
         'zhihu',
-        'medium',
         'youtube',
         'bilibili',
         'wechat',
@@ -254,7 +245,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         'douyin',
         'kuaishou',
         'weibo',
-        'zhihu',
         'csdn',
         'juejin',
         'xiaohongshu',
@@ -269,7 +259,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
     it('非浏览器平台至少 1 个凭据字段;浏览器平台由 Cookie 捕获提供', () => {
       const allIds = [
         'zhihu',
-        'medium',
         'youtube',
         'bilibili',
         'wechat',
@@ -277,7 +266,6 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         'douyin',
         'kuaishou',
         'weibo',
-        'zhihu',
         'csdn',
         'juejin',
         'xiaohongshu',
@@ -319,7 +307,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
   // 3. GET /publish/adapters/status — 本地端点返回矩阵
   // ===========================================================================
   describe('GET /publish/adapters/status', () => {
-    it('返回 14 项 + summary 统计 + 全部字段', async () => {
+    it('返回 12 项 + summary 统计 + 全部字段', async () => {
       const { server, handlers } = buildMockServer()
       await publishRoutes(server, {})
 
@@ -352,17 +340,17 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
         }
       }
       expect(payload.code).toBe(0)
-      expect(payload.data.count).toBe(14)
-      expect(payload.data.items.length).toBe(14)
-      expect(payload.data.summary.total).toBe(14)
+      expect(payload.data.count).toBe(12)
+      expect(payload.data.items.length).toBe(12)
+      expect(payload.data.summary.total).toBe(12)
       expect(
         payload.data.summary.implemented +
           payload.data.summary.needsBrowser +
           payload.data.summary.needsOauth +
           payload.data.summary.needsSdk,
-      ).toBe(14)
-      // 验证 implemented >= 7(至少有 zhihu/csdn/bilibili/wechat/toutiao/douyin/kuaishou)
-      expect(payload.data.summary.implemented).toBeGreaterThanOrEqual(7)
+      ).toBe(12)
+      // 验证 implemented >= 5(bilibili/wechat/toutiao/douyin/kuaishou)
+      expect(payload.data.summary.implemented).toBeGreaterThanOrEqual(5)
       // 验证 needsBrowser >= 6(weibo/zhihu/csdn/juejin/xiaohongshu/shipinhao)
       expect(payload.data.summary.needsBrowser).toBeGreaterThanOrEqual(6)
       // 验证 needsOauth >= 1(youtube)
@@ -433,9 +421,9 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       }
       expect(payload.code).toBe(0)
       expect(payload.data.dryRun).toBe(true)
-      expect(payload.data.results.length).toBe(14) // 默认对所有平台 dry-run
-      expect(payload.data.summary.total).toBe(14)
-      expect(payload.data.summary.canPublishNow + payload.data.summary.needsSetup).toBe(14)
+      expect(payload.data.results.length).toBe(12) // 默认对所有平台 dry-run
+      expect(payload.data.summary.total).toBe(12)
+      expect(payload.data.summary.canPublishNow + payload.data.summary.needsSetup).toBe(12)
     })
 
     it('query.dryRun=true 也触发短路', async () => {
@@ -460,7 +448,7 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       const handler = handlers.get('POST /publish/tasks')
       const reply = makeReply()
       const req = makeRequest(
-        { dryRun: true, platforms: ['csdn', 'medium', 'unknown-xyz'] },
+        { dryRun: true, platforms: ['csdn', 'wechat', 'unknown-xyz'] },
         {},
         {},
       )
@@ -477,10 +465,10 @@ describe('publish-routes — 13 平台发布 adapter 可用性', () => {
       const csdn = payload.data.results.find((r) => r.platformId === 'csdn')!
       expect(csdn.status).toBe('needs_browser')
       expect(csdn.canPublish).toBe(false)
-      // medium = implemented → canPublish=true
-      const medium = payload.data.results.find((r) => r.platformId === 'medium')!
-      expect(medium.status).toBe('implemented')
-      expect(medium.canPublish).toBe(true)
+      // wechat = implemented → canPublish=true
+      const wechat = payload.data.results.find((r) => r.platformId === 'wechat')!
+      expect(wechat.status).toBe('implemented')
+      expect(wechat.canPublish).toBe(true)
       // unknown-xyz → needs_sdk(未知平台),canPublish=false
       const unknown = payload.data.results.find((r) => r.platformId === 'unknown-xyz')!
       expect(unknown.status).toBe('needs_sdk')

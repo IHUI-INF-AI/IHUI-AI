@@ -221,7 +221,7 @@ export function HomeRoi() {
               </p>
 
               {/* 计算公式 — monospace 风格 */}
-              <p className="mt-auto rounded bg-background/60 px-2 py-1.5 font-mono text-size-badge leading-relaxed text-muted-foreground/60 min-[640px]:text-size-badge">
+              <p className="mt-auto rounded bg-background px-2 py-1.5 font-mono text-size-badge leading-relaxed text-muted-foreground/60 min-[640px]:text-size-badge">
                 {calculation}
               </p>
             </RevealOnView>
