@@ -32990,7 +32990,10 @@
       "searchEmpty": "No matching results; try different keywords",
       "uploadFailed": "The upload failed, possibly a size limit or network interruption",
       "listServiceError": "The list failed to load, possibly a temporary service hiccup",
-      "genericUnknown": "An unexpected problem occurred"
+      "genericUnknown": "An unexpected problem occurred",
+      "loginSessionExpired": "Your login session has expired; please sign in again",
+      "uploadTooLarge": "The file exceeds the size limit",
+      "listEmptyFiltered": "The current filters are too narrow and matched nothing"
     },
     "step": {
       "relogin": "Sign in again",
@@ -33003,7 +33006,9 @@
       "repurchase": "Start the payment again",
       "shortenQuery": "Shorten or simplify your keywords",
       "browse": "Browse recommended content",
-      "checkFileSize": "Check whether the file exceeds the size limit"
+      "checkFileSize": "Check whether the file exceeds the size limit",
+      "compressFile": "Compress or crop the file and try again",
+      "clearFilter": "Clear the filters to see everything"
     },
     "planRun": "Run repair plan",
     "planConfirmTitle": "Confirm repair plan",

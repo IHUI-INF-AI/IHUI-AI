@@ -32990,7 +32990,10 @@
       "searchEmpty": "一致する結果が見つかりません。別のキーワードをお試しください",
       "uploadFailed": "ファイルのアップロードに失敗しました。サイズ超過か通信断の可能性があります",
       "listServiceError": "リストの読み込みに失敗しました。一時的なサービス不調の可能性があります",
-      "genericUnknown": "予期しない問題が発生しました"
+      "genericUnknown": "予期しない問題が発生しました",
+      "loginSessionExpired": "ログイン状態の有効期限が切れています。再度ログインしてください",
+      "uploadTooLarge": "ファイルサイズが上限を超えています",
+      "listEmptyFiltered": "現在の絞り込み条件が狭すぎて、一致する内容がありません"
     },
     "step": {
       "relogin": "もう一度ログイン",
@@ -33003,7 +33006,9 @@
       "repurchase": "もう一度支払う",
       "shortenQuery": "キーワードを短く簡潔にする",
       "browse": "おすすめコンテンツを見る",
-      "checkFileSize": "ファイルサイズが上限を超えていないか確認"
+      "checkFileSize": "ファイルサイズが上限を超えていないか確認",
+      "compressFile": "ファイルを圧縮またはトリミングしてから再試行してください",
+      "clearFilter": "絞り込み条件をクリアして全体を確認してください"
     },
     "planRun": "修復プランを実行",
     "planConfirmTitle": "修復プランの実行確認",

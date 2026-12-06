@@ -62,6 +62,8 @@ import type {
 /** causeCode(后端受控词表)→ 五语词条。未知码回落 genericUnknown,绝不回显裸码。 */
 function causeText(code: string, t: ReturnType<typeof useTranslations>): string {
   switch (code) {
+    case 'login.session_expired':
+      return t('cause.loginSessionExpired')
     case 'login.oauth_denied':
       return t('cause.loginOauthDenied')
     case 'login.callback_failed':
@@ -76,8 +78,12 @@ function causeText(code: string, t: ReturnType<typeof useTranslations>): string 
       return t('cause.searchEmpty')
     case 'upload.failed':
       return t('cause.uploadFailed')
+    case 'upload.too_large':
+      return t('cause.uploadTooLarge')
     case 'list.service_error':
       return t('cause.listServiceError')
+    case 'list.empty_filtered':
+      return t('cause.listEmptyFiltered')
     default:
       return t('cause.genericUnknown')
   }
@@ -108,6 +114,10 @@ function stepText(id: string, t: ReturnType<typeof useTranslations>): string | n
       return t('step.browse')
     case 'check_file_size':
       return t('step.checkFileSize')
+    case 'compress_file':
+      return t('step.compressFile')
+    case 'clear_filter':
+      return t('step.clearFilter')
     default:
       return null
   }
