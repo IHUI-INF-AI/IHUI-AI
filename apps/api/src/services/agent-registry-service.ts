@@ -56,9 +56,18 @@ export interface AgentRegistryActor {
 }
 
 export interface AgentDefinitionStats {
+  /** 近 7 天派单次数 */
   runs7d: number
+  /** 累计派单次数（不受 7 天窗口限制） */
+  runsTotal: number
+  /** 近 7 天成功率（0-1，四舍五入到 4 位） */
   successRate: number
+  /** 近 7 天消耗积分 */
   costPoints7d: string
+  /** 最近一次派单时刻（ISO；从未派过为 null） */
+  lastRunAt: string | null
+  /** 最近一次派单结局（succeeded/failed/...；从未派过为 null） */
+  lastRunStatus: string | null
 }
 
 /** 定义的对外视图。systemPrompt 只在详情里返回，列表不返回。 */
@@ -451,10 +460,14 @@ export async function listAgentDefinitions(
   if (query.teamId !== undefined) filters.push(eq(agentDefinitions.teamId, query.teamId))
   if (query.search !== undefined && query.search.trim() !== '') {
     const term = `%${query.search.trim()}%`
+    // 搜索面四字段（2026-12-06 扩维）：用户记不住机器名，常说"写周报的""审查的"，
+    // 因此把描述与角色也纳入；role 是枚举值（reviewer/coder…），英文词也能命中。
     filters.push(
       or(
         sql`${agentDefinitions.name} ILIKE ${term}`,
         sql`${agentDefinitions.displayName} ILIKE ${term}`,
+        sql`${agentDefinitions.description} ILIKE ${term}`,
+        sql`${agentDefinitions.role} ILIKE ${term}`,
       ),
     )
   }
@@ -512,21 +525,26 @@ export async function listAgentDefinitions(
 
   const statsByDefinition = new Map<string, AgentDefinitionStats>()
   if (pageRows.length > 0) {
+    const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    // 一次 group by 拿全六项（2026-12-06）：7 天窗口用 filter/条件聚合在库内算，
+    // 不再用 where 砍掉时间窗口 —— 否则"累计次数/最近一次"会退化成"近 7 天"。
     const statRows = await db
       .select({
         definitionId: agentRuns.definitionId,
-        runs7d: sql<number>`count(*)::int`,
-        successRate: sql<string>`coalesce(avg(case when ${agentRuns.status} = 'succeeded' then 1.0 else 0.0 end), 0)::text`,
-        costPoints7d: sql<string>`coalesce(sum(${agentRuns.costPoints}), 0)::text`,
+        runsTotal: sql<number>`count(*)::int`,
+        runs7d: sql<number>`count(*) filter (where ${agentRuns.createdAt} >= ${since7d})::int`,
+        successRate: sql<string>`coalesce(avg(case when ${agentRuns.createdAt} >= ${since7d} then (case when ${agentRuns.status} = 'succeeded' then 1.0 else 0.0 end) end), 0)::text`,
+        costPoints7d: sql<string>`coalesce(sum(case when ${agentRuns.createdAt} >= ${since7d} then ${agentRuns.costPoints} else 0 end), 0)::text`,
+        lastRunAt: sql<Date | null>`max(${agentRuns.createdAt})`,
+        lastRunStatus: sql<
+          string | null
+        >`(array_agg(${agentRuns.status} order by ${agentRuns.createdAt} desc))[1]`,
       })
       .from(agentRuns)
       .where(
-        and(
-          inArray(
-            agentRuns.definitionId,
-            pageRows.map((row) => row.id),
-          ),
-          gte(agentRuns.createdAt, new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)),
+        inArray(
+          agentRuns.definitionId,
+          pageRows.map((row) => row.id),
         ),
       )
       .groupBy(agentRuns.definitionId)
@@ -534,8 +552,11 @@ export async function listAgentDefinitions(
       if (!stat.definitionId) continue
       statsByDefinition.set(stat.definitionId, {
         runs7d: stat.runs7d,
+        runsTotal: stat.runsTotal,
         successRate: Math.round(Number(stat.successRate) * 10_000) / 10_000,
         costPoints7d: stat.costPoints7d,
+        lastRunAt: stat.lastRunAt ? new Date(stat.lastRunAt).toISOString() : null,
+        lastRunStatus: stat.lastRunStatus,
       })
     }
   }
