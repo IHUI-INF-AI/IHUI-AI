@@ -9,11 +9,10 @@
 """
 
 
-from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
-
 import pytest
 
 import app.services.agent_loop_v2 as _loop_mod
+from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
 
 
 @pytest.fixture(autouse=True)

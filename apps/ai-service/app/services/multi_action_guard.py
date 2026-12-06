@@ -19,6 +19,7 @@ from __future__ import annotations
 
 import re
 from collections.abc import Iterable
+from typing import Any
 
 # 动作动词按“长词优先”排列,避免 `查询` 被 `查` 抢先匹配成两个动作。
 _ACTION_VERB = re.compile(
@@ -131,7 +132,7 @@ def is_write_intent_goal(goal: str) -> bool:
     return has_command and bool(_WRITE_INTENT_BARE.search(text))
 
 
-def tool_names_of(schema: Iterable[dict] | None) -> set[str]:
+def tool_names_of(schema: Iterable[dict[str, Any]] | None) -> set[str]:
     """从 loop_v2 的 tools_schema 提取可用工具名(兼容 function 包裹与扁平两种形态)。"""
     names: set[str] = set()
     for item in schema or ():

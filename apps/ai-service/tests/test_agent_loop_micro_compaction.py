@@ -22,6 +22,9 @@ from __future__ import annotations
 import json
 import math
 
+import pytest
+
+import app.services.agent_loop_v2 as _loop_mod
 from app.core.context_compaction import MICRO_COMPACT_PLACEHOLDER, estimate_messages_tokens
 from app.core.tunables import (
     RECLAIM_KEEP_RECENT_ROUNDS,
@@ -33,10 +36,6 @@ from app.services.agent_loop_v2 import (
     AgentLoopV2,
     ToolDefinition,
 )
-
-import pytest
-
-import app.services.agent_loop_v2 as _loop_mod
 
 
 @pytest.fixture(autouse=True)

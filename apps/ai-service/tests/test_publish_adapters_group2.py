@@ -15,12 +15,10 @@
 
 from __future__ import annotations
 
-import xml.etree.ElementTree as ET
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
 
 import httpx
-import pytest
 
 from app.services.publish.adapters.toutiao import ToutiaoAdapter
 from app.services.publish.adapters.wechat import WechatAdapter

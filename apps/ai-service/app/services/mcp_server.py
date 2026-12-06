@@ -11263,11 +11263,6 @@ from ..tools import (
 from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
 )
-# 2026-12-05(抖音作品库):官方 CLI 只读本人作品/官方文本/收藏。
-# 只走当前 IHUI 用户已绑定的账号,不发布、不评论、不进账号池。
-from ..tools import (  # noqa: E402
-    read_douyin_account as _read_douyin_account,
-)
 from ..tools import (  # noqa: E402
     list_publish_tasks as _list_publish_tasks,
 )
@@ -11285,6 +11280,12 @@ from ..tools import (  # noqa: E402
 )
 from ..tools import (  # noqa: E402
     publish_preflight as _publish_preflight,
+)
+
+# 2026-12-05(抖音作品库):官方 CLI 只读本人作品/官方文本/收藏。
+# 只走当前 IHUI 用户已绑定的账号,不发布、不评论、不进账号池。
+from ..tools import (  # noqa: E402
+    read_douyin_account as _read_douyin_account,
 )
 from ..tools import (  # noqa: E402
     search_knowledge as _search_knowledge,
@@ -21031,15 +21032,6 @@ def _install_master_tools() -> None:
     from .master_tools.registry import (
         agent_registry_tool,
     )
-    from .master_tools.tool_pack import (
-        DESCRIPTION as _pack_desc,
-    )
-    from .master_tools.tool_pack import (
-        INPUT_SCHEMA as _pack_schema,
-    )
-    from .master_tools.tool_pack import (
-        master_tool_pack,
-    )
     from .master_tools.subagent_pack import (
         DESCRIPTION as _subagent_desc,
     )
@@ -21048,6 +21040,15 @@ def _install_master_tools() -> None:
     )
     from .master_tools.subagent_pack import (
         subagent_tool_pack,
+    )
+    from .master_tools.tool_pack import (
+        DESCRIPTION as _pack_desc,
+    )
+    from .master_tools.tool_pack import (
+        INPUT_SCHEMA as _pack_schema,
+    )
+    from .master_tools.tool_pack import (
+        master_tool_pack,
     )
 
     def _identity(arguments: dict[str, Any]) -> str:

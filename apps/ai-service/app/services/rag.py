@@ -443,7 +443,9 @@ class RAGService:
         # 2026-12-05:批量 embedding —— 逐条 embed 会把远端调用放大 N 倍
         # (零付费红线);embed_many 先批量查缓存,未命中的一次批量请求补齐。
         embeddings = await vector_memory.embed_many(child_texts)
-        for child, child_text, embedding in zip(result.children, child_texts, embeddings):
+        for child, child_text, embedding in zip(
+            result.children, child_texts, embeddings, strict=False
+        ):
             parent_text = parents_by_id[child.parent_id or ""].text.strip()
             entry_id = _uuid.uuid4().hex
             entry: dict[str, Any] = {

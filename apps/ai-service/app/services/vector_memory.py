@@ -502,8 +502,12 @@ class VectorMemoryStore:
             try:
                 from ..core.llm_gateway import llm_gateway
 
-                fresh = await llm_gateway.embed_batch(
-                    [texts[i] for i in missing], model=used_model
+                # llm_gateway 只有单条 embed(没有 embed_batch):并发发出后保持原顺序;
+                # 任一失败即整批降级 hash(与旧批量语义一致,不做半真半假的混合向量)。
+                fresh = list(
+                    await asyncio.gather(
+                        *(llm_gateway.embed(texts[i], model=used_model) for i in missing)
+                    )
                 )
             except Exception as e:
                 logger.warning(

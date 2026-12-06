@@ -14,9 +14,9 @@ from typing import Any
 
 import pytest
 
-from app.services.mcp_server import mcp_server
 from app.services.master_tools import subagent_pack
 from app.services.master_tools.subagent_pack import subagent_tool_pack
+from app.services.mcp_server import mcp_server
 
 pytestmark = pytest.mark.asyncio
 
