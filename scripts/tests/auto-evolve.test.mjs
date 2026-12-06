@@ -1727,6 +1727,24 @@ test('Ⓛ 工序第 0 步:第 1 轮就要发出工具调用本身,且排在第 1
   )
 })
 
+test('Ⓠ 会话单通道排队闸:派发前抢槽、起会话后必放、等不到归施工级故障(2026-12-06 立)', () => {
+  const src = readFileSync(new URL('../auto-evolve.mjs', import.meta.url), 'utf8')
+  const iAcq = src.indexOf('acquireSessionSlot({')
+  const iSpawn = src.indexOf("spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)]")
+  assert.ok(iAcq > 0, '抢槽调用被摘掉了 ⇒ 并发撞墙会重新出现')
+  assert.ok(iSpawn > iAcq, '抢槽必须排在起会话之前(事后抢等于没抢)')
+  const tail = src.slice(iSpawn, iSpawn + 1500)
+  assert.ok(
+    tail.includes('releaseSessionSlot(slot.handle)'),
+    '起会话之后必须放槽(异常/超时都要放,否则一次崩溃永久堵死整条通道)',
+  )
+  // 反向锁:等不到时必须归 transport —— 否则又变成"票的失败",好票照样被封。
+  assert.ok(
+    /slot\.ok[\s\S]{0,900}failureKind: 'transport'/.test(src),
+    '排队超时那支必须按施工级故障返回(不占票额、不算票连败)',
+  )
+})
+
 test('ⓚ 轮级终局档(RP-66):满 N 轮落一枚不带票头的档、按串只喊一次、门限取不到不猜', () => {
   const faceRows = (n) =>
     Array.from({ length: n }, (_, i) => ({

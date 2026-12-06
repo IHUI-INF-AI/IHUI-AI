@@ -61,6 +61,9 @@ import { runCodeEval, compareCodeEval } from './private-code-eval.mjs'
 import { runLayeredRulerSync, writeRulerDownweight, isRulerDownweighted } from './autonomy-layered-ruler.mjs'
 // 票键唯一实现(§0.6 单一真相源):本器不再自持一份,改从 lib 收口处取,转出保持既有导出面不变。
 import { ticketKeyOf } from './lib/ticket-key.mjs'
+// 会话单通道排队闸(2026-12-06 立):上游并发会话上限是**全账号**口径,本机同时开两个会话
+// 只会互相撞墙(TM.00001041),撞出来的那班会被冤记成票的失败。闸门与判活口径住 lib。
+import { acquireSessionSlot, releaseSessionSlot } from './lib/session-slot.mjs'
 // 自我面核验复用门 299 的清单解析器(§0.6:锚点表与"锚点怎么算命中"只有一份实现)
 import { __test__ as INV_SELF } from './check-autonomy-invariants.mjs'
 const invParse = INV_SELF.parseInvariants
@@ -2136,17 +2139,51 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '') {
   })
   const rt = normalizeSessionRuntime(filled)
   const cmd = rt.cmd
+  // 2026-12-06:单通道排队闸 —— 抢不到就排队,等到上限仍轮不上就按施工级故障返回
+  // (failureKind=transport:不占票额、不算票连败),下一轮再来,绝不硬挤成 400。
+  const slot = acquireSessionSlot({
+    root: ROOT,
+    owner: `auto-evolve:${key}`,
+    maxWaitMs: Number(gates.sessionSlotWaitMs ?? 15 * 60_000),
+    staleMs: (Number(gates.maxSessionMinutes) + 10) * 60_000,
+  })
+  if (!slot.ok) {
+    return {
+      action: 'runner-unavailable',
+      failureKind: 'transport',
+      exitCode: null,
+      durationMs: 0,
+      why: `会话排队超时:${slot.why};持有者=${slot.holder?.owner ?? '未知'}`,
+      tokens: null,
+      tokensMeasured: false,
+      costUsd: null,
+      transcript: null,
+      stopReason: 'slot-timeout',
+      providerError: null,
+      writeOk: null,
+      writeTried: null,
+      wrotePaths: null,
+      runtimeNormalized: rt.replaced,
+      runtimeWhy: rt.why,
+    }
+  }
   const t0 = Date.now()
   // windowsVerbatimArguments 必带(同 probe:node 对 cmd.exe 的默认引用改写会毁模板内引号)
-  const r = spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    cwd: ROOT,
-    windowsHide: true,
-    windowsVerbatimArguments: true,
-    timeout: gates.maxSessionMinutes * 60_000,
-    env: { ...process.env, IHUI_SKIP_WORKSPACE_DIFF: '1' },
-    encoding: 'utf8',
-  })
+  let r
+  try {
+    r = spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ROOT,
+      windowsHide: true,
+      windowsVerbatimArguments: true,
+      timeout: gates.maxSessionMinutes * 60_000,
+      env: { ...process.env, IHUI_SKIP_WORKSPACE_DIFF: '1' },
+      encoding: 'utf8',
+    })
+  } finally {
+    // 成功、失败、超时、抛错都必须把槽位放掉 —— 否则一次异常就永久堵死整条会话通道。
+    releaseSessionSlot(slot.handle)
+  }
   try {
     unlinkSync(promptFile)
   } catch {
