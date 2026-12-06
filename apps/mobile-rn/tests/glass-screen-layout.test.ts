@@ -103,7 +103,7 @@ describe('统一页头布局', () => {
     expect(headerCalls).toBeGreaterThanOrEqual(200)
 
     const glassScreens = screens.filter((file) => read(file).includes('<GlassScreen'))
-    expect(glassScreens.length).toBeGreaterThanOrEqual(95)
+    expect(glassScreens.length).toBeGreaterThanOrEqual(180)
 
     for (const file of [
       'packages/app/src/features/about/AboutScreen.tsx',

@@ -89,4 +89,14 @@
 - **提交**：`7870a853a`（标题容器）、`7e2e1de43`（22 页扩面），均已推送 `origin/main` 与 `gitee/main`，推送后核对两支 tip 同为 `7e2e1de43`。
 - **真机复验未判定**：本轮 `adb devices` 只剩 `emulator-5554`（按用户要求不使用模拟器），无线真机 `192.168.1.249:42819` 不可达、mDNS 无服务，因此没有新增真实设备截图；不以模拟器或合成图冒充验收。
 
+## 2026-12-06 统一页头收口（第八刀：GlassScreen 覆盖 96→185）
+
+- **共享页头口径已全量收口**：`packages/app/src/features/**/*Screen.tsx` 现读 283 个，`<GlassHeader>` 调用点 269 个；仍带 `BackChevron` 但未用 `GlassHeader` 的自绘页头为 **0** 个。也就是说二级页标题、返回键、右侧动作已经只剩 `GlassHeader` 一条布局事实源，页面不再各自写 padding / 字号 / 标题位置。
+- **GlassScreen 页面从 96 增至 185**：本日共四批扩面。第一批 32 个「根容器首子节点就是 GlassHeader」的页面，加 `ActivityScreen`、`KnowledgePlanetScreen` 两个手工迁移，96→131；第二批 40 个「根 ScrollView 首子节点为 GlassHeader」及「根 View 无内边距且直接挂纵向滚动体」的页面，131→171；第三批 11 个静态/表单 View 页，171→182；第四批 3 个页头被单层 View 包住或根容器带水平内边距的页面（图库、图生模板、注册），182→185。
+- **剩余 98 个未套 GlassScreen 的页面不是漏收页头**：其中 70 个已用 `GlassHeader`，但页头位于条件分支、ScrollView 内部、内容英雄区或根容器带全向内边距，强行抽出会改变页面布局；另外 28 个是无页头的登录、视频播放、直播间、沉浸内容等页面。`LettersScreen`、`EduAiHubScreen`、`AgentMarketScreen`、`SearchHistoryScreen`、`SearchScreen`、`MasterScreen`、`CarteScreen` 等属于需要逐页重排正文内边距或条件页头的类型，留作下一刀。
+- **验证（2026-12-06 19:40 现跑）**：`@ihui/mobile-rn` 与 `@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误；页头四套（`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render`）→ 26 passed；RN 全量 → 2050 passed / 20 failed（2070），失败文件仍是并行会话的 `app-root-background-focused-route`、`video-immersive-band`、`push-registrar-wired`、`chat-stream-execution-wiring`、`chat-stream-trace-id-rn-consume`、`d135-seam-wiring`、`input-area-model-props`、`shared-constants-alias-fidelity`、`t64-rn-message-flags`、`vip-purchase-order-contract`、`update-prompt-mandatory-block` 共 11 套，与本轮前三批前的失败集逐文件一致。
+- **覆盖棘轮**：`glass-screen-layout.test.ts` 的 `GlassScreen` 页面阈值从 95 抬到 180，后续只许在此之上增加，不能再把页面退回逐页手调。
+- **提交**：`9c658cd35`（32 页 + Activity/KnowledgePlanet）、`31275325c`（40 页）、`1b590263b`（11 个静态页）、`ff2110468`（图库/图生模板/注册 3 页）。前两笔已进入 `origin/main` 与 `gitee/main`；后两笔按当前分支链路继续推送。
+- **真机复验仍未判定**：`adb devices` 只有 `emulator-5554`，按用户要求不使用模拟器；mDNS 无无线真机服务，`192.168.1.249:42819` 不可达。因此本轮 185 页没有新增真实设备截图，不以模拟图、预览图或合成图冒充验收；玻璃折射/边缘受光/色散的最终观感仍需等真机重连后按页抽查。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
