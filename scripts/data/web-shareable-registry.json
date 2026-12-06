@@ -3,14 +3,14 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "web-richer": 25,
+    "web-richer": 21,
     "desktop-only": 59,
     "adopted": 18,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
-    "marketing": 2,
-    "not-a-screen": 1
+    "not-a-screen": 5,
+    "marketing": 2
   },
   "entries": [
     {
@@ -140,8 +140,8 @@
     },
     {
       "route": "developer/relay/subscriptions",
-      "verdict": "web-richer",
-      "reason": "SubscriptionsScreen 可承载但 Web 有套餐详情弹窗"
+      "verdict": "not-a-screen",
+      "reason": "Web 页是 API 套餐购买卡(三档价格/特性/下单跳收银台),共享屏 SubscriptionsScreen 是「我的订阅」列表;不同物"
     },
     {
       "route": "developer/relay/usage",
@@ -155,8 +155,8 @@
     },
     {
       "route": "developer/team",
-      "verdict": "web-richer",
-      "reason": "TeamScreen 有树/统计,但 Web 有排序栏与更多列,需逐项对"
+      "verdict": "not-a-screen",
+      "reason": "Web 页是开发者团队成员管理(邀请/改角色/移除),共享屏 TeamScreen 是分销团队(树状关系/业绩统计);同名不同物,共享会造出四不像"
     },
     {
       "route": "distribution",
@@ -195,8 +195,8 @@
     },
     {
       "route": "domains/edu",
-      "verdict": "web-richer",
-      "reason": "EduLeaveScreen props 未解析"
+      "verdict": "not-a-screen",
+      "reason": "Web 页实为 DomainHub 教育域入口(侧栏 eduGroup 的 11 个入口卡片),不是 EduLeaveScreen;两者不同物,收编等于换页"
     },
     {
       "route": "ecosystem/connectors",
@@ -370,8 +370,8 @@
     },
     {
       "route": "models/groups",
-      "verdict": "web-richer",
-      "reason": "GroupsScreen props 未解析"
+      "verdict": "not-a-screen",
+      "reason": "Web 页是模型分组统计的静态假数据(GROUPS 硬编码 5 条、无接口),共享屏 GroupsScreen 是「我的群组」增删改查;不同物,且该页本身要先接真数据"
     },
     {
       "route": "models/usage",
