@@ -2929,8 +2929,8 @@ class LLMGateway:
             real_model = (
                 settings.litellm_model
                 or settings.litellm_fallback_model
-                # 2026-10-26:stepfun 永久退役(见 _default_model_chain 注释)
-                or "agnes/agnes-2.5-flash"
+                # 2026-12-07:末位占位改为号池实测腿(原 agnes 已摘除)
+                or "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite"
             )
             logger.info("[llm_gateway] model=%r 占位(实际路由在 complete() 入口处理),占位模型 %r",
                        model, real_model)

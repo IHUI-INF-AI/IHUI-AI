@@ -82,17 +82,13 @@ class Settings(BaseSettings):
     # 注意:这是 max 边界(压长不抬短);极短探测请求仍保留原值,不受 min 抬升。
     multi_agent_wait_max_timeout_ms: int = 60000
 
-    # 默认主力模型(D208 修复,2026-10-01):stepfun/step-router-v1 退役为默认链首选。
-    # D150 真机探针实证:step-router-v1 经 auto-route 落到 llm7/gpt-oss:20b → 上游
-    # InternalServerError,新注册用户首条消息直接报错;gemini/gemini-3.8-flash 对全新
-    # 账号全轨成功(见 docs/benchmark-evidence/2026-10/d150-runtime-reconciliation.md 轨 A)。
-    litellm_model: str = "gemini/gemini-3.8-flash"
+    # 默认主力模型:号池实测 200 腿(.env LITELLM_MODEL 覆盖本默认值)。
+    litellm_model: str = "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite"
     # 外部 Anthropic 兼容客户端透传的 model 名(如 claude-sonnet-4-5)不是本池可解析
     # 的 id 时,Anthropic 兼容端点回落到该模型;为空 = 不回落(保持原 model)。
     anthropic_compat_default_model: str = ""
-    # 默认链同族兜底(D208):首选不可用时(auto-route 降级/候选池为空)退到该模型,
-    # 同为 D150 当轮实测健康档(轨 B @cf/zai-org/glm-4.7-flash 全轨成功)。
-    litellm_fallback_model: str = "@cf/zai-org/glm-4.7-flash"
+    # 默认链同族兜底:首选不可用时(auto-route 降级/候选池为空)退到该号池实测腿。
+    litellm_fallback_model: str = "ihui_relay/raccoon/sn-qwen4-max"
     # Agent tool loop 最大轮数(被 llm.py /llm/complete/stream 读取,2026-07-24 修复硬编码 3 的 bug)
     # 8 轮可覆盖"截图→识别→点击→再截图→输入→提交"等多步操作,同时留 2 轮余量防失控
     max_agent_iterations: int = 8
