@@ -7,6 +7,7 @@
 ## 任务
 - [ ] O93 文档: 生成 2026-12-06 自治环全链路读数日报 docs/engineering/autonomy/2026-12-06.md:**直接 write_file 新建**(目录不存在会自动创建,禁止先 list_dir docs 或 state);只读三处:`guardian-pacemaker.heartbeat.json`、`mainline-sync.heartbeat.json`、`auto-evolve-ledger.jsonl` 末 5 条;最多 3 次读工具,随后必须动笔;报告写四节:守护者/主线/派发/未通过项,每节带读到的 ts 或 mtime;验收:文件存在、读数可回查、不碰业务代码。
 ## 号段租约登记区(取号器专用,千段租约制)
+- [x] D43 〔千段租约〕 本机=lichunchuan-a47da79b 段=D34~D43(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] G-55 〔千段租约〕 本机=lichunchuan-a47da79b 段=G-46~G-55(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] G-80 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=G-71~G-80(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
 - [x] D92 〔千段租约〕 本机=WIN-20251101PXT-d4634eb6 段=D83~D92(取号器专用行:占用面只取本行主键=段尾号 ⇒ 无租约感知的 max+1 落在段外;段内连号自段首起、由持有机取号器递增;段满由取号器另立下一段,占段撞号由 CAS 终止,不是让号自我循环)
@@ -18,3 +19,5 @@
 - [ ] G-71 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-05/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)
 
 - [ ] G-46 [auto-triage] API 5xx 错误签名聚类(POST /api/github-app/webhook 503)(登记@2026-12-06/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 118 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:POST /api/github-app/webhook → 503 POST /api/github-app/webhook -> 503)
+
+- [ ] D34 [auto-triage] API 5xx 错误签名聚类(GET /api/exchange-rates/live 503)(登记@2026-12-06/auto-triage;来源:api-logs 哨兵;证据:现象=24h 同签名 8 次;归属面=apps/api 路由/中间件(api_logs);最小修法=按签名复现该请求并补参数校验/错误处理;最近样本:GET /api/exchange-rates/live → 503 GET /api/exchange-rates/live -> 503 / FastifyError: Service Unavailable)
