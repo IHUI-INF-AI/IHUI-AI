@@ -17,7 +17,7 @@
   (NULL),它们里的能调通,漏掉就是"获取不全"。
 - 排除图像/语音/OCR/向量类(Codex 只吃对话)。
 - 能力字段按平台唯一判据 `apps/api/src/services/relay-model-spec.ts` 推导
-  (经 `scripts/ops/model-spec-export.mjs` 出口),不再对所有模型硬编码
+  (经 `apps/api/scripts/model-spec-export.mjs` 出口),不再对所有模型硬编码
   "128000 + 三档推理 + 纯文本"。
 - 上下文窗口取该模型所有配置里的 max(context_length) —— 同模型常有默认
   32000 的假值与真实 1M 两条并存,取小会把长对话切碎。
@@ -111,7 +111,7 @@ def load_specs(names: list[str]) -> dict:
     if not tsx.exists() or not node.exists():
         print(json.dumps({"warn": "tsx/node 不可用,能力字段退回默认"}, ensure_ascii=False), file=sys.stderr)
         return {}
-    proc = subprocess.run([str(node), str(tsx), "scripts/ops/model-spec-export.mjs"],
+    proc = subprocess.run([str(node), str(tsx), "apps/api/scripts/model-spec-export.mjs"],
                           input=inp, capture_output=True, text=True, encoding="utf-8", errors="ignore",
                           cwd=str(ROOT), timeout=120)
     if proc.returncode != 0:

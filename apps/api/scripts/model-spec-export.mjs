@@ -11,11 +11,11 @@
  * capabilities / contextWindow / maxOutputTokens / thinking。
  *
  * 调用姿势(必须经 tsx,普通 node 解析不了 .ts):
- *   echo '["Doubao-Seed-Code","claude-sonnet-5-5"]' | npx tsx scripts/ops/model-spec-export.mjs
+ *   echo '["Doubao-Seed-Code","claude-sonnet-5-5"]' | npx tsx apps/api/scripts/model-spec-export.mjs
  */
 
 import { readFileSync } from 'node:fs'
-import { deriveModelSpec } from '../../apps/api/src/services/relay-model-spec.ts'
+import { deriveModelSpec } from '../src/services/relay-model-spec.ts'
 
 const raw = readFileSync(0, 'utf8')
 const names = JSON.parse(raw)
