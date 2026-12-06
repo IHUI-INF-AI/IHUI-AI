@@ -1233,6 +1233,7 @@
     "network": "網路錯誤,請稍後重試"
   },
   "common": {
+    "askAi": "問 AI",
     "free": "免費",
     "backToTop": "回到頂部",
     "ok": "好的",

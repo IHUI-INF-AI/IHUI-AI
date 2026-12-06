@@ -16,12 +16,12 @@
  * 传输层字段名以 `packages/api-client/tests/favorites-field-contract.test.ts` 锁定的契约为准
  * (后端列叫 resource*,共享视图模型 FavoriteItemRow 叫 target*),只在这一处边界转换。
  */
-import { useCallback, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { getFavorites } from '@ihui/api-client'
-import { FavoriteScreen as SharedFavoriteScreen } from '@ihui/rn-app'
+import { AiAskScope, FavoriteScreen as SharedFavoriteScreen } from '@ihui/rn-app'
 import type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps } from '@ihui/types'
 import { deleteFavorite } from '../api/social'
 import { usePaginatedList, useRefreshOnFocus } from '../hooks'
@@ -151,6 +151,22 @@ export function useFavoriteScreenModel(): FavoriteScreenProps & { onRetry: () =>
 
 export function FavoriteScreen() {
   const model = useFavoriteScreenModel()
-  return <SharedFavoriteScreen {...model} colorScheme={model.colorScheme} onRetry={model.onRetry} />
+  const navigation = useNavigation<NavigationProp>()
+  const { t } = useI18n()
+  const askScope = useMemo(
+    () => ({
+      label: t('common.askAi'),
+      onAskAi: () =>
+        navigation.navigate('Chat', {
+          autoSendPrompt: '我在「我的收藏」页遇到空态,帮我判断原因并给出下一步该做什么。',
+        }),
+    }),
+    [navigation, t],
+  )
+  return (
+    <AiAskScope value={askScope}>
+      <SharedFavoriteScreen {...model} colorScheme={model.colorScheme} onRetry={model.onRetry} />
+    </AiAskScope>
+  )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

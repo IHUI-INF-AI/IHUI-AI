@@ -1233,6 +1233,7 @@
     "network": "ネットワークエラー"
   },
   "common": {
+    "askAi": "AI に聞く",
     "free": "無料",
     "backToTop": "一番上へ",
     "ok": "OK",

@@ -4,7 +4,7 @@
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { rnSpacing } from '@ihui/design-tokens'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { View, Text, ActivityIndicator } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { createNativeStackNavigator } from '@react-navigation/native-stack'
@@ -15,6 +15,7 @@ import { useAuth } from '../context/AuthContext'
 import { fetchApi, setUnauthorizedHandler } from '@ihui/api-client'
 import { expireAuth } from '../stores/auth-store'
 import { navigateTo, navigationRef } from './navigation-ref'
+import { AiAskScope } from '@ihui/rn-app'
 import { authArrivalAction } from './auth-arrival'
 import { useNotificationWebSocket } from '../hooks/use-websocket'
 import { useUiControlBridge } from '../hooks/use-ui-control-bridge'
@@ -1571,10 +1572,59 @@ function RootNavigatorInner() {
   )
 }
 
+/** 空态「问 AI」上下文用的路由中文名(未登记的回落路由名原文) */
+const AI_ASK_ROUTE_LABELS: Record<string, string> = {
+  Favorite: '我的收藏',
+  Favorites: '我的收藏',
+  Order: '我的订单',
+  StudyRecord: '学习记录',
+  ImageGenHistory: '生成历史',
+  MyAgents: '我的智能体',
+  PointHistory: '积分记录',
+  Artifacts: '我的作品',
+  Notification: '通知中心',
+  Bookmark: '我的书签',
+  Cart: '购物车',
+  Coupon: '优惠券',
+  Follow: '我的关注',
+  TaskCenter: '任务中心',
+  PointsMall: '积分商城',
+  Distribution: '分销中心',
+  Income: '我的收益',
+  Subscriptions: '我的订阅',
+  Workflows: '工作流',
+  Memory: '我的记忆',
+  KnowledgeBase: '知识库',
+  NoteList: '笔记列表',
+  AskList: '我的提问',
+  ArticleList: '我的文章',
+  WrongQuestions: '错题本',
+  ExamHistory: '考试历史',
+}
+
 export function RootNavigator() {
+  const { t } = useI18n()
+  // 全 App 空态「问 AI」作用域:任何屏的 EmptyState 未显式关闭即自动带入口,
+  // 交接走既有 Chat.autoSendPrompt 通道(上下文用当前路由名),不新造链路。
+  const askScope = useMemo(
+    () => ({
+      label: t('common.askAi'),
+      onAskAi: () => {
+        if (!navigationRef.isReady()) return
+        const routeName = navigationRef.getCurrentRoute()?.name ?? ''
+        const pageLabel = AI_ASK_ROUTE_LABELS[routeName] ?? routeName
+        navigationRef.navigate('Chat', {
+          autoSendPrompt: `我在「${pageLabel}」页遇到空态,帮我判断原因并给出下一步该做什么。`,
+        })
+      },
+    }),
+    [t],
+  )
   return (
     <NotificationProvider>
-      <RootNavigatorInner />
+      <AiAskScope value={askScope}>
+        <RootNavigatorInner />
+      </AiAskScope>
     </NotificationProvider>
   )
 }

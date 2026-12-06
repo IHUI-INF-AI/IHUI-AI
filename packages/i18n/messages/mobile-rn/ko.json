@@ -1233,6 +1233,7 @@
     "network": "네트워크 오류"
   },
   "common": {
+    "askAi": "AI에게 묻기",
     "free": "무료",
     "backToTop": "맨 위로",
     "ok": "확인",
