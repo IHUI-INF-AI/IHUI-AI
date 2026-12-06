@@ -3931,6 +3931,13 @@ async function main() {
   // 本轮造出却没能成为 ref 值的 sha 才是孤儿 ⇒ 备份只挂在弃落出口上(判据见 backupIfAbandoned)。
   // lastMadeCommit = 最后一轮 commit-tree 造出的那枚,供「12 次耗尽」出口兜底(与逐轮弃落同枚时幂等零加)。
   let lastMadeCommit = ''
+  // 判据复用(2026-12-06)：门 98/231 审的是**我改的这批路径**，而上面对 clobberedPaths /
+  // removeClobber 的检查已经保证——CAS 重试期间这些路径没被别人动过。既然输入恒等，
+  // 两道判据的结论在整轮重试里也恒等，只需跑第一轮。不缓存的话，每轮重试都要重扫
+  // import 图 + 全量描边（合计数十秒），20 轮就是十分钟，而十分钟里别人必然再推进 HEAD
+  // ⇒ 必败 ⇒ 又造一枚孤儿。CAS 连败与 30a 变慢是同一根因的两面，这里断掉。
+  // 悬空相对引用预检仍每轮跑：它依赖全量树名（候选落点会随别人入库而变），且只读本地文件，成本低。
+  let gatesPassedOnce = false
   // 先验后落:通过的那一轮的结论存在这里,供 CAS 成功后原样打出(pre 本身活在循环块内)。
   let lastFace = null
   for (let attempt = 1; attempt <= MAX_CAS_ATTEMPTS; attempt++) {
@@ -3978,6 +3985,8 @@ async function main() {
           importGaps = g
           if (g.missing.length > 0) return `悬空相对引用 ${g.missing.length} 处`
         }
+        // 判据复用：第一轮已通过 ⇒ 后续轮结论恒等（输入面被 clobber 检查钉死），直接跳过。
+        if (gatesPassedOnce) return ''
         // G-815985:源码落盘前跑涉事判据(门 98 `--rev <tree>`,锚点=本轮 CAS 基线 head)。
         // 与相对引用预检同处 commit-tree 之前,拒落时同样不产生 commit 对象。
         if (!skipDanglingGate && entries.some((e) => SOURCE_LIKE_RE.test(e.path))) {
@@ -3992,6 +4001,7 @@ async function main() {
           warmBorderGate = r
           if (!r.pass) return r.why
         }
+        gatesPassedOnce = true
         return ''
       },
     })

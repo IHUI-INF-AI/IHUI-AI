@@ -26,7 +26,17 @@
 // 日志：.ihui-agent/state/commit-loss-patrol.log（追加，2MB 轮转）
 
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  closeSync,
+  existsSync,
+  mkdirSync,
+  openSync,
+  readSync,
+  renameSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -34,6 +44,8 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..')
 const STATE = join(ROOT, '.ihui-agent', 'state')
 const REPORT = join(STATE, 'commit-loss-patrol.json')
 const LOG = join(STATE, 'commit-loss-patrol.log')
+const OUT_RAW = join(STATE, 'commit-loss-patrol.stdout.txt')
+const ERR_RAW = join(STATE, 'commit-loss-patrol.stderr.txt')
 const GATE = join(ROOT, 'scripts', 'check-commit-loss-guard.mjs')
 
 function appendLog(text) {
@@ -50,44 +62,116 @@ function appendLog(text) {
   }
 }
 
+/** 只读文件末尾 maxBytes：门体全量输出可达数十 MB，整份读进内存会把进程自己顶死。 */
+function tailFile(path, maxBytes) {
+  try {
+    const size = statSync(path).size
+    const start = Math.max(0, size - maxBytes)
+    const len = size - start
+    if (len <= 0) return ''
+    const fd = openSync(path, 'r')
+    try {
+      const buf = Buffer.alloc(len)
+      readSync(fd, buf, 0, len, start)
+      return buf.toString('utf8')
+    } finally {
+      closeSync(fd)
+    }
+  } catch {
+    return ''
+  }
+}
+
 const startedAt = new Date().toISOString()
 const t0 = Date.now()
 let stdout = ''
 let stderr = ''
 let code = 0
+let stdoutBytes = 0
+let overflow = false
+// 2026-12-06：原实现用 pipe + 64MB maxBuffer。门体在 1.1 万枚存量下逐枚点名，
+// 输出超过 64MB ⇒ execFileSync 抛 ENOBUFS（此时 e.status 是 undefined）⇒ 落到
+// `?? 2` 被记成"未判定"，而 stdout 停在半截的"未覆盖"列表里，连 UNDETERMINED
+// 三个字都没打出来。★ 这条"未判定"是工具链的假象，不是门体没判成。★
+// 改为 stdio 直写文件（不经内存 buffer），再从文件尾读回片段解析。
+let fdOut = null
+let fdErr = null
 try {
-  const out = execFileSync(process.execPath, [GATE, '--blocking', '--filter-stash'], {
+  mkdirSync(STATE, { recursive: true })
+  fdOut = openSync(OUT_RAW, 'w')
+  fdErr = openSync(ERR_RAW, 'w')
+  execFileSync(process.execPath, [GATE, '--blocking', '--filter-stash'], {
     cwd: ROOT,
-    encoding: 'utf8',
-    maxBuffer: 64 * 1024 * 1024,
-    stdio: ['ignore', 'pipe', 'pipe'],
+    stdio: ['ignore', fdOut, fdErr],
   })
-  stdout = out
 } catch (e) {
-  code = typeof e?.status === 'number' ? e.status : 2
-  stdout = typeof e?.stdout === 'string' ? e.stdout : ''
-  stderr = typeof e?.stderr === 'string' ? e.stderr : String(e?.message ?? e)
+  // e.status 为 undefined 只可能有两种情况：信号杀死，或 stdio 层自身出错。
+  // 这两种都不能冒充"门判了红/未判定"，单独记溢出标记，便于运维一眼分开看。
+  if (typeof e?.status === 'number') code = e.status
+  else {
+    code = 2
+    overflow = true
+  }
+  stderr = String(e?.message ?? e)
+} finally {
+  try {
+    if (fdOut !== null) closeSync(fdOut)
+  } catch {}
+  try {
+    if (fdErr !== null) closeSync(fdErr)
+  } catch {}
 }
+try {
+  stdoutBytes = statSync(OUT_RAW).size
+} catch {}
+stdout = tailFile(OUT_RAW, 1024 * 1024)
+const stderrFile = tailFile(ERR_RAW, 256 * 1024)
 const elapsedMs = Date.now() - t0
 
 // 结论面：只摘 30a 自己的结论行，不在本器里另立第二套判据措辞
-const lines = `${stdout}\n${stderr}`.split('\n')
+// 注意：stdout 是从文件尾读回的最后 1MB。门体在 1.1 万枚存量下的完整输出可达数十 MB，
+// 结论行（✅/❌/⚠️）落在**最后**，所以取尾反而是对的；逐条明细在 commit-loss-patrol.stdout.txt 里。
+const lines = `${stdout}\n${stderrFile}`.split('\n')
 const pick = (re) => lines.filter((l) => re.test(l)).slice(0, 20)
 const headline =
   lines.find((l) => /^(✅|❌|⚠️)/.test(l.trim()))?.trim() ??
   (code === 0 ? '✅ 通过' : code === 2 ? '❌ 未判定' : '❌ 判红')
 
+// 未判定的确切出处（2026-12-06 补）：门体的 exit 2 只有两个来源——
+//   ① 同秒并列删除无法定"最新状态"（undeterminedCoverage.size > 0）
+//   ② 3b 取材失败（tagBackup.surfaceError 非空）
+// 不把出处写进报告，运维只能看到"未判定"三个字，等于没有结论。
+const stripAnsi = (s) => s.replace(/\u001b\[[0-9;]*m/g, '')
+const nonEmpty = lines.filter((l) => l.trim())
+const undetLine = nonEmpty.findIndex((l) => /UNDETERMINED/.test(stripAnsi(l)))
+const undeterminedDetail = undetLine >= 0 ? nonEmpty.slice(undetLine, undetLine + 8).map((l) => stripAnsi(l).trim()) : []
+const undeterminedKind = !undeterminedDetail.length
+  ? ''
+  : /同秒并列/.test(undeterminedDetail.join(' '))
+    ? 'same-second'
+    : /3b/.test(undeterminedDetail.join(' '))
+      ? 'surface-3b'
+      : /远程 tag/.test(undeterminedDetail.join(' '))
+        ? 'remote-tag'
+        : 'other'
+
 const report = {
   lastRun: startedAt,
   elapsedMs,
   exitCode: code,
-  verdict: code === 0 ? 'green' : code === 2 ? 'undetermined' : 'red',
+  // overflow=true 表示根本没拿到门体的退出码（stdio 层出错），与"门体判了 2"必须分开：
+  // 前者是巡检自己没跑成，后者是门体真的说"未判定"。
+  verdict: overflow ? 'harness-error' : code === 0 ? 'green' : code === 2 ? 'undetermined' : 'red',
+  undeterminedKind,
+  stdoutBytes,
   headline,
   unreachable: pick(/悬空 commit|unreachable/),
   windowLine: pick(/30 天窗|超出 30 天窗/),
   resetLine: pick(/reset/),
   unbackedSample: pick(/未备份:/).slice(0, 10),
-  stderrTail: stderr ? stderr.split('\n').slice(-20) : [],
+  undeterminedDetail,
+  tail: nonEmpty.slice(-60).map((l) => stripAnsi(l).trim()),
+  stderrTail: stderrFile ? stderrFile.split('\n').slice(-20) : [],
 }
 
 try {
