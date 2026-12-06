@@ -40,12 +40,12 @@ type RealnameValues = {
 }
 
 interface RealnameInfo {
-  status: 'unverified' | 'pending' | 'approved' | 'rejected' | null
+  authStatus?: 'unverified' | 'pending' | 'approved' | 'rejected' | null
   realName?: string
   idCard?: string
-  source?: string
+  authSource?: string
   rejectReason?: string
-  auditTime?: string
+  authAt?: string
   createdAt?: string
 }
 
@@ -110,7 +110,7 @@ export default function RealnamePage() {
     }
   }
 
-  const status = info?.status ?? null
+  const status = info?.authStatus ?? null
 
   return (
     <div className="px-4 space-y-4 py-4">
@@ -132,7 +132,7 @@ export default function RealnamePage() {
               <p className="text-body text-muted-foreground">{t('realname.approvedTitle')}</p>
               <p className="text-lg font-semibold">{info?.realName ?? '-'}</p>
               <p className="text-label text-muted-foreground">
-                {t('realname.auditTime')}：{info?.auditTime ? formatDate(info.auditTime) : '-'}
+                {t('realname.auditTime')}：{info?.authAt ? formatDate(info.authAt) : '-'}
               </p>
             </div>
           </CardContent>
