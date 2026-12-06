@@ -16,6 +16,10 @@ import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 import { readWorktreeFile } from './lib/face-reader.mjs'
+// AGENTS §5b:派生 git 不得依赖 PATH。钩子环境有 git,但人工直跑
+// `node scripts/check-worktree-runtime.mjs` 在无 git 的 PATH 下会 spawnSync ENOENT,
+// 把"取不到输入"伪装成业务结论(§0.3)。绝对路径统一走 gitdir 的 resolveGitBin。
+import { resolveGitBin } from './lib/gitdir.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..')
@@ -64,13 +68,14 @@ function gitEnv() {
   return env
 }
 
+const GIT_BIN = resolveGitBin() || 'git'
+
 function git(args, opts = {}) {
-  return execFileSync('git', args, {
+  return execFileSync(GIT_BIN, args, {
     cwd: ROOT,
     encoding: 'utf8',
     env: gitEnv(),
     stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
     ...opts,
   }).trimEnd()
 }
