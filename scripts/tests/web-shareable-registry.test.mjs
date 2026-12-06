@@ -39,6 +39,8 @@ function pageDirOf(route) {
   const out = execFileSync('git', ['ls-files', '--', `apps/web/app/**/${route}/page.tsx`], {
     cwd: ROOT,
     encoding: 'utf8',
+    // git ls-files 不喂 stdin；显式 ignore 避免 Node 交互会话下建 stdin 管道 EBUSY
+    stdio: ['ignore', 'pipe', 'pipe'],
   })
   const hits = out
     .split('\n')
