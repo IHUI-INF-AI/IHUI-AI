@@ -75,7 +75,9 @@ describe('共享屏页头玻璃插槽', () => {
     expect(screen).toMatch(/<View style=\{\[styles\.root, style\]\} testID=\{testID\}>/)
 
     const host = read('apps/mobile-rn/src/components/GlassScreenBackdrop.tsx')
-    expect(host).toMatch(/<GlassBackdropSource name=\{sourceId\} style=\{styles\.fill\}>/)
+    expect(host).toMatch(
+      /<GlassBackdropSource name=\{sourceId\} style=\{\[styles\.fill, \{ backgroundColor \}\]\}>/,
+    )
     expect(host).toMatch(/fill: \{ flex: 1 \}/)
   })
 

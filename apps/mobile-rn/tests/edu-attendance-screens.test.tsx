@@ -194,6 +194,8 @@ vi.mock('@ihui/ui-native', () => ({
  * 这里只捕获 props + 行点击出口 ⇒ 判的是「考勤屏把哪些数据/回调交给了它」。
  */
 vi.mock('@ihui/rn-app', () => ({
+  BackChevron: () => null,
+  GlassHeader: ({ children }: { children?: unknown }) => createElement('div', null, children),
   getTokens: () => ({
     surface: { bg: '#ffffff', card: '#fafafa' },
     brand: { cta: '#000000', ctaForeground: '#ffffff' },
@@ -371,16 +373,13 @@ describe('考勤屏 · 教师侧 EduAttendanceScreen', () => {
     render(createElement(EduAttendanceScreen))
     await waitFor(() => expect(screen.getByText('stu-1')).toBeTruthy())
     expect(api.eduAttendanceList.mock.calls[0]?.[0]).toEqual({ date: todayShanghai() })
-    expect(api.eduAttendanceList.mock.calls[0], '取列表不该带第二参数(方法/请求体)').toHaveLength(
-      1,
-    )
+    expect(api.eduAttendanceList.mock.calls[0], '取列表不该带第二参数(方法/请求体)').toHaveLength(1)
     await settle()
     assertMountFetches('挂载期')
     // 统计区必须按「当日 + 首行班级」取数(口径来自源出口,测试不复算日期窗口)
-    expect(
-      api.eduAttendanceStats.mock.calls[0]?.[0],
-      '统计取数的参数与源出口算出的不一致',
-    ).toEqual(attendanceStatsParams({ date: todayShanghai(), classId: 'cls-1' }))
+    expect(api.eduAttendanceStats.mock.calls[0]?.[0], '统计取数的参数与源出口算出的不一致').toEqual(
+      attendanceStatsParams({ date: todayShanghai(), classId: 'cls-1' }),
+    )
     expect(screen.getByText(zhKey('eduAttendance.status.absent'))).toBeTruthy()
     // 阳性对照:同一把尺子在真有条目时确实读到了行(上一条不是恒真)
     expect(latestRows()[0]?.cells['student']).toBe('stu-1')
@@ -460,15 +459,18 @@ describe('考勤屏 · 教师侧 EduAttendanceScreen', () => {
 
   it('⑤ 跨日行:代签当场点名并拒发 check-in,同一行的签退照发且带行自己的 date', async () => {
     const stale = yesterdayShanghai()
-    api.eduAttendanceList.mockImplementation(async () => ok({ list: [teacherRow({ date: stale })] }))
+    api.eduAttendanceList.mockImplementation(async () =>
+      ok({ list: [teacherRow({ date: stale })] }),
+    )
     render(createElement(EduAttendanceScreen))
     await waitFor(() => expect(screen.getByText('stu-1')).toBeTruthy())
     fireEvent.click(screen.getByText('stu-1'))
     pressButton(zhKey('eduAttendance.checkIn'))
     expect(lastAlert().message).toBe(zhKey('eduAttendance.onlyTodayCheckIn'))
-    expect(api.eduAttendanceCheckIn.mock.calls, '非当日行却发出了代签请求(新契约下必 400)').toHaveLength(
-      0,
-    )
+    expect(
+      api.eduAttendanceCheckIn.mock.calls,
+      '非当日行却发出了代签请求(新契约下必 400)',
+    ).toHaveLength(0)
     expect(listCalls()).toBe(1)
     // 阳性对照:同一实例上「签退」这一腿没被同一条护栏误伤 ⇒ 上一条的 0 不是恒真
     fireEvent.click(screen.getByText('stu-1'))
@@ -512,7 +514,9 @@ describe('考勤屏 · 教师侧 EduAttendanceScreen', () => {
   })
 
   it('② 缺 classId 的行:当场点名缺班级并拒发请求(副作用没发生)', async () => {
-    api.eduAttendanceList.mockImplementation(async () => ok({ list: [teacherRow({ classId: null })] }))
+    api.eduAttendanceList.mockImplementation(async () =>
+      ok({ list: [teacherRow({ classId: null })] }),
+    )
     render(createElement(EduAttendanceScreen))
     await waitFor(() => expect(screen.getByText('stu-1')).toBeTruthy())
     fireEvent.click(screen.getByText('stu-1'))
@@ -616,7 +620,9 @@ describe('考勤屏 · 学生本人 EduMyAttendanceScreen', () => {
 
   it('②④⑤ 自签 = 打 self-check-in 端点,入参只有当日 date(无 status);成功后回读列表', async () => {
     api.eduMyAttendance.mockImplementation(async () => ok({ list: [] }))
-    api.eduAttendanceSelfCheckIn.mockImplementation(async () => ok({ classId: 'cls-1', status: 'late' }))
+    api.eduAttendanceSelfCheckIn.mockImplementation(async () =>
+      ok({ classId: 'cls-1', status: 'late' }),
+    )
     render(createElement(EduMyAttendanceScreen))
     await waitFor(() => expect(api.eduMyAttendance.mock.calls.length).toBe(1))
     fireEvent.click(screen.getByText(zhKey('eduMyAttendance.selfCheckIn')))
@@ -628,7 +634,9 @@ describe('考勤屏 · 学生本人 EduMyAttendanceScreen', () => {
     ).not.toContain('status')
     expect(lastAlert().message).toContain(zhKey('eduAttendance.actionDone'))
     expect(lastAlert().message).toContain(zhKey('eduAttendance.status.late'))
-    await waitFor(() => expect(api.eduMyAttendance.mock.calls.length, '自签成功后必须回读列表').toBe(2))
+    await waitFor(() =>
+      expect(api.eduMyAttendance.mock.calls.length, '自签成功后必须回读列表').toBe(2),
+    )
   })
 
   it('⑤ 本人页渲染早退档:与教师屏同一色档、同一词表(不各写一份映射)', async () => {
@@ -749,7 +757,10 @@ describe('考勤屏 · 扫码(EduAttendanceQrScreen / EduAttendanceScanScreen)',
     if (!scan1) throw new Error('相机层没接上 onBarcodeScanned ⇒ 尺子失效')
     scan1({ data: JSON.stringify({ type: 'other-system', token: 'x' }) })
     expect(lastAlert().message).toBe(zhKey('eduAttendanceQr.scanInvalidCode'))
-    expect(api.eduAttendanceQrcodeCheckIn.mock.calls, '非签到码却被上送 ⇒ 前端替后端做了判定').toHaveLength(0)
+    expect(
+      api.eduAttendanceQrcodeCheckIn.mock.calls,
+      '非签到码却被上送 ⇒ 前端替后端做了判定',
+    ).toHaveLength(0)
     expect(h.goBackCalls).toBe(0)
     // 阳性对照:同一实例点掉提示后,有效码必须真的提交 ⇒ 上一条的 0 不是恒真
     pressButton(zhKey('common.confirm'))
