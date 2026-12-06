@@ -254,10 +254,7 @@ export type {
 } from './features/learn-homework/CourseHomeworkScreen'
 export { EduGradeTrendScreen } from './features/edu-grade-trend/EduGradeTrendScreen'
 export { EduLeaveScreen } from './features/edu/EduLeaveScreen'
-export type {
-  EduLeaveItem,
-  EduLeaveScreenProps,
-} from './features/edu/EduLeaveScreen'
+export type { EduLeaveItem, EduLeaveScreenProps } from './features/edu/EduLeaveScreen'
 export type {
   EduGradeTrendEntry,
   EduGradeTrendScreenProps,
@@ -538,6 +535,13 @@ export { useFontMultiplier } from './components'
 
 export { BackChevron } from './components'
 export type { BackChevronProps } from './components'
+export { GlassHeader, GlassHeaderProvider } from './components'
+export type {
+  GlassHeaderProps,
+  GlassHeaderProviderProps,
+  GlassHeaderBackdropProps,
+  GlassHeaderBackdropRenderer,
+} from './components'
 
 /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */
 export { ScrollJumpButton } from './components'

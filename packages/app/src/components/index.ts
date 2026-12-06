@@ -17,6 +17,14 @@ export type { SectionHeaderProps } from './SectionHeader'
 export { BackChevron } from './BackChevron'
 export type { BackChevronProps } from './BackChevron'
 
+export { GlassHeader, GlassHeaderProvider } from './GlassHeader'
+export type {
+  GlassHeaderProps,
+  GlassHeaderProviderProps,
+  GlassHeaderBackdropProps,
+  GlassHeaderBackdropRenderer,
+} from './GlassHeader'
+
 export { ScrollJumpButton } from './ScrollJumpButton'
 export type { ScrollJumpButtonProps } from './ScrollJumpButton'
 

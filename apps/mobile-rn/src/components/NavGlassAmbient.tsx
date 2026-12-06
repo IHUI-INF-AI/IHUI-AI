@@ -19,7 +19,7 @@ import { tokens as tk } from '../theme/active-tokens'
  *
  * 只在 NavChrome 的原生玻璃分支渲染;旧二进制 / Android 12 以下仍走原受光层兜底。
  */
-export function NavGlassAmbient() {
+export function NavGlassAmbient({ borderRadius = rnRadius.xl }: { borderRadius?: number } = {}) {
   const { resolvedTheme } = useTheme()
   const dark = resolvedTheme === 'dark'
   const uid = useId().replace(/[^a-zA-Z0-9_-]/g, '')
@@ -32,7 +32,10 @@ export function NavGlassAmbient() {
   const jade = dark ? '#7FB09B' : tk.brandAccent.deep
 
   return (
-    <View pointerEvents="none" style={[styles.fill, { backgroundColor: tk.surface.card }]}>
+    <View
+      pointerEvents="none"
+      style={[styles.fill, { backgroundColor: tk.surface.card, borderRadius }]}
+    >
       <Svg width="100%" height="100%">
         <Defs>
           <RadialGradient id={brandId} cx="0.04" cy="0" r="0.42">

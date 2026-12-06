@@ -36,6 +36,8 @@ import { OfflineBanner } from './src/components/OfflineBanner'
 import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
 import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
+import { GlassHeaderProvider } from '@ihui/rn-app'
+import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -453,6 +455,15 @@ function PushClickBridge(): null {
   return null
 }
 
+/**
+ * 共享屏 GlassHeader 的 RN 侧真玻璃渲染器。
+ * 定义在模块级,避免 AppInner 每次网络横幅变化时换掉 Context value,
+ * 让 180 个共享页头跟着整树重渲染。
+ */
+function renderGlassHeaderBackdrop({ borderRadius }: { borderRadius?: number }) {
+  return <GlassHeaderBackdrop borderRadius={borderRadius} />
+}
+
 function AppInner() {
   // G-1113920:横幅按**档位**说话(offline / slow / unconfirmed / none),不再接一个布尔。
   // 旧写法 `isOnline={isOnline}` 把"探测目标不可达""慢网""真断网"三种结论渲染成同一句红色
@@ -473,7 +484,9 @@ function AppInner() {
       <PushClickBridge />
       <PushRegistrar />
       <OfflineBanner banner={banner} reason={reason} />
-      <ThemedNavigation />
+      <GlassHeaderProvider renderBackdrop={renderGlassHeaderBackdrop}>
+        <ThemedNavigation />
+      </GlassHeaderProvider>
       <DevErrorToast />
       {/* OTA 更新提示(对齐 web PWAUpdatePrompt):expo-updates 静默下载就绪后弹出,
           [更新]=reloadAsync 立即生效;自身判 __DEV__/web 返回 null */}
