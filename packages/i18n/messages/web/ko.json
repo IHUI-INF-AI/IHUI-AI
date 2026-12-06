@@ -33083,5 +33083,28 @@
     "prev": "이전",
     "next": "다음",
     "pageInfo": "{page} / {total} 페이지"
+  },
+  "invitationsPage": {
+    "title": "AI인마음페이스테스트",
+    "subtitle": "포괄적인의개발문서및API참조",
+    "generate": "생성동영상",
+    "myCodes": "내 초대 코드",
+    "invitees": "초대한 사용자",
+    "loading": "로딩 중...",
+    "emptyCodes": "초대 코드가 없습니다. 우측 상단을 클릭하여 생성",
+    "emptyInvitees": "초대한 사용자가 없습니다",
+    "user": "사용자",
+    "registeredAt": "가입시간",
+    "reward": "보상",
+    "rewardValue": "초대자 +{inviter} / 피초대자 +{invitee} 포인트",
+    "expiresAt": "만료일",
+    "copy": "복사",
+    "copied": "복사됨",
+    "statusUnused": "활성",
+    "statusUsed": "사용됨",
+    "statusExpired": "만료됨",
+    "back": "뒤로",
+    "loginRequired": "먼저 로그인하세요",
+    "error": "로드 실패"
   }
 }

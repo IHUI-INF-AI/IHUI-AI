@@ -33083,5 +33083,28 @@
     "prev": "前へ",
     "next": "次へ",
     "pageInfo": "{page} / {total} ページ"
+  },
+  "invitationsPage": {
+    "title": "APIテスト",
+    "subtitle": "のなドキュメントとAPIリファレンス",
+    "generate": "招待コード生成",
+    "myCodes": "マイコード",
+    "invitees": "みユーザー",
+    "loading": "読み込み中...",
+    "emptyCodes": "コードがありません。をクリックして",
+    "emptyInvitees": "みユーザーがいません",
+    "user": "ユーザー",
+    "registeredAt": "登録時間",
+    "reward": "報酬",
+    "rewardValue": "+{inviter} / られる +{invitee} ポイント",
+    "expiresAt": "有効期限",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "statusUnused": "アクティブ",
+    "statusUsed": "使用済み",
+    "statusExpired": "期限切れ",
+    "back": "戻る",
+    "loginRequired": "先にログインしてください",
+    "error": "読み込み失敗"
   }
 }

@@ -33083,5 +33083,28 @@
     "prev": "上一頁",
     "next": "下一頁",
     "pageInfo": "第 {page} / {total} 頁"
+  },
+  "invitationsPage": {
+    "title": "邀請有獎",
+    "subtitle": "邀請好友，雙方均可獲得獎勵",
+    "generate": "生成邀請碼",
+    "myCodes": "我的邀請碼",
+    "invitees": "已邀請用戶",
+    "loading": "加載中...",
+    "emptyCodes": "暫無邀請碼，點擊右上角生成",
+    "emptyInvitees": "暫無已邀請用戶",
+    "user": "用戶",
+    "registeredAt": "注冊時間",
+    "reward": "獎勵",
+    "rewardValue": "邀請人 +{inviter} / 被邀請人 +{invitee} 積分",
+    "expiresAt": "過期時間",
+    "copy": "復制",
+    "copied": "已復制",
+    "statusUnused": "有效",
+    "statusUsed": "已使用",
+    "statusExpired": "已過期",
+    "back": "返回",
+    "loginRequired": "請先登錄",
+    "error": "加載失敗"
   }
 }
