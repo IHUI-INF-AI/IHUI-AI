@@ -3,8 +3,9 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { ScrollView, Text, View } from 'react-native'
-import { ChevronLeft } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { createExamIntroStyles } from './exam-intro-styles'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
@@ -67,98 +68,95 @@ export function ExamIntroScreen({
   const styles = createExamIntroStyles(tk)
 
   return (
-    <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
-      <View style={styles.headerRow}>
-        <Tappable style={styles.backBtn} onPress={onBack} accessibilityRole="button">
-          <ChevronLeft size={18} color={tk.text.secondary} />
-        </Tappable>
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {headerTitle}
-        </Text>
-      </View>
-
-      {state === 'loading' ? (
-        <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
-      ) : state === 'error' ? (
-        <ErrorState
-          message={errorText}
-          onRetry={onRetry}
-          retryLabel={retryText}
-          colorScheme={colorScheme}
-        />
-      ) : (
-        <>
-          <View style={styles.card}>
-            <Text style={styles.paperTitle}>{title}</Text>
-            {description ? <Text style={styles.description}>{description}</Text> : null}
-            <View style={styles.statsGrid}>
-              {stats.map((stat) => (
-                <View key={stat.label} style={styles.statCell}>
-                  <Text style={styles.statLabel}>{stat.label}</Text>
-                  <Text style={styles.statValue}>{stat.value}</Text>
-                </View>
-              ))}
-            </View>
-          </View>
-
-          {participants ? (
-            <View style={styles.sectionCard}>
-              <View style={styles.partRow}>
-                <Text style={styles.partLabel}>{participants.label}</Text>
-                <Text style={styles.partValue}>{participants.value}</Text>
-              </View>
-              <View style={styles.partRow}>
-                <Text style={styles.partLabel}>{participants.passedLabel}</Text>
-                <Text style={styles.partValue}>{participants.passedValue}</Text>
-              </View>
-            </View>
-          ) : null}
-
-          {rules ? (
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>{rules.title}</Text>
-              {rules.items.map((item) => (
-                <Text key={item} style={styles.ruleItem}>
-                  {item}
-                </Text>
-              ))}
-            </View>
-          ) : null}
-
-          {history ? (
-            <View style={styles.sectionCard}>
-              <Text style={styles.sectionTitle}>{history.title}</Text>
-              {history.items.length > 0 ? (
-                history.items.map((row) => (
-                  <View key={row.key} style={styles.historyRow}>
-                    <View style={styles.historyLeft}>
-                      <Text style={styles.historyStatus}>{row.statusText}</Text>
-                      <Text style={styles.historyMeta}>{row.timeText}</Text>
-                    </View>
-                    <Text
-                      style={[styles.historyScore, row.passed ? null : styles.historyScoreFailed]}
-                    >
-                      {row.scoreText}
-                    </Text>
+    <View style={styles.scroll}>
+      <GlassHeader colorScheme={colorScheme}>
+        <BackChevron onPress={onBack} label="返回" colorScheme={colorScheme} />
+        <Text numberOfLines={1}>{headerTitle}</Text>
+      </GlassHeader>
+      <ScrollView contentContainerStyle={styles.scrollContent}>
+        {state === 'loading' ? (
+          <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
+        ) : state === 'error' ? (
+          <ErrorState
+            message={errorText}
+            onRetry={onRetry}
+            retryLabel={retryText}
+            colorScheme={colorScheme}
+          />
+        ) : (
+          <>
+            <View style={styles.card}>
+              <Text style={styles.paperTitle}>{title}</Text>
+              {description ? <Text style={styles.description}>{description}</Text> : null}
+              <View style={styles.statsGrid}>
+                {stats.map((stat) => (
+                  <View key={stat.label} style={styles.statCell}>
+                    <Text style={styles.statLabel}>{stat.label}</Text>
+                    <Text style={styles.statValue}>{stat.value}</Text>
                   </View>
-                ))
-              ) : (
-                <EmptyState title={history.emptyText} colorScheme={colorScheme} />
-              )}
+                ))}
+              </View>
             </View>
-          ) : null}
 
-          <Tappable
-            style={[styles.startBtn, starting ? styles.startBtnDisabled : null]}
-            onPress={onStart}
-            disabled={starting}
-            accessibilityRole="button"
-          >
-            <Text style={styles.startText}>{starting ? startingText : startText}</Text>
-          </Tappable>
-          {errorText ? <Text style={styles.errorText}>{errorText}</Text> : null}
-        </>
-      )}
-    </ScrollView>
+            {participants ? (
+              <View style={styles.sectionCard}>
+                <View style={styles.partRow}>
+                  <Text style={styles.partLabel}>{participants.label}</Text>
+                  <Text style={styles.partValue}>{participants.value}</Text>
+                </View>
+                <View style={styles.partRow}>
+                  <Text style={styles.partLabel}>{participants.passedLabel}</Text>
+                  <Text style={styles.partValue}>{participants.passedValue}</Text>
+                </View>
+              </View>
+            ) : null}
+
+            {rules ? (
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>{rules.title}</Text>
+                {rules.items.map((item) => (
+                  <Text key={item} style={styles.ruleItem}>
+                    {item}
+                  </Text>
+                ))}
+              </View>
+            ) : null}
+
+            {history ? (
+              <View style={styles.sectionCard}>
+                <Text style={styles.sectionTitle}>{history.title}</Text>
+                {history.items.length > 0 ? (
+                  history.items.map((row) => (
+                    <View key={row.key} style={styles.historyRow}>
+                      <View style={styles.historyLeft}>
+                        <Text style={styles.historyStatus}>{row.statusText}</Text>
+                        <Text style={styles.historyMeta}>{row.timeText}</Text>
+                      </View>
+                      <Text
+                        style={[styles.historyScore, row.passed ? null : styles.historyScoreFailed]}
+                      >
+                        {row.scoreText}
+                      </Text>
+                    </View>
+                  ))
+                ) : (
+                  <EmptyState title={history.emptyText} colorScheme={colorScheme} />
+                )}
+              </View>
+            ) : null}
+
+            <Tappable
+              style={[styles.startBtn, starting ? styles.startBtnDisabled : null]}
+              onPress={onStart}
+              disabled={starting}
+              accessibilityRole="button"
+            >
+              <Text style={styles.startText}>{starting ? startingText : startText}</Text>
+            </Tappable>
+            {errorText ? <Text style={styles.errorText}>{errorText}</Text> : null}
+          </>
+        )}
+      </ScrollView>
+    </View>
   )
 }

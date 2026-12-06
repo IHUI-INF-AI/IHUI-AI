@@ -1215,13 +1215,19 @@
     "empty": "暫無瀏覽歷史",
     "loadFailed": "載入歷史失敗",
     "refresh": "重新整理",
+    "clear": "清空",
+    "delete": "刪除",
+    "askAi": "問 AI",
     "title": "瀏覽歷史",
     "type": {
       "article": "文章",
       "course": "課程",
       "live": "直播",
       "note": "筆記",
-      "post": "動態"
+      "post": "動態",
+      "search": "搜尋",
+      "image": "圖片",
+      "version": "版本"
     }
   },
   "notificationList": {

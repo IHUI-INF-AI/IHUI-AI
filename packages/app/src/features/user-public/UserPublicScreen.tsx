@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 他人主页共享屏 —— 渲染真相源(web 基准 = apps/web/app/(main)/user/[id]/PageClient.tsx)。
@@ -81,11 +82,15 @@ export function UserPublicScreen({
   const initials = (user?.nickname ?? '').trim().slice(0, 1).toUpperCase()
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('userPublic.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('userPublic.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (
           <View style={styles.center}>
@@ -180,7 +185,7 @@ export function UserPublicScreen({
           </View>
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -263,8 +268,16 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.light,
     },
-    followBtnText: { ...rnType.body, color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
-    followBtnTextOn: { ...rnType.body, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.semibold },
+    followBtnText: {
+      ...rnType.body,
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    followBtnTextOn: {
+      ...rnType.body,
+      color: tk.text.secondary,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     messageBtn: {
       flex: 1,
       flexDirection: 'row',

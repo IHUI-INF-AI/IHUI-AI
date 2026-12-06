@@ -304,10 +304,10 @@ def _build_stub_llm() -> Any:
         messages: list[dict[str, Any]],
         tools: Any = None,
         tool_choice: Any = None,
-        **extra: Any,
+        executed_tool_calls_metadata: Any = None,
     ) -> dict[str, Any]:
         del tool_choice  # stub 不消费强制档,只为接住 loop_v2 的首轮 tool_choice 关键字
-        del extra  # 循环侧私有透传键(executed_tool_calls_metadata 等)一律不消费
+        del executed_tool_calls_metadata  # 账本回灌,stub 不消费
         tool_names = [t.get("function", {}).get("name") for t in (tools or [])]
         has_tool_msg = any(m.get("role") == "tool" for m in messages)
         if not has_tool_msg and _PROBE_TOOL in tool_names:
@@ -345,13 +345,13 @@ def _build_loop_v2_llm(
         messages: list[dict[str, Any]],
         tools: Any = None,
         tool_choice: Any = None,
-        **extra: Any,
+        executed_tool_calls_metadata: Any = None,
     ) -> dict[str, Any]:
-        # 2026-12-05:循环侧新增的可选透传键不得把评测入口打崩。
-        # `executed_tool_calls_metadata` 是账本回灌、`_finish_reason_sink` 是
-        # 私有协议槽，评测都不消费；其余未知键一并忽略 —— 宁可少透一个键，
-        # 也不能让尺子以 TypeError 全灭（tool_choice 就是这样炸过一次）。
-        del extra
+        # 2026-12-06:显式收循环侧会传的可选键,但**不得**暴露 **kwargs ——
+        # loop_v2 用 VAR_KEYWORD 探测"LLM 是否支持 _finish_reason_sink",
+        # 宽签名会让它以为支持、把 sink 传进来,评测侧却丢掉 sink ⇒ 续写
+        # 判据恒空。`executed_tool_calls_metadata` 是账本回灌,评测不消费,
+        # 收下即忽略(未知键一律不接,宁可少透一个键)。
         # 必须把 AgentLoopV2 的 OpenAI 格式 tools(function calling schema)透传给
         # llm_gateway.complete(kwargs → litellm)。此前丢弃 tools 导致模型看不到
         # 任何工具 → 永不发 tool_calls → agent 首轮纯文本即 completed(1 iter,0 改动),

@@ -31,7 +31,7 @@ export function CertListScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('student.myCertsTitle')}</Text>
       </GlassHeader>
@@ -82,7 +82,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorBar: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing.sm,
@@ -97,7 +101,11 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.secondary },
     row: {
       flexDirection: 'row',

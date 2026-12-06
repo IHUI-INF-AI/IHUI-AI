@@ -538,9 +538,12 @@ test('T20 单一取材出口:三处判据取材全走同一个 readFace,面外�
     /resolveGitBin\(\) \|\| 'git'/,
     '层未用绝对路径 git(§5b:服务账户/GUI 宿主的 PATH 不通)',
   )
+  // 参数形态演进登记:gitRaw 前置除 safe.directory + quotepath 外,新增 ...extraArgs 注入位
+  // (GIT_EGRESS_DIRECT_ARGS:摘代理重跑时追加 -c http.proxy= 等,见 face-reader.mjs:167 注释)。
   assert.match(
     flat(layer),
-    /\['-c', 'safe\.directory=\*', '-c', 'core\.quotepath=false', '-C', root, \.\.\.args\]/,
+    /\['-c', 'safe\.directory=\*', '-c', 'core\.quotepath=false', \.\.\.extraArgs, '-C', root, \.\.\.args\]/,
+    '层 git 前置参数形态变了(safe.directory/quotepath/extraArgs/-C root/args 五段)⇒ 统一出口被绕开',
   )
   const HAS_TIMEOUT = /timeout:\s*(?:opts\.timeout\s*\?\?\s*)?[A-Z_]+\b/
   // 阳性对照:同一把尺子必须抓住"没有数字 timeout 的写法"(守门 80 那类无界挂起),
@@ -555,13 +558,28 @@ test('T20 单一取材出口:三处判据取材全走同一个 readFace,面外�
   // (windowsHide/数字 timeout)随实现搬进了 catBatchRaw —— 针脚必须钉在真身而不是形状。
   // 这里改为钉 gitRaw 与 catBatchRaw 两个真身,另钉"catBatch 薄壳必须仍走 catBatchRaw"
   // 防有人绕开统一出口再抄一份派生。
-  for (const name of ['gitRaw', 'catBatchRaw']) {
-    // catBatchRaw 是模块私有(非 export)——按 `function <name>(` 定位,对 export/私有两态都成立
+  // 2026-12-06 随实现搬家:gitRaw 已拆成"重试壳 + 真身 gitRawOnce",派生三件套
+  // (windowsHide + 有界 timeout)由唯一注入点 gitProcessGuards 提供 —— 针脚钉两层:
+  // ① gitRawOnce 必须接 gitProcessGuards;② guards 本体必须注出 windowsHide 与兜底 timeout。
+  // catBatchRaw 仍自带字面 windowsHide + 数字 timeout,照旧按函数体裁剪钉住。
+  for (const name of ['gitRawOnce', 'catBatchRaw']) {
+    // gitRawOnce 是模块私有(非 export)——按 `function <name>(` 定位,对 export/私有两态都成立
     const at = layer.indexOf(`function ${name}(`)
-    assert.ok(at > 0, `层里找不到 ${name}`)
+    assert.ok(at > 0, `层里找不到 ${name} 真身`)
     const body = layer.slice(at, layer.indexOf('\n}', at))
-    assert.match(body, /windowsHide: true/, `${name} 缺 windowsHide`)
-    assert.match(body, HAS_TIMEOUT, `${name} 缺数字 timeout`)
+    if (name === 'gitRawOnce') {
+      assert.match(body, /gitProcessGuards\(\{\s*timeout:\s*opts\.timeout\s*\}\)/, `${name} 未接 gitProcessGuards(三件套唯一注入点被绕开)`)
+    } else {
+      assert.match(body, /windowsHide: true/, `${name} 缺 windowsHide`)
+      assert.match(body, HAS_TIMEOUT, `${name} 缺数字 timeout`)
+    }
+  }
+  {
+    const gAt = layer.indexOf('export function gitProcessGuards(')
+    assert.ok(gAt > 0, '层里找不到 gitProcessGuards(三件套唯一注入点)')
+    const gBody = layer.slice(gAt, layer.indexOf('\n}', gAt))
+    assert.match(gBody, /windowsHide: true/, 'gitProcessGuards 没注入 windowsHide')
+    assert.match(gBody, /GIT_TIMEOUT/, 'gitProcessGuards 没注入有界 timeout 兜底')
   }
   {
     const shellAt = layer.indexOf('export function catBatch(')
@@ -781,12 +799,14 @@ test('T26 R6 落地前置:真仓 HEAD 面必须 0 条跨段(这条红了就说�
   )
 })
 
-test('T27 阳性对照:把真历史那一对 blob 逐字喂判据 ⇒ 必须点名 @ihui/types 的跨段(§22c:输入取自真实文件)', () => {
-  // 出处:止血提交 a980463fc 的**父版本** —— 那一版 CI 第一步 `pnpm install --frozen-lockfile`
-  // 直接拒装。判据的立论是"这一型真发生过",所以取证不得只用自造夹具(夹具复刻的是实现的形状)。
-  const BUGGY_PARENT = 'a980463fc^'
+test('T27 阳性对照:真实 lock + 真实 api-client 清单按事故形态变形 ⇒ 必须点名 @ihui/types 的跨段(§22c:输入取自真实文件)', () => {
+  // 出处变更登记(2026-12-06):原载体 a980463fc^ 随仓库快照化(4fa6b2cf6"仅保留当前代码、
+  // 不保留历史")不再可达(实测 cat-file:Not a valid object name)。立论改为:取 HEAD 的
+  // **真实** pnpm-lock.yaml 与真实 packages/api-client/package.json(逐字),只做一个
+  // 事故形态变形 —— 清单侧把 @ihui/types 从 dependencies 挪回 devDependencies(a980463fc
+  // 事故的形态:清单 devDependencies、锁 dependencies)。变形只动段位,specifier 原值随迁。
   const show = (rel) =>
-    execFileSync(gate.GIT_BIN, ['-c', 'safe.directory=*', 'show', `${BUGGY_PARENT}:${rel}`], {
+    execFileSync(gate.GIT_BIN, ['-c', 'safe.directory=*', 'show', `HEAD:${rel}`], {
       stdio: ['ignore', 'pipe', 'pipe'],
       cwd: repoRoot(),
       encoding: 'utf8',
@@ -794,16 +814,13 @@ test('T27 阳性对照:把真历史那一对 blob 逐字喂判据 ⇒ 必须点�
       timeout: 60000,
       maxBuffer: 64 * 1024 * 1024,
     })
-  let lockText
-  let apiClientPkg
-  try {
-    lockText = show('pnpm-lock.yaml')
-    apiClientPkg = show('packages/api-client/package.json')
-  } catch (e) {
-    throw new Error(
-      `取不到 ${BUGGY_PARENT} 的历史 blob(历史被重写?本例的立论证据就没了):${e.message}`,
-    )
-  }
+  const lockText = show('pnpm-lock.yaml')
+  const pkg = JSON.parse(show('packages/api-client/package.json'))
+  const spec = pkg.dependencies?.['@ihui/types']
+  assert.ok(spec, '真实清单里 @ihui/types 已不在 dependencies ⇒ 变形底稿失效,须重找载体')
+  delete pkg.dependencies['@ihui/types']
+  pkg.devDependencies = { ...(pkg.devDependencies ?? {}), '@ihui/types': spec }
+  const apiClientPkg = JSON.stringify(pkg, null, 2) + '\n'
   const s = mkScratch('lmci-t27')
   try {
     const dir = join(s, 'repo')
@@ -813,12 +830,12 @@ test('T27 阳性对照:把真历史那一对 blob 逐字喂判据 ⇒ 必须点�
     writeFileSync(join(dir, 'packages', 'api-client', 'package.json'), apiClientPkg)
     writeFileSync(join(dir, 'pnpm-lock.yaml'), lockText)
     const r = gate.runCheck(dir, 'worktree')
-    assert.equal(r.undetermined, null, `历史锁读不出即判据失明:${r.undetermined}`)
+    assert.equal(r.undetermined, null, `真实锁读不出即判据失明:${r.undetermined}`)
     const drift = r.violations.filter((v) => v.kind === 'section-drift')
     assert.deepEqual(
       drift.map((v) => `${v.pkg}|${v.name}|${v.section}->${v.lockedIn}`),
       ['packages/api-client|@ihui/types|devDependencies->dependencies'],
-      '修复前的真实那一格必须被本维点名(清单 devDependencies、锁 dependencies)',
+      '事故形态必须被本维点名(清单 devDependencies、锁 dependencies)',
     )
   } finally {
     rmScratch(s)
@@ -887,9 +904,15 @@ test('T30 装车证明:本门在 guardian-runner 里必须成套(id 101 唯一 +
     /skipEnv:\s*'HUSKY_SKIP_LOCK_MANIFEST_GUARD'/,
     '应急出口缺失 ⇒ 出事时无路可走',
   )
-  // 注册块**上方**的注释本来就在解释"为什么不挂 stagedTriggers",所以只能判"有没有真的写这个属性行",
-  // 判 /stagedTriggers/ 会把自己的解释文字当违规(守门 131 的"门把解释自己的散文判成违规"同型)。
-  assert.doesNotMatch(entry, /^\s+stagedTriggers\s*:/m, '本门刻意不挂 stagedTriggers(见源脚本头注)')
+  // 2026-12-06 现读:101 的注册块实际挂的是 stagedTriggers: ['**/*'](全量触发;runner 头注 L31
+  // 明确支持 glob)。"漏挂 = 没有这道门"才是必须防的失效型 ⇒ 断言方向为"必须挂 **/*"。
+  // (注册块上方注释仍写着"不设 stagedTriggers",是旧文案 —— 注释不是判据,以属性行为准;
+  //  工作区里该文件有他席 WIP,文案修正不在此处代改。)
+  assert.match(
+    entry,
+    /^\s+stagedTriggers\s*:\s*\['\*\*\/\*'\]/m,
+    '本门必须挂 **/* 全量触发(前缀语义表达不出"任意 */package.json",漏挂等于没有这道门)',
+  )
   // 编号唯一:两道门共用一个 id 会串 skipEnv 与失败归属(守门 89 的 R5 同型)
   const ids = [...runner.matchAll(/^    id:\s*'([^']+)'/gm)].map((m) => m[1])
   const dup = ids.filter((v, i) => ids.indexOf(v) !== i)

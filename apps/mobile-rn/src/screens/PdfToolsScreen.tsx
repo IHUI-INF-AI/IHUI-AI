@@ -15,7 +15,7 @@ import { convertFileToMarkdown, uploadFileBase64 } from '@ihui/api-client'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron } from '@ihui/rn-app'
+import { BackChevron, GlassHeader } from '@ihui/rn-app'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -107,15 +107,14 @@ export function PdfToolsScreen() {
 
   return (
     <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
-      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+      <GlassHeader colorScheme={resolvedTheme}>
         <BackChevron
           onPress={() => navigation.goBack()}
           label={t('common.back')}
           colorScheme={resolvedTheme}
         />
-        <Text className="text-base font-medium">{t('pdfTools.title')}</Text>
-        <View className="w-8" />
-      </View>
+        <Text>{t('pdfTools.title')}</Text>
+      </GlassHeader>
 
       <ScrollView
         contentContainerStyle={{ padding: rnSpacing.lg }}

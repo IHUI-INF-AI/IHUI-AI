@@ -20,6 +20,7 @@ import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 收藏列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps }
@@ -76,15 +77,18 @@ export function FavoriteScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('favorite.title')}</Text>
-        <Text style={styles.statsText}>
-          {t('favorite.total')} {items.length} {t('favorite.items_unit')}
-        </Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('favorite.title')}</Text>
+          <Text style={styles.statsText}>
+            {t('favorite.total')} {items.length} {t('favorite.items_unit')}
+          </Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.tabs}>
         {TABS.map((tab) => {
           const active = tab === activeTab
@@ -171,7 +175,7 @@ export function FavoriteScreen({
           </View>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

@@ -32990,7 +32990,10 @@
       "searchEmpty": "沒有找到符合結果,換個關鍵字可能更好",
       "uploadFailed": "檔案上傳沒有成功,可能是大小超出限制或網路中斷",
       "listServiceError": "清單資料載入失敗,可能是服務暫時抖動",
-      "genericUnknown": "遇到了未預期的問題"
+      "genericUnknown": "遇到了未預期的問題",
+      "loginSessionExpired": "登入狀態已過期,需要重新登入",
+      "uploadTooLarge": "檔案大小超出上限",
+      "listEmptyFiltered": "目前篩選條件太窄,沒有符合的內容"
     },
     "step": {
       "relogin": "重新登入",
@@ -33003,7 +33006,9 @@
       "repurchase": "重新發起付款",
       "shortenQuery": "縮短或簡化關鍵字",
       "browse": "瀏覽推薦內容",
-      "checkFileSize": "檢查檔案大小是否超出限制"
+      "checkFileSize": "檢查檔案大小是否超出限制",
+      "compressFile": "壓縮或裁剪檔案後重試",
+      "clearFilter": "清空篩選條件看全部內容"
     },
     "planRun": "執行修復計畫",
     "planConfirmTitle": "確認執行修復計畫",
@@ -33014,7 +33019,8 @@
     "planDone": "已完成",
     "planRolledBack": "已回滾",
     "planRollbackFailed": "回滾失敗",
-    "planClose": "關閉"
+    "planClose": "關閉",
+    "stuckTitle": "載入超過 {seconds} 秒還沒出來"
   },
   "plazaMarket": {
     "detailTitle": "需求詳情",

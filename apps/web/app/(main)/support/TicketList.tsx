@@ -17,6 +17,7 @@ import { api, STATUS_LABEL, STATUS_BADGE } from './helpers'
 import type { Ticket as TicketType } from './types'
 import { TicketDetailDialog } from './TicketDetailDialog'
 import { formatDate } from '@/lib/date-utils'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
   const tGate = useTranslations('chatHistory')
@@ -54,6 +55,7 @@ export function TicketList({ onSwitchToNew }: { onSwitchToNew: () => void }) {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Ticket className="h-8 w-8 text-muted-foreground/40" />
           <p className="text-body text-muted-foreground">暂无工单</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'support.tickets_empty' }} />
           <Button size="sm" variant="outline" onClick={onSwitchToNew} className="mt-1">
             提交第一个工单
           </Button>

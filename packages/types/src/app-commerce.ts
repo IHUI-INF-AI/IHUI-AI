@@ -300,6 +300,19 @@ export interface WithdrawScreenProps {
   onRecords?: () => void
   texts?: WithdrawScreenTexts
   submitting?: boolean
+  /**
+   * 提现汇总三卡(可选,2026-12-06 增补)。
+   * Web 页在余额卡下有「累计提现 / 处理中 / 已完成」三块统计,共享屏此前只有余额卡 ⇒ 该页收编会丢三卡。
+   */
+  stats?: WithdrawStatsItem[]
+  /** 汇总区小标题(可选;与 stats 成对给才渲染该区) */
+  statsTitle?: string
+}
+
+/** 提现汇总单卡(宿主已格式化好金额文本) */
+export interface WithdrawStatsItem {
+  label: string
+  value: string
 }
 
 /** 批次 10(2026-07-29):订单日志/订单跟踪/课程章节/学习进度 */

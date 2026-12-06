@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
@@ -73,18 +74,21 @@ export function RankingScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{title ?? t('ranking.title')}</Text>
-        <Text style={styles.subtitle}>{subtitle ?? t('ranking.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+          <Text style={styles.title}>{title ?? t('ranking.title')}</Text>
+          <Text style={styles.subtitle}>{subtitle ?? t('ranking.subtitle')}</Text>
+        </GlassHeader>
+      }
+    >
       {showRanges ? (
         <CategoryInlineBar
           items={rangeItems}
@@ -162,7 +166,7 @@ export function RankingScreen({
           </View>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

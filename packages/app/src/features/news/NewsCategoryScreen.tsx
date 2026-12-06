@@ -82,7 +82,7 @@ export function NewsCategoryScreen({
   const showNotFound = !loading && !showError && !categoryName && items.length === 0
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron
         onPress={onBack}
         label={t('news.categoryBackToList')}

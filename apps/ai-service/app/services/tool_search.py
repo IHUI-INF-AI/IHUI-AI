@@ -76,13 +76,20 @@ def is_tool_search_enabled(tool_count: int | None = None) -> bool:
 
 
 def is_tool_search_embedding_enabled() -> bool:
-    """混合检索开关：默认 off；只有显式 on/1/true/yes 才加载离线向量并联网算 query。"""
-    return os.environ.get("TOOL_SEARCH_EMBEDDING", "off").strip().lower() in (
-        "on",
-        "1",
-        "true",
-        "yes",
-    )
+    """混合检索开关：默认 auto。
+
+    auto（默认）→ 离线向量文件存在时启用量化混合检索（BM25 + 工具向量），
+    向量文件缺失/损坏时自动回退纯 BM25；显式 on/1/true/yes 强制启用，
+    off/0/false/no 强制关闭，两者都压过 auto。
+    在线 query 向量失败（超时/限流/无 key）由 `_embed_query` 返回 None，
+    检索回退 BM25，不阻断工具选择（失效方向 = 多给一次检索，不静默收窄工具面）。
+    """
+    raw = os.environ.get("TOOL_SEARCH_EMBEDDING", "auto").strip().lower()
+    if raw in ("on", "1", "true", "yes"):
+        return True
+    if raw in ("off", "0", "false", "no"):
+        return False
+    return EMBEDDING_FILE.exists()
 
 
 def is_tool_search_two_stage_enabled() -> bool:
@@ -269,12 +276,28 @@ def _cosine(left: Any, right: Any) -> float:
 
 _QUERY_CACHE: dict[str, list[float]] = {}
 _QUERY_LOCK = threading.Lock()
+# 在线 query 向量失败后 60s 内不再尝试：检索是回合内关键路径，网络抖动时
+# 不能让每一次检索都先等满超时才回退 BM25。命中缓存与显式 off 不受影响。
+_EMBED_RETRY_AT = 0.0
+
+
+def _mark_embedding_down(seconds: float = 60.0) -> None:
+    global _EMBED_RETRY_AT
+    import time
+
+    _EMBED_RETRY_AT = time.monotonic() + seconds
+
+
+def _embedding_is_down() -> bool:
+    import time
+
+    return time.monotonic() < _EMBED_RETRY_AT
 
 
 def _embed_query(text: str) -> list[float] | None:
     """在线算一条 query 向量；任何失败都返回 None，由调用方回退 BM25。"""
     query = (text or "").strip()
-    if not query:
+    if not query or _embedding_is_down():
         return None
     with _QUERY_LOCK:
         cached = _QUERY_CACHE.get(query)
@@ -293,12 +316,16 @@ def _embed_query(text: str) -> list[float] | None:
             str(config.api_base).rstrip("/") + "/embeddings",
             headers={"Authorization": f"Bearer {config.api_key}", "Content-Type": "application/json"},
             json={"model": EMBEDDING_MODEL, "input": [query], "input_type": "query"},
-            timeout=float(os.environ.get("TOOL_SEARCH_EMBEDDING_TIMEOUT", "15")),
+            # 默认 3s：检索是模型回合内的关键路径，等 15s 再回退等于把一次工具
+            # 选择拖成超时；3s 足够覆盖正常网络往返，失败照样回退 BM25。
+            timeout=float(os.environ.get("TOOL_SEARCH_EMBEDDING_TIMEOUT", "3")),
         )
         if response.status_code != 200:
+            _mark_embedding_down()
             return None
         vector = response.json()["data"][0]["embedding"]
     except Exception:  # noqa: BLE001 - 任何网络/配置失败都回退 BM25，不能阻断检索
+        _mark_embedding_down()
         return None
     with _QUERY_LOCK:
         if len(_QUERY_CACHE) >= 128:
@@ -340,8 +367,16 @@ class ToolSearchIndex:
                 for name, tool in self.tools.items()
             }
         )
-        # 工具面变了但向量文件没重建时，宁可整段回退 BM25，也不做半套混合。
-        self.embeddings = embeddings if embeddings and set(embeddings) >= set(self.tools) else None
+        # 工具面会随版本增长，向量文件是某一刻的快照：只要向量文件里的工具名
+        # 仍属于当前工具面就保留（缺向量的新工具在混合分里按 0 计，仍能被 BM25
+        # 命中）。旧口径要求向量覆盖全部工具，工具数一涨就整段回退 BM25 ——
+        # 2026-12-06 实测 177 枚工具面 vs 156 枚向量，默认 auto 因此长期空转。
+        known = set(getattr(self, "tools", {}) or {})
+        self.embeddings = (
+            {name: vec for name, vec in embeddings.items() if name in known}
+            if embeddings and known
+            else None
+        )
         self.embed_query = embed_query
         self.embedding_alpha = EMBEDDING_ALPHA if alpha is None else max(0.0, min(float(alpha), 1.0))
 
@@ -363,7 +398,12 @@ class ToolSearchIndex:
             return None
         names = list(self.bm25.docs)
         bm25_scores = [self.bm25.score(expanded, name) for name in names]
-        embedding_scores = [_cosine(query_vector, self.embeddings[name]) for name in names]
+        # 缺向量的工具（向量文件是旧快照时新增的那批）按 0 分参与归一化，
+        # 不让一枚缺口把整段混合检索打成纯 BM25。
+        embedding_scores = [
+            _cosine(query_vector, self.embeddings[name]) if name in self.embeddings else 0.0
+            for name in names
+        ]
         bm25_norm = _normalize(bm25_scores)
         embedding_norm = _normalize(embedding_scores)
         alpha = self.embedding_alpha

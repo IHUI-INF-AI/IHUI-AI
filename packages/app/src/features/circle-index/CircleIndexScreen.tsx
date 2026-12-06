@@ -113,7 +113,7 @@ export function CircleIndexScreen({
   return (
     <View style={styles.container}>
       {hideHeader ? null : (
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{title}</Text>
         </GlassHeader>
@@ -248,7 +248,7 @@ function createStyles(tk: AppThemeTokens) {
     joinedBadge: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.xs,
       backgroundColor: tk.surface.light,
     },
     joinedText: {
@@ -292,7 +292,7 @@ function createStyles(tk: AppThemeTokens) {
       bottom: rnSpacing['2xl'],
       width: rnSpacing['3xl'],
       height: rnSpacing['3xl'],
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius['2xl'],
       backgroundColor: tk.brand.cta,
       color: tk.brand.ctaForeground,
       alignItems: 'center',

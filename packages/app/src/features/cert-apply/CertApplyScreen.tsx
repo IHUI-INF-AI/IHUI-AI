@@ -9,6 +9,7 @@ import type { CertApplyScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { TextField } from '../../components/TextField'
 
 /** 证书申请共享屏 — props 注入式跨端组件(wrapper 负责 POST /certificates) */
@@ -32,8 +33,10 @@ export function CertApplyScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('certApply.title')}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{t('certApply.title')}</Text>
+      </GlassHeader>
       <Text style={styles.label}>{t('certApply.name')}</Text>
       <TextField
         colorScheme={colorScheme}

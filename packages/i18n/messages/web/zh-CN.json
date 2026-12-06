@@ -14620,7 +14620,7 @@
       "deleteConfirm": "彻底删除「{name}」？删除后不可恢复（与吊销不同，吊销还能重新启用）",
       "deletedToast": "已彻底删除",
       "composedCredentialLabel": "完整接入凭证（复制整段）",
-      "composedCredentialHint": "整段「Key 标识.Secret」作为 Bearer 凭证可直接用于任何 OpenAI 兼容客户端；Secret 只在本次重置后显示一次，请立即复制保存。"
+      "composedCredentialHint": "整段复制，任何 OpenAI 兼容客户端直接可用。"
     },
     "relayUsage": {
       "title": "用量明细",

@@ -24,6 +24,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** AI 技能列表条目(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillListItem {
@@ -92,7 +93,7 @@ export function AiSkillScreen({
   return (
     <View style={styles.container}>
       {/* 顶部导航行:返回 / 标题 / 占位 */}
-      <View style={styles.headerBar}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {t('aiSkill.title')}
@@ -118,7 +119,7 @@ export function AiSkillScreen({
         ) : (
           <View style={styles.headerSidePlaceholder} />
         )}
-      </View>
+      </GlassHeader>
 
       {error ? (
         <ErrorState

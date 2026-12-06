@@ -37,6 +37,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 模型备案/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ModelRecordScreenProps }
@@ -195,19 +196,22 @@ export function ModelRecordScreen({
   const nextDisabled = page >= totalPages || loading
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <View style={styles.headerText}>
-          <Text style={styles.title} numberOfLines={1}>
-            {title ?? t('modelRecord.title')}
-          </Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {t('modelRecord.desc')}
-          </Text>
-        </View>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <View style={styles.headerText}>
+            <Text style={styles.title} numberOfLines={1}>
+              {title ?? t('modelRecord.title')}
+            </Text>
+            <Text style={styles.subtitle} numberOfLines={1}>
+              {t('modelRecord.desc')}
+            </Text>
+          </View>
+        </GlassHeader>
+      }
+    >
       <ScrollView
         contentContainerStyle={styles.content}
         showsVerticalScrollIndicator={false}
@@ -473,7 +477,7 @@ export function ModelRecordScreen({
           <Text style={styles.noticeText}>{t('modelRecord.notice')}</Text>
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

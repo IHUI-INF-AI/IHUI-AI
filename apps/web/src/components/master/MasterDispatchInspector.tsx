@@ -1,0 +1,363 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管 · 派单实况抽屉（2026-12-06 新增）。
+ *
+ * 为什么在总管里再做一个入口：/subagents 页和 /subagents/detail 页其实早已消费
+ * DAG / 配额 / 消息三组接口，但用户从总管的「我的任务」看不到它们，必须跳页。
+ * 这里做成右侧抽屉：左边列出当前账号的派单，点一条就地看 DAG、配额和消息，
+ * 不离开总管工作区。数据仍走原接口，不新建后端路由。
+ */
+'use client'
+
+import { useCallback, useEffect, useState } from 'react'
+import {
+  ChevronLeft,
+  GitBranch,
+  Gauge,
+  Loader2,
+  MessagesSquare,
+  Network,
+  RefreshCw,
+  X,
+} from 'lucide-react'
+
+import { getAllSubagentDispatches } from '@ihui/api-client'
+import {
+  fetchDispatchDag,
+  fetchDispatchMessages,
+  fetchDispatchQuotas,
+} from '@/lib/subagents-api'
+import { DagGraph } from '@/components/subagents/DagGraph'
+import { AgentMessageList } from '@/components/subagents/AgentMessageList'
+import { QuotaBar } from '@/components/subagents/QuotaBar'
+import type {
+  AgentMessage,
+  AgentRole,
+  DagDefinition,
+  QuotaUsage,
+  SubagentDispatch,
+} from '@ihui/shared/subagents'
+
+const STATUS_LABELS: Record<string, string> = {
+  pending: '等待',
+  running: '运行中',
+  completed: '已完成',
+  failed: '失败',
+  cancelled: '已取消',
+  paused: '已暂停',
+  queued: '排队中',
+  interrupted: '已中断',
+  preempted: '被抢占',
+  quota_exceeded: '配额超限',
+}
+
+const STATUS_STYLES: Record<string, string> = {
+  running: 'bg-master-green-soft text-master-green',
+  completed: 'bg-master-green-soft text-master-green',
+  failed: 'bg-master-red-soft text-master-red',
+  quota_exceeded: 'bg-master-red-soft text-master-red',
+  paused: 'bg-master-orange-soft text-master-orange',
+  preempted: 'bg-master-orange-soft text-master-orange',
+}
+
+const STATUS_FALLBACK = 'bg-master-soft text-master-ink-muted'
+
+const ROLE_LABELS: Record<AgentRole, string> = {
+  researcher: '研究员',
+  coder: '编码员',
+  reviewer: '评审员',
+  architect: '架构师',
+  debugger: '调试员',
+}
+
+function timeText(iso?: string): string {
+  if (!iso) return ''
+  const date = new Date(iso)
+  if (Number.isNaN(date.getTime())) return ''
+  return date.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+}
+
+function dispatchTitle(dispatch: SubagentDispatch): string {
+  const goal = dispatch.goal?.trim()
+  return goal || `派单 ${dispatch.id.slice(0, 8)}`
+}
+
+interface MasterDispatchInspectorProps {
+  onClose: () => void
+}
+
+export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProps) {
+  const [dispatches, setDispatches] = useState<SubagentDispatch[]>([])
+  const [listLoading, setListLoading] = useState(false)
+  const [listError, setListError] = useState('')
+  const [selected, setSelected] = useState<SubagentDispatch | null>(null)
+
+  const loadList = useCallback(async (silent = false) => {
+    if (!silent) setListLoading(true)
+    try {
+      const result = await getAllSubagentDispatches({ limit: 100 })
+      setDispatches(result.dispatches ?? [])
+      setListError('')
+    } catch (err) {
+      setListError(err instanceof Error ? err.message : '派单列表读取失败')
+    } finally {
+      if (!silent) setListLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadList(false)
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void loadList(true)
+    }, 8000)
+    return () => window.clearInterval(timer)
+  }, [loadList])
+
+  return (
+    <div className="fixed inset-0 z-modal flex justify-end" data-testid="master-dispatch-inspector">
+      <button
+        type="button"
+        aria-label="关闭派单实况"
+        className="absolute inset-0 bg-black/30"
+        onClick={onClose}
+      />
+      <div className="relative flex h-full w-full max-w-[620px] flex-col bg-master-surface shadow-elevation-xl">
+        <header className="flex shrink-0 items-center justify-between gap-3 px-5 py-4">
+          <div className="flex min-w-0 items-center gap-2">
+            {selected && (
+              <button
+                type="button"
+                onClick={() => setSelected(null)}
+                aria-label="返回派单列表"
+                className="inline-flex h-8 w-8 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-2"
+              >
+                <ChevronLeft className="h-4 w-4" />
+              </button>
+            )}
+            <div className="min-w-0">
+              <h2 className="truncate text-size-subtitle font-semibold text-master-ink">
+                {selected ? dispatchTitle(selected) : '派单实况'}
+              </h2>
+              <p className="truncate text-size-caption text-master-ink-faint">
+                {selected
+                  ? `${STATUS_LABELS[selected.status] ?? selected.status} · ${timeText(selected.createdAt)} 派出`
+                  : '当前账号的子智能体派单，点开看 DAG、配额与消息'}
+              </p>
+            </div>
+          </div>
+          <div className="flex shrink-0 items-center gap-1.5">
+            <button
+              type="button"
+              onClick={() => void loadList(false)}
+              disabled={listLoading}
+              aria-label="刷新派单列表"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-master-line bg-master-surface text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3.5 w-3.5 ${listLoading ? 'animate-spin' : ''}`} />
+            </button>
+            <button
+              type="button"
+              onClick={onClose}
+              aria-label="关闭派单实况"
+              className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-master-line bg-master-surface text-master-ink-muted transition hover:bg-master-soft-2"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </header>
+
+        <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
+          {selected ? (
+            <DispatchDetail dispatch={selected} />
+          ) : listError ? (
+            <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
+              {listError}
+              <button
+                type="button"
+                onClick={() => void loadList(false)}
+                className="ml-2 underline underline-offset-2"
+              >
+                重试
+              </button>
+            </div>
+          ) : listLoading && dispatches.length === 0 ? (
+            <p className="py-16 text-center text-size-label text-master-ink-faint">
+              正在读取派单…
+            </p>
+          ) : dispatches.length === 0 ? (
+            <p className="py-16 text-center text-size-label text-master-ink-faint">
+              当前没有子智能体派单。跟总管说一句要并行做的事，派单后会出现在这里。
+            </p>
+          ) : (
+            <ul className="space-y-1.5">
+              {dispatches.map((dispatch) => (
+                <li key={dispatch.id}>
+                  <button
+                    type="button"
+                    onClick={() => setSelected(dispatch)}
+                    className="w-full rounded-lg border border-master-soft-4 bg-master-canvas px-3 py-2.5 text-left transition hover:border-master-line-2 hover:bg-master-surface"
+                  >
+                    <div className="flex items-center gap-2">
+                      <Network className="h-3.5 w-3.5 shrink-0 text-master-gold" />
+                      <span className="min-w-0 flex-1 truncate text-size-label font-semibold text-master-ink">
+                        {dispatchTitle(dispatch)}
+                      </span>
+                      <span
+                        className={`shrink-0 rounded px-1.5 py-0.5 text-size-badge ${
+                          STATUS_STYLES[dispatch.status] ?? STATUS_FALLBACK
+                        }`}
+                      >
+                        {STATUS_LABELS[dispatch.status] ?? dispatch.status}
+                      </span>
+                    </div>
+                    <div className="mt-1 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
+                      {dispatch.agentRole && <span>{ROLE_LABELS[dispatch.agentRole]}</span>}
+                      <span>· {timeText(dispatch.createdAt)} 派出</span>
+                      <span>· 编号 {dispatch.id.slice(0, 8)}</span>
+                    </div>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
+  const [dag, setDag] = useState<DagDefinition | null>(null)
+  const [quotas, setQuotas] = useState<QuotaUsage | null>(null)
+  const [messages, setMessages] = useState<AgentMessage[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState('')
+  const [msgsError, setMsgsError] = useState('')
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError('')
+    const [dagResult, quotaResult, msgResult] = await Promise.allSettled([
+      fetchDispatchDag(dispatch.id),
+      fetchDispatchQuotas(dispatch.id),
+      fetchDispatchMessages(dispatch.id),
+    ])
+    if (dagResult.status === 'fulfilled') setDag(dagResult.value)
+    else setError(dagResult.reason instanceof Error ? dagResult.reason.message : 'DAG 读取失败')
+    if (quotaResult.status === 'fulfilled') setQuotas(quotaResult.value)
+    if (msgResult.status === 'fulfilled') {
+      setMessages(msgResult.value.messages ?? [])
+      setMsgsError('')
+    } else {
+      setMsgsError(msgResult.reason instanceof Error ? msgResult.reason.message : '消息读取失败')
+    }
+    setLoading(false)
+  }, [dispatch.id])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void fetchDispatchMessages(dispatch.id)
+        .then((result) => {
+          setMessages(result.messages ?? [])
+          setMsgsError('')
+        })
+        .catch(() => {
+          // 轮询失败不覆盖已有消息，保留上一拍内容，下次自然补齐。
+        })
+    }, 3000)
+    return () => window.clearInterval(timer)
+  }, [dispatch.id])
+
+  return (
+    <div className="space-y-4 pt-1">
+      <section className="rounded-lg border border-master-line bg-master-soft px-3 py-2.5">
+        <p className="whitespace-pre-wrap break-words text-size-label leading-5 text-master-ink-muted">
+          {dispatch.goal || '这条派单没有写目标。'}
+        </p>
+      </section>
+
+      <section>
+        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
+          <GitBranch className="h-3.5 w-3.5 text-master-gold" />
+          DAG 可视化
+        </h3>
+        {loading ? (
+          <p className="flex items-center gap-1.5 py-6 text-size-caption text-master-ink-faint">
+            <Loader2 className="h-3.5 w-3.5 animate-spin" />
+            正在读取…
+          </p>
+        ) : error ? (
+          <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+            {error}
+          </p>
+        ) : dag ? (
+          <div className="h-[320px] overflow-hidden rounded-lg border border-master-soft-4">
+            <DagGraph dag={dag} />
+          </div>
+        ) : (
+          <p className="text-size-caption text-master-ink-faint">这条派单没有 DAG 配置。</p>
+        )}
+      </section>
+
+      <section>
+        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
+          <Gauge className="h-3.5 w-3.5 text-master-gold" />
+          资源配额
+        </h3>
+        {quotas ? (
+          <div className="space-y-2.5 rounded-lg border border-master-line bg-master-surface px-3 py-2.5 text-size-caption">
+            <QuotaBar
+              label="时间"
+              used={quotas.used.elapsedMs}
+              total={quotas.quota.timeoutMs}
+              unit="ms"
+            />
+            <QuotaBar
+              label="Token"
+              used={quotas.used.tokensUsed}
+              total={quotas.quota.tokenQuota}
+              unit=""
+            />
+            <QuotaBar
+              label="重试"
+              used={quotas.used.retriesUsed}
+              total={quotas.quota.maxRetries}
+              unit="次"
+            />
+            {quotas.exceeded && (
+              <p className="text-size-caption font-medium text-master-red">配额已超限</p>
+            )}
+          </div>
+        ) : (
+          <p className="text-size-caption text-master-ink-faint">
+            {loading ? '正在读取…' : '这条派单没有配额数据。'}
+          </p>
+        )}
+      </section>
+
+      <section>
+        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
+          <MessagesSquare className="h-3.5 w-3.5 text-master-gold" />
+          智能体消息
+        </h3>
+        {msgsError ? (
+          <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+            {msgsError}
+          </p>
+        ) : (
+          <AgentMessageList messages={messages} isLoading={loading} />
+        )}
+      </section>
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

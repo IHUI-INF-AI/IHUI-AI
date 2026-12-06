@@ -31,7 +31,7 @@ export function SecuritySettingsScreen(
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = showHeader ? (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.title}>{t('securitySettings.title')}</Text>
     </GlassHeader>

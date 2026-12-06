@@ -80,6 +80,7 @@ import {
   MessageCircle,
   MessageSquare,
   Mic,
+  MonitorSmartphone,
   Music,
   Paperclip,
   PenLine,
@@ -736,6 +737,19 @@ export function ChatScreen() {
     [modelsRaw, effectivePoolScope],
   )
   const hasPersonalModels = useMemo(() => hasPersonalPoolModels(modelsRaw), [modelsRaw])
+  // 2026-12-06:Android 键盘完整高度(含 IME 候选词条)。系统只按键区让位,
+  // 候选词条会盖住输入卡工具行,所以用事件上报的 endCoordinates.height 自己抬。
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', (e) => {
+      setKeyboardHeight(e.endCoordinates.height)
+    })
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardHeight(0))
+    return () => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
   // 2026-12-03:首页选中的模型随导航参数带入。此前 ChatScreen 只认 conversationId,
   // 首页选了号池模型进聊天仍回落到列表第一个(平台模型),选择器与实际发送不一致。
   const [model, setModel] = useState<string>(route.params?.modelId ?? FALLBACK_MODELS[0]!.id)
@@ -2679,6 +2693,18 @@ export function ChatScreen() {
         setDrawerVisible(true)
       },
     },
+    // 2026-12-06 用户实报「远程入口用户怎么能找到」:对话页功能面板也补一键直达,
+    // 与「我的」页首屏卡片、侧边抽屉三处同源入口;未登录先走登录。
+    {
+      key: 'remote-control',
+      label: t('chat.menuRemoteControl'),
+      Icon: MonitorSmartphone,
+      onPress: () => {
+        setFunctionPanelVisible(false)
+        if (authUser) navigation.navigate('Remote')
+        else navigation.navigate('Login')
+      },
+    },
   ]
 
   /**
@@ -3828,7 +3854,13 @@ export function ChatScreen() {
       ) : null}
 
       <KeyboardAvoidingView
-        style={styles.body}
+        style={[
+          styles.body,
+          // 2026-12-06 真机:Android 的 IME 候选词条是悬浮层,系统 adjustResize 只让出键盘键区,
+          // KeyboardAvoidingView 自算高度会漏掉候选词条,工具行与送键被盖住。
+          // 这里直接用键盘事件上报的完整高度做 padding,盖住候选词条也算进去。
+          Platform.OS === 'android' ? { paddingBottom: keyboardHeight } : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
         keyboardVerticalOffset={0}
       >

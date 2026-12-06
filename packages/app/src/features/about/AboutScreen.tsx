@@ -14,6 +14,7 @@ import { loadAboutContent } from './about-content'
 import type { AboutFeatureEntry } from '@ihui/shared/constants'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 「关于我们」跨端共享屏 —— RN 端与小程序端的唯一渲染真相源。
@@ -39,6 +40,8 @@ export interface SharedAboutScreenProps extends AboutScreenProps {
   entries?: readonly AboutEntry[]
   /** 版权页脚成品文案;缺省不渲染(各端取词面不同,屏内不猜键名) */
   copyrightText?: string
+  /** header 标题成品文案;缺省取 t('menu.about')。Web 词包没有 menu.about,由承载器注入 about.title */
+  titleText?: string
   /** 应用版本号;缺省不渲染 hero 版本行 */
   appVersion?: string
 }
@@ -100,6 +103,7 @@ export function AboutScreen({
   onOpenPortal,
   entries = [],
   copyrightText,
+  titleText,
   appVersion,
   onNavigate,
   onToast,
@@ -113,12 +117,15 @@ export function AboutScreen({
   const accent = tk.brandAccent.deep
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('menu.about')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle}>{titleText ?? t('menu.about')}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Chip label={t('about.heroBadge')} tone="accent" color={accent} styles={styles} />
@@ -208,22 +215,29 @@ export function AboutScreen({
           </View>
         ) : null}
 
-        <Text style={styles.sectionTitle}>{t('about.complianceTitle')}</Text>
-        <View style={styles.card}>
-          {entries.map((entry) => (
-            <TouchableOpacity
-              key={entry.id}
-              style={styles.entryRow}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel={entry.label}
-              onPress={entry.onPress}
-            >
-              <Text style={styles.itemLabel}>{entry.label}</Text>
-              <ChevronRight size={15} color={tk.text.secondary} strokeWidth={2} />
-            </TouchableOpacity>
-          ))}
-        </View>
+        {/* 合规/帮助入口:entries 空即整块不渲染(2026-12-06 Web 收编)。
+            Web 关于页没有这张入口表,若照旧无条件渲染标题,会多出一个没有条目的空标题,
+            且 Web 词包本就没有 about.complianceTitle 键 ⇒ 条件渲染同时避免取词即抛。 */}
+        {entries.length > 0 ? (
+          <>
+            <Text style={styles.sectionTitle}>{t('about.complianceTitle')}</Text>
+            <View style={styles.card}>
+              {entries.map((entry) => (
+                <TouchableOpacity
+                  key={entry.id}
+                  style={styles.entryRow}
+                  activeOpacity={0.85}
+                  accessibilityRole="button"
+                  accessibilityLabel={entry.label}
+                  onPress={entry.onPress}
+                >
+                  <Text style={styles.itemLabel}>{entry.label}</Text>
+                  <ChevronRight size={15} color={tk.text.secondary} strokeWidth={2} />
+                </TouchableOpacity>
+              ))}
+            </View>
+          </>
+        ) : null}
 
         {/* 版权页脚(2026-11-14 从 miniapp pkg-about/about 上移):原先只在小程序页有,
             而该页的 about.copyright 键在全部词包里都不存在 ⇒ 实际渲染的是裸键。
@@ -234,7 +248,7 @@ export function AboutScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

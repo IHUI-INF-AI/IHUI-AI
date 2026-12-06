@@ -39,7 +39,7 @@ export function MessageDirectScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('messageDirect.title')}</Text>
       </GlassHeader>
@@ -97,7 +97,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -134,7 +138,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    badgeText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    badgeText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     cardMessage: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,

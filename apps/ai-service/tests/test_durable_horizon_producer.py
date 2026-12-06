@@ -142,13 +142,20 @@ class TestLoopStamps:
         assert meta["origin"] == "iter.end"
 
     async def test_undeclared_none_metadata_stays_none_untouched(self) -> None:
-        """未声明路径与现状逐零差异:metadata=None 原样透传,连空 dict 都不多造。"""
+        """未声明路径不得代造业务键;token 计量键是 2026-12 起的全局戳,
+        与"要活多久"无关,允许它出现 —— 但调用方 dict 仍必须原样不被改。"""
         loop, stub = _make_loop()
         await loop._save_checkpoint_safe(1, [], "running", metadata=None)
-        assert stub.calls[0]["metadata"] is None
+        meta = stub.calls[0]["metadata"]
+        assert isinstance(meta, dict)
+        assert HORIZON_KEY not in meta and LAUNCHED_KEY not in meta
+        assert set(meta.keys()) == {"tokenMeter"}, "未声明路径只允许 token 计量键"
         caller: dict[str, Any] = {"origin": "tool.pause"}
         await loop._save_checkpoint_safe(2, [], "running", metadata=caller)
-        assert stub.calls[1]["metadata"] is caller, "原 dict 对象必须原样透传"
+        merged = stub.calls[1]["metadata"]
+        assert merged["origin"] == "tool.pause"
+        assert merged is not caller, "计量合并必须是复制,不许原地改调用方 dict"
+        assert caller == {"origin": "tool.pause"}
 
     async def test_declared_merge_is_copy_caller_dict_not_mutated(self) -> None:
         """声明路径是复制合并:调用方键保留进落盘 metadata,原 dict 不被改。"""

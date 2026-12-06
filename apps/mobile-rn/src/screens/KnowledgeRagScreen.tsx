@@ -33,7 +33,7 @@ import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron, TextField } from '@ihui/rn-app'
+import { BackChevron, GlassHeader, TextField } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -190,11 +190,10 @@ export function KnowledgeRagScreen() {
   const bodyCls = dark ? 'text-gray-200' : 'text-gray-700'
 
   const renderHeader = (title: string, onBack: () => void) => (
-    <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+    <GlassHeader colorScheme={resolvedTheme}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={resolvedTheme} />
-      <Text className="max-w-[60%] truncate text-base font-medium">{title}</Text>
-      <View className="w-10" />
-    </View>
+      <Text>{title}</Text>
+    </GlassHeader>
   )
 
   const renderSearchBar = () => (

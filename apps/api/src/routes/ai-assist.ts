@@ -97,6 +97,16 @@ export function ruleBasedDiagnosis(
   switch (channel) {
     case 'login':
       if (
+        code === 'session_expired' ||
+        includesAny(text, ['token expired', 'token_expired', '登录失效', '登录已过期'])
+      ) {
+        return {
+          causeCode: 'login.session_expired',
+          stepIds: ['relogin', 'check_cookie'],
+          retryable: true,
+        }
+      }
+      if (
         code === 'oauth_denied' ||
         includesAny(text, ['access_denied', 'denied', '拒绝', '取消授权', 'user_cancelled'])
       ) {
@@ -138,12 +148,29 @@ export function ruleBasedDiagnosis(
         retryable: true,
       }
     case 'upload':
+      if (
+        code === 'too_large' ||
+        includesAny(text, ['413', 'too large', 'too_large', '文件太大'])
+      ) {
+        return {
+          causeCode: 'upload.too_large',
+          stepIds: ['compress_file', 'check_file_size'],
+          retryable: false,
+        }
+      }
       return {
         causeCode: 'upload.failed',
         stepIds: ['check_file_size', 'check_network', 'retry'],
         retryable: true,
       }
     case 'list':
+      if (code === 'empty_filtered') {
+        return {
+          causeCode: 'list.empty_filtered',
+          stepIds: ['clear_filter', 'browse'],
+          retryable: false,
+        }
+      }
       return {
         causeCode: 'list.service_error',
         stepIds: ['retry', 'contact_support'],

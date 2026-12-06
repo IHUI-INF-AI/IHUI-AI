@@ -88,7 +88,7 @@ export function InvitationsScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader inset={0}>
         <BackChevron onPress={onBack} label={t('invitationsPage.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('invitationsPage.title')}</Text>
       </GlassHeader>

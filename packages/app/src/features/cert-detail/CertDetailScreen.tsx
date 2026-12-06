@@ -57,7 +57,7 @@ export function CertDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('certDetail.title')}</Text>
       </GlassHeader>

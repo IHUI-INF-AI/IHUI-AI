@@ -157,7 +157,7 @@ export function ArticleListScreen({
     <View style={styles.container}>
       {/* header 始终渲染 — 保持页面框架可见(修复 P1 全灰屏连导航消失);宿主已有导航栏时隐藏 */}
       {hideHeader ? null : (
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('articleList.title')}</Text>
         </GlassHeader>

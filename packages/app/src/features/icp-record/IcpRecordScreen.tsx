@@ -11,6 +11,7 @@ import type { IcpRecordScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { IcpRecordScreenProps }
 
@@ -48,11 +49,15 @@ export function IcpRecordScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('icpRecord.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('icpRecord.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {onCopy ? (
           <View style={styles.card}>
@@ -113,7 +118,7 @@ export function IcpRecordScreen({
 
         <Text style={styles.footer}>{t('icpRecord.footer')}</Text>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -138,7 +143,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     tableCard: { paddingVertical: rnSpacing.sm },
     label: { fontSize: rnType.body.size, color: tk.text.medium, marginBottom: rnSpacing.sm },
-    value: { fontSize: rnType.subtitle.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    value: {
+      fontSize: rnType.subtitle.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     hint: { fontSize: rnType.caption.size, color: tk.text.medium, marginTop: rnSpacing.sm },
     row: {
       flexDirection: 'row',

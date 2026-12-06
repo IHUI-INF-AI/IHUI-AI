@@ -724,6 +724,7 @@
     "menuWebLink": "Web link",
     "menuFileUpload": "Upload file",
     "menuHistory": "History",
+    "menuRemoteControl": "Remote Control",
     "modelSwitchStopped": "Switched to {model}. This response was stopped.",
     "meta": {
       "pullOnly": "This conversation syncs the next time you open the list"
@@ -1233,6 +1234,7 @@
     "network": "Network error, please retry"
   },
   "common": {
+    "askAi": "Ask AI",
     "free": "Free",
     "backToTop": "Jump to top",
     "ok": "OK",
@@ -5770,6 +5772,7 @@
   },
   "accountPool": {
     "backToCheckin": "Back to Check-in Assistant",
+    "askAi": "Ask AI",
     "calls": "Calls",
     "title": "My Account Pool",
     "subtitle": "Your own third-party AI account pool — the same accounts as Check-in Assistant, signed in daily, and used first for your own relay requests.",

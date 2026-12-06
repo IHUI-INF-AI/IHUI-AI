@@ -166,6 +166,21 @@ export default function RelayKeysPage() {
     enabled: allow,
   })
   const list = data?.list ?? []
+  // 2026-12-06 新增:近 7 天「测试连接」自检成功率看板(后端 JSONL 埋点聚合)
+  const { data: probeStats } = useQuery({
+    queryKey: ['developer', 'relay', 'probe-stats'],
+    queryFn: () =>
+      apiOrThrow<{
+        days: number
+        total: number
+        ok: number
+        fail: number
+        rate: number | null
+        failReasons: Array<{ name: string; count: number }>
+      }>('/api/developer/relay/probe-stats?days=7').catch(() => null),
+    enabled: allow,
+    staleTime: 60_000,
+  })
 
   // 2026-09-13 修复:原 POST /api/developer/keys + scopes 字段名均错误,
   // 改为中转站端点 /api/developer/relay/keys + permissions 字段
@@ -246,8 +261,7 @@ export default function RelayKeysPage() {
   // 2026-12-05 新增:彻底删除 Key(与吊销不同——吊销可恢复,删除不可恢复;
   // 后端 DELETE /api/developer/relay/keys/:id,前端强制二次确认)
   const deleteMut = useMutation({
-    mutationFn: (id: string) =>
-      apiOrThrow(`/api/developer/relay/keys/${id}`, { method: 'DELETE' }),
+    mutationFn: (id: string) => apiOrThrow(`/api/developer/relay/keys/${id}`, { method: 'DELETE' }),
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['developer', 'relay', 'keys'] })
       toast.success(t('deletedToast'))
@@ -319,11 +333,46 @@ export default function RelayKeysPage() {
           </h1>
           <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
         </div>
-        <Button size="sm" onClick={() => setOpen(true)}>
+        <Button size="sm" onClick={() => { setName('我的电脑'); setOpen(true) }}>
           <Plus className="h-4 w-4" />
           {t('createKey')}
         </Button>
       </div>
+
+      {/* 2026-12-06 新增:近 7 天接入成功率看板——用真实自检数据回答「客户到底能不能连上」 */}
+      {probeStats && (
+        <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3">
+          <div>
+            <p className="text-label text-muted-foreground">近 {probeStats.days} 天接入成功率</p>
+            <p className="text-2xl font-bold tabular-nums">
+              {probeStats.rate === null ? '—' : `${probeStats.rate}%`}
+            </p>
+          </div>
+          <div className="text-label text-muted-foreground">
+            {probeStats.total === 0 ? (
+              <span>还没有自检记录：点任意 Key 的「测试连接」即可开始统计</span>
+            ) : (
+              <span>
+                自检 {probeStats.total} 次 · 通过 {probeStats.ok} 次
+                {probeStats.fail > 0 ? ` · 未通过 ${probeStats.fail} 次` : ''}
+              </span>
+            )}
+          </div>
+          {probeStats.failReasons.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 text-label">
+              <span className="text-muted-foreground">未通过项：</span>
+              {probeStats.failReasons.map((f) => (
+                <span
+                  key={f.name}
+                  className="rounded-full border border-amber-500/40 bg-amber-500/10 px-2 py-0.5 text-amber-700 dark:text-amber-400"
+                >
+                  {f.name} ×{f.count}
+                </span>
+              ))}
+            </div>
+          )}
+        </div>
+      )}
 
       {error && (
         <AiAlert
@@ -640,29 +689,33 @@ export default function RelayKeysPage() {
                 placeholder={t('keyNamePlaceholder')}
               />
             </div>
-            <div className="space-y-1">
-              <Label className="text-body">{t('scopesLabel')}</Label>
-              <div className="flex flex-wrap gap-2">
-                {SCOPES.map((s) => (
-                  <button
-                    key={s.value}
-                    type="button"
-                    onClick={() => toggleScope(s.value)}
-                    className={cn(
-                      'rounded-md border px-2.5 py-1 text-label transition-colors',
-                      scopes.includes(s.value)
-                        ? 'border-brand-accent-deep bg-primary/10 text-primary'
-                        : 'text-muted-foreground hover:bg-accent',
-                    )}
-                  >
-                    {t(s.labelKey)}
-                  </button>
-                ))}
+            <details className="rounded-md border px-3 py-2">
+              <summary className="cursor-pointer text-label font-medium text-muted-foreground">
+                高级：权限范围（默认已选对话与模型，够用）
+              </summary>
+              <div className="mt-2 space-y-2">
+                <div className="flex flex-wrap gap-2">
+                  {SCOPES.map((s) => (
+                    <button
+                      key={s.value}
+                      type="button"
+                      onClick={() => toggleScope(s.value)}
+                      className={cn(
+                        'rounded-md border px-2.5 py-1 text-label transition-colors',
+                        scopes.includes(s.value)
+                          ? 'border-brand-accent-deep bg-primary/10 text-primary'
+                          : 'text-muted-foreground hover:bg-accent',
+                      )}
+                    >
+                      {t(s.labelKey)}
+                    </button>
+                  ))}
+                </div>
+                <p className="text-label text-muted-foreground">
+                  {t('scopesHint', { chat: t('scopeChat'), models: t('scopeModels') })}
+                </p>
               </div>
-              <p className="text-label text-muted-foreground">
-                {t('scopesHint', { chat: t('scopeChat'), models: t('scopeModels') })}
-              </p>
-            </div>
+            </details>
           </div>
           <DialogFooter>
             <Button variant="outline" onClick={() => setOpen(false)}>
@@ -697,7 +750,8 @@ export default function RelayKeysPage() {
               ((created.apiKey as { tokenBalance?: number }).tokenBalance ?? 0) <= 0 && (
                 <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-amber-500/40 bg-amber-500/10 px-3 py-2">
                   <p className="min-w-0 text-label text-amber-700 dark:text-amber-400">
-                    该密钥当前余额为 0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。
+                    该密钥当前余额为
+                    0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。
                   </p>
                   {/* 2026-12-06 新增:直达充值——点一下关掉本弹窗并打开充值弹窗,不让客户自己去找 */}
                   <Button
@@ -761,10 +815,8 @@ export default function RelayKeysPage() {
             <div className="space-y-1">
               <Label className="text-body">{t('composedCredentialLabel')}</Label>
               <div className="flex items-center gap-2">
-                <code className="min-w-0 flex-1 truncate rounded-md bg-muted px-2 py-1.5 text-label">
-                  {created
-                    ? `${created.apiKey.key}.${secretVisible ? created.secret : maskKey(created.secret)}`
-                    : ''}
+                <code className="min-w-0 flex-1 whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1.5 text-label">
+                  {created ? `${created.apiKey.key}.${created.secret}` : ''}
                 </code>
                 <Button
                   size="sm"
@@ -776,42 +828,74 @@ export default function RelayKeysPage() {
               </div>
               <p className="text-label text-muted-foreground">{t('composedCredentialHint')}</p>
             </div>
-            {/* 2026-12-05 新增：一键接入 Codex（面向非技术用户，一条命令完成安装+配置+验证） */}
-            <div className="space-y-1 rounded-md border border-dashed border-primary/30 bg-primary/5 p-2.5">
-              <Label className="text-body">{t('oneClickSetupLabel')}</Label>
-              <div className="flex items-start gap-2">
-                <code className="min-w-0 flex-1 whitespace-pre-wrap break-all rounded-md bg-muted px-2 py-1.5 text-label">
-                  powershell -ExecutionPolicy Bypass -Command &quot;irm
-                  https://www.aizhs.top/downloads/ihui-codex-setup.ps1 -OutFile
-                  $env:TEMP\ihui-codex-setup.ps1; &amp; $env:TEMP\ihui-codex-setup.ps1&quot;
-                </code>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="shrink-0"
-                  onClick={() =>
-                    copyKey(
-                      'powershell -ExecutionPolicy Bypass -Command "irm https://www.aizhs.top/downloads/ihui-codex-setup.ps1 -OutFile $env:TEMP\\ihui-codex-setup.ps1; & $env:TEMP\\ihui-codex-setup.ps1"',
-                    )
-                  }
-                >
-                  <Copy className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-              <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
-              {/* 2026-12-06 新增:零门槛入口——不会开 PowerShell 的用户直接下载 .cmd 双击运行 */}
-              <a
-                href="/downloads/ihui-codex-setup.cmd"
-                download
-                className="inline-flex items-center gap-1 rounded-md border border-primary/40 bg-background px-2.5 py-1.5 text-label font-medium text-primary transition-colors hover:bg-primary/10"
+            {/* 2026-12-06 精简:一个主按钮按系统自动出包,长命令/通用包/重复说明全部移出弹窗,
+                需要手动配置的用户走接入向导,不再在创建弹窗里堆技术细节 */}
+            <div className="space-y-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5">
+              <Button
+                size="sm"
+                onClick={() => {
+                  if (!created) return
+                  const credential = `${created.apiKey.key}.${created.secret}`
+                  const isMac = /Mac|iPhone|iPad|iPod/.test(
+                    navigator.platform || navigator.userAgent,
+                  )
+                  const text = isMac
+                    ? [
+                        '#!/bin/bash',
+                        '# IHUI AI · macOS 一键接入 Codex（已含密钥；首次打开请右键 → 打开）',
+                        'set -e',
+                        `export IHUI_KEY="${credential}"`,
+                        'export IHUI_BASE="https://www.aizhs.top/v1"',
+                        'echo "正在安装，请稍候（约 1-2 分钟）..."',
+                        'curl -fsSL https://www.aizhs.top/downloads/ihui-codex-setup.sh | bash',
+                        'echo',
+                        'read -n 1 -s -r -p "按任意键关闭窗口..."',
+                      ].join('\n')
+                    : [
+                        '@echo off',
+                        'chcp 65001 >nul',
+                        'title IHUI AI - Codex Setup',
+                        `set "IHUI_KEY=${credential}"`,
+                        'set "IHUI_BASE=https://www.aizhs.top/v1"',
+                        'echo.',
+                        'echo   IHUI AI - One-click Codex Setup',
+                        'echo.',
+                        "powershell -NoProfile -ExecutionPolicy Bypass -Command \"try { $p=Join-Path $env:TEMP 'ihui-codex-setup.ps1'; Invoke-WebRequest 'https://www.aizhs.top/downloads/ihui-codex-setup.ps1' -OutFile $p -UseBasicParsing; & $p } catch { Write-Host ('Download failed: ' + $_.Exception.Message) -ForegroundColor Red; pause }\"",
+                        'if errorlevel 1 pause',
+                      ].join('\r\n')
+                  const blob = new Blob([text], {
+                    type: isMac ? 'text/x-shellscript' : 'application/octet-stream',
+                  })
+                  const url = URL.createObjectURL(blob)
+                  const a = document.createElement('a')
+                  a.href = url
+                  a.download = isMac
+                    ? 'IHUI-Codex-一键接入.command'
+                    : 'IHUI-Codex-一键接入.cmd'
+                  document.body.appendChild(a)
+                  a.click()
+                  a.remove()
+                  setTimeout(() => URL.revokeObjectURL(url), 10000)
+                }}
               >
-                下载双击安装包（不会命令行也能装）
+                ⬇ 下载一键安装包（已含密钥，双击即装）
+              </Button>
+              <p className="text-label text-muted-foreground">
+                自动按当前系统生成：Windows 为 .cmd，macOS 为 .command（Mac 首次请右键 →
+                打开）。密钥只写进本机文件。
+              </p>
+              <a
+                href="/downloads/start.html"
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-block text-label text-primary hover:underline"
+              >
+                其他系统或想手动配置？打开接入向导 →
               </a>
             </div>
             {/* 2026-12-05 新增:测试连接自检——用当前完整凭证请求平台模型列表,
                 一次验证「凭证有效 + 网络可达 + 余额就绪」,客户不用来回问客服 */}
-            <div className="space-y-1.5 rounded-md border bg-muted/30 p-2.5">
-              <div className="flex flex-wrap items-center gap-2">
+            <div className="flex flex-wrap items-center gap-2">
                 <Button
                   size="sm"
                   variant="outline"
@@ -866,19 +950,8 @@ export default function RelayKeysPage() {
                     {testState.msg}
                   </span>
                 )}
-              </div>
-              <p className="text-label text-muted-foreground">
-                会请求平台模型列表，一次验证「凭证 + 网络 + 余额」是否就绪。
-              </p>
             </div>
-            {/* 2026-09-13 实测闭环补注:网关鉴权 Bearer 用 Key 标识(ihui_ 开头),sk_ Secret 仅用于 X-Api-Secret 辅助校验——不注明用户拿 sk_ 调用会 401 */}
-            <p className="rounded-md bg-muted px-3 py-2 text-label text-muted-foreground">
-              {t('gatewayHintA')}
-              <code className="mx-1 rounded bg-background px-1 py-0.5">
-                Authorization: Bearer &lt;{t('keyIdLabel')}&gt;
-              </code>
-              {t('gatewayHintB')}
-            </p>
+            {/* 2026-12-06 精简:网关 Bearer 用法只在文档保留一处,创建弹窗不再重复 */}
           </div>
           <DialogFooter>
             <Button onClick={() => setCreated(null)}>{t('savedClose')}</Button>

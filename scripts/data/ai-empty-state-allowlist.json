@@ -1,0 +1,44 @@
+{
+  "entries": [
+    {
+      "path": "apps/web/app/(main)/admin/",
+      "reason": "后台纯表格空态:空表本身即答案,硬塞 AI 按钮是噪音(2026-12-06 产品决策)",
+      "reviewBy": "2027-06-06"
+    },
+    {
+      "path": "apps/web/app/(main)/models/ModelsHeader.tsx",
+      "reason": "Provider 下拉面板内嵌空态,配置动作就在同一面板;页面级空态已由 models 主列表覆盖",
+      "reviewBy": "2027-06-06"
+    },
+    {
+      "path": "apps/web/app/(main)/publish/monitor/AcceptancePanel.tsx",
+      "reason": "监控验收面板内嵌小面,「暂无平台」由面板外主流程的 AI 入口覆盖",
+      "reviewBy": "2027-06-06"
+    },
+    {
+      "path": "apps/web/app/(main)/models/AiNewsStrip.tsx",
+      "reason": "AI 资讯条兜底卡自带替代内容(6 条真实模型发布卡),非死胡同空态",
+      "reviewBy": "2027-06-06"
+    },
+    {
+      "path": "apps/web/app/(main)/boot-status/page.tsx",
+      "reason": "「暂无问题,全部检查项正常」是正向健康状态文案,非空态",
+      "reviewBy": "2027-06-06"
+    },
+    {
+      "path": "apps/web/app/(main)/publish/ai-draft/page.tsx",
+      "reason": "空态自带 N 个平台的可点引导(非死胡同),且页面有生成动作入口",
+      "reviewBy": "2027-06-06"
+    },
+    {
+      "path": "apps/web/app/(main)/docs/rag/page.tsx",
+      "reason": "「暂无渲染器」是文档描述文案,非用户可见空态",
+      "reviewBy": "2027-06-06"
+    },
+    {
+      "path": "apps/web/app/(main)/ai-world/PageClient.tsx",
+      "reason": "emptyHint 只是传给 ItemList 的文案参数;空态 UI 与 AiAssistButton 的实际渲染点在 ItemList.tsx(已接)",
+      "reviewBy": "2027-06-06"
+    }
+  ]
+}

@@ -18,6 +18,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 教育商城共享屏 —— 渲染真相源(web 基准 = apps/web/app/(main)/edu/shop/page.tsx)。
@@ -103,11 +104,15 @@ export function EduShopScreen({
   const fmt = formatDate ?? ((iso: string | null) => iso ?? '')
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('eduShop.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('eduShop.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.tabRow}>
         <Tappable
           onPress={() => setTab('courses')}
@@ -296,7 +301,7 @@ export function EduShopScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassScreen>
   )
 }
 

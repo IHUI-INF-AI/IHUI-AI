@@ -238,7 +238,7 @@ export function AigcListScreen({
         </ScrollView>
       ) : null}
 
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('aigcList.title')}</Text>
         <Text style={styles.headerSubtitle}>{t('aigcList.subtitle')}</Text>

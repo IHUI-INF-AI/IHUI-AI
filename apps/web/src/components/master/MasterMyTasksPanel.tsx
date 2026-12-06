@@ -22,12 +22,14 @@ import {
   Clock3,
   GitBranch,
   Loader2,
+  Network,
   RefreshCw,
   Search,
   Settings2,
   XCircle,
 } from 'lucide-react'
 
+import { MasterDispatchInspector } from './MasterDispatchInspector'
 import { MasterRunControlPanel } from './MasterRunControlPanel'
 import {
   isTestDefinition,
@@ -401,6 +403,8 @@ export function MasterMyTasksPanel({
   const [clearPrompt, setClearPrompt] = useState<HierarchyView | null>(null)
   const [clearBusy, setClearBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  /** 派单实况抽屉：总管里直接看子智能体派单的 DAG / 配额 / 消息，不再跳页。 */
+  const [dispatchOpen, setDispatchOpen] = useState(false)
   const hiddenRunIdsRef = useRef<Set<string>>(readStoredSet(HIDDEN_RUNS_KEY))
   const dismissedClearRef = useRef<Set<string>>(readStoredSet(DISMISSED_CLEAR_KEY))
   const controlRef = useRef<HTMLDetailsElement>(null)
@@ -570,7 +574,7 @@ export function MasterMyTasksPanel({
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
-      <header className="shrink-0 px-5 py-2.5">
+      <header className="shrink-0 bg-master-canvas px-5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-size-subtitle font-semibold leading-7 text-master-ink">我的任务</h2>
@@ -610,6 +614,15 @@ export function MasterMyTasksPanel({
                 className="h-8 w-[170px] rounded-md border border-master-line bg-master-surface pl-7 pr-2 text-size-caption text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
               />
             </label>
+            <button
+              type="button"
+              onClick={() => setDispatchOpen(true)}
+              data-testid="master-open-dispatch-inspector"
+              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+            >
+              <Network className="h-3.5 w-3.5" />
+              派单实况
+            </button>
             <button
               type="button"
               onClick={() => void load(false)}
@@ -740,7 +753,7 @@ export function MasterMyTasksPanel({
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 text-master-ink-faint transition group-open:rotate-180" />
               </summary>
-              <div className="px-4 pb-4 pt-3">
+              <div className="mt-2 px-4 pb-4 pt-3">
                 <MasterRunControlPanel
                   key={controlRunId || 'manual-control'}
                   compact
@@ -772,6 +785,7 @@ export function MasterMyTasksPanel({
           onConfirm={() => void clearHierarchy()}
         />
       )}
+      {dispatchOpen && <MasterDispatchInspector onClose={() => setDispatchOpen(false)} />}
     </section>
   )
 }
@@ -905,7 +919,7 @@ function ClearTaskGroupDialog({
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="rounded-md border border-master-line bg-master-surface px-4 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-lg border border-master-line bg-master-surface px-4 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             先保留
           </button>
@@ -958,7 +972,7 @@ function HierarchySection({
           <button
             type="button"
             onClick={onClear}
-            className="ml-auto rounded-md border border-master-line-3 bg-master-surface px-2 py-0.5 text-size-badge text-master-gold transition hover:bg-master-gold-soft"
+            className="ml-auto rounded border border-master-line-3 bg-master-surface px-2 py-0.5 text-size-badge text-master-gold transition hover:bg-master-gold-soft"
           >
             清除记录
           </button>
@@ -1400,7 +1414,7 @@ function AgentRunRow({
               <button
                 type="button"
                 onClick={() => onInspect(run)}
-                className="inline-flex items-center rounded-md border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+                className="inline-flex items-center rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 详情
               </button>

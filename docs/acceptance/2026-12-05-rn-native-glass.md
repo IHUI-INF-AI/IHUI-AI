@@ -16,12 +16,13 @@
 
 - 7 个玻璃/明文测试文件（`nav-glass-overlay`、`native-glass-wiring`、`nav-chrome-route-parity`、`glass-bar-surface`、`tab-bar-blur-target-coverage`、`native-glass-platform`、`debug-cleartext-config`）→ 27 passed（2026-12-06 03:55 现跑）
 - 8 个玻璃/明文测试文件（再加 `shared-header-glass`）→ 32 passed（2026-12-06 09:06 现跑）；共享页头一组 5 条，覆盖插槽只在 Provider 注入时铺背景、RN 根部接线、`GlassHeaderBackdrop` 与 `NavChrome` 同源、代表页接线、覆盖量 ≥185 且两处已带 `NavChrome` 页头的屏不重复叠玻璃
+- 4 个玻璃接线测试文件（`shared-header-glass`、`nav-glass-overlay`、`native-glass-wiring`、`debug-cleartext-config`）→ 19 passed（2026-12-06 11:26 现跑）；`shared-header-glass` 新增第 6 条，锁住本地环境底必须是半透明 `withAlpha(card, 0.26/0.36)` 且带左右红/青棱镜色散，禁止退回实心卡底
 - 共享页头插槽（2026-12-06）：`packages/app` 同时跑 Web / 小程序，不能依赖原生玻璃包，只留 `GlassHeader` + `GlassHeaderProvider` 插槽；RN 宿主在 `ThemedNavigation` 外注入 `GlassHeaderBackdrop`。iOS 走 `GlassView`，Android 13+ 走同尺寸 `GlassBackdropSource` + `AndroidGlassView`（`clear`、`blurRadius=8`、本地 `NavGlassAmbient`），旧二进制 / Expo Go 返回 null、页头保持原透明布局，不补假渐变。192 个共享 `*Screen.tsx` 页头由 AST codemod 从 `<View style={styles.header}>` 改为 `<GlassHeader>`，圆角从页头样式读取；`LetterChatScreen`、`ModelPlazaScreen` 的实底页头背景已去掉，`VideoPlayerScreen` 的沉浸黑页头保持原样、不纳入
-- `@ihui/rn-app` 与 `@ihui/mobile-rn` 定向 `tsc --noEmit` → 均 0 错误（2026-12-06 09:05 现跑）
-- Android 开发 bundle `expo export:embed` → 成功，5920 modules，40,575,231 字节（2026-12-06 09:00），证明 192 个页头改动可被 Metro 正常解析打包
-- 共享页头真机视觉 → **未判定**：Android 16 `24018RPACC`（`192.168.1.249:42561`）在 08:19 左右离线，`adb devices` 为空、`ping` 失败、`adb connect` 无输出；192 个页头尚无改造后真机截图。现有 04:09–04:12 截图只覆盖 `NavChrome` 的 69 个入口与“意见反馈”改造前状态
+- `@ihui/rn-app` 与 `@ihui/mobile-rn` 定向 `tsc --noEmit` → 2026-12-06 09:05 为 0 错误；11:18 复跑 `@ihui/mobile-rn` 被既有 `apps/mobile-rn/src/screens/LiveDetailScreen.tsx` 2 条 `renderVideo` 类型错误挡住（非本次两文件），本次 `NavGlassAmbient` / 测试文件无新增类型错误
+- Android 开发 bundle `expo export:embed` → 成功，5920 modules，40,575,231 字节（2026-12-06 09:00）；11:18 调优 `NavGlassAmbient` 后重编 40,595,106 字节，证明共享页头与半透明环境底可被 Metro 正常解析打包
+- 共享页头真机视觉 → **已判定（代表性页面）**：Android 16 `24018RPACC`（2032×3048，`sdk_full=36.0`）安装 debug 1.28.7（versionCode 26160108）并加载一次性 `expo export:embed` 产物；用生产 admin 账号在密码页登录成功，依次打开 `意见反馈`、`我的订单`、`设置` 三个二级页。日志 `GlassLab effect=liquid-blur mode=CAPTURE applied=true sdk=36.0` 证明原生 `AndroidGlassView` 的 CAPTURE 模式在共享页头实际生效；截图中页头为半透明，左朱砂、右山青与红/青色散边可见，不再是改造前的深灰实心条。证据：`.screenshots/rn-shared-header-20261206/ambient-feedback.png`、`ambient-orders.png`、`ambient-settings2.png`。其余 189 个页头未逐屏截图，仍以静态接线与覆盖量测试为准
 - 定向 `tsc --noEmit` → 本次改动文件 0 错误；仓库既有图片模块声明缺失、`@ihui/shared/icons` 缺失不在本次范围
-- 69 个 `NavChrome` 入口 / 66 个屏的二级页边界（2026-12-06）：主 Tab 继续用页面级 `BlurTargetView` 取样；其余没有页面取样源的页头，由 `NavChrome` 自动创建**与玻璃同尺寸**的本地 `GlassBackdropSource`，不新增全屏 RenderNode。`NavGlassAmbient` 只铺顶栏自身，品牌朱砂/山青收在左右上角（半径 0.42/0.36），中间保持页面底色，另加左右边缘受光带；`blurRadius=8`
+- 69 个 `NavChrome` 入口 / 66 个屏的二级页边界（2026-12-06）：主 Tab 继续用页面级 `BlurTargetView` 取样；其余没有页面取样源的页头，由 `NavChrome` 自动创建**与玻璃同尺寸**的本地 `GlassBackdropSource`，不新增全屏 RenderNode。`NavGlassAmbient` 只铺顶栏自身，2026-12-06 把实心卡底改为 `withAlpha(surface.card, 0.26/0.36)` 半透明底，品牌朱砂/山青收在左右上角（半径 0.42/0.36），另加左红右青棱镜色散与左右边缘受光带；`blurRadius=8`
 - Android 16 真机（`24018RPACC`，SDK 36.0）设置二级页：
   - `android16-settings.png`（旧版）：顶栏左端 `#514846`、右端 `#333634`，偏棕的高饱和红绿渐变
   - `android16-settings-corner2.png`（本次）：左端 `#525557`、右端 `#35393C`，中性冷灰玻璃，左右上角仅剩极轻品牌色边
@@ -31,7 +32,7 @@
 - Android 16 真机（`2411DRN47C`，SDK 36.0）→ 现有 debug APK 报 `Unable to load script`，Metro 与 `adb reverse` 均正常但应用未发起 bundle 请求；本项未判定
 - Android 16 debug 明文根因 → main 的 `network_security_config.xml` 写了 `cleartextTrafficPermitted="false"`，它的优先级高于 debug 清单的 `usesCleartextTraffic="true"`，Metro 的 HTTP 被系统拦掉。已新增 debug 源集同名资源覆盖（插件 `withDebugNetworkSecurityConfig.cjs`），合并后的 `merged_res/debug` 已证 `cleartextTrafficPermitted=true`；`pm clear` 冷启动后设备出现 Metro `Bundling 81%` 进度条，证明 HTTP 已放行。完整首屏仍受并发 `pnpm install --force` 破坏 node_modules（`lucide-react-native`、`react-native-css-interop` 文件被裁剪）影响，本项未判定
 - iOS 26 → GitHub Actions run `47510061453`（commit `82e35cc8942030c315cc6c9bb9bfb85c1cb6c1ea`，已包含玻璃提交 `260e600e`）→ **success**：prebuild、CocoaPods、Xcode Release 编译、IPA 打包、Release 资产发布全部通过；证明 `expo-glass-effect` 能在 macOS 26 / Xcode 26 工具链中编译进包，但尚未做模拟器或真机截图
-- 双远端 → 本次两个提交 `dc31e48617a4a97845ee19866a79a02c9d8f3b6d`（共享页头插槽）与 `a0e2da50bbefb0a3ba67ee3d1a70f1b7a2dd79be`（192 个共享页头）已同时进入 `origin/main` 与 `gitee/main`；核对时刻两支 tip 同为 `5fb5e1af13fa88d5e0dbb2e4f606d11c9c84579b`（该 tip 还包含共享工作区其他会话并行提交）
+- 双远端 → 共享页头两个提交 `dc31e48617a4a97845ee19866a79a02c9d8f3b6d`（插槽）与 `a0e2da50bbefb0a3ba67ee3d1a70f1b7a2dd79be`（192 个页头）已在 `origin/main` 与 `gitee/main`；本轮半透明环境底提交 `601b4f9060fec4616ac81d087feefe6805740aca` 已推双远端，核对时两支 tip 同为 `70fbefd0ab82edeeff43431f09d72952f8cb9ac9`（含共享工作区其他会话并行提交）
 
 ## AI 增量
 
@@ -42,5 +43,40 @@
 - Android 17 QPR（SDK 37.2）真机或云真机视觉验收
 - iOS 26 模拟器或真机截图验收（编译、打包与 IPA 发布已由 run 47510061453 证明）
 - Android 16 debug 明文运行时复验（HTTP 已放行并有 Metro 打包进度证据；node_modules 被并发 `pnpm --force` 破坏，首屏待依赖完整后复验）
-- Android 16 二级页已从“只做主 Tab”推进到 `NavChrome` 69 个入口 / 66 个屏，再推进到共享层 192 个 `*Screen.tsx` 页头；共享页头仍待真机视觉验收。后续若要进一步接近 Glisse 的“背景真实折射”，需要逐屏把正文滚动进页头后方，属于布局级改造，不再作为本次范围
+- Android 16 二级页已从“只做主 Tab”推进到 `NavChrome` 69 个入口 / 66 个屏，再推进到共享层 192 个 `*Screen.tsx` 页头；共享页头已完成 `意见反馈`、`我的订单`、`设置` 三个代表性真机验收，其余 189 个未逐屏截图。后续若要进一步接近 Glisse 的“背景真实折射”，需要逐屏把正文滚动进页头后方，属于布局级改造，不再作为本次范围
+
+## 2026-12-06 统一页头收口（第四刀）
+
+- 共享页头覆盖从 192 个提升到 214 个：新增收编 22 个仍在用 `<View style={styles.headerBar}>` 的二级页（`ai-skill`、`ai-world`、`context`、`edu-grade-trend`、`image-gen-history`、`knowledge-base` 系列、`learn-homework`、`lecturer`、`news`、`publish`、`self-media`、`skills-market` 系列、`spec` 等），全部改为 `<GlassHeader>`；其余 17 个是登录、视频播放、直播间、课程详情等沉浸式/内容英雄头，不属于二级导航页头，保留原布局
+- **调用方 style 彻底移除**：`GlassHeaderProps` 不再接受 `style`，205 处 `style={styles.header|headerBar}` 入参由 AST codemod 一次性清掉。以后想改页头只能改 `GlassHeader`，页面没有第二条调参通道
+- **布局单一事实源**：`GlassHeader` 固定 56 高、16 横内边距、12 间距；标题列绝对居中（左右各留 64），标题 18/600、副标题 12/400；返回键只清页面遗留 margin；右侧动作统一进 trailing 组
+- **`GlassScreen` 页面级真实取样**：新增 `GlassScreenBackdropProvider`，由 RN 宿主 `GlassScreenBackdrop` 用 `GlassBackdropSource` 包住正文，`GlassScreen` 再给页头克隆注入 `backdropSource`。Android 13–16 的页头玻璃因此折射**真实正文**（日志 `mode=CAPTURE`），不再只吃本地环境渐变；没有 `GlassScreen` 的页仍走本地 ambient 兜底，视觉不倒退
+- `GlassScreen` 同时支持“页头 + 唯一滚动体”和“页头 + 任意子节点”：前者把页头高度加进 `contentContainerStyle.paddingTop`，正文可从玻璃背后穿过；后者整块下移，至少不被页头压住
+- 顺带修掉 `apps/mobile-rn/src/screens/LiveDetailScreen.tsx` 的 2 条 `renderVideo` 类型错误：`LiveDetailScreenProps` 增加可选 `renderVideo` 插槽，共享屏有播放器时渲染真实播放器，没有时显示原占位
+- 验证：`glass-screen-layout` + `shared-header-glass` + `about-screen-render` → 21 passed（2026-12-06 13:27 现跑）；`@ihui/rn-app` 与 `@ihui/mobile-rn` 定向 `tsc --noEmit` → 0 错误（13:27 现跑）；水印 226 个文件覆盖 226/226
+- 真机：Android 16 `24018RPACC` 重装 debug 1.28.7（versionCode 26160106，DEBUGGABLE，`adb reverse tcp:8081 tcp:8085`）加载最新一次性 bundle。`关于我们` 滚动后正文从页头背后穿过，日志 `GlassLab effect=liquid-blur mode=CAPTURE applied=true sdk=36.0`；`内容发布`、`知识库` 两个新收编页头为半透明玻璃、左朱砂右山青与上缘受光可见。证据：`.screenshots/rn-shared-header-20261206/about-capture-scrolled.png`、`publish-unified.png`、`knowledge-unified.png`
+- 说明：真机上曾出现 `zh.ai.sq` 被并行安装成 release 1.28.7（26160105，无 DEBUGGABLE），导致原生玻璃模块缺失、顶栏变实心；重装调试 APK 后恢复。后续验收前必须先核 `dumpsys package` 的 DEBUGGABLE 与 versionCode
+
+## 2026-12-06 统一页头收口（第五刀：标题根因、主题、取样继承、跨端兜底）
+
+- **Publish 只有返回键、没有标题**：真机 `内容发布` 页头中心亮度只有 92/255，确认标题不是颜色浅，而是被页面自己的 `styles.headerTitle` 压没了 —— 旧逻辑把 `title.props.style` 合进标题数组，页面里的 `flex:1` 与旧品牌色重新参与布局。现在标题/副标题**不再合并页面 style**，只保留 `GlassHeader` 自己的 18/600、12/400、主题色；页面没有任何第二条调参通道。
+- **主题色不再只看系统值**：`GlassHeader` 新增可选 `colorScheme`，不传时从第一个带 `colorScheme` 的子节点（通常是 `BackChevron`）推断，最后才退回 `useColorScheme()`。App 内手动切浅/深色时，标题不会和页面主题相反。
+- **无原生注入的宿主也有玻璃底**：Web / 小程序 / Expo Go / 旧二进制没有 Provider 时，页头原来只剩透明文字；现在统一铺 `tk.glass.bg` + `tk.border.light` 的 token 玻璃底，迁移后页面不会出现“标题浮在正文上”。
+- **取样源走 context 继承**：页头常被页面自己的 `<Header>` 包一层，`GlassScreen` 克隆注入 `backdropSource` 进不去。新增 `GlassScreenSourceContext` / `useGlassScreenSource()`，`GlassHeader` 自动读取当前页取样源，包装组件不用手抄，Android 13–16 的页头仍能 CAPTURE 真实正文。
+- **页头浮边统一 10**：`GlassHeader` 默认 `inset=10`，`GlassHeaderSurface` 负责 `marginHorizontal`；`NavChrome` 继续用自己的停靠留边，两者共用同一枚玻璃壳但互不叠加双份边距。页面父容器已有内边距时传 `inset={0}`。
+- **再收编 `DevicesScreen`**：自绘 `styles.header` 改为 `GlassHeader + BackChevron`；小程序状态栏避让保留在外层 `paddingTop`，不再让页头自己写第二套背景。剩余 6 个非标准页头（`api-keys`、`community-home`、`course-detail`、`live-detail`、`login`、`personal-hub`）是英雄头/沉浸头/登录页，不属于二级导航页头，保留原布局。
+- **覆盖量现读（2026-12-06 14:2x）**：`packages/app/src/features/**/*Screen.tsx` 283 个文件，`<GlassHeader` 调用点 267 个，`GlassScreen` 页面 34 个，仍在用旧 `styles.header/headerBar` 的非标准页头 6 个。
+- **验证**：`glass-screen-layout` + `shared-header-glass` + `about-screen-render` → 21 passed（2026-12-06 14:19 现跑）；`@ihui/mobile-rn`、`@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误（14:19 现跑）。`@ihui/rn-app` 仍被仓库既有的 `packages/app/src/features/master/__tests__/use-master-agents.remove-definition.test.ts` 一条泛型 `MasterRequest` 类型错误挡住，该文件在工作区无改动、非本轮范围。
+- **真机最终复验**：Android 16 `24018RPACC` 重装 debug 1.28.7（versionCode 26160106，DEBUGGABLE）加载 14:22 编出的 bundle（5926 modules，40,672,010 字节）。`内容发布` 标题已居中、玻璃胶囊左右各留 10；`关于我们` 标题居中，滚动后正文从玻璃背后穿过。证据：`.screenshots/rn-shared-header-20261206/final8-publish-small.jpg`、`final8-about-small.jpg`、`final8-about-scrolled-small.jpg`。
+- **验收坑（再次实证）**：debug 包在 14:17 被并行安装成 release 26160105，页头玻璃当场消失；`dumpsys package` 的 `flags` 无 `DEBUGGABLE` 即判为假包，必须重装 `app-debug.apk` 再截图。另有 LogBox 重复 key `$005e3fcf-7e07-41f6-ac03-8c51ddf67c74` 与 `VipScreen` 裸 key `introducePopup.levelIndex.*` 仍是既有问题，不在本轮范围。
+
+## 2026-12-06 统一页头收口（第六刀：批量扩面与夹层布局）
+
+- `GlassScreen` 页面从 34 个扩到 75 个：对「页头 + 纵向滚动体」的 41 个二级页做批量套用，覆盖 `ai-assistant`、`follow`、`favorite`、`ranking`、`model-plaza`、`note`、`quick-notes`、`course-enroll`、`distribution-order-list`、`bank-card`、`payment`、`wallet`、`exam`、`topic-detail`、`pdf-tools` 等高频页。共享层页头组件不变，变的只是页面级取样与悬浮让位，正文因此能滚到玻璃背后。
+- **夹层不再被页头盖住**：很多页在页头与列表之间还夹着搜索条、标签条、错误提示。`GlassScreen` 新增固定顶部区：把页头之后的非滚动子节点与主滚动体一起按实测页头高度整体下移，滚动体仍吃满剩余高度；这类页不再强行把搜索条塞进 `ListHeaderComponent`，避免逐页重排。
+- **横向标签条不误判**：`isScrollable` 只认纵向 `ScrollView` / `FlatList`，横向标签条/筛选条保持原高度，不会被拉成 `flex:1`，也不会给标签栏补页头内边距。
+- **不重复补让位量**：有固定顶部区时，让位由外层 `paddingTop` 一次提供；没有夹层时，才把页头高度加进滚动内容的 `contentContainerStyle`。两条路径由 `before.length` 分流。
+- **测试**：`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render` 四套 23 passed（2026-12-06 14:56 现跑）；`@ihui/mobile-rn`、`@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误（14:56 现跑）。
+- **bundle**：Android 开发 bundle 已重编，5931 modules，14:52 写出；本机无线真机在安装阶段掉线（`adb devices` 无设备、`192.168.1.249:42819` 不可达），本轮没有新增真机截图，真机复验待设备重连后执行。
+- 说明：`GlassHeader` 的固定间距/字号在同日被并行会话改成 `rnSpacing` / `rnType` token，行为值不变；本轮测试已改为按 token 断言，避免下一次换 token 就假红。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

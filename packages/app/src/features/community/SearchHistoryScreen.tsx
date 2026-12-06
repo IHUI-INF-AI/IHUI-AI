@@ -58,7 +58,7 @@ export function SearchHistoryScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader inset={0}>
         <BackChevron
           onPress={onBack}
           label={t('searchHistoryPage.back')}

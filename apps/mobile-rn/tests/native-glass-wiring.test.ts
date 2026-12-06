@@ -90,18 +90,26 @@ describe('原生玻璃接线', () => {
     )
   })
 
-  it('iOS 顶栏与 Android 底栏都真的渲染 NativeGlassSurface', () => {
+  it('共享页头玻璃壳与原生顶栏都真的渲染 NativeGlassSurface', () => {
     const nav = read('src/components/NavChrome.tsx')
-    expect(nav, 'NavChrome 没有原生玻璃分支').toMatch(
-      /nativeGlass\s*=\s*[\s\S]*?target === 'ios'[\s\S]*?<NativeGlassSurface/,
+    expect(nav, 'NavChrome 没有接共享玻璃壳').toMatch(/<GlassHeaderSurface/)
+    expect(nav, 'NavChrome 又自绘了第二层玻璃').not.toMatch(/<NativeGlassSurface/)
+    const shared = read('../../packages/app/src/components/GlassHeader.tsx')
+    expect(shared, '共享层没有可复用的玻璃壳').toMatch(/export function GlassHeaderSurface/)
+    expect(shared, '共享玻璃壳没有注入原生玻璃').toMatch(
+      /renderBackdrop\(\{ borderRadius: glassRadius, backdropSource \}\)/,
     )
-    expect(nav, 'NavChrome 删掉了原兜底受光层').toMatch(/<GlassBarLighting\s*\/>/)
-    expect(nav, '顶栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
-    expect(nav, '顶栏 CLEAR 又叠了 tint,通透感会丢').not.toMatch(/tintColor=\{/)
-    expect(nav, '二级页没有本地环境取样层').toMatch(/<NavGlassAmbient \/>/)
-    expect(nav, '二级页环境层没有接到 Android GlassBackdropSource').toMatch(
-      /<GlassBackdropSource[\s\S]*?name=\{ambientSource\}/,
+
+    const backdrop = read('src/components/GlassHeaderBackdrop.tsx')
+    expect(backdrop, '共享页头没有原生玻璃分支').toMatch(
+      /nativeGlassTarget\(\)[\s\S]*?<NativeGlassSurface/,
     )
+    expect(backdrop, '顶栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
+    expect(backdrop, '顶栏原生玻璃丢了 8px 模糊').toMatch(/blurRadius=\{8\}/)
+    expect(backdrop, '二级页环境层没有接到 Android GlassBackdropSource').toMatch(
+      /<GlassBackdropSource[\s\S]*?name=\{sourceId\}/,
+    )
+    expect(backdrop, '共享页头玻璃丢了本地环境取样源').toMatch(/<NavGlassAmbient/)
 
     const surface = read('src/components/NativeGlassSurface.tsx')
     expect(surface).toMatch(/target === 'ios'[\s\S]*?loadIosGlassModule\(\)\?\.GlassView/)

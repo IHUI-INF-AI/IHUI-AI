@@ -16,6 +16,8 @@ import { AgentCreateForm } from './AgentCreateForm'
 import { EMPTY_FORM, api } from './helpers'
 import type { AgentForm, CategoriesData } from './types'
 
+type CreatedAgent = { agentId?: string }
+
 export default function CreateAgentPage() {
   const t = useTranslations('agent')
   const tc = useTranslations('common')
@@ -43,14 +45,16 @@ export default function CreateAgentPage() {
         sort: Number(form.sort) || 0,
         remark: form.remark.trim() || undefined,
       }
-      return api<unknown>('/api/agents/create', {
+      return api<CreatedAgent>('/api/agents/create', {
         method: 'POST',
         body: JSON.stringify(body),
       })
     },
-    onSuccess: () => {
+    onSuccess: (created) => {
       toast.success(t('createSuccess'))
-      router.push('/agents')
+      // 2026-12-06：建完直达编辑页（补提示词/模型/头像/定价），不再回列表找自己。
+      const id = created?.agentId
+      router.push(id ? `/agents/edit/${encodeURIComponent(id)}` : '/agents')
     },
     onError: (e: Error) => setErr(e.message),
   })

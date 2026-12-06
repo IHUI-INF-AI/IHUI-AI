@@ -25,6 +25,20 @@ def test_single_action_or_plain_chat_does_not_trigger(monkeypatch: pytest.Monkey
     assert not should_inject_plan_nudge("你好，介绍一下你自己", {"run_tool_plan"})
 
 
+def test_enumeration_without_connector_triggers_nudge(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PTC_AUTO_NUDGE", raising=False)
+    # 没有"先/再"但用顿号枚举多个动作，同样说明是多步只读请求。
+    assert should_inject_plan_nudge("查订单、查库存、查物流", {"run_tool_plan"})
+    assert not should_inject_plan_nudge("查天气", {"run_tool_plan"})
+
+
+def test_write_mixed_request_is_not_nudged_to_readonly_planner(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.delenv("PTC_AUTO_NUDGE", raising=False)
+    # run_tool_plan 只放只读步骤；读写混合被引过去只会在写步骤被拒。
+    assert not should_inject_plan_nudge("先查订单再改收货地址", {"run_tool_plan"})
+    assert not should_inject_plan_nudge("查一下库存然后把结果发出去", {"run_tool_plan"})
+
+
 def test_requires_plan_tool_and_honors_off_switch(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("PTC_AUTO_NUDGE", raising=False)
     assert not should_inject_plan_nudge("先列目录再读文件", {"read_file"})

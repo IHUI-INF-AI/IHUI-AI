@@ -50,7 +50,7 @@ export function VipLevelScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('vipLevel.title')}</Text>
       </GlassHeader>
@@ -85,7 +85,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: { padding: rnSpacing['md-loose'] },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
-    levelName: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.success.deepText },
+    levelName: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.success.deepText,
+    },
     row: {
       flexDirection: 'row',
       justifyContent: 'space-between',
@@ -93,7 +97,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing['sm-loose'],
     },
     label: { fontSize: rnType.body.size, color: tk.text.secondary },
-    price: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    price: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     value: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
     benefitsTitle: {
       marginTop: rnSpacing.lg,

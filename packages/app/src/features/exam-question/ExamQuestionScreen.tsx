@@ -103,7 +103,7 @@ export function ExamQuestionScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader style={styles.header}>
+      <GlassHeader inset={0}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title} numberOfLines={1}>
           {exam.title}
@@ -243,7 +243,12 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing['3xl'],
     },
     header: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
-    title: { flex: 1, fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      flex: 1,
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     timer: {
       flexShrink: 0,
       fontSize: rnType.caption.size,

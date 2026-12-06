@@ -20,6 +20,7 @@ import {
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -193,13 +194,13 @@ export function VideoPlayerScreen({
   return (
     <View style={styles.container}>
       {showHeader ? (
-        <View style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.headerTitle} numberOfLines={1}>
             {title ?? ''}
           </Text>
           <View style={styles.headerSpacer} />
-        </View>
+        </GlassHeader>
       ) : null}
 
       {showPlayerSlot ? (

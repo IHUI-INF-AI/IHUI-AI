@@ -19,6 +19,7 @@ stdio 子进程拉起较慢,允许长超时;全部为真实运行,无桩。
 
 from __future__ import annotations
 
+import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -47,46 +48,51 @@ def _stdio_params() -> StdioServerParameters:
 
 async def test_stdio_subprocess_initialize_list_call() -> None:
     """stdio 真连接: initialize 身份/能力 -> tools/list 到底 -> tools/call(echo)。"""
-    async with stdio_client(_stdio_params()) as (read_stream, write_stream):
-        session = ClientSession(read_stream, write_stream)
-        async with session:
-            result = await session.initialize()
-            assert result.server_info.name == "ihui-ai"
-            assert result.server_info.version == mcp_export.SERVER_VERSION
-            assert getattr(result.capabilities, "tools", None) is not None
-            assert result.protocol_version in mcp_export.SUPPORTED_PROTOCOL_VERSIONS
-            assert result.protocol_version >= "2025-03-26"
+    # errlog 必须给**有真实 fileno** 的流:stdio_client 默认 errlog=sys.stderr,
+    # 而 pytest 的 --capture=sys 把 sys.stderr 换成无 fileno 的捕获对象,
+    # anyio.open_process(stderr=...) 会以 io.UnsupportedOperation 崩掉。
+    with open(os.devnull, "w", encoding="utf-8") as errlog:
+        async with stdio_client(_stdio_params(), errlog=errlog) as (read_stream, write_stream):
+            session = ClientSession(read_stream, write_stream)
+            async with session:
+                result = await session.initialize()
+                assert result.server_info.name == "ihui-ai"
+                assert result.server_info.version == mcp_export.SERVER_VERSION
+                assert getattr(result.capabilities, "tools", None) is not None
+                assert result.protocol_version in mcp_export.SUPPORTED_PROTOCOL_VERSIONS
+                assert result.protocol_version >= "2025-03-26"
 
-            await session.send_ping()
+                await session.send_ping()
 
-            names = {t.name for t in (await session.list_tools()).tools}
-            assert {"ihui.echo", "ihui.now_utc", "ihui.capabilities"} <= names
+                names = {t.name for t in (await session.list_tools()).tools}
+                assert {"ihui.echo", "ihui.now_utc", "ihui.capabilities"} <= names
 
-            echo_def = next(t for t in (await session.list_tools()).tools)
-            assert echo_def.description
+                echo_def = next(t for t in (await session.list_tools()).tools)
+                assert echo_def.description
 
-            call = await session.call_tool("ihui.echo", {"message": "hi-stdio"})
-            assert call.content[0].text == "hi-stdio"
-            assert call.is_error is False
+                call = await session.call_tool("ihui.echo", {"message": "hi-stdio"})
+                assert call.content[0].text == "hi-stdio"
+                assert call.is_error is False
 
 
 async def test_stdio_subprocess_now_utc_and_capabilities() -> None:
     """stdio 真连接: 只读工具 now_utc 与能力自述均可调用、结构正确。"""
-    async with stdio_client(_stdio_params()) as (read_stream, write_stream):
-        session = ClientSession(read_stream, write_stream)
-        async with session:
-            await session.initialize()
+    with open(os.devnull, "w", encoding="utf-8") as errlog:
+        async with stdio_client(_stdio_params(), errlog=errlog) as (read_stream, write_stream):
+            session = ClientSession(read_stream, write_stream)
+            async with session:
+                await session.initialize()
 
-            now = await session.call_tool("ihui.now_utc", {})
-            data = json_load(now.content[0].text)
-            assert "iso_utc" in data
-            assert data["iso_utc"].endswith("+00:00")
+                now = await session.call_tool("ihui.now_utc", {})
+                data = json_load(now.content[0].text)
+                assert "iso_utc" in data
+                assert data["iso_utc"].endswith("+00:00")
 
-            caps = await session.call_tool("ihui.capabilities", {})
-            caps_data = json_load(caps.content[0].text)
-            assert caps_data["server"]["name"] == "ihui-ai"
-            assert "ihui.echo" in caps_data["tools"]
-            assert "stdio" in caps_data["transports"]
+                caps = await session.call_tool("ihui.capabilities", {})
+                caps_data = json_load(caps.content[0].text)
+                assert caps_data["server"]["name"] == "ihui-ai"
+                assert "ihui.echo" in caps_data["tools"]
+                assert "stdio" in caps_data["transports"]
 
 
 def json_load(text: str) -> dict[str, Any]:

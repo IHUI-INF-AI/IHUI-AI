@@ -67,7 +67,7 @@ export function ToolsScreen({
   const styles = useMemo(() => createToolsStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('toolsPage.title')}</Text>
     </GlassHeader>

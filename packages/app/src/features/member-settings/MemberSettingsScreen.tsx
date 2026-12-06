@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 会员偏好设置共享屏(2026-10-29 立)。
@@ -81,12 +82,16 @@ export function MemberSettingsScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('memberSettings.title')}</Text>
-        {saving ? <Text style={styles.saving}>{t('memberSettings.saving')}</Text> : null}
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('memberSettings.title')}</Text>
+          {saving ? <Text style={styles.saving}>{t('memberSettings.saving')}</Text> : null}
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body}>
         {renderGroup(t('memberSettings.notification'), 'notifications', NOTIF_KEYS, notifications)}
         {renderGroup(t('memberSettings.privacy'), 'privacy', PRIVACY_KEYS, privacy)}
@@ -95,7 +100,7 @@ export function MemberSettingsScreen({
           <Text style={styles.hintText}>{t('memberSettings.hint')}</Text>
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -109,7 +114,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     saving: { fontSize: rnType.caption.size, color: tk.text.medium, marginLeft: 'auto' },
     body: { padding: rnSpacing.md, gap: rnSpacing.md },
     section: {

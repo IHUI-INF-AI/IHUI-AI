@@ -9,6 +9,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementDetailItem, AnnouncementDetailScreenProps } from '../../types'
 
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 公告详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -46,8 +47,10 @@ export function AnnouncementDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{item.title}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{item.title}</Text>
+      </GlassHeader>
       <View style={styles.metaRow}>
         <Text style={styles.author}>{item.author}</Text>
         <Text style={styles.meta}>{item.publishTime}</Text>
@@ -78,7 +81,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
       marginBottom: rnSpacing.md,
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.medium },
+    author: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     content: {
       fontSize: rnType.title.size,

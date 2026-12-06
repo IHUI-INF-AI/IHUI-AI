@@ -150,7 +150,7 @@ export function VipTraderScreen({
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('vipTrader.title')}</Text>
         <Text style={styles.subtitle}>{t('vipTrader.subtitle')}</Text>

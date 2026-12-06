@@ -19,6 +19,7 @@ apps/api 侧 `/api/internal/relay/user-pool/{upsert,delete}` 的主体已改由�
 from __future__ import annotations
 
 import importlib
+import os
 from pathlib import Path
 from typing import Any
 
@@ -202,21 +203,34 @@ async def test_票缺主体被对端拒_桥只留待重试不冒500(
 
 # ── ④ 读点锁:引用该端点的源文件再无该键的生产点 ───────────────────────────
 def _iter_code_faces() -> list[tuple[Path, str]]:
-    """全仓运行代码面(apps + packages,跳过依赖/构建产物),一次读完带文本。"""
+    """全仓运行代码面(apps + packages,跳过依赖/构建产物),一次读完带文本。
+
+    2026-12-06:改成 ``os.walk(topdown=True)`` 并在**进入前**剪枝 —— 原实现
+    ``rglob("*")`` 会先遍历进 ``apps/ai-service/.venv``(几万个标准库/站点文件)
+    再在结果上判跳过,单跑本文件 300s 超时;剪枝后只走真实源码面。
+    """
     out: list[tuple[Path, str]] = []
     for base in (_REPO_ROOT / "apps", _REPO_ROOT / "packages"):
-        for path in base.rglob("*"):
-            rel = path.relative_to(_REPO_ROOT).parts
-            if not path.is_file() or path.suffix not in _SCAN_SUFFIXES:
-                continue
-            if _SKIP_DIR_NAMES & {part.lower() for part in rel} or rel[:2] == ("apps", "api"):
-                continue  # apps/api = 接收侧,兼容窗核对位住在它的 schema 里,不是生产点
-            if _is_test_file(rel, path.name):
-                continue  # 用例里的键名是断言对象,不是生产点
-            try:
-                out.append((path, path.read_text(encoding="utf-8")))
-            except (OSError, UnicodeDecodeError):
-                continue
+        if not base.is_dir():
+            continue
+        for dirpath, dirnames, filenames in os.walk(base):
+            dirnames[:] = [
+                d for d in dirnames if d.lower() not in _SKIP_DIR_NAMES
+            ]
+            root = Path(dirpath)
+            for name in filenames:
+                path = root / name
+                rel = path.relative_to(_REPO_ROOT).parts
+                if path.suffix not in _SCAN_SUFFIXES:
+                    continue
+                if rel[:2] == ("apps", "api"):
+                    continue  # apps/api = 接收侧,兼容窗核对位住在它的 schema 里,不是生产点
+                if _is_test_file(rel, path.name):
+                    continue  # 用例里的键名是断言对象,不是生产点
+                try:
+                    out.append((path, path.read_text(encoding="utf-8")))
+                except (OSError, UnicodeDecodeError):
+                    continue
     return out
 
 

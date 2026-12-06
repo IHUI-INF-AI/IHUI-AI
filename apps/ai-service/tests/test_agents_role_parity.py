@@ -74,6 +74,7 @@ async def test_build_loop_v2_tools_passes_role_into_call_tool(
         args: dict[str, Any],
         *,
         user_role: int = 0,
+        user_id: str | None = None,
         session_id: str | None = None,
     ) -> dict[str, Any]:
         seen.append((name, user_role))
@@ -97,9 +98,16 @@ async def test_build_loop_v2_tools_passes_role_into_call_tool(
 
     seen.clear()
     tools_default = await agents_router._build_loop_v2_tools(["run_command"])
-    by_name2 = {t.name: t for t in tools_default}
-    await by_name2["run_command"].executor({"command": "true"})
-    assert seen == [("run_command", 0)], "缺省必须是 0(fail-closed),不能是「不判」"
+    # 2026-12-05 起 admin 工具在 role=0 装配阶段就被摘掉(不是执行时才拒),
+    # 所以"缺省角色"的正例要换非高危工具来测透传值,反例则断言工具根本不在册。
+    assert "run_command" not in [t.name for t in tools_default], (
+        "role=0 的装配面仍含 run_command —— admin 工具的装配期闸门回潮"
+    )
+    tools_default2 = await agents_router._build_loop_v2_tools(["read_file"])
+    by_name2 = {t.name: t for t in tools_default2}
+    assert "read_file" in by_name2, "非高危工具在缺省角色下也不在册 —— 闸门误伤"
+    await by_name2["read_file"].executor({"path": "/tmp/role-parity.txt"})
+    assert seen == [("read_file", 0)], "缺省必须是 0(fail-closed),不能是「不判」"
 
 
 # ---------------------------------------------------------------- ③ 构造点结构锁

@@ -11,6 +11,7 @@ import type { SkillMarketDetailScreenProps, SkillMarketEntryView } from '@ihui/t
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { SkillMarketDetailScreenProps, SkillMarketEntryView }
 
@@ -83,14 +84,14 @@ export function SkillMarketDetailScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <View style={styles.headerBar}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {t('skillsMarket.detailTitle')}
       </Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </View>
+    </GlassHeader>
   )
 
   if (loading && !entry) {

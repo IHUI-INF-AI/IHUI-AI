@@ -19,6 +19,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 压缩事件(结构对齐 @ihui/api-client ContextCompressionEvent)。
@@ -120,7 +121,7 @@ export function ContextScreen({
   return (
     <View style={styles.container}>
       {/* 顶部导航行:返回 / 标题 / 重试(重新拉取统计) */}
-      <View style={styles.headerBar}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.titleText}>{t('context.title')}</Text>
         <TouchableOpacity
@@ -130,7 +131,7 @@ export function ContextScreen({
         >
           <Text style={styles.retryText}>{t('common.retry')}</Text>
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {loading ? (

@@ -117,8 +117,15 @@ beforeEach(() => {
       if (url.includes('/definitions?mine=1')) {
         return ok({ items: definitionItems, total: definitionItems.length })
       }
+      // 工作台条目「编辑提示词与模型」按 definitionId 拉详情，走的是这条
+      if (url.endsWith('/definitions/def-ws-1')) {
+        return ok({ ...activeDefinition, id: 'def-ws-1', name: 'shelf-bot', displayName: '上架机器人' })
+      }
       if (url.endsWith('/precheck-delete')) {
         return ok({ precheckToken: 'pc_token_1234567890' })
+      }
+      if (url.includes('/subagents/roles/custom/role-1') && init?.method === 'DELETE') {
+        return ok({ deleted: true })
       }
       if (url.includes('/definitions/d-active') && init?.method === 'DELETE') {
         return ok({ approvalId: 'a-1', status: 'pending' })
@@ -261,11 +268,34 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getAllByText('子智能体角色').length).toBeGreaterThan(0)
     expect(screen.getByText('上架机器人')).toBeTruthy()
     expect(screen.getByText('审稿人')).toBeTruthy()
-    // 注册表那套直接在这里就能操作；工作台与子智能体角色仍只写清能去哪做。
+    // 注册表那套直接在这里就能操作；工作台仍只写清能去哪做，子智能体角色可以就地删除。
     expect(screen.getAllByRole('button', { name: /对话/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('button', { name: /编辑/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: /去工作台/ }).length).toBeGreaterThan(0)
     expect(screen.getAllByRole('link', { name: /去子智能体/ }).length).toBeGreaterThan(0)
+    expect(screen.getByRole('button', { name: /删除角色/ })).toBeTruthy()
+  })
+
+  it('全部视图里角色可以就地删除，确认弹层把不可恢复说在前面', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    expect(await screen.findByText('审稿人')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /删除角色/ }))
+    const dialog = await screen.findByRole('dialog')
+    expect(within(dialog).getByText(/没有回收站，删掉不能恢复/)).toBeTruthy()
+
+    fireEvent.click(within(dialog).getByRole('button', { name: '确认删除角色' }))
+
+    await waitFor(() => {
+      const call = calls.find(
+        (item) => item.url.includes('/subagents/roles/custom/role-1') && item.init?.method === 'DELETE',
+      )
+      expect(call).toBeTruthy()
+    })
+    expect(await screen.findByText(/已删除角色「审稿人」/)).toBeTruthy()
   })
 
   it('某一套读不到时明确说哪一套缺了，而不是假装全都在', async () => {
@@ -276,6 +306,40 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
 
     expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
+  })
+
+  it('全部视图里工作台条目用 definitionId 打开真编辑器，不再跳市场资料页', async () => {
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: unifiedPayload.items.map((item) =>
+        item.id === 'ws-1'
+          ? { ...item, dispatchable: true, definitionName: 'shelf-bot', definitionId: 'def-ws-1' }
+          : item,
+      ),
+    } as typeof unifiedPayload
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    expect(await screen.findByText('上架机器人')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /编辑提示词与模型/ }))
+
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.url.endsWith('/definitions/def-ws-1') && (call.init?.method ?? 'GET') === 'GET',
+        ),
+      ).toBe(true)
+    })
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    // 市场资料编辑页是按 agentId 拼的，这里出现就等于又跳错了页
+    expect(
+      screen
+        .queryAllByRole('link')
+        .filter((el) => (el.getAttribute('href') ?? '').includes('/agents/edit/')),
+    ).toHaveLength(0)
   })
 
   it('三套接口挂了时说人话并给重试，不是只甩一串错误码', async () => {

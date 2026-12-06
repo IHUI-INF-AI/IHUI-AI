@@ -17,6 +17,7 @@ import type { CircleDetailItem, CircleDetailScreenProps, CirclePostItem } from '
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 圈子详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -72,8 +73,10 @@ export function CircleDetailScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{item.name}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{item.name}</Text>
+      </GlassHeader>
       <View style={styles.statsRow}>
         <View style={styles.statBadge}>
           <Text style={styles.statText}>
@@ -269,7 +272,7 @@ function createStyles(tk: AppThemeTokens) {
     postCard: {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.surface.card,
       padding: rnSpacing.md,
       gap: rnSpacing.xs,

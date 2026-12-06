@@ -85,7 +85,7 @@ export function MyCommentsScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('myCommentsPage.title')}</Text>
     </GlassHeader>

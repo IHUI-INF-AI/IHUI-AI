@@ -18,6 +18,7 @@ import {
   type SpecScopeType,
 } from '@ihui/shared/spec/index'
 import { fetchSpecHistory } from '@/lib/spec-api'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 function formatDate(iso: string): string {
   const d = new Date(iso)
@@ -123,6 +124,7 @@ export default function SpecListPage() {
             <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
               <FileText className="h-8 w-8 text-muted-foreground/50" />
               <p className="text-body text-muted-foreground">暂无 Spec,点击右上角生成</p>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'spec.empty' }} />
             </div>
           )}
         </div>

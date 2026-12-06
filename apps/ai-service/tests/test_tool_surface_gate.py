@@ -25,7 +25,12 @@ import pytest
 
 from app.core.capability_matrix import CAPABILITY_MATRIX
 from app.services import tool_surface as ts
-from app.services.mcp_server import _TOOLS, MCPServer, MCPTool
+from app.services.mcp_server import (
+    _MODEL_HIDDEN_TOOL_ALIASES,
+    _TOOLS,
+    MCPServer,
+    MCPTool,
+)
 from app.services.tool_surface import (
     PRODUCT_FORM_CAPABILITY_OVERRIDES,
     TOOL_CAPABILITY_REQUIREMENTS,
@@ -296,8 +301,10 @@ def test_mcp_server_list_tools_is_wired_to_the_gate(
 ) -> None:
     server = MCPServer()
     baseline = [t.name for t in server.list_tools()]
-    assert baseline == [t.name for t in _TOOLS], (
-        "接线后默认档列表面仍须与 _TOOLS 逐字同序同集(零扰动是接线的前提,不是追加条件)"
+    # B05(2026-12-06):清单面对同义旧名(web_search)做合并隐藏 —— 这是**有意**的一格,
+    # 不是接线扰动;期望集因此取 _TOOLS 去掉该名单,其余仍须逐字同序同集。
+    assert baseline == [t.name for t in _TOOLS if t.name not in _MODEL_HIDDEN_TOOL_ALIASES], (
+        "接线后默认档列表面仍须与 _TOOLS 同序同集(仅允许 B05 隐藏的同义旧名缺席)"
     )
 
     monkeypatch.setenv("MCP_COMPUTER_TOOLS_ENABLED", "false")

@@ -84,7 +84,7 @@ export function LiveHostScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('liveHost.title')}</Text>
         <View style={[styles.badge, { backgroundColor: badgeColor }]}>

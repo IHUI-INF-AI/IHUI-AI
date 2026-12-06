@@ -9,6 +9,8 @@ import type { ExamHistoryItem, ExamHistoryScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import {
   EmptyState,
   ErrorState,
@@ -57,9 +59,15 @@ export function ExamHistoryScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('examHistory.title')}</Text>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('examHistory.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -90,7 +98,7 @@ export function ExamHistoryScreen({
           </PressableCard>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -150,7 +158,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing.sm,
     },
-    score: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brand.DEFAULT },
+    score: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brand.DEFAULT,
+    },
     metaTime: { fontSize: rnType.caption.size, color: tk.text.medium },
   })
 }

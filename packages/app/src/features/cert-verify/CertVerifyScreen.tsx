@@ -9,6 +9,7 @@ import type { CertVerifyScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { TextField } from '../../components/TextField'
 
 /** 证书验证共享屏 — props 注入式跨端组件 */
@@ -32,8 +33,10 @@ export function CertVerifyScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('certVerify.title')}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{t('certVerify.title')}</Text>
+      </GlassHeader>
       <Text style={styles.label}>{t('certVerify.certNo')}</Text>
       <TextField
         colorScheme={colorScheme}

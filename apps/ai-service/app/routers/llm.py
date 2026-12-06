@@ -5443,7 +5443,7 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 }
             if agent_tools:
                 from ..services.mcp_server import mcp_server as _mcp
-                all_tools = _mcp.list_tools()
+                all_tools = _mcp.list_tools(include_hidden_aliases=True)
                 tool_map = {t.name: t for t in all_tools}
                 openai_tools: list[dict[str, Any]] = []
                 for _name in agent_tools:

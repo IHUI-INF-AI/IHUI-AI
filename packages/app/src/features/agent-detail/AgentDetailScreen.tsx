@@ -10,6 +10,7 @@ import type { AgentDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -51,19 +52,17 @@ export function AgentDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <View style={styles.head}>
-        <View style={styles.headMain}>
-          <Text style={styles.name}>{item.name}</Text>
-          <Text style={styles.category}>{item.category}</Text>
-        </View>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.name}>{item.name}</Text>
+        <Text style={styles.category}>{item.category}</Text>
         {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
         {onEdit ? (
           <TouchableOpacity style={styles.editBtn} onPress={onEdit} accessibilityRole="button">
             <Text style={styles.editBtnText}>{t('common.edit')}</Text>
           </TouchableOpacity>
         ) : null}
-      </View>
+      </GlassHeader>
       <View style={styles.card}>
         <Text style={styles.label}>{t('agentDetail.description')}</Text>
         <Text style={styles.value}>{item.description || '—'}</Text>
@@ -223,7 +222,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       gap: rnSpacing.sm,
     },
-    capabilitiesTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    capabilitiesTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     capabilitiesLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,

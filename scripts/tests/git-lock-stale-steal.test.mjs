@@ -354,21 +354,23 @@ test('⑦b抖动夹具:两次 meta 重写 ⇒ 账本行 instances=3;全程零抢
       'utf8',
     )
   writeHolderMeta()
-  // 注入两次 meta 重写:350ms / 700ms 各一次(都在 300ms 轮询间隙里,每个世代至少被
-  // 一轮观察看到);1500ms 释放锁,等待者随即拿到。观察器只认指纹,不参与任何判读。
+  // 注入两次 meta 重写(900ms / 1800ms 各一次),每代窗口 ≥900ms,远大于 300ms 轮询周期 ——
+  // 首版用 350/700ms 窗口与本机定时器抖动同量级(负载高时一轮 sleep 可延迟数百毫秒),
+  // 中间一代会被跳过导致 instances=2;窗口拉大后每代至少被两轮观察看到。3000ms 释放锁,
+  // 等待者随即拿到。观察器只认指纹,不参与任何判读。
   const rewrite1 = setTimeout(() => {
     if (existsSync(dir)) writeHolderMeta()
-  }, 350)
+  }, 900)
   const rewrite2 = setTimeout(() => {
     if (existsSync(dir)) writeHolderMeta()
-  }, 700)
-  const releaseTimer = setTimeout(() => rmLockDir(dir), 1500)
+  }, 1800)
+  const releaseTimer = setTimeout(() => rmLockDir(dir), 3000)
   t.after(() => {
     for (const x of [rewrite1, rewrite2, releaseTimer]) clearTimeout(x)
   })
   const got = await gl.acquire({
     unitId: 't',
-    timeoutMs: 3000,
+    timeoutMs: 6000,
     dir,
     cleanIndexLocks: false,
     claimArchiveRoot: archive,

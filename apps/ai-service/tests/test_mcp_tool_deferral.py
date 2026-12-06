@@ -23,6 +23,7 @@ from app.routers import agents as agents_router
 from app.routers import mcp_official
 from app.services import mcp_server as mcp_module
 from app.services.mcp_server import mcp_server as mcp_instance
+from app.services.tool_schema import close_object_schemas
 
 # ---------------------------------------------------------------------------
 # 1. deferral 开启:描述压缩 + 分层参数(内置保留 / api_* 只删字段描述)
@@ -39,7 +40,9 @@ async def test_deferral_on_compresses_description_and_keeps_builtin_params(
     `command` 就会判"没有这个工具"),所以本例随 2026-11-09 的修复**改判据而不是删例**。
     """
     monkeypatch.setenv("TOOL_DEFERRAL", "on")
-    tools = await agents_router._build_loop_v2_tools(None)
+    # 显式白名单:全量注册表已超过工具检索阈值(>40),不点名会整批路由到
+    # tool_search 常驻集;deferral 本身只在"可见面 ≤ 阈值"的直给路径上生效。
+    tools = await agents_router._build_loop_v2_tools(["read_file", "write_file"])
     assert tools, "deferral 开启时应至少包含工具"
 
     # get_tool_schema 必须被强制纳入(否则模型无法反查完整参数)
@@ -56,9 +59,12 @@ async def test_deferral_on_compresses_description_and_keeps_builtin_params(
         assert 0 < len(t.description) <= agents_router._TOOL_DEFERRAL_DESC_LIMIT, (
             t.name
         )
-        # 内置工具参数必须原样保留 —— 病灶就是"模型看不到 command 参数"
+        # 内置工具参数必须原样保留 —— 病灶就是"模型看不到 command 参数"。
+        # 2026-12 起参数面统一过「闭包硬化」(模型不得夹带未声明参数),所以比对
+        # 对象是 close_object_schemas(源) 而不是源对象本身:业务键一个不少,
+        # 只多一层 additionalProperties: False。
         if t.name in src:
-            assert t.parameters == src[t.name].input_schema, t.name
+            assert t.parameters == close_object_schemas(src[t.name].input_schema), t.name
 
 
 # ---------------------------------------------------------------------------
@@ -69,7 +75,8 @@ async def test_deferral_on_compresses_description_and_keeps_builtin_params(
 @pytest.mark.asyncio
 async def test_deferral_off_keeps_full_definition(monkeypatch: Any) -> None:
     monkeypatch.setenv("TOOL_DEFERRAL", "off")
-    tools = await agents_router._build_loop_v2_tools(None)
+    # 同上:点名一枚,可见面 1 ≤ 40,走直给路径才谈得上"完整定义"。
+    tools = await agents_router._build_loop_v2_tools(["search_codebase"])
     by_name = {t.name: t for t in tools}
     src = {mt.name: mt for mt in mcp_instance.list_tools()}
 
@@ -77,8 +84,26 @@ async def test_deferral_off_keeps_full_definition(monkeypatch: Any) -> None:
     td = by_name["search_codebase"]
     # 完整描述应与源工具定义一致(未被精简)
     assert td.description == src["search_codebase"].description
-    # 完整参数应与源 input_schema 一致(而非占位 {"type": "object"})
-    assert td.parameters == src["search_codebase"].input_schema
+    # 完整参数应与源 input_schema 一致(而非占位 {"type": "object"}),
+    # 同样按闭包硬化后的形态比对(见上一条注释)。
+    assert td.parameters == close_object_schemas(src["search_codebase"].input_schema)
+
+
+@pytest.mark.asyncio
+async def test_large_registry_routes_to_tool_search(monkeypatch: Any) -> None:
+    """全量注册表(>40)走工具检索常驻集:长尾不直给,meta 工具在场。
+
+    2026-12-03 起的 auto 阈值路由(`TOOL_SEARCH_ENABLED=auto`,阈值 40)。
+    这里钉住"不点名"时的形态,免得以后有人用 `_build_loop_v2_tools(None)`
+    断言全量工具、把正常路由误判成 deferral 失效。
+    """
+    monkeypatch.delenv("TOOL_SEARCH_ENABLED", raising=False)
+    tools = await agents_router._build_loop_v2_tools(None)
+    names = {t.name for t in tools}
+    assert "tool_search" in names
+    assert "invoke_tool" in names
+    assert "search_codebase" not in names  # 长尾经检索装载,不常驻
+    assert len(tools) <= 40
 
 
 # ---------------------------------------------------------------------------

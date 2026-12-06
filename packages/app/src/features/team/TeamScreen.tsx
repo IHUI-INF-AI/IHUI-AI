@@ -160,7 +160,7 @@ export function TeamScreen({
   return (
     <View style={styles.container}>
       {showHeader ? (
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}

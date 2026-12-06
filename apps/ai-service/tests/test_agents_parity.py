@@ -115,7 +115,9 @@ async def test_parity_simple_task_no_tools(monkeypatch):
     assert result.stop_reason == "completed"
     assert result.final_response == "北京今天晴,25度"
     assert result.error is None
-    assert len(result.iterations) == 1
+    # 2026-12-06:零工具动作收尾现在会补一轮证据提示(iteration 2),不再固定 1 轮;
+    # 首轮仍必须是纯文本、无工具调用。
+    assert len(result.iterations) >= 1
     assert result.iterations[0].tool_calls == []
     assert result.iterations[0].tool_results == []
 
@@ -203,7 +205,10 @@ async def test_parity_tool_failure_still_completed(monkeypatch):
     tr = result.iterations[0].tool_results[0]
     assert tr.error is not None
     assert "天气服务不可用" in tr.error
-    assert tr.result is None
+    # 2026-12-06:执行面错误现在由 tool_result_verifier 包成 [VERIFY:fail] 回执正文,
+    # 供模型"先读错误原文再改路";错误本身仍落在 tr.error,result 不再恒为 None。
+    assert tr.result is not None
+    assert "[VERIFY:fail]" in str(tr.result)
 
 
 # =============================================================================

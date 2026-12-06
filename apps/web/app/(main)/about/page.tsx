@@ -6,7 +6,7 @@ import type { Metadata } from 'next'
 
 import { jsonLdHtml } from '@/lib/seo/json-ld'
 
-import { AboutContent } from './AboutContent'
+import AboutContent from './AboutContent'
 
 // AboutPage JSON-LD(2026-07-26 立,GEO 优化):
 // - AboutPage schema 标记页面语义

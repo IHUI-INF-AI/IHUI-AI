@@ -10,6 +10,7 @@ import type { NoteDetailItem, NoteDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 笔记详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -57,8 +58,10 @@ export function NoteDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{item.title}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{item.title}</Text>
+      </GlassHeader>
       <View style={styles.metaRow}>
         <Text style={styles.author}>{item.author}</Text>
         <Text style={styles.meta}>
@@ -112,7 +115,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       marginBottom: rnSpacing['xs-loose'],
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.medium },
+    author: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     tagRow: {
       flexDirection: 'row',

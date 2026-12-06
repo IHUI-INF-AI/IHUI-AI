@@ -49,6 +49,10 @@ def _make_loop(content: str, *, session_id: str = "s-p05", **kw) -> AgentLoopV2:
     async def mock_llm(messages, tools_schema, tool_choice=None):  # noqa: ANN001, ANN202
         return {"content": content, "tool_calls": None}
 
+    # 单测不落 checkpoint:默认 enable_checkpoint=True 会真去连 PG(线程池里
+    # psycopg.connect 无短超时),库不在时整条用例被拖到超时 —— 与本文件要测的
+    # thinking/plan SSE 发射无关。生产侧默认值仍为严格开。
+    kw.setdefault("enable_checkpoint", False)
     return AgentLoopV2(mock_llm, [_echo_tool()], session_id=session_id, **kw)
 
 
@@ -165,8 +169,15 @@ async def test_plan_step_pairs_parallel():
 # =============================================================================
 
 
-async def test_thinking_delta_emitted_when_reasoning_nonempty():
-    """reasoning 非空 → 循环级恰好发射一次 thinking.delta(payload 完整)。"""
+async def test_thinking_delta_emitted_when_reasoning_nonempty(monkeypatch):
+    """reasoning 非空 → 每轮迭代恰好发射一次 thinking.delta(payload 完整)。
+
+    必须关掉首轮强制工具姿态:部署侧 `AGENT_FORCE_FIRST_TOOL_CHOICE=required`
+    时,首轮不调工具会被补一次 required 重试(两轮迭代 = 两条 thinking.delta,
+    是**正确**行为,但会把本例的"恰好一次"读成回退)。强制重试另有用例覆盖,
+    本例只钉单轮的发射 gating。
+    """
+    monkeypatch.delenv("AGENT_FORCE_FIRST_TOOL_CHOICE", raising=False)
     loop = _make_loop("思考过程与最终回复")
     with patch("app.services.agent_loop_v2.hook_engine") as mock_he:
         mock_he.emit = AsyncMock()

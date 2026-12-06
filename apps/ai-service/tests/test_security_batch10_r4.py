@@ -107,6 +107,7 @@ class TestRestrictedTokenFailClosed:
                     allow_network=False,
                     backend_name="win_job",
                     # 路径 ACL 判据不在本用例靶面(只验证令牌分支):放行一切
+                    per_path_acl=None,
                     can_read=lambda p: True,
                     can_write=lambda p: True,
                     is_denied=lambda p: False,
@@ -120,7 +121,9 @@ class TestRestrictedTokenFailClosed:
                     return 0, 0, 0  # 受限令牌下启动失败
                 return 0, 0, 0  # 若回退原始令牌也会"成功"——正好证明是否回退
 
-        monkeypatch.setattr(oss, "create_restricted_token", lambda: 424242)
+        # 2026-12-06 跟实现:令牌创建已带 write_sids(逐路径 ACL 档用;本用例档位为
+        # per_path_acl=None ⇒ 传 None)。替身按新签名收参,不改被测控制流。
+        monkeypatch.setattr(oss, "create_restricted_token", lambda *, write_sids=None: 424242)
         # 2026-11-04:本用例在非 win32 CI 上也要验证"受限令牌失败不得回退"的控制流,
         # 但 WinJobBackend.run 入口有 _require_windows 平台硬闸。这里的后端是纯替身
         # (Job/fd/kernel32 全部无害化,不碰真实 Win32),平台闸不属于本用例靶面,

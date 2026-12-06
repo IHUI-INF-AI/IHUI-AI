@@ -23,6 +23,7 @@ import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** DistributionOrderListScreen props re-export(单一来源 @ihui/types) */
 export type { DistributionOrderListScreenProps }
@@ -127,11 +128,15 @@ export function DistributionOrderListScreen({
     )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>分销订单列表</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>分销订单列表</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.searchWrap}>
         <SearchInput
           value={keyword}
@@ -191,7 +196,7 @@ export function DistributionOrderListScreen({
           ) : null
         }
       />
-    </View>
+    </GlassScreen>
   )
 }
 

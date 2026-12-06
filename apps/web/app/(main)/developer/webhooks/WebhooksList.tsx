@@ -9,6 +9,7 @@ import { Card, CardContent, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { WebhookItem } from './types'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Props {
   list: WebhookItem[]
@@ -41,7 +42,10 @@ export function WebhooksList({
             加载中...
           </div>
         ) : list.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">暂无 Webhook 配置</p>
+          <div className="flex flex-col items-center gap-2">
+            <p className="py-8 text-center text-body text-muted-foreground">暂无 Webhook 配置</p>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'developer.webhooks_empty' }} />
+          </div>
         ) : (
           <div className="space-y-2">
             {list.map((wh) => (

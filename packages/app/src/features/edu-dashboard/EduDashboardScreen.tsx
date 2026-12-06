@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 教育看板共享屏(2026-10-29 立)。
@@ -100,11 +101,15 @@ export function EduDashboardScreen({
     : []
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('eduDashboard.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('eduDashboard.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <FlatList
         data={d?.recentCourses ?? []}
         keyExtractor={(it) => it.id}
@@ -137,7 +142,7 @@ export function EduDashboardScreen({
           </View>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -151,7 +156,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     body: { padding: rnSpacing.md, gap: rnSpacing.sm },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginBottom: rnSpacing.sm },
     card: {
@@ -163,7 +172,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       gap: rnSpacing['2xs'],
     },
-    cardValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardValue: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     sectionTitle: {
       width: '100%',

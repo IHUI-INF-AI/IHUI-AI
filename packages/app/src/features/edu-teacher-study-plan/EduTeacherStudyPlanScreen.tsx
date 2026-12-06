@@ -37,6 +37,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type {
   EduTeacherClass,
@@ -177,12 +178,12 @@ export function EduTeacherStudyPlanScreen({
     `${dayOf(plan.startDate)} ~ ${dayOf(plan.endDate)}`
 
   const header = (
-    <View style={styles.headerBar}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('eduTeacherStudyPlan.title')}</Text>
       {/* 右侧占位:与返回键等宽,标题才是真居中 */}
       <View style={styles.headerSpacer} />
-    </View>
+    </GlassHeader>
   )
 
   if (loading && terms.length === 0) {

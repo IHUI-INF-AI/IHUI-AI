@@ -18,6 +18,7 @@ import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/de
 import type { LecturerProfileScreenProps, LiveLecturerChannelItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import {
   EmptyState,
   ErrorState,
@@ -68,9 +69,10 @@ export function LecturerProfileScreen({
 
   /** 返回行常驻:三种状态都留一条退路(web 的 notFound 分支也带「返回讲师列表」) */
   const backRow = (
-    <View style={styles.backRow}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('lecturer.backToList')} colorScheme={colorScheme} />
-    </View>
+      <Text style={styles.headerTitle}>{lecturer?.name ?? t('lecturer.title')}</Text>
+    </GlassHeader>
   )
 
   if (loading && !lecturer) {
@@ -214,10 +216,10 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 返回行 */
-    backRow: {
-      paddingHorizontal: rnSpacing.md,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
+    headerTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
     },
     scroll: {
       paddingHorizontal: rnSpacing.md,

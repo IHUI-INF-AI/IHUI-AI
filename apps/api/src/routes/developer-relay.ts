@@ -19,6 +19,8 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
+import { appendFile, readFile } from 'node:fs/promises'
+import path from 'node:path'
 import { eq, and, gte, lte, desc, sql, like, isNotNull, type SQL } from 'drizzle-orm'
 import { dbRead } from '../db/index.js'
 import { db } from '../db/index.js'
@@ -49,6 +51,28 @@ import {
 } from '../services/api-subscription-service.js'
 import { placeOrder } from '../services/order-service.js'
 import { isUuidString } from '../utils/uuid.js'
+
+/** 2026-12-06:接入成功率埋点存储——JSONL 追加(不建表、不动生产 schema,零迁移风险)。
+ *  每行 {ts,userId,keyId,ok,failed[]};读写都按 userId 过滤,单行 <512B 追加写原子。 */
+const PROBE_LOG_PATH =
+  process.env.IHUI_PROBE_LOG_PATH || path.join('D:\\DevEnv\\ihui-prod', 'deploy', 'run', 'probe-events.jsonl')
+
+async function recordProbeEvent(entry: {
+  userId: string
+  keyId: string
+  ok: boolean
+  failed: string[]
+}): Promise<void> {
+  try {
+    await appendFile(
+      PROBE_LOG_PATH,
+      JSON.stringify({ ts: Date.now(), ...entry }) + '\n',
+      'utf8',
+    )
+  } catch {
+    /* 埋点失败绝不影响自检主流程 */
+  }
+}
 
 const usageQuerySchema = z.object({
   /** 起始日期 YYYY-MM-DD(默认近 30 天) */
@@ -446,6 +470,13 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
       })
 
       const ok = checks.every((c) => c.pass)
+      // 埋点:成功/失败 + 失败项名称,供「近 7 天接入成功率」看板统计
+      void recordProbeEvent({
+        userId,
+        keyId: k.id,
+        ok,
+        failed: checks.filter((c) => !c.pass).map((c) => c.name),
+      })
       return reply.send(
         success({
           ok,
@@ -457,6 +488,52 @@ const developerRelayRoutes: FastifyPluginAsync = async (server) => {
       request.log.error(e)
       return reply.status(500).send(error(500, '测试连接失败'))
     }
+  })
+  // ===== 1h. GET /developer/relay/probe-stats — 近 N 天「测试连接」自检成功率 =====
+  // 2026-12-06:数据来自 probe 埋点 JSONL,按 userId 隔离;无记录时 rate=null 由前端显示「暂无数据」。
+  server.get('/developer/relay/probe-stats', async (request, reply) => {
+    const userId = request.userId
+    if (!userId) return reply.status(401).send(error(401, '未登录'))
+    const q = request.query as { days?: string } | undefined
+    const days = Math.min(90, Math.max(1, Number(q?.days ?? 7) || 7))
+    const since = Date.now() - days * 24 * 60 * 60 * 1000
+    let lines: string[] = []
+    try {
+      const raw = await readFile(PROBE_LOG_PATH, 'utf8')
+      lines = raw.split('\n')
+    } catch {
+      /* 文件不存在 = 尚无自检记录 */
+    }
+    let total = 0
+    let okCount = 0
+    const failReasons = new Map<string, number>()
+    for (const line of lines) {
+      if (!line) continue
+      let e: { ts?: number; userId?: string; ok?: boolean; failed?: string[] } | null = null
+      try {
+        e = JSON.parse(line)
+      } catch {
+        continue
+      }
+      if (!e || e.userId !== userId || typeof e.ts !== 'number' || e.ts < since) continue
+      total++
+      if (e.ok) okCount++
+      else for (const f of e.failed ?? []) failReasons.set(f, (failReasons.get(f) ?? 0) + 1)
+    }
+    const fail = total - okCount
+    return reply.send(
+      success({
+        days,
+        total,
+        ok: okCount,
+        fail,
+        rate: total > 0 ? Math.round((okCount * 1000) / total) / 10 : null,
+        failReasons: [...failReasons.entries()]
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 4)
+          .map(([name, count]) => ({ name, count })),
+      }),
+    )
   })
   // ===== 2. GET /developer/relay/usage — 用量明细(按模型/按日 聚合) =====
   server.get('/developer/relay/usage', async (request, reply) => {

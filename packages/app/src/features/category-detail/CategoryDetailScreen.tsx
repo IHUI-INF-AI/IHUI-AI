@@ -69,7 +69,7 @@ export function CategoryDetailScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{title ?? '分类详情'}</Text>
       </GlassHeader>

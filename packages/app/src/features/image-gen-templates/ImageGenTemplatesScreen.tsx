@@ -27,6 +27,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /**
@@ -172,8 +173,10 @@ export function ImageGenTemplatesScreen({
   return (
     <View style={styles.container}>
       <View style={styles.headerRow}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('imageGenTemplates.title')}</Text>
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('imageGenTemplates.title')}</Text>
+        </GlassHeader>
       </View>
 
       <FlatList

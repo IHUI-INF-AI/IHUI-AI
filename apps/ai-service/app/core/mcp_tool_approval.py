@@ -31,6 +31,7 @@ strict_auto_review(本模块保持纯函数,与 统一规范 分层一致)。
 
 from __future__ import annotations
 
+import logging
 from dataclasses import dataclass
 from enum import StrEnum
 from typing import Any, Literal
@@ -358,7 +359,14 @@ def gate_image_spend(arguments: dict[str, Any]) -> dict[str, Any] | None:
         disposition, reason = "unjudged", "approval-unrecognized"
     if disposition == "allow":
         return None
-    return _blocked_credit(quoted, balance, disposition, reason)
+    block = _blocked_credit(quoted, balance, disposition, reason)
+    # 2026-12-06:拒绝必须可检索 —— 这是一次"本可以花钱"的动作被闸住,
+    # 只回一个 JSON 到对话里,服务端日志就看不见(运维无法回答"谁在刷额度")。
+    logging.getLogger("app.mcp_tool_approval").warning(
+        "image spend blocked: code=%s disposition=%s reason=%s quoted=%s balance=%s",
+        CREDIT_APPROVAL_ERROR, disposition, reason, quoted, balance,
+    )
+    return block
 
 
 def _blocked_credit(

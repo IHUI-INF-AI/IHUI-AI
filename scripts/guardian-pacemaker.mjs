@@ -8,6 +8,7 @@
  *
  * 每轮做三件事：
  *   1. 看 `IHUI-GIT-GUARD` 服务是否在跑；不在就拉起。
+ *      服务未安装时以计划任务 `IHUI-AI git-guardian` 存在当替身判据（本机就是这一形态，2026-12-06 立）。
  *   2. 看 `git-guardian.log` 心跳；服务在跑但日志静默超过 `--stale-min`（默认 10 分钟）
  *      就重启服务（先 stop 再 start），并记冷却，避免重启风暴。
  *   3. 调 `mainline-sync.mjs --once`，把本地/origin/gitee 拉成逐 sha 一致。
@@ -23,7 +24,14 @@
  *   node scripts/guardian-pacemaker.mjs --self-test   # 纯函数自检：零网络、零子进程、不写盘；失败退出码 1
  */
 import { spawnSync } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from 'node:fs'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -108,7 +116,8 @@ function createChecker() {
       group = next
     },
     eq: (name, actual, expected) => {
-      if (actual !== expected) failed.push(`${name}: 期望 ${JSON.stringify(expected)} 实得 ${JSON.stringify(actual)}`)
+      if (actual !== expected)
+        failed.push(`${name}: 期望 ${JSON.stringify(expected)} 实得 ${JSON.stringify(actual)}`)
       bump()
     },
     ok: (name, cond) => {
@@ -132,23 +141,63 @@ function selfTest() {
   eq('parseStateCode(无状态)', parseStateCode('garbage'), null)
   eq('heartbeatAgeSec(60s)', heartbeatAgeSec(600_000, 540_000), 60)
   eq('heartbeatAgeSec(取不到)', heartbeatAgeSec(NaN, 1), null)
-  eq('shouldRestart(超时)', shouldRestart({ svcState: 'running', ageSec: 700, staleSec: 600, cooldownOk: true }), true)
-  eq('shouldRestart(未超时)', shouldRestart({ svcState: 'running', ageSec: 100, staleSec: 600, cooldownOk: true }), false)
+  eq(
+    'shouldRestart(超时)',
+    shouldRestart({ svcState: 'running', ageSec: 700, staleSec: 600, cooldownOk: true }),
+    true,
+  )
+  eq(
+    'shouldRestart(未超时)',
+    shouldRestart({ svcState: 'running', ageSec: 100, staleSec: 600, cooldownOk: true }),
+    false,
+  )
   eq('shouldRestart(空入参不抛)', shouldRestart({}), false)
   eq('mapStateCode(7)', mapStateCode(7), 'paused')
   eq('mapStateCode(2)', mapStateCode(2), 'start-pending')
 
   // 2) 拒绝路径：未判定 / 冷却中 / 服务不在跑 —— 一律不重启
   setGroup('reject')
-  eq('拒绝:年龄未判定', shouldRestart({ svcState: 'running', ageSec: null, staleSec: 600, cooldownOk: true }), false)
-  eq('拒绝:冷却中', shouldRestart({ svcState: 'running', ageSec: 999, staleSec: 600, cooldownOk: false }), false)
-  eq('拒绝:服务已停', shouldRestart({ svcState: 'stopped', ageSec: 999, staleSec: 600, cooldownOk: true }), false)
-  eq('拒绝:staleSec 非数', shouldRestart({ svcState: 'running', ageSec: 999, staleSec: NaN, cooldownOk: true }), false)
+  eq(
+    '拒绝:年龄未判定',
+    shouldRestart({ svcState: 'running', ageSec: null, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:冷却中',
+    shouldRestart({ svcState: 'running', ageSec: 999, staleSec: 600, cooldownOk: false }),
+    false,
+  )
+  eq(
+    '拒绝:服务已停',
+    shouldRestart({ svcState: 'stopped', ageSec: 999, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:staleSec 非数',
+    shouldRestart({ svcState: 'running', ageSec: 999, staleSec: NaN, cooldownOk: true }),
+    false,
+  )
   eq('拒绝:年龄未判定不猜 0', heartbeatAgeSec(undefined, undefined), null)
-  eq('拒绝:未知状态码不重启', shouldRestart({ svcState: mapStateCode(99), ageSec: 999, staleSec: 600, cooldownOk: true }), false)
-  eq('拒绝:等号边界不重启(严格大于才重启)', shouldRestart({ svcState: 'running', ageSec: 600, staleSec: 600, cooldownOk: true }), false)
-  eq('拒绝:年龄非有限值不重启', shouldRestart({ svcState: 'running', ageSec: Infinity, staleSec: 600, cooldownOk: true }), false)
-  eq('拒绝:冷却标志缺省不重启', shouldRestart({ svcState: 'running', ageSec: 999, staleSec: 600 }), false)
+  eq(
+    '拒绝:未知状态码不重启',
+    shouldRestart({ svcState: mapStateCode(99), ageSec: 999, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:等号边界不重启(严格大于才重启)',
+    shouldRestart({ svcState: 'running', ageSec: 600, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:年龄非有限值不重启',
+    shouldRestart({ svcState: 'running', ageSec: Infinity, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:冷却标志缺省不重启',
+    shouldRestart({ svcState: 'running', ageSec: 999, staleSec: 600 }),
+    false,
+  )
   // 失败通路自证：把故意的假期望喂给**同一个** createChecker（不是另抄的探测器），
   // 它必须把 eq 不匹配与 ok 条件不成立都记入 failed ⇒ `failed.length > 0` ⇒ selfTest 返回 1。
   const probeChecker = createChecker()
@@ -159,15 +208,28 @@ function selfTest() {
   // 3) 幂等：同一输入重复求值结果逐次相同（无隐藏状态）
   setGroup('idempotent')
   const probe = { svcState: 'running', ageSec: 700, staleSec: 600, cooldownOk: true }
-  ok('幂等:shouldRestart', shouldRestart(probe) === shouldRestart(probe) && shouldRestart(probe) === true)
+  ok(
+    '幂等:shouldRestart',
+    shouldRestart(probe) === shouldRestart(probe) && shouldRestart(probe) === true,
+  )
   ok('幂等:mapStateCode', mapStateCode(4) === mapStateCode(4))
-  ok('幂等:heartbeatAgeSec', heartbeatAgeSec(1_000_000, 940_000) === heartbeatAgeSec(1_000_000, 940_000))
+  ok(
+    '幂等:heartbeatAgeSec',
+    heartbeatAgeSec(1_000_000, 940_000) === heartbeatAgeSec(1_000_000, 940_000),
+  )
   ok('幂等:parseStateCode', parseStateCode('STATE : 4') === parseStateCode('状态 : 4'))
-  ok('幂等:纯函数不改入参', JSON.stringify(probe) === JSON.stringify({ svcState: 'running', ageSec: 700, staleSec: 600, cooldownOk: true }))
+  ok(
+    '幂等:纯函数不改入参',
+    JSON.stringify(probe) ===
+      JSON.stringify({ svcState: 'running', ageSec: 700, staleSec: 600, cooldownOk: true }),
+  )
 
   // 4) 元断言：条数与分族下限 —— 防"断言被删空仍打印全绿"的失效形态
   const preTotal = counts.normal + counts.reject + counts.idempotent
-  ok('元:断言条数与分族下限', preTotal >= 28 && counts.normal >= 13 && counts.reject >= 10 && counts.idempotent >= 5)
+  ok(
+    '元:断言条数与分族下限',
+    preTotal >= 28 && counts.normal >= 13 && counts.reject >= 10 && counts.idempotent >= 5,
+  )
 
   const total = counts.normal + counts.reject + counts.idempotent
   if (failed.length) {
@@ -184,14 +246,27 @@ function selfTest() {
 if (process.argv.includes('--self-test')) process.exit(selfTest())
 
 function run(cmd, args, timeout = 120_000) {
-  return spawnSync(cmd, args, { cwd: REPO, encoding: 'utf8', windowsHide: true, timeout, maxBuffer: 20 * 1024 * 1024 })
+  return spawnSync(cmd, args, {
+    cwd: REPO,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout,
+    maxBuffer: 20 * 1024 * 1024,
+  })
 }
 const out = (r) => ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).toString().trim()
 
 function serviceState() {
   const r = run('sc.exe', ['query', SERVICE])
   const text = out(r)
-  if (r.status !== 0) return { state: 'missing', raw: text }
+  if (r.status !== 0) {
+    // 服务未安装:本机守护者承载是计划任务形态(`IHUI-AI git-guardian`,每 2 分钟)。
+    // 以任务存在当替身判据 —— 否则每轮都 sc start 一个不存在的服务、以 1060 判失败,
+    // 而心跳与主线同步明明成功、退出码却是 1(2026-12-06 实测:sync=in-sync 而 RC=1)。
+    const t = run('schtasks.exe', ['/Query', '/TN', 'IHUI-AI git-guardian'], 30_000)
+    if (t.status === 0) return { state: 'task', raw: text.slice(-300) }
+    return { state: 'missing', raw: text }
+  }
   const code = parseStateCode(text) ?? -1
   return { state: mapStateCode(code), raw: text }
 }
@@ -279,15 +354,24 @@ function tick(staleMin, doSync) {
 function main() {
   const argv = process.argv.slice(2)
   const loop = argv.includes('--loop')
-  const interval = Math.max(20, Number(argv.find((a) => a.startsWith('--interval='))?.split('=')[1] ?? 60) || 60)
-  const staleMin = Math.max(3, Number(argv.find((a) => a.startsWith('--stale-min='))?.split('=')[1] ?? 10) || 10)
-  const syncEvery = Math.max(1, Number(argv.find((a) => a.startsWith('--sync-every='))?.split('=')[1] ?? 5) || 5)
+  const interval = Math.max(
+    20,
+    Number(argv.find((a) => a.startsWith('--interval='))?.split('=')[1] ?? 60) || 60,
+  )
+  const staleMin = Math.max(
+    3,
+    Number(argv.find((a) => a.startsWith('--stale-min='))?.split('=')[1] ?? 10) || 10,
+  )
+  const syncEvery = Math.max(
+    1,
+    Number(argv.find((a) => a.startsWith('--sync-every='))?.split('=')[1] ?? 5) || 5,
+  )
   const syncEnabled = !argv.includes('--no-sync')
 
   if (!loop) {
     const p = tick(staleMin, syncEnabled)
     console.log(JSON.stringify(p, null, 2))
-    process.exit(p.service === 'running' ? 0 : 1)
+    process.exit(p.service === 'running' || p.service === 'task' ? 0 : 1)
   }
 
   let stopping = false
@@ -298,7 +382,9 @@ function main() {
     if (stopping) process.exit(0)
     try {
       const p = tick(staleMin, n % syncEvery === 0)
-      console.log(`[pacemaker] ${p.ts} service=${p.service} logAge=${p.guardianLogAgeSec}s sync=${p.sync?.ok}`)
+      console.log(
+        `[pacemaker] ${p.ts} service=${p.service} logAge=${p.guardianLogAgeSec}s sync=${p.sync?.ok}`,
+      )
     } catch (e) {
       console.error('[pacemaker] cycle error', e && e.stack ? e.stack : e)
     }

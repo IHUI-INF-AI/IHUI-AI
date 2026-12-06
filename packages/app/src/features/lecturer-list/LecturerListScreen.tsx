@@ -24,6 +24,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
 export interface LecturerListItem {
@@ -205,13 +206,13 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {title}
       </Text>
       <View style={styles.headerSidePlaceholder} />
-    </View>
+    </GlassHeader>
   )
 }
 

@@ -1501,12 +1501,19 @@ def _with_spill_reader(
             session_id=session_key or None,
         )
 
+    # 2026-12-06 修:这枚注入工具此前绕过主路径的两道硬化 —— 描述直接取源(127 字,
+    # 破 deferral 的 120 上限)、参数不过闭包。它同样进模型面,必须与同批工具同尺。
+    desc = (
+        _deferral_tool_description(meta.description)
+        if _is_tool_deferral_enabled()
+        else meta.description
+    )
     return [
         *tools,
         ToolDefinition(
             name=meta.name,
-            description=meta.description,
-            parameters=meta.input_schema,
+            description=desc,
+            parameters=_closed_tool_parameters(meta.input_schema),
             executor=_exec,
         ),
     ]

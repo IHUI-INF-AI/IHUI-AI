@@ -268,6 +268,10 @@ async def test_reconcile_writes_pg_with_cas_where_and_payload(monkeypatch) -> No
     conn = _FakeConn(rowcount=1)
     mgr._pool = _FakePool(conn)  # type: ignore[assignment]
     mgr._table_ready = True
+    # Windows 上 _need_pg_thread() 恒 True,会绕开假 pool 走 sync psycopg 真连接
+    # (dsn=fake ⇒ getaddrinfo 失败 ⇒ 假 conn 收不到任何 SQL)。本用例判的是
+    # async pool 腿的 CAS 语句形状,显式走异步腿。
+    monkeypatch.setattr(mgr, "_need_pg_thread", lambda: False)
 
     cid = await mgr.save_checkpoint("s-1", 1, [{"role": "user", "content": "x"}], {}, "running")
     stored = mgr._checkpoints[cid]

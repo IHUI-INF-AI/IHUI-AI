@@ -724,6 +724,7 @@
     "menuWebLink": "웹 링크",
     "menuFileUpload": "파일 업로드",
     "menuHistory": "대화 기록",
+    "menuRemoteControl": "원격 제어",
     "modelSwitchStopped": "{model}(으)로 전환하여 이번 응답을 중단했습니다",
     "meta": {
       "pullOnly": "이 대화는 다음에 목록을 열 때 동기화됩니다"
@@ -1233,6 +1234,7 @@
     "network": "네트워크 오류"
   },
   "common": {
+    "askAi": "AI에게 묻기",
     "free": "무료",
     "backToTop": "맨 위로",
     "ok": "확인",
@@ -5770,6 +5772,7 @@
   },
   "accountPool": {
     "backToCheckin": "체크인 도우미로 돌아가기",
+    "askAi": "AI에게 묻기",
     "calls": "호출 횟수",
     "title": "내 계정 풀",
     "subtitle": "나만의 서드파티 AI 계정 풀입니다. 체크인 도우미와 동일한 계정으로 매일 자동 체크인되며, 내 릴레이 요청에 우선 사용됩니다.",

@@ -133,7 +133,7 @@ export function WorkflowInstanceDetailScreen({
   const [openTasks, setOpenTasks] = useState<Record<string, boolean>>({})
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('workflowsPage.instanceTitle')}</Text>
     </GlassHeader>
@@ -339,7 +339,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing['sm-loose'],
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    wfName: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    wfName: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['md-loose'] },
     metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
@@ -368,7 +373,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     skeletonRow: { height: 44, borderRadius: rnRadius.lg, backgroundColor: tk.border.light },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
     taskBox: {
       borderWidth: StyleSheet.hairlineWidth,
@@ -384,7 +393,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: 9,
     },
     taskStep: { fontSize: rnType.caption.size, color: tk.text.medium, width: 28 },
-    taskName: { flex: 1, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    taskName: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     typeTag: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
@@ -398,7 +412,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing['xs-loose'],
     },
     taskErrBox: { gap: rnSpacing['2xs'] },
-    jsonLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    jsonLabel: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     jsonBox: {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
@@ -423,7 +441,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     chipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     logRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
-    logTime: { fontSize: rnType.badge.size, color: tk.text.medium, fontFamily: RN_FONT_FAMILIES.mono },
+    logTime: {
+      fontSize: rnType.badge.size,
+      color: tk.text.medium,
+      fontFamily: RN_FONT_FAMILIES.mono,
+    },
     logLevel: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, width: 44 },
     logMsg: {
       flex: 1,

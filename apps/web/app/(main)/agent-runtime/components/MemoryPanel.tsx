@@ -9,6 +9,7 @@ import { Loader2, Brain, Clock, Database, Workflow } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { getMemoryStatus } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 type MemoryLayerName = 'working' | 'episodic' | 'semantic' | 'procedural'
 
@@ -94,7 +95,10 @@ function LayerCard({ data }: { data: LayerData }) {
           </div>
         ))}
         {data.entries.length === 0 && (
-          <p className="py-2 text-center text-label text-muted-foreground">暂无条目</p>
+          <div className="flex flex-col items-center gap-2 py-2 text-center">
+            <p className="text-label text-muted-foreground">暂无条目</p>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'memory.entries_empty' }} />
+          </div>
         )}
       </CardContent>
     </Card>

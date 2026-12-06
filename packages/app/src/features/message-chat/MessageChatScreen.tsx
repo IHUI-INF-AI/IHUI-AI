@@ -20,6 +20,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 私聊消息(平台注入,字段对齐 mobile-rn MessageChatScreen ChatMsg) */
 export interface MessageChatMessage {
@@ -104,13 +105,17 @@ export function MessageChatScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title} numberOfLines={1}>
+            {title}
+          </Text>
+        </GlassHeader>
+      }
+    >
       <FlatList
         ref={(r) => {
           listRef.current = r
@@ -144,7 +149,7 @@ export function MessageChatScreen({
           <Text style={styles.sendText}>{t('messageChat.send')}</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

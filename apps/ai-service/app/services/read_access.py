@@ -82,7 +82,7 @@ class AccessGuard:
     输入一致,下一次工具调用重新装载。
     """
 
-    __slots__ = ("roots", "_sets")
+    __slots__ = ("roots", "_sets", "_dir_real")
 
     def __init__(self, roots: Sequence[str | os.PathLike[str]]) -> None:
         resolved: list[Path] = []
@@ -95,6 +95,11 @@ class AccessGuard:
                 resolved.append(root)
         self.roots = tuple(resolved)
         self._sets = tuple(load_access_ignore(root) for root in self.roots)
+        # 目录级 realpath 缓存(2026-12-06):检索面按路径逐条判几万枚文件,
+        # 逐条 Path.resolve() 在 Windows 上要走 GetFinalPathNameByHandle,
+        # 实测把一次 file_search 拖到分钟级。目录解析一次即可复用;
+        # 叶子只有在自身是链接时才单独解析(符号链接逃逸防护不降级)。
+        self._dir_real: dict[str, str] = {}
 
     @staticmethod
     def _denial(
@@ -107,10 +112,29 @@ class AccessGuard:
             return None
         return AccessDenial(root=root, rel=rel, rule=rule, errors=())
 
+    def _resolved_cheap(self, path: Path) -> Path:
+        """按目录缓存 realpath 的等价解析(叶子是链接才单独解析)。"""
+        parent = path.parent
+        key = os.path.normcase(str(parent))
+        real = self._dir_real.get(key)
+        if real is None:
+            try:
+                real = os.path.realpath(parent)
+            except OSError:
+                real = str(parent)
+            self._dir_real[key] = real
+        candidate = Path(real) / path.name
+        try:
+            if os.path.islink(candidate):
+                candidate = Path(os.path.realpath(candidate))
+        except OSError:
+            pass
+        return candidate
+
     def denial_for_resolved(
         self, resolved_path: str | os.PathLike[str]
     ) -> AccessDenial | None:
-        resolved = Path(resolved_path).resolve(strict=False)
+        resolved = self._resolved_cheap(Path(resolved_path))
         for root, ignore in zip(self.roots, self._sets, strict=True):
             if not resolved.is_relative_to(root):
                 continue

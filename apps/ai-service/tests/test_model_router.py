@@ -275,9 +275,12 @@ class TestCatalogCapabilityMapping:
         models = [
             {"id": "gpt-5.6", "name": "GPT-5.6", "provider": "openai", "context_length": 128000},
             {
-                "id": "gpt-4-vision-preset",
-                "name": "GPT-4V",
-                "provider": "openai",
+                # 用单成员家族(acme 只有这一枚)承载 preset latest:同族代次窗口
+                # 不会介入。2026-12-03 前拿 gpt-4 当载体是可行的 —— 那条"预设优先"
+                # 已被 family 代次窗口收紧,同族老代次会被压 standard,详见下一条用例。
+                "id": "acme-vision-1",
+                "name": "ACME Vision",
+                "provider": "acme",
                 "model_tier": "latest",  # 预设档位,保证可路由
                 "caps": {"supports_vision": True},
                 "capabilities": {"vision": False},  # 显式预设压过 caps 声明
@@ -285,10 +288,42 @@ class TestCatalogCapabilityMapping:
         ]
         annotate_models(models)
         router = ModelRouter.from_catalog(models)
-        cap = router.get_model_info("gpt-4-vision-preset")
+        cap = router.get_model_info("acme-vision-1")
         assert cap is not None
         assert cap.supports_vision is False
         assert router.get_model_info("gpt-5.6") is not None
+
+    def test_family_generation_window_overrides_preset_latest(self, monkeypatch):
+        """同族代次窗口压过手工 preset latest:gpt-4 在 gpt-5.6 面前升不回 latest。
+
+        `annotate_models` 文档原写"预设档位优先、不被引擎覆盖",但第二趟 family
+        代次比较(2026-12-03"最新 + 前一小代")对更老代次一律压档 —— 实测
+        `gpt-4-vision-preset` 预设 latest 仍被压成 standard。这里是行为钉点
+        (文档已同步为"第一趟优先、第二趟代次窗口仍然生效")。
+        """
+        from app.services.model_availability import model_availability
+        from app.services.model_catalog import annotate_models
+
+        monkeypatch.setattr(
+            model_availability, "get_available_models", lambda models: list(models)
+        )
+        models = [
+            {"id": "gpt-5.6", "name": "GPT-5.6", "provider": "openai", "context_length": 128000},
+            {
+                "id": "gpt-4-vision-preset",
+                "name": "GPT-4V",
+                "provider": "openai",
+                "model_tier": "latest",
+                "caps": {"supports_vision": True},
+            },
+        ]
+        annotate_models(models)
+        tiers = {m["id"]: m.get("model_tier") for m in models}
+        assert tiers["gpt-5.6"] == "latest"
+        assert tiers["gpt-4-vision-preset"] != "latest"
+        # 被压档后不再可路由(路由只收 latest)
+        router = ModelRouter.from_catalog(models)
+        assert router.get_model_info("gpt-4-vision-preset") is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 

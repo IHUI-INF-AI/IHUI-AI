@@ -19,6 +19,7 @@ import {
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { DagGraph } from '@/components/subagents/DagGraph'
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
+import { QuotaBar as QuotaBarShared } from '@/components/subagents/QuotaBar'
 import type { AgentRole, DispatchPriority } from '@ihui/shared/subagents/index'
 
 // /subagents/all 会带扩展状态(queued/interrupted/preempted/quota_exceeded),
@@ -81,21 +82,7 @@ function QuotaBar({
   total: number
   unit: string
 }) {
-  const pct = total > 0 ? Math.min(100, (used / total) * 100) : 0
-  const barColor = pct >= 90 ? 'bg-rose-500' : pct >= 70 ? 'bg-amber-500' : 'bg-emerald-500'
-  return (
-    <div className="space-y-1">
-      <div className="flex items-center justify-between text-label">
-        <span className="text-muted-foreground">{label}</span>
-        <span className="tabular-nums">
-          {used.toLocaleString()} / {total.toLocaleString()} {unit}
-        </span>
-      </div>
-      <div className="h-2 w-full overflow-hidden rounded-xs bg-muted">
-        <div className={`h-full ${barColor} transition-all`} style={{ width: `${pct}%` }} />
-      </div>
-    </div>
-  )
+  return <QuotaBarShared label={label} used={used} total={total} unit={unit} />
 }
 
 export default function SubagentDetailClient() {

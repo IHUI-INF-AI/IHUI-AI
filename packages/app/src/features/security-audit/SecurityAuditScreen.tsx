@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 安全审计共享屏(2026-10-29 立)—— 平台无关,只渲染列表。
@@ -67,11 +68,15 @@ export function SecurityAuditScreen({
     return <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('securityAudit.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('securityAudit.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}
@@ -103,7 +108,7 @@ export function SecurityAuditScreen({
           )
         }}
       />
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -117,7 +122,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     list: { padding: rnSpacing.md, gap: rnSpacing.sm },
     row: {
       borderWidth: 1,
@@ -127,7 +136,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     rowHead: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-    kind: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    kind: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     time: { fontSize: rnType.caption.size, color: tk.text.medium },
     action: { fontSize: rnType.body.size, color: tk.text.primary },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },

@@ -9,6 +9,8 @@ import type { AgentScreenProps, AgentScreenItem } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
 import type { CategoryItem } from '../../components/category/types'
 import {
@@ -245,14 +247,15 @@ export function AgentScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <BackChevron
-        onPress={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        style={styles.backBtn}
-      />
-      <Text style={styles.title}>{t('agentScreen.title')}</Text>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('agentScreen.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {categoryBar}
       <FlatList
         data={visibleItems}
@@ -263,7 +266,7 @@ export function AgentScreen({
         ListEmptyComponent={<EmptyState title={t('common.empty')} colorScheme={colorScheme} />}
         renderItem={({ item }) => renderCard(item)}
       />
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -302,17 +305,30 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    avatarText: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     cardMain: { flex: 1, marginLeft: rnSpacing.md },
     nameRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    name: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    name: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     vipBadge: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
       backgroundColor: tk.warning.DEFAULT,
     },
-    vipText: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.warning.onAmber },
+    vipText: {
+      fontSize: rnType.badge.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.warning.onAmber,
+    },
     desc: {
       marginTop: rnSpacing.sm,
       // 2026-11-28:body.size(14)配 bodySm.lineHeight(18)是档位表外的混搭,行距偏挤 → 整档 body(14/20)

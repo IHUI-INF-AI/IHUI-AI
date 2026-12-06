@@ -16,6 +16,7 @@ import { Tooltip } from '@/components/feedback'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { getInitials } from '@/components/data/Avatar'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface BusinessCard {
   id: string
@@ -105,6 +106,7 @@ export default function CardFavoritesPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Star className="h-8 w-8 text-muted-foreground" />
           <p className="text-body text-muted-foreground">暂无收藏名片</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'business_card.favorites_empty' }} />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">

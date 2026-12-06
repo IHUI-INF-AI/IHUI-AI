@@ -191,16 +191,27 @@ import {
 // `encodePayload` 一份,拼第二次必然漂移;而漂移的形态是"落地器造的载荷 verify 解不出"。
 import { injectText } from './watermark.mjs'
 import {
+  appendFileSync,
   existsSync,
   mkdirSync,
   readFileSync,
   realpathSync,
   renameSync,
   rmSync,
+  statSync,
   writeFileSync,
 } from 'node:fs'
 import { execFileSync, spawnSync } from 'node:child_process'
 import { basename, dirname, join, normalize, relative, resolve } from 'node:path'
+// 第三档「落地通道独占停滞」的判据只有一份实现(lib/landing-lock-stall.mjs,2026-11-06 立):
+// 本器只做消费端装车 —— 真读锁面、真分型、该喊的那一型落一行机读账面(§0.9 判据写成一档却没人调用 = 没有)。
+import {
+  judgeLandingLock,
+  shouldAnnounceLockStall,
+  resolveStallMs,
+  buildStallRow,
+  STALL_LEDGER_REL,
+} from './lib/landing-lock-stall.mjs'
 import { mkScratch, rmScratch } from './lib/scratch-dir.mjs'
 // G-04(2026-10-24):换面后的预检要把 blob 落到临时副本再跑 verify,而那一层按**仓库相对路径**
 // 判"已登记第三方 / 上游工具生成物"两档豁免 —— 临时路径会丢掉这个身份。两档判据各自只有
@@ -592,6 +603,84 @@ const SHAPE_BAD = (why) => ({
  *  ② error / undetermined **一秒都不等**并原样上报 —— 把"没判"读成"无锁"是最坏的一档;
  *  ③ 跳过者拿不到 release(拿不到锁就删不掉别人的活锁)。
  */
+
+/**
+ * 第三档「落地通道独占停滞」的**消费端装车**(判据 2026-11-06 立,消费端 2026-12-06 接):
+ * 真读锁面(meta.json 原文 + mtime)、按 lib/landing-lock-stall 分型,该喊的那一型
+ * 落一行机读账面(ASCII 键 + ISO 时刻);不该喊时**一行都不写**(写一行 held 就是把噪声记账)。
+ * 只喊人,不代裁:回收决定仍归 git-lock 原语 —— 绝不因为等不到就削拒抢。
+ * 本函数只读锁目录:绝不改 meta、绝不删锁(测试 landing-lock-stall ⑪ 钉死逐字节不动)。
+ */
+export function noteLandLockStall({
+  dir,
+  landLock = {},
+  env = process.env,
+  log = () => {},
+  ledgerPath = null,
+  now = () => new Date(),
+} = {}) {
+  const lockDir = typeof dir === 'string' ? dir : ''
+  const nowDate = now()
+  const nowMs = nowDate.getTime()
+  const { stallMs } = resolveStallMs(env)
+  const lockExists = lockDir !== '' && existsSync(lockDir)
+  let metaText = null
+  let metaMtimeMs = null
+  if (lockExists) {
+    try {
+      metaText = readFileSync(join(lockDir, 'meta.json'), 'utf8')
+    } catch {
+      metaText = null
+    }
+    try {
+      metaMtimeMs = statSync(join(lockDir, 'meta.json')).mtimeMs
+    } catch {
+      metaMtimeMs = null
+    }
+  }
+  const verdict = judgeLandingLock({
+    lockExists,
+    metaText,
+    metaMtimeMs,
+    nowMs,
+    pidAlive, // 本文件的判活原语(EPERM ⇒ 活)
+    stallMs,
+    // CPU 采样这一维(区分"活着在慢慢做"与"活着但挂死")由独立采样器提供,本函数不猜:
+    // null 一律按"取不到"处理,判据因此只会落回 stall/stall-heartbeat,绝不凭缺省喊死锁。
+    cpuDeltaMs: null,
+    cpuSampleGapMs: null,
+  })
+  const waitedMs = Number(landLock?.waitedMs)
+  if (!shouldAnnounceLockStall(verdict)) {
+    log(
+      `[landing-lock] state=${verdict.state} ageMs=${verdict.ageMs ?? '?'} ` +
+        `waitedMs=${Number.isFinite(waitedMs) ? waitedMs : '?'} ⇒ 本轮不喊,也不写账面`,
+    )
+    return { ...verdict, announced: false }
+  }
+  const row = buildStallRow({
+    nowIso: nowDate.toISOString(),
+    unitId: LAND_LOCK_UNIT,
+    verdict,
+    waitedMs: Number.isFinite(waitedMs) ? waitedMs : null,
+  })
+  if (!row) {
+    log(`[landing-lock] 判据给了 ${verdict.state},但行形状被拒 ⇒ 一行不写(未知态不伪装成已知态)`)
+    return { ...verdict, announced: false, rowRefused: true }
+  }
+  if (typeof ledgerPath === 'string' && ledgerPath !== '') {
+    mkdirSync(dirname(ledgerPath), { recursive: true })
+    appendFileSync(ledgerPath, `${JSON.stringify(row)}\n`, 'utf8')
+  }
+  log(`[landing-lock] state=${verdict.state} ${verdict.why ?? ''} ⇒ 只喊人,不代裁;账面=${ledgerPath || '(未给)'}`)
+  return { ...verdict, announced: true, row }
+}
+
+/** 停滞账面的缺省落点:与锁目录同级的 state 目录(锁在 <root>/.ihui-agent/state/object-space-land.lock)。 */
+function stallLedgerPathOf(lockDir) {
+  return join(dirname(lockDir), basename(STALL_LEDGER_REL))
+}
+
 export function acquireLandLock(opts = {}) {
   const {
     dir,
@@ -601,8 +690,14 @@ export function acquireLandLock(opts = {}) {
     ensureParent = defaultEnsureParent,
     now = Date.now,
     sleep = (ms) => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms),
+    // 第三档停滞观测的节流与出口:每 stallProbeMs 真读一次锁面;**观测结果只落账面/读数,
+    // 不参与任何抢锁或放行决定**(默认 30s 一次,远小于 20 分钟判停门限)。
+    stallProbeMs = 30_000,
+    stallLog = null,
   } = opts
   if (typeof dir !== 'string' || dir === '') return SHAPE_BAD('锁落点未给出 ⇒ 形状不成立')
+  const stallProbeEvery = Math.max(1_000, Number(stallProbeMs) || 30_000)
+  let nextStallProbeAt = stallProbeEvery
   try {
     ensureParent(dir)
   } catch (e) {
@@ -654,6 +749,22 @@ export function acquireLandLock(opts = {}) {
     const nap = Math.min(poll, remaining)
     sleep(nap)
     waitedMs += nap
+    // 第三档停滞观测(2026-12-06 接线):判据写成一档却没人调用 = 没有(§0.9)。
+    // 观测包在 try/catch 里 —— 读数坏了绝不改变抢锁/放行决定(失效方向只能是"多要一次定向说明")。
+    if (waitedMs >= nextStallProbeAt) {
+      nextStallProbeAt = waitedMs + stallProbeEvery
+      try {
+        noteLandLockStall({
+          dir,
+          landLock: { waitedMs },
+          ledgerPath: stallLedgerPathOf(dir),
+          now: () => new Date(now()),
+          log: typeof stallLog === 'function' ? stallLog : (s) => process.stderr.write(`${s}\n`),
+        })
+      } catch {
+        /* 观测失败不进主判据:抢锁结果才是主流程的唯一结论 */
+      }
+    }
   }
   return {
     acquired: false,
@@ -4204,7 +4315,7 @@ async function main() {
   }
   if (landingAlign.undetermined.length > 0 || landingAlign.skipped.length > 0) {
     console.error(
-      `❌ 落地回写未判定/让路(${landingAlign.undetermined.length} 未判定 / ${landingAlign.skipped.length} 归属他人)⇒ HEAD 已推进 ${landed},这些路径的索引/磁盘状态不记绿`,
+      `❌ 落地回写未判定/让路(${landingAlign.undetermined.length} 未判定 / ${landingAlign.skipped.length} 归属他人)⇒ HEAD 已推进 ${landed},这些路径的索引/磁盘状态不记绿(以及回写让路或未判定,一律按结论行判盘面)`,
     )
     process.exit(2)
   }

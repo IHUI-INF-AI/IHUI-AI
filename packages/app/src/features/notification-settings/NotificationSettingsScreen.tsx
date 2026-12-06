@@ -48,7 +48,7 @@ export function NotificationSettingsScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const header = showHeader ? (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.title}>{t('settings.notificationsTitle')}</Text>
     </GlassHeader>

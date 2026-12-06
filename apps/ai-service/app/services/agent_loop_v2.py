@@ -2179,6 +2179,15 @@ MAX_OVERFLOW_RECOVERY_ATTEMPTS = 2
 OVERFLOW_RECOVERY_TRIGGER_RATIO = 0.6
 OVERFLOW_RECOVERY_TARGET_RATIO = 0.45
 
+#: 应急腿的"可接受上限"占窗口比例(2026-12-06 补)。触发/目标比例同时是压缩器的
+#: 防循环地板:压后仍 >= 0.6×窗口就判 incompressible、拒绝返回压缩结果。本仓执行器
+#: 的系统面(工具目录/世界状态/会话片段)本身就可能占掉窗口的三成以上,于是"压到六成"
+#: 在长历史上会变成物理不可能 —— 实测 32K 窗口 + 48K 历史:压后 22829 token 明明
+#: 小于窗口,却被 19660 的地板拒收,应急腿当场退化成原始失败(重试同载荷必再撞)。
+#: 上游已明示装不下时,判据应是"装得下":只要压后低于 0.9×窗口就接受,仍优先走
+#: 常规摘要(不牺牲最后一条用户消息),截断降级只作后备。
+OVERFLOW_RECOVERY_ACCEPT_RATIO = 0.9
+
 
 def _overflow_recovery_hard_off() -> bool:
     """应急腿是否被压缩灰度总闸关掉(env AGENT_COMPACTION_MODE=off)。
@@ -2668,7 +2677,15 @@ def _prune_preview(text: str, budget: int) -> tuple[str, int]:
         )
         if pruned is None:
             return text[:budget], min(budget, len(text))
-        return (pruned[0].text or ""), min(head, len(text))
+        # prune_content 返回「头块 + marker 块 + 尾块」多块序列,必须拼回一个正文。
+        # 2026-12-06 修:此前只取 pruned[0](头块),marker 与尾部结论一起被丢 ——
+        # 「尾部结论不再随截断丢失」的设计承诺在真实路径上从未生效。
+        joined = "".join(
+            b.text or "" for b in pruned if getattr(b, "type", "") == "text"
+        )
+        if not joined:
+            return text[:budget], min(budget, len(text))
+        return joined, min(head, len(text))
     except ValueError:
         return text[:budget], min(budget, len(text))
 
@@ -3776,6 +3793,10 @@ class AgentLoopV2:
                 trigger_ratio=OVERFLOW_RECOVERY_TRIGGER_RATIO,
                 target_ratio=OVERFLOW_RECOVERY_TARGET_RATIO,
                 keep_recent=DEFAULT_COMPACTION_KEEP_RECENT,
+                # 应急档:压到窗口九成以下即算见效(理由见 OVERFLOW_RECOVERY_ACCEPT_RATIO)。
+                accept_below_tokens=int(
+                    self._compaction_context_limit * OVERFLOW_RECOVERY_ACCEPT_RATIO
+                ),
             )
         except Exception as e:  # noqa: BLE001 - 压不动就照原样失败,绝不因救火添新错
             logger.warning("输入溢出应急压缩异常(降级为原始失败): %s", e)
@@ -6148,6 +6169,29 @@ class AgentLoopV2:
         except Exception:
             logger.debug("audit_service.log_tool_execution 失败(降级,不阻塞)")
 
+    def _trace_result_ready(self, tc: ToolCall) -> None:
+        """批58(接线):trace 里程碑 result_ready(只含标识符与工具名)。
+
+        2026-12-06 修:原先这段发射写在 output_invalid 分支的 `return` 之后,
+        是**永不可达的死代码** —— 成功路径一次也没发过 result_ready,
+        "received/result_ready 两里程碑"的承诺实际只兑现了一半。
+        现在成功与输出非法两条返回前都调用;异常隔离不阻塞执行。
+        """
+        if not self._tool_call_trace_enabled:
+            return
+        try:
+            from app.core.tool_call_trace import result_ready as _trace_result_ready
+
+            _trace_result_ready(
+                self._session_id or "",
+                None,
+                tc.name,
+                tc.id,
+                source="direct",
+            )
+        except Exception as e:  # noqa: BLE001 - trace 失败降级跳过
+            logger.debug("tool_result_ready trace 失败(降级跳过): %s", e)
+
     # ------------------------------------------------------------------
     # 1-6 token 治理:预算硬约束辅助(2026-09-02 立)
     # ------------------------------------------------------------------
@@ -6244,6 +6288,36 @@ class AgentLoopV2:
         except Exception as e:
             logger.warning("budget_governor.record_usage 失败(降级,不阻塞): %s", e)
 
+    async def _emit_interrupt_hook(
+        self,
+        reason: str,
+        iteration: int,
+        messages: list[dict[str, Any]],
+    ) -> None:
+        """取消/暂停时向 INTERRUPT 生命周期钩子递现场(2026-12-06 接线)。
+
+        `_KIND_BY_EVENT["interrupt"]` 早在 command_hooks 里登记了映射,但循环
+        从未发射过 —— 外部注册的 INTERRUPT 钩子等于死配置。钩子是旁路观测,
+        自身失败绝不阻塞取消/暂停。
+        """
+        runtime = getattr(self, "_hook_runtime", None)
+        if runtime is None:
+            return
+        from ..core.hook_runtime import HookKind as _InterruptKind
+
+        try:
+            await runtime.run(
+                _InterruptKind.INTERRUPT,
+                {
+                    "reason": reason,
+                    "iteration": iteration,
+                    "has_messages": bool(messages),
+                    "session_id": self._session_id,
+                },
+            )
+        except Exception as exc:  # noqa: BLE001 —— 观测面不得挡住用户意图
+            logger.warning("interrupt hook 执行失败(不阻塞取消): %s", exc)
+
     async def _run_loop(
         self,
         messages: list[dict[str, Any]],
@@ -6276,6 +6350,7 @@ class AgentLoopV2:
                 checkpoint_id = await self._save_checkpoint_safe(
                     iteration=i - 1, messages=messages, status="cancelled",
                 )
+                await self._emit_interrupt_hook("user_cancel", i, messages)
                 return AgentLoopResult(
                     compaction_events=self._compaction_events,
                     success=False,
@@ -7134,6 +7209,11 @@ class AgentLoopV2:
                 checkpoint_id = await self._save_checkpoint_safe(
                     iteration=i - 1, messages=messages, status=reason,
                     metadata=self._resume_interrupted_metadata(),
+                )
+                await self._emit_interrupt_hook(
+                    "user_cancel" if reason == "cancelled" else "user_pause",
+                    i,
+                    messages,
                 )
                 return AgentLoopResult(
                     compaction_events=self._compaction_events,
@@ -10024,6 +10104,7 @@ class AgentLoopV2:
             except Exception as e:  # noqa: BLE001 - trace 失败降级跳过
                 logger.debug("tool_call received trace 失败(降级跳过): %s", e)
         if not tool:
+            self._trace_result_ready(tc)
             return ToolResult(
                 tool_call_id=tc.id,
                 name=tc.name,
@@ -10038,6 +10119,7 @@ class AgentLoopV2:
         # 拦截结果不进审批流、不执行,直接以结构化错误回填给 LLM。
         blocked = await self._pre_guard_check(tc)
         if blocked is not None:
+            self._trace_result_ready(tc)
             return blocked
 
         # 1-2 自动回滚:写盘工具执行前捕获文件快照(编辑前内容,每文件仅首次)。
@@ -10089,6 +10171,7 @@ class AgentLoopV2:
         # 有副作用工具:执行意图必须先耐久落盘。写不进去就不执行(fail-closed)——
         # 否则崩在这一步之后,续跑既不知道它动没动手,也无从拦确认。
         if not await self._resume_note_intent(tc):
+            self._trace_result_ready(tc)
             return ToolResult(
                 tool_call_id=tc.id,
                 name=tc.name,
@@ -10146,6 +10229,7 @@ class AgentLoopV2:
                         tc, tool, result, start, retry_count, gate_approved=gate_approved
                     )
                     if tr_override is not None:
+                        self._trace_result_ready(tc)
                         return tr_override
                     from .tool_schema import validate_tool_output
 
@@ -10154,6 +10238,7 @@ class AgentLoopV2:
                         msg = f"工具 {tc.name} 输出不符合 outputSchema: {output_error}"
                         logger.warning("%s", msg)
                         self._report_tool_error(tc, msg, "output_invalid", (time.time() - start) * 1000)
+                        self._trace_result_ready(tc)
                         return ToolResult(
                             tool_call_id=tc.id,
                             name=tc.name,
@@ -10163,22 +10248,7 @@ class AgentLoopV2:
                             retry_count=retry_count,
                             error_type="output_invalid",
                         )
-                    if self._tool_call_trace_enabled:
-                        # 批58(接线):trace 里程碑 result_ready(仅标识符,无参数/输出)。
-                        try:
-                            from app.core.tool_call_trace import (
-                                result_ready as _trace_result_ready,
-                            )
-
-                            _trace_result_ready(
-                                self._session_id or "",
-                                None,
-                                tc.name,
-                                tc.id,
-                                source="direct",
-                            )
-                        except Exception as e:  # noqa: BLE001 - trace 失败降级跳过
-                            logger.debug("tool_result_ready trace 失败(降级跳过): %s", e)
+                    self._trace_result_ready(tc)
                     return ToolResult(
                         tool_call_id=tc.id,
                         name=tc.name,
@@ -10208,6 +10278,7 @@ class AgentLoopV2:
                                 "reason": "turn_interrupted",
                             },
                         )
+                    self._trace_result_ready(tc)
                     return ToolResult(
                         tool_call_id=tc.id,
                         name=tc.name,
@@ -10240,6 +10311,7 @@ class AgentLoopV2:
                     self._report_tool_error(
                         tc, error_msg, error_type, (time.time() - start) * 1000
                     )
+                    self._trace_result_ready(tc)
                     return ToolResult(
                         tool_call_id=tc.id,
                         name=tc.name,

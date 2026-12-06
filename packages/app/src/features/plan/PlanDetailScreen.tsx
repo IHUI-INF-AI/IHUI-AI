@@ -134,7 +134,7 @@ export function PlanDetailScreen({
   const headerTitle = plan ? plan.title : t('planPage.title')
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {headerTitle}
@@ -256,11 +256,8 @@ export function PlanDetailScreen({
       ? liveSnapshot
       : (versions.find((v) => v.version === effectiveToVersion) ?? null)
   const diff =
-    diffFromSnap !== null && diffToSnap !== null
-      ? diffPlanVersions(diffFromSnap, diffToSnap)
-      : null
-  const diffSameVersion =
-    effectiveFromVersion === effectiveToVersion && diffFromSnap !== null
+    diffFromSnap !== null && diffToSnap !== null ? diffPlanVersions(diffFromSnap, diffToSnap) : null
+  const diffSameVersion = effectiveFromVersion === effectiveToVersion && diffFromSnap !== null
 
   return (
     <View style={styles.container}>

@@ -15,6 +15,7 @@ import { MentionSearch } from '@/components/context/MentionSearch'
 import { SymbolSearchResult } from '@/components/context/SymbolSearchResult'
 import { cn } from '@/lib/utils'
 import type { ContextType, Mention, SymbolResult, TableSchema } from '@ihui/shared/context/index'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 export default function ContextMentionsPage() {
   // 2026-10-15 登录态门(与 context/page.tsx 同型):/api/context/* 后端 JWT 鉴权,
@@ -93,12 +94,23 @@ export default function ContextMentionsPage() {
             {activeType === 'symbol' && (
               <div className="mt-3 max-h-[420px] space-y-1.5 overflow-y-auto">
                 {symbols.length === 0 ? (
-                  <div className="py-10 text-center text-body text-muted-foreground">
-                    {isLoading
-                      ? '检索中…'
-                      : debouncedQ.length === 0
-                        ? '请输入符号关键词'
-                        : '暂无结果'}
+                  <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
+                    <span>
+                      {isLoading
+                        ? '检索中…'
+                        : debouncedQ.length === 0
+                          ? '请输入符号关键词'
+                          : '暂无结果'}
+                    </span>
+                    {!isLoading && debouncedQ.length > 0 ? (
+                      <AiAssistButton
+                        ctx={{
+                          channel: 'search',
+                          errorCode: 'context.mentions_empty',
+                          errorText: debouncedQ,
+                        }}
+                      />
+                    ) : null}
                   </div>
                 ) : (
                   symbols.map((s) => (

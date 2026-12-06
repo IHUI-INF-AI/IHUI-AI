@@ -124,7 +124,7 @@ export function McpStoreScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         {onBack ? (
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         ) : null}

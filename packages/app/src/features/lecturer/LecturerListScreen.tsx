@@ -26,6 +26,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { LiveLecturerListItem, LiveLecturerListScreenProps }
 
@@ -88,14 +89,14 @@ export function LiveLecturerListScreen({
   return (
     <View style={styles.container}>
       {/* header 常驻:加载/错误也不连导航一起消失 */}
-      <View style={styles.headerBar}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {t('lecturer.title')}
         </Text>
         {/* 右侧占位:与左侧返回键等宽,标题才是真居中 */}
         <View style={styles.headerSpacer} />
-      </View>
+      </GlassHeader>
 
       {showSkeleton ? (
         <ScreenSkeleton variant="card" count={SKELETON_COUNT} colorScheme={colorScheme} />

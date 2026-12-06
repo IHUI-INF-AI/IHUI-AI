@@ -325,6 +325,11 @@ _EXEC_BUFFER_HEAD = 4_000
 _EXEC_BUFFER_TAIL = 16_000
 # unified_exec 会话空闲回收(秒;超时且进程已退出才真正移除)
 _EXEC_SESSION_TTL = 600.0
+# unified_exec 首段输出的最小观察窗(秒;2026-12-06)。
+# 旧判据只看"静默 300ms"⇒ 外部程序(python/node)启动 300ms 内还没吐字节时,
+# 回执直接以"(无新增输出)"返回,真实输出被留到下一次调用才被看见/被当成本条回执,
+# 表现为"命令像没执行、副作用疑似未发生"。给出首字节前的宽限,再按静默判定。
+_EXEC_SETTLE_GRACE = 0.8
 
 
 def _shell_stream_codec() -> str:
@@ -416,6 +421,38 @@ def _encode_shell_input(text: str) -> bytes | None:
         return text.encode(_SHELL_STREAM_CODEC) + b"\n"
     except UnicodeEncodeError:
         return None
+
+
+# cmd.exe 内置命令(2026-12-06):这些不包 `cmd /c`,否则 cd/set 的会话状态
+# 会丢在子进程里。外部程序必须包一层——实测直连 python.exe 时其 stdout
+# 落到隐藏控制台而不进管道,回执只剩提示符(输出延后到下一次命令才出现)。
+_WINDOWS_CMD_BUILTINS: frozenset[str] = frozenset(
+    {
+        "assoc", "break", "call", "cd", "chdir", "chcp", "cls", "color", "copy",
+        "date", "del", "dir", "echo", "endlocal", "erase", "exit", "for", "ftype",
+        "goto", "if", "md", "mkdir", "mklink", "move", "path", "pause", "popd",
+        "prompt", "pushd", "rd", "rem", "ren", "rename", "rmdir", "set", "setlocal",
+        "shift", "start", "time", "title", "type", "ver", "verify", "vol",
+    }
+)
+
+
+def _windows_shell_command(command: str) -> str:
+    """Windows 常驻 cmd 会话:外部命令包一层 `cmd /d /c`,内置命令原样。
+
+    2026-12-06 实测:直接执行 `"…\\python.exe" -c "print('x')"` 时,输出不进
+    会话管道(副本只回提示符),包一层子 cmd 后立刻可见;`where`/`ping` 等
+    外部程序则两种写法都正常。为了不牺牲 `cd`/`set` 的会话状态,内置命令不包。
+    """
+    stripped = command.lstrip()
+    if not stripped:
+        return command
+    first = stripped.split(None, 1)[0].strip('"').lstrip("@").lower()
+    if first in _WINDOWS_CMD_BUILTINS:
+        return command
+    # 引号形态实测:`cmd /d /c "<整条命令>"`。整条再加一层引号,cmd 才会把
+    # 开头的 `"C:\…\python.exe"` 当可执行路径,而不是把引号当普通字符。
+    return f'cmd /d /c "{command}"'
 
 
 def _shell_input_encoding_error(codec: str) -> str:
@@ -976,8 +1013,11 @@ def _unmatched_command_decision_meta(
             render_decision_for_unmatched_command,
         )
 
-        raw = _resolve_approval_policy(dict(policies or {}), tool_name) or ""
-        policy_name = _APPROVAL_POLICY_TO_ASK.get(str(raw).strip().lower())
+        resolved = _resolve_approval_policy(dict(policies or {}), tool_name)
+        # 未配置 = 按需询问(与全仓默认档一致);显式值才做归一化,
+        # 未知值保持"未判定"而不是静默折成 on_request。
+        raw = "on-request" if resolved is None else str(resolved).strip().lower()
+        policy_name = _APPROVAL_POLICY_TO_ASK.get(raw)
         if policy_name is None:
             # 未知档位不得静默折成 on_request:那会把"没判"伪装成"按需询问"。
             # 回执只少一段策略元数据,拦截行为仍由前面的危险分类器决定。
@@ -7626,13 +7666,26 @@ class AgentEngine:
             """
             ring: OutputRing = session["ring"]
             deadline = time.time() + timeout_s
+            started_at = time.monotonic()
             quiet_since: float | None = None
+            last_total = before
             while time.time() < deadline:
                 await asyncio.sleep(0.05)
-                grown = ring.total_written > before
-                if not grown and quiet_since is not None and time.time() - quiet_since >= 0.3:
+                total = ring.total_written
+                grown = total > last_total
+                if grown:
+                    last_total = total
+                    quiet_since = None
+                    continue
+                quiet_since = quiet_since or time.time()
+                # 2026-12-06 两处修正:
+                # ① `grown` 必须与"上一次观察到的 total"比,不能与命令起点 `before` 比 ——
+                #    否则首段输出到达后 grown 永远为真,每次调用都空等到 timeout;
+                # ② 首段观察窗内的静默不算收尾(外部程序启动期间可能一个字节都没有)。
+                if time.time() - quiet_since >= 0.3 and (
+                    time.monotonic() - started_at >= _EXEC_SETTLE_GRACE
+                ):
                     break
-                quiet_since = None if grown else (quiet_since or time.time())
             read = ring.read(before)
             proc = session["proc"]
             payload: dict[str, Any] = {
@@ -7709,7 +7762,9 @@ class AgentEngine:
                 existing["last_active"] = time.time()
                 proc_stdin = existing["proc"].stdin
                 if proc_stdin is not None and proc_stdin.is_closing() is False:
-                    payload = _encode_shell_input(command)
+                    payload = _encode_shell_input(
+                        _windows_shell_command(command) if os.name == "nt" else command
+                    )
                     if payload is None:
                         return {"error": _shell_input_encoding_error(_SHELL_STREAM_CODEC)}
                     before = existing["ring"].total_written
@@ -7766,7 +7821,9 @@ class AgentEngine:
             else:
                 shell_argv = ["bash", "--noprofile", "--norc"]
             # 编码检查排在起进程之前:编不出来就当场拒绝,不留一个空转的常驻会话。
-            first_payload = _encode_shell_input(command)
+            first_payload = _encode_shell_input(
+                _windows_shell_command(command) if os.name == "nt" else command
+            )
             bootstrap_payload = (
                 _encode_shell_input(bootstrap_cmd) if bootstrap_cmd else None
             )

@@ -137,7 +137,7 @@ export function LegalDocsHubScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('legal.title')}</Text>
       </GlassHeader>
@@ -196,7 +196,11 @@ function createHubStyles(tk: ReturnType<typeof getTokens>) {
       paddingBottom: rnSpacing.xs,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     tabStrip: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, gap: rnSpacing.sm },
     tab: {
       flexDirection: 'row',
@@ -213,7 +217,11 @@ function createHubStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.brand.cta,
       borderColor: tk.brand.cta,
     },
-    tabText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    tabText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     tabActiveText: { color: tk.brand.ctaForeground },
   })
 }

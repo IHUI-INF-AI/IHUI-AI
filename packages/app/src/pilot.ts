@@ -74,4 +74,63 @@ export type { LegalDocSection, LegalDocScreenProps } from '@ihui/types'
 // (原实现三项都缺:封面只画纯色块、标题硬编码中文、列表无滚动容器),再由 web 承载。
 export { KnowledgePlanetScreen } from './features/knowledge-planet/KnowledgePlanetScreen'
 export type { KnowledgePlanetScreenProps } from '@ihui/types'
+// web 收编第五批(2026-12-06):社群宣传卡 —— 四段构成与取词键早已在 @ihui/shared/constants 的
+// CARTE_SEGMENTS 单源,web 页却一直各写一份渐变卡。本批把 CarteScreen 放进 pilot,
+// web 端只注入 { uri } 图片源与取词器,段落顺序不再由端内决定。
+export { CarteScreen } from './features/carte/CarteScreen'
+export type { CarteScreenProps } from '@ihui/types'
+// web 收编第六批(2026-12-06):浏览历史 —— 共享屏补 onClear 槽位(清空按钮)后,
+// web 端只做取数/时间格式化/登录态门,列表结构不再由端内决定。
+export { HistoryScreen } from './features/history/HistoryScreen'
+export type { HistoryScreenProps, HistoryItem } from '@ihui/types'
+// web 收编第七批(2026-12-06):帮助中心 —— 共享屏补 subtitle / showSummary / metaOf / footer 四槽
+// (此前只有手风琴问题行,Web 的摘要/分类日期/联系客服无处可放),再由 web 承载。
+export { HelpScreen } from './features/help/HelpScreen'
+export type { HelpScreenProps, HelpListItem } from '@ihui/types'
+// web 收编第八批(2026-12-06):我的订阅 —— 共享屏补 tabs/typeLabelOf/subtitle/askAi 槽位,
+// Web 的 全部·用户·项目·标签 四个筛选与本地化类型名不再由端内自绘。
+export { SubscriptionsScreen } from './features/subscriptions/SubscriptionsScreen'
+export type { SubscriptionsScreenProps, SubscriptionsItem } from '@ihui/types'
+// web 收编第九批(2026-12-06):推荐人 —— 共享屏补 ownCode/ownCodeLabel 槽位(我的邀请码),
+// 其余字段与 Web 页一一对应,不再端内自绘卡片。
+export { ReferrerScreen } from './features/referrer/ReferrerScreen'
+export type { ReferrerScreenProps, ReferrerInfo } from '@ihui/types'
+// web 收编第十批(2026-12-06):我的关注 —— 共享屏补 showTabs / metaOf / renderEmptyExtra 三槽
+// (Web 是单列关注列表、无粉丝页签、日期按 locale 格式化、空态挂 AiAssistButton 两条腿),
+// 端内不再自绘用户卡与取关按钮。
+export { FollowScreen } from './features/follow/FollowScreen'
+export type { FollowScreenProps, FollowTab, FollowUserItem } from '@ihui/types'
+// web 收编第十一批(2026-12-06):已连接账号 —— 共享屏补 labels / platformLabelOf 覆盖槽,
+// 因为 Web 的这页词条在 settings.connectedAccounts* 命名空间,移动端在顶层 connectedAccounts.*,
+// 屏内硬取一套会让另一套显示键名;另把 onBindOnWeb 改成带 platform 参数,三平台才能各自跳授权。
+export {
+  ConnectedAccountsScreen,
+  accountPlatformLabel,
+  KNOWN_ACCOUNT_PLATFORMS,
+} from './features/connected-accounts/ConnectedAccountsScreen'
+export type {
+  ConnectedAccountsScreenProps,
+  ConnectedAccountBinding,
+  ConnectedAccountsLabels,
+} from './features/connected-accounts/ConnectedAccountsScreen'
+// web 收编第十二批(2026-12-06):分销提现 —— 共享屏补 stats/statsTitle(累计提现·处理中·已完成三卡)
+// 与 balanceText(Web 用 formatCnyCents 出千分位,toFixed 没有),其余 methods/bankCards 槽早已存在,
+// Web 不注入即不渲染,不会多出并不存在的到账方式选择。
+export { WithdrawScreen } from './features/withdraw/WithdrawScreen'
+export type {
+  WithdrawScreenProps,
+  WithdrawScreenTexts,
+  WithdrawStatsItem,
+  WithdrawMethodOption,
+  WithdrawBankCardOption,
+} from '@ihui/types'
+// web 收编第十三批(2026-12-06):关于页 —— 段落表本就来自 @ihui/shared/constants(两端同源),
+// 收编只补两处:titleText(Web 词包无 menu.about,由承载器注入 about.title)、
+// entries 空即整块不渲染(Web 没有合规入口表,不传就不该多出空标题)。
+export { AboutScreen } from './features/about/AboutScreen'
+export type { AboutEntry, SharedAboutScreenProps } from './features/about/AboutScreen'
+// web 收编第十四批(2026-12-06):我的二维码 —— 共享屏补 titleText / tipText / codeLabel / renderQr 四槽,
+// Web 用 scanHint+inviteCode 两键与自绘网格,移动端没有 DOM 走默认占位;原页的登录门与剪贴板分享留在承载器。
+export { QrCodeScreen } from './features/qr-code/QrCodeScreen'
+export type { QrCodeItem, QrCodeScreenProps } from '@ihui/types'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

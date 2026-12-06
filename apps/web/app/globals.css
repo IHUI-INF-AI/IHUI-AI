@@ -30,6 +30,14 @@
    蓝槽当前读 .next-green9,本次构建输出 .next-green15。 */
 @source not '../.next-green9';
 @source not '../.next-green15';
+/* 2026-12-06 提速:生产/回滚/暂存产物目录此前只排了 .next-blue/.next-green 系,
+   .next-prod 与 .next-prod-stage 每个 6GB 被 Tailwind 当源码整树扫描,是 CSS 编译
+   十几分钟超时的真因。逐个精确排除(通配符在部分版本不生效)。 */
+@source not '../.next-prod';
+@source not '../.next-prod-stage';
+@source not '../.next-prod-old3';
+@source not '../.next-prod-old4';
+@source not '../.next-prod-old5';
 @source not '../.next';
 @source not '../.next-rollback';
 @source not '../.rollback';

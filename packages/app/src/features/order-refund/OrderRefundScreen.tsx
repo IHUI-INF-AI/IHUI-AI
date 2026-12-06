@@ -21,6 +21,7 @@ import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
 export interface OrderRefundItem {
@@ -103,13 +104,16 @@ export function OrderRefundScreen({
   ]
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('orderRefund.title')}</Text>
-        <Text style={styles.subtitle}>{t('orderRefund.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('orderRefund.title')}</Text>
+          <Text style={styles.subtitle}>{t('orderRefund.subtitle')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? (
         <View style={styles.errorWrap}>
           <Text style={styles.errorText}>{error}</Text>
@@ -234,7 +238,7 @@ export function OrderRefundScreen({
           )
         }}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

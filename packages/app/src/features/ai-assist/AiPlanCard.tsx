@@ -1,0 +1,233 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * AI 接力 RN 三件套之「一键修复」计划卡(2026-12-06,O45)。
+ * 纯 UI / props 注入;执行器复用 @ihui/types/ai-assist 的 runAiAssistPlan(单一真相源)。
+ * 含写步时用内嵌确认区(不弹系统窗),与 web 端「整单汇总确认一次」同语义。
+ */
+import { useMemo, useState } from 'react'
+import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import type { StyleProp, ViewStyle } from 'react-native'
+import {
+  runAiAssistPlan,
+  type AiAssistPlan,
+  type AiAssistPlanResult,
+  type AiAssistPlanStepState,
+} from '@ihui/types/ai-assist'
+import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
+
+export interface AiPlanCardLabels {
+  run: string
+  running: string
+  stepRead: string
+  stepWrite: string
+  done: string
+  rolledBack: string
+  rollbackFailed: string
+  confirmTitle: string
+  confirmDesc: string
+  confirmOk: string
+  cancel: string
+}
+
+export interface AiPlanCardProps {
+  plan: AiAssistPlan
+  labels: AiPlanCardLabels
+  colorScheme?: AppThemeMode
+  style?: StyleProp<ViewStyle>
+  testID?: string
+}
+
+function StepMark({
+  state,
+  tick,
+  cross,
+  revert,
+}: {
+  state: AiAssistPlanStepState
+  tick: string
+  cross: string
+  revert: string
+}) {
+  if (state === 'running') return <ActivityIndicator size="small" color="#888" />
+  if (state === 'done') return <Text style={{ fontSize: 12 }}>{tick}</Text>
+  if (state === 'failed') return <Text style={{ fontSize: 12, color: '#dc2626' }}>{cross}</Text>
+  if (state === 'rolled-back' || state === 'rollback-failed')
+    return <Text style={{ fontSize: 12, color: '#888' }}>{revert}</Text>
+  return <Text style={{ fontSize: 12, opacity: 0 }}>·</Text>
+}
+
+export function AiPlanCard({
+  plan,
+  labels,
+  colorScheme = 'light',
+  style,
+  testID = 'ai-plan-card',
+}: AiPlanCardProps) {
+  const tk = getTokens(colorScheme)
+  const styles = useMemo(() => createStyles(tk), [tk])
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const [running, setRunning] = useState(false)
+  const [result, setResult] = useState<AiAssistPlanResult | null>(null)
+  const [stepStates, setStepStates] = useState<Record<string, AiAssistPlanStepState>>({})
+
+  const writeCount = plan.steps.filter((step) => step.kind === 'write').length
+
+  const execute = async () => {
+    setConfirmOpen(false)
+    setRunning(true)
+    setResult(null)
+    setStepStates(Object.fromEntries(plan.steps.map((step) => [step.id, 'pending' as const])))
+    const outcome = await runAiAssistPlan(plan, {
+      onStep: (stepId, state) => setStepStates((prev) => ({ ...prev, [stepId]: state })),
+    })
+    setStepStates(Object.fromEntries(outcome.steps.map((step) => [step.id, step.state])))
+    setResult(outcome)
+    setRunning(false)
+  }
+
+  const summary =
+    result?.status === 'done'
+      ? labels.done
+      : result?.status === 'rolled-back'
+        ? labels.rolledBack
+        : result?.status === 'rollback-failed'
+          ? labels.rollbackFailed
+          : null
+
+  return (
+    <View style={[styles.card, style]} testID={testID}>
+      <Text style={styles.title}>✦ {plan.title}</Text>
+
+      {plan.steps.map((step) => {
+        const state = stepStates[step.id] ?? 'pending'
+        return (
+          <View key={step.id} style={styles.stepRow}>
+            <View style={styles.stepMark}>
+              <StepMark state={state} tick="✓" cross="!" revert="↺" />
+            </View>
+            <Text style={styles.stepLabel}>{step.label}</Text>
+            <Text style={styles.kindBadge}>
+              {step.kind === 'write' ? labels.stepWrite : labels.stepRead}
+            </Text>
+          </View>
+        )
+      })}
+
+      {summary ? <Text style={styles.summary}>{summary}</Text> : null}
+
+      {confirmOpen ? (
+        <View style={styles.confirmBox}>
+          <Text style={styles.confirmTitle}>{labels.confirmTitle}</Text>
+          <Text style={styles.confirmDesc}>{labels.confirmDesc}</Text>
+          <View style={styles.confirmRow}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.ghostBtn}
+              onPress={() => setConfirmOpen(false)}
+            >
+              <Text style={styles.ghostBtnText}>{labels.cancel}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.primaryBtn}
+              onPress={() => void execute()}
+            >
+              <Text style={styles.primaryBtnText}>{labels.confirmOk}</Text>
+            </TouchableOpacity>
+          </View>
+        </View>
+      ) : (
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityState={{ disabled: running }}
+          activeOpacity={0.8}
+          disabled={running}
+          onPress={() => {
+            if (writeCount > 0) setConfirmOpen(true)
+            else void execute()
+          }}
+          style={styles.runBtn}
+          testID="ai-plan-run"
+        >
+          {running ? (
+            <ActivityIndicator size="small" color={tk.text.primary} />
+          ) : (
+            <Text style={styles.runGlyph}>✦</Text>
+          )}
+          <Text style={styles.runText}>{running ? labels.running : labels.run}</Text>
+        </TouchableOpacity>
+      )}
+    </View>
+  )
+}
+
+function createStyles(tk: AppThemeTokens) {
+  return StyleSheet.create({
+    card: {
+      borderRadius: 12,
+      borderWidth: 1,
+      borderColor: tk.border.medium,
+      backgroundColor: tk.surface.card,
+      padding: 12,
+      gap: 7,
+      marginTop: 8,
+    },
+    title: { fontSize: 14, fontWeight: '600', color: tk.text.primary },
+    stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    stepMark: { width: 16, alignItems: 'center' },
+    stepLabel: { flex: 1, fontSize: 13, color: tk.text.primary },
+    kindBadge: {
+      fontSize: 10,
+      color: tk.text.secondary,
+      backgroundColor: tk.surface.muted,
+      borderRadius: 6,
+      paddingHorizontal: 6,
+      paddingVertical: 2,
+      overflow: 'hidden',
+    },
+    summary: { fontSize: 12, color: tk.text.secondary },
+    runBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 6,
+      alignSelf: 'flex-start',
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: tk.border.medium,
+      paddingHorizontal: 12,
+      minHeight: 32,
+    },
+    runGlyph: { fontSize: 13, color: tk.text.primary },
+    runText: { fontSize: 13, fontWeight: '500', color: tk.text.primary },
+    confirmBox: {
+      borderRadius: 10,
+      backgroundColor: tk.surface.muted,
+      padding: 10,
+      gap: 6,
+    },
+    confirmTitle: { fontSize: 13, fontWeight: '600', color: tk.text.primary },
+    confirmDesc: { fontSize: 12, lineHeight: 17, color: tk.text.secondary },
+    confirmRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 },
+    ghostBtn: {
+      borderRadius: 8,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      paddingHorizontal: 12,
+      minHeight: 30,
+      justifyContent: 'center',
+    },
+    ghostBtnText: { fontSize: 12, color: tk.text.primary },
+    primaryBtn: {
+      borderRadius: 8,
+      backgroundColor: tk.brand.cta,
+      paddingHorizontal: 12,
+      minHeight: 30,
+      justifyContent: 'center',
+    },
+    primaryBtnText: { fontSize: 12, fontWeight: '600', color: tk.brand.ctaForeground },
+  })
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

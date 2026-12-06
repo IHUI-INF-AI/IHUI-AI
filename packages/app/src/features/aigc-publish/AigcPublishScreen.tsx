@@ -15,6 +15,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -84,8 +85,10 @@ export function AigcPublishScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('aigcPublish.title')}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{t('aigcPublish.title')}</Text>
+      </GlassHeader>
       <Text style={styles.subtitle}>{t('aigcPublish.subtitle')}</Text>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -93,7 +96,8 @@ export function AigcPublishScreen({
       <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
       <View style={styles.typeRow}>
         {typeOptions.map((opt) => (
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             key={opt.key}
             style={[styles.typeChip, workType === opt.key && styles.typeChipActive]}
             onPress={() => onWorkTypeChange(opt.key)}
@@ -137,11 +141,17 @@ export function AigcPublishScreen({
               autoCapitalize="none"
               autoCorrect={false}
             />
-            <TouchableOpacity accessibilityRole="button" style={styles.urlAddBtn} onPress={onAddFileByUrl} activeOpacity={0.7}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={styles.urlAddBtn}
+              onPress={onAddFileByUrl}
+              activeOpacity={0.7}
+            >
               <Text style={styles.urlAddText}>{t('aigcPublish.urlAddBtn')}</Text>
             </TouchableOpacity>
           </View>
-          <TouchableOpacity accessibilityRole="button"
+          <TouchableOpacity
+            accessibilityRole="button"
             style={[styles.pickerBtn, uploading && styles.pickerBtnDisabled]}
             onPress={onPickImage}
             disabled={uploading}
@@ -174,7 +184,8 @@ export function AigcPublishScreen({
             {files.map((f) => (
               <View key={f.id} style={styles.fileItem}>
                 <Image source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
-                <TouchableOpacity accessibilityRole="button"
+                <TouchableOpacity
+                  accessibilityRole="button"
                   hitSlop={11}
                   style={styles.fileRemove}
                   accessibilityLabel={t('common.remove')}
@@ -185,7 +196,8 @@ export function AigcPublishScreen({
               </View>
             ))}
             {files.length < 5 ? (
-              <TouchableOpacity accessibilityRole="button"
+              <TouchableOpacity
+                accessibilityRole="button"
                 style={styles.fileAdd}
                 onPress={onPickImage}
                 disabled={uploading}
@@ -240,7 +252,8 @@ export function AigcPublishScreen({
         </>
       ) : null}
 
-      <TouchableOpacity accessibilityRole="button"
+      <TouchableOpacity
+        accessibilityRole="button"
         style={[styles.submitBtn, saving && styles.submitDisabled]}
         onPress={onSubmit}
         disabled={saving}
@@ -294,7 +307,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     typeChipActive: { backgroundColor: primary },
-    typeChipText: { fontSize: rnType.body.size, color: tk.text.medium, fontWeight: FONT_WEIGHTS.semibold },
+    typeChipText: {
+      fontSize: rnType.body.size,
+      color: tk.text.medium,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     typeChipTextActive: { color: tk.surface.light },
     typeChipDesc: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, color: tk.text.medium },
     typeChipDescActive: { color: tk.surface.light },
@@ -332,7 +349,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: primary,
     },
-    urlAddText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    urlAddText: {
+      color: tk.surface.light,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     pickerBtn: {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
@@ -349,7 +370,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.text.secondary,
     },
     pickerBtnInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    pickerBtnText: { color: primary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    pickerBtnText: {
+      color: primary,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     pickerBtnTextUploading: {
       color: tk.surface.light,
       fontSize: rnType.body.size,
@@ -425,7 +450,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     submitDisabled: { backgroundColor: tk.text.secondary },
-    submitText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    submitText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

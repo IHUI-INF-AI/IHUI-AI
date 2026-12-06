@@ -382,7 +382,10 @@ async def test_astream_client_disconnect_marks_interrupt(real_mode, monkeypatch)
 
     gw = LLMGateway()
     agen = gw.astream([{"role": "user", "content": "hi"}], model=model)
-    assert (await agen.__anext__())["type"] == "chunk"
+    # 流首帧是 usage_estimate(2026-12-05 起),跳到第一个业务帧再收流
+    while (evt := await agen.__anext__())["type"] == "usage_estimate":
+        pass
+    assert evt["type"] == "chunk"
     await agen.aclose()  # 消费者提前收流:GeneratorExit 抛在 yield 处
 
     assert _sample(llm_metrics.llm_stream_interrupt_total, **labels) == (before + 1), (

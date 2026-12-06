@@ -15,9 +15,11 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { ChevronLeft, FileText, Music, Video, X } from 'lucide-react-native'
+import { FileText, Music, Video, X } from 'lucide-react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
@@ -237,7 +239,13 @@ export function ChatRoomScreen({
   if (mode === 'chat' && activeRoom) {
     return (
       <View style={styles.shell}>
-        <Header title={activeRoom.name} onBack={onCloseChat} styles={styles} />
+        <Header
+          title={activeRoom.name}
+          onBack={onCloseChat}
+          backLabel="返回"
+          colorScheme={colorScheme}
+          styles={styles}
+        />
         <FlatList
           style={styles.chatList}
           contentContainerStyle={styles.chatListContent}
@@ -285,7 +293,13 @@ export function ChatRoomScreen({
 
   return (
     <View style={styles.shell}>
-      <Header title="消息" onBack={onExit} styles={styles} />
+      <Header
+        title="消息"
+        onBack={onExit}
+        backLabel="返回"
+        colorScheme={colorScheme}
+        styles={styles}
+      />
       <View style={styles.searchBar}>
         <SearchInput
           value={searchKeyword}
@@ -337,28 +351,24 @@ export function ChatRoomScreen({
 function Header({
   title,
   onBack,
+  backLabel,
+  colorScheme,
   styles,
 }: {
   title: string
   onBack: () => void
+  backLabel: string
+  colorScheme: 'light' | 'dark'
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={styles.headerBackBtn}
-        onPress={onBack}
-        activeOpacity={0.7}
-        accessibilityLabel="返回"
-      >
-        <ChevronLeft size={22} color={styles.headerIcon.color} />
-      </TouchableOpacity>
+    <GlassHeader>
+      <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {title}
       </Text>
       <View style={styles.headerSidePlaceholder} />
-    </View>
+    </GlassHeader>
   )
 }
 

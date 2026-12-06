@@ -226,9 +226,9 @@ const nextConfig: NextConfig = {
     // 2026-08-05 根治:双 pagefile(C:32+D:96=128GB)已生效,提交上限 159.8GB,
     // 内存不再是瓶颈 → 恢复 webpack filesystem 缓存,二次构建命中缓存大幅提速
     // (首次 50.6min → 预期 15min 内)。若内存再紧张可重新启用 memory 缓存。
-    if (false && config.cache && !process.env.NODE_ENV?.includes('dev')) {
+    if (config.cache && !process.env.NODE_ENV?.includes('dev')) {
       config.cache = Object.freeze({
-        type: 'memory' as const,
+        type: 'filesystem' as const,
       })
     }
     // workspace 包(api-client/shared)已构建到 dist/,exports 指向 dist/*.js,
@@ -333,7 +333,8 @@ const nextConfig: NextConfig = {
     // 2026-12-03 修复:memoryBasedWorkersCount=true 且 cpus=1 时,Next 16.4.6 的预渲染
     // worker 会丢 React dispatcher,/_global-error 报 useContext null 使整仓构建 exit 1。
     // 实测置 false + cpus=2 后 1024/1024 页预渲染通过(28.6s)。
-    cpus: 2,
+    // 2026-12-06 提速:20 逻辑核只开 2 个 worker 是编译慢的主因之一;4 个为内存安全上限
+    cpus: 6,
     // 2026-08-04 生产构建排障(核心修复#1):Next.js 构建默认 fork 多个独立 worker
     // 进程(server/edge/client + 静态预渲染),每个进程独立 V8 堆 + SWC 实例,
     // 提交量(commit charge)叠加逼近 Windows 上限(物理31.8GB+pagefile16GB=47.8GB)
@@ -374,7 +375,7 @@ const nextConfig: NextConfig = {
     // 编译速度不受影响:实测 Turbopack 全量编译仅 58s。
     // 不选 `--webpack`:webpack 腿首次构建历史值 50.6min,而 deploy-lock 的 build timeout 是 600s,
     // 切过去只会把"内存崩"换成"超时崩",且会把本仓 webpack 侧的既有缓存策略一起改写。
-    turbopackFileSystemCacheForBuild: false,
+    turbopackFileSystemCacheForBuild: true,
     // 2026-09-12 路由提速改造(barrel 拆分):
     // dev 下 Turbopack 按需编译,单路由冷编译 2.8~4.2s,是"路由切换卡"的绝对主因
     // (已编译路由只要 0.3~0.5s,差 10 倍)。一个放大器是 barrel 入口把整包模块都拖进

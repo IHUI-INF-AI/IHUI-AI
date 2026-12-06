@@ -23,6 +23,7 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type {
   KnowledgeEntryArticle,
@@ -89,12 +90,12 @@ export function KnowledgeEntryReadingScreen({
   const toc = useMemo(() => (content ? extractToc(content) : []), [content])
 
   const header = (
-    <View style={styles.headerBar}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('knowledgeBase.readTitle')}</Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </View>
+    </GlassHeader>
   )
 
   if (loading && !article) {

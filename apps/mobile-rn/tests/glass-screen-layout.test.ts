@@ -1,0 +1,121 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * 统一页头布局锁(2026-12-06,二级页统一组件第三刀)。
+ *
+ * 用户实报“192 个页面一个个调要开发到猴年”。材质层此前已统一到 GlassHeader,
+ * 但各页仍各自传 padding / 字号 / 是否换行,视觉继续漂。这里锁三件事:
+ * 1) GlassHeader 自己决定布局和标题字号,调用方 style 不再参与;
+ * 2) GlassScreen 把页头改成悬浮层,并只给滚动子节点补页头高度;
+ * 3) 共享屏的 GlassHeader 调用量没有回退,简单页已开始套 GlassScreen。
+ */
+const ROOT = join(import.meta.dirname, '..')
+const REPO = join(ROOT, '..', '..')
+const read = (rel: string): string => readFileSync(join(REPO, rel), 'utf8')
+
+describe('统一页头布局', () => {
+  it('页头布局只由 GlassHeader 决定,调用方连 style 都传不进来', () => {
+    const src = read('packages/app/src/components/GlassHeader.tsx')
+    expect(src).toMatch(/export function GlassHeader\(\{[\s\S]*?\}: GlassHeaderProps\)/)
+    expect(src).toMatch(/GLASS_HEADER_INSET_PX = 10/)
+    expect(src).toMatch(/inset = GLASS_HEADER_INSET_PX/)
+    expect(src).toMatch(/styles\.host/)
+    expect(src).toMatch(/GLASS_HEADER_HEIGHT_PX = 56/)
+    expect(src).toMatch(/minHeight: GLASS_HEADER_HEIGHT_PX/)
+    expect(src).toMatch(/paddingHorizontal: rnSpacing\.lg/)
+    expect(src).toMatch(/gap: rnSpacing\.md/)
+    expect(src).not.toMatch(/mergeHeaderStyle/)
+    expect(src).not.toMatch(/headerRadiusOf/)
+    const props = src.match(/export interface GlassHeaderProps[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(props).not.toMatch(/\bstyle\??:/)
+
+    const offenders = globSync('packages/app/src/features/**/*.tsx', {
+      cwd: join(import.meta.dirname, '..', '..', '..'),
+    }).filter((file) => /<GlassHeader[^>]*\sstyle=/s.test(read(file)))
+    expect(offenders).toEqual([])
+  })
+
+  it('标题与副标题收进中间列,不再各页写字号', () => {
+    const src = read('packages/app/src/components/GlassHeader.tsx')
+    expect(src).toMatch(/function normalizeHeaderChildren/)
+    expect(src).toMatch(/key="glass-header-text"/)
+    expect(src).toMatch(/fontSize: rnType\.subtitle\.size/)
+    expect(src).toMatch(/fontWeight: '600'/)
+    expect(src).toMatch(/fontSize: rnType\.label\.size/)
+    expect(src).toMatch(/marginTop: rnSpacing\['2xs'\]/)
+    expect(src).toMatch(/numberOfLines: title\.props\.numberOfLines \?\? 1/)
+    // NativeWind 的 css-interop 把 Text 包成 CssInterop.Text(displayName 带前缀)。
+    // 只比 `node.type === Text` 会让标题退回行内布局、永远靠左;这里锁按后缀识别。
+    expect(src).toContain('CssInterop.Text')
+    expect(src).toContain('/(^|\\.)Text$/')
+    // 标题被页面包进 View(图标 + 标题、标题 + 副标题)时,也必须收进中心列;
+    // 带 onPress 的返回键/动作组不能误当标题容器。
+    expect(src).toContain('isTitleContainer')
+    expect(src).toContain('containsPress')
+    expect(src).toContain('centerTitleTexts')
+    expect(src).toContain('styles.titleContainer')
+    // 标题/副标题不能合并页面 style:页面残留的 flex:1 会把标题压成 0 宽,
+    // 旧品牌色会把它染成与玻璃同色(Publish 实测只有返回键、没有标题)。
+    expect(src).not.toMatch(/title\.props\.style/)
+    expect(src).not.toMatch(/subtitle\.props\.style/)
+    // 没有原生注入的宿主(小程序/Web/旧二进制)必须还有 token 玻璃底,不能把页头
+    // 改成一条无底透明文字;页面明暗要能从 BackChevron 推断,不能只看系统值。
+    expect(src).toContain('const fallbackGlass = !renderBackdrop')
+    expect(src).toContain('schemeFromChildren')
+    expect(src).toContain('useGlassScreenSource')
+  })
+
+  it('GlassScreen 页头绝对悬浮并按实测高度给滚动内容补内边距', () => {
+    const src = read('packages/app/src/components/GlassScreen.tsx')
+    expect(src).toMatch(/position: 'absolute'/)
+    expect(src).toMatch(/onLayout=\{onHeaderLayout\}/)
+    expect(src).toMatch(/paddingTop: baseTop \+ extraTop/)
+    expect(src).toMatch(/before\.length === 0 \? headerHeight : 0/)
+    // 只写 paddingVertical 的页也要保留原来的上内边距,不能被统一组件吃掉。
+    expect(src).toMatch(/flat\.paddingVertical/)
+    expect(src).toMatch(/node\.type !== ScrollView && node\.type !== FlatList/)
+    // 横向标签条不是页面主滚动体:误判会把它拉成 flex:1 并给标签栏补页头高度。
+    expect(src).toMatch(/horizontal !== true/)
+    // 页头与主滚动体之间还夹着搜索条/标签条的页面,固定顶部区整体下移,
+    // 不能被绝对定位的页头盖住。
+    expect(src).toMatch(/before\.length > 0/)
+    expect(src).toContain('styles.fixedTop')
+    expect(src).toMatch(/styles\.scroll/)
+    expect(src).toMatch(/renderBackdropSource/)
+    expect(src).toMatch(/backdropSource: sourceId/)
+    // 页头常被页面自己的 <Header> 包一层,克隆注入进不去;取样源必须走 context 继承。
+    expect(src).toMatch(/GlassScreenSourceContext.Provider value=\{sourceId\}/)
+    expect(src).toMatch(/export function useGlassScreenSource/)
+  })
+
+  it('简单页已套 GlassScreen,页头调用量没有回退', () => {
+    const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
+    const headerCalls = screens.reduce(
+      (count, file) => count + (read(file).match(/<GlassHeader/g)?.length ?? 0),
+      0,
+    )
+    expect(headerCalls).toBeGreaterThanOrEqual(200)
+
+    const glassScreens = screens.filter((file) => read(file).includes('<GlassScreen'))
+    expect(glassScreens.length).toBeGreaterThanOrEqual(70)
+
+    for (const file of [
+      'packages/app/src/features/about/AboutScreen.tsx',
+      'packages/app/src/features/my-agents/MyAgentsScreen.tsx',
+      'packages/app/src/features/ai-assistant/AiAssistantScreen.tsx',
+      'packages/app/src/features/exam-history/ExamHistoryScreen.tsx',
+    ]) {
+      const src = read(file)
+      expect(src).toMatch(/import \{ GlassScreen \}/)
+      expect(src).toMatch(/<GlassScreen[\s\S]*?<GlassHeader/)
+      expect(src).toMatch(/<\/GlassScreen>/)
+    }
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -22,6 +22,8 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 import {
   FONT_WEIGHTS,
@@ -84,13 +86,21 @@ export function AiGroupScreen({
 
   if (selectedItem) {
     return (
-      <View style={styles.container}>
-        <View style={styles.detailHead}>
-          <BackChevron onPress={onBackToList} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.detailTitle} numberOfLines={1}>
-            {selectedItem.name}
-          </Text>
-        </View>
+      <GlassScreen
+        style={styles.container}
+        header={
+          <GlassHeader>
+            <BackChevron
+              onPress={onBackToList}
+              label={t('common.back')}
+              colorScheme={colorScheme}
+            />
+            <Text style={styles.detailTitle} numberOfLines={1}>
+              {selectedItem.name}
+            </Text>
+          </GlassHeader>
+        }
+      >
         <ScrollView
           style={styles.detailBody}
           contentContainerStyle={{ padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] }}
@@ -141,7 +151,7 @@ export function AiGroupScreen({
             <Text style={styles.enterBtnText}>{t('aiGroup.detailEnter')}</Text>
           </TouchableOpacity>
         </ScrollView>
-      </View>
+      </GlassScreen>
     )
   }
 

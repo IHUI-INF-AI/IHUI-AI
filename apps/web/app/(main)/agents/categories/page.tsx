@@ -12,6 +12,7 @@ import { Loader2, Tag, ArrowLeft, CreditCard, Calendar } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Category {
   categoryId: string
@@ -80,6 +81,7 @@ export default function AgentCategoriesPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
           <Tag className="h-8 w-8 opacity-40" />
           <p className="text-body">暂无分类</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'agents.categories_empty' }} />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

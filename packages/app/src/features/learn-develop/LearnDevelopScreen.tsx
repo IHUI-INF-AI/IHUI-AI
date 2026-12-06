@@ -62,7 +62,7 @@ export function LearnDevelopScreen({
   return (
     <View style={styles.container}>
       {hideHeader ? null : (
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('learnDevelop.title', { fallback: '学习开发' })}</Text>
         </GlassHeader>

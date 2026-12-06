@@ -16,6 +16,7 @@ import type { CircleCreateScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { TextField } from '../../components/TextField'
 
 /** 圈子创建共享屏 — props 注入式跨端组件(状态由 wrapper 管理) */
@@ -47,8 +48,10 @@ export function CircleCreateScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('circleCreate.title')}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{t('circleCreate.title')}</Text>
+      </GlassHeader>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Text style={styles.label}>{t('circleCreate.name')}</Text>
       <TextField

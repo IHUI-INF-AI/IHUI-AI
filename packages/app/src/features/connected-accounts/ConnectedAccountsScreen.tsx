@@ -18,6 +18,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * ConnectedAccountsScreen — 跨端共享「已连接账户屏」(门 39 六屏共享化第一批)。
@@ -70,10 +71,34 @@ export interface ConnectedAccountsScreenProps {
   onRefresh: () => void
   /** 解绑回调(平台注入:先弹二次确认,确认后调 DELETE /api/auth/bindings/:id) */
   onUnbind: (binding: ConnectedAccountBinding) => void
-  /** 「去网页绑定」回调(平台注入:打开 web 的已连接账号页) */
-  onBindOnWeb: () => void
+  /**
+   * 「去绑定」回调(平台注入)。2026-12-06 起带 platform 参数:Web 三平台各自跳
+   * `/api/auth/<platform>?redirect=...`,一处回调要能区分平台;RN 端无参函数仍可赋值。
+   */
+  onBindOnWeb: (platform: string) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /**
+   * 文案覆盖(可选,2026-12-06 增补)。
+   * Web 的这页词条在 `settings.connectedAccounts*` 命名空间下(11 键),
+   * mobile/miniapp 在顶层 `connectedAccounts.*`;两边键位不同源,若屏内硬取其中一套,
+   * 另一套就会显示键名。故留覆盖槽,由宿主按自己词条注入,屏内保持原默认。
+   */
+  labels?: ConnectedAccountsLabels
+  /** 平台显示名(可选,2026-12-06 增补;Web 三平台是硬编码中文名,不走 i18n 键) */
+  platformLabelOf?: (platform: string) => string
+}
+
+export interface ConnectedAccountsLabels {
+  title?: string
+  subtitle?: string
+  refresh?: string
+  retry?: string
+  unbound?: string
+  boundAt?: string
+  bind?: string
+  unbind?: string
+  webBindHint?: string
 }
 
 export function ConnectedAccountsScreen({
@@ -87,53 +112,77 @@ export function ConnectedAccountsScreen({
   onBindOnWeb,
   onBack,
   colorScheme = 'light',
+  labels,
+  platformLabelOf,
 }: ConnectedAccountsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+
+  // 文案取值:宿主覆盖优先,否则回落 mobile/miniapp 的 connectedAccounts.* 默认键
+  const L = {
+    title: labels?.title ?? t('connectedAccounts.title'),
+    subtitle: labels?.subtitle ?? t('connectedAccounts.subtitle'),
+    refresh: labels?.refresh ?? t('connectedAccounts.refresh'),
+    retry: labels?.retry ?? t('connectedAccounts.retry'),
+    unbound: labels?.unbound ?? t('connectedAccounts.unbound'),
+    boundAt: labels?.boundAt ?? t('settings.connectedAccountsBoundAt'),
+    bind: labels?.bind ?? t('connectedAccounts.bindOnWeb'),
+    unbind: labels?.unbind ?? t('settings.connectedAccountsUnbind'),
+    webBindHint: labels?.webBindHint ?? t('connectedAccounts.webBindHint'),
+  }
+  const platformName = (platform: string) =>
+    platformLabelOf ? platformLabelOf(platform) : accountPlatformLabel(t, platform)
 
   const extraBindings = bindings.filter(
     (b) => !KNOWN_ACCOUNT_PLATFORMS.some((p) => p === b.platform),
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('connectedAccounts.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{L.title}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>
           <View style={styles.cardTitleRow}>
             <Link2 size={16} color={tk.text.secondary} />
-            <Text style={styles.cardTitle}>{t('connectedAccounts.title')}</Text>
-            <TouchableOpacity
-              style={styles.refresh}
-              onPress={onRefresh}
-              disabled={loading}
-              activeOpacity={0.7}
-              accessibilityRole="button"
-              accessibilityLabel={t('connectedAccounts.refresh')}
-            >
-              <Text style={styles.link}>{t('connectedAccounts.refresh')}</Text>
-            </TouchableOpacity>
+            <Text style={styles.cardTitle}>{L.title}</Text>
+            {L.refresh ? (
+              <TouchableOpacity
+                style={styles.refresh}
+                onPress={onRefresh}
+                disabled={loading}
+                activeOpacity={0.7}
+                accessibilityRole="button"
+                accessibilityLabel={L.refresh}
+              >
+                <Text style={styles.link}>{L.refresh}</Text>
+              </TouchableOpacity>
+            ) : null}
           </View>
-          <Text style={styles.muted}>{t('connectedAccounts.subtitle')}</Text>
+          {L.subtitle ? <Text style={styles.muted}>{L.subtitle}</Text> : null}
 
           {loading ? (
             <ActivityIndicator style={styles.loading} color={tk.text.secondary} />
           ) : error ? (
             <View style={styles.centerBox}>
               <Text style={styles.error}>{error}</Text>
-              <TouchableOpacity
-                style={styles.outlineButton}
-                onPress={onRefresh}
-                activeOpacity={0.7}
-                accessibilityRole="button"
-                accessibilityLabel={t('connectedAccounts.retry')}
-              >
-                <Text style={styles.outlineText}>{t('connectedAccounts.retry')}</Text>
-              </TouchableOpacity>
+              {L.retry ? (
+                <TouchableOpacity
+                  style={styles.outlineButton}
+                  onPress={onRefresh}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={L.retry}
+                >
+                  <Text style={styles.outlineText}>{L.retry}</Text>
+                </TouchableOpacity>
+              ) : null}
             </View>
           ) : (
             <>
@@ -142,11 +191,11 @@ export function ConnectedAccountsScreen({
                 return (
                   <View key={platform} style={styles.row}>
                     <View style={styles.rowMain}>
-                      <Text style={styles.platformName}>{accountPlatformLabel(t, platform)}</Text>
+                      <Text style={styles.platformName}>{platformName(platform)}</Text>
                       <Text style={styles.meta}>
                         {binding
-                          ? `${t('settings.connectedAccountsBoundAt')}: ${binding.createdAtText}`
-                          : t('connectedAccounts.unbound')}
+                          ? `${L.boundAt}: ${binding.createdAtText}`
+                          : L.unbound}
                       </Text>
                     </View>
                     {binding ? (
@@ -156,23 +205,23 @@ export function ConnectedAccountsScreen({
                         disabled={unbindingId === binding.id}
                         activeOpacity={0.7}
                         accessibilityRole="button"
-                        accessibilityLabel={t('settings.connectedAccountsUnbind')}
+                        accessibilityLabel={L.unbind}
                       >
                         <Link2Off size={13} color={tk.danger.deepText} />
                         <Text style={styles.dangerLink}>
-                          {t('settings.connectedAccountsUnbind')}
+                          {L.unbind}
                         </Text>
                       </TouchableOpacity>
                     ) : (
                       <TouchableOpacity
                         style={styles.button}
-                        onPress={onBindOnWeb}
+                        onPress={() => onBindOnWeb(platform)}
                         activeOpacity={0.7}
                         accessibilityRole="button"
-                        accessibilityLabel={t('connectedAccounts.bindOnWeb')}
+                        accessibilityLabel={L.bind}
                       >
                         <Link2 size={13} color={tk.brand.ctaForeground} />
-                        <Text style={styles.buttonText}>{t('connectedAccounts.bindOnWeb')}</Text>
+                        <Text style={styles.buttonText}>{L.bind}</Text>
                       </TouchableOpacity>
                     )}
                   </View>
@@ -182,10 +231,10 @@ export function ConnectedAccountsScreen({
                 <View key={binding.id} style={styles.row}>
                   <View style={styles.rowMain}>
                     <Text style={styles.platformName}>
-                      {accountPlatformLabel(t, binding.platform)}
+                      {platformName(binding.platform)}
                     </Text>
                     <Text style={styles.meta}>
-                      {t('settings.connectedAccountsBoundAt')}: {binding.createdAtText}
+                      {L.boundAt}: {binding.createdAtText}
                     </Text>
                   </View>
                   <TouchableOpacity
@@ -194,19 +243,19 @@ export function ConnectedAccountsScreen({
                     disabled={unbindingId === binding.id}
                     activeOpacity={0.7}
                     accessibilityRole="button"
-                    accessibilityLabel={t('settings.connectedAccountsUnbind')}
+                    accessibilityLabel={L.unbind}
                   >
                     <Link2Off size={13} color={tk.danger.deepText} />
-                    <Text style={styles.dangerLink}>{t('settings.connectedAccountsUnbind')}</Text>
+                    <Text style={styles.dangerLink}>{L.unbind}</Text>
                   </TouchableOpacity>
                 </View>
               ))}
-              <Text style={styles.hint}>{t('connectedAccounts.webBindHint')}</Text>
+              {L.webBindHint ? <Text style={styles.hint}>{L.webBindHint}</Text> : null}
             </>
           )}
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -230,9 +279,18 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    cardTitle: { flex: 1, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      flex: 1,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     refresh: { paddingVertical: rnSpacing['2xs'], paddingHorizontal: rnSpacing.xs },
-    link: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    link: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     hint: {
       fontSize: rnType.label.size,
@@ -252,7 +310,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     rowMain: { flex: 1, gap: rnSpacing['2xs'] },
-    platformName: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    platformName: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     meta: { fontSize: rnType.label.size, color: tk.text.medium },
     button: {
       height: rnControlHeight.compact,
@@ -264,7 +326,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
     },
-    buttonText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    buttonText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     outlineButtonSmall: {
       height: rnControlHeight.compact,
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -276,7 +342,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
       gap: rnSpacing.xs,
     },
-    dangerLink: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    dangerLink: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     outlineButton: {
       height: rnControlHeight.regular,
       paddingHorizontal: rnSpacing.lg,
@@ -290,3 +360,4 @@ function createStyles(tk: AppThemeTokens) {
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

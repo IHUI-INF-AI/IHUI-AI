@@ -26,7 +26,7 @@ import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron, TextField } from '@ihui/rn-app'
+import { BackChevron, GlassHeader, TextField } from '@ihui/rn-app'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -114,15 +114,14 @@ export function ImageGenCreateScreen() {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+        <GlassHeader colorScheme={resolvedTheme}>
           <BackChevron
             onPress={() => navigation.goBack()}
             label={t('common.back')}
             colorScheme={resolvedTheme}
           />
-          <Text className="text-base font-medium">{t('imageGen.createTitle')}</Text>
-          <View className="w-8" />
-        </View>
+          <Text>{t('imageGen.createTitle')}</Text>
+        </GlassHeader>
 
         <ScrollView
           contentContainerStyle={{ padding: rnSpacing.lg }}

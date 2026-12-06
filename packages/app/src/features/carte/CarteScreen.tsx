@@ -80,7 +80,7 @@ export function CarteScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t(CARTE_I18N_KEYS.title)}</Text>
       </GlassHeader>
@@ -101,7 +101,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       paddingBottom: rnSpacing.md,
     },
-    title: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     card: {
       backgroundColor: tk.surface.light,
       borderRadius: rnRadius.lg,
@@ -120,7 +124,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     heroAvatar: { width: 64, height: 64, borderRadius: rnRadius.xl },
     heroTexts: { flex: 1 },
-    heroLead: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brandAccent.foreground },
+    heroLead: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brandAccent.foreground,
+    },
     heroSub: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.body.size,

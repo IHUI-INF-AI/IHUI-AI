@@ -83,7 +83,7 @@ export function PayResultScreen({
   return (
     <View style={styles.container}>
       {/* 顶部导航行(对齐 RN NavBar:返回 + 居中标题) */}
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <View style={styles.headerRow}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.headerTitle} numberOfLines={1}>

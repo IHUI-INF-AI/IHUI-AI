@@ -5,12 +5,13 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -64,6 +65,8 @@ export function SpecScreen({
       <Header
         title={t('spec.title')}
         onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
         styles={styles}
         right={
           <Tappable
@@ -131,29 +134,26 @@ export function SpecScreen({
 function Header({
   title,
   onBack,
+  backLabel,
+  colorScheme,
   right,
   styles,
 }: {
   title: string
   onBack: () => void
+  backLabel: string
+  colorScheme: 'light' | 'dark'
   right?: ReactNode
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
-      <Tappable
-        style={styles.headerBackBtn}
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel="back"
-      >
-        <ChevronLeft size={22} color={styles.headerIcon.color} />
-      </Tappable>
+    <GlassHeader>
+      <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {title}
       </Text>
       <View style={styles.headerSide}>{right}</View>
-    </View>
+    </GlassHeader>
   )
 }
 

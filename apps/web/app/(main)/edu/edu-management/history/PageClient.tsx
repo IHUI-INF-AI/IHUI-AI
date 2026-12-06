@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -535,6 +536,11 @@ export default function PageClient() {
                       ? `${overview.latestBatch.status} · ${dateText(overview.latestBatch.finished_at)}`
                       : '暂无批次'}
                   </p>
+                  {!overview?.latestBatch && (
+                    <div className="mt-2">
+                      <AiAssistButton ctx={{ channel: 'list', errorCode: 'edu.batch_empty' }} />
+                    </div>
+                  )}
                 </div>
                 <div className="rounded-lg border p-3">
                   <p className="text-body font-medium">金额口径</p>

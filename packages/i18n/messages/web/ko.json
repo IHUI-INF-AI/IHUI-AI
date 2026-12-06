@@ -32990,7 +32990,10 @@
       "searchEmpty": "일치하는 결과가 없습니다. 다른 검색어를 시도해 보세요",
       "uploadFailed": "파일 업로드에 실패했습니다. 용량 초과 또는 네트워크 중단일 수 있습니다",
       "listServiceError": "목록을 불러오지 못했습니다. 일시적인 서비스 문제일 수 있습니다",
-      "genericUnknown": "예기치 않은 문제가 발생했습니다"
+      "genericUnknown": "예기치 않은 문제가 발생했습니다",
+      "loginSessionExpired": "로그인 세션이 만료되었습니다. 다시 로그인해 주세요",
+      "uploadTooLarge": "파일 크기가 제한을 초과했습니다",
+      "listEmptyFiltered": "현재 필터 조건이 너무 좁아 일치하는 내용이 없습니다"
     },
     "step": {
       "relogin": "다시 로그인",
@@ -33003,7 +33006,9 @@
       "repurchase": "다시 결제하기",
       "shortenQuery": "검색어를 짧고 간단하게",
       "browse": "추천 콘텐츠 둘러보기",
-      "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
+      "checkFileSize": "파일 크기가 제한을 초과했는지 확인",
+      "compressFile": "파일을 압축하거나 잘라낸 후 다시 시도하세요",
+      "clearFilter": "필터를 지우고 전체 내용을 확인하세요"
     },
     "planRun": "복구 계획 실행",
     "planConfirmTitle": "복구 계획 실행 확인",
@@ -33014,7 +33019,8 @@
     "planDone": "완료",
     "planRolledBack": "롤백됨",
     "planRollbackFailed": "롤백 실패",
-    "planClose": "닫기"
+    "planClose": "닫기",
+    "stuckTitle": "{seconds}초가 지나도 아직 로드되지 않았습니다"
   },
   "plazaMarket": {
     "detailTitle": "요구사항 상세",

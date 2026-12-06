@@ -19,8 +19,8 @@ import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../typ
 
 import {
   FONT_WEIGHTS,
-  RADIUS_FULL,
   rnRadius,
+  rnRadiusFor,
   rnSpacing,
   rnType,
   rnCssLight,
@@ -111,7 +111,7 @@ export function VipScreen({
         contentContainerStyle={styles.body}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
       >
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('vip.title')}</Text>
           <Text style={styles.subtitle}>{t('vip.subtitle')}</Text>
@@ -539,7 +539,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 26,
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: 3,
-      borderRadius: RADIUS_FULL,
+      borderRadius: rnRadiusFor.full,
       textAlign: 'center',
       textAlignVertical: 'center',
       backgroundColor: tk.surface.muted,

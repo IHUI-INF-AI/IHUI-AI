@@ -26,6 +26,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 资讯分类页共享屏 —— 承载 web /news/category/[id](PageClient 同口径:分类头图缺失
@@ -95,7 +96,7 @@ export function NewsCategoryScreen({
   if (!categoryName) {
     return (
       <View style={styles.container}>
-        <GlassHeader style={styles.header}>
+        <GlassHeader inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('newsCategoryPage.backToList')}
@@ -111,14 +112,18 @@ export function NewsCategoryScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron
-          onPress={onBack}
-          label={t('newsCategoryPage.backToList')}
-          colorScheme={colorScheme}
-        />
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron
+            onPress={onBack}
+            label={t('newsCategoryPage.backToList')}
+            colorScheme={colorScheme}
+          />
+        </GlassHeader>
+      }
+    >
       <View style={styles.titleRow}>
         <FolderOpen size={22} color={tk.brand.DEFAULT} />
         <Text style={styles.title}>{categoryName}</Text>
@@ -206,7 +211,7 @@ export function NewsCategoryScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

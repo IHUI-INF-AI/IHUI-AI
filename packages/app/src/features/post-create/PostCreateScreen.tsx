@@ -10,6 +10,7 @@ import type { PostCreateScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useUiField } from '@ihui/shared/ui-control/field-registry'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { TextField } from '../../components/TextField'
 
 /** 发帖共享屏 — props 注入式跨端组件(表单类) */
@@ -80,8 +81,10 @@ export function PostCreateScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('postCreate.title')}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{t('postCreate.title')}</Text>
+      </GlassHeader>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Text style={styles.label}>{t('postCreate.titleLabel')}</Text>
       <TextField

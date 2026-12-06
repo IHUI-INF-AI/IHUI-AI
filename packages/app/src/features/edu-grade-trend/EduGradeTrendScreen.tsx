@@ -36,6 +36,7 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
 
@@ -127,7 +128,10 @@ export function EduGradeTrendScreen({
   /* 科目分布口径:按 trend 点现算各科平均得分率。不能挂在 weaknesses 上——
      后端 weaknesses 只回「薄弱科目」,全班都及格时它为空,分布卡会假空。 */
   const subjectStats = useMemo(() => {
-    const map = new Map<string, { subject: string; scoreSum: number; totalSum: number; examCount: number }>()
+    const map = new Map<
+      string,
+      { subject: string; scoreSum: number; totalSum: number; examCount: number }
+    >()
     for (const entry of entries) {
       const item = map.get(entry.subject) ?? {
         subject: entry.subject,
@@ -143,8 +147,7 @@ export function EduGradeTrendScreen({
     return [...map.values()]
       .map((item) => ({
         subject: item.subject,
-        percentage:
-          item.totalSum > 0 ? clampPercent((item.scoreSum / item.totalSum) * 100) : 0,
+        percentage: item.totalSum > 0 ? clampPercent((item.scoreSum / item.totalSum) * 100) : 0,
         examCount: item.examCount,
       }))
       .sort((a, b) => a.subject.localeCompare(b.subject, 'zh-Hans-CN'))
@@ -167,12 +170,12 @@ export function EduGradeTrendScreen({
   }
 
   const header = (
-    <View style={styles.headerBar}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('eduGradeTrend.title')}</Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </View>
+    </GlassHeader>
   )
 
   if (loading && entries.length === 0 && weaknesses.length === 0) {

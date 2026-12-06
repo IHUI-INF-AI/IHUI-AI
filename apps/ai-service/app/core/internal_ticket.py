@@ -86,6 +86,7 @@ INTERNAL_TICKET_SCOPES: frozenset[str] = frozenset(
         "self-evolution",  # clawdbot 自进化回写
         "registry-sync",  # 注册表漂移检测
         "agent-registry",  # 总管智能体注册表快照/解析/运行账本回写
+        "workspace-agents",  # 总管对话里的工作台智能体工具（list/create，2026-12-06）
         "master-cloud-dispatch",  # 总管把 dispatch 转发给云端执行器
         "team-memory",  # 总管 master_memory 团队作用域（R3 团队长期记忆）
         # ── X-Internal-Secret 族票据化(2026-11-06)新增用途 ──

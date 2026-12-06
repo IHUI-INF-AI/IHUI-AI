@@ -161,7 +161,7 @@ export function StatusScreen({
   const styles = useMemo(() => createStatusStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('statusPage.title')}</Text>
     </GlassHeader>
