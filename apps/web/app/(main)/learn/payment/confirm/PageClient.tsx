@@ -12,6 +12,10 @@ import { useTranslations, useLocale } from 'next-intl'
 import { Loader2, CheckCircle2, XCircle, Clock, ArrowLeft } from 'lucide-react'
 
 import { fetchApi, apiOrThrow } from '@/lib/api'
+import {
+  createWebviewBridgeEvent,
+  postWebviewBridgeEvent,
+} from '@ihui/shared/constants/webview-bridge'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { usePaymentStatusPoll } from '@/hooks/use-payment-status-poll'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
@@ -54,6 +58,21 @@ function PaymentConfirmContent() {
     'pending',
   )
   const [polling, setPolling] = React.useState(true)
+  // App 内 WebView 打开时，确认到账后回传原生；普通浏览器 post 返回 false 无副作用。
+  const paidNotified = React.useRef(false)
+
+  React.useEffect(() => {
+    if (payState !== 'paid' || !orderNo || paidNotified.current) return
+    paidNotified.current = true
+    postWebviewBridgeEvent(
+      createWebviewBridgeEvent({
+        type: 'payment',
+        action: 'paid',
+        status: 'ok',
+        payload: { orderNo, scene: 'learn_course' },
+      }),
+    )
+  }, [payState, orderNo])
 
   // 已完成订单(从订单列表跳过来)直接进入终态,跳过轮询
   const initialOrderStatus = order?.status
