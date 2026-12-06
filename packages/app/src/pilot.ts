@@ -146,4 +146,9 @@ export type { SignUpRowView, SignUpStatusView, SignUpScreenLabels, SignUpScreenP
 // 并把次数字段的 undefined 判为「不限次数」(Web 数据面没有 attemptCount/maxAttempts)。
 export { ExamScreen } from './features/exam/ExamScreen'
 export type { ExamItem, ExamScreenProps, ExamStatus } from './features/exam/ExamScreen'
+// web 收编第十八批(2026-12-06):我的考试记录 —— 共享屏 ExamHistoryScreen 同物,
+// 补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;
+// 后端没有 title 字段,标题由承载器退回 paperId 前 8 位。
+export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
+export type { ExamHistoryItem, ExamHistoryScreenProps } from './features/exam-history/ExamHistoryScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

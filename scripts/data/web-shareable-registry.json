@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 23,
+    "adopted": 24,
     "desktop-only": 60,
-    "web-richer": 9,
+    "web-richer": 8,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -590,8 +590,8 @@
     },
     {
       "route": "user/exam",
-      "verdict": "web-richer",
-      "reason": "Web 有报名状态机与说明文案,ExamScreen 为考试列表形态"
+      "verdict": "adopted",
+      "reason": "共享屏 ExamHistoryScreen 同物:补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;后端无 title 由承载器退回 paperId 前 8 位,numeric 分数进屏前归一成 number"
     },
     {
       "route": "user/follow",

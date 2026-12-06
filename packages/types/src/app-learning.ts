@@ -301,6 +301,14 @@ export interface ExamHistoryScreenProps {
   onPressItem: (id: string) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** 标题覆盖(Web 注入自己的词条;不传取 examHistory.title) */
+  titleText?: string
+  /** 徽章槽:注入则替代默认「通过/未通过」徽章(Web 用待考/已交/已评三态) */
+  renderBadge?: (item: ExamHistoryItem) => ReactNode
+  /** 分数与时间行槽:注入则替代默认「score/totalScore + submittedAt」 */
+  renderMeta?: (item: ExamHistoryItem) => ReactNode
+  /** 卡片尾部动作槽(如未交卷时的「继续考试」),渲染在卡片右下 */
+  renderAction?: (item: ExamHistoryItem) => ReactNode
 }
 
 /** 考试错题项(平台注入,字段对齐 mobile-rn ExamResultScreen wrongQuestions) */
