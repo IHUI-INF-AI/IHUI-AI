@@ -34,8 +34,8 @@ export default defineConfig({
         webServer: {
           // 2026-12-06:PR 冒烟集只覆盖不依赖登录态/后端夹具的确定性外壳用例;
           // CI 无 postgres/redis/api,不能让 dev-with-warmup 的后端门把前端按死。
-          // 逃生档 --no-backend 只跳过后端保证,页面/接口 500 的用例会被 spec 自身断言拦住。
-          command: 'pnpm dev -- --no-backend',
+          // 直接 exec node,pnpm 会把 `--` 也传给脚本,dev-with-warmup 判未知参数 exit 2。
+          command: 'node ../../scripts/dev-with-warmup.mjs --no-backend',
           url: 'http://localhost:8801',
           reuseExistingServer: !process.env.CI,
         },
