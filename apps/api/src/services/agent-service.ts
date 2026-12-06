@@ -11,6 +11,7 @@ import { eq, and, sql, gt } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { agents, agentSettlements, users, zhsAgentBuy } from '@ihui/database'
 import { AppError } from '../errors/AppError.js'
+import { broadcastAgentRegistryChange } from './agent-registry-invalidation.js'
 import {
   findAgentById,
   findAgentsList,
@@ -130,7 +131,16 @@ export async function deleteAgent(agentId: string, userId?: string) {
     )
   }
   // 先停用挂在它上面的调度定义（删完外键就解链找不到了），再删行。
-  await disableLinkedDefinitions(agentId)
+  const disabledIds = await disableLinkedDefinitions(agentId)
+  if (disabledIds.length > 0) {
+    // 立即广播让 ai-service 注册表快照失效 —— 不能只等 60s TTL，
+    // 否则"刚删完还能被总管派活"会变成真事。
+    await broadcastAgentRegistryChange({
+      version: Date.now(),
+      ids: disabledIds,
+      action: 'agent-definitions-disabled',
+    })
+  }
   return deleteAgentRow(agentId, userId)
 }
 

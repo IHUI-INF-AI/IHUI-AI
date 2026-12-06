@@ -167,7 +167,7 @@ export async function deleteAgent(agentId: string, userId?: string): Promise<Age
  * 是因为表内 CHECK 要求 `deleted_at/purge_after` 同非空，这里没有回收站语义，
  * 不走那套。必须在 `deleteAgent` 之前调用 —— 删完 `market_agent_id` 就解链了。
  */
-export async function disableLinkedDefinitions(agentId: string): Promise<number> {
+export async function disableLinkedDefinitions(agentId: string): Promise<string[]> {
   const rows = await db
     .update(agentDefinitions)
     .set({ status: 'disabled', isDispatchable: false, updatedAt: new Date() })
@@ -178,7 +178,7 @@ export async function disableLinkedDefinitions(agentId: string): Promise<number>
       ),
     )
     .returning({ id: agentDefinitions.id })
-  return rows.length
+  return rows.map((row) => row.id)
 }
 
 // =============================================================================

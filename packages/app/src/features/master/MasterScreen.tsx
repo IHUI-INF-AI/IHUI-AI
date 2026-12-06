@@ -12,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { History, Plus, Send, Trash2, X } from 'lucide-react-native'
+import { History, LoaderCircle, Plus, Send, Sparkles, Trash2, X } from 'lucide-react-native'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
@@ -34,6 +34,25 @@ export interface MasterSessionSummary {
   title: string
   lastMessage: string
   updatedAt?: string
+}
+
+/**
+ * 智能体抽屉里的一行(2026-12-06)。字段与后端 /api/agent-registry/unified
+ * 的投影对齐,宿主只负责取数和删除,屏内不做二次改名。
+ */
+export interface MasterAgentSummary {
+  id: string
+  /** registry / workspace / subagent-role —— 与 Web 面板同一套来源标签 */
+  source: string
+  sourceLabel: string
+  name: string
+  description: string
+  status: string
+  /** 是否已接总管调度;null 表示这条来源不适用 */
+  dispatchable?: boolean | null
+  definitionName?: string | null
+  /** 该来源允许的动作,含 'delete' 才显示删除按钮 */
+  actions: string[]
 }
 
 /**
@@ -84,7 +103,22 @@ export interface SharedMasterScreenProps {
   originEntityId?: string | null
   /** 来源页路由(写进提示词给 AI 定位,如 /orders/12345) */
   originPathname?: string | null
+  // ── 智能体管理(2026-12-06)──
+  // Web 总管面板能看/删全部智能体,移动端此前只有聊天;这里补上同一职责:
+  // 抽屉列全部智能体,工作台条目可删(二次确认),角色/定义只看不动。
+  agents?: MasterAgentSummary[]
+  agentsLoading?: boolean
+  /** 正在删的那条 id,用于禁用按钮与显示转圈 */
+  agentDeleteBusyId?: string | null
+  /** 删除失败的回执,显示在抽屉里,不弹原生提示 */
+  agentDeleteError?: string
+  onRefreshAgents?: () => void
+  onDeleteAgent?: (agentId: string) => void
+  agentsLabel?: string
 }
+
+/** 删除动作的统一红(与 Web 面板同色);tokens 没有 danger 档,不在这里新造语义 */
+const AGENT_DELETE_COLOR = '#d9534f'
 
 const DEFAULT_WELCOME = [
   '你专心做你的,有进展或需要你拿主意的事,我会回来找你。',
@@ -106,9 +140,12 @@ function formatSessionTime(iso?: string): string {
       date.getFullYear() === now.getFullYear() &&
       date.getMonth() === now.getMonth() &&
       date.getDate() === now.getDate()
-    return new Intl.DateTimeFormat('zh-CN', sameDay
-      ? { hour: '2-digit', minute: '2-digit', hour12: false }
-      : { month: '2-digit', day: '2-digit' }).format(date)
+    return new Intl.DateTimeFormat(
+      'zh-CN',
+      sameDay
+        ? { hour: '2-digit', minute: '2-digit', hour12: false }
+        : { month: '2-digit', day: '2-digit' },
+    ).format(date)
   } catch {
     return ''
   }
@@ -140,12 +177,21 @@ export function MasterScreen({
   originPageName = null,
   originEntityId = null,
   originPathname = null,
+  agents,
+  agentsLoading = false,
+  agentDeleteBusyId = null,
+  agentDeleteError = '',
+  onRefreshAgents,
+  onDeleteAgent,
+  agentsLabel = '智能体',
 }: SharedMasterScreenProps) {
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
   const styles = useMemo(() => createMasterStyles(tk), [tk])
   const [draft, setDraft] = useState('')
   const [historyOpen, setHistoryOpen] = useState(false)
+  const [agentsOpen, setAgentsOpen] = useState(false)
+  const [agentConfirmId, setAgentConfirmId] = useState<string | null>(null)
   const [inputFocused, setInputFocused] = useState(false)
   const canSend = draft.trim().length > 0 && !sending
 
@@ -159,9 +205,24 @@ export function MasterScreen({
   const toggleHistory = () => {
     const next = !historyOpen
     setHistoryOpen(next)
+    setAgentsOpen(false)
     // 每次打开都重取:会话可能在另一台设备上刚新建过
     if (next) onRefreshSessions?.()
   }
+
+  const toggleAgents = () => {
+    const next = !agentsOpen
+    setAgentsOpen(next)
+    setHistoryOpen(false)
+    setAgentConfirmId(null)
+    // 每次打开都重取:智能体可能刚在 Web 端新建或删掉
+    if (next) onRefreshAgents?.()
+  }
+
+  /** 待确认删除的那条(按 id 取,不缓存整对象,清单变化时不会用到过期名字) */
+  const pendingAgent = agentConfirmId
+    ? ((agents ?? []).find((item) => item.id === agentConfirmId) ?? null)
+    : null
 
   /** 「订单 #12345」——有记录号才带,不带空 # 号 */
   const originLabel = originPageName
@@ -243,6 +304,53 @@ export function MasterScreen({
     )
   }
 
+  const renderAgent = ({ item }: { item: MasterAgentSummary }) => {
+    const canDelete = item.actions.includes('delete') && !!onDeleteAgent
+    const busy = item.id === agentDeleteBusyId
+    return (
+      <View style={styles.agentRow}>
+        <View style={styles.sessionBody}>
+          <Text style={styles.sessionTitle} numberOfLines={1}>
+            {item.name}
+          </Text>
+          <View style={styles.agentMetaRow}>
+            <Text style={styles.agentMeta}>{item.sourceLabel}</Text>
+            {item.dispatchable ? (
+              <View style={styles.agentBadge}>
+                <Text style={styles.agentBadgeText}>已接调度</Text>
+              </View>
+            ) : null}
+            {item.status !== 'active' ? (
+              <Text style={styles.agentMeta}>
+                {item.status === 'disabled' ? '已停用' : item.status}
+              </Text>
+            ) : null}
+          </View>
+          {item.description ? (
+            <Text style={styles.sessionPreview} numberOfLines={2}>
+              {item.description}
+            </Text>
+          ) : null}
+        </View>
+        {canDelete ? (
+          <TouchableOpacity
+            style={styles.sessionDelete}
+            onPress={() => setAgentConfirmId(item.id)}
+            disabled={busy}
+            accessibilityRole="button"
+            accessibilityLabel={`删除智能体:${item.name}`}
+          >
+            {busy ? (
+              <LoaderCircle size={14} color={tk.text.secondary} />
+            ) : (
+              <Trash2 size={14} color={AGENT_DELETE_COLOR} />
+            )}
+          </TouchableOpacity>
+        ) : null}
+      </View>
+    )
+  }
+
   const empty = (
     <View style={styles.welcome}>
       {restoring ? (
@@ -267,11 +375,22 @@ export function MasterScreen({
       style={styles.container}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
         <Text style={styles.headerTitle} numberOfLines={1}>
           {masterName}
         </Text>
+        {onRefreshAgents ? (
+          <TouchableOpacity
+            style={styles.headerAction}
+            onPress={toggleAgents}
+            accessibilityRole="button"
+            accessibilityLabel={agentsLabel}
+          >
+            <Sparkles size={14} color={tk.text.secondary} />
+            <Text style={styles.headerActionText}>{agentsLabel}</Text>
+          </TouchableOpacity>
+        ) : null}
         {onRefreshSessions ? (
           <TouchableOpacity
             style={styles.headerAction}
@@ -389,6 +508,93 @@ export function MasterScreen({
             )}
           </View>
         </>
+      ) : null}
+      {agentsOpen ? (
+        <>
+          <TouchableOpacity
+            style={styles.sheetBackdrop}
+            onPress={() => {
+              setAgentsOpen(false)
+              setAgentConfirmId(null)
+            }}
+            accessibilityRole="button"
+            accessibilityLabel="关闭智能体"
+          />
+          <View style={styles.sheet}>
+            <View style={styles.sheetHeader}>
+              <Text style={styles.sheetTitle}>我的智能体</Text>
+              <TouchableOpacity
+                style={styles.headerAction}
+                onPress={() => {
+                  setAgentsOpen(false)
+                  setAgentConfirmId(null)
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="关闭"
+              >
+                <X size={16} color={tk.text.secondary} />
+              </TouchableOpacity>
+            </View>
+            {agentDeleteError ? <Text style={styles.sheetError}>{agentDeleteError}</Text> : null}
+            {agentsLoading && (agents?.length ?? 0) === 0 ? (
+              <Text style={styles.sheetHint}>正在取智能体…</Text>
+            ) : null}
+            {!agentsLoading && (agents?.length ?? 0) === 0 ? (
+              <View style={styles.sheetEmpty}>
+                <Text style={styles.sheetEmptyText}>
+                  还没有智能体。跟总管说一句就能建一个,建好会出现在这里。
+                </Text>
+              </View>
+            ) : (
+              <FlatList
+                style={styles.sheetList}
+                contentContainerStyle={styles.sheetListContent}
+                data={agents ?? []}
+                keyExtractor={(item) => item.id}
+                renderItem={renderAgent}
+                keyboardShouldPersistTaps="handled"
+              />
+            )}
+          </View>
+        </>
+      ) : null}
+
+      {/*
+        删除二次确认 —— 自绘弹层,不依赖平台 Alert:
+        Taro 侧没有 Alert,用同一份屏才能两端行为一致(项目禁原生 confirm)。
+      */}
+      {pendingAgent ? (
+        <View style={styles.confirmMask}>
+          <View style={styles.confirmCard}>
+            <Text style={styles.confirmTitle}>删除这个智能体?</Text>
+            <Text style={styles.confirmName}>{pendingAgent.name}</Text>
+            <Text style={styles.confirmText}>
+              删除后不可恢复;它名下的调度定义会一并停用,总管不会再派活给它。
+            </Text>
+            <View style={styles.confirmRow}>
+              <TouchableOpacity
+                style={styles.confirmButton}
+                onPress={() => setAgentConfirmId(null)}
+                accessibilityRole="button"
+                accessibilityLabel="取消删除"
+              >
+                <Text style={styles.confirmButtonText}>取消</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.confirmButton, styles.confirmButtonDanger]}
+                onPress={() => {
+                  const id = agentConfirmId
+                  setAgentConfirmId(null)
+                  if (id) onDeleteAgent?.(id)
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="确认删除"
+              >
+                <Text style={styles.confirmButtonDangerText}>删除</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
       ) : null}
     </KeyboardAvoidingView>
   )

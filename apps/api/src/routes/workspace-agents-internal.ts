@@ -27,6 +27,7 @@ import {
 } from '../db/agents-queries.js'
 import { db } from '../db/index.js'
 import { createAgentDefinition } from '../services/agent-registry-service.js'
+import { broadcastAgentRegistryChange } from '../services/agent-registry-invalidation.js'
 import { AppError } from '../errors/AppError.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 
@@ -263,7 +264,15 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
       }
 
       // 先停用挂在它上面的定义（删完外键就解链找不到了），再删行。
-      const disabledDefinitions = await disableLinkedDefinitions(body.id)
+      const disabledDefinitionIds = await disableLinkedDefinitions(body.id)
+      if (disabledDefinitionIds.length > 0) {
+        // 立即广播失效，别让 ai-service 的 60s TTL 决定"删完还能不能派活"。
+        await broadcastAgentRegistryChange({
+          version: Date.now(),
+          ids: disabledDefinitionIds,
+          action: 'agent-definitions-disabled',
+        })
+      }
       const deleted = await deleteAgent(body.id, userId)
       if (!deleted) {
         return reply.status(404).send(error(404, '智能体不存在或不属于你'))
@@ -276,7 +285,7 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
             id: deleted.agentId,
             name: deleted.name,
             unlinkedDefinition: linkedDef?.name ?? null,
-            disabledDefinitions,
+            disabledDefinitions: disabledDefinitionIds.length,
           },
         }),
       )

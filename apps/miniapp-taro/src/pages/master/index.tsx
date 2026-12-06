@@ -15,6 +15,8 @@ import Taro from '@tarojs/taro'
 import { fetchApi } from '@ihui/api-client'
 import { MasterScreen as SharedMasterScreen } from '@ihui/rn-app/features/master/MasterScreen'
 import { useMasterChat } from '@ihui/rn-app/features/master/use-master-chat'
+// 智能体清单 hook 同样走 deep path:包根会把整棵 app 模块图拉进主包
+import { useMasterAgents } from '@ihui/rn-app/features/master/use-master-agents'
 import type {
   MasterChatStorage,
   MasterRequest,
@@ -48,6 +50,7 @@ const request: MasterRequest = (url, init) => fetchApi(url, init)
 export default function MasterPage() {
   const { resolvedTheme } = useTheme()
   const chat = useMasterChat({ request, stream: masterStream, storage })
+  const agents = useMasterAgents({ request })
 
   /**
    * 来源页:小程序页面栈里紧挨总管的那一页。
@@ -95,6 +98,12 @@ export default function MasterPage() {
         originPageName={origin?.pageName ?? null}
         originEntityId={origin?.entityId ?? null}
         originPathname={origin?.pathname ?? null}
+        agents={agents.items}
+        agentsLoading={agents.loading}
+        agentDeleteBusyId={agents.deletingId}
+        agentDeleteError={agents.errorText}
+        onRefreshAgents={() => void agents.refresh()}
+        onDeleteAgent={(id) => void agents.remove(id)}
       />
     </ThemeRoot>
   )

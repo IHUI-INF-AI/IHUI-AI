@@ -17,6 +17,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage'
 import { fetchApi } from '@ihui/api-client'
 import {
   MasterScreen as SharedMasterScreen,
+  useMasterAgents,
   useMasterChat,
   type MasterChatStorage,
   type MasterRequest,
@@ -43,6 +44,8 @@ export function MasterScreen() {
   const navigation = useNavigation<Nav>()
   const { resolvedTheme } = useTheme()
   const chat = useMasterChat({ request, stream: masterStream, storage })
+  // 智能体管理(2026-12-06):清单与删除走共享 hook,屏只负责画。
+  const agents = useMasterAgents({ request })
 
   /**
    * 导航栈里紧挨总管的那一页就是"用户从哪来"。取不到(栈只有总管一层)时
@@ -83,6 +86,12 @@ export function MasterScreen() {
       originPageName={origin?.pageName ?? null}
       originEntityId={origin?.entityId ?? null}
       originPathname={origin?.pathname ?? null}
+      agents={agents.items}
+      agentsLoading={agents.loading}
+      agentDeleteBusyId={agents.deletingId}
+      agentDeleteError={agents.errorText}
+      onRefreshAgents={() => void agents.refresh()}
+      onDeleteAgent={(id) => void agents.remove(id)}
     />
   )
 }
