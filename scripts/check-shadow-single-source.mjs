@@ -105,6 +105,13 @@ export const ALLOWLIST = Object.freeze([
     category: 'adapter',
     reason: '小程序 RN 兼容层:把 CSS box-shadow 解析成 RN 四元组的转换器实现,不是消费点',
   },
+  {
+    file: 'apps/desktop/src-tauri/offline/source/shell.css',
+    line: 1,
+    category: 'generated-snapshot',
+    reason:
+      '桌面离线页 CSS 快照:build-offline-page.mjs 抓取主站当时加载的全部已编译 CSS,内含 Tailwind 工具类字面投影;手改会被下次重建覆盖,消费点判据应在源样式而非快照',
+  },
   // ─── 效果光 / 内阴影(带中文豁免注释,但颜色为定档字面量,不在四类自动豁免内) ───
   {
     file: 'apps/web/app/globals.css',
