@@ -141,4 +141,9 @@ export type { TagCloudItem, TagsScreenLabels, TagsScreenProps } from './features
 // 行模型逐字段对应;只补 labels 覆盖槽(Web 在 user.sign-up.*, 移动端在 signUpPage.*)。
 export { SignUpScreen } from './features/sign-up/SignUpScreen'
 export type { SignUpRowView, SignUpStatusView, SignUpScreenLabels, SignUpScreenProps } from './features/sign-up/SignUpScreen'
+// web 收编第十七批(2026-12-06):教育域考试列表 —— 卡片指标本就同源,补 titleText / subtitleText
+// 与三枚渲染槽(renderBadge 成绩徽章 / renderExtra 最佳成绩 / renderAction 详情链接),
+// 并把次数字段的 undefined 判为「不限次数」(Web 数据面没有 attemptCount/maxAttempts)。
+export { ExamScreen } from './features/exam/ExamScreen'
+export type { ExamItem, ExamScreenProps, ExamStatus } from './features/exam/ExamScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

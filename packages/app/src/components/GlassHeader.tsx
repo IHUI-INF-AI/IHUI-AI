@@ -21,8 +21,8 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { getTokens } from '../theme/tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { getTokens, tokens as tk } from '../theme/tokens'
 import { useGlassScreenSource } from './GlassScreen'
 
 /**
@@ -284,13 +284,26 @@ function centerTitleTexts(node: ReactNode): ReactNode {
     })
   }
   if (Array.isArray(node)) return Children.toArray(node).map(centerTitleTexts)
-  if (!isValidElement(node) || node.type !== View) return node
+  if (!isViewNode(node)) return node
   const children = Children.toArray((node.props as { children?: ReactNode }).children)
   return cloneElement(
     node as ReactElement<{ children?: ReactNode }>,
     undefined,
     ...children.map(centerTitleTexts),
   )
+}
+
+/**
+ * 判断宿主 View。NativeWind 的 css-interop 会把 View 包成 `CssInterop.View`,
+ * 只比 `node.type === View` 会让嵌在标题容器里的第二层 View 停止递归,
+ * 里面的标题文本仍然靠左(真机日志同款问题)。
+ */
+function isViewNode(node: ReactNode): node is ReactElement<{ children?: ReactNode }> {
+  if (!isValidElement(node)) return false
+  if (node.type === View || node.type === 'View') return true
+  const type = node.type as unknown as { displayName?: string; name?: string }
+  const displayName = type?.displayName ?? type?.name ?? ''
+  return displayName === 'View' || /(^|\.)View$/.test(displayName)
 }
 
 function isAppScheme(value: unknown): value is 'light' | 'dark' {
@@ -350,6 +363,7 @@ const styles = StyleSheet.create({
   },
   fallbackGlass: {
     borderWidth: 1,
+    borderColor: tk.border.light,
     backdropFilter: 'blur(14px)',
     WebkitBackdropFilter: 'blur(14px)',
   } as ViewStyle,
@@ -378,7 +392,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     margin: 0,
     fontSize: rnType.subtitle.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',
   },
   subtitle: {
@@ -388,7 +402,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     marginTop: rnSpacing['2xs'],
     fontSize: rnType.label.size,
-    fontWeight: '400',
+    fontWeight: FONT_WEIGHTS.regular,
     textAlign: 'center',
   },
 })

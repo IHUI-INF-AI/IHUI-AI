@@ -10,6 +10,7 @@ import type { AnnouncementDetailItem, AnnouncementDetailScreenProps } from '../.
 
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 公告详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -46,17 +47,22 @@ export function AnnouncementDetailScreen({
     )
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{item.title}</Text>
-      </GlassHeader>
-      <View style={styles.metaRow}>
-        <Text style={styles.author}>{item.author}</Text>
-        <Text style={styles.meta}>{item.publishTime}</Text>
-      </View>
-      <Text style={styles.content}>{item.content}</Text>
-    </ScrollView>
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{item.title}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.metaRow}>
+          <Text style={styles.author}>{item.author}</Text>
+          <Text style={styles.meta}>{item.publishTime}</Text>
+        </View>
+        <Text style={styles.content}>{item.content}</Text>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

@@ -22,6 +22,7 @@ import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 生图任务状态(对齐 @ihui/api-client AigcTask['status']) */
 export type ImageGenTaskStatus = 'pending' | 'running' | 'succeeded' | 'failed'
@@ -149,19 +150,23 @@ export function ImageGenHistoryScreen({
   }
 
   return (
-    <View style={styles.container}>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('imageGen.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onCreate}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.createText}>{t('imageGen.create')}</Text>
+          </TouchableOpacity>
+        </GlassHeader>
+      }
+    >
       {/* 顶部导航行:返回 / 标题 / 生成入口(跳转由 wrapper 的 onCreate 决定) */}
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('imageGen.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onCreate}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.createText}>{t('imageGen.create')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
 
       {/* 历史/收藏双 Tab */}
       <View style={styles.tabRow}>
@@ -205,7 +210,7 @@ export function ImageGenHistoryScreen({
           renderItem={renderItem}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

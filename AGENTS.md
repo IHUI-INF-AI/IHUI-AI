@@ -291,6 +291,7 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 
 - **语义图标单一真相源由门 336 判**(`scripts/check-semantic-icons.mjs`):生成物漂移或 UI 层硬编码 Wand2/wand-sparkles 即红;改法见门体头注,应急 `HUSKY_SKIP_SEMANTIC_ICONS=1`;自查 `node scripts/check-semantic-icons.mjs --self-test`。
 - **worktree 运行面由 `check-worktree-runtime.mjs` 判**(2026-12-03 立):存量 worktree 只许收尾,新增路径不得过 commit/push;`--reap-clean` 只回收无未提交/未跟踪文件的新树,脏树不碰;档位与 runner 现值同形。
+- **空态 AI 入口覆盖由门 337 判**(`scripts/check-ai-empty-state-coverage.mjs`):web `(main)` 路由空态必须带「交给 AI」入口或显式白名单,未覆盖即红;白名单与判据在门体内单源,应急 `HUSKY_SKIP_AI_EMPTY_STATE_GUARD=1`;自查 `node scripts/check-ai-empty-state-coverage.mjs --self-test`。
 <!-- 2026-12-03 体积清偿:门名全量清单(原 299-337 行,294 枚)逐字迁入 README.md「守门门名全量清单」,门名一枚未减。 -->
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
 - **防膨胀器物存活由门判**(`scripts/check-bloat-guards-alive.mjs`):按终态符号存在性判,不判 diff;git-guardian/prune-tmp-scratch 关键机制被整份退回即红;自查 `node scripts/check-bloat-guards-alive.mjs --self-test`,无应急跳过变量,档位以 runner 现值为准。

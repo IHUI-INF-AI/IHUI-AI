@@ -25,6 +25,7 @@ import {
 } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** AI 技能列表条目(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillListItem {
@@ -91,35 +92,41 @@ export function AiSkillScreen({
   }
 
   return (
-    <View style={styles.container}>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {t('aiSkill.title')}
+          </Text>
+          {onImport ? (
+            <Tappable
+              onPress={onImport}
+              disabled={importing}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('aiSkill.importButton')}
+              accessibilityState={{ disabled: importing }}
+              // 按压反馈(2026-11-13):这里是纯 Pressable,RN 不提供默认按压态 ⇒
+              // 原来按下毫无变化,用户会以为没点上而连点。按压态由 Tappable 内部持有
+              // (2026-11-14 修正):函数形态 style 会被 cssInterop 吃掉、连整份内联样式一起丢,
+              // 故 style 只给静态档,不在这里手写 `pressed && ...`。
+              style={styles.headerAction}
+            >
+              <Text
+                style={[styles.headerActionText, importing ? styles.headerActionDisabled : null]}
+              >
+                {importing ? t('aiSkill.importing') : t('aiSkill.importButton')}
+              </Text>
+            </Tappable>
+          ) : (
+            <View style={styles.headerSidePlaceholder} />
+          )}
+        </GlassHeader>
+      }
+    >
       {/* 顶部导航行:返回 / 标题 / 占位 */}
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t('aiSkill.title')}
-        </Text>
-        {onImport ? (
-          <Tappable
-            onPress={onImport}
-            disabled={importing}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('aiSkill.importButton')}
-            accessibilityState={{ disabled: importing }}
-            // 按压反馈(2026-11-13):这里是纯 Pressable,RN 不提供默认按压态 ⇒
-            // 原来按下毫无变化,用户会以为没点上而连点。按压态由 Tappable 内部持有
-            // (2026-11-14 修正):函数形态 style 会被 cssInterop 吃掉、连整份内联样式一起丢,
-            // 故 style 只给静态档,不在这里手写 `pressed && ...`。
-            style={styles.headerAction}
-          >
-            <Text style={[styles.headerActionText, importing ? styles.headerActionDisabled : null]}>
-              {importing ? t('aiSkill.importing') : t('aiSkill.importButton')}
-            </Text>
-          </Tappable>
-        ) : (
-          <View style={styles.headerSidePlaceholder} />
-        )}
-      </GlassHeader>
 
       {error ? (
         <ErrorState
@@ -177,7 +184,7 @@ export function AiSkillScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

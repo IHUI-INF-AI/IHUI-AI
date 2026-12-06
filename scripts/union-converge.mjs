@@ -279,14 +279,17 @@ const GIT_TIMEOUT = 300000
 const GIT_IDENTITY = ['-c', 'user.name=智汇AGI社区', '-c', 'user.email=ok502319984@gmail.com']
 
 function git(args, cwd = ROOT, input) {
+  // 根治(2026-09-30):本机交互会话下 Node 给子进程建 stdin 管道会 EBUSY(与父进程自身
+  // stdin 形态无关,managed/system 两个 node 都中;stdout/stderr 管道正常)。git 绝大多数
+  // 调用不消费 stdin ⇒ 无 input 时 stdin 设 ignore;带 input(--stdin 类)必须保住管道。
+  // 取值先落到具名变量再以简写传入:守门 193 只认 options 内的 stdio 属性名/简写,
+  // 三元表达式写在属性值位置会被记成“判不出”(不是违规),具名化后静态可读、行为不变。
+  const stdio = input ? ['pipe', 'pipe', 'pipe'] : ['ignore', 'pipe', 'pipe']
   return execFileSync(GIT, ['-c', 'safe.directory=*', '-c', 'core.quotepath=false', ...GIT_IDENTITY, ...args], {
     cwd,
     input,
     encoding: 'utf8',
-    // 根治(2026-09-30):本机交互会话下 Node 给子进程建 stdin 管道会 EBUSY(与父进程自身
-    // stdin 形态无关,managed/system 两个 node 都中;stdout/stderr 管道正常)。git 绝大多数
-    // 调用不消费 stdin ⇒ 无 input 时 stdin 设 ignore;带 input(--stdin 类)必须保住管道。
-    stdio: input ? ['pipe', 'pipe', 'pipe'] : ['ignore', 'pipe', 'pipe'],
+    stdio,
     windowsHide: true, // §5b:漏此参数在守护/钩子派生下必弹控制台窗
     timeout: GIT_TIMEOUT,
     maxBuffer: 512 * 1048576,

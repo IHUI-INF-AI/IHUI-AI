@@ -21,6 +21,7 @@ import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -192,17 +193,20 @@ export function VideoPlayerScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {showHeader ? (
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {title ?? ''}
-          </Text>
-          <View style={styles.headerSpacer} />
-        </GlassHeader>
-      ) : null}
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        showHeader ? (
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.headerTitle} numberOfLines={1}>
+              {title ?? ''}
+            </Text>
+            <View style={styles.headerSpacer} />
+          </GlassHeader>
+        ) : null
+      }
+    >
       {showPlayerSlot ? (
         (playerContent ?? (
           <View style={styles.noUrlBox}>
@@ -404,7 +408,7 @@ export function VideoPlayerScreen({
           </View>
         </Modal>
       ) : null}
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -499,6 +503,8 @@ function createStyles(tk: AppThemeTokens) {
     tabRow: {
       flexDirection: 'row',
       alignItems: 'center',
+      borderBottomWidth: StyleSheet.hairlineWidth,
+      borderBottomColor: tk.border.light,
     },
     tabItem: { flex: 1, alignItems: 'center', paddingVertical: rnSpacing.md },
     tabLabel: { fontSize: rnType.body.size, color: tk.text.secondary },

@@ -10,6 +10,7 @@ import type { SettingsAccountScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -38,53 +39,58 @@ export function SettingsAccountScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('settingsAccount.title')}</Text>
-      </GlassHeader>
-      <Text style={styles.label}>{t('settingsAccount.name')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={account.name}
-        onChangeText={onNameChange}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <Text style={styles.label}>{t('settingsAccount.email')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={account.email}
-        onChangeText={onEmailChange}
-        keyboardType="email-address"
-        autoCapitalize="none"
-        placeholderTextColor={tk.text.secondary}
-      />
-      <Text style={styles.label}>{t('settingsAccount.phone')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={account.phone}
-        onChangeText={onPhoneChange}
-        keyboardType="phone-pad"
-        placeholderTextColor={tk.text.secondary}
-      />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {toast ? <Text style={styles.toast}>{toast}</Text> : null}
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.saveBtn, saving && styles.btnDisabled]}
-        onPress={onSave}
-        disabled={saving}
-      >
-        {saving ? (
-          <ActivityIndicator color={tk.brandAccent.foreground} />
-        ) : (
-          <Text style={styles.saveText}>{t('settingsAccount.save')}</Text>
-        )}
-      </TouchableOpacity>
-    </ScrollView>
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('settingsAccount.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>{t('settingsAccount.name')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={account.name}
+          onChangeText={onNameChange}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <Text style={styles.label}>{t('settingsAccount.email')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={account.email}
+          onChangeText={onEmailChange}
+          keyboardType="email-address"
+          autoCapitalize="none"
+          placeholderTextColor={tk.text.secondary}
+        />
+        <Text style={styles.label}>{t('settingsAccount.phone')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={account.phone}
+          onChangeText={onPhoneChange}
+          keyboardType="phone-pad"
+          placeholderTextColor={tk.text.secondary}
+        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {toast ? <Text style={styles.toast}>{toast}</Text> : null}
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.saveBtn, saving && styles.btnDisabled]}
+          onPress={onSave}
+          disabled={saving}
+        >
+          {saving ? (
+            <ActivityIndicator color={tk.brandAccent.foreground} />
+          ) : (
+            <Text style={styles.saveText}>{t('settingsAccount.save')}</Text>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

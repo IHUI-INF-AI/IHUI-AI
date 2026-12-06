@@ -7189,7 +7189,22 @@
     "loadFailed": "불러오기 실패",
     "removeConfirm": "\"{name}\"을(를) 삭제할까요?",
     "fileCount": "{count}개 파일",
-    "memberCount": "{count}명의 멤버"
+    "memberCount": "{count}명의 멤버",
+    "plan": {
+      "title": "업로드 실패 복구",
+      "stepReload": "파일 목록 다시 불러오기",
+      "stepReupload": "“{name}” 다시 업로드",
+      "stepRefresh": "파일 목록 새로 고침",
+      "run": "복구 계획 실행",
+      "running": "실행 중...",
+      "stepRead": "읽기",
+      "stepWrite": "쓰기",
+      "done": "복구 완료",
+      "rolledBack": "롤백됨(중간 파일 없음)",
+      "rollbackFailed": "롤백 실패, 업로드된 파일을 확인하세요",
+      "confirmTitle": "복구 계획을 실행할까요?",
+      "confirmDesc": "쓰기 단계 {count}개를 실행하며 실패 시 자동 롤백합니다. 계속할까요?"
+    }
   },
   "eduGradeTrend": {
     "title": "성적 추이",

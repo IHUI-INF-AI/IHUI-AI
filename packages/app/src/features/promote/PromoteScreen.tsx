@@ -16,6 +16,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { PromoteStatus, PromoteInfo, PromoteInviteRecord, PromoteScreenProps }
 
@@ -70,111 +71,118 @@ export function PromoteScreen({
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+          <Text style={styles.title}>{t('promote.title')}</Text>
+          <Text style={styles.subtitle}>{t('promote.subtitle')}</Text>
+        </GlassHeader>
+      }
     >
-      <GlassHeader>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{t('promote.title')}</Text>
-        <Text style={styles.subtitle}>{t('promote.subtitle')}</Text>
-      </GlassHeader>
-
-      {info ? (
-        <>
-          <View style={styles.statsCard}>
-            <View style={styles.statsRow}>
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>{info.inviteCount}</Text>
-                <Text style={styles.statLabel}>{t('promote.inviteCount')}</Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>{info.activeCount}</Text>
-                <Text style={styles.statLabel}>{t('promote.activeCount')}</Text>
-              </View>
-              <View style={styles.statItem}>
-                <Text style={styles.statValue}>¥{info.totalEarnings}</Text>
-                <Text style={styles.statLabel}>{t('promote.totalEarnings')}</Text>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        {info ? (
+          <>
+            <View style={styles.statsCard}>
+              <View style={styles.statsRow}>
+                <View style={styles.statItem}>
+                  <Text style={styles.statValue}>{info.inviteCount}</Text>
+                  <Text style={styles.statLabel}>{t('promote.inviteCount')}</Text>
+                </View>
+                <View style={styles.statItem}>
+                  <Text style={styles.statValue}>{info.activeCount}</Text>
+                  <Text style={styles.statLabel}>{t('promote.activeCount')}</Text>
+                </View>
+                <View style={styles.statItem}>
+                  <Text style={styles.statValue}>¥{info.totalEarnings}</Text>
+                  <Text style={styles.statLabel}>{t('promote.totalEarnings')}</Text>
+                </View>
               </View>
             </View>
-          </View>
 
-          <View style={styles.linkCard}>
-            <Text style={styles.linkLabel}>{t('promote.referralLink')}</Text>
-            <Text style={styles.linkText} numberOfLines={1}>
-              {info.referralLink}
-            </Text>
-            <View style={styles.linkActions}>
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={[styles.linkBtn, styles.copyBtn]}
-                onPress={onCopy}
-              >
-                <Text style={styles.copyBtnText}>
-                  {copied ? t('promote.copySuccess') : t('promote.copyLink')}
-                </Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={[styles.linkBtn, styles.shareBtn]}
-                onPress={onShare}
-              >
-                <Text style={styles.linkBtnText}>{t('promote.shareBtn')}</Text>
-              </TouchableOpacity>
+            <View style={styles.linkCard}>
+              <Text style={styles.linkLabel}>{t('promote.referralLink')}</Text>
+              <Text style={styles.linkText} numberOfLines={1}>
+                {info.referralLink}
+              </Text>
+              <View style={styles.linkActions}>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={[styles.linkBtn, styles.copyBtn]}
+                  onPress={onCopy}
+                >
+                  <Text style={styles.copyBtnText}>
+                    {copied ? t('promote.copySuccess') : t('promote.copyLink')}
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={[styles.linkBtn, styles.shareBtn]}
+                  onPress={onShare}
+                >
+                  <Text style={styles.linkBtnText}>{t('promote.shareBtn')}</Text>
+                </TouchableOpacity>
+              </View>
+              <Text style={styles.codeText}>
+                {t('promote.referralCode')}: {info.referralCode}
+              </Text>
             </View>
-            <Text style={styles.codeText}>
-              {t('promote.referralCode')}: {info.referralCode}
-            </Text>
-          </View>
 
-          <Text style={styles.sectionTitle}>{t('promote.rules')}</Text>
-          <View style={styles.rulesCard}>
-            {info.rules.length === 0 ? (
-              <Text style={styles.emptyText}>{t('promote.empty')}</Text>
-            ) : (
-              info.rules.map((rule, idx) => (
-                <Text key={idx} style={styles.ruleText}>
-                  • {rule}
-                </Text>
-              ))
-            )}
-          </View>
+            <Text style={styles.sectionTitle}>{t('promote.rules')}</Text>
+            <View style={styles.rulesCard}>
+              {info.rules.length === 0 ? (
+                <Text style={styles.emptyText}>{t('promote.empty')}</Text>
+              ) : (
+                info.rules.map((rule, idx) => (
+                  <Text key={idx} style={styles.ruleText}>
+                    • {rule}
+                  </Text>
+                ))
+              )}
+            </View>
 
-          <Text style={styles.sectionTitle}>{t('promote.inviteRecords')}</Text>
-          <View style={styles.recordsList}>
-            {records.length === 0 ? (
-              <EmptyState title={t('promote.empty')} colorScheme={colorScheme} />
-            ) : (
-              records.map((item) => (
-                <View key={item.id} style={styles.recordCard}>
-                  <View style={styles.recordInfo}>
-                    <Text style={styles.recordName} numberOfLines={1}>
-                      {item.nickname}
-                    </Text>
-                    <Text style={styles.recordDate}>{item.joinDate}</Text>
-                  </View>
-                  <View style={styles.recordRight}>
-                    <Text style={styles.recordContribution}>+¥{item.contribution}</Text>
-                    <View
-                      style={[styles.recordStatus, item.status === 'active' && styles.statusActive]}
-                    >
-                      <Text style={styles.recordStatusText}>{t(STATUS_KEYS[item.status])}</Text>
+            <Text style={styles.sectionTitle}>{t('promote.inviteRecords')}</Text>
+            <View style={styles.recordsList}>
+              {records.length === 0 ? (
+                <EmptyState title={t('promote.empty')} colorScheme={colorScheme} />
+              ) : (
+                records.map((item) => (
+                  <View key={item.id} style={styles.recordCard}>
+                    <View style={styles.recordInfo}>
+                      <Text style={styles.recordName} numberOfLines={1}>
+                        {item.nickname}
+                      </Text>
+                      <Text style={styles.recordDate}>{item.joinDate}</Text>
+                    </View>
+                    <View style={styles.recordRight}>
+                      <Text style={styles.recordContribution}>+¥{item.contribution}</Text>
+                      <View
+                        style={[
+                          styles.recordStatus,
+                          item.status === 'active' && styles.statusActive,
+                        ]}
+                      >
+                        <Text style={styles.recordStatusText}>{t(STATUS_KEYS[item.status])}</Text>
+                      </View>
                     </View>
                   </View>
-                </View>
-              ))
-            )}
-          </View>
+                ))
+              )}
+            </View>
 
-          {error ? <Text style={styles.errorText}>{error}</Text> : null}
-        </>
-      ) : null}
-    </ScrollView>
+            {error ? <Text style={styles.errorText}>{error}</Text> : null}
+          </>
+        ) : null}
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

@@ -22,6 +22,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { KnowledgePlanetScreenProps } from '@ihui/types'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 export type { KnowledgePlanetScreenProps }
 
 export function KnowledgePlanetScreen({
@@ -44,11 +45,15 @@ export function KnowledgePlanetScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('knowledgePlanet.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('knowledgePlanet.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {planet ? (
         <View style={styles.planetCard}>
           <View style={styles.planetIcon}>
@@ -122,7 +127,7 @@ export function KnowledgePlanetScreen({
           )}
         </View>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

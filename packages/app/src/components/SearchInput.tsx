@@ -108,6 +108,8 @@ const WEB_CONTAINER_GEOMETRY: ViewStyle = {
   paddingHorizontal: CONTAINER_PADDING_HORIZONTAL,
   borderRadius: rnRadiusFor.control,
   borderWidth: CONTAINER_BORDER_WIDTH,
+  // web 端几何兜底对象排在主题色之前合并;基础色显式写 transparent,实际描边由调用点主题色覆盖。
+  borderColor: 'transparent',
   gap: CONTAINER_GAP,
 }
 const WEB_INPUT_STYLE: TextStyle = {
@@ -211,8 +213,8 @@ export function SearchInput({
     <View
       style={[
         styles.container,
-        { backgroundColor: tokens.surface.muted, borderColor: tokens.stroke.default },
         Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
+        { backgroundColor: tokens.surface.muted, borderColor: tokens.stroke.default },
         containerStyle,
         // 聚焦描边走 WRAP 唯一实现 useWrapFocus(墨档:亮纯黑/暗纯白,换色不换宽)——
         // 它是 AGENTS §4「描边不得取墨档」唯一例外位的取值出口,本站点不再自己挑 brand 色值。

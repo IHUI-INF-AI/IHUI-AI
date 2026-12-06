@@ -4,13 +4,14 @@
 
 import { useMemo, useState } from 'react'
 import { BookOpen, FileText, Globe, Shield } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
+import { ScrollView, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { LegalDocScreen, type LegalDocSection, type LegalDocTagGroup } from './LegalDocScreen'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 法律文档四入口(web /legal/* 四路由,顺序对齐 web layout NAV_ITEMS)。 */
 export type LegalDocKind = 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms'
@@ -136,11 +137,15 @@ export function LegalDocsHubScreen({
   const [doc, setDoc] = useState<LegalDocKind>(initialDoc)
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('legal.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle}>{t('legal.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -181,7 +186,7 @@ export function LegalDocsHubScreen({
         groups={doc === 'supportedRegions' ? buildRegionsGroups(t) : undefined}
         onBack={onBack}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

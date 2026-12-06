@@ -11,6 +11,7 @@ import type { CourseAnnexItem, CourseAnnexScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 课程附件共享屏 — props 注入式跨端组件 */
 export type { CourseAnnexItem, CourseAnnexScreenProps }
@@ -36,12 +37,15 @@ export function CourseAnnexScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('courseAnnex.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('courseAnnex.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -82,7 +86,7 @@ export function CourseAnnexScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

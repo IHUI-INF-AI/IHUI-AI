@@ -12,6 +12,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { SkillMarketDetailScreenProps, SkillMarketEntryView }
 
@@ -136,8 +137,7 @@ export function SkillMarketDetailScreen({
   const updated = formatDate(entry.updatedAt)
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.titleRow}>
           <View style={styles.iconBox}>
@@ -212,7 +212,7 @@ export function SkillMarketDetailScreen({
           </>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

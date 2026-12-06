@@ -59,6 +59,7 @@ export default function ProjectDetailPage() {
     isLoading: filesLoading,
     isError: filesError,
     error: filesErr,
+    refetch: refetchFiles,
   } = useQuery({
     queryKey: ['workspace', 'files', projectId],
     queryFn: () => fetchFiles(projectId),
@@ -66,6 +67,9 @@ export default function ProjectDetailPage() {
   })
 
   const [uploading, setUploading] = React.useState(false)
+  // 失败的上传文件必须留住:AI 修复计划要拿它重传,用户不该重新选一次文件
+  const [failedUpload, setFailedUpload] = React.useState<File | null>(null)
+  const lastRetriedFileId = React.useRef<string | null>(null)
   const [downloadingId, setDownloadingId] = React.useState<string | null>(null)
   const [convertingId, setConvertingId] = React.useState<string | null>(null)
   const [convertError, setConvertError] = React.useState<string>()
@@ -91,13 +95,36 @@ export default function ProjectDetailPage() {
 
   const handleFiles = async (fileList: File[]) => {
     setUploading(true)
+    setFailedUpload(null)
+    let current: File | null = null
     try {
-      for (const file of fileList) await uploadMutation.mutateAsync(file)
+      for (const file of fileList) {
+        current = file
+        await uploadMutation.mutateAsync(file)
+      }
+      setFailedUpload(null)
     } catch {
-      // 错误已通过 mutation 状态暴露
+      // 错误已通过 mutation 状态暴露;这里只记住是哪一枚文件失败,供 AI 修复计划重传
+      setFailedUpload(current)
     } finally {
       setUploading(false)
     }
+  }
+
+  const retryFailedUpload = async () => {
+    if (!failedUpload) throw new Error(t('uploadFailed'))
+    const uploaded = await uploadMutation.mutateAsync(failedUpload)
+    lastRetriedFileId.current = uploaded.id
+    setFailedUpload(null)
+    await refetchFiles()
+  }
+
+  const rollbackRetriedUpload = async () => {
+    const id = lastRetriedFileId.current
+    if (!id) return
+    await removeFile(id)
+    lastRetriedFileId.current = null
+    await refetchFiles()
   }
 
   const handleDownload = async (file: FileItem) => {
@@ -187,6 +214,10 @@ export default function ProjectDetailPage() {
         uploadErrorMessage={
           uploadMutation.isError ? (uploadMutation.error as Error)?.message : undefined
         }
+        failedUploadName={failedUpload?.name}
+        onRetryUpload={retryFailedUpload}
+        onRollbackUpload={rollbackRetriedUpload}
+        onRefreshFiles={() => refetchFiles().then(() => undefined)}
         deleteErrorMessage={
           deleteMutation.isError ? (deleteMutation.error as Error)?.message : undefined
         }

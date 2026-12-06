@@ -37,6 +37,12 @@ export function ExamScreen({
   onBack,
   onRetry,
   colorScheme = 'light',
+  titleText,
+  subtitleText,
+  renderBadge,
+  renderExtra,
+  renderAction,
+  hideAttempts = false,
 }: ExamScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -84,8 +90,8 @@ export function ExamScreen({
       header={
         <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('exam.title')}</Text>
-          <Text style={styles.subtitle}>{t('exam.subtitle')}</Text>
+          <Text style={styles.title}>{titleText ?? t('exam.title')}</Text>
+          <Text style={styles.subtitle}>{subtitleText ?? t('exam.subtitle')}</Text>
         </GlassHeader>
       }
     >
@@ -102,20 +108,25 @@ export function ExamScreen({
         renderItem={({ item }) => {
           const status = getStatus(item)
           const sc = statusStyle(status)
-          const canStart =
-            status === 'inProgress' &&
-            (item.maxAttempts === 0 || item.attemptCount < item.maxAttempts)
+          // hideAttempts:宿主数据面没有次数字段(Web)⇒ 不渲染该行,也不能把 0 当成已用完
+          const attemptCount = item.attemptCount
+          const maxAttempts = item.maxAttempts
+          const canStart = status === 'inProgress' && (maxAttempts === 0 || attemptCount < maxAttempts)
           return (
             <View style={styles.card}>
               <View style={styles.cardHead}>
                 <Text style={styles.cardTitle} numberOfLines={2}>
                   {item.title}
                 </Text>
-                <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
-                  <Text style={[styles.statusText, { color: sc.text }]}>
-                    {t(statusKey(status))}
-                  </Text>
-                </View>
+                {renderBadge ? (
+                  renderBadge(item)
+                ) : (
+                  <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
+                    <Text style={[styles.statusText, { color: sc.text }]}>
+                      {t(statusKey(status))}
+                    </Text>
+                  </View>
+                )}
               </View>
               {item.description ? (
                 <Text style={styles.cardDesc} numberOfLines={2}>
@@ -137,9 +148,11 @@ export function ExamScreen({
                 <Text style={styles.metaText}>
                   {t('exam.questionCountLabel')}:{item.questionCount}
                 </Text>
-                <Text style={styles.metaText}>
-                  {t('exam.attempts')}:{item.attemptCount}/{item.maxAttempts || '∞'}
-                </Text>
+                {hideAttempts ? null : (
+                  <Text style={styles.metaText}>
+                    {t('exam.attempts')}:{attemptCount}/{maxAttempts || '∞'}
+                  </Text>
+                )}
               </View>
               {item.startTime ? (
                 <Text style={styles.metaText}>
@@ -151,16 +164,21 @@ export function ExamScreen({
                   {t('exam.end')}:{item.endTime}
                 </Text>
               ) : null}
+              {renderExtra ? renderExtra(item) : null}
               <View style={styles.actionRow}>
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
-                  onPress={() => onStart(item)}
-                  disabled={!canStart}
-                  activeOpacity={0.7}
-                >
-                  <Text style={styles.startBtnText}>{t('eduExamListPage.start')}</Text>
-                </TouchableOpacity>
+                {renderAction ? (
+                  renderAction(item, canStart)
+                ) : (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
+                    onPress={() => onStart(item)}
+                    disabled={!canStart}
+                    activeOpacity={0.7}
+                  >
+                    <Text style={styles.startBtnText}>{t('eduExamListPage.start')}</Text>
+                  </TouchableOpacity>
+                )}
               </View>
             </View>
           )

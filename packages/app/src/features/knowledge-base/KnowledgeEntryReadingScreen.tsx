@@ -24,6 +24,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type {
   KnowledgeEntryArticle,
@@ -138,8 +139,7 @@ export function KnowledgeEntryReadingScreen({
   const tags = article.tags ?? []
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{article.title}</Text>
         {article.summary ? <Text style={styles.summary}>{article.summary}</Text> : null}
@@ -250,7 +250,7 @@ export function KnowledgeEntryReadingScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

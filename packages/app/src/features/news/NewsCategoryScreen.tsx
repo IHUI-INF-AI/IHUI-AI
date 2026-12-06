@@ -26,6 +26,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
 export type { NewsCategoryArticle, NewsCategoryScreenProps }
@@ -135,8 +136,7 @@ export function NewsCategoryScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <FlatList<NewsCategoryArticle>
         data={items}
         keyExtractor={(item) => item.id}
@@ -224,7 +224,7 @@ export function NewsCategoryScreen({
           </PressableCard>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

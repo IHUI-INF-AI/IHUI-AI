@@ -11,6 +11,7 @@ import type { CourseCatalogItem, CourseCatalogScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 课程目录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CourseCatalogItem, CourseCatalogScreenProps }
@@ -35,12 +36,15 @@ export function CourseCatalogScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('courseCatalog.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('courseCatalog.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -71,7 +75,7 @@ export function CourseCatalogScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

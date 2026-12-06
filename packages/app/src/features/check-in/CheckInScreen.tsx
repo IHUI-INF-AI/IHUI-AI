@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 签到/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CheckInDay, CheckInInfo, CheckInScreenProps }
@@ -56,83 +57,87 @@ export function CheckInScreen({
   }
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('checkIn.title')}</Text>
+          <Text style={styles.subtitle}>{t('checkIn.subtitle')}</Text>
+        </GlassHeader>
+      }
     >
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('checkIn.title')}</Text>
-        <Text style={styles.subtitle}>{t('checkIn.subtitle')}</Text>
-      </GlassHeader>
-
-      {info ? (
-        <>
-          <View style={styles.statsCard}>
-            <View style={styles.statsRow}>
-              <View style={styles.statsCol}>
-                <Text style={styles.statsValue}>{info.streak}</Text>
-                <Text style={styles.statsLabel}>{t('checkIn.streak')}</Text>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        {info ? (
+          <>
+            <View style={styles.statsCard}>
+              <View style={styles.statsRow}>
+                <View style={styles.statsCol}>
+                  <Text style={styles.statsValue}>{info.streak}</Text>
+                  <Text style={styles.statsLabel}>{t('checkIn.streak')}</Text>
+                </View>
+                <View style={styles.statsCol}>
+                  <Text style={styles.statsValue}>{info.monthlyDays}</Text>
+                  <Text style={styles.statsLabel}>{t('checkIn.monthlyDays')}</Text>
+                </View>
+                <View style={styles.statsCol}>
+                  <Text style={styles.statsValue}>{info.totalDays}</Text>
+                  <Text style={styles.statsLabel}>{t('checkIn.totalDays')}</Text>
+                </View>
               </View>
-              <View style={styles.statsCol}>
-                <Text style={styles.statsValue}>{info.monthlyDays}</Text>
-                <Text style={styles.statsLabel}>{t('checkIn.monthlyDays')}</Text>
-              </View>
-              <View style={styles.statsCol}>
-                <Text style={styles.statsValue}>{info.totalDays}</Text>
-                <Text style={styles.statsLabel}>{t('checkIn.totalDays')}</Text>
-              </View>
-            </View>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
-              onPress={onSign}
-              disabled={info.todaySigned || signing}
-              activeOpacity={0.7}
-            >
-              <Text style={[styles.signBtnText, info.todaySigned && styles.signBtnTextDisabled]}>
-                {signing
-                  ? t('common.loading')
-                  : info.todaySigned
-                    ? t('checkIn.checkedIn')
-                    : `${t('checkIn.checkInBtn')} +${info.todayReward}`}
-              </Text>
-            </TouchableOpacity>
-          </View>
-
-          <Text style={styles.calendarTitle}>{t('checkIn.calendar')}</Text>
-          <View style={styles.calendarGrid}>
-            {info.calendar.map((day) => (
-              <View
-                key={day.date}
-                style={[
-                  styles.calendarCell,
-                  day.signed ? styles.calendarCellSigned : styles.calendarCellUnsigned,
-                ]}
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={[styles.signBtn, info.todaySigned && styles.signBtnDisabled]}
+                onPress={onSign}
+                disabled={info.todaySigned || signing}
+                activeOpacity={0.7}
               >
-                <Text
+                <Text style={[styles.signBtnText, info.todaySigned && styles.signBtnTextDisabled]}>
+                  {signing
+                    ? t('common.loading')
+                    : info.todaySigned
+                      ? t('checkIn.checkedIn')
+                      : `${t('checkIn.checkInBtn')} +${info.todayReward}`}
+                </Text>
+              </TouchableOpacity>
+            </View>
+
+            <Text style={styles.calendarTitle}>{t('checkIn.calendar')}</Text>
+            <View style={styles.calendarGrid}>
+              {info.calendar.map((day) => (
+                <View
+                  key={day.date}
                   style={[
-                    styles.calendarDate,
-                    day.signed ? styles.calendarDateSigned : styles.calendarDateUnsigned,
+                    styles.calendarCell,
+                    day.signed ? styles.calendarCellSigned : styles.calendarCellUnsigned,
                   ]}
                 >
-                  {day.date.slice(-2)}
-                </Text>
-                {day.signed ? (
-                  <Check size={14} color={tk.surface.light} strokeWidth={3} />
-                ) : (
-                  <Text style={styles.calendarMarkReward}>+{day.reward}</Text>
-                )}
-              </View>
-            ))}
-          </View>
+                  <Text
+                    style={[
+                      styles.calendarDate,
+                      day.signed ? styles.calendarDateSigned : styles.calendarDateUnsigned,
+                    ]}
+                  >
+                    {day.date.slice(-2)}
+                  </Text>
+                  {day.signed ? (
+                    <Check size={14} color={tk.surface.light} strokeWidth={3} />
+                  ) : (
+                    <Text style={styles.calendarMarkReward}>+{day.reward}</Text>
+                  )}
+                </View>
+              ))}
+            </View>
 
-          {error ? <Text style={styles.errorInline}>{error}</Text> : null}
-        </>
-      ) : (
-        <EmptyState title={t('checkIn.empty')} colorScheme={colorScheme} />
-      )}
-    </ScrollView>
+            {error ? <Text style={styles.errorInline}>{error}</Text> : null}
+          </>
+        ) : (
+          <EmptyState title={t('checkIn.empty')} colorScheme={colorScheme} />
+        )}
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

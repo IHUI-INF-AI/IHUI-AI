@@ -11,6 +11,7 @@ import type { CertListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 证书列表共享屏 — props 注入式跨端组件 */
 export type { CertListScreenProps }
@@ -30,11 +31,15 @@ export function CertListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('student.myCertsTitle')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('student.myCertsTitle')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.errorBar}>{error}</Text> : null}
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -68,7 +73,7 @@ export function CertListScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

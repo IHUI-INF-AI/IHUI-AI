@@ -76,7 +76,10 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/position: 'absolute'/)
     expect(src).toMatch(/onLayout=\{onHeaderLayout\}/)
     expect(src).toMatch(/paddingTop: baseTop \+ extraTop/)
-    expect(src).toMatch(/before\.length === 0 \? headerHeight : 0/)
+    expect(src).toMatch(/before\.length === 0 \? effectiveHeaderHeight : 0/)
+    // 条件页头(沉浸播放/宿主已带导航栏)传 null 时不能凭 56 预留出一条空白。
+    expect(src).toMatch(/const hasHeader = header !== null/)
+    expect(src).toMatch(/const effectiveHeaderHeight = hasHeader \? headerHeight : 0/)
     // 只写 paddingVertical 的页也要保留原来的上内边距,不能被统一组件吃掉。
     expect(src).toMatch(/flat\.paddingVertical/)
     expect(src).toMatch(/node\.type !== ScrollView && node\.type !== FlatList/)
@@ -103,7 +106,7 @@ describe('统一页头布局', () => {
     expect(headerCalls).toBeGreaterThanOrEqual(200)
 
     const glassScreens = screens.filter((file) => read(file).includes('<GlassScreen'))
-    expect(glassScreens.length).toBeGreaterThanOrEqual(95)
+    expect(glassScreens.length).toBeGreaterThanOrEqual(256)
 
     for (const file of [
       'packages/app/src/features/about/AboutScreen.tsx',

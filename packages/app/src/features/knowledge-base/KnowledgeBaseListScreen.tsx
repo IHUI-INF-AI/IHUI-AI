@@ -39,6 +39,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
@@ -124,15 +125,19 @@ export function KnowledgeBaseListScreen({
   ]
 
   return (
-    <View style={styles.container}>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {t('knowledgeBase.title')}
+          </Text>
+          <View style={styles.headerSpacer} />
+        </GlassHeader>
+      }
+    >
       {/* header 常驻:加载/错误也不连导航一起消失 */}
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t('knowledgeBase.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </GlassHeader>
 
       {showSkeleton ? (
         <ScreenSkeleton variant="card" count={SKELETON_COUNT} colorScheme={colorScheme} />
@@ -253,7 +258,7 @@ export function KnowledgeBaseListScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

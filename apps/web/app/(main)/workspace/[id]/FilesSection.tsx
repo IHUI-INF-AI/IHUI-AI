@@ -20,6 +20,11 @@ interface Props {
   filesErr: unknown
   uploading: boolean
   uploadErrorMessage?: string
+  /** 上传失败时保留的文件名与重试/回滚入口:AI 修复计划靠它们串「刷新→重传→刷新」 */
+  failedUploadName?: string
+  onRetryUpload?: () => Promise<void>
+  onRollbackUpload?: () => Promise<void>
+  onRefreshFiles?: () => Promise<void>
   deleteErrorMessage?: string
   downloadingId: string | null
   onFiles: (files: File[]) => void
@@ -39,6 +44,10 @@ export function FilesSection({
   filesErr,
   uploading,
   uploadErrorMessage,
+  failedUploadName,
+  onRetryUpload,
+  onRollbackUpload,
+  onRefreshFiles,
   deleteErrorMessage,
   downloadingId,
   onFiles,
@@ -66,6 +75,36 @@ export function FilesSection({
           {/* O38:上传失败不是死胡同 —— 页内 AI 诊断给「原因 + 下一步」;已登录自动发起 */}
           <AiDiagnosisCard
             ctx={{ channel: 'upload', errorCode: 'failed', errorText: uploadErrorMessage }}
+            plan={
+              failedUploadName && onRetryUpload && onRollbackUpload && onRefreshFiles
+                ? {
+                    id: 'workspace-upload-retry',
+                    title: `重新上传「${failedUploadName}」`,
+                    steps: [
+                      {
+                        id: 'reload-files',
+                        label: '刷新文件列表',
+                        kind: 'read',
+                        run: onRefreshFiles,
+                      },
+                      {
+                        id: 'retry-upload',
+                        label: `重新上传「${failedUploadName}」`,
+                        kind: 'write',
+                        run: onRetryUpload,
+                        // 重传成功后才写回 id;后续步失败时把这份新文件删掉,避免留下半截结果
+                        rollback: onRollbackUpload,
+                      },
+                      {
+                        id: 'reload-files-after',
+                        label: '刷新文件列表',
+                        kind: 'read',
+                        run: onRefreshFiles,
+                      },
+                    ],
+                  }
+                : undefined
+            }
           />
         </div>
       )}
@@ -78,7 +117,11 @@ export function FilesSection({
             {(filesErr as Error)?.message}
           </div>
           <AiDiagnosisCard
-            ctx={{ channel: 'list', errorCode: 'files_load_failed', errorText: (filesErr as Error)?.message }}
+            ctx={{
+              channel: 'list',
+              errorCode: 'files_load_failed',
+              errorText: (filesErr as Error)?.message,
+            }}
           />
         </div>
       ) : filesLoading ? (

@@ -22,6 +22,7 @@ import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 收藏/历史列表行 — 由 wrapper 从 GET /api/ai-world/{favorites|history} 的 list 行映射 */
 export interface AiWorldCollectionRow {
@@ -143,8 +144,7 @@ export function AiWorldCollectionScreen({
   const Icon = variant === 'favorites' ? Star : Clock
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -194,7 +194,7 @@ export function AiWorldCollectionScreen({
           </TouchableOpacity>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

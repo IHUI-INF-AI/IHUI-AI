@@ -19,6 +19,7 @@ import type { LecturerProfileScreenProps, LiveLecturerChannelItem } from '@ihui/
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import {
   EmptyState,
   ErrorState,
@@ -77,39 +78,35 @@ export function LecturerProfileScreen({
 
   if (loading && !lecturer) {
     return (
-      <View style={styles.container}>
-        {backRow}
+      <GlassScreen style={styles.container} header={backRow}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassScreen>
     )
   }
 
   if (error && !lecturer) {
     return (
-      <View style={styles.container}>
-        {backRow}
+      <GlassScreen style={styles.container} header={backRow}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassScreen>
     )
   }
 
   if (!lecturer) {
     return (
-      <View style={styles.container}>
-        {backRow}
+      <GlassScreen style={styles.container} header={backRow}>
         <ErrorState message={t('lecturer.notFound')} colorScheme={colorScheme} />
-      </View>
+      </GlassScreen>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {backRow}
+    <GlassScreen style={styles.container} header={backRow}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.profileCard}>
           {lecturer.avatar ? (
@@ -153,7 +150,7 @@ export function LecturerProfileScreen({
           ))
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

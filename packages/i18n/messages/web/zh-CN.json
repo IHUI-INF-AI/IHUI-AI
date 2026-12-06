@@ -30913,9 +30913,10 @@
   },
   "connectivity": {
     "hostLocalAvailable": "本地服务可用",
-    "deviceOffline": "设备离线",
-    "slow": "网络较慢",
-    "unconfirmed": "未确认"
+    "deviceOffline": "网络已断开,部分功能不可用",
+    "slow": "网络较慢,响应可能延迟",
+    "serverUnreachable": "暂时连不上服务器,您的网络正常",
+    "probeUnavailable": "暂时无法确认网络状态"
   },
   "artifacts": {
     "countSummary": "已加载 {loaded}/{total}",
@@ -32983,6 +32984,7 @@
     "assistAction": "交给 AI 排查",
     "assistSent": "已交给 AI",
     "assistDrafted": "已预填到对话框",
+    "stuckTitle": "加载超过 {seconds} 秒还没出来",
     "diagnosisTitle": "AI 诊断",
     "diagnosisLoading": "正在分析原因…",
     "diagnosisRetry": "重试",
@@ -33005,6 +33007,9 @@
       "paymentCancelled": "你在支付渠道取消了这笔支付",
       "searchServiceError": "搜索服务暂时不可用",
       "searchEmpty": "没有找到匹配结果,换个关键词可能更好",
+      "listEmptyFiltered": "当前筛选条件太窄,没有匹配到内容",
+      "loginSessionExpired": "登录状态已过期,请重新登录",
+      "uploadTooLarge": "文件超过了大小限制",
       "uploadFailed": "文件上传没有成功,可能是大小超出限制或网络中断",
       "listServiceError": "列表数据加载失败,可能是服务暂时抖动",
       "genericUnknown": "遇到了未预期的问题"
@@ -33019,8 +33024,10 @@
       "viewOrders": "查看我的订单",
       "repurchase": "重新发起支付",
       "shortenQuery": "缩短或简化关键词",
+      "clearFilter": "清空筛选条件查看全部内容",
       "browse": "浏览推荐内容",
-      "checkFileSize": "检查文件大小是否超出限制"
+      "checkFileSize": "检查文件大小是否超出限制",
+      "compressFile": "压缩或裁剪文件后重试"
     },
     "planRun": "执行修复计划",
     "planConfirmTitle": "确认执行修复计划",

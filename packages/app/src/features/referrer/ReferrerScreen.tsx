@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { ReferrerInfo, ReferrerScreenProps }
 
@@ -49,71 +50,76 @@ export function ReferrerScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('referrer.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        {!info && error ? (
-          <View style={styles.card}>
-            <Text style={styles.muted}>{error}</Text>
-            {onRetry && retryLabel ? (
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={styles.retryBtn}
-                onPress={onRetry}
-              >
-                <Text style={styles.retryText}>{retryLabel}</Text>
-              </TouchableOpacity>
-            ) : null}
-          </View>
-        ) : (
-          <>
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('referrer.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <View style={styles.body}>
+          {!info && error ? (
             <View style={styles.card}>
-              <Text style={styles.label}>{t('referrer.current')}</Text>
-              {info?.referrerCode ? (
-                <Text style={styles.value}>{info.referrerName || info.referrerCode}</Text>
-              ) : (
-                <Text style={styles.muted}>{t('referrer.noReferrer')}</Text>
-              )}
-              <Text style={styles.desc}>{t('referrer.desc')}</Text>
-              {info?.ownCode && ownCodeLabel ? (
-                <Text style={styles.ownCode}>
-                  {ownCodeLabel}: {info.ownCode}
-                </Text>
-              ) : null}
-            </View>
-            {info?.referrerCode ? null : (
-              <View style={styles.card}>
-                <Text style={styles.label}>{t('referrer.codeLabel')}</Text>
-                <TextField
-                  colorScheme={colorScheme}
-                  style={styles.input}
-                  value={code}
-                  onChangeText={onCodeChange}
-                  placeholder={t('referrer.codePlaceholder')}
-                  placeholderTextColor={tk.text.secondary}
-                  autoCapitalize="none"
-                />
-                {error ? <Text style={styles.errorText}>{error}</Text> : null}
-                {success ? <Text style={styles.successText}>{success}</Text> : null}
+              <Text style={styles.muted}>{error}</Text>
+              {onRetry && retryLabel ? (
                 <TouchableOpacity
                   accessibilityRole="button"
-                  style={[styles.submitBtn, submitting && styles.submitDisabled]}
-                  onPress={onSubmit}
-                  disabled={submitting}
+                  style={styles.retryBtn}
+                  onPress={onRetry}
                 >
-                  <Text style={styles.submitText}>
-                    {submitting ? t('referrer.submitting') : t('referrer.bindBtn')}
-                  </Text>
+                  <Text style={styles.retryText}>{retryLabel}</Text>
                 </TouchableOpacity>
+              ) : null}
+            </View>
+          ) : (
+            <>
+              <View style={styles.card}>
+                <Text style={styles.label}>{t('referrer.current')}</Text>
+                {info?.referrerCode ? (
+                  <Text style={styles.value}>{info.referrerName || info.referrerCode}</Text>
+                ) : (
+                  <Text style={styles.muted}>{t('referrer.noReferrer')}</Text>
+                )}
+                <Text style={styles.desc}>{t('referrer.desc')}</Text>
+                {info?.ownCode && ownCodeLabel ? (
+                  <Text style={styles.ownCode}>
+                    {ownCodeLabel}: {info.ownCode}
+                  </Text>
+                ) : null}
               </View>
-            )}
-          </>
-        )}
-      </View>
-    </ScrollView>
+              {info?.referrerCode ? null : (
+                <View style={styles.card}>
+                  <Text style={styles.label}>{t('referrer.codeLabel')}</Text>
+                  <TextField
+                    colorScheme={colorScheme}
+                    style={styles.input}
+                    value={code}
+                    onChangeText={onCodeChange}
+                    placeholder={t('referrer.codePlaceholder')}
+                    placeholderTextColor={tk.text.secondary}
+                    autoCapitalize="none"
+                  />
+                  {error ? <Text style={styles.errorText}>{error}</Text> : null}
+                  {success ? <Text style={styles.successText}>{success}</Text> : null}
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    style={[styles.submitBtn, submitting && styles.submitDisabled]}
+                    onPress={onSubmit}
+                    disabled={submitting}
+                  >
+                    <Text style={styles.submitText}>
+                      {submitting ? t('referrer.submitting') : t('referrer.bindBtn')}
+                    </Text>
+                  </TouchableOpacity>
+                </View>
+              )}
+            </>
+          )}
+        </View>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

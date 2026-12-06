@@ -102,6 +102,17 @@ describe('GlassScreen 夹层布局', () => {
     expect(screen.getByTestId('list').getAttribute('data-padding-top')).toBe('60')
   })
 
+  it('header 显式传 null 时不画页头层,也不给正文预留高度', () => {
+    render(
+      createElement(GlassScreen, {
+        header: null,
+        children: createElement(ScrollView, { testID: 'bare-list' }),
+      }),
+    )
+    expect(screen.queryByTestId('header')).toBeNull()
+    expect(screen.getByTestId('bare-list').getAttribute('data-padding-top')).toBe('0')
+  })
+
   it('标题被页面包进 View 时仍收进中心列,内部文本统一居中', () => {
     const BackStub = (_props: { onPress?: () => void }) => createElement(View, { testID: 'back' })
     render(
@@ -120,6 +131,27 @@ describe('GlassScreen 夹层布局', () => {
     expect(screen.getByText('标题').style.textAlign).toBe('center')
     expect(screen.getByText('副标题').style.textAlign).toBe('center')
     expect(screen.getByTestId('titleBox').style.flexGrow).toBe('0')
+  })
+
+  it('标题容器里再套一层 CssInterop.View 时,深层文本仍居中', () => {
+    const BackStub = (_props: { onPress?: () => void }) => createElement(View, { testID: 'back' })
+    const CssInteropView = Object.assign(
+      ({ children }: { children?: ReactNode }) => createElement(View, null, children),
+      { displayName: 'CssInterop.View' },
+    )
+    render(
+      createElement(
+        GlassHeader,
+        null,
+        createElement(BackStub, { key: 'back', onPress: () => {} }),
+        createElement(
+          View,
+          { key: 'titleBox', testID: 'titleBox' },
+          createElement(CssInteropView, null, createElement(Text, null, '深层标题')),
+        ),
+      ),
+    )
+    expect(screen.getByText('深层标题').style.textAlign).toBe('center')
   })
 
   it('带 onPress 的 View 不会被误当标题容器吞进中心列', () => {

@@ -11,6 +11,7 @@ import type { SecuritySettingsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 安全设置共享屏 — props 注入式跨端组件 */
 export type {
@@ -60,8 +61,7 @@ export function SecuritySettingsScreen(
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <View style={styles.body}>
         {sections.map((section) => (
           <View key={section.key}>
@@ -163,7 +163,7 @@ export function SecuritySettingsScreen(
           </TouchableOpacity>
         ) : null}
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

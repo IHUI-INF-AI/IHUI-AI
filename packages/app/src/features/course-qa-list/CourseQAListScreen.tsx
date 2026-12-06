@@ -11,6 +11,7 @@ import type { CourseQAListItem, CourseQAListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 课程问答列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CourseQAListItem, CourseQAListScreenProps }
@@ -38,21 +39,24 @@ export function CourseQAListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('courseQAList.title')}</Text>
-        {onAsk ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={onAsk}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Text style={styles.askText}>{t('edu.qa.askBtn')}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('courseQAList.title')}</Text>
+          {onAsk ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onAsk}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={styles.askText}>{t('edu.qa.askBtn')}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -85,7 +89,7 @@ export function CourseQAListScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

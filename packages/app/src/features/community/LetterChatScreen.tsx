@@ -11,6 +11,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
@@ -66,17 +67,20 @@ export function LetterChatScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-        <View style={styles.avatarBox}>
-          <Text style={styles.avatarText}>{(memberName || '?').slice(0, 1)}</Text>
-        </View>
-        <Text style={styles.headerName} numberOfLines={1}>
-          {memberName}
-        </Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
+          <View style={styles.avatarBox}>
+            <Text style={styles.avatarText}>{(memberName || '?').slice(0, 1)}</Text>
+          </View>
+          <Text style={styles.headerName} numberOfLines={1}>
+            {memberName}
+          </Text>
+        </GlassHeader>
+      }
+    >
       {loading ? (
         <View style={styles.centerBlock}>
           <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
@@ -158,7 +162,7 @@ export function LetterChatScreen({
           )}
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -254,6 +258,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       padding: rnSpacing.md,
+      borderTopWidth: 1,
+      borderTopColor: tk.border.light,
     },
     composerInput: {
       flex: 1,

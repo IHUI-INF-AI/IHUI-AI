@@ -13,6 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** n8n 模型管理共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { N8nModelItem, N8nModelScreenProps, N8nModelTab }
@@ -54,20 +55,23 @@ export function N8nModelScreen({
   })
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('n8nModel.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.createBtn}
-          onPress={onCreate}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.createText}>{t('n8nModel.create')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle}>{t('n8nModel.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.createBtn}
+            onPress={onCreate}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.createText}>{t('n8nModel.create')}</Text>
+          </TouchableOpacity>
+        </GlassHeader>
+      }
+    >
       <View style={styles.searchRow}>
         <TextField
           colorScheme={colorScheme}
@@ -219,7 +223,7 @@ export function N8nModelScreen({
           }}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

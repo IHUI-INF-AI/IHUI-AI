@@ -28,6 +28,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
@@ -123,8 +124,7 @@ export function CourseHomeworkScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
@@ -244,7 +244,7 @@ export function CourseHomeworkScreen({
           })
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

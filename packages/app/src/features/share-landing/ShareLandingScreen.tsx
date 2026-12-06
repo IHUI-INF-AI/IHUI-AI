@@ -12,6 +12,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import type { TFunction } from '../../types'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
 
@@ -111,14 +112,17 @@ export function ShareLandingScreen({
   const lists = answer.lists ?? []
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title} numberOfLines={1}>
-          {t('share.creation.title')}
-        </Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title} numberOfLines={1}>
+            {t('share.creation.title')}
+          </Text>
+        </GlassHeader>
+      }
+    >
       {state === 'loading' ? (
         <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
       ) : state === 'error' ? (
@@ -292,7 +296,7 @@ export function ShareLandingScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

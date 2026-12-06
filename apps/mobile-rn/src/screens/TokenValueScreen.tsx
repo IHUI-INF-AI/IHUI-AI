@@ -22,7 +22,7 @@ import {
   type TokenValueBalance,
   type TokenValueRecord,
 } from '@ihui/rn-app'
-import { rnType } from '@ihui/design-tokens'
+import { rnRadius, rnType } from '@ihui/design-tokens'
 import { formatShortDateTime } from '../utils/date-utils'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
@@ -325,7 +325,7 @@ const styles = StyleSheet.create({
     height: rpx(40),
     borderWidth: 1,
     borderColor: tokens.border.medium,
-    borderRadius: rpx(8),
+    borderRadius: rnRadius.md,
     backgroundColor: tokens.surface.card,
     paddingHorizontal: rpx(12),
     fontSize: rnType.bodySm.size,

@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 直播预告共享屏 — props 注入式跨端组件(纯 UI,API 调用由 wrapper 注入) */
 export type { LivePreviewItem, LivePreviewScreenProps }
@@ -61,36 +62,41 @@ export function LivePreviewScreen({
   const btnDisabled = item.subscribed || subscribing
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('livePreview.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <Text style={styles.liveTitle}>{item.title}</Text>
-        <Text style={styles.meta}>
-          {t('livePreview.lecturer')}: {item.lecturer}
-        </Text>
-        <Text style={styles.meta}>
-          {t('livePreview.startAt')}: {item.startAt}
-        </Text>
-        <Text style={styles.intro}>{item.intro}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.btn, btnDisabled && styles.btnDisabled]}
-          onPress={onSubscribe}
-          disabled={btnDisabled}
-        >
-          <Text style={styles.btnText}>
-            {item.subscribed
-              ? t('livePreview.subscribed')
-              : subscribing
-                ? t('livePreview.subscribing')
-                : t('livePreview.subscribe')}
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('livePreview.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <Text style={styles.liveTitle}>{item.title}</Text>
+          <Text style={styles.meta}>
+            {t('livePreview.lecturer')}: {item.lecturer}
           </Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+          <Text style={styles.meta}>
+            {t('livePreview.startAt')}: {item.startAt}
+          </Text>
+          <Text style={styles.intro}>{item.intro}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.btn, btnDisabled && styles.btnDisabled]}
+            onPress={onSubscribe}
+            disabled={btnDisabled}
+          >
+            <Text style={styles.btnText}>
+              {item.subscribed
+                ? t('livePreview.subscribed')
+                : subscribing
+                  ? t('livePreview.subscribing')
+                  : t('livePreview.subscribe')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

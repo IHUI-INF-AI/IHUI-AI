@@ -66,7 +66,7 @@ export function PageAssistChip({ onAnalyze, className }: PageAssistChipProps) {
         type="button"
         onClick={handleAnalyze}
         data-testid="page-assist-analyze"
-        className="shrink-0 rounded-sm px-1.5 py-0.5 text-label font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-stroke-focus"
+        className="shrink-0 rounded-md px-1.5 py-0.5 text-label font-medium text-primary transition-colors hover:bg-accent focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-stroke-focus"
       >
         {t('pageAssist.analyze')}
       </button>

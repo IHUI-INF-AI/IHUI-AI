@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { LegalDocSection, LegalDocScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 法律文档/Props 类型 re-export(单一来源 @ihui/types) */
 export type { LegalDocSection, LegalDocScreenProps }
@@ -116,19 +117,23 @@ export function LegalDocScreen({
   )
 
   return (
-    <View style={styles.container}>
-      {!headerless && (
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{title}</Text>
-        </GlassHeader>
-      )}
+    <GlassScreen
+      style={styles.container}
+      header={
+        !headerless ? (
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{title}</Text>
+          </GlassHeader>
+        ) : null
+      }
+    >
       {scrollable ? (
         <ScrollView contentContainerStyle={styles.body}>{body}</ScrollView>
       ) : (
         <View style={styles.body}>{body}</View>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

@@ -37,6 +37,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { EduGradeTrendEntry, EduGradeTrendScreenProps, EduGradeWeaknessItem }
 
@@ -202,8 +203,7 @@ export function EduGradeTrendScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.subtitle}>{t('eduGradeTrend.subtitleAnon')}</Text>
 
@@ -364,7 +364,7 @@ export function EduGradeTrendScreen({
           )}
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

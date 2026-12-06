@@ -21,6 +21,7 @@ import type { CircleListItem, CircleListScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 圈子广场/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleListItem, CircleListScreenProps }
@@ -111,13 +112,17 @@ export function CircleIndexScreen({
   )
 
   return (
-    <View style={styles.container}>
-      {hideHeader ? null : (
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{title}</Text>
-        </GlassHeader>
-      )}
+    <GlassScreen
+      style={styles.container}
+      header={
+        !hideHeader ? (
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{title}</Text>
+          </GlassHeader>
+        ) : null
+      }
+    >
       {showSkeleton ? (
         <ScreenSkeleton variant="grid" count={6} colorScheme={colorScheme} />
       ) : showError ? (
@@ -175,7 +180,7 @@ export function CircleIndexScreen({
       >
         <Plus size={24} color={tk.brand.ctaForeground} />
       </Pressable>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -248,7 +253,7 @@ function createStyles(tk: AppThemeTokens) {
     joinedBadge: {
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
-      borderRadius: rnRadius.xs,
+      borderRadius: rnRadius.md,
       backgroundColor: tk.surface.light,
     },
     joinedText: {
@@ -292,7 +297,7 @@ function createStyles(tk: AppThemeTokens) {
       bottom: rnSpacing['2xl'],
       width: rnSpacing['3xl'],
       height: rnSpacing['3xl'],
-      borderRadius: rnRadius['2xl'],
+      borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       color: tk.brand.ctaForeground,
       alignItems: 'center',

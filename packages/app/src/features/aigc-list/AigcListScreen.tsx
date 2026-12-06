@@ -29,6 +29,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort, isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** AIGC 作品类型 → 轮播图占位图标(0 图片 / 1 视频 / 3 音频 / 4 文案) */
 const FILE_TYPE_ICON = {
@@ -199,7 +200,16 @@ export function AigcListScreen({
   }
 
   return (
-    <View style={styles.container}>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('aigcList.title')}</Text>
+          <Text style={styles.headerSubtitle}>{t('aigcList.subtitle')}</Text>
+        </GlassHeader>
+      }
+    >
       {carousel && carousel.items.length > 0 ? (
         <ScrollView
           horizontal
@@ -237,12 +247,6 @@ export function AigcListScreen({
           })}
         </ScrollView>
       ) : null}
-
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('aigcList.title')}</Text>
-        <Text style={styles.headerSubtitle}>{t('aigcList.subtitle')}</Text>
-      </GlassHeader>
 
       <ScrollView
         horizontal
@@ -297,7 +301,7 @@ export function AigcListScreen({
       >
         <Text style={styles.fabText}>{t('aigcList.publish')}</Text>
       </TouchableOpacity>
-    </View>
+    </GlassScreen>
   )
 }
 

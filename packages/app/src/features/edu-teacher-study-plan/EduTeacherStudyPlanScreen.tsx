@@ -38,6 +38,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type {
   EduTeacherClass,
@@ -212,9 +213,7 @@ export function EduTeacherStudyPlanScreen({
   const formOpen = form !== null
 
   return (
-    <View style={styles.container}>
-      {header}
-
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('eduTeacherStudyPlan.subtitle')}</Text>
 
@@ -842,7 +841,7 @@ export function EduTeacherStudyPlanScreen({
           </KeyboardAvoidingView>
         </View>
       </Modal>
-    </View>
+    </GlassScreen>
   )
 }
 

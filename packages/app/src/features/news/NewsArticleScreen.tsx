@@ -20,6 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { htmlToParagraphs } from '../agreement/agreement-type'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { NewsArticleItem, NewsArticleScreenProps }
 
@@ -138,8 +139,7 @@ export function NewsArticleScreen({
     typeof article.commentCount === 'number'
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <Text style={styles.title}>{article.title}</Text>
         {article.summary ? <Text style={styles.summary}>{article.summary}</Text> : null}
@@ -212,7 +212,7 @@ export function NewsArticleScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

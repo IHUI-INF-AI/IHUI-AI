@@ -18,6 +18,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { ExamQuestionItem, ExamQuestionPaper, ExamQuestionScreenProps }
 
@@ -102,108 +103,113 @@ export function ExamQuestionScreen({
       : null
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title} numberOfLines={1}>
-          {exam.title}
-        </Text>
-        {timerText ? (
-          <Text
-            style={[
-              styles.timer,
-              typeof leftSec === 'number' && leftSec <= 60 && styles.timerUrgent,
-            ]}
-          >
-            {timerText}
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title} numberOfLines={1}>
+            {exam.title}
           </Text>
-        ) : null}
-      </GlassHeader>
-      <Text style={styles.progress}>
-        {current + 1}/{exam.questions.length}
-      </Text>
-      <Text style={styles.qType}>
-        {typeLabel(t, q.type)}
-        {typeof q.score === 'number' ? ` (${q.score})` : ''}
-      </Text>
-      <Text style={styles.qContent}>{q.content}</Text>
-      {q.type === 'fill' || q.type === 'subjective' ? (
-        <TextInput
-          style={[
-            styles.input,
-            q.type === 'subjective' && styles.inputMultiline,
-            inputFocused && styles.inputFocused,
-          ]}
-          value={textValue}
-          onChangeText={(v) => onAnswer?.(q.id, v)}
-          onFocus={() => setInputFocused(true)}
-          onBlur={() => setInputFocused(false)}
-          placeholder={
-            q.type === 'subjective'
-              ? t('examQuestion.subjectivePlaceholder')
-              : t('examQuestion.answerPlaceholder')
-          }
-          placeholderTextColor={tk.text.secondary}
-          multiline={q.type === 'subjective'}
-          maxLength={q.type === 'subjective' ? 1000 : undefined}
-          textAlignVertical={q.type === 'subjective' ? 'top' : 'center'}
-        />
-      ) : q.type === 'judgment' ? (
-        <View style={styles.judgmentRow}>
-          {[true, false].map((value) => {
-            const active = typeof raw === 'boolean' && raw === value
+          {timerText ? (
+            <Text
+              style={[
+                styles.timer,
+                typeof leftSec === 'number' && leftSec <= 60 && styles.timerUrgent,
+              ]}
+            >
+              {timerText}
+            </Text>
+          ) : null}
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.progress}>
+          {current + 1}/{exam.questions.length}
+        </Text>
+        <Text style={styles.qType}>
+          {typeLabel(t, q.type)}
+          {typeof q.score === 'number' ? ` (${q.score})` : ''}
+        </Text>
+        <Text style={styles.qContent}>{q.content}</Text>
+        {q.type === 'fill' || q.type === 'subjective' ? (
+          <TextInput
+            style={[
+              styles.input,
+              q.type === 'subjective' && styles.inputMultiline,
+              inputFocused && styles.inputFocused,
+            ]}
+            value={textValue}
+            onChangeText={(v) => onAnswer?.(q.id, v)}
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setInputFocused(false)}
+            placeholder={
+              q.type === 'subjective'
+                ? t('examQuestion.subjectivePlaceholder')
+                : t('examQuestion.answerPlaceholder')
+            }
+            placeholderTextColor={tk.text.secondary}
+            multiline={q.type === 'subjective'}
+            maxLength={q.type === 'subjective' ? 1000 : undefined}
+            textAlignVertical={q.type === 'subjective' ? 'top' : 'center'}
+          />
+        ) : q.type === 'judgment' ? (
+          <View style={styles.judgmentRow}>
+            {[true, false].map((value) => {
+              const active = typeof raw === 'boolean' && raw === value
+              return (
+                <Tappable
+                  key={String(value)}
+                  style={[styles.judgmentOption, active && styles.optionSelected]}
+                  onPress={() => onAnswer?.(q.id, value)}
+                >
+                  <Text style={[styles.judgmentText, active && styles.optionTextSelected]}>
+                    {value ? t('examQuestion.judgmentTrue') : t('examQuestion.judgmentFalse')}
+                  </Text>
+                </Tappable>
+              )
+            })}
+          </View>
+        ) : (
+          q.options.map((opt, idx) => {
+            const active = selected.includes(idx)
             return (
               <Tappable
-                key={String(value)}
-                style={[styles.judgmentOption, active && styles.optionSelected]}
-                onPress={() => onAnswer?.(q.id, value)}
+                key={idx}
+                style={[styles.option, active && styles.optionSelected]}
+                onPress={() => onToggleOption(q.id, idx, q.type === 'multi')}
               >
-                <Text style={[styles.judgmentText, active && styles.optionTextSelected]}>
-                  {value ? t('examQuestion.judgmentTrue') : t('examQuestion.judgmentFalse')}
+                <Text style={[styles.optionText, active && styles.optionTextSelected]}>
+                  {String.fromCharCode(65 + idx)}. {opt}
                 </Text>
               </Tappable>
             )
-          })}
-        </View>
-      ) : (
-        q.options.map((opt, idx) => {
-          const active = selected.includes(idx)
-          return (
-            <Tappable
-              key={idx}
-              style={[styles.option, active && styles.optionSelected]}
-              onPress={() => onToggleOption(q.id, idx, q.type === 'multi')}
-            >
-              <Text style={[styles.optionText, active && styles.optionTextSelected]}>
-                {String.fromCharCode(65 + idx)}. {opt}
-              </Text>
-            </Tappable>
-          )
-        })
-      )}
-      <View style={styles.actionRow}>
-        <Tappable
-          style={[styles.navBtn, current === 0 && styles.navDisabled]}
-          onPress={onPrev}
-          disabled={current === 0}
-        >
-          <Text style={styles.navText}>{t('examQuestion.prev')}</Text>
-        </Tappable>
-        {isLast ? (
-          <Tappable
-            style={[styles.submitBtn, submitting && styles.submitDisabled]}
-            onPress={onSubmit}
-            disabled={submitting}
-          >
-            <Text style={styles.submitText}>{t('examQuestion.submit')}</Text>
-          </Tappable>
-        ) : (
-          <Tappable style={styles.navBtn} onPress={onNext}>
-            <Text style={styles.navText}>{t('examQuestion.next')}</Text>
-          </Tappable>
+          })
         )}
-      </View>
-    </ScrollView>
+        <View style={styles.actionRow}>
+          <Tappable
+            style={[styles.navBtn, current === 0 && styles.navDisabled]}
+            onPress={onPrev}
+            disabled={current === 0}
+          >
+            <Text style={styles.navText}>{t('examQuestion.prev')}</Text>
+          </Tappable>
+          {isLast ? (
+            <Tappable
+              style={[styles.submitBtn, submitting && styles.submitDisabled]}
+              onPress={onSubmit}
+              disabled={submitting}
+            >
+              <Text style={styles.submitText}>{t('examQuestion.submit')}</Text>
+            </Tappable>
+          ) : (
+            <Tappable style={styles.navBtn} onPress={onNext}>
+              <Text style={styles.navText}>{t('examQuestion.next')}</Text>
+            </Tappable>
+          )}
+        </View>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

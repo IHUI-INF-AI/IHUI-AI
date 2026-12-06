@@ -13,6 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 学习计划/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PlanStatus, StudyPlanItem, StudyPlanScreenProps }
@@ -73,12 +74,15 @@ export function StudyPlanScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('studyPlan.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('studyPlan.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -134,7 +138,7 @@ export function StudyPlanScreen({
       )}
 
       {renderFooter ? <View style={styles.footer}>{renderFooter()}</View> : null}
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -222,6 +226,8 @@ function createStyles(tk: AppThemeTokens) {
     footer: {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
   })

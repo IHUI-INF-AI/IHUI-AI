@@ -12,6 +12,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ChangePwdScreenProps }
@@ -62,11 +63,15 @@ export function ChangePwdScreen({
   const showErrors = errorVisibility === 'on-change' || submitAttempted
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('settings.changePassword') || '修改密码'}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('settings.changePassword') || '修改密码'}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.body}>
         <PwdInput
           label={t('settings.oldPassword') || '旧密码'}
@@ -133,7 +138,7 @@ export function ChangePwdScreen({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

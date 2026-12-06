@@ -18,6 +18,7 @@ import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/typ
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeaderSurface } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { TextField } from '../../components/TextField'
 import {
   EmptyState,
@@ -175,8 +176,7 @@ export function SkillMarketListScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       {filters}
       <FlatList
         data={items}
@@ -269,7 +269,7 @@ export function SkillMarketListScreen({
           ) : null
         }
       />
-    </View>
+    </GlassScreen>
   )
 }
 

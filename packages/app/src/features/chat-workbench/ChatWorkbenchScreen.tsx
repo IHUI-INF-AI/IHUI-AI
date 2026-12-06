@@ -31,6 +31,7 @@ import { createChatWorkbenchStyles } from './chat-workbench-styles'
 import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 import { WorkbenchSessionRail } from './WorkbenchSessionRail'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export interface ChatWorkbenchScreenProps {
   t: TFunction
@@ -93,39 +94,42 @@ export function ChatWorkbenchScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t('chatWorkbenchPage.title')}
-        </Text>
-        <View style={styles.headerActions}>
-          {onOpenHistory ? (
-            <TouchableOpacity
-              style={styles.headBtn}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel={t('chatWorkbenchPage.history')}
-              onPress={onOpenHistory}
-            >
-              <History size={16} color={tk.text.primary} strokeWidth={2} />
-            </TouchableOpacity>
-          ) : null}
-          {onNewConversation ? (
-            <TouchableOpacity
-              style={styles.headBtn}
-              activeOpacity={0.85}
-              accessibilityRole="button"
-              accessibilityLabel={t('chatWorkbenchPage.newConversation')}
-              onPress={onNewConversation}
-            >
-              <Plus size={14} color={tk.text.primary} strokeWidth={2} />
-              <Text style={styles.headBtnText}>{t('chatWorkbenchPage.newConversation')}</Text>
-            </TouchableOpacity>
-          ) : null}
-        </View>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {t('chatWorkbenchPage.title')}
+          </Text>
+          <View style={styles.headerActions}>
+            {onOpenHistory ? (
+              <TouchableOpacity
+                style={styles.headBtn}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={t('chatWorkbenchPage.history')}
+                onPress={onOpenHistory}
+              >
+                <History size={16} color={tk.text.primary} strokeWidth={2} />
+              </TouchableOpacity>
+            ) : null}
+            {onNewConversation ? (
+              <TouchableOpacity
+                style={styles.headBtn}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                accessibilityLabel={t('chatWorkbenchPage.newConversation')}
+                onPress={onNewConversation}
+              >
+                <Plus size={14} color={tk.text.primary} strokeWidth={2} />
+                <Text style={styles.headBtnText}>{t('chatWorkbenchPage.newConversation')}</Text>
+              </TouchableOpacity>
+            ) : null}
+          </View>
+        </GlassHeader>
+      }
+    >
       {onKeywordChange ? (
         <View style={styles.searchBox}>
           <SearchInput
@@ -162,7 +166,7 @@ export function ChatWorkbenchScreen({
           onSelect={(id) => onSelectConversation?.(id)}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

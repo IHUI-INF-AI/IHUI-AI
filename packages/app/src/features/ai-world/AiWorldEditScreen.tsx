@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 编辑表单受控值(与 web ai-world/edit/[id] 表单字段对齐;config 后端 zod 不存在,不提供) */
 export interface AiWorldEditFormState {
@@ -116,8 +117,7 @@ export function AiWorldEditScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('aiWorldEditPage.subtitle')}</Text>
 
@@ -228,7 +228,7 @@ export function AiWorldEditScreen({
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

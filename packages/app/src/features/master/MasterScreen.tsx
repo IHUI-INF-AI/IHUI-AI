@@ -18,6 +18,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { MasterAgentEditorSheet } from './MasterAgentEditorSheet'
 import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
 
@@ -450,284 +451,288 @@ export function MasterScreen({
   )
 
   return (
-    <KeyboardAvoidingView
-      style={styles.container}
-      behavior={Platform.OS === 'ios' ? 'padding' : undefined}
-    >
-      <GlassHeader>
-        {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {masterName}
-        </Text>
-        {onRefreshAgents ? (
-          <TouchableOpacity
-            style={styles.headerAction}
-            onPress={toggleAgents}
-            accessibilityRole="button"
-            accessibilityLabel={agentsLabel}
-          >
-            <Sparkles size={14} color={tk.text.secondary} />
-            <Text style={styles.headerActionText}>{agentsLabel}</Text>
-          </TouchableOpacity>
-        ) : null}
-        {onRefreshSessions ? (
-          <TouchableOpacity
-            style={styles.headerAction}
-            onPress={toggleHistory}
-            accessibilityRole="button"
-            accessibilityLabel={historyLabel}
-          >
-            <History size={14} color={tk.text.secondary} />
-            <Text style={styles.headerActionText}>{historyLabel}</Text>
-          </TouchableOpacity>
-        ) : null}
-        <TouchableOpacity
-          style={styles.headerAction}
-          onPress={onNewSession}
-          accessibilityRole="button"
-          accessibilityLabel={newSessionLabel}
-        >
-          <Plus size={14} color={tk.text.secondary} />
-          <Text style={styles.headerActionText}>{newSessionLabel}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
-      {messages.length === 0 ? (
-        empty
-      ) : (
-        <FlatList
-          style={styles.list}
-          contentContainerStyle={[styles.listContent, { paddingBottom: listBottomInset + 12 }]}
-          data={messages}
-          keyExtractor={(m) => m.id}
-          renderItem={renderItem}
-          keyboardShouldPersistTaps="handled"
-        />
-      )}
-
-      {errorText ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorBarText}>{errorText}</Text>
-        </View>
-      ) : null}
-
-      {originLabel ? (
-        <TouchableOpacity
-          style={styles.originBar}
-          onPress={useOrigin}
-          accessibilityRole="button"
-          accessibilityLabel={`接着${originLabel}聊`}
-        >
-          <Text style={styles.originBarText} numberOfLines={1}>
-            接着「{originLabel}」聊
+    <GlassScreen
+      header={
+        <GlassHeader>
+          {onBack ? <BackChevron colorScheme={mode} onPress={onBack} /> : null}
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {masterName}
           </Text>
-        </TouchableOpacity>
-      ) : null}
-
-      <View style={styles.composer}>
-        <TextInput
-          style={[styles.input, inputFocused ? styles.inputFocused : null]}
-          value={draft}
-          onChangeText={setDraft}
-          onFocus={() => setInputFocused(true)}
-          onBlur={() => setInputFocused(false)}
-          placeholder={placeholder}
-          placeholderTextColor={tk.text.secondary}
-          multiline
-          editable={!sending}
-          accessibilityLabel={placeholder}
-        />
-        <TouchableOpacity
-          style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
-          onPress={submit}
-          disabled={!canSend}
-          accessibilityRole="button"
-          accessibilityLabel={sendLabel}
-        >
-          <Send size={16} color={tk.brand.ctaForeground} />
-        </TouchableOpacity>
-      </View>
-
-      {historyOpen ? (
-        <>
+          {onRefreshAgents ? (
+            <TouchableOpacity
+              style={styles.headerAction}
+              onPress={toggleAgents}
+              accessibilityRole="button"
+              accessibilityLabel={agentsLabel}
+            >
+              <Sparkles size={14} color={tk.text.secondary} />
+              <Text style={styles.headerActionText}>{agentsLabel}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {onRefreshSessions ? (
+            <TouchableOpacity
+              style={styles.headerAction}
+              onPress={toggleHistory}
+              accessibilityRole="button"
+              accessibilityLabel={historyLabel}
+            >
+              <History size={14} color={tk.text.secondary} />
+              <Text style={styles.headerActionText}>{historyLabel}</Text>
+            </TouchableOpacity>
+          ) : null}
           <TouchableOpacity
-            style={styles.sheetBackdrop}
-            onPress={() => setHistoryOpen(false)}
+            style={styles.headerAction}
+            onPress={onNewSession}
             accessibilityRole="button"
-            accessibilityLabel="关闭历史对话"
+            accessibilityLabel={newSessionLabel}
+          >
+            <Plus size={14} color={tk.text.secondary} />
+            <Text style={styles.headerActionText}>{newSessionLabel}</Text>
+          </TouchableOpacity>
+        </GlassHeader>
+      }
+    >
+      <KeyboardAvoidingView
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+      >
+        {messages.length === 0 ? (
+          empty
+        ) : (
+          <FlatList
+            style={styles.list}
+            contentContainerStyle={[styles.listContent, { paddingBottom: listBottomInset + 12 }]}
+            data={messages}
+            keyExtractor={(m) => m.id}
+            renderItem={renderItem}
+            keyboardShouldPersistTaps="handled"
           />
-          <View style={styles.sheet}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>历史对话</Text>
-              <TouchableOpacity
-                style={styles.headerAction}
-                onPress={() => setHistoryOpen(false)}
-                accessibilityRole="button"
-                accessibilityLabel="关闭"
-              >
-                <X size={16} color={tk.text.secondary} />
-              </TouchableOpacity>
-            </View>
-            {sessionsLoading && (sessions?.length ?? 0) === 0 ? (
-              <Text style={styles.sheetHint}>正在取会话…</Text>
-            ) : null}
-            {!sessionsLoading && (sessions?.length ?? 0) === 0 ? (
-              <View style={styles.sheetEmpty}>
-                <Text style={styles.sheetEmptyText}>{emptySessionsLabel}</Text>
-              </View>
-            ) : (
-              <FlatList
-                style={styles.sheetList}
-                contentContainerStyle={styles.sheetListContent}
-                data={sessions ?? []}
-                keyExtractor={(s) => s.sessionId}
-                renderItem={renderSession}
-                keyboardShouldPersistTaps="handled"
-              />
-            )}
-          </View>
-        </>
-      ) : null}
-      {agentsOpen ? (
-        <>
-          <TouchableOpacity
-            style={styles.sheetBackdrop}
-            onPress={() => {
-              setAgentsOpen(false)
-              setAgentConfirmId(null)
-            }}
-            accessibilityRole="button"
-            accessibilityLabel="关闭智能体"
-          />
-          <View style={styles.sheet}>
-            <View style={styles.sheetHeader}>
-              <Text style={styles.sheetTitle}>我的智能体</Text>
-              <TouchableOpacity
-                style={styles.headerAction}
-                onPress={() => {
-                  setAgentsOpen(false)
-                  setAgentConfirmId(null)
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="关闭"
-              >
-                <X size={16} color={tk.text.secondary} />
-              </TouchableOpacity>
-            </View>
-            {agentDeleteError || definitionDeleteError ? (
-              <Text style={styles.sheetError}>{agentDeleteError || definitionDeleteError}</Text>
-            ) : null}
-            {agentsLoading && (agents?.length ?? 0) === 0 ? (
-              <Text style={styles.sheetHint}>正在取智能体…</Text>
-            ) : null}
-            {!agentsLoading && (agents?.length ?? 0) === 0 ? (
-              <View style={styles.sheetEmpty}>
-                <Text style={styles.sheetEmptyText}>
-                  还没有智能体。跟总管说一句就能建一个,建好会出现在这里。
-                </Text>
-              </View>
-            ) : (
-              <FlatList
-                style={styles.sheetList}
-                contentContainerStyle={styles.sheetListContent}
-                data={agents ?? []}
-                keyExtractor={(item) => item.id}
-                renderItem={renderAgent}
-                keyboardShouldPersistTaps="handled"
-              />
-            )}
-          </View>
-        </>
-      ) : null}
+        )}
 
-      {/*
+        {errorText ? (
+          <View style={styles.errorBar}>
+            <Text style={styles.errorBarText}>{errorText}</Text>
+          </View>
+        ) : null}
+
+        {originLabel ? (
+          <TouchableOpacity
+            style={styles.originBar}
+            onPress={useOrigin}
+            accessibilityRole="button"
+            accessibilityLabel={`接着${originLabel}聊`}
+          >
+            <Text style={styles.originBarText} numberOfLines={1}>
+              接着「{originLabel}」聊
+            </Text>
+          </TouchableOpacity>
+        ) : null}
+
+        <View style={styles.composer}>
+          <TextInput
+            style={[styles.input, inputFocused ? styles.inputFocused : null]}
+            value={draft}
+            onChangeText={setDraft}
+            onFocus={() => setInputFocused(true)}
+            onBlur={() => setInputFocused(false)}
+            placeholder={placeholder}
+            placeholderTextColor={tk.text.secondary}
+            multiline
+            editable={!sending}
+            accessibilityLabel={placeholder}
+          />
+          <TouchableOpacity
+            style={[styles.sendButton, canSend ? null : styles.sendButtonDisabled]}
+            onPress={submit}
+            disabled={!canSend}
+            accessibilityRole="button"
+            accessibilityLabel={sendLabel}
+          >
+            <Send size={16} color={tk.brand.ctaForeground} />
+          </TouchableOpacity>
+        </View>
+
+        {historyOpen ? (
+          <>
+            <TouchableOpacity
+              style={styles.sheetBackdrop}
+              onPress={() => setHistoryOpen(false)}
+              accessibilityRole="button"
+              accessibilityLabel="关闭历史对话"
+            />
+            <View style={styles.sheet}>
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetTitle}>历史对话</Text>
+                <TouchableOpacity
+                  style={styles.headerAction}
+                  onPress={() => setHistoryOpen(false)}
+                  accessibilityRole="button"
+                  accessibilityLabel="关闭"
+                >
+                  <X size={16} color={tk.text.secondary} />
+                </TouchableOpacity>
+              </View>
+              {sessionsLoading && (sessions?.length ?? 0) === 0 ? (
+                <Text style={styles.sheetHint}>正在取会话…</Text>
+              ) : null}
+              {!sessionsLoading && (sessions?.length ?? 0) === 0 ? (
+                <View style={styles.sheetEmpty}>
+                  <Text style={styles.sheetEmptyText}>{emptySessionsLabel}</Text>
+                </View>
+              ) : (
+                <FlatList
+                  style={styles.sheetList}
+                  contentContainerStyle={styles.sheetListContent}
+                  data={sessions ?? []}
+                  keyExtractor={(s) => s.sessionId}
+                  renderItem={renderSession}
+                  keyboardShouldPersistTaps="handled"
+                />
+              )}
+            </View>
+          </>
+        ) : null}
+        {agentsOpen ? (
+          <>
+            <TouchableOpacity
+              style={styles.sheetBackdrop}
+              onPress={() => {
+                setAgentsOpen(false)
+                setAgentConfirmId(null)
+              }}
+              accessibilityRole="button"
+              accessibilityLabel="关闭智能体"
+            />
+            <View style={styles.sheet}>
+              <View style={styles.sheetHeader}>
+                <Text style={styles.sheetTitle}>我的智能体</Text>
+                <TouchableOpacity
+                  style={styles.headerAction}
+                  onPress={() => {
+                    setAgentsOpen(false)
+                    setAgentConfirmId(null)
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="关闭"
+                >
+                  <X size={16} color={tk.text.secondary} />
+                </TouchableOpacity>
+              </View>
+              {agentDeleteError || definitionDeleteError ? (
+                <Text style={styles.sheetError}>{agentDeleteError || definitionDeleteError}</Text>
+              ) : null}
+              {agentsLoading && (agents?.length ?? 0) === 0 ? (
+                <Text style={styles.sheetHint}>正在取智能体…</Text>
+              ) : null}
+              {!agentsLoading && (agents?.length ?? 0) === 0 ? (
+                <View style={styles.sheetEmpty}>
+                  <Text style={styles.sheetEmptyText}>
+                    还没有智能体。跟总管说一句就能建一个,建好会出现在这里。
+                  </Text>
+                </View>
+              ) : (
+                <FlatList
+                  style={styles.sheetList}
+                  contentContainerStyle={styles.sheetListContent}
+                  data={agents ?? []}
+                  keyExtractor={(item) => item.id}
+                  renderItem={renderAgent}
+                  keyboardShouldPersistTaps="handled"
+                />
+              )}
+            </View>
+          </>
+        ) : null}
+
+        {/*
         删除二次确认 —— 自绘弹层,不依赖平台 Alert:
         Taro 侧没有 Alert,用同一份屏才能两端行为一致(项目禁原生 confirm)。
       */}
-      {pendingAgent ? (
-        <View style={styles.confirmMask}>
-          <View style={styles.confirmCard}>
-            <Text style={styles.confirmTitle}>删除这个智能体?</Text>
-            <Text style={styles.confirmName}>{pendingAgent.name}</Text>
-            <Text style={styles.confirmText}>
-              删除后不可恢复;它名下的调度定义会一并停用,总管不会再派活给它。
-            </Text>
-            <View style={styles.confirmRow}>
-              <TouchableOpacity
-                style={styles.confirmButton}
-                onPress={() => setAgentConfirmId(null)}
-                accessibilityRole="button"
-                accessibilityLabel="取消删除"
-              >
-                <Text style={styles.confirmButtonText}>取消</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.confirmButton, styles.confirmButtonDanger]}
-                onPress={() => {
-                  const id = agentConfirmId
-                  setAgentConfirmId(null)
-                  if (id) onDeleteAgent?.(id)
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="确认删除"
-              >
-                <Text style={styles.confirmButtonDangerText}>删除</Text>
-              </TouchableOpacity>
+        {pendingAgent ? (
+          <View style={styles.confirmMask}>
+            <View style={styles.confirmCard}>
+              <Text style={styles.confirmTitle}>删除这个智能体?</Text>
+              <Text style={styles.confirmName}>{pendingAgent.name}</Text>
+              <Text style={styles.confirmText}>
+                删除后不可恢复;它名下的调度定义会一并停用,总管不会再派活给它。
+              </Text>
+              <View style={styles.confirmRow}>
+                <TouchableOpacity
+                  style={styles.confirmButton}
+                  onPress={() => setAgentConfirmId(null)}
+                  accessibilityRole="button"
+                  accessibilityLabel="取消删除"
+                >
+                  <Text style={styles.confirmButtonText}>取消</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.confirmButton, styles.confirmButtonDanger]}
+                  onPress={() => {
+                    const id = agentConfirmId
+                    setAgentConfirmId(null)
+                    if (id) onDeleteAgent?.(id)
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="确认删除"
+                >
+                  <Text style={styles.confirmButtonDangerText}>删除</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      ) : null}
-      {/*
+        ) : null}
+        {/*
         定义删除二次确认（2026-12-06）：与工作台删除分开写文案 ——
         删的是定义记录本身，进回收站 30 天可恢复，市场里的智能体不受影响。
       */}
-      {pendingDefinition ? (
-        <View style={styles.confirmMask}>
-          <View style={styles.confirmCard}>
-            <Text style={styles.confirmTitle}>删除这个智能体定义?</Text>
-            <Text style={styles.confirmName}>{pendingDefinition.name}</Text>
-            <Text style={styles.confirmText}>
-              删后它会从总管派活清单里消失,30 天内可在回收站恢复;市场里的智能体本体不受影响。
-            </Text>
-            <View style={styles.confirmRow}>
-              <TouchableOpacity
-                style={styles.confirmButton}
-                onPress={() => setDefinitionConfirmId(null)}
-                accessibilityRole="button"
-                accessibilityLabel="取消删除定义"
-              >
-                <Text style={styles.confirmButtonText}>取消</Text>
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={[styles.confirmButton, styles.confirmButtonDanger]}
-                onPress={() => {
-                  const id = definitionConfirmId
-                  setDefinitionConfirmId(null)
-                  if (id) onDeleteDefinition?.(id)
-                }}
-                accessibilityRole="button"
-                accessibilityLabel="确认删除定义"
-              >
-                <Text style={styles.confirmButtonDangerText}>删除</Text>
-              </TouchableOpacity>
+        {pendingDefinition ? (
+          <View style={styles.confirmMask}>
+            <View style={styles.confirmCard}>
+              <Text style={styles.confirmTitle}>删除这个智能体定义?</Text>
+              <Text style={styles.confirmName}>{pendingDefinition.name}</Text>
+              <Text style={styles.confirmText}>
+                删后它会从总管派活清单里消失,30 天内可在回收站恢复;市场里的智能体本体不受影响。
+              </Text>
+              <View style={styles.confirmRow}>
+                <TouchableOpacity
+                  style={styles.confirmButton}
+                  onPress={() => setDefinitionConfirmId(null)}
+                  accessibilityRole="button"
+                  accessibilityLabel="取消删除定义"
+                >
+                  <Text style={styles.confirmButtonText}>取消</Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  style={[styles.confirmButton, styles.confirmButtonDanger]}
+                  onPress={() => {
+                    const id = definitionConfirmId
+                    setDefinitionConfirmId(null)
+                    if (id) onDeleteDefinition?.(id)
+                  }}
+                  accessibilityRole="button"
+                  accessibilityLabel="确认删除定义"
+                >
+                  <Text style={styles.confirmButtonDangerText}>删除</Text>
+                </TouchableOpacity>
+              </View>
             </View>
           </View>
-        </View>
-      ) : null}
-      {agentDraftLoader && agentDraftSaver ? (
-        <MasterAgentEditorSheet
-          visible={!!editingDefinitionId}
-          definitionId={editingDefinitionId}
-          colorScheme={mode}
-          onClose={() => setEditingDefinitionId('')}
-          onSaved={() => {
-            onRefreshAgents?.()
-          }}
-          loadDraft={agentDraftLoader}
-          saveDraft={agentDraftSaver}
-        />
-      ) : null}
-    </KeyboardAvoidingView>
+        ) : null}
+        {agentDraftLoader && agentDraftSaver ? (
+          <MasterAgentEditorSheet
+            visible={!!editingDefinitionId}
+            definitionId={editingDefinitionId}
+            colorScheme={mode}
+            onClose={() => setEditingDefinitionId('')}
+            onSaved={() => {
+              onRefreshAgents?.()
+            }}
+            loadDraft={agentDraftLoader}
+            saveDraft={agentDraftSaver}
+          />
+        ) : null}
+      </KeyboardAvoidingView>
+    </GlassScreen>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

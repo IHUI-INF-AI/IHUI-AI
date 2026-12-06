@@ -18,6 +18,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupSuccessScreenProps }
@@ -59,13 +60,17 @@ export function TopupSuccessScreen({
   ]
 
   return (
-    <View style={styles.container}>
-      {showBack && (
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{title ?? '充值结果'}</Text>
-        </GlassHeader>
-      )}
+    <GlassScreen
+      style={styles.container}
+      header={
+        showBack ? (
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{title ?? '充值结果'}</Text>
+          </GlassHeader>
+        ) : null
+      }
+    >
       <View style={styles.body}>
         <CheckCircle2 size={64} color={tk.success.deep} />
         <Text style={styles.titleText}>{title ?? t('wallet.rechargeSuccess')}</Text>
@@ -130,7 +135,7 @@ export function TopupSuccessScreen({
           </TouchableOpacity>
         ) : null}
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

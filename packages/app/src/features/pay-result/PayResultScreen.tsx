@@ -19,6 +19,7 @@ import type { TFunction } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 支付结果三态(对齐 miniapp PayStatus) */
 export type PayResultStatus = 'pending' | 'paid' | 'failed'
@@ -81,15 +82,20 @@ export function PayResultScreen({
   }
 
   return (
-    <View style={styles.container}>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle} numberOfLines={1}>
+            {t('payResult.title')}
+          </Text>
+          <View style={styles.sidePlaceholder} />
+        </GlassHeader>
+      }
+    >
       {/* 顶部导航行(对齐 RN NavBar:返回 + 居中标题) */}
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t('payResult.title')}
-        </Text>
-        <View style={styles.sidePlaceholder} />
-      </GlassHeader>
+
       <View style={styles.body}>
         {/* 状态圆标(对齐 miniapp 160rpx 圆角图标位) */}
         <View style={[styles.statusIcon, { backgroundColor: statusBg[status] }]}>
@@ -149,7 +155,7 @@ export function PayResultScreen({
           </Pressable>
         )}
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

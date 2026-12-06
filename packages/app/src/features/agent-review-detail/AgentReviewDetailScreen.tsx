@@ -10,6 +10,7 @@ import type { AgentReviewDetailItem, AgentReviewDetailScreenProps } from '../../
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** Agent 评价详情共享屏 — props 注入式跨端组件 */
 export type { AgentReviewDetailItem, AgentReviewDetailScreenProps }
@@ -28,13 +29,17 @@ export function AgentReviewDetailScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-        </GlassHeader>
+      <GlassScreen
+        style={styles.container}
+        header={
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
+          </GlassHeader>
+        }
+      >
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassScreen>
     )
   }
 

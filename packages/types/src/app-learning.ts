@@ -209,6 +209,18 @@ export interface ExamScreenProps {
   onStart: (exam: ExamItem) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** 标题覆盖(Web 注入自己的词条;不传取 exam.title) */
+  titleText?: string
+  /** 副标题覆盖(不传取 exam.subtitle) */
+  subtitleText?: string
+  /** 宿主数据面没有次数字段时置 true:不渲染「已考/上限」行(items 该两字段填 0 占位) */
+  hideAttempts?: boolean
+  /** 徽章槽:注入则替代默认的时间窗状态徽章(Web 用成绩「通过/未通过」) */
+  renderBadge?: (exam: ExamItem) => ReactNode
+  /** 卡片尾部附加内容(如最佳成绩),渲染在指标行之后、操作区之前 */
+  renderExtra?: (exam: ExamItem) => ReactNode
+  /** 操作区槽:注入则替代默认开始按钮(Web 用链接跳详情页) */
+  renderAction?: (exam: ExamItem, canStart: boolean) => ReactNode
 }
 
 /** 学习记录统计(对齐 mobile-rn StudyRecordScreen StudyStats) */

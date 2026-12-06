@@ -14,6 +14,7 @@ import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/Scre
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 订单/Tab/Props 类型 re-export(单一来源 @ihui/types) */
 export type { AppOrderStatus, OrderItem, OrderScreenProps, OrderTab }
@@ -105,12 +106,15 @@ export function OrderScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('order.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('order.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <CategoryInlineBar
         items={tabItems}
         selectedId={activeTab}
@@ -223,7 +227,7 @@ export function OrderScreen({
           }
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

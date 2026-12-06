@@ -110,24 +110,30 @@ export function resolveTheme(preference: ThemePreference): ResolvedTheme {
 export function applyThemeChrome(resolved: ResolvedTheme): void {
   const c = THEME_CHROME[resolved]
   try {
-    void Taro.setBackgroundColor({ backgroundColor: c.windowBg })
+    void Taro.setBackgroundColor({ backgroundColor: c.windowBg }).catch(() => {})
   } catch {
     // ignore
   }
   try {
-    void Taro.setNavigationBarColor({ frontColor: c.navFront, backgroundColor: c.navBg })
+    void Taro.setNavigationBarColor({ frontColor: c.navFront, backgroundColor: c.navBg }).catch(
+      () => {},
+    )
   } catch {
     // iOS 未触摸时 fail,由 ThemeRoot useDidShow 重放
   }
-  try {
-    void Taro.setTabBarStyle({
-      color: c.tabColor,
-      selectedColor: c.tabSelected,
-      backgroundColor: c.tabBg,
-      borderStyle: c.tabBorder,
-    })
-  } catch {
-    // 非 tabBar 页面调用 fail,静默
+  // H5 没有原生 tabBar:调用必失败(setTabBarStyle:fail),142 条 unhandledrejection
+  // 会污染控制台并进错误上报;直接把这条腿挡在环境判断外。
+  if (process.env.TARO_ENV !== 'h5') {
+    try {
+      void Taro.setTabBarStyle({
+        color: c.tabColor,
+        selectedColor: c.tabSelected,
+        backgroundColor: c.tabBg,
+        borderStyle: c.tabBorder,
+      }).catch(() => {})
+    } catch {
+      // 非 tabBar 页面调用 fail,静默
+    }
   }
 }
 

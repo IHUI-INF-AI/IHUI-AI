@@ -11,6 +11,7 @@ import type { AgentDetailScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -51,125 +52,140 @@ export function AgentDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.name}>{item.name}</Text>
-        <Text style={styles.category}>{item.category}</Text>
-        {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
-        {onEdit ? (
-          <TouchableOpacity style={styles.editBtn} onPress={onEdit} accessibilityRole="button">
-            <Text style={styles.editBtnText}>{t('common.edit')}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </GlassHeader>
-      <View style={styles.card}>
-        <Text style={styles.label}>{t('agentDetail.description')}</Text>
-        <Text style={styles.value}>{item.description || '—'}</Text>
-        <Text style={styles.label}>{t('agentDetail.creator')}</Text>
-        <Text style={styles.value}>{item.creator}</Text>
-        <Text style={styles.label}>{t('agentDetail.uses')}</Text>
-        <Text style={styles.value}>{item.uses}</Text>
-        <Text style={styles.label}>{t('agentDetail.rating')}</Text>
-        <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-          <Star size={14} color={tk.warning.amberText} fill={tk.warning.amberText} />
-          <Text style={styles.value}>
-            {(typeof item.rating === 'number' && Number.isFinite(item.rating)
-              ? item.rating
-              : 0
-            ).toFixed(1)}
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.name}>{item.name}</Text>
+          <Text style={styles.category}>{item.category}</Text>
+          {/* 编辑入口 — 对齐 web 详情页头右侧的编辑键(PageClient.tsx:193-198)，宿主未接线时不渲染 */}
+          {onEdit ? (
+            <TouchableOpacity style={styles.editBtn} onPress={onEdit} accessibilityRole="button">
+              <Text style={styles.editBtnText}>{t('common.edit')}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.card}>
+          <Text style={styles.label}>{t('agentDetail.description')}</Text>
+          <Text style={styles.value}>{item.description || '—'}</Text>
+          <Text style={styles.label}>{t('agentDetail.creator')}</Text>
+          <Text style={styles.value}>{item.creator}</Text>
+          <Text style={styles.label}>{t('agentDetail.uses')}</Text>
+          <Text style={styles.value}>{item.uses}</Text>
+          <Text style={styles.label}>{t('agentDetail.rating')}</Text>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            <Star size={14} color={tk.warning.amberText} fill={tk.warning.amberText} />
+            <Text style={styles.value}>
+              {(typeof item.rating === 'number' && Number.isFinite(item.rating)
+                ? item.rating
+                : 0
+              ).toFixed(1)}
+            </Text>
+          </View>
+          <Text style={styles.label}>{t('agent.fieldPrice')}</Text>
+          <Text style={styles.price}>
+            {item.isFree
+              ? t('agentDetail.free')
+              : `¥${(typeof item.price === 'number' && Number.isFinite(item.price) ? item.price : 0).toFixed(2)}`}
           </Text>
         </View>
-        <Text style={styles.label}>{t('agent.fieldPrice')}</Text>
-        <Text style={styles.price}>
-          {item.isFree
-            ? t('agentDetail.free')
-            : `¥${(typeof item.price === 'number' && Number.isFinite(item.price) ? item.price : 0).toFixed(2)}`}
-        </Text>
-      </View>
-      {item.agentPublic ? (
-        <View style={styles.capabilitiesCard}>
-          <Text style={styles.capabilitiesTitle}>{t('agentDetail.capabilitiesTitle')}</Text>
-          {item.agentPublic.prologue ? (
-            <>
-              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesPrologue')}</Text>
-              <Text style={styles.capabilitiesValue}>{item.agentPublic.prologue}</Text>
-            </>
-          ) : null}
-          {item.agentPublic.suggestedQuestions?.length ? (
-            <>
-              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesSuggested')}</Text>
-              <View style={styles.chipRow}>
-                {item.agentPublic.suggestedQuestions.map((q) => (
-                  <View key={q} style={styles.chip}>
-                    <Text style={styles.chipText}>{q}</Text>
-                  </View>
+        {item.agentPublic ? (
+          <View style={styles.capabilitiesCard}>
+            <Text style={styles.capabilitiesTitle}>{t('agentDetail.capabilitiesTitle')}</Text>
+            {item.agentPublic.prologue ? (
+              <>
+                <Text style={styles.capabilitiesLabel}>
+                  {t('agentDetail.capabilitiesPrologue')}
+                </Text>
+                <Text style={styles.capabilitiesValue}>{item.agentPublic.prologue}</Text>
+              </>
+            ) : null}
+            {item.agentPublic.suggestedQuestions?.length ? (
+              <>
+                <Text style={styles.capabilitiesLabel}>
+                  {t('agentDetail.capabilitiesSuggested')}
+                </Text>
+                <View style={styles.chipRow}>
+                  {item.agentPublic.suggestedQuestions.map((q) => (
+                    <View key={q} style={styles.chip}>
+                      <Text style={styles.chipText}>{q}</Text>
+                    </View>
+                  ))}
+                </View>
+              </>
+            ) : null}
+            {item.agentPublic.plugins?.length ? (
+              <>
+                <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesPlugins')}</Text>
+                {item.agentPublic.plugins.map((p, idx) => (
+                  <Text key={`${p.name ?? 'plugin'}-${idx}`} style={styles.capabilitiesValue}>
+                    {p.name ?? '—'}
+                    {p.tools.length > 0
+                      ? ` · ${p.tools
+                          .map((tool) => tool.name)
+                          .filter(Boolean)
+                          .join(', ')}`
+                      : ''}
+                  </Text>
                 ))}
-              </View>
-            </>
-          ) : null}
-          {item.agentPublic.plugins?.length ? (
-            <>
-              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesPlugins')}</Text>
-              {item.agentPublic.plugins.map((p, idx) => (
-                <Text key={`${p.name ?? 'plugin'}-${idx}`} style={styles.capabilitiesValue}>
-                  {p.name ?? '—'}
-                  {p.tools.length > 0
-                    ? ` · ${p.tools
-                        .map((tool) => tool.name)
-                        .filter(Boolean)
-                        .join(', ')}`
-                    : ''}
+              </>
+            ) : null}
+            {item.agentPublic.workflows?.length ? (
+              <>
+                <Text style={styles.capabilitiesLabel}>
+                  {t('agentDetail.capabilitiesWorkflows')}
                 </Text>
-              ))}
-            </>
-          ) : null}
-          {item.agentPublic.workflows?.length ? (
-            <>
-              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesWorkflows')}</Text>
-              {item.agentPublic.workflows.map((w, idx) => (
-                <Text key={`${w.name ?? 'workflow'}-${idx}`} style={styles.capabilitiesValue}>
-                  {w.name ?? '—'}
+                {item.agentPublic.workflows.map((w, idx) => (
+                  <Text key={`${w.name ?? 'workflow'}-${idx}`} style={styles.capabilitiesValue}>
+                    {w.name ?? '—'}
+                  </Text>
+                ))}
+              </>
+            ) : null}
+            {item.agentPublic.knowledge?.length ? (
+              <>
+                <Text style={styles.capabilitiesLabel}>
+                  {t('agentDetail.capabilitiesKnowledge')}
                 </Text>
-              ))}
-            </>
-          ) : null}
-          {item.agentPublic.knowledge?.length ? (
-            <>
-              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesKnowledge')}</Text>
-              {item.agentPublic.knowledge.map((k, idx) => (
-                <Text key={`${k.name ?? 'knowledge'}-${idx}`} style={styles.capabilitiesValue}>
-                  {k.name ?? '—'}
+                {item.agentPublic.knowledge.map((k, idx) => (
+                  <Text key={`${k.name ?? 'knowledge'}-${idx}`} style={styles.capabilitiesValue}>
+                    {k.name ?? '—'}
+                  </Text>
+                ))}
+              </>
+            ) : null}
+            {item.agentPublic.shortcutCommands?.length ? (
+              <>
+                <Text style={styles.capabilitiesLabel}>
+                  {t('agentDetail.capabilitiesShortcuts')}
                 </Text>
-              ))}
-            </>
-          ) : null}
-          {item.agentPublic.shortcutCommands?.length ? (
-            <>
-              <Text style={styles.capabilitiesLabel}>{t('agentDetail.capabilitiesShortcuts')}</Text>
-              {item.agentPublic.shortcutCommands.map((s, idx) => (
-                <Text
-                  key={`${s.command ?? s.name ?? 'shortcut'}-${idx}`}
-                  style={styles.capabilitiesValue}
-                >
-                  {s.command ? `/${s.command}` : (s.name ?? '—')}
-                  {s.description ? ` · ${s.description}` : ''}
-                </Text>
-              ))}
-            </>
-          ) : null}
-        </View>
-      ) : null}
-      {onStartChat ? (
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.cta}
-          onPress={() => onStartChat(item.id, item.name)}
-        >
-          <Text style={styles.ctaText}>{t('agentDetail.startChat')}</Text>
-        </TouchableOpacity>
-      ) : null}
-    </ScrollView>
+                {item.agentPublic.shortcutCommands.map((s, idx) => (
+                  <Text
+                    key={`${s.command ?? s.name ?? 'shortcut'}-${idx}`}
+                    style={styles.capabilitiesValue}
+                  >
+                    {s.command ? `/${s.command}` : (s.name ?? '—')}
+                    {s.description ? ` · ${s.description}` : ''}
+                  </Text>
+                ))}
+              </>
+            ) : null}
+          </View>
+        ) : null}
+        {onStartChat ? (
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.cta}
+            onPress={() => onStartChat(item.id, item.name)}
+          >
+            <Text style={styles.ctaText}>{t('agentDetail.startChat')}</Text>
+          </TouchableOpacity>
+        ) : null}
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

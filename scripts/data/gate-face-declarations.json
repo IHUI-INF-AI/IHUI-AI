@@ -953,6 +953,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
+    "scripts/check-semantic-icons.mjs": {
+      "face": "worktree",
+      "reason": "门头自述只做全量扫描(判工作树),不实现 staged/head 分支;补声明(2026-12-06):此前未登记 ⇒ 派发层判「未声明判面」exit 2(§0.3 未判定)"
+    },
     "scripts/check-service-binary-paths.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"

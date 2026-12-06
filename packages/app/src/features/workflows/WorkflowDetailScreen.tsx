@@ -22,6 +22,7 @@ import { TextField } from '../../components/TextField'
 import type { WfTriggerType, WorkflowListRow } from './WorkflowListScreen'
 import type { WfInstanceStatus, WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export interface WorkflowInfoInput {
   name: string
@@ -249,8 +250,7 @@ export function WorkflowDetailScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -629,7 +629,7 @@ export function WorkflowDetailScreen({
           </View>
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -810,6 +810,8 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     instRow: {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['sm-loose'],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: tk.border.light,
     },
     instHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     instActions: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
@@ -851,6 +853,8 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       flexDirection: 'row',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: tk.border.light,
     },
     stepIndex: { fontSize: rnType.caption.size, color: tk.text.medium, width: 26 },
     stepBody: { flex: 1, gap: rnSpacing['2xs'] },

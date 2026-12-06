@@ -142,6 +142,17 @@ describe('统一智能体清单（三套体系只读合并）', () => {
           updatedAt: new Date('2026-12-06T00:00:00.000Z'),
           definitionName: 'ws_abc12345',
           definitionId: 'def-abc12345',
+          dispatchable: true,
+        },
+        {
+          agentId: 'ws-linked-off',
+          name: '绑过但关掉开关的',
+          description: null,
+          status: 'draft',
+          updatedAt: new Date('2026-12-05T12:00:00.000Z'),
+          definitionName: 'ws_abc12345',
+          definitionId: 'def-abc12345',
+          dispatchable: false,
         },
         {
           agentId: 'ws-raw',
@@ -158,6 +169,10 @@ describe('统一智能体清单（三套体系只读合并）', () => {
     expect(byId.get('ws-linked')?.definitionName).toBe('ws_abc12345')
     // 编辑提示词要用定义 id，前端不能拿 agentId 硬猜
     expect(byId.get('ws-linked')?.definitionId).toBe('def-abc12345')
+    // 2026-12-06：关掉「接进总管调度」后徽章必须灭，但定义 id 仍要给，
+    // 否则用户再想打开开关时连编辑抽屉都进不去。
+    expect(byId.get('ws-linked-off')?.dispatchable).toBe(false)
+    expect(byId.get('ws-linked-off')?.definitionId).toBe('def-abc12345')
     expect(byId.get('ws-raw') && 'dispatchable' in byId.get('ws-raw')!).toBe(false)
   })
 

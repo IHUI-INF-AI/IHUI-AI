@@ -12,6 +12,7 @@ import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 积分商城/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsMallItem, PointsMallScreenProps }
@@ -40,18 +41,21 @@ export function PointsMallScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{t('pointsMall.title')}</Text>
-        <Text style={styles.subtitle}>{t('pointsMall.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+          <Text style={styles.title}>{t('pointsMall.title')}</Text>
+          <Text style={styles.subtitle}>{t('pointsMall.subtitle')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>{t('pointsMall.balance')}</Text>
         <Text style={styles.balanceValue}>{balance}</Text>
@@ -113,7 +117,7 @@ export function PointsMallScreen({
           }}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

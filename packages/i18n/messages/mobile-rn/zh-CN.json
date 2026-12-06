@@ -7189,7 +7189,22 @@
     "loadFailed": "加载失败",
     "removeConfirm": "确定删除「{name}」?",
     "fileCount": "{count} 个文件",
-    "memberCount": "{count} 位成员"
+    "memberCount": "{count} 位成员",
+    "plan": {
+      "title": "上传失败修复计划",
+      "stepReload": "重载文件列表",
+      "stepReupload": "重新上传「{name}」",
+      "stepRefresh": "刷新文件列表",
+      "run": "执行修复计划",
+      "running": "执行中...",
+      "stepRead": "只读",
+      "stepWrite": "写入",
+      "done": "修复完成",
+      "rolledBack": "已回滚，未留下半截文件",
+      "rollbackFailed": "回滚失败，请手工检查刚上传的文件",
+      "confirmTitle": "执行修复计划？",
+      "confirmDesc": "将依次执行 {count} 个写入步骤，失败会自动回滚；确认继续？"
+    }
   },
   "eduGradeTrend": {
     "title": "成绩趋势",

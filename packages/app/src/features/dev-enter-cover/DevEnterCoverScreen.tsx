@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 export type { DevEnterCoverScreenProps }
 
 export function DevEnterCoverScreen({
@@ -25,11 +26,15 @@ export function DevEnterCoverScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>开发者入驻</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>开发者入驻</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.content}>
         <Text style={styles.desc}>成为平台开发者，发布智能体、课程和服务，获取佣金收益。</Text>
         <View style={styles.planSection}>
@@ -70,7 +75,7 @@ export function DevEnterCoverScreen({
           <Text style={styles.submitBtnText}>{loading ? '加载中...' : '下一步'}</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

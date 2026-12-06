@@ -22,6 +22,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** VIP 金色主题(与 VipScreen 同值) */
 const VIP_GOLD = baseTokens.vip.gold
@@ -73,12 +74,16 @@ export function VipBenefitScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
+    <GlassScreen
+      style={styles.container}
+      header={
         <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{header?.title ?? t('vipBenefit.title')}</Text>
         </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
         {header ? (
           <View style={styles.levelHeader}>
             <View style={styles.levelRow}>
@@ -169,6 +174,7 @@ export function VipBenefitScreen({
           ))}
         </View>
       </ScrollView>
+
       {upgrade ? (
         <View style={styles.bottomBar}>
           <TouchableOpacity
@@ -228,7 +234,7 @@ export function VipBenefitScreen({
           </View>
         </View>
       ) : null}
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -292,6 +298,8 @@ function createStyles(tk: AppThemeTokens) {
     bottomBar: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
+      borderTopWidth: 1,
+      borderTopColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
     upgradeBtn: {
@@ -358,6 +366,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: tk.border.light,
     },
     popupBenefitText: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
     popupAction: {

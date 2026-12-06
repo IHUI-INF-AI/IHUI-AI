@@ -16,6 +16,7 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { VipMatrix } from './VipMatrix'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** VIP 对比共享屏 — props 注入式跨端组件 */
 export type { VipCompareScreenProps }
@@ -69,27 +70,32 @@ export function VipCompareScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('vipCompare.title')}</Text>
-      </GlassHeader>
-      <View style={styles.tableWrap}>
-        <VipMatrix
-          columns={[
-            t('vipCompare.feature'),
-            t('vipCompare.basic'),
-            t('vipCompare.premium'),
-            t('vipCompare.enterprise'),
-          ]}
-          rows={rows.map((row) => ({
-            label: vipBenefitLabel(row.feature),
-            values: [row.basic, row.premium, row.enterprise],
-          }))}
-          colorScheme={colorScheme}
-        />
-      </View>
-    </ScrollView>
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('vipCompare.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.tableWrap}>
+          <VipMatrix
+            columns={[
+              t('vipCompare.feature'),
+              t('vipCompare.basic'),
+              t('vipCompare.premium'),
+              t('vipCompare.enterprise'),
+            ]}
+            rows={rows.map((row) => ({
+              label: vipBenefitLabel(row.feature),
+              values: [row.basic, row.premium, row.enterprise],
+            }))}
+            colorScheme={colorScheme}
+          />
+        </View>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

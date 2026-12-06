@@ -11,6 +11,7 @@ import type { CustomerServiceInfo, CustomerServiceScreenProps } from '../../type
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 客服共享屏 — props 注入式跨端组件 */
 export type { CustomerServiceInfo, CustomerServiceScreenProps }
@@ -50,12 +51,15 @@ export function CustomerServiceScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('customerService.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('customerService.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.row}>
@@ -91,7 +95,7 @@ export function CustomerServiceScreen({
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

@@ -39,6 +39,7 @@ import {
 } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { rnRadius } from '@ihui/design-tokens'
 
 const TASK_DIALOG_OVERLAY_ID = 'master-my-tasks-dialog'
 const RUN_DETAIL_OVERLAY_ID = 'master-run-detail-dialog'
@@ -192,7 +193,7 @@ function SubAgentAvatar({
         y="10"
         width="17"
         height="14"
-        rx="4.5"
+        rx={rnRadius.md}
         fill="#f8fbff"
         stroke={accent}
         strokeWidth="1.5"
@@ -919,7 +920,7 @@ function ClearTaskGroupDialog({
             type="button"
             onClick={onDismiss}
             disabled={busy}
-            className="rounded-lg border border-master-line bg-master-surface px-4 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            className="rounded-md border border-master-line bg-master-surface px-4 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
           >
             先保留
           </button>
@@ -972,7 +973,7 @@ function HierarchySection({
           <button
             type="button"
             onClick={onClear}
-            className="ml-auto rounded border border-master-line-3 bg-master-surface px-2 py-0.5 text-size-badge text-master-gold transition hover:bg-master-gold-soft"
+            className="ml-auto rounded-md border border-master-line-3 bg-master-surface px-2 py-0.5 text-size-badge text-master-gold transition hover:bg-master-gold-soft"
           >
             清除记录
           </button>
@@ -1414,7 +1415,7 @@ function AgentRunRow({
               <button
                 type="button"
                 onClick={() => onInspect(run)}
-                className="inline-flex items-center rounded border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
+                className="inline-flex items-center rounded-md border border-master-line bg-master-surface px-1.5 py-0.5 text-size-badge text-master-ink-muted transition hover:bg-master-soft-2"
               >
                 详情
               </button>

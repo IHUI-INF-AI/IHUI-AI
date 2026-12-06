@@ -5,7 +5,9 @@
 */
 
 /* surfaces.css — 页面壳与非玻璃内容面的唯一兜底表面。
-   玻璃样式已全部取消:Web 不再有 backdrop-filter、半透明玻璃底或玻璃语义类。
+   内容面玻璃已全部取消:Web 的内容面/卡片不再新写 backdrop-filter、半透明玻璃底或玻璃语义类。
+   唯一例外(2026-12-06 用户定档):网络连通性提示浮层 components/layout/ConnectivityBanner
+   与顶部标签栏同一套液态玻璃 —— 它是状态提示,不是内容面。
    本文件只保留无路由组页壳时的实底容器(status / forbidden / 单页工具等)。 */
 .shell-page-fallback {
   margin: 0.5rem;

@@ -31,6 +31,7 @@ import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
@@ -58,21 +59,8 @@ export const ARTIFACT_KIND_PALETTE: Record<ArtifactItem['kind'], { bg: string; f
   video_ref: { bg: rnHue.amber.tintStrong, fg: rnHue.amber.fg },
 }
 
-/**
- * kind → 词条键的静态映射。
- * 旧实现用 `artifacts.kind_${kind}` 拼接,而词包里的键是 camelCase(kindHtmlReport),
- * 拼出来的是 kind_html_report ⇒ 徽标回显裸键名,且静态扫描看不见这批真引用(判成 29 枚死键)。
- */
-const ARTIFACT_KIND_LABEL_KEYS: Partial<Record<ArtifactItem['kind'], string>> = {
-  html_report: 'artifacts.kindHtmlReport',
-  slides: 'artifacts.kindSlides',
-  sheet: 'artifacts.kindSheet',
-  doc: 'artifacts.kindDoc',
-  video_ref: 'artifacts.kindVideoRef',
-}
-
 function kindLabelKey(kind: ArtifactItem['kind']): string {
-  return ARTIFACT_KIND_LABEL_KEYS[kind] ?? 'artifacts.kindUnknown'
+  return `artifacts.kind_${kind}`
 }
 
 /** created_at → 相对时间文案(阈值与 web formatCreated 一致)。 */
@@ -155,6 +143,8 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing['sm-loose'],
+      borderTopWidth: StyleSheet.hairlineWidth,
+      borderTopColor: tk.border.light,
     },
     rowMain: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
     rowName: {
@@ -332,8 +322,7 @@ export function ArtifactsScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
         <Text style={styles.desc}>{t('artifacts.desc')}</Text>
         <View style={styles.card}>
@@ -383,7 +372,7 @@ export function ArtifactsScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

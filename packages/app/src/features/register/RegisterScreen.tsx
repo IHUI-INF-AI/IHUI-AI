@@ -21,6 +21,7 @@ import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 注册共享屏 — props 注入式跨端组件(wrapper 负责 register API 调用 + 自动登录) */
 export type { RegisterScreenProps }
@@ -122,154 +123,159 @@ export function RegisterScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader inset={0}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('register.title')}</Text>
-      </GlassHeader>
-      <View style={styles.card}>
-        <Text style={styles.label}>{t('register.phone')}</Text>
-        {renderPhonePrefix || phonePrefix ? (
-          <View style={styles.phoneRow}>
-            {renderPhonePrefix ? (
-              renderPhonePrefix()
-            ) : (
-              <Text style={styles.phonePrefixText}>{phonePrefix}</Text>
-            )}
+    <GlassScreen
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('register.title')}</Text>
+        </GlassHeader>
+      }
+    >
+      <View style={styles.container}>
+        <View style={styles.card}>
+          <Text style={styles.label}>{t('register.phone')}</Text>
+          {renderPhonePrefix || phonePrefix ? (
+            <View style={styles.phoneRow}>
+              {renderPhonePrefix ? (
+                renderPhonePrefix()
+              ) : (
+                <Text style={styles.phonePrefixText}>{phonePrefix}</Text>
+              )}
+              <TextField
+                colorScheme={colorScheme}
+                style={[styles.input, styles.phoneInput]}
+                value={account}
+                onChangeText={onAccountChange}
+                placeholder={t('register.phonePlaceholder')}
+                placeholderTextColor={tk.text.secondary}
+                autoCapitalize="none"
+              />
+            </View>
+          ) : (
             <TextField
               colorScheme={colorScheme}
-              style={[styles.input, styles.phoneInput]}
+              style={styles.input}
               value={account}
               onChangeText={onAccountChange}
               placeholder={t('register.phonePlaceholder')}
               placeholderTextColor={tk.text.secondary}
               autoCapitalize="none"
             />
+          )}
+          <Text style={styles.label}>{t('register.code')}</Text>
+          <View style={styles.codeRow}>
+            <TextField
+              colorScheme={colorScheme}
+              style={[styles.input, styles.codeInput]}
+              value={code}
+              onChangeText={handleCodeChange}
+              placeholder={t('register.codePlaceholder')}
+              placeholderTextColor={tk.text.secondary}
+              keyboardType="number-pad"
+              maxLength={6}
+              autoCapitalize="none"
+            />
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[
+                styles.codeBtn,
+                (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
+              ]}
+              onPress={() => void handleSendCode()}
+              disabled={countdown > 0 || sending || !onSendCode}
+            >
+              <Text style={styles.codeBtnText}>
+                {countdown > 0 ? t('register.resendIn', { countdown }) : t('register.sendCode')}
+              </Text>
+            </TouchableOpacity>
           </View>
-        ) : (
-          <TextField
+          {codeSendErrorProp || codeSendError ? (
+            <Text style={styles.error}>{codeSendErrorProp || codeSendError}</Text>
+          ) : null}
+          <Text style={styles.label}>{t('register.password')}</Text>
+          <PasswordField
             colorScheme={colorScheme}
             style={styles.input}
-            value={account}
-            onChangeText={onAccountChange}
-            placeholder={t('register.phonePlaceholder')}
+            value={password}
+            onChangeText={onPasswordChange}
+            placeholder={t('register.passwordPlaceholder')}
             placeholderTextColor={tk.text.secondary}
-            autoCapitalize="none"
+            showLabel={t('a11y.showPassword')}
+            hideLabel={t('a11y.hidePassword')}
+            visible={onTogglePasswordVisible ? passwordVisible : undefined}
+            onVisibleChange={onTogglePasswordVisible ? () => onTogglePasswordVisible() : undefined}
+            textContentType="newPassword"
           />
-        )}
-        <Text style={styles.label}>{t('register.code')}</Text>
-        <View style={styles.codeRow}>
-          <TextField
+          <Text style={styles.label}>{t('register.confirmPassword')}</Text>
+          <PasswordField
             colorScheme={colorScheme}
-            style={[styles.input, styles.codeInput]}
-            value={code}
-            onChangeText={handleCodeChange}
-            placeholder={t('register.codePlaceholder')}
+            style={styles.input}
+            value={confirmPassword}
+            onChangeText={onConfirmPasswordChange}
+            placeholder={t('register.confirmPasswordPlaceholder')}
             placeholderTextColor={tk.text.secondary}
-            keyboardType="number-pad"
-            maxLength={6}
-            autoCapitalize="none"
+            showLabel={t('a11y.showPassword')}
+            hideLabel={t('a11y.hidePassword')}
+            textContentType="newPassword"
           />
+          {error ? <Text style={styles.error}>{error}</Text> : null}
+          {enableAgreement ? (
+            <View style={styles.agreementRow}>
+              <View style={styles.agreementRowMain}>
+                <TouchableOpacity
+                  hitSlop={14}
+                  style={[
+                    styles.checkbox,
+                    agreed ? styles.checkboxChecked : styles.checkboxUnchecked,
+                    showAgreeErr && !agreed ? styles.checkboxError : null,
+                  ]}
+                  onPress={() => onAgreedChange?.(!agreed)}
+                  activeOpacity={0.7}
+                  accessibilityRole="checkbox"
+                  accessibilityState={{ checked: agreed }}
+                  accessibilityLabel={t('auth.agreePrefix')}
+                >
+                  {agreed ? <Check size={rnGeometry.controlGlyph} color={onBrandText} /> : null}
+                </TouchableOpacity>
+                <Text style={styles.agreementText}>
+                  {t('auth.agreePrefix')}
+                  <Text
+                    style={styles.agreementLink}
+                    onPress={onOpenTerms}
+                    accessibilityRole="link"
+                    accessibilityLabel={t('auth.termsOfService')}
+                  >
+                    {t('auth.termsOfService')}
+                  </Text>
+                  {t('auth.and')}
+                  <Text
+                    style={styles.agreementLink}
+                    onPress={onOpenPrivacy}
+                    accessibilityRole="link"
+                    accessibilityLabel={t('auth.privacyPolicy')}
+                  >
+                    {t('auth.privacyPolicy')}
+                  </Text>
+                </Text>
+              </View>
+              {showAgreeErr && !agreed ? (
+                <Text style={styles.agreementErrorText}>{t('auth.agreeRequired')}</Text>
+              ) : null}
+            </View>
+          ) : null}
           <TouchableOpacity
             accessibilityRole="button"
-            style={[
-              styles.codeBtn,
-              (countdown > 0 || sending || !onSendCode) && styles.codeBtnDisabled,
-            ]}
-            onPress={() => void handleSendCode()}
-            disabled={countdown > 0 || sending || !onSendCode}
+            style={[styles.submitBtn, loading && styles.btnDisabled]}
+            onPress={onRegister}
+            disabled={loading}
           >
-            <Text style={styles.codeBtnText}>
-              {countdown > 0 ? t('register.resendIn', { countdown }) : t('register.sendCode')}
+            <Text style={styles.submitText}>
+              {loading ? t('register.registering') : t('register.submit')}
             </Text>
           </TouchableOpacity>
         </View>
-        {codeSendErrorProp || codeSendError ? (
-          <Text style={styles.error}>{codeSendErrorProp || codeSendError}</Text>
-        ) : null}
-        <Text style={styles.label}>{t('register.password')}</Text>
-        <PasswordField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={password}
-          onChangeText={onPasswordChange}
-          placeholder={t('register.passwordPlaceholder')}
-          placeholderTextColor={tk.text.secondary}
-          showLabel={t('a11y.showPassword')}
-          hideLabel={t('a11y.hidePassword')}
-          visible={onTogglePasswordVisible ? passwordVisible : undefined}
-          onVisibleChange={onTogglePasswordVisible ? () => onTogglePasswordVisible() : undefined}
-          textContentType="newPassword"
-        />
-        <Text style={styles.label}>{t('register.confirmPassword')}</Text>
-        <PasswordField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={confirmPassword}
-          onChangeText={onConfirmPasswordChange}
-          placeholder={t('register.confirmPasswordPlaceholder')}
-          placeholderTextColor={tk.text.secondary}
-          showLabel={t('a11y.showPassword')}
-          hideLabel={t('a11y.hidePassword')}
-          textContentType="newPassword"
-        />
-        {error ? <Text style={styles.error}>{error}</Text> : null}
-        {enableAgreement ? (
-          <View style={styles.agreementRow}>
-            <View style={styles.agreementRowMain}>
-              <TouchableOpacity
-                hitSlop={14}
-                style={[
-                  styles.checkbox,
-                  agreed ? styles.checkboxChecked : styles.checkboxUnchecked,
-                  showAgreeErr && !agreed ? styles.checkboxError : null,
-                ]}
-                onPress={() => onAgreedChange?.(!agreed)}
-                activeOpacity={0.7}
-                accessibilityRole="checkbox"
-                accessibilityState={{ checked: agreed }}
-                accessibilityLabel={t('auth.agreePrefix')}
-              >
-                {agreed ? <Check size={rnGeometry.controlGlyph} color={onBrandText} /> : null}
-              </TouchableOpacity>
-              <Text style={styles.agreementText}>
-                {t('auth.agreePrefix')}
-                <Text
-                  style={styles.agreementLink}
-                  onPress={onOpenTerms}
-                  accessibilityRole="link"
-                  accessibilityLabel={t('auth.termsOfService')}
-                >
-                  {t('auth.termsOfService')}
-                </Text>
-                {t('auth.and')}
-                <Text
-                  style={styles.agreementLink}
-                  onPress={onOpenPrivacy}
-                  accessibilityRole="link"
-                  accessibilityLabel={t('auth.privacyPolicy')}
-                >
-                  {t('auth.privacyPolicy')}
-                </Text>
-              </Text>
-            </View>
-            {showAgreeErr && !agreed ? (
-              <Text style={styles.agreementErrorText}>{t('auth.agreeRequired')}</Text>
-            ) : null}
-          </View>
-        ) : null}
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.submitBtn, loading && styles.btnDisabled]}
-          onPress={onRegister}
-          disabled={loading}
-        >
-          <Text style={styles.submitText}>
-            {loading ? t('register.registering') : t('register.submit')}
-          </Text>
-        </TouchableOpacity>
       </View>
-    </View>
+    </GlassScreen>
   )
 }
 

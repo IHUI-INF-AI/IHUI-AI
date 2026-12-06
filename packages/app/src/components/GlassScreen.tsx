@@ -42,7 +42,8 @@ import {
  * flex:1,也不会被补页头内边距。
  */
 export interface GlassScreenProps {
-  header: ReactNode
+  /** 传 null 表示本屏当前不显示页头(如沉浸播放、宿主已带导航栏),正文不再预留页头高度。 */
+  header?: ReactNode
   children: ReactNode
   /** 根容器样式;通常直接传原页面的 styles.container。 */
   style?: StyleProp<ViewStyle>
@@ -115,8 +116,11 @@ function topPaddingOf(style: StyleProp<ViewStyle>): number {
 }
 
 export function GlassScreen({ header, children, style, headerStyle, testID }: GlassScreenProps) {
+  // 允许显式不显示页头:此时正文不预留 56,沉浸页/宿主自带导航栏的页不会被顶出一条空白。
+  const hasHeader = header !== null && header !== undefined && header !== false
   // 初值取统一页头的 minHeight,避免首帧内容先顶到屏幕顶端再跳下 56;实测有变化再覆盖。
-  const [headerHeight, setHeaderHeight] = useState(56)
+  const [headerHeight, setHeaderHeight] = useState(hasHeader ? 56 : 0)
+  const effectiveHeaderHeight = hasHeader ? headerHeight : 0
   const renderBackdropSource = useContext(GlassScreenBackdropContext)
   const sourceId = `ihui-screen-${useId().replace(/[^a-zA-Z0-9_-]/g, '')}`
 
@@ -138,7 +142,7 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
     const baseTop = topPaddingOf(child.props.contentContainerStyle)
     // 有固定顶部区时,让位量已经由外层 paddingTop 提供,不能再给滚动内容重复补,
     // 否则正文会多空出一条页头高度。
-    const extraTop = index === scrollIndex && before.length === 0 ? headerHeight : 0
+    const extraTop = index === scrollIndex && before.length === 0 ? effectiveHeaderHeight : 0
     return cloneElement(child, {
       style: [child.props.style, styles.scroll],
       contentContainerStyle: [
@@ -153,7 +157,7 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
   const body = hasScrollable ? (
     <>
       {before.length > 0 ? (
-        <View style={[styles.fixedTop, { paddingTop: headerHeight }]}>
+        <View style={[styles.fixedTop, { paddingTop: effectiveHeaderHeight }]}>
           {content.slice(0, scrollIndex + 1)}
         </View>
       ) : (
@@ -162,27 +166,30 @@ export function GlassScreen({ header, children, style, headerStyle, testID }: Gl
       {content.slice(scrollIndex + 1)}
     </>
   ) : (
-    <View style={[styles.content, { paddingTop: headerHeight }]}>{content}</View>
+    <View style={[styles.content, { paddingTop: effectiveHeaderHeight }]}>{content}</View>
   )
   const sourced = renderBackdropSource ? renderBackdropSource({ sourceId, children: body }) : body
-  const headerNode = isValidElement(header)
-    ? cloneElement(header as ReactElement<{ backdropSource?: string }>, {
-        backdropSource: sourceId,
-      })
-    : header
+  const headerNode =
+    hasHeader && isValidElement(header)
+      ? cloneElement(header as ReactElement<{ backdropSource?: string }>, {
+          backdropSource: sourceId,
+        })
+      : null
 
   return (
     <View style={[styles.root, style]} testID={testID}>
       {sourced}
-      <GlassScreenSourceContext.Provider value={sourceId}>
-        <View
-          pointerEvents="box-none"
-          style={[styles.headerLayer, headerStyle]}
-          onLayout={onHeaderLayout}
-        >
-          {headerNode}
-        </View>
-      </GlassScreenSourceContext.Provider>
+      {hasHeader ? (
+        <GlassScreenSourceContext.Provider value={sourceId}>
+          <View
+            pointerEvents="box-none"
+            style={[styles.headerLayer, headerStyle]}
+            onLayout={onHeaderLayout}
+          >
+            {headerNode}
+          </View>
+        </GlassScreenSourceContext.Provider>
+      ) : null}
     </View>
   )
 }

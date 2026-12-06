@@ -7,8 +7,11 @@ import { useNavigation, useRoute, type RouteProp } from '@react-navigation/nativ
 import * as DocumentPicker from '@/platform/document-picker'
 import { fetchApi } from '@ihui/api-client'
 import { apiFailureToText } from '@ihui/shared/utils'
+import type { AiAssistPlan } from '@ihui/types/ai-assist'
 import {
+  AiPlanCard,
   AiWorkspaceProjectScreen as SharedAiWorkspaceProjectScreen,
+  buildWorkspaceUploadRetryPlan,
   type AiWorkspaceConvertResult,
   type AiWorkspaceFile,
   type AiWorkspaceMember,
@@ -26,6 +29,9 @@ import { useTheme } from '../context/ThemeContext'
  */
 type AiWorkspaceProjectRouteParams = { id: string }
 type Route = RouteProp<{ AiWorkspaceProject: AiWorkspaceProjectRouteParams }, 'AiWorkspaceProject'>
+
+/** 选中的待上传文件（只留上传必需三字段，失败后重试仍可用） */
+type PickedUploadAsset = { uri: string; name?: string; mimeType?: string }
 
 /** 后端 `serializeProject` 的裸行（额外容错 `members` —— 现网没有，未来加了也不炸） */
 interface RawProject {
@@ -170,6 +176,8 @@ export function AiWorkspaceProjectScreen() {
   const [filesError, setFilesError] = useState('')
   const [uploading, setUploading] = useState(false)
   const [uploadError, setUploadError] = useState('')
+  /** 上传失败后生成的三步修复计划；执行回执留在卡上，下一次手动上传才收起 */
+  const [uploadRetryPlan, setUploadRetryPlan] = useState<AiAssistPlan | null>(null)
   const [deleteError, setDeleteError] = useState('')
   const [removingFileId, setRemovingFileId] = useState<string | null>(null)
   const [convertingFileId, setConvertingFileId] = useState<string | null>(null)
@@ -203,7 +211,7 @@ export function AiWorkspaceProjectScreen() {
     }
   }, [id, t])
 
-  const loadFiles = useCallback(async () => {
+  const loadFiles = useCallback(async (): Promise<boolean> => {
     setFilesLoading(true)
     setFilesError('')
     try {
@@ -213,14 +221,16 @@ export function AiWorkspaceProjectScreen() {
       if (!res.success) {
         setFiles([])
         setFilesError(apiFailureToText(res, t('aiWorkspace.filesLoadFailed')))
-        return
+        return false
       }
       const data = res.data
       const raw = data?.files ?? (Array.isArray(data) ? data : null)
       setFiles(normalizeFiles(raw))
+      return true
     } catch {
       setFiles([])
       setFilesError(t('aiWorkspace.filesLoadFailed'))
+      return false
     } finally {
       setFilesLoading(false)
     }
@@ -231,9 +241,73 @@ export function AiWorkspaceProjectScreen() {
     void loadFiles()
   }, [loadFiles, loadProject])
 
+  /** 上传一枚已选文件；成功返回新文件 id（计划第三步失败时据此回滚删除） */
+  const uploadAsset = useCallback(
+    async (asset: PickedUploadAsset): Promise<{ ok: boolean; fileId: string | null }> => {
+      setUploading(true)
+      setUploadError('')
+      try {
+        const formData = new FormData()
+        // RN FormData 的文件部分是 { uri, type, name } 对象；标准库 append 签名不含该形态，
+        // 用 as never 绕过（平台特性，非 any 兜底，与 ConversationImportScreen 同口径）。
+        formData.append('file', {
+          uri: asset.uri,
+          type: asset.mimeType ?? 'application/octet-stream',
+          name: asset.name ?? `file-${Date.now()}`,
+        } as never)
+        const res = await fetchApi<{ file?: { id?: string | number | null } | null }>(
+          `/api/workspace/projects/${encodeURIComponent(id)}/files`,
+          { method: 'POST', body: formData, timeoutMs: 120_000 },
+        )
+        if (!res.success) {
+          setUploadError(apiFailureToText(res, t('aiWorkspace.uploadFailed')))
+          return { ok: false, fileId: null }
+        }
+        // 文件数变了 ⇒ 项目头的 fileCount 也要重拉（web 同时失效 projects / files 两条 query）
+        await Promise.all([loadFiles(), loadProject()])
+        const fileId = res.data?.file?.id
+        return { ok: true, fileId: fileId === undefined || fileId === null ? null : String(fileId) }
+      } catch {
+        setUploadError(t('aiWorkspace.uploadFailed'))
+        return { ok: false, fileId: null }
+      } finally {
+        setUploading(false)
+      }
+    },
+    [id, loadFiles, loadProject, t],
+  )
+
+  /** 上传失败 → 生成「重载列表 → 原样重传 → 刷新列表」三步修复计划（写步失败自动回滚） */
+  const buildUploadRetryPlan = useCallback(
+    (asset: PickedUploadAsset): AiAssistPlan =>
+      buildWorkspaceUploadRetryPlan({
+        planId: `workspace-upload-retry-${id}`,
+        assetName: asset.name ?? t('aiWorkspace.upload'),
+        labels: {
+          title: t('aiWorkspace.plan.title'),
+          reload: t('aiWorkspace.plan.stepReload'),
+          reupload: (name) => t('aiWorkspace.plan.stepReupload', { name }),
+          refresh: t('aiWorkspace.plan.stepRefresh'),
+        },
+        reloadFiles: loadFiles,
+        reloadProject: async () => {
+          await loadProject()
+        },
+        uploadAsset: () => uploadAsset(asset),
+        deleteFile: async (fileId) => {
+          await fetchApi(`/api/workspace/files/${encodeURIComponent(fileId)}`, {
+            method: 'DELETE',
+          })
+        },
+      }),
+    [id, loadFiles, loadProject, t, uploadAsset],
+  )
+
   /** 选文件 → multipart POST 直接落到本项目（不经通用 /files/upload/form） */
   const onUpload = useCallback(() => {
     if (uploading) return
+    // 新一次手动上传即收起上一轮修复计划（成功回执也不该跨次残留）
+    setUploadRetryPlan(null)
     void (async () => {
       try {
         const picked = await DocumentPicker.getDocumentAsync({
@@ -243,33 +317,18 @@ export function AiWorkspaceProjectScreen() {
         if (picked.canceled || picked.assets.length === 0) return
         const asset = picked.assets[0]
         if (!asset) return
-        setUploading(true)
-        setUploadError('')
-        const formData = new FormData()
-        // RN FormData 的文件部分是 { uri, type, name } 对象；标准库 append 签名不含该形态，
-        // 用 as never 绕过（平台特性，非 any 兜底，与 ConversationImportScreen 同口径）。
-        formData.append('file', {
+        const target: PickedUploadAsset = {
           uri: asset.uri,
-          type: asset.mimeType ?? 'application/octet-stream',
-          name: asset.name ?? `file-${Date.now()}`,
-        } as never)
-        const res = await fetchApi<{ file?: unknown }>(
-          `/api/workspace/projects/${encodeURIComponent(id)}/files`,
-          { method: 'POST', body: formData, timeoutMs: 120_000 },
-        )
-        if (!res.success) {
-          setUploadError(apiFailureToText(res, t('aiWorkspace.uploadFailed')))
-          return
+          name: asset.name ?? undefined,
+          mimeType: asset.mimeType ?? undefined,
         }
-        // 文件数变了 ⇒ 项目头的 fileCount 也要重拉（web 同时失效 projects / files 两条 query）
-        await Promise.all([loadFiles(), loadProject()])
+        const result = await uploadAsset(target)
+        if (!result.ok) setUploadRetryPlan(buildUploadRetryPlan(target))
       } catch {
         setUploadError(t('aiWorkspace.uploadFailed'))
-      } finally {
-        setUploading(false)
       }
     })()
-  }, [id, loadFiles, loadProject, t, uploading])
+  }, [buildUploadRetryPlan, t, uploadAsset, uploading])
 
   const doRemove = useCallback(
     (file: AiWorkspaceFile) => {
@@ -348,6 +407,22 @@ export function AiWorkspaceProjectScreen() {
     [convertingFileId, t],
   )
 
+  const uploadPlanLabels = {
+    run: t('aiWorkspace.plan.run'),
+    running: t('aiWorkspace.plan.running'),
+    stepRead: t('aiWorkspace.plan.stepRead'),
+    stepWrite: t('aiWorkspace.plan.stepWrite'),
+    done: t('aiWorkspace.plan.done'),
+    rolledBack: t('aiWorkspace.plan.rolledBack'),
+    rollbackFailed: t('aiWorkspace.plan.rollbackFailed'),
+    confirmTitle: t('aiWorkspace.plan.confirmTitle'),
+    confirmDesc: t('aiWorkspace.plan.confirmDesc', {
+      count: uploadRetryPlan?.steps.filter((step) => step.kind === 'write').length ?? 0,
+    }),
+    confirmOk: t('common.confirm'),
+    cancel: t('common.cancel'),
+  }
+
   return (
     <SharedAiWorkspaceProjectScreen
       t={t}
@@ -362,6 +437,15 @@ export function AiWorkspaceProjectScreen() {
       filesError={filesError}
       uploading={uploading}
       uploadError={uploadError}
+      uploadExtra={
+        uploadRetryPlan ? (
+          <AiPlanCard
+            plan={uploadRetryPlan}
+            labels={uploadPlanLabels}
+            colorScheme={resolvedTheme}
+          />
+        ) : null
+      }
       deleteError={deleteError}
       removingFileId={removingFileId}
       convertingFileId={convertingFileId}

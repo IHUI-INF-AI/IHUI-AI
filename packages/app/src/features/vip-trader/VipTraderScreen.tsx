@@ -39,6 +39,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** VIP 操盘手统计项(由 wrapper 从 CommissionOverview 构建) */
 export interface VipTraderStat {
@@ -146,128 +147,132 @@ export function VipTraderScreen({
   )
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+    <GlassScreen
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('vipTrader.title')}</Text>
+          <Text style={styles.subtitle}>{t('vipTrader.subtitle')}</Text>
+        </GlassHeader>
+      }
     >
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('vipTrader.title')}</Text>
-        <Text style={styles.subtitle}>{t('vipTrader.subtitle')}</Text>
-      </GlassHeader>
-
-      <View style={styles.heroCard}>
-        <View style={styles.heroTop}>
-          <View style={styles.heroBadge}>
-            <Text style={styles.heroBadgeText}>{t('vipTrader.badge')}</Text>
-          </View>
-          <Text style={styles.heroPrice}>¥{TRADER_PRICE.toLocaleString()}</Text>
-        </View>
-        <Text style={styles.heroDesc}>
-          {t('vipTrader.heroDesc', { price: TRADER_PRICE.toLocaleString(), power: TRADER_POWER })}
-        </Text>
-      </View>
-
-      {loading ? (
-        <ScreenSkeleton variant="grid" count={4} colorScheme={colorScheme} />
-      ) : error ? (
-        <ErrorState
-          message={error}
-          onRetry={onRetry}
-          retryLabel={t('common.retry')}
-          colorScheme={colorScheme}
-        />
-      ) : (
-        <View style={styles.statCard}>
-          {stats.map((it) => (
-            <View key={it.label} style={styles.statCol}>
-              <Text style={styles.statLabel}>{it.label}</Text>
-              <Text style={styles.statValue}>{it.value}</Text>
-              <Text style={styles.statTrend}>{it.trend}</Text>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        <View style={styles.heroCard}>
+          <View style={styles.heroTop}>
+            <View style={styles.heroBadge}>
+              <Text style={styles.heroBadgeText}>{t('vipTrader.badge')}</Text>
             </View>
+            <Text style={styles.heroPrice}>¥{TRADER_PRICE.toLocaleString()}</Text>
+          </View>
+          <Text style={styles.heroDesc}>
+            {t('vipTrader.heroDesc', { price: TRADER_PRICE.toLocaleString(), power: TRADER_POWER })}
+          </Text>
+        </View>
+
+        {loading ? (
+          <ScreenSkeleton variant="grid" count={4} colorScheme={colorScheme} />
+        ) : error ? (
+          <ErrorState
+            message={error}
+            onRetry={onRetry}
+            retryLabel={t('common.retry')}
+            colorScheme={colorScheme}
+          />
+        ) : (
+          <View style={styles.statCard}>
+            {stats.map((it) => (
+              <View key={it.label} style={styles.statCol}>
+                <Text style={styles.statLabel}>{it.label}</Text>
+                <Text style={styles.statValue}>{it.value}</Text>
+                <Text style={styles.statTrend}>{it.trend}</Text>
+              </View>
+            ))}
+          </View>
+        )}
+
+        {/* 三个入口:宿主没给回调时 disabled —— 不留"看起来能点但点不动"的假按钮 */}
+        <View style={styles.entryRow}>
+          <TouchableOpacity
+            style={styles.entryBtn}
+            activeOpacity={0.8}
+            onPress={onPressTeam}
+            disabled={!onPressTeam}
+            accessibilityRole="button"
+            accessibilityLabel={t('vipTrader.entryTeam')}
+            accessibilityState={{ disabled: !onPressTeam }}
+          >
+            <Users size={20} color={tk.text.medium} />
+            <Text style={styles.entryText}>{t('vipTrader.entryTeam')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.entryBtn}
+            activeOpacity={0.8}
+            onPress={onPressStats}
+            disabled={!onPressStats}
+            accessibilityRole="button"
+            accessibilityLabel={t('vipTrader.entryStats')}
+            accessibilityState={{ disabled: !onPressStats }}
+          >
+            <BarChart3 size={20} color={tk.text.medium} />
+            <Text style={styles.entryText}>{t('vipTrader.entryStats')}</Text>
+          </TouchableOpacity>
+          <TouchableOpacity
+            style={styles.entryBtn}
+            activeOpacity={0.8}
+            onPress={onPressWithdraw}
+            disabled={!onPressWithdraw}
+            accessibilityRole="button"
+            accessibilityLabel={t('vipTrader.entryWithdraw')}
+            accessibilityState={{ disabled: !onPressWithdraw }}
+          >
+            <CreditCard size={20} color={tk.text.medium} />
+            <Text style={styles.entryText}>{t('vipTrader.entryWithdraw')}</Text>
+          </TouchableOpacity>
+        </View>
+
+        <View style={styles.sectionHead}>
+          <Text style={styles.sectionTitle}>{t('vipTrader.benefits')}</Text>
+          <Text style={styles.sectionCount}>
+            {t('vipTrader.benefitCount', { count: FEATURES.length })}
+          </Text>
+        </View>
+
+        {/* 外层是纵向 ScrollView:同向 FlatList(即使 scrollEnabled={false})会告警且无法虚拟化 ⇒
+          这套固定条目随页面一起滚,直接摊平;分隔线按"除首项外每项前一条"复刻 ItemSeparatorComponent。 */}
+        <View style={styles.featureList}>
+          {FEATURES.map((item, index) => (
+            <Fragment key={item.id}>
+              {index > 0 ? <View style={styles.featureGap} /> : null}
+              {renderItem({ item })}
+            </Fragment>
           ))}
         </View>
-      )}
 
-      {/* 三个入口:宿主没给回调时 disabled —— 不留"看起来能点但点不动"的假按钮 */}
-      <View style={styles.entryRow}>
-        <TouchableOpacity
-          style={styles.entryBtn}
-          activeOpacity={0.8}
-          onPress={onPressTeam}
-          disabled={!onPressTeam}
-          accessibilityRole="button"
-          accessibilityLabel={t('vipTrader.entryTeam')}
-          accessibilityState={{ disabled: !onPressTeam }}
-        >
-          <Users size={20} color={tk.text.medium} />
-          <Text style={styles.entryText}>{t('vipTrader.entryTeam')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.entryBtn}
-          activeOpacity={0.8}
-          onPress={onPressStats}
-          disabled={!onPressStats}
-          accessibilityRole="button"
-          accessibilityLabel={t('vipTrader.entryStats')}
-          accessibilityState={{ disabled: !onPressStats }}
-        >
-          <BarChart3 size={20} color={tk.text.medium} />
-          <Text style={styles.entryText}>{t('vipTrader.entryStats')}</Text>
-        </TouchableOpacity>
-        <TouchableOpacity
-          style={styles.entryBtn}
-          activeOpacity={0.8}
-          onPress={onPressWithdraw}
-          disabled={!onPressWithdraw}
-          accessibilityRole="button"
-          accessibilityLabel={t('vipTrader.entryWithdraw')}
-          accessibilityState={{ disabled: !onPressWithdraw }}
-        >
-          <CreditCard size={20} color={tk.text.medium} />
-          <Text style={styles.entryText}>{t('vipTrader.entryWithdraw')}</Text>
-        </TouchableOpacity>
-      </View>
+        <View style={styles.footPlaceholder} />
 
-      <View style={styles.sectionHead}>
-        <Text style={styles.sectionTitle}>{t('vipTrader.benefits')}</Text>
-        <Text style={styles.sectionCount}>
-          {t('vipTrader.benefitCount', { count: FEATURES.length })}
-        </Text>
-      </View>
-
-      {/* 外层是纵向 ScrollView:同向 FlatList(即使 scrollEnabled={false})会告警且无法虚拟化 ⇒
-          这套固定条目随页面一起滚,直接摊平;分隔线按"除首项外每项前一条"复刻 ItemSeparatorComponent。 */}
-      <View style={styles.featureList}>
-        {FEATURES.map((item, index) => (
-          <Fragment key={item.id}>
-            {index > 0 ? <View style={styles.featureGap} /> : null}
-            {renderItem({ item })}
-          </Fragment>
-        ))}
-      </View>
-
-      <View style={styles.footPlaceholder} />
-
-      <View style={styles.footer}>
-        <View style={styles.footLeft}>
-          <Text style={styles.footSymbol}>¥</Text>
-          <Text style={styles.footPrice}>{TRADER_PRICE.toLocaleString()}</Text>
-          <Text style={styles.footHint}> {t('vipTrader.lifetime')}</Text>
+        <View style={styles.footer}>
+          <View style={styles.footLeft}>
+            <Text style={styles.footSymbol}>¥</Text>
+            <Text style={styles.footPrice}>{TRADER_PRICE.toLocaleString()}</Text>
+            <Text style={styles.footHint}> {t('vipTrader.lifetime')}</Text>
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.buyBtn, opened && styles.buyBtnDone]}
+            activeOpacity={0.8}
+            onPress={onOpen}
+            disabled={opened}
+          >
+            <Text style={styles.buyBtnText}>
+              {opened ? t('vipTrader.opened') : t('vipTrader.openNow')}
+            </Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={[styles.buyBtn, opened && styles.buyBtnDone]}
-          activeOpacity={0.8}
-          onPress={onOpen}
-          disabled={opened}
-        >
-          <Text style={styles.buyBtnText}>
-            {opened ? t('vipTrader.opened') : t('vipTrader.openNow')}
-          </Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassScreen>
   )
 }
 

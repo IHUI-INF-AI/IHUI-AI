@@ -239,6 +239,26 @@ export type {
   CommunityHomeScreenProps,
 } from './features/community-home/CommunityHomeScreen'
 export { AiAssistantScreen } from './features/ai-assistant/AiAssistantScreen'
+/** AI 接力三件套(2026-12-06,O45):按钮 / 诊断卡 / 可执行计划卡,契约单一真相源 = @ihui/types/ai-assist */
+export {
+  AiAssistButton,
+  AiDiagnosisCard,
+  AiPlanCard,
+  normalizeAssistLocale,
+  useAiDiagnosis,
+} from './features/ai-assist'
+export type {
+  AiAssistButtonProps,
+  AiAssistButtonState,
+  AiDiagnosisCardLabels,
+  AiDiagnosisCardProps,
+  AiDiagnosisCardState,
+  AiDiagnoseFetcher,
+  AiDiagnoseRequest,
+  AiDiagnosisState,
+  AiPlanCardLabels,
+  AiPlanCardProps,
+} from './features/ai-assist'
 export { AiCareerScreen } from './features/ai-career/AiCareerScreen'
 export { AI_CAREER_QUESTIONS, AI_CAREER_REQUIRED_FIELDS } from './features/ai-career/questions'
 export { AIMultimodalScreen } from './features/ai-multimodal/AIMultimodalScreen'
@@ -248,6 +268,11 @@ export { AIMultimodalScreen } from './features/ai-multimodal/AIMultimodalScreen'
  * check-web-rn-parity.mjs 的 gapRows);RN 宿主只取数/导航,渲染全在共享屏(AGENTS §3)。
  */
 export { AiWorkspaceProjectScreen } from './features/ai-workspace/AiWorkspaceProjectScreen'
+export { buildWorkspaceUploadRetryPlan } from './features/ai-workspace/upload-retry-plan'
+export type {
+  WorkspaceUploadRetryDeps,
+  WorkspaceUploadRetryLabels,
+} from './features/ai-workspace/upload-retry-plan'
 export type {
   AiWorkspaceConvertResult,
   AiWorkspaceFile,

@@ -11,6 +11,7 @@ import type { OrderLogItem, OrderLogScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 订单日志共享屏 — props 注入式跨端组件 */
 export type { OrderLogItem, OrderLogScreenProps }
@@ -29,12 +30,15 @@ export function OrderLogScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('orderLog.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('orderLog.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.error}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -66,7 +70,7 @@ export function OrderLogScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

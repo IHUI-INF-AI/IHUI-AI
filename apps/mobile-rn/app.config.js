@@ -77,6 +77,18 @@ function hasLlamaRn() {
  *   不存在"两套号互相降级"的问题(旧注释写的 remote/永不交叠与在册值相反,已按现读更正)。
  *   同一小时内两条腿各出一枚包时号相同 ⇒ `install -r` 覆盖合法,不构成降级。
  */
+/**
+ * 号段边界(唯一真相,尾部 module.exports 再导出给守门 96 check-mobile-version-code 读)。
+ *
+ * FLOOR 的语义在 2026-12-06 从「防退回 vc=1 时代」升级为「**已发布号基线**」:
+ * 1.29.1 已发布 26160107,而时间戳公式 YYMMDDHH 在本年度只产出 26,120,6xx ——
+ * 继续按纯时间戳返回,prebuild 后的 build.gradle 会落后于已装机版本,Android 降级保护
+ * 直接拒装(只能全删重装,本地登录态全丢)。**每次发版后把 FLOOR 抬到本次号**;
+ * 构建命令仍应显式传 IHUI_VERSION_CODE(gradle 侧 -PversionCode),这里是兜底。
+ */
+const VERSION_CODE_FLOOR = 26160107
+const VERSION_CODE_CEILING = 2100000000
+
 function resolveBuildNumber() {
   const override = process.env.IHUI_VERSION_CODE
   if (override !== undefined && override !== '') {
@@ -84,10 +96,10 @@ function resolveBuildNumber() {
       throw new Error(`[app.config] IHUI_VERSION_CODE 非法:'${override}'(须为十进制正整数)`)
     }
     const n = Number(override)
-    if (n < 26010100 || n > 2100000000) {
+    if (n < VERSION_CODE_FLOOR || n > VERSION_CODE_CEILING) {
       throw new Error(
-        `[app.config] IHUI_VERSION_CODE 越界:'${override}'(须 ∈ [26010100, 2100000000];` +
-          '下限防退回 vc=1 时代,上限是 Android/Play 的 versionCode 天花板)',
+        `[app.config] IHUI_VERSION_CODE 越界:'${override}'(须 ∈ [${VERSION_CODE_FLOOR}, ${VERSION_CODE_CEILING}];` +
+          '下限 = 已发布号基线防降级,上限是 Android/Play 的 versionCode 天花板)',
       )
     }
     return n
@@ -97,7 +109,7 @@ function resolveBuildNumber() {
   const mm = String(now.getUTCMonth() + 1).padStart(2, '0')
   const dd = String(now.getUTCDate()).padStart(2, '0')
   const hh = String(now.getUTCHours()).padStart(2, '0')
-  return Number(`${yy}${mm}${dd}${hh}`)
+  return Math.max(Number(`${yy}${mm}${dd}${hh}`), VERSION_CODE_FLOOR)
 }
 
 /**
@@ -344,6 +356,6 @@ module.exports = ({ config }) => {
 // 号段边界随模块导出:守门 scripts/check-mobile-version-code.mjs 与上面的覆盖口检查
 // **同读这两个值**,不写第二份(两处算同一件事必漂移,AGENTS §22c)。 Expo/EAS 只调用
 // 上面的函数,附加属性对它们不可见;本仓守门经 createRequire 以 CJS 载入本模块后读取。
-module.exports.VERSION_CODE_FLOOR = 26010100 // 2026-01-01 00 时 —— 低于此值即"退回 vc=1 时代"
-module.exports.VERSION_CODE_CEILING = 2100000000 // Android/Play 的 versionCode 天花板
+module.exports.VERSION_CODE_FLOOR = VERSION_CODE_FLOOR // 2026-12-06 起 = 已发布号基线(1.29.1 = 26160107)
+module.exports.VERSION_CODE_CEILING = VERSION_CODE_CEILING // Android/Play 的 versionCode 天花板
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

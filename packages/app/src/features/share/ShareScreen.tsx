@@ -10,6 +10,7 @@ import type { ShareScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { TextField } from '../../components/TextField'
 
 /** 分享共享屏 — props 注入式跨端组件(平台侧 onShare 注入原生 Share API) */
@@ -40,18 +41,20 @@ export function ShareScreen({
   const mergedContentStyle = [styles.content, contentStyle]
 
   return (
-    <View style={mergedContainerStyle}>
-      {renderHeader ? (
-        renderHeader()
-      ) : (
-        <>
+    <GlassScreen
+      style={mergedContainerStyle}
+      header={
+        renderHeader ? (
+          renderHeader()
+        ) : (
           <GlassHeader>
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
             <Text style={styles.title}>{t('share.title')}</Text>
           </GlassHeader>
-          <Text style={styles.targetTitle}>{targetTitle}</Text>
-        </>
-      )}
+        )
+      }
+    >
+      <Text style={styles.targetTitle}>{targetTitle}</Text>
       {renderContent ? (
         renderContent()
       ) : (
@@ -102,7 +105,7 @@ export function ShareScreen({
           </TouchableOpacity>
         </View>
       ) : null}
-    </View>
+    </GlassScreen>
   )
 }
 

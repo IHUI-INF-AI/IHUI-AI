@@ -23,6 +23,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -122,8 +123,7 @@ export function SkillMarketPurchasesScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       {notice ? (
         <View
           style={[
@@ -312,7 +312,7 @@ export function SkillMarketPurchasesScreen({
           )
         }}
       />
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -399,6 +399,8 @@ function createStyles(tk: AppThemeTokens) {
     requestBlock: {
       marginTop: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: tk.border.light,
       gap: rnSpacing.xs,
     },
     requestHead: {

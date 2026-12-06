@@ -23,6 +23,7 @@ import type { SubscriptionsItem, SubscriptionsScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 订阅列表共享屏 — props 注入式跨端组件 */
 export type { SubscriptionsItem, SubscriptionsScreenProps }
@@ -142,14 +143,17 @@ export function SubscriptionsScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {onBack ? (
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('subscriptions.title')}</Text>
-        </GlassHeader>
-      ) : null}
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        onBack ? (
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('subscriptions.title')}</Text>
+          </GlassHeader>
+        ) : null
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
@@ -227,7 +231,7 @@ export function SubscriptionsScreen({
         }
         renderItem={({ item }) => renderItem(item)}
       />
-    </View>
+    </GlassScreen>
   )
 }
 
