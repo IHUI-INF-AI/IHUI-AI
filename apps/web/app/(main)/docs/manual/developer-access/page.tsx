@@ -98,6 +98,17 @@ export default function ManualDeveloperAccessPage() {
               </a>
               （若系统提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可）
             </p>
+            <p className="text-label text-muted-foreground">
+              📺 想先看「三步图文 + 60 秒视频」演示？
+              <a
+                href="/downloads/connect.html"
+                target="_blank"
+                rel="noreferrer"
+                className="ml-1 font-medium text-primary underline underline-offset-2"
+              >
+                三步接入演示页
+              </a>
+            </p>
             <div className="text-label font-medium">macOS / Linux（终端）</div>
             <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
               <code>{SH_CMD}</code>
