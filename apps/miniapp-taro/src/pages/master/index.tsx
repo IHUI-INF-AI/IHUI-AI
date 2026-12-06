@@ -106,6 +106,9 @@ export default function MasterPage() {
         onDeleteAgent={(id) => void agents.remove(id)}
         agentDraftLoader={agents.loadDraft}
         agentDraftSaver={agents.saveDraft}
+        onDeleteDefinition={(id) => void agents.removeDefinition(id)}
+        definitionDeleteBusyId={agents.definitionDeletingId}
+        definitionDeleteError={agents.definitionDeleteError}
       />
     </ThemeRoot>
   )

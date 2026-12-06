@@ -95,6 +95,9 @@ export function MasterScreen() {
       agentDraftLoader={agents.loadDraft}
       agentDraftSaver={agents.saveDraft}
       onOpenAgent={(id) => navigation.navigate('AgentDetail', { id })}
+      onDeleteDefinition={(id) => void agents.removeDefinition(id)}
+      definitionDeleteBusyId={agents.definitionDeletingId}
+      definitionDeleteError={agents.definitionDeleteError}
     />
   )
 }

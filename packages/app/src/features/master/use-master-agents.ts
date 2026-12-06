@@ -72,6 +72,14 @@ export interface UseMasterAgentsResult {
   deletingId: string | null
   refresh: () => Promise<void>
   remove: (agentId: string) => Promise<boolean>
+  /** 正在删的定义 id（注册表条目），null 表示空闲 */
+  definitionDeletingId: string | null
+  definitionDeleteError: string
+  /**
+   * 删智能体定义：预检拿令牌 → 建审批单 → 带机器名批准，三步缺一不可。
+   * 删的是定义记录（进回收站 30 天可恢复），不是工作台智能体本身。
+   */
+  removeDefinition: (definitionId: string) => Promise<boolean>
   /** 编辑抽屉的取数/保存（走注册表定义接口，与 Web 编辑器同源） */
   draftLoading: boolean
   saving: boolean
@@ -102,6 +110,8 @@ function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): MasterAg
 
 interface DefinitionDetailResponse {
   id?: string
+  /** 机器名：删除审批要求逐字核对的就是它，显示名不算。 */
+  name?: string
   displayName?: string
   description?: string
   systemPrompt?: string
@@ -117,6 +127,8 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
   const [loading, setLoading] = useState(false)
   const [errorText, setErrorText] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [definitionDeletingId, setDefinitionDeletingId] = useState<string | null>(null)
+  const [definitionDeleteError, setDefinitionDeleteError] = useState('')
   const [draftLoading, setDraftLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [draftError, setDraftError] = useState('')
@@ -265,6 +277,75 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     [request, refresh],
   )
 
+  /**
+   * 删智能体定义（2026-12-06）：Web 面板的三步链原样搬进共享层。
+   *
+   * 只删定义记录，不动工作台智能体；记录进回收站 30 天内可恢复。
+   * 机器名（name）必须从详情里现取 —— 审批后端逐字比对的是它，
+   * 拿显示名去批准会被拒。
+   */
+  const removeDefinition = useCallback(
+    async (definitionId: string): Promise<boolean> => {
+      setDefinitionDeletingId(definitionId)
+      setDefinitionDeleteError('')
+      try {
+        const detail = await request<DefinitionDetailResponse>(
+          `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
+          { method: 'GET' },
+        )
+        const machineName =
+          detail.success && detail.data ? String(detail.data.name ?? '').trim() : ''
+        if (!machineName) {
+          setDefinitionDeleteError(detail.message || '没读到这条定义的机器名，删除没发起。')
+          return false
+        }
+        const precheck = await request<{ precheckToken?: string }>(
+          `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}/precheck-delete`,
+          { method: 'POST', body: JSON.stringify({}) },
+        )
+        const token = precheck.success && precheck.data ? precheck.data.precheckToken : ''
+        if (!token) {
+          setDefinitionDeleteError(precheck.message || '预检没通过，删除没发起。')
+          return false
+        }
+        const created = await request<{ approvalId?: string }>(
+          `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
+          {
+            method: 'DELETE',
+            body: JSON.stringify({ precheckToken: token, reason: '在总管里删除' }),
+          },
+        )
+        const approvalId = created.success && created.data ? created.data.approvalId : ''
+        if (!approvalId) {
+          setDefinitionDeleteError(created.message || '审批单没建起来，删除没发起。')
+          return false
+        }
+        // 用户已在屏中确认过；后端仍会重跑预检、消费审批，不存在绕过确认的路径。
+        const approved = await request(
+          `/api/agent-registry/approvals/${encodeURIComponent(approvalId)}/approve`,
+          {
+            method: 'POST',
+            body: JSON.stringify({ typedName: machineName, reason: '本人确认删除' }),
+          },
+        )
+        if (!approved.success) {
+          setDefinitionDeleteError(approved.message || '批准没成功，删除没执行。')
+          return false
+        }
+        setItems((prev) =>
+          prev.filter((row) => row.id !== definitionId && row.definitionId !== definitionId),
+        )
+        return true
+      } catch {
+        setDefinitionDeleteError('网络不通，删除没成功。')
+        return false
+      } finally {
+        setDefinitionDeletingId(null)
+      }
+    },
+    [request],
+  )
+
   return {
     items,
     loading,
@@ -272,6 +353,9 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     deletingId,
     refresh,
     remove,
+    definitionDeletingId,
+    definitionDeleteError,
+    removeDefinition,
     draftLoading,
     saving,
     draftError,

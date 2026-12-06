@@ -130,6 +130,15 @@ export interface SharedMasterScreenProps {
   ) => Promise<boolean>
   /** 打开工作台详情（RN 有 AgentDetail 路由；小程序不注入则不出这个按钮） */
   onOpenAgent?: (agentId: string) => void
+  /**
+   * 删智能体定义（注册表条目，2026-12-06）：走预检 → 审批单 → 批准三步，
+   * 删后进回收站 30 天内可恢复。不注入就不给删定义的垃圾桶（小程序也接得上）。
+   */
+  onDeleteDefinition?: (definitionId: string) => void
+  /** 正在删的定义 id，用于按钮转圈 */
+  definitionDeleteBusyId?: string | null
+  /** 定义删除失败的回执（与工作台删除共用抽屉里的错误条） */
+  definitionDeleteError?: string
   agentsLabel?: string
 }
 
@@ -202,6 +211,9 @@ export function MasterScreen({
   agentDraftLoader,
   agentDraftSaver,
   onOpenAgent,
+  onDeleteDefinition,
+  definitionDeleteBusyId = null,
+  definitionDeleteError = '',
   agentsLabel = '智能体',
 }: SharedMasterScreenProps) {
   const mode = colorScheme ?? 'light'
@@ -211,6 +223,7 @@ export function MasterScreen({
   const [historyOpen, setHistoryOpen] = useState(false)
   const [agentsOpen, setAgentsOpen] = useState(false)
   const [agentConfirmId, setAgentConfirmId] = useState<string | null>(null)
+  const [definitionConfirmId, setDefinitionConfirmId] = useState<string | null>(null)
   const [editingDefinitionId, setEditingDefinitionId] = useState('')
   const [inputFocused, setInputFocused] = useState(false)
   const canSend = draft.trim().length > 0 && !sending
@@ -243,6 +256,11 @@ export function MasterScreen({
   /** 待确认删除的那条(按 id 取,不缓存整对象,清单变化时不会用到过期名字) */
   const pendingAgent = agentConfirmId
     ? ((agents ?? []).find((item) => item.id === agentConfirmId) ?? null)
+    : null
+
+  /** 待确认删除的定义（同一条清单，按 id 现取） */
+  const pendingDefinition = definitionConfirmId
+    ? ((agents ?? []).find((item) => item.id === definitionConfirmId) ?? null)
     : null
 
   /** 「订单 #12345」——有记录号才带,不带空 # 号 */
@@ -326,9 +344,20 @@ export function MasterScreen({
   }
 
   const renderAgent = ({ item }: { item: MasterAgentSummary }) => {
-    const canDelete = item.actions.includes('delete') && !!onDeleteAgent
+    // 两条删除链不一样，必须按来源分开：
+    // - 工作台条目：删市场智能体（后端连带停用它的调度定义）；
+    // - 注册表条目：删定义本身，走预检 → 审批单 → 批准，进回收站 30 天可恢复；
+    // - 子智能体角色：只活在服务进程的 Map 里，没有回收站，移动端不提供删除。
+    // 上轮曾按 actions 一刀切，角色条目也会出垃圾桶、点了打到 /api/agents/<角色id>，这里修正。
+    const canDeleteWorkspace =
+      item.actions.includes('delete') && item.source === 'workspace' && !!onDeleteAgent
+    const canDeleteDefinition =
+      item.actions.includes('delete') && item.source === 'registry' && !!onDeleteDefinition
+    const canDelete = canDeleteWorkspace || canDeleteDefinition
     const canEdit = canEditDefinition && !!item.definitionId
-    const busy = item.id === agentDeleteBusyId
+    const busy = canDeleteWorkspace
+      ? item.id === agentDeleteBusyId
+      : item.id === definitionDeleteBusyId
     return (
       <View style={styles.agentRow}>
         <View style={styles.sessionBody}>
@@ -382,7 +411,10 @@ export function MasterScreen({
         {canDelete ? (
           <TouchableOpacity
             style={styles.sessionDelete}
-            onPress={() => setAgentConfirmId(item.id)}
+            onPress={() => {
+              if (canDeleteWorkspace) setAgentConfirmId(item.id)
+              else setDefinitionConfirmId(item.id)
+            }}
             disabled={busy}
             accessibilityRole="button"
             accessibilityLabel={`删除智能体:${item.name}`}
@@ -582,7 +614,9 @@ export function MasterScreen({
                 <X size={16} color={tk.text.secondary} />
               </TouchableOpacity>
             </View>
-            {agentDeleteError ? <Text style={styles.sheetError}>{agentDeleteError}</Text> : null}
+            {agentDeleteError || definitionDeleteError ? (
+              <Text style={styles.sheetError}>{agentDeleteError || definitionDeleteError}</Text>
+            ) : null}
             {agentsLoading && (agents?.length ?? 0) === 0 ? (
               <Text style={styles.sheetHint}>正在取智能体…</Text>
             ) : null}
@@ -636,6 +670,43 @@ export function MasterScreen({
                 }}
                 accessibilityRole="button"
                 accessibilityLabel="确认删除"
+              >
+                <Text style={styles.confirmButtonDangerText}>删除</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      ) : null}
+      {/*
+        定义删除二次确认（2026-12-06）：与工作台删除分开写文案 ——
+        删的是定义记录本身，进回收站 30 天可恢复，市场里的智能体不受影响。
+      */}
+      {pendingDefinition ? (
+        <View style={styles.confirmMask}>
+          <View style={styles.confirmCard}>
+            <Text style={styles.confirmTitle}>删除这个智能体定义?</Text>
+            <Text style={styles.confirmName}>{pendingDefinition.name}</Text>
+            <Text style={styles.confirmText}>
+              删后它会从总管派活清单里消失,30 天内可在回收站恢复;市场里的智能体本体不受影响。
+            </Text>
+            <View style={styles.confirmRow}>
+              <TouchableOpacity
+                style={styles.confirmButton}
+                onPress={() => setDefinitionConfirmId(null)}
+                accessibilityRole="button"
+                accessibilityLabel="取消删除定义"
+              >
+                <Text style={styles.confirmButtonText}>取消</Text>
+              </TouchableOpacity>
+              <TouchableOpacity
+                style={[styles.confirmButton, styles.confirmButtonDanger]}
+                onPress={() => {
+                  const id = definitionConfirmId
+                  setDefinitionConfirmId(null)
+                  if (id) onDeleteDefinition?.(id)
+                }}
+                accessibilityRole="button"
+                accessibilityLabel="确认删除定义"
               >
                 <Text style={styles.confirmButtonDangerText}>删除</Text>
               </TouchableOpacity>
