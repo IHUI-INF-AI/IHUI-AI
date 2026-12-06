@@ -3,13 +3,13 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 21,
+    "adopted": 22,
     "desktop-only": 59,
-    "web-richer": 17,
+    "web-richer": 14,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
-    "not-a-screen": 6,
+    "not-a-screen": 8,
     "marketing": 2
   },
   "entries": [
@@ -305,8 +305,8 @@
     },
     {
       "route": "learn",
-      "verdict": "web-richer",
-      "reason": "LearnScreen 可承载但 Web 有课程卡与进度详情"
+      "verdict": "not-a-screen",
+      "reason": "同名不同物:共享屏 LearnScreen 是学习中心首页(进度总览/学习路径/推荐课程/四个分类入口,标题硬编码「学习」,无搜索无分页);Web /learn 是课程目录(300ms 防抖搜索 + 分类下拉 + 课程卡网格 + 每页 20 条分页 + 教育课程跳转卡)。目录页需要单独的 CourseCatalogScreen,拿首页顶替会把搜索与分页整块丢掉。"
     },
     {
       "route": "live",
@@ -380,8 +380,8 @@
     },
     {
       "route": "news",
-      "verdict": "web-richer",
-      "reason": "NewsArticleScreen 可承载但 Web 有 SEO/分享/相关推荐"
+      "verdict": "not-a-screen",
+      "reason": "同名不同物:共享屏 NewsArticleScreen 是单篇文章详情(正文/分享/相关推荐);Web /news 是资讯列表页(PageClient + NewsHeader + NewsList + NewsSidebar 共六个文件,分类筛选 + 分页 + 置顶 + 侧栏)。列表与详情不是一物,不能互相顶替。"
     },
     {
       "route": "patrol",
@@ -610,8 +610,8 @@
     },
     {
       "route": "user/sign-up",
-      "verdict": "web-richer",
-      "reason": "同上"
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:SignUpScreen 的屏注释本就写着「承载 web /user/sign-up」,行模型 targetTitle/typeText/status/statusText/dateText 与 Web 逐字段对应;只补 labels 覆盖槽(Web 在 user.sign-up.* 7 键,移动端在 signUpPage.* 7 键)。原判「Web 有报名表单」属错记 —— 那是 /member/exam/sign-up 的形态,本页一直是报名记录列表。"
     },
     {
       "route": "vip",

@@ -34,6 +34,13 @@ export interface SignUpRowView {
   dateText: string
 }
 
+/** 词条覆盖槽(2026-12-06 Web 收编):Web 这页文案在 user.sign-up.*, 移动端在 signUpPage.* */
+export interface SignUpScreenLabels {
+  title?: string
+  loading?: string
+  empty?: string
+}
+
 export interface SignUpScreenProps {
   t: TFunction
   colorScheme: AppThemeMode
@@ -41,6 +48,7 @@ export interface SignUpScreenProps {
   loading: boolean
   error: string | null
   rows: SignUpRowView[]
+  labels?: SignUpScreenLabels
 }
 
 const STATUS_TONE: Record<SignUpStatusView, 'muted' | 'emerald' | 'rose' | 'sky'> = {
@@ -67,9 +75,23 @@ const SIGN_UP_PALETTE = {
   sky: { bg: rnHue.blue.tint, fg: rnHue.blue.fg },
 } as const
 
-export function SignUpScreen({ t, colorScheme, onBack, loading, error, rows }: SignUpScreenProps) {
+export function SignUpScreen({
+  t,
+  colorScheme,
+  onBack,
+  loading,
+  error,
+  rows,
+  labels,
+}: SignUpScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+
+  const L = {
+    title: labels?.title ?? t('signUpPage.title'),
+    loading: labels?.loading ?? t('signUpPage.loading'),
+    empty: labels?.empty ?? t('signUpPage.empty'),
+  }
 
   const stateBlock = (node: React.ReactNode) => <View style={styles.centerBlock}>{node}</View>
 
@@ -79,7 +101,7 @@ export function SignUpScreen({ t, colorScheme, onBack, loading, error, rows }: S
       header={
         <GlassHeader inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle}>{t('signUpPage.title')}</Text>
+          <Text style={styles.headerTitle}>{L.title}</Text>
         </GlassHeader>
       }
     >
@@ -88,7 +110,7 @@ export function SignUpScreen({ t, colorScheme, onBack, loading, error, rows }: S
           stateBlock(
             <>
               <ActivityIndicator size="small" color={tk.text.secondary} />
-              <Text style={styles.muted}>{t('signUpPage.loading')}</Text>
+              <Text style={styles.muted}>{L.loading}</Text>
             </>,
           )
         ) : error ? (
@@ -97,7 +119,7 @@ export function SignUpScreen({ t, colorScheme, onBack, loading, error, rows }: S
           stateBlock(
             <>
               <ClipboardList size={32} color={tk.text.secondary} strokeWidth={1.6} />
-              <Text style={styles.muted}>{t('signUpPage.empty')}</Text>
+              <Text style={styles.muted}>{L.empty}</Text>
             </>,
           )
         ) : (

@@ -137,4 +137,8 @@ export type { QrCodeItem, QrCodeScreenProps } from '@ihui/types'
 // 只补 labels 覆盖槽解决词条归属分裂(Web 在 tags.*, 移动端在 tagsPage.*)。
 export { TagsScreen } from './features/tags/TagsScreen'
 export type { TagCloudItem, TagsScreenLabels, TagsScreenProps } from './features/tags/TagsScreen'
+// web 收编第十六批(2026-12-06):我的报名 —— 屏注释本就写着「承载 web /user/sign-up」,
+// 行模型逐字段对应;只补 labels 覆盖槽(Web 在 user.sign-up.*, 移动端在 signUpPage.*)。
+export { SignUpScreen } from './features/sign-up/SignUpScreen'
+export type { SignUpRowView, SignUpStatusView, SignUpScreenLabels, SignUpScreenProps } from './features/sign-up/SignUpScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
