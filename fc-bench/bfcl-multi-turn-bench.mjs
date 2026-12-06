@@ -41,6 +41,27 @@ const BASE = (
   process.env.OPENROUTER_API_BASE || env.OPENROUTER_API_BASE || 'https://openrouter.ai/api/v1'
 ).replace(/\/$/, '');
 const MODEL = process.env.BFCL_MODEL || 'baidu/ernie-5.5-flash-preview:free';
+// 通道链（2026-12-06）：BFCL_ENDPOINTS="base|key|model,base|key|model"。
+// 同一个模型可以挂多个上游；主通道 429/5xx/404 时自动切下一条，避免上游抖动
+// 把对照打碎（企业多轮那次上游 503，只能降级换模型，读数就没法直接比）。
+const ENDPOINTS = (() => {
+  const raw = (process.env.BFCL_ENDPOINTS || '').trim()
+  if (!raw) return [{ base: BASE, key: KEY, model: MODEL, label: MODEL }]
+  return raw
+    .split(',')
+    .map((entry) => {
+      const [base, key, model] = entry.split('|')
+      return {
+        base: String(base || '').replace(/\/$/, ''),
+        key: key || KEY,
+        model: model || MODEL,
+        label: model || MODEL,
+      }
+    })
+    .filter((entry) => entry.base)
+})()
+let activeEndpoint = 0
+let endpointSwitches = 0
 const LIMIT = Number(process.env.BFCL_LIMIT || 20);
 const CONC = Number(process.env.BFCL_CONC || 2);
 const MAX_TOKENS = Number(process.env.BFCL_MAX_TOKENS || 1024);
@@ -147,12 +168,12 @@ function roundMatch(calls, truth) {
 const USE_STREAM = process.env.BFCL_STREAM === '1'
 
 /** 把 OpenAI SSE 帧聚合成一个 chat.completion（账号池非流式入口会丢 tool_calls，必须走流式）。 */
-function aggregateSse(text) {
+function aggregateSse(text, fallbackModel = MODEL) {
   let content = ''
   let reasoning = ''
   let finishReason = null
   let usage = null
-  let model = MODEL
+  let model = fallbackModel
   const calls = new Map()
   for (const line of text.split('\n')) {
     const s = line.trim()
@@ -192,21 +213,40 @@ function aggregateSse(text) {
 }
 
 async function chat(messages, tools) {
-  const body = { model: MODEL, messages, tools, tool_choice: 'auto', temperature: 0, max_tokens: MAX_TOKENS }
-  if (USE_STREAM) body.stream = true
-  for (let attempt = 0; attempt < 4; attempt += 1) {
+  const attempts = Math.max(4, ENDPOINTS.length * 2)
+  for (let attempt = 0; attempt < attempts; attempt += 1) {
+    const endpoint = ENDPOINTS[activeEndpoint] ?? ENDPOINTS[0]
+    const body = { model: endpoint.model, messages, tools, tool_choice: 'auto', temperature: 0, max_tokens: MAX_TOKENS }
+    if (USE_STREAM) body.stream = true
     await throttle();
-    const r = await fetch(`${BASE}/chat/completions`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${KEY}` },
-      body: JSON.stringify(body),
-      // 没有超时的 fetch 一旦连接挂住就永不返回，整批会被一条卡死。
-      signal: AbortSignal.timeout(120000),
-    });
+    let r
+    try {
+      r = await fetch(`${endpoint.base}/chat/completions`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${endpoint.key}` },
+        body: JSON.stringify(body),
+        // 没有超时的 fetch 一旦连接挂住就永不返回，整批会被一条卡死。
+        signal: AbortSignal.timeout(120000),
+      })
+    } catch (netErr) {
+      // 连接级失败（端口死、DNS、超时）同样切下一条上游；没有备用就如实抛出。
+      if (ENDPOINTS.length > 1) {
+        activeEndpoint = (activeEndpoint + 1) % ENDPOINTS.length
+        endpointSwitches += 1
+        continue
+      }
+      throw netErr
+    }
     if (r.ok) {
       const text = await r.text()
-      if (USE_STREAM) return aggregateSse(text)
+      if (USE_STREAM) return aggregateSse(text, endpoint.model)
       return JSON.parse(text)
+    }
+    if ((r.status === 429 || r.status >= 500 || r.status === 404) && ENDPOINTS.length > 1) {
+      // 切通道不算一次退避：先把同一模型的其他上游轮一遍，再决定退避。
+      activeEndpoint = (activeEndpoint + 1) % ENDPOINTS.length
+      endpointSwitches += 1
+      continue
     }
     if (r.status === 429 || r.status >= 500) {
       await new Promise((res) => setTimeout(res, Math.min(20000, 2000 * 2 ** attempt)));
@@ -214,7 +254,7 @@ async function chat(messages, tools) {
     }
     throw new Error(`HTTP ${r.status}: ${(await r.text()).slice(0, 160)}`);
   }
-  throw new Error('rate-limited after 4 attempts');
+  throw new Error('rate-limited after all attempts');
 }
 
 const safeParse = (s) => { try { return JSON.parse(s || '{}') } catch { return {} } };
@@ -325,6 +365,8 @@ const fullPass = results.filter((r) => r.passed === r.turns && r.turns > 0).leng
 const out = {
   bench: 'bfcl-multi-turn-base',
   model: MODEL,
+  endpoints: ENDPOINTS.map((entry) => entry.label),
+  endpointSwitches,
   scope: '回合结束后的文件系统状态与官方 ground_truth 状态相等（含 cwd/目录/文件内容）；callsOk 为调用集合精确匹配，仅诊断用',
   startedAt: new Date().toISOString(),
   elapsedMs,

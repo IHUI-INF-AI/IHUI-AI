@@ -366,6 +366,8 @@ function readPath(root, dotted) {
     .split('.')
     .reduce((value, key) => {
       if (value == null) return undefined;
+      // 数组下标：断言常要取 customers.0.name 这类具体元素。
+      if (/^\d+$/.test(key) && Array.isArray(value)) return value[Number(key)];
       // tickets 是 id 键对象，用例写 tickets.length；数组与对象都按“元素个数”解释。
       if (key === 'length') {
         if (Array.isArray(value)) return value.length;
@@ -377,6 +379,7 @@ function readPath(root, dotted) {
 
 function checkAssertion(state, assertion) {
   const actual = readPath(state, assertion.path);
+  const norm = (value) => String(value).replace(/\s+/g, '');
   if (Object.prototype.hasOwnProperty.call(assertion, 'equals')) {
     if (JSON.stringify(actual) !== JSON.stringify(assertion.equals)) {
       return `${assertion.path}: 期望 ${JSON.stringify(assertion.equals)} 实际 ${JSON.stringify(actual)}`;
@@ -384,9 +387,14 @@ function checkAssertion(state, assertion) {
   }
   if (Object.prototype.hasOwnProperty.call(assertion, 'contains')) {
     // 中文地点/标题常被模型补空格（“3 楼会议室” vs “3楼会议室”），比较前去掉空白。
-    const norm = (value) => String(value).replace(/\s+/g, '');
     if (typeof actual !== 'string' || !norm(actual).includes(norm(assertion.contains))) {
       return `${assertion.path}: 期望包含 ${JSON.stringify(assertion.contains)} 实际 ${JSON.stringify(actual)}`;
+    }
+  }
+  if (Object.prototype.hasOwnProperty.call(assertion, 'notContains')) {
+    // 否定型断言：记住“不要表格/不要编号”这类偏好，只能验回复里没有该形态。
+    if (typeof actual === 'string' && norm(actual).includes(norm(assertion.notContains))) {
+      return `${assertion.path}: 期望不含 ${JSON.stringify(assertion.notContains)} 实际 ${JSON.stringify(actual)}`;
     }
   }
   return null;
@@ -469,20 +477,32 @@ async function runCase(testCase) {
       break;
     }
     const message = response.body.choices[0].message;
+    const reply = String(message.content || '');
+    state.reply = reply;
     const calls = Array.isArray(message.tool_calls) ? message.tool_calls : [];
     if (!calls.length) {
+      // textOnly 回合：记忆写入/纯文本汇报本来就不该有工具调用，
+      // 此时用 reply 断言验收；非 textOnly 仍按“该调没调”判失败。
+      const assertionErrors = (turn.textOnly ? turn.assertions || [] : [])
+        .map((assertion) => checkAssertion(state, assertion))
+        // checkAssertion 用 null 表示“这条通过”，不能把 null 当成错误计数。
+        .filter(Boolean);
+      const textOk = Boolean(turn.textOnly) && assertionErrors.length === 0;
       turnResults.push({
         index,
         prompt: turn.prompt,
         ptcForced: forcePlan,
-        pass: false,
+        pass: textOk,
         infra: false,
         actualTools: [],
         expectTool: turn.expectTool,
-        error: '没有返回 tool_calls',
+        textOnly: Boolean(turn.textOnly),
+        reply,
+        assertionErrors,
+        error: textOk ? null : '没有返回 tool_calls',
         duration: Date.now() - started,
       });
-      messages.push({ role: 'assistant', content: message.content || '' });
+      messages.push({ role: 'assistant', content: reply });
       continue;
     }
     const actualTools = [];
@@ -497,6 +517,9 @@ async function runCase(testCase) {
         args = {};
       }
       const result = applyCall(state, name, args);
+      // 查询类工具只返回结果、不改状态；把最后一个结果挂到 state.lastResult，
+      // 记忆/查询维度才能用断言验收（path = lastResult.customers.0.name）。
+      state.lastResult = result;
       toolResults.push({ name, args, result });
       messages.push({ role: 'tool', tool_call_id: call.id, name, content: JSON.stringify(result) });
     }
