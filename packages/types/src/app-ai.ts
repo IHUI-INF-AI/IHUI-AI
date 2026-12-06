@@ -706,6 +706,13 @@ export interface AiCareerScreenProps {
   /** 导出回调;不传则不渲染导出控件 */
   onExport?: () => void
   exporting?: boolean
+  /** 2026-12-06 收编 GlassPage 后开放页头/按钮文案覆盖;不传走中文缺省。 */
+  titleText?: string
+  subtitleText?: string
+  submitLabel?: string
+  resultTitle?: string
+  exportLabel?: string
+  submitDisabled?: boolean
 }
 
 /** AI 多模态模式 */

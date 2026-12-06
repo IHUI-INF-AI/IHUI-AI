@@ -48,7 +48,8 @@ vi.mock('react-native', () => {
         {
           'data-testid': props.testID,
           'data-horizontal': props.horizontal ? '1' : '0',
-          'data-flex': flatStyle.flex === null || flatStyle.flex === undefined ? '' : String(flatStyle.flex),
+          'data-flex':
+            flatStyle.flex === null || flatStyle.flex === undefined ? '' : String(flatStyle.flex),
           'data-padding-top':
             flatContent.paddingTop === null || flatContent.paddingTop === undefined
               ? ''
@@ -72,11 +73,9 @@ const { GlassHeader } = await import('../../../packages/app/src/components/Glass
 
 function renderScreen(children: ReactNode) {
   return render(
-    createElement(
-      GlassScreen,
-      { header: createElement('div', { 'data-testid': 'header' }) },
-      children,
-    ),
+    <GlassScreen header={createElement('div', { 'data-testid': 'header' })}>
+      {children}
+    </GlassScreen>,
   )
 }
 
@@ -105,11 +104,9 @@ describe('GlassScreen 夹层布局', () => {
 
   it('header 显式传 null 时不画页头层,也不给正文预留高度', () => {
     render(
-      createElement(
-        GlassScreen,
-        { header: null },
-        createElement(ScrollView, { testID: 'bare-list' }),
-      ),
+      <GlassScreen header={null}>
+        <ScrollView testID="bare-list" />
+      </GlassScreen>,
     )
     expect(screen.queryByTestId('header')).toBeNull()
     expect(screen.getByTestId('bare-list').getAttribute('data-padding-top')).toBe('0')

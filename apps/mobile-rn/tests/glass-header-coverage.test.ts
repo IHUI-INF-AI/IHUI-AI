@@ -49,7 +49,14 @@ describe('玻璃页头全端统一', () => {
     const offenders: string[] = []
     for (const file of walk(sharedFeaturesDir)) {
       const source = readFileSync(file, 'utf8')
-      if (!source.includes('BackChevron') || source.includes('GlassHeader')) continue
+      // GlassPage 是 2026-12-06 收口后的单一页面入口,内部只由 GlassHeader /
+      // GlassHeaderSurface 画页头;直接 GlassHeader 与 GlassPage 都算已覆盖。
+      if (
+        !source.includes('BackChevron') ||
+        source.includes('GlassHeader') ||
+        source.includes('GlassPage')
+      )
+        continue
       const name = file.split(/[\\/]/).pop() ?? file
       if (!NATIVE_HOST_SHARED_SCREENS.has(name)) offenders.push(name)
     }

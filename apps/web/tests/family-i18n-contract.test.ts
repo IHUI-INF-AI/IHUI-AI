@@ -516,7 +516,9 @@ const FAMILIES: Family[] = [
       'app/(main)/knowledge-base/edit/page.tsx',
       'app/(main)/knowledge-base/edit/TagInput.tsx',
     ],
-    minReferenced: 23,
+    // 2026-12-06 列表页收编共享 KnowledgeBaseListScreen 后,搜索占位改用
+    // common.searchPlaceholder;本族少一枚取词键,下限同步 23→22。
+    minReferenced: 22,
   },
   {
     name: 'knowledgeRag(b12)',
