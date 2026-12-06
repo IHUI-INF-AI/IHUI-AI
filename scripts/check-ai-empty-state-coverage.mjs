@@ -181,25 +181,68 @@ function listStagedFiles() {
   return out.filter(isScannedTsx)
 }
 
-function listHeadFiles() {
-  const paths = []
-  for (const face of AI_EMPTY_FACES) {
-    const out = git(['ls-tree', '-r', '--name-only', 'HEAD', '--', face.prefix])
-      .toString('utf8')
-      .split('\n')
-      .map((s) => s.trim())
-      .filter(Boolean)
-    paths.push(...out)
+/**
+ * 先用 git grep 收敛到「含空态词」的候选,再逐文件读 blob。
+ * 全量档 3428 个 tsx 逐个 spawn git show 要 4 分钟;候选通常 300 左右(实测 275ms 收敛),
+ * 判据本身不变——不含空态词的文件 classifySource 必然 not-empty-state。
+ */
+function grepCandidatePaths(rev, extra = []) {
+  const args = [
+    'grep',
+    '-l',
+    '-F',
+    ...EMPTY_PATTERNS.flatMap((p) => ['-e', p]),
+    ...extra,
+    ...(rev ? [rev] : []),
+    '--',
+    ...AI_EMPTY_FACES.map((f) => f.prefix),
+  ]
+  let out
+  try {
+    out = git(args)
+  } catch (e) {
+    if (e?.status === 1) return []
+    throw e
   }
-  return [...new Set(paths)].filter(isScannedTsx)
+  return out
+    .toString('utf8')
+    .split('\n')
+    .map((s) => s.trim())
+    .filter(Boolean)
+    .map((s) => (rev ? s.replace(new RegExp(`^${rev}:`), '') : s))
+}
+
+function listHeadFiles() {
+  return grepCandidatePaths('HEAD').filter(isScannedTsx)
 }
 
 function readStaged(path) {
   return git(['show', `:${path}`]).toString('utf8')
 }
 
-function readHead(path) {
-  return git(['show', `HEAD:${path}`]).toString('utf8')
+/** 一次 cat-file --batch 读完候选 blob;单个 git show 的进程开销在 Windows 上会累积到 30s+。 */
+function readHeadBatch(paths) {
+  if (paths.length === 0) return new Map()
+  const out = git(['cat-file', '--batch'], {
+    input: paths.map((p) => `HEAD:${p}\n`).join(''),
+    stdio: ['pipe', 'pipe', 'pipe'],
+  })
+  const contents = new Map()
+  let pos = 0
+  for (const path of paths) {
+    const nl = out.indexOf(10, pos)
+    if (nl < 0) throw new Error(`cat-file 输出截断:${path}`)
+    const [sha, type, sizeText] = out.toString('utf8', pos, nl).split(' ')
+    const size = Number(sizeText)
+    if (!sha || type !== 'blob' || !Number.isFinite(size)) {
+      throw new Error(`cat-file 取不到 blob:${path}(${type ?? 'missing'})`)
+    }
+    const start = nl + 1
+    if (start + size > out.length) throw new Error(`cat-file 内容截断:${path}`)
+    contents.set(path, out.toString('utf8', start, start + size))
+    pos = start + size + 1
+  }
+  return contents
 }
 
 function selfTest() {
@@ -322,21 +365,9 @@ function main() {
     }
     let paths = []
     try {
-      const prefixes = AI_EMPTY_FACES.map((f) => f.prefix)
-      paths = git([
-        'ls-files',
-        '--cached',
-        '--others',
-        '--exclude-standard',
-        '--',
-        ...prefixes,
-      ])
-        .toString('utf8')
-        .split('\n')
-        .map((s) => s.trim())
-        .filter(Boolean)
+      paths = grepCandidatePaths(null, ['--untracked'])
     } catch (e) {
-      console.error(`❌ 未判定:取不到工作树文件清单(${e?.message ?? e})`)
+      console.error(`❌ 未判定:取不到工作树候选文件清单(${e?.message ?? e})`)
       process.exit(2)
     }
     for (const path of paths) {
@@ -362,9 +393,14 @@ function main() {
       console.error(`❌ 未判定:取不到 HEAD 文件清单(${e?.message ?? e})`)
       process.exit(2)
     }
-    for (const path of paths) {
-      files.push({ path, content: readHead(path) })
+    let contents
+    try {
+      contents = readHeadBatch(paths)
+    } catch (e) {
+      console.error(`❌ 未判定:取不到 HEAD blob 内容(${e?.message ?? e})`)
+      process.exit(2)
     }
+    for (const path of paths) files.push({ path, content: contents.get(path) })
   }
 
   const report = auditFiles(files, entries)
@@ -385,7 +421,7 @@ function main() {
   if (isJson) {
     console.log(JSON.stringify({ face, ...report, decayed }, null, 2))
   } else {
-    console.log(`AI-EMPTY-STATE-COVERAGE face=${face} 被审 ${files.length} 文件`)
+    console.log(`AI-EMPTY-STATE-COVERAGE face=${face} 候选 ${files.length} 文件`)
     console.log(
       `  已接 AI=${report.covered.length} 白名单=${report.allowlisted.length} 非空态=${report.skipped.length} 未覆盖=${report.uncovered.length}`,
     )
