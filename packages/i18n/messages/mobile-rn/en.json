@@ -992,7 +992,11 @@
     "streamInspectorExpand": "Expand raw frame",
     "streamInspectorCollapse": "Collapse raw frame",
     "streamInspectorCopyOne": "Copy this frame",
-    "streamInspectorExportFailed": "Export failed"
+    "streamInspectorExportFailed": "Export failed",
+    "traceIteration": "Iteration {n}",
+    "traceIterationUnknown": "Unlabeled iteration",
+    "traceIterations": "{n} iterations",
+    "traceIterationFailed": "Contains failure"
   },
   "settings": {
     "title": "Settings",

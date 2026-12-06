@@ -16,6 +16,7 @@ import { FlatList, Modal, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   buildTurnTraceRows,
+  groupToolIterations,
   type TurnTraceMessageLike,
   type TurnTraceRow,
   type TurnTraceToolDetail,
@@ -181,6 +182,8 @@ function TurnRow({
   onToggle: () => void
 }) {
   const failed = row.status === 'error'
+  const iterations = groupToolIterations(row.tools)
+  const showIterations = iterations.length > 1 || (iterations[0]?.iteration ?? 0) > 0
   return (
     <View style={[styles.row, failed && styles.rowFailed]}>
       <Tappable
@@ -229,9 +232,36 @@ function TurnRow({
 
       {expanded ? (
         <View style={styles.details}>
-          {row.tools.map((tool) => (
-            <ToolDetail key={tool.id} tool={tool} t={t} />
-          ))}
+          {iterations.length > 1 ? (
+            <Text style={styles.detailNote}>
+              {t('chat.traceIterations', { n: iterations.length })}
+            </Text>
+          ) : null}
+          {showIterations
+            ? iterations.map((group) => (
+                <View key={`iteration-${group.iteration}`} style={styles.iteration}>
+                  <View style={styles.iterationHead}>
+                    <Text style={styles.iterationTitle}>
+                      {group.iteration > 0
+                        ? t('chat.traceIteration', { n: group.iteration })
+                        : t('chat.traceIterationUnknown')}
+                    </Text>
+                    <Text style={[styles.iterationMeta, group.failed && styles.rowStatusFailed]}>
+                      {[
+                        t('chat.traceTools', { n: group.tools.length }),
+                        group.durationMs > 0 ? formatDuration(group.durationMs) : null,
+                        group.failed ? t('chat.traceIterationFailed') : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  </View>
+                  {group.tools.map((tool) => (
+                    <ToolDetail key={tool.id} tool={tool} t={t} />
+                  ))}
+                </View>
+              ))
+            : row.tools.map((tool) => <ToolDetail key={tool.id} tool={tool} t={t} />)}
           {row.toolCalls > row.tools.length ? (
             <Text style={styles.detailNote}>
               {t('chat.traceToolsMissing', { n: row.toolCalls - row.tools.length })}
@@ -371,7 +401,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.xs,
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: 4,
+    paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
@@ -456,7 +486,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   rowSub: {
-    marginTop: 2,
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
@@ -472,6 +502,29 @@ const styles = StyleSheet.create({
     marginTop: rnSpacing.sm,
     paddingTop: rnSpacing.sm,
     gap: rnSpacing.xs,
+  },
+  iteration: {
+    gap: rnSpacing.xs,
+    paddingLeft: rnSpacing.sm,
+    borderLeftWidth: 2,
+    borderLeftColor: tokens.border.light,
+  },
+  iterationHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.xs,
+  },
+  iterationTitle: {
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
+  iterationMeta: {
+    flexShrink: 1,
+    textAlign: 'right',
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
   },
   detailNote: {
     fontSize: rnType.caption.size,
@@ -521,12 +574,12 @@ const styles = StyleSheet.create({
     color: tokens.success.deepText,
   },
   toolMeta: {
-    marginTop: 2,
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   toolError: {
-    marginTop: 2,
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     color: tokens.danger.deepText,
   },

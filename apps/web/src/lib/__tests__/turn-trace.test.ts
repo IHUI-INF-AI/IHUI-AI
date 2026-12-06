@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { describe, expect, it } from 'vitest'
-import { buildTurnTraceRows, readTurnUsage } from '../turn-trace'
+import { buildTurnTraceRows, groupToolIterations, readTurnUsage } from '../turn-trace'
 
 describe('readTurnUsage', () => {
   it('读 camelCase', () => {
@@ -109,6 +109,7 @@ describe('buildTurnTraceRows', () => {
             status: 'success',
             durationMs: 12,
             args: { path: 'a.ts' },
+            iteration: 1,
           },
           {
             id: 't2',
@@ -117,6 +118,7 @@ describe('buildTurnTraceRows', () => {
             durationMs: 30,
             args: { cmd: 'x' },
             error: 'boom',
+            iteration: 2,
           },
         ],
       },
@@ -127,9 +129,34 @@ describe('buildTurnTraceRows', () => {
       status: 'success',
       durationMs: 12,
       args: { path: 'a.ts' },
+      iteration: 1,
     })
     expect(summary.rows[0]!.tools[1]!.error).toBe('boom')
     expect(summary.rows[0]!.responsePreview).toBe('完成')
+  })
+
+  it('按工具迭代号归组:缺号进 0 组、组内保序、耗时求和、失败标记', () => {
+    const summary = buildTurnTraceRows([
+      { role: 'user', content: '多迭代' },
+      {
+        role: 'assistant',
+        content: '完成',
+        toolCalls: [
+          { id: 'a', toolName: 'read_file', status: 'success', durationMs: 10, iteration: 2 },
+          { id: 'b', toolName: 'grep', status: 'success', durationMs: 5 },
+          { id: 'c', toolName: 'run_command', status: 'error', durationMs: 20, iteration: 1 },
+          { id: 'd', toolName: 'edit_file', status: 'success', durationMs: 7, iteration: 2 },
+        ],
+      },
+    ])
+    const groups = groupToolIterations(summary.rows[0]!.tools)
+    expect(groups.map((group) => group.iteration)).toEqual([0, 1, 2])
+    expect(groups[0]!.tools.map((tool) => tool.id)).toEqual(['b'])
+    expect(groups[1]!.tools.map((tool) => tool.id)).toEqual(['c'])
+    expect(groups[1]!.failed).toBe(true)
+    expect(groups[2]!.tools.map((tool) => tool.id)).toEqual(['a', 'd'])
+    expect(groups[2]!.durationMs).toBe(17)
+    expect(groups[2]!.failed).toBe(false)
   })
 
   it('非法输入被跳过,不产生空行', () => {

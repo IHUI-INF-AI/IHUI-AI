@@ -992,7 +992,11 @@
     "streamInspectorExpand": "展開原始幀",
     "streamInspectorCollapse": "收起原始幀",
     "streamInspectorCopyOne": "複製該幀",
-    "streamInspectorExportFailed": "匯出失敗"
+    "streamInspectorExportFailed": "匯出失敗",
+    "traceIteration": "迭代 {n}",
+    "traceIterationUnknown": "未標註迭代",
+    "traceIterations": "共 {n} 個迭代",
+    "traceIterationFailed": "含失敗"
   },
   "settings": {
     "title": "設定",

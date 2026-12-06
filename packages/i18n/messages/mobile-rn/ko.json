@@ -992,7 +992,11 @@
     "streamInspectorExpand": "원본 프레임 펼치기",
     "streamInspectorCollapse": "원본 프레임 접기",
     "streamInspectorCopyOne": "이 프레임 복사",
-    "streamInspectorExportFailed": "내보내기 실패"
+    "streamInspectorExportFailed": "내보내기 실패",
+    "traceIteration": "반복 {n}",
+    "traceIterationUnknown": "반복 미표시",
+    "traceIterations": "총 {n}회 반복",
+    "traceIterationFailed": "실패 포함"
   },
   "settings": {
     "title": "설정",

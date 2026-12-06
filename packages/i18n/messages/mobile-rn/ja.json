@@ -992,7 +992,11 @@
     "streamInspectorExpand": "生フレームを展開",
     "streamInspectorCollapse": "生フレームを閉じる",
     "streamInspectorCopyOne": "このフレームをコピー",
-    "streamInspectorExportFailed": "書き出しに失敗しました"
+    "streamInspectorExportFailed": "書き出しに失敗しました",
+    "traceIteration": "反復 {n}",
+    "traceIterationUnknown": "反復番号なし",
+    "traceIterations": "全 {n} 反復",
+    "traceIterationFailed": "失敗を含む"
   },
   "settings": {
     "title": "設定",
