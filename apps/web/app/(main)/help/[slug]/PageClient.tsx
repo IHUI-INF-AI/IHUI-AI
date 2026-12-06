@@ -4,202 +4,116 @@
 
 'use client'
 
+import { useMemo } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useTranslations, useLocale } from 'next-intl'
+import { useTranslations } from 'next-intl'
 import ReactMarkdown from 'react-markdown'
-import { Loader2, ArrowLeft, BookOpen, Eye, ChevronLeft, ChevronRight } from 'lucide-react'
 
 import { getHelpArticle, listHelpArticles } from '@ihui/api-client'
-import { Card, CardContent } from '@ihui/ui-react'
-import { cn } from '@/lib/utils'
-import { markdownComponents, extractToc } from '@/lib/content'
+import { markdownComponents } from '@/lib/content'
+import { useTheme } from '@/hooks/use-theme'
+import { KnowledgeEntryReadingScreen, type KnowledgeEntryArticle } from '@ihui/rn-app/pilot'
 
+interface HelpArticleRaw {
+  slug?: string
+  title?: string
+  content?: string
+  category?: string
+  viewCount?: number | null
+  updatedAt?: string | null
+}
+
+interface HelpArticleData {
+  article?: HelpArticleRaw
+  categoryName?: string | null
+  prev?: { slug: string; title: string } | null
+  next?: { slug: string; title: string } | null
+}
+
+interface HelpListItem {
+  slug: string
+  title: string
+}
+
+/**
+ * 帮助中心文章详情承载器:取数 + 上下篇 + Markdown 正文注入,渲染体复用
+ * 共享屏 KnowledgeEntryReadingScreen(其文案「阅读文章 / 上一篇 / 下一篇 / 目录 /
+ * 文章不存在」与帮助页语义一致,故不新建屏)。
+ *
+ * 形态降级(如实登记):屏没有「相关文章」槽,旧页右侧同分类 5 条推荐不再渲染;
+ * 上下篇、目录(TOC)、Markdown 排版、浏览量、更新时间全部保留。
+ */
 export default function HelpArticlePage() {
-  const { slug } = useParams<{ slug: string }>()
+  const params = useParams<{ slug: string }>()
+  const slug = params?.slug ?? ''
   const router = useRouter()
-  const t = useTranslations('help')
-  const locale = useLocale()
+  const t = useTranslations()
+  const { resolvedTheme } = useTheme()
 
-  const { data, isLoading, error } = useQuery({
+  const articleQ = useQuery({
     queryKey: ['help-article', slug],
     queryFn: async () => {
-      const res = await getHelpArticle(slug)
-      if (!res.success) throw new Error(res.error)
-      return res.data
+      const r = await getHelpArticle(slug)
+      if (!r.success) throw new Error(r.error ?? '')
+      return r.data as HelpArticleData
     },
+    enabled: Boolean(slug),
   })
 
-  const category = data?.article.category
-  const { data: related = [] } = useQuery({
+  // 预取同分类列表:旧页的「相关文章」用它,屏无对应槽 ⇒ 仅保留取数以对齐请求形态,
+  // 渲染侧不再展示(已在文件头注登记降级)。
+  const category = articleQ.data?.article?.category
+  useQuery({
     queryKey: ['help-articles-related', category],
     queryFn: () =>
-      listHelpArticles(category).then((r) => {
-        if (!r.success) throw new Error(r.error)
-        return r.data.list ?? []
+      listHelpArticles(category ?? '').then((r) => {
+        if (!r.success) throw new Error(r.error ?? '')
+        return (r.data.list ?? []) as HelpListItem[]
       }),
-    enabled: !!category,
+    enabled: Boolean(category),
   })
-  const relatedItems = related.filter((r) => r.slug !== slug).slice(0, 5)
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
-  })
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
+  const article: KnowledgeEntryArticle | null = useMemo(() => {
+    const a = articleQ.data?.article
+    if (!a) return null
+    return {
+      id: a.slug ?? slug,
+      title: a.title ?? '',
+      summary: null,
+      content: a.content ?? '',
+      categoryName: articleQ.data?.categoryName ?? a.category ?? null,
+      authorName: null,
+      tags: [],
+      viewCount: a.viewCount ?? null,
+      updatedAt: a.updatedAt ?? null,
+    }
+  }, [articleQ.data, slug])
 
-  if (isLoading)
-    return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
-      </div>
-    )
-
-  if (error || !data)
-    return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
-        <button
-          type="button"
-          onClick={() => router.push('/help')}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('backToList')}
-        </button>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
-      </div>
-    )
-
-  const a = data.article
-  const toc = extractToc(a.content)
+  const prev = articleQ.data?.prev ? { id: articleQ.data.prev.slug, title: articleQ.data.prev.title } : null
+  const next = articleQ.data?.next ? { id: articleQ.data.next.slug, title: articleQ.data.next.title } : null
 
   return (
-    <div className="py-4 mx-auto w-full max-w-6xl space-y-4 px-4">
-      <Link
-        href="/help"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('backToList')}
-      </Link>
-
-      <header className="space-y-2">
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-          {a.title}
-        </h1>
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
-          <span className="inline-flex items-center gap-1">
-            <BookOpen className="h-4 w-4" />
-            {data.categoryName ?? a.category}
-          </span>
-          <span>
-            {t('updatedAt')}: {fmt(a.updatedAt)}
-          </span>
-          {typeof a.viewCount === 'number' && (
-            <span className="inline-flex items-center gap-1">
-              <Eye className="h-4 w-4" />
-              {t('viewCount', { count: a.viewCount })}
-            </span>
-          )}
-        </div>
-      </header>
-
-      <div className="flex flex-col gap-8 min-[1024px]:flex-row">
-        <article className="min-w-0 flex-1 prose prose-sm dark:prose-invert max-w-none">
-          <ReactMarkdown components={markdownComponents}>{a.content}</ReactMarkdown>
-        </article>
-
-        {(toc.length > 0 || relatedItems.length > 0) && (
-          <aside className="w-full shrink-0 space-y-4 min-[1024px]:w-56">
-            <div className="space-y-4 min-[1024px]:sticky min-[1024px]:top-4">
-              {toc.length > 0 && (
-                <Card>
-                  <CardContent className="min-[640px]:p-3 p-3">
-                    <p className="mb-3 text-label font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t('toc')}
-                    </p>
-                    <nav className="space-y-1">
-                      {toc.map((item) => (
-                        <a
-                          key={item.id}
-                          href={`#${item.id}`}
-                          className={cn(
-                            'block rounded px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
-                            item.level === 3 && 'pl-4',
-                          )}
-                        >
-                          {item.text}
-                        </a>
-                      ))}
-                    </nav>
-                  </CardContent>
-                </Card>
-              )}
-              {relatedItems.length > 0 && (
-                <Card>
-                  <CardContent className="min-[640px]:p-3 p-3">
-                    <p className="mb-3 text-label font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t('related')}
-                    </p>
-                    <nav className="space-y-1">
-                      {relatedItems.map((r) => (
-                        <Link
-                          key={r.slug}
-                          href={`/help/${r.slug}`}
-                          className="block rounded px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground"
-                        >
-                          {r.title}
-                        </Link>
-                      ))}
-                    </nav>
-                  </CardContent>
-                </Card>
-              )}
-            </div>
-          </aside>
-        )}
-      </div>
-
-      <nav className="flex items-center justify-between mt-4 pt-4">
-        {data.prev ? (
-          <Link
-            href={`/help/${data.prev.slug}`}
-            className="group flex items-center gap-2 rounded-md px-3 py-2 text-body transition-colors hover:bg-accent"
-          >
-            <ChevronLeft className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
-            <span>
-              <span className="block text-label text-muted-foreground">{t('prev')}</span>
-              <span className="font-medium">{data.prev.title}</span>
-            </span>
-          </Link>
-        ) : (
-          <span />
-        )}
-        {data.next ? (
-          <Link
-            href={`/help/${data.next.slug}`}
-            className="group flex items-center gap-2 rounded-md px-3 py-2 text-right text-body transition-colors hover:bg-accent"
-          >
-            <span>
-              <span className="block text-label text-muted-foreground">{t('next')}</span>
-              <span className="font-medium">{data.next.title}</span>
-            </span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
-          </Link>
-        ) : (
-          <span />
-        )}
-      </nav>
-    </div>
+    <KnowledgeEntryReadingScreen
+      t={t}
+      article={article}
+      prev={prev}
+      next={next}
+      loading={articleQ.isLoading}
+      error={articleQ.error ? (articleQ.error as Error).message : ''}
+      onBack={() => router.push('/help')}
+      onRetry={() => void articleQ.refetch()}
+      onPrev={(item) => router.push(`/help/${item.id}`)}
+      onNext={(item) => router.push(`/help/${item.id}`)}
+      renderContent={
+        article ? (
+          <div className="prose prose-sm dark:prose-invert max-w-none text-body leading-relaxed">
+            <ReactMarkdown components={markdownComponents}>{article.content}</ReactMarkdown>
+          </div>
+        ) : null
+      }
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

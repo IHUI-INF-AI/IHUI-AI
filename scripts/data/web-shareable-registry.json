@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 43,
+    "adopted": 44,
     "desktop-only": 63,
     "missing": 12,
     "not-a-screen": 13,
@@ -757,6 +757,13 @@
       "route": "letters",
       "verdict": "desktop-only",
       "reason": "Web 是桌面左右双栏(LettersScreen 列表 + LetterChatScreen 会话同屏)+ ai-assist + 实时轮询;共享屏是分页两屏,布局语义不同"
+    },
+    {
+      "route": "help/[slug]",
+      "verdict": "adopted",
+      "reason": "复用 KnowledgeEntryReadingScreen(其文案「阅读文章/上一篇/下一篇/目录/文章不存在」与帮助页语义一致,故不新建屏):正文走 renderContent 槽注入 ReactMarkdown 保住排版与 TOC,上下篇与浏览量/更新时间在屏内;形态降级——屏无「相关文章」槽,旧页右侧同分类 5 条推荐不再渲染",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "KnowledgeEntryReadingScreen"
     }
   ],
   "updatedAt": "2026-12-06"
