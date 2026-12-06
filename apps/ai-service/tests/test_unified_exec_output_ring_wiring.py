@@ -15,6 +15,7 @@
 
 from __future__ import annotations
 
+import sys
 from typing import Any
 
 import pytest
@@ -156,6 +157,25 @@ async def test_large_output_marks_lossy_instead_of_silent_empty(monkeypatch, tmp
     assert first["output"], "不许回空串冒充"
     assert "y" in first["output"], "窗口内仍有尾部输出"
     assert "中间丢弃" in first["output"], "截断处必须带标记"
+
+
+# =============================================================================
+# 3b. 外部进程首段输出不得被"静默收尾"吞掉(2026-12-06 回归)
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_external_process_first_output_is_not_lost_to_early_settle():
+    """python 启动可能 300ms 内一个字节都没有,旧判据会当场回"(无新增输出)"。
+
+    判据:首条回执必须含真实 stdout,不许把输出留到下一次调用才"突然出现"。
+    """
+    engine = _engine()
+    tool = await _thread_tool(engine)
+    command = f'"{sys.executable}" -c "print(\'external-stdout-ok\')"'
+    first = await tool.executor({"command": command, "timeoutMs": 15000})
+    assert first["output"] != "(无新增输出)", first
+    assert "external-stdout-ok" in first["output"], first
 
 
 # =============================================================================

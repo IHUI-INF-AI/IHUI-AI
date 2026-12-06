@@ -61,6 +61,28 @@ def _disable_loop_checkpoint_db_in_unit_tests(request, monkeypatch):
     yield
 
 
+@pytest.fixture(autouse=True)
+def _disable_startup_prewarm_db_in_unit_tests(request, monkeypatch):
+    """单测隔离:会话启动预热(2026-12-05 第二十三批起默认 on)会在后台拉起
+    `app.core.db_pool.get_shared_pool()` 的共享 asyncpg 池。
+
+    生产要这条预热,但单测的事件循环逐例重建,池一旦绑到首个 loop 就会把
+    后续用例拖挂;而且"收敛链零 PG""单元测试零副作用"的判据会被这条与票面
+    无关的后台链碰红。这里统一把预热体打空,只有 nodeid 明确要验预热
+    (含 prewarm)的文件走真实实现。
+    """
+    if "prewarm" in request.node.nodeid.lower():
+        yield
+        return
+    from app.services.agent_loop_v2 import AgentLoopV2
+
+    async def _noop_prewarm(self):
+        return None
+
+    monkeypatch.setattr(AgentLoopV2, "_prewarm_factory", _noop_prewarm)
+    yield
+
+
 def pytest_sessionfinish(session, exitstatus):
     """xdist worker 收尾硬闸:单测里仍有同步 psycopg 池线程,解释器退出会被
     非守护线程拖住(实测 99% 后无限等待)。结果已逐例回传,给 3 秒冲刷窗口后
