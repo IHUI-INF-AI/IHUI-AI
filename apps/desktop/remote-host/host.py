@@ -1422,8 +1422,12 @@ def main() -> int:
     parser.add_argument("--token", help="access token（不填则读环境变量 IHUI_ACCESS_TOKEN）")
     parser.add_argument("--api", default="http://127.0.0.1:8802", help="API 地址")
     parser.add_argument("--ws", default="ws://127.0.0.1:8802", help="WS 地址")
-    parser.add_argument("--fps", type=int, default=60)
-    parser.add_argument("--bitrate", type=float, default=20)
+    parser.add_argument("--fps", type=int, default=30)
+    # 默认档位（2026-12-06 实测后下调）：原默认 60fps/20Mbps 是局域网理想值。
+    # 线上单条 WS 经 Cloudflare 实测吞吐约 600kbps，60fps/20Mbps 只会让编码器和
+    # 发送队列空转、每帧更大反而更慢；30fps/8Mbps 在本地直连能吃满（实测 23fps），
+    # 在线上不浪费。要更高可用 --fps/--bitrate 显式覆盖。
+    parser.add_argument("--bitrate", type=float, default=8)
     parser.add_argument("--name", default="Windows 桌面")
     parser.add_argument("--device-id", default="windows-desktop")
     args = parser.parse_args()
