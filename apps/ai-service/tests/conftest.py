@@ -37,7 +37,17 @@ def _disable_loop_checkpoint_db_in_unit_tests(request, monkeypatch):
     async def _no_db_pool(self):
         raise RuntimeError("unit test checkpoint PG disabled")
 
+    def _no_db_sync_connect(self):
+        raise RuntimeError("unit test checkpoint PG sync disabled")
+
     monkeypatch.setattr(AgentCheckpointManager, "_get_pool", _no_db_pool)
+    # 2026-12-06:checkpoint 新增同步写入腿(_save_checkpoint_pg_sync →
+    # _pg_sync_connect → psycopg.connect)。它跑在线程池里,连接不在时默认要等
+    # 两分钟才超时 —— 前面只挡了异步池,单测会被这条腿整条拖到 pytest 超时。
+    # 与异步池同规则:显式异常,保存路径按既有契约 fail-open。
+    monkeypatch.setattr(
+        AgentCheckpointManager, "_pg_sync_connect", _no_db_sync_connect
+    )
     yield
 
 
@@ -473,6 +483,13 @@ def _isolate_llm_env(monkeypatch, request):
     # 事件),而测试针对默认 langgraph 路径编写。显式锁 langgraph 保证确定性
     # (Phase 0 W1 已将生产默认翻转为 v2;测试里需要 v2 的用例自行 setenv/delenv)。
     monkeypatch.setenv("AGENT_EXECUTOR", "langgraph")
+
+    # 2026-12-06:部署侧 .env 的 AGENT_FORCE_FIRST_TOOL_CHOICE=required 会让
+    # "首轮没调工具"的回复多补一次 required 重试 —— 那些只钉单轮行为的用例
+    # (钩子点火次数、thinking.delta 次数、stop hook 只停一次)会被第二次迭代
+    # 污染,而它们测的不是这条部署姿态。与 AGENT_EXECUTOR 同规则隔离;
+    # 需要它的用例自行 monkeypatch.setenv(见 test_agent_loop_v2 的 posture 用例)。
+    monkeypatch.delenv("AGENT_FORCE_FIRST_TOOL_CHOICE", raising=False)
 
     # 2026-08-22 修复:清空 REDIS_URL。app.main 启动时把 .env 的真实
     # REDIS_URL 同步进 os.environ → WorkerPool._init_redis 等组件拿到真实

@@ -34,6 +34,20 @@ def _clean_registry():  # noqa: ANN201 - 测试夹具
     clear_lifecycle_hook_registry()
 
 
+@pytest.fixture(autouse=True)
+def _no_host_context_injection(monkeypatch):  # noqa: ANN001, ANN201 - 测试夹具
+    """本文件只测"钩子注入";宿主上下文注入一律关掉。
+
+    2026-12-05 起四类宿主片段默认放量(指令片段/世界状态/session 前缀/recap 补课),
+    它们同样写 developer 角色 —— 不关掉的话,"零钩子 → 无 developer 文本"这条
+    断言测到的是宿主注入而不是钩子链路。需要这些片段的用例在各自文件里开。
+    """
+    monkeypatch.setenv("AGENT_INSTRUCTIONAL_FRAGMENTS_ENABLED", "false")
+    monkeypatch.setenv("AGENT_WORLD_STATE_SECTIONS_ENABLED", "false")
+    monkeypatch.setenv("AGENT_SESSION_PREFIX_ENABLED", "false")
+    monkeypatch.setenv("AGENT_CONTEXT_FRAGMENTS_ENABLED", "false")
+
+
 async def _noop_llm(messages, tools, **kwargs):  # noqa: ANN001, ANN002, ANN003, ANN202
     return {"content": "done", "tool_calls": None}
 

@@ -953,8 +953,11 @@ def annotate_models(
       (vision/reasoning/tools/fim),必须在代次比较之后(依赖终态 model_tier);
       模型条目显式 `capabilities` 预设(同键布尔)优先于名字派生。
 
-    **预设档位优先**:若模型 dict 里已带 `model_tier`(如 `default_models.json`
-    手工标注的兜底主力模型),则保留预设值,不被引擎覆盖。
+    **预设档位优先(仅第一趟)**:若模型 dict 里已带 `model_tier`(如
+    `default_models.json` 手工标注的兜底主力模型),第一趟保留预设值、不被分类
+    引擎覆盖;但第二趟同族代次比较(2026-12-03"最新 + 前一小代")仍然生效 ——
+    同族更老代次的 preset latest 会被压成 standard/legacy。方向只许更严:
+    手工 legacy 可以往下压,preset latest 抬不回代次窗口之外(否则代次档位失灵)。
 
     返回同一 list(原地修改),便于链式调用。
     """

@@ -2668,7 +2668,15 @@ def _prune_preview(text: str, budget: int) -> tuple[str, int]:
         )
         if pruned is None:
             return text[:budget], min(budget, len(text))
-        return (pruned[0].text or ""), min(head, len(text))
+        # prune_content 返回「头块 + marker 块 + 尾块」多块序列,必须拼回一个正文。
+        # 2026-12-06 修:此前只取 pruned[0](头块),marker 与尾部结论一起被丢 ——
+        # 「尾部结论不再随截断丢失」的设计承诺在真实路径上从未生效。
+        joined = "".join(
+            b.text or "" for b in pruned if getattr(b, "type", "") == "text"
+        )
+        if not joined:
+            return text[:budget], min(budget, len(text))
+        return joined, min(head, len(text))
     except ValueError:
         return text[:budget], min(budget, len(text))
 
