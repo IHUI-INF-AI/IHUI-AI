@@ -32,13 +32,13 @@
 
 ## 2026-12-06 隔离栈复跑（收口 ①）
 
-12-05 首跑时 ① 回调失败面曾在共享 dev（8801）上因路由布局差异失败，后改用隔离栈补跑但仍有 3 例 flaky。12-06 21:01–21:03 按 12-05 同口径原样复跑，零源码改动：
+12-05 首跑时 ① 回调失败面曾在共享 dev（8801）上因路由布局差异失败，后改用隔离栈补跑但仍有 3 例 flaky。12-06 按 12-05 同口径原样复跑，零源码改动，分两轮：
 
-- 库：`ihui_e2e`。复跑前现读发现 `test@aizhs.top` 行已不在库内，用 `seed:test-users` 对隔离库 upsert 补齐 `e2e_admin`（roleId=1）与 `test@aizhs.top`（roleId=0），只写隔离库，未触碰共享库。
-- 栈：`node scripts/e2e-local-supply.mjs --stack --base-url=http://localhost:8877 --api-port=8810 -- e2e/ai-assist-surfaces.spec.ts --project=chromium --workers=2`；API 8810 + Web 8877 + `ihui_e2e`，`TURNSTILE_SECRET_KEY=''`，`E2E_SKIP_SEED=1`、`E2E_AUTO_CLEANUP=0`。
-- 结果：`9 passed (1.3m)`（7 个业务用例 + 2 个 auth setup），无 failed、无 flaky、无重试；① 回调失败面在隔离栈上通过，不再复现 12-05 共享 dev 的路由布局失败。
-- 截图：7 张全部于 12-06 21:02–21:03 重新落盘（`.ihui-agent/tmp/o37-o38/screens/`），01 回调失败、02 搜索错误、03 搜索空态、04 订单错误、04b 订单空态、05 支付失败、06 工作区上传失败；已逐张目检非空、页面与卡片 state 对应正确。
-- 收口：spec 结束后隔离栈由脚本 `taskkill /T` 收口，8810/8877 均无残留监听；共享 8801/8802 未被本席重启或改动。
+- 21:01–21:03 首跑：`9 passed (1.3m)`，① 已通过；但目检 ⑥ 截图发现侧栏「任务列表 加载失败」，查 API 日志为 `chat_conversations.share_token_expires_at` 与 `wechat_hub_digest_schedules` 不存在。现读 `ihui_e2e` 的迁移账本只有 331 条，开发库 `ihui` 为 448 条 ⇒ 隔离库结构陈旧，不能作为最终验收面。
+- 结构修正：用 `pg_dump --schema-only` 从 `ihui` 复制 `public`+`drizzle` 结构到新库，重建 `vector`/`pg_trgm` 扩展，复制 448 条迁移账本，`seed:test-users` 重新种入 `e2e_admin`（roleId=1）与 `test@aizhs.top`（roleId=0），再替换 `ihui_e2e`；复跑前现读 `448/448`，缺失列与表均已存在。只动隔离库，未触碰共享库或开发库数据。
+- 21:36–21:37 正式复跑：`node scripts/e2e-local-supply.mjs --stack --base-url=http://localhost:8877 --api-port=8810 -- e2e/ai-assist-surfaces.spec.ts --project=chromium --workers=2`；API 8810 + Web 8877 + 重建后的 `ihui_e2e`，`TURNSTILE_SECRET_KEY=''`，`E2E_SKIP_SEED=1`、`E2E_AUTO_CLEANUP=0`。结果 `9 passed (52.4s)`（7 个业务用例 + 2 个 auth setup），无 failed、无 flaky、无重试；① 回调失败面通过，不再复现共享 dev 的路由布局失败；API 日志无新增 500，⑥ 侧栏已回落为「暂无任务」。
+- 截图：7 张全部于 12-06 21:36–21:37 重新落盘（`.ihui-agent/tmp/o37-o38/screens/`），01 回调失败、02 搜索错误、03 搜索空态、04 订单错误、04b 订单空态、05 支付失败、06 工作区上传失败；已逐张目检非空、页面与卡片 state 对应正确。
+- 收口：spec 结束后隔离栈由脚本 `taskkill /T` 收口，8810/8877 均无残留监听；共享 8801/8802 未被本席重启或改动。最终结论以 21:36 这轮 `9 passed (52.4s)` 为准，21:02 那轮只作为“陈旧库结构会被测出来”的过程证据。
 
 ## AI 增量
 
