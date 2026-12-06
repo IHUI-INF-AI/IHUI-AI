@@ -10,7 +10,12 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { rnRadius } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnType,
+} from '@ihui/design-tokens'
 import {
   runAiAssistPlan,
   type AiAssistPlan,
@@ -55,12 +60,12 @@ function StepMark({
   tk: AppThemeTokens
 }) {
   if (state === 'running') return <ActivityIndicator size="small" color={tk.text.secondary} />
-  if (state === 'done') return <Text style={{ fontSize: 12 }}>{tick}</Text>
+  if (state === 'done') return <Text style={{ fontSize: rnType.label.size }}>{tick}</Text>
   if (state === 'failed')
-    return <Text style={{ fontSize: 12, color: tk.danger.deepText }}>{cross}</Text>
+    return <Text style={{ fontSize: rnType.label.size, color: tk.danger.deepText }}>{cross}</Text>
   if (state === 'rolled-back' || state === 'rollback-failed')
-    return <Text style={{ fontSize: 12, color: tk.text.secondary }}>{revert}</Text>
-  return <Text style={{ fontSize: 12, opacity: 0 }}>·</Text>
+    return <Text style={{ fontSize: rnType.label.size, color: tk.text.secondary }}>{revert}</Text>
+  return <Text style={{ fontSize: rnType.label.size, opacity: 0 }}>·</Text>
 }
 
 export function AiPlanCard({
@@ -179,12 +184,12 @@ function createStyles(tk: AppThemeTokens) {
       gap: 7,
       marginTop: 8,
     },
-    title: { fontSize: 14, fontWeight: '600', color: tk.text.primary },
+    title: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     stepMark: { width: 16, alignItems: 'center' },
-    stepLabel: { flex: 1, fontSize: 13, color: tk.text.primary },
+    stepLabel: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.primary },
     kindBadge: {
-      fontSize: 10,
+      fontSize: rnType.badge.size,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.md,
@@ -192,7 +197,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: 2,
       overflow: 'hidden',
     },
-    summary: { fontSize: 12, color: tk.text.secondary },
+    summary: { fontSize: rnType.label.size, color: tk.text.secondary },
     runBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -202,36 +207,36 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.medium,
       paddingHorizontal: 12,
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
     },
-    runGlyph: { fontSize: 13, color: tk.text.primary },
-    runText: { fontSize: 13, fontWeight: '500', color: tk.text.primary },
+    runGlyph: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    runText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
     confirmBox: {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
       padding: 10,
       gap: 6,
     },
-    confirmTitle: { fontSize: 13, fontWeight: '600', color: tk.text.primary },
-    confirmDesc: { fontSize: 12, lineHeight: 17, color: tk.text.secondary },
+    confirmTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    confirmDesc: { fontSize: rnType.label.size, lineHeight: 17, color: tk.text.secondary },
     confirmRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 },
     ghostBtn: {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: 12,
-      minHeight: 30,
+      minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },
-    ghostBtnText: { fontSize: 12, color: tk.text.primary },
+    ghostBtnText: { fontSize: rnType.label.size, color: tk.text.primary },
     primaryBtn: {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
       paddingHorizontal: 12,
-      minHeight: 30,
+      minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },
-    primaryBtnText: { fontSize: 12, fontWeight: '600', color: tk.brand.ctaForeground },
+    primaryBtnText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

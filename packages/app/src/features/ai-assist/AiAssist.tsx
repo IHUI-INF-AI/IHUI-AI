@@ -10,7 +10,12 @@
  */
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { rnRadius } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnType,
+} from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
@@ -275,21 +280,21 @@ function createStyles(tk: AppThemeTokens) {
     },
     loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    cardTitle: { fontSize: 15, fontWeight: '600', color: tk.text.primary },
-    sourceText: { fontSize: 11, color: tk.text.secondary },
-    fieldLabel: { fontSize: 11, color: tk.text.secondary, marginTop: 2 },
-    bodyText: { fontSize: 13, color: tk.text.primary, lineHeight: 19 },
+    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sourceText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    fieldLabel: { fontSize: rnType.caption.size, color: tk.text.secondary, marginTop: 2 },
+    bodyText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
     summaryBox: {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: 10,
       paddingVertical: 8,
-      fontSize: 12,
+      fontSize: rnType.label.size,
       lineHeight: 18,
       color: tk.text.primary,
     },
-    hintText: { fontSize: 12, lineHeight: 18, color: tk.text.secondary },
-    mutedText: { fontSize: 12, color: tk.text.secondary },
+    hintText: { fontSize: rnType.label.size, lineHeight: 18, color: tk.text.secondary },
+    mutedText: { fontSize: rnType.label.size, color: tk.text.secondary },
     actionRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -305,24 +310,24 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.medium,
       paddingHorizontal: 12,
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },
-    buttonGlyph: { fontSize: 13, color: tk.text.primary },
-    buttonText: { fontSize: 13, fontWeight: '500', color: tk.text.primary },
-    buttonArrow: { fontSize: 13, color: tk.text.secondary },
+    buttonGlyph: { fontSize: rnType.bodySm.size, color: tk.text.primary },
+    buttonText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    buttonArrow: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     ghostBtn: {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
       paddingHorizontal: 12,
-      minHeight: 32,
+      minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },
-    ghostBtnText: { fontSize: 13, color: tk.text.primary },
+    ghostBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     settledRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-    settledMark: { fontSize: 12, color: tk.text.secondary },
-    settledText: { fontSize: 12, color: tk.text.secondary },
+    settledMark: { fontSize: rnType.label.size, color: tk.text.secondary },
+    settledText: { fontSize: rnType.label.size, color: tk.text.secondary },
     srOnly: { height: 0, opacity: 0 },
   })
 }
