@@ -109,4 +109,13 @@
 - **覆盖棘轮**：`glass-screen-layout.test.ts` 的 `GlassScreen` 页面阈值从 180 抬到 **256**，只许继续增加；新增 `header=null` 行为断言。
 - **提交**：`37dec8c6e9e396a549cb352e1857a11fdcbc559c`（73 个文件，+1702/-1490）；本报告随后单独提交。代码提交与报告提交推送后，`origin/main` 与 `gitee/main` 必须逐 sha 同源。
 - **真机复验仍未判定**：`adb devices` 没有用户许可的真实设备，按用户要求不使用 `emulator-5554`，mDNS 无无线真机服务，`192.168.1.249:42819` 不可达。因此本轮 256 页没有新增真实设备截图，不以模拟图、预览图或合成图冒充验收；玻璃折射/边缘受光/色散的最终观感仍需真机重连后按页抽查。
+
+## 2026-12-06 第十刀：GlassPage 单一页面入口
+
+- **页面入口收成一层**：新增 `packages/app/src/components/GlassPage.tsx`，页面不再直接 import `GlassScreen` / `GlassHeader` / `GlassHeaderSurface`。标准页头只传 `title` / `subtitle` / `onBack` / `actions`；自定义头走 `header`；无头页走 `header={null}` 或 `hideHeader`。`GlassPage.Header` / `GlassPage.Surface` 只作为旧页面兼容锚点，页面文件只保留一个 `GlassPage` import。
+- **覆盖现读**：`packages/app/src/features/**/*Screen.tsx` 283 个，使用 `GlassPage` 的 256 个；`GlassPage.Header` 调用点 269 个；`GlassPage.Surface` 1 个；直接 import `GlassScreen` / `GlassHeader` 的页面 **0** 个；直接写 `<GlassScreen>` / `<GlassHeader>` / `<GlassHeaderSurface>` 的页面 **0** 个。
+- **剩余 27 页不是漏迁**：13 个 Tab 根页或 NavChrome 页、4 个宿主 NavBar 页、10 个嵌入流程或无页头页；它们没有二级页页头，硬套 `GlassPage` 会多一条空白或双返回键。27 页清单已锁进 `glass-screen-layout.test.ts`，少一页或擅自加回自绘页头都会红。
+- **逐页页头残件清零**：删除 **169** 个页面里已经不再参与渲染的 `styles.header` 定义（165 个批量 + 4 个收尾），删除 **69** 个页面里被 `GlassPage.Header` 覆盖的 `headerTitle` / `headerSub` 传参；现读 `styles.header` 仅剩 11 处内容区头（不是页头），页头残留为 **0**。
+- **验证（2026-12-06 20:3x 现跑）**：`glass-page-render`（3）、`glass-screen-layout`（4）、`glass-screen-before`（6）、`shared-header-glass`（7）、`about-screen-render`（10）→ **30 passed / 5 files**；`@ihui/mobile-rn` 与 `@ihui/miniapp-taro` 的 `tsc --noEmit` → **0 错误**；本轮改动文件已过 prettier，水印 verify 全绿。RN 全量本轮因本机 vitest fork 终止超时未取得完整结果，不把未跑完写成通过。
+- **提交**：`ffa201cd9c7f422ad256e12d5286cc8b880398c4`（262 files，+1644/-2816）；本报告随后单独提交。最终双远端 tip 以提交后 `git ls-remote` 直读为准。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
