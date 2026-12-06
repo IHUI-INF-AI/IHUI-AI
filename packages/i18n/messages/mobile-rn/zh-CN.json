@@ -724,6 +724,7 @@
     "menuWebLink": "网页链接",
     "menuFileUpload": "文件上传",
     "menuHistory": "历史对话",
+    "menuRemoteControl": "远程控制电脑",
     "modelSwitchStopped": "已切换到 {model},本轮回答已终止",
     "meta": {
       "pullOnly": "该会话的改动将在下次打开列表时同步"

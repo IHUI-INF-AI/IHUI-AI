@@ -43,6 +43,7 @@ import {
   MessageSquare,
   MessagesSquare,
   Monitor,
+  MonitorSmartphone,
   Network,
   NotebookPen,
   Orbit,
@@ -269,6 +270,9 @@ type DrawerNavRouteName =
   | 'Vip'
   // 扫一扫:左下角快捷入口(2026-10-27 立)。ScanLogin 路由无必参,已在 RootNavigator 注册。
   | 'ScanLogin'
+  // 2026-12-06:远程控制电脑 —— 对话页左上角抽屉面板也放一键入口,
+  // 与「我的」页首屏卡片、对话功能面板同源;Remote 无必参,RootNavigator 已注册。
+  | 'Remote'
 
 /** 点击目标:drawerTab 走父级 onNavigate 契约;route 直跳根栈;main 跳 Main Tab 容器 */
 export type DrawerNavTarget =
@@ -323,6 +327,14 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         Icon: Brain,
         route: 'Master',
         target: { type: 'route', name: 'Master' },
+      },
+      {
+        // 2026-12-06:用户实报「远程入口用户怎么能找到」 —— 抽屉热门组直挂,
+        // 与「我的」页首屏卡片、对话功能面板三处同源入口。
+        labelKey: 'chat.menuRemoteControl',
+        Icon: MonitorSmartphone,
+        route: 'Remote',
+        target: { type: 'route', name: 'Remote' },
       },
       {
         // 社区是 Web / 小程序的第三主入口;RN 第三 tab 仍是 AI 对话工作区,

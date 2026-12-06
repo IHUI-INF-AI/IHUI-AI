@@ -724,6 +724,7 @@
     "menuWebLink": "Webリンク",
     "menuFileUpload": "ファイルアップロード",
     "menuHistory": "会話履歴",
+    "menuRemoteControl": "リモートコントロール",
     "modelSwitchStopped": "{model} に切り替えたため、この回答を終了しました",
     "meta": {
       "pullOnly": "この会話は次回一覧を開いたときに同期されます"
