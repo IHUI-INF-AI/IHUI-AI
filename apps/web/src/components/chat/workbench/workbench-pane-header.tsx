@@ -36,7 +36,7 @@ export function WorkbenchPaneHeader({
   const t = useTranslations('chat')
   return (
     <header
-      className="flex h-11 shrink-0 items-center justify-between gap-3 border-b border-border px-4"
+      className="flex h-11 shrink-0 items-center justify-between gap-3 px-4"
       data-workbench-header=""
     >
       <span className="min-w-0 truncate text-body font-medium" title={title}>

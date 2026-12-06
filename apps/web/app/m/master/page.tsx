@@ -40,7 +40,7 @@ export default function MobileMasterPage() {
 
   return (
     <div className="flex h-[100dvh] flex-col bg-[#f7f4ee]">
-      <header className="flex shrink-0 items-center gap-2 border-b border-stroke-subtle bg-[#fbf9f4] px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <header className="flex shrink-0 items-center gap-2 bg-[#fbf9f4] px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <Link
           href="/"
           aria-label="返回首页"

@@ -97,7 +97,7 @@ export function AiModelDrawer({ configId, row, governance, onClose }: Props) {
   return (
     <Sheet open onOpenChange={(open) => !open && onClose()}>
       <SheetContent side="right" className="flex w-full flex-col overflow-hidden p-0 sm:max-w-4xl">
-        <SheetHeader className="border-b border-border px-5 py-4">
+        <SheetHeader className="px-5 py-4">
           <div className="flex items-start justify-between gap-4">
             <div className="min-w-0">
               <SheetTitle className="truncate text-title">

@@ -195,7 +195,7 @@ export function MemberCard() {
               </div>
             ) : (
               usageCells && (
-                <div className="mt-5 grid grid-cols-2 gap-px overflow-hidden rounded-lg border bg-border">
+                <div className="mt-5 grid grid-cols-2 gap-2 overflow-hidden rounded-lg border">
                   {usageCells.map((s) => (
                     <Link
                       key={s.key}

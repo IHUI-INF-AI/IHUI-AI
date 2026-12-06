@@ -198,7 +198,7 @@ export function TrainingTab() {
             </thead>
             <tbody>
               {courses.map((c) => (
-                <tr key={String(c.id)} className="border-t border-stroke-subtle">
+                <tr key={String(c.id)} className="even:bg-muted/30">
                   <td className={td}>{String(c.code)}</td>
                   <td className={td}>
                     <BookOpen className="mr-1 inline h-3 w-3" />
@@ -258,7 +258,7 @@ export function TrainingTab() {
             </thead>
             <tbody>
               {plans.map((p) => (
-                <tr key={String(p.id)} className="border-t border-stroke-subtle">
+                <tr key={String(p.id)} className="even:bg-muted/30">
                   <td className={td}>
                     <button className={btnGhost} onClick={() => setSelectedPlan(String(p.id))}>
                       {String(p.name)}
@@ -351,7 +351,7 @@ export function TrainingTab() {
                   {enrollments.map((e) => {
                     const course = courses.find((c) => String(c.id) === String(e.courseId))
                     return (
-                      <tr key={String(e.id)} className="border-t border-stroke-subtle">
+                      <tr key={String(e.id)} className="even:bg-muted/30">
                         <td className={td}>{String(e.employeeId).slice(0, 8)}</td>
                         <td className={td}>
                           {course ? String(course.name) : String(e.courseId).slice(0, 8)}

@@ -137,7 +137,7 @@ export default function BusinessCardEditPage() {
   return (
     <ThemeRoot>
       <View className="min-h-screen bg-background">
-        <View className="flex items-center justify-between px-lg py-md border-b border-border">
+        <View className="flex items-center justify-between px-lg py-md">
           <Text className="text-title font-semibold text-foreground">
             {editId ? t('businessCard.editTitle') : t('businessCard.createTitle')}
           </Text>

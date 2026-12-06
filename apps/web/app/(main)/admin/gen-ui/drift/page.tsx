@@ -220,7 +220,7 @@ export default function GenUiDriftPage() {
         {last ? (
           <div
             data-testid="gen-ui-drift-patrol-last"
-            className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 border-t border-stroke-field pt-3 text-label text-muted-foreground"
+            className="font-[weight:inherit] mt-3 flex flex-wrap items-center gap-x-4 gap-y-1 pt-3 text-label text-muted-foreground"
           >
             <span>上次巡检 {formatTime(last.checkedAt)}</span>
             <span>{last.trigger === 'manual' ? '手动' : '定时'}触发</span>
@@ -231,7 +231,7 @@ export default function GenUiDriftPage() {
             </span>
           </div>
         ) : (
-          <p className="font-[weight:inherit] mt-3 border-t border-stroke-field pt-3 text-label text-muted-foreground">
+          <p className="font-[weight:inherit] mt-3 pt-3 text-label text-muted-foreground">
             还没有巡检记录。可以点「立即巡检」先跑一次；未启用自动巡检不影响手动检查。
           </p>
         )}
@@ -370,7 +370,7 @@ export default function GenUiDriftPage() {
           </section>
 
           <section className="rounded-lg border border-stroke-field bg-shell-panel">
-            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stroke-field px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
               <div>
                 <h2 className="text-body font-semibold">页面明细</h2>
                 <p className="font-[weight:inherit] mt-0.5 text-label text-muted-foreground">
@@ -389,7 +389,7 @@ export default function GenUiDriftPage() {
             </div>
             <div className="overflow-x-auto">
               <table className="font-[weight:inherit] w-full min-w-[860px] text-left text-body">
-                <thead className="font-[weight:inherit] border-b border-stroke-field bg-muted/40 text-label text-muted-foreground">
+                <thead className="font-[weight:inherit] bg-muted/40 text-label text-muted-foreground">
                   <tr>
                     <th className="px-4 py-2 font-medium">specId</th>
                     <th className="px-4 py-2 font-medium">来源表</th>
@@ -406,7 +406,7 @@ export default function GenUiDriftPage() {
                       <tr
                         key={item.specId}
                         data-testid="gen-ui-drift-patrol-row"
-                        className="border-b border-stroke-field last:border-0"
+                        className="even:bg-muted/30"
                       >
                         <td className="font-[weight:inherit] max-w-[220px] break-all px-4 py-2.5 font-mono text-label">
                           {item.specId}

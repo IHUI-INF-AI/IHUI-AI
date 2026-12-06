@@ -125,7 +125,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
         className="absolute inset-0 bg-black/30"
         onClick={onClose}
       />
-      <div className="relative flex h-full w-full max-w-[620px] flex-col border-l border-master-line-3 bg-master-surface shadow-elevation-xl">
+      <div className="relative flex h-full w-full max-w-[620px] flex-col bg-master-surface shadow-elevation-xl">
         <header className="flex shrink-0 items-center justify-between gap-3 px-5 py-4">
           <div className="flex min-w-0 items-center gap-2">
             {selected && (

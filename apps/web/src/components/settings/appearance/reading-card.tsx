@@ -134,7 +134,7 @@ export function ReadingCard() {
         />
       </div>
 
-      <div className="space-y-3 border-t pt-3">
+      <div className="space-y-3 pt-3">
         <span className="text-body font-medium">{t('readingAids')}</span>
         <ToggleField
           label={t('bionicReading')}
@@ -173,7 +173,7 @@ export function ReadingCard() {
         />
       </div>
 
-      <div className="space-y-3 border-t pt-3">
+      <div className="space-y-3 pt-3">
         <ToggleField
           label={t('showTimestamps')}
           checked={config.showTimestamps}

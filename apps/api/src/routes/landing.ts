@@ -266,7 +266,7 @@ const LANDING_HTML = `<!DOCTYPE html>
   .pay-badge.upcoming { background: var(--bg-card); color: var(--text-muted); }
   .pay-badge.secure { background: var(--bg-card); color: var(--text); }
 
-  footer { text-align: center; padding: 32px 24px; font-size: 13px; color: var(--text-muted); border-top: 1px solid var(--border); }
+  footer { text-align: center; padding: 32px 24px; font-size: 13px; color: var(--text-muted); }
 </style>
 </head>
 <body>

@@ -92,7 +92,7 @@ export default function HrDataPage() {
         </label>
       </div>
 
-      <div className="flex flex-wrap gap-1 border-b">
+      <div className="flex flex-wrap gap-1">
         {tabs.map((tb) => (
           <button
             key={tb.key}
@@ -232,7 +232,7 @@ function ImportTab({
           </thead>
           <tbody>
             {batches.map((b) => (
-              <tr key={b.id} className="border-t">
+              <tr key={b.id} className="even:bg-muted/30">
                 <td className="px-2 py-1">
                   {t((KIND_LABEL_KEY[b.importKind] ?? 'kindAttendance') as 'kindAttendance')}
                 </td>

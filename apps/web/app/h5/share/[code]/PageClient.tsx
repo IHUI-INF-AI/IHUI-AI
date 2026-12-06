@@ -171,7 +171,12 @@ export default function H5SharePage(): React.JSX.Element {
           formatTime={formatDate}
           renderText={(text) => (
             <div className="prose prose-sm max-w-none break-words text-body leading-relaxed">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{text}</ReactMarkdown>
+              <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                components={{ hr: () => null }}
+              >
+                {text}
+              </ReactMarkdown>
             </div>
           )}
           renderVideo={(video: ShareLandingVideo) => (

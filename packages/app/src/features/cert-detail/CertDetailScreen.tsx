@@ -67,7 +67,6 @@ export function CertDetailScreen({
           <Text style={styles.certNo}>
             {t('certDetail.certNo')}: {item.certNo}
           </Text>
-          <View style={styles.divider} />
           <Text style={styles.label}>{t('certDetail.holder')}</Text>
           <Text style={styles.value}>{item.holder}</Text>
           <Text style={styles.label}>{t('certDetail.issuer')}</Text>
@@ -125,11 +124,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     certNo: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
-    divider: {
-      marginVertical: rnSpacing.md,
-      height: 1,
-      backgroundColor: tk.success.DEFAULT,
-    },
     label: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
     value: { marginTop: rnSpacing.sm, fontSize: rnType.title.size, color: tk.text.primary },
     verifyBtn: {

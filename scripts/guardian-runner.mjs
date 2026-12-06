@@ -342,7 +342,10 @@ const checks = [
     id: '11d',
     label: '🚫 分割线违规(divide-y / divide-x)',
     script: 'check-no-divider.mjs',
-    args: [],
+    // 2026-12-06 根因修复:`args: []` 走的是“全量报告”分支,存量只报数、固定 exit 0,
+    // 所以 mode:'blocking' 过去在 CI 里没有牙。`--ci` 才会对 HEAD 全量面的
+    // 存量/告警/未判定判红;pre-commit 另走 --staged 的新增棘轮。
+    args: ['--ci'],
     mode: 'blocking',
     stagedTriggers: ['**/*'],
   },

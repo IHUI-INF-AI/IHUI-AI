@@ -292,8 +292,6 @@ function createStyles(tk: AppThemeTokens) {
     bottomBar: {
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
     upgradeBtn: {
@@ -360,8 +358,6 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: tk.border.light,
     },
     popupBenefitText: { flex: 1, fontSize: rnType.body.size, color: tk.text.primary },
     popupAction: {

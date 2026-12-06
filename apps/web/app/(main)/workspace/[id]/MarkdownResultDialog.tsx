@@ -196,6 +196,8 @@ export function MarkdownResultDialog({ result, onClose }: Props) {
             // anydoc 输出为 GFM:表格/删除线/任务列表需 remark-gfm 才能渲染成真实元素
             remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
             components={{
+              // §4 禁止 <hr>:Markdown 的 --- 不画线
+              hr: () => null,
               // Markdown 内长表/长代码块横向滚动,不撑破弹窗
               table: (props) => (
                 <div className="overflow-x-auto">

@@ -74,7 +74,7 @@ export function PeriodStatusCard({ ledgers }: { ledgers: FinLedger[] }) {
           </thead>
           <tbody>
             {d.periods.map((p) => (
-              <tr key={p.period} className="border-t border-stroke-subtle">
+              <tr key={p.period} className="even:bg-muted/30">
                 <td className={`${td} tabular-nums`}>{p.period}</td>
                 <td className={td}>
                   <StatusBadge status={p.status} />

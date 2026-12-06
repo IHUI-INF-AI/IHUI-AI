@@ -169,7 +169,7 @@ export function UnsubscribePanel() {
                   </tr>
                 ) : (
                   items.map((row) => (
-                    <tr key={row.phone} className="border-t hover:bg-muted/30">
+                    <tr key={row.phone} className="hover:bg-muted/30 even:bg-muted/20">
                       <td className="px-3 py-2 font-mono">{maskPhone(row.phone)}</td>
                       <td className="px-3 py-2">{codeLabel(SOURCE_LABEL_KEYS, row.source, t)}</td>
                       <td className="max-w-64 truncate px-3 py-2" title={row.reason ?? ''}>

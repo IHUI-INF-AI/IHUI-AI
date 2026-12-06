@@ -394,8 +394,6 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
-      borderBottomWidth: 1,
-      borderBottomColor: tk.border.light,
     } as ViewStyle,
     navTitle: {
       fontSize: rnType.title.size,

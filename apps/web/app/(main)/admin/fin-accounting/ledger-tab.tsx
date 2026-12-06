@@ -269,7 +269,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
                   </thead>
                   <tbody>
                     {accounts.map((a) => (
-                      <tr key={a.code} className="border-t border-stroke-subtle">
+                      <tr key={a.code} className="even:bg-muted/30">
                         <td className={`${td} font-mono`}>{a.code}</td>
                         <td className={td}>{a.name}</td>
                         <td className={td}>{t(catKey(a.category))}</td>
@@ -354,7 +354,7 @@ export function LedgerTab({ ledgers }: { ledgers: FinLedger[] }) {
               </thead>
               <tbody>
                 {openRows.map((row, idx) => (
-                  <tr key={idx} className="border-t border-stroke-subtle">
+                  <tr key={idx} className="even:bg-muted/30">
                     <td className={td}>
                       <select
                         className={`${field} w-52`}

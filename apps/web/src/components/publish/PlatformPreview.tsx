@@ -66,7 +66,8 @@ function mdToHtml(md: string): string {
     return `<img src="${toMediaImageUrl(safeSrc)}" alt="" />`
   })
   s = s.replace(/^> (.+)$/gm, '<blockquote>$1</blockquote>')
-  s = s.replace(/^---$/gm, '<hr/>')
+  // §4 禁止 <hr>:分隔符 `---` 只留空行,由段落间距承担分层
+  s = s.replace(/^---$/gm, '')
   s = s.replace(/^- (.+)$/gm, '<li>$1</li>')
   s = s.replace(/(<li>[\s\S]*?<\/li>)/g, '<ul>$1</ul>')
   s = s.replace(/\n\n/g, '</p><p>')

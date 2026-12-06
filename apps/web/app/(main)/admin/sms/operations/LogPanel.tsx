@@ -215,7 +215,7 @@ export function LogPanel() {
                 items.map((row: SmsDeliveryLog) => {
                   const s = logStatus(row.status)
                   return (
-                    <tr key={row.id} className="border-t hover:bg-muted/30">
+                    <tr key={row.id} className="hover:bg-muted/30 even:bg-muted/20">
                       <td className="whitespace-nowrap px-3 py-2">{fmtTime(row.created_at)}</td>
                       <td className="px-3 py-2">
                         {codeLabel(PROVIDER_LABEL_KEYS, row.provider, t)}
