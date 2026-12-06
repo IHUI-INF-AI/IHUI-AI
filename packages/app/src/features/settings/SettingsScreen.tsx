@@ -14,7 +14,7 @@ import {
 
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { View, Text, Switch, TouchableOpacity, Modal, StyleSheet, ScrollView } from 'react-native'
+import { View, Text, Switch, TouchableOpacity, Modal, StyleSheet, ScrollView, Image } from 'react-native'
 import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -158,9 +158,20 @@ export function SettingsScreen({
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
           <PressableCard style={styles.userCard} onPress={onEditProfile} colorScheme={colorScheme}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{user.nickname?.charAt(0).toUpperCase() || 'U'}</Text>
-            </View>
+            {user.avatar ? (
+              <Image
+                testID="settings-avatar-image"
+                source={{ uri: user.avatar }}
+                style={styles.avatar}
+                accessibilityLabel={user.nickname || t('profile.nickname')}
+              />
+            ) : (
+              <View testID="settings-avatar-fallback" style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {user.nickname?.charAt(0).toUpperCase() || 'U'}
+                </Text>
+              </View>
+            )}
             <View style={styles.userMeta}>
               <Text style={styles.nickname}>{user.nickname || t('profile.nickname')}</Text>
               <Text style={styles.subText}>{t('profile.editProfile')}</Text>
@@ -505,6 +516,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       backgroundColor: tk.brandAccent.DEFAULT,
       alignItems: 'center',
       justifyContent: 'center',
+      overflow: 'hidden',
     },
     avatarText: {
       fontSize: rnType.heading.size,
