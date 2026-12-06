@@ -15,17 +15,22 @@
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
 import { and, eq, inArray, ne } from 'drizzle-orm'
-import { agentDefinitions } from '@ihui/database'
+import { agentDefinitions, agentSettlements } from '@ihui/database'
 
 import { checkInternalServiceToken } from '../plugins/internal-service-token.js'
-import { createAgent, findAgentById, findAgentsList } from '../db/agents-queries.js'
+import {
+  createAgent,
+  deleteAgent,
+  findAgentById,
+  findAgentsList,
+} from '../db/agents-queries.js'
 import { db } from '../db/index.js'
 import { createAgentDefinition } from '../services/agent-registry-service.js'
 import { AppError } from '../errors/AppError.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 
 const opsSchema = z.object({
-  action: z.enum(['list', 'create', 'link']),
+  action: z.enum(['list', 'create', 'link', 'delete']),
   limit: z.number().int().min(1).max(100).default(20),
   page: z.number().int().min(1).default(1),
   keyword: z.string().max(80).optional(),
@@ -35,6 +40,8 @@ const opsSchema = z.object({
   agentPrompt: z.string().max(8000).optional(),
   agentModel: z.string().max(100).optional(),
   id: z.string().uuid().optional(),
+  /** 删除必须显式二次确认：不带 confirm 只回预检摘要，一行都不删。 */
+  confirm: z.boolean().optional(),
 })
 
 interface RegistryActor {
@@ -211,6 +218,64 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
         }
         throw err
       }
+    }
+
+    // 删除：两段式。不带 confirm 只回预检摘要（名字/状态/是否已接调度/有无结算），
+    // 一行都不动；带 confirm=true 才物理删。结算记录在的一律拒删——钱的事不能靠对话。
+    if (body.action === 'delete') {
+      if (!body.id) return reply.status(400).send(error(400, 'delete 需要 id'))
+      const agent = await findAgentById(body.id)
+      if (!agent || agent.userId !== userId) {
+        return reply.status(404).send(error(404, '智能体不存在或不属于你'))
+      }
+      const settlementRows = await db
+        .select({ agentId: agentSettlements.agentId })
+        .from(agentSettlements)
+        .where(eq(agentSettlements.agentId, body.id))
+        .limit(1)
+      const linkedDef = await findLinkedDefinition(userId, body.id)
+      const hasSettlements = settlementRows.length > 0
+
+      if (!body.confirm) {
+        return reply.send(
+          success({
+            action: 'delete',
+            result: {
+              needsConfirm: true,
+              id: agent.agentId,
+              name: agent.name,
+              status: agent.status,
+              linkedDefinitionName: linkedDef?.name ?? null,
+              hasSettlements,
+              message: hasSettlements
+                ? `「${agent.name}」有结算记录，删除会被拒绝；请在工作台处理或联系管理员。`
+                : `即将删除「${agent.name}」。分类归档与任务记录一并清理，已接的调度定义只解链不删除。确认删除请再调一次并带 confirm=true。`,
+            },
+          }),
+        )
+      }
+
+      if (hasSettlements) {
+        return reply
+          .status(409)
+          .send(error(409, '该智能体有结算记录，不能删除；请在工作台处理'))
+      }
+
+      const deleted = await deleteAgent(body.id, userId)
+      if (!deleted) {
+        return reply.status(404).send(error(404, '智能体不存在或不属于你'))
+      }
+      return reply.send(
+        success({
+          action: 'delete',
+          result: {
+            deleted: true,
+            id: deleted.agentId,
+            name: deleted.name,
+            unlinkedDefinition: linkedDef?.name ?? null,
+          },
+        }),
+      )
     }
 
     if (!body.name) {

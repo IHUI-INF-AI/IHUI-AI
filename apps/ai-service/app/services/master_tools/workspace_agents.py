@@ -7,8 +7,10 @@
 工作台智能体（agents 表：带提示词/模型/市场的真实智能体）的对话面入口：
 list 列出当前账号创建的智能体（含是否已接进派单面），
 create 新建一个草稿（可带提示词与模型名，建完自动接进派单面），
-link 把已有的工作台智能体补接进派单面（建对应 agent_definitions，幂等）。
-删除与上架故意不开放 —— 那两件事涉及市场可见性与定价，仍回工作台页面确认。
+link 把已有的工作台智能体补接进派单面（建对应 agent_definitions，幂等），
+delete 删除自己的智能体（两段式：先预检拿摘要并请用户二次确认，带 confirm=true 才真删；
+结算记录在的一律拒删）。
+上架仍不开放 —— 涉及市场可见性与定价，回工作台页面确认。
 全部走 API 内部 `/ops`（scope = workspace-agents），不直连数据库，永不抛裸异常。
 """
 
@@ -28,7 +30,7 @@ from .registry import MasterToolError, _api_base_url, _legacy_secret
 
 TOOL_NAME = "workspace_agents"
 
-ACTION_VALUES = ["list", "create", "link"]
+ACTION_VALUES = ["list", "create", "link", "delete"]
 
 INPUT_SCHEMA: dict[str, Any] = {
     "type": "object",
@@ -45,6 +47,7 @@ INPUT_SCHEMA: dict[str, Any] = {
         "description": {"type": "string", "maxLength": 2000},
         "agentPrompt": {"type": "string", "maxLength": 8000},
         "agentModel": {"type": "string", "maxLength": 100},
+        "confirm": {"type": "boolean"},
     },
 }
 
@@ -52,9 +55,12 @@ DESCRIPTION = (
     "管理自己的工作台智能体（带提示词与模型的真实智能体，市场里可见的那批）："
     "list 列出当前账号创建的（每条带 dispatchable 标记与对应定义名），"
     "create 新建一个草稿（可带 agentPrompt 提示词与 agentModel 模型名，建完自动接进派单面），"
-    "link 把已有智能体补接进派单面（建对应 agent_definitions，幂等，可重复调用）。"
+    "link 把已有智能体补接进派单面（建对应 agent_definitions，幂等，可重复调用），"
+    "delete 删除自己的智能体（两段式：第一次不带 confirm 只回预检摘要，"
+    "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次；"
+    "有结算记录的一律拒删，把原因转述给用户）。"
     "接进派单面后 agent_ops.dispatch 就能按 definitionName 给它派活。"
-    "删除与上架不开放，涉及市场可见性与定价，需回工作台页面确认。"
+    "上架不开放，涉及市场可见性与定价，需回工作台页面确认。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
@@ -93,6 +99,12 @@ class WorkspaceAgentsTool:
                 "WORKSPACE_AGENTS_ID_REQUIRED",
                 "link 必须提供 id",
                 suggestion="先用 list 拿到工作台智能体的 id 再 link",
+            )
+        if action == "delete" and not str(arguments.get("id") or "").strip():
+            raise MasterToolError(
+                "WORKSPACE_AGENTS_ID_REQUIRED",
+                "delete 必须提供 id",
+                suggestion="先用 list 拿到要删的智能体 id；第一次不带 confirm 拿预检摘要",
             )
         payload: dict[str, Any] = {"action": action}
         for key, value in arguments.items():

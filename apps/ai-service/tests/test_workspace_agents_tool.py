@@ -206,6 +206,122 @@ async def test_link_returns_definition_and_is_idempotent_shape() -> None:
 
 
 @pytest.mark.asyncio
+async def test_delete_requires_id_before_http() -> None:
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, json={"code": 0, "data": {"result": None}})
+
+    envelope = await _tool(handler).handle({"action": "delete"}, user_id="user-1")
+
+    assert calls == 0
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "WORKSPACE_AGENTS_ID_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_delete_preflight_never_sends_confirm() -> None:
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "message": "success",
+                "data": {
+                    "action": "delete",
+                    "result": {
+                        "needsConfirm": True,
+                        "id": "1a2b3c4d-0000-4000-8000-000000000001",
+                        "name": "写作助手",
+                        "status": "draft",
+                        "linkedDefinitionName": "ws_1a2b3c4d",
+                        "hasSettlements": False,
+                        "message": "即将删除「写作助手」。",
+                    },
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "delete", "id": "1a2b3c4d-0000-4000-8000-000000000001"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["needsConfirm"] is True
+    assert "confirm" not in captured
+    assert captured == {"action": "delete", "id": "1a2b3c4d-0000-4000-8000-000000000001"}
+
+
+@pytest.mark.asyncio
+async def test_delete_with_confirm_passes_through() -> None:
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "message": "success",
+                "data": {
+                    "action": "delete",
+                    "result": {
+                        "deleted": True,
+                        "id": "1a2b3c4d-0000-4000-8000-000000000001",
+                        "name": "写作助手",
+                        "unlinkedDefinition": "ws_1a2b3c4d",
+                    },
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "delete",
+            "id": "1a2b3c4d-0000-4000-8000-000000000001",
+            "confirm": True,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["deleted"] is True
+    assert captured["confirm"] is True
+
+
+@pytest.mark.asyncio
+async def test_delete_settlement_block_is_wrapped() -> None:
+    def handler(_request: httpx.Request) -> httpx.Response:
+        return httpx.Response(
+            409,
+            json={
+                "code": 409,
+                "message": "该智能体有结算记录，不能删除；请在工作台处理",
+                "errorCode": "WORKSPACE_AGENTS_HAS_SETTLEMENTS",
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {
+            "action": "delete",
+            "id": "1a2b3c4d-0000-4000-8000-000000000001",
+            "confirm": True,
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "WORKSPACE_AGENTS_HAS_SETTLEMENTS"
+    assert envelope["error"]["retryable"] is False
+
+
+@pytest.mark.asyncio
 async def test_unknown_action_is_rejected_before_http() -> None:
     calls = 0
 
