@@ -228,6 +228,9 @@ overrides:
   websocket-driver: 0.8.2
   http-proxy-middleware: 2.0.12
   ws@^6.0.0: 7.5.13
+  # 2026-12-06:G-71 vm2 3.11.6 → 3.11.8(3.11.7 起修沙箱逃逸;仅 Taro 构建期传递依赖,
+  # 不进运行时代码)。3.12.x 跨小版本,先取同线补丁版。
+  vm2: 3.11.8
   # 2026-09-06 依赖安全审计(PATCH 级低风险修复):
   # fast-uri 3.1.5/4.1.2 → ^3.1.6/^4.1.3(SSRF/IDN 规范化,被 @fastify/ajv-compiler 与 fastify 引用)
   # '@xmldom/xmldom' 0.8.14 → ^0.8.15(XML 片段注入,被 exceljs/@expo/plist 传递引用)
