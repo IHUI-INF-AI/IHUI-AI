@@ -823,6 +823,7 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         workspacePath={workspacePath.trim()}
         scope={currentScope()}
         spec={result?.spec ?? ''}
+        onSpecChange={applySpecText}
       />
     </>
   )

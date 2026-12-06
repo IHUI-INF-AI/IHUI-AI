@@ -19,6 +19,7 @@ import { ActivityIndicator, Pressable, Text, TextInput, View } from 'react-nativ
 import {
   getSpecPipelineStatus,
   getSpecWatchStatus,
+  loadSpecVersion,
   rollbackSpecPipeline,
   runSpecFullPipeline,
   startSpecWatch,
@@ -39,6 +40,7 @@ export interface SpecOpsPanelProps {
   workspacePath: string
   scope: { type: SpecScopeType; path?: string }
   spec: string
+  onSpecChange?: (spec: string) => void
 }
 
 type OpsTool = 'pipeline' | 'watch'
@@ -114,7 +116,7 @@ function PipelineResultView({
   )
 }
 
-export function SpecOpsPanel({ t, workspacePath, scope, spec }: SpecOpsPanelProps) {
+export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: SpecOpsPanelProps) {
   const [tool, setTool] = useState<OpsTool>('pipeline')
   const [autoCommit, setAutoCommit] = useState(false)
   const [pipelineConfirm, setPipelineConfirm] = useState(false)
@@ -268,12 +270,24 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec }: SpecOpsPanelProp
         return
       }
       setRollbackResult(res.data)
+      if (res.data.rolled > 0) {
+        const loaded = await loadSpecVersion({
+          workspacePath: path,
+          scope,
+          version: 'latest',
+        })
+        if (loaded.success && loaded.data?.spec) {
+          onSpecChange?.(loaded.data.spec)
+        } else {
+          setRollbackError(loaded.error || t('spec.loadFailed'))
+        }
+      }
     } catch (e) {
       setRollbackError(toFriendlyOr(e, t('spec.pipelineRollbackFailed')))
     } finally {
       setRollbackBusy(false)
     }
-  }, [pipelineResult?.backupDir, requireWorkspace, rollbackConfirm, t])
+  }, [pipelineResult?.backupDir, requireWorkspace, rollbackConfirm, scope, onSpecChange, t])
 
   const startWatch = useCallback(async () => {
     const path = requireWorkspace()
@@ -409,6 +423,7 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec }: SpecOpsPanelProp
           {pipelineConfirm ? (
             <Text className="mt-1 text-xs leading-5 text-amber-700 dark:text-amber-400">
               {t('spec.pipelineConfirmHint')}
+              {autoCommit ? ` ${t('spec.pipelineAutoCommitHint')}` : ''}
             </Text>
           ) : null}
           {pipelineError ? (

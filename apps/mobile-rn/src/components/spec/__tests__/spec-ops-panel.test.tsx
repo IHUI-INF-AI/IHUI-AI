@@ -17,6 +17,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const runPipelineMock = vi.fn()
 const pipelineStatusMock = vi.fn()
 const rollbackMock = vi.fn()
+const loadVersionMock = vi.fn()
 const watchStatusMock = vi.fn()
 const startWatchMock = vi.fn()
 const stopWatchMock = vi.fn()
@@ -25,6 +26,7 @@ vi.mock('@ihui/api-client', () => ({
   runSpecFullPipeline: (...args: unknown[]) => runPipelineMock(...args),
   getSpecPipelineStatus: (...args: unknown[]) => pipelineStatusMock(...args),
   rollbackSpecPipeline: (...args: unknown[]) => rollbackMock(...args),
+  loadSpecVersion: (...args: unknown[]) => loadVersionMock(...args),
   getSpecWatchStatus: (...args: unknown[]) => watchStatusMock(...args),
   startSpecWatch: (...args: unknown[]) => startWatchMock(...args),
   stopSpecWatch: (...args: unknown[]) => stopWatchMock(...args),
@@ -53,6 +55,7 @@ describe('SpecOpsPanel 流水线与监听', () => {
     runPipelineMock.mockReset()
     pipelineStatusMock.mockReset()
     rollbackMock.mockReset()
+    loadVersionMock.mockReset()
     watchStatusMock.mockReset()
     startWatchMock.mockReset()
     stopWatchMock.mockReset()
@@ -116,6 +119,10 @@ describe('SpecOpsPanel 流水线与监听', () => {
       success: true,
       data: { rolled: 1, errors: [], backupDir: '.ihui-agent/specs/backups/pipe-1' },
     })
+    loadVersionMock.mockResolvedValue({
+      success: true,
+      data: { spec: '# 回滚后的规范', version: 'v1' },
+    })
     renderPanel()
 
     fireEvent.click(screen.getByText('spec.pipelineRun'))
@@ -142,6 +149,12 @@ describe('SpecOpsPanel 流水线与监听', () => {
     expect(rollbackMock).toHaveBeenCalledWith({
       workspacePath: '/srv/workspaces/u1',
       backupDir: '.ihui-agent/specs/backups/pipe-1',
+    })
+    await waitFor(() => expect(loadVersionMock).toHaveBeenCalledTimes(1))
+    expect(loadVersionMock).toHaveBeenCalledWith({
+      workspacePath: '/srv/workspaces/u1',
+      scope: SCOPE,
+      version: 'latest',
     })
   })
 
