@@ -1144,8 +1144,13 @@ if ($NoPublish) {
     }
     # 站点腿 + latest 登记只认生产 checkout 的落点。出包机没有那份落点时(2026-11-05 实测),
     # 走远程腿把包送进生产 checkout 由同一支发布链执行;两条路都以"公网 latest 切到本次版本"收尾。
-    $LocalProdDownload = Join-Path $RepoRoot 'deploy/server-root/downloads/mobile'
-    if (Test-Path $LocalProdDownload) {
+    # 2026-12-07:判据从"仓内有没有 deploy/server-root/downloads/mobile 目录"改为
+    # "prodCheckoutRoot() 指到的生产 checkout 真的存在"。旧判据在主仓里也命中影子目录,
+    # 于是出包机误走本地发布,必然 exit 2「站点 CDN 落点不存在」。
+    $ProdRootFromLib = (& node --input-type=module -e "import('./scripts/lib/prod-checkout-root.mjs').then(m=>console.log(m.prodCheckoutRoot()))" 2>$null)
+    if ($ProdRootFromLib) { $ProdRootFromLib = $ProdRootFromLib.Trim() }
+    $LocalProdDownload = if ($ProdRootFromLib) { Join-Path $ProdRootFromLib 'deploy/server-root/downloads/mobile' } else { '' }
+    if ($ProdRootFromLib -and (Test-Path $LocalProdDownload)) {
       $pubArgs = @('scripts/publish-mobile-apk.mjs', '--apk', $Apk, '--version', $VersionName, '--version-code', [string]$VersionCode)
       if ($FastUrl) { $pubArgs += @('--download-url', $FastUrl) }
       node @pubArgs
