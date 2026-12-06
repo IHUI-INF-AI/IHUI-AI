@@ -157,7 +157,8 @@ async def test_approval_approved_executes(_mock_hook_engine):
     emitted = _mock_hook_engine["emitted"]
 
     async def _exec(args):
-        return {"ok": True, "path": args["path"]}
+        # 输出契约要求带工具身份:`tool`(身份)+ `ok`(成败),缺了会被后置校验判无效。
+        return {"tool": "write_file", "ok": True, "path": args["path"]}
 
     loop = AgentLoopV2(
         None,
@@ -183,7 +184,7 @@ async def test_approval_approved_executes(_mock_hook_engine):
     tr = await task
 
     assert tr.error is None
-    assert tr.result == {"ok": True, "path": "/tmp/x.txt"}
+    assert tr.result == {"tool": "write_file", "ok": True, "path": "/tmp/x.txt"}
     # 审批完成 → 注册表条目已清理(防内存泄漏)
     assert ctx["approval_id"] not in agent_loop_v2._approval_registry
 
@@ -297,7 +298,7 @@ async def test_approval_disabled_executes_directly(_mock_hook_engine):
     async def _exec(args):
         nonlocal executed
         executed = True
-        return {"ok": True}
+        return {"tool": "write_file", "ok": True}
 
     loop = AgentLoopV2(
         None,
@@ -323,7 +324,7 @@ async def test_low_risk_tool_skips_approval(_mock_hook_engine):
     emitted = _mock_hook_engine["emitted"]
 
     async def _exec(args):
-        return {"content": "file content"}
+        return {"tool": "read_file", "ok": True, "content": "file content"}
 
     loop = AgentLoopV2(
         None,
@@ -333,7 +334,7 @@ async def test_low_risk_tool_skips_approval(_mock_hook_engine):
     tc = ToolCall(id="c1", name="read_file", args={"path": "/tmp/x"})
     tr = await loop._execute_single(tc)
     assert tr.error is None
-    assert tr.result == {"content": "file content"}
+    assert tr.result == {"tool": "read_file", "ok": True, "content": "file content"}
     assert all(item["event"] != "tool.approval" for item in emitted)
 
 
@@ -367,10 +368,10 @@ async def test_approval_through_execute_tools_reject(_mock_hook_engine):
     emitted = _mock_hook_engine["emitted"]
 
     async def _write(args):
-        return {"ok": True}
+        return {"tool": "write_file", "ok": True}
 
     async def _read(args):
-        return {"content": "hello"}
+        return {"tool": "read_file", "ok": True, "content": "hello"}
 
     tools = [
         ToolDefinition(name="write_file", description="写文件", parameters={}, executor=_write),
@@ -398,5 +399,5 @@ async def test_approval_through_execute_tools_reject(_mock_hook_engine):
     assert by_id["c1"].error_type == "user_rejected"
     # 非高危 read_file 不受审批阻塞,正常执行
     assert by_id["c2"].error is None
-    assert by_id["c2"].result == {"content": "hello"}
+    assert by_id["c2"].result == {"tool": "read_file", "ok": True, "content": "hello"}
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
