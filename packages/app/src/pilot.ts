@@ -151,4 +151,16 @@ export type { ExamItem, ExamScreenProps, ExamStatus } from './features/exam/Exam
 // 后端没有 title 字段,标题由承载器退回 paperId 前 8 位。
 export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
 export type { ExamHistoryItem, ExamHistoryScreenProps } from './features/exam-history/ExamHistoryScreen'
+// web 收编第十九批(2026-12-06):算法备案查询 —— 共享屏本就按 web 同口径实现(4 统计卡 + 搜索 +
+// 类型/批次筛选 + 分页 + 复制),补 subtitle 槽(原副标题只取 shared 的 desc,Web 有独立文案);
+// Web 无备案公示图片,images 不传即整块不渲染。形态从 7 列表格统一为卡片(三端一份渲染)。
+export { ModelRecordScreen } from './features/model-record/ModelRecordScreen'
+export type {
+  ModelRecordItem,
+  ModelRecordKindCount,
+  ModelRecordQuery,
+  ModelRecordQueryResult,
+  ModelRecordScreenProps,
+  ModelRecordStats,
+} from '@ihui/types'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

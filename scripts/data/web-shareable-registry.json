@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 24,
+    "adopted": 25,
     "desktop-only": 60,
-    "web-richer": 8,
+    "web-richer": 7,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -495,8 +495,11 @@
     },
     {
       "route": "settings/model-record",
-      "verdict": "web-richer",
-      "reason": "Web 是 7 列桌面表格(模型名称/算法类型/申请者/产品/用途/备案号/批次)带复制与来源外链;共享屏为移动卡片形,收编将牺牲桌面表格密度"
+      "verdict": "adopted",
+      "reason": "已收编(第 19 批):承载器 117 行,渲染体走共享屏 ModelRecordScreen;补 subtitle 槽承载 Web 独立副标题文案,Web 无备案公示图片故 images 不传;形态由 7 列表格统一为卡片(三端一份渲染),顺带修掉原页切筛选用旧闭包值的 bug",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "ModelRecordScreen",
+      "webPage": "apps/web/app/(main)/settings/model-record/page.tsx"
     },
     {
       "route": "settings/privacy",
