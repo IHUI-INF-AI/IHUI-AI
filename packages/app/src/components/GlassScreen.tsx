@@ -108,6 +108,8 @@ function topPaddingOf(style: StyleProp<ViewStyle>): number {
   const flat = flatten ? flatten(style) : undefined
   if (!flat) return 0
   if (typeof flat.paddingTop === 'number') return flat.paddingTop
+  // 只写 paddingVertical 的滚动样式同样要计入;漏掉会让正文比原来少顶一条内边距。
+  if (typeof flat.paddingVertical === 'number') return flat.paddingVertical
   if (typeof flat.padding === 'number') return flat.padding
   return 0
 }

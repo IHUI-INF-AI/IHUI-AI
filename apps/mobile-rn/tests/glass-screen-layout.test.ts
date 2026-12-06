@@ -71,6 +71,8 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/onLayout=\{onHeaderLayout\}/)
     expect(src).toMatch(/paddingTop: baseTop \+ extraTop/)
     expect(src).toMatch(/before\.length === 0 \? headerHeight : 0/)
+    // 只写 paddingVertical 的页也要保留原来的上内边距,不能被统一组件吃掉。
+    expect(src).toMatch(/flat\.paddingVertical/)
     expect(src).toMatch(/node\.type !== ScrollView && node\.type !== FlatList/)
     // 横向标签条不是页面主滚动体:误判会把它拉成 flex:1 并给标签栏补页头高度。
     expect(src).toMatch(/horizontal !== true/)
