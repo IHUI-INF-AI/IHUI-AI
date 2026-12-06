@@ -28,7 +28,8 @@ import {
 import { RefreshCw, Sparkles, X } from 'lucide-react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { TAB_BAR_GAP_TOP_PX, TAB_BAR_MARGIN_H_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { NAVBAR_ROW_HEIGHT_PX, NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
+import { NAVBAR_SIDE_PADDING_PX } from '@ihui/shared/ui/navbar-spec'
+import { GLASS_HEADER_HEIGHT_PX } from '@ihui/rn-app'
 import {
   FONT_WEIGHTS,
   ELEVATION_STEPS,
@@ -218,7 +219,7 @@ export function UpdatePrompt(): React.JSX.Element | null {
     const cardWidth = Math.max(1, windowWidth - UPDATE_PROMPT.mobile.side * 2)
     const menuRight = TAB_BAR_MARGIN_H_PX + NAVBAR_SIDE_PADDING_PX + 34 + rnSpacing['xs-loose']
     const targetCenterX = menuRight + UPDATE_PROMPT.mini.width / 2
-    const targetCenterY = insets.top + TAB_BAR_GAP_TOP_PX + NAVBAR_ROW_HEIGHT_PX / 2
+    const targetCenterY = insets.top + TAB_BAR_GAP_TOP_PX + GLASS_HEADER_HEIGHT_PX / 2
     const cardCenterY = insets.top + UPDATE_PROMPT.mobile.top + (cardH.current || 80) / 2
     const scale = Math.max(0.12, UPDATE_PROMPT.mini.width / cardWidth)
     const dx = targetCenterX - windowWidth / 2

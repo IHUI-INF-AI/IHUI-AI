@@ -5,8 +5,7 @@
 import type { ReactNode } from 'react'
 import { Platform, StyleSheet, View } from 'react-native'
 import { TAB_BAR_GAP_TOP_PX } from '@ihui/shared/ui/tab-bar-spec'
-import { NAVBAR_ROW_HEIGHT_PX } from '@ihui/shared/ui/navbar-spec'
-import { GLASS_HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
+import { GLASS_HEADER_HEIGHT_PX, GLASS_HEADER_INSET_PX, GlassHeaderSurface } from '@ihui/rn-app'
 import { GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
 import { tokens } from '../theme/active-tokens'
 import { nativeGlassTarget } from '../theme/native-glass'
@@ -17,8 +16,11 @@ import { nativeGlassTarget } from '../theme/native-glass'
  * 主 Tab 的顶栏没有副标题,行高固定 44;再加顶隙 6。屏幕把内容铺到 y=0、
  * 顶栏改成绝对悬浮兄弟层时,滚动内容用这个常量做 `paddingTop`,首屏不会
  * 钻到顶栏下面;滚动后内容仍会从顶栏背后经过,玻璃才有可折射的像素。
+ *
+ * 2026-12-06:玻璃壳高度与共享 `<GlassHeader>` 统一为 56,行内容 44 在壳内
+ * 垂直居中;本常量随壳高改为 56 + 6。
  */
-export const NAV_CHROME_OVERLAY_HEIGHT = NAVBAR_ROW_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
+export const NAV_CHROME_OVERLAY_HEIGHT = GLASS_HEADER_HEIGHT_PX + TAB_BAR_GAP_TOP_PX
 
 /**
  * 顶栏承载件 —— 全端唯一实现。
@@ -56,7 +58,9 @@ export function NavChrome({ children, backdropSource, overlay = false }: NavChro
         !nativeGlass && Platform.OS !== 'web' ? styles.fallback : null,
       ]}
     >
-      <GlassHeaderSurface backdropSource={backdropSource}>{children}</GlassHeaderSurface>
+      <GlassHeaderSurface backdropSource={backdropSource} style={styles.surface}>
+        {children}
+      </GlassHeaderSurface>
     </View>
   )
 }
@@ -66,6 +70,10 @@ export function NavChrome({ children, backdropSource, overlay = false }: NavChro
 const MINIAPP_HOST = typeof (globalThis as { wx?: unknown }).wx !== 'undefined'
 
 const styles = StyleSheet.create({
+  surface: {
+    minHeight: GLASS_HEADER_HEIGHT_PX,
+    justifyContent: 'center',
+  },
   wrap: {
     marginHorizontal: GLASS_HEADER_INSET_PX,
     marginTop: TAB_BAR_GAP_TOP_PX,

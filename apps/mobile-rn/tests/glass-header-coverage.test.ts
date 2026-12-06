@@ -24,6 +24,15 @@ const NATIVE_HOST_SHARED_SCREENS = new Set([
   'StudyPublishScreen.tsx',
 ])
 
+/**
+ * 原生屏里只保留两种自绘返回形态:
+ * - CommunityScreen:整屏只有一枚返回键,没有标题栏,属于沉浸外壳;
+ * - WebViewScreen 的 immersive 分支:远程控制独占画面,标题栏会压掉画面,
+ *   非 immersive 分支已经走 GlassHeader(本清单不豁免它,靠源码含 GlassHeader 自然放行)。
+ * 其余原生屏只要出现 BackChevron / ChevronLeft,必须走 GlassHeader 或 NavChrome。
+ */
+const NATIVE_SELF_HEADER_EXCEPTIONS = new Set(['CommunityScreen.tsx'])
+
 function walk(dir: string): string[] {
   const out: string[] = []
   for (const name of readdirSync(dir)) {
@@ -57,6 +66,18 @@ describe('玻璃页头全端统一', () => {
     expect(offenders).toEqual([])
   })
 
+  it('原生屏不得绕过 GlassHeader / NavChrome 自绘标题返回行', () => {
+    const offenders: string[] = []
+    for (const file of walk(nativeScreensDir)) {
+      const source = readFileSync(file, 'utf8')
+      if (!/<BackChevron|<ChevronLeft/.test(source)) continue
+      if (source.includes('<GlassHeader') || source.includes('<NavChrome')) continue
+      const name = file.split(/[\\/]/).pop() ?? file
+      if (!NATIVE_SELF_HEADER_EXCEPTIONS.has(name)) offenders.push(name)
+    }
+    expect(offenders).toEqual([])
+  })
+
   it('NavChrome 不得再自绘第二套玻璃', () => {
     const source = readFileSync(
       join(repoRoot, 'apps', 'mobile-rn', 'src', 'components', 'NavChrome.tsx'),
@@ -79,6 +100,21 @@ describe('玻璃页头全端统一', () => {
     expect(glass).toContain('GLASS_HEADER_INSET_PX = 10')
     expect(glass).toContain('inset = GLASS_HEADER_INSET_PX')
     expect(nav).toContain('GLASS_HEADER_INSET_PX')
+  })
+
+  it('共享页与原生页共用同一条 56px 页头高度', () => {
+    const glass = readFileSync(
+      join(repoRoot, 'packages', 'app', 'src', 'components', 'GlassHeader.tsx'),
+      'utf8',
+    )
+    const nav = readFileSync(
+      join(repoRoot, 'apps', 'mobile-rn', 'src', 'components', 'NavChrome.tsx'),
+      'utf8',
+    )
+    expect(glass).toContain('GLASS_HEADER_HEIGHT_PX = 56')
+    expect(glass).toContain('minHeight: GLASS_HEADER_HEIGHT_PX')
+    expect(nav).toContain('GLASS_HEADER_HEIGHT_PX')
+    expect(nav).toContain('minHeight: GLASS_HEADER_HEIGHT_PX')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

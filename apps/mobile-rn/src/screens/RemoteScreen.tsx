@@ -20,7 +20,6 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
-import { rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -34,7 +33,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron } from '@ihui/rn-app'
+import { BackChevron, GlassHeader } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -173,9 +172,9 @@ export function RemoteScreen() {
 
   return (
     <View className={`flex-1 ${resolvedTheme === 'dark' ? 'bg-neutral-900' : 'bg-white'}`}>
-      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
+      <GlassHeader colorScheme={resolvedTheme}>
         <BackChevron onPress={() => navigation.goBack()} label="返回" colorScheme={resolvedTheme} />
-        <Text className="text-base font-medium">远程控制</Text>
+        <Text>远程控制</Text>
         <TouchableOpacity
           onPress={() => void onRefresh()}
           accessibilityLabel="刷新设备"
@@ -183,7 +182,7 @@ export function RemoteScreen() {
         >
           <RefreshCw size={18} className={dim} />
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       <ScrollView
         className="flex-1"
@@ -242,11 +241,11 @@ export function RemoteScreen() {
             ) : null}
             {hostRunning ? (
               <>
-                <Text className={faint} style={{ fontSize: rnType.caption.size }}>
+                <Text className={`text-[11px] ${faint}`}>
                   推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
                 </Text>
                 <TouchableOpacity onPress={() => void openBatterySettings()}>
-                  <Text className={faint} style={{ fontSize: rnType.caption.size }}>
+                  <Text className={`text-[11px] ${faint}`}>
                     息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
                   </Text>
                 </TouchableOpacity>
