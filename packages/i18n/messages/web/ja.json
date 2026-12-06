@@ -30555,9 +30555,10 @@
   },
   "connectivity": {
     "hostLocalAvailable": "ローカルサービスが利用可能",
-    "deviceOffline": "デバイスがオフライン",
-    "slow": "ネットワークが遅い",
-    "unconfirmed": "未確認"
+    "deviceOffline": "ネットワークが切断されました。一部の機能は使用できません。",
+    "slow": "ネットワークが遅いです。応答が遅れる場合があります。",
+    "serverUnreachable": "現在サーバーに接続できません。ネットワークは正常です。",
+    "probeUnavailable": "現在ネットワーク状態を確認できません。"
   },
   "artifacts": {
     "countSummary": "読み込み {loaded}/{total}",

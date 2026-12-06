@@ -4,6 +4,7 @@
 
 import { View } from '@tarojs/components'
 import type { CSSProperties, PropsWithChildren } from 'react'
+import NetworkBanner from '@/components/NetworkBanner'
 import { themeWindowBg, useThemeRoot } from '@/lib/theme'
 import { skinWindowBg, useSkinClass } from '@/lib/skin'
 
@@ -37,13 +38,13 @@ export default function ThemeRoot({ children, className = '', style }: ThemeRoot
       className={cls}
       style={{
         // 皮肤档的窗口底色跟宣纸/夜山走,不能继续用默认灰(状态栏垫高区会露色差)
-        backgroundColor: skinClass
-          ? skinWindowBg('ink', resolved)
-          : themeWindowBg(resolved),
+        backgroundColor: skinClass ? skinWindowBg('ink', resolved) : themeWindowBg(resolved),
         ...style,
       }}
     >
       {children}
+      {/* 连通性浮层(2026-12-06):单点挂载 ⇒ 每页自动都有;覆盖层不占布局 */}
+      <NetworkBanner />
     </View>
   )
 }

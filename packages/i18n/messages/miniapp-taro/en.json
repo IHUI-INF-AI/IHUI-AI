@@ -530,6 +530,12 @@
   "error": {
     "network": "Network error"
   },
+  "network": {
+    "offline": "Network offline, some features unavailable",
+    "slow": "Slow network, responses may be delayed",
+    "serverUnreachable": "Can't reach the server, your network looks fine",
+    "probeUnavailable": "Can't confirm network status right now"
+  },
   "success": {
     "deleted": "Deleted",
     "copied": "Copied"
@@ -6105,7 +6111,7 @@
     "channelApi": "API"
   },
   "studyIndex": {
-    "catDouyin": "Douyin operations",
+    "catDouyin": "Douyin Growth",
     "catPrivate": "Private Traffic",
     "catContent": "Content Creation",
     "catData": "Data Analytics"

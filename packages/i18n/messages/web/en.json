@@ -30735,9 +30735,10 @@
   },
   "connectivity": {
     "hostLocalAvailable": "Local service available",
-    "deviceOffline": "Device offline",
-    "slow": "Slow network",
-    "unconfirmed": "Unconfirmed"
+    "deviceOffline": "Network disconnected. Some features are unavailable.",
+    "slow": "Network is slow; responses may be delayed.",
+    "serverUnreachable": "Can't reach the server right now — your network looks fine.",
+    "probeUnavailable": "Can't confirm network status right now."
   },
   "artifacts": {
     "countSummary": "{loaded} of {total} loaded",

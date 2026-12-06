@@ -4,61 +4,79 @@
 
 'use client'
 
-// 票85③/④ —— 连通性横幅:档位来自共享层 `bannerKindFor`,本组件**不再自己判一次**。
+// 连通性提示条(四档):与 RN FloatBox、小程序 NetworkBanner 同一张脸 ——
+// 覆盖层固定在顶部居中(80px)、宽度上限 80%、从顶部滑下。
+// **不占文档流**:出现/消失都不推动下方页面容器(旧实现是 <main> 里的流内横条,一出现整块下移)。
 //
-// 四档(共享层唯一真源,与 RN OfflineBanner 同表):
-//   none         不打扰(在线 / 尚未有结论 —— 未判定≠在线的谎由"不显示"承担);
-//   slow         拿到响应但慢 ⇒ 中性提示,不红;
-//   unconfirmed  探测目标不可达但设备在线 ⇒ "连不上服务器",**绝不写成"你没网"**;
-//   offline      连续 N 轮全目标未答 / 设备信号确认无网 ⇒ 才写"离线"。
+// 材质(2026-12-06 用户二次定档):**与顶部标签栏同一套液态玻璃** —— 取 tokens 的
+// `--color-glass-bg`(亮 0.6 白 / 暗 0.6 深灰)+ 24px 背景模糊(小程序顶栏/底栏同档
+// `TAB_BAR_GLASS_BLUR_PX`)+ 同款 12px 圆角、stroke-default 细描边、elevation-lg 投影。
+// 半透明玻璃底上原来的「语义实底 + 白字」不可读,故差异改落在**图标语义色**
+// (断网红 / 慢网琥珀 / 未判定中性),文字统一 text-foreground,暗档由 token 自动翻转。
 //
-// 桌面宿主内(断网时本地能力仍在)附一行「本地 Git 通道仍可用」—— 宿主 git 三命令
-// (status/diff/index)零网络依赖,票72 已实证。
+// 判据唯一真源仍是共享层 `bannerKindFor`(经 useConnectivity 透传),本组件不重判。
 
 import { useTranslations } from 'next-intl'
-import { CircleAlert, Gauge, WifiOff } from 'lucide-react'
+import { CircleAlert, Wifi, WifiOff } from 'lucide-react'
 
 import { isTauri } from '@/lib/tauri-bridge'
 import { useConnectivity } from '@/hooks/use-connectivity'
 
+/** 三档语义前景(只作用于图标):玻璃底是统一一档,差异不靠换底色。 */
+const KIND_TONE = {
+  offline: 'var(--color-danger)',
+  slow: 'var(--color-warning-amber-text)',
+  unconfirmed: 'var(--color-info-text)',
+} as const
+
 const KIND_ICON = {
   offline: WifiOff,
-  slow: Gauge,
+  slow: Wifi,
   unconfirmed: CircleAlert,
 } as const
 
 const KIND_KEY = {
   offline: 'deviceOffline',
   slow: 'slow',
-  unconfirmed: 'unconfirmed',
 } as const
 
 export function ConnectivityBanner() {
   const t = useTranslations('connectivity')
-  // 档位来自共享层 `bannerKindFor`(经 useConnectivity 透传),字段名与 RN 端一致叫 banner
-  const { banner } = useConnectivity()
+  const { banner, reason } = useConnectivity()
 
   if (banner === 'none') return null
 
   const Icon = KIND_ICON[banner]
-  const key = KIND_KEY[banner]
+  // 未确认档分两句:目标不可达("连不上服务器,您的网络正常")≠ 尺子跑不动("无法确认状态")
+  const messageKey =
+    banner === 'unconfirmed'
+      ? reason === 'probe-target-unreachable'
+        ? 'serverUnreachable'
+        : 'probeUnavailable'
+      : KIND_KEY[banner]
 
   return (
-    <div
-      role="status"
-      data-testid="connectivity-banner"
-      data-kind={banner}
-      className="flex items-center gap-1.5 bg-amber-50 px-3 py-1 text-label text-amber-700 dark:bg-amber-950/40 dark:text-amber-400"
-    >
-      <Icon className="h-3.5 w-3.5 shrink-0" aria-hidden />
-      <span className="flex-1">
-        {t(key)}
-        {banner !== 'slow' && isTauri() && (
-          <span className="ml-1 text-amber-600/80 dark:text-amber-400/80">
-            {t('hostLocalAvailable')}
-          </span>
-        )}
-      </span>
+    <div className="pointer-events-none fixed inset-x-0 top-20 z-[9999] flex justify-center px-4">
+      <div
+        role="status"
+        aria-live="polite"
+        data-testid="connectivity-banner"
+        data-kind={banner}
+        className="animate-error-slide-down flex max-w-[80%] items-center gap-2 rounded-xl border border-stroke-default px-4 py-2.5 text-body text-foreground shadow-elevation-lg backdrop-blur-xl"
+        style={{ backgroundColor: 'var(--color-glass-bg)' }}
+      >
+        <Icon
+          className="h-[18px] w-[18px] shrink-0"
+          style={{ color: KIND_TONE[banner] }}
+          aria-hidden
+        />
+        <span className="flex-1">
+          {t(messageKey)}
+          {banner === 'offline' && isTauri() && (
+            <span className="ml-1 opacity-80">{t('hostLocalAvailable')}</span>
+          )}
+        </span>
+      </div>
     </div>
   )
 }

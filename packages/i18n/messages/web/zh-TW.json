@@ -30886,9 +30886,10 @@
   },
   "connectivity": {
     "hostLocalAvailable": "本機服務可用",
-    "deviceOffline": "裝置離線",
-    "slow": "網路較慢",
-    "unconfirmed": "未確認"
+    "deviceOffline": "網路已斷開,部分功能不可用",
+    "slow": "網路較慢,回應可能延遲",
+    "serverUnreachable": "暫時連不上伺服器,您的網路正常",
+    "probeUnavailable": "暫時無法確認網路狀態"
   },
   "artifacts": {
     "countSummary": "已載入 {loaded}/{total}",

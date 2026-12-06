@@ -13,7 +13,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render } from '@testing-library/react'
 import { OfflineBanner } from '../src/components/OfflineBanner'
-import { rnTokens } from '@ihui/design-tokens'
+import { tokens as tk } from '../src/theme/active-tokens'
 
 // 假 t 直接把键回显:组件若写死中文(本票的旧形态),断言就会拿到中文而不是键名。
 vi.mock('../src/i18n', () => ({
@@ -59,25 +59,9 @@ describe('G-1113920 横幅四档的可见形态', () => {
     expect(b.textContent).toBe('')
   })
 
-  it('红色只属于 offline:三档用色分别是 error / warning / 次级文字色', () => {
-    const red = render(
-      <OfflineBanner banner="offline" reason="all-targets-unreachable" />,
-    ).container
-    const amber = render(<OfflineBanner banner="slow" reason="slow-response" />).container
-    expect(red.textContent).not.toEqual('')
-    // 逐档取色断言(不是"看起来不一样"):文字色直接落在 Text 的 style 上。
-    // 定位必须按"叶子文本恰为该档键名",不得按 DOM 深度猜 —— 按深度会命中 pill 容器
-    // (它没有 inline color),于是断言拿到 null,红的是尺子而不是组件。
-    const textColor = (c: HTMLElement, key: string): string => {
-      const leaf = [...c.querySelectorAll<HTMLElement>('*')].find(
-        (n) => n.children.length === 0 && n.textContent === `KEY:${key}`,
-      )
-      if (!leaf) throw new Error(`找不到 ${key} 的文字节点:DOM 形态已变,请同步这把锁而不是放宽它`)
-      return leaf.style.color
-    }
+  it('液态玻璃只属于同一档:三档共用玻璃底,差异落在语义图标色,文字统一主文字色', () => {
     // jsdom 会把 '#FF3333' 归一成 'rgb(255, 51, 51)',所以两侧必须过同一个归一化再比 ——
-    // 直接比字面量会红在书写形态上,而不是红在配色错了。归一化用浏览器自己的实现,
-    // 并强制"归一结果非空且三档两两不同色",否则空串对空串会假绿。
+    // 直接比字面量会红在书写形态上,而不是红在配色错了。
     const canon = (v: string): string => {
       const el = document.createElement('div')
       el.style.color = v
@@ -85,17 +69,62 @@ describe('G-1113920 横幅四档的可见形态', () => {
       if (!out) throw new Error(`颜色无法被解析,归一化后为空: ${JSON.stringify(v)}`)
       return out
     }
-    const neutral = render(
-      <OfflineBanner banner="unconfirmed" reason="probe-target-unreachable" />,
-    ).container
-    const offline = canon(textColor(red, 'network.offline'))
-    const slow = canon(textColor(amber, 'network.slow'))
-    const unconf = canon(textColor(neutral, 'network.serverUnreachable'))
-    expect(offline).toBe(canon(rnTokens.error.onBg))
-    expect(slow).toBe(canon(rnTokens.warning.amberText))
-    expect(unconf).toBe(canon(rnTokens.text.secondary))
-    // 反空/反塌缩:三档若被归一成同一个颜色,上面三条会一起假绿
-    expect(new Set([offline, slow, unconf]).size).toBe(3)
+    // 2026-12-06 二次定档(用户:跟顶部标签栏同一套液态玻璃):
+    // 玻璃底/描边/圆角全走 GLASS_BAR_SURFACE(与 NavChrome / TabBar 同一枚面),三档不再各自换底色;
+    // 断网/慢网/未判定的差异改由**图标语义色**表达,文字统一主文字色(半透明底上白字不可读)。
+    const readBanner = (
+      c: HTMLElement,
+      key: string,
+    ): { bg: string; color: string; position: string; stroke: string | null } => {
+      const bar = c.firstElementChild as HTMLElement | null
+      if (!bar) throw new Error('横幅未渲染:DOM 形态已变,请同步这把锁而不是放宽它')
+      const leaf = [...c.querySelectorAll<HTMLElement>('*')].find(
+        (n) => n.children.length === 0 && n.textContent === `KEY:${key}`,
+      )
+      if (!leaf) throw new Error(`找不到 ${key} 的文字节点:DOM 形态已变,请同步这把锁而不是放宽它`)
+      if (!bar.style.backgroundColor || !leaf.style.color)
+        throw new Error(`颜色未落到 DOM 上(${key}):取色口径已变,不得当"无色"放行`)
+      return {
+        bg: bar.style.backgroundColor,
+        color: leaf.style.color,
+        position: bar.style.position,
+        stroke: bar.querySelector('svg')?.getAttribute('stroke') ?? null,
+      }
+    }
+    const offline = readBanner(
+      render(<OfflineBanner banner="offline" reason="all-targets-unreachable" />).container,
+      'network.offline',
+    )
+    const slow = readBanner(
+      render(<OfflineBanner banner="slow" reason="slow-response" />).container,
+      'network.slow',
+    )
+    const unconf = readBanner(
+      render(<OfflineBanner banner="unconfirmed" reason="probe-target-unreachable" />).container,
+      'network.serverUnreachable',
+    )
+    // 玻璃底色三档**相同**,且取的是顶栏同一枚 token(glass.bg,0.44),不是 toast 实底
+    const glass = canon(tk.glass.bg)
+    expect(canon(offline.bg)).toBe(glass)
+    expect(canon(slow.bg)).toBe(glass)
+    expect(canon(unconf.bg)).toBe(glass)
+    expect(new Set([canon(offline.bg), canon(slow.bg), canon(unconf.bg)]).size).toBe(1)
+    // 文字统一主文字色(三档同一值)
+    const textPrimary = canon(tk.text.primary)
+    expect(canon(offline.color)).toBe(textPrimary)
+    expect(canon(slow.color)).toBe(textPrimary)
+    expect(canon(unconf.color)).toBe(textPrimary)
+    // 三档差异必须在图标色上,且两两不同(否则"三档长得一样",区分度归零)
+    const strokes = [offline.stroke, slow.stroke, unconf.stroke]
+    for (const s of strokes) expect(s).toBeTruthy()
+    expect(new Set(strokes.map((s) => canon(s as string))).size).toBe(3)
+    expect(canon(offline.stroke as string)).toBe(canon(tk.danger.DEFAULT))
+    expect(canon(slow.stroke as string)).toBe(canon(tk.warning.amberText))
+    expect(canon(unconf.stroke as string)).toBe(canon(tk.text.secondary))
+    // 覆盖层形态锁:必须 absolute(不参与布局流),否则又会把下面的导航容器整体下推
+    expect(offline.position).toBe('absolute')
+    expect(slow.position).toBe('absolute')
+    expect(unconf.position).toBe('absolute')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

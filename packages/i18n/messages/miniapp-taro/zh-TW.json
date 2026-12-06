@@ -530,6 +530,12 @@
   "error": {
     "network": "網路錯誤"
   },
+  "network": {
+    "offline": "網路已斷開,部分功能無法使用",
+    "slow": "網路較慢,回應可能延遲",
+    "serverUnreachable": "暫時連不上伺服器,您的網路正常",
+    "probeUnavailable": "暫時無法確認網路狀態"
+  },
   "success": {
     "deleted": "刪除成功",
     "copied": "已複製"
@@ -6105,7 +6111,7 @@
     "channelApi": "介面"
   },
   "studyIndex": {
-    "catDouyin": "抖音運營",
+    "catDouyin": "抖音實戰",
     "catPrivate": "私域運營",
     "catContent": "內容創作",
     "catData": "數據分析"

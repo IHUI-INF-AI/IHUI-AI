@@ -530,6 +530,12 @@
   "error": {
     "network": "네트워크 오류"
   },
+  "network": {
+    "offline": "네트워크가 끊겼습니다. 일부 기능을 사용할 수 없습니다",
+    "slow": "네트워크가 느려 응답이 지연될 수 있습니다",
+    "serverUnreachable": "서버에 연결할 수 없습니다. 네트워크는 정상입니다",
+    "probeUnavailable": "네트워크 상태를 확인할 수 없습니다"
+  },
   "success": {
     "deleted": "삭제됨",
     "copied": "복사됨"
@@ -6105,7 +6111,7 @@
     "channelApi": "API"
   },
   "studyIndex": {
-    "catDouyin": "더우인 운영",
+    "catDouyin": "더우인 실전",
     "catPrivate": "프라이빗 운영",
     "catContent": "콘텐츠 제작",
     "catData": "데이터 분석"

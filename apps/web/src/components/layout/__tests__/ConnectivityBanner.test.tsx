@@ -6,15 +6,21 @@
 // 组件**不许自己再判一次**,所以这里只验"四档各画各的格、且措辞不串台":
 //   none        不渲染;
 //   slow        中性提示(慢网 ≠ 断网),桌面宿主内也不附"本地仍可用"(还没断);
-//   unconfirmed 只说"连不上服务器",**绝不写成"你没网"**;
-//   offline     才写"本机已断网",桌面宿主内补一句本地 Git 通道仍可用。
+//   unconfirmed 只说"连不上服务器 / 无法确认",**绝不写成"你没网"**;
+//   offline     才写"本端已断网",桌面宿主内补一句本地 Git 通道仍可用。
+//
+// 2026-12-06 追加:形态必须是覆盖层 —— 外层 `position:fixed` 且不占文档流,
+// 出现/消失不得推动下方页面(用户实报"横幅把下面的容器搞窜位置")。
 
 import { render } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { ConnectivityBannerKind } from '@ihui/shared/utils/connectivity'
+import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
 
-const hookState = vi.hoisted(() => ({ banner: 'none' as ConnectivityBannerKind }))
+const hookState = vi.hoisted(() => ({
+  banner: 'none' as ConnectivityBannerKind,
+  reason: 'no-sample' as ConnectivityReason,
+}))
 const tauriState = vi.hoisted(() => ({ isTauri: false }))
 
 vi.mock('next-intl', () => ({
@@ -22,7 +28,7 @@ vi.mock('next-intl', () => ({
 }))
 
 vi.mock('@/hooks/use-connectivity', () => ({
-  useConnectivity: () => ({ banner: hookState.banner }),
+  useConnectivity: () => hookState,
 }))
 
 vi.mock('@/lib/tauri-bridge', () => ({
@@ -31,8 +37,9 @@ vi.mock('@/lib/tauri-bridge', () => ({
 
 import { ConnectivityBanner } from '../ConnectivityBanner'
 
-function bannerOf(kind: ConnectivityBannerKind) {
+function bannerOf(kind: ConnectivityBannerKind, reason: ConnectivityReason = 'no-sample') {
   hookState.banner = kind
+  hookState.reason = reason
   return render(<ConnectivityBanner />).container.querySelector(
     '[data-testid="connectivity-banner"]',
   )
@@ -40,6 +47,7 @@ function bannerOf(kind: ConnectivityBannerKind) {
 
 beforeEach(() => {
   hookState.banner = 'none'
+  hookState.reason = 'no-sample'
   tauriState.isTauri = false
 })
 
@@ -53,40 +61,94 @@ describe('票85④ / ConnectivityBanner 四档', () => {
   })
 
   it('slow ⇒ 独立的 slow 格,措辞是"慢"不是"断"', () => {
-    const el = bannerOf('slow')
+    const el = bannerOf('slow', 'slow-response')
     expect(el?.getAttribute('data-kind')).toBe('slow')
     expect(el?.textContent).toContain('connectivity.slow')
     expect(el?.textContent).not.toContain('connectivity.deviceOffline')
-    expect(el?.textContent).not.toContain('connectivity.unconfirmed')
+    expect(el?.textContent).not.toContain('connectivity.serverUnreachable')
   })
 
   it('slow 档即便在桌面宿主内也不附"本地 Git 通道"(还没断网,不必安抚)', () => {
     tauriState.isTauri = true
-    const el = bannerOf('slow')
+    const el = bannerOf('slow', 'slow-response')
     expect(el?.getAttribute('data-kind')).toBe('slow')
     expect(el?.textContent).not.toContain('connectivity.hostLocalAvailable')
   })
 
-  it('unconfirmed ⇒ 只报"连不上服务器",绝不写成"你没网"', () => {
-    const el = bannerOf('unconfirmed')
+  it('unconfirmed + 目标不可达 ⇒ 说"连不上服务器,网络正常",绝不写成"你没网"', () => {
+    const el = bannerOf('unconfirmed', 'probe-target-unreachable')
     expect(el?.getAttribute('data-kind')).toBe('unconfirmed')
-    expect(el?.textContent).toContain('connectivity.unconfirmed')
+    expect(el?.textContent).toContain('connectivity.serverUnreachable')
     expect(el?.textContent).not.toContain('connectivity.deviceOffline')
-    // 浏览器内没有宿主本地通道可安抚
     expect(el?.textContent).not.toContain('connectivity.hostLocalAvailable')
   })
 
-  it('offline ⇒ 才写"本机已断网"', () => {
-    const el = bannerOf('offline')
+  it('unconfirmed + 尺子跑不动 ⇒ 说"无法确认网络状态",同样不写成"你没网"', () => {
+    const el = bannerOf('unconfirmed', 'probe-unavailable')
+    expect(el?.textContent).toContain('connectivity.probeUnavailable')
+    expect(el?.textContent).not.toContain('connectivity.deviceOffline')
+  })
+
+  it('offline ⇒ 才写"本端已断网"', () => {
+    const el = bannerOf('offline', 'device-offline-signal')
     expect(el?.getAttribute('data-kind')).toBe('offline')
     expect(el?.textContent).toContain('connectivity.deviceOffline')
-    expect(el?.textContent).not.toContain('connectivity.unconfirmed')
+    expect(el?.textContent).not.toContain('connectivity.serverUnreachable')
   })
 
   it('桌面宿主内 offline ⇒ 补一句「本地 Git 通道仍可用」(宿主 git 三命令零网络依赖)', () => {
     tauriState.isTauri = true
-    const el = bannerOf('offline')
+    const el = bannerOf('offline', 'device-offline-signal')
     expect(el?.textContent).toContain('connectivity.hostLocalAvailable')
+  })
+
+  it('形态是覆盖层:外层 position:fixed + 顶部居中,不占文档流(不得推挤下方容器)', () => {
+    const el = bannerOf('slow', 'slow-response')
+    const host = el?.parentElement
+    expect(host).not.toBeNull()
+    const hostClass = host?.getAttribute('class') ?? ''
+    expect(hostClass).toContain('fixed')
+    expect(hostClass).toContain('top-20')
+    expect(hostClass).toContain('justify-center')
+  })
+
+  it('面是顶部标签栏同款液态玻璃:glass-bg 底 + 24px 模糊 + 12px 圆角 + 细描边 + 同档投影', () => {
+    const el = bannerOf('slow', 'slow-response')
+    const cls = el?.getAttribute('class') ?? ''
+    // 半透明玻璃底走 token 单一源(亮 0.6 白 / 暗 0.6 深灰),不再是 toast 语义实底
+    expect(el?.getAttribute('style') ?? '').toContain('--color-glass-bg')
+    // 24px 背景模糊(tailwind xl 档 = 24px,与小程序/RN 顶栏 TAB_BAR_GLASS_BLUR_PX 同值)
+    expect(cls).toContain('backdrop-blur-xl')
+    expect(cls).toContain('rounded-xl')
+    expect(cls).toContain('border-stroke-default')
+    expect(cls).toContain('shadow-elevation-lg')
+    // 白字方案已随实底一起退役
+    expect(el?.getAttribute('style') ?? '').not.toContain('--color-toast-foreground')
+  })
+
+  it('三档共用同一块玻璃底,差异只在图标语义色(断网红 / 慢网琥珀 / 未判定中性)', () => {
+    const toneOf = (kind: ConnectivityBannerKind, reason: ConnectivityReason) => {
+      const el = bannerOf(kind, reason)
+      const icon = el?.querySelector('svg')
+      if (!icon) throw new Error('找不到图标节点:结构已变,请同步这把锁而不是放宽它')
+      return icon.getAttribute('style') ?? ''
+    }
+    const offline = toneOf('offline', 'device-offline-signal')
+    const slow = toneOf('slow', 'slow-response')
+    const unconf = toneOf('unconfirmed', 'probe-target-unreachable')
+    expect(offline).toContain('--color-danger')
+    expect(slow).toContain('--color-warning-amber-text')
+    expect(unconf).toContain('--color-info-text')
+    expect(new Set([offline, slow, unconf]).size).toBe(3)
+    // 三档外层底色同一档(玻璃),不得按档换
+    for (const [kind, reason] of [
+      ['offline', 'device-offline-signal'],
+      ['slow', 'slow-response'],
+      ['unconfirmed', 'probe-target-unreachable'],
+    ] as const) {
+      const el = bannerOf(kind, reason)
+      expect(el?.getAttribute('style') ?? '').toContain('--color-glass-bg')
+    }
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -530,6 +530,12 @@
   "error": {
     "network": "网络错误"
   },
+  "network": {
+    "offline": "网络已断开,部分功能不可用",
+    "slow": "网络较慢,响应可能延迟",
+    "serverUnreachable": "暂时连不上服务器,您的网络正常",
+    "probeUnavailable": "暂时无法确认网络状态"
+  },
   "success": {
     "deleted": "删除成功",
     "copied": "已复制"
@@ -6105,7 +6111,7 @@
     "channelApi": "接口"
   },
   "studyIndex": {
-    "catDouyin": "抖音运营",
+    "catDouyin": "抖音实战",
     "catPrivate": "私域运营",
     "catContent": "内容创作",
     "catData": "数据分析"

@@ -530,6 +530,12 @@
   "error": {
     "network": "ネットワークエラー"
   },
+  "network": {
+    "offline": "ネットワークが切断されました。一部の機能は利用できません",
+    "slow": "ネットワークが遅いため、応答が遅れる場合があります",
+    "serverUnreachable": "サーバーに接続できません。ネットワークは正常です",
+    "probeUnavailable": "ネットワーク状態を確認できません"
+  },
   "success": {
     "deleted": "削除しました",
     "copied": "コピーしました"
@@ -6105,7 +6111,7 @@
     "channelApi": "API"
   },
   "studyIndex": {
-    "catDouyin": "Douyin運用",
+    "catDouyin": "抖音実践",
     "catPrivate": "プライベート運営",
     "catContent": "コンテンツ制作",
     "catData": "データ分析"
