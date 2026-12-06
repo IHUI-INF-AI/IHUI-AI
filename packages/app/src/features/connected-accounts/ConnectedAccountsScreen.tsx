@@ -16,7 +16,6 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 /**
@@ -139,12 +138,10 @@ export function ConnectedAccountsScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{L.title}</Text>
-        </GlassPage.Header>
-      }
+      title={L.title}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.card}>

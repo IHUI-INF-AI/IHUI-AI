@@ -183,20 +183,18 @@ export function TeamWorkspaceScreen({
 
   if (loading && !team) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={styles.center}>
           <ActivityIndicator color={tk.brand.DEFAULT} />
           <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && !team) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
@@ -208,7 +206,7 @@ export function TeamWorkspaceScreen({
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 

@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -44,41 +43,43 @@ export function QrCodeScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.container}
+        title={titleText ?? t('qrCode.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error || !info) {
     return (
-      <View style={styles.container}>
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.container}
+        title={titleText ?? t('qrCode.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {error ? (
           <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
         ) : (
           <EmptyState title={t('common.empty')} colorScheme={colorScheme} />
         )}
-      </View>
+      </GlassPage>
     )
   }
 
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={titleText ?? t('qrCode.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.body}>
         <View style={styles.card}>

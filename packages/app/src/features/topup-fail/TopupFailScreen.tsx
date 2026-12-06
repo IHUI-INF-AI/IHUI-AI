@@ -16,7 +16,6 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
@@ -42,12 +41,10 @@ export function TopupFailScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>充值结果</Text>
-        </GlassPage.Header>
-      }
+      title="充值结果"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.body}>
         <XCircle size={64} color={tk.danger.deepText} />

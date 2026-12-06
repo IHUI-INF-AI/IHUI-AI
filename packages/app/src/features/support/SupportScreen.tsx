@@ -314,8 +314,7 @@ export function SupportScreen({
       (detail!.ticket.status === 'resolved' || detail!.ticket.status === 'closed') &&
       !detail!.rating
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <TouchableOpacity
             style={styles.secondaryBtn}
@@ -443,7 +442,7 @@ export function SupportScreen({
             </>
           ) : null}
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 

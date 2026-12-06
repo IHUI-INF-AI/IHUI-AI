@@ -7,7 +7,6 @@ import { ActivityIndicator, Image, ScrollView, StyleSheet, Text, View } from 're
 import { MessageCircle, User, UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
@@ -83,12 +82,10 @@ export function UserPublicScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('userPublic.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('userPublic.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (

@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { UsageRulesScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 export type { UsageRulesScreenProps }
@@ -294,12 +293,10 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('settings.usageRules', { fallback: '使用规范' })}</Text>
-        </GlassPage.Header>
-      }
+      title={t('settings.usageRules', { fallback: '使用规范' })}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.introCard}>

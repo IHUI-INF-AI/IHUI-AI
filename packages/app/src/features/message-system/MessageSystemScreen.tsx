@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { MessageSystemItem, MessageSystemScreenProps } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -41,12 +40,10 @@ export function MessageSystemScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('messageSystem.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('messageSystem.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 

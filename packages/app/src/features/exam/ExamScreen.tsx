@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 
 import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -86,13 +85,11 @@ export function ExamScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{titleText ?? t('exam.title')}</Text>
-          <Text style={styles.subtitle}>{subtitleText ?? t('exam.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={titleText ?? t('exam.title')}
+      onBack={onBack}
+      subtitle={subtitleText ?? t('exam.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}

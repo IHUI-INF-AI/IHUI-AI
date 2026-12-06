@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentStatScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -68,12 +67,10 @@ export function AgentStatScreen({
 
   return (
     <GlassPage
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('agentStat.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('agentStat.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.container}>
         <View style={styles.body}>

@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { View, Text, TouchableOpacity, FlatList, StyleSheet, type ViewStyle } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { AgentAvatar } from './AgentAvatar'
 import { CategoryHeader } from './CategoryHeader'
 import {
@@ -71,12 +70,10 @@ export function CategoryDetailScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{title ?? '分类详情'}</Text>
-        </GlassPage.Header>
-      }
+      title={title ?? '分类详情'}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {header ? (
         <View style={styles.headerSection}>

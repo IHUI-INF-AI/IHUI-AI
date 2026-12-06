@@ -1354,12 +1354,10 @@ export function EduAiHubScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('eduAiPage.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('eduAiPage.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         horizontal

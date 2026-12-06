@@ -9,7 +9,6 @@ import { View, Text, TouchableOpacity, ScrollView, StyleSheet } from 'react-nati
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState } from '../../types'
 import { Check, X } from 'lucide-react-native'
-import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
@@ -50,12 +49,10 @@ export function ApiSettingsScreen({
 
   return (
     <GlassPage
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('apiSettings.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('apiSettings.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         style={styles.container}

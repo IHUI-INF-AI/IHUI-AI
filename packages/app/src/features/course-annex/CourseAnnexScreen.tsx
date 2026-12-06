@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import { View, Text, FlatList, RefreshControl, TouchableOpacity, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CourseAnnexItem, CourseAnnexScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -38,12 +37,10 @@ export function CourseAnnexScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('courseAnnex.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('courseAnnex.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {error ? <Text style={styles.error}>{error}</Text> : null}
 

@@ -9,7 +9,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CheckInDay, CheckInInfo, CheckInScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -57,13 +56,11 @@ export function CheckInScreen({
 
   return (
     <GlassPage
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('checkIn.title')}</Text>
-          <Text style={styles.subtitle}>{t('checkIn.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('checkIn.title')}
+      onBack={onBack}
+      subtitle={t('checkIn.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         style={styles.container}

@@ -7,7 +7,6 @@ import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-
 import { Plus, Wallet } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { createAccountPoolStyles } from './account-pool-styles'
@@ -91,12 +90,10 @@ export function AccountPoolScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('accountPool.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('accountPool.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"

@@ -21,7 +21,6 @@ import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-na
 import type { LearnCategory, LearnScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 /** LearnScreen props re-export(单一来源 @ihui/types) */
@@ -79,12 +78,10 @@ export function LearnScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>学习</Text>
-        </GlassPage.Header>
-      }
+      title="学习"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {loading ? (
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />

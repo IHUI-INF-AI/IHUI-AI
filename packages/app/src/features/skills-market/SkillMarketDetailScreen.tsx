@@ -94,31 +94,28 @@ export function SkillMarketDetailScreen({
 
   if (loading && !entry) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && !entry) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   if (!entry) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <EmptyState
           glyph="◍"
           title={t('skillsMarket.notFoundTitle')}
@@ -127,7 +124,7 @@ export function SkillMarketDetailScreen({
           onAction={onBack}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 

@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ActivityDetailItem, ActivityDetailScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -34,12 +33,10 @@ export function ActivityDetailScreen({
     return (
       <GlassPage
         style={styles.container}
-        header={
-          <GlassPage.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{t('activityDetail.title')}</Text>
-          </GlassPage.Header>
-        }
+        title={t('activityDetail.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </GlassPage>
@@ -50,69 +47,74 @@ export function ActivityDetailScreen({
     // BUG-NEW-01:错误/空态也必须保留页头返回入口(2b43c08fe1 曾把页头整段换掉)。
     // 重试与返回是两个独立 affordance:返回恒由页头 BackChevron 承担,重试只在调用方注入 onRetry 时出现。
     return (
-      <View style={styles.container}>
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('activityDetail.title')}</Text>
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.container}
+        title={t('activityDetail.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error || t('activities.notFound')}
           onRetry={onRetry}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassPage.Header>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('activityDetail.title')}</Text>
-      </GlassPage.Header>
-      <View style={styles.body}>
-        <Text style={styles.itemTitle}>{item.title}</Text>
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>{t('activityDetail.startAt')}</Text>
-          <Text style={styles.metaValue}>{item.startAt}</Text>
-        </View>
-        <View style={styles.metaRow}>
-          <Text style={styles.metaLabel}>{t('activityDetail.endAt')}</Text>
-          <Text style={styles.metaValue}>{item.endAt}</Text>
-        </View>
-        {item.location ? (
+    <GlassPage
+      title={t('activityDetail.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <Text style={styles.itemTitle}>{item.title}</Text>
           <View style={styles.metaRow}>
-            <Text style={styles.metaLabel}>{t('activityDetail.location')}</Text>
-            <Text style={styles.metaValue}>{item.location}</Text>
+            <Text style={styles.metaLabel}>{t('activityDetail.startAt')}</Text>
+            <Text style={styles.metaValue}>{item.startAt}</Text>
           </View>
-        ) : null}
-        <Text style={styles.content}>{item.content}</Text>
-        {/*
+          <View style={styles.metaRow}>
+            <Text style={styles.metaLabel}>{t('activityDetail.endAt')}</Text>
+            <Text style={styles.metaValue}>{item.endAt}</Text>
+          </View>
+          {item.location ? (
+            <View style={styles.metaRow}>
+              <Text style={styles.metaLabel}>{t('activityDetail.location')}</Text>
+              <Text style={styles.metaValue}>{item.location}</Text>
+            </View>
+          ) : null}
+          <Text style={styles.content}>{item.content}</Text>
+          {/*
           后端 POST|DELETE /activities/:id/join 与详情里的 joined 字段早已就绪
           (promotions.ts 注释写明"前端据此决定显示报名还是取消报名"),
           但本屏此前整段是只读的:用户在列表点「立即参与」进到这里,再没有任何入口能报名。
         */}
-        {onJoin || onLeave ? (
-          <Tappable
-            style={[styles.actionBtn, joining && styles.actionBtnBusy]}
-            pressedStyle={styles.actionBtnPressed}
-            disabled={joining}
-            onPress={() => {
-              if (item.joined) onLeave?.()
-              else onJoin?.()
-            }}
-          >
-            <Text style={styles.actionText}>
-              {joining
-                ? t('activity.joining')
-                : item.joined
-                  ? t('activities.cancelJoin')
-                  : t('activities.join')}
-            </Text>
-          </Tappable>
-        ) : null}
-      </View>
-    </ScrollView>
+          {onJoin || onLeave ? (
+            <Tappable
+              style={[styles.actionBtn, joining && styles.actionBtnBusy]}
+              pressedStyle={styles.actionBtnPressed}
+              disabled={joining}
+              onPress={() => {
+                if (item.joined) onLeave?.()
+                else onJoin?.()
+              }}
+            >
+              <Text style={styles.actionText}>
+                {joining
+                  ? t('activity.joining')
+                  : item.joined
+                    ? t('activities.cancelJoin')
+                    : t('activities.join')}
+              </Text>
+            </Tappable>
+          ) : null}
+        </View>
+      </ScrollView>
+    </GlassPage>
   )
 }
 

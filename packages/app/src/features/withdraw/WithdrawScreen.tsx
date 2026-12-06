@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
 import { GlassPage } from '../../components/GlassPage'
@@ -78,16 +77,10 @@ export function WithdrawScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron
-            onPress={onBack}
-            label={tx.back ?? t('common.back')}
-            colorScheme={colorScheme}
-          />
-          <Text style={styles.title}>{tx.title ?? t('withdraw.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={tx.title ?? t('withdraw.title')}
+      onBack={onBack}
+      backLabel={tx.back ?? t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.body}>
         <View style={styles.balanceCard}>

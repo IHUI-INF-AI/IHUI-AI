@@ -102,8 +102,7 @@ export function AiWorldCollectionScreen({
 
   if (loginRequiredText) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         {/* EmptyState 的 glyph 只收字符串(共享组件 API),字符当图标违反 §4「图标一律图标库」;
             本态不传 glyph 走默认中性标记 —— 与 web 同态对齐(web 登录门用 AuthGatePrompt,
             内部只有 LogIn 图标,同样没有星/钟)。收藏/历史的身份图标在列表头 hero 行(Icon)。 */}
@@ -113,30 +112,28 @@ export function AiWorldCollectionScreen({
           onAction={onLogin}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 

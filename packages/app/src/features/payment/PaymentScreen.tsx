@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -92,13 +91,11 @@ export function PaymentScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('payment.title')}</Text>
-          <Text style={styles.subtitle}>{t('payment.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('payment.title')}
+      onBack={onBack}
+      subtitle={t('payment.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {onChannelChange ? (
         <View style={styles.channelRow}>

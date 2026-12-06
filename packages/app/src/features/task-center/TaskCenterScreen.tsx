@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -54,13 +53,11 @@ export function TaskCenterScreen({
 
   return (
     <GlassPage
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('taskCenter.title')}</Text>
-          <Text style={styles.subtitle}>{t('taskCenter.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('taskCenter.title')}
+      onBack={onBack}
+      subtitle={t('taskCenter.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         style={styles.container}

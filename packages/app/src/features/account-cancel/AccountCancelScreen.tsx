@@ -15,7 +15,6 @@ import {
   rnCssLight,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -52,12 +51,10 @@ export function AccountCancelScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('settings.accountDeletionTitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('settings.accountDeletionTitle')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <Text style={styles.desc}>{t('settings.accountDeletionWarning')}</Text>

@@ -16,7 +16,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiAssistantScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
@@ -51,13 +50,11 @@ export function AiAssistantScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('aiAssistant.title')}</Text>
-          <Text>{t('aiAssistant.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('aiAssistant.title')}
+      onBack={onBack}
+      subtitle={t('aiAssistant.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.searchRow}>
         <TextField

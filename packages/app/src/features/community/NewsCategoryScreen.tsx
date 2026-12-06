@@ -94,19 +94,23 @@ export function NewsCategoryScreen({
 
   if (!categoryName) {
     return (
-      <View style={styles.container}>
-        <GlassPage.Header inset={0}>
-          <BackChevron
-            onPress={onBack}
-            label={t('newsCategoryPage.backToList')}
-            colorScheme={colorScheme}
-          />
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.container}
+        header={
+          <GlassPage.Header inset={0}>
+            <BackChevron
+              onPress={onBack}
+              label={t('newsCategoryPage.backToList')}
+              colorScheme={colorScheme}
+            />
+          </GlassPage.Header>
+        }
+      >
         <View style={styles.centerBlock}>
           <FolderOpen size={36} color={tk.text.secondary} />
           <Text style={styles.muted}>{categoriesError ?? t('newsCategoryPage.notFound')}</Text>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 

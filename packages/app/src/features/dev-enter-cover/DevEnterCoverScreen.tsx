@@ -5,7 +5,6 @@
 import { useMemo } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { DevEnterCoverScreenProps } from '@ihui/types'
@@ -28,12 +27,10 @@ export function DevEnterCoverScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>开发者入驻</Text>
-        </GlassPage.Header>
-      }
+      title="开发者入驻"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.content}>
         <Text style={styles.desc}>成为平台开发者，发布智能体、课程和服务，获取佣金收益。</Text>

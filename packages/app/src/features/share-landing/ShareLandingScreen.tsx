@@ -7,7 +7,6 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { Tappable } from '@ihui/ui-native'
@@ -113,14 +112,10 @@ export function ShareLandingScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title} numberOfLines={1}>
-            {t('share.creation.title')}
-          </Text>
-        </GlassPage.Header>
-      }
+      title={t('share.creation.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {state === 'loading' ? (
         <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />

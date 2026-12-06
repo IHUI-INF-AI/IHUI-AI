@@ -24,7 +24,6 @@ import {
 
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
@@ -149,12 +148,10 @@ export function WrongQuestionsScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('student.wrongBookTitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('student.wrongBookTitle')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.filterZone}>
         <View style={styles.statRow}>

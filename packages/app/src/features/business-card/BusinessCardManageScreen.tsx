@@ -7,7 +7,6 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
@@ -66,12 +65,10 @@ export function BusinessCardManageScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('businessCardManage.title') || '我的名片'}</Text>
-        </GlassPage.Header>
-      }
+      title={t('businessCardManage.title') || '我的名片'}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />

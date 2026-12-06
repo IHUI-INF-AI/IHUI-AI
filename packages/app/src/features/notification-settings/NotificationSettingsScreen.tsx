@@ -56,24 +56,22 @@ export function NotificationSettingsScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error || items.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error || t('common.empty')}
           onRetry={onRetry}
           retryLabel={t('common.back')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 

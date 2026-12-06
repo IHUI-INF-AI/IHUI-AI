@@ -169,22 +169,20 @@ export function PlanDetailScreen({
 
   if (loading && !plan) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
   if (!plan) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.emptyBox}>
@@ -201,7 +199,7 @@ export function PlanDetailScreen({
             </View>
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 

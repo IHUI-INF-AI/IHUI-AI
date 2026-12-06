@@ -168,8 +168,7 @@ export function PlanListScreen({
 
   if (loading && rows.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
@@ -179,7 +178,7 @@ export function PlanListScreen({
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 

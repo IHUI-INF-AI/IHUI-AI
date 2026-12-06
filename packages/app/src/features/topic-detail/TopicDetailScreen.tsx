@@ -16,7 +16,6 @@ import { Heart, MessageCircle, PenLine } from 'lucide-react-native'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { formatDateByTemplate, formatRelativeTime } from '@ihui/shared/utils/date-utils'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -155,12 +154,10 @@ export function TopicDetailScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.navTitle}>{t('topic.detail.pageTitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('topic.detail.pageTitle')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {topic.name ? (
         <View style={styles.header}>

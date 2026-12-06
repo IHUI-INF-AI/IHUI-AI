@@ -24,7 +24,6 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HelpListItem, HelpScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -90,18 +89,10 @@ export function HelpScreen({
     return (
       <GlassPage
         style={styles.container}
-        header={
-          <GlassPage.Header>
-            <BackChevron
-              onPress={onCloseArticle ?? onBack}
-              label={t('common.back')}
-              colorScheme={colorScheme}
-            />
-            <Text style={styles.title} numberOfLines={1}>
-              {t('help.title')}
-            </Text>
-          </GlassPage.Header>
-        }
+        title={t('help.title')}
+        onBack={onCloseArticle ?? onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
       >
         <ScrollView contentContainerStyle={styles.articleBody}>
           <Text style={styles.articleTitle}>{a.title}</Text>
@@ -157,12 +148,13 @@ export function HelpScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassPage.Header>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('help.title')}</Text>
-      </GlassPage.Header>
-
+    <GlassPage
+      style={styles.container}
+      title={t('help.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
       {error && items.length > 0 ? (
@@ -311,7 +303,7 @@ export function HelpScreen({
           </View>
         )}
       />
-    </View>
+    </GlassPage>
   )
 }
 

@@ -96,31 +96,28 @@ export function NewsCategoryScreen({
 
   if (showSkeleton) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (showError) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   if (showNotFound) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <EmptyState
           glyph="◍"
           title={t('news.categoryNotFound')}
@@ -128,7 +125,7 @@ export function NewsCategoryScreen({
           onAction={onBack}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 

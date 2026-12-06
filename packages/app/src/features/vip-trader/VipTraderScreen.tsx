@@ -35,7 +35,6 @@ import {
   rnControlHeight,
   FONT_WEIGHTS,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
@@ -147,13 +146,11 @@ export function VipTraderScreen({
 
   return (
     <GlassPage
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('vipTrader.title')}</Text>
-          <Text style={styles.subtitle}>{t('vipTrader.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('vipTrader.title')}
+      onBack={onBack}
+      subtitle={t('vipTrader.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         style={styles.container}

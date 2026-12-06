@@ -46,7 +46,7 @@ describe('统一页头布局', () => {
     expect(src).toMatch(/function normalizeHeaderChildren/)
     expect(src).toMatch(/key="glass-header-text"/)
     expect(src).toMatch(/fontSize: rnType\.subtitle\.size/)
-    expect(src).toMatch(/fontWeight: '600'/)
+    expect(src).toMatch(/fontWeight: FONT_WEIGHTS\.semibold/)
     expect(src).toMatch(/fontSize: rnType\.label\.size/)
     expect(src).toMatch(/marginTop: rnSpacing\['2xs'\]/)
     expect(src).toMatch(/numberOfLines: title\.props\.numberOfLines \?\? 1/)
@@ -107,12 +107,21 @@ describe('统一页头布局', () => {
       (count, file) => count + (read(file).match(/<GlassPage\.Header/g)?.length ?? 0),
       0,
     )
-    expect(headerCalls).toBeGreaterThanOrEqual(260)
+    // 标准形态已配置化成 title/subtitle/onBack/actions;保留的是图标标题、右侧动作、
+    // 条件页头等真正需要自定义节点的页面。这个数只许继续下降,不许回弹到 269。
+    expect(headerCalls).toBeLessThanOrEqual(140)
 
     const directImports = normalized.filter((file) =>
       /import\s*\{[^}]*Glass(?:Screen|Header|HeaderSurface)[^}]*\}\s*from/.test(read(file)),
     )
     expect(directImports).toEqual([])
+
+    // 页面级入口不能只包主 return:loading / error / empty 分支如果还把页头塞在
+    // 普通 View / ScrollView 里,该分支就没有 GlassScreen 的取样源与正文让位。
+    const branchHeaders = normalized.filter((file) =>
+      /<(?:View|ScrollView)[^>]*>\s*(?:\{header\}|<GlassPage\.Header)/s.test(read(file)),
+    )
+    expect(branchHeaders).toEqual([])
 
     const directTags = normalized.filter((file) =>
       /<Glass(?:Screen|Header|HeaderSurface)(?=[\s/>])/.test(read(file)),
@@ -162,7 +171,7 @@ describe('统一页头布局', () => {
     ]) {
       const src = read(file)
       expect(src).toMatch(/import \{ GlassPage \}/)
-      expect(src).toMatch(/<GlassPage[\s\S]*?<GlassPage\.Header/)
+      expect(src).toMatch(/<GlassPage[\s\S]*?(?:<GlassPage\.Header|title=)/)
       expect(src).toMatch(/<\/GlassPage>/)
     }
   })

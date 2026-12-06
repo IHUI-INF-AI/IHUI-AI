@@ -17,7 +17,6 @@ import { Check, ChevronUp, Gem, Radio, Star } from 'lucide-react-native'
 import { getTokens, tokens as baseTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppIcon } from '@ihui/types'
 import type { VipBenefitItem, VipBenefitScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
@@ -75,12 +74,10 @@ export function VipBenefitScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{header?.title ?? t('vipBenefit.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={header?.title ?? t('vipBenefit.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
         {header ? (

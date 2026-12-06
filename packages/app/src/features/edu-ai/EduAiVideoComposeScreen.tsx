@@ -21,7 +21,6 @@ import { Linking, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'r
 import type { TFunction } from '../../types'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createEduAiStyles, EDU_AI_PALETTE, type EduAiTone } from './edu-ai-styles'
 import { GlassPage } from '../../components/GlassPage'
@@ -309,12 +308,10 @@ export function EduAiVideoComposeScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('eduAiPage.videoTitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('eduAiPage.videoTitle')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>

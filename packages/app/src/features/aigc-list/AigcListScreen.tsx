@@ -25,7 +25,6 @@ import {
 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcCategory, AigcFileType, AigcListItem, AigcListScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort, isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
@@ -201,13 +200,11 @@ export function AigcListScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('aigcList.title')}</Text>
-          <Text>{t('aigcList.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('aigcList.title')}
+      onBack={onBack}
+      subtitle={t('aigcList.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {carousel && carousel.items.length > 0 ? (
         <ScrollView

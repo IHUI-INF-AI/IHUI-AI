@@ -8,7 +8,6 @@ import { Users } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import type { CarteScreenProps } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -80,12 +79,10 @@ export function CarteScreen({
 
   return (
     <GlassPage
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t(CARTE_I18N_KEYS.title)}</Text>
-        </GlassPage.Header>
-      }
+      title={t(CARTE_I18N_KEYS.title)}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.container}>
         <View style={styles.card} testID="carte-promo-card">

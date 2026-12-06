@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { Image, ScrollView, Text, View } from 'react-native'
 import { UserCheck, UserPlus } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createUserFansStyles } from './user-fans-styles'
 import { Tappable } from '@ihui/ui-native'
@@ -78,12 +77,10 @@ export function UserFansScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('userFans.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('userFans.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (

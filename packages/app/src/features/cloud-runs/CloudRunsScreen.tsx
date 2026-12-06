@@ -151,27 +151,30 @@ export function CloudRunsScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassPage.Header>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <View style={{ flex: 1 }}>
-          <Text>{t('cloudRuns.title')}</Text>
-          <Text style={styles.subtitle}>{t('cloudRuns.subtitle')}</Text>
-        </View>
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            style={styles.statusRow}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={t('cloudRuns.refresh')}
-            onPress={onRefresh}
-          >
-            <RefreshCw size={14} color={tk.brand.DEFAULT} strokeWidth={2} />
-            <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
-          </TouchableOpacity>
-        </View>
-      </GlassPage.Header>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <View style={{ flex: 1 }}>
+            <Text>{t('cloudRuns.title')}</Text>
+            <Text style={styles.subtitle}>{t('cloudRuns.subtitle')}</Text>
+          </View>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              style={styles.statusRow}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={t('cloudRuns.refresh')}
+              onPress={onRefresh}
+            >
+              <RefreshCw size={14} color={tk.brand.DEFAULT} strokeWidth={2} />
+              <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
+            </TouchableOpacity>
+          </View>
+        </GlassPage.Header>
+      }
+    >
       {error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
@@ -230,7 +233,7 @@ export function CloudRunsScreen({
           />
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 

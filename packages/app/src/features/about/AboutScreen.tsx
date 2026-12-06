@@ -7,7 +7,6 @@ import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import { BookOpen, ChevronRight, Sparkles } from 'lucide-react-native'
 import type { AboutScreenProps } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { aboutIcon } from './about-icons'
 import { createAboutStyles } from './about-styles'
 import { loadAboutContent } from './about-content'
@@ -118,12 +117,10 @@ export function AboutScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{titleText ?? t('menu.about')}</Text>
-        </GlassPage.Header>
-      }
+      title={titleText ?? t('menu.about')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>

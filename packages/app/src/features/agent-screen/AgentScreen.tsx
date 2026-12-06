@@ -249,12 +249,10 @@ export function AgentScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('agentScreen.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('agentScreen.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {categoryBar}
       <FlatList

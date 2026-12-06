@@ -42,18 +42,22 @@ export function AskListScreen({
   }
   if (error && items.length === 0) {
     return (
-      <View style={styles.container}>
-        <GlassPage.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('askList.title')}</Text>
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.container}
+        header={
+          <GlassPage.Header inset={0}>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('askList.title')}</Text>
+          </GlassPage.Header>
+        }
+      >
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 

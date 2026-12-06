@@ -18,7 +18,6 @@ import {
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../../types'
 import { getTokens } from '../../../theme/tokens'
-import { BackChevron } from '../../../components/BackChevron'
 import { TextField } from '../../../components/TextField'
 import { createPdfToolsStyles } from './pdf-tools-styles'
 import { GlassPage } from '../../../components/GlassPage.js'
@@ -651,12 +650,10 @@ export function PdfToolsHubScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('pdfToolsPage.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('pdfToolsPage.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.tabStrip}>
         {TAB_ORDER.map((kind) => {

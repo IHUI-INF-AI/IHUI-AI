@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TeamDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -61,11 +60,13 @@ export function TeamDetailScreen({
   // 加载中/失败/空态(不渲染 member 卡片,避免访问空对象字段)
   if (!member) {
     return (
-      <View style={styles.root}>
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.root}
+        title={t('teamDetail.title') || '团队成员详情'}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {loading ? (
           <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
         ) : error ? (
@@ -83,19 +84,17 @@ export function TeamDetailScreen({
             colorScheme={colorScheme}
           />
         )}
-      </View>
+      </GlassPage>
     )
   }
 
   return (
     <GlassPage
       style={styles.root}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
-        </GlassPage.Header>
-      }
+      title={t('teamDetail.title') || '团队成员详情'}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>

@@ -16,7 +16,6 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -87,13 +86,11 @@ export function TeamsScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('teamsPage.title')}</Text>
-          <Text style={styles.subtitle}>{t('teamsPage.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('teamsPage.title')}
+      onBack={onBack}
+      subtitle={t('teamsPage.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.actionRow}>
         <TouchableOpacity

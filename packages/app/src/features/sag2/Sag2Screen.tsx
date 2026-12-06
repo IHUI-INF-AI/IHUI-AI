@@ -29,7 +29,6 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -340,12 +339,10 @@ export function Sag2Screen({
   return (
     <GlassPage
       style={styles.screen}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.navTitle}>{t('sag2Lexical.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('sag2Lexical.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {/* 2026-11-19:错误面补真 onRetry(守门 296 报的「该屏 ErrorState 无 onRetry」)——
           本屏唯一的失败来源是检索本身,重试 = 重跑一次检索。 */}

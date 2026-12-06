@@ -21,7 +21,6 @@ import {
 } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 import {
@@ -87,18 +86,10 @@ export function AiGroupScreen({
     return (
       <GlassPage
         style={styles.container}
-        header={
-          <GlassPage.Header>
-            <BackChevron
-              onPress={onBackToList}
-              label={t('common.back')}
-              colorScheme={colorScheme}
-            />
-            <Text style={styles.detailTitle} numberOfLines={1}>
-              {selectedItem.name}
-            </Text>
-          </GlassPage.Header>
-        }
+        title={selectedItem.name}
+        onBack={onBackToList}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
       >
         <ScrollView
           style={styles.detailBody}

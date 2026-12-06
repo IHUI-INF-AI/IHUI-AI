@@ -9,7 +9,6 @@ import type { IncomeCommissionItem, IncomeData, IncomeScreenProps } from '@ihui/
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { formatPrice } from '@ihui/shared/utils'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -85,37 +84,39 @@ export function IncomeScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('income.title')}</Text>
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.container}
+        title={t('income.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error) {
     return (
-      <View style={styles.container}>
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('income.title')}</Text>
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.container}
+        title={t('income.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('income.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('income.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.summaryCard}>

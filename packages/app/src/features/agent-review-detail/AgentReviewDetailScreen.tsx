@@ -7,7 +7,6 @@ import { useMemo } from 'react'
 import { ScrollView, View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentReviewDetailItem, AgentReviewDetailScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -30,12 +29,10 @@ export function AgentReviewDetailScreen({
     return (
       <GlassPage
         style={styles.container}
-        header={
-          <GlassPage.Header>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-          </GlassPage.Header>
-        }
+        title={t('agentReviewDetail.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
       >
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
       </GlassPage>
@@ -44,41 +41,46 @@ export function AgentReviewDetailScreen({
 
   if (error || !item) {
     return (
-      <View style={styles.container}>
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-        </GlassPage.Header>
+      <GlassPage
+        style={styles.container}
+        title={t('agentReviewDetail.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error || t('agentReviewDetail.empty')}
           onRetry={onRetry}
           retryLabel={t('common.back')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   const stars = '\u2605'.repeat(Math.max(1, Math.min(5, item.rating || 0)))
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassPage.Header>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-      </GlassPage.Header>
-      <View style={styles.body}>
-        <Text style={styles.agentName}>{item.agentName}</Text>
-        <View style={styles.metaRow}>
-          <Text style={styles.author}>
-            {t('agentReviewDetail.author')}: {item.author}
-          </Text>
-          <Text style={styles.rating}>{stars}</Text>
+    <GlassPage
+      title={t('agentReviewDetail.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <Text style={styles.agentName}>{item.agentName}</Text>
+          <View style={styles.metaRow}>
+            <Text style={styles.author}>
+              {t('agentReviewDetail.author')}: {item.author}
+            </Text>
+            <Text style={styles.rating}>{stars}</Text>
+          </View>
+          <Text style={styles.content}>{item.content}</Text>
+          <Text style={styles.createdAt}>{item.createdAt}</Text>
         </View>
-        <Text style={styles.content}>{item.content}</Text>
-        <Text style={styles.createdAt}>{item.createdAt}</Text>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassPage>
   )
 }
 

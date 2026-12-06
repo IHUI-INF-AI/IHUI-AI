@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { FlatList, Image, Text, View } from 'react-native'
 import { Check, Minus, Package, Plus, Trash2 } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createCartStyles } from './cart-styles'
 import { Tappable } from '@ihui/ui-native'
@@ -158,12 +157,10 @@ export function CartScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text>{t('cart.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('cart.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <FlatList
         data={items}

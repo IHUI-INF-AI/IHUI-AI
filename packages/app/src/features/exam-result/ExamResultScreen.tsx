@@ -83,12 +83,10 @@ export function ExamResultScreen({
 
   return (
     <GlassPage
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{item.examTitle ?? t('examHistory.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={item.examTitle ?? t('examHistory.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.container} contentContainerStyle={styles.content}>
         <View

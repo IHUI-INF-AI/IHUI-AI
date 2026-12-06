@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -54,12 +53,10 @@ export function SwitchPrefsScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{title}</Text>
-        </GlassPage.Header>
-      }
+      title={title}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body}>
         {loading ? (

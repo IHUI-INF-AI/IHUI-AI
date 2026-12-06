@@ -17,7 +17,6 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { GlassPage } from '../../components/GlassPage'
 
 /** 考勤记录行(与后端 GET /hr-attendance/attendance/records 的 list 项对齐) */
@@ -101,12 +100,10 @@ export function HrAttendanceScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('hrAttendance.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('hrAttendance.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         keyboardShouldPersistTaps="handled"

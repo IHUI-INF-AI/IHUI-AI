@@ -11,7 +11,6 @@ import { ScrollView, Text, TouchableOpacity, View, StyleSheet } from 'react-nati
 import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipCompareScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { VipMatrix } from './VipMatrix'
@@ -70,12 +69,10 @@ export function VipCompareScreen({
 
   return (
     <GlassPage
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('vipCompare.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('vipCompare.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.container}>
         <View style={styles.tableWrap}>

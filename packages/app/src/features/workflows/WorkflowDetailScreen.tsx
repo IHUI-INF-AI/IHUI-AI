@@ -167,8 +167,7 @@ export function WorkflowDetailScreen({
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
@@ -180,21 +179,20 @@ export function WorkflowDetailScreen({
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (loading && !workflow) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 

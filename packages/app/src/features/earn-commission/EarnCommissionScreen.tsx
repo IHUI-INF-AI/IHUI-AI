@@ -8,7 +8,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { EarnCommissionScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -61,12 +60,10 @@ export function EarnCommissionScreen({
   return (
     <GlassPage
       style={styles.root}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('earnCommission.title') || '分佣计划'}</Text>
-        </GlassPage.Header>
-      }
+      title={t('earnCommission.title') || '分佣计划'}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {loading && !overview ? (
         <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />

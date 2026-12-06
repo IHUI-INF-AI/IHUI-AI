@@ -16,7 +16,6 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
@@ -105,13 +104,11 @@ export function OrderRefundScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('orderRefund.title')}</Text>
-          <Text style={styles.subtitle}>{t('orderRefund.subtitle')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('orderRefund.title')}
+      onBack={onBack}
+      subtitle={t('orderRefund.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {error ? (
         <View style={styles.errorWrap}>

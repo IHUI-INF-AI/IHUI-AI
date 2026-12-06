@@ -18,7 +18,6 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { CategoryDropdown } from '../../components/category/CategoryDropdown'
 import type { CategoryItem } from '../../components/category/types'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -99,12 +98,10 @@ export function SetNeedScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>设置需求</Text>
-        </GlassPage.Header>
-      }
+      title="设置需求"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         contentContainerStyle={styles.scrollContent}

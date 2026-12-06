@@ -7,7 +7,6 @@ import { Image, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { Check } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcCoverFilter, AigcCoverOption, AigcCoverScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -63,15 +62,11 @@ export function AigcCoverScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('aigcCover.title')}</Text>
-          <Text style={styles.subtitle} numberOfLines={1}>
-            {t('aigcCover.subtitle', { title: workTitle })}
-          </Text>
-        </GlassPage.Header>
-      }
+      title={t('aigcCover.title')}
+      onBack={onBack}
+      subtitle={t('aigcCover.subtitle', { title: workTitle })}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         {selected ? (

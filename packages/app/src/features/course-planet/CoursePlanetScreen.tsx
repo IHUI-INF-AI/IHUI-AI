@@ -15,7 +15,6 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BookOpen } from 'lucide-react-native'
-import { BackChevron } from '../../components/BackChevron'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
@@ -99,12 +98,10 @@ export function CoursePlanetScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>课程星球</Text>
-        </GlassPage.Header>
-      }
+      title="课程星球"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {error ? (
         <ErrorState message={error} onRetry={onRetry} retryLabel="重试" colorScheme={colorScheme} />

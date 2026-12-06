@@ -103,41 +103,38 @@ export function TagDetailScreen({
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? <Text style={styles.emptyText}>{t('tagsPage.refresh')}</Text> : null}
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (loading && !tag) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
   if (!tag) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.emptyBox]}>
           <Tag size={40} color={tk.text.secondary} strokeWidth={2} />
           <Text style={styles.emptyText}>{t('tagsPage.notFound')}</Text>
           <Text style={styles.metaLine}>{t('tagsPage.backToList')}</Text>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 

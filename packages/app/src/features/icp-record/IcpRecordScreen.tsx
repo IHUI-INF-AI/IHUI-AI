@@ -8,7 +8,6 @@ import { useMemo } from 'react'
 import { Linking, View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { IcpRecordScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { Tappable } from '@ihui/ui-native'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -50,12 +49,10 @@ export function IcpRecordScreen({
   return (
     <GlassPage
       style={styles.container}
-      header={
-        <GlassPage.Header>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('icpRecord.title')}</Text>
-        </GlassPage.Header>
-      }
+      title={t('icpRecord.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {onCopy ? (
