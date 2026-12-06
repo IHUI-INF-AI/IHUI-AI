@@ -359,6 +359,10 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   }
 
   const visibleDefinitions = definitions.filter((item) => !isTestDefinition(item.name))
+  // 两个编辑器弹层共用同一份工具集：选项只认当前可见定义的并集，不另造清单。
+  const knownToolOptions = Array.from(
+    new Set(visibleDefinitions.flatMap((item) => item.tools)),
+  ).sort()
   const hasDefinitions = visibleDefinitions.length > 0
   // 内置定义不属于任何个人，既不批量停，也不批量恢复。
   const selectableDefinitions = visibleDefinitions.filter((item) => !item.isBuiltin)
@@ -879,7 +883,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       {editingId && (
         <MasterAgentEditor
           definitionId={editingId}
-          knownTools={Array.from(new Set(visibleDefinitions.flatMap((item) => item.tools))).sort()}
+          knownTools={knownToolOptions}
           knownSkills={[]}
           onClose={() => setEditingId('')}
           onSaved={(text) => {
@@ -893,7 +897,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       {workspaceEditingId && (
         <MasterAgentEditor
           definitionId={workspaceEditingId}
-          knownTools={[]}
+          knownTools={knownToolOptions}
           knownSkills={[]}
           onClose={() => setWorkspaceEditingId('')}
           onSaved={(text) => {
