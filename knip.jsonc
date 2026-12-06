@@ -30,6 +30,9 @@
     ".ihui/skills/**",
     "docs/**",
     ".ihui-agent/**",
+    // 2026-12-06:rescue/** 是外部生产树/未跟踪快照的取证归档(逐棵带 MANIFEST 与 README),
+    // 由人工按需查阅,不在任何产品 import 图里,也不参与构建与发版;与 docs/** 同族。
+    "rescue/**",
     // 2026-11-20(剩余盲区收口,与上面七条同族):外部界面逆向复刻的**取证工程**,由人工/脚本
     // 以独立 vite 工程直跑,不在任何产品运行时 import 图里,也不参与本仓构建与发版。
     // 逐面实证:① 全仓 git grep(排除自身目录)只在 scripts/check-radius-single-source.mjs:309
