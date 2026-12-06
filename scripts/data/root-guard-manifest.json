@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-05T10:08:20.699Z",
+  "sealedAt": "2026-12-06T03:11:26.680Z",
   "sealedBy": "root-guard --seal",
-  "reason": "2026-12-05 18:15 并入门改号修复 2ecca43e5a(语义图标门 334→336)后清单仍绑旧版,生产 root-guard fail-closed;按 HEAD 实文件 3f0ac8a6 重封对齐",
+  "reason": "2026-12-06 门 337 注册:guardian-runner 新增空态 AI 入口覆盖守门,按索引面(含本票 guardian 改动)重封对齐",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "3c7bea82223b7e2f5ce7939bc0db960f93b7e2362cc5bf39492783873bd0e7b2"
+      "sha256": "288a5512675a947c92de2071e0753f63a04807011112dbf627f326af52bd860f"
     },
     {
       "id": "judgement-libs",
@@ -28,7 +28,7 @@
       "id": "git-guardian",
       "path": "scripts/git-guardian.mjs",
       "mode": "file",
-      "sha256": "a96430c4a8e2633939d5913c309fd6b51463fdd74229a30e1f5ba9554eddd308"
+      "sha256": "c01698ce29a4bc66ab1fdabafc48a4d829908d6607ef7a3ee2d64217f7935ffc"
     },
     {
       "id": "gate-scope",
@@ -52,7 +52,7 @@
       "id": "land-gate-rerun",
       "path": "scripts/lib/land-gate-rerun.mjs",
       "mode": "file",
-      "sha256": "f85b4230187cc71b9b29821129d9d8a8147ced319eeaff9de01b00367898a533"
+      "sha256": "974aa115ba6c9378c48ab7c64ab372053f7900207f6142fa0b46099b8bc1da2f"
     },
     {
       "id": "guardian-pushgate-cache",
