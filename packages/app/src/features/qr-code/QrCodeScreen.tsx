@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { QrCodeItem, QrCodeScreenProps } from '../../types'
@@ -23,8 +23,22 @@ export function QrCodeScreen({
   onShare,
   onBack,
   onRetry,
+  titleText,
+  tipText,
+  codeLabel,
+  renderQr,
   colorScheme = 'light',
-}: QrCodeScreenProps & { onRetry?: () => void }) {
+}: QrCodeScreenProps & {
+  onRetry?: () => void
+  /** header 标题成品文案;缺省取 t('qrCode.title') */
+  titleText?: string
+  /** 扫码提示成品文案;缺省取 t('qrCode.scanTip')(Web 用的是 scanHint 键) */
+  tipText?: string
+  /** 邀请码前缀标签(如「邀请码」);缺省只渲染裸码 */
+  codeLabel?: string
+  /** 二维码绘制由平台决定:Web 注入自绘网格,RN/小程序走默认占位 */
+  renderQr?: () => ReactNode
+}) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
@@ -33,7 +47,7 @@ export function QrCodeScreen({
       <View style={styles.container}>
         <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('qrCode.title')}</Text>
+          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
         </GlassHeader>
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
       </View>
@@ -45,7 +59,7 @@ export function QrCodeScreen({
       <View style={styles.container}>
         <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('qrCode.title')}</Text>
+          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
         </GlassHeader>
         {error ? (
           <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
@@ -60,15 +74,17 @@ export function QrCodeScreen({
     <View style={styles.container}>
       <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('qrCode.title')}</Text>
+        <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
       </GlassHeader>
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.qrBox}>
-            <Text style={styles.qrPlaceholder}>QR</Text>
+            {renderQr ? renderQr() : <Text style={styles.qrPlaceholder}>QR</Text>}
           </View>
-          <Text style={styles.tip}>{t('qrCode.scanTip')}</Text>
-          <Text style={styles.code}>{info.inviteCode}</Text>
+          <Text style={styles.tip}>{tipText ?? t('qrCode.scanTip')}</Text>
+          <Text style={styles.code}>
+            {codeLabel ? `${codeLabel}: ${info.inviteCode}` : info.inviteCode}
+          </Text>
           <TouchableOpacity accessibilityRole="button" style={styles.shareBtn} onPress={onShare}>
             <Text style={styles.shareText}>{t('qrCode.share')}</Text>
           </TouchableOpacity>

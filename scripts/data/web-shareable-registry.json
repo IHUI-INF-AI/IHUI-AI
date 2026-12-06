@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 19,
+    "adopted": 20,
     "desktop-only": 59,
-    "web-richer": 19,
+    "web-richer": 18,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -605,8 +605,8 @@
     },
     {
       "route": "user/qr-code",
-      "verdict": "web-richer",
-      "reason": "Web 自绘二维码网格(169 格),QrCodeScreen 走图片源"
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:共享屏补 titleText/tipText/codeLabel/renderQr 四槽(Web 用 scanHint+inviteCode 两键,169 格自绘网格经 renderQr 注入);登录门与剪贴板分享留在承载器。原判“走图片源”不准确,屏内本就是 QR 字占位,接口 url 是邀请落地页路径不是图片地址。"
     },
     {
       "route": "user/sign-up",
