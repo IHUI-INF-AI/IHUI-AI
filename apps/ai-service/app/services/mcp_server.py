@@ -22277,6 +22277,42 @@ _install_batch_tool()
 
 
 # =============================================================================
+# 程序化工具调用 run_python(2026-12-07 立)
+# =============================================================================
+# 对标 Anthropic code execution / OpenAI code interpreter：模型写一段 Python，平台在
+# 沙箱里跑一次，收回 stdout/stderr 与点名要的产物。逐条发工具调用每步都要一次模型
+# 往返，多步数据变换用代码一轮就能跑完。
+# 为什么不新开执行通道：sandbox_session 已有工作区隔离、断网、环境变量脱敏、超时四道
+# 闸，本工具只是它上面一层「写代码 → 跑 → 收产物」，审计与能力门与其它工具同源。
+def _install_code_exec_tool() -> None:
+    """注册 run_python（幂等，重复调用安全）。"""
+    from app.services.code_exec_tool import TOOL_NAME as _CODE_TOOL_NAME
+    from app.services.code_exec_tool import run_python as _run_python_impl
+    from app.services.code_exec_tool import tool_spec as _code_tool_spec
+
+    name = _CODE_TOOL_NAME
+    if name in _TOOL_HANDLERS:
+        return
+
+    async def _tool_run_python(arguments: dict[str, Any]) -> dict[str, Any]:
+        return await _run_python_impl(arguments)
+
+    spec = _code_tool_spec()
+    tool = MCPTool(
+        name=name,
+        description=str(spec["description"]),
+        input_schema=spec["parameters"],
+    )
+    strict_tool = _strictify_input_schemas([tool])[0]
+    _TOOLS.append(strict_tool)
+    _TOOL_HANDLERS[name] = _tool_run_python
+    _register_deferred_schema(strict_tool)
+
+
+_install_code_exec_tool()
+
+
+# =============================================================================
 # 媒体批处理三枚接线(2026-12-06 立)
 # =============================================================================
 # 事实:app/services/media_skills.py 里的三枚真实能力(batch_images / edit_video /
