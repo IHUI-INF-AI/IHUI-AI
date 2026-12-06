@@ -8092,7 +8092,12 @@
     "daysSuffix": "日"
   },
   "introducePopup": {
-    "closeA11y": "紹介ポップアップを閉じる"
+    "closeA11y": "紹介ポップアップを閉じる",
+    "levelIndex": {
+      "title": "会員レベル",
+      "levelText": "成長値で会員レベルが決まり、レベルが高いほど特典が増えます",
+      "btnConfirm": "了解しました"
+    }
   },
   "businessCardManage": {
     "title": "マイ名刺",
@@ -8174,5 +8179,8 @@
       "failed": "失敗"
     },
     "securityHint": "API キーはサーバー側で暗号化保存され、端末には残りません"
+  },
+  "settingsHub": {
+    "title": "設定"
   }
 }

@@ -4,64 +4,57 @@
 
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import Link from 'next/link'
-import { User, Receipt, Link2, Settings, Activity, Shield } from 'lucide-react'
 
-import { Card, CardContent } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
+import { useTheme } from '@/hooks/use-theme'
+import { SettingsHubScreen, type SettingsHubEntry } from '@ihui/rn-app/pilot'
 
-const LINKS = [
-  { href: '/user/profile', icon: User, titleKey: 'profileTitle', descKey: 'profileDesc' },
-  { href: '/settings/billing', icon: Receipt, titleKey: 'billingTitle', descKey: 'billingDesc' },
+/** 与旧页 LINKS 逐条同序同目的地(6 条),文案走 settings.* 词包 */
+const LINKS: Array<{ href: string; icon: SettingsHubEntry['icon']; titleKey: string; descKey: string }> = [
+  { href: '/user/profile', icon: 'user', titleKey: 'profileTitle', descKey: 'profileDesc' },
+  { href: '/settings/billing', icon: 'receipt', titleKey: 'billingTitle', descKey: 'billingDesc' },
   {
     href: '/settings/connected-accounts',
-    icon: Link2,
+    icon: 'link',
     titleKey: 'connectedAccountsTitle',
     descKey: 'connectedAccountsDesc',
   },
   {
     href: '/settings/preferences',
-    icon: Settings,
+    icon: 'settings',
     titleKey: 'preferencesTitle',
     descKey: 'preferencesDesc',
   },
-  {
-    href: '/settings/activity',
-    icon: Activity,
-    titleKey: 'activityTitle',
-    descKey: 'activityDesc',
-  },
-  { href: '/settings/security', icon: Shield, titleKey: 'securityTitle', descKey: 'securityDesc' },
-] as const
+  { href: '/settings/activity', icon: 'activity', titleKey: 'activityTitle', descKey: 'activityDesc' },
+  { href: '/settings/security', icon: 'shield', titleKey: 'securityTitle', descKey: 'securityDesc' },
+]
 
-export default function DashboardPage() {
-  const t = useTranslations('settings')
+/**
+ * 设置中心承载器:6 条入口(标题/描述/图标/目的地)注入,渲染体走共享屏 SettingsHubScreen。
+ * 旧页的 BackButton 由屏自带 BackChevron 取代(同一返回语义)。
+ */
+export default function SettingsDashboardPage() {
+  const router = useRouter()
+  const t = useTranslations()
+  const ts = useTranslations('settings')
+  const { resolvedTheme } = useTheme()
+
+  const entries: SettingsHubEntry[] = LINKS.map((l) => ({
+    key: l.href,
+    icon: l.icon,
+    title: ts(l.titleKey),
+    description: ts(l.descKey),
+  }))
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-        {LINKS.map((item) => {
-          const Icon = item.icon
-          return (
-            <Link key={item.href} href={item.href}>
-              <Card className="transition-colors hover:bg-accent">
-                <CardContent className="min-[640px]:p-3 flex items-start gap-3 p-3">
-                  <div className="rounded-lg bg-muted p-2">
-                    <Icon className="h-4 w-4" />
-                  </div>
-                  <div className="flex-1">
-                    <p className="text-body font-medium">{t(item.titleKey)}</p>
-                    <p className="mt-0.5 text-label text-muted-foreground">{t(item.descKey)}</p>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          )
-        })}
-      </div>
-    </div>
+    <SettingsHubScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      onBack={() => router.back()}
+      entries={entries}
+      onPressEntry={(e) => router.push(e.key)}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

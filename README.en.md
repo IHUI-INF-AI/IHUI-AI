@@ -99,15 +99,6 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
-<<<<<<< 1911bbb5b771de8065210d5954c9809370a69e27
-- 📚 Docs:记录 Vip 页头归位与知识库搜索框修复 (9dce417dc)
-- 🐞 Fix:修复 Vip 页头错位与知识库搜索框宽度 (7a10dfe0d)
-- 🚀 Feature/Improvement:收编帮助文章详情页(复用阅读屏)(第 32 批) (c7cbbdd1f)
-- 🚀 Feature/Improvement:收编 AI 世界详情页(补 footer 槽)(第 31 批) (81caadad1)
-- 🚀 Feature/Improvement:收编圈子发帖页(推翻原 desktop-only 裁决)(第 30 批) (4f350b148)
-- 🚀 Feature/Improvement:收编工具检索/网关/计划模式/技能与测试改动 (85a22ad02)
-- 🐞 Fix:取消模型目录保底,历史代一律不进目录 (32da9b864)
-=======
 - 🔧 Chore/Other:补新增测试溯源水印 (43dfa27e604)
 - 🔧 Chore/Other:收紧成绩趋势页空值断言 (c9540916357)
 - 📚 Docs:刷新 README 自动更新 (b78df8e21d7)
@@ -142,7 +133,6 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 - 🐞 Fix:头像上传改走原生 multipart 任务 (b9b598c30bf)
 - 🚀 Feature/Improvement:收编 AI 生涯指导与我的反馈两页(第 21+22 批),web-richer 归零 (f872a63594b)
 - 📚 Docs:记录第十一刀分支页头收口与标准页头配置化 (8525d62aa3c)
->>>>>>> origin/main
 - 🚀 Feature/Improvement:实名认证审核页与自动审核 (bad8251fb)
 - 📚 Docs:报告补齐 AI 增量五问并过接受度自检 (5745fea0d)
 - 📚 Docs:Web 全页收编共享屏的收益与穷尽边界报告 (9b96351df)

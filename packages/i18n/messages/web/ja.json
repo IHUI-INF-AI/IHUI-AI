@@ -33142,5 +33142,8 @@
     "errorTitleContentRequired": "タイトルと内容は必須です",
     "uploadFailed": "アップロードに失敗しました",
     "error": "読み込み失敗"
+  },
+  "settingsHub": {
+    "title": "設定"
   }
 }

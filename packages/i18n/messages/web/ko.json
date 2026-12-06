@@ -33142,5 +33142,8 @@
     "errorTitleContentRequired": "제목과 내용은 필수입니다",
     "uploadFailed": "업로드 실패",
     "error": "로드 실패"
+  },
+  "settingsHub": {
+    "title": "설정"
   }
 }

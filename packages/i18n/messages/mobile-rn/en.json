@@ -8092,7 +8092,12 @@
     "daysSuffix": "days"
   },
   "introducePopup": {
-    "closeA11y": "Close introduction popup"
+    "closeA11y": "Close introduction popup",
+    "levelIndex": {
+      "title": "Membership levels",
+      "levelText": "Your growth points determine your level. Higher levels unlock more benefits.",
+      "btnConfirm": "Got it"
+    }
   },
   "businessCardManage": {
     "title": "My Business Card",
@@ -8174,5 +8179,8 @@
       "failed": "Failed"
     },
     "securityHint": "API keys are encrypted server-side only and never kept on the device"
+  },
+  "settingsHub": {
+    "title": "Settings"
   }
 }

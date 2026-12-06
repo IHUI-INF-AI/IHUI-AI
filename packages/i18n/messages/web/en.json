@@ -33142,5 +33142,8 @@
     "errorTitleContentRequired": "Title and content cannot be empty",
     "uploadFailed": "Upload failed",
     "error": "Failed to load"
+  },
+  "settingsHub": {
+    "title": "Settings"
   }
 }

@@ -33142,5 +33142,8 @@
     "errorTitleContentRequired": "标题和内容不能为空",
     "uploadFailed": "上传失败",
     "error": "加载失败"
+  },
+  "settingsHub": {
+    "title": "设置中心"
   }
 }

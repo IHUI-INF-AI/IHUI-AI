@@ -8092,7 +8092,12 @@
     "daysSuffix": "天"
   },
   "introducePopup": {
-    "closeA11y": "关闭介绍弹窗"
+    "closeA11y": "关闭介绍弹窗",
+    "levelIndex": {
+      "title": "会员等级说明",
+      "levelText": "成长值决定会员等级，等级越高，专享权益越多",
+      "btnConfirm": "我知道了"
+    }
   },
   "businessCardManage": {
     "title": "我的名片",
@@ -8174,5 +8179,8 @@
       "failed": "失败"
     },
     "securityHint": "API Key 只提交到服务端加密保存，不会在端上留存"
+  },
+  "settingsHub": {
+    "title": "设置中心"
   }
 }

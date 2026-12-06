@@ -349,15 +349,10 @@ export default function RelayKeysPage() {
       {probeStats && (
         <div className="flex flex-wrap items-center gap-x-6 gap-y-2 rounded-lg border bg-muted/30 px-4 py-3">
           <div>
-<<<<<<< 1911bbb5b771de8065210d5954c9809370a69e27
-            <p className="text-label text-muted-foreground">近 {probeStats.days} 天接入成功率</p>
-            <p className="text-display font-bold tabular-nums">
-=======
             <p className="text-label text-muted-foreground">
               {t('probeRateTitle', { days: probeStats.days })}
             </p>
             <p className="text-2xl font-bold tabular-nums">
->>>>>>> origin/main
               {probeStats.rate === null ? '—' : `${probeStats.rate}%`}
             </p>
           </div>

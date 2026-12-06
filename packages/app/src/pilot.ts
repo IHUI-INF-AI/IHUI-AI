@@ -259,6 +259,15 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十四批(2026-12-07):设置中心入口网格 —— 6 张入口卡纯展示,
+// 端侧注入文案与目的地,桌面/移动同一份渲染。
+export { SettingsHubScreen } from './features/settings-hub/SettingsHubScreen'
+export type {
+  SettingsHubEntry,
+  SettingsHubIcon,
+  SettingsHubScreenProps,
+} from './features/settings-hub/SettingsHubScreen'
+
 // web 收编第三十一批(2026-12-06):AI 世界详情屏补 footer 槽
 // (相关推荐 + 无正文时的 AI 助手入口),related 双端点与分类解析留在承载器。
 export { AiWorldDetailScreen } from './features/ai-world/AiWorldDetailScreen'

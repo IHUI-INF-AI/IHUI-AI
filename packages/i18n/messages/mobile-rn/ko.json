@@ -8092,7 +8092,12 @@
     "daysSuffix": "일"
   },
   "introducePopup": {
-    "closeA11y": "소개 팝업 닫기"
+    "closeA11y": "소개 팝업 닫기",
+    "levelIndex": {
+      "title": "회원 등급",
+      "levelText": "성장 포인트로 회원 등급이 결정되며, 등급이 높을수록 더 많은 혜택을 받을 수 있습니다",
+      "btnConfirm": "확인"
+    }
   },
   "businessCardManage": {
     "title": "내 명함",
@@ -8174,5 +8179,8 @@
       "failed": "실패"
     },
     "securityHint": "API 키는 서버에서만 암호화 저장되며 단말에 남지 않습니다"
+  },
+  "settingsHub": {
+    "title": "설정"
   }
 }
