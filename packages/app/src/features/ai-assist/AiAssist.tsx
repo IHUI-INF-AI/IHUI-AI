@@ -10,12 +10,7 @@
  */
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
@@ -280,7 +275,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sourceText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     fieldLabel: { fontSize: rnType.caption.size, color: tk.text.secondary, marginTop: 2 },
     bodyText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
@@ -314,7 +313,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     buttonGlyph: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    buttonText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    buttonText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     buttonArrow: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     ghostBtn: {
       borderRadius: rnRadius.md,

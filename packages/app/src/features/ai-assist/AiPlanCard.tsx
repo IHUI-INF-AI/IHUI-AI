@@ -10,12 +10,7 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import {
-  FONT_WEIGHTS,
-  rnControlHeight,
-  rnRadius,
-  rnType,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType } from '@ihui/design-tokens'
 import {
   runAiAssistPlan,
   type AiAssistPlan,
@@ -184,7 +179,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: 7,
       marginTop: 8,
     },
-    title: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     stepMark: { width: 16, alignItems: 'center' },
     stepLabel: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.primary },
@@ -210,14 +209,22 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.compact,
     },
     runGlyph: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    runText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    runText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     confirmBox: {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
       padding: 10,
       gap: 6,
     },
-    confirmTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    confirmTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     confirmDesc: { fontSize: rnType.label.size, lineHeight: 17, color: tk.text.secondary },
     confirmRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 },
     ghostBtn: {
@@ -236,7 +243,11 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },
-    primaryBtnText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    primaryBtnText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
