@@ -21,6 +21,7 @@ import { checkInternalServiceToken } from '../plugins/internal-service-token.js'
 import {
   createAgent,
   deleteAgent,
+  disableLinkedDefinitions,
   findAgentById,
   findAgentsList,
 } from '../db/agents-queries.js'
@@ -261,6 +262,8 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
           .send(error(409, '该智能体有结算记录，不能删除；请在工作台处理'))
       }
 
+      // 先停用挂在它上面的定义（删完外键就解链找不到了），再删行。
+      const disabledDefinitions = await disableLinkedDefinitions(body.id)
       const deleted = await deleteAgent(body.id, userId)
       if (!deleted) {
         return reply.status(404).send(error(404, '智能体不存在或不属于你'))
@@ -273,6 +276,7 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
             id: deleted.agentId,
             name: deleted.name,
             unlinkedDefinition: linkedDef?.name ?? null,
+            disabledDefinitions,
           },
         }),
       )

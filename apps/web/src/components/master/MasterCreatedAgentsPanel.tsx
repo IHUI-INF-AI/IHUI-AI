@@ -1041,7 +1041,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   删除智能体「{workspaceDeleteTarget.displayName}」？
                 </h3>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
-                  这是物理删除，删掉不能恢复。分类归档和任务记录会一并清理；已接进总管的调度定义只解链、不删除。
+                  这是物理删除，删掉不能恢复。分类归档和任务记录会一并清理；已接进总管的调度定义会一并停用，总管不会再找到它派活。
                 </p>
               </div>
             </div>

@@ -70,6 +70,7 @@ import {
   findAgentByAgentId,
   unpublishAgentByAgentId,
   findAgentSuggestions,
+  disableLinkedDefinitions,
   type UpdateAgentInput,
   type CreateSettlementInput,
   type UpdateExamineInput,
@@ -639,6 +640,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         .status(409)
         .send(error(409, '该智能体有结算记录，不能删除；请先完成结算或联系管理员'))
     }
+    // 先停用挂在它上面的调度定义（删完外键就解链找不到了），再删行。
+    await disableLinkedDefinitions(agentId)
     const agent = await deleteAgent(agentId, request.userId)
     if (!agent) return reply.status(404).send(error(404, '智能体不存在'))
     return reply.send(success({ deleted: true }))
