@@ -29,7 +29,7 @@ describe('共享屏页头玻璃插槽', () => {
     expect(src).toMatch(/renderBackdrop\(\{ borderRadius: glassRadius, backdropSource \}\)/)
     expect(src).toMatch(/style=\{\[/)
     expect(src).toMatch(/styles\.host/)
-    expect(src).toMatch(/minHeight: 56/)
+    expect(src).toMatch(/minHeight: GLASS_HEADER_HEIGHT_PX/)
     expect(src).toMatch(/paddingHorizontal: rnSpacing\.lg/)
     expect(src).toMatch(/gap: rnSpacing\.md/)
     expect(src).toMatch(/backgroundColor: 'transparent'/)
