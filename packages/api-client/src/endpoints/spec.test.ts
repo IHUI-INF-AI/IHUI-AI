@@ -11,7 +11,23 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 vi.mock('../client.js', () => ({ fetchApi: vi.fn() }))
 
 import { fetchApi } from '../client.js'
-import { diffSpec, listSpecHistory, loadSpecVersion } from './spec'
+import {
+  abandonSpecBranch,
+  analyzeSpecImpact,
+  approveSpecReview,
+  confirmSpecPatch,
+  createSpecBranch,
+  diffSpec,
+  diffSpecBranch,
+  generateSpecPatch,
+  listSpecBranches,
+  listSpecHistory,
+  loadSpecVersion,
+  mergeSpecBranch,
+  previewSpecPatch,
+  rejectSpecReview,
+  submitSpecReview,
+} from './spec'
 
 const mockedFetchApi = vi.mocked(fetchApi)
 
@@ -91,6 +107,157 @@ describe('Spec 历史/加载/对比端点', () => {
       body: JSON.stringify({
         workspacePath: '/srv/workspaces/u1',
         scope: { type: 'dir', path: 'apps/web' },
+      }),
+    })
+  })
+})
+
+describe('Spec 高级工作流端点', () => {
+  const scope = { type: 'dir' as const, path: 'apps/web' }
+
+  it('补丁生成/预览/确认三个 body 与 Web 同形', async () => {
+    mockedFetchApi.mockResolvedValue({ success: true, data: {} })
+    const base = { workspacePath: '/srv/workspaces/u1', scope }
+
+    await generateSpecPatch({ ...base, newSpec: '# 新规范' })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/apply', {
+      method: 'POST',
+      body: JSON.stringify({ ...base, newSpec: '# 新规范' }),
+    })
+
+    await previewSpecPatch({
+      workspacePath: '/srv/workspaces/u1',
+      patch: 'diff',
+      affectedFiles: ['a.ts'],
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/apply/preview', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        patch: 'diff',
+        affectedFiles: ['a.ts'],
+      }),
+    })
+
+    await confirmSpecPatch({
+      workspacePath: '/srv/workspaces/u1',
+      patch: 'diff',
+      affectedFiles: ['a.ts'],
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/apply/confirm', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        patch: 'diff',
+        affectedFiles: ['a.ts'],
+      }),
+    })
+  })
+
+  it('评审提交/通过/拒绝都用 scope+workspace，拒绝可带 comment', async () => {
+    mockedFetchApi.mockResolvedValue({ success: true, data: {} })
+    const base = { workspacePath: '/srv/workspaces/u1', scope }
+
+    await submitSpecReview(base)
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/review/submit', {
+      method: 'POST',
+      body: JSON.stringify(base),
+    })
+
+    await approveSpecReview(base)
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/review/approve', {
+      method: 'POST',
+      body: JSON.stringify(base),
+    })
+
+    await rejectSpecReview({ ...base, comment: '缺回归' })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/review/reject', {
+      method: 'POST',
+      body: JSON.stringify({ ...base, comment: '缺回归' }),
+    })
+  })
+
+  it('影响分析带 proposedChanges，不夹带其他字段', async () => {
+    mockedFetchApi.mockResolvedValue({ success: true, data: {} })
+
+    await analyzeSpecImpact({
+      workspacePath: '/srv/workspaces/u1',
+      scope,
+      proposedChanges: '改登录',
+    })
+
+    expect(mockedFetchApi).toHaveBeenCalledWith('/api/spec/impact-analysis', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        scope,
+        proposedChanges: '改登录',
+      }),
+    })
+  })
+
+  it('分支列表只带 workspacePath；创建默认 baseVersion=latest；合并/废弃带 branchName', async () => {
+    mockedFetchApi.mockResolvedValue({ success: true, data: {} })
+
+    await listSpecBranches('/srv/workspaces/u1')
+    expect(mockedFetchApi).toHaveBeenLastCalledWith(
+      '/api/spec/branches?workspacePath=%2Fsrv%2Fworkspaces%2Fu1',
+    )
+
+    const branchQuery = new URLSearchParams({
+      workspacePath: '/srv/workspaces/u1',
+      scopeType: 'dir',
+      scopePath: 'apps/web',
+    }).toString()
+    await diffSpecBranch({
+      workspacePath: '/srv/workspaces/u1',
+      scope,
+      branchName: 'feature-auth',
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith(
+      `/api/spec/branch/diff?${branchQuery}&branchName=feature-auth`,
+    )
+
+    await createSpecBranch({
+      workspacePath: '/srv/workspaces/u1',
+      scope,
+      branchName: 'feature-auth',
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/branch', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        scope,
+        branchName: 'feature-auth',
+        baseVersion: 'latest',
+      }),
+    })
+
+    await mergeSpecBranch({
+      workspacePath: '/srv/workspaces/u1',
+      scope,
+      branchName: 'feature-auth',
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/branch/merge', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        scope,
+        branchName: 'feature-auth',
+      }),
+    })
+
+    await abandonSpecBranch({
+      workspacePath: '/srv/workspaces/u1',
+      scope,
+      branchName: 'feature-auth',
+    })
+    expect(mockedFetchApi).toHaveBeenLastCalledWith('/api/spec/branch/abandon', {
+      method: 'POST',
+      body: JSON.stringify({
+        workspacePath: '/srv/workspaces/u1',
+        scope,
+        branchName: 'feature-auth',
       }),
     })
   })

@@ -9,7 +9,8 @@
  * - 模板库(GET /spec/templates,ai-service 不可用时后端降级返回内置模板)
  * - 生成(POST /spec/generate,2026-12-06 起移动端原生接入,不再只做模板浏览)
  * - 历史/加载/对比/任务拆分/智能增强(2026-12-06 继续原生接入,均复用 Web 同一路由)
- * - 评审/代码生成/流水线/分支等写操作仍由完整工作台 WebView 承载
+ * - 影响分析/补丁预览确认/评审提交审批拒绝/分支列表与合并废弃(同日再接入)
+ * - 全流程流水线/watch/需求生成等长任务或桌面运维动作仍由完整工作台 WebView 承载
  *
  * 生成仍以服务端工作区路径为输入;移动端先用
  * `/api/workspace/agent/default-workspace` 取当前账号的默认工作区,
@@ -100,6 +101,89 @@ export interface SpecEnhanceOutput {
   message?: string
 }
 
+export interface SpecApplyOutput {
+  patch: string
+  affectedFiles: string[]
+  summary: string
+  error?: string
+}
+
+export interface SpecApplyPreviewFile {
+  path: string
+  originalLines: number
+  patchedLines: number
+  status: 'modified' | 'unchanged'
+}
+
+export interface SpecApplyPreviewOutput {
+  files: SpecApplyPreviewFile[]
+}
+
+export interface SpecApplyConfirmOutput {
+  applied: string[]
+  failed: Array<{ path: string; error: string }>
+  backupDir: string
+}
+
+export interface SpecReviewOutput {
+  spec: string
+  filePath: string
+  status: string
+  error?: string
+  currentStatus?: string
+}
+
+export interface SpecImpactOutput {
+  affectedFiles: string[]
+  affectedTests: string[]
+  downstreamSpecs: string[]
+  riskLevel: 'low' | 'medium' | 'high'
+  llmAnalysis: {
+    summary?: string
+    riskReason?: string
+    recommendations?: string[]
+    error?: string
+    message?: string
+  }
+  recommendations: string[]
+}
+
+export interface SpecBranch {
+  specId: string
+  name: string
+  baseVersion: string
+  currentVersion: string
+  createdAt: string
+  status: 'active' | 'merged' | 'abandoned'
+  filePath?: string
+}
+
+export interface SpecBranchesOutput {
+  branches: SpecBranch[]
+}
+
+export interface SpecBranchMergeOutput {
+  merged: boolean
+  conflicts: string[]
+  mergedContent: string
+  branchName: string
+  error?: string
+}
+
+export interface SpecBranchAbandonOutput {
+  abandoned: boolean
+  branchName: string
+}
+
+export interface SpecBranchDiffOutput {
+  diff: string
+  addedLines: number
+  removedLines: number
+  branchName: string
+  specId: string
+  error?: string
+}
+
 /** GET 查询串:workspacePath + scopeType(+ scopePath) */
 function specScopeQuery(input: SpecScopeInput): string {
   const params = new URLSearchParams({
@@ -160,5 +244,126 @@ export async function enhanceSpec(input: SpecScopeInput): Promise<ApiResult<Spec
     method: 'POST',
     body: JSON.stringify(input),
   })
+}
+
+/** POST /api/spec/apply — 对比新旧 spec,调 LLM 生成代码 patch(不写文件) */
+export async function generateSpecPatch(
+  input: SpecScopeInput & { newSpec: string; oldSpec?: string },
+): Promise<ApiResult<SpecApplyOutput>> {
+  return fetchApi<SpecApplyOutput>('/api/spec/apply', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** POST /api/spec/apply/preview — 预览 patch 应用效果(不写文件) */
+export async function previewSpecPatch(input: {
+  workspacePath: string
+  patch: string
+  affectedFiles: string[]
+}): Promise<ApiResult<SpecApplyPreviewOutput>> {
+  return fetchApi<SpecApplyPreviewOutput>('/api/spec/apply/preview', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** POST /api/spec/apply/confirm — 确认应用 patch(写文件并备份) */
+export async function confirmSpecPatch(input: {
+  workspacePath: string
+  patch: string
+  affectedFiles: string[]
+}): Promise<ApiResult<SpecApplyConfirmOutput>> {
+  return fetchApi<SpecApplyConfirmOutput>('/api/spec/apply/confirm', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** POST /api/spec/review/submit — 提交 spec 进入评审 */
+export async function submitSpecReview(
+  input: SpecScopeInput,
+): Promise<ApiResult<SpecReviewOutput>> {
+  return fetchApi<SpecReviewOutput>('/api/spec/review/submit', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** POST /api/spec/review/approve — 评审通过 */
+export async function approveSpecReview(
+  input: SpecScopeInput,
+): Promise<ApiResult<SpecReviewOutput>> {
+  return fetchApi<SpecReviewOutput>('/api/spec/review/approve', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** POST /api/spec/review/reject — 评审拒绝 */
+export async function rejectSpecReview(
+  input: SpecScopeInput & { comment?: string },
+): Promise<ApiResult<SpecReviewOutput>> {
+  return fetchApi<SpecReviewOutput>('/api/spec/review/reject', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** POST /api/spec/impact-analysis — LLM 评估拟修改内容风险 */
+export async function analyzeSpecImpact(
+  input: SpecScopeInput & { proposedChanges: string },
+): Promise<ApiResult<SpecImpactOutput>> {
+  return fetchApi<SpecImpactOutput>('/api/spec/impact-analysis', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** GET /api/spec/branches — 版本树分支列表 */
+export async function listSpecBranches(
+  workspacePath: string,
+): Promise<ApiResult<SpecBranchesOutput>> {
+  return fetchApi<SpecBranchesOutput>(
+    `/api/spec/branches?workspacePath=${encodeURIComponent(workspacePath)}`,
+  )
+}
+
+/** POST /api/spec/branch — 从当前 spec 派生分支 */
+export async function createSpecBranch(
+  input: SpecScopeInput & { branchName: string; baseVersion?: string },
+): Promise<ApiResult<SpecBranch>> {
+  return fetchApi<SpecBranch>('/api/spec/branch', {
+    method: 'POST',
+    body: JSON.stringify({ ...input, baseVersion: input.baseVersion ?? 'latest' }),
+  })
+}
+
+/** POST /api/spec/branch/merge — 合并分支(冲突由服务端 LLM 处理) */
+export async function mergeSpecBranch(
+  input: SpecScopeInput & { branchName: string },
+): Promise<ApiResult<SpecBranchMergeOutput>> {
+  return fetchApi<SpecBranchMergeOutput>('/api/spec/branch/merge', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** POST /api/spec/branch/abandon — 废弃分支 */
+export async function abandonSpecBranch(
+  input: SpecScopeInput & { branchName: string },
+): Promise<ApiResult<SpecBranchAbandonOutput>> {
+  return fetchApi<SpecBranchAbandonOutput>('/api/spec/branch/abandon', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+/** GET /api/spec/branch/diff — 查看分支相对当前的差异 */
+export async function diffSpecBranch(
+  input: SpecScopeInput & { branchName: string },
+): Promise<ApiResult<SpecBranchDiffOutput>> {
+  const query = `${specScopeQuery(input)}&branchName=${encodeURIComponent(input.branchName)}`
+  return fetchApi<SpecBranchDiffOutput>(`/api/spec/branch/diff?${query}`)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

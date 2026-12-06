@@ -35,6 +35,7 @@ import { toFriendlyOr } from '@ihui/shared/utils'
 import type { TFunction } from '@ihui/types'
 
 import { tokens } from '../../theme/active-tokens'
+import { SpecAdvancedPanel } from './SpecAdvancedPanel'
 
 export interface SpecGeneratePanelProps {
   t: TFunction
@@ -318,143 +319,49 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
   )
 
   return (
-    <View className="mt-5 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
-      <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
-        {t('spec.nativeTitle')}
-      </Text>
-      <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
-        {t('spec.nativeHint')}
-      </Text>
+    <>
+      <View className="mt-5 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
+        <Text className="text-base font-semibold text-neutral-900 dark:text-neutral-100">
+          {t('spec.nativeTitle')}
+        </Text>
+        <Text className="mt-1 text-xs leading-5 text-neutral-500 dark:text-neutral-400">
+          {t('spec.nativeHint')}
+        </Text>
 
-      <Text className="mt-3 text-xs font-medium text-neutral-500 dark:text-neutral-400">
-        {t('spec.workspaceLabel')}
-      </Text>
-      <TextInput
-        value={workspacePath}
-        onChangeText={setWorkspacePath}
-        editable={!preparing && !busy}
-        autoCapitalize="none"
-        autoCorrect={false}
-        placeholder={t('spec.workspacePlaceholder')}
-        placeholderTextColor={tokens.text.secondary}
-        className="mt-1 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
-      />
-      {preparing ? (
-        <View className="mt-2 flex-row items-center">
-          <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
-          <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
-            {t('spec.workspacePreparing')}
-          </Text>
-        </View>
-      ) : null}
-
-      <View className="mt-3 flex-row flex-wrap">
-        {SCOPES.map((s) => {
-          const active = scopeType === s.key
-          return (
-            <Pressable
-              key={s.key}
-              onPress={() => setScopeType(s.key)}
-              disabled={busy}
-              className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
-                active ? 'bg-neutral-900 dark:bg-neutral-100' : 'bg-neutral-100 dark:bg-neutral-800'
-              }`}
-            >
-              <Text
-                className={`text-xs ${
-                  active
-                    ? 'text-white dark:text-neutral-900'
-                    : 'text-neutral-700 dark:text-neutral-300'
-                }`}
-              >
-                {t(s.label)}
-              </Text>
-            </Pressable>
-          )
-        })}
-      </View>
-
-      {scopeType !== 'workspace' ? (
+        <Text className="mt-3 text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          {t('spec.workspaceLabel')}
+        </Text>
         <TextInput
-          value={scopePath}
-          onChangeText={setScopePath}
-          editable={!busy}
+          value={workspacePath}
+          onChangeText={setWorkspacePath}
+          editable={!preparing && !busy}
           autoCapitalize="none"
           autoCorrect={false}
-          placeholder={t('spec.scopePathPlaceholder')}
+          placeholder={t('spec.workspacePlaceholder')}
           placeholderTextColor={tokens.text.secondary}
-          className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+          className="mt-1 rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
         />
-      ) : null}
+        {preparing ? (
+          <View className="mt-2 flex-row items-center">
+            <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+            <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+              {t('spec.workspacePreparing')}
+            </Text>
+          </View>
+        ) : null}
 
-      {error ? <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</Text> : null}
-      {notice ? (
-        <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">{notice}</Text>
-      ) : null}
-
-      <Pressable
-        onPress={() => void onGenerate()}
-        disabled={busy || preparing}
-        className={`mt-3 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
-          busy || preparing
-            ? 'bg-neutral-300 dark:bg-neutral-700'
-            : 'bg-neutral-900 dark:bg-neutral-100'
-        }`}
-      >
-        {busy ? <ActivityIndicator size="small" color={tokens.text.inverse} /> : null}
-        <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
-          {busy ? t('spec.generating') : t('spec.generate')}
-        </Text>
-      </Pressable>
-
-      {result ? (
-        <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-          <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-            {t('spec.resultTitle')}
-          </Text>
-          <Text
-            className={`mt-1 text-xs ${
-              loadedVersion
-                ? 'text-emerald-600 dark:text-emerald-400'
-                : 'text-neutral-500 dark:text-neutral-400'
-            }`}
-          >
-            {loadedVersion
-              ? t('spec.historyLoaded', { version: loadedVersion })
-              : t('spec.stats', {
-                  files: result.stats.files,
-                  symbols: result.stats.symbols,
-                  duration: result.durationMs,
-                })}
-          </Text>
-          <Text
-            selectable
-            className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
-            style={{
-              fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
-            }}
-          >
-            {result.spec}
-          </Text>
-        </View>
-      ) : null}
-
-      <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-        <Text className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
-          {t('spec.toolsTitle')}
-        </Text>
-        <View className="mt-2 flex-row flex-wrap">
-          {TOOLS.map((item) => {
-            const active = tool === item.key
+        <View className="mt-3 flex-row flex-wrap">
+          {SCOPES.map((s) => {
+            const active = scopeType === s.key
             return (
               <Pressable
-                key={item.key}
-                onPress={() => onToggleTool(item.key)}
-                disabled={preparing || busy}
-                className={`mb-2 mr-2 rounded-md border px-3 py-1.5 ${
+                key={s.key}
+                onPress={() => setScopeType(s.key)}
+                disabled={busy}
+                className={`mb-2 mr-2 rounded-md px-3 py-1.5 ${
                   active
-                    ? 'border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100'
-                    : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900'
+                    ? 'bg-neutral-900 dark:bg-neutral-100'
+                    : 'bg-neutral-100 dark:bg-neutral-800'
                 }`}
               >
                 <Text
@@ -464,196 +371,310 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
                       : 'text-neutral-700 dark:text-neutral-300'
                   }`}
                 >
-                  {t(item.label)}
+                  {t(s.label)}
                 </Text>
               </Pressable>
             )
           })}
         </View>
 
-        {tool === 'history' ? (
-          <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
-            <View className="flex-row items-center justify-between">
-              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
-                {t('spec.historyTitle')}
-              </Text>
-              <Pressable onPress={() => void refreshHistory()} disabled={historyBusy}>
-                <Text className="text-xs text-neutral-500 dark:text-neutral-400">
-                  {t(historyBusy ? 'common.loading' : 'common.retry')}
-                </Text>
-              </Pressable>
-            </View>
-            {historyError ? (
-              <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{historyError}</Text>
-            ) : null}
-            {historyBusy && history.length === 0 ? (
-              <View className="mt-2 flex-row items-center">
-                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
-                <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
-                  {t('common.loading')}
-                </Text>
-              </View>
-            ) : null}
-            {!historyBusy && history.length === 0 && !historyError ? (
-              <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-                {t('spec.historyEmpty')}
-              </Text>
-            ) : null}
-            {history.map((entry) => (
-              <Pressable
-                key={entry.timestamp}
-                onPress={() => void onLoadVersion(entry.timestamp)}
-                disabled={versionBusy !== ''}
-                className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
-              >
-                <View className="flex-row items-center justify-between">
-                  <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
-                    {entry.timestamp}
-                  </Text>
-                  {versionBusy === entry.timestamp ? (
-                    <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
-                  ) : null}
-                </View>
-                {entry.summary ? (
-                  <Text
-                    numberOfLines={2}
-                    className="mt-1 text-xs text-neutral-500 dark:text-neutral-400"
-                  >
-                    {entry.summary}
-                  </Text>
-                ) : null}
-              </Pressable>
-            ))}
-            {loadedVersion ? (
-              <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
-                {t('spec.historyLoaded', { version: loadedVersion })}
-              </Text>
-            ) : null}
+        {scopeType !== 'workspace' ? (
+          <TextInput
+            value={scopePath}
+            onChangeText={setScopePath}
+            editable={!busy}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={t('spec.scopePathPlaceholder')}
+            placeholderTextColor={tokens.text.secondary}
+            className="rounded-lg border border-neutral-200 bg-neutral-50 px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-950 dark:text-neutral-100"
+          />
+        ) : null}
+
+        {error ? (
+          <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{error}</Text>
+        ) : null}
+        {notice ? (
+          <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">{notice}</Text>
+        ) : null}
+
+        <Pressable
+          onPress={() => void onGenerate()}
+          disabled={busy || preparing}
+          className={`mt-3 flex-row items-center justify-center rounded-lg px-4 py-2.5 ${
+            busy || preparing
+              ? 'bg-neutral-300 dark:bg-neutral-700'
+              : 'bg-neutral-900 dark:bg-neutral-100'
+          }`}
+        >
+          {busy ? <ActivityIndicator size="small" color={tokens.text.inverse} /> : null}
+          <Text className="ml-2 text-sm font-semibold text-white dark:text-neutral-900">
+            {busy ? t('spec.generating') : t('spec.generate')}
+          </Text>
+        </Pressable>
+
+        {result ? (
+          <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+            <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+              {t('spec.resultTitle')}
+            </Text>
+            <Text
+              className={`mt-1 text-xs ${
+                loadedVersion
+                  ? 'text-emerald-600 dark:text-emerald-400'
+                  : 'text-neutral-500 dark:text-neutral-400'
+              }`}
+            >
+              {loadedVersion
+                ? t('spec.historyLoaded', { version: loadedVersion })
+                : t('spec.stats', {
+                    files: result.stats.files,
+                    symbols: result.stats.symbols,
+                    duration: result.durationMs,
+                  })}
+            </Text>
+            <Text
+              selectable
+              className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+              style={{
+                fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
+              }}
+            >
+              {result.spec}
+            </Text>
           </View>
         ) : null}
 
-        {tool === 'diff' ? (
-          <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
-            <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
-              {t('spec.diffTitle')}
-            </Text>
-            {diffBusy ? (
-              <View className="mt-2 flex-row items-center">
-                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
-                <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
-                  {t('spec.diffRunning')}
-                </Text>
-              </View>
-            ) : null}
-            {diffError ? (
-              <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{diffError}</Text>
-            ) : null}
-            {diff ? (
-              <>
-                <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                  {t('spec.diffSummary', {
-                    added: diff.addedLines,
-                    removed: diff.removedLines,
-                  })}
-                </Text>
-                {diff.changedFiles.length > 0 ? (
-                  <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                    {diff.changedFiles.join(', ')}
+        <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+          <Text className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+            {t('spec.toolsTitle')}
+          </Text>
+          <View className="mt-2 flex-row flex-wrap">
+            {TOOLS.map((item) => {
+              const active = tool === item.key
+              return (
+                <Pressable
+                  key={item.key}
+                  onPress={() => onToggleTool(item.key)}
+                  disabled={preparing || busy}
+                  className={`mb-2 mr-2 rounded-md border px-3 py-1.5 ${
+                    active
+                      ? 'border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100'
+                      : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900'
+                  }`}
+                >
+                  <Text
+                    className={`text-xs ${
+                      active
+                        ? 'text-white dark:text-neutral-900'
+                        : 'text-neutral-700 dark:text-neutral-300'
+                    }`}
+                  >
+                    {t(item.label)}
                   </Text>
-                ) : null}
+                </Pressable>
+              )
+            })}
+          </View>
+
+          {tool === 'history' ? (
+            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+              <View className="flex-row items-center justify-between">
+                <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                  {t('spec.historyTitle')}
+                </Text>
+                <Pressable onPress={() => void refreshHistory()} disabled={historyBusy}>
+                  <Text className="text-xs text-neutral-500 dark:text-neutral-400">
+                    {t(historyBusy ? 'common.loading' : 'common.retry')}
+                  </Text>
+                </Pressable>
+              </View>
+              {historyError ? (
+                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{historyError}</Text>
+              ) : null}
+              {historyBusy && history.length === 0 ? (
+                <View className="mt-2 flex-row items-center">
+                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                    {t('common.loading')}
+                  </Text>
+                </View>
+              ) : null}
+              {!historyBusy && history.length === 0 && !historyError ? (
+                <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t('spec.historyEmpty')}
+                </Text>
+              ) : null}
+              {history.map((entry) => (
+                <Pressable
+                  key={entry.timestamp}
+                  onPress={() => void onLoadVersion(entry.timestamp)}
+                  disabled={versionBusy !== ''}
+                  className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
+                >
+                  <View className="flex-row items-center justify-between">
+                    <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                      {entry.timestamp}
+                    </Text>
+                    {versionBusy === entry.timestamp ? (
+                      <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                    ) : null}
+                  </View>
+                  {entry.summary ? (
+                    <Text
+                      numberOfLines={2}
+                      className="mt-1 text-xs text-neutral-500 dark:text-neutral-400"
+                    >
+                      {entry.summary}
+                    </Text>
+                  ) : null}
+                </Pressable>
+              ))}
+              {loadedVersion ? (
+                <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+                  {t('spec.historyLoaded', { version: loadedVersion })}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {tool === 'diff' ? (
+            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                {t('spec.diffTitle')}
+              </Text>
+              {diffBusy ? (
+                <View className="mt-2 flex-row items-center">
+                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                    {t('spec.diffRunning')}
+                  </Text>
+                </View>
+              ) : null}
+              {diffError ? (
+                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{diffError}</Text>
+              ) : null}
+              {diff ? (
+                <>
+                  <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    {t('spec.diffSummary', {
+                      added: diff.addedLines,
+                      removed: diff.removedLines,
+                    })}
+                  </Text>
+                  {diff.changedFiles.length > 0 ? (
+                    <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                      {diff.changedFiles.join(', ')}
+                    </Text>
+                  ) : null}
+                  <Text
+                    selectable
+                    className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+                    style={{
+                      fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
+                    }}
+                  >
+                    {diff.diff || t('spec.diffEmpty')}
+                  </Text>
+                </>
+              ) : null}
+            </View>
+          ) : null}
+
+          {tool === 'tasks' ? (
+            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                {t('spec.tasksTitle')}
+              </Text>
+              {tasksBusy ? (
+                <View className="mt-2 flex-row items-center">
+                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                    {t('common.loading')}
+                  </Text>
+                </View>
+              ) : null}
+              {tasksError ? (
+                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{tasksError}</Text>
+              ) : null}
+              {tasks && tasks.tasks.length === 0 ? (
+                <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t('spec.tasksEmpty')}
+                </Text>
+              ) : null}
+              {tasks?.tasks.map((task, index) => (
+                <View
+                  key={`${task.title}-${index}`}
+                  className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
+                >
+                  <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                    {task.priority} · {task.estimated_complexity}
+                  </Text>
+                  <Text className="mt-1 text-xs text-neutral-700 dark:text-neutral-300">
+                    {task.title}
+                  </Text>
+                  {task.description ? (
+                    <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                      {task.description}
+                    </Text>
+                  ) : null}
+                </View>
+              ))}
+              {tasks?.fallback ? (
+                <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                  {t('spec.tasksFallback')}
+                </Text>
+              ) : null}
+            </View>
+          ) : null}
+
+          {tool === 'enhance' ? (
+            <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                {t('spec.enhanceTitle')}
+              </Text>
+              {enhanceBusy ? (
+                <View className="mt-2 flex-row items-center">
+                  <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                    {t('common.loading')}
+                  </Text>
+                </View>
+              ) : null}
+              {enhanceError ? (
+                <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{enhanceError}</Text>
+              ) : null}
+              {enhancement?.enhancement ? (
                 <Text
                   selectable
                   className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
-                  style={{
-                    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
-                  }}
                 >
-                  {diff.diff || t('spec.diffEmpty')}
+                  {enhancement.enhancement}
                 </Text>
-              </>
-            ) : null}
-          </View>
-        ) : null}
-
-        {tool === 'tasks' ? (
-          <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
-            <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
-              {t('spec.tasksTitle')}
-            </Text>
-            {tasksBusy ? (
-              <View className="mt-2 flex-row items-center">
-                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
-                <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
-                  {t('common.loading')}
+              ) : null}
+              {enhancement?.message ? (
+                <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  {enhancement.message}
                 </Text>
-              </View>
-            ) : null}
-            {tasksError ? (
-              <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{tasksError}</Text>
-            ) : null}
-            {tasks && tasks.tasks.length === 0 ? (
-              <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-                {t('spec.tasksEmpty')}
-              </Text>
-            ) : null}
-            {tasks?.tasks.map((task, index) => (
-              <View
-                key={`${task.title}-${index}`}
-                className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
-              >
-                <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
-                  {task.priority} · {task.estimated_complexity}
-                </Text>
-                <Text className="mt-1 text-xs text-neutral-700 dark:text-neutral-300">
-                  {task.title}
-                </Text>
-                {task.description ? (
-                  <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-                    {task.description}
-                  </Text>
-                ) : null}
-              </View>
-            ))}
-            {tasks?.fallback ? (
-              <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
-                {t('spec.tasksFallback')}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
-
-        {tool === 'enhance' ? (
-          <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
-            <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
-              {t('spec.enhanceTitle')}
-            </Text>
-            {enhanceBusy ? (
-              <View className="mt-2 flex-row items-center">
-                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
-                <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
-                  {t('common.loading')}
-                </Text>
-              </View>
-            ) : null}
-            {enhanceError ? (
-              <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{enhanceError}</Text>
-            ) : null}
-            {enhancement?.enhancement ? (
-              <Text
-                selectable
-                className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
-              >
-                {enhancement.enhancement}
-              </Text>
-            ) : null}
-            {enhancement?.message ? (
-              <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
-                {enhancement.message}
-              </Text>
-            ) : null}
-          </View>
-        ) : null}
+              ) : null}
+            </View>
+          ) : null}
+        </View>
       </View>
-    </View>
+      <SpecAdvancedPanel
+        t={t}
+        workspacePath={workspacePath.trim()}
+        scope={currentScope()}
+        spec={result?.spec ?? ''}
+        onSpecChange={(next) => {
+          setResult((prev) =>
+            prev
+              ? { ...prev, spec: next }
+              : { spec: next, sections: [], stats: EMPTY_STATS, durationMs: 0 },
+          )
+          setLoadedVersion('')
+        }}
+      />
+    </>
   )
 }
