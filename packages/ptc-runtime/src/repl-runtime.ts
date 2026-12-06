@@ -138,11 +138,7 @@ export class NodeReplRuntime implements PtcRuntime {
       PTC_MAX_PENDING_CALLS,
       'maxPendingCalls',
     )
-    this.heapLimitMb = positiveIntegerOption(
-      options.heapLimitMb,
-      PTC_HEAP_LIMIT_MB,
-      'heapLimitMb',
-    )
+    this.heapLimitMb = positiveIntegerOption(options.heapLimitMb, PTC_HEAP_LIMIT_MB, 'heapLimitMb')
     this.defaultBindingTimeoutMs = zeroOrPositiveIntegerOption(
       options.defaultBindingTimeoutMs,
       PTC_DEFAULT_BINDING_TIMEOUT_MS,
@@ -171,8 +167,8 @@ export class NodeReplRuntime implements PtcRuntime {
     this.jobObject = options.jobObject !== false
     this.sandboxMode = this.permissionModel ? 'permission' : 'none'
     this.executablePath = options.executablePath ?? process.execPath
-    const sandboxRoot = options.osSandboxRoot ??
-      join(process.env.ProgramData ?? 'C:\\ProgramData', 'IHUI-AI', 'PTC')
+    const sandboxRoot =
+      options.osSandboxRoot ?? join(process.env.ProgramData ?? 'C:\\ProgramData', 'IHUI-AI', 'PTC')
     if (options.osSandbox === true) {
       try {
         mkdirSync(sandboxRoot, { recursive: true })
@@ -181,9 +177,10 @@ export class NodeReplRuntime implements PtcRuntime {
         throw new PtcInvalidRequestError(`osSandbox 根目录不可用: ${sandboxRoot} (${detail})`)
       }
     }
-    this.workerDir = options.osSandbox === true
-      ? mkdtempSync(join(sandboxRoot, 'run-'))
-      : mkdtempSync(join(tmpdir(), 'ihui-ptc-repl-'))
+    this.workerDir =
+      options.osSandbox === true
+        ? mkdtempSync(join(sandboxRoot, 'run-'))
+        : mkdtempSync(join(tmpdir(), 'ihui-ptc-repl-'))
     this.workerPath = join(this.workerDir, 'repl-worker.cjs')
     this.jobGuardPath = join(this.workerDir, 'job-guard.ps1')
     writeFileSync(this.workerPath, PTC_REPL_WORKER_SOURCE, { encoding: 'utf8', mode: 0o600 })
@@ -193,12 +190,13 @@ export class NodeReplRuntime implements PtcRuntime {
         mode: 0o600,
       })
     }
-    this.osSandbox = options.osSandbox === true
-      ? new WindowsAppContainerSandbox({
-          workerDir: this.workerDir,
-          executablePath: this.executablePath,
-        })
-      : undefined
+    this.osSandbox =
+      options.osSandbox === true
+        ? new WindowsAppContainerSandbox({
+            workerDir: this.workerDir,
+            executablePath: this.executablePath,
+          })
+        : undefined
   }
 
   resolve(request: PtcRunRequest): PtcRunSpec {
@@ -220,9 +218,7 @@ export class NodeReplRuntime implements PtcRuntime {
     }
     const messageBytes = Buffer.byteLength(request.program, 'utf8')
     if (messageBytes > this.maxMessageBytes) {
-      throw new PtcInvalidRequestError(
-        `program 超过 maxMessageBytes=${this.maxMessageBytes}`,
-      )
+      throw new PtcInvalidRequestError(`program 超过 maxMessageBytes=${this.maxMessageBytes}`)
     }
     if (request.sandboxPolicy !== undefined && !this.permissionModel) {
       throw new PtcInvalidRequestError('permissionModel 已关闭,不能接受 sandboxPolicy')
@@ -427,7 +423,8 @@ class ReplSession {
     this.child.once('error', (error: Error) => this.failReady(error))
     this.child.once('exit', (code, signal) => {
       const status = code === null ? `signal ${String(signal)}` : `code ${code}`
-      const message = `保留式 worker 在结果前退出(${status})` +
+      const message =
+        `保留式 worker 在结果前退出(${status})` +
         (this.stderrTail === '' ? '' : `; stderr=${this.stderrTail}`)
       this.closed = true
       this.failReady(new Error(message))
@@ -683,7 +680,8 @@ class ReplSession {
       return
     }
     const programLine =
-      typeof message.programLine === 'number' && Number.isInteger(message.programLine) &&
+      typeof message.programLine === 'number' &&
+      Number.isInteger(message.programLine) &&
       message.programLine >= 1
         ? message.programLine
         : undefined
@@ -789,16 +787,10 @@ function resolveSandboxPolicy(value: PtcSandboxPolicy | undefined): PtcSandboxPo
   }
   const allowedReadPaths = resolveSandboxPaths(value.allowedReadPaths, 'allowedReadPaths')
   const allowedWritePaths = resolveSandboxPaths(value.allowedWritePaths, 'allowedWritePaths')
-  if (
-    value.allowChildProcess !== undefined &&
-    typeof value.allowChildProcess !== 'boolean'
-  ) {
+  if (value.allowChildProcess !== undefined && typeof value.allowChildProcess !== 'boolean') {
     throw new PtcInvalidRequestError('sandboxPolicy.allowChildProcess 必须是布尔值')
   }
-  if (
-    value.allowWorkerThreads !== undefined &&
-    typeof value.allowWorkerThreads !== 'boolean'
-  ) {
+  if (value.allowWorkerThreads !== undefined && typeof value.allowWorkerThreads !== 'boolean') {
     throw new PtcInvalidRequestError('sandboxPolicy.allowWorkerThreads 必须是布尔值')
   }
   return {

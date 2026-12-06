@@ -69,8 +69,10 @@ const FAILURE_KINDS: ReadonlySet<PtcFailureKind> = new Set([
 ])
 
 function defaultOsSandboxRoot(): string {
-  return process.env.IHUI_PTC_SANDBOX_ROOT ??
+  return (
+    process.env.IHUI_PTC_SANDBOX_ROOT ??
     join(process.env.ProgramData ?? 'C:\\ProgramData', 'IHUI-AI', 'PTC')
+  )
 }
 
 export interface NodePtcRuntimeOptions {
@@ -182,16 +184,9 @@ export class NodePtcRuntime implements PtcRuntime {
     if (this.defaultBindingTimeoutMs > this.maxBindingTimeoutMs) {
       throw new PtcInvalidRequestError('defaultBindingTimeoutMs 不能大于 maxBindingTimeoutMs')
     }
-    this.heapLimitMb = positiveIntegerOption(
-      options.heapLimitMb,
-      PTC_HEAP_LIMIT_MB,
-      'heapLimitMb',
-    )
+    this.heapLimitMb = positiveIntegerOption(options.heapLimitMb, PTC_HEAP_LIMIT_MB, 'heapLimitMb')
     this.permissionModel = options.permissionModel !== false
-    if (
-      this.permissionModel &&
-      !process.allowedNodeEnvironmentFlags.has('--permission')
-    ) {
+    if (this.permissionModel && !process.allowedNodeEnvironmentFlags.has('--permission')) {
       throw new PtcInvalidRequestError(
         '当前 Node 不支持 --permission;请升级到 Node >=22.13 或显式 permissionModel:false',
       )
@@ -208,21 +203,23 @@ export class NodePtcRuntime implements PtcRuntime {
         throw new PtcInvalidRequestError(`osSandbox 根目录不可用: ${sandboxRoot} (${detail})`)
       }
     }
-    this.workerDir = options.osSandbox === true
-      ? mkdtempSync(join(sandboxRoot, 'run-'))
-      : mkdtempSync(join(tmpdir(), 'ihui-ptc-'))
+    this.workerDir =
+      options.osSandbox === true
+        ? mkdtempSync(join(sandboxRoot, 'run-'))
+        : mkdtempSync(join(tmpdir(), 'ihui-ptc-'))
     this.workerPath = join(this.workerDir, 'worker.cjs')
     this.jobGuardPath = join(this.workerDir, 'job-guard.ps1')
     writeFileSync(this.workerPath, PTC_WORKER_SOURCE, { encoding: 'utf8', mode: 0o600 })
     if (this.jobObject && process.platform === 'win32') {
       writeFileSync(this.jobGuardPath, PTC_JOB_GUARD_SCRIPT, { encoding: 'utf8', mode: 0o600 })
     }
-    this.osSandbox = options.osSandbox === true
-      ? new WindowsAppContainerSandbox({
-          workerDir: this.workerDir,
-          executablePath: this.executablePath,
-        })
-      : undefined
+    this.osSandbox =
+      options.osSandbox === true
+        ? new WindowsAppContainerSandbox({
+            workerDir: this.workerDir,
+            executablePath: this.executablePath,
+          })
+        : undefined
   }
 
   resolve(request: PtcRunRequest): PtcRunSpec {
@@ -234,14 +231,10 @@ export class NodePtcRuntime implements PtcRuntime {
     }
     const messageBytes = Buffer.byteLength(request.program, 'utf8')
     if (messageBytes > this.maxMessageBytes) {
-      throw new PtcInvalidRequestError(
-        `program 超过 maxMessageBytes=${this.maxMessageBytes}`,
-      )
+      throw new PtcInvalidRequestError(`program 超过 maxMessageBytes=${this.maxMessageBytes}`)
     }
     if (request.sandboxPolicy !== undefined && !this.permissionModel) {
-      throw new PtcInvalidRequestError(
-        'permissionModel 已关闭,不能接受 sandboxPolicy',
-      )
+      throw new PtcInvalidRequestError('permissionModel 已关闭,不能接受 sandboxPolicy')
     }
     validateBindings(request.bindings)
     const cwd = resolvePath(request.cwd ?? process.cwd())
@@ -275,9 +268,7 @@ export class NodePtcRuntime implements PtcRuntime {
               typeError.programLine === undefined
                 ? `类型检查失败: ${typeError.message}`
                 : `类型检查失败 (程序第 ${typeError.programLine} 行): ${typeError.message}`,
-            ...(typeError.programLine === undefined
-              ? {}
-              : { programLine: typeError.programLine }),
+            ...(typeError.programLine === undefined ? {} : { programLine: typeError.programLine }),
           },
         }
       }
@@ -309,9 +300,7 @@ export class NodePtcRuntime implements PtcRuntime {
         execArgv: [
           `--max-old-space-size=${this.heapLimitMb}`,
           '--disable-warning=ExperimentalWarning',
-          ...(this.permissionModel
-            ? permissionModelArgs(this.workerPath, spec.sandboxPolicy)
-            : []),
+          ...(this.permissionModel ? permissionModelArgs(this.workerPath, spec.sandboxPolicy) : []),
         ],
         detached: process.platform !== 'win32' && this.osSandbox === undefined,
         ...(this.osSandbox === undefined
@@ -337,9 +326,7 @@ export class NodePtcRuntime implements PtcRuntime {
         bindings: spec.bindings.map((namespace) => ({
           global: namespace.global,
           functions: Object.keys(namespace.functions),
-          ...(namespace.errorClass === undefined
-            ? {}
-            : { errorClass: namespace.errorClass }),
+          ...(namespace.errorClass === undefined ? {} : { errorClass: namespace.errorClass }),
         })),
         maxPendingCalls: this.maxPendingCalls,
         bindingTimeoutMs: spec.bindingTimeoutMs ?? 0,
@@ -568,12 +555,7 @@ export class NodePtcRuntime implements PtcRuntime {
           frame.programLine >= 1
             ? frame.programLine
             : undefined
-        fail(
-          kind,
-          message,
-          'ack',
-          kind === 'invalid-output' ? undefined : programLine,
-        )
+        fail(kind, message, 'ack', kind === 'invalid-output' ? undefined : programLine)
       }
 
       worker.onMessage(onMessage)
@@ -641,16 +623,10 @@ export class NodePtcRuntime implements PtcRuntime {
     }
     const allowedReadPaths = resolveSandboxPaths(value.allowedReadPaths, 'allowedReadPaths')
     const allowedWritePaths = resolveSandboxPaths(value.allowedWritePaths, 'allowedWritePaths')
-    if (
-      value.allowChildProcess !== undefined &&
-      typeof value.allowChildProcess !== 'boolean'
-    ) {
+    if (value.allowChildProcess !== undefined && typeof value.allowChildProcess !== 'boolean') {
       throw new PtcInvalidRequestError('sandboxPolicy.allowChildProcess 必须是布尔值')
     }
-    if (
-      value.allowWorkerThreads !== undefined &&
-      typeof value.allowWorkerThreads !== 'boolean'
-    ) {
+    if (value.allowWorkerThreads !== undefined && typeof value.allowWorkerThreads !== 'boolean') {
       throw new PtcInvalidRequestError('sandboxPolicy.allowWorkerThreads 必须是布尔值')
     }
     return {
@@ -738,7 +714,9 @@ export function validateBindings(bindings: PtcBindingNamespace[]): void {
       throw new PtcInvalidRequestError('binding namespace 必须是对象')
     }
     if (typeof namespace.global !== 'string' || !IDENTIFIER.test(namespace.global)) {
-      throw new PtcInvalidRequestError(`binding global 不是可移植标识符: ${String(namespace.global)}`)
+      throw new PtcInvalidRequestError(
+        `binding global 不是可移植标识符: ${String(namespace.global)}`,
+      )
     }
     if (RESERVED_BINDING_GLOBALS.has(namespace.global)) {
       throw new PtcInvalidRequestError(`binding global 是保留名: ${namespace.global}`)
@@ -798,10 +776,7 @@ function buildBindingMap(bindings: PtcBindingNamespace[]): Map<string, CallBindi
   return map
 }
 
-export function resolveSandboxPaths(
-  value: unknown,
-  name: string,
-): string[] {
+export function resolveSandboxPaths(value: unknown, name: string): string[] {
   if (value === undefined) return []
   if (!Array.isArray(value)) {
     throw new PtcInvalidRequestError(`sandboxPolicy.${name} 必须是数组`)
@@ -812,15 +787,8 @@ export function resolveSandboxPaths(
   const result: string[] = []
   const seen = new Set<string>()
   for (const raw of value) {
-    if (
-      typeof raw !== 'string' ||
-      raw.trim() === '' ||
-      raw.includes('*') ||
-      !isAbsolute(raw)
-    ) {
-      throw new PtcInvalidRequestError(
-        `sandboxPolicy.${name} 只接受绝对路径且不允许通配符`,
-      )
+    if (typeof raw !== 'string' || raw.trim() === '' || raw.includes('*') || !isAbsolute(raw)) {
+      throw new PtcInvalidRequestError(`sandboxPolicy.${name} 只接受绝对路径且不允许通配符`)
     }
     const path = resolvePath(raw)
     if (seen.has(path)) continue
@@ -915,9 +883,7 @@ export function waitForExit(child: ChildProcess, timeoutMs: number): Promise<voi
     // exit 事件只表示进程结束,'close' 才表示 stdio 句柄也已关闭;Windows 上
     // 提前在 exit 返回会让 cwd 仍被 worker 握着,调用方随后 rmdir 会 EBUSY。
     const alreadyClosed =
-      child.exitCode !== null &&
-      child.stdout?.closed === true &&
-      child.stderr?.closed === true
+      child.exitCode !== null && child.stdout?.closed === true && child.stderr?.closed === true
     if (alreadyClosed) {
       resolveExit()
       return

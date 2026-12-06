@@ -10,7 +10,7 @@
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 import {
   runAiAssistPlan,
   type AiAssistPlan,
@@ -175,16 +175,16 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.card,
-      padding: 12,
+      padding: rnSpacing.md,
       gap: 7,
-      marginTop: 8,
+      marginTop: rnSpacing.sm,
     },
     title: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    stepRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    stepRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     stepMark: { width: 16, alignItems: 'center' },
     stepLabel: { flex: 1, fontSize: rnType.bodySm.size, color: tk.text.primary },
     kindBadge: {
@@ -192,20 +192,20 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
       borderRadius: rnRadius.md,
-      paddingHorizontal: 6,
-      paddingVertical: 2,
+      paddingHorizontal: rnSpacing['xs-loose'],
+      paddingVertical: rnSpacing['2xs'],
       overflow: 'hidden',
     },
     summary: { fontSize: rnType.label.size, color: tk.text.secondary },
     runBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      gap: rnSpacing['xs-loose'],
       alignSelf: 'flex-start',
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,
-      paddingHorizontal: 12,
+      paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.compact,
     },
     runGlyph: { fontSize: rnType.bodySm.size, color: tk.text.primary },
@@ -217,8 +217,8 @@ function createStyles(tk: AppThemeTokens) {
     confirmBox: {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
-      padding: 10,
-      gap: 6,
+      padding: rnSpacing['sm-loose'],
+      gap: rnSpacing['xs-loose'],
     },
     confirmTitle: {
       fontSize: rnType.bodySm.size,
@@ -226,12 +226,12 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     confirmDesc: { fontSize: rnType.label.size, lineHeight: 17, color: tk.text.secondary },
-    confirmRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, marginTop: 2 },
+    confirmRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm, marginTop: rnSpacing['2xs'] },
     ghostBtn: {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
-      paddingHorizontal: 12,
+      paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },
@@ -239,7 +239,7 @@ function createStyles(tk: AppThemeTokens) {
     primaryBtn: {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
-      paddingHorizontal: 12,
+      paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },

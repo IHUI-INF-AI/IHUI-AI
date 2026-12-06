@@ -85,6 +85,11 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-07**
+- 🐞 修复:实名页按 authStatus/authAt 渲染已通过状态 (c4c6a3d3e)
+- 🐞 修复:生产 Web 反代校验优先采用显式目标，避免 8805 被按 8802 误判 (a9bf717b2)
+- 🐞 修复:生产 Web 启动前校验 /api 反代目标与预期 API 端口一致 (90ec92608)
+- 🐞 修复:构建脚本透传 SSH 配置给远程发布腿 (b566055d2)
+- 🐞 修复:出包机按生产 checkout 实存判断发布腿，避免误走本地站点腿 (823651cb6)
 - 🚀 新功能/改进:发布移动端 1.29.2，APK 去重字体瘦身 3.7% (8c5c184cd)
 - 🚀 新功能/改进:子智能体角色落库 + memory agent 作用域 + 派单实况真 SSE (fcd5b9dad)
 - 🐞 修复:生产 Web 安全构建产物名对齐 .next-prod (4ca8c3c99)

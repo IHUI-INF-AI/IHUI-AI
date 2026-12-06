@@ -97,7 +97,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'space-between',
-      marginTop: 2,
+      marginTop: rnSpacing['2xs'],
     },
     metaText: { fontSize: rnType.caption.size, color: tk.text.tertiary },
     errorBox: {

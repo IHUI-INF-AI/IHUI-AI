@@ -2227,6 +2227,11 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-07**
+- 🐞 수정:实名页按 authStatus/authAt 渲染已通过状态 (c4c6a3d3e)
+- 🐞 수정:生产 Web 反代校验优先采用显式目标，避免 8805 被按 8802 误判 (a9bf717b2)
+- 🐞 수정:生产 Web 启动前校验 /api 反代目标与预期 API 端口一致 (90ec92608)
+- 🐞 수정:构建脚本透传 SSH 配置给远程发布腿 (b566055d2)
+- 🐞 수정:出包机按生产 checkout 实存判断发布腿，避免误走本地站点腿 (823651cb6)
 - 🚀 기능/개선:发布移动端 1.29.2，APK 去重字体瘦身 3.7% (8c5c184cd)
 - 🚀 기능/개선:子智能体角色落库 + memory agent 作用域 + 派单实况真 SSE (fcd5b9dad)
 - 🐞 수정:生产 Web 安全构建产物名对齐 .next-prod (4ca8c3c99)

@@ -47,7 +47,7 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1 },
     scroll: { gap: rnSpacing.md, paddingBottom: rnSpacing['2xl'] },
-    greeting: { gap: 2 },
+    greeting: { gap: rnSpacing['2xs'] },
     greetingTitle: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -87,7 +87,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    moreLink: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    moreLink: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['2xs'] },
     moreText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     cardBody: { padding: rnSpacing.sm },
     placeholder: {
@@ -114,7 +114,7 @@ function createStyles(tk: AppThemeTokens) {
       overflow: 'hidden',
     },
     barFill: { height: PROGRESS_BAR_HEIGHT, borderRadius: rnRadius.xs, backgroundColor: tk.brand.DEFAULT },
-    rowMeta: { marginTop: 2, fontSize: rnType.caption.size, color: tk.text.secondary },
+    rowMeta: { marginTop: rnSpacing['2xs'], fontSize: rnType.caption.size, color: tk.text.secondary },
   })
 }
 

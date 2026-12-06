@@ -63,7 +63,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     iconBox: { padding: rnSpacing.sm, borderRadius: rnRadius.md, backgroundColor: tk.surface.muted },
-    body: { flex: 1, gap: 2 },
+    body: { flex: 1, gap: rnSpacing['2xs'] },
     entryTitle: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.medium,
