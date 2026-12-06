@@ -113,4 +113,15 @@ export type {
   ConnectedAccountBinding,
   ConnectedAccountsLabels,
 } from './features/connected-accounts/ConnectedAccountsScreen'
+// web 收编第十二批(2026-12-06):分销提现 —— 共享屏补 stats/statsTitle(累计提现·处理中·已完成三卡)
+// 与 balanceText(Web 用 formatCnyCents 出千分位,toFixed 没有),其余 methods/bankCards 槽早已存在,
+// Web 不注入即不渲染,不会多出并不存在的到账方式选择。
+export { WithdrawScreen } from './features/withdraw/WithdrawScreen'
+export type {
+  WithdrawScreenProps,
+  WithdrawScreenTexts,
+  WithdrawStatsItem,
+  WithdrawMethodOption,
+  WithdrawBankCardOption,
+} from '@ihui/types'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -5,18 +5,25 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
-import { useRouter } from 'next/navigation'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowDownToLine, ArrowLeft, Loader2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 
-import { fetchApi, apiOrThrow } from '@/lib/api'
-import { useAuthGate } from '@/hooks/use-auth-gate'
+import { WithdrawScreen } from '@ihui/rn-app/pilot'
+
 import { AuthGatePrompt } from '@/components/common'
-import { Button, Input, Label, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTheme } from '@/hooks/use-theme'
+import { apiOrThrow, fetchApi } from '@/lib/api'
 import { formatCnyCents } from '@/lib/display-currency'
+
+/**
+ * 分销提现(web 承载器):渲染体复用 WithdrawScreen。
+ * 本文件只做:可用余额/汇总两个查询、提现申请 mutation、金额校验、Toast、登录态门、提交后跳记录页。
+ * 共享屏 2026-12-06 补 stats / statsTitle / balanceText 三槽后,
+ * Web 的三张汇总卡与千分位余额不再端内自绘;methods/bankCards 槽不注入即不渲染。
+ */
 
 interface AvailableData {
   available: number
@@ -36,11 +43,12 @@ const fmtYuan = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
 export default function WithdrawPage() {
   const t = useTranslations('distribution')
-  const tc = useTranslations('common')
+  const tRoot = useTranslations()
   const router = useRouter()
   const [amount, setAmount] = React.useState('')
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
 
   const availableQ = useQuery({
     queryKey: ['distribution', 'withdrawal-available'],
@@ -63,8 +71,8 @@ export default function WithdrawPage() {
     },
     onSuccess: () => {
       toast.success(t('withdrawSuccess'))
-      availableQ.refetch()
-      summaryQ.refetch()
+      void availableQ.refetch()
+      void summaryQ.refetch()
       setAmount('')
       router.push('/distribution/withdraw/records')
     },
@@ -75,8 +83,7 @@ export default function WithdrawPage() {
 
   const available = availableQ.data?.available ?? 0
 
-  const onSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
+  const onSubmit = () => {
     const yuan = parseFloat(amount)
     if (!Number.isFinite(yuan) || yuan <= 0) {
       toast.error(t('withdrawAmountInvalid'))
@@ -97,85 +104,42 @@ export default function WithdrawPage() {
     { label: t('completedAmount'), value: fmtYuan(summaryQ.data?.totalWithdrawn ?? 0) },
   ]
 
-  return (
-    <div className="px-4 py-4 mx-auto w-full max-w-md space-y-4">
-      <Link
-        href="/distribution"
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {tc('back')}
-      </Link>
-
-      <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-        <ArrowDownToLine className="h-7 w-7 text-primary" />
-        {t('withdrawTitle')}
-      </h1>
-
-      {/* 2026-09-30 登录态门 */}
-      {allow ? (
-        <>
-          <Card>
-            <CardHeader>
-              <CardTitle className="text-base">{t('availableTip')}</CardTitle>
-            </CardHeader>
-            <CardContent className="space-y-4">
-              <div className="rounded-lg bg-muted/40 px-4 py-3">
-                <div className="text-label text-muted-foreground">{t('availableAmount')}</div>
-                {availableQ.isLoading ? (
-                  <Loader2 className="mt-1 h-5 w-5 animate-spin text-muted-foreground" />
-                ) : availableQ.error ? (
-                  <div className="mt-1 text-body text-destructive">
-                    {(availableQ.error as Error).message}
-                  </div>
-                ) : (
-                  <div className="mt-1 text-display font-bold">{fmtYuan(available)}</div>
-                )}
-              </div>
-
-              <form onSubmit={onSubmit} className="space-y-4">
-                <div className="space-y-2">
-                  <Label htmlFor="amount">{t('withdrawAmount')}</Label>
-                  <Input
-                    id="amount"
-                    type="number"
-                    min={0.01}
-                    step={0.01}
-                    placeholder={t('withdrawAmountPlaceholder')}
-                    value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
-                  />
-                </div>
-
-                <Button type="submit" className="w-full" disabled={applyMutation.isPending}>
-                  {applyMutation.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                  {t('withdrawBtn')}
-                </Button>
-              </form>
-            </CardContent>
-          </Card>
-
-          <div>
-            <h2 className="mb-3 text-base font-semibold">{t('withdrawSummary')}</h2>
-            <div className="grid grid-cols-2 min-[640px]:grid-cols-3 gap-3">
-              {stats.map((s) => (
-                <Card key={s.label}>
-                  <CardContent className="min-[640px]:p-3 space-y-1 p-3">
-                    <div className="text-label text-muted-foreground">{s.label}</div>
-                    {summaryQ.isLoading ? (
-                      <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />
-                    ) : (
-                      <div className="text-lg font-bold tracking-tight">{s.value}</div>
-                    )}
-                  </CardContent>
-                </Card>
-              ))}
-            </div>
-          </div>
-        </>
-      ) : (
+  if (!allow) {
+    return (
+      <div className="px-4 py-4">
         <AuthGatePrompt message="请先登录后查看提现" />
-      )}
+      </div>
+    )
+  }
+
+  return (
+    <div className="mx-auto w-full max-w-md px-4 py-3">
+      <WithdrawScreen
+        t={tRoot}
+        amount={amount}
+        onAmountChange={setAmount}
+        balance={available}
+        balanceText={fmtYuan(available)}
+        loading={availableQ.isLoading}
+        submitting={applyMutation.isPending}
+        error={availableQ.error ? (availableQ.error as Error).message : ''}
+        success=""
+        onSubmit={onSubmit}
+        onBack={() => router.push('/distribution')}
+        stats={stats}
+        statsTitle={t('withdrawSummary')}
+        texts={{
+          title: t('withdrawTitle'),
+          availableBalance: t('availableAmount'),
+          amountLabel: t('withdrawAmount'),
+          amountPlaceholder: t('withdrawAmountPlaceholder'),
+          submit: t('withdrawBtn'),
+          // 原页没有手续费提示与提现记录入口(提交成功后自动跳记录页),传空串即不渲染
+          feeHint: '',
+          records: '',
+        }}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

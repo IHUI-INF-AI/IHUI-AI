@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "web-richer": 26,
+    "web-richer": 25,
     "desktop-only": 59,
-    "adopted": 17,
+    "adopted": 18,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -175,8 +175,8 @@
     },
     {
       "route": "distribution/withdraw",
-      "verdict": "web-richer",
-      "reason": "WithdrawScreen 可承载但 Web 有银行卡选择与记录入口"
+      "verdict": "adopted",
+      "reason": "WithdrawScreen 承载;2026-12-06 补 stats/statsTitle(累计提现·处理中·已完成三卡)与 balanceText(千分位),methods/bankCards/records 槽不注入即不渲染,原页无到账方式与记录入口也不新增"
     },
     {
       "route": "docs/manual/knowledge-base",
