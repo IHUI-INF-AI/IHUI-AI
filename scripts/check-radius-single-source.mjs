@@ -330,8 +330,13 @@ export const OUT_OF_SCOPE = [
     bExempt: true,
   },
   {
-    re: /^apps\/api\/src\/services\/gen-app-planner\.ts$/,
-    why: '生成式应用的预置 custom_html 模板(小游戏、计算器等内置代码字符串,18px/10px/12px 写在整段 <style> 里):属生成产物内容,与 gen-app 运行时同一口径,不是端内 UI 的圆角取用。登记于 2026-12-01(实读 5 处)',
+    re: /^apps\/mobile-rn\/App\.tsx$/,
+    why: 'RN 入口文件只把同名 borderRadius 属性透传给 GlassHeaderBackdrop,不定义任何具体圆角值;真正的玻璃头实现已由 packages/app/src/components/GlassHeader.tsx 受 B 判据覆盖。登记于 2026-12-06(判据 C 报出:文件含 borderRadius 关键字但落在 SCAN_DIRS 之外)',
+    bExempt: true,
+  },
+  {
+    re: /^deploy\/oneclick\/(connect|start)\.html$/,
+    why: '一键部署辅助静态页:独立于 8 端应用,不参与 pnpm workspace 构建、不进发布 UI,页面自带 :root 色值表但没有 tokens.css 的 --radius-* 变量可解析;圆角只影响这两张部署说明页自身。登记于 2026-12-06(判据 C 报出 connect.html 7 处、start.html 10 处)',
     bExempt: true,
   },
 ]
