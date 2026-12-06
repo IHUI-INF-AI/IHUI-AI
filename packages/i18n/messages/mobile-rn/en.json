@@ -3705,7 +3705,8 @@
     "popTitle": "VIP benefits",
     "popSub": "Unlock premium content & services",
     "viewNow": "View now",
-    "balancePaid": "Balance payment completed, order {orderNo}"
+    "balancePaid": "Balance payment completed, order {orderNo}",
+    "balancePay": "Balance"
   },
   "vipBenefit": {
     "title": "Membership Benefits"

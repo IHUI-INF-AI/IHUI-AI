@@ -3705,7 +3705,8 @@
     "popTitle": "VIP 會員權益",
     "popSub": "解鎖全部高級內容與專屬服務",
     "viewNow": "立即查看",
-    "balancePaid": "餘額支付成功,訂單 {orderNo}"
+    "balancePaid": "餘額支付成功,訂單 {orderNo}",
+    "balancePay": "餘額支付"
   },
   "vipBenefit": {
     "title": "會員權益"

@@ -113,7 +113,7 @@ export function VipLevelsSection({
                     activeOpacity={0.7}
                   >
                     <Text style={styles.balanceBtnText}>
-                      {isBalancePurchasing ? t('common.loading') : '余额支付'}
+                      {isBalancePurchasing ? t('common.loading') : t('vip.balancePay')}
                     </Text>
                   </TouchableOpacity>
                 ) : null}

@@ -3705,7 +3705,8 @@
     "popTitle": "VIP 特典",
     "popSub": "上位コンテンツと専用サービスを解放",
     "viewNow": "今すぐ見る",
-    "balancePaid": "残高払いが完了しました。注文 {orderNo}"
+    "balancePaid": "残高払いが完了しました。注文 {orderNo}",
+    "balancePay": "残高払い"
   },
   "vipBenefit": {
     "title": "会員権益"
