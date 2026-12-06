@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 33,
+    "adopted": 37,
     "desktop-only": 61,
     "missing": 12,
     "not-a-screen": 13,
@@ -670,6 +670,38 @@
       "verdict": "adopted",
       "adoptedAt": "2026-12-06",
       "reason": "已收编(第 24 批):承载器 42 行,渲染体走共享屏 LecturerListScreen —— 该屏本就按 web `/lecturers` 同口径实现(页头 + 副标题 + 搜索框纯前端按 name/title/intro 拼串匹配 + 讲师卡 + 空态/错误态),props 零新增。取数 GET /api/live/lecturers,点卡跳 /lecturers/:id;Web 的域返回 chip 收为共享屏标准页头(形态降级已定档)。"
+    },
+    {
+      "route": "lecturers/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "LecturerProfileScreen",
+      "webPage": "apps/web/app/(main)/lecturers/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:共享屏注释本就写明承载本页(两段取数:讲师本体 / 频道课程,两套 loading/error)。Web 承载器只做取数+导航注入;404 归一成「讲师不存在」(error 留空),其余失败才可重试。词包补 lecturer.{liveNow,unknownLecturer,viewCount} 三键(五语言)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "news/category/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "NewsCategoryScreen",
+      "webPage": "apps/web/app/(main)/news/category/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:屏给 web 补 page/totalPages/onPageChange 三槽(web 有地址栏,保持 ?page= 翻页而非触底追加;RN 不传走原无限滚动)。词包补 news.{prev,next} 两键(五语言)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "knowledge-base/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "KnowledgeEntryReadingScreen",
+      "webPage": "apps/web/app/(main)/knowledge-base/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编且修真相 bug:后端详情只回 {item}(裸行),旧页按 {article,prev,next} 读 ⇒ data.article 恒 undefined ⇒ 正文区运行时崩。承载器把 item 归一成 article(categoryName 用分类列表解析,authorName/tags/prev/next 后端无则留空);正文经 renderContent 槽注入 MarkdownViewer,保住 web 的 Markdown 排版(RN 不传走纯文本)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "ai-world/favorites",
+      "verdict": "adopted",
+      "sharedScreen": "AiWorldCollectionScreen",
+      "webPage": "apps/web/app/(main)/ai-world/favorites/page.tsx",
+      "reason": "2026-12-06 收编:屏单组件双变体(favorites/history),props 全注入式(标题/副标题/空态/登录门文案)。承载器保留登录门(未登录不发请求);列表映射 date←createdAt。空态里的 AiAssistButton 未保留(屏空态无自定义槽),属已定档形态降级。",
+      "adoptedAt": "2026-12-06"
     }
   ],
   "updatedAt": "2026-12-06"

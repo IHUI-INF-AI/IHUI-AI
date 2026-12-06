@@ -18525,7 +18525,10 @@
     "search": "搜索讲师",
     "subtitle": "优秀讲师，专业指导",
     "title": "讲师团队",
-    "viewDetail": "查看详情"
+    "viewDetail": "查看详情",
+    "liveNow": "直播中",
+    "unknownLecturer": "未知讲师",
+    "viewCount": "{count} 次观看"
   },
   "live": {
     "allCategories": "全部分类",

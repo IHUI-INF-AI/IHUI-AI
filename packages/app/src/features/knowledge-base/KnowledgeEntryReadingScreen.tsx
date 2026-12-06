@@ -82,6 +82,7 @@ export function KnowledgeEntryReadingScreen({
   onRetry,
   onPrev,
   onNext,
+  renderContent,
   colorScheme = 'light',
 }: KnowledgeEntryReadingScreenProps) {
   const tk = getTokens(colorScheme)
@@ -181,13 +182,14 @@ export function KnowledgeEntryReadingScreen({
         ) : null}
 
         <View style={styles.contentCard}>
-          {article.content ? (
-            <Text style={styles.content} selectable>
-              {article.content}
-            </Text>
-          ) : (
-            <Text style={styles.contentEmpty}>{t('knowledgeBase.readingEmptyContent')}</Text>
-          )}
+          {renderContent ??
+            (article.content ? (
+              <Text style={styles.content} selectable>
+                {article.content}
+              </Text>
+            ) : (
+              <Text style={styles.contentEmpty}>{t('knowledgeBase.readingEmptyContent')}</Text>
+            ))}
         </View>
 
         {toc.length > 0 ? (

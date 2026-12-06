@@ -6273,7 +6273,9 @@
     "categoryPublishedAt": "Published {date}",
     "categoryViewCount": "{count} views",
     "publishedAt": "Published {date}",
-    "viewCount": "{count} views"
+    "viewCount": "{count} views",
+    "prev": "Previous",
+    "next": "Next"
   },
   "iaa": {
     "removeAttach": "Remove attachment",

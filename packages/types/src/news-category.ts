@@ -77,6 +77,13 @@ export interface NewsCategoryScreenProps {
   onRetry?: () => void
   /** 触底加载下一页(未接线 ⇒ 不做无限滚动) */
   onLoadMore?: () => void
+  /**
+   * 页码 + 总页数 + 翻页回调:三者齐备时页脚渲染「上一页 n/m 下一页」
+   * (web 有地址栏,是 `?page=` 翻页而非触底追加;RN 不传走无限滚动)。
+   */
+  page?: number
+  totalPages?: number
+  onPageChange?: (page: number) => void
   /** 点文章(宿主 navigate 到资讯详情) */
   onSelect: (id: string) => void
   colorScheme?: 'light' | 'dark'

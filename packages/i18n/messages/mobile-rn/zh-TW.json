@@ -6273,7 +6273,9 @@
     "categoryPublishedAt": "發佈於 {date}",
     "categoryViewCount": "{count} 次瀏覽",
     "publishedAt": "發佈於 {date}",
-    "viewCount": "{count} 次瀏覽"
+    "viewCount": "{count} 次瀏覽",
+    "prev": "上一頁",
+    "next": "下一頁"
   },
   "iaa": {
     "removeAttach": "刪除附件",

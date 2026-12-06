@@ -211,4 +211,25 @@ export type { MyLessonItem, MyLessonsScreenProps } from './features/student/MyLe
 export { LiveLecturerListScreen } from './features/lecturer/LecturerListScreen'
 export type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
 
+// web 收编第二十五批(2026-12-06):四个「屏已在、页未收编」的存量屏 —— 直播讲师详情 /
+// 资讯分类 / 知识库条目阅读 / AI 世界收藏。前三个屏注释本就写明「承载 web 对应对口页」,
+// 但 Web 侧一直没接;知识库详情同时修一个真相 bug(后端只回 `{item}`,旧页按 `{article}` 读)。
+export { LecturerProfileScreen } from './features/lecturer/LecturerProfileScreen'
+export { NewsCategoryScreen } from './features/news/NewsCategoryScreen'
+export { KnowledgeEntryReadingScreen } from './features/knowledge-base/KnowledgeEntryReadingScreen'
+export { AiWorldCollectionScreen } from './features/ai-world/AiWorldCollectionScreen'
+export type {
+  LecturerProfileScreenProps,
+  LiveLecturerChannelItem,
+  NewsCategoryArticle,
+  NewsCategoryScreenProps,
+  KnowledgeEntryArticle,
+  KnowledgeEntryNavItem,
+  KnowledgeEntryReadingScreenProps,
+} from '@ihui/types'
+export type {
+  AiWorldCollectionRow,
+  AiWorldCollectionScreenProps,
+} from './features/ai-world/AiWorldCollectionScreen'
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

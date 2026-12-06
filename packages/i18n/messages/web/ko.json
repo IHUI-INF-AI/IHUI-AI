@@ -18545,7 +18545,10 @@
     "search": "강사 검색",
     "subtitle": "포괄적인의개발문서및API참조",
     "title": "강사관리",
-    "viewDetail": "View상세"
+    "viewDetail": "View상세",
+    "liveNow": "라이브 중",
+    "unknownLecturer": "알 수 없는 강사",
+    "viewCount": "{count}회 시청"
   },
   "live": {
     "allCategories": "All categories",

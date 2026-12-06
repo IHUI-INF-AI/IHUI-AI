@@ -18515,7 +18515,10 @@
     "search": "Search lecturers",
     "subtitle": "Expert instructors, professional guidance",
     "title": "Lecturers",
-    "viewDetail": "View Details"
+    "viewDetail": "View Details",
+    "liveNow": "LIVE",
+    "unknownLecturer": "Unknown lecturer",
+    "viewCount": "{count} views"
   },
   "live": {
     "allCategories": "All Categories",

@@ -18545,7 +18545,10 @@
     "search": "を",
     "subtitle": "のなドキュメントとAPIリファレンス",
     "title": "講師チーム",
-    "viewDetail": "View"
+    "viewDetail": "View",
+    "liveNow": "配信中",
+    "unknownLecturer": "不明な講師",
+    "viewCount": "{count} 回視聴"
   },
   "live": {
     "allCategories": "All categories",

@@ -6273,7 +6273,9 @@
     "categoryPublishedAt": "发布于 {date}",
     "categoryViewCount": "{count} 次浏览",
     "publishedAt": "发布于 {date}",
-    "viewCount": "{count} 次浏览"
+    "viewCount": "{count} 次浏览",
+    "prev": "上一页",
+    "next": "下一页"
   },
   "iaa": {
     "removeAttach": "删除附件",
