@@ -991,7 +991,8 @@
     "streamInspectorExportEmpty": "没有可导出的帧",
     "streamInspectorExpand": "展开原始帧",
     "streamInspectorCollapse": "收起原始帧",
-    "streamInspectorCopyOne": "复制该帧"
+    "streamInspectorCopyOne": "复制该帧",
+    "streamInspectorExportFailed": "导出失败"
   },
   "settings": {
     "title": "设置",

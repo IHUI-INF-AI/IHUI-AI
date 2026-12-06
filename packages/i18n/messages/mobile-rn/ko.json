@@ -991,7 +991,8 @@
     "streamInspectorExportEmpty": "내보낼 프레임이 없습니다",
     "streamInspectorExpand": "원본 프레임 펼치기",
     "streamInspectorCollapse": "원본 프레임 접기",
-    "streamInspectorCopyOne": "이 프레임 복사"
+    "streamInspectorCopyOne": "이 프레임 복사",
+    "streamInspectorExportFailed": "내보내기 실패"
   },
   "settings": {
     "title": "설정",

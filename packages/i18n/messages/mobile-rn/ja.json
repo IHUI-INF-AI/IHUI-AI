@@ -991,7 +991,8 @@
     "streamInspectorExportEmpty": "書き出せるフレームがありません",
     "streamInspectorExpand": "生フレームを展開",
     "streamInspectorCollapse": "生フレームを閉じる",
-    "streamInspectorCopyOne": "このフレームをコピー"
+    "streamInspectorCopyOne": "このフレームをコピー",
+    "streamInspectorExportFailed": "書き出しに失敗しました"
   },
   "settings": {
     "title": "設定",

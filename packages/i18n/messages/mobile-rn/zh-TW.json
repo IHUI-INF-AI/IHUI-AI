@@ -991,7 +991,8 @@
     "streamInspectorExportEmpty": "沒有可匯出的幀",
     "streamInspectorExpand": "展開原始幀",
     "streamInspectorCollapse": "收起原始幀",
-    "streamInspectorCopyOne": "複製該幀"
+    "streamInspectorCopyOne": "複製該幀",
+    "streamInspectorExportFailed": "匯出失敗"
   },
   "settings": {
     "title": "設定",

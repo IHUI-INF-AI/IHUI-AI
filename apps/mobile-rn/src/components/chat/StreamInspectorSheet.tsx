@@ -119,7 +119,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
     }
     void Share.share({ message: text, title: 'ihui-sse-frames.jsonl' })
       .then(() => onToast?.(t('chat.streamInspectorExported'), 'success'))
-      .catch(() => undefined)
+      .catch(() => onToast?.(t('chat.streamInspectorExportFailed'), 'error'))
   }
 
   return (
@@ -142,6 +142,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
           </View>
 
           <FlatList
+            style={styles.list}
             data={visibleFrames}
             keyExtractor={(item) => String(item.seq)}
             contentContainerStyle={styles.listContent}
@@ -397,6 +398,9 @@ const styles = StyleSheet.create({
   },
   listContent: {
     paddingBottom: rnSpacing.sm,
+  },
+  list: {
+    flexShrink: 1,
   },
   frame: {
     marginBottom: rnSpacing.xs,

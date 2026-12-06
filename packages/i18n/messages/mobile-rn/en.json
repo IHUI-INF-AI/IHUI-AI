@@ -991,7 +991,8 @@
     "streamInspectorExportEmpty": "No frames to export",
     "streamInspectorExpand": "Expand raw frame",
     "streamInspectorCollapse": "Collapse raw frame",
-    "streamInspectorCopyOne": "Copy this frame"
+    "streamInspectorCopyOne": "Copy this frame",
+    "streamInspectorExportFailed": "Export failed"
   },
   "settings": {
     "title": "Settings",
