@@ -3704,7 +3704,8 @@
     "advisorA11y": "アドバイザー紹介",
     "popTitle": "VIP 特典",
     "popSub": "上位コンテンツと専用サービスを解放",
-    "viewNow": "今すぐ見る"
+    "viewNow": "今すぐ見る",
+    "balancePaid": "残高払いが完了しました。注文 {orderNo}"
   },
   "vipBenefit": {
     "title": "会員権益"

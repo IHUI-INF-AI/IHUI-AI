@@ -369,7 +369,7 @@ export function VipScreen() {
       if (paid.data.activated === false) {
         setToast(paid.data.warning || t('vip.purchaseFailed'))
       } else {
-        setToast(t('vip.orderCreated', { orderNo: created.data.orderNo }))
+        setToast(t('vip.balancePaid', { orderNo: created.data.orderNo }))
       }
       await load(true)
     } catch {

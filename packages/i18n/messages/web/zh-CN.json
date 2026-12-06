@@ -22232,7 +22232,8 @@
       "wechat": "微信支付",
       "wechatQrAlt": "微信支付二维码",
       "wechatScanDesc": "请使用微信扫描下方二维码,支付完成后自动跳转",
-      "wechatScanTitle": "微信扫码支付"
+      "wechatScanTitle": "微信扫码支付",
+      "balance": "余额支付"
     },
     "perMonth": "/月",
     "plans": {

@@ -3704,7 +3704,8 @@
     "advisorA11y": "私人顾问介绍",
     "popTitle": "VIP 会员权益",
     "popSub": "解锁全部高级内容与专属服务",
-    "viewNow": "立即查看"
+    "viewNow": "立即查看",
+    "balancePaid": "余额支付成功,订单 {orderNo}"
   },
   "vipBenefit": {
     "title": "会员权益"

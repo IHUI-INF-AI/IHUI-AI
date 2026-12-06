@@ -3704,7 +3704,8 @@
     "advisorA11y": "전담 어드바이저",
     "popTitle": "VIP 혜택",
     "popSub": "프리미엄 콘텐츠·전용 서비스 잠금 해제",
-    "viewNow": "지금 보기"
+    "viewNow": "지금 보기",
+    "balancePaid": "잔액 결제 완료, 주문 {orderNo}"
   },
   "vipBenefit": {
     "title": "멤버십 혜택"

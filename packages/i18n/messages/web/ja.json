@@ -21891,7 +21891,8 @@
       "wechat": "WeChatい",
       "wechatQrAlt": "WeChat Pay QR コード",
       "wechatScanDesc": "下記の QR コードを WeChat でスキャンしてください。支払い完了後に自動的にリダイレクトします。",
-      "wechatScanTitle": "WeChat スキャン決済"
+      "wechatScanTitle": "WeChat スキャン決済",
+      "balance": "残高払い"
     },
     "perMonth": "/月",
     "plans": {

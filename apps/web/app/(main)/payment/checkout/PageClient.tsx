@@ -51,7 +51,7 @@ const METHODS: ReadonlyArray<{ id: string; labelKey?: string; label?: string }> 
   { id: 'wechat_native', labelKey: 'checkout.wechat' },
   { id: 'alipay', labelKey: 'checkout.alipay' },
   // 余额支付：与小程序 /pay/balance 同一服务端事务，不经过第三方预下单
-  { id: 'balance', label: '余额支付' },
+  { id: 'balance', labelKey: 'checkout.balance' },
 ]
 
 function CheckoutContent() {

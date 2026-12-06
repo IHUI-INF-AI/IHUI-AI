@@ -21891,7 +21891,8 @@
       "wechat": "위챗결제",
       "wechatQrAlt": "WeChat Pay QR 코드",
       "wechatScanDesc": "아래의 QR 코드를 WeChat으로 스캔해 주세요. 결제 완료 후 자동으로 이동합니다.",
-      "wechatScanTitle": "WeChat 스캔 결제"
+      "wechatScanTitle": "WeChat 스캔 결제",
+      "balance": "잔액 결제"
     },
     "perMonth": "/월",
     "plans": {

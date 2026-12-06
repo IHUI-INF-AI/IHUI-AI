@@ -3704,7 +3704,8 @@
     "advisorA11y": "Personal advisor",
     "popTitle": "VIP benefits",
     "popSub": "Unlock premium content & services",
-    "viewNow": "View now"
+    "viewNow": "View now",
+    "balancePaid": "Balance payment completed, order {orderNo}"
   },
   "vipBenefit": {
     "title": "Membership Benefits"

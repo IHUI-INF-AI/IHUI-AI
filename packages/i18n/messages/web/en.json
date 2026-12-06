@@ -22071,7 +22071,8 @@
       "wechat": "WeChat Pay",
       "wechatQrAlt": "WeChat Pay QR code",
       "wechatScanDesc": "Please use WeChat to scan the QR code below. You will be redirected automatically after payment.",
-      "wechatScanTitle": "WeChat scan to pay"
+      "wechatScanTitle": "WeChat scan to pay",
+      "balance": "Balance"
     },
     "perMonth": "/mo",
     "plans": {
