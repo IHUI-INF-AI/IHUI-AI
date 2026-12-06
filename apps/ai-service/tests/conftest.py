@@ -48,6 +48,16 @@ def _disable_loop_checkpoint_db_in_unit_tests(request, monkeypatch):
     monkeypatch.setattr(
         AgentCheckpointManager, "_pg_sync_connect", _no_db_sync_connect
     )
+    # 2026-12-06:两条 PG 腿都被打成异常后,receipts_durable() 仍按 _use_pg=True
+    # 谎报"可跨进程恢复",随后 record_tool_receipt 写不进去 ⇒ 有副作用工具被
+    # fail-closed 全拦(AGENT_RESUME_RECEIPT_UNAVAILABLE),单测集体红、且每条
+    # 工具调用还要先等 PG 超时。耐久探测必须与真实后端一致:这里明确答 False,
+    # 让 loop 按既有契约关闭回执;回执自身的严格契约在 nodeid 含 checkpoint 的
+    # 文件里走真实路径。
+    async def _not_durable(self):
+        return False
+
+    monkeypatch.setattr(AgentCheckpointManager, "receipts_durable", _not_durable)
     yield
 
 

@@ -67,7 +67,7 @@ async def test_policy_never_skips_approval_for_high_risk_tool():
 
     async def _exec(args):
         executed.append("ran")
-        return {"ok": True}
+        return {"ok": True, "tool": "run_command"}
 
     loop = AgentLoopV2(
         None,
@@ -82,7 +82,7 @@ async def test_policy_never_skips_approval_for_high_risk_tool():
         user_role=1,
     )
     tr = await loop._execute_single(ToolCall(id="c1", name="run_command", args={"command": "ls"}))
-    assert tr.error is None and tr.result == {"ok": True}
+    assert tr.error is None and tr.result == {"ok": True, "tool": "run_command"}
     assert executed == ["ran"]
     assert loop._decision_hints["c1"][0] == "approval_policy_never"
 
@@ -93,7 +93,7 @@ async def test_policy_deny_blocks_high_risk_tool_without_executing():
 
     async def _exec(args):
         executed.append("ran")
-        return {"ok": True}
+        return {"ok": True, "tool": "run_command"}
 
     loop = AgentLoopV2(
         None,
@@ -167,7 +167,7 @@ async def test_policy_always_forces_approval_for_low_risk_tool(_mock_hook_engine
     emitted = _mock_hook_engine["emitted"]
 
     async def _exec(args):
-        return {"ok": True}
+        return {"ok": True, "tool": "web_search"}
 
     loop = AgentLoopV2(
         None,
@@ -183,7 +183,7 @@ async def test_policy_always_forces_approval_for_low_risk_tool(_mock_hook_engine
     assert ctx["tool_name"] == "web_search"
     resolve_approval_response(ctx["approval_id"], "approve")
     tr = await task
-    assert tr.error is None and tr.result == {"ok": True}
+    assert tr.error is None and tr.result == {"ok": True, "tool": "web_search"}
     assert loop._decision_hints["c1"][0] == "approval_policy_always"
 
 

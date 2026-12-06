@@ -28,7 +28,7 @@ import pytest
 from app.core.permission_mode import CHAT_MODES
 from app.services import mcp_server as mcp_mod
 from app.services import tool_surface_budget as tsb
-from app.services.mcp_server import _TOOLS, MCPServer, MCPTool
+from app.services.mcp_server import _MODEL_HIDDEN_TOOL_ALIASES, _TOOLS, MCPServer, MCPTool
 from app.services.tool_surface_budget import BUDGET_TABLES, BudgetTable, RoundContext
 
 CORE = tsb.SCHEMA_RETRIEVAL_TOOL
@@ -429,14 +429,28 @@ def test_ambient_context_drives_the_surface_without_explicit_argument(
 def test_list_tools_wiring_is_zero_disturbance_without_context(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """未交上下文 + 未选表 ⇒ 与 `_TOOLS` 逐字同序同集(查找表型消费点一条都不能少拿)。"""
+    """未交上下文 + 未选表 ⇒ 与 `_TOOLS` 同序同集(仅 B05 隐藏的同义旧名缺席)。
+
+    B05(2026-12-06)在清单面合并 `web_search`→`search_web`;查找表型消费点要全量
+    须显式传 ``include_hidden_aliases=True``(见 `test_list_tools_include_hidden_aliases`)。
+    """
     monkeypatch.delenv(tsb.BUDGET_TABLE_ENV, raising=False)
     server = MCPServer()
-    assert [t.name for t in server.list_tools()] == [t.name for t in _TOOLS]
-    # 只交上下文、没选表 ⇒ 走默认 lean 档(不设上限):同样一条不少。
-    assert [t.name for t in server.list_tools(surface_context=RoundContext(session_mode="build"))] == [
-        t.name for t in _TOOLS
-    ]
+    expected = [t.name for t in _TOOLS if t.name not in _MODEL_HIDDEN_TOOL_ALIASES]
+    assert [t.name for t in server.list_tools()] == expected
+    # 只交上下文、没选表 ⇒ 走默认 lean 档(不设上限):同样只缺 B05 隐藏项。
+    assert [t.name for t in server.list_tools(surface_context=RoundContext(session_mode="build"))] == expected
+
+
+def test_list_tools_include_hidden_aliases_restores_lookup_face(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """查找表型消费点(agent_tools 解析)必须能拿到 B05 隐藏的旧名,否则整条工具循环静默跳过。"""
+    monkeypatch.delenv(tsb.BUDGET_TABLE_ENV, raising=False)
+    server = MCPServer()
+    names = {t.name for t in server.list_tools(include_hidden_aliases=True)}
+    assert names == {t.name for t in _TOOLS}
+    assert "web_search" in names
 
 
 def test_list_tools_wiring_applies_the_budget_when_both_legs_are_present(

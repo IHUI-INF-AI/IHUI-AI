@@ -289,17 +289,37 @@ def enumerate_with_rg(
 
     # rg 退出码约定:0=有匹配, 1=无匹配(不是错误), >=2 才是真失败。
     # 把 1 当错误会让空目录/无命中这一**合法**场景被误判成"通道坏了"并触发降级。
+    # 2026-12-06:rc=2 还有第三种形态 —— 个别目录读不了(Windows os error 5 /
+    # Permission denied),rg 仍把其余结果吐全。真仓里 `.ihui-agent/tmp` 下的
+    # 浏览器缓存正是这种不可读目录,按老口径整条通道判"降级"会让枚举面在
+    # 任何有过在飞产物的仓库上恒红。口径:stdout 非空 ∧ stderr 每一行都是
+    # 权限拒绝 ⇒ 结果可用,只把不可读目录数如实记进 unread_dirs。
+    denied_count = 0
     if proc.returncode not in (0, 1):
-        return (
-            set(),
-            EnumerationProvenance(
-                engine=ENGINE_RIPGREP,
-                duration_s=time.perf_counter() - t0,
-                counted=0,
-                rg_source=binary.source,
-                degraded_reason=f"ripgrep 退出码 {proc.returncode}: {(proc.stderr or '')[:200]}",
-            ),
+        stderr_lines = [ln for ln in (proc.stderr or "").splitlines() if ln.strip()]
+        markers = ("拒绝访问", "permission denied", "os error 5", "access is denied")
+        denied = [
+            ln for ln in stderr_lines
+            if any(m in ln.lower() for m in markers)
+        ]
+        permission_only = (
+            proc.returncode == 2
+            and bool(proc.stdout.strip())
+            and bool(stderr_lines)
+            and len(denied) == len(stderr_lines)
         )
+        if not permission_only:
+            return (
+                set(),
+                EnumerationProvenance(
+                    engine=ENGINE_RIPGREP,
+                    duration_s=time.perf_counter() - t0,
+                    counted=0,
+                    rg_source=binary.source,
+                    degraded_reason=f"ripgrep 退出码 {proc.returncode}: {(proc.stderr or '')[:200]}",
+                ),
+            )
+        denied_count = len(denied)
 
     paths: set[str] = set()
     saturated = False
@@ -330,6 +350,7 @@ def enumerate_with_rg(
             duration_s=time.perf_counter() - t0,
             counted=len(paths),
             rg_source=binary.source,
+            unread_dirs=denied_count,
             saturated=saturated,
         ),
     )

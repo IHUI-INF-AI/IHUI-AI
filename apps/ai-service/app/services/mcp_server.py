@@ -1313,6 +1313,12 @@ class MCPTool:
     name: str
     description: str
     input_schema: dict[str, Any]
+    #: 调用示例（B03,2026-12-06）：只给核心常驻工具填，模型据此对齐参数形状；
+    #: 非核心工具为 None，不占任何字节。
+    input_examples: list[dict[str, Any]] | None = None
+    #: 成功返回结构（B02,2026-12-06）：按 MCP outputSchema 语义描述 structuredContent。
+    #: 只写成功形态，失败走 isError + error 信封；只给运行时探针实测过形状的工具填。
+    output_schema: dict[str, Any] | None = None
 
 
 @dataclass
@@ -15356,6 +15362,135 @@ async def _tool_ask_user_question(arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# 模型可见面的同义工具合并(B05,2026-12-06):`web_search` 与 `search_web` 是同一实现的
+# 两个名字,模型面同时出现会让选择在两者之间摇摆。这里只从**清单面**隐藏旧名,
+# dispatch 层仍按 `_TOOLS` 查找,老调用不破坏。
+_MODEL_HIDDEN_TOOL_ALIASES: Final[frozenset[str]] = frozenset({"web_search"})
+
+# 模型面描述首行上限(B04,2026-12-06)。与 `routers.agents._TOOL_DEFERRAL_DESC_LIMIT`
+# 同为 120：deferral 视图只取首行，首行超限就会被硬截断成半句话（审计里 99 枚中招）。
+# 这里在清单出口把超长首行在句读处拆成「短首行 + 续行」，完整信息留在后续行，
+# 不压缩、不改 `_TOOLS` 原对象；`get_full_tool_schema()` 仍拿得到全文。
+_DESCRIPTION_FIRST_LINE_LIMIT: Final[int] = 120
+_DESCRIPTION_BREAKS: Final[str] = "。；;.!?，,"
+
+# 核心常驻工具的调用示例（B03,2026-12-06）。
+# 为什么只给 15 枚：示例是"参数长什么样"的活样本，最贵的上下文要花在每轮都可能用的工具上；
+# 长尾工具靠 `get_tool_schema` 现查。示例同时进 `input_examples`（审计可数）和描述尾部
+# （模型可读）——OpenAI/Anthropic 的工具协议都没有 examples 字段，只能走描述这条腿。
+_CORE_TOOL_EXAMPLES: Final[dict[str, list[dict[str, Any]]]] = {
+    "get_tool_schema": [{"name": "read_file"}],
+    "read_file": [{"path": "src/index.ts"}, {"path": "README.md", "limit": 80}],
+    "list_files": [{"path": "src"}],
+    "search_codebase": [{"query": "tool_search"}],
+    "write_file": [{"path": "notes.md", "content": "# 记录"}],
+    "file_edit": [
+        {"file_path": "/workspace/src/a.ts", "old_string": "const x = 1", "new_string": "const x = 2"},
+    ],
+    "run_command": [{"command": "pnpm test"}],
+    "search_web": [{"query": "2026 AI Agent 趋势"}],
+    "browser_navigate": [{"url": "https://example.com"}],
+    "browser_screenshot": [{"selector": "body"}],
+    "computer_screenshot_screen": [{}],
+    "present_files": [{"files": [{"path": "dist/report.pdf", "description": "交付报告"}]}],
+    "todo_read": [{}],
+    "todo_write": [
+        {
+            "todos": [
+                {"id": "1", "content": "读代码", "status": "in_progress", "priority": "high"}
+            ]
+        }
+    ],
+    "ask_user_question": [
+        {
+            "question": "选哪个方案？",
+            "options": [{"label": "A", "description": "快但粗糙"}, {"label": "B", "description": "慢但完整"}],
+        }
+    ],
+}
+
+# 核心工具的成功返回结构（B02,2026-12-06）。
+# 三条纪律：① 只写成功形态，失败统一走 `{ok:false, error}` 信封，不重复描述；
+# ② 只给 `probe_output_contracts.py` 真调过一次、形状确认过的工具填 —— 手写猜出来的
+#    outputSchema 会把漂移文档化，比不写更糟；③ 成功必有的字段一律进 required，
+#    真可选的字段（如 read_file 的 output_artifact）写清 description 且不进 required。
+_CORE_OUTPUT_SCHEMAS: Final[dict[str, dict[str, Any]]] = {
+    "get_tool_schema": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "schema": {"type": "object", "description": "目标工具的完整定义(name/description/input_schema)"},
+        },
+        "required": ["ok", "tool", "schema"],
+    },
+    "list_files": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "path": {"type": "string"},
+            "entries": {"type": "array", "items": {"type": "object"}},
+            "total": {"type": "integer"},
+            "truncated": {"type": "boolean"},
+        },
+        "required": ["ok", "tool", "path", "entries", "total", "truncated"],
+    },
+    "read_file": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "path": {"type": "string"},
+            "content": {"type": "string"},
+            "truncated": {"type": "boolean", "description": "内容是否被行数/字节上限截断"},
+            "output_artifact": {"type": "object", "description": "超长内容转存为交付物时的描述(可选)"},
+            "output_continuation": {"type": "object", "description": "续读游标(可选)"},
+        },
+        "required": ["ok", "tool", "path", "content", "truncated"],
+    },
+    "present_files": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "count": {"type": "integer"},
+            "presented": {"type": "array", "items": {"type": "object"}},
+        },
+        "required": ["ok", "tool", "count", "presented"],
+    },
+    "todo_read": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "data": {"type": "object", "description": "看板数据(todos 列表与统计)"},
+        },
+        "required": ["ok", "tool", "data"],
+    },
+}
+
+
+def _normalize_description_first_line(
+    description: str, limit: int = _DESCRIPTION_FIRST_LINE_LIMIT
+) -> str:
+    """把超长首行在句读处拆成两行；找不到句读才在 limit 处硬拆，不丢字符。"""
+    if not description:
+        return description
+    first_line, separator, rest = description.partition("\n")
+    if len(first_line) <= limit:
+        return description
+    window = first_line[:limit]
+    cut = max((window.rfind(char) for char in _DESCRIPTION_BREAKS), default=-1)
+    split_at = cut + 1 if cut >= 0 else limit
+    head = first_line[:split_at].rstrip()
+    tail = first_line[split_at:].lstrip()
+    parts = [head, tail] if tail else [head]
+    if separator:
+        parts.append(rest)
+    return "\n".join(parts)
+
+
 _TOOLS: list[MCPTool] = [
     MCPTool(
         name="search_codebase",
@@ -19902,6 +20037,39 @@ def _normalize_tool_name(name: str) -> str:
 
 
 # ---------------------------------------------------------------------------
+# 参数契约收口(B01,2026-12-06)
+# ---------------------------------------------------------------------------
+def _close_input_schemas(tools: list[MCPTool]) -> list[MCPTool]:
+    """给缺 additionalProperties 的 input_schema 统一收口为 False。
+
+    为什么单点做:清单面(list_tools)、反查面(get_tool_schema)、服务端校验读的是
+    同一份 _TOOLS;逐工具手写 70 处必然漏改,两面还会漂移(D145 那一型:模型先看
+    收口面、反查又拿到宽松面)。只对带 properties 的 schema 收口,零参工具保持
+    原样;浅拷贝 schema,不就地改原 dict(同一 dict 可能被多个工具共享)。
+    """
+    closed: list[MCPTool] = []
+    for tool in tools:
+        schema = tool.input_schema or {}
+        if schema.get("additionalProperties") is not None:
+            closed.append(tool)
+            continue
+        closed.append(
+            MCPTool(
+                name=tool.name,
+                description=tool.description,
+                input_schema={
+                    **schema,
+                    "properties": schema.get("properties") or {},
+                    "additionalProperties": False,
+                },
+                input_examples=tool.input_examples,
+                output_schema=tool.output_schema,
+            )
+        )
+    return closed
+
+
+# ---------------------------------------------------------------------------
 # 工具定义 deferral(瘦身)数据层(2026-09-02 立)
 # ---------------------------------------------------------------------------
 # 把"完整工具 schema"与"放进 LLM 上下文的精简定义"解耦:默认(TOOL_DEFERRAL=on)
@@ -20885,7 +21053,10 @@ class MCPServer:
     """MCP 服务端,统一管理工具/资源/提示词的查询与调用。"""
 
     def list_tools(
-        self, *, surface_context: _SurfaceRoundContext | None = None
+        self,
+        *,
+        surface_context: _SurfaceRoundContext | None = None,
+        include_hidden_aliases: bool = False,
     ) -> list[MCPTool]:
         """列出本轮可见工具;批58(w3):on 时把延迟工具命名空间声明并入清单。
 
@@ -20897,8 +21068,17 @@ class MCPServer:
         既有调用点(把它们当**查找表**用:先按 agent_tools 收窄再 `tool_map.get(name)`)
         一条都不会少拿。真正的收口只发生在有人显式交入上下文、或部署侧设了
         `MCP_TOOL_SURFACE_BUDGET` 那一格 —— 且判不了时仍按全量交回(失效方向=多给)。
+
+        `include_hidden_aliases`(2026-12-06 补):B05 只该收紧**模型广告面**,
+        不该连**查找表**一起收 —— 客户端仍会按老名字(如 `web_search`)请求工具,
+        查找表缺这一格就会静默跳过整条服务端工具循环。凡把本方法当查找表用的
+        调用点传 True,广告面保持默认 False。
         """
-        tools: list[MCPTool] = list(_TOOLS)
+        tools: list[MCPTool] = [
+            tool
+            for tool in _TOOLS
+            if include_hidden_aliases or tool.name not in _MODEL_HIDDEN_TOOL_ALIASES
+        ]
         # D145① + 评审修复轮 1①:广告名单在**每次现读注册表**时拼接,而不是 import 期烘死。
         # 凡登记进 `_ADVERTISED_DESCRIPTION_PROVIDERS` 的工具都走同一条出口 —— 与
         # get_full_tool_schema()(TOOL_DEFERRAL=on 时模型唯一的完整描述来源)**同源**,
@@ -20913,6 +21093,10 @@ class MCPServer:
                 name=t.name,
                 description=provider(),
                 input_schema=t.input_schema,
+                # B03/B02:重建对象时必须带上示例与返回结构,否则进了广告名单的工具
+                # 会静默丢掉这两项(清单面看不出,只有模型侧少信息)。
+                input_examples=t.input_examples,
+                output_schema=t.output_schema,
             )
         if (
             _mcp_world_state_tools_enabled_from_env()
@@ -20937,12 +21121,41 @@ class MCPServer:
         # (tests/test_tool_surface_gate.py ① 是反向对照,不是口头保证)。
         # `deferred:<ns>` 一族不命中任何族前缀 ⇒ 不受影响。
         gated = _filter_visible_tools(tools)
+        # B04:描述首行超限的在清单出口就地断行,后续行保留全文。
+        # B03:核心工具的调用示例追加到描述尾部,并写进 input_examples(审计可数)。
+        normalized: list[MCPTool] = []
+        for tool in gated:
+            # 定义期与出口表两处来源取并集:出口表是主入口,定义期填的值不能因重建被吞掉。
+            examples = _CORE_TOOL_EXAMPLES.get(tool.name) or tool.input_examples
+            output_schema = _CORE_OUTPUT_SCHEMAS.get(tool.name) or tool.output_schema
+            needs_break = (
+                len((tool.description or "").split("\n", 1)[0]) > _DESCRIPTION_FIRST_LINE_LIMIT
+            )
+            if not needs_break and not examples and not output_schema:
+                normalized.append(tool)
+                continue
+            description = _normalize_description_first_line(tool.description)
+            if examples:
+                rendered = "；".join(
+                    json.dumps(item, ensure_ascii=False, separators=(",", ":"))
+                    for item in examples
+                )
+                description = f"{description}\n调用示例：{rendered}"
+            normalized.append(
+                MCPTool(
+                    name=tool.name,
+                    description=description,
+                    input_schema=tool.input_schema,
+                    input_examples=examples,
+                    output_schema=output_schema,
+                )
+            )
         # 缺口表 ⑤(2026-11-05,工具面惰性装载):能力门**在前**,预算**在后** ⇒ 被能力
         # 门摘掉的工具绝不因预算重新出现(次序在消费点显式可读,不靠被调方自觉;
         # tool_surface_budget 同时把它作为 ineligible 下传,双保险)。
         # 只在"有人交入本轮上下文"或"部署侧设了 MCP_TOOL_SURFACE_BUDGET"时才动集合,
         # 其余一律逐字交回 —— 上面的 `tool_map.get(name)` 型消费点因此一条都不会少拿。
-        return _apply_tool_surface_budget(gated, context=surface_context)
+        return _apply_tool_surface_budget(normalized, context=surface_context)
 
     async def call_tool(
         self,
@@ -21196,6 +21409,10 @@ class MCPServer:
 
 
 mcp_server = MCPServer()
+
+# B01:参数契约收口放在实例化之前。_TOOLS 是清单面/反查面/服务端校验的同一份真相,
+# 收口后三面自动同尺;放到实例之后会让重载路径拿回未收口的旧对象。
+_TOOLS = _close_input_schemas(_TOOLS)
 
 # 模块加载末段:把全部内置工具(含本文件新增的 get_tool_schema)的完整 schema 灌入
 # deferral 注册表。外部工具在 register_external_tool 时各自增量写入,二者共同覆盖两来源。
