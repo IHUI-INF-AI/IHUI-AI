@@ -7,6 +7,7 @@
 import * as React from 'react'
 import { cn } from '@/lib/utils'
 import { useNavigationStore } from '@/stores/navigation'
+import { AiStuckHint } from '@/components/ai/ai-stuck-hint'
 import { PageSkeleton } from './PageSkeleton'
 
 // PageSkeleton 无 props,memo 后在 pending 切换时可整体跳过重渲染。
@@ -42,6 +43,9 @@ export function NavLoadingOverlay() {
       aria-label="页面加载中"
     >
       <MemoPageSkeleton />
+      <div className="absolute inset-x-0 bottom-6 flex justify-center px-4">
+        <AiStuckHint active={pending} />
+      </div>
     </div>
   )
 }

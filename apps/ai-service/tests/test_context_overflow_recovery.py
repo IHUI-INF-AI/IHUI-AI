@@ -228,7 +228,10 @@ async def test_proactive_path_untouched_when_no_overflow() -> None:
 
     assert result.success is True
     assert result.compaction_events == []
-    assert seen_counts == [len(_long_history())]
+    # 执行器会在调用方消息之上追加系统面片段(工具目录/世界状态等,2026-12 起常态),
+    # 所以"没动过"只能钉在「只调一次 + 装载量不少于原始历史」,不能钉死条数相等。
+    assert len(seen_counts) == 1
+    assert seen_counts[0] >= len(_long_history())
 
 
 async def test_ordinary_5xx_keeps_existing_retry_path_and_does_not_compact() -> None:

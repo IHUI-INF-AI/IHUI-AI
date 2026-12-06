@@ -9,7 +9,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createToolsStyles } from './tools-styles'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 工具分类(与 web /api/tools 的 category 字段同枚举)。 */
 export type ToolCategory = 'ai' | 'dev' | 'efficiency'
@@ -67,16 +67,15 @@ export function ToolsScreen({
   const styles = useMemo(() => createToolsStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('toolsPage.title')}</Text>
-    </GlassHeader>
+      <Text>{t('toolsPage.title')}</Text>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.danger.DEFAULT} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
@@ -92,29 +91,27 @@ export function ToolsScreen({
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (loading && !tools) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.skeletonRow} />
           <View style={styles.skeletonRow} />
           <View style={styles.skeletonRow} />
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
   const list = tools ?? []
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -171,7 +168,7 @@ export function ToolsScreen({
           )
         })}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

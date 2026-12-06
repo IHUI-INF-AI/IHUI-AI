@@ -62,14 +62,55 @@ export function judgeSize(content, face, budget = BUDGET_BYTES) {
   return { face, bytes, budget, over: bytes > budget }
 }
 
+/** 跳过一段引号字符串(返回右引号之后的下标);配平花括号时不得把字符串里的 `{}` 当结构。 */
+function skipQuoted(t, i) {
+  const q = t[i]
+  let j = i + 1
+  while (j < t.length) {
+    if (t[j] === '\\') {
+      j += 2
+      continue
+    }
+    if (t[j] === q) return j + 1
+    j++
+  }
+  return t.length
+}
+
+/**
+ * 条目块 = 锚点行所在的那个 `{ … }` 对象(括号配平,跳过字符串)。
+ *
+ * 历史(2026-12-06 现读):旧实现取"锚点所在行",前提是"本条目恒为单行紧凑对象(6000 行上限)"。
+ * 但 runner 的条目早已改成多行块(id/label/script/args/mode/stagedTriggers 各占一行) ——
+ * 单行假设会让 `judgeRegistration` 对真实条目恒报"缺 mode/args/id"(假红),`skipEnv` 反向例
+ * 的锚点 `mode: 'blocking'` 也不在同一行,replace 永不命中。
+ * 不退回"前后若干字符开窗":窗口会把相邻条目的 skipEnv 吃进来(实测 600 字符窗 ⇒ 假红)。
+ */
+export function entryTextOf(t, anchor = "script: 'check-agents-doc-size.mjs'") {
+  const text = String(t ?? '')
+  const i = text.indexOf(anchor)
+  if (i < 0) return ''
+  const open = text.lastIndexOf('{', i)
+  if (open < 0) return ''
+  let depth = 0
+  for (let j = open; j < text.length; j++) {
+    const c = text[j]
+    if (c === "'" || c === '"' || c === '`') {
+      j = skipQuoted(text, j) - 1
+      continue
+    }
+    if (c === '{') depth++
+    else if (c === '}' && --depth === 0) return text.slice(open, j + 1)
+  }
+  return ''
+}
+
 /**
  * 注册形态唯一实现(镜像测试 import 本函数,不得在测试里手写正则复制判据 —— §22c)。
  * 门 207 自 2026-11-05 起**无逃生舱**:出现 `skipEnv` 即判红,理由见头注「为什么没有 skipEnv」。
  * 取不到条目文本同样判红(未判定不记绿,§0.3)。
  *
- * 取条目 = **锚点所在行**(本条目按头注要求恒为单行紧凑对象,那条要求来自 runner 6000 行上限)。
- * 不按前后若干字符开窗:窗口会把相邻条目的字段算进来(实测 600 字符窗吃到了下一道门的 skipEnv,
- * 把刚摘干净的条目判成"仍有逃生舱" ⇒ 假红)。
+ * 取条目 = 锚点所在的**块**(见 entryTextOf 的历史注),不是单行:现读 runner 的条目是多行对象。
  * @returns {{ok:boolean, reason:string}}
  */
 export function judgeRegistration(runnerText) {
@@ -77,9 +118,8 @@ export function judgeRegistration(runnerText) {
   const anchor = "script: 'check-agents-doc-size.mjs'"
   const i = t.indexOf(anchor)
   if (i < 0) return { ok: false, reason: '注册条目取不到或未接线(未判定不记绿)' }
-  const lineStart = t.lastIndexOf('\n', i) + 1
-  const lineEnd = t.indexOf('\n', i)
-  const entry = t.slice(lineStart, lineEnd < 0 ? t.length : lineEnd)
+  const entry = entryTextOf(t, anchor)
+  if (entry === '') return { ok: false, reason: '注册条目块边界配平失败(形状已变)⇒ 未判定不记绿' }
   if (/skipEnv\s*:/.test(entry)) {
     return { ok: false, reason: '门 207 不得声明 skipEnv:超限唯一出路是裁剪到预算内,不是跳过(§0.10)' }
   }
@@ -115,8 +155,16 @@ function selfTest() {
   }
 
   // 注册形态:无逃生舱这件事必须有牙 —— 反向例把 skipEnv 加回,本判据必须翻红。
-  const regOk =
-    "script: 'check-agents-doc-size.mjs', args: [], mode: 'blocking', id: '207', stagedTriggers: ['AGENTS.md']"
+  // 夹具取**多行块**(与 runner 现读形态同构):judgeRegistration 按条目块配平取面,
+  // 裸行夹具既不含 `{` 也不代表真实条目形态,会让正向例假红。
+  const regOk = `{
+    id: '207',
+    label: '📏 AGENTS.md 体积守门(夹具)',
+    script: 'check-agents-doc-size.mjs',
+    args: [],
+    mode: 'blocking',
+    stagedTriggers: ['AGENTS.md'],
+  }`
   const regBad = regOk.replace('args: []', "args: [], skipEnv: 'HUSKY_SKIP_AGENTS_DOC_SIZE'")
   const regCases = [
     { name: '注册条目无 skipEnv ⇒ 判绿', got: judgeRegistration(regOk).ok, want: true },
@@ -177,5 +225,5 @@ if (isDirectRun) {
     })
 }
 
-export const __test__ = { judgeSize, judgeRegistration, readFace, BUDGET_BYTES, FILE, ROOT }
+export const __test__ = { judgeSize, judgeRegistration, entryTextOf, readFace, BUDGET_BYTES, FILE, ROOT }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

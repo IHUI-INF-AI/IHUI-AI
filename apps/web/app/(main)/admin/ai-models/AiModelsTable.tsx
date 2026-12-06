@@ -162,7 +162,7 @@ export function AiModelsTable({
               <th className="px-3 py-2 text-left font-medium">名称</th>
               <th className="w-[86px] whitespace-nowrap px-3 py-2 text-left font-medium">
                 <Tooltip content={<GradeRubric />}>
-                  <span className="border-b border-dotted border-stroke-subtle pb-px">
+                  <span className="underline decoration-dotted underline-offset-2">
                     {t('telemetry.grade.column')}
                   </span>
                 </Tooltip>
@@ -174,7 +174,7 @@ export function AiModelsTable({
               <th className="px-3 py-2 text-left font-medium">启用</th>
               <th className="w-[150px] min-w-[150px] whitespace-nowrap px-3 py-2 text-left font-medium">
                 <Tooltip content={t('telemetry.columnHint')}>
-                  <span className="border-b border-dotted border-stroke-subtle pb-px">
+                  <span className="underline decoration-dotted underline-offset-2">
                     {t('telemetry.column', { window })}
                   </span>
                 </Tooltip>

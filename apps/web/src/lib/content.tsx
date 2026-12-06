@@ -137,6 +137,8 @@ export function extractToc(markdown: string): TocItem[] {
 }
 
 export const markdownComponents: React.ComponentProps<typeof ReactMarkdown>['components'] = {
+  // §4 禁止 <hr>:Markdown 的 --- 不画线,靠段落间距分层
+  hr: () => null,
   h2: ({ children }: { children?: React.ReactNode }) => {
     const text = String(children ?? '')
     return (

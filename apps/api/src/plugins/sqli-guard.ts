@@ -73,6 +73,9 @@ const AI_FREEFORM_PATHS = new Set([
   '/v1/completions',
   '/v1/messages',
   '/v1/embeddings',
+  // 2026-12-06:Codex CLI 走 Responses 协议,系统提示里天然含 `; select …` 形态的代码段,
+  // 与 /v1/chat/completions 同属"交给 LLM 的自由文本",不拼 SQL —— 漏登记会被误杀成 400。
+  '/v1/responses',
   // CLI 实际走的是这条(Fastify 日志 path=/api/ai/chat/stream,不是 /v1/…);
   // 只加这一条,不放大到整个 /api/ai/ 前缀。
   '/api/ai/chat/stream',

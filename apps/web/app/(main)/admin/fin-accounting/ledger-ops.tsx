@@ -203,7 +203,7 @@ export function LedgerOpsCard({ ledgers }: { ledgers: FinLedger[] }) {
                   </thead>
                   <tbody>
                     {accounts.map((a) => (
-                      <tr key={a.code} className="border-t border-stroke-subtle">
+                      <tr key={a.code} className="even:bg-muted/30">
                         <td className={`${td} font-mono`}>{a.code}</td>
                         <td className={td}>{a.name}</td>
                         <td className={td}>{a.category}</td>

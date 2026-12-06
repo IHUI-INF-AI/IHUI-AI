@@ -128,7 +128,7 @@ export function WechatClawbotSection() {
 
       {error ? <p className="text-size-caption text-destructive">{error}</p> : null}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t border-stroke-subtle pt-2">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-2">
         <p className="text-size-caption text-muted-foreground">{t('wechatClawbotNote')}</p>
         <Button variant="outline" size="sm" asChild>
           <Link href="/openclaw">

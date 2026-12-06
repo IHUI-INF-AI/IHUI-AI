@@ -10,9 +10,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentChatMessage, AgentChatScreenProps } from '../../types'
 
 import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 流式回复的临时气泡 id:不参与服务端 id 空间,仅供 FlatList keyExtractor 稳定 */
 const PENDING_MESSAGE_ID = '__streaming_assistant__'
@@ -80,13 +79,13 @@ export function AgentChatScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title} numberOfLines={1}>
-          {title}
-        </Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={title}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <FlatList
         ref={(r) => {
           listRef.current = r
@@ -152,7 +151,7 @@ export function AgentChatScreen({
           )}
         </View>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
@@ -163,13 +162,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       // 2026-12-05:横向内距不再压在容器上,下放到 header/list/inputRow ——
       // 宿主注入的 InputArea 自带 10 的内距,叠在容器 12 上会把卡片挤窄一圈。
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginBottom: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['sm-loose'],
     },
     title: {
       flex: 1,

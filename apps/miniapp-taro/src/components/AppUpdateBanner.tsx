@@ -92,7 +92,6 @@ export function AppUpdateBanner() {
     gap: 10,
     padding: '12px 16px',
     backgroundColor: 'var(--color-card)',
-    borderBottom: '1px solid var(--color-border-medium)',
     boxShadow: '0 2px 10px rgba(0, 0, 0, 0.1)',
     transform: entered && !closing ? 'translateY(0)' : 'translateY(-110%)',
     transition: `transform ${SLIDE_MS}ms ease`,

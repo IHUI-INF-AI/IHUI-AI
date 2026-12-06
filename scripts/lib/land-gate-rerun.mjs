@@ -174,10 +174,18 @@ const TS_EXTS = ['.ts', '.tsx']
  * 单双引号两种形态都认(gate-registry-insert 头注②的教训:按单引号解析的判据对双引号形态隐身)。
  * 解析不出来的条目(非对象元素)跳过不猜。
  */
-export function parseGateRegistry(text) {
+/**
+ * 解析注册表门集。
+ *
+ * `arrayName` 默认 `checks`(提交通道)。2026-12-06 现读:runner 还有第二个门集
+ * `pushGateChecks`(推送通道,280/325/326 等机器状态门已搬进其中)—— 只认第一个数组会
+ * 把"三枚结构性豁免"读成"豁免集为空"(T16b 假红)。两集合语义不同(推送档射程由 pre-push
+ * 自带,不靠 stagedTriggers 声明),调用方按需分别解析,不合并判定。
+ */
+export function parseGateRegistry(text, arrayName = 'checks') {
   const src = String(text ?? '')
-  const start = src.indexOf('const checks = [')
-  if (start < 0) return { entries: [], error: 'registry-array-missing' }
+  const start = src.indexOf(`const ${arrayName} = [`)
+  if (start < 0) return { entries: [], error: `registry-array-missing:${arrayName}` }
   let i = src.indexOf('[', start)
   const entries = []
   let depth = 0

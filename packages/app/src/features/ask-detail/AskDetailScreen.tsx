@@ -10,6 +10,8 @@ import type { AskDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 问答详情共享屏 — props 注入式跨端组件 */
@@ -46,39 +48,46 @@ export function AskDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{item.title}</Text>
-      <View style={styles.metaRow}>
-        <Text style={styles.author}>{item.author}</Text>
-        <Text style={styles.meta}>
-          {t('askDetail.views', { count: item.views })} · {item.createdAt}
+    <GlassPage
+      header={
+        <GlassPage.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{item.title}</Text>
+        </GlassPage.Header>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.metaRow}>
+          <Text style={styles.author}>{item.author}</Text>
+          <Text style={styles.meta}>
+            {t('askDetail.views', { count: item.views })} · {item.createdAt}
+          </Text>
+        </View>
+        <Text style={styles.content}>{item.content}</Text>
+        <Text style={styles.sectionTitle}>
+          {t('askDetail.answers', { count: item.answers.length })}
         </Text>
-      </View>
-      <Text style={styles.content}>{item.content}</Text>
-      <Text style={styles.sectionTitle}>
-        {t('askDetail.answers', { count: item.answers.length })}
-      </Text>
-      {item.answers.length === 0 ? (
-        <Text style={styles.muted}>{t('askDetail.empty')}</Text>
-      ) : (
-        item.answers.map((a) => (
-          <View key={a.id} style={[styles.answer, a.isAccepted && styles.accepted]}>
-            <View style={styles.answerHead}>
-              <Text style={styles.author}>{a.author}</Text>
-              {a.isAccepted ? (
-                <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-                  <Check size={12} color={tk.success.deepText} strokeWidth={3} />
-                  <Text style={styles.acceptedTag}>{t('askDetail.accepted')}</Text>
-                </View>
-              ) : null}
+        {item.answers.length === 0 ? (
+          <Text style={styles.muted}>{t('askDetail.empty')}</Text>
+        ) : (
+          item.answers.map((a) => (
+            <View key={a.id} style={[styles.answer, a.isAccepted && styles.accepted]}>
+              <View style={styles.answerHead}>
+                <Text style={styles.author}>{a.author}</Text>
+                {a.isAccepted ? (
+                  <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                    <Check size={12} color={tk.success.deepText} strokeWidth={3} />
+                    <Text style={styles.acceptedTag}>{t('askDetail.accepted')}</Text>
+                  </View>
+                ) : null}
+              </View>
+              <Text style={styles.answerContent}>{a.content}</Text>
+              <Text style={styles.meta}>{a.createdAt}</Text>
             </View>
-            <Text style={styles.answerContent}>{a.content}</Text>
-            <Text style={styles.meta}>{a.createdAt}</Text>
-          </View>
-        ))
-      )}
-    </ScrollView>
+          ))
+        )}
+      </ScrollView>
+    </GlassPage>
   )
 }
 

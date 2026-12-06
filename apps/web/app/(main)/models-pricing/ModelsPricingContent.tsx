@@ -22,6 +22,7 @@ import {
 } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 import { fetchApi } from '@/lib/api'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { formatFrom } from '@/lib/display-currency'
 
 interface RegionPricing {
@@ -183,8 +184,15 @@ export function ModelsPricingContent(): React.JSX.Element {
             {(error as Error).message}
           </div>
         ) : grouped.length === 0 ? (
-          <div className="rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
-            {keyword.trim() ? `未找到匹配 "${keyword.trim()}" 的模型` : '暂无定价数据'}
+          <div className="flex flex-col items-center gap-3 rounded-md border border-dashed py-8 text-center text-body text-muted-foreground">
+            <span>{keyword.trim() ? `未找到匹配 "${keyword.trim()}" 的模型` : '暂无定价数据'}</span>
+            <AiAssistButton
+              ctx={{
+                channel: keyword.trim() ? 'search' : 'list',
+                errorCode: 'models_pricing.empty',
+                errorText: keyword.trim() || undefined,
+              }}
+            />
           </div>
         ) : (
           grouped.map(([vendor, items]) => (

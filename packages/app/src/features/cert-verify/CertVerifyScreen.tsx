@@ -9,6 +9,8 @@ import type { CertVerifyScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /** 证书验证共享屏 — props 注入式跨端组件 */
@@ -31,65 +33,74 @@ export function CertVerifyScreen({
   const canSubmit = certNo.trim().length > 0 && !loading
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('certVerify.title')}</Text>
-      <Text style={styles.label}>{t('certVerify.certNo')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={certNo}
-        onChangeText={setCertNo}
-        placeholder={t('certVerify.placeholder')}
-        placeholderTextColor={tk.text.secondary}
-        returnKeyType="search"
-        onSubmitEditing={() => canSubmit && onVerify(certNo.trim())}
-      />
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.verifyBtn, !canSubmit && styles.btnDisabled]}
-        onPress={() => canSubmit && onVerify(certNo.trim())}
-        disabled={!canSubmit}
-      >
-        <Text style={styles.verifyText}>
-          {loading ? t('common.loading') : t('certVerify.verify')}
-        </Text>
-      </TouchableOpacity>
-      {loading ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {result ? (
-        <View style={[styles.resultCard, result.valid ? styles.validCard : styles.invalidCard]}>
-          <Text style={[styles.resultTitle, result.valid ? styles.validText : styles.invalidText]}>
-            {result.valid ? t('certVerify.valid') : t('certVerify.invalid')}
+    <GlassPage
+      header={
+        <GlassPage.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('certVerify.title')}</Text>
+        </GlassPage.Header>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>{t('certVerify.certNo')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={certNo}
+          onChangeText={setCertNo}
+          placeholder={t('certVerify.placeholder')}
+          placeholderTextColor={tk.text.secondary}
+          returnKeyType="search"
+          onSubmitEditing={() => canSubmit && onVerify(certNo.trim())}
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.verifyBtn, !canSubmit && styles.btnDisabled]}
+          onPress={() => canSubmit && onVerify(certNo.trim())}
+          disabled={!canSubmit}
+        >
+          <Text style={styles.verifyText}>
+            {loading ? t('common.loading') : t('certVerify.verify')}
           </Text>
-          {result.valid ? (
-            <>
-              <Text style={styles.resultName}>{result.title}</Text>
-              {result.certNo ? (
-                <Text style={styles.resultLine}>
-                  {t('certVerify.certNo')}: {result.certNo}
-                </Text>
-              ) : null}
-              {result.holder ? (
-                <Text style={styles.resultLine}>
-                  {t('certVerify.holder')}: {result.holder}
-                </Text>
-              ) : null}
-              {result.issuer ? (
-                <Text style={styles.resultLine}>
-                  {t('certVerify.issuer')}: {result.issuer}
-                </Text>
-              ) : null}
-              {result.issuedAt ? (
-                <Text style={styles.resultLine}>
-                  {t('certVerify.issuedAt')}: {result.issuedAt}
-                </Text>
-              ) : null}
-            </>
-          ) : null}
-        </View>
-      ) : null}
-    </ScrollView>
+        </TouchableOpacity>
+        {loading ? <Text style={styles.muted}>{t('common.loading')}</Text> : null}
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {result ? (
+          <View style={[styles.resultCard, result.valid ? styles.validCard : styles.invalidCard]}>
+            <Text
+              style={[styles.resultTitle, result.valid ? styles.validText : styles.invalidText]}
+            >
+              {result.valid ? t('certVerify.valid') : t('certVerify.invalid')}
+            </Text>
+            {result.valid ? (
+              <>
+                <Text style={styles.resultName}>{result.title}</Text>
+                {result.certNo ? (
+                  <Text style={styles.resultLine}>
+                    {t('certVerify.certNo')}: {result.certNo}
+                  </Text>
+                ) : null}
+                {result.holder ? (
+                  <Text style={styles.resultLine}>
+                    {t('certVerify.holder')}: {result.holder}
+                  </Text>
+                ) : null}
+                {result.issuer ? (
+                  <Text style={styles.resultLine}>
+                    {t('certVerify.issuer')}: {result.issuer}
+                  </Text>
+                ) : null}
+                {result.issuedAt ? (
+                  <Text style={styles.resultLine}>
+                    {t('certVerify.issuedAt')}: {result.issuedAt}
+                  </Text>
+                ) : null}
+              </>
+            ) : null}
+          </View>
+        ) : null}
+      </ScrollView>
+    </GlassPage>
   )
 }
 

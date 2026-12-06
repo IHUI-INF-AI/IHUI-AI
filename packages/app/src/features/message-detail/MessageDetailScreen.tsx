@@ -10,7 +10,7 @@ import type { MessageDetailData, MessageDetailScreenProps } from '@ihui/types'
 
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 消息详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { MessageDetailData, MessageDetailScreenProps }
@@ -37,20 +37,23 @@ export function MessageDetailScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('messageDetail.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onReply}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          disabled={loading || !!error || !message}
-        >
-          <Text style={styles.replyText}>{t('messageDetail.reply')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('messageDetail.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onReply}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            disabled={loading || !!error || !message}
+          >
+            <Text style={styles.replyText}>{t('messageDetail.reply')}</Text>
+          </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error || !message ? (
@@ -74,20 +77,13 @@ export function MessageDetailScreen({
           <Text style={styles.content}>{message.content}</Text>
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

@@ -114,12 +114,6 @@ export function HomePage4Pricing() {
                     : 'relative flex h-full flex-col overflow-hidden rounded-lg border border-border bg-card p-3 shadow-elevation-sm transition-all duration-300 group-hover:bg-primary/5'
                 }
               >
-                {/* 卡片顶部渐变高光(所有卡片 hover 时显现) */}
-                <span className="absolute left-3 right-3 top-0 h-px bg-primary/60 opacity-0 transition-opacity duration-300 group-hover:opacity-100" />
-                {/* 推荐计划专属:顶部强光晕 */}
-                {isRecommended && (
-                  <span className="absolute left-3 right-3 top-0 h-0.5 bg-primary opacity-80" />
-                )}
                 {isRecommended && (
                   <div className="absolute right-2 top-2 z-10">
                     {/* 推荐角标是双色系装饰渐变,其前景与 from-primary 同步反转、两态 ≥15:1 无缺陷;

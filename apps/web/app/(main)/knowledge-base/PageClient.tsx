@@ -4,17 +4,32 @@
 
 'use client'
 
+/**
+ * 知识库列表页 — 承载器。
+ *
+ * 渲染体走共享屏 KnowledgeBaseListScreen(与 RN / 小程序同一份):横滑分类 chips + 搜索 + 卡片列表
+ * + 上拉加载更多。本端只保留取数与平台门:listKnowledgeBases / getKnowledgeBaseCategories 取数、
+ * 登录态门(AuthGatePrompt 是 Web 平台特有)、路由跳转。
+ *
+ * 形态与旧页的差异:旧页是桌面左侧分类栏 + 底部分页按钮(10 条/页);共享屏统一为移动形态
+ * (横滑 chips + 无限加载,20 条/批),信息项(title/summary/分类/作者/日期)一项不少。
+ */
+
 import * as React from 'react'
-import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
-import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
-import { BookOpen, Search, FileText, ChevronLeft, ChevronRight, Loader2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+import { Loader2 } from 'lucide-react'
 
 import { getKnowledgeBaseCategories, listKnowledgeBases } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Input } from '@ihui/ui-react'
+import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AuthGatePrompt } from '@/components/common'
+import {
+  KnowledgeBaseListScreen,
+  type KnowledgeBaseCategoryItem,
+  type KnowledgeBaseListItem,
+} from '@ihui/rn-app/pilot'
+
+const PAGE_SIZE = 20
 
 interface KBCategory {
   id: string
@@ -28,8 +43,7 @@ interface KBArticle {
   summary?: string | null
   categoryName?: string | null
   authorName?: string | null
-  viewCount: number
-  updatedAt: string
+  updatedAt?: string | null
 }
 
 interface KBListData {
@@ -37,208 +51,143 @@ interface KBListData {
   total: number
 }
 
-const PAGE_SIZE = 10
+function toItem(a: KBArticle): KnowledgeBaseListItem {
+  return {
+    id: a.id,
+    title: a.title,
+    summary: a.summary ?? null,
+    categoryName: a.categoryName ?? null,
+    authorName: a.authorName ?? null,
+    updatedAt: a.updatedAt ?? null,
+  }
+}
 
 export default function KnowledgeBasePageClient() {
-  const locale = useLocale()
-  const t = useTranslations('knowledgeBase.list')
-  const tKb = useTranslations('knowledgeBase')
+  const router = useRouter()
+  const t = useTranslations('knowledgeBase')
+  const tList = useTranslations('knowledgeBase.list')
   const tCommon = useTranslations('common')
-  // 2026-10-15 登录态门(与 /chat/favorites、签到助手同型):未就绪/未登录不发注定 401 的查询
   const tGate = useTranslations('chatHistory')
   const { ready, allow } = useAuthGate()
+
   const [search, setSearch] = React.useState('')
-  const [debounced, setDebounced] = React.useState('')
-  const [categoryId, setCategoryId] = React.useState<string>('all')
+  const [categoryId, setCategoryId] = React.useState('all')
+  const [items, setItems] = React.useState<KnowledgeBaseListItem[]>([])
+  const [categories, setCategories] = React.useState<KnowledgeBaseCategoryItem[]>([])
+  const [total, setTotal] = React.useState(0)
   const [page, setPage] = React.useState(1)
+  const [loading, setLoading] = React.useState(true)
+  const [refreshing, setRefreshing] = React.useState(false)
+  const [loadingMore, setLoadingMore] = React.useState(false)
+  const [error, setError] = React.useState('')
+
+  // 分类只在登录态就绪后取一次;取不到不阻塞列表(分类 chips 只剩「全部」)
+  React.useEffect(() => {
+    if (!allow) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const res = await getKnowledgeBaseCategories<KBCategory>()
+        if (cancelled || !res.success) return
+        setCategories(
+          (res.data.list ?? []).map((c) => ({ id: c.id, name: c.name, count: c.count ?? 0 })),
+        )
+      } catch {
+        // 分类失败静默:列表本身仍可用
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [allow])
+
+  const load = React.useCallback(
+    async (targetPage: number, mode: 'first' | 'refresh' | 'more') => {
+      if (mode === 'first') setLoading(true)
+      if (mode === 'refresh') setRefreshing(true)
+      if (mode === 'more') setLoadingMore(true)
+      setError('')
+      try {
+        const res = await listKnowledgeBases({
+          page: targetPage,
+          pageSize: PAGE_SIZE,
+          ...(categoryId !== 'all' ? { categoryId } : {}),
+          ...(search ? { search } : {}),
+        })
+        if (!res.success) throw new Error(res.error || 'loadFailed')
+        const data = res.data as KBListData
+        const next = (data.list ?? []).map(toItem)
+        setTotal(data.total ?? 0)
+        setPage(targetPage)
+        setItems((prev) => (mode === 'more' ? [...prev, ...next] : next))
+      } catch (e) {
+        setError((e as Error).message)
+        if (mode !== 'more') setItems([])
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
+        setLoadingMore(false)
+      }
+    },
+    [categoryId, search],
+  )
 
   React.useEffect(() => {
-    const tm = setTimeout(() => {
-      setDebounced(search)
-      setPage(1)
-    }, 300)
-    return () => clearTimeout(tm)
-  }, [search])
+    if (!allow) return
+    void load(1, 'first')
+  }, [allow, load])
 
-  const { data: categories = [] } = useQuery({
-    queryKey: ['kb', 'categories'],
-    enabled: allow,
-    queryFn: async () => {
-      const res = await getKnowledgeBaseCategories<KBCategory>()
-      if (!res.success) throw new Error(res.error || tCommon('loadFailed'))
-      return res.data.list ?? []
-    },
-  })
+  const hasMore = items.length < total
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['kb', 'list', debounced, categoryId, page],
-    enabled: allow,
-    queryFn: async (): Promise<KBListData> => {
-      const res = await listKnowledgeBases({
-        page,
-        pageSize: PAGE_SIZE,
-        ...(categoryId !== 'all' ? { categoryId } : {}),
-        ...(debounced ? { search: debounced } : {}),
-      })
-      if (!res.success) throw new Error(res.error || tCommon('loadFailed'))
-      return res.data
-    },
-  })
-
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+  if (!ready) {
+    return (
+      <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {tCommon('loading')}
+      </div>
+    )
   }
 
-  const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-  const items = data?.list ?? []
+  if (!allow) {
+    return (
+      <div className="px-4 py-6">
+        <AuthGatePrompt message={tGate('loginRequired')} />
+      </div>
+    )
+  }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
-      <header className="space-y-1">
-        <div className="flex items-center gap-2">
-          <BookOpen className="h-6 w-6 text-primary" />
-          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-            {t('title')}
-          </h1>
-        </div>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
-      </header>
-
-      <div className="flex flex-col gap-6 min-[1024px]:flex-row">
-        <aside className="w-full shrink-0 min-[1024px]:w-52">
-          <div className="space-y-1 rounded-lg border p-2">
-            <button
-              type="button"
-              onClick={() => {
-                setCategoryId('all')
-                setPage(1)
-              }}
-              className={cn(
-                'flex w-full items-center justify-between rounded-md px-3 py-2 text-body transition-colors',
-                categoryId === 'all'
-                  ? 'bg-primary/10 font-medium text-primary'
-                  : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-              )}
-            >
-              <span>{t('allCategories')}</span>
-              <span className="text-label opacity-70">{total}</span>
-            </button>
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => {
-                  setCategoryId(c.id)
-                  setPage(1)
-                }}
-                className={cn(
-                  'flex w-full items-center justify-between rounded-md px-3 py-2 text-body transition-colors',
-                  categoryId === c.id
-                    ? 'bg-primary/10 font-medium text-primary'
-                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
-                )}
-              >
-                <span className="truncate">{c.name}</span>
-                {typeof c.count === 'number' && (
-                  <span className="text-label opacity-70">{c.count}</span>
-                )}
-              </button>
-            ))}
-          </div>
-        </aside>
-
-        <div className="min-w-0 flex-1 space-y-4">
-          <div className="relative w-full max-w-md">
-            <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-            <Input
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder={tKb('searchPlaceholder')}
-              className="h-9 pl-8"
-            />
-          </div>
-
-          {!ready ? (
-            // 登录态确认中 ≠ 未登录:bootstrap 静默刷新还没跑完时就显「请先登录」,
-            // 已登录用户会误判被踢出(与签到助手 HEAD 三态同型,2026-10-15 改判)。
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              {tCommon('loading')}
-            </div>
-          ) : !allow ? (
-            <AuthGatePrompt message={tGate('loginRequired')} />
-          ) : isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              {tCommon('loading')}
-            </div>
-          ) : error ? (
-            <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-              {(error as Error).message}
-            </div>
-          ) : items.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-              <FileText className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('empty')}</p>
-            </div>
-          ) : (
-            <div className="space-y-3">
-              {items.map((item) => (
-                <Link key={item.id} href={`/knowledge-base/${item.id}`} className="block">
-                  <Card className="transition-colors hover:bg-accent/50">
-                    <CardHeader className="pb-2">
-                      <CardTitle className="text-base">{item.title}</CardTitle>
-                      {item.summary && (
-                        <CardDescription className="line-clamp-2">{item.summary}</CardDescription>
-                      )}
-                    </CardHeader>
-                    <CardFooter className="justify-between text-label text-muted-foreground">
-                      <div className="flex items-center gap-3">
-                        {item.categoryName && (
-                          <span className="rounded bg-muted px-1.5 py-0.5">
-                            {item.categoryName}
-                          </span>
-                        )}
-                        {item.authorName && <span>{item.authorName}</span>}
-                      </div>
-                      <span>{fmt(item.updatedAt)}</span>
-                    </CardFooter>
-                  </Card>
-                </Link>
-              ))}
-            </div>
-          )}
-
-          {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-                className="inline-flex items-center rounded-md border border-input px-2.5 py-1 text-body transition-colors hover:bg-accent disabled:opacity-40"
-              >
-                <ChevronLeft className="h-4 w-4" />
-              </button>
-              <span className="text-body text-muted-foreground">
-                {page} / {totalPages}
-              </span>
-              <button
-                type="button"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-                className="inline-flex items-center rounded-md border border-input px-2.5 py-1 text-body transition-colors hover:bg-accent disabled:opacity-40"
-              >
-                <ChevronRight className="h-4 w-4" />
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-    </div>
+    <KnowledgeBaseListScreen
+      t={t}
+      titleText={tList('title')}
+      subtitleText={tList('subtitle')}
+      items={items}
+      categories={categories}
+      activeCategoryId={categoryId}
+      search={search}
+      total={total}
+      loading={loading}
+      refreshing={refreshing}
+      loadingMore={loadingMore}
+      hasMore={hasMore}
+      error={error}
+      onBack={() => router.back()}
+      onSelect={(item) => router.push(`/knowledge-base/${item.id}`)}
+      onCategoryChange={(next) => {
+        setCategoryId(next)
+        setItems([])
+        setTotal(0)
+      }}
+      onSearchChange={(next) => {
+        setSearch(next)
+        setItems([])
+        setTotal(0)
+      }}
+      onRefresh={() => void load(1, 'refresh')}
+      onRetry={() => void load(1, 'first')}
+      onLoadMore={() => {
+        if (hasMore && !loadingMore && !loading) void load(page + 1, 'more')
+      }}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

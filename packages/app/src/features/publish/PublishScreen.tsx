@@ -19,6 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -183,15 +184,18 @@ export function PublishScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={t('publish.title')}
-        onBack={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        styles={styles}
-      />
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <Header
+          title={t('publish.title')}
+          onBack={onBack}
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+        />
+      }
+    >
       {/* 统计条:总数 / 成功 / 失败 / 成功率(服务端时间窗聚合,对齐 web StatsCards) */}
       <View style={styles.statsRow}>
         <View style={[styles.statCard, { backgroundColor: tk.surface.muted }]}>
@@ -305,7 +309,7 @@ export function PublishScreen({
                         onPress={() => onRetryTask(item)}
                         disabled={busy}
                         accessibilityRole="button"
-                        accessibilityLabel={t('publish.history.tryAgain')}
+                        accessibilityLabel={t('publish.history.retry')}
                       >
                         {({ pressed }) => (
                           <View
@@ -316,7 +320,7 @@ export function PublishScreen({
                             ]}
                           >
                             <Text style={styles.actionBtnPrimaryText}>
-                              {t('publish.history.tryAgain')}
+                              {t('publish.history.retry')}
                             </Text>
                           </View>
                         )}
@@ -329,7 +333,7 @@ export function PublishScreen({
           }}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
@@ -349,13 +353,11 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
+      <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </View>
+    </GlassPage.Header>
   )
 }
 

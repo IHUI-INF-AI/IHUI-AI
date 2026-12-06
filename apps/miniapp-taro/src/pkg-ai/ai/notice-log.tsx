@@ -56,7 +56,6 @@ export function NoticeLog({ notices }: { notices: readonly ChatNotice[] }): Reac
         marginLeft: rpx(taroSpacing.md),
         marginRight: rpx(taroSpacing.md),
         paddingTop: rpx(16),
-        borderTop: `${rpx(1)} solid var(--color-border)`,
       }}
     >
       {notices.map((n) => (

@@ -611,7 +611,7 @@ export function TaskDetail({
           {t('technicalDetails')}
           <ChevronDown className="ml-auto h-3.5 w-3.5 text-muted-foreground transition-transform group-open:rotate-180" />
         </summary>
-        <div className="space-y-2 border-t border-border px-4 py-3 text-caption">
+        <div className="space-y-2 px-4 py-3 text-caption">
           <div className="flex items-start gap-2">
             <span className="w-20 shrink-0 text-muted-foreground">{t('taskIdLabel')}</span>
             <span className="min-w-0 break-all font-mono">{task.taskId}</span>

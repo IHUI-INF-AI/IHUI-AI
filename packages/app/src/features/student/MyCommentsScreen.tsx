@@ -18,7 +18,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
 import { ListPager } from './ListPager'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface MyCommentItem {
   id: string
@@ -42,6 +42,8 @@ export interface MyCommentsScreenProps {
   onDelete?: (comment: MyCommentItem) => void
   deleting?: boolean
   onRefresh?: () => void
+  /** 点行主体(打开评论所属目标)。web 用目标路由跳转;不传则行不可点。 */
+  onPressItem?: (comment: MyCommentItem) => void
 }
 
 const TARGET_ICONS: Record<string, LucideIcon> = {
@@ -80,21 +82,21 @@ export function MyCommentsScreen({
   onDelete,
   deleting = false,
   onRefresh,
+  onPressItem,
 }: MyCommentsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('myCommentsPage.title')}</Text>
-    </GlassHeader>
+      <Text>{t('myCommentsPage.title')}</Text>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
@@ -109,13 +111,12 @@ export function MyCommentsScreen({
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{t('myCommentsPage.title')}</Text>
@@ -143,7 +144,14 @@ export function MyCommentsScreen({
                   key={comment.id}
                   style={[styles.row, idx === items.length - 1 ? { borderBottomWidth: 0 } : null]}
                 >
-                  <View style={styles.rowMain}>
+                  <TouchableOpacity
+                    style={styles.rowMain}
+                    activeOpacity={0.85}
+                    disabled={!onPressItem}
+                    accessibilityRole={onPressItem ? 'button' : undefined}
+                    accessibilityLabel={onPressItem ? (comment.targetTitle ?? typeLabel) : undefined}
+                    onPress={() => onPressItem?.(comment)}
+                  >
                     <View
                       style={{
                         flexDirection: 'row',
@@ -163,7 +171,7 @@ export function MyCommentsScreen({
                       </Text>
                       <Text style={styles.rowSub}>{formatDate(comment.createdAt)}</Text>
                     </View>
-                  </View>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.iconBtn}
                     activeOpacity={0.85}
@@ -188,7 +196,7 @@ export function MyCommentsScreen({
           styles={styles}
         />
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

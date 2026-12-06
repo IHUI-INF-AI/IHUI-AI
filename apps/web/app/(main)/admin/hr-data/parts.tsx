@@ -138,7 +138,7 @@ export function BatchDetail({
             </table>
           </div>
 
-          <div className="flex items-center gap-2 border-t pt-2">
+          <div className="flex items-center gap-2 pt-2">
             <HasPermi code={IMPORT_PERM}>
               <Button size="sm" disabled={confirming || unresolved.length > 0} onClick={onConfirm}>
                 {t('confirmWrite')}
@@ -171,7 +171,7 @@ function RowItem({
     row.matchStatus === 'matched' ? 'ok' : row.matchStatus === 'conflict' ? 'danger' : 'warn'
   const diffs = row.diffDetail ?? []
   return (
-    <tr className="border-t align-top">
+    <tr className="align-top even:bg-muted/30">
       <td className="px-2 py-1">{row.rowNumber}</td>
       <td className="px-2 py-1">{row.employeeNo ?? '-'}</td>
       <td className="px-2 py-1">
@@ -309,7 +309,7 @@ export function SettleTab({
           </thead>
           <tbody>
             {rows.map((r) => (
-              <tr key={r.id} className="border-t">
+              <tr key={r.id} className="even:bg-muted/30">
                 <td className="px-2 py-1">{r.employeeNo ?? '-'}</td>
                 <td className="px-2 py-1">{r.employeeName ?? '-'}</td>
                 <td className="px-2 py-1">{r.scheduledDays}</td>
@@ -436,7 +436,7 @@ export function PayrollTab({
             </thead>
             <tbody>
               {rows.map((r, i) => (
-                <tr key={i} className="border-t">
+                <tr key={i} className="even:bg-muted/30">
                   <td className="px-2 py-1">{r.employeeNo ?? '-'}</td>
                   <td className="px-2 py-1">{r.employeeName ?? '-'}</td>
                   <td className="px-2 py-1">{r.grossPay}</td>

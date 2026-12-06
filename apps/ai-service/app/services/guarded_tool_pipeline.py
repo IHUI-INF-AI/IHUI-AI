@@ -47,7 +47,9 @@ from __future__ import annotations
 import inspect
 import json
 import logging
+import threading
 import time
+from collections import deque
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any
@@ -64,6 +66,7 @@ from .tool_budget_governor import (
     tool_budget_governor as _default_budget_gov,
 )
 from .tool_cost_accounting import aggregate_run as _default_cost_accounting
+from .tool_dependency_graph import detect_loop, is_write_tool
 from .tool_input_scanner import scan_tool_args as _default_input_scanner
 
 logger = logging.getLogger(__name__)
@@ -77,6 +80,9 @@ ERROR_TOOL_ERROR = "tool_error"
 ERROR_RECORD_FAILED = "record_failed"
 ERROR_COST_FAILED = "cost_failed"
 ERROR_RELEASE_FAILED = "release_failed"
+# 循环守卫(2026-12-06):同一写工具以相同参数连续出现三次 → 模型在原地打转。
+# 独立错误码,调用方可只对这一类失败做"提示换参数/结束"的软处理,不与注入/预算并桶。
+ERROR_LOOP_DETECTED = "tool_loop_detected"
 # 逆向判据聚合(round8/9 那族判据的**生产接线**):阻断码刻意独立,不与 scan/injection 并桶,
 # 便于调用方分辨「是静态准入判据拦的,还是注入扫描拦的」。
 ERROR_GATE_BLOCKED = "gate_suite_blocked"
@@ -84,6 +90,7 @@ ERROR_GATE_BLOCKED = "gate_suite_blocked"
 # Stage names (used in errors[].stage and stage_timings_ms)
 STAGE_PROMPT = "prompt_guard"
 STAGE_INPUT = "input_scan"
+STAGE_LOOP = "loop_guard"
 STAGE_GATE = "gate_suite"
 STAGE_BUDGET = "budget"
 STAGE_FN = "fn"
@@ -242,6 +249,8 @@ class GuardedToolPipeline:
         guard_enabled: bool = False,
         record_enabled: bool = False,
         gate_suite: Callable[..., dict[str, Any]] | None = None,
+        loop_guard_enabled: bool = True,
+        loop_threshold: int = 3,
     ) -> None:
         # Injectable dependencies (fall back to each service's default singleton/function)
         self.prompt_guard: Callable[..., dict[str, Any]] = (
@@ -266,6 +275,13 @@ class GuardedToolPipeline:
         self.scan_enabled = bool(scan_enabled)
         self.guard_enabled = bool(guard_enabled)
         self.record_enabled = bool(record_enabled)
+        # 循环守卫:默认开,只对写工具生效(读工具轮询同参是正常用法)。
+        # 与上面三档"默认 OFF"不同,这里默认 ON 的理由:它只在"同一写工具 + 完全相同
+        # 参数连续三次"时触发,正常业务参数必然变化;不开等于让模型把轮次预算烧在死循环上。
+        self.loop_guard_enabled = bool(loop_guard_enabled)
+        self.loop_threshold = max(2, int(loop_threshold))
+        self._loop_history: dict[str, deque[tuple[str, str]]] = {}
+        self._loop_lock = threading.Lock()
         # 判据聚合入口:显式注入优先,None 则首次用到时惰性解析(见 _resolve_gate_suite)。
         self.gate_suite = gate_suite
 
@@ -576,6 +592,11 @@ class GuardedToolPipeline:
             prompt_policy=prompt_policy, scan_flags=scan_flags,
             session_id=session_id, gate_request=gate_request, gate_policy=gate_policy,
         )
+        if pre.ok:
+            loop_error = self._loop_blocked(run_id, tool_name, args)
+            if loop_error is not None:
+                pre.ok = False
+                pre.errors = [*pre.errors, loop_error]
         if not pre.ok:
             return self._from_pre(pre)
 
@@ -630,6 +651,11 @@ class GuardedToolPipeline:
             prompt_policy=prompt_policy, scan_flags=scan_flags,
             session_id=session_id, gate_request=gate_request, gate_policy=gate_policy,
         )
+        if pre.ok:
+            loop_error = self._loop_blocked(run_id, tool_name, args)
+            if loop_error is not None:
+                pre.ok = False
+                pre.errors = [*pre.errors, loop_error]
         if not pre.ok:
             return self._from_pre(pre)
 
@@ -696,6 +722,45 @@ class GuardedToolPipeline:
 
     # ---------------- Internals ----------------
 
+    @staticmethod
+    def _args_signature(args: dict[str, Any] | None) -> str:
+        """参数签名：sort_keys 消除 dict 顺序噪声，default=str 兜住非 JSON 值。"""
+        try:
+            return json.dumps(args or {}, sort_keys=True, ensure_ascii=False, default=str)
+        except Exception:
+            return str(args)
+
+    def _loop_blocked(
+        self, run_id: str, tool_name: str, args: dict[str, Any]
+    ) -> PipelineError | None:
+        """同一写工具以相同参数连续出现 ``loop_threshold`` 次 → 阻断本次执行。
+
+        只拦写工具:``bg_task_status`` / ``terminal_read`` 这类读工具的连续同参调用
+        是轮询,拦了就是误伤。命中后清空该 run 的历史,避免后续调用被同一段历史反复判红。
+        """
+        if not self.loop_guard_enabled or not is_write_tool(tool_name):
+            return None
+        signature = self._args_signature(args)
+        with self._loop_lock:
+            history = self._loop_history.get(run_id)
+            if history is None:
+                # 长跑进程防堆积:运行数超上限就丢最旧的一半。
+                if len(self._loop_history) >= 1024:
+                    for key in list(self._loop_history)[:512]:
+                        self._loop_history.pop(key, None)
+                history = deque(maxlen=8)
+                self._loop_history[run_id] = history
+            history.append((tool_name, signature))
+            report = detect_loop(list(history), self.loop_threshold)
+            if not report.detected:
+                return None
+            history.clear()
+        return PipelineError(
+            STAGE_LOOP,
+            ERROR_LOOP_DETECTED,
+            f"{tool_name} 已连续 {report.count} 次以相同参数调用;请更换参数、换用其他工具或直接结束任务。",
+        )
+
     def _setup(
         self, tool_name: str, args: dict[str, Any] | None, run_id: str, recorder: Any,
         budget: Any, session_id: str | None = None, **kw: Any,
@@ -761,8 +826,10 @@ __all__ = [
     "ERROR_COST_FAILED",
     "ERROR_RELEASE_FAILED",
     "ERROR_GATE_BLOCKED",
+    "ERROR_LOOP_DETECTED",
     "STAGE_PROMPT",
     "STAGE_INPUT",
+    "STAGE_LOOP",
     "STAGE_GATE",
     "STAGE_BUDGET",
     "STAGE_FN",

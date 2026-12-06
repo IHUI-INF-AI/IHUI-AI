@@ -8,10 +8,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 实名认证共享屏 — props 注入式跨端组件 */
 export type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps }
@@ -42,13 +41,15 @@ export function RealNameAuthScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('realNameAuth.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        title={t('realNameAuth.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
@@ -56,11 +57,13 @@ export function RealNameAuthScreen({
   const showForm = currentStatus !== 'verified' && currentStatus !== 'pending'
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('realNameAuth.title')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={t('realNameAuth.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.statusLabel}>{t('realNameAuth.status')}</Text>
@@ -108,20 +111,13 @@ export function RealNameAuthScreen({
           </View>
         ) : null}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
     card: {

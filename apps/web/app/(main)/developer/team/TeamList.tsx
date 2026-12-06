@@ -12,6 +12,7 @@ import { useConfirm } from '@/hooks/use-confirm'
 import { cn } from '@/lib/utils'
 import { ROLE_CONFIG } from './types'
 import type { TeamMember } from './types'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Props {
   list: TeamMember[]
@@ -33,7 +34,10 @@ export function TeamList({ list, isLoading, dateFmt, removePending, onEdit, onRe
             加载中...
           </div>
         ) : list.length === 0 ? (
-          <p className="py-8 text-center text-body text-muted-foreground">暂无团队成员</p>
+          <div className="flex flex-col items-center gap-2">
+            <p className="py-8 text-center text-body text-muted-foreground">暂无团队成员</p>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'developer.team_empty' }} />
+          </div>
         ) : (
           <div className="space-y-2">
             {list.map((m) => {

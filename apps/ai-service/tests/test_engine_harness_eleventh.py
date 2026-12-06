@@ -262,7 +262,14 @@ async def test_unified_exec_output_stripped_of_ansi(tmp_path):
     py = sys_exec = os.path.normpath(os.sys.executable) if hasattr(os, "sys") else None  # noqa: F841
     import sys as _sys
 
-    cmd = f'"{_sys.executable}" -c "import sys; sys.stdout.write(chr(27)+\'[31mRED\'+chr(27)+\'[0m plain\')"'
+    # 2026-12-06:原命令靠 python -c 现场吐 ANSI,但本机 unified_exec 的持久 cmd
+    # 会话对外部进程的 stdout 捕获不可靠(实测 python 脚本零输出、连文件副作用都
+    # 没发生;--version 又偶发延后到下一次调用才出现)。本用例的判据是"ANSI 在进
+    # 缓冲前被剥离",不该被这条外部进程捕获腿绑死:改成落一个含 ESC 字节的文件,
+    # 用 cmd 内建 type 回显 —— 走的是已被实证可捕获的内建输出通道。
+    payload = tmp_path / "ansi.txt"
+    payload.write_bytes(b"\x1b[31mRED\x1b[0m plain\n")
+    cmd = f'type "{payload}"'
     result = await tool.executor({"command": cmd, "timeoutMs": 15000})
     text = result.get("output") or result.get("newOutput") or ""
     assert "plain" in text

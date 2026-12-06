@@ -44,6 +44,18 @@ interface DeviceRoom {
   height: number | null
   connectedAt: number
   viewers: Set<WebSocket>
+  /**
+   * 多连接（lane）支持（2026-12-06）：被控端可以把视频帧轮转从多条 WS 连接发来，
+   * 服务端按 frameId 重排后再按原协议（9 字节头 + 整帧负载）转给控制端 ——
+   * 这样控制端零改动，而总吞吐能绕开单条 TCP 的带宽时延积。
+   * lanesCount <= 1 时全部走原直通路径，行为与改造前逐字节一致。
+   */
+  lanes: Map<number, WebSocket>
+  lanesCount: number
+  /** frameId -> 整帧（含 9 字节头）与到达时刻；frameId 单调递增，按序 flush */
+  reorder: Map<number, { frame: Buffer; at: number }>
+  nextFrameId: number
+  reorderTimer: ReturnType<typeof setInterval> | null
 }
 
 interface ViewerBinding {
@@ -133,9 +145,74 @@ function forgetDevice(userId: string, room: DeviceRoom): void {
   if (map.size === 0) devicesByUser.delete(userId)
 }
 
+/** 把整帧发给所有控制端（原协议：9 字节头 + 负载），控制端无需感知分片。 */
+function broadcastFrame(room: DeviceRoom, frame: Buffer): void {
+  for (const viewer of room.viewers) {
+    if (viewer.readyState !== 1) continue
+    try {
+      viewer.send(frame, { binary: true })
+    } catch {
+      // 对端正在断开，close 事件会负责清理
+    }
+  }
+}
+
+/** 按 frameId 单调顺序把已到达的整帧排出去。 */
+function flushReorder(room: DeviceRoom): void {
+  for (;;) {
+    const entry = room.reorder.get(room.nextFrameId)
+    if (!entry) return
+    room.reorder.delete(room.nextFrameId)
+    broadcastFrame(room, entry.frame)
+    room.nextFrameId = room.nextFrameId >= 0xffffffff ? 1 : room.nextFrameId + 1
+  }
+}
+
+/** 在途帧超时（丢包/断连）时跳过它，避免整条流被一帧卡死。 */
+function sweepReorder(room: DeviceRoom): void {
+  if (room.reorder.size === 0) return
+  let minId = Number.POSITIVE_INFINITY
+  let minAt = Date.now()
+  for (const [id, entry] of room.reorder) {
+    if (id < minId) {
+      minId = id
+      minAt = entry.at
+    }
+  }
+  if (minId <= room.nextFrameId || Date.now() - minAt <= 2500) return
+  for (const id of [...room.reorder.keys()]) {
+    if (id < minId) room.reorder.delete(id)
+  }
+  room.nextFrameId = minId
+  flushReorder(room)
+}
+
+/** 收到一条 lane 上的整帧：普通帧直通；带分片标记的按 frameId 重排保序。 */
+function handleHostBinary(room: DeviceRoom, data: Buffer): void {
+  // 分片帧标记：9 字节原头的最高位（原协议只用 bit0 表关键帧，bit7 空闲）。
+  // 这样 fMP4 直通帧与被控端多连接帧可以安全共存在同一房间，不靠连接数猜。
+  const tag = data.length > 0 ? data[0] : undefined
+  if (tag === undefined || (tag & 0x80) === 0) {
+    broadcastFrame(room, data)
+    return
+  }
+  // 多连接帧头 = 原 9 字节头（清除标记位）+ frameId(uint32 LE) + 负载
+  if (data.length < 13) return
+  const frameId = data.readUInt32LE(9)
+  if (frameId === 0) return
+  const header = Buffer.from(data.subarray(0, 9))
+  header[0] = (header[0] ?? 0) & 0x7f
+  room.reorder.set(frameId, {
+    frame: Buffer.concat([header, data.subarray(13)]),
+    at: Date.now(),
+  })
+  flushReorder(room)
+}
+
 export const wsRemote: FastifyPluginAsync = async (server) => {
-  // 同一账号允许若干条连接；6 = 一台被控端 + 手机/电脑/平板多个控制端。
-  const limiter = new WsUserConnectionLimiter(6)
+  // 同一账号允许若干条连接。12 = 一台被控端最多 4 条 lane（多连接分片）
+  // + 手机/电脑/平板等多个控制端各一条；纯单连接模式仍只用 2 条。
+  const limiter = new WsUserConnectionLimiter(12)
 
   server.get(
     '/ws/remote',
@@ -153,6 +230,32 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
 
       if (role === 'host') {
         const deviceId = text(query.deviceId, 'default')
+        // lane = 第几条物理连接（0 为主连接），lanes = 本次分了几条
+        const lane = Math.max(0, Math.min(7, Math.trunc(Number(query.lane) || 0)))
+        const lanesCount = Math.max(1, Math.min(8, Math.trunc(Number(query.lanes) || 1)))
+
+        if (lane > 0) {
+          // 分流连接：只登记到已有房间，不新建房间、不重复发配对通知
+          const room = userDeviceMap(userId).get(deviceId)
+          if (!room) {
+            socket.close(4001, '主连接尚未就绪')
+            return
+          }
+          room.lanes.set(lane, socket)
+          socket.on('message', (data: Buffer, isBinary: boolean) => {
+            if (isBinary) handleHostBinary(room, data)
+          })
+          socket.on('close', () => {
+            room.lanes.delete(lane)
+            limiter.release(userId)
+          })
+          socket.on('error', () => {
+            // close 紧随其后，清理只在 close 里做一次
+          })
+          sendJson(socket, { type: 'lane_ready', lane, deviceId })
+          return
+        }
+
         const name = text(query.name, '桌面端')
         const platform = text(query.platform, 'windows')
         const map = userDeviceMap(userId)
@@ -162,6 +265,10 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             prev.socket.close(4000, '同一设备的新连接接管')
           } catch {
             // 旧连接已死
+          }
+          if (prev.reorderTimer) {
+            clearInterval(prev.reorderTimer)
+            prev.reorderTimer = null
           }
         }
         const room: DeviceRoom = {
@@ -173,9 +280,19 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           height: num(query.height),
           connectedAt: Date.now(),
           viewers: prev ? new Set(prev.viewers) : new Set(),
+          lanes: new Map([[0, socket]]),
+          lanesCount,
+          reorder: new Map(),
+          nextFrameId: 1,
+          reorderTimer: null,
+        }
+        if (lanesCount > 1) {
+          const timer = setInterval(() => sweepReorder(room), 1000)
+          ;(timer as { unref?: () => void }).unref?.()
+          room.reorderTimer = timer
         }
         map.set(deviceId, room)
-        sendJson(socket, { type: 'host_ready', viewers: room.viewers.size, deviceId })
+        sendJson(socket, { type: 'host_ready', viewers: room.viewers.size, deviceId, lanes: lanesCount })
         // 已经在等的控制端立刻配过来（否则它们以为对面一直不在，永远不发 start）
         drainPendingViewers(userId, room)
         for (const viewer of room.viewers) {
@@ -184,13 +301,30 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
         if (room.viewers.size > 0) sendJson(socket, { type: 'viewer_joined' })
 
         socket.on('message', (data: Buffer, isBinary: boolean) => {
+          if (isBinary) {
+            handleHostBinary(room, data)
+            return
+          }
           for (const viewer of room.viewers) {
-            if (viewer.readyState === 1) viewer.send(data, { binary: isBinary })
+            if (viewer.readyState === 1) viewer.send(data, { binary: false })
           }
         })
 
         socket.on('close', () => {
           limiter.release(userId)
+          for (const [n, ws] of room.lanes) {
+            try {
+              if (n !== 0 && ws.readyState === 1) ws.close(4000, '主连接已断开')
+            } catch {
+              // 已死
+            }
+          }
+          room.lanes.clear()
+          if (room.reorderTimer) {
+            clearInterval(room.reorderTimer)
+            room.reorderTimer = null
+          }
+          room.reorder.clear()
           forgetDevice(userId, room)
           for (const viewer of room.viewers) {
             sendJson(viewer, { type: 'host_offline', deviceId })

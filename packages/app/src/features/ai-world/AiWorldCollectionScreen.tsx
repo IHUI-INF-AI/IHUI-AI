@@ -21,7 +21,7 @@ import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 收藏/历史列表行 — 由 wrapper 从 GET /api/ai-world/{favorites|history} 的 list 行映射 */
 export interface AiWorldCollectionRow {
@@ -94,16 +94,15 @@ export function AiWorldCollectionScreen({
   const styles = useMemo(() => createAiWorldCollectionStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{title}</Text>
-    </GlassHeader>
+      <Text>{title}</Text>
+    </GlassPage.Header>
   )
 
   if (loginRequiredText) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         {/* EmptyState 的 glyph 只收字符串(共享组件 API),字符当图标违反 §4「图标一律图标库」;
             本态不传 glyph 走默认中性标记 —— 与 web 同态对齐(web 登录门用 AuthGatePrompt,
             内部只有 LogIn 图标,同样没有星/钟)。收藏/历史的身份图标在列表头 hero 行(Icon)。 */}
@@ -113,38 +112,35 @@ export function AiWorldCollectionScreen({
           onAction={onLogin}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   const Icon = variant === 'favorites' ? Star : Clock
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -194,20 +190,13 @@ export function AiWorldCollectionScreen({
           </TouchableOpacity>
         )}
       />
-    </View>
+    </GlassPage>
   )
 }
 
 function createAiWorldCollectionStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     headerTitle: {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -217,7 +206,11 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
     listContent: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.sm },
     hero: { gap: rnSpacing.xs, paddingBottom: rnSpacing.md },
     heroTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    heroTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     rowCard: {
       flexDirection: 'row',
@@ -245,7 +238,11 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     rowBody: { flex: 1, gap: rnSpacing.xs },
-    rowTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    rowTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     rowMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     rowMetaText: { fontSize: rnType.label.size, color: tk.text.medium },
   } satisfies Record<string, ViewStyle | TextStyle>)

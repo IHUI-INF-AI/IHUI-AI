@@ -9,6 +9,8 @@ import type { CertApplyScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /** 证书申请共享屏 — props 注入式跨端组件(wrapper 负责 POST /certificates) */
@@ -31,42 +33,49 @@ export function CertApplyScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('certApply.title')}</Text>
-      <Text style={styles.label}>{t('certApply.name')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={name}
-        onChangeText={onNameChange}
-        placeholder={t('certApply.placeholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      <Text style={styles.label}>{t('certApply.idCard')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={idCard}
-        onChangeText={onIdCardChange}
-        placeholder={t('certApply.placeholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {success ? <Text style={styles.success}>{t('certApply.success')}</Text> : null}
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.submitBtn, submitting && styles.btnDisabled]}
-        onPress={onSubmit}
-        disabled={submitting}
-      >
-        {submitting ? (
-          <ActivityIndicator color={tk.brand.ctaForeground} />
-        ) : (
-          <Text style={styles.submitText}>{t('certApply.submit')}</Text>
-        )}
-      </TouchableOpacity>
-    </ScrollView>
+    <GlassPage
+      header={
+        <GlassPage.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('certApply.title')}</Text>
+        </GlassPage.Header>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.label}>{t('certApply.name')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={name}
+          onChangeText={onNameChange}
+          placeholder={t('certApply.placeholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        <Text style={styles.label}>{t('certApply.idCard')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={idCard}
+          onChangeText={onIdCardChange}
+          placeholder={t('certApply.placeholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        {success ? <Text style={styles.success}>{t('certApply.success')}</Text> : null}
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.submitBtn, submitting && styles.btnDisabled]}
+          onPress={onSubmit}
+          disabled={submitting}
+        >
+          {submitting ? (
+            <ActivityIndicator color={tk.brand.ctaForeground} />
+          ) : (
+            <Text style={styles.submitText}>{t('certApply.submit')}</Text>
+          )}
+        </TouchableOpacity>
+      </ScrollView>
+    </GlassPage>
   )
 }
 

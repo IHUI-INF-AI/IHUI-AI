@@ -54,6 +54,7 @@ import {
   type RelayKeyPoolHealthStatus,
 } from './channels-api'
 import ChannelFormDialog from './ChannelFormDialog'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 const PAGE_SIZE = 10
 
@@ -245,6 +246,7 @@ export default function PageClient() {
             <div className="flex flex-col items-center gap-2 px-4 py-10 text-center">
               <Cable className="h-8 w-8 text-muted-foreground/40" />
               <p className="text-body text-muted-foreground">暂无渠道,点击右上角新建</p>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'models.channels_empty' }} />
               <Button variant="outline" size="sm" onClick={openCreate}>
                 <Plus className="mr-1 h-3.5 w-3.5" />
                 {t('channels.create')}

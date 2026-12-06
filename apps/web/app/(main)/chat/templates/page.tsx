@@ -16,6 +16,7 @@ import { Card, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Template {
   id: string
@@ -133,6 +134,7 @@ export default function ChatTemplatesPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
           <LayoutTemplate className="h-8 w-8 opacity-40" />
           <p className="text-body">暂无模板</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'chat.templates_empty' }} />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">

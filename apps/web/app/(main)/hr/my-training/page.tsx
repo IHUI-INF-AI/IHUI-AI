@@ -91,10 +91,7 @@ export default function MyTrainingPage() {
           </thead>
           <tbody>
             {rows.map((e) => (
-              <tr
-                key={e.id}
-                className="font-[weight:inherit] border-t border-stroke-subtle text-label"
-              >
+              <tr key={e.id} className="font-[weight:inherit] text-label even:bg-muted/30">
                 <td className="px-2 py-1 font-mono">{e.courseId.slice(0, 8)}</td>
                 <td className="px-2 py-1">{e.status}</td>
                 <td className="px-2 py-1 tabular-nums">{e.hoursAtCompletion ?? '-'}</td>

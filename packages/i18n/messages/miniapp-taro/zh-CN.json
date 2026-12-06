@@ -530,6 +530,12 @@
   "error": {
     "network": "网络错误"
   },
+  "network": {
+    "offline": "网络已断开,部分功能不可用",
+    "slow": "网络较慢,响应可能延迟",
+    "serverUnreachable": "暂时连不上服务器,您的网络正常",
+    "probeUnavailable": "暂时无法确认网络状态"
+  },
   "success": {
     "deleted": "删除成功",
     "copied": "已复制"
@@ -5299,7 +5305,22 @@
     "convertResult": "转换结果",
     "convertEmpty": "暂无内容",
     "fileCount": "{count} 个文件",
-    "memberCount": "{count} 位成员"
+    "memberCount": "{count} 位成员",
+    "plan": {
+      "title": "上传失败修复计划",
+      "stepReload": "重载文件列表",
+      "stepReupload": "重新上传「{name}」",
+      "stepRefresh": "刷新文件列表",
+      "run": "执行修复计划",
+      "running": "执行中...",
+      "stepRead": "只读",
+      "stepWrite": "写入",
+      "done": "修复完成",
+      "rolledBack": "已回滚，未留下半截文件",
+      "rollbackFailed": "回滚失败，请手工检查刚上传的文件",
+      "confirmTitle": "执行修复计划？",
+      "confirmDesc": "将依次执行 {count} 个写入步骤，失败会自动回滚；确认继续？"
+    }
   },
   "eduGradeTrend": {
     "allSubjects": "全部科目",
@@ -6288,7 +6309,7 @@
     "channelApi": "接口"
   },
   "studyIndex": {
-    "catDouyin": "抖音运营",
+    "catDouyin": "抖音实战",
     "catPrivate": "私域运营",
     "catContent": "内容创作",
     "catData": "数据分析"

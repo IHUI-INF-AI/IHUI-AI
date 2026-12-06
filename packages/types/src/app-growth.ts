@@ -499,6 +499,15 @@ export interface FollowScreenProps {
   emptyLabel?: string
   /** 是否显示「没有更多了」尾部提示;默认 false */
   showNoMore?: boolean
+  /**
+   * 是否渲染 following/fans 双 tab(默认 true,2026-12-06 增补)。
+   * Web 的「我的关注」是单列列表、没有粉丝页与分页,关掉 tab 才能无损收编,不用为了共享多造一个不存在的页签。
+   */
+  showTabs?: boolean
+  /** 时间列文案格式化(可选;Web 用 Intl.DateTimeFormat 按 locale 出日期,不给则直出 item.followedAt) */
+  metaOf?: (item: FollowUserItem) => string
+  /** 空态下方自定义区(可选;Web 的 AiAssistButton 带诊断/计划两条腿,不是一句文案,故留渲染槽而非文案槽) */
+  renderEmptyExtra?: () => ReactNode
 }
 
 // ============ 批次 26-28(2026-07-29):分销/考试/财务/首页/实名/推广/招募/推荐/团队/视频/权益(12 屏迁移自 mobile-rn) ============
@@ -813,6 +822,11 @@ export interface RecruitmentScreenProps {
 export interface ReferrerInfo {
   referrerName: string | null
   referrerCode: string | null
+  /**
+   * 我的邀请码(可选,2026-12-06 增补):Web 推荐人页有这一行,
+   * 共享屏此前不展示 ⇒ 该页只能整页手抄。给了才渲染。
+   */
+  ownCode?: string | null
 }
 
 /** ReferrerScreen props(平台无关,wrapper 注入数据+回调) */
@@ -828,6 +842,11 @@ export interface ReferrerScreenProps {
   onSubmit: () => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** 「我的邀请码」标签(可选,与 info.ownCode 成对给才渲染;屏内不硬编码文案) */
+  ownCodeLabel?: string
+  /** 加载失败重试(可选,与 retryLabel 成对给才渲染错误卡;info 缺省时才出现,不干扰绑定失败文案) */
+  onRetry?: () => void
+  retryLabel?: string
 }
 
 /** 团队成员状态 */

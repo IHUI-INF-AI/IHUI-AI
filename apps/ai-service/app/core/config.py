@@ -314,7 +314,10 @@ class Settings(BaseSettings):
     # 启用条件(全部满足才压缩):① token_compaction_enabled=True ② 非 stub 模式
     # ③ 不含 tools 参数(保护 function calling) ④ 总 token 数 > token_compaction_min_tokens
     # 压缩失败降级用原 messages(不阻塞主流程),压缩率记录到 LLM_TOKEN_COMPACTION_RATIO metric
-    token_compaction_enabled: bool = False
+    # 2026-12-05 放量第二十五批:默认改 True(纯本地确定性算法,四条件齐备才跑,
+    # 失败/短消息/带 tools 全降级原文);显式 TOKEN_COMPACTION_ENABLED=false 即回滚。
+    # 2026-12-06 恢复:06a863a74 提交整文件覆盖时把本行退回 False,与本台账 default=true 打架。
+    token_compaction_enabled: bool = True
 
     # 2026-09-01 新增:对话完成后自动抽取实体建知识图谱(GraphRAG 闭环)。
     # 默认开启(P1-3 长期记忆自进化):stub 模式(无 LLM key)走关键词 NER 零成本,

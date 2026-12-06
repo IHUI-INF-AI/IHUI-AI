@@ -18531,7 +18531,10 @@
     "search": "を",
     "subtitle": "のなドキュメントとAPIリファレンス",
     "title": "講師チーム",
-    "viewDetail": "View"
+    "viewDetail": "View",
+    "liveNow": "配信中",
+    "unknownLecturer": "不明な講師",
+    "viewCount": "{count} 回視聴"
   },
   "live": {
     "allCategories": "All categories",
@@ -30543,9 +30546,10 @@
   },
   "connectivity": {
     "hostLocalAvailable": "ローカルサービスが利用可能",
-    "deviceOffline": "デバイスがオフライン",
-    "slow": "ネットワークが遅い",
-    "unconfirmed": "未確認"
+    "deviceOffline": "ネットワークが切断されました。一部の機能は使用できません。",
+    "slow": "ネットワークが遅いです。応答が遅れる場合があります。",
+    "serverUnreachable": "現在サーバーに接続できません。ネットワークは正常です。",
+    "probeUnavailable": "現在ネットワーク状態を確認できません。"
   },
   "artifacts": {
     "countSummary": "読み込み {loaded}/{total}",
@@ -32978,7 +32982,10 @@
       "searchEmpty": "一致する結果が見つかりません。別のキーワードをお試しください",
       "uploadFailed": "ファイルのアップロードに失敗しました。サイズ超過か通信断の可能性があります",
       "listServiceError": "リストの読み込みに失敗しました。一時的なサービス不調の可能性があります",
-      "genericUnknown": "予期しない問題が発生しました"
+      "genericUnknown": "予期しない問題が発生しました",
+      "loginSessionExpired": "ログイン状態の有効期限が切れています。再度ログインしてください",
+      "uploadTooLarge": "ファイルサイズが上限を超えています",
+      "listEmptyFiltered": "現在の絞り込み条件が狭すぎて、一致する内容がありません"
     },
     "step": {
       "relogin": "もう一度ログイン",
@@ -32991,7 +32998,9 @@
       "repurchase": "もう一度支払う",
       "shortenQuery": "キーワードを短く簡潔にする",
       "browse": "おすすめコンテンツを見る",
-      "checkFileSize": "ファイルサイズが上限を超えていないか確認"
+      "checkFileSize": "ファイルサイズが上限を超えていないか確認",
+      "compressFile": "ファイルを圧縮またはトリミングしてから再試行してください",
+      "clearFilter": "絞り込み条件をクリアして全体を確認してください"
     },
     "planRun": "修復プランを実行",
     "planConfirmTitle": "修復プランの実行確認",
@@ -33002,7 +33011,8 @@
     "planDone": "完了",
     "planRolledBack": "ロールバック済み",
     "planRollbackFailed": "ロールバック失敗",
-    "planClose": "閉じる"
+    "planClose": "閉じる",
+    "stuckTitle": "{seconds} 秒を超えてもまだ読み込まれていません"
   },
   "plazaMarket": {
     "detailTitle": "募集詳細",
@@ -33028,5 +33038,76 @@
     "trackDesign": "デザイン",
     "trackMarket": "マーケティング",
     "trackOperation": "運営"
+  },
+  "myResourcesPage": {
+    "title": "マイリソース",
+    "subtitle": "アップロードしたリソース",
+    "statusPending": "審査待ち",
+    "statusPublished": "公開済み",
+    "statusOffline": "非公開",
+    "statusRejected": "却下済み"
+  },
+  "myCommentsPage": {
+    "title": "マイコメント",
+    "subtitle": "投稿したコメントとその対象",
+    "targetLabel": "対象",
+    "typeArticle": "記事",
+    "typeNews": "ニュース",
+    "typeResource": "リソース",
+    "typeLesson": "レッスン",
+    "typeAsk": "Q&A"
+  },
+  "myLessonsPage": {
+    "title": "マイコース",
+    "statusInProgress": "学習中",
+    "statusCompleted": "完了",
+    "statusRefunded": "返金済み",
+    "progressLabel": "学習進捗 {value}%"
+  },
+  "studentPage": {
+    "retry": "再試行",
+    "empty": "データがありません",
+    "delete": "削除",
+    "prev": "前へ",
+    "next": "次へ",
+    "pageInfo": "{page} / {total} ページ"
+  },
+  "invitationsPage": {
+    "title": "APIテスト",
+    "subtitle": "のなドキュメントとAPIリファレンス",
+    "generate": "招待コード生成",
+    "myCodes": "マイコード",
+    "invitees": "みユーザー",
+    "loading": "読み込み中...",
+    "emptyCodes": "コードがありません。をクリックして",
+    "emptyInvitees": "みユーザーがいません",
+    "user": "ユーザー",
+    "registeredAt": "登録時間",
+    "reward": "報酬",
+    "rewardValue": "+{inviter} / られる +{invitee} ポイント",
+    "expiresAt": "有効期限",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "statusUnused": "アクティブ",
+    "statusUsed": "使用済み",
+    "statusExpired": "期限切れ",
+    "back": "戻る",
+    "loginRequired": "先にログインしてください",
+    "error": "読み込み失敗"
+  },
+  "learnHomework": {
+    "title": "コース課題",
+    "empty": "課題はありません",
+    "noDeadline": "締切なし",
+    "expired": "締切済み",
+    "submitted": "提出済み",
+    "notSubmitted": "未提出",
+    "answerAction": "回答する",
+    "answerLabel": "あなたの回答",
+    "answerPlaceholder": "回答または添付リンクを入力",
+    "submit": "提出",
+    "submitFailed": "提出に失敗しました",
+    "urlRequired": "回答リンクを入力してください",
+    "deadlineLabel": "締切 {deadline}"
   }
 }

@@ -10,7 +10,7 @@ import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
@@ -53,18 +53,21 @@ export function CouponScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{t('coupon.title')}</Text>
-        <Text style={styles.subtitle}>{t('coupon.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+          <Text style={styles.title}>{t('coupon.title')}</Text>
+          <Text style={styles.subtitle}>{t('coupon.subtitle')}</Text>
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.tabs}>
         {TABS.map((s) => {
           const active = s === activeTab
@@ -148,14 +151,13 @@ export function CouponScreen({
           <Text style={styles.couponCenterText}>{t('coupon.couponCenter')}</Text>
         </TouchableOpacity>
       ) : null}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.heading.size,

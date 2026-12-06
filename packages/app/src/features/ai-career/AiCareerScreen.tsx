@@ -9,7 +9,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiCareerScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
@@ -38,159 +39,162 @@ export function AiCareerScreen({
   onFormatChange,
   onExport,
   exporting = false,
+  titleText,
+  subtitleText,
+  submitLabel,
+  resultTitle,
+  exportLabel,
+  submitDisabled = false,
 }: AiCareerScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <ScrollView
-      style={styles.container}
-      contentContainerStyle={styles.content}
-      keyboardShouldPersistTaps="handled"
+    <GlassPage
+      title={titleText ?? 'AI生涯指导'}
+      onBack={onBack}
+      subtitle={subtitleText ?? '填写孩子学业情况问卷，提交后获取 AI 学业建议'}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
-      <BackChevron
-        onPress={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        style={styles.backBtn}
-      />
-      <View style={styles.header}>
-        <Text style={styles.headerTitle}>AI生涯指导</Text>
-        <Text style={styles.headerSub}>填写孩子学业情况问卷，提交后获取 AI 学业建议</Text>
-      </View>
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.content}
+        keyboardShouldPersistTaps="handled"
+      >
+        {questions.map((q) => (
+          <View
+            key={q.key}
+            style={[styles.questionCard, q.section === 'personality' && styles.personalityCard]}
+          >
+            <Text style={styles.questionTitle}>
+              {q.required ? <Text style={styles.required}>* </Text> : null}
+              {q.title}
+            </Text>
 
-      {questions.map((q) => (
-        <View
-          key={q.key}
-          style={[styles.questionCard, q.section === 'personality' && styles.personalityCard]}
-        >
-          <Text style={styles.questionTitle}>
-            {q.required ? <Text style={styles.required}>* </Text> : null}
-            {q.title}
-          </Text>
-
-          {(q.type === 'choice' || q.type === 'score') && (
-            <View style={q.type === 'score' ? styles.scoreRow : styles.optionsContainer}>
-              {(q.options ?? []).map((opt) => {
-                const active = formData[q.key] === opt.value
-                if (q.type === 'score') {
+            {(q.type === 'choice' || q.type === 'score') && (
+              <View style={q.type === 'score' ? styles.scoreRow : styles.optionsContainer}>
+                {(q.options ?? []).map((opt) => {
+                  const active = formData[q.key] === opt.value
+                  if (q.type === 'score') {
+                    return (
+                      <TouchableOpacity
+                        accessibilityRole="button"
+                        key={opt.value}
+                        style={[styles.scoreItem, active && styles.optionItemActive]}
+                        onPress={() => onSelectOption(q.key, opt.value)}
+                        activeOpacity={0.85}
+                      >
+                        <Text style={[styles.scoreText, active && styles.optionTextActive]}>
+                          {opt.label}
+                        </Text>
+                      </TouchableOpacity>
+                    )
+                  }
                   return (
                     <TouchableOpacity
                       accessibilityRole="button"
                       key={opt.value}
-                      style={[styles.scoreItem, active && styles.optionItemActive]}
+                      style={[styles.optionItem, active && styles.optionItemActive]}
                       onPress={() => onSelectOption(q.key, opt.value)}
                       activeOpacity={0.85}
                     >
-                      <Text style={[styles.scoreText, active && styles.optionTextActive]}>
+                      <Text style={[styles.optionText, active && styles.optionTextActive]}>
                         {opt.label}
                       </Text>
                     </TouchableOpacity>
                   )
-                }
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    key={opt.value}
-                    style={[styles.optionItem, active && styles.optionItemActive]}
-                    onPress={() => onSelectOption(q.key, opt.value)}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={[styles.optionText, active && styles.optionTextActive]}>
-                      {opt.label}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
-          )}
+                })}
+              </View>
+            )}
 
-          {(q.type === 'input' || q.type === 'textarea') && (
-            <TextField
-              colorScheme={colorScheme}
-              style={q.type === 'textarea' ? styles.textareaInput : styles.inputField}
-              value={formData[q.key]}
-              onChangeText={(value) => onInputChange(q.key, value)}
-              placeholder={q.placeholder}
-              placeholderTextColor={tk.text.secondary}
-              maxLength={q.maxLength}
-              multiline={q.type === 'textarea'}
-              textAlignVertical={q.type === 'textarea' ? 'top' : 'center'}
-            />
-          )}
-        </View>
-      ))}
-
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
-
-      <View style={styles.submitContainer}>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.submitBtn}
-          onPress={onSubmit}
-          disabled={submitting}
-          activeOpacity={0.9}
-        >
-          <Text style={styles.submitBtnText}>
-            {submitting ? t('common.submitting') : '提交问卷'}
-          </Text>
-        </TouchableOpacity>
-      </View>
-
-      {result !== undefined || onExport ? (
-        <View style={styles.reportCard}>
-          <View style={styles.reportHeader}>
-            <Text style={styles.reportTitle}>AI 学业建议</Text>
-            {onExport ? (
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={[styles.exportBtn, (!result || exporting) && styles.exportBtnDisabled]}
-                onPress={onExport}
-                disabled={!result || exporting}
-                activeOpacity={0.85}
-              >
-                <Text
-                  style={[
-                    styles.exportBtnText,
-                    (!result || exporting) && styles.exportBtnTextDisabled,
-                  ]}
-                >
-                  {exporting ? t('career.exportingReport') : t('studentPage.exportReport')}
-                </Text>
-              </TouchableOpacity>
-            ) : null}
+            {(q.type === 'input' || q.type === 'textarea') && (
+              <TextField
+                colorScheme={colorScheme}
+                style={q.type === 'textarea' ? styles.textareaInput : styles.inputField}
+                value={formData[q.key]}
+                onChangeText={(value) => onInputChange(q.key, value)}
+                placeholder={q.placeholder}
+                placeholderTextColor={tk.text.secondary}
+                maxLength={q.maxLength}
+                multiline={q.type === 'textarea'}
+                textAlignVertical={q.type === 'textarea' ? 'top' : 'center'}
+              />
+            )}
           </View>
+        ))}
 
-          {onExport && onFormatChange ? (
-            <View style={styles.formatRow}>
-              {REPORT_FORMATS.map((item) => {
-                const active = format === item.value
-                return (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    key={item.value}
-                    style={[styles.formatChip, active && styles.formatChipActive]}
-                    onPress={() => onFormatChange(item.value)}
-                    disabled={exporting}
-                    activeOpacity={0.85}
-                  >
-                    <Text style={[styles.formatText, active && styles.formatTextActive]}>
-                      {item.label}
-                    </Text>
-                  </TouchableOpacity>
-                )
-              })}
-            </View>
-          ) : null}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-          {result ? (
-            <Text style={styles.reportBody}>{result}</Text>
-          ) : (
-            <Text style={styles.emptyHint}>{t('career.exportEmptyHint')}</Text>
-          )}
+        <View style={styles.submitContainer}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={[styles.submitBtn, (submitting || submitDisabled) && styles.submitBtnDisabled]}
+            onPress={onSubmit}
+            disabled={submitting || submitDisabled}
+            activeOpacity={0.9}
+          >
+            <Text style={styles.submitBtnText}>
+              {submitting ? t('common.submitting') : (submitLabel ?? '提交问卷')}
+            </Text>
+          </TouchableOpacity>
         </View>
-      ) : null}
-    </ScrollView>
+
+        {result !== undefined || onExport ? (
+          <View style={styles.reportCard}>
+            <View style={styles.reportHeader}>
+              <Text style={styles.reportTitle}>{resultTitle ?? 'AI 学业建议'}</Text>
+              {onExport ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={[styles.exportBtn, (!result || exporting) && styles.exportBtnDisabled]}
+                  onPress={onExport}
+                  disabled={!result || exporting}
+                  activeOpacity={0.85}
+                >
+                  <Text
+                    style={[
+                      styles.exportBtnText,
+                      (!result || exporting) && styles.exportBtnTextDisabled,
+                    ]}
+                  >
+                    {exporting ? t('career.exportingReport') : (exportLabel ?? t('studentPage.exportReport'))}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+
+            {onExport && onFormatChange ? (
+              <View style={styles.formatRow}>
+                {REPORT_FORMATS.map((item) => {
+                  const active = format === item.value
+                  return (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      key={item.value}
+                      style={[styles.formatChip, active && styles.formatChipActive]}
+                      onPress={() => onFormatChange(item.value)}
+                      disabled={exporting}
+                      activeOpacity={0.85}
+                    >
+                      <Text style={[styles.formatText, active && styles.formatTextActive]}>
+                        {item.label}
+                      </Text>
+                    </TouchableOpacity>
+                  )
+                })}
+              </View>
+            ) : null}
+
+            {result ? (
+              <Text style={styles.reportBody}>{result}</Text>
+            ) : (
+              <Text style={styles.emptyHint}>{t('career.exportEmptyHint')}</Text>
+            )}
+          </View>
+        ) : null}
+      </ScrollView>
+    </GlassPage>
   )
 }
 
@@ -199,18 +203,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     content: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
     backBtn: { paddingBottom: rnSpacing.xs },
-    header: { paddingTop: rnSpacing.xs, paddingBottom: rnSpacing.lg },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    headerSub: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-      lineHeight: rnType.body.lineHeight,
-    },
     questionCard: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -306,6 +298,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    submitBtnDisabled: { opacity: 0.45 },
     submitBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

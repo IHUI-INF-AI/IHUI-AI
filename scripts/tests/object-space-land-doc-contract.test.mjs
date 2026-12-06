@@ -118,7 +118,10 @@ test('D2 阳面对照:把头注⑤伪造回旧绝对句 ⇒ 两型禁语都必�
 
 test('D3 阳面对照:摘掉头注里的新口径短语 ⇒ 必须逐条报缺', () => {
   for (const 短语 of REQUIRED_IN_HEADER) {
-    const 伪造 = forged(`摘除短语:${短语}`, SRC, 短语, '〔被摘掉的那一格〕')
+    // 必须 replaceAll:头注里「N 未判定 / N 归属他人」现读出现两处(④ 结论行 + 回写判据那一格),
+    // 只摘第一处时第二处仍让 includes 为真 ⇒ 假红(恒真锁的反向形态)。
+    const 伪造 = SRC.replaceAll(短语, '〔被摘掉的那一格〕')
+    assert.notEqual(伪造, SRC, `变异「摘除短语:${短语}」一个字节都没改下去 ⇒ 对应断言是恒真的`)
     const v = docViolationsOf(伪造)
     assert.ok(
       v.some((x) => x.includes(短语)),

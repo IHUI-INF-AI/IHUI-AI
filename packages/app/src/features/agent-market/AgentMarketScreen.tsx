@@ -16,7 +16,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** Agent 市场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { AgentMarketScreenProps }
@@ -59,63 +59,72 @@ export function AgentMarketScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {/* 2026-11-28:返回键与大标题包回同一 header row(与 Wallet/AgentChat/ProfileEdit 页头惯例一致;
+    <GlassPage
+      header={
+        <GlassPage.Header inset={0}>
+          {showBack ? (
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          ) : null}
+          <Text style={styles.title}>{t('agentMarket.title')}</Text>
+        </GlassPage.Header>
+      }
+    >
+      <View style={styles.container}>
+        {/* 2026-11-28:返回键与大标题包回同一 header row(与 Wallet/AgentChat/ProfileEdit 页头惯例一致;
           原先缩进显示 BackChevron 从 header View 里掉出,孤行返回箭头 + 标题下移) */}
-      <GlassHeader style={styles.header}>
-        {showBack ? (
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        ) : null}
-        <Text style={styles.title}>{t('agentMarket.title')}</Text>
-      </GlassHeader>
-      <View style={styles.searchRow}>
-        <TextField
-          colorScheme={colorScheme}
-          style={styles.input}
-          value={keyword}
-          onChangeText={onKeywordChange}
-          placeholder={t('agentMarket.searchPlaceholder')}
-          placeholderTextColor={tk.text.secondary}
-          onSubmitEditing={onSearch}
-          returnKeyType="search"
-        />
-        <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
-          <Text style={styles.btnText}>{t('common.search')}</Text>
-        </TouchableOpacity>
-      </View>
-      <FlatList
-        data={items}
-        keyExtractor={(item) => item.id}
-        contentContainerStyle={styles.listBody}
-        ListEmptyComponent={<EmptyState title={t('agentMarket.empty')} colorScheme={colorScheme} />}
-        renderItem={({ item }) => (
-          <PressableCard
-            onPress={() => onPressItem(item.id)}
-            style={styles.card}
+
+        <View style={styles.searchRow}>
+          <TextField
             colorScheme={colorScheme}
-          >
-            <Text style={styles.cardTitle} numberOfLines={1}>
-              {item.name}
-            </Text>
-            <Text style={styles.cardDesc} numberOfLines={2}>
-              {item.description}
-            </Text>
-            <View style={styles.metaRow}>
-              {/* category 可选:公开面只有 categoryId(uuid),无名称时不渲染 */}
-              {item.category ? <Text style={styles.category}>{item.category}</Text> : null}
-              <Text style={styles.meta}>
-                ★ {item.rating !== null && item.rating !== undefined ? item.rating.toFixed(1) : '—'}{' '}
-                · {item.uses}
-                {t('agentMarket.uses')}
+            style={styles.input}
+            value={keyword}
+            onChangeText={onKeywordChange}
+            placeholder={t('agentMarket.searchPlaceholder')}
+            placeholderTextColor={tk.text.secondary}
+            onSubmitEditing={onSearch}
+            returnKeyType="search"
+          />
+          <TouchableOpacity accessibilityRole="button" style={styles.searchBtn} onPress={onSearch}>
+            <Text style={styles.btnText}>{t('common.search')}</Text>
+          </TouchableOpacity>
+        </View>
+        <FlatList
+          data={items}
+          keyExtractor={(item) => item.id}
+          contentContainerStyle={styles.listBody}
+          ListEmptyComponent={
+            <EmptyState title={t('agentMarket.empty')} colorScheme={colorScheme} />
+          }
+          renderItem={({ item }) => (
+            <PressableCard
+              onPress={() => onPressItem(item.id)}
+              style={styles.card}
+              colorScheme={colorScheme}
+            >
+              <Text style={styles.cardTitle} numberOfLines={1}>
+                {item.name}
               </Text>
-              <Text style={styles.price}>
-                {item.isFree ? t('agentMarket.free') : t('agentMarket.paid')}
+              <Text style={styles.cardDesc} numberOfLines={2}>
+                {item.description}
               </Text>
-            </View>
-          </PressableCard>
-        )}
-      />
-    </View>
+              <View style={styles.metaRow}>
+                {/* category 可选:公开面只有 categoryId(uuid),无名称时不渲染 */}
+                {item.category ? <Text style={styles.category}>{item.category}</Text> : null}
+                <Text style={styles.meta}>
+                  ★{' '}
+                  {item.rating !== null && item.rating !== undefined ? item.rating.toFixed(1) : '—'}{' '}
+                  · {item.uses}
+                  {t('agentMarket.uses')}
+                </Text>
+                <Text style={styles.price}>
+                  {item.isFree ? t('agentMarket.free') : t('agentMarket.paid')}
+                </Text>
+              </View>
+            </PressableCard>
+          )}
+        />
+      </View>
+    </GlassPage>
   )
 }
 
@@ -125,12 +134,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
     },
     btnText: { color: tk.brand.ctaForeground, fontSize: rnType.title.size },
     title: {

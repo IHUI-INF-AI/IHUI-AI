@@ -1,0 +1,44 @@
+[
+  {
+    "id": "mt-error-01",
+    "domain": "error-recovery",
+    "turns": [
+      {
+        "prompt": "把 DOC-999 这个文档的内容改成“会议纪要已更新”。",
+        "expectTool": "update_document",
+        "expectError": true,
+        "assertions": [{ "path": "lastResult.error", "contains": "NOT_FOUND" }]
+      },
+      {
+        "prompt": "那就新建一个文档，标题叫“会议纪要”，内容写“会议纪要已更新”。",
+        "expectTool": "create_document",
+        "assertions": [{ "path": "lastResult.document_id", "contains": "DOC-" }]
+      },
+      {
+        "prompt": "把刚建好的文档内容补一句“参会人：李总”，用上一步拿到的编号。",
+        "expectTool": "update_document",
+        "assertions": [
+          { "path": "lastResult.version", "equals": 2 },
+          { "path": "documents.DOC-1.version", "equals": 2 }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-error-02",
+    "domain": "error-recovery",
+    "turns": [
+      {
+        "prompt": "把 EVT-999 这个日程改到明天上午十点。",
+        "expectTool": "update_schedule",
+        "expectError": true,
+        "assertions": [{ "path": "lastResult.error", "contains": "NOT_FOUND" }]
+      },
+      {
+        "prompt": "日程不存在就算了，直接新建一个：标题“项目复盘”，时间 2026-12-07 10:00，地点 3 楼会议室。",
+        "expectTool": "schedule_event",
+        "assertions": [{ "path": "schedule.length", "equals": 1 }]
+      }
+    ]
+  }
+]

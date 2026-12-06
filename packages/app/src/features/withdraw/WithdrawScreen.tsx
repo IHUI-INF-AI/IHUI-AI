@@ -8,10 +8,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
 export type { WithdrawScreenProps }
@@ -24,6 +23,12 @@ export type { WithdrawScreenProps }
 export interface WithdrawBalanceOptions {
   /** 可提现余额(元),由 wrapper 经 wallet.getBalance() 注入 */
   balance?: number
+  /**
+   * 已格式化的余额文本(可选,2026-12-06 增补)。
+   * Web 用 formatCnyCents 出千分位(`1,234.56`),共享屏 toFixed(2) 没有千分位;
+   * 给了就直接显示,不再重算,避免该页收编后金额样式降级。
+   */
+  balanceText?: string
 }
 
 export function WithdrawScreen({
@@ -52,6 +57,9 @@ export function WithdrawScreen({
   bankCards,
   selectedBankCardId,
   onSelectBankCard,
+  stats,
+  statsTitle,
+  balanceText,
 }: WithdrawScreenProps & WithdrawBalanceOptions) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -67,21 +75,19 @@ export function WithdrawScreen({
   const busy = loading || submitting
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron
-          onPress={onBack}
-          label={tx.back ?? t('common.back')}
-          colorScheme={colorScheme}
-        />
-        <Text style={styles.title}>{tx.title ?? t('withdraw.title')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={tx.title ?? t('withdraw.title')}
+      onBack={onBack}
+      backLabel={tx.back ?? t('common.back')}
+      colorScheme={colorScheme}
+    >
       <View style={styles.body}>
         <View style={styles.balanceCard}>
           <Text style={styles.balanceLabel}>
             {tx.availableBalance ?? t('withdraw.availableBalance')}
           </Text>
-          <Text style={styles.balanceValue}>{(balance ?? 0).toFixed(2)}</Text>
+          <Text style={styles.balanceValue}>{balanceText ?? (balance ?? 0).toFixed(2)}</Text>
         </View>
         <View style={styles.card}>
           <View style={styles.labelRow}>
@@ -196,7 +202,9 @@ export function WithdrawScreen({
                 : (tx.submit ?? t('withdraw.submit'))}
             </Text>
           </TouchableOpacity>
-          <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
+          {tx.feeHint === '' ? null : (
+            <Text style={styles.hint}>{tx.feeHint ?? t('withdraw.feeHint', { fee: '0' })}</Text>
+          )}
           {seg.showRecords ? (
             <TouchableOpacity
               accessibilityRole="button"
@@ -207,21 +215,28 @@ export function WithdrawScreen({
             </TouchableOpacity>
           ) : null}
         </View>
+
+        {stats && stats.length > 0 ? (
+          <View style={styles.statsWrap}>
+            {statsTitle ? <Text style={styles.statsTitle}>{statsTitle}</Text> : null}
+            <View style={styles.statsRow}>
+              {stats.map((s) => (
+                <View key={s.label} style={styles.statCard}>
+                  <Text style={styles.statLabel}>{s.label}</Text>
+                  <Text style={styles.statValue}>{s.value}</Text>
+                </View>
+              ))}
+            </View>
+          </View>
+        ) : null}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { ...rnType.heading, color: tk.text.primary },
     body: { padding: rnSpacing.lg },
     balanceCard: {
@@ -235,6 +250,26 @@ function createStyles(tk: AppThemeTokens) {
     balanceValue: {
       marginTop: rnSpacing.xs,
       ...rnType.display,
+      color: tk.text.primary,
+    },
+    statsWrap: { marginTop: rnSpacing.lg },
+    statsTitle: {
+      marginBottom: rnSpacing.sm,
+      ...rnType.title,
+      color: tk.text.primary,
+    },
+    statsRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
+    statCard: {
+      flexGrow: 1,
+      flexBasis: '30%',
+      padding: rnSpacing.md,
+      borderRadius: rnRadius.lg,
+      backgroundColor: tk.surface.card,
+    },
+    statLabel: { ...rnType.label, color: tk.text.secondary },
+    statValue: {
+      marginTop: rnSpacing.xs,
+      ...rnType.subtitle,
       color: tk.text.primary,
     },
     card: {

@@ -8,9 +8,8 @@ import type { FeedbackScreenProps, FeedbackType } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
@@ -39,9 +38,16 @@ export function FeedbackScreen({
   onSubmit,
   onBack,
   onPickImages,
+  titleText,
+  hideHeader = false,
+  showTitleField = false,
+  titleFieldLabel,
+  titleFieldPlaceholder,
+  topSlot,
   colorScheme = 'light',
 }: FeedbackScreenProps) {
   const [type, setType] = useState<FeedbackType>('bug')
+  const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [contact, setContact] = useState('')
   // 问题截图(对齐 Uniapp fankui filePaths,最多 9 张)
@@ -72,6 +78,11 @@ export function FeedbackScreen({
   }
 
   const handleSubmit = async () => {
+    if (showTitleField && !title.trim()) {
+      setError(t('feedback.contentRequired'))
+      setSuccess('')
+      return
+    }
     if (!content.trim()) {
       setError(t('feedback.contentRequired'))
       setSuccess('')
@@ -83,12 +94,14 @@ export function FeedbackScreen({
     try {
       const ok = await onSubmit({
         type,
+        ...(showTitleField ? { title: title.trim() } : {}),
         content: content.trim(),
         contact: contact.trim(),
         images: images.length > 0 ? images : undefined,
       })
       if (ok) {
         setSuccess(t('feedback.success'))
+        setTitle('')
         setContent('')
         setContact('')
         setImages([])
@@ -103,13 +116,16 @@ export function FeedbackScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('feedback.title')}</Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      title={titleText ?? t('feedback.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      hideHeader={hideHeader}
+      colorScheme={colorScheme}
+    >
       <View style={styles.body}>
+        {topSlot ? <View style={styles.topSlot}>{topSlot}</View> : null}
         <View style={styles.card}>
           <Text style={styles.label}>{t('feedback.type')}</Text>
           <View style={styles.typeRow}>
@@ -126,6 +142,20 @@ export function FeedbackScreen({
               </TouchableOpacity>
             ))}
           </View>
+
+          {showTitleField ? (
+            <>
+              <Text style={styles.label}>{titleFieldLabel ?? t('feedback.content')}</Text>
+              <TextField
+                colorScheme={colorScheme}
+                value={title}
+                onChangeText={setTitle}
+                placeholder={titleFieldPlaceholder}
+                placeholderTextColor={tk.text.secondary}
+                style={styles.input}
+              />
+            </>
+          ) : null}
 
           <Text style={styles.label}>{t('feedback.content')}</Text>
           <TextField
@@ -197,22 +227,16 @@ export function FeedbackScreen({
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
+    topSlot: { paddingBottom: rnSpacing.md },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,

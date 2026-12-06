@@ -155,6 +155,11 @@ export default function AccountPoolScreen() {
       onRefresh={() => void load(true)}
       onBack={() => navigation.goBack()}
       onBackToCheckin={() => navigation.navigate('CheckinAssistant')}
+      onAskAi={() =>
+        navigation.navigate('Chat', {
+          autoSendPrompt: `我在个人号池页遇到空态「${t('accountPool.empty')}」,帮我判断原因并给出下一步该做什么。`,
+        })
+      }
       colorScheme={resolvedTheme}
     />
   )

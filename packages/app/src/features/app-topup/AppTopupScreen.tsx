@@ -17,10 +17,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AppTopupScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
@@ -72,11 +71,13 @@ export function AppTopupScreen({
   const submitLabel = submitting ? (tx.submitting ?? '充值中…') : (tx.submit ?? '立即充值')
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{tx.title ?? '充值'}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={tx.title ?? '充值'}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}
@@ -202,20 +203,13 @@ export function AppTopupScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

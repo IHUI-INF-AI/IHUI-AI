@@ -106,7 +106,7 @@ export function StreamTelemetryBar({ className }: { className?: string }) {
       data-stream-telemetry=""
       data-phase={telemetry.phase}
       className={cn(
-        'flex h-7 shrink-0 items-center gap-3 overflow-hidden border-b border-border bg-muted/20 px-4 text-size-caption leading-none text-muted-foreground',
+        'flex h-7 shrink-0 items-center gap-3 overflow-hidden   bg-muted/20 px-4 text-size-caption leading-none text-muted-foreground',
         className,
       )}
     >

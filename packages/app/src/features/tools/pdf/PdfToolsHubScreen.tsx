@@ -18,10 +18,9 @@ import {
 import { ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../../types'
 import { getTokens } from '../../../theme/tokens'
-import { BackChevron } from '../../../components/BackChevron'
 import { TextField } from '../../../components/TextField'
 import { createPdfToolsStyles } from './pdf-tools-styles'
-import { GlassHeader } from '../../../components/GlassHeader'
+import { GlassPage } from '../../../components/GlassPage.js'
 
 /** 三入口(对齐 web /tools/pdf/{merge,split,watermark} 三路由)。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
@@ -649,11 +648,13 @@ export function PdfToolsHubScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('pdfToolsPage.title')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={t('pdfToolsPage.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <View style={styles.tabStrip}>
         {TAB_ORDER.map((kind) => {
           const { labelKey, Icon } = TAB_META[kind]
@@ -684,7 +685,7 @@ export function PdfToolsHubScreen({
         {tab === 'split' ? splitContent : null}
         {tab === 'watermark' ? watermarkContent : null}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

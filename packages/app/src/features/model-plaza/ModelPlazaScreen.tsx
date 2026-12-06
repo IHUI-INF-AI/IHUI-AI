@@ -34,7 +34,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { payModeLabel, providerDisplayName } from './provider-mappings'
 import { PROVIDER_BRAND_COLORS } from './provider-colors'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 模型广场共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelPlazaItem, ModelPlazaProvider, ModelPlazaScreenProps }
@@ -141,20 +141,23 @@ export function ModelPlazaScreen({
     typeFilter === 'all' ? listByProvider : listByProvider.filter((m) => m.type === typeFilter)
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('modelPlaza.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.compareBtn}
-          onPress={onPressCompare}
-          activeOpacity={0.85}
-        >
-          <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text>{t('modelPlaza.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.compareBtn}
+            onPress={onPressCompare}
+            activeOpacity={0.85}
+          >
+            <Text style={styles.compareText}>{t('modelPlaza.compareBtn')}</Text>
+          </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.providerSection}>
         <Text style={styles.sectionLabel}>{t('modelPlaza.selectProviderLabel')}</Text>
         <ScrollView
@@ -295,7 +298,7 @@ export function ModelPlazaScreen({
           )
         }}
       />
-    </View>
+    </GlassPage>
   )
 }
 
@@ -312,19 +315,6 @@ const shadowCard = {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.muted },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     compareBtn: {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.touch,

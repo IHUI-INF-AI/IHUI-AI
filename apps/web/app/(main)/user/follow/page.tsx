@@ -5,22 +5,33 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, UserMinus, UserPlus } from 'lucide-react'
-import { toast } from '@/components/common/Toaster'
-import { fetchApi, apiOrThrow } from '@/lib/api'
-import { useAuthStore } from '@/stores/auth'
-import { useAuthGate } from '@/hooks/use-auth-gate'
-import { pushError } from '@/stores/error-banner'
-import { Avatar } from '@/components/data'
-import { Button } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
-import { AiAssistButton } from '@/components/ai/ai-assist'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 
-interface FollowUser {
+import type { FollowUserItem } from '@ihui/rn-app/pilot'
+import { FollowScreen } from '@ihui/rn-app/pilot'
+
+import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AuthGatePrompt } from '@/components/common'
+import { toast } from '@/components/common/Toaster'
+import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTheme } from '@/hooks/use-theme'
+import { apiOrThrow, fetchApi } from '@/lib/api'
+import { useAuthStore } from '@/stores/auth'
+import { pushError } from '@/stores/error-banner'
+
+/**
+ * 我的关注(web 承载器):渲染体复用 FollowScreen。
+ * 本文件只做:取数(404 视为空)/ 取关 mutation / 日期按 locale 格式化 / 登录态门 / 全局错误横幅。
+ * 共享屏 2026-12-06 补 showTabs / metaOf / renderEmptyExtra 三槽后,
+ * Web 不必为了共享多出并不存在的粉丝页签,空态仍挂 AiAssistButton(带诊断与计划两条腿)。
+ */
+
+interface FollowApiItem {
   id: string
   nickname?: string | null
+  username?: string | null
   avatar?: string | null
   bio?: string | null
   createdAt?: string | null
@@ -28,17 +39,20 @@ interface FollowUser {
 
 export default function FollowPage() {
   const t = useTranslations('user.follow')
+  const tRoot = useTranslations()
   const locale = useLocale()
+  const router = useRouter()
   const qc = useQueryClient()
+  const { resolvedTheme } = useTheme()
   const user = useAuthStore((s) => s.user)
   // 2026-10-15 登录态门:/api/users/:id/follows(本人) = 我的关注列表,未就绪/未登录不发注定 401 的查询
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, isFetching, refetch } = useQuery({
     queryKey: ['user', 'follow', user?.id],
     enabled: allow && !!user?.id,
-    queryFn: async (): Promise<FollowUser[]> => {
-      const r = await fetchApi<{ list?: FollowUser[] } | FollowUser[]>(
+    queryFn: async (): Promise<FollowApiItem[]> => {
+      const r = await fetchApi<{ list?: FollowApiItem[] } | FollowApiItem[]>(
         `/api/users/${user!.id}/follows`,
       )
       if (!r.success) {
@@ -59,8 +73,8 @@ export default function FollowPage() {
     mutationFn: (userId: string) => apiOrThrow(`/api/follows/${userId}`, { method: 'DELETE' }),
     onSuccess: () => {
       toast.success(t('unfollowSuccess', { default: '已取消关注' }))
-      qc.invalidateQueries({ queryKey: ['user', 'follow', user?.id] })
-      qc.invalidateQueries({ queryKey: ['follows', 'following'] })
+      void qc.invalidateQueries({ queryKey: ['user', 'follow', user?.id] })
+      void qc.invalidateQueries({ queryKey: ['follows', 'following'] })
     },
     onError: (e: Error) => pushError(e),
   })
@@ -71,58 +85,56 @@ export default function FollowPage() {
     day: '2-digit',
   })
 
-  const items = data ?? []
+  const items: FollowUserItem[] = (data ?? []).map((f) => ({
+    id: f.id,
+    nickname: f.nickname ?? null,
+    username: f.username ?? f.nickname ?? '',
+    avatar: f.avatar ?? null,
+    bio: f.bio ?? null,
+    followedAt: f.createdAt ?? '',
+  }))
+
+  if (!allow) {
+    return (
+      <div className="px-4 py-4">
+        <AuthGatePrompt message="请先登录后查看我的关注" />
+      </div>
+    )
+  }
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
-      {isLoading ? (
-        <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-          {t('loading', { default: '加载中...' })}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-          <UserPlus className="h-8 w-8 opacity-40" />
-          <p className="text-body">{t('empty', { default: '目前还没有数据' })}</p>
+    <div className="mx-auto w-full max-w-md px-4 py-3">
+      <FollowScreen
+        t={tRoot}
+        items={items}
+        activeTab="following"
+        onSelectTab={() => {}}
+        loading={isLoading}
+        refreshing={isFetching && !isLoading}
+        loadingMore={false}
+        error=""
+        onRefresh={() => void refetch()}
+        onLoadMore={() => {}}
+        onUnfollow={(item) => unfollowMut.mutate(item.id)}
+        onBack={() => router.back()}
+        onNavigate={() => {
+          /* 原页无站内跳转目标;端口仍须给以满足共享屏的必填端口断言 */
+        }}
+        onToast={(message, options) =>
+          options?.kind === 'error' ? toast.error(message) : toast.success(message)
+        }
+        showTabs={false}
+        emptyLabel={t('empty', { default: '目前还没有数据' })}
+        metaOf={(item) =>
+          item.followedAt && !Number.isNaN(new Date(item.followedAt).getTime())
+            ? dateFmt.format(new Date(item.followedAt))
+            : ''
+        }
+        renderEmptyExtra={() => (
           <AiAssistButton ctx={{ channel: 'list', errorCode: 'user.follow_empty' }} />
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {items.map((follow) => (
-            <li
-              key={follow.id}
-              className="rounded-lg border bg-card p-3 transition-colors hover:bg-muted/30"
-            >
-              <div className="flex items-center gap-3">
-                <Avatar src={follow.avatar ?? undefined} name={follow.nickname ?? '?'} size="md" />
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p className="truncate text-body font-medium">
-                    {follow.nickname ?? t('anonymous')}
-                  </p>
-                  {follow.bio ? (
-                    <p className="truncate text-label text-muted-foreground">{follow.bio}</p>
-                  ) : null}
-                  {follow.createdAt ? (
-                    <p className="text-label text-muted-foreground">
-                      {dateFmt.format(new Date(follow.createdAt))}
-                    </p>
-                  ) : null}
-                </div>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  disabled={unfollowMut.isPending}
-                  onClick={() => unfollowMut.mutate(follow.id)}
-                >
-                  <UserMinus className="mr-1 h-3.5 w-3.5" />
-                  {t('unfollow', { default: '取消关注' })}
-                </Button>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+        )}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

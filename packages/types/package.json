@@ -72,6 +72,11 @@
       "import": "./dist/agent-registry.js",
       "default": "./dist/agent-registry.js"
     },
+    "./ai-assist": {
+      "types": "./dist/ai-assist.d.ts",
+      "import": "./dist/ai-assist.js",
+      "default": "./dist/ai-assist.js"
+    },
     "./package.json": "./package.json"
   },
   "files": [

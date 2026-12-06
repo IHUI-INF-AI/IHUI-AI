@@ -16,7 +16,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
 import { ListPager } from './ListPager'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface MyLessonItem {
   id: string
@@ -38,6 +38,8 @@ export interface MyLessonsScreenProps {
   totalPages?: number
   onPageChange?: (page: number) => void
   onRefresh?: () => void
+  /** 点行主体(打开课程详情)。web 用 router.push(`/learn/${lessonId}`);不传则行不可点。 */
+  onPressItem?: (item: MyLessonItem) => void
 }
 
 function lessonTone(status: number): StudentTone {
@@ -63,21 +65,21 @@ export function MyLessonsScreen({
   totalPages = 1,
   onPageChange,
   onRefresh,
+  onPressItem,
 }: MyLessonsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('myLessonsPage.title')}</Text>
-    </GlassHeader>
+      <Text>{t('myLessonsPage.title')}</Text>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
@@ -92,13 +94,12 @@ export function MyLessonsScreen({
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{t('myLessonsPage.title')}</Text>
@@ -135,7 +136,14 @@ export function MyLessonsScreen({
                       <BookOpen size={18} color={tk.text.secondary} strokeWidth={2} />
                     </View>
                   )}
-                  <View style={styles.rowMain}>
+                  <TouchableOpacity
+                    style={styles.rowMain}
+                    activeOpacity={0.85}
+                    disabled={!onPressItem}
+                    accessibilityRole={onPressItem ? 'button' : undefined}
+                    accessibilityLabel={onPressItem ? item.title : undefined}
+                    onPress={() => onPressItem?.(item)}
+                  >
                     <Text style={styles.rowTitle} numberOfLines={2}>
                       {item.title}
                     </Text>
@@ -150,7 +158,7 @@ export function MyLessonsScreen({
                         {t(lessonToneLabelKey(item.status))}
                       </Text>
                     </View>
-                  </View>
+                  </TouchableOpacity>
                 </View>
               )
             })}
@@ -165,7 +173,7 @@ export function MyLessonsScreen({
           styles={styles}
         />
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

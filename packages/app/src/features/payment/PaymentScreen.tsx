@@ -8,9 +8,8 @@ import { useMemo } from 'react'
 import { FlatList, RefreshControl, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 支付订单状态(字段对齐 mobile-rn PaymentScreen PaymentStatus) */
 export type PaymentOrderStatus = 'pending' | 'paid' | 'failed' | 'cancelled' | 'refunded'
@@ -90,13 +89,14 @@ export function PaymentScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('payment.title')}</Text>
-        <Text style={styles.subtitle}>{t('payment.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      title={t('payment.title')}
+      onBack={onBack}
+      subtitle={t('payment.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       {onChannelChange ? (
         <View style={styles.channelRow}>
           {(['wechat', 'alipay'] as const).map((key) => (
@@ -223,7 +223,7 @@ export function PaymentScreen({
           )
         }}
       />
-    </View>
+    </GlassPage>
   )
 }
 
@@ -247,7 +247,6 @@ function statusToStyle(status: PaymentOrderStatus, tk: AppThemeTokens) {
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,

@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI 总管",
+    "masterHint": "一句话交代,自己拆解并派给智能体",
     "profile": "我的",
     "agents": "智能体",
     "courses": "课程"
@@ -726,6 +727,7 @@
     "menuWebLink": "网页链接",
     "menuFileUpload": "文件上传",
     "menuHistory": "历史对话",
+    "menuRemoteControl": "远程控制电脑",
     "modelSwitchStopped": "已切换到 {model},本轮回答已终止",
     "meta": {
       "pullOnly": "该会话的改动将在下次打开列表时同步"
@@ -1291,6 +1293,7 @@
     "network": "网络错误,请稍后重试"
   },
   "common": {
+    "askAi": "问 AI",
     "backToTop": "回到顶部",
     "ok": "好的",
     "gotIt": "知道了",
@@ -6012,6 +6015,7 @@
   },
   "accountPool": {
     "backToCheckin": "返回签到助手",
+    "askAi": "问 AI",
     "calls": "调用次数",
     "title": "个人号池",
     "subtitle": "你自己的第三方 AI 账号池：与签到助手同一批账号，支持每日自动签到，并优先用于你自己的转发请求。",
@@ -6511,7 +6515,9 @@
     "categoryPublishedAt": "发布于 {date}",
     "categoryViewCount": "{count} 次浏览",
     "publishedAt": "发布于 {date}",
-    "viewCount": "{count} 次浏览"
+    "viewCount": "{count} 次浏览",
+    "prev": "上一页",
+    "next": "下一页"
   },
   "iaa": {
     "removeAttach": "删除附件",
@@ -7428,7 +7434,22 @@
     "loadFailed": "加载失败",
     "removeConfirm": "确定删除「{name}」?",
     "fileCount": "{count} 个文件",
-    "memberCount": "{count} 位成员"
+    "memberCount": "{count} 位成员",
+    "plan": {
+      "title": "上传失败修复计划",
+      "stepReload": "重载文件列表",
+      "stepReupload": "重新上传「{name}」",
+      "stepRefresh": "刷新文件列表",
+      "run": "执行修复计划",
+      "running": "执行中...",
+      "stepRead": "只读",
+      "stepWrite": "写入",
+      "done": "修复完成",
+      "rolledBack": "已回滚，未留下半截文件",
+      "rollbackFailed": "回滚失败，请手工检查刚上传的文件",
+      "confirmTitle": "执行修复计划？",
+      "confirmDesc": "将依次执行 {count} 个写入步骤，失败会自动回滚；确认继续？"
+    }
   },
   "eduGradeTrend": {
     "title": "成绩趋势",

@@ -625,6 +625,8 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // DELETE /agents/:agentId - 删除代理
+  // 结算拒删与调度定义停用在服务层（agent-service.deleteAgent）统一做，
+  // 路由保持薄壳：这里不碰 db，测试才能只 mock 服务层。
   server.delete('/agents/:agentId', async (request, reply) => {
     const { agentId } = agentIdParam.parse(request.params)
     if (!isUuidString(agentId)) return reply.status(400).send(error(400, 'agentId 格式不正确'))

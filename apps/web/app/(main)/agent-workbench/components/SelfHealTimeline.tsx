@@ -4,7 +4,8 @@
 
 'use client'
 
-import { ShieldCheck, Loader2, CheckCircle2, XCircle, RotateCcw } from 'lucide-react'
+import { ShieldCheck, RotateCcw } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { useTranslations } from 'next-intl'
 import { cn } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
@@ -32,9 +33,9 @@ function HealItem({ evt, isLast }: { evt: SelfHealEvent; isLast: boolean }) {
   const ok = evt.ok === true
   const cfg = finished
     ? ok
-      ? { icon: CheckCircle2, color: 'text-emerald-600 dark:text-emerald-500' }
-      : { icon: XCircle, color: 'text-destructive' }
-    : { icon: Loader2, color: 'text-cyan-600 dark:text-cyan-400' }
+      ? { icon: semanticIconComponent('success'), color: 'text-emerald-600 dark:text-emerald-500' }
+      : { icon: semanticIconComponent('error'), color: 'text-destructive' }
+    : { icon: semanticIconComponent('loading'), color: 'text-cyan-600 dark:text-cyan-400' }
   const Icon = cfg.icon
   return (
     <div className="relative pl-4">

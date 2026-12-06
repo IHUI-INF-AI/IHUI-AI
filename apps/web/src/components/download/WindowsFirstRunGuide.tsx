@@ -52,12 +52,6 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
       className="mb-6 scroll-mt-24"
     >
       <div className="overflow-hidden rounded-lg border border-sky-500/25 bg-card text-card-foreground dark:border-sky-400/25">
-        {/* 顶部色带:把这一段和普通安装指南区分开,但只用 4px,不抢标题 */}
-        <div
-          aria-hidden="true"
-          className="h-1 w-full bg-gradient-to-r from-sky-500 via-blue-500 to-cyan-400"
-        />
-
         <div className="p-4 sm:p-5">
           <div className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
@@ -86,7 +80,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
           <div className="mt-5 grid gap-4 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.05fr)]">
             {/* 左:SmartScreen 弹窗示意图(真实控件位置,非伪造截图) */}
             <div className="rounded-lg border border-black/10 bg-white p-3 text-slate-900 dark:border-white/15">
-              <div className="flex items-center justify-between gap-2 border-b border-black/5 pb-2">
+              <div className="flex items-center justify-between gap-2 pb-2">
                 <span className="inline-flex items-center gap-1 text-size-badge font-medium text-slate-500">
                   <ShieldAlert className="h-3 w-3" aria-hidden="true" />
                   Windows SmartScreen
@@ -140,7 +134,7 @@ export function WindowsFirstRunGuide({ t }: { t: (key: string) => string }) {
                 </div>
               </div>
 
-              <p className="mt-2 border-t border-black/5 pt-2 text-center text-size-caption text-slate-400">
+              <p className="mt-2 pt-2 text-center text-size-caption text-slate-400">
                 {t('downloadWinMockCaption')}
               </p>
             </div>

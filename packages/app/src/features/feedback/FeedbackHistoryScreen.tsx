@@ -8,9 +8,8 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, RefreshControl, StyleSheet } from 'react-native'
 import type { FeedbackHistoryScreenProps, FeedbackStatus } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export function FeedbackHistoryScreen({
   t,
@@ -21,6 +20,12 @@ export function FeedbackHistoryScreen({
   onRefresh,
   onPressItem,
   onBack,
+  titleText,
+  hideHeader = false,
+  labels,
+  replyLabel,
+  emptyText,
+  topSlot,
   colorScheme = 'light',
 }: FeedbackHistoryScreenProps) {
   const tk = getTokens(colorScheme)
@@ -34,12 +39,15 @@ export function FeedbackHistoryScreen({
         : tk.text.secondary
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('feedbackHistory.title')}</Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      title={titleText ?? t('feedbackHistory.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      hideHeader={hideHeader}
+      colorScheme={colorScheme}
+    >
+      {topSlot ? <View style={styles.topSlot}>{topSlot}</View> : null}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
@@ -50,7 +58,7 @@ export function FeedbackHistoryScreen({
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {items.length === 0 ? (
-            <EmptyState title={t('feedbackHistory.empty')} colorScheme={colorScheme} />
+            <EmptyState title={emptyText ?? t('feedbackHistory.empty')} colorScheme={colorScheme} />
           ) : (
             items.map((item) => (
               <PressableCard
@@ -60,14 +68,28 @@ export function FeedbackHistoryScreen({
                 colorScheme={colorScheme}
               >
                 <View style={styles.titleRow}>
-                  <Text style={styles.cardType}>{item.type}</Text>
+                  <Text style={styles.cardType}>{labels?.type?.[item.type] ?? item.type}</Text>
                   <Text style={[styles.cardStatus, { color: statusColor(item.status) }]}>
-                    {item.status}
+                    {labels?.status?.[item.status] ?? item.status}
                   </Text>
                 </View>
+                {item.title ? (
+                  <Text style={styles.cardTitle} numberOfLines={1}>
+                    {item.title}
+                  </Text>
+                ) : null}
                 <Text style={styles.cardContent} numberOfLines={2}>
                   {item.content}
                 </Text>
+                {item.reply ? (
+                  <Text style={styles.cardReply} numberOfLines={3}>
+                    {replyLabel
+                      ? replyLabel.includes('{reply}')
+                        ? replyLabel.replace('{reply}', item.reply)
+                        : `${replyLabel} ${item.reply}`
+                      : item.reply}
+                  </Text>
+                ) : null}
                 <Text style={styles.cardTime}>
                   {t('feedbackHistory.createdAt')}: {item.createdAt}
                 </Text>
@@ -76,20 +98,13 @@ export function FeedbackHistoryScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -97,6 +112,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     listBody: { padding: rnSpacing['md-loose'] },
+    topSlot: { paddingHorizontal: rnSpacing['md-loose'], paddingTop: rnSpacing.sm },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
@@ -112,7 +128,22 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.success.deepText,
     },
     cardStatus: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    cardTitle: {
+      marginTop: rnSpacing.sm,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardContent: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
+    cardReply: {
+      marginTop: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      borderRadius: rnRadius.xs,
+      backgroundColor: tk.surface.muted,
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
     cardTime: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
   })
 }

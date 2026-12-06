@@ -192,7 +192,7 @@ export function GlobalSearchPalette() {
         aria-label={t('globalSearchTitle')}
         onKeyDown={onPanelKey}
       >
-        <div className="flex items-center gap-2 border-b border-border px-4">
+        <div className="flex items-center gap-2 px-4">
           <input
             ref={inputRef}
             value={query}
@@ -206,7 +206,7 @@ export function GlobalSearchPalette() {
           </kbd>
         </div>
 
-        <div className="flex items-center gap-1.5 border-b border-border px-4 py-2">
+        <div className="flex items-center gap-1.5 px-4 py-2">
           {(['all', 'text', 'office'] as ExtFilter[]).map((key) => (
             <button
               key={key}
@@ -266,7 +266,7 @@ export function GlobalSearchPalette() {
           )}
         </div>
 
-        <div className="flex items-center gap-3 border-t border-border px-4 py-2 text-size-caption text-muted-foreground">
+        <div className="flex items-center gap-3 px-4 py-2 text-size-caption text-muted-foreground">
           <span>{t('globalSearchHint')}</span>
           <span className="ml-auto">{t('modelCalls')}: 0</span>
         </div>

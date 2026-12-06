@@ -45,7 +45,10 @@ export function AnswerArea({ answer }: { answer: ShareContent['answer'] }) {
       {/* 文本内容（支持 markdown 渲染） */}
       {answer.text && (
         <div className="prose prose-sm dark:prose-invert max-w-none whitespace-pre-wrap break-words text-body leading-7 text-foreground">
-          <ReactMarkdown remarkPlugins={[[remarkGfm, { singleTilde: false }]]}>
+          <ReactMarkdown
+            remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
+            components={{ hr: () => null }}
+          >
             {answer.text}
           </ReactMarkdown>
         </div>

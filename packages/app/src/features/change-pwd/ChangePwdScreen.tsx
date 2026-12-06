@@ -8,10 +8,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ChangePwdScreenProps, TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 修改密码/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ChangePwdScreenProps }
@@ -62,11 +61,13 @@ export function ChangePwdScreen({
   const showErrors = errorVisibility === 'on-change' || submitAttempted
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('settings.changePassword') || '修改密码'}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={t('settings.changePassword') || '修改密码'}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <View style={styles.body}>
         <PwdInput
           label={t('settings.oldPassword') || '旧密码'}
@@ -133,7 +134,7 @@ export function ChangePwdScreen({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
@@ -191,13 +192,6 @@ function PwdInput({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'], gap: rnSpacing.md },
     field: { gap: rnSpacing['xs-loose'] },

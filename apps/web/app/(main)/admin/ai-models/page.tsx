@@ -28,6 +28,7 @@ import type {
   TelemetryWindow,
 } from './types'
 import { BackButton } from '@/components/common'
+import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 export default function AiModelsPage() {
   const qc = useQueryClient()
@@ -43,6 +44,8 @@ export default function AiModelsPage() {
   const [open, setOpen] = React.useState(false)
   const [editingId, setEditingId] = React.useState<number | null>(null)
   const [form, setForm] = React.useState<FormState>(EMPTY_FORM)
+  // 连通测试失败后保留被测行:AI 修复计划要拿它重试,不能让用户重新去找那一行
+  const [lastTested, setLastTested] = React.useState<{ id: number; name: string } | null>(null)
 
   React.useEffect(() => {
     const tm = setTimeout(() => {
@@ -52,7 +55,13 @@ export default function AiModelsPage() {
     return () => clearTimeout(tm)
   }, [search])
 
-  const { data, isLoading } = useQuery({
+  const {
+    data,
+    isLoading,
+    isError: listError,
+    error: listErr,
+    refetch: refetchList,
+  } = useQuery({
     queryKey: [
       'admin',
       'ai-model-config',
@@ -89,7 +98,7 @@ export default function AiModelsPage() {
   })
 
   // 配置治理体检:重复配置/别名冲突/公开停用/零价/缺运营号,60s 刷新。
-  const { data: governance } = useQuery({
+  const { data: governance, refetch: refetchGovernance } = useQuery({
     queryKey: ['admin', 'ai-model-config', 'health'],
     queryFn: () => api<AiModelGovernance>('/api/admin/ai-model-config/health'),
     refetchInterval: 60_000,
@@ -143,6 +152,12 @@ export default function AiModelsPage() {
     },
     onError: (e: Error) => toast.error(e.message),
   })
+
+  function handleTest(id: number) {
+    const row = list.find((item) => item.id === id)
+    setLastTested({ id, name: row?.name ?? `#${id}` })
+    testMut.mutate(id)
+  }
 
   function openCreate() {
     setEditingId(null)
@@ -218,6 +233,68 @@ export default function AiModelsPage() {
 
       {governance && <AiModelHealth governance={governance} />}
 
+      {listError && (
+        <AiDiagnosisCard
+          ctx={{
+            channel: 'list',
+            errorCode: 'admin.ai_models.load_failed',
+            errorText: (listErr as Error)?.message,
+          }}
+          plan={{
+            id: 'ai-models-reload',
+            title: '模型配置加载失败',
+            steps: [
+              {
+                id: 'reload-models',
+                label: '重新加载模型清单',
+                kind: 'read',
+                run: () => refetchList().then(() => undefined),
+              },
+              {
+                id: 'reload-governance',
+                label: '重新加载治理体检',
+                kind: 'read',
+                run: () => refetchGovernance().then(() => undefined),
+              },
+            ],
+          }}
+        />
+      )}
+
+      {testMut.isError && lastTested && (
+        <AiDiagnosisCard
+          ctx={{
+            channel: 'generic',
+            errorCode: 'admin.ai_models.test_failed',
+            errorText: (testMut.error as Error)?.message,
+          }}
+          plan={{
+            id: 'ai-model-retest',
+            title: `连通测试失败:${lastTested.name}`,
+            steps: [
+              {
+                id: 'reload-before-retest',
+                label: '重新加载模型清单',
+                kind: 'read',
+                run: () => refetchList().then(() => undefined),
+              },
+              {
+                id: 'retest',
+                label: `重新测试「${lastTested.name}」`,
+                kind: 'write',
+                run: () => testMut.mutateAsync(lastTested.id).then(() => undefined),
+              },
+              {
+                id: 'reload-after-retest',
+                label: '刷新测试结果',
+                kind: 'read',
+                run: () => refetchList().then(() => undefined),
+              },
+            ],
+          }}
+        />
+      )}
+
       <AiModelsTable
         list={list}
         isLoading={isLoading}
@@ -229,7 +306,7 @@ export default function AiModelsPage() {
         togglePending={toggleMut.isPending}
         testPending={testMut.isPending}
         onToggle={toggleMut.mutate}
-        onTest={testMut.mutate}
+        onTest={handleTest}
         onEdit={openEdit}
         onDelete={handleDelete}
         onInspect={setInspectId}

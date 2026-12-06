@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -25,7 +26,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
 export type { NewsCategoryArticle, NewsCategoryScreenProps }
@@ -70,11 +71,43 @@ export function NewsCategoryScreen({
   onRefresh,
   onRetry,
   onLoadMore,
+  page,
+  totalPages,
+  onPageChange,
   onSelect,
   colorScheme = 'light',
 }: NewsCategoryScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+
+  /** 翻页三件套齐备才渲染页码器(web 的 `?page=` 形态);缺一则维持触底追加 */
+  const pagerReady =
+    typeof page === 'number' && typeof totalPages === 'number' && Boolean(onPageChange)
+  const curPage = page ?? 1
+  const lastPage = totalPages ?? 1
+  const prevDisabled = !pagerReady || curPage <= 1
+  const nextDisabled = !pagerReady || curPage >= lastPage
+  const pager = pagerReady ? (
+    <View style={styles.pagerRow}>
+      <Pressable
+        accessibilityRole="button"
+        disabled={prevDisabled}
+        onPress={() => (prevDisabled ? undefined : onPageChange?.(curPage - 1))}
+        style={[styles.pagerBtn, prevDisabled && styles.pagerBtnDisabled]}
+      >
+        <Text style={styles.pagerText}>{t('news.prev')}</Text>
+      </Pressable>
+      <Text style={styles.pagerText}>{`${curPage} / ${lastPage}`}</Text>
+      <Pressable
+        accessibilityRole="button"
+        disabled={nextDisabled}
+        onPress={() => (nextDisabled ? undefined : onPageChange?.(curPage + 1))}
+        style={[styles.pagerBtn, nextDisabled && styles.pagerBtnDisabled]}
+      >
+        <Text style={styles.pagerText}>{t('news.next')}</Text>
+      </Pressable>
+    </View>
+  ) : null
 
   const showSkeleton = loading && items.length === 0
   const showError = !loading && error.length > 0 && items.length === 0
@@ -82,47 +115,42 @@ export function NewsCategoryScreen({
   const showNotFound = !loading && !showError && !categoryName && items.length === 0
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron
         onPress={onBack}
         label={t('news.categoryBackToList')}
         colorScheme={colorScheme}
       />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {categoryName || t('news.title')}
-      </Text>
+      <Text numberOfLines={1}>{categoryName || t('news.title')}</Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   if (showSkeleton) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (showError) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   if (showNotFound) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <EmptyState
           glyph="◍"
           title={t('news.categoryNotFound')}
@@ -130,13 +158,12 @@ export function NewsCategoryScreen({
           onAction={onBack}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <FlatList<NewsCategoryArticle>
         data={items}
         keyExtractor={(item) => item.id}
@@ -153,12 +180,13 @@ export function NewsCategoryScreen({
           />
         }
         ListFooterComponent={
-          loadingMore || total > 0 ? (
+          loadingMore || total > 0 || pager ? (
             <View style={styles.footer}>
               {loadingMore ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
               {total > 0 ? (
                 <Text style={styles.footerText}>{t('news.categoryTotal', { total })}</Text>
               ) : null}
+              {pager}
             </View>
           ) : null
         }
@@ -224,7 +252,7 @@ export function NewsCategoryScreen({
           </PressableCard>
         )}
       />
-    </View>
+    </GlassPage>
   )
 }
 
@@ -235,14 +263,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行 */
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.sm,
-    },
     headerTitle: {
       flexShrink: 1,
       fontSize: rnType.title.size,
@@ -346,6 +366,26 @@ function createStyles(tk: AppThemeTokens) {
     footerText: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
+    },
+    /* 页码器(仅 web 宿主接线时出现):中性底,不用描边避免与暖色描边约束纠缠 */
+    pagerRow: {
+      marginTop: rnSpacing.xs,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+    },
+    pagerBtn: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+    },
+    pagerBtnDisabled: {
+      opacity: 0.45,
+    },
+    pagerText: {
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

@@ -37,6 +37,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { GlassPage } from '../../components/GlassPage'
 
 export type {
   EduTeacherClass,
@@ -177,43 +178,39 @@ export function EduTeacherStudyPlanScreen({
     `${dayOf(plan.startDate)} ~ ${dayOf(plan.endDate)}`
 
   const header = (
-    <View style={styles.headerBar}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('eduTeacherStudyPlan.title')}</Text>
+      <Text>{t('eduTeacherStudyPlan.title')}</Text>
       {/* 右侧占位:与返回键等宽,标题才是真居中 */}
       <View style={styles.headerSpacer} />
-    </View>
+    </GlassPage.Header>
   )
 
   if (loading && terms.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && terms.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   const formOpen = form !== null
 
   return (
-    <View style={styles.container}>
-      {header}
-
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.subtitle}>{t('eduTeacherStudyPlan.subtitle')}</Text>
 
@@ -841,7 +838,7 @@ export function EduTeacherStudyPlanScreen({
           </KeyboardAvoidingView>
         </View>
       </Modal>
-    </View>
+    </GlassPage>
   )
 }
 

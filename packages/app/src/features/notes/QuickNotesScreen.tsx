@@ -29,7 +29,7 @@ import { TextField } from '../../components/TextField'
 import { QuickNoteEditor } from './QuickNoteEditor'
 import { createQuickNotesStyles, formatQuickNoteStamp } from './quick-notes-styles'
 import type { QuickNote } from '@ihui/shared/stores'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface QuickNoteDraft {
   title: string
@@ -89,22 +89,25 @@ export function QuickNotesScreen({
   const styles = useMemo(() => createQuickNotesStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('quickNotes.title')}</Text>
-        <TouchableOpacity
-          style={styles.addBtn}
-          onPress={onStartCreate}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          accessibilityRole="button"
-          accessibilityLabel={t('quickNotes.new')}
-        >
-          <Plus size={16} color={tk.brand.ctaForeground} />
-          <Text style={styles.addBtnText}>{t('quickNotes.new')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('quickNotes.title')}</Text>
+          <TouchableOpacity
+            style={styles.addBtn}
+            onPress={onStartCreate}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            accessibilityRole="button"
+            accessibilityLabel={t('quickNotes.new')}
+          >
+            <Plus size={16} color={tk.brand.ctaForeground} />
+            <Text style={styles.addBtnText}>{t('quickNotes.new')}</Text>
+          </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.searchRow}>
         <Search size={14} color={tk.text.secondary} />
         <TextField
@@ -214,7 +217,7 @@ export function QuickNotesScreen({
         onSave={onSaveDraft}
         onClose={onCloseEditor}
       />
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

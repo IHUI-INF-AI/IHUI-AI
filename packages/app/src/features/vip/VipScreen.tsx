@@ -19,8 +19,8 @@ import type { VipLevelItem2, VipMembershipInfo, VipScreenProps } from '../../typ
 
 import {
   FONT_WEIGHTS,
-  RADIUS_FULL,
   rnRadius,
+  rnRadiusFor,
   rnSpacing,
   rnType,
   rnCssLight,
@@ -31,7 +31,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
 import { VipBenefitsSection, VipPlansSection } from './VipSections'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 特权 id → 图标(平台无关数据只带 id,图标由共享屏兜底) */
 const FEATURE_ICONS: Record<string, AppIcon> = {
@@ -105,21 +105,24 @@ export function VipScreen({
   }
 
   return (
-    <View style={styles.root}>
-      <ScrollView
-        style={styles.container}
-        contentContainerStyle={styles.body}
-        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      >
-        <GlassHeader style={styles.header}>
+    <GlassPage
+      style={styles.root}
+      header={
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('vip.title')}</Text>
           <Text style={styles.subtitle}>{t('vip.subtitle')}</Text>
           {headerPrice !== undefined ? (
             <Text style={styles.headerPrice}>¥{headerPrice}</Text>
           ) : null}
-        </GlassHeader>
-
+        </GlassPage.Header>
+      }
+    >
+      <ScrollView
+        style={styles.container}
+        contentContainerStyle={styles.body}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
         {error ? (
           <View style={styles.errorBar}>
             <Text style={styles.errorText}>{error}</Text>
@@ -320,7 +323,7 @@ export function VipScreen({
           </View>
         </View>
       ) : null}
-    </View>
+    </GlassPage>
   )
 }
 
@@ -408,6 +411,8 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       paddingHorizontal: rnSpacing.lg,
       paddingVertical: rnSpacing.md,
+      borderTopWidth: 1,
+      borderTopColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
     buyPrice: { flexDirection: 'row', alignItems: 'flex-end' },
@@ -503,6 +508,8 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'flex-start',
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.sm,
+      borderBottomWidth: 1,
+      borderBottomColor: tk.border.light,
     },
     overlayBenefitTextWrap: { flex: 1 },
     overlayBenefitTitle: {
@@ -539,7 +546,7 @@ function createStyles(tk: AppThemeTokens) {
       minHeight: 26,
       paddingHorizontal: rnSpacing.xs,
       paddingVertical: 3,
-      borderRadius: RADIUS_FULL,
+      borderRadius: rnRadiusFor.full,
       textAlign: 'center',
       textAlignVertical: 'center',
       backgroundColor: tk.surface.muted,
@@ -562,7 +569,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: { paddingBottom: rnSpacing['3xl'] },
-    header: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,

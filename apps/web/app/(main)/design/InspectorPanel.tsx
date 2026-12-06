@@ -75,12 +75,7 @@ export function InspectorPanel({
             fontSize: 'var(--text-label)',
             fontWeight:
               rightTab === 'css' ? 'var(--font-weight-semibold)' : 'var(--font-weight-regular)',
-            border: '1px solid var(--border)',
-            borderBottom: rightTab === 'css' ? 'none' : '1px solid var(--border)',
-            borderTopLeftRadius: rnRadius.md,
-            borderTopRightRadius: rnRadius.md,
-            borderBottomRightRadius: 0,
-            borderBottomLeftRadius: 0,
+            borderRadius: rnRadius.md,
             background: rightTab === 'css' ? 'var(--card)' : 'transparent',
             cursor: 'pointer',
           }}
@@ -98,12 +93,7 @@ export function InspectorPanel({
               rightTab === 'comments'
                 ? 'var(--font-weight-semibold)'
                 : 'var(--font-weight-regular)',
-            border: '1px solid var(--border)',
-            borderBottom: rightTab === 'comments' ? 'none' : '1px solid var(--border)',
-            borderTopLeftRadius: rnRadius.md,
-            borderTopRightRadius: rnRadius.md,
-            borderBottomRightRadius: 0,
-            borderBottomLeftRadius: 0,
+            borderRadius: rnRadius.md,
             background: rightTab === 'comments' ? 'var(--card)' : 'transparent',
             cursor: 'pointer',
           }}
@@ -122,11 +112,7 @@ export function InspectorPanel({
             flex: 1,
             padding: 8,
             border: '1px solid var(--border)',
-            borderTop: 'none',
-            borderTopLeftRadius: 0,
-            borderTopRightRadius: 0,
-            borderBottomRightRadius: rnRadius.md,
-            borderBottomLeftRadius: rnRadius.md,
+            borderRadius: rnRadius.md,
           }}
         >
           {selected ? (
@@ -215,11 +201,7 @@ export function InspectorPanel({
             flex: 1,
             padding: 8,
             border: '1px solid var(--border)',
-            borderTop: 'none',
-            borderTopLeftRadius: 0,
-            borderTopRightRadius: 0,
-            borderBottomRightRadius: rnRadius.md,
-            borderBottomLeftRadius: rnRadius.md,
+            borderRadius: rnRadius.md,
           }}
         >
           {!currentPreviewId && (

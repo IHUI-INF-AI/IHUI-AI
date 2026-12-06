@@ -6,11 +6,10 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 我的智能体列表共享屏(2026-10-29 立)。
@@ -58,11 +57,13 @@ export function MyAgentsScreen({
     return <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('myAgentsPage.title')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={t('myAgentsPage.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}
@@ -94,21 +95,18 @@ export function MyAgentsScreen({
           </Tappable>
         )}
       />
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
+    title: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
     },
-    title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     list: { padding: rnSpacing.md, gap: rnSpacing.sm },
     row: {
       borderWidth: 1,
@@ -123,7 +121,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    name: { flex: 1, fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    name: {
+      flex: 1,
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     badge: { fontSize: rnType.caption.size, color: tk.text.medium },
     desc: { fontSize: rnType.body.size, color: tk.text.medium },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },

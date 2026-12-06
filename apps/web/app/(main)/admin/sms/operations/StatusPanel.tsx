@@ -101,7 +101,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
             <Row label={t('status.signId')} value={tencent.signId} />
             <Row label="SDKAppId" value={tencent.sdkAppId} />
             <Row label={t('status.region')} value={tencent.region} />
-            <div className="mt-1 border-t pt-1">
+            <div className="mt-1 pt-1">
               {codeTemplateList.map(([key, id]) => (
                 <Row key={key} label={t('status.codeTemplate', { code: key })} value={id} />
               ))}
@@ -199,7 +199,7 @@ export function StatusPanel({ status }: { status: SmsStatus }) {
               {status.templates.map((row) => {
                 const review = reviewLabel(row.reviewStatus)
                 return (
-                  <tr key={`${row.category}-${row.key}`} className="border-t">
+                  <tr key={`${row.category}-${row.key}`} className="even:bg-muted/30">
                     <td className="px-3 py-2">{t(CATEGORY_LABEL_KEYS[row.category])}</td>
                     <td className="px-3 py-2">{codeLabel(TEMPLATE_LABEL_KEYS, row.key, t)}</td>
                     <td className="px-3 py-2 font-mono text-label text-muted-foreground">

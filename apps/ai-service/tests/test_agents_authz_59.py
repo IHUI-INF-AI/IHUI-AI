@@ -373,7 +373,8 @@ async def test_request_approval_registers_owner_from_run_user_id(
     monkeypatch.setattr(alv, "hook_engine", _FakeHookEngine())
 
     async def _exec(args: dict[str, Any]) -> dict[str, Any]:
-        return {"ok": True, "path": args["path"]}
+        # 2026-12-05 后置契约:工具输出必须带 tool+ok(validate_tool_output)
+        return {"tool": "write_file", "ok": True, "path": args["path"]}
 
     loop = AgentLoopV2(
         None,
@@ -411,7 +412,7 @@ async def test_request_approval_registers_owner_from_run_user_id(
     )
     result = await task
     assert result.error is None
-    assert result.result == {"ok": True, "path": "/tmp/authz59.txt"}
+    assert result.result == {"tool": "write_file", "ok": True, "path": "/tmp/authz59.txt"}
     assert approval_id not in alv._approval_registry  # 清理纪律:同期释放
     assert approval_id not in alv._approval_persist_keys
     ap.close()

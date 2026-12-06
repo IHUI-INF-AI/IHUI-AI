@@ -17,6 +17,8 @@ import type { AskCreateScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
 import { AskImageField, ASK_IMAGE_MAX } from './AskImageField'
@@ -129,134 +131,141 @@ export function AskCreateScreen({
   }
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('askCreate.title')}</Text>
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      <Text style={styles.label}>{t('askCreate.titleLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={title}
-        onChangeText={handleTitleChange}
-        placeholder={t('askCreate.titlePlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      {/* 字数计数器(可选):titleMax 未传则不渲染,RN 保持原样 */}
-      {typeof titleMax === 'number' ? (
-        <Text style={styles.counter}>
-          {title.length}/{titleMax}
-        </Text>
-      ) : null}
-      <Text style={styles.label}>{t('askCreate.contentLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[styles.input, styles.textarea]}
-        value={content}
-        onChangeText={handleContentChange}
-        placeholder={t('askCreate.contentPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
-      {typeof contentMax === 'number' ? (
-        <Text style={styles.counter}>
-          {content.length}/{contentMax}
-        </Text>
-      ) : null}
-      <Text style={styles.label}>{t('askCreate.tagsLabel')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={tags}
-        onChangeText={handleTagsChange}
-        placeholder={t('askCreate.tagsPlaceholder')}
-        placeholderTextColor={tk.text.secondary}
-      />
-      {/* 分类段(可选):传了 categories 才渲染。有 onCategoryChange 时按 chip 条直选,
+    <GlassPage
+      header={
+        <GlassPage.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('askCreate.title')}</Text>
+        </GlassPage.Header>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        {error ? <Text style={styles.error}>{error}</Text> : null}
+        <Text style={styles.label}>{t('askCreate.titleLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={title}
+          onChangeText={handleTitleChange}
+          placeholder={t('askCreate.titlePlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        {/* 字数计数器(可选):titleMax 未传则不渲染,RN 保持原样 */}
+        {typeof titleMax === 'number' ? (
+          <Text style={styles.counter}>
+            {title.length}/{titleMax}
+          </Text>
+        ) : null}
+        <Text style={styles.label}>{t('askCreate.contentLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={[styles.input, styles.textarea]}
+          value={content}
+          onChangeText={handleContentChange}
+          placeholder={t('askCreate.contentPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          textAlignVertical="top"
+        />
+        {typeof contentMax === 'number' ? (
+          <Text style={styles.counter}>
+            {content.length}/{contentMax}
+          </Text>
+        ) : null}
+        <Text style={styles.label}>{t('askCreate.tagsLabel')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={tags}
+          onChangeText={handleTagsChange}
+          placeholder={t('askCreate.tagsPlaceholder')}
+          placeholderTextColor={tk.text.secondary}
+        />
+        {/* 分类段(可选):传了 categories 才渲染。有 onCategoryChange 时按 chip 条直选,
           否则降级为只读取值行(category 仅作回显,交互由宿主另接)。 */}
-      {categories && categories.length > 0 ? (
-        <View>
-          <Text style={styles.label}>{t('ask.create.categoryLabel')}</Text>
-          <View style={styles.chipRow}>
-            {categories.map((opt) => {
-              const active = category === opt.key
-              return (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  key={opt.key}
-                  style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => onCategoryChange?.(opt.key)}
-                  disabled={!onCategoryChange}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>
-                    {opt.label}
-                  </Text>
-                </TouchableOpacity>
-              )
-            })}
+        {categories && categories.length > 0 ? (
+          <View>
+            <Text style={styles.label}>{t('ask.create.categoryLabel')}</Text>
+            <View style={styles.chipRow}>
+              {categories.map((opt) => {
+                const active = category === opt.key
+                return (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    key={opt.key}
+                    style={[styles.chip, active && styles.chipActive]}
+                    onPress={() => onCategoryChange?.(opt.key)}
+                    disabled={!onCategoryChange}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
           </View>
-        </View>
-      ) : null}
-      {/* 悬赏积分段(可选):rewards 未传则不渲染 */}
-      {rewards && rewards.length > 0 ? (
-        <View>
-          <Text style={styles.label}>{t('ask.create.rewardLabel')}</Text>
-          <View style={styles.chipRow}>
-            {rewards.map((value) => {
-              const active = reward === value
-              return (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  key={value}
-                  style={[styles.chip, styles.chipReward, active && styles.chipActive]}
-                  onPress={() => onRewardChange?.(value)}
-                  disabled={!onRewardChange}
-                >
-                  <Text style={[styles.chipText, active && styles.chipTextActive]}>{value}</Text>
-                </TouchableOpacity>
-              )
-            })}
+        ) : null}
+        {/* 悬赏积分段(可选):rewards 未传则不渲染 */}
+        {rewards && rewards.length > 0 ? (
+          <View>
+            <Text style={styles.label}>{t('ask.create.rewardLabel')}</Text>
+            <View style={styles.chipRow}>
+              {rewards.map((value) => {
+                const active = reward === value
+                return (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    key={value}
+                    style={[styles.chip, styles.chipReward, active && styles.chipActive]}
+                    onPress={() => onRewardChange?.(value)}
+                    disabled={!onRewardChange}
+                  >
+                    <Text style={[styles.chipText, active && styles.chipTextActive]}>{value}</Text>
+                  </TouchableOpacity>
+                )
+              })}
+            </View>
           </View>
-        </View>
-      ) : null}
-      {/* 匿名发布段(可选):onAnonymousChange 未传则不渲染 */}
-      {onAnonymousChange ? (
-        <View style={styles.switchRow}>
-          <View style={styles.switchInfo}>
-            <Text style={styles.label}>{t('ask.create.anonymousLabel')}</Text>
-            <Text style={styles.switchDesc}>{t('ask.create.anonymousDesc')}</Text>
+        ) : null}
+        {/* 匿名发布段(可选):onAnonymousChange 未传则不渲染 */}
+        {onAnonymousChange ? (
+          <View style={styles.switchRow}>
+            <View style={styles.switchInfo}>
+              <Text style={styles.label}>{t('ask.create.anonymousLabel')}</Text>
+              <Text style={styles.switchDesc}>{t('ask.create.anonymousDesc')}</Text>
+            </View>
+            <Switch
+              value={anonymous === true}
+              onValueChange={onAnonymousChange}
+              trackColor={{ false: tk.border.medium, true: tk.brand.DEFAULT }}
+              thumbColor={tk.surface.light}
+            />
           </View>
-          <Switch
-            value={anonymous === true}
-            onValueChange={onAnonymousChange}
-            trackColor={{ false: tk.border.medium, true: tk.brand.DEFAULT }}
-            thumbColor={tk.surface.light}
-          />
-        </View>
-      ) : null}
-      {/* 配图共享段:文案键取 RN 既有发布图文案,不新增词条 */}
-      <Text style={styles.label}>{t('publishNew.formatImage')}</Text>
-      <AskImageField
-        colorScheme={colorScheme}
-        maxToast={t('aigcPublish.errorMaxFiles', { max: ASK_IMAGE_MAX })}
-        images={images}
-        media={media}
-        onToast={onToast}
-        onAdd={(uris) => setImages((prev) => [...prev, ...uris])}
-        onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
-      />
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={[styles.submitBtn, saving && styles.submitDisabled]}
-        onPress={onSubmit}
-        disabled={saving}
-      >
-        <Text style={styles.submitText}>
-          {saving ? t('common.loading') : t('askCreate.submit')}
-        </Text>
-      </TouchableOpacity>
-    </ScrollView>
+        ) : null}
+        {/* 配图共享段:文案键取 RN 既有发布图文案,不新增词条 */}
+        <Text style={styles.label}>{t('publishNew.formatImage')}</Text>
+        <AskImageField
+          colorScheme={colorScheme}
+          maxToast={t('aigcPublish.errorMaxFiles', { max: ASK_IMAGE_MAX })}
+          images={images}
+          media={media}
+          onToast={onToast}
+          onAdd={(uris) => setImages((prev) => [...prev, ...uris])}
+          onRemove={(index) => setImages((prev) => prev.filter((_, i) => i !== index))}
+        />
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.submitBtn, saving && styles.submitDisabled]}
+          onPress={onSubmit}
+          disabled={saving}
+        >
+          <Text style={styles.submitText}>
+            {saving ? t('common.loading') : t('askCreate.submit')}
+          </Text>
+        </TouchableOpacity>
+      </ScrollView>
+    </GlassPage>
   )
 }
 

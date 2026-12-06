@@ -5,16 +5,25 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useTranslations, useLocale } from 'next-intl'
-import { Bell, BellOff, User, Folder, Tag, FolderTree, Loader2 } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 
 import { cancelSubscription, getSubscriptions } from '@ihui/api-client'
-import { Button } from '@ihui/ui-react'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { SubscriptionsScreen } from '@ihui/rn-app/pilot'
+import type { SubscriptionsItem } from '@ihui/types'
+
+import { AiAlert } from '@/components/ai/ai-assist'
+import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Tooltip } from '@/components/feedback'
-import { cn } from '@/lib/utils'
+import { useTheme } from '@/hooks/use-theme'
+import { useAiPanelStore } from '@/stores/ai-panel'
+
+/**
+ * 我的订阅(web 承载器):渲染体复用 SubscriptionsScreen。
+ * 本文件只做:取数/取消 mutation、四种筛选与本地化类型名注入、时间格式化、登录态门、AI 接手。
+ * 共享屏 2026-12-06 补 tabs/typeLabelOf/subtitle/askAi 四槽后,Web 的筛选条不再端内自绘。
+ */
 
 type TargetType = 'user' | 'project' | 'tag' | 'category'
 
@@ -25,32 +34,21 @@ interface Subscription {
   createdAt: string
 }
 
-const TYPE_ICON: Record<TargetType, React.ComponentType<{ className?: string }>> = {
-  user: User,
-  project: Folder,
-  tag: Tag,
-  category: FolderTree,
-}
-
-/**
- * 订阅目标类型 i18n key 静态映射表:types.${targetType} — 用于消除 `t(\`types.${var}\`)` 动态拼接
- */
-const TYPE_KEY: Record<TargetType, string> = {
-  user: 'types.user',
-  project: 'types.project',
-  tag: 'types.tag',
-  category: 'types.category',
-}
-
-/**
- * 订阅 tab i18n key 静态映射表:tabs.${value} — 用于消除 `t(\`tabs.${var}\`)` 动态拼接
- */
+/** 订阅 tab i18n key 静态映射表:tabs.${value} — 用于消除动态拼接 */
 const TAB_KEY: Record<string, string> = {
   all: 'tabs.all',
   user: 'tabs.user',
   project: 'tabs.project',
   tag: 'tabs.tag',
   category: 'tabs.category',
+}
+
+/** 类型 i18n key 静态映射表:types.${targetType} */
+const TYPE_KEY: Record<TargetType, string> = {
+  user: 'types.user',
+  project: 'types.project',
+  tag: 'types.tag',
+  category: 'types.category',
 }
 
 const TABS: { value: 'all' | TargetType }[] = [
@@ -62,14 +60,18 @@ const TABS: { value: 'all' | TargetType }[] = [
 
 export default function SubscriptionsPage() {
   const t = useTranslations('subscriptions')
+  const tRoot = useTranslations()
   const locale = useLocale()
+  const router = useRouter()
   const qc = useQueryClient()
+  const { resolvedTheme } = useTheme()
+  const openAiPanel = useAiPanelStore((s) => s.openPanel)
   const [tab, setTab] = React.useState<'all' | TargetType>('all')
 
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['subscriptions', tab],
     queryFn: async (): Promise<Subscription[]> => {
       const r = await getSubscriptions({
@@ -92,89 +94,60 @@ export default function SubscriptionsPage() {
   })
 
   const dateFmt = new Intl.DateTimeFormat(locale, { month: '2-digit', day: '2-digit' })
-  const items = data ?? []
+  const items: SubscriptionsItem[] = (data ?? []).map((s) => ({
+    id: s.id,
+    targetType: s.targetType,
+    targetId: s.targetId,
+    createdAt: Number.isNaN(new Date(s.createdAt).getTime())
+      ? s.createdAt
+      : dateFmt.format(new Date(s.createdAt)),
+  }))
+
+  if (!allow) {
+    return (
+      <div className="px-4 py-4">
+        <AuthGatePrompt message="请先登录后查看我的订阅" />
+      </div>
+    )
+  }
 
   return (
-    <div className="px-4 py-4 mx-auto max-w-3xl space-y-4">
-      <BackButton />
-      <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <Bell className="h-6 w-6 text-primary" />
-          {t('title')}
-        </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
-      </div>
-
-      <div className="flex flex-wrap gap-1 rounded-lg border bg-muted/30 p-1">
-        {TABS.map((tabItem) => (
-          <button
-            key={tabItem.value}
-            onClick={() => setTab(tabItem.value)}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              tab === tabItem.value
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {t(TAB_KEY[tabItem.value] ?? 'tabs.unknown')}
-          </button>
-        ))}
-      </div>
-
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的订阅" />
-      ) : isLoading ? (
-        <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-          {t('loading')}
-        </div>
-      ) : error ? (
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-          <BellOff className="h-8 w-8 opacity-40" />
-          <p className="text-body">{t('empty')}</p>
-        </div>
-      ) : (
-        <ul className="space-y-2 rounded-lg border p-2">
-          {items.map((s) => {
-            const Icon = TYPE_ICON[s.targetType]
-            return (
-              <li
-                key={s.id}
-                className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
-              >
-                <Icon className="h-4 w-4 shrink-0 text-muted-foreground" />
-                <div className="min-w-0 flex-1">
-                  <p className="break-words text-body font-medium">{t(TYPE_KEY[s.targetType])}</p>
-                  <p className="break-words font-mono text-label text-muted-foreground">
-                    {s.targetId}
-                  </p>
-                </div>
-                <span className="shrink-0 text-label text-muted-foreground">
-                  {dateFmt.format(new Date(s.createdAt))}
-                </span>
-                <Tooltip content={t('cancel')}>
-                  <span className="inline-flex">
-                    <Button
-                      variant="ghost"
-                      size="icon-xs"
-                      className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-                      onClick={() =>
-                        cancelMut.mutate({ targetType: s.targetType, targetId: s.targetId })
-                      }
-                      disabled={cancelMut.isPending}
-                    >
-                      <BellOff className="h-3.5 w-3.5" />
-                    </Button>
-                  </span>
-                </Tooltip>
-              </li>
-            )
-          })}
-        </ul>
+    <div className="mx-auto max-w-3xl space-y-3 px-4 py-3">
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.subscriptions.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       )}
+      <SubscriptionsScreen
+        t={tRoot}
+        items={items}
+        loading={isLoading}
+        refreshing={false}
+        loadingMore={false}
+        error={error ? (error as Error).message : ''}
+        onRefresh={() => void refetch()}
+        onLoadMore={() => {}}
+        onCancel={(item) =>
+          cancelMut.mutate({
+            targetType: item.targetType as TargetType,
+            targetId: item.targetId,
+          })
+        }
+        onBack={() => router.back()}
+        subtitle={t('subtitle')}
+        tabs={TABS.map((x) => ({
+          key: x.value,
+          label: t(TAB_KEY[x.value] ?? 'tabs.unknown'),
+        }))}
+        activeTab={tab}
+        onTabChange={(key) => setTab(key as 'all' | TargetType)}
+        typeLabelOf={(item) => t(TYPE_KEY[item.targetType as TargetType] ?? 'types.user')}
+        askAiLabel={tRoot('history.askAi')}
+        onAskAi={openAiPanel}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

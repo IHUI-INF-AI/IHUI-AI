@@ -9,7 +9,7 @@ import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ih
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 实例/任务状态(与后端 instance status 同域)。 */
 export type WfInstanceStatus = 'pending' | 'running' | 'completed' | 'failed' | 'cancelled'
@@ -133,16 +133,15 @@ export function WorkflowInstanceDetailScreen({
   const [openTasks, setOpenTasks] = useState<Record<string, boolean>>({})
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('workflowsPage.instanceTitle')}</Text>
-    </GlassHeader>
+      <Text>{t('workflowsPage.instanceTitle')}</Text>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
@@ -154,21 +153,20 @@ export function WorkflowInstanceDetailScreen({
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (loading && !instance) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
@@ -176,8 +174,7 @@ export function WorkflowInstanceDetailScreen({
   const filteredLogs = logs.filter((l) => logLevel === 'all' || l.level === logLevel)
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -309,26 +306,13 @@ export function WorkflowInstanceDetailScreen({
           )}
         </View>
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     card: {
       backgroundColor: tk.surface.light,
@@ -339,7 +323,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing['sm-loose'],
     },
     cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    wfName: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    wfName: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['md-loose'] },
     metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     badge: {
@@ -368,7 +357,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     skeletonRow: { height: 44, borderRadius: rnRadius.lg, backgroundColor: tk.border.light },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
     taskBox: {
       borderWidth: StyleSheet.hairlineWidth,
@@ -384,7 +377,12 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: 9,
     },
     taskStep: { fontSize: rnType.caption.size, color: tk.text.medium, width: 28 },
-    taskName: { flex: 1, fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    taskName: {
+      flex: 1,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     typeTag: {
       paddingHorizontal: rnSpacing['xs-loose'],
       paddingVertical: rnSpacing['2xs'],
@@ -398,7 +396,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing['xs-loose'],
     },
     taskErrBox: { gap: rnSpacing['2xs'] },
-    jsonLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    jsonLabel: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     jsonBox: {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
@@ -423,7 +425,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     chipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     logRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
-    logTime: { fontSize: rnType.badge.size, color: tk.text.medium, fontFamily: RN_FONT_FAMILIES.mono },
+    logTime: {
+      fontSize: rnType.badge.size,
+      color: tk.text.medium,
+      fontFamily: RN_FONT_FAMILIES.mono,
+    },
     logLevel: { fontSize: rnType.badge.size, fontWeight: FONT_WEIGHTS.bold, width: 44 },
     logMsg: {
       flex: 1,

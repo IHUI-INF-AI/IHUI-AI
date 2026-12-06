@@ -143,7 +143,9 @@ def _install_fake_loop(
 
         async def _exec(args: dict[str, Any]) -> dict[str, Any]:
             executed.append(dict(args))
-            return {"ok": True, "stdout": "delivery"}
+            # 真实契约(2026-12 起统一后置校验):工具输出必须带 tool 身份 + ok 成败,
+            # 缺 tool 会被判 TOOL_OUTPUT_INVALID,步态直接落 failed。
+            return {"tool": "run_command", "ok": True, "stdout": "delivery"}
 
         tool = ToolDefinition(
             name="run_command",
@@ -166,6 +168,10 @@ def _install_fake_loop(
             user_role=kwargs.get("user_role") or 0,
             permission_mode=kwargs.get("permission_mode"),
             axis_resolution=kwargs.get("axis_resolution"),
+            # 2026-12-06:checkpoint/续跑回执需要耐久库,单测环境没有 PG;不关掉的话
+            # 有副作用工具会在 intent 阶段被 fail-closed 拦成 resume_receipt_unavailable
+            # (那是生产语义,不是本用例靶面)。审批送达与结算全部仍走真实现。
+            enable_checkpoint=False,
         )
 
     monkeypatch.setattr(agents_router, "_new_v2_loop", _fake_new_v2_loop)

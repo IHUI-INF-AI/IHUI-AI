@@ -239,7 +239,7 @@ export function BrowserTaskTemplateEditor({
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-4xl p-0">
-        <DialogHeader className="border-b px-6 py-4">
+        <DialogHeader className="px-6 py-4">
           <DialogTitle>{t('pictureInPicture.templateEditorTitle')}</DialogTitle>
           <DialogDescription>{t('pictureInPicture.templateEditorHint')}</DialogDescription>
         </DialogHeader>
@@ -497,7 +497,7 @@ export function BrowserTaskTemplateEditor({
                     </p>
                   </div>
                 </div>
-                <div className="flex items-center justify-end gap-2 border-t px-5 py-3">
+                <div className="flex items-center justify-end gap-2 px-5 py-3">
                   <Button type="button" variant="outline" onClick={() => setDraft(null)}>
                     {t('pictureInPicture.templateCancel')}
                   </Button>

@@ -17,6 +17,8 @@ import {
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 import {
   EmptyState,
@@ -70,31 +72,33 @@ export function SkillMarketListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <View style={styles.head}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <View style={styles.titleRow}>
-        <SkillIcon size={20} color={tk.text.primary} strokeWidth={2} />
-        <Text style={styles.title} numberOfLines={1}>
-          {t('skillsMarket.title')}
-        </Text>
-        {!loading && !error ? (
-          <View style={styles.countBadge}>
-            <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
-          </View>
-        ) : null}
-        {onOpenPurchases ? (
-          <TouchableOpacity
-            style={styles.purchasesLink}
-            onPress={onOpenPurchases}
-            accessibilityRole="button"
-          >
-            <ShoppingBag size={13} color={tk.brandAccent.deep} strokeWidth={2} />
-            <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
-          </TouchableOpacity>
-        ) : null}
+    <GlassPage.Surface inset={10}>
+      <View style={styles.head}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <View style={styles.titleRow}>
+          <SkillIcon size={20} color={tk.text.primary} strokeWidth={2} />
+          <Text style={styles.title} numberOfLines={1}>
+            {t('skillsMarket.title')}
+          </Text>
+          {!loading && !error ? (
+            <View style={styles.countBadge}>
+              <Text style={styles.countText}>{t('skillsMarket.count', { count: total })}</Text>
+            </View>
+          ) : null}
+          {onOpenPurchases ? (
+            <TouchableOpacity
+              style={styles.purchasesLink}
+              onPress={onOpenPurchases}
+              accessibilityRole="button"
+            >
+              <ShoppingBag size={13} color={tk.brandAccent.deep} strokeWidth={2} />
+              <Text style={styles.purchasesLinkText}>{t('skillsMarket.myPurchases')}</Text>
+            </TouchableOpacity>
+          ) : null}
+        </View>
+        <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
       </View>
-      <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
-    </View>
+    </GlassPage.Surface>
   )
 
   const filters = (
@@ -150,30 +154,27 @@ export function SkillMarketListScreen({
 
   if (loading && items.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && items.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       {filters}
       <FlatList
         data={items}
@@ -266,7 +267,7 @@ export function SkillMarketListScreen({
           ) : null
         }
       />
-    </View>
+    </GlassPage>
   )
 }
 

@@ -46,7 +46,7 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
       className={cn('overflow-hidden rounded-xl border border-stroke-subtle', className)}
       data-testid="turn-trace-table"
     >
-      <div className="flex flex-wrap items-center justify-between gap-1 border-b border-stroke-default bg-muted/30 px-3 py-2">
+      <div className="flex flex-wrap items-center justify-between gap-1 bg-muted/30 px-3 py-2">
         <span className="text-label font-medium">{t('traceTurnTable')}</span>
         <span className="text-size-caption tabular-nums text-muted-foreground">
           {t('traceTurnTotal', {
@@ -71,7 +71,7 @@ export function TurnTraceTable({ messages, className }: TurnTraceTableProps) {
             {summary.rows.map((row) => (
               <tr
                 key={`${row.ordinal}-${row.label}`}
-                className="border-t border-stroke-default align-top"
+                className="align-top even:bg-muted/30"
                 data-testid={`turn-trace-row-${row.ordinal}`}
               >
                 <td className="px-3 py-1.5">

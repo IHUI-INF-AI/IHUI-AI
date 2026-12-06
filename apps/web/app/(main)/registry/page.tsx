@@ -5,6 +5,7 @@
 'use client'
 
 import * as React from 'react'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuth } from '@/hooks/use-auth'
 import {
   useRegistryItems,
@@ -116,8 +117,9 @@ export default function RegistryPage() {
       ) : loading ? (
         <div className="py-8 text-center text-body text-muted-foreground">加载中…</div>
       ) : items.length === 0 ? (
-        <div className="rounded-lg border bg-card p-3 text-center text-body text-muted-foreground">
-          暂无资源
+        <div className="flex flex-col items-center gap-2 rounded-lg border bg-card p-3 text-center text-body text-muted-foreground">
+          <span>暂无资源</span>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'registry.empty' }} />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">

@@ -16,7 +16,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 学习记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { StudyRecordItem, StudyRecordScreenProps, StudyRecordStats, StudyRecordStatus }
@@ -113,15 +113,18 @@ export function StudyRecordScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <View style={styles.titleBox}>
-          <Text style={styles.title}>{t('studyRecord.title')}</Text>
-          <Text style={styles.subtitle}>{t('studyRecord.subtitle', { name: userNickname })}</Text>
-        </View>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <View style={styles.titleBox}>
+            <Text style={styles.title}>{t('studyRecord.title')}</Text>
+            <Text style={styles.subtitle}>{t('studyRecord.subtitle', { name: userNickname })}</Text>
+          </View>
+        </GlassPage.Header>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading ? (
@@ -173,22 +176,19 @@ export function StudyRecordScreen({
           }}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     titleBox: { flex: 1 },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -210,7 +210,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     statItem: { flex: 1, alignItems: 'center' },
-    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    statValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     statLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,

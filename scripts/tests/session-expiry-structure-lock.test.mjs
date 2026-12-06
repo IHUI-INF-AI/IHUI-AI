@@ -24,9 +24,12 @@
  *       (即"重试之后又量了一次状态")
  *   两个条件是**同一命题在两种代码形态下的样子**,所以各写一条;共用的只有帧链提取那一遍。
  *
- * 阳性对照:`09e5774e4d^:packages/api-client/src/client.ts` 喂同一判据 ⇒ 两区各判红(它当时
- * 每区只有"续期没拿到 token"那一格有通知)。由「计数反证」钉住为什么不许数出现次数:
- * 往那个旧版本里塞一行**注释**写着 notifyUnauthorized(...),全文计数就会追平现值,而结构上一格没多。
+ * 阳性对照:把 HEAD 现读面**复原成事故形态**(删去两处「重试仍 401 ⇒ 通知」格 ⇒ 每区只剩
+ * "续期没拿到 token"那一处,即 2026-09-27 修复前的样子)喂同一判据 ⇒ 两区各判红。
+ * 历史提交 `09e5774e4d^` 已随 2026-12-05 的仓库快照(`4fa6b2cf6` 只保留当前代码)不可达,
+ * 对照因此改为**同源派生** —— 取材面仍是 HEAD blob,只做事故形态变形,不引入第二份真值。
+ * 由「计数反证」钉住为什么不许数出现次数:往复原形态里塞几行**注释**写着 notifyUnauthorized(...),
+ * 全文计数就会追平现值,而结构上一格没多。
  *
  * 取材口径同 70/77/83/98/101/103/118:判**仓库内容** ⇒ HEAD blob;两面(HEAD 与对照)在
  * **同一次 cat-file --batch** 里读满(分开两次取会在并行会话推进的瞬间产出自洽却错位的尺子)。
@@ -45,7 +48,7 @@ import { maskCommentsAndStrings } from '../lib/code-mask.mjs'
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = resolve(HERE, '..', '..')
 const CLIENT = 'packages/api-client/src/client.ts'
-/** 修好出口的那枚提交;它的父版本就是阳性对照。 */
+/** 历史上修好出口的那枚提交(2026-12-05 快照后不可达,仅作溯源标识;对照改为从 HEAD 复原事故形态)。 */
 const FIX_SHA = '09e5774e4d'
 
 // ─────────────────────────────────── 结构原语(括号/花括号配平,跳过串与注释)
@@ -263,18 +266,38 @@ const failuresOf = (a) =>
 
 // ─────────────────────────────────── 用例
 
-// 两面在**同一次** cat-file --batch 里读满:分开取会在并行会话推进的瞬间产出自洽却错位的尺子。
+// 对照与现读面同源:只取一次 HEAD blob,对照由它**同源派生**(事故形态变形)——
+// 分开取两面会在并行会话推进的瞬间产出自洽却错位的尺子,派生则天然做不到错位。
 const HEAD_SPEC = `HEAD:${CLIENT}`
-const CONTROL_SPEC = `${FIX_SHA}^:${CLIENT}`
-const BLOBS = catBatch(ROOT, [HEAD_SPEC, CONTROL_SPEC], { maxBuffer: 64 << 20 })
+const BLOBS = catBatch(ROOT, [HEAD_SPEC], { maxBuffer: 64 << 20 })
 const HEAD_SRC = BLOBS.get(HEAD_SPEC)
-const CONTROL_SRC = BLOBS.get(CONTROL_SPEC)
 
-test('取材两面必须都在被审面上拿到(拿不到就是无法判定,不得继续判颜色)', () => {
+/** 事故形态(2026-09-27 修复前):每区只保留"续期没拿到 token"那一处通知,删去"重试仍 401 ⇒ 通知"格。 */
+const ACCIDENT_DROP_LINES = [
+  // 无熔断区:`if (authRetried) {` 里的那一格(14 空格,全文件唯一)
+  '              notifyUnauthorized(normalizedUrl, restOptions.method)',
+  // 带熔断区:重试后再测 401 的那一格(12 空格,取第 0 处 = `if (...status === 401)` 内)
+  '            notifyUnauthorized(normalizedUrl, restOptions.method)',
+]
+
+function accidentFormOf(src) {
+  if (typeof src !== 'string' || src === '') return null
+  const lines = src.split('\n')
+  for (const line of ACCIDENT_DROP_LINES) {
+    const at = lines.findIndex((l) => l === line)
+    if (at < 0) return null
+    lines.splice(at, 1)
+  }
+  return lines.join('\n')
+}
+
+const CONTROL_SRC = accidentFormOf(HEAD_SRC)
+
+test('取材面必须拿到:HEAD 的 client.ts 取不到就什么都判不了(对照由它同源派生)', () => {
   assert.ok(typeof HEAD_SRC === 'string' && HEAD_SRC.length > 0, `HEAD 面取不到 ${CLIENT}`)
   assert.ok(
     typeof CONTROL_SRC === 'string' && CONTROL_SRC.length > 0,
-    `${FIX_SHA}^ 面取不到 ${CLIENT} ⇒ 阳性对照失效(该提交不在被审历史里?)`,
+    '事故形态复原锚点未命中(两处修复格的行形态变了?)⇒ 对照构造失效,判据需同步现读形态',
   )
 })
 
@@ -295,10 +318,10 @@ test('HEAD:两条 401 分支各有一格「重试仍 401 ⇒ 通知」,且判据
   )
 })
 
-test(`阳性对照:${FIX_SHA}^ 喂同一判据 ⇒ 两区各判红`, () => {
+test(`阳性对照:事故形态(HEAD 删两处修复格,溯源 ${FIX_SHA})喂同一判据 ⇒ 两区各判红`, () => {
   const a = analyzeUnauthorizedExits(CONTROL_SRC)
   const fails = failuresOf(a)
-  console.info(`[锁 B 阳性对照 ${FIX_SHA}^] ${a.status} / 未通过格数 = ${fails.length}`)
+  console.info(`[锁 B 阳性对照 事故形态/${FIX_SHA}] ${a.status} / 未通过格数 = ${fails.length}`)
   for (const f of fails) console.info(`  ✗ ${f}`)
   assert.equal(a.status, 'ok', '旧版本仍应能解析出两条分支;解析失败说明对照读错了面')
   assert.equal(a.cells.noBreaker, false, '旧版无熔断区本该没有这一格,判绿=尺子坏了')

@@ -208,7 +208,7 @@ export default function SuperAgentPanelPage() {
               <div className="overflow-x-auto rounded-lg border">
                 <table className="w-full min-w-[720px] border-collapse text-body">
                   <thead>
-                    <tr className="border-b bg-muted/40 text-left">
+                    <tr className="bg-muted/40 text-left">
                       <th className="px-3 py-2">{t('colStatus')}</th>
                       <th className="px-3 py-2">{t('colSource')}</th>
                       <th className="px-3 py-2">{t('colCreatedAt')}</th>
@@ -220,7 +220,7 @@ export default function SuperAgentPanelPage() {
                     {tickets.map((ticket) => (
                       <tr
                         key={ticket.ticketId}
-                        className="border-b last:border-b-0"
+                        className="even:bg-muted/30"
                         data-testid="ticket-row"
                         data-ticket-id={ticket.ticketId}
                         data-stage={ticket.stage.stage}
@@ -412,10 +412,7 @@ export default function SuperAgentPanelPage() {
               <ul className="mt-2 space-y-2">
                 {panel.data.pendingRecords.map((record) => {
                   return (
-                    <li
-                      key={record.id}
-                      className="space-y-1 border-t pt-2 first:border-t-0 first:pt-0"
-                    >
+                    <li key={record.id} className="space-y-1 pt-2 first:pt-0">
                       <p className="break-all font-mono text-caption">{record.id}</p>
                       <p className="whitespace-pre-wrap text-caption">{record.text}</p>
                       <p className="text-caption text-muted-foreground">

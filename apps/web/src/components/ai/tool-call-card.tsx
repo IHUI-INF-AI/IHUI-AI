@@ -853,7 +853,7 @@ function PresentedFilesBlock({ files }: { files: PresentedFileEntry[] }) {
   return (
     <div data-testid="tool-call-presented-files" className="space-y-1.5">
       <StreamLabel>{t('presentedTitle', { count: files.length })}</StreamLabel>
-      <div className="divide-y divide-stroke-subtle overflow-hidden rounded-md border border-stroke-subtle">
+      <div className="overflow-hidden rounded-md border border-stroke-subtle space-y-2">
         {files.map((file) => (
           <button
             key={file.path}
@@ -2004,8 +2004,8 @@ export const ToolCallCard = React.memo(function ToolCallCard({
                           }
                         }}
                       >
-                                      {/* eslint-disable-next-line @next/next/no-img-element -- 工具结果缩略图来源不定,保留原图比例 */}
-                                      <img src={imagePreview} alt="" className="max-h-40 max-w-full" />
+                        {/* eslint-disable-next-line @next/next/no-img-element -- 工具结果缩略图来源不定,保留原图比例 */}
+                        <img src={imagePreview} alt="" className="max-h-40 max-w-full" />
                       </button>
                     )}
                     {result !== undefined && (
@@ -2041,6 +2041,3 @@ export const ToolCallCard = React.memo(function ToolCallCard({
   )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-
-

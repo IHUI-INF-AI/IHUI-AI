@@ -24,10 +24,10 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { ActivityIndicator, Linking, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { CameraView, useCameraPermissions } from '@/platform/camera'
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
-import { ChevronLeft, QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
+import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
-import { getTokens } from '@ihui/rn-app'
+import { getTokens, BackChevron, GlassPage } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import {
   FONT_WEIGHTS,
@@ -194,23 +194,23 @@ export function EduAttendanceQrScreen() {
   }, [classes, classId])
 
   return (
-    <View style={styles.shell}>
-      <View style={styles.header}>
-        <Tappable
-          onPress={() => navigation.goBack()}
-          pressedStyle={styles.pressed}
-          accessibilityRole="button"
-          accessibilityLabel={t('common.back')}
-          style={styles.backText}
-        >
-          <ChevronLeft size={20} color={tk.text.primary} />
-        </Tappable>
-        <Text style={styles.title}>
-          <QrCode size={16} color={tk.text.primary} />
-          {`  ${t('eduAttendanceQr.title')}`}
-        </Text>
-      </View>
-
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            onPress={() => navigation.goBack()}
+            label={t('common.back')}
+            colorScheme={resolvedTheme}
+          />
+          <Text>
+            <QrCode size={16} color={tk.text.primary} />
+            {`  ${t('eduAttendanceQr.title')}`}
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       {loadingClasses ? (
         <View style={styles.center}>
           <ActivityIndicator color={tk.text.secondary} />
@@ -283,7 +283,7 @@ export function EduAttendanceQrScreen() {
           </View>
         )}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 

@@ -18,6 +18,7 @@ import { fetchSources, fetchVisualization, updateSources } from '@/lib/context-a
 import { SourceList } from '@/components/context/SourceList'
 import { TokenPieChart } from '@/components/context/TokenPieChart'
 import type { ContextSource, ContextType } from '@ihui/shared/context/index'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 const SUB_PAGES = [
   { href: '/context/mentions', title: '@ 提及检索', desc: '检索文件 / 符号 / 数据库 / 网页' },
@@ -124,8 +125,9 @@ export default function ContextOverviewPage() {
               {dist ? (
                 <TokenPieChart distribution={dist} />
               ) : (
-                <div className="py-10 text-center text-body text-muted-foreground">
-                  暂无会话数据,发起对话后再次刷新
+                <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
+                  <span>暂无会话数据,发起对话后再次刷新</span>
+                  <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.session_empty' }} />
                 </div>
               )}
             </CardContent>
@@ -143,7 +145,10 @@ export default function ContextOverviewPage() {
                   onBudgetChange={handleBudget}
                 />
               ) : (
-                <div className="py-10 text-center text-body text-muted-foreground">暂无可用源</div>
+                <div className="flex flex-col items-center gap-2 py-10 text-center text-body text-muted-foreground">
+                  <span>暂无可用源</span>
+                  <AiAssistButton ctx={{ channel: 'list', errorCode: 'context.sources_empty' }} />
+                </div>
               )}
             </CardContent>
           </Card>

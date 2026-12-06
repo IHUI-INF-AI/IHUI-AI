@@ -8,18 +8,13 @@ import { Check, Heart, Share2, Star } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VideoPlayerProgress, VideoPlayerScreenProps } from '../../types'
 
-import {
-  FONT_WEIGHTS,
-  rnCssLight,
-  rnRadius,
-  rnSpacing,
-  rnType,
-  rnControlHeight,
-} from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 // G-815966:百分比裁剪走具名唯一出口,不在屏内手搓钳位
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -191,17 +186,18 @@ export function VideoPlayerScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {showHeader ? (
-        <View style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {title ?? ''}
-          </Text>
-          <View style={styles.headerSpacer} />
-        </View>
-      ) : null}
-
+    <GlassPage
+      style={styles.container}
+      header={
+        showHeader ? (
+          <GlassPage.Header>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text numberOfLines={1}>{title ?? ''}</Text>
+            <View style={styles.headerSpacer} />
+          </GlassPage.Header>
+        ) : null
+      }
+    >
       {showPlayerSlot ? (
         (playerContent ?? (
           <View style={styles.noUrlBox}>
@@ -403,27 +399,13 @@ export function VideoPlayerScreen({
           </View>
         </Modal>
       ) : null}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.gray.black },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      backgroundColor: tk.gray.black,
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.title.size,
-      color: rnCssLight.white95,
-      marginHorizontal: rnSpacing.md,
-    },
     headerSpacer: { width: 40 },
     noUrlBox: {
       aspectRatio: 16 / 9,

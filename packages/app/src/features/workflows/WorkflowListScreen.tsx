@@ -10,7 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
@@ -137,9 +137,9 @@ export function WorkflowListScreen({
   }
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('workflowsPage.title')}</Text>
+      <Text>{t('workflowsPage.title')}</Text>
       <TouchableOpacity
         style={styles.createBtn}
         activeOpacity={0.85}
@@ -150,12 +150,11 @@ export function WorkflowListScreen({
         <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
       </TouchableOpacity>
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -330,26 +329,13 @@ export function WorkflowListScreen({
           })
         )}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     createBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -366,7 +352,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { gap: rnSpacing.xs },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    heroTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     card: {
       backgroundColor: tk.surface.light,
@@ -385,7 +375,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       justifyContent: 'center',
       backgroundColor: tk.brandAccent.light,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     cardTitleText: {
       flex: 1,
       fontSize: rnType.strong.size,

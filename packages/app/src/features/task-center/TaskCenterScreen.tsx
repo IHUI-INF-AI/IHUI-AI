@@ -8,9 +8,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
@@ -53,106 +52,108 @@ export function TaskCenterScreen({
   const filtered = tasks.filter((task) => task.type === activeTab)
 
   return (
-    <ScrollView
-      style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+    <GlassPage
+      title={t('taskCenter.title')}
+      onBack={onBack}
+      subtitle={t('taskCenter.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('taskCenter.title')}</Text>
-        <Text style={styles.subtitle}>{t('taskCenter.subtitle')}</Text>
-      </GlassHeader>
-
-      <View style={styles.tabs}>
-        {TABS.map((tab) => (
-          <TouchableOpacity
-            accessibilityRole="button"
-            key={tab}
-            onPress={() => onTabChange(tab)}
-            style={[styles.tab, activeTab === tab && styles.tabActive]}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          >
-            <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
-              {t(TAB_KEYS[tab])}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
-
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={onRetry}
-            hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-          >
-            <Text style={styles.retryText}>{t('taskCenter.retry')}</Text>
-          </TouchableOpacity>
+      <ScrollView
+        style={styles.container}
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+      >
+        <View style={styles.tabs}>
+          {TABS.map((tab) => (
+            <TouchableOpacity
+              accessibilityRole="button"
+              key={tab}
+              onPress={() => onTabChange(tab)}
+              style={[styles.tab, activeTab === tab && styles.tabActive]}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            >
+              <Text style={[styles.tabText, activeTab === tab && styles.tabTextActive]}>
+                {t(TAB_KEYS[tab])}
+              </Text>
+            </TouchableOpacity>
+          ))}
         </View>
-      ) : null}
 
-      <View style={styles.list}>
-        {filtered.length === 0 ? (
-          <EmptyState title={t('taskCenter.empty')} colorScheme={colorScheme} />
-        ) : (
-          filtered.map((task) => {
-            const progressPct =
-              task.target > 0 ? Math.min(100, Math.round((task.progress / task.target) * 100)) : 0
-            return (
-              <View key={task.id} style={styles.card}>
-                <View style={styles.cardHeader}>
-                  <Text style={styles.taskTitle} numberOfLines={1}>
-                    {task.title}
-                  </Text>
-                  <View style={styles.rewardBadge}>
-                    <Text style={styles.rewardText}>+{task.reward}</Text>
-                  </View>
-                </View>
-                <Text style={styles.taskDesc}>{task.description}</Text>
-                <View style={styles.progressRow}>
-                  <View style={styles.progressBarBg}>
-                    <View style={[styles.progressBarFill, { width: `${progressPct}%` }]} />
-                  </View>
-                  <Text style={styles.progressText}>
-                    {t('taskCenter.progress', {
-                      current: task.progress,
-                      target: task.target,
-                    })}
-                  </Text>
-                </View>
-                {task.claimed ? (
-                  <View style={[styles.actionBtn, styles.claimedBtn]}>
-                    <Text style={styles.claimedBtnText}>{t('taskCenter.claimed')}</Text>
-                  </View>
-                ) : task.completed ? (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={styles.actionBtn}
-                    onPress={() => onClaim(task)}
-                    disabled={claimingId === task.id}
-                    hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                  >
-                    <Text style={styles.actionBtnText}>
-                      {claimingId === task.id ? t('common.loading') : t('taskCenter.claim')}
+        {error ? (
+          <View style={styles.errorBar}>
+            <Text style={styles.errorText}>{error}</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onRetry}
+              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+            >
+              <Text style={styles.retryText}>{t('taskCenter.retry')}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
+
+        <View style={styles.list}>
+          {filtered.length === 0 ? (
+            <EmptyState title={t('taskCenter.empty')} colorScheme={colorScheme} />
+          ) : (
+            filtered.map((task) => {
+              const progressPct =
+                task.target > 0 ? Math.min(100, Math.round((task.progress / task.target) * 100)) : 0
+              return (
+                <View key={task.id} style={styles.card}>
+                  <View style={styles.cardHeader}>
+                    <Text style={styles.taskTitle} numberOfLines={1}>
+                      {task.title}
                     </Text>
-                  </TouchableOpacity>
-                ) : (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={[styles.actionBtn, styles.goBtn]}
-                    onPress={() => onAction(task)}
-                    hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-                  >
-                    <Text style={styles.actionBtnText}>{t('taskCenter.goToDo')}</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            )
-          })
-        )}
-      </View>
-    </ScrollView>
+                    <View style={styles.rewardBadge}>
+                      <Text style={styles.rewardText}>+{task.reward}</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.taskDesc}>{task.description}</Text>
+                  <View style={styles.progressRow}>
+                    <View style={styles.progressBarBg}>
+                      <View style={[styles.progressBarFill, { width: `${progressPct}%` }]} />
+                    </View>
+                    <Text style={styles.progressText}>
+                      {t('taskCenter.progress', {
+                        current: task.progress,
+                        target: task.target,
+                      })}
+                    </Text>
+                  </View>
+                  {task.claimed ? (
+                    <View style={[styles.actionBtn, styles.claimedBtn]}>
+                      <Text style={styles.claimedBtnText}>{t('taskCenter.claimed')}</Text>
+                    </View>
+                  ) : task.completed ? (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      style={styles.actionBtn}
+                      onPress={() => onClaim(task)}
+                      disabled={claimingId === task.id}
+                      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                    >
+                      <Text style={styles.actionBtnText}>
+                        {claimingId === task.id ? t('common.loading') : t('taskCenter.claim')}
+                      </Text>
+                    </TouchableOpacity>
+                  ) : (
+                    <TouchableOpacity
+                      accessibilityRole="button"
+                      style={[styles.actionBtn, styles.goBtn]}
+                      onPress={() => onAction(task)}
+                      hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+                    >
+                      <Text style={styles.actionBtnText}>{t('taskCenter.goToDo')}</Text>
+                    </TouchableOpacity>
+                  )}
+                </View>
+              )
+            })
+          )}
+        </View>
+      </ScrollView>
+    </GlassPage>
   )
 }
 
@@ -160,7 +161,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

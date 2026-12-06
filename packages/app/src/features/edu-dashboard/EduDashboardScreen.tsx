@@ -6,10 +6,9 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
 import { FlatList, StyleSheet, Text, View } from 'react-native'
 
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 教育看板共享屏(2026-10-29 立)。
@@ -100,11 +99,13 @@ export function EduDashboardScreen({
     : []
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('eduDashboard.title')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={t('eduDashboard.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <FlatList
         data={d?.recentCourses ?? []}
         keyExtractor={(it) => it.id}
@@ -137,21 +138,18 @@ export function EduDashboardScreen({
           </View>
         )}
       />
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
+    title: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
     },
-    title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     body: { padding: rnSpacing.md, gap: rnSpacing.sm },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm, marginBottom: rnSpacing.sm },
     card: {
@@ -163,7 +161,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.sm,
       gap: rnSpacing['2xs'],
     },
-    cardValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardValue: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     sectionTitle: {
       width: '100%',

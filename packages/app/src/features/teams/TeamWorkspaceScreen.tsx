@@ -19,7 +19,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { CategoryInlineBar } from '../../components/category/CategoryInlineBar'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 成员角色(与 api-client TeamRole 同形,共享层不依赖 api-client)。 */
 export type TeamWorkspaceRole = 'owner' | 'admin' | 'member'
@@ -175,28 +175,26 @@ export function TeamWorkspaceScreen({
     }
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('teamsPage.backToList')} colorScheme={colorScheme} />
       <Text style={styles.title}>{team ? team.name : t('teamsPage.title')}</Text>
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   if (loading && !team) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={styles.center}>
           <ActivityIndicator color={tk.brand.DEFAULT} />
           <Text style={styles.emptyText}>{t('teamsPage.loading')}</Text>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && !team) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={styles.center}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
@@ -208,15 +206,14 @@ export function TeamWorkspaceScreen({
             <Text style={styles.retryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (!team) return null
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -440,14 +437,13 @@ export function TeamWorkspaceScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     center: {

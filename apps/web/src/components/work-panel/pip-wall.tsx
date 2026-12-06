@@ -38,7 +38,7 @@ export function PipWall({
 
   return (
     <div className="flex h-full w-full flex-col bg-[#05070a]" data-testid="pip-wall">
-      <div className="flex h-8 shrink-0 items-center gap-2 border-b border-white/[0.07] px-3 text-size-badge text-slate-400">
+      <div className="flex h-8 shrink-0 items-center gap-2 px-3 text-size-badge text-slate-400">
         <LayoutGrid className="h-3 w-3 text-slate-500" />
         <span className="font-medium tracking-wide text-slate-200">{t('monitorWall')}</span>
         <span className="rounded-full border border-white/10 bg-white/[0.04] px-1.5 py-0.5 text-size-badge">
@@ -61,7 +61,7 @@ export function PipWall({
               data-testid={`pip-wall-cell-${session.sessionId}`}
               className="flex min-h-[160px] flex-col overflow-hidden rounded-lg border border-white/10 bg-[#080b10]"
             >
-              <div className="flex h-6 shrink-0 items-center gap-1.5 border-b border-white/[0.07] px-2 text-size-badge text-slate-400">
+              <div className="flex h-6 shrink-0 items-center gap-1.5 px-2 text-size-badge text-slate-400">
                 <span className="font-mono text-size-badge text-slate-500">
                   {String(index + 1).padStart(2, '0')}
                 </span>

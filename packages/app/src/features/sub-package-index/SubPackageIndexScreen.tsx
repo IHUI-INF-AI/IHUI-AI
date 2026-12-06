@@ -16,8 +16,7 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SubPackageIndexScreenProps, SubPackageEntry } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { SubPackageIndexScreenProps, SubPackageEntry }
@@ -38,11 +37,13 @@ export function SubPackageIndexScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>更多功能</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title="更多功能"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.grid}>
           {entries.map((entry: SubPackageEntry) => (
@@ -82,25 +83,13 @@ export function SubPackageIndexScreen({
           ))}
         </View>
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    } as ViewStyle,
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    } as TextStyle,
     scrollContent: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.md,

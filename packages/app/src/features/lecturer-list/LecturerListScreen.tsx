@@ -24,6 +24,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 讲师列表条目(平台无关,由 wrapper 从各端数据源映射) */
 export interface LecturerListItem {
@@ -132,14 +133,18 @@ export function LecturerListScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={t('teacher.list.title')}
-        onBack={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        styles={styles}
-      />
+    <GlassPage
+      style={styles.container}
+      header={
+        <Header
+          title={t('teacher.list.title')}
+          onBack={onBack}
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+        />
+      }
+    >
       <FlatList
         keyboardShouldPersistTaps="handled"
         data={items}
@@ -185,7 +190,7 @@ export function LecturerListScreen({
           ) : null
         }
       />
-    </View>
+    </GlassPage>
   )
 }
 
@@ -205,13 +210,11 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
+      <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </View>
+    </GlassPage.Header>
   )
 }
 

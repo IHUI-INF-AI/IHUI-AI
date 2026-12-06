@@ -15,14 +15,14 @@ import {
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BookOpen } from 'lucide-react-native'
-import { BackChevron } from '../../components/BackChevron'
 import { BannerCarousel } from '../_shared/BannerCarousel'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
+
 export type { CoursePlanetScreenProps }
 
 /** 课程菜单项（由薄壳注入 8 项分类；label 已是展示文案） */
@@ -96,11 +96,13 @@ export function CoursePlanetScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>课程星球</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title="课程星球"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       {error ? (
         <ErrorState message={error} onRetry={onRetry} retryLabel="重试" colorScheme={colorScheme} />
       ) : (
@@ -198,20 +200,13 @@ export function CoursePlanetScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -41,6 +41,7 @@ import type {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassPage } from '../../components/GlassPage'
 
 export type {
   AiWorkspaceConvertResult,
@@ -96,6 +97,7 @@ export function AiWorkspaceProjectScreen({
   filesError = '',
   uploading = false,
   uploadError = '',
+  uploadExtra = null,
   deleteError = '',
   removingFileId = null,
   convertingFileId = null,
@@ -114,48 +116,45 @@ export function AiWorkspaceProjectScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <View style={styles.headerBar}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('aiWorkspace.title')}</Text>
+      <Text>{t('aiWorkspace.title')}</Text>
       {/* 右侧占位：与左侧返回键等宽，标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </View>
+    </GlassPage.Header>
   )
 
   if (loading && !project) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && !project) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   if (!project) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={t('aiWorkspace.notFound')}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
@@ -163,8 +162,7 @@ export function AiWorkspaceProjectScreen({
   const memberCount = project.memberCount ?? members.length
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* 项目头 —— 对齐 web ProjectHeader（名称 + 描述，描述空则回退到「项目描述」） */}
         <View style={styles.projectCard}>
@@ -262,6 +260,7 @@ export function AiWorkspaceProjectScreen({
           ) : null}
 
           {uploadError ? <Text style={styles.errorText}>{uploadError}</Text> : null}
+          {uploadExtra ? <View style={styles.uploadErrorExtra}>{uploadExtra}</View> : null}
           {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
           {convertError ? <Text style={styles.errorText}>{convertError}</Text> : null}
 
@@ -363,7 +362,7 @@ export function AiWorkspaceProjectScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
@@ -510,6 +509,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: 17,
       color: tk.error.onBg,
+    },
+    uploadErrorExtra: {
+      marginTop: rnSpacing.sm,
     },
     filesErrorBox: {
       gap: rnSpacing.sm,

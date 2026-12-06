@@ -41,7 +41,7 @@ import { formatPrice } from '@ihui/shared/utils'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export type {
   DistributionProduct,
@@ -110,7 +110,18 @@ export function DistributionScreen({
   const overviewInitial = (overviewCard?.nickname ?? 'U').charAt(0) || 'U'
 
   return (
-    <View style={styles.screen}>
+    <GlassPage
+      style={styles.screen}
+      header={
+        functionBlocks?.length ? null : (
+          <GlassPage.Header>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('distribution.title')}</Text>
+            <Text style={styles.subtitle}>{t('distribution.subtitle')}</Text>
+          </GlassPage.Header>
+        )
+      }
+    >
       {functionBlocks?.length ? (
         <View style={styles.functionGrid}>
           {functionBlocks.map((block) => (
@@ -166,12 +177,6 @@ export function DistributionScreen({
           style={styles.container}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
-          <GlassHeader style={styles.header}>
-            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-            <Text style={styles.title}>{t('distribution.title')}</Text>
-            <Text style={styles.subtitle}>{t('distribution.subtitle')}</Text>
-          </GlassHeader>
-
           {overviewCard ? (
             <View style={styles.overviewCard}>
               <View style={styles.overviewAvatar}>
@@ -466,7 +471,7 @@ export function DistributionScreen({
           </View>
         </Modal>
       ) : null}
-    </View>
+    </GlassPage>
   )
 }
 
@@ -679,7 +684,6 @@ function createStyles(tk: AppThemeTokens) {
       textAlign: 'center',
       marginTop: rnSpacing.sm,
     },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     levelCard: {

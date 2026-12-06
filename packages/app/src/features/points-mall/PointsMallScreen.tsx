@@ -11,7 +11,7 @@ import type { PointsMallItem, PointsMallScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 积分商城/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsMallItem, PointsMallScreenProps }
@@ -40,18 +40,21 @@ export function PointsMallScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{t('pointsMall.title')}</Text>
-        <Text style={styles.subtitle}>{t('pointsMall.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+          <Text style={styles.title}>{t('pointsMall.title')}</Text>
+          <Text style={styles.subtitle}>{t('pointsMall.subtitle')}</Text>
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>{t('pointsMall.balance')}</Text>
         <Text style={styles.balanceValue}>{balance}</Text>
@@ -113,14 +116,13 @@ export function PointsMallScreen({
           }}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

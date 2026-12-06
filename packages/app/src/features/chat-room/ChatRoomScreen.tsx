@@ -15,9 +15,12 @@ import {
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
-import { ChevronLeft, FileText, Music, Video, X } from 'lucide-react-native'
+import { FileText, Music, Video, X } from 'lucide-react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
@@ -237,7 +240,13 @@ export function ChatRoomScreen({
   if (mode === 'chat' && activeRoom) {
     return (
       <View style={styles.shell}>
-        <Header title={activeRoom.name} onBack={onCloseChat} styles={styles} />
+        <Header
+          title={activeRoom.name}
+          onBack={onCloseChat}
+          backLabel="返回"
+          colorScheme={colorScheme}
+          styles={styles}
+        />
         <FlatList
           style={styles.chatList}
           contentContainerStyle={styles.chatListContent}
@@ -284,8 +293,18 @@ export function ChatRoomScreen({
   // ── 列表态(对齐 message/index.vue:搜索栏 + 聊天列表 + 未读徽章) ──
 
   return (
-    <View style={styles.shell}>
-      <Header title="消息" onBack={onExit} styles={styles} />
+    <GlassPage
+      style={styles.shell}
+      header={
+        <Header
+          title="消息"
+          onBack={onExit}
+          backLabel="返回"
+          colorScheme={colorScheme}
+          styles={styles}
+        />
+      }
+    >
       <View style={styles.searchBar}>
         <SearchInput
           value={searchKeyword}
@@ -328,7 +347,7 @@ export function ChatRoomScreen({
         )}
         ListEmptyComponent={<EmptyState title="未找到相关结果" colorScheme={colorScheme} />}
       />
-    </View>
+    </GlassPage>
   )
 }
 
@@ -337,28 +356,22 @@ export function ChatRoomScreen({
 function Header({
   title,
   onBack,
+  backLabel,
+  colorScheme,
   styles,
 }: {
   title: string
   onBack: () => void
+  backLabel: string
+  colorScheme: 'light' | 'dark'
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
-      <TouchableOpacity
-        accessibilityRole="button"
-        style={styles.headerBackBtn}
-        onPress={onBack}
-        activeOpacity={0.7}
-        accessibilityLabel="返回"
-      >
-        <ChevronLeft size={22} color={styles.headerIcon.color} />
-      </TouchableOpacity>
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
+    <GlassPage.Header>
+      <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
+      <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </View>
+    </GlassPage.Header>
   )
 }
 

@@ -2968,7 +2968,7 @@ export default function AdminRelayAccountPoolPage() {
                       {(storeProbe?.report.rows ?? []).map((r, i) => (
                         <tr
                           key={`${r.method}-${r.path}-${i}`}
-                          className="border-t border-border align-top"
+                          className="align-top even:bg-muted/30"
                         >
                           <td className="px-2 py-1.5 font-mono">{r.method}</td>
                           <td className="max-w-[22rem] break-all px-2 py-1.5 font-mono">

@@ -259,6 +259,31 @@ const WEB_SRC_DIR = 'apps/web/src'
 const SHARED_PKG_IMPORT_RE = /from\s+['"]@ihui\/rn-app(?:\/[^'"]*)?['"]/
 
 /**
+ * Web 可收编页登记表(v2,2026-12-06)。
+ *
+ * 为什么要有:986 个路由页是个没有指导意义的分母 —— 其中 59 页是桌面专属布局(表格/双栏)、
+ * 34 页 Web 功能比共享屏更全(缺槽位)、22 页是重定向/营销页/路径不存在,真正**能无损收编**
+ * 的只有 adopted 那一小撮。「2%」会让派单者去追一个不该追的目标,「可收编页已收编 8/8」
+ * 才是能验收的数字。
+ *
+ * 判定边界:只对 verdict=adopted 的条目做一致性判定 —— 登记说收了、页面上却不再 import
+ * 共享包 ⇒ W1R 红(登记与实际脱钩比数字漂移更危险)。needs-review / web-richer 不设红色
+ * 门槛:补共享屏槽位是功能活,按 §12e 不能把存量升成门。
+ */
+const WEB_SHARE_REGISTRY = 'scripts/data/web-shareable-registry.json'
+
+function loadWebRegistry(face = FACE) {
+  const txt = faceRead(face, WEB_SHARE_REGISTRY)
+  if (txt === null) return null
+  try {
+    const j = JSON.parse(txt)
+    return Array.isArray(j?.entries) ? j : null
+  } catch {
+    return null
+  }
+}
+
+/**
  * 逐行判「有真 import」:注释掉的行不算。
  * 实测事故(2026-12-06):整行 `// import … from '@ihui/rn-app'` 仍被行级正则命中 ⇒
  * 既让「摘掉 import」探测摘不动(假绿),也会把注释残留当成仍在复用。判据必须看得见注释。
@@ -618,6 +643,17 @@ function run() {
   // --- W1 维取材(与判定面同面;anchor 恒 HEAD,§0.4) ---
   const web = collectWebUsage()
   const headWeb = FACE === 'head' ? web : collectWebUsage('head')
+  // 登记表裁决(与判定面同面):adopted 集要逐页自证仍在复用共享屏
+  const webRegistry = loadWebRegistry()
+  const registryEntries = webRegistry?.entries ?? []
+  const registryAdopted = registryEntries.filter((e) => e.verdict === 'adopted').map((e) => e.route)
+  const registryPendingSlots = registryEntries.filter((e) => e.verdict === 'web-richer').length
+  const registryDesktop = registryEntries.filter((e) => e.verdict === 'desktop-only').length
+  const registryNeedsReview = registryEntries.filter((e) => e.verdict === 'needs-review').length
+  const hitPageSet = new Set(web.hitPages)
+  const lostRegistry = registryAdopted.filter(
+    (route) => ![...hitPageSet].some((p) => p.endsWith(`/${route}/page.tsx`)),
+  )
   // §0.3「枚举到 0 个候选判死,不得记绿」:三面任一枚在判定面上枚举为空 = 取材面残缺,
   // 而不是"这个仓没有共享屏"。HEAD 面实测 250/315/173,正常仓永远打不到这三条出口。
   if (shared.length === 0)
@@ -736,7 +772,6 @@ function run() {
   const lostDelegated = [...headDelegatedRn()].filter((x) => !nowDelegated.includes(x))
   // W1:HEAD 面已复用共享屏的 Web 页,判定面撤掉 ⇒ 红(新增不拦,存量不拦,§12e)
   const lostWeb = headWeb.hitPages.filter((x) => !web.hitPages.includes(x))
-
   // --- 未判定桶逐类拆解(报数 + 逐枚取证;判定尺度一寸未动) ---
   const gainedByForm = new Map() // 形 -> [spec](只列旧尺认不出的那些)
   for (const [form, set] of formsAgg) {
@@ -844,6 +879,11 @@ function run() {
     webHeadSharedPages: headWeb.hitPages.length,
     webBridgeModules: web.bridgeFiles.length,
     webBridgedPages: web.bridgedPages.length,
+    webRegistryAdopted: registryAdopted.length,
+    webRegistryPendingSlots: registryPendingSlots,
+    webRegistryDesktopOnly: registryDesktop,
+    webRegistryNeedsReview: registryNeedsReview,
+    webRegistryReadable: webRegistry !== null,
   }
 
   const red = []
@@ -851,6 +891,7 @@ function run() {
   for (const x of lostMirrored) red.push({ rule: 'R3', why: `共享屏的小程序镜像被撤: ${x}` })
   for (const x of lostDelegated) red.push({ rule: 'R4', why: `RN 屏不再委托共享层: ${x}` })
   for (const x of lostWeb) red.push({ rule: 'W1', why: `Web 页不再复用共享屏: ${x}` })
+  for (const x of lostRegistry) red.push({ rule: 'W1R', why: `登记表标记已收编但页面不再复用共享屏: ${x}` })
 
   if (explainMode) {
     const rows = [...explainBySpec.entries()].sort((a, b) => a[0].localeCompare(b[0]))
@@ -903,6 +944,9 @@ function run() {
     log(`共享屏被 RN 消费        : ${stats.rnConsumedShared}/${stats.sharedTotal}`)
     log(
       `Web 路由页复用共享屏      : ${stats.webSharedPages}/${stats.webPagesTotal}(${(stats.webSharedRatio * 100).toFixed(1)}%,经本端桥接 ${stats.webBridgedPages} 页 / 桥接模块 ${stats.webBridgeModules} 枚;HEAD 面 ${stats.webHeadSharedPages})`,
+    )
+    log(
+      `可收编页收编率            : ${stats.webRegistryAdopted - lostRegistry.length}/${stats.webRegistryAdopted}(${stats.webRegistryReadable ? `登记表 adopted;待补共享屏槽位 ${stats.webRegistryPendingSlots} 页 / 桌面专属 ${stats.webRegistryDesktopOnly} 页 / 待核 ${stats.webRegistryNeedsReview} 页` : '登记表取不到 ⇒ 未判定,不记绿'})`,
     )
     log(
       `共享屏被小程序显式镜像  : ${stats.mirroredShared}/${stats.sharedTotal}(旧硬路径尺只认 ${stats.strictOnlyCount})`,

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import './global.css'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import {
   AppRegistry,
   ActivityIndicator,
@@ -36,8 +36,9 @@ import { OfflineBanner } from './src/components/OfflineBanner'
 import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
 import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
-import { GlassHeaderProvider } from '@ihui/rn-app'
+import { GlassHeaderProvider, GlassScreenBackdropProvider } from '@ihui/rn-app'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
+import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -72,7 +73,7 @@ import './src/lib/web-shell'
 /**
  * 根底色与页面底色不同档的路由(2026-10-07 全面审计)。
  *
- * 状态栏 inset 带 + 全局 OfflineBanner 行由本组件根 View 绘制,默认取 surface.bg
+ * 状态栏 inset 带 + 全局 OfflineBanner 覆盖层由本组件根 View 承载,默认取 surface.bg
  * (与全站 shell 同档);下列路由的页面根容器另取了档,带色不跟随就会在顶部露出
  * 两截颜色。值是页面根容器的**同一份取色**(逐屏审计见 .ihui-agent/tmp/audit-root-bg.mjs),
  * 不是新造的档;包装层自带 surface.bg 壳的页(AigcList/ModelPlaza/RankingDetail 等)
@@ -460,8 +461,24 @@ function PushClickBridge(): null {
  * 定义在模块级,避免 AppInner 每次网络横幅变化时换掉 Context value,
  * 让 180 个共享页头跟着整树重渲染。
  */
-function renderGlassHeaderBackdrop({ borderRadius }: { borderRadius?: number }) {
-  return <GlassHeaderBackdrop borderRadius={borderRadius} />
+function renderGlassHeaderBackdrop({
+  borderRadius,
+  backdropSource,
+}: {
+  borderRadius?: number
+  backdropSource?: string
+}) {
+  return <GlassHeaderBackdrop borderRadius={borderRadius} backdropSource={backdropSource} />
+}
+
+function renderGlassScreenBackdrop({
+  sourceId,
+  children,
+}: {
+  sourceId: string
+  children: ReactNode
+}) {
+  return <GlassScreenBackdrop sourceId={sourceId}>{children}</GlassScreenBackdrop>
 }
 
 function AppInner() {
@@ -480,20 +497,28 @@ function AppInner() {
      * 不经过这里的:Drawer / SideMenu / BottomPops / HandPlatePops / PrivacyPolicyModal ——
      * 它们走 RN <Modal>,渲染在本树之外的原生窗口,各自的 insets.top 必须保留。
      */
-    <SafeAreaView edges={['top']} style={{ flex: 1 }}>
-      <PushClickBridge />
-      <PushRegistrar />
+    <>
+      <SafeAreaView edges={['top']} style={{ flex: 1 }}>
+        <PushClickBridge />
+        <PushRegistrar />
+        <GlassHeaderProvider renderBackdrop={renderGlassHeaderBackdrop}>
+          <GlassScreenBackdropProvider renderBackdropSource={renderGlassScreenBackdrop}>
+            <ThemedNavigation />
+          </GlassScreenBackdropProvider>
+        </GlassHeaderProvider>
+        <DevErrorToast />
+        {/* OTA 更新提示(对齐 web PWAUpdatePrompt):expo-updates 静默下载就绪后弹出,
+            [更新]=reloadAsync 立即生效;自身判 __DEV__/web 返回 null */}
+        <UpdatePrompt />
+        {/* NavBar 不存在时（登录页）的兜底重启小钮；已登录时由 NavBar 自己挂，不重复 */}
+        <UpdateReadyMiniGlobal />
+      </SafeAreaView>
+      {/* 网络档位浮层(2026-12-06):从页面流内的"一行"改成顶部覆盖层 —— absolute + 滑下淡入,
+          不占高度、不再把下面的导航容器整体下推。刻意挂在 SafeAreaView **之外**,与 HostToastLayer
+          的 FloatBox 同一坐标系(同为 top 80),两者从同一个位置滑下;留在 SafeAreaView 内会多算
+          一个状态栏 inset,位置对不上。absolute 元素也不参与本层布局。 */}
       <OfflineBanner banner={banner} reason={reason} />
-      <GlassHeaderProvider renderBackdrop={renderGlassHeaderBackdrop}>
-        <ThemedNavigation />
-      </GlassHeaderProvider>
-      <DevErrorToast />
-      {/* OTA 更新提示(对齐 web PWAUpdatePrompt):expo-updates 静默下载就绪后弹出,
-          [更新]=reloadAsync 立即生效;自身判 __DEV__/web 返回 null */}
-      <UpdatePrompt />
-      {/* NavBar 不存在时（登录页）的兜底重启小钮；已登录时由 NavBar 自己挂，不重复 */}
-      <UpdateReadyMiniGlobal />
-    </SafeAreaView>
+    </>
   )
 }
 

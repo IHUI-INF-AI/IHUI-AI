@@ -9,9 +9,8 @@ import { useMemo } from 'react'
 import { ScrollView, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { CertDetailScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 证书详情共享屏 — 平台无关 UI 渲染。
@@ -56,56 +55,52 @@ export function CertDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('certDetail.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <View style={styles.card}>
-          <Text style={styles.certTitle}>{item.title}</Text>
-          <Text style={styles.certNo}>
-            {t('certDetail.certNo')}: {item.certNo}
-          </Text>
-          <View style={styles.divider} />
-          <Text style={styles.label}>{t('certDetail.holder')}</Text>
-          <Text style={styles.value}>{item.holder}</Text>
-          <Text style={styles.label}>{t('certDetail.issuer')}</Text>
-          <Text style={styles.value}>{item.issuer}</Text>
-          <Text style={styles.label}>{t('certDetail.score')}</Text>
-          <Text style={styles.value}>{item.score}</Text>
-          <Text style={styles.label}>{t('certDetail.issuedAt')}</Text>
-          <Text style={styles.value}>{item.issuedAt}</Text>
-          {item.expiredAt ? (
-            <>
-              <Text style={styles.label}>{t('certDetail.expiredAt')}</Text>
-              <Text style={styles.value}>{item.expiredAt}</Text>
-            </>
-          ) : null}
+    <GlassPage
+      title={t('certDetail.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <View style={styles.card}>
+            <Text style={styles.certTitle}>{item.title}</Text>
+            <Text style={styles.certNo}>
+              {t('certDetail.certNo')}: {item.certNo}
+            </Text>
+            <View style={styles.divider} />
+            <Text style={styles.label}>{t('certDetail.holder')}</Text>
+            <Text style={styles.value}>{item.holder}</Text>
+            <Text style={styles.label}>{t('certDetail.issuer')}</Text>
+            <Text style={styles.value}>{item.issuer}</Text>
+            <Text style={styles.label}>{t('certDetail.score')}</Text>
+            <Text style={styles.value}>{item.score}</Text>
+            <Text style={styles.label}>{t('certDetail.issuedAt')}</Text>
+            <Text style={styles.value}>{item.issuedAt}</Text>
+            {item.expiredAt ? (
+              <>
+                <Text style={styles.label}>{t('certDetail.expiredAt')}</Text>
+                <Text style={styles.value}>{item.expiredAt}</Text>
+              </>
+            ) : null}
+          </View>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.verifyBtn}
+            onPress={() => onVerify?.(item.certNo)}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.verifyText}>{t('certDetail.verify')}</Text>
+          </TouchableOpacity>
         </View>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.verifyBtn}
-          onPress={() => onVerify?.(item.certNo)}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.verifyText}>{t('certDetail.verify')}</Text>
-        </TouchableOpacity>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     body: { padding: rnSpacing['sm-loose'] },
     title: {
       fontSize: rnType.heading.size,

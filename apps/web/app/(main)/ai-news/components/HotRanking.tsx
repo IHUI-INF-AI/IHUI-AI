@@ -76,7 +76,7 @@ export function HotRanking({ items, sources }: Props) {
           {t('hotRanking.subtitle')}
         </span>
       </div>
-      <div className="flex flex-col gap-px bg-muted/30">
+      <div className="flex flex-col gap-2">
         {items.map((it, idx) => {
           const source = sourceMap.get(it.sourceCode)
           const sourceName = source?.sourceName ?? sourceNameFallback(it.sourceCode)

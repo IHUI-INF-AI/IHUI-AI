@@ -22,6 +22,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { AiWorldBrandImage } from './AiWorldBrandImage'
+import { GlassPage } from '../../components/GlassPage'
 
 /** AI 世界 Tab key(工具/应用/资讯/论文/项目/榜单/全球模型榜) */
 export type AiWorldTab =
@@ -203,26 +204,32 @@ export function AiWorldScreen({
   ]
 
   return (
-    <View style={styles.container}>
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text numberOfLines={1}>{t('aiWorld.title')}</Text>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onPressFavorites}
+              hitSlop={HIT_SLOP}
+            >
+              <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onPressHistory}
+              hitSlop={HIT_SLOP}
+            >
+              <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
+            </TouchableOpacity>
+          </View>
+        </GlassPage.Header>
+      }
+    >
       {/* 顶栏:返回 + 标题 + 收藏/浏览历史入口 */}
-      <View style={styles.headerBar}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t('aiWorld.title')}
-        </Text>
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={onPressFavorites}
-            hitSlop={HIT_SLOP}
-          >
-            <Text style={styles.headerActionText}>{t('aiWorld.favorites')}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity accessibilityRole="button" onPress={onPressHistory} hitSlop={HIT_SLOP}>
-            <Text style={styles.headerActionText}>{t('aiWorld.history')}</Text>
-          </TouchableOpacity>
-        </View>
-      </View>
 
       {/* Tab:工具 / 应用 / 资讯 / 论文 / 项目 / 榜单 / 全球模型榜 */}
       <ScrollView
@@ -435,7 +442,7 @@ export function AiWorldScreen({
           />
         </View>
       )}
-    </View>
+    </GlassPage>
   )
 }
 

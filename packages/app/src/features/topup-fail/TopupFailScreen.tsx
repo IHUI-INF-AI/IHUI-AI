@@ -16,8 +16,7 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupFailScreenProps }
@@ -40,11 +39,13 @@ export function TopupFailScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>充值结果</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title="充值结果"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <View style={styles.body}>
         <XCircle size={64} color={tk.danger.deepText} />
         <Text style={styles.titleText}>{t('wallet.rechargeFail')}</Text>
@@ -70,20 +71,13 @@ export function TopupFailScreen({
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

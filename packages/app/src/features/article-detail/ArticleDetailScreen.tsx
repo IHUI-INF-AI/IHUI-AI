@@ -11,6 +11,8 @@ import type { ArticleDetailItem, ArticleDetailScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /** 文章详情/Props 类型 re-export(单一来源 @ihui/types) */
@@ -49,34 +51,41 @@ export function ArticleDetailScreen({
     )
 
   return (
-    <ScrollView style={styles.container}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{item.title}</Text>
-      <View style={styles.metaRow}>
-        <Text style={styles.author}>{item.author}</Text>
-        <Text style={styles.meta}>{item.publishedAt}</Text>
-      </View>
-      <View style={styles.statRow}>
-        <Text style={styles.stat}>{t('articleDetail.views', { count: item.views })}</Text>
-        <View
-          style={{
-            flexDirection: 'row',
-            alignItems: 'center',
-            backgroundColor: tk.surface.card,
-            paddingHorizontal: rnSpacing.sm,
-            paddingVertical: rnSpacing['2xs'],
-            borderRadius: rnRadius.lg,
-            gap: rnSpacing.xs,
-          }}
-        >
-          <Heart size={11} color={tk.text.secondary} />
-          <Text style={{ fontSize: rnType.caption.size, color: tk.text.secondary }}>
-            {item.likes}
-          </Text>
+    <GlassPage
+      header={
+        <GlassPage.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{item.title}</Text>
+        </GlassPage.Header>
+      }
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.metaRow}>
+          <Text style={styles.author}>{item.author}</Text>
+          <Text style={styles.meta}>{item.publishedAt}</Text>
         </View>
-      </View>
-      <Text style={styles.content}>{item.content}</Text>
-    </ScrollView>
+        <View style={styles.statRow}>
+          <Text style={styles.stat}>{t('articleDetail.views', { count: item.views })}</Text>
+          <View
+            style={{
+              flexDirection: 'row',
+              alignItems: 'center',
+              backgroundColor: tk.surface.card,
+              paddingHorizontal: rnSpacing.sm,
+              paddingVertical: rnSpacing['2xs'],
+              borderRadius: rnRadius.lg,
+              gap: rnSpacing.xs,
+            }}
+          >
+            <Heart size={11} color={tk.text.secondary} />
+            <Text style={{ fontSize: rnType.caption.size, color: tk.text.secondary }}>
+              {item.likes}
+            </Text>
+          </View>
+        </View>
+        <Text style={styles.content}>{item.content}</Text>
+      </ScrollView>
+    </GlassPage>
   )
 }
 
@@ -100,7 +109,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       marginBottom: rnSpacing['xs-loose'],
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.medium },
+    author: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     statRow: { flexDirection: 'row', gap: rnSpacing.md, marginBottom: rnSpacing.md },
     stat: {

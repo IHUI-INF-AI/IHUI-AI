@@ -174,8 +174,6 @@ export function createPlanStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: tk.border.light,
       paddingTop: rnSpacing.sm,
     },
     footDate: { fontSize: rnType.caption.size, color: tk.text.medium },

@@ -163,7 +163,7 @@ export default function GenAppReportsPage() {
                 <th className="px-4 py-3 text-right font-medium">操作</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-slate-100">
+            <tbody>
               {data?.items.map((item) => (
                 <tr key={item.id} className="align-top">
                   <td className="px-4 py-4">

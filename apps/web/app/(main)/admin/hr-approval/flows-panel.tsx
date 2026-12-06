@@ -227,7 +227,7 @@ export function FlowsPanel() {
           </thead>
           <tbody>
             {flows.map((f) => (
-              <tr key={f.id} className="border-t">
+              <tr key={f.id} className="even:bg-muted/30">
                 <td className="px-2 py-1">{f.leaveType}</td>
                 <td className="px-2 py-1">
                   {f.minDays} ~ {f.maxDays === null ? t('noUpper') : f.maxDays}

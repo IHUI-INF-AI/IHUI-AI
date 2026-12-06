@@ -19,6 +19,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 压缩事件(结构对齐 @ihui/api-client ContextCompressionEvent)。
@@ -118,19 +119,23 @@ export function ContextScreen({
     : []
 
   return (
-    <View style={styles.container}>
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.titleText}>{t('context.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onRetry}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.retryText}>{t('common.retry')}</Text>
+          </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
       {/* 顶部导航行:返回 / 标题 / 重试(重新拉取统计) */}
-      <View style={styles.headerBar}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.titleText}>{t('context.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onRetry}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.retryText}>{t('common.retry')}</Text>
-        </TouchableOpacity>
-      </View>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {loading ? (
@@ -216,7 +221,7 @@ export function ContextScreen({
           )}
         </View>
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 

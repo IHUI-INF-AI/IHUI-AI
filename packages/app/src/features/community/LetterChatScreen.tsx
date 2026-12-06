@@ -10,7 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 私信会话内容共享屏 —— 承载 web /letters 右侧 ChatWindow(同口径:消息按 id 升序、
@@ -66,17 +66,20 @@ export function LetterChatScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-        <View style={styles.avatarBox}>
-          <Text style={styles.avatarText}>{(memberName || '?').slice(0, 1)}</Text>
-        </View>
-        <Text style={styles.headerName} numberOfLines={1}>
-          {memberName}
-        </Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
+          <View style={styles.avatarBox}>
+            <Text style={styles.avatarText}>{(memberName || '?').slice(0, 1)}</Text>
+          </View>
+          <Text style={styles.headerName} numberOfLines={1}>
+            {memberName}
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       {loading ? (
         <View style={styles.centerBlock}>
           <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
@@ -158,20 +161,13 @@ export function LetterChatScreen({
           )}
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-    },
     avatarBox: {
       width: 36,
       height: 36,

@@ -11,6 +11,7 @@
  * 要加类型请加到对应域文件;不要让类型回到 app.ts(app.ts 只允许再导出)。
  */
 
+import type { ReactNode } from 'react'
 import type { TFunction } from './app-shared.js'
 import type { NotificationPartition } from './notification.js'
 
@@ -20,6 +21,8 @@ export type FeedbackType = 'bug' | 'suggestion' | 'question' | 'other'
 /** Feedback 屏提交载荷 */
 export interface FeedbackSubmitPayload {
   type: FeedbackType
+  /** 工单标题(web 反馈页必填;移动端简版表单不启用,不传) */
+  title?: string
   content: string
   contact: string
   /** 问题截图 URL 数组(对齐 Uniapp fankui filePaths,最多 9 张,逗号分隔存 filePath 字段) */
@@ -34,6 +37,17 @@ export interface FeedbackScreenProps {
   onBack: () => void
   /** 选图回调(平台注入 expo-image-picker;返回已选图片 URL 数组,最多 9 张;不传则隐藏上传区) */
   onPickImages?: () => Promise<string[]>
+  /** 页头标题覆盖(web 走 member.feedback.title;不传用 feedback.title) */
+  titleText?: string
+  /** 隐藏自带页头(web 承载器自画 tab + 页头时用) */
+  hideHeader?: boolean
+  /** 启用标题输入(web 工单必填标题;移动端简版不启用) */
+  showTitleField?: boolean
+  /** 标题输入标签/占位(仅在 showTitleField 时生效) */
+  titleFieldLabel?: string
+  titleFieldPlaceholder?: string
+  /** 页头下方、正文上方的固定条(web 承载器把 tab 条放这里) */
+  topSlot?: ReactNode
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
 }
@@ -46,7 +60,11 @@ export interface FeedbackHistoryItem {
   id: string
   type: FeedbackType | string
   status: FeedbackStatus | string
+  /** 工单标题(web 反馈页有;移动端历史列表不传) */
+  title?: string
   content: string
+  /** 管理员回复(web 反馈页展示) */
+  reply?: string | null
   createdAt: string
 }
 
@@ -61,6 +79,18 @@ export interface FeedbackHistoryScreenProps {
   /** 点击列表项回调,平台注入导航跳转(如 navigate('FeedbackDetail', { id })) */
   onPressItem: (id: string) => void
   onBack: () => void
+  /** 页头标题覆盖(web 走 member.feedback.title) */
+  titleText?: string
+  /** 隐藏自带页头(web 承载器自画 tab + 页头时用) */
+  hideHeader?: boolean
+  /** 类型/状态词条映射(web 传翻译表;不传则原样显示枚举值) */
+  labels?: { type?: Record<string, string>; status?: Record<string, string> }
+  /** 回复前缀文案(如「回复」;不传则只显示回复正文) */
+  replyLabel?: string
+  /** 空态文案覆盖 */
+  emptyText?: string
+  /** 页头下方、列表上方的固定条(web 承载器把 tab 条放这里) */
+  topSlot?: ReactNode
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
 }
@@ -164,6 +194,13 @@ export interface HistoryItem {
   title: string | null
   /** 访问时间(ISO 或格式化后字符串) */
   visitedAt: string
+  /**
+   * 次级说明(可选,2026-12-06 增补):宿主预格式化后传入,如"12 次浏览 · 2026/12/01 10:00"。
+   * 屏内不解析时间、不拼业务量词 —— 端与端之间只说字符串。
+   */
+  meta?: string
+  /** 缩略图地址(可选):给了才渲染 48×48 封面,否则退回统一占位 */
+  thumbnail?: string | null
 }
 
 /** History 屏 props */
@@ -179,6 +216,28 @@ export interface HistoryScreenProps {
   onBack: () => void
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
+  /**
+   * 清空历史(可选,2026-12-06 增补)。给了才渲染页头「清空」按钮 ——
+   * 此前 Web 浏览历史有清空、共享屏没有 ⇒ 该页只能整页手抄。
+   * 确认弹窗由宿主负责(屏内不做二次确认,RN 与 Web 的系统确认形态不同)。
+   */
+  onClear?: () => void
+  /** 清空进行中(可选);真值时按钮禁用 */
+  clearing?: boolean
+  /** 页头下的副标题(可选):如"查看所有历史版本记录" */
+  subtitle?: string
+  /**
+   * 删除单条(可选,2026-12-06 增补)。给了才在卡片右侧渲染删除按钮;
+   * 二次确认由宿主负责(各端系统确认形态不同,屏内不弹窗)。
+   */
+  onDeleteItem?: (item: HistoryItem) => void
+  /** 正在删除的条目 id(可选);命中时该条按钮禁用 */
+  deletingId?: string
+  /** 空态标题覆盖(可选):如"暂无搜索记录";默认 t('history.empty') */
+  emptyTitle?: string
+  /** 空态「问 AI」文案(与 onAskAi 成对给才渲染;AGENTS §0b 空态必须有 AI 接手路径) */
+  askAiLabel?: string
+  onAskAi?: () => void
 }
 
 /** 证书状态(与后端 /api/certificates 契约对齐) */
@@ -440,5 +499,19 @@ export interface SubscriptionsScreenProps {
   /** 空态「去发现」CTA 跳转 */
   onGoDiscover?: () => void
   colorScheme?: 'light' | 'dark'
+  /** 页头副标题(可选) */
+  subtitle?: string
+  /**
+   * 类型筛选标签条(可选,2026-12-06 增补):给了才渲染。
+   * Web 订阅页有 全部/用户/项目/标签/分类 五个筛选;RN 端不传即保持原样。
+   */
+  tabs?: Array<{ key: string; label: string }>
+  activeTab?: string
+  onTabChange?: (key: string) => void
+  /** 类型本地化文案(可选):不给则通用行缩略块显示原始 targetType */
+  typeLabelOf?: (item: SubscriptionsItem) => string
+  /** 空态「问 AI」文案(与 onAskAi 成对给才渲染) */
+  askAiLabel?: string
+  onAskAi?: () => void
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

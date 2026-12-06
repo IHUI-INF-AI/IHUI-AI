@@ -9,7 +9,8 @@ import { appAlert } from '../components/BottomPops'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import * as ImagePicker from '@/platform/image-picker'
-import { getProfile, resolveFileUrl, updateProfile, uploadFileMultipart } from '@ihui/api-client'
+import { getProfile, resolveFileUrl, updateProfile } from '@ihui/api-client'
+import { uploadFileWithProgress } from './AigcPublishUpload'
 import { apiFailureToText } from '@ihui/shared/utils'
 import {
   AvatarEditor,
@@ -89,7 +90,7 @@ export function ProfileEditScreen() {
       setNickname(res.data.nickname ?? '')
       setBio(res.data.bio ?? '')
       setGender((res.data.gender ?? 0) as Gender)
-      setAvatar(res.data.avatar ?? null)
+      setAvatar(res.data.avatar ? resolveFileUrl(res.data.avatar) : null)
     } else {
       setError(apiFailureToText(res, uniappT('profileEdit.loadFailed')))
     }
@@ -163,17 +164,11 @@ export function ProfileEditScreen() {
       const previousAvatar = avatar
       setAvatar(asset.uri)
       setAvatarUploading(true)
-      const uploaded = await uploadFileMultipart(
-        {
-          uri: asset.uri,
-          type: asset.mimeType ?? 'image/jpeg',
-          name: asset.fileName ?? `avatar_${Date.now()}.jpg`,
-        },
-        {
-          allowedTypes: ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-          maxSize: 10 * 1024 * 1024,
-        },
-      )
+      const uploaded = await uploadFileWithProgress({
+        uri: asset.uri,
+        type: asset.mimeType ?? 'image/jpeg',
+        name: asset.fileName ?? `avatar_${Date.now()}.jpg`,
+      })
       setAvatarUploading(false)
       if (uploaded.success) {
         setAvatar(resolveFileUrl(uploaded.data.path))

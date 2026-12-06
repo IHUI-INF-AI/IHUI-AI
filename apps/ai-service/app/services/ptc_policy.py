@@ -74,7 +74,18 @@ def should_inject_plan_nudge(user_text: str, tool_names: set[str] | frozenset[st
         return False
     if _action_hits(text) < 2:
         return False
-    return any(connector in text for connector in _CONNECTORS)
+    # 读写混合不引导到只读计划器：run_tool_plan 的白名单只放只读步骤，
+    # "先查订单再改地址"被引过去只会在写步骤被拒，反而多绕一轮。
+    if any(word in text for word in _WRITE_WORDS):
+        return False
+    if any(connector in text for connector in _CONNECTORS):
+        return True
+    # 枚举形（"1. … 2. …" / "① … ② …" / 三个以上动作词 + 顿号列表）同样
+    # 说明是多步：没有顺承词也能判，避免"先查 A、B、C 再汇总"这类写法漏提示。
+    enum_hits = sum(text.count(mark) for mark in ("1.", "2.", "3.", "①", "②", "③"))
+    if enum_hits >= 2:
+        return True
+    return "、" in text and _action_hits(text) >= 3
 
 
 def should_force_plan(user_text: str, tool_names: set[str] | frozenset[str]) -> bool:

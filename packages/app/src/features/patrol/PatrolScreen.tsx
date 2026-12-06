@@ -974,8 +974,6 @@ function createStyles(tk: AppThemeTokens) {
     historyBox: {
       marginTop: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
       gap: rnSpacing.xs,
     },
     runRow: {

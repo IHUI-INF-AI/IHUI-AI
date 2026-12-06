@@ -175,7 +175,7 @@ export function CustomThemeCard() {
         )
       })}
 
-      <div className="flex flex-wrap items-center justify-between gap-2 border-t pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-3">
         <p className="text-size-caption leading-snug text-muted-foreground">
           {t('autoContrastHint', { threshold: 4.5 })}
         </p>

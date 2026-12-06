@@ -5,13 +5,21 @@
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
-import { View, Text, TouchableOpacity, ScrollView, RefreshControl, StyleSheet } from 'react-native'
-import { History } from 'lucide-react-native'
+import {
+  View,
+  Text,
+  TouchableOpacity,
+  ScrollView,
+  RefreshControl,
+  StyleSheet,
+  Image,
+} from 'react-native'
+import { History, Trash2 } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 浏览历史共享屏 — props 注入式跨端组件
@@ -32,6 +40,14 @@ export function HistoryScreen({
   onPressItem,
   onBack,
   colorScheme = 'light',
+  onClear,
+  clearing = false,
+  subtitle,
+  onDeleteItem,
+  deletingId,
+  emptyTitle,
+  askAiLabel,
+  onAskAi,
 }: HistoryScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -48,26 +64,49 @@ export function HistoryScreen({
         return t('history.type.note')
       case 'live':
         return t('history.type.live')
+      case 'search':
+        return t('history.type.search')
+      case 'image':
+        return t('history.type.image')
+      case 'version':
+        return t('history.type.version')
       default:
         return t('history.type.course')
     }
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('history.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onRefresh}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.refreshText}>{t('history.refresh')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('history.title')}</Text>
+          {onClear ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              accessibilityState={{ disabled: clearing }}
+              disabled={clearing}
+              onPress={onClear}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={[styles.clearText, clearing && styles.clearTextDisabled]}>
+                {t('history.clear')}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onRefresh}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.refreshText}>{t('history.refresh')}</Text>
+          </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
@@ -79,43 +118,65 @@ export function HistoryScreen({
           {items.length === 0 ? (
             <EmptyState
               icon={<History size={26} color={tk.text.secondary} />}
-              title={t('history.empty')}
+              title={emptyTitle ?? t('history.empty')}
+              askAiLabel={askAiLabel}
+              onAskAi={onAskAi}
               colorScheme={colorScheme}
             />
           ) : (
             items.map((item: HistoryItem) => (
-              <PressableCard
-                key={item.id}
-                style={styles.card}
-                onPress={() => onPressItem(item)}
-                colorScheme={colorScheme}
-              >
-                <View style={styles.cardHead}>
-                  <Text style={styles.cardType}>{typeLabel(item.targetType)}</Text>
-                  <Text style={styles.cardTime}>{item.visitedAt}</Text>
-                </View>
-                <Text style={styles.cardTitle} numberOfLines={2}>
-                  {item.title}
-                </Text>
-              </PressableCard>
+              <View key={item.id} style={styles.cardRow}>
+                <PressableCard
+                  style={styles.card}
+                  onPress={() => onPressItem(item)}
+                  colorScheme={colorScheme}
+                >
+                  {item.thumbnail ? (
+                    <Image
+                      source={{ uri: item.thumbnail }}
+                      style={styles.cardThumb}
+                      resizeMode="cover"
+                    />
+                  ) : null}
+                  <View style={styles.cardMain}>
+                    <View style={styles.cardHead}>
+                      <Text style={styles.cardType}>{typeLabel(item.targetType)}</Text>
+                      <Text style={styles.cardTime}>{item.visitedAt}</Text>
+                    </View>
+                    <Text style={styles.cardTitle} numberOfLines={2}>
+                      {item.title}
+                    </Text>
+                    {item.meta ? <Text style={styles.cardMeta}>{item.meta}</Text> : null}
+                  </View>
+                </PressableCard>
+                {onDeleteItem ? (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    accessibilityLabel={t('history.delete')}
+                    accessibilityState={{ disabled: deletingId === item.id }}
+                    disabled={deletingId === item.id}
+                    onPress={() => onDeleteItem(item)}
+                    style={styles.deleteBtn}
+                    hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+                  >
+                    <Trash2
+                      size={16}
+                      color={deletingId === item.id ? tk.text.medium : tk.danger.deepText}
+                    />
+                  </TouchableOpacity>
+                ) : null}
+              </View>
             ))
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,
@@ -123,13 +184,39 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     refreshText: { fontSize: rnType.body.size, color: tk.success.deepText },
+    clearText: { fontSize: rnType.body.size, color: tk.danger.deepText },
+    clearTextDisabled: { opacity: 0.45 },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
     listBody: { padding: rnSpacing['sm-loose'] },
+    subtitle: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
+    cardRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    cardMain: { flex: 1 },
+    cardThumb: {
+      width: 48,
+      height: 48,
+      borderRadius: rnRadius.md,
+      marginRight: rnSpacing.sm,
+      backgroundColor: tk.surface.muted,
+    },
+    cardMeta: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
+    deleteBtn: { padding: rnSpacing.xs },
     card: {
+      flex: 1,
+      flexDirection: 'row',
+      alignItems: 'center',
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,
       borderWidth: 1,

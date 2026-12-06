@@ -241,7 +241,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
             </thead>
             <tbody>
               {rows.map((r) => (
-                <tr key={r.id} className="border-t border-stroke-subtle">
+                <tr key={r.id} className="even:bg-muted/30">
                   <td className={td}>{r.period}</td>
                   <td className={td}>{r.formName}</td>
                   <td className={td}>{r.taxAmount ?? '-'}</td>

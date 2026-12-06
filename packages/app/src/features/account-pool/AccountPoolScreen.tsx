@@ -7,12 +7,11 @@ import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-
 import { Plus, Wallet } from 'lucide-react-native'
 import { getTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { createAccountPoolStyles } from './account-pool-styles'
 import { AccountPoolRowCard } from './account-pool-row'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 号池可选平台:与 apps/api 的 RELAY_PROVIDERS 同集(codearts 无每日签到引擎,如实列出) */
 export const ACCOUNT_POOL_PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
@@ -59,6 +58,8 @@ export interface AccountPoolScreenProps {
   onBack: () => void
   /** 空态里的「回签到助手」入口;未给则不渲染(平台未必有该路由) */
   onBackToCheckin?: () => void
+  /** 空态「问 AI」交接(宿主注入,通常跳 AI 对话屏并把上下文作为首条消息);未给则不渲染 */
+  onAskAi?: () => void
   colorScheme?: 'light' | 'dark'
 }
 
@@ -78,6 +79,7 @@ export function AccountPoolScreen({
   onRefresh,
   onBack,
   onBackToCheckin,
+  onAskAi,
   colorScheme = 'light',
 }: AccountPoolScreenProps) {
   const tk = getTokens(colorScheme)
@@ -86,12 +88,13 @@ export function AccountPoolScreen({
   const enabledCount = rows.filter((r) => r.isEnabled).length
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('accountPool.title')}</Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      title={t('accountPool.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.body}
@@ -115,6 +118,8 @@ export function AccountPoolScreen({
             desc={t('accountPool.emptyHint')}
             actionLabel={onBackToCheckin ? t('accountPool.backToCheckin') : undefined}
             onAction={onBackToCheckin}
+            askAiLabel={t('accountPool.askAi')}
+            onAskAi={onAskAi}
             colorScheme={colorScheme}
           />
         ) : (
@@ -192,7 +197,7 @@ export function AccountPoolScreen({
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

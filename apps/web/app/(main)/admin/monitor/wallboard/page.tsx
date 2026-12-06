@@ -3603,27 +3603,6 @@ const WALLBOARD_CSS = `
 .dark .wb-panel.ui-lift:hover {
   box-shadow: var(--wb-inset), var(--lift-shadow-dark);
 }
-.wb-header::after {
-  content: '';
-  position: absolute;
-  left: 0;
-  right: 0;
-  bottom: -1px;
-  height: 1px;
-  background: linear-gradient(
-    90deg,
-    transparent,
-    color-mix(in srgb, var(--color-info) 55%, transparent),
-    color-mix(in srgb, var(--chart-5) 45%, transparent),
-    transparent
-  );
-  animation: wb-scan 6s linear infinite;
-}
-@keyframes wb-scan {
-  0% { transform: translateX(-30%); opacity: 0.5; }
-  50% { transform: translateX(30%); opacity: 1; }
-  100% { transform: translateX(-30%); opacity: 0.5; }
-}
 /* 页头按容器判定,不按视口:三簇 nowrap 实测宽 326(标题)+251(数据源)+331(状态)=997,
  * 嵌进 ~900px 面板时视口 lg: 仍算"宽"⇒ 中文被逐字断行。996 取 N-1 防临界抖动;
  * 再窄(≤ 标题326+状态331+间距32=689)不另设档,由标题/副标题的 truncate 兜底成单行省略号。 */

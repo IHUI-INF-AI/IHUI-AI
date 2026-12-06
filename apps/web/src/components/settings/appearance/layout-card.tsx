@@ -108,7 +108,7 @@ export function LayoutCard() {
         testId="appearance-chat-input-scale"
       />
 
-      <div className="space-y-3 border-t pt-3">
+      <div className="space-y-3 pt-3">
         <ToggleField
           label={t('longMessageCollapse')}
           hint={t('longMessageCollapseHint')}

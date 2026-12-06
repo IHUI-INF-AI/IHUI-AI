@@ -761,7 +761,7 @@ export function ToolApprovalDialog() {
               <summary className="cursor-pointer px-2.5 py-1.5 text-label text-muted-foreground">
                 {t('rawArgs')}
               </summary>
-              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all border-t border-border bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
+              <pre className="max-h-40 overflow-auto whitespace-pre-wrap break-all bg-muted/40 p-2.5 font-mono text-label leading-relaxed">
                 {current.argsPreview || '{}'}
               </pre>
             </details>

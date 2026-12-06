@@ -490,11 +490,27 @@ test('T16 countUntriggered:漏声明 / 结构性豁免 / 两套声明并存 三�
 test('T16b 真注册表:结构性豁免三枚都已写明理由,漏声明为 0', () => {
   const dir = dirname(fileURLToPath(import.meta.url))
   const text = readFileSync(join(dir, '..', 'guardian-runner.mjs'), 'utf8')
-  const parsed = parseGateRegistry(text)
-  assert.equal(parsed.error, null, '注册表必须可解析')
-  const u = countUntriggered(parsed.entries)
-  assert.equal(u.missing, 0, `漏声明必须为 0,实得 ${JSON.stringify(u)}`)
-  assert.deepEqual(u.exemptIds.sort(), ['280', '325', '326'], '三枚机器状态门必须带 stagedTriggersOmitted 理由')
+  // 2026-12-06 现读:runner 有两个门集 —— `checks`(提交通道)与 `pushGateChecks`(推送通道),
+  // 280/325/326 三枚机器状态门已搬进推送集(推送档跑 warn)。只读 `checks` 会得到"豁免集为空"的假红。
+  // 但两集合的漏声明口径不同:推送档射程由 pre-push 自带,不靠 stagedTriggers 声明 ⇒
+  // "漏声明为 0"只对提交通道成立(推送集里的 T1/47p/IG 不声明 triggers 是对的)。
+  const staged = parseGateRegistry(text)
+  assert.equal(staged.error, null, '提交通道注册表必须可解析')
+  const su = countUntriggered(staged.entries)
+  assert.equal(su.missing, 0, `提交通道漏声明必须为 0,实得 ${JSON.stringify(su)}`)
+  assert.deepEqual(su.exemptIds, [], '提交通道现有条目都显式声明了 stagedTriggers(结构性豁免只在推送通道)')
+  const push = parseGateRegistry(text, 'pushGateChecks')
+  assert.equal(push.error, null, '推送通道注册表必须可解析')
+  const pu = countUntriggered(push.entries)
+  assert.deepEqual(
+    pu.exemptIds.sort(),
+    ['280', '325', '326'],
+    '三枚机器状态门必须带 stagedTriggersOmitted 理由(理由≥10 字才算交代)',
+  )
+  assert.ok(
+    pu.exemptReasons.every((r) => r.length > 12),
+    `理由不得写成"略":${JSON.stringify(pu.exemptReasons)}`,
+  )
 })
 
 // ── T17 复跑预算排序(第 69 项):blocking 必须先占预算,不许被一串 warn 门挤掉 ──

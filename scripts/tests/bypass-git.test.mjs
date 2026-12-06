@@ -369,12 +369,18 @@ export function findBoolExitMisreads(lines, exitNames) {
   const names = exitNames.join('|')
   const chainRe = new RegExp(`(?:${names})\\s*\\([^)\\n]*\\)\\s*\\??\\.\\w+`)
   const assignRe = new RegExp(`\\b(?:const|let|var)\\s+([A-Za-z_$][\\w$]*)\\s*=\\s*(?:await\\s+)?(?:${names})\\s*\\(`)
+  // 任何 `const|let|var <名> =` —— 用来识别**同名变量被重新声明**(作用域已换)。
+  // 没有它时,另一个函数里的同名局部变量(如 `const anc = ancestorCommits(...)`)会被前一处
+  // `const anc = isAncestor(...)` 的登记连坐,把正当的属性读取误报成"对布尔出口取属性"。
+  const declareRe = /\b(?:const|let|var)\s+([A-Za-z_$][\w$]*)\s*=/
   const hits = []
   const vars = new Map()
   lines.forEach((line, i) => {
     if (chainRe.test(line)) hits.push({ line: i + 1, kind: 'chain', text: line.trim().slice(0, 140) })
     const a = assignRe.exec(line)
     if (a) vars.set(a[1], i + 1)
+    const d = declareRe.exec(line)
+    if (d && !(a && a[1] === d[1])) vars.delete(d[1])
     if (!vars.size) return
     for (const [v, declLine] of vars) {
       if (i + 1 <= declLine) continue
@@ -446,7 +452,9 @@ test('T14b 判据有牙(构造面成对,G-628):B 维跨行型必须命中,正当
 // 一声不响。后果不是"少一行日志",而是统计器把那五枚读成 unknown,而 unknown 读起来像"没人绕门"
 // —— 把没判写成判过了,本仓最高频的失效型。
 const CAS = 'cas' + 'UpdateRef'
-const ATTEST_NAMES = ['attestBypassCommit', 'recordBypassLanding', 'attestLanding']
+// recordBypassChain:live-doc-edit 的落账单点(每枚恰一条、父链首尾相接,内部再调 recordBypassLanding)
+// —— 它把 CAS 落地的提交逐枚留痕,与直接调 recordBypassLanding 同一契约,出口名单必须认它。
+const ATTEST_NAMES = ['attestBypassCommit', 'recordBypassLanding', 'attestLanding', 'recordBypassChain']
 
 function ledgerRecordsOf(dir) {
   const r = readLedgerRecords(dir)
@@ -534,6 +542,10 @@ function sitesWithoutAttestation(scriptsDir) {
         const rel = p.slice(scriptsDir.length + 1).replace(/\\/g, '/')
         if (rel.endsWith('.test.mjs')) continue
         if (rel === 'lib/bypass-git.mjs') continue
+        // lib/plan-landing-attestation.mjs 是**留痕台账的结构定义/判据**模块:它不推进任何 ref,
+        // 只在 BYPASS_LANDING_SITES 数据表里以字符串形式列站点签名('casUpdateRef(parent,'),
+        // 对 `text.includes('casUpdateRef(')` 是假阳性。与 lib/bypass-git.mjs 同一豁免理由。
+        if (rel === 'lib/plan-landing-attestation.mjs') continue
         const text = readFileSync(p, 'utf8')
         const callsCas = text.includes(`${CAS}(`)
         if (!callsCas) continue

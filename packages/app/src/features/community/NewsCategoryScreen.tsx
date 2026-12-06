@@ -25,7 +25,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 资讯分类页共享屏 —— 承载 web /news/category/[id](PageClient 同口径:分类头图缺失
@@ -94,31 +94,39 @@ export function NewsCategoryScreen({
 
   if (!categoryName) {
     return (
-      <View style={styles.container}>
-        <GlassHeader style={styles.header}>
+      <GlassPage
+        style={styles.container}
+        header={
+          <GlassPage.Header inset={0}>
+            <BackChevron
+              onPress={onBack}
+              label={t('newsCategoryPage.backToList')}
+              colorScheme={colorScheme}
+            />
+          </GlassPage.Header>
+        }
+      >
+        <View style={styles.centerBlock}>
+          <FolderOpen size={36} color={tk.text.secondary} />
+          <Text style={styles.muted}>{categoriesError ?? t('newsCategoryPage.notFound')}</Text>
+        </View>
+      </GlassPage>
+    )
+  }
+
+  return (
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('newsCategoryPage.backToList')}
             colorScheme={colorScheme}
           />
-        </GlassHeader>
-        <View style={styles.centerBlock}>
-          <FolderOpen size={36} color={tk.text.secondary} />
-          <Text style={styles.muted}>{categoriesError ?? t('newsCategoryPage.notFound')}</Text>
-        </View>
-      </View>
-    )
-  }
-
-  return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron
-          onPress={onBack}
-          label={t('newsCategoryPage.backToList')}
-          colorScheme={colorScheme}
-        />
-      </GlassHeader>
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.titleRow}>
         <FolderOpen size={22} color={tk.brand.DEFAULT} />
         <Text style={styles.title}>{categoryName}</Text>
@@ -206,18 +214,13 @@ export function NewsCategoryScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg, paddingHorizontal: rnSpacing.md },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      marginTop: rnSpacing.md,
-    },
     titleRow: {
       flexDirection: 'row',
       alignItems: 'center',

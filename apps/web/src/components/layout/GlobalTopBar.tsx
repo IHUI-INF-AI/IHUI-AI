@@ -22,7 +22,6 @@ import {
   Plug,
   Sparkles,
   Store,
-  Wand2,
   Library,
   Boxes,
   LayoutGrid,
@@ -38,6 +37,7 @@ import {
   postWebviewBridgeEvent,
 } from '@ihui/shared/constants/webview-bridge'
 import { cn } from '@/lib/utils'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
 /** 层栈 id(见 @/lib/overlay-stack):Plus 弹窗的 Esc 只在栈顶时被消费 */
@@ -150,7 +150,7 @@ const ECOSYSTEM_MARKETS: ReadonlyArray<{
   { key: 'aiSkills', href: '/ai-skills', icon: Sparkles },
   { key: 'mcpStore', href: '/mcp-store', icon: Store },
   { key: 'capabilityMarket', href: '/capability-market', icon: Boxes },
-  { key: 'skillsMarket', href: '/skills-market', icon: Wand2 },
+  { key: 'skillsMarket', href: '/skills-market', icon: semanticIconComponent('skill') },
   { key: 'connectors', href: '/connectors', icon: Library },
 ]
 

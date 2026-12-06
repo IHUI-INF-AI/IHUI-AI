@@ -288,7 +288,7 @@ function RefundRequestsPanel({
         </thead>
         <tbody>
           {data.items.map((item) => (
-            <tr key={item.id} className="border-t transition-colors hover:bg-muted/30">
+            <tr key={item.id} className="transition-colors hover:bg-muted/30 even:bg-muted/20">
               <td className="whitespace-nowrap px-4 py-3 text-muted-foreground">
                 {dateFmt.format(new Date(item.createdAt))}
               </td>
@@ -901,7 +901,7 @@ export default function AdminSkillMarketPage() {
         </div>
       )}
 
-      <div className="flex flex-wrap items-center gap-2 border-b pb-3">
+      <div className="flex flex-wrap items-center gap-2 pb-3">
         <Button
           variant={view === 'purchases' ? 'default' : 'outline'}
           size="sm"

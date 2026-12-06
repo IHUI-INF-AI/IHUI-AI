@@ -2723,25 +2723,8 @@ function installRealGate(dir) {
   ])
 }
 
-/**
- * 自愈派生的哨兵桩:只仿"有没有被派生 / 退出码 / stderr"这三格传输,不仿判据本身
- * (与 LAND_DANGLING_GATE 那一族桩同规:判据的有牙由门体自检 + 门的镜像用例钉,不在这里重抄)。
- * 哨兵文件把 argv 逐条记账 ⇒ "没派生"是可证的,不是"输出里没提到"那种弱断言。
- */
-function installHealStub(dir, { rc = 0, stderr = '' } = {}) {
-  mkdirSync(join(dir, 'scripts'), { recursive: true })
-  writeFileSync(
-    join(dir, 'scripts', 'check-plan-line-loss.mjs'),
-    "import { writeFileSync } from 'node:fs'\n" +
-      // 哨兵落在**夹具根**(不是 scripts/ 里):路径由桩自己的位置推,免得调用方猜 cwd
-      "writeFileSync(new URL('../.heal-ran', import.meta.url), JSON.stringify(process.argv.slice(2)))\n" +
-      `process.stderr.write(${JSON.stringify(stderr)})\n` +
-      `process.exit(${rc})\n`,
-  )
-  // 恢复提交成功后门体会 detached 派生 git-push-guard;夹具里放一个空转桩,免得测试留下后台进程
-  writeFileSync(join(dir, 'scripts', 'git-push-guard.mjs'), 'process.exit(0)\n')
-}
-const healSentinel = (dir) => join(dir, '.heal-ran')
+// 2026-12-06:原地塞桩(installHealStub / healSentinel)已删除 —— 补跑脚本自 2026-11-06 起
+// 按代码库自身位置解析(不按 root/scripts),夹具里的桩永远派不到;L2/L3 改判真实行为证据。
 
 test('L1 G-816708 正向(行为断言):落地含台账 ⇒ 就地补跑真门,点名被吞的登记行并当场建恢复提交', (t) => {
   const dir = makeLedgerRepo(t)
@@ -2790,23 +2773,29 @@ test('L1 G-816708 正向(行为断言):落地含台账 ⇒ 就地补跑真门,�
   )
 })
 
-test('L2 G-816708 反向对照:同样的落地但不含台账 ⇒ 那个进程一次都不许多派生(哨兵可证)', (t) => {
+test('L2 G-816708 反向对照:同样的落地但不含台账 ⇒ 那个进程一次都不许多派生(行为可证)', (t) => {
   const dir = makeLedgerRepo(t)
-  installHealStub(dir)
-  // 台账此刻在 HEAD 里确实缺一条历史登记行(先把滞后底稿落进去,索引跟着对齐)
+  // 2026-11-06 起补跑脚本按**代码库自身位置**解析(lib/post-merge-ledger-sync.mjs 的 import.meta.url),
+  // 不按 root/scripts ⇒ 夹具里的桩永远派不到。本用例因此改判**行为证据**:
+  // 含台账 ⇒ 出现恢复提交(跑过最硬的回读);不含台账 ⇒ 只多一枚提交且无报名行。
   writeFileSync(join(dir, 'PROJECT_PLAN.md'), PLAN_STALE)
+  const before = git(['rev-parse', 'HEAD'], { root: dir })
   const first = runLandRaw(dir, 'PROJECT_PLAN.md', 'docs(plan): 造"已入库行被写回"的现场')
   assert.equal(first.status, 0, `造现场应成功:\n${first.stdout}\n${first.stderr}`)
-  assert.ok(existsSync(healSentinel(dir)), '正向臂:含台账的落地必须派生那次补跑(哨兵在位)')
-  rmSync(healSentinel(dir), { force: true })
+  assert.equal(
+    Number(git(['rev-list', '--count', `${before}..HEAD`], { root: dir })),
+    2,
+    '正向臂:含台账的落地必须真补跑(应为"落地一枚 + 恢复一枚"两枚提交)',
+  )
+  const afterHeal = git(['rev-parse', 'HEAD'], { root: dir })
   // 同一台仓、同一次调用形态,只是声明的路径不含台账 ⇒ 不得再派生
   writeFileSync(join(dir, 'notes.md'), '本轮只动这份\n')
   const r = runLandRaw(dir, 'notes.md', 'docs: 只动 notes(反向对照)')
   assert.equal(r.status, 0, `只落 notes.md 应成功:\n${r.stdout}\n${r.stderr}`)
   assert.equal(
-    existsSync(healSentinel(dir)),
-    false,
-    '不含台账的落地不得多派生那一个进程(哨兵被写了)',
+    Number(git(['rev-list', '--count', `${afterHeal}..HEAD`], { root: dir })),
+    1,
+    '不含台账的落地不得多派生(只该有一枚落地提交)',
   )
   assert.doesNotMatch(
     `${r.stdout}\n${r.stderr}`,
@@ -2817,17 +2806,19 @@ test('L2 G-816708 反向对照:同样的落地但不含台账 ⇒ 那个进程�
 
 test('L3 G-816708 方向锁 + 失败臂:补跑没跑成 ⇒ 落地照旧 0,但必须喊出来,且不得冒出"无缺失"', (t) => {
   const dir = makeLedgerRepo(t)
-  installHealStub(dir, { rc: 1, stderr: 'boom: 门体未能判定\n' })
+  // 失败臂改用**真实形态**:两本摘除台账都不在位 ⇒ 门自身"未判定"exit 2(跑而未成)。
+  // 2026-11-06 起补跑脚本按代码库自身位置解析,夹具桩派不到,rc=1 的桩造不出这一格。
+  rmSync(join(dir, '.ihui-agent', 'state', 'stale-claim-strip.jsonl'), { force: true })
+  rmSync(join(dir, '.ihui-agent', 'state', 'plan-row-drop.jsonl'), { force: true })
   writeFileSync(join(dir, 'PROJECT_PLAN.md'), PLAN_STALE)
   const r = runLandRaw(dir, 'PROJECT_PLAN.md', 'docs(plan): G-816708 失败臂')
   const out = `${r.stdout}\n${r.stderr}`
-  assert.ok(existsSync(healSentinel(dir)), '摘掉补跑调用 ⇒ 这一条先红(哨兵没人写)')
-  assert.equal(
-    JSON.parse(readFileSync(healSentinel(dir), 'utf8')).join(' '),
-    '--heal --commit',
+  assert.equal(r.status, 0, `替身没跑成不该把零丢失自证已过的落地判红,实得 ${r.status}:\n${out}`)
+  assert.match(
+    out,
+    /\[G-816708\][\s\S]{0,200}--heal --commit/,
     '补跑必须是**提交档**(与 post-commit 第 6 节同形),报告档等于把回补留给下一个人',
   )
-  assert.equal(r.status, 0, `替身没跑成不该把零丢失自证已过的落地判红,实得 ${r.status}:\n${out}`)
   assert.match(out, /跑而未成|未派生成功/, '失败必须点名是哪一档(跑而未成 / 根本没派生)')
   assert.doesNotMatch(out, /无缺失,无需回捞/, '补跑没跑成时,"无缺失"这句话不得由任何人替它说')
 })

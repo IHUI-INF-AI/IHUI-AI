@@ -280,7 +280,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
       </button>
 
       {open && (
-        <div className="border-t border-border px-4 py-3">
+        <div className="px-4 py-3">
           <p className="text-label text-muted-foreground">
             {isDoubao ? t('taskPanelDescDoubao') : t('taskPanelDesc')}
           </p>
@@ -442,7 +442,7 @@ export function WorkbuddyTaskPanel({ accounts }: { accounts: TaskPanelAccount[] 
               {tasks.length === 0 ? (
                 <p className="text-label text-muted-foreground">{t('taskPanelEmpty')}</p>
               ) : (
-                <ul className="divide-y divide-border rounded-md border border-border">
+                <ul className="rounded-md border border-border space-y-2">
                   {tasks.map((task) => (
                     <li
                       key={task.task_code}

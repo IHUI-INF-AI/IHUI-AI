@@ -238,7 +238,7 @@ export function PayoutTab() {
             </thead>
             <tbody>
               {batches.map((b) => (
-                <tr key={b.id} className="border-t border-stroke-subtle">
+                <tr key={b.id} className="even:bg-muted/30">
                   <td className={td}>{b.periodMonth}</td>
                   <td className={`${td} tabular-nums`}>{b.headCount}</td>
                   <td className={`${td} tabular-nums`}>{fmtMoney(b.totalAmount)}</td>
@@ -348,7 +348,7 @@ export function PayoutTab() {
               </thead>
               <tbody>
                 {slips.map((s) => (
-                  <tr key={s.id} className="border-t border-stroke-subtle">
+                  <tr key={s.id} className="even:bg-muted/30">
                     <td className={td}>{slipName(s)}</td>
                     <td className={td}>{s.periodMonth}</td>
                     <td className={`${td} tabular-nums`}>{slipNet(s)}</td>
@@ -397,7 +397,7 @@ export function PayoutTab() {
                 </thead>
                 <tbody>
                   {(cover.missingList ?? []).map((m) => (
-                    <tr key={m.employeeNo} className="border-t border-stroke-subtle">
+                    <tr key={m.employeeNo} className="even:bg-muted/30">
                       <td className={td}>{m.employeeNo}</td>
                       <td className={td}>{m.name}</td>
                     </tr>

@@ -29,7 +29,7 @@ import {
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
@@ -154,14 +154,18 @@ export function ArticleListScreen({
   }
 
   return (
-    <View style={styles.container}>
+    <GlassPage
+      style={styles.container}
+      header={
+        !hideHeader ? (
+          <GlassPage.Header>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('articleList.title')}</Text>
+          </GlassPage.Header>
+        ) : null
+      }
+    >
       {/* header 始终渲染 — 保持页面框架可见(修复 P1 全灰屏连导航消失);宿主已有导航栏时隐藏 */}
-      {hideHeader ? null : (
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('articleList.title')}</Text>
-        </GlassHeader>
-      )}
 
       {/* 搜索栏:显式 props 控制,不传 onKeywordChange 则整段不存在 */}
       {onKeywordChange ? (
@@ -309,20 +313,13 @@ export function ArticleListScreen({
           style={{ position: 'absolute', right: scrollJumpInsetPx(), bottom: scrollJumpInsetPx() }}
         />
       ) : null}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

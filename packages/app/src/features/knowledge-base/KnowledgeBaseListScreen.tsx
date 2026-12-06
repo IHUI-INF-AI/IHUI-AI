@@ -16,7 +16,14 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Search } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import type {
   KnowledgeBaseCategoryItem,
   KnowledgeBaseListItem,
@@ -31,6 +38,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
@@ -73,6 +81,9 @@ export function KnowledgeBaseListScreen({
   onRefresh,
   onRetry,
   onLoadMore,
+  titleText,
+  subtitleText,
+  emptyText,
   colorScheme = 'light',
 }: KnowledgeBaseListScreenProps) {
   const tk = getTokens(colorScheme)
@@ -116,15 +127,17 @@ export function KnowledgeBaseListScreen({
   ]
 
   return (
-    <View style={styles.container}>
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text numberOfLines={1}>{titleText ?? t('knowledgeBase.title')}</Text>
+          <View style={styles.headerSpacer} />
+        </GlassPage.Header>
+      }
+    >
       {/* header 常驻:加载/错误也不连导航一起消失 */}
-      <View style={styles.headerBar}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {t('knowledgeBase.title')}
-        </Text>
-        <View style={styles.headerSpacer} />
-      </View>
 
       {showSkeleton ? (
         <ScreenSkeleton variant="card" count={SKELETON_COUNT} colorScheme={colorScheme} />
@@ -154,6 +167,11 @@ export function KnowledgeBaseListScreen({
           }}
           ListHeaderComponent={
             <View style={styles.listHeader}>
+              {subtitleText ? (
+                <Text style={styles.subtitleText} numberOfLines={2}>
+                  {subtitleText}
+                </Text>
+              ) : null}
               <View style={styles.searchWrap}>
                 <Search size={16} color={tk.text.secondary} strokeWidth={2} />
                 <TextField
@@ -197,7 +215,7 @@ export function KnowledgeBaseListScreen({
           ListEmptyComponent={
             <EmptyState
               glyph="◎"
-              title={t('knowledgeBase.empty')}
+              title={emptyText ?? t('knowledgeBase.empty')}
               actionLabel={t('common.retry')}
               onAction={onRefresh}
               colorScheme={colorScheme}
@@ -245,7 +263,7 @@ export function KnowledgeBaseListScreen({
           )}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
@@ -291,6 +309,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.xs,
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.sm,
+    },
+    subtitleText: {
+      fontSize: rnType.label.size,
+      color: tk.text.medium,
     },
     searchWrap: {
       flexDirection: 'row',

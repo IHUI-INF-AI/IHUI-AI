@@ -9,9 +9,8 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { OrderDetailScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 订单详情共享屏 — 平台无关渲染层。
@@ -51,47 +50,47 @@ export function OrderDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('orderDetail.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <View style={styles.card}>
-          <Text style={styles.label}>{t('orderDetail.orderNo')}</Text>
-          <Text style={styles.value}>{item.orderNo}</Text>
-          <Text style={styles.label}>{t('orderDetail.product')}</Text>
-          <Text style={styles.value}>{item.productName}</Text>
-          <Text style={styles.label}>{t('orderDetail.amount')}</Text>
-          <Text style={styles.price}>¥{item.amount.toFixed(2)}</Text>
-          <Text style={styles.label}>{t('orderDetail.status')}</Text>
-          <Text style={styles.value}>{item.status}</Text>
-          <Text style={styles.label}>{t('orderDetail.createdAt')}</Text>
-          <Text style={styles.value}>{item.createdAt}</Text>
-          {item.paidAt ? (
-            <>
-              <Text style={styles.label}>{t('orderDetail.paidAt')}</Text>
-              <Text style={styles.value}>{item.paidAt}</Text>
-            </>
-          ) : null}
+    <GlassPage
+      title={t('orderDetail.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <View style={styles.card}>
+            <Text style={styles.label}>{t('orderDetail.orderNo')}</Text>
+            <Text style={styles.value}>{item.orderNo}</Text>
+            <Text style={styles.label}>{t('orderDetail.product')}</Text>
+            <Text style={styles.value}>{item.productName}</Text>
+            <Text style={styles.label}>{t('orderDetail.amount')}</Text>
+            <Text style={styles.price}>¥{item.amount.toFixed(2)}</Text>
+            <Text style={styles.label}>{t('orderDetail.status')}</Text>
+            <Text style={styles.value}>{item.status}</Text>
+            <Text style={styles.label}>{t('orderDetail.createdAt')}</Text>
+            <Text style={styles.value}>{item.createdAt}</Text>
+            {item.paidAt ? (
+              <>
+                <Text style={styles.label}>{t('orderDetail.paidAt')}</Text>
+                <Text style={styles.value}>{item.paidAt}</Text>
+              </>
+            ) : null}
+          </View>
         </View>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     body: { padding: rnSpacing['sm-loose'] },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,

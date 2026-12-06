@@ -16,7 +16,7 @@ import {
   tagCloudColorAt,
   tagFontTierAt,
 } from './tags-styles'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface TagCloudItem {
   id: string
@@ -24,6 +24,16 @@ export interface TagCloudItem {
   name: string
   usageCount: number
   description?: string | null
+}
+
+/** 词条覆盖槽(2026-12-06 Web 收编):Web 这页文案在 tags.* 命名空间,移动端在 tagsPage.* */
+export interface TagsScreenLabels {
+  title?: string
+  subtitle?: string
+  empty?: string
+  popular?: string
+  refresh?: string
+  usageCount?: (count: number) => string
 }
 
 export interface TagsScreenProps {
@@ -36,6 +46,8 @@ export interface TagsScreenProps {
   /** 点击标签云词条 / 热门 chip → 跳标签详情(web 侧为 <Link href={`/tags/${slug}`> 的 RN 等价回调)。 */
   onTagPress: (slug: string) => void
   onRefresh?: () => void
+  /** 词条覆盖槽;缺省全取 tagsPage.* */
+  labels?: TagsScreenLabels
 }
 
 /** 热门标签渲染上限(与 web :104 slice(0, 5) 同档)。 */
@@ -50,9 +62,19 @@ export function TagsScreen({
   tags,
   onTagPress,
   onRefresh,
+  labels,
 }: TagsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createTagsStyles(tk), [tk])
+
+  const L = {
+    title: labels?.title ?? t('tagsPage.title'),
+    subtitle: labels?.subtitle ?? t('tagsPage.subtitle'),
+    empty: labels?.empty ?? t('tagsPage.empty'),
+    popular: labels?.popular ?? t('tagsPage.popular'),
+    refresh: labels?.refresh ?? t('tagsPage.refresh'),
+    usageCount: labels?.usageCount ?? ((count: number) => t('tagsPage.usageCount', { count })),
+  }
 
   const list = tags ?? []
   // 与 web :46-52 同口径:max=Math.max(1,...counts),min=Math.min(max,...counts);
@@ -64,16 +86,15 @@ export function TagsScreen({
   }, [list])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('tagsPage.title')}</Text>
-    </GlassHeader>
+      <Text>{L.title}</Text>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.error.onBg} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
@@ -82,21 +103,20 @@ export function TagsScreen({
               style={styles.refreshBtn}
               activeOpacity={0.85}
               accessibilityRole="button"
-              accessibilityLabel={t('tagsPage.refresh')}
+              accessibilityLabel={L.refresh}
               onPress={onRefresh}
             >
-              <Text style={styles.refreshText}>{t('tagsPage.refresh')}</Text>
+              <Text style={styles.refreshText}>{L.refresh}</Text>
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (loading && !tags) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
@@ -106,13 +126,12 @@ export function TagsScreen({
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -126,14 +145,14 @@ export function TagsScreen({
         }
       >
         <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{t('tagsPage.title')}</Text>
-          <Text style={styles.heroSubtitle}>{t('tagsPage.subtitle')}</Text>
+          <Text style={styles.heroTitle}>{L.title}</Text>
+          <Text style={styles.heroSubtitle}>{L.subtitle}</Text>
         </View>
 
         {list.length === 0 ? (
           <View style={[styles.card, styles.emptyBox]}>
             <Tag size={32} color={tk.text.secondary} strokeWidth={2} />
-            <Text style={styles.emptyText}>{t('tagsPage.empty')}</Text>
+            <Text style={styles.emptyText}>{L.empty}</Text>
           </View>
         ) : (
           <>
@@ -147,9 +166,7 @@ export function TagsScreen({
                     <TouchableOpacity
                       key={tag.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${tag.name} · ${t('tagsPage.usageCount', {
-                        count: tag.usageCount,
-                      })}`}
+                      accessibilityLabel={`${tag.name} · ${L.usageCount(tag.usageCount)}`}
                       activeOpacity={0.7}
                       onPress={() => onTagPress(tag.slug)}
                     >
@@ -180,7 +197,7 @@ export function TagsScreen({
                 ]}
               >
                 <Hash size={16} color={TAG_CHIP_COLORS[0]} strokeWidth={2} />
-                {t('tagsPage.popular')}
+                {L.popular}
               </Text>
               <View style={styles.popularRow}>
                 {list.slice(0, POPULAR_LIMIT).map((tag, i) => {
@@ -189,9 +206,7 @@ export function TagsScreen({
                     <TouchableOpacity
                       key={tag.id}
                       accessibilityRole="button"
-                      accessibilityLabel={`${tag.name} · ${t('tagsPage.usageCount', {
-                        count: tag.usageCount,
-                      })}`}
+                      accessibilityLabel={`${tag.name} · ${L.usageCount(tag.usageCount)}`}
                       activeOpacity={0.8}
                       onPress={() => onTagPress(tag.slug)}
                       style={[styles.popularChip, { backgroundColor: withAlpha(color, 0.12) }]}
@@ -206,7 +221,7 @@ export function TagsScreen({
           </>
         )}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

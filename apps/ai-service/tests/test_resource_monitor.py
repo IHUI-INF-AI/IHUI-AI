@@ -120,13 +120,27 @@ def _factory_raising(exc):
 # =============================================================================
 
 
-def test_is_psutil_available_false_in_test_env():
-    """测试环境未安装 psutil → is_psutil_available() False。"""
+def test_is_psutil_available_matches_module_flag():
+    """返回值必须与模块内 `_PSUTIL_AVAILABLE` 一致 —— 不再假设"测试机没装 psutil"。
+
+    历史版断言的是"测试环境无 psutil"。但本机 venv 已装 psutil(生产依赖),
+    该假设会把真实安装态读成回退。降级路径改由下一条用例显式关灯验证。
+    """
+    from app.services import resource_monitor as rm
+
+    assert is_psutil_available() is rm._PSUTIL_AVAILABLE
+    assert isinstance(is_psutil_available(), bool)
+
+
+def test_is_psutil_available_false_when_flag_off(monkeypatch):
+    """显式关灯(`_PSUTIL_AVAILABLE=False`)时 is_psutil_available() 必须报 False。"""
+    monkeypatch.setattr("app.services.resource_monitor._PSUTIL_AVAILABLE", False)
     assert is_psutil_available() is False
 
 
-async def test_start_no_psutil_returns_immediately():
-    """无 psutil 时 start() 立即返回,不创建 task。"""
+async def test_start_no_psutil_returns_immediately(monkeypatch):
+    """无 psutil 时 start() 立即返回,不创建 task(显式关灯,不依赖机器实况)。"""
+    monkeypatch.setattr("app.services.resource_monitor._PSUTIL_AVAILABLE", False)
     mon = ResourceMonitor(pid=1234, memory_mb=100)
     await mon.start()
     assert mon._task is None

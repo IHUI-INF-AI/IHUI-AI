@@ -17,7 +17,7 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
@@ -48,38 +48,35 @@ export function NotificationSettingsScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const header = showHeader ? (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.title}>{t('settings.notificationsTitle')}</Text>
-    </GlassHeader>
+    </GlassPage.Header>
   ) : null
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="list" count={5} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error || items.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error || t('common.empty')}
           onRetry={onRetry}
           retryLabel={t('common.back')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.desc}>{t('notificationSettings.desc')}</Text>
@@ -159,20 +156,13 @@ export function NotificationSettingsScreen({
           </Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

@@ -37,132 +37,33 @@ import { useAuthStore } from '@/stores/auth'
  *      (O37 验收:已登录自动发起、未登录登录后续接)。
  */
 
-export type AiAssistChannel = 'login' | 'upload' | 'payment' | 'search' | 'list' | 'generic'
+export type {
+  AiAssistAction,
+  AiAssistChannel,
+  AiAssistContext,
+  AiAssistDiagnosis,
+  AiAssistPlan,
+  AiAssistPlanResult,
+  AiAssistPlanStep,
+  AiAssistPlanStepState,
+} from '@ihui/types/ai-assist'
+export { AI_ASSIST_CHANNELS, PENDING_ASSIST_KEY, runAiAssistPlan } from '@ihui/types/ai-assist'
 
-export interface AiAssistContext {
-  channel: AiAssistChannel
-  /** 业务错误码(oauth_denied / payment.failed / upload.failed …) */
-  errorCode?: string
-  /** 用户可见的错误原文 */
-  errorText?: string
-  /** ISO 时刻;缺省由组件在挂载时补当前时刻 */
-  occurredAt?: string
-}
-
-interface AiAssistDiagnosis {
-  causeCode: string
-  stepIds: string[]
-  aiSummary: string | null
-  source: 'ai' | 'rules'
-  retryable: boolean
-}
-
-/**
- * 诊断卡可附带的「可确认动作」:AI 给出下一步之外,若页面有能直接执行的一步,
- * 由接入方以数据形式提供;写操作默认弹确认,只读/幂等动作可显式 confirm:false。
- */
-export interface AiAssistAction {
-  id: string
-  label: string
-  confirm?: boolean
-  run: () => void | Promise<void>
-}
-
-/**
- * 跨页面动作编排(v1):一次诊断给出的「修复计划」可以串多步动作。
- * 权限边界沿用单步动作的拍板结论:只读步免确认,只要有写步就整单汇总确认一次;
- * 任一步失败立即停止,并对已执行(含失败步本身,可能部分生效)的步按逆序回滚。
- */
-interface AiAssistPlanStep {
-  id: string
-  label: string
-  kind: 'read' | 'write'
-  run: () => void | Promise<void>
-  /** 写步应尽量提供;只读步可不提供。回滚失败会被如实记为 rollback-failed。 */
-  rollback?: () => void | Promise<void>
-}
-
-export interface AiAssistPlan {
-  id: string
-  title: string
-  steps: AiAssistPlanStep[]
-}
-
-export type AiAssistPlanStepState =
-  'pending' | 'running' | 'done' | 'failed' | 'rolled-back' | 'rollback-failed'
-
-export interface AiAssistPlanResult {
-  planId: string
-  status: 'done' | 'failed' | 'rolled-back' | 'rollback-failed'
-  steps: Array<{ id: string; state: AiAssistPlanStepState }>
-  failedStepId?: string
-}
-
-/**
- * 纯执行器(不依赖 React,单测直接跑):
- * 顺序执行;失败即停;已执行步(含失败步)逆序回滚;任何回滚失败 → rollback-failed。
- */
-export async function runAiAssistPlan(
-  plan: AiAssistPlan,
-  hooks?: { onStep?: (stepId: string, state: AiAssistPlanStepState) => void },
-): Promise<AiAssistPlanResult> {
-  const states = new Map<string, AiAssistPlanStepState>(
-    plan.steps.map((step) => [step.id, 'pending']),
-  )
-  const mark = (stepId: string, state: AiAssistPlanStepState) => {
-    states.set(stepId, state)
-    hooks?.onStep?.(stepId, state)
-  }
-  const snapshot = (): Array<{ id: string; state: AiAssistPlanStepState }> =>
-    plan.steps.map((step) => ({ id: step.id, state: states.get(step.id) ?? 'pending' }))
-
-  const executed: AiAssistPlanStep[] = []
-  let failedStepId: string | undefined
-
-  for (const step of plan.steps) {
-    mark(step.id, 'running')
-    try {
-      await step.run()
-      mark(step.id, 'done')
-      executed.push(step)
-    } catch {
-      mark(step.id, 'failed')
-      failedStepId = step.id
-      // 失败步可能已部分生效,一并纳入回滚(只有提供 rollback 才会真正执行)
-      executed.push(step)
-      break
-    }
-  }
-
-  if (!failedStepId) return { planId: plan.id, status: 'done', steps: snapshot() }
-
-  let rollbackFailed = false
-  for (const step of [...executed].reverse()) {
-    if (!step.rollback) continue
-    try {
-      await step.rollback()
-      // 失败步本身保留 failed(它是失败点);其余已完成步标记为已回滚
-      if (step.id !== failedStepId) mark(step.id, 'rolled-back')
-    } catch {
-      rollbackFailed = true
-      mark(step.id, 'rollback-failed')
-    }
-  }
-
-  return {
-    planId: plan.id,
-    status: rollbackFailed ? 'rollback-failed' : 'rolled-back',
-    steps: snapshot(),
-    failedStepId,
-  }
-}
-
-/** 未登录诊断上下文的 sessionStorage 键(测试从本常量取,禁复制字面量 §22c)。 */
-export const PENDING_ASSIST_KEY = 'ihui.ai-assist.pending'
+import { PENDING_ASSIST_KEY, parseAiAssistContext, runAiAssistPlan } from '@ihui/types/ai-assist'
+import type {
+  AiAssistAction,
+  AiAssistContext,
+  AiAssistDiagnosis,
+  AiAssistPlan,
+  AiAssistPlanResult,
+  AiAssistPlanStepState,
+} from '@ihui/types/ai-assist'
 
 /** causeCode(后端受控词表)→ 五语词条。未知码回落 genericUnknown,绝不回显裸码。 */
 function causeText(code: string, t: ReturnType<typeof useTranslations>): string {
   switch (code) {
+    case 'login.session_expired':
+      return t('cause.loginSessionExpired')
     case 'login.oauth_denied':
       return t('cause.loginOauthDenied')
     case 'login.callback_failed':
@@ -177,8 +78,12 @@ function causeText(code: string, t: ReturnType<typeof useTranslations>): string 
       return t('cause.searchEmpty')
     case 'upload.failed':
       return t('cause.uploadFailed')
+    case 'upload.too_large':
+      return t('cause.uploadTooLarge')
     case 'list.service_error':
       return t('cause.listServiceError')
+    case 'list.empty_filtered':
+      return t('cause.listEmptyFiltered')
     default:
       return t('cause.genericUnknown')
   }
@@ -209,6 +114,10 @@ function stepText(id: string, t: ReturnType<typeof useTranslations>): string | n
       return t('step.browse')
     case 'check_file_size':
       return t('step.checkFileSize')
+    case 'compress_file':
+      return t('step.compressFile')
+    case 'clear_filter':
+      return t('step.clearFilter')
     default:
       return null
   }
@@ -258,17 +167,7 @@ export function readPendingAssist(): AiAssistContext | null {
     if (typeof window === 'undefined') return null
     const raw = window.sessionStorage.getItem(PENDING_ASSIST_KEY)
     if (!raw) return null
-    const parsed: unknown = JSON.parse(raw)
-    if (!parsed || typeof parsed !== 'object') return null
-    const record = parsed as Record<string, unknown>
-    const channels: readonly string[] = ['login', 'upload', 'payment', 'search', 'list', 'generic']
-    if (typeof record.channel !== 'string' || !channels.includes(record.channel)) return null
-    return {
-      channel: record.channel as AiAssistChannel,
-      errorCode: typeof record.errorCode === 'string' ? record.errorCode : undefined,
-      errorText: typeof record.errorText === 'string' ? record.errorText : undefined,
-      occurredAt: typeof record.occurredAt === 'string' ? record.occurredAt : undefined,
-    }
+    return parseAiAssistContext(JSON.parse(raw))
   } catch {
     return null
   }

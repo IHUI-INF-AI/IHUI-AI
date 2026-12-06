@@ -4,40 +4,52 @@
 
 'use client'
 
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useLocale, useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useTranslations, useLocale } from 'next-intl'
-import { History, Trash2, Clock, Loader2, Search } from 'lucide-react'
+
+import { HistoryScreen } from '@ihui/rn-app/pilot'
+import type { HistoryItem } from '@ihui/types'
 
 import { fetchApi } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AiAlert } from '@/components/ai/ai-assist'
+import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Tooltip } from '@/components/feedback'
+import { useTheme } from '@/hooks/use-theme'
+import { useAiPanelStore } from '@/stores/ai-panel'
 
-interface HistoryItem {
+/**
+ * 搜索历史(web 承载器):渲染体 100% 复用 HistoryScreen。
+ * 本文件只做:取数 / 清空 / 单条删除 mutation、locale 时间格式化、登录态门、AI 接手。
+ * 共享屏 2026-12-06 补了 subtitle / onDeleteItem / meta 槽位,该页才具备收编条件。
+ */
+
+interface SearchHistoryItem {
   id: string
   query: string
   resultsCount: number
   createdAt: string
 }
 
-async function fetchHistory(): Promise<HistoryItem[]> {
-  const res = await fetchApi<{ list: HistoryItem[] }>('/api/search/history')
+async function fetchHistory(): Promise<SearchHistoryItem[]> {
+  const res = await fetchApi<{ list: SearchHistoryItem[] }>('/api/search/history')
   if (!res.success) throw new Error(res.error)
   return res.data.list
 }
 
-export default function HistoryPage() {
+export default function SearchHistoryPage() {
   const t = useTranslations('searchHistory')
+  const tRoot = useTranslations()
   const locale = useLocale()
   const router = useRouter()
   const queryClient = useQueryClient()
+  const { resolvedTheme } = useTheme()
+  const openAiPanel = useAiPanelStore((s) => s.openPanel)
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['search', 'history'],
     queryFn: fetchHistory,
     enabled: allow,
@@ -68,81 +80,54 @@ export default function HistoryPage() {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: ['search', 'history'] }),
   })
 
-  const items = data ?? []
+  const items: HistoryItem[] = (data ?? []).map((item) => ({
+    id: item.id,
+    targetId: item.id,
+    targetType: 'search',
+    title: item.query,
+    // 共享屏只排版不格式化时间
+    visitedAt: Number.isNaN(new Date(item.createdAt).getTime())
+      ? item.createdAt
+      : dateFmt.format(new Date(item.createdAt)),
+    meta: t('resultCount', { count: item.resultsCount }),
+  }))
+
+  if (!allow) {
+    return (
+      <div className="px-4 py-4">
+        <AuthGatePrompt message="请先登录后查看搜索历史" />
+      </div>
+    )
+  }
 
   return (
-    <div className="px-4 py-4 mx-auto max-w-3xl space-y-4">
-      <BackButton />
-      <div className="flex items-center justify-between gap-4">
-        <div>
-          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-            <History className="h-6 w-6 text-primary" />
-            {t('title')}
-          </h1>
-          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
-        </div>
-        {items.length > 0 && (
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={() => clearAllMutation.mutate()}
-            disabled={clearAllMutation.isPending}
-          >
-            <Trash2 className="mr-1.5 h-4 w-4" />
-            {t('clearAll')}
-          </Button>
-        )}
-      </div>
-
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看搜索历史" />
-      ) : isLoading ? (
-        <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-          {t('loading')}
-        </div>
-      ) : error ? (
-        <div className="py-10 text-center text-destructive">{(error as Error).message}</div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-          <Search className="h-8 w-8 opacity-40" />
-          <p className="text-body">{t('empty')}</p>
-        </div>
-      ) : (
-        <ul className="space-y-2 rounded-lg border p-2">
-          {items.map((item) => (
-            <li
-              key={item.id}
-              className="group flex items-center gap-3 px-4 py-2.5 transition-colors hover:bg-muted/30"
-            >
-              <Clock className="h-4 w-4 shrink-0 text-muted-foreground" />
-              <button
-                onClick={() => router.push(`/search?q=${encodeURIComponent(item.query)}`)}
-                className="min-w-0 flex-1 text-left"
-              >
-                <p className="break-words text-body font-medium">{item.query}</p>
-                <p className="text-label text-muted-foreground">
-                  {dateFmt.format(new Date(item.createdAt))} ·{' '}
-                  {t('resultCount', { count: item.resultsCount })}
-                </p>
-              </button>
-              <Tooltip content={t('delete')}>
-                <span className="inline-flex">
-                  <Button
-                    variant="ghost"
-                    size="icon-xs"
-                    className="shrink-0 opacity-0 transition-opacity group-hover:opacity-100 group-focus-within:opacity-100"
-                    onClick={() => deleteOneMutation.mutate(item.id)}
-                    disabled={deleteOneMutation.isPending}
-                  >
-                    <Trash2 className="h-3.5 w-3.5" />
-                  </Button>
-                </span>
-              </Tooltip>
-            </li>
-          ))}
-        </ul>
+    <div className="mx-auto max-w-3xl space-y-3 px-4 py-3">
+      {error && (
+        <AiAlert
+          ctx={{ channel: 'list', errorCode: 'page.search.history.error' }}
+          variant="danger"
+          description={(error as Error).message}
+        />
       )}
+      <HistoryScreen
+        t={tRoot}
+        items={items}
+        loading={isLoading}
+        refreshing={false}
+        error={error ? (error as Error).message : ''}
+        onRefresh={() => void refetch()}
+        onPressItem={(item) => router.push(`/search?q=${encodeURIComponent(String(item.title ?? ''))}`)}
+        onBack={() => router.back()}
+        subtitle={t('subtitle')}
+        onClear={() => clearAllMutation.mutate()}
+        clearing={clearAllMutation.isPending}
+        onDeleteItem={(item) => deleteOneMutation.mutate(item.id)}
+        deletingId={deleteOneMutation.isPending ? deleteOneMutation.variables : undefined}
+        emptyTitle={t('empty')}
+        askAiLabel={tRoot('history.askAi')}
+        onAskAi={openAiPanel}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

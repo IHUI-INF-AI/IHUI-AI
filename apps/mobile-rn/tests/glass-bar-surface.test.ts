@@ -60,24 +60,22 @@ describe('glass bar 四向投影结构', () => {
     )
   })
 
-  it('NavChrome 用投影面 + 裁剪层,并抬起下投影层级', () => {
+  it('NavChrome 与共享页头共用 GlassHeaderSurface,并抬起下投影层级', () => {
     const src = read('src/components/NavChrome.tsx')
-    expect(src, 'NavChrome 没接共享玻璃面').toMatch(/\.\.\.GLASS_BAR_SURFACE/)
-    expect(src, 'NavChrome 没接独立裁剪层').toMatch(/\.\.\.GLASS_BAR_CLIP/)
-    expect(src, 'NavChrome 没有把 children 收进裁剪层').toMatch(
-      /<View style=\{styles\.clip\}>[\s\S]*\{children\}[\s\S]*<\/View>/,
+    expect(src, 'NavChrome 没接共享玻璃壳').toMatch(/<GlassHeaderSurface/)
+    expect(src, 'NavChrome 没接共享玻璃面兜底').toMatch(/\.\.\.GLASS_BAR_SURFACE/)
+    expect(src, 'NavChrome 没把 children 收进共享玻璃壳').toMatch(
+      /<GlassHeaderSurface[\s\S]*\{children\}[\s\S]*<\/GlassHeaderSurface>/,
     )
-    expect(src, 'NavChrome 没接玻璃受光层(rim/sheen)').toMatch(/<GlassBarLighting\s*\/>/)
     expect(src, 'NavChrome 没抬 zIndex,下投影会被后续不透明正文盖住').toMatch(/zIndex:\s*2/)
     expect(src, 'NavChrome 没写 position:relative,zIndex 在 Web 不生效').toMatch(
       /position:\s*'relative'/,
     )
-    // 投影面自身不能再出现裁剪,否则前两层白拆。
-    // 唯一允许的 overflow 是二级页环境取样层(styles.ambient):它必须按玻璃圆角
-    // 裁掉 SVG 四角,但不是投影面。
+    // 投影面自身不能再出现裁剪,否则前两层白拆;圆角裁剪交给 GlassHeaderSurface。
     const wrap = src.match(/wrap:\s*\{[\s\S]*?\n  \},/)?.[0] ?? ''
     expect(wrap, 'NavChrome 的投影面又被加回 overflow:hidden').not.toMatch(/overflow:\s*'hidden'/)
-    expect(src, '环境取样层丢失圆角裁剪').toMatch(/ambient:\s*\{[\s\S]*?overflow:\s*'hidden'/)
+    const header = read('../../packages/app/src/components/GlassHeader.tsx')
+    expect(header, '共享玻璃壳丢失圆角裁剪').toMatch(/surface:\s*\{[\s\S]*?overflow:\s*'hidden'/)
   })
 
   it('TabBar 同样拆层,底栏圆角仍收住 BlurView/受光层', () => {

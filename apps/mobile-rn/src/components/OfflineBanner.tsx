@@ -4,20 +4,48 @@
 
 'use client'
 
-import { StyleSheet, Text, View } from 'react-native'
-import { WifiOff, Wifi, HelpCircle } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnTokens, rnSpacing, rnType } from '@ihui/design-tokens'
+import { useEffect, useRef } from 'react'
+import { Animated, Easing, StyleSheet, Text, type TextStyle, type ViewStyle } from 'react-native'
+import { WifiOff, Wifi, HelpCircle, type LucideIcon } from 'lucide-react-native'
+import {
+  FLOAT_BOX_FONT_SIZE_PX,
+  FLOAT_BOX_ICON_SIZE_PX,
+  FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
+  FLOAT_BOX_TOAST_PADDING_X_PX,
+  FLOAT_BOX_TOAST_PADDING_Y_PX,
+  FLOAT_BOX_TOAST_ROW_GAP_PX,
+  FLOAT_BOX_TOAST_TOP_OFFSET_PX,
+} from '@ihui/shared/ui/float-box-spec'
 import type { ConnectivityBannerKind, ConnectivityReason } from '@ihui/shared/utils/connectivity'
 import { useI18n } from '../i18n'
+import { tokens as tk } from '../theme/active-tokens'
+import { GLASS_BAR_SURFACE } from '../theme/glass-bar-surface'
+import { useAppFrameWidth } from './Carousel'
+import {
+  FADE_IN_DURATION_MS,
+  FLOAT_BOX_MAX_WIDTH_RATIO,
+  FLOAT_BOX_Z_INDEX,
+  SLIDE_DISTANCE_PX,
+} from './FloatBox'
 
 /**
- * 顶部网络横幅(台账 G-1113920 改为分档、fail-visible)。
+ * 顶部网络提示(台账 G-1113920 改为分档、fail-visible)。
+ *
+ * 形态(2026-12-06 用户定):不再作为页面流内的一行 —— 旧形态一出现就把下面的导航容器整体
+ * 下推、页面跟着跳位。现改为与 FloatBox 同族的**顶部覆盖层**:absolute 定位 + 从顶部滑下淡入,
+ * 不占布局高度;几何/层级/进场时序全部取 FloatBox 同一份常量,端内不留第二套数字。
+ * 它是常驻状态提示(不是自动消失的 toast):档位非 none 就一直在场,恢复 none 即移除。
+ *
+ * 材质(2026-12-06 用户二次定档):**与顶部标签栏同一套液态玻璃** —— 直接 spread
+ * `theme/glass-bar-surface` 的 `GLASS_BAR_SURFACE`(顶栏 NavChrome 与底栏 TabBar 共用同一枚面),
+ * 端内不再出现第二份玻璃字面量。三档差异改落在**图标语义色**(断网红 / 慢网琥珀 / 未判定中性),
+ * 文字统一主文字色:半透明玻璃底上原来的「语义实底 + 白字」不可读。
  *
  * 旧形态是「`isOnline` 为 false 就亮红写网络已断开」—— 把"我们的服务器没答"和"这台设备没网"
  * 渲染成同一句话。现在横幅只按共享层给出的档位说话,四种结论四种可见形态:
- * - `offline`     红色 + 「网络已断开」——**只有**判据确认无网才走到这里。
- * - `slow`        琥珀 + 「网络较慢」——收到了应答但耗时超阈,慢网 ≠ 断网。
- * - `unconfirmed` 中性 + 「暂时无法确认网络状态」——未判定就是未判定,不得冒红称已确认离线
+ * - `offline`     红色图标 + 「网络已断开」——**只有**判据确认无网才走到这里。
+ * - `slow`        琥珀图标 + 「网络较慢」——收到了应答但耗时超阈,慢网 ≠ 断网。
+ * - `unconfirmed` 中性图标 + 「暂时无法确认网络状态」——未判定就是未判定,不得冒红称已确认离线
  *                  (典型:目标不可达但设备侧证据/旁证显示有网,或探测机制本身跑不动)。
  * - `none`        不渲染(在线,或冷启动/抖动等下一轮复探,不打扰用户)。
  *
@@ -32,17 +60,53 @@ export interface OfflineBannerProps {
 
 export function OfflineBanner({ banner = 'none', reason }: OfflineBannerProps) {
   const { t } = useI18n()
-  if (banner === 'none') return null
+  const screenWidth = useAppFrameWidth()
+  const opacity = useRef(new Animated.Value(0)).current
+  const translateY = useRef(new Animated.Value(-SLIDE_DISTANCE_PX)).current
+  const shown = banner !== 'none'
+
+  // 网络档位是**常驻状态**提示(不是自动消失的 toast):非 none 就一直在场,恢复 none 即退场。
+  // 这里只复用 FloatBox 的进场时序(顶部滑下 + 淡入)与覆盖层几何,不复用它的自动计时。
+  useEffect(() => {
+    if (!shown) {
+      opacity.stopAnimation()
+      translateY.stopAnimation()
+      opacity.setValue(0)
+      translateY.setValue(-SLIDE_DISTANCE_PX)
+      return
+    }
+    opacity.setValue(0)
+    translateY.setValue(-SLIDE_DISTANCE_PX)
+    Animated.parallel([
+      Animated.timing(opacity, {
+        toValue: 1,
+        duration: FADE_IN_DURATION_MS,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+      Animated.timing(translateY, {
+        toValue: 0,
+        duration: FADE_IN_DURATION_MS,
+        easing: Easing.out(Easing.cubic),
+        useNativeDriver: true,
+      }),
+    ]).start()
+    return () => {
+      opacity.stopAnimation()
+      translateY.stopAnimation()
+    }
+  }, [shown, opacity, translateY])
+
+  if (!shown) return null
+
+  const anim: BannerAnim = {
+    maxWidth: Math.round(screenWidth * FLOAT_BOX_MAX_WIDTH_RATIO),
+    opacity,
+    translateY,
+  }
 
   if (banner === 'slow') {
-    return (
-      <View style={styles.wrapper} accessibilityRole="alert">
-        <View style={styles.pill}>
-          <Wifi size={16} color={rnTokens.warning.amberText} />
-          <Text style={styles.slowText}>{t('network.slow')}</Text>
-        </View>
-      </View>
-    )
+    return renderBanner(Wifi, tk.warning.amberText, t('network.slow'), anim)
   }
 
   if (banner === 'unconfirmed') {
@@ -53,45 +117,63 @@ export function OfflineBanner({ banner = 'none', reason }: OfflineBannerProps) {
       reason === 'probe-unavailable'
         ? t('network.probeUnavailable')
         : t('network.serverUnreachable')
-    return (
-      <View style={styles.wrapper} accessibilityRole="alert">
-        <View style={styles.pill}>
-          <HelpCircle size={16} color={rnTokens.text.secondary} />
-          <Text style={styles.mutedText}>{label}</Text>
-        </View>
-      </View>
-    )
+    return renderBanner(HelpCircle, tk.text.secondary, label, anim)
   }
 
+  return renderBanner(WifiOff, tk.danger.DEFAULT, t('network.offline'), anim)
+}
+
+interface BannerAnim {
+  maxWidth: number
+  opacity: Animated.Value
+  translateY: Animated.Value
+}
+
+/** 三档共用同一枚玻璃面(与顶部标签栏同款):语义色图标 + 主文字色。 */
+function renderBanner(Icon: LucideIcon, tone: string, label: string, anim: BannerAnim) {
   return (
-    <View style={styles.wrapper} accessibilityRole="alert">
-      <View style={styles.pill}>
-        <WifiOff size={16} color={rnTokens.error.onBg} />
-        <Text style={styles.text}>{t('network.offline')}</Text>
-      </View>
-    </View>
+    <Animated.View
+      pointerEvents="none"
+      style={[
+        styles.container,
+        GLASS_BAR_SURFACE,
+        {
+          maxWidth: anim.maxWidth,
+          opacity: anim.opacity,
+          transform: [{ translateY: anim.translateY }],
+        },
+      ]}
+      accessibilityRole="alert"
+    >
+      <Icon size={FLOAT_BOX_ICON_SIZE_PX} color={tone} />
+      <Text
+        style={[styles.message, { color: tk.text.primary }]}
+        numberOfLines={3}
+        allowFontScaling={false}
+      >
+        {label}
+      </Text>
+    </Animated.View>
   )
 }
 
 const styles = StyleSheet.create({
-  wrapper: { alignItems: 'center', paddingVertical: rnSpacing.sm },
-  // 2026-10-07 用户定稿:不要胶囊底色/描边,直接在页面主背景上排图标 + 文字
-  pill: {
+  // 覆盖层:absolute 不参与父级布局,横幅出现/消失都不再挤压下面的导航容器
+  container: {
+    position: 'absolute',
+    top: FLOAT_BOX_TOAST_TOP_OFFSET_PX,
+    alignSelf: 'center',
+    zIndex: FLOAT_BOX_Z_INDEX,
     flexDirection: 'row',
     alignItems: 'center',
-    gap: rnSpacing.sm,
-    paddingHorizontal: rnSpacing.lg,
-  },
-  text: { color: rnTokens.error.onBg, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium },
-  slowText: {
-    color: rnTokens.warning.amberText,
-    fontSize: rnType.body.size,
-    fontWeight: FONT_WEIGHTS.medium,
-  },
-  mutedText: {
-    color: rnTokens.text.secondary,
-    fontSize: rnType.body.size,
-    fontWeight: FONT_WEIGHTS.medium,
-  },
+    paddingHorizontal: FLOAT_BOX_TOAST_PADDING_X_PX,
+    paddingVertical: FLOAT_BOX_TOAST_PADDING_Y_PX,
+    gap: FLOAT_BOX_TOAST_ROW_GAP_PX,
+  } as ViewStyle,
+  message: {
+    flexShrink: 1,
+    fontSize: FLOAT_BOX_FONT_SIZE_PX,
+    lineHeight: FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
+  } as TextStyle,
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

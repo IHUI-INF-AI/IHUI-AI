@@ -204,7 +204,10 @@ async def test_native_stream_error_finish_reason_is_failed(
         )
     ]
 
-    assert [e["type"] for e in events] == ["chunk", "done"]
+    # 2026-12-05 起流首帧固定是 prompt token 估算(前端实时 token 计量用),
+    # 与业务帧序正交 —— 判业务帧序时把它摘出来单独断言。
+    assert events[0]["type"] == "usage_estimate" and events[0]["estimated"] is True
+    assert [e["type"] for e in events[1:]] == ["chunk", "done"]
     assert events[-1]["finishReason"] == "content_filter"
     assert [o["status"] for o in outcomes] == ["error"]
     assert [lg["status"] for lg in logs] == ["error"]
@@ -240,8 +243,9 @@ async def test_native_stream_normal_flow_keeps_frames_and_usage(
         )
     ]
 
-    assert [e["type"] for e in events] == ["chunk", "reasoning", "done"]
-    assert events[2]["usage"] == usage
+    assert events[0]["type"] == "usage_estimate" and events[0]["estimated"] is True
+    assert [e["type"] for e in events[1:]] == ["chunk", "reasoning", "done"]
+    assert events[-1]["usage"] == usage
     assert [o["status"] for o in outcomes] == ["ok"]
     assert [lg["status"] for lg in logs] == ["success"]
     assert logs[0]["usage"]["total_tokens"] == 7

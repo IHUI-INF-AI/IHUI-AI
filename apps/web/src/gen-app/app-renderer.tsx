@@ -146,7 +146,7 @@ export function AppRenderer({
         style={themeStyle(spec)}
       >
         {spec.pages.length > 1 && (
-          <div className="sticky top-0 z-20 border-b border-[var(--gen-border)] bg-white/85 backdrop-blur">
+          <div className="sticky top-0 z-20 bg-white/85 backdrop-blur">
             <PageNav pages={spec.pages} currentPath={page.path} base={base} />
           </div>
         )}
@@ -176,7 +176,7 @@ export function AppRenderer({
               </React.Fragment>
             ))
           )}
-          <footer className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 border-t border-[var(--gen-border)] py-5 text-label text-slate-400">
+          <footer className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 py-5 text-label text-slate-400">
             <span className="inline-flex items-center gap-1.5">
               <LayoutGrid className="h-3.5 w-3.5" />
               {spec.name} · 由 IHUI AI 生成

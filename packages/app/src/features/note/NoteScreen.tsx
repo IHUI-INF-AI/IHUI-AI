@@ -20,7 +20,7 @@ import type { NoteItem, NoteScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
 export type { NoteItem, NoteScreenProps }
@@ -75,14 +75,17 @@ export function NoteScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('note.title')}</Text>
-        <Text style={styles.subtitle}>{t('note.subtitle')}</Text>
-        {userLabel ? <Text style={styles.userText}>{userLabel}</Text> : null}
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('note.title')}</Text>
+          <Text style={styles.subtitle}>{t('note.subtitle')}</Text>
+          {userLabel ? <Text style={styles.userText}>{userLabel}</Text> : null}
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.actionRow}>
         <TouchableOpacity
           accessibilityRole="button"
@@ -191,14 +194,13 @@ export function NoteScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

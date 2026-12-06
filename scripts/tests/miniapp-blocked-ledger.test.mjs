@@ -67,12 +67,18 @@ test('B2 分桶不因侧车改变:三桶之和恒等于已造页,blocked 桶条�
     j.blockedAudit.registered + j.blockedAudit.unregistered.length,
     '侧车不得改变 blocked 桶条数',
   )
-  assert.ok(j.stats.hooksBlocked >= 8, '现读 blocked 不得少于侧车登记数')
+  assert.ok(
+    j.stats.hooksBlocked >= j.blockedAudit.registered,
+    `现读 blocked(${j.stats.hooksBlocked})不得少于侧车登记数(${j.blockedAudit.registered})`,
+  )
 })
 
-test('B3 侧车 8 行且全部合法:screen 落在主台账,字段齐,blockKind 闭合', () => {
+test('B3 侧车逐行合法:screen 落在主台账,字段齐,blockKind 闭合(行数 = 报告器登记数)', () => {
   const rows = ledgerRows()
-  assert.equal(rows.length, 8)
+  const a = reportJson().blockedAudit
+  // 行数不写死(头注同一条纪律):侧车随产品裁决演进 —— 2026-12-05 `4dcd377dc` 五项裁决结清后
+  // 现读 0 行(功能账 97/0/0)。行数必须与报告器登记的同一批同源一致,而不是钉某个历史数字。
+  assert.equal(rows.length, a.registered, `侧车行数(${rows.length})必须等于报告器登记数(${a.registered})`)
   const v = readVerdicts('head', ROOT)
   const shared = new Set(v.rows.map((r) => r.shared))
   const kinds = new Set(['blocked-structure', 'blocked-api', 'mobile-only'])
@@ -85,13 +91,13 @@ test('B3 侧车 8 行且全部合法:screen 落在主台账,字段齐,blockKind 
     assert.match(r.recheckAt, /^\d{4}-\d{2}-\d{2}$/)
     assert.match(r.evidenceRef, /:\d+$/)
   }
-  assert.equal(new Set(rows.map((r) => r.screen)).size, 8, 'screen 不得重复')
+  assert.equal(new Set(rows.map((r) => r.screen)).size, rows.length, 'screen 不得重复')
 })
 
-test('B4 blockedAudit 全绿:登记 8 / 未登记 0 / 坏行 0 / 腐烂 0 / 标签不符 0 / 到期 0 / 重复 0', () => {
+test('B4 blockedAudit 全绿:登记数=现读行数 / 未登记 0 / 坏行 0 / 腐烂 0 / 标签不符 0 / 到期 0 / 重复 0', () => {
   const a = reportJson().blockedAudit
   assert.equal(a.available, true, '取材面必须取得到侧车')
-  assert.equal(a.registered, 8)
+  assert.equal(a.registered, ledgerRows().length, '登记数必须等于现读侧车行数(不许两份读数各记一份)')
   assert.deepEqual(a.unregistered, [])
   assert.equal(a.invalid.length, 0)
   assert.equal(a.stale.length, 0)
@@ -100,11 +106,16 @@ test('B4 blockedAudit 全绿:登记 8 / 未登记 0 / 坏行 0 / 腐烂 0 / 标�
   assert.equal(a.duplicate.length, 0)
 })
 
-test('B5 不替产品做决策:8 条全部待裁决,类别分布 5 structure / 3 api', () => {
+test('B5 不替产品做决策:每条待裁决,类别分布与侧车逐行一致', () => {
   const j = reportJson()
-  assert.equal(j.blockedAudit.pendingDecision, 8)
-  assert.equal(j.stats.blockedPendingDecision, 8)
-  assert.deepEqual(j.blockedAudit.byKind, { 'blocked-structure': 5, 'blocked-api': 3 })
+  const rows = ledgerRows()
+  assert.equal(j.blockedAudit.pendingDecision, rows.length)
+  assert.equal(j.stats.blockedPendingDecision, rows.length)
+  // 分布不写死(2026-11-27 前的 5 structure / 3 api 已在 2026-12-05 五项裁决结清后归零):
+  // 期望值从现读侧车逐行派生,但 byKind 自身必须真算对 —— 漏行/多算都会让 deepEqual 红。
+  const expectByKind = {}
+  for (const r of rows) expectByKind[r.blockKind] = (expectByKind[r.blockKind] ?? 0) + 1
+  assert.deepEqual(j.blockedAudit.byKind, expectByKind, 'byKind 必须逐类别等于侧车现读分布(空侧车 ⇒ {})')
 })
 
 test('B6 主台账词表自洽且与报告器同面:不写死行数,侧车不污染词表', () => {

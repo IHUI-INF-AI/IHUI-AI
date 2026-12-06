@@ -15,7 +15,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 问答列表共享屏 — props 注入式跨端组件 */
 export type { AskListScreenProps }
@@ -42,34 +42,42 @@ export function AskListScreen({
   }
   if (error && items.length === 0) {
     return (
-      <View style={styles.container}>
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('askList.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        header={
+          <GlassPage.Header inset={0}>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('askList.title')}</Text>
+          </GlassPage.Header>
+        }
+      >
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('askList.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onCreate}
-          accessibilityLabel={t('common.add')}
-        >
-          <Text style={styles.action}>+</Text>
-        </TouchableOpacity>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('askList.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onCreate}
+            accessibilityLabel={t('common.add')}
+          >
+            <Text style={styles.action}>+</Text>
+          </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -96,7 +104,7 @@ export function AskListScreen({
           </PressableCard>
         )}
       />
-    </View>
+    </GlassPage>
   )
 }
 
@@ -106,12 +114,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginBottom: rnSpacing.md,
     },
     title: {
       flex: 1,

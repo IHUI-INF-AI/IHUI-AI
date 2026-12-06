@@ -15,6 +15,7 @@ import {
   cn,
 } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface Session {
   id: string
@@ -147,7 +148,12 @@ export function AgentSessionList({ agentId }: Props) {
         ) : err ? (
           <div className="px-2 py-4 text-center text-label text-destructive">{err}</div>
         ) : sessions.length === 0 ? (
-          <div className="px-2 py-8 text-center text-label text-muted-foreground">暂无会话</div>
+          <div className="flex flex-col items-center gap-2 px-2 py-8 text-center text-label text-muted-foreground">
+            <span>暂无会话</span>
+            <AiAssistButton
+              ctx={{ channel: 'list', errorCode: 'agent_workbench.sessions_empty' }}
+            />
+          </div>
         ) : (
           <div className="space-y-1">
             {sessions.map((s) => {

@@ -18,6 +18,7 @@
  * 端侧适配层必须把 `{ item }` 归一成 `KnowledgeEntryArticle`,`categoryName` /
  * `authorName` / `tags` / `prev` / `next` 缺失时如实留空,不得编造。
  */
+import type { ReactNode } from 'react'
 import type { TFunction } from './app-shared.js'
 
 /**
@@ -79,5 +80,10 @@ export interface KnowledgeEntryReadingScreenProps {
   onPrev?: (item: KnowledgeEntryNavItem) => void
   /** 进入下一篇(未接线则不渲染入口) */
   onNext?: (item: KnowledgeEntryNavItem) => void
+  /**
+   * 正文自定义渲染(宿主注入):web 传 MarkdownViewer 保住 Markdown 排版,
+   * RN 不传走 `<Text>` 纯文本直出。缺省 = 纯文本。
+   */
+  renderContent?: ReactNode
   colorScheme?: 'light' | 'dark'
 }

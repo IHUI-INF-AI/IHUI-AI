@@ -20,7 +20,7 @@ import type { CircleListItem, CircleListScreenProps } from '../../types'
 
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 圈子广场/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleListItem, CircleListScreenProps }
@@ -111,13 +111,17 @@ export function CircleIndexScreen({
   )
 
   return (
-    <View style={styles.container}>
-      {hideHeader ? null : (
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{title}</Text>
-        </GlassHeader>
-      )}
+    <GlassPage
+      style={styles.container}
+      header={
+        !hideHeader ? (
+          <GlassPage.Header>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{title}</Text>
+          </GlassPage.Header>
+        ) : null
+      }
+    >
       {showSkeleton ? (
         <ScreenSkeleton variant="grid" count={6} colorScheme={colorScheme} />
       ) : showError ? (
@@ -175,7 +179,7 @@ export function CircleIndexScreen({
       >
         <Plus size={24} color={tk.brand.ctaForeground} />
       </Pressable>
-    </View>
+    </GlassPage>
   )
 }
 
@@ -184,13 +188,6 @@ function createStyles(tk: AppThemeTokens) {
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      gap: rnSpacing.sm,
     },
     title: {
       fontSize: rnType.heading.size,

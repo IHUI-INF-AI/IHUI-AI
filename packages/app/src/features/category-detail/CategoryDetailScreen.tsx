@@ -6,7 +6,6 @@ import { useMemo } from 'react'
 import { View, Text, TouchableOpacity, FlatList, StyleSheet, type ViewStyle } from 'react-native'
 import { ChevronRight } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { AgentAvatar } from './AgentAvatar'
 import { CategoryHeader } from './CategoryHeader'
 import {
@@ -18,7 +17,8 @@ import {
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryDetailScreenProps } from '@ihui/types'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
+
 export type { CategoryDetailScreenProps }
 
 const TABS = ['推荐', '热门', '最新'] as const
@@ -68,11 +68,13 @@ export function CategoryDetailScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{title ?? '分类详情'}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={title ?? '分类详情'}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       {header ? (
         <View style={styles.headerSection}>
           <CategoryHeader {...header} colorScheme={colorScheme} />
@@ -119,20 +121,13 @@ export function CategoryDetailScreen({
           }
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

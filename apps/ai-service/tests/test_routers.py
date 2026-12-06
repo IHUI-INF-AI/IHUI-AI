@@ -275,13 +275,15 @@ async def test_mcp_list_tools_endpoint(client):
     的项目约定:不锁定具体数字,断言端点契约(count == len(tools) == len(_TOOLS))
     + 下界(>= 原始 11 个),避免新增工具后 fail。
     """
-    from app.services.mcp_server import _TOOLS
+    from app.services.mcp_server import _MODEL_HIDDEN_TOOL_ALIASES, _TOOLS
 
     resp = await client.get("/api/mcp/tools")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["count"] == len(_TOOLS)
-    assert len(data["tools"]) == len(_TOOLS)
+    # B05(2026-12-06):清单面合并同义旧名(web_search),期望数按同一名单扣减。
+    expected = len(_TOOLS) - len(_MODEL_HIDDEN_TOOL_ALIASES)
+    assert data["count"] == expected
+    assert len(data["tools"]) == expected
     assert data["count"] >= 11  # 至少保留原始 11 个工具(与 test_mcp_server 约定一致)
 
 

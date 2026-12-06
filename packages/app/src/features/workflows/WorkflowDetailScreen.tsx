@@ -21,7 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import type { WfTriggerType, WorkflowListRow } from './WorkflowListScreen'
 import type { WfInstanceStatus, WorkflowInstanceRow } from './WorkflowInstanceDetailScreen'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface WorkflowInfoInput {
   name: string
@@ -159,16 +159,15 @@ export function WorkflowDetailScreen({
   }
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('workflowsPage.detailTitle')}</Text>
-    </GlassHeader>
+      <Text>{t('workflowsPage.detailTitle')}</Text>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           <TouchableOpacity
@@ -180,21 +179,20 @@ export function WorkflowDetailScreen({
             <Text style={styles.secondaryBtnText}>{t('common.retry')}</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   if (loading && !workflow) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
@@ -249,8 +247,7 @@ export function WorkflowDetailScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -629,26 +626,13 @@ export function WorkflowDetailScreen({
           </View>
         )}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     card: {
       backgroundColor: tk.surface.light,
@@ -726,7 +710,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: 0,
       justifyContent: 'center',
     },
-    dangerBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    dangerBtnText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     btnDisabled: { opacity: 0.6 },
     confirmBox: {
       gap: rnSpacing.sm,
@@ -817,7 +805,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
-    linkBtnText: { fontSize: rnType.label.size, color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    linkBtnText: {
+      fontSize: rnType.label.size,
+      color: tk.brandAccent.deep,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     pageRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -835,7 +827,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
     stepRow: {
       flexDirection: 'row',
@@ -846,7 +842,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     stepIndex: { fontSize: rnType.caption.size, color: tk.text.medium, width: 26 },
     stepBody: { flex: 1, gap: rnSpacing['2xs'] },
-    stepName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    stepName: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     stepInput: { fontSize: rnType.caption.size, color: tk.text.secondary, lineHeight: 15 },
   })
 }

@@ -422,11 +422,6 @@ export function WorkspaceScreen() {
                     <Text className="flex-1 text-sm font-semibold text-neutral-900 dark:text-neutral-100">
                       {item.name}
                     </Text>
-                    <View className="rounded-xs bg-neutral-100 px-2 py-0.5 dark:bg-neutral-800">
-                      <Text className="text-xs text-neutral-700 dark:text-neutral-300">
-                        {item.isShared ? t('workspace.shared') : t('workspace.private')}
-                      </Text>
-                    </View>
                   </View>
                   {/* 项目详情入口(web /workspace/[id];2026-10-28 起有原生屏)。整段信息区可点,
                       删除按钮留在此区之外 —— 两个可点区域互不嵌套,避免误删。 */}
@@ -443,10 +438,7 @@ export function WorkspaceScreen() {
                         </Text>
                       ) : null}
                       <Text className="mt-1 text-xs text-neutral-500">
-                        {t('workspace.files', { count: item.fileCount })} ·{' '}
-                        {t('workspace.members', {
-                          count: item.memberCount,
-                        })}
+                        {t('workspace.files', { count: item.fileCount })}
                       </Text>
                     </View>
                     <ChevronRight size={16} color={tokens.text.secondary} strokeWidth={2} />

@@ -230,7 +230,7 @@ export function PunchFixTab({ t }: { t: ReturnType<typeof useTranslations> }) {
             {list.map((r) => {
               const emp = employeeOf(r.employeeId)
               return (
-                <tr key={r.id} className="border-t">
+                <tr key={r.id} className="even:bg-muted/30">
                   <td className="px-2 py-1">
                     {emp ? `${emp.employeeNo} ${emp.name}` : r.employeeId}
                   </td>

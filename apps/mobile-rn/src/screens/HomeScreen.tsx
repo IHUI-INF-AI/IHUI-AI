@@ -2102,7 +2102,6 @@ export function HomeScreen() {
                   )
                 })}
               </ScrollView>
-              <View style={shellStyles.modelModalHairline} />
             </View>
             {/* 技能 tab 渲染真实智能体列表(对齐 Uniapp toggleSkillsPopup → AgentList);
                 搜索态跨全部分类渲染模型列表;其余 tab 渲染分类过滤后的模型列表 */}
@@ -2694,11 +2693,6 @@ const shellStyles = {
     // 否则判据认不出配对、R3 只能靠无配对实底兜账 —— 命名改对才让 R4/R9 直接可判。
     color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
-  } as const,
-  modelModalHairline: {
-    height: StyleSheet.hairlineWidth,
-    backgroundColor: tokens.border.light,
-    marginHorizontal: rpx(taroSpacing.lg),
   } as const,
   // ── 弹窗内搜索(头部图标开关 + 展开态胶囊输入框)──
   modelSearchToggle: {

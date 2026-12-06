@@ -15,9 +15,8 @@ import {
   rnCssLight,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** AccountCancelScreen props re-export(单一来源 @ihui/types) */
 export type { AccountCancelScreenProps }
@@ -50,11 +49,13 @@ export function AccountCancelScreen({
   const submitDisabled = submitting || pageCountdown
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('settings.accountDeletionTitle')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={t('settings.accountDeletionTitle')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <ScrollView contentContainerStyle={styles.scrollContent} keyboardShouldPersistTaps="handled">
         <Text style={styles.desc}>{t('settings.accountDeletionWarning')}</Text>
 
@@ -186,20 +187,13 @@ export function AccountCancelScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing.lg,
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { ...rnType.heading, color: tk.text.primary },
     scrollContent: {
       padding: rnSpacing.lg,

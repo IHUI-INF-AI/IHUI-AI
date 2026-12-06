@@ -69,6 +69,22 @@ if (-not $env:INTERNAL_SERVICE_AUTH_MODE) {
 $port = if ($env:IHUI_API_PORT) { [int]$env:IHUI_API_PORT } else { 8802 }
 $env:PORT = "$port"
 
+# 启动前清端口（2026-12-06 立）：旧 api 若在系统会话(Session 0)里跑，本脚本的调用者
+# 用系统级计划任务时拥有完整令牌才能停它；留着它会让新进程 EADDRINUSE 直接起不来，
+# 而站点表现为「进程换了、代码没换」，排查时极难对上号。与 ensure-web-prod 的 Stop-Web8801 同款。
+$existing = Get-NetTCPConnection -LocalPort $port -State Listen -ErrorAction SilentlyContinue
+if ($existing) {
+  foreach ($ownerPid in ($existing.OwningProcess | Select-Object -Unique)) {
+    try {
+      Stop-Process -Id $ownerPid -Force -ErrorAction Stop
+      Write-Host "[IHUI-API] 停旧 $port PID $ownerPid"
+    } catch {
+      Write-Host "[IHUI-API] 停旧 $port PID $ownerPid 失败: $($_.Exception.Message)"
+    }
+  }
+  Start-Sleep -Seconds 2
+}
+
 $indexTs = Join-Path $ApiRoot 'src\index.ts'
 if (-not (Test-Path -LiteralPath $indexTs)) {
   throw "run-api-prod.ps1: API 入口不存在: $indexTs"

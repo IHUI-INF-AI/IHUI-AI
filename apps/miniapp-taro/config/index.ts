@@ -62,11 +62,15 @@ export default defineConfig(async (merge) => {
       'process.env.EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK': JSON.stringify(
         process.env.EXPO_PUBLIC_WECHAT_UNIVERSAL_LINK || 'https://file.aizhs.top/',
       ),
-      // H5 静态产物没有 devServer 的 /api 代理；RN 首页壳直接走 @ihui/api-client，
-      // 基址为空时会打到 http://localhost:8806/api 全 404。这里把小程序自己的
-      // TARO_APP_API_BASE_URL 也编进构建，H5 预览与真机同指生产 API。
+      // H5 与小程序同一枚变量,但取值必须分端(2026-12-06 修):
+      // H5 产物恒由 web 站点同域托管(生产)或由本地静态服务反代 /api(验收),用相对 /api;
+      // 小程序真机没有同源概念,必须绝对地址。此前两端都钉死 https://www.aizhs.top/api,
+      // H5 从任意预览端口打开即跨域(aizhs.top 不放 Access-Control-Allow-Origin),
+      // 首页/课程/搜索全部 "Failed to fetch",整站只能看到"网络异常"。
+      // 判据与 src/utils/api-config.ts 的 `IS_H5 ? '/api' : PROD_API_BASE_URL` 逐字同源。
       'process.env.TARO_APP_API_BASE_URL': JSON.stringify(
-        process.env.TARO_APP_API_BASE_URL || 'https://www.aizhs.top/api',
+        process.env.TARO_APP_API_BASE_URL ||
+          (process.env.TARO_ENV === 'h5' ? '/api' : 'https://www.aizhs.top/api'),
       ),
     },
     // 2026-09-11 主包体积治理:关闭 Terser 的 ascii_only。
@@ -658,6 +662,23 @@ export default defineConfig(async (merge) => {
                     ),
                     to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'panel-left-rounded.tsx'),
                   },
+                  // native-glass 运行时会 require expo-glass-effect / expo-android-glass-view,
+                  // 两包的构建产物是未编译 JSX(webpack 静态解析照样跟进)⇒ ModuleParseError。
+                  // 小程序没有这两套原生玻璃,置换到端内同签名替身(结论恒"不可用",走 expo-blur 兜底)。
+                  {
+                    base: path.resolve(
+                      __dirname,
+                      '..',
+                      '..',
+                      '..',
+                      'apps',
+                      'mobile-rn',
+                      'src',
+                      'theme',
+                      'native-glass',
+                    ),
+                    to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-glass.ts'),
+                  },
                 ],
                 'apps/mobile-rn/src/',
               ])
@@ -885,6 +906,21 @@ export default defineConfig(async (merge) => {
                 'PanelLeftRounded',
               ),
               to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'panel-left-rounded.tsx'),
+            },
+            // 同 mini 段:原生玻璃两包产物是未编译 JSX,H5 端置换到端内同签名替身。
+            {
+              base: path.resolve(
+                __dirname,
+                '..',
+                '..',
+                '..',
+                'apps',
+                'mobile-rn',
+                'src',
+                'theme',
+                'native-glass',
+              ),
+              to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-glass.ts'),
             },
           ],
           'apps/mobile-rn/src/',

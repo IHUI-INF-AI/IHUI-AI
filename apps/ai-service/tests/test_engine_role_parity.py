@@ -93,7 +93,8 @@ def _loop(
 def _recording_executor(sink: list[str], name: str) -> Any:
     async def _exec(args: dict[str, Any]) -> dict[str, Any]:
         sink.append(name)
-        return {"ok": True, "executed": name}
+        # 2026-12-05 后置契约:工具输出必须带 tool+ok,否则被判 TOOL_OUTPUT_INVALID
+        return {"tool": name, "ok": True, "executed": name}
 
     return _exec
 
@@ -188,6 +189,7 @@ async def test_registry_admin_tool_forwards_role_to_call_tool(
         args: dict[str, Any],
         *,
         user_role: int = 0,
+        user_id: str | None = None,
         session_id: str | None = None,
     ) -> dict[str, Any]:
         seen.append({"name": name, "user_role": user_role, "session_id": session_id})
@@ -198,7 +200,9 @@ async def test_registry_admin_tool_forwards_role_to_call_tool(
     tools = await agents_router._build_loop_v2_tools(["run_command", "write_file"], user_role=1)
     by_name = {t.name: t for t in tools}
     await by_name["run_command"].executor({"command": "true"})
-    await by_name["write_file"].executor({"path": "a"})
+    # write_file 的 schema 必填 path+content;少一个会在参数闸就被拦下,
+    # 根本走不到 call_tool —— 那样测的是参数校验,不是角色透传。
+    await by_name["write_file"].executor({"path": "a", "content": "x"})
 
     assert [s["user_role"] for s in seen] == [1, 1], "角色未透传 ⇒ 管理员仍被按 role=0 拒"
     assert [s["name"] for s in seen] == ["run_command", "write_file"]
@@ -211,7 +215,9 @@ async def test_supertool_internal_branch_forwards_role(monkeypatch: pytest.Monke
 
     seen: list[int] = []
 
-    async def spy(name: str, args: dict[str, Any], *, user_role: int = 0) -> dict[str, Any]:
+    async def spy(
+        name: str, args: dict[str, Any], *, user_role: int = 0, user_id: str | None = None
+    ) -> dict[str, Any]:
         seen.append(user_role)
         return {"ok": True, "name": name}
 
@@ -287,6 +293,7 @@ async def test_search_tool_forwards_zero_without_special_casing(
         args: dict[str, Any],
         *,
         user_role: int = 0,
+        user_id: str | None = None,
         session_id: str | None = None,
     ) -> dict[str, Any]:
         seen.append(user_role)

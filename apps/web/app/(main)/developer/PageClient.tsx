@@ -377,7 +377,7 @@ export default function DeveloperHomePageClient() {
       <Card>
         <CardContent className="p-0">
           <div className="px-4 py-2.5 text-body font-semibold">{t('quickEntries')}</div>
-          <div className="grid grid-cols-2 gap-px bg-border/40 min-[1024px]:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2 min-[1024px]:grid-cols-5">
             {quickEntries.map((q) => {
               const Icon = q.icon
               return (

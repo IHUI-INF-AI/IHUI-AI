@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { BackChevron, TextField } from '@ihui/rn-app'
+import { GlassPage, TextField } from '@ihui/rn-app'
 import { FONT_WEIGHTS, rnRadiusFor, rnType, rnSpacing, rnControlHeight } from '@ihui/design-tokens'
 import {
   BadgeCheck,
@@ -33,7 +33,6 @@ import {
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { NavChrome } from '../components/NavChrome'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { MENU_SECTIONS, type MenuSection } from './profileMenuData'
 
@@ -103,19 +102,13 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
   }
 
   return (
-    <View style={styles.screen}>
-      <NavChrome>
-        <View style={styles.header}>
-          <BackChevron
-            onPress={() => navigation.goBack()}
-            label={t('common.back')}
-            colorScheme={resolvedTheme}
-          />
-          <Text style={styles.headerTitle}>{t('profile.allFunctions')}</Text>
-          <View style={styles.headerSpacer} />
-        </View>
-      </NavChrome>
-
+    <GlassPage
+      style={styles.screen}
+      title={t('profile.allFunctions')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
       <ScrollView
         style={styles.scroll}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: insets.bottom + 24 }]}
@@ -207,7 +200,7 @@ export function ProfileAllFunctionsScreen(): React.JSX.Element {
           })
         )}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 

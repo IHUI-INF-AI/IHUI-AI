@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI 총괄",
+    "masterHint": "한마디로 맡기면 스스로 나눠 각 에이전트에 배분합니다",
     "profile": "마이",
     "agents": "에이전트",
     "courses": "강좌"
@@ -726,6 +727,7 @@
     "menuWebLink": "웹 링크",
     "menuFileUpload": "파일 업로드",
     "menuHistory": "대화 기록",
+    "menuRemoteControl": "원격 제어",
     "modelSwitchStopped": "{model}(으)로 전환하여 이번 응답을 중단했습니다",
     "meta": {
       "pullOnly": "이 대화는 다음에 목록을 열 때 동기화됩니다"
@@ -1291,6 +1293,7 @@
     "network": "네트워크 오류"
   },
   "common": {
+    "askAi": "AI에게 묻기",
     "free": "무료",
     "backToTop": "맨 위로",
     "ok": "확인",
@@ -6012,6 +6015,7 @@
   },
   "accountPool": {
     "backToCheckin": "체크인 도우미로 돌아가기",
+    "askAi": "AI에게 묻기",
     "calls": "호출 횟수",
     "title": "내 계정 풀",
     "subtitle": "나만의 서드파티 AI 계정 풀입니다. 체크인 도우미와 동일한 계정으로 매일 자동 체크인되며, 내 릴레이 요청에 우선 사용됩니다.",
@@ -6511,7 +6515,9 @@
     "categoryPublishedAt": "{date} 게시",
     "categoryViewCount": "{count}회 조회",
     "publishedAt": "{date} 게시",
-    "viewCount": "{count}회 조회"
+    "viewCount": "{count}회 조회",
+    "prev": "이전",
+    "next": "다음"
   },
   "iaa": {
     "removeAttach": "첨부 삭제",
@@ -7428,7 +7434,22 @@
     "loadFailed": "불러오기 실패",
     "removeConfirm": "\"{name}\"을(를) 삭제할까요?",
     "fileCount": "{count}개 파일",
-    "memberCount": "{count}명의 멤버"
+    "memberCount": "{count}명의 멤버",
+    "plan": {
+      "title": "업로드 실패 복구",
+      "stepReload": "파일 목록 다시 불러오기",
+      "stepReupload": "“{name}” 다시 업로드",
+      "stepRefresh": "파일 목록 새로 고침",
+      "run": "복구 계획 실행",
+      "running": "실행 중...",
+      "stepRead": "읽기",
+      "stepWrite": "쓰기",
+      "done": "복구 완료",
+      "rolledBack": "롤백됨(중간 파일 없음)",
+      "rollbackFailed": "롤백 실패, 업로드된 파일을 확인하세요",
+      "confirmTitle": "복구 계획을 실행할까요?",
+      "confirmDesc": "쓰기 단계 {count}개를 실행하며 실패 시 자동 롤백합니다. 계속할까요?"
+    }
   },
   "eduGradeTrend": {
     "title": "성적 추이",

@@ -99,6 +99,9 @@ def call_sites(files: dict[str, list[str]], func_name: str) -> int:
         if os.path.basename(p) in ("capability_matrix.py",):
             continue
         for ln in lines:
+            # 调用名是字面量:先做子串快筛,避免对全量源码逐行跑正则。
+            if func_name not in ln:
+                continue
             if DEF_RE.match(ln):
                 continue
             if pat.search(ln):
@@ -123,6 +126,9 @@ def probe_one(
     # GHOST-FN。2026-12-05 第三十二批补这一档:扫全量 108 条时它把
     # tool_budget_mcp_tool_limit 误判成幽灵,而那条其实是数值上限。
     is_knob = bool(re.fullmatch(r"-?\d+", str(default or "").strip()))
+    # 逐行跑 re.search 在 108 条能力 × 全量源码上会退化到分钟级;模式本身要求
+    # 字面量 "settings",先做一次子串快筛,再把正则编译提到循环外。行为不变。
+    settings_re = re.compile(r"\bsettings\s*\.\s*" + re.escape(field) + r"\b")
 
     for p, lines in files.items():
         base = os.path.basename(p)
@@ -130,7 +136,7 @@ def probe_one(
             continue
         for i, ln in enumerate(lines):
             hit_env = env in ln
-            hit_settings = bool(re.search(r"\bsettings\s*\.\s*" + re.escape(field) + r"\b", ln))
+            hit_settings = "settings" in ln and bool(settings_re.search(ln))
             if not (hit_env or hit_settings):
                 continue
             files_hit.add(os.path.relpath(p, APP_ROOT))

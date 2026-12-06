@@ -578,9 +578,12 @@ async def test_resident_tool_forwards_jwt_user_id_to_mcp(monkeypatch) -> None:
     assert calls[-1]["user_id"] == "96c148d0-763d-4100-b35f-8157491a2cbb"
 
 
-def test_embedding_default_off(monkeypatch) -> None:
+def test_embedding_defaults_to_auto_following_vector_file(monkeypatch) -> None:
     monkeypatch.delenv("TOOL_SEARCH_EMBEDDING", raising=False)
-    assert is_tool_search_embedding_enabled() is False
+    from app.services import tool_search
+
+    # 默认 auto：与离线向量文件存在性一致（文件缺失/损坏 ⇒ False ⇒ 回退纯 BM25）。
+    assert is_tool_search_embedding_enabled() is tool_search.EMBEDDING_FILE.exists()
 
 
 def test_two_stage_default_on_and_compact_card(monkeypatch) -> None:

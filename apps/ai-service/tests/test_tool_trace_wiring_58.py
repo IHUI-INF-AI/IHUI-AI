@@ -86,8 +86,8 @@ def _run(coro: Any) -> Any:
 # tool_call_trace
 # ---------------------------------------------------------------------------
 def test_trace_off_no_events(monkeypatch):
-    """off(默认):trace 模块 received/result_ready 不被调用,与现状逐零差异。"""
-    monkeypatch.delenv("AGENT_TOOL_CALL_TRACE_ENABLED", raising=False)
+    """off:显式 false(2026-12-05 已放量默认 on)时零发射,与关闭前逐零差异。"""
+    monkeypatch.setenv("AGENT_TOOL_CALL_TRACE_ENABLED", "false")
     calls: list[str] = []
 
     import app.core.tool_call_trace as tct
@@ -160,8 +160,8 @@ def test_trace_exception_isolated(monkeypatch):
 # executed_tool_calls
 # ---------------------------------------------------------------------------
 def test_executed_off_no_metadata(monkeypatch):
-    """off(默认):LLM 请求不带 executed_tool_calls_metadata,与现状逐零差异。"""
-    monkeypatch.delenv("AGENT_EXECUTED_TOOL_CALLS_ENABLED", raising=False)
+    """off:显式 false(2026-12-05 已放量默认 on)时不注入 metadata。"""
+    monkeypatch.setenv("AGENT_EXECUTED_TOOL_CALLS_ENABLED", "false")
     seen_kwargs: list[dict[str, Any]] = []
 
     async def llm_complete(messages, tools_schema, **kw):

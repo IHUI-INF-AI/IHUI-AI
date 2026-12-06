@@ -1449,7 +1449,7 @@ export function PptxPreview({
   return (
     <div data-testid="pptx-visual-deck">
       {selected ? (
-        <div className="border-b bg-background p-2" data-testid="pptx-anchor-capture">
+        <div className="bg-background p-2" data-testid="pptx-anchor-capture">
           <AnnotationAnchorCapture
             anchor={{ kind: 'pptx', slide: selected.slide, element: selected.element }}
             source="pptx-element"
@@ -1458,7 +1458,7 @@ export function PptxPreview({
         </div>
       ) : null}
       {documentId && deck.slides.length > 1 ? (
-        <div className="flex justify-end border-b bg-background px-3 py-1.5">
+        <div className="flex justify-end bg-background px-3 py-1.5">
           <button
             type="button"
             onClick={() => void runFullAiReview()}
@@ -1491,7 +1491,7 @@ export function PptxPreview({
           />
         ))}
       </div>
-      <details className="border-t bg-background px-3 py-2 text-label text-muted-foreground">
+      <details className="bg-background px-3 py-2 text-label text-muted-foreground">
         <summary className="cursor-pointer select-none">{t('pptxOutline')}</summary>
         <div className="mt-2">
           <PptxOutline data={data} />

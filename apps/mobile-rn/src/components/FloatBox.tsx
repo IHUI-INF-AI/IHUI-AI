@@ -61,18 +61,20 @@ export interface FloatBoxProps {
 // 两端同名但**不是同一 UI**:本端是顶部覆盖层 toast,小程序端是右下角悬浮按钮组 ——
 // toast 载体专属档(TOP/PADDING/ROW_GAP/STACK_GAP)与两端同语义档(图标墨迹/字号/行高)的
 // 裁决依据逐条写在该 spec 注释里;下面仅保留本端动画时序与无人引用的字形回退样式常量。
-const FADE_IN_DURATION_MS = 250
-const FADE_OUT_DURATION_MS = 200
+// 以下五项(进场/退场时长、覆盖层级、最大宽比、进场位移)同时喂 OfflineBanner 的网络档位浮层,
+// 使「从顶部滑下的提示」在全端只有一套时序与层级;改观感只改这里一处(同端单一源)。
+export const FADE_IN_DURATION_MS = 250
+export const FADE_OUT_DURATION_MS = 200
 const DEFAULT_DURATION_MS = 3000
-const Z_INDEX = 9999
+export const FLOAT_BOX_Z_INDEX = 9999
 // styles.icon 是文本字形图标的回退样式(当前无人引用,渲染走 lucide 组件);
 // 删它属逻辑清理、超出本票范围,登记见 float-box-spec 文末第 1)条。
 // 该回退样式的行高**不再在端内留第二份数字**:取两端共用锚档 FLOAT_BOX_TEXT_LINE_HEIGHT_PX,
 // 小程序端 FloatBox 的 caption 行高用的就是同一档(现值同为 20)—— 同锚即同值。
 const ICON_FONT_SIZE = rnType.title.size
-const MAX_WIDTH_RATIO = 0.8
+export const FLOAT_BOX_MAX_WIDTH_RATIO = 0.8
 /** 进场位移:从顶部上方滑入(对齐 web sonner 的 slide-down),配合 fade 形成「滑下」观感 */
-const SLIDE_DISTANCE_PX = 40
+export const SLIDE_DISTANCE_PX = 40
 
 /**
  * 语义色实底(对齐 web sonner richColors)。底均暗、前景统一白,满足 WCAG 正文 ≥4.5:1
@@ -231,7 +233,7 @@ export function FloatBox({
   }, [shown, duration, opacity, translateY, dismiss])
 
   const screenWidth = useAppFrameWidth()
-  const maxWidth = Math.round(screenWidth * MAX_WIDTH_RATIO)
+  const maxWidth = Math.round(screenWidth * FLOAT_BOX_MAX_WIDTH_RATIO)
 
   return (
     <Animated.View
@@ -271,7 +273,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: FLOAT_BOX_TOAST_TOP_OFFSET_PX,
     alignSelf: 'center',
-    zIndex: Z_INDEX,
+    zIndex: FLOAT_BOX_Z_INDEX,
     flexDirection: 'row',
     alignItems: 'center',
     paddingHorizontal: FLOAT_BOX_TOAST_PADDING_X_PX,

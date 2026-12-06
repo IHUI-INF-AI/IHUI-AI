@@ -15,6 +15,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AigcPublishFile, AigcPublishScreenProps, AigcPublishWorkType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
@@ -83,177 +84,200 @@ export function AigcPublishScreen({
   )
 
   return (
-    <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('aigcPublish.title')}</Text>
-      <Text style={styles.subtitle}>{t('aigcPublish.subtitle')}</Text>
+    <GlassPage
+      header={
+        <GlassPage.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('aigcPublish.title')}</Text>
+        </GlassPage.Header>
+      }
+    >
+      <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
+        <Text style={styles.subtitle}>{t('aigcPublish.subtitle')}</Text>
 
-      {error ? <Text style={styles.errorText}>{error}</Text> : null}
+        {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
-      <View style={styles.typeRow}>
-        {typeOptions.map((opt) => (
-          <TouchableOpacity accessibilityRole="button"
-            key={opt.key}
-            style={[styles.typeChip, workType === opt.key && styles.typeChipActive]}
-            onPress={() => onWorkTypeChange(opt.key)}
-          >
-            <Text style={[styles.typeChipText, workType === opt.key && styles.typeChipTextActive]}>
-              {t(opt.labelKey)}
-            </Text>
-            <Text style={[styles.typeChipDesc, workType === opt.key && styles.typeChipDescActive]}>
-              {t(opt.descKey)}
-            </Text>
-          </TouchableOpacity>
-        ))}
-      </View>
+        <Text style={styles.label}>{t('aigcPublish.labelType')}</Text>
+        <View style={styles.typeRow}>
+          {typeOptions.map((opt) => (
+            <TouchableOpacity
+              accessibilityRole="button"
+              key={opt.key}
+              style={[styles.typeChip, workType === opt.key && styles.typeChipActive]}
+              onPress={() => onWorkTypeChange(opt.key)}
+            >
+              <Text
+                style={[styles.typeChipText, workType === opt.key && styles.typeChipTextActive]}
+              >
+                {t(opt.labelKey)}
+              </Text>
+              <Text
+                style={[styles.typeChipDesc, workType === opt.key && styles.typeChipDescActive]}
+              >
+                {t(opt.descKey)}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
 
-      {showTextInput ? (
-        <>
-          <Text style={styles.label}>{t('aigcPublish.labelTextContent')}</Text>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.textarea]}
-            value={textContent}
-            onChangeText={onTextContentChange}
-            placeholder={t('aigcPublish.placeholderTextContent')}
-            placeholderTextColor={tk.text.secondary}
-            multiline
-            textAlignVertical="top"
-            maxLength={2000}
-          />
-        </>
-      ) : (
-        <>
-          <Text style={styles.label}>{t('aigcPublish.labelUpload', { count: files.length })}</Text>
-          <View style={styles.urlRow}>
+        {showTextInput ? (
+          <>
+            <Text style={styles.label}>{t('aigcPublish.labelTextContent')}</Text>
             <TextField
               colorScheme={colorScheme}
-              style={styles.urlInput}
-              value={urlInput}
-              onChangeText={onUrlInputChange}
-              placeholder={t('aigcPublish.placeholderUrl')}
+              style={[styles.input, styles.textarea]}
+              value={textContent}
+              onChangeText={onTextContentChange}
+              placeholder={t('aigcPublish.placeholderTextContent')}
               placeholderTextColor={tk.text.secondary}
-              autoCapitalize="none"
-              autoCorrect={false}
+              multiline
+              textAlignVertical="top"
+              maxLength={2000}
             />
-            <TouchableOpacity accessibilityRole="button" style={styles.urlAddBtn} onPress={onAddFileByUrl} activeOpacity={0.7}>
-              <Text style={styles.urlAddText}>{t('aigcPublish.urlAddBtn')}</Text>
-            </TouchableOpacity>
-          </View>
-          <TouchableOpacity accessibilityRole="button"
-            style={[styles.pickerBtn, uploading && styles.pickerBtnDisabled]}
-            onPress={onPickImage}
-            disabled={uploading}
-            activeOpacity={0.7}
-          >
-            {uploading ? (
-              <View style={styles.pickerBtnInner}>
-                <ActivityIndicator color={tk.surface.light} size="small" />
-                <Text style={styles.pickerBtnTextUploading}>
-                  {typeof uploadProgress === 'number'
-                    ? t('aigcPublish.uploading', {
-                        progress: Math.round(clampProgress(uploadProgress)),
-                      })
-                    : t('aigcPublish.uploading')}
-                </Text>
-              </View>
-            ) : (
-              <Text style={styles.pickerBtnText}>{t('aigcPublish.pickFromAlbum')}</Text>
-            )}
-          </TouchableOpacity>
-          {uploading && typeof uploadProgress === 'number' ? (
-            <View style={styles.progressTrack} testID="aigc-upload-progress">
-              <View
-                style={[styles.progressFill, { width: `${clampProgress(uploadProgress)}%` }]}
-                testID="aigc-upload-progress-fill"
+          </>
+        ) : (
+          <>
+            <Text style={styles.label}>
+              {t('aigcPublish.labelUpload', { count: files.length })}
+            </Text>
+            <View style={styles.urlRow}>
+              <TextField
+                colorScheme={colorScheme}
+                style={styles.urlInput}
+                value={urlInput}
+                onChangeText={onUrlInputChange}
+                placeholder={t('aigcPublish.placeholderUrl')}
+                placeholderTextColor={tk.text.secondary}
+                autoCapitalize="none"
+                autoCorrect={false}
               />
-            </View>
-          ) : null}
-          <View style={styles.fileGrid}>
-            {files.map((f) => (
-              <View key={f.id} style={styles.fileItem}>
-                <Image source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
-                <TouchableOpacity accessibilityRole="button"
-                  hitSlop={11}
-                  style={styles.fileRemove}
-                  accessibilityLabel={t('common.remove')}
-                  onPress={() => onRemoveFile(f.id)}
-                >
-                  <Text style={styles.fileRemoveText}>×</Text>
-                </TouchableOpacity>
-              </View>
-            ))}
-            {files.length < 5 ? (
-              <TouchableOpacity accessibilityRole="button"
-                style={styles.fileAdd}
-                onPress={onPickImage}
-                disabled={uploading}
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.urlAddBtn}
+                onPress={onAddFileByUrl}
                 activeOpacity={0.7}
               >
-                <Text style={styles.fileAddIcon}>+</Text>
-                <Text style={styles.fileAddText}>
-                  {uploading ? t('aigcPublish.uploadingShort') : t('aigcPublish.fileAddText')}
-                </Text>
+                <Text style={styles.urlAddText}>{t('aigcPublish.urlAddBtn')}</Text>
               </TouchableOpacity>
+            </View>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.pickerBtn, uploading && styles.pickerBtnDisabled]}
+              onPress={onPickImage}
+              disabled={uploading}
+              activeOpacity={0.7}
+            >
+              {uploading ? (
+                <View style={styles.pickerBtnInner}>
+                  <ActivityIndicator color={tk.surface.light} size="small" />
+                  <Text style={styles.pickerBtnTextUploading}>
+                    {typeof uploadProgress === 'number'
+                      ? t('aigcPublish.uploading', {
+                          progress: Math.round(clampProgress(uploadProgress)),
+                        })
+                      : t('aigcPublish.uploading')}
+                  </Text>
+                </View>
+              ) : (
+                <Text style={styles.pickerBtnText}>{t('aigcPublish.pickFromAlbum')}</Text>
+              )}
+            </TouchableOpacity>
+            {uploading && typeof uploadProgress === 'number' ? (
+              <View style={styles.progressTrack} testID="aigc-upload-progress">
+                <View
+                  style={[styles.progressFill, { width: `${clampProgress(uploadProgress)}%` }]}
+                  testID="aigc-upload-progress-fill"
+                />
+              </View>
             ) : null}
-          </View>
-        </>
-      )}
-
-      <Text style={styles.label}>{t('aigcPublish.labelTitle')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={styles.input}
-        value={title}
-        onChangeText={onTitleChange}
-        placeholder={t('aigcPublish.placeholderTitle')}
-        placeholderTextColor={tk.text.secondary}
-        maxLength={50}
-      />
-
-      <Text style={styles.label}>{t('aigcPublish.labelDescription')}</Text>
-      <TextField
-        colorScheme={colorScheme}
-        style={[styles.input, styles.textarea]}
-        value={description}
-        onChangeText={onDescriptionChange}
-        placeholder={t('aigcPublish.placeholderDescription')}
-        placeholderTextColor={tk.text.secondary}
-        multiline
-        textAlignVertical="top"
-      />
-
-      {showPromptField ? (
-        <>
-          <Text style={styles.label}>{t('aigcPublish.labelPrompt')}</Text>
-          <TextField
-            colorScheme={colorScheme}
-            style={[styles.input, styles.textarea]}
-            value={prompt}
-            onChangeText={onPromptChange}
-            placeholder={t('aigcPublish.placeholderPrompt')}
-            placeholderTextColor={tk.text.secondary}
-            multiline
-            textAlignVertical="top"
-          />
-        </>
-      ) : null}
-
-      <TouchableOpacity accessibilityRole="button"
-        style={[styles.submitBtn, saving && styles.submitDisabled]}
-        onPress={onSubmit}
-        disabled={saving}
-        activeOpacity={0.85}
-      >
-        {saving ? (
-          <ActivityIndicator color={tk.surface.light} size="small" />
-        ) : (
-          <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
+            <View style={styles.fileGrid}>
+              {files.map((f) => (
+                <View key={f.id} style={styles.fileItem}>
+                  <Image source={{ uri: f.url }} style={styles.fileImage} resizeMode="cover" />
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    hitSlop={11}
+                    style={styles.fileRemove}
+                    accessibilityLabel={t('common.remove')}
+                    onPress={() => onRemoveFile(f.id)}
+                  >
+                    <Text style={styles.fileRemoveText}>×</Text>
+                  </TouchableOpacity>
+                </View>
+              ))}
+              {files.length < 5 ? (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.fileAdd}
+                  onPress={onPickImage}
+                  disabled={uploading}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.fileAddIcon}>+</Text>
+                  <Text style={styles.fileAddText}>
+                    {uploading ? t('aigcPublish.uploadingShort') : t('aigcPublish.fileAddText')}
+                  </Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
+          </>
         )}
-      </TouchableOpacity>
-      <View style={{ height: 32 }} />
-    </ScrollView>
+
+        <Text style={styles.label}>{t('aigcPublish.labelTitle')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={styles.input}
+          value={title}
+          onChangeText={onTitleChange}
+          placeholder={t('aigcPublish.placeholderTitle')}
+          placeholderTextColor={tk.text.secondary}
+          maxLength={50}
+        />
+
+        <Text style={styles.label}>{t('aigcPublish.labelDescription')}</Text>
+        <TextField
+          colorScheme={colorScheme}
+          style={[styles.input, styles.textarea]}
+          value={description}
+          onChangeText={onDescriptionChange}
+          placeholder={t('aigcPublish.placeholderDescription')}
+          placeholderTextColor={tk.text.secondary}
+          multiline
+          textAlignVertical="top"
+        />
+
+        {showPromptField ? (
+          <>
+            <Text style={styles.label}>{t('aigcPublish.labelPrompt')}</Text>
+            <TextField
+              colorScheme={colorScheme}
+              style={[styles.input, styles.textarea]}
+              value={prompt}
+              onChangeText={onPromptChange}
+              placeholder={t('aigcPublish.placeholderPrompt')}
+              placeholderTextColor={tk.text.secondary}
+              multiline
+              textAlignVertical="top"
+            />
+          </>
+        ) : null}
+
+        <TouchableOpacity
+          accessibilityRole="button"
+          style={[styles.submitBtn, saving && styles.submitDisabled]}
+          onPress={onSubmit}
+          disabled={saving}
+          activeOpacity={0.85}
+        >
+          {saving ? (
+            <ActivityIndicator color={tk.surface.light} size="small" />
+          ) : (
+            <Text style={styles.submitText}>{t('aigcPublish.submitBtn')}</Text>
+          )}
+        </TouchableOpacity>
+        <View style={{ height: 32 }} />
+      </ScrollView>
+    </GlassPage>
   )
 }
 
@@ -294,7 +318,11 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
     },
     typeChipActive: { backgroundColor: primary },
-    typeChipText: { fontSize: rnType.body.size, color: tk.text.medium, fontWeight: FONT_WEIGHTS.semibold },
+    typeChipText: {
+      fontSize: rnType.body.size,
+      color: tk.text.medium,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     typeChipTextActive: { color: tk.surface.light },
     typeChipDesc: { marginTop: rnSpacing.sm, fontSize: rnType.badge.size, color: tk.text.medium },
     typeChipDescActive: { color: tk.surface.light },
@@ -332,7 +360,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: primary,
     },
-    urlAddText: { color: tk.surface.light, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    urlAddText: {
+      color: tk.surface.light,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     pickerBtn: {
       paddingVertical: rnSpacing['sm-loose'],
       borderRadius: rnRadius.md,
@@ -349,7 +381,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.text.secondary,
     },
     pickerBtnInner: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['xs-loose'] },
-    pickerBtnText: { color: primary, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    pickerBtnText: {
+      color: primary,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     pickerBtnTextUploading: {
       color: tk.surface.light,
       fontSize: rnType.body.size,
@@ -425,7 +461,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'center',
     },
     submitDisabled: { backgroundColor: tk.text.secondary },
-    submitText: { color: tk.surface.light, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold },
+    submitText: {
+      color: tk.surface.light,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

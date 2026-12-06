@@ -926,6 +926,8 @@ export default function DocumentsPage() {
                   <ReactMarkdown
                     remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
                     components={{
+                      // §4 禁止 <hr>:Markdown 的 --- 不画线
+                      hr: () => null,
                       pre: CodeBlock,
                       h2: ({ children, ...props }: React.ComponentProps<'h2'>) => {
                         const text = String(children ?? '')

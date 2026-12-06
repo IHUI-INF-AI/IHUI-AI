@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI 總管",
+    "masterHint": "一句話交代，自己拆解並派給智慧體",
     "profile": "我的",
     "agents": "智慧體",
     "courses": "課程"
@@ -726,6 +727,7 @@
     "menuWebLink": "網頁連結",
     "menuFileUpload": "檔案上傳",
     "menuHistory": "歷史對話",
+    "menuRemoteControl": "遠端控制電腦",
     "modelSwitchStopped": "已切換到 {model},本輪回答已終止",
     "meta": {
       "pullOnly": "該對話的改動將在下次開啟清單時同步"
@@ -1291,6 +1293,7 @@
     "network": "網路錯誤,請稍後重試"
   },
   "common": {
+    "askAi": "問 AI",
     "free": "免費",
     "backToTop": "回到頂部",
     "ok": "好的",
@@ -6012,6 +6015,7 @@
   },
   "accountPool": {
     "backToCheckin": "返回簽到助手",
+    "askAi": "問 AI",
     "calls": "呼叫次數",
     "title": "個人號池",
     "subtitle": "你自己的第三方 AI 帳號池：與簽到助手同一批帳號，支援每日自動簽到，並優先服務你自己的轉發請求。",
@@ -6511,7 +6515,9 @@
     "categoryPublishedAt": "發佈於 {date}",
     "categoryViewCount": "{count} 次瀏覽",
     "publishedAt": "發佈於 {date}",
-    "viewCount": "{count} 次瀏覽"
+    "viewCount": "{count} 次瀏覽",
+    "prev": "上一頁",
+    "next": "下一頁"
   },
   "iaa": {
     "removeAttach": "刪除附件",
@@ -7428,7 +7434,22 @@
     "loadFailed": "載入失敗",
     "removeConfirm": "確定刪除「{name}」?",
     "fileCount": "{count} 個檔案",
-    "memberCount": "{count} 位成員"
+    "memberCount": "{count} 位成員",
+    "plan": {
+      "title": "上傳失敗修復計劃",
+      "stepReload": "重載檔案列表",
+      "stepReupload": "重新上傳「{name}」",
+      "stepRefresh": "重新整理檔案列表",
+      "run": "執行修復計劃",
+      "running": "執行中...",
+      "stepRead": "唯讀",
+      "stepWrite": "寫入",
+      "done": "修復完成",
+      "rolledBack": "已回滾，未留下半截檔案",
+      "rollbackFailed": "回滾失敗，請手動檢查剛上傳的檔案",
+      "confirmTitle": "執行修復計劃？",
+      "confirmDesc": "將依次執行 {count} 個寫入步驟，失敗會自動回滾；確認繼續？"
+    }
   },
   "eduGradeTrend": {
     "title": "成績趨勢",

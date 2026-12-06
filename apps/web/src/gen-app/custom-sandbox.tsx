@@ -270,7 +270,7 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
 
   return (
     <section className="overflow-hidden rounded-[var(--gen-radius)] border border-[var(--gen-border)] bg-white shadow-elevation-sm">
-      <div className="font-[weight:inherit] flex items-center justify-between gap-3 border-b border-[var(--gen-border)] bg-slate-50 px-4 py-2 text-label text-slate-500">
+      <div className="font-[weight:inherit] flex items-center justify-between gap-3 bg-slate-50 px-4 py-2 text-label text-slate-500">
         <span className="inline-flex items-center gap-1.5">
           <Shield className="h-3.5 w-3.5" />
           自定义代码沙箱 · 独立源 · 数据桥受权限清单约束
@@ -288,13 +288,13 @@ export function CustomSandboxBlock({ block }: { block: GenAppBlock }) {
         </button>
       </div>
       {error && (
-        <div className="font-[weight:inherit] flex items-center gap-2 border-b border-rose-100 bg-rose-50 px-4 py-2 text-label text-rose-700">
+        <div className="font-[weight:inherit] flex items-center gap-2 bg-rose-50 px-4 py-2 text-label text-rose-700">
           <AlertTriangle className="h-3.5 w-3.5" />
           {error}
         </div>
       )}
       {!ready && (
-        <div className="font-[weight:inherit] flex items-center justify-center gap-2 border-b border-[var(--gen-border)] py-2 text-label text-slate-400">
+        <div className="font-[weight:inherit] flex items-center justify-center gap-2 py-2 text-label text-slate-400">
           <Loader2 className="h-3.5 w-3.5 animate-spin" />
           沙箱加载中…
         </div>

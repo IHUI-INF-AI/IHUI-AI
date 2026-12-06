@@ -5,7 +5,8 @@
 import { useTranslations } from 'next-intl'
 import { Tooltip } from '@/components/feedback'
 import type { TerminalDiagnoseResponse } from '@ihui/types'
-import { Stethoscope, RefreshCw, X, Wand2 } from 'lucide-react'
+import { Stethoscope, RefreshCw, X } from 'lucide-react'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 
 interface AiDiagnoseOverlayProps {
   loading: boolean
@@ -16,6 +17,8 @@ interface AiDiagnoseOverlayProps {
 }
 
 /** AI 诊断浮层(2026-07-23 立,失败自动弹出,仅活跃 pane) */
+const AutoFixIcon = semanticIconComponent('aiMagic')
+
 export function AiDiagnoseOverlay({
   loading,
   error,
@@ -88,7 +91,7 @@ export function AiDiagnoseOverlay({
                     className="flex shrink-0 items-center gap-1 rounded-md bg-accent px-1.5 py-0.5 text-size-badge text-accent-foreground transition-colors hover:bg-accent/80"
                     onClick={onAutoFix}
                   >
-                    <Wand2 className="h-2.5 w-2.5" />
+                    <AutoFixIcon className="h-2.5 w-2.5" />
                     <span>{t('terminalPanel.autoFix')}</span>
                   </button>
                 </Tooltip>

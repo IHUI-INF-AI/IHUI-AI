@@ -8,9 +8,8 @@ import { Users } from 'lucide-react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { CARTE_I18N_KEYS, CARTE_SEGMENTS, type CarteSegment } from '@ihui/shared/constants'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import type { CarteScreenProps } from '../../types'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 社群宣传卡共享屏(RN 端唯一实现,props 注入式跨端组件)。
@@ -79,29 +78,29 @@ export function CarteScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t(CARTE_I18N_KEYS.title)}</Text>
-      </GlassHeader>
-
-      <View style={styles.card} testID="carte-promo-card">
-        {CARTE_SEGMENTS.map((seg) => renderSegment(seg))}
+    <GlassPage
+      title={t(CARTE_I18N_KEYS.title)}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <View style={styles.container}>
+        <View style={styles.card} testID="carte-promo-card">
+          {CARTE_SEGMENTS.map((seg) => renderSegment(seg))}
+        </View>
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg, padding: rnSpacing.lg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      paddingBottom: rnSpacing.md,
+    title: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
     },
-    title: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
     card: {
       backgroundColor: tk.surface.light,
       borderRadius: rnRadius.lg,
@@ -120,7 +119,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     heroAvatar: { width: 64, height: 64, borderRadius: rnRadius.xl },
     heroTexts: { flex: 1 },
-    heroLead: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brandAccent.foreground },
+    heroLead: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brandAccent.foreground,
+    },
     heroSub: {
       marginTop: rnSpacing.xs,
       fontSize: rnType.body.size,

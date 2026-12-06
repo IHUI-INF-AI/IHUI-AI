@@ -8,6 +8,7 @@ import { toSafeAmount } from './commission-queries.js'
 import {
   agents,
   agentCategories,
+  agentDefinitions,
   agentSettlements,
   agentExamines,
   agentThumbs,
@@ -82,6 +83,9 @@ export interface CreateAgentInput {
   sort?: number
   publishedAt?: Date | null
   remark?: string | null
+  /** 2026-12-06：总管对话里新建智能体时可带提示词与模型（agents 表 H-3 字段）。 */
+  agentPrompt?: string | null
+  agentModel?: string | null
 }
 
 export async function createAgent(data: CreateAgentInput): Promise<Agent | undefined> {
@@ -101,6 +105,8 @@ export async function createAgent(data: CreateAgentInput): Promise<Agent | undef
       sort: data.sort,
       publishedAt: data.publishedAt,
       remark: data.remark,
+      agentPrompt: data.agentPrompt,
+      agentModel: data.agentModel,
     })
     .returning()
   return rows[0]
@@ -150,6 +156,29 @@ export async function deleteAgent(agentId: string, userId?: string): Promise<Age
     .where(and(...conds))
     .returning()
   return rows[0]
+}
+
+/**
+ * 删除工作台智能体前，把挂在它上面的调度定义一并停用（2026-12-06）。
+ *
+ * 为什么不止 SET NULL：`agent_resolver` 只跳过 `status != 'active'` 的定义，
+ * 不看 `is_dispatchable`。只靠外键解链，那条定义仍会按名字解析到 —— 用户以为删了，
+ * 总管还能找到它派活。置 `disabled` 保留行做追溯，同时关掉派活面；不置 `deleted`
+ * 是因为表内 CHECK 要求 `deleted_at/purge_after` 同非空，这里没有回收站语义，
+ * 不走那套。必须在 `deleteAgent` 之前调用 —— 删完 `market_agent_id` 就解链了。
+ */
+export async function disableLinkedDefinitions(agentId: string): Promise<string[]> {
+  const rows = await db
+    .update(agentDefinitions)
+    .set({ status: 'disabled', isDispatchable: false, updatedAt: new Date() })
+    .where(
+      and(
+        eq(agentDefinitions.marketAgentId, agentId),
+        eq(agentDefinitions.status, 'active'),
+      ),
+    )
+    .returning({ id: agentDefinitions.id })
+  return rows.map((row) => row.id)
 }
 
 // =============================================================================

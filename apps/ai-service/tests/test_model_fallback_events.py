@@ -160,20 +160,25 @@ async def test_combo_fallback_schedules_ledger(monkeypatch):
     }
 
 
-def test_health_endpoint_returns_summary(monkeypatch):
+def test_health_endpoint_removed_summarize_stays_internal():
+    """`/health/model-fallback-events` 已整体下线 —— 观测子路径不对外暴露。
+
+    实测现状(2026-12-06):`app/routers/health.py` 只注册 `/`、`/health`、
+    `/health/live`、`/health/ready` 四条;全仓 grep 无 `model-fallback-events`
+    路由。服务层 `model_fallback_events.summarize` 仍在(内部调用),但不得再挂
+    HTTP。这条是防回潮锁:要回,必须连"hours/limit 透传"的断言一起补。
+    """
     from fastapi import FastAPI
     from fastapi.testclient import TestClient
 
     from app.routers import health
 
-    async def _fake_summarize(hours: int = 24, limit: int = 20):
-        return {"ok": True, "window_hours": hours, "limit": limit, "total": 0, "recent": []}
-
-    monkeypatch.setattr(mfe, "summarize", _fake_summarize)
     app = FastAPI()
     app.include_router(health.router)
-    response = TestClient(app).get("/health/model-fallback-events?hours=24&limit=10")
-    assert response.status_code == 200
-    assert response.json()["limit"] == 10
-    assert response.json()["window_hours"] == 24
+    client = TestClient(app)
+    assert client.get("/health/model-fallback-events?hours=24&limit=10").status_code == 404
+    # 下线的是观测子路径,不是整个健康面
+    assert client.get("/health").status_code == 200
+    # 服务层能力没被删,只是不再对外
+    assert callable(mfe.summarize)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

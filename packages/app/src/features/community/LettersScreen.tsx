@@ -10,7 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 私信会话列表共享屏 —— 承载 web /letters 左侧栏(同口径:昵称搜索 300ms 防抖、
@@ -58,88 +58,87 @@ export function LettersScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('lettersPage.title')}</Text>
-      </GlassHeader>
-      <Text style={styles.subtitle}>{t('lettersPage.subtitle')}</Text>
+    <GlassPage
+      header={
+        <GlassPage.Header inset={0}>
+          <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('lettersPage.title')}</Text>
+        </GlassPage.Header>
+      }
+    >
+      <View style={styles.container}>
+        <Text style={styles.subtitle}>{t('lettersPage.subtitle')}</Text>
 
-      {loginRequiredText ? (
-        <Text style={styles.loginHint}>{loginRequiredText}</Text>
-      ) : (
-        <>
-          <View style={styles.searchBox}>
-            <TextField
-              colorScheme={colorScheme}
-              style={styles.searchInput}
-              value={keyword}
-              onChangeText={onKeywordChange}
-              placeholder={t('lettersPage.searchPlaceholder')}
-              placeholderTextColor={tk.text.secondary}
-              returnKeyType="search"
-            />
-          </View>
+        {loginRequiredText ? (
+          <Text style={styles.loginHint}>{loginRequiredText}</Text>
+        ) : (
+          <>
+            <View style={styles.searchBox}>
+              <TextField
+                colorScheme={colorScheme}
+                style={styles.searchInput}
+                value={keyword}
+                onChangeText={onKeywordChange}
+                placeholder={t('lettersPage.searchPlaceholder')}
+                placeholderTextColor={tk.text.secondary}
+                returnKeyType="search"
+              />
+            </View>
 
-          {loading ? (
-            <View style={styles.centerBlock}>
-              <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
-              <Text style={styles.muted}>{t('lettersPage.loading')}</Text>
-            </View>
-          ) : error ? (
-            <Text style={styles.error}>{error}</Text>
-          ) : rows.length === 0 ? (
-            <View style={styles.centerBlock}>
-              <MessageSquare size={30} color={tk.text.secondary} />
-              <Text style={styles.muted}>{t('lettersPage.empty')}</Text>
-            </View>
-          ) : (
-            <FlatList<LetterConversationRow>
-              data={rows}
-              keyExtractor={(item) => item.counterpartId}
-              contentContainerStyle={styles.listContent}
-              renderItem={({ item }) => (
-                <TouchableOpacity
-                  accessibilityRole="button"
-                  style={styles.row}
-                  onPress={() => onPressConversation(item.counterpartId, item.counterpartName)}
-                >
-                  <View style={styles.avatarBox}>
-                    <Text style={styles.avatarText}>
-                      {(item.counterpartName || '?').slice(0, 1)}
-                    </Text>
-                    {item.unread ? <View style={styles.unreadDot} /> : null}
-                  </View>
-                  <View style={styles.rowMain}>
-                    <View style={styles.rowTopLine}>
-                      <Text style={styles.rowName} numberOfLines={1}>
-                        {item.counterpartName}
+            {loading ? (
+              <View style={styles.centerBlock}>
+                <ActivityIndicator size="small" color={tk.brand.DEFAULT} />
+                <Text style={styles.muted}>{t('lettersPage.loading')}</Text>
+              </View>
+            ) : error ? (
+              <Text style={styles.error}>{error}</Text>
+            ) : rows.length === 0 ? (
+              <View style={styles.centerBlock}>
+                <MessageSquare size={30} color={tk.text.secondary} />
+                <Text style={styles.muted}>{t('lettersPage.empty')}</Text>
+              </View>
+            ) : (
+              <FlatList<LetterConversationRow>
+                data={rows}
+                keyExtractor={(item) => item.counterpartId}
+                contentContainerStyle={styles.listContent}
+                renderItem={({ item }) => (
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    style={styles.row}
+                    onPress={() => onPressConversation(item.counterpartId, item.counterpartName)}
+                  >
+                    <View style={styles.avatarBox}>
+                      <Text style={styles.avatarText}>
+                        {(item.counterpartName || '?').slice(0, 1)}
                       </Text>
-                      <Text style={styles.rowTime}>{item.timeText}</Text>
+                      {item.unread ? <View style={styles.unreadDot} /> : null}
                     </View>
-                    <Text style={styles.rowPreview} numberOfLines={1}>
-                      {item.preview}
-                    </Text>
-                  </View>
-                </TouchableOpacity>
-              )}
-            />
-          )}
-        </>
-      )}
-    </View>
+                    <View style={styles.rowMain}>
+                      <View style={styles.rowTopLine}>
+                        <Text style={styles.rowName} numberOfLines={1}>
+                          {item.counterpartName}
+                        </Text>
+                        <Text style={styles.rowTime}>{item.timeText}</Text>
+                      </View>
+                      <Text style={styles.rowPreview} numberOfLines={1}>
+                        {item.preview}
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
+                )}
+              />
+            )}
+          </>
+        )}
+      </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg, paddingHorizontal: rnSpacing.md },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginTop: rnSpacing.md,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

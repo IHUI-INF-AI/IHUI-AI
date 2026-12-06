@@ -7,9 +7,8 @@ import { useMemo } from 'react'
 import { ScrollView, View, Text, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentReviewDetailItem, AgentReviewDetailScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** Agent 评价详情共享屏 — props 注入式跨端组件 */
 export type { AgentReviewDetailItem, AgentReviewDetailScreenProps }
@@ -28,69 +27,73 @@ export function AgentReviewDetailScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        title={t('agentReviewDetail.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error || !item) {
     return (
-      <View style={styles.container}>
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        title={t('agentReviewDetail.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ErrorState
           message={error || t('agentReviewDetail.empty')}
           onRetry={onRetry}
           retryLabel={t('common.back')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   const stars = '\u2605'.repeat(Math.max(1, Math.min(5, item.rating || 0)))
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <Text style={styles.agentName}>{item.agentName}</Text>
-        <View style={styles.metaRow}>
-          <Text style={styles.author}>
-            {t('agentReviewDetail.author')}: {item.author}
-          </Text>
-          <Text style={styles.rating}>{stars}</Text>
+    <GlassPage
+      title={t('agentReviewDetail.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <Text style={styles.agentName}>{item.agentName}</Text>
+          <View style={styles.metaRow}>
+            <Text style={styles.author}>
+              {t('agentReviewDetail.author')}: {item.author}
+            </Text>
+            <Text style={styles.rating}>{stars}</Text>
+          </View>
+          <Text style={styles.content}>{item.content}</Text>
+          <Text style={styles.createdAt}>{item.createdAt}</Text>
         </View>
-        <Text style={styles.content}>{item.content}</Text>
-        <Text style={styles.createdAt}>{item.createdAt}</Text>
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
-    agentName: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    agentName: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

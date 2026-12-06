@@ -60,6 +60,9 @@ param(
     # "10-15 晚 9 次 + 次日晨 3 次、每 ~10 分钟一次完整重建+全服务重启",每次都制造
     # 公网 502/ERR 报警窗口(监控日志逐条可证)。手动 -deployLatest 不走本守护,不受节流。
     [int]$MinDeployIntervalMin = 30,
+    # [2026-12-06 机主要求] 固定部署窗口(小时,24h 制):只在列出的整点小时内构建/部署。
+    # 默认每天 02:00 与 14:00 两个窗口;窗口外的轮询只做心跳,不碰生产。
+    [int[]]$DeployHours = @(2, 14),
     # 取证通道:给定目录时**只**跑"锁处置"这一段并打印 JSON 结论,绝不发起部署、绝不碰
     # deploy\win\.deploy-loop.lock。由 deploy/tests/deploy-loop-lock-preemption.test.mjs 驱动。
     # 为什么入口在本文件而不是全放在夹具里:本票要证的是**本文件**拿到判据结论之后做的事
@@ -1169,9 +1172,14 @@ if ($SelfTestScratch) {
 }
 
 if ($Daemon) {
-    Log "==== 部署守护启动(pid=$PID, interval=${IntervalSeconds}s, min-deploy-interval=${MinDeployIntervalMin}min, run-budget=${RunBudgetMin}min, failure-backoff=${FailureBackoffMin}min, pwsh=$PwshExe) ===="
+    Log "==== 部署守护启动(pid=$PID, interval=${IntervalSeconds}s, min-deploy-interval=${MinDeployIntervalMin}min, run-budget=${RunBudgetMin}min, failure-backoff=${FailureBackoffMin}min, deploy-hours=$($DeployHours -join ','), pwsh=$PwshExe) ===="
     while ($true) {
         Invoke-LogRotate
+        if ($DeployHours -and ($DeployHours -notcontains (Get-Date).Hour)) {
+            # 固定窗口模式:非窗口整点只心跳,不轮询部署(2026-12-06 机主要求每天 02:00 / 14:00 两窗)
+            Start-Sleep -Seconds $IntervalSeconds
+            continue
+        }
         Invoke-PollOnce
         $sleepSec = if ($script:LastRoundFailed) { [Math]::Max($IntervalSeconds, $FailureBackoffMin * 60) } else { $IntervalSeconds }
         if ($script:LastRoundFailed) { Log "[loop] 上轮失败,退避 $FailureBackoffMin 分钟后重试(不再 60 秒连打)" }

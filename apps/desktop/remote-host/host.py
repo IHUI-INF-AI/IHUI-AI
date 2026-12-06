@@ -25,6 +25,7 @@ import io
 import json
 import os
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -212,7 +213,7 @@ CODE_TO_VK = {
     "ContextMenu": 0x5D, "PrintScreen": 0x2C, "Pause": 0x13,
     "Semicolon": 0xBA, "Equal": 0xBB, "Comma": 0xBC, "Minus": 0xBD, "Period": 0xBE,
     "Slash": 0xBF, "Backquote": 0xC0, "BracketLeft": 0xDB, "Backslash": 0xDC,
-    "BracketRight": 0xDD, "Quote": 0xDE,
+    "BracketRight": 0xDD, "Quote": 0xDE, "AudioVolumeUp": 0xAF, "AudioVolumeDown": 0xAE, "AudioVolumeMute": 0xAD,
 }
 
 BUTTON_FLAGS = {
@@ -235,6 +236,12 @@ def apply_input(event: dict) -> None:
         flags = BUTTON_FLAGS.get((str(event.get("button")), bool(event.get("down"))))
         if flags:
             _mouse(flags)
+    elif kind == "mouse_rel":
+        _vw, _vh, _ox, _oy = virtual_desktop()
+        _dx = int(round(float(event.get("dx", 0)) * max(1, _vw)))
+        _dy = int(round(float(event.get("dy", 0)) * max(1, _vh)))
+        if _dx or _dy:
+            _mouse(MOUSEEVENTF_MOVE, dx=_dx, dy=_dy)
     elif kind == "mouse_wheel":
         # 控制端一格 = 1，Windows 一格 = 120
         _mouse(MOUSEEVENTF_WHEEL, data=int(event.get("delta", 0)) * 120)
@@ -248,6 +255,50 @@ def apply_input(event: dict) -> None:
 
 
 # ────────────────────────── 屏幕采集 + H.264 编码 ──────────────────────────
+
+
+
+
+PRIVACY_SCRIPT = """
+import tkinter as tk
+r = tk.Tk()
+r.attributes('-fullscreen', True)
+r.attributes('-topmost', True)
+r.overrideredirect(True)
+r.configure(bg='black')
+tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=('Microsoft YaHei', 28)).pack(expand=True)
+r.mainloop()
+"""
+
+_privacy_proc = None
+
+
+def set_privacy(on: bool) -> None:
+    """控制端开关隐私屏幕：在被控端盖一层全屏黑窗，防止旁人看到画面。"""
+    global _privacy_proc
+    if on:
+        if _privacy_proc is not None and _privacy_proc.poll() is None:
+            return
+        try:
+            _privacy_proc = subprocess.Popen(
+                [sys.executable, "-c", PRIVACY_SCRIPT],
+                creationflags=0x08000000,
+            )
+            print("[host] 隐私屏幕已开启", flush=True)
+        except Exception as exc:
+            print(f"[host] 隐私屏幕开启失败：{exc}", flush=True)
+    else:
+        if _privacy_proc is not None:
+            try:
+                _privacy_proc.terminate()
+                _privacy_proc.wait(timeout=3)
+            except Exception:
+                try:
+                    _privacy_proc.kill()
+                except Exception:
+                    pass
+            _privacy_proc = None
+            print("[host] 隐私屏幕已关闭", flush=True)
 
 
 def split_annexb(data: bytes):
@@ -608,6 +659,11 @@ class CapturePipeline:
         self.sent_ready = False
         self.width = 0
         self.height = 0
+        # AVCC 路径的编码缩放（2026-12-06 补）：此前只有 fMP4 路径按
+        # IHUI_ENCODE_WIDTH 缩放，AVCC 把 2560x1440 全量推，线上经 Cloudflare
+        # 代理实测只剩 1.5fps；手机屏宽 1080，推 1440p 本来就是浪费带宽。
+        # 与 Fmp4Pipeline 同口径：IHUI_ENCODE_WIDTH 环境变量，默认 1920，设 0 关闭。
+        self.encode_width = int(os.environ.get("IHUI_ENCODE_WIDTH", "1920"))
 
     def start(self) -> None:
         if self.running:
@@ -640,7 +696,14 @@ class CapturePipeline:
 
         h, w = first.shape[:2]
         self.width, self.height = w, h
-        ctx, _name = make_encoder(w, h, self.fps, self.bitrate_mbps)
+        out_w, out_h = w, h
+        if self.encode_width and w > self.encode_width:
+            out_w = self.encode_width
+            out_h = max(2, int(round(h * (out_w / w))) & ~1)
+        need_scale = (out_w, out_h) != (w, h)
+        if need_scale:
+            print(f"[host] 编码缩放 {w}x{h} → {out_w}x{out_h}", flush=True)
+        ctx, _name = make_encoder(out_w, out_h, self.fps, self.bitrate_mbps)
         interval = 1.0 / self.fps
         pts = 0
         last_frame = first
@@ -651,6 +714,9 @@ class CapturePipeline:
             # 光标不在桌面位图里，必须自己画（否则控制端看不见指针）
             frame = draw_cursor(frame)
             vf = av.VideoFrame.from_ndarray(frame, format="rgb24")
+            if need_scale:
+                # PyAV 走 sws_scale 直接缩放并转 yuv420p，比 numpy 切片再转更省
+                vf = vf.reformat(width=out_w, height=out_h, format="yuv420p")
             vf.pts = pts
             pts += 1
             for packet in ctx.encode(vf):
@@ -1172,6 +1238,9 @@ def fetch_ws_ticket(api_base: str, access_token: str) -> str:
             "Authorization": f"Bearer {access_token}",
             "X-Requested-With": "XMLHttpRequest",
             "Content-Type": "application/json",
+            # Cloudflare WAF 按 UA 拦截扫描器：Python-urllib 默认 UA 会被 /ws/ticket
+            # 直接 403（2026-12-06 实测：curl/PowerShell 同 URL 均 200，仅 Python 403）。
+            "User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)",
         },
         data=b"{}",
     )
@@ -1188,7 +1257,11 @@ def login_for_token(api_base: str, account: str, password: str) -> str:
     req = urllib.request.Request(
         api_base.rstrip("/") + "/api/auth/login",
         method="POST",
-        headers={"Content-Type": "application/json"},
+        headers={
+            "Content-Type": "application/json",
+            # 同上：Cloudflare WAF 拦 Python 默认 UA，换票失效后的自动重登也会 403。
+            "User-Agent": "IHUI-RemoteHost/1.0 (+https://aizhs.top)",
+        },
         data=json.dumps({"account": account, "password": password}).encode(),
     )
     with urllib.request.urlopen(req, timeout=15) as resp:
@@ -1219,14 +1292,14 @@ class TokenSource:
             return fetch_ws_ticket(self.api_base, self.token)
 
 
-async def serve_forever(build_url, tokens: TokenSource, fps: int, bitrate_mbps: float) -> None:
+async def serve_forever(build_urls, tokens: TokenSource, fps: int, bitrate_mbps: float, lanes: int) -> None:
     """外层重连环：WS 断开不退出进程，按退避重连（被控端必须在无人值守时自愈）。"""
     backoff = [2, 3, 5, 8, 12]
     attempt = 0
     while True:
         try:
-            ws_url = build_url(tokens.ticket())
-            await run(ws_url, fps, bitrate_mbps)
+            urls = build_urls(tokens.ticket())
+            await run(urls, fps, bitrate_mbps, lanes)
             print("[host] 服务端正常关闭连接，2 秒后重连", flush=True)
             attempt = 0
             await asyncio.sleep(2)
@@ -1242,101 +1315,190 @@ async def serve_forever(build_url, tokens: TokenSource, fps: int, bitrate_mbps: 
             await asyncio.sleep(wait)
 
 
-async def run(ws_url: str, fps: int, bitrate_mbps: float) -> None:
+async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -> None:
     import websockets
 
     pipeline: CapturePipeline | None = None
     last_input_at = 0.0
 
-    # 心跳放宽（2026-12-05 真机实测）：原来 10s/20s 在 20Mbps 推流时会被
-    # 服务端「转发忙、回 pong 慢」误判成死连接，表现为控制端每隔一分钟就掉线重连。
-    # 服务端 ws 自带 liveness 检查，这里只做兜底，宁可慢判也不要误杀。
-    async with websockets.connect(ws_url, max_size=None, ping_interval=20, ping_timeout=45) as ws:
-        print("[host] 已连上服务端，等待控制端接入", flush=True)
+    # 多连接（2026-12-06）：一条 WS 经 Cloudflare 实测只有约 600kbps（带宽时延积
+    # 卡死单条 TCP），三路并发实测总吞吐 5.2 倍。这里按 --lanes 建 N 条独立连接，
+    # 视频帧整帧轮转到「队列最短」的那条发，慢连接自然少分帧、不拖累其他 lane。
+    conns: list = []
+    try:
+        for index, url in enumerate(conn_urls):
+            # 心跳放宽（2026-12-05 真机实测）：原来 10s/20s 在推流忙时会被误判死连接。
+            ws = await websockets.connect(url, max_size=None, ping_interval=20, ping_timeout=45)
+            conns.append(ws)
+            print(f"[host] lane {index}/{len(conn_urls) - 1} 已连上", flush=True)
+    except Exception:  # noqa: BLE001 - 任何一条失败都整轮重来，避免半套连接
+        for ws in conns:
+            try:
+                await ws.close()
+            except Exception:  # noqa: BLE001
+                pass
+        raise
 
-        async def pump_frames():
-            nonlocal pipeline
-            while True:
-                ready = None
-                frames = []
-                pipe = pipeline
-                if pipe is not None:
-                    try:
-                        ready = pipe.ready_info.get_nowait()
-                    except queue.Empty:
-                        ready = None
-                    while True:
-                        try:
-                            frames.append(pipe.frames.get_nowait())
-                        except queue.Empty:
-                            break
-                if ready is not None:
-                    await ws.send(json.dumps(ready))
-                    print(f"[host] 已下发解码参数 {ready['codec']}", flush=True)
-                for item in frames:
-                    await ws.send(item)
-                await asyncio.sleep(0.004)
+    main_ws = conns[0]
+    send_queues: list[asyncio.Queue] = [asyncio.Queue(maxsize=8) for _ in conns]
+    frame_id = 0
+    sent = {"frames": 0, "bytes": 0}
 
-        pump = asyncio.create_task(pump_frames())
+    async def lane_writer(index: int) -> None:
+        """每条 lane 一个独立发送协程：慢连接只积压自己的队列。"""
+        ws = conns[index]
+        q = send_queues[index]
+        while True:
+            payload = await q.get()
+            try:
+                await ws.send(payload)
+                sent["frames"] += 1
+                sent["bytes"] += len(payload)
+            except Exception:  # noqa: BLE001 - 连接坏了交给外层整体重连
+                return
+            finally:
+                q.task_done()
 
-        try:
-            async for message in ws:
-                if isinstance(message, (bytes, bytearray)):
-                    continue
+    writers = [asyncio.create_task(lane_writer(i)) for i in range(len(conns))]
+
+    async def stats_loop() -> None:
+        last_frames = 0
+        last_bytes = 0
+        while True:
+            await asyncio.sleep(10)
+            df = sent["frames"] - last_frames
+            db = sent["bytes"] - last_bytes
+            last_frames, last_bytes = sent["frames"], sent["bytes"]
+            print(f"[host] 发送 {df / 10:.1f} fps {db * 8 / 10000:.0f} kbps lanes={lanes}", flush=True)
+
+    stats_task = asyncio.create_task(stats_loop())
+
+    async def pump_frames():
+        nonlocal pipeline, frame_id
+        while True:
+            ready = None
+            frames = []
+            pipe = pipeline
+            if pipe is not None:
                 try:
-                    event = json.loads(message)
-                except Exception:  # noqa: BLE001
-                    continue
-                kind = event.get("type")
-                print(f"[host] ← {kind}", flush=True)
-                if kind == "host_ready":
-                    print(f"[host] 设备已上线 deviceId={event.get('deviceId')}", flush=True)
-                elif kind == "start":
-                    req_fps = int(event.get("fps") or fps)
-                    req_bitrate = float(event.get("bitrateMbps") or bitrate_mbps)
-                    want_fmp4 = str(event.get("transport") or "") == "fmp4"
-                    # 控制端会在 onopen / paired / viewer_joined 各发一次 start。
-                    # 已经在按同样参数推流时直接忽略，否则每发一次就重建管线，
-                    # 画面闪、DXGI 抢画面、ready 重复下发，控制端还会丢掉初始化段。
-                    if (
-                        pipeline is not None
-                        and getattr(pipeline, "running", False)
-                        and pipeline.fps == req_fps
-                        and abs(pipeline.bitrate_mbps - req_bitrate) < 0.01
-                        and isinstance(pipeline, Fmp4Pipeline) == want_fmp4
-                    ):
-                        print("[host] 已在推流，忽略重复 start", flush=True)
-                        continue
-                    if pipeline:
-                        pipeline.stop()
-                    pipeline = Fmp4Pipeline(req_fps, req_bitrate) if want_fmp4 else CapturePipeline(req_fps, req_bitrate)
-                    pipeline.start()
-                    print(
-                        f"[host] 开始推流 {req_fps}fps {req_bitrate}Mbps {'fMP4' if want_fmp4 else 'AVCC'}",
-                        flush=True,
-                    )
-                elif kind == "stop":
-                    if pipeline:
-                        pipeline.stop()
-                        pipeline = None
-                    print("[host] 停止推流", flush=True)
-                elif kind == "viewer_left":
-                    if pipeline:
-                        pipeline.stop()
-                        pipeline = None
-                    print("[host] 控制端断开，暂停推流", flush=True)
-                elif kind == "input":
-                    payload = event.get("event") or {}
-                    now = time.time()
-                    last_input_at = now
+                    ready = pipe.ready_info.get_nowait()
+                except queue.Empty:
+                    ready = None
+                while True:
                     try:
-                        apply_input(payload)
-                    except Exception as exc:  # noqa: BLE001 - 单个事件失败不该断流
-                        print(f"[host] 输入注入失败：{exc}", flush=True)
-        finally:
-            pump.cancel()
-            if pipeline:
-                pipeline.stop()
+                        frames.append(pipe.frames.get_nowait())
+                    except queue.Empty:
+                        break
+            if ready is not None:
+                await main_ws.send(json.dumps(ready))
+                print(f"[host] 已下发解码参数 {ready['codec']}", flush=True)
+            for item in frames:
+                if isinstance(pipe, Fmp4Pipeline):
+                    # fMP4 有初始化段顺序要求，多连接只用于 AVCC；fMP4 固定走主连接直通
+                    q = send_queues[0]
+                    if q.full():
+                        try:
+                            q.get_nowait()
+                            q.task_done()
+                        except Exception:  # noqa: BLE001
+                            pass
+                    try:
+                        q.put_nowait(item)
+                    except Exception:  # noqa: BLE001
+                        pass
+                    continue
+                # AVCC：整帧轮转，首字节 bit7 标分片 + frameId；服务端按 frameId 重排后
+                # 用原协议转发，控制端完全无感
+                frame_id = frame_id + 1 if frame_id < 0xFFFFFFFF else 1
+                packet = (
+                    bytes([item[0] | 0x80])
+                    + bytes(item[1:9])
+                    + frame_id.to_bytes(4, "little")
+                    + bytes(item[9:])
+                )
+                q = min(send_queues, key=lambda x: x.qsize())
+                if q.full():
+                    try:
+                        q.get_nowait()
+                        q.task_done()
+                    except Exception:  # noqa: BLE001
+                        pass
+                try:
+                    q.put_nowait(packet)
+                except Exception:  # noqa: BLE001
+                    pass
+            await asyncio.sleep(0.004)
+
+    pump = asyncio.create_task(pump_frames())
+
+    try:
+        async for message in main_ws:
+            if isinstance(message, (bytes, bytearray)):
+                continue
+            try:
+                event = json.loads(message)
+            except Exception:  # noqa: BLE001
+                continue
+            kind = event.get("type")
+            print(f"[host] ← {kind}", flush=True)
+            if kind == "host_ready":
+                print(f"[host] 设备已上线 deviceId={event.get('deviceId')}", flush=True)
+            elif kind == "start":
+                req_fps = int(event.get("fps") or fps)
+                req_bitrate = float(event.get("bitrateMbps") or bitrate_mbps)
+                want_fmp4 = str(event.get("transport") or "") == "fmp4"
+                # 控制端会在 onopen / paired / viewer_joined 各发一次 start。
+                # 已经在按同样参数推流时直接忽略，否则每发一次就重建管线，
+                # 画面闪、DXGI 抢画面、ready 重复下发，控制端还会丢掉初始化段。
+                if (
+                    pipeline is not None
+                    and getattr(pipeline, "running", False)
+                    and pipeline.fps == req_fps
+                    and abs(pipeline.bitrate_mbps - req_bitrate) < 0.01
+                    and isinstance(pipeline, Fmp4Pipeline) == want_fmp4
+                ):
+                    print("[host] 已在推流，忽略重复 start", flush=True)
+                    continue
+                if pipeline:
+                    pipeline.stop()
+                pipeline = Fmp4Pipeline(req_fps, req_bitrate) if want_fmp4 else CapturePipeline(req_fps, req_bitrate)
+                pipeline.start()
+                print(
+                    f"[host] 开始推流 {req_fps}fps {req_bitrate}Mbps {'fMP4' if want_fmp4 else 'AVCC'} lanes={lanes}",
+                    flush=True,
+                )
+            elif kind == "stop":
+                if pipeline:
+                    pipeline.stop()
+                    pipeline = None
+                print("[host] 停止推流", flush=True)
+            elif kind == "privacy":
+                set_privacy(bool(event.get("on")))
+            elif kind == "viewer_left":
+                if pipeline:
+                    pipeline.stop()
+                    pipeline = None
+                print("[host] 控制端断开，暂停推流", flush=True)
+            elif kind == "input":
+                payload = event.get("event") or {}
+                now = time.time()
+                last_input_at = now
+                try:
+                    apply_input(payload)
+                except Exception as exc:  # noqa: BLE001 - 单个事件失败不该断流
+                    print(f"[host] 输入注入失败：{exc}", flush=True)
+    finally:
+        pump.cancel()
+        stats_task.cancel()
+        for w in writers:
+            w.cancel()
+        for ws in conns:
+            try:
+                await ws.close()
+            except Exception:  # noqa: BLE001
+                pass
+        if pipeline:
+            pipeline.stop()
 
 
 def main() -> int:
@@ -1347,8 +1509,18 @@ def main() -> int:
     parser.add_argument("--token", help="access token（不填则读环境变量 IHUI_ACCESS_TOKEN）")
     parser.add_argument("--api", default="http://127.0.0.1:8802", help="API 地址")
     parser.add_argument("--ws", default="ws://127.0.0.1:8802", help="WS 地址")
-    parser.add_argument("--fps", type=int, default=60)
-    parser.add_argument("--bitrate", type=float, default=20)
+    parser.add_argument("--fps", type=int, default=30)
+    # 默认档位（2026-12-06 实测后下调）：原默认 60fps/20Mbps 是局域网理想值。
+    # 线上单条 WS 经 Cloudflare 实测吞吐约 600kbps，60fps/20Mbps 只会让编码器和
+    # 发送队列空转、每帧更大反而更慢；30fps/8Mbps 在本地直连能吃满（实测 23fps），
+    # 在线上不浪费。要更高可用 --fps/--bitrate 显式覆盖。
+    parser.add_argument("--bitrate", type=float, default=8)
+    parser.add_argument(
+        "--lanes",
+        type=int,
+        default=1,
+        help="多连接分片条数（1=单连接；线上建议 3，三路并发实测总吞吐约 5.2 倍）",
+    )
     parser.add_argument("--name", default="Windows 桌面")
     parser.add_argument("--device-id", default="windows-desktop")
     args = parser.parse_args()
@@ -1375,15 +1547,18 @@ def main() -> int:
     w, h, _ox, _oy = virtual_desktop()
     from urllib.parse import quote
 
-    def build_url(ws_token: str) -> str:
-        return (
+    lanes = max(1, min(7, args.lanes))
+
+    def build_urls(ws_token: str) -> list[str]:
+        base = (
             f"{args.ws.rstrip('/')}/ws/remote?role=host&token={ws_token}"
             f"&deviceId={quote(args.device_id)}&name={quote(args.name)}"
-            f"&platform=windows&width={w}&height={h}"
+            f"&platform=windows&width={w}&height={h}&lanes={lanes}"
         )
+        return [f"{base}&lane={i}" for i in range(lanes)]
 
     try:
-        asyncio.run(serve_forever(build_url, tokens, args.fps, args.bitrate))
+        asyncio.run(serve_forever(build_urls, tokens, args.fps, args.bitrate, lanes))
     except KeyboardInterrupt:
         print("\n[host] 已退出", flush=True)
     return 0

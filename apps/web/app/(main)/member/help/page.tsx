@@ -5,33 +5,56 @@
 'use client'
 
 import * as React from 'react'
-import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
-import { HelpCircle, Loader2, Search, Mail } from 'lucide-react'
+import { useLocale, useTranslations } from 'next-intl'
+import { useRouter } from 'next/navigation'
 
 import { listHelpArticles } from '@ihui/api-client'
-import { Card, CardContent, Button, Input } from '@ihui/ui-react'
+import { HelpScreen } from '@ihui/rn-app/pilot'
+import type { HelpListItem } from '@ihui/types'
 
-import { BackButton } from '@/components/common'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { useTheme } from '@/hooks/use-theme'
+import { useToast } from '@/hooks/use-toast'
+
+/**
+ * 会员帮助中心(web 承载器):渲染体复用 HelpScreen。
+ * 本文件只做:取数、搜索词受控状态、locale 日期格式化、分类·日期标签拼接、
+ * mailto 客服按钮与详情跳转。共享屏 2026-12-06 补了 subtitle/showSummary/metaOf/footer 四槽。
+ */
+
+interface HelpArticle {
+  id?: string
+  slug: string
+  title: string
+  content?: string | null
+  summary?: string | null
+  category?: string | null
+  updatedAt?: string | null
+}
+
+const SUPPORT_MAILTO = 'mailto:lizong@aizhs.top'
 
 export default function MemberHelpPage() {
+  const t = useTranslations('help')
+  const tRoot = useTranslations()
   const locale = useLocale()
+  const router = useRouter()
+  const { resolvedTheme } = useTheme()
+  const toast = useToast()
   const [q, setQ] = React.useState('')
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['member', 'help-articles'],
     queryFn: () =>
       listHelpArticles()
         .then((r) => {
           if (!r.success) throw new Error(r.error)
-          return r.data.list ?? []
+          return (r.data.list ?? []) as HelpArticle[]
         })
-        .catch(() => []),
+        .catch(() => [] as HelpArticle[]),
   })
 
-  const articles = data ?? []
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -43,34 +66,23 @@ export default function MemberHelpPage() {
     return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
   }
 
-  const kw = q.trim().toLowerCase()
-  const filtered = articles.filter((a) => {
-    if (!kw) return true
-    const excerpt = a.summary ?? a.content ?? ''
-    return a.title.toLowerCase().includes(kw) || excerpt.toLowerCase().includes(kw)
-  })
+  const items: HelpListItem[] = (data ?? []).map((a, i) => ({
+    id: a.id ?? a.slug ?? `article-${i}`,
+    question: a.title,
+    answer: a.content ?? '',
+    slug: a.slug,
+    summary: a.summary ?? undefined,
+    category: a.category ?? undefined,
+    updatedAt: a.updatedAt ?? undefined,
+  }))
+
+  const metaOf = (item: HelpListItem) => {
+    const parts = [item.category, item.updatedAt ? fmt(item.updatedAt) : undefined].filter(Boolean)
+    return parts.length > 0 ? parts.join(' · ') : undefined
+  }
 
   return (
-    <div className="px-4 space-y-4">
-      <BackButton />
-      <div>
-        <h1 className="flex min-w-0 items-center gap-2 text-heading font-bold tracking-tight">
-          <HelpCircle className="h-5 w-5 shrink-0 text-primary" />
-          <span className="whitespace-nowrap">帮助中心</span>
-        </h1>
-        <p className="mt-0.5 text-body text-muted-foreground">查找常见问题与使用指南</p>
-      </div>
-
-      <div className="relative max-w-md">
-        <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={q}
-          onChange={(e) => setQ(e.target.value)}
-          placeholder="搜索问题..."
-          className="pl-9"
-        />
-      </div>
-
+    <div className="space-y-3 px-4 py-3">
       {error && (
         <AiAlert
           ctx={{ channel: 'list', errorCode: 'page.member.help.error' }}
@@ -78,56 +90,30 @@ export default function MemberHelpPage() {
           description={(error as Error).message}
         />
       )}
-
-      {isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
-          <span className="whitespace-nowrap">加载中...</span>
-        </div>
-      ) : filtered.length === 0 ? (
-        <div className="mx-auto flex max-w-sm flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-          <HelpCircle className="h-8 w-8 shrink-0 text-muted-foreground opacity-40" />
-          <p className="text-body text-muted-foreground">
-            {kw ? '未找到相关问题' : '暂无帮助文章'}
-          </p>
-        </div>
-      ) : (
-        <div className="space-y-2">
-          {filtered.map((a) => (
-            <Link key={a.slug} href={`/help/${a.slug}`} className="block">
-              <Card className="transition-colors hover:bg-accent">
-                <CardContent className="min-[640px]:p-3 p-3">
-                  <div className="flex items-start justify-between gap-2">
-                    <h2 className="min-w-0 flex-1 truncate text-body font-semibold">{a.title}</h2>
-                    {a.updatedAt && (
-                      <span className="shrink-0 whitespace-nowrap tabular-nums text-label text-muted-foreground">
-                        {fmt(a.updatedAt)}
-                      </span>
-                    )}
-                  </div>
-                  {a.summary && (
-                    <p className="mt-1 line-clamp-2 text-body text-muted-foreground">{a.summary}</p>
-                  )}
-                  {a.category && (
-                    <span className="mt-1.5 inline-block rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                      {a.category}
-                    </span>
-                  )}
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
-
-      <div className="flex justify-center pt-2">
-        <Button asChild variant="outline" size="sm" className="shrink-0 whitespace-nowrap">
-          <Link href="mailto:lizong@aizhs.top">
-            <Mail className="h-4 w-4 shrink-0" />
-            <span className="whitespace-nowrap">联系客服</span>
-          </Link>
-        </Button>
-      </div>
+      <HelpScreen
+        t={tRoot}
+        items={items}
+        loading={isLoading}
+        refreshing={false}
+        error={error ? (error as Error).message : ''}
+        expandedId={null}
+        onRefresh={() => void refetch()}
+        onToggle={() => {}}
+        onBack={() => router.back()}
+        onToast={(message) => toast.success(message)}
+        searchValue={q}
+        onSearchChange={setQ}
+        searchPlaceholder="搜索问题..."
+        subtitle={t('subtitle')}
+        showSummary
+        metaOf={metaOf}
+        onOpenArticle={(slug) => router.push(`/help/${slug}`)}
+        footerText="联系客服"
+        onPressFooter={() => {
+          window.location.href = SUPPORT_MAILTO
+        }}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

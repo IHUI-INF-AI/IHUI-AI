@@ -5,12 +5,14 @@
 import { useMemo } from 'react'
 import type { ReactNode } from 'react'
 import { ScrollView, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
-import { ChevronLeft } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { Tappable } from '@ihui/ui-native'
 
 /**
@@ -67,23 +69,28 @@ export function SpecScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={t('spec.title')}
-        onBack={onBack}
-        styles={styles}
-        right={
-          <Tappable
-            onPress={onReload}
-            hitSlop={8}
-            accessibilityRole="button"
-            accessibilityLabel={t('common.retry')}
-          >
-            <Text style={styles.headerAction}>{t('common.retry')}</Text>
-          </Tappable>
-        }
-      />
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <Header
+          title={t('spec.title')}
+          onBack={onBack}
+          backLabel={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+          right={
+            <Tappable
+              onPress={onReload}
+              hitSlop={8}
+              accessibilityRole="button"
+              accessibilityLabel={t('common.retry')}
+            >
+              <Text style={styles.headerAction}>{t('common.retry')}</Text>
+            </Tappable>
+          }
+        />
+      }
+    >
       {/* 说明条:生成已原生接入;onGenerate 仅给需要独立入口的宿主 */}
       <View style={styles.hintBar}>
         <Text style={styles.hintText}>{t('spec.desktopHint')}</Text>
@@ -130,7 +137,7 @@ export function SpecScreen({
         )}
         {footer}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
@@ -139,29 +146,24 @@ export function SpecScreen({
 function Header({
   title,
   onBack,
+  backLabel,
+  colorScheme,
   right,
   styles,
 }: {
   title: string
   onBack: () => void
+  backLabel: string
+  colorScheme: 'light' | 'dark'
   right?: ReactNode
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
-      <Tappable
-        style={styles.headerBackBtn}
-        onPress={onBack}
-        accessibilityRole="button"
-        accessibilityLabel="back"
-      >
-        <ChevronLeft size={22} color={styles.headerIcon.color} />
-      </Tappable>
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
+    <GlassPage.Header>
+      <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
+      <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSide}>{right}</View>
-    </View>
+    </GlassPage.Header>
   )
 }
 

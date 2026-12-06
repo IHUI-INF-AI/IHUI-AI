@@ -22,12 +22,14 @@ import {
   Clock3,
   GitBranch,
   Loader2,
+  Network,
   RefreshCw,
   Search,
   Settings2,
   XCircle,
 } from 'lucide-react'
 
+import { MasterDispatchInspector } from './MasterDispatchInspector'
 import { MasterRunControlPanel } from './MasterRunControlPanel'
 import {
   isTestDefinition,
@@ -37,6 +39,7 @@ import {
 } from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
+import { rnRadius } from '@ihui/design-tokens'
 
 const TASK_DIALOG_OVERLAY_ID = 'master-my-tasks-dialog'
 const RUN_DETAIL_OVERLAY_ID = 'master-run-detail-dialog'
@@ -190,7 +193,7 @@ function SubAgentAvatar({
         y="10"
         width="17"
         height="14"
-        rx="4.5"
+        rx={rnRadius.md}
         fill="#f8fbff"
         stroke={accent}
         strokeWidth="1.5"
@@ -401,6 +404,8 @@ export function MasterMyTasksPanel({
   const [clearPrompt, setClearPrompt] = useState<HierarchyView | null>(null)
   const [clearBusy, setClearBusy] = useState(false)
   const [notice, setNotice] = useState('')
+  /** 派单实况抽屉：总管里直接看子智能体派单的 DAG / 配额 / 消息，不再跳页。 */
+  const [dispatchOpen, setDispatchOpen] = useState(false)
   const hiddenRunIdsRef = useRef<Set<string>>(readStoredSet(HIDDEN_RUNS_KEY))
   const dismissedClearRef = useRef<Set<string>>(readStoredSet(DISMISSED_CLEAR_KEY))
   const controlRef = useRef<HTMLDetailsElement>(null)
@@ -570,7 +575,7 @@ export function MasterMyTasksPanel({
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
-      <header className="shrink-0 px-5 py-2.5">
+      <header className="shrink-0 bg-master-canvas px-5 py-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="flex flex-wrap items-center gap-2">
             <h2 className="text-size-subtitle font-semibold leading-7 text-master-ink">我的任务</h2>
@@ -610,6 +615,15 @@ export function MasterMyTasksPanel({
                 className="h-8 w-[170px] rounded-md border border-master-line bg-master-surface pl-7 pr-2 text-size-caption text-master-ink-muted outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
               />
             </label>
+            <button
+              type="button"
+              onClick={() => setDispatchOpen(true)}
+              data-testid="master-open-dispatch-inspector"
+              className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+            >
+              <Network className="h-3.5 w-3.5" />
+              派单实况
+            </button>
             <button
               type="button"
               onClick={() => void load(false)}
@@ -740,7 +754,7 @@ export function MasterMyTasksPanel({
                 </span>
                 <ChevronDown className="h-3.5 w-3.5 text-master-ink-faint transition group-open:rotate-180" />
               </summary>
-              <div className="px-4 pb-4 pt-3">
+              <div className="mt-2 px-4 pb-4 pt-3">
                 <MasterRunControlPanel
                   key={controlRunId || 'manual-control'}
                   compact
@@ -772,6 +786,7 @@ export function MasterMyTasksPanel({
           onConfirm={() => void clearHierarchy()}
         />
       )}
+      {dispatchOpen && <MasterDispatchInspector onClose={() => setDispatchOpen(false)} />}
     </section>
   )
 }
@@ -943,7 +958,7 @@ function HierarchySection({
 
   return (
     <section className="mt-3 overflow-hidden rounded-xl border border-master-line-2 bg-master-surface">
-      <div className="flex flex-wrap items-center gap-1.5 border-b border-master-gold-soft bg-master-gold-soft px-3 py-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 bg-master-gold-soft px-3 py-1.5">
         <span className="flex h-5 w-5 items-center justify-center rounded bg-master-gold-soft">
           <GitBranch className="h-3 w-3 text-master-gold" />
         </span>

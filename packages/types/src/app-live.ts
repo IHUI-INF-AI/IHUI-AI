@@ -184,12 +184,9 @@ export interface LiveDetailScreenProps {
   onSubscribe: () => void
   /** 直播互动入口按钮(可选):渲染「互动」按钮,点击跳转直播聊天屏 */
   onOpenChat?: () => void
-  /**
-   * 视频区渲染器(可选)。传了就用宿主平台的播放器(WebView/HLS/iframe),
-   * 不传则保留原来的占位图 —— 共享层不直接依赖 react-native-webview。
-   */
-  renderVideo?: (live: LiveDetailItem) => ReactNode
   onBack: () => void
+  /** 平台播放器插槽:RN 传入 WebView 播放器,Web 可传原生 video;不传则显示占位。 */
+  renderVideo?: (item: LiveDetailItem) => ReactNode
   colorScheme?: 'light' | 'dark'
 }
 

@@ -87,7 +87,7 @@ export default function HrAttendancePage() {
     // 自动带上「人事部」返回 chip(取 hrHub.title,与域入口页大标题恒等)。
     // 10 个 tabs 内容区原样保留。
     <FeaturePageShell title={t('title')} icon={Users} domain="hr">
-      <div className="flex flex-wrap gap-1 border-b">
+      <div className="flex flex-wrap gap-1">
         {tabs.map((tb) => (
           <button
             key={tb.key}
@@ -179,7 +179,7 @@ function DepartmentsTab({ t }: { t: ReturnType<typeof useTranslations> }) {
           </thead>
           <tbody>
             {list.map((d) => (
-              <tr key={d.id} className="border-t">
+              <tr key={d.id} className="even:bg-muted/30">
                 <td className="px-2 py-1">{d.name}</td>
                 <td className="px-2 py-1">{d.id}</td>
               </tr>
@@ -270,7 +270,7 @@ function EmployeesTab({ t }: { t: ReturnType<typeof useTranslations> }) {
           </thead>
           <tbody>
             {list.map((e) => (
-              <tr key={e.id} className="border-t">
+              <tr key={e.id} className="even:bg-muted/30">
                 <td className="px-2 py-1">{e.employeeNo}</td>
                 <td className="px-2 py-1">{e.name}</td>
                 <td className="px-2 py-1">{e.departmentId}</td>
@@ -447,7 +447,7 @@ function RecordsTab({
           </thead>
           <tbody>
             {list.map((r) => (
-              <tr key={r.id} className="border-t">
+              <tr key={r.id} className="even:bg-muted/30">
                 <td className="px-2 py-1">{r.date}</td>
                 <td className="px-2 py-1">{r.employeeId}</td>
                 <td className="px-2 py-1">{r.checkInTime ?? '-'}</td>
@@ -547,7 +547,7 @@ function LeaveTab({ t }: { t: ReturnType<typeof useTranslations> }) {
           </thead>
           <tbody>
             {list.map((l) => (
-              <tr key={l.id} className="border-t">
+              <tr key={l.id} className="even:bg-muted/30">
                 <td className="px-2 py-1">{l.employeeId}</td>
                 <td className="px-2 py-1">{l.startDate}</td>
                 <td className="px-2 py-1">{l.endDate}</td>

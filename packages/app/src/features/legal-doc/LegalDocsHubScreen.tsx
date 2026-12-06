@@ -4,13 +4,12 @@
 
 import { useMemo, useState } from 'react'
 import { BookOpen, FileText, Globe, Shield } from 'lucide-react-native'
-import { ScrollView, Text, TouchableOpacity, View, StyleSheet } from 'react-native'
+import { ScrollView, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { LegalDocScreen, type LegalDocSection, type LegalDocTagGroup } from './LegalDocScreen'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 法律文档四入口(web /legal/* 四路由,顺序对齐 web layout NAV_ITEMS)。 */
 export type LegalDocKind = 'terms' | 'usagePolicy' | 'supportedRegions' | 'serviceSpecificTerms'
@@ -136,11 +135,13 @@ export function LegalDocsHubScreen({
   const [doc, setDoc] = useState<LegalDocKind>(initialDoc)
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('legal.title')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={t('legal.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <ScrollView
         horizontal
         showsHorizontalScrollIndicator={false}
@@ -181,22 +182,13 @@ export function LegalDocsHubScreen({
         groups={doc === 'supportedRegions' ? buildRegionsGroups(t) : undefined}
         onBack={onBack}
       />
-    </View>
+    </GlassPage>
   )
 }
 
 function createHubStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingTop: rnSpacing.md,
-      paddingBottom: rnSpacing.xs,
-      gap: rnSpacing.md,
-    },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     tabStrip: { paddingHorizontal: rnSpacing.md, paddingVertical: rnSpacing.sm, gap: rnSpacing.sm },
     tab: {
       flexDirection: 'row',
@@ -213,7 +205,11 @@ function createHubStyles(tk: ReturnType<typeof getTokens>) {
       backgroundColor: tk.brand.cta,
       borderColor: tk.brand.cta,
     },
-    tabText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    tabText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     tabActiveText: { color: tk.brand.ctaForeground },
   })
 }

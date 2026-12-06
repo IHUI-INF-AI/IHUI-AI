@@ -30,6 +30,7 @@ _REPO = _os.path.dirname(
 )
 
 from app.services.mcp_server import (
+    _MODEL_HIDDEN_TOOL_ALIASES,
     _PROMPTS,
     _RESOURCES,
     _TOOL_HANDLERS,
@@ -1230,16 +1231,20 @@ def test_prompt_present(name):
 # =============================================================================
 
 def test_server_list_tools_matches_registry():
-    """list_tools 返回数量与 _TOOLS 一致(不锁定具体数字)。"""
+    """list_tools 返回数量与 _TOOLS 一致(不锁定具体数字;B05 隐藏同义旧名除外)。"""
     tools = mcp_server.list_tools()
-    assert len(tools) == len(_TOOLS)
+    assert len(tools) == len(_TOOLS) - len(_MODEL_HIDDEN_TOOL_ALIASES)
     assert all(isinstance(t, MCPTool) for t in tools)
+    # 查找表面(B05 后仍需全量):旧名 web_search 必须拿得到,否则老客户端请求整条工具循环静默跳过。
+    assert {t.name for t in mcp_server.list_tools(include_hidden_aliases=True)} == {
+        t.name for t in _TOOLS
+    }
 
 
 def test_server_list_tools_returns_copy():
     lst = mcp_server.list_tools()
     lst.clear()
-    assert len(mcp_server.list_tools()) == len(_TOOLS)
+    assert len(mcp_server.list_tools()) == len(_TOOLS) - len(_MODEL_HIDDEN_TOOL_ALIASES)
 
 
 async def test_server_call_tool_known():
@@ -1364,7 +1369,7 @@ def test_server_invoke_prompt_none_arguments():
 
 def test_server_independent_instance():
     s = MCPServer()
-    assert len(s.list_tools()) == len(_TOOLS)
+    assert len(s.list_tools()) == len(_TOOLS) - len(_MODEL_HIDDEN_TOOL_ALIASES)
     assert len(s.list_resources()) == 3
     assert len(s.list_prompts()) == 3
 

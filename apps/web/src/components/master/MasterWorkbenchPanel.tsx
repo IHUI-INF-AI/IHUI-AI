@@ -74,7 +74,7 @@ export function MasterWorkbenchPanel() {
 
   return (
     <section className="flex h-full min-h-0 flex-col bg-transparent">
-      <header className="shrink-0 border-b border-master-soft-3 px-7 py-6">
+      <header className="shrink-0 px-7 py-6">
         <p className="text-size-badge font-medium tracking-[0.16em] text-master-ink-faint">
           AI总管 · 今日
         </p>

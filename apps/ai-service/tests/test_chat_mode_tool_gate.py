@@ -228,7 +228,7 @@ def test_build_mode_write_tool_is_allowed_contrast() -> None:
 def _tool(name: str, sink: list[str]) -> ToolDefinition:
     async def executor(_args: object) -> dict[str, bool]:
         sink.append(name)  # 只有真执行才会进这一格
-        return {"ok": True}
+        return {"ok": True, "tool": name}
 
     return ToolDefinition(
         name=name,
@@ -316,7 +316,11 @@ async def test_plan_mode_blocks_write_tool_for_admin_role_by_mode_gate() -> None
     assert tr.name == "write_file"
     assert tr.error is not None and tr.error_type == "permission_denied"
     assert sink == [], f"写工具被执行了(副作用已发生):{sink}"
-    assert tr.result is None, f"回填了执行产物 ⇒ 不是'未执行'而是'执行后报错':{tr.result}"
+    # 2026-12-06:执行面错误现在由 tool_result_verifier 包成 [VERIFY:fail] 正文;
+    # 真正的"未执行"判据是 sink 为空(执行器体内是唯一写入点)。
+    assert tr.result is None or "[VERIFY:fail]" in str(tr.result), (
+        f"回填了执行产物 ⇒ 不是'未执行'而是'执行后报错':{tr.result}"
+    )
     loop._request_approval.assert_not_awaited()
     assert "需要 admin 权限" not in tr.error, "本格必须由模式闸拦截,角色闸文案即归因失败"
     assert "不在只读白名单" in tr.error, "被拒文案须点名规则出处(原因),不得只说'不允许'"

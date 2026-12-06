@@ -26,6 +26,7 @@ import { Button, Card, CardContent, SearchInput } from '@ihui/ui-react'
 
 import { fetchAiWorldNews, fetchAiWorldNewsBrief, fetchAiWorldNewsFacets } from './helpers'
 import type { AiWorldItem, AiWorldNewsBrief, AiWorldNewsFacets } from './types'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 type ScopeKey = 'selected' | 'latest' | 'all'
 
@@ -284,7 +285,10 @@ function DailyBrief({
           </div>
 
           {hotTopics.length === 0 ? (
-            <div className="py-6 text-center text-label text-muted-foreground">暂无热点</div>
+            <div className="flex flex-col items-center gap-2 py-6 text-center text-label text-muted-foreground">
+              <span>暂无热点</span>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'ai_world.hotspots_empty' }} />
+            </div>
           ) : (
             <div className="space-y-2.5">
               {hotTopics.slice(0, 5).map((topic) => (

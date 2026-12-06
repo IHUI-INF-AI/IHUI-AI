@@ -645,6 +645,8 @@ export interface AiCareerFormData {
   scienceCharacteristics: string
   learningObstacle: string
   hobbies: string
+  /** 目标院校/专业(web 问卷独有字段,2026-12-06 收编时并入;移动端问卷不出现,留空即可) */
+  target: string
   personality: string
   extraTime: string
   pressureTolerance: string
@@ -706,6 +708,18 @@ export interface AiCareerScreenProps {
   /** 导出回调;不传则不渲染导出控件 */
   onExport?: () => void
   exporting?: boolean
+  /** 页头标题覆盖(web 走 aiCareerPage.title;不传用屏内默认中文) */
+  titleText?: string
+  /** 页头副标题覆盖(web 走 aiCareerPage.subtitle) */
+  subtitleText?: string
+  /** 提交按钮文案覆盖(web 走 aiCareerPage.submit) */
+  submitLabel?: string
+  /** 报告区标题覆盖(web 走 aiCareerPage.result.title) */
+  resultTitle?: string
+  /** 导出按钮文案覆盖(web 走 aiCareerPage.export.button) */
+  exportLabel?: string
+  /** 必填未齐时置灰提交按钮(web 原页的 canSubmit 行为,不弹错误) */
+  submitDisabled?: boolean
 }
 
 /** AI 多模态模式 */
@@ -1014,6 +1028,8 @@ export interface ModelRecordScreenProps {
   t: TFunction
   onBack: () => void
   title?: string
+  /** 副标题(不传则不渲染 —— 原 `modelRecord.subtitle` 键在词包里不存在,别再兜底成键名) */
+  subtitle?: string
   /** 查询条件(受控) */
   query: ModelRecordQuery
   onKeywordChange: (keyword: string) => void

@@ -311,7 +311,7 @@ export function SalaryConfigTab({ t }: { t: TFunc }) {
         <Settings className="h-4 w-4 text-primary" />
         {t('tabSalaryConfig')}
       </h2>
-      <div className="flex gap-1 border-b">
+      <div className="flex gap-1">
         {subTabs.map((st) => (
           <button
             key={st.key}
@@ -607,7 +607,7 @@ function EmpSalaryList({ data, t }: { data: SalaryConfigRow[]; t: TFunc }) {
       </thead>
       <tbody>
         {data.map((r) => (
-          <tr key={r.id} className="border-t">
+          <tr key={r.id} className="even:bg-muted/30">
             <td className="px-2 py-1">{r.baseSalary}</td>
             <td className="px-2 py-1">{r.fixedAllowance}</td>
             <td className="px-2 py-1">{r.otBase ?? '-'}</td>
@@ -648,7 +648,7 @@ function InsRateList({
       </thead>
       <tbody>
         {data.map((r) => (
-          <tr key={r.id} className="border-t">
+          <tr key={r.id} className="even:bg-muted/30">
             <td className="px-2 py-1">{r.regionName}</td>
             <td className="px-2 py-1">{r.effectiveYear}</td>
             <td className="px-2 py-1">{r.pensionPersonal ?? '-'}</td>
@@ -1022,7 +1022,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
             </thead>
             <tbody>
               {handoff.entries.map((e, i) => (
-                <tr key={i} className="border-t">
+                <tr key={i} className="even:bg-muted/30">
                   <td className="px-2 py-1">{e.group}</td>
                   <td className="px-2 py-1">{e.account}</td>
                   <td className="px-2 py-1">{e.direction}</td>
@@ -1031,7 +1031,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
               ))}
             </tbody>
           </table>
-          <div className="font-[weight:inherit] flex gap-4 border-t pt-2 text-label text-muted-foreground">
+          <div className="font-[weight:inherit] flex gap-4 pt-2 text-label text-muted-foreground">
             <span>
               {t('colTotalGross')}: ¥{handoff.totals.grossPay}
             </span>
@@ -1092,7 +1092,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
               const key = `${r.employeeNo ?? r.employeeName ?? i}`
               return (
                 <React.Fragment key={key}>
-                  <tr className="border-t">
+                  <tr className="even:bg-muted/30">
                     <td className="px-2 py-1">{r.employeeNo ?? '-'}</td>
                     <td className="px-2 py-1">{r.employeeName ?? '-'}</td>
                     <td className="px-2 py-1">{r.baseSalary}</td>
@@ -1113,7 +1113,7 @@ export function PayrollTab({ t }: { t: TFunc }) {
                   </tr>
                   {expandedId === key && r.breakdown && (
                     <tr>
-                      <td colSpan={10} className="border-t bg-muted/30 px-4 py-2">
+                      <td colSpan={10} className="bg-muted/30 px-4 py-2">
                         <BreakdownDetail breakdown={r.breakdown} t={t} />
                       </td>
                     </tr>

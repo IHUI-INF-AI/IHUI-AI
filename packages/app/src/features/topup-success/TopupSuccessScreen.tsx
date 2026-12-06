@@ -17,7 +17,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupSuccessScreenProps }
@@ -59,13 +59,17 @@ export function TopupSuccessScreen({
   ]
 
   return (
-    <View style={styles.container}>
-      {showBack && (
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{title ?? '充值结果'}</Text>
-        </GlassHeader>
-      )}
+    <GlassPage
+      style={styles.container}
+      header={
+        showBack ? (
+          <GlassPage.Header>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{title ?? '充值结果'}</Text>
+          </GlassPage.Header>
+        ) : null
+      }
+    >
       <View style={styles.body}>
         <CheckCircle2 size={64} color={tk.success.deep} />
         <Text style={styles.titleText}>{title ?? t('wallet.rechargeSuccess')}</Text>
@@ -130,7 +134,7 @@ export function TopupSuccessScreen({
           </TouchableOpacity>
         ) : null}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
@@ -179,13 +183,6 @@ const rowStyles = StyleSheet.create({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

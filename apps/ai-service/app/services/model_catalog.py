@@ -545,6 +545,11 @@ def _extract_family_and_version(name: str) -> tuple[str, str | None]:
     if not m:
         return (name.strip("-_") or name, None)
     version = m.group(1)
+    # 纯参数量型号没有版本号:`qwen-14b-chat` / `qwen-72b-chat` 里 `14`/`72`
+    # 紧跟着单位字母 b,是模型体积不是第 14 / 72 代。不拦的话 qwen 家族最高
+    # 版本会被算成 72,整族真正的 3.8 全被判成旧代(2026-12-06 实测触发)。
+    if len(re.split(r"[.-]", version)) == 1 and name[m.end() : m.end() + 1].lower() in ("b", "m", "k", "t"):
+        return (name.strip("-_") or name, None)
     head = name[: m.start()].strip("-_")
     if not head:
         # 数字在最前面(如 `3.5-sonnet`),用整段当 family
@@ -563,7 +568,11 @@ def _extract_family_and_version(name: str) -> tuple[str, str | None]:
     parts = re.split(r"[.-]", version)
     if len(parts) > 1:
         if tail and tail[0] in ("b", "m", "k", "t") or _RE_PARAM_SCALE_JOIN.match(f"{parts[-1]}{tail}"):
-            version = ".".join(parts[:-1])
+            # 版本号最多两段(major.minor),多出来的段一定属于参数量。
+            # 反例(2026-12-06 实测触发):`qwen3.8-2.4t-a95b` → parts [3,8,2,4],
+            # 只丢末段得到 "3.8.2",凭空造出第 3 代 —— 真正的 qwen3.8 全族被
+            # 判成旧代,连带 qwen3.8-27b 这类能调通的档从目录里消失。
+            version = ".".join(parts[:2]) if len(parts) > 2 else ".".join(parts[:-1])
     # 紧凑版本写法归一(2026-11-21 立):Cursor 上游把 deepseek-v4.1 挂成
     # `deepseek-v41-flash`,`_RE_VERSION` 抓到 "41" 后按字面比较就成了第 41 代 ——
     # 第二趟把同一家族里所有 4.x(含真正的 v4.1)判成 "旧代",实测导致
@@ -572,6 +581,17 @@ def _extract_family_and_version(name: str) -> tuple[str, str | None]:
     # 单位数(`deepseek-v4`)与带点号(`deepseek-v4.1`)写法不受影响。
     if version.isdigit() and len(version) >= 2 and head.lower().endswith("v"):
         version = f"{version[0]}.{version[1:]}"
+    # 产品线独立成族(2026-12-06 立):编码线(codex / code / coder)有独立的
+    # 版本节奏,拿去和对话主线比代次会把仍在服役的编码档误判成旧代。
+    # 实测误伤:gpt-5.1-codex 被 gpt 6.x 压成 legacy、kimi-k2.7-code 被 kimi-k3
+    # 压掉 —— 两者在 Codex 里都实测可调通。
+    # `-max` 不分:**它一直是 `_VARIANTS` 里的档位修饰词**(qwen-max / qwen3.8-max
+    # 属同一支),分族会改写既有口径,而且未观察到 max 线被误退。
+    line = (tail.lstrip("-").split("-")[0] or "").lower()
+    if line == "codex":
+        head = f"{head}-codex"
+    elif line in ("code", "coder"):
+        head = f"{head}-code"
     return (head, version)
 
 
@@ -953,8 +973,11 @@ def annotate_models(
       (vision/reasoning/tools/fim),必须在代次比较之后(依赖终态 model_tier);
       模型条目显式 `capabilities` 预设(同键布尔)优先于名字派生。
 
-    **预设档位优先**:若模型 dict 里已带 `model_tier`(如 `default_models.json`
-    手工标注的兜底主力模型),则保留预设值,不被引擎覆盖。
+    **预设档位优先(仅第一趟)**:若模型 dict 里已带 `model_tier`(如
+    `default_models.json` 手工标注的兜底主力模型),第一趟保留预设值、不被分类
+    引擎覆盖;但第二趟同族代次比较(2026-12-03"最新 + 前一小代")仍然生效 ——
+    同族更老代次的 preset latest 会被压成 standard/legacy。方向只许更严:
+    手工 legacy 可以往下压,preset latest 抬不回代次窗口之外(否则代次档位失灵)。
 
     返回同一 list(原地修改),便于链式调用。
     """

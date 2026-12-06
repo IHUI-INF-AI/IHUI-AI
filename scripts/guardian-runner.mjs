@@ -342,7 +342,7 @@ const checks = [
     id: '11d',
     label: '🚫 分割线违规(divide-y / divide-x)',
     script: 'check-no-divider.mjs',
-    args: [],
+    args: ['--ci'],
     mode: 'blocking',
     stagedTriggers: ['**/*'],
   },
@@ -1292,6 +1292,30 @@ const checks = [
       '       ① 临时/垃圾产物 → 删除,或移入 tmp/ 或 logs/',
       '       ② 合法新增(新配置/新文档/新目录) → 加入 scripts/check-root-dir-clean.mjs 白名单后重新 commit',
       '     白名单四组:ALLOWED_FILES / ALLOWED_DIRS / ALLOWED_HIDDEN_FILES / ALLOWED_HIDDEN_DIRS。',
+      '',
+    ].join('\n'),
+  },
+
+  // --- 337 (2026-12-06 新增,空态 AI 入口覆盖防回退,AGENTS §0b 配套) ---
+  // blocking:apps/web/app/(main) 下含空态文案(暂无/还没有/空空如也/没有找到)的 .tsx
+  //   必须出现 AiAssistButton / AiDiagnosisCard / AiAlert 三者任一;admin 后台表格空态
+  //   与测试夹具走 scripts/data/ai-empty-state-allowlist.json 白名单(逐条带原因)。
+  //   --staged 只判本次带入的(差值棘轮);全量档存量只报数(§12e)。自检 --self-test 6 例。
+  //   立因:2026-12-06 空态 AI 入口 24→0 是人肉成果,无判据则新页面必然腐烂回退。
+  {
+    id: '337',
+    label: '🪄 空态 AI 入口覆盖守门(空态文案必须有 AI 出口)',
+    script: 'check-ai-empty-state-coverage.mjs',
+    args: [],
+    skipEnv: 'HUSKY_SKIP_AI_EMPTY_STATE_GUARD',
+    mode: 'blocking',
+    stagedTriggers: ['apps/web/app/(main)/**'],
+    onFailHint: [
+      '',
+      '  💡 本次提交带入了「空态文案 + 零 AI 出口」的文件(AGENTS §0b)。',
+      '     处置:接 <AiAssistButton ctx={{ channel: ... }} />;',
+      '     若确属噪音场景(后台表格/toast/页头),在 scripts/data/ai-empty-state-allowlist.json',
+      '     登记路径前缀 + 原因后重跑;自检:node scripts/check-ai-empty-state-coverage.mjs --self-test',
       '',
     ].join('\n'),
   },
@@ -3728,6 +3752,8 @@ const checks = [
       'packages/app/src/components/',
       'apps/mobile-rn/src/screens/',
       'apps/miniapp-taro/src/',
+      'apps/web/app/',
+      'apps/web/src/',
       'scripts/check-cross-end-screen-coverage.mjs',
       'scripts/data/cross-end-screen-registry.json',
     ],
@@ -6845,17 +6871,13 @@ const checks = [
   // --- 🧭 跨端路由契约(blocking,932 条 Web 路由逐条归到唯一承载体;真缺口必须为 0)(1 项,blocking)---
   {
     id: '329',
-    label:
-      '🧭 跨端路由契约(blocking,932 条 Web 路由逐条归到唯一承载体;真缺口必须为 0)',
+    label: '🧭 跨端路由契约(blocking,932 条 Web 路由逐条归到唯一承载体;真缺口必须为 0)',
     script: 'check-cross-end-route-contract.mjs',
     args: [],
     mode: 'blocking',
     skipEnv: 'HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT',
     stagedTriggers: ['**/*'],
-    onFailHint: [
-      '',
-      '',
-    ].join('\n'),
+    onFailHint: ['', ''].join('\n'),
   },
 
   // --- info (1 项) ---
@@ -6979,7 +7001,6 @@ const checks = [
       '     应急放行:HUSKY_SKIP_DESKTOP_BROWSER_ACTIONS_PARITY=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
-
 ]
 
 // === push 门检查集(2026-08-31 新增) ===

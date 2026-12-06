@@ -12,7 +12,7 @@ import { Check } from 'lucide-react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 银行卡列表共享屏 — props 注入式跨端组件 */
 export type { BankCardInput, BankCardItem, BankCardScreenProps }
@@ -123,23 +123,28 @@ export function BankCardScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('bankCard.title')}</Text>
-        {onAddCard ? (
-          <TouchableOpacity
-            style={styles.addBtn}
-            onPress={() => (adding ? resetForm() : setAdding(true))}
-            disabled={formBusy}
-            accessibilityRole="button"
-            testID="bank-card-add"
-          >
-            <Text style={styles.addBtnText}>{adding ? t('common.cancel') : t('bankCard.add')}</Text>
-          </TouchableOpacity>
-        ) : null}
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('bankCard.title')}</Text>
+          {onAddCard ? (
+            <TouchableOpacity
+              style={styles.addBtn}
+              onPress={() => (adding ? resetForm() : setAdding(true))}
+              disabled={formBusy}
+              accessibilityRole="button"
+              testID="bank-card-add"
+            >
+              <Text style={styles.addBtnText}>
+                {adding ? t('common.cancel') : t('bankCard.add')}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
+        </GlassPage.Header>
+      }
+    >
       {error ? <Text style={styles.error}>{error}</Text> : null}
       {actionError ? <Text style={styles.error}>{actionError}</Text> : null}
 
@@ -340,20 +345,13 @@ export function BankCardScreen({
           )
         }}
       />
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

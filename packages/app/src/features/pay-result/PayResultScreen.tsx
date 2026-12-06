@@ -18,7 +18,7 @@ import type { TFunction } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 支付结果三态(对齐 miniapp PayStatus) */
 export type PayResultStatus = 'pending' | 'paid' | 'failed'
@@ -81,17 +81,18 @@ export function PayResultScreen({
   }
 
   return (
-    <View style={styles.container}>
-      {/* 顶部导航行(对齐 RN NavBar:返回 + 居中标题) */}
-      <GlassHeader style={styles.header}>
-        <View style={styles.headerRow}>
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {t('payResult.title')}
-          </Text>
+          <Text numberOfLines={1}>{t('payResult.title')}</Text>
           <View style={styles.sidePlaceholder} />
-        </View>
-      </GlassHeader>
+        </GlassPage.Header>
+      }
+    >
+      {/* 顶部导航行(对齐 RN NavBar:返回 + 居中标题) */}
+
       <View style={styles.body}>
         {/* 状态圆标(对齐 miniapp 160rpx 圆角图标位) */}
         <View style={[styles.statusIcon, { backgroundColor: statusBg[status] }]}>
@@ -151,7 +152,7 @@ export function PayResultScreen({
           </Pressable>
         )}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
@@ -166,15 +167,6 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
     },
     /* 顶部导航行(对齐 NavBar:透明底、无下描边 ⇒ 透出 container 页面底色;状态栏区留白) */
-    header: {
-      // 状态栏区留白(对齐共享层 PaymentScreen 头部惯例)
-      paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      height: 44,
-    },
     headerTitle: {
       flex: 1,
       fontSize: rnType.subtitle.size,

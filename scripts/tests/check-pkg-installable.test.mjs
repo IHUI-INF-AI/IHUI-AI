@@ -296,7 +296,8 @@ test('故意做坏:产物运行时 import @ihui/types 而它只在 devDependenci
  */
 test('真实文件锁:sdk 源码头注的文档示例 import 不得被判成裸依赖', () => {
   const real = readFileSync(join(REPO_ROOT, 'packages', 'sdk', 'src', 'client.ts'), 'utf8')
-  assert.match(real, /^\s*\*\s+import \{ createClient \} from '@ihui\/sdk'/m, '示例已不在真实文件里 → 本锁退化为恒真,须重找载体')
+  // 坐标随 SDK 对外发布名走:快照期是 @ihui/sdk,现读为 @ihui-ai/sdk(与 packages/sdk/package.json 的 name 一致)。
+  assert.match(real, /^\s*\*\s+import \{ createClient \} from '@ihui-ai\/sdk'/m, '示例已不在真实文件里 → 本锁退化为恒真,须重找载体')
   assert.deepEqual(src.findBareImportSpecifiers(real), [], '注释里的文档示例不该被算成运行时依赖')
 })
 

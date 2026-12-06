@@ -8,7 +8,7 @@ import {
   SCREEN_STATES_STATE_MIN_HEIGHT_PX,
 } from '@ihui/shared/ui/screen-states-spec'
 
-import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, useMemo, useRef, type ReactNode } from 'react'
 import { Animated, Easing, Pressable, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
@@ -116,6 +116,35 @@ export function ScreenSkeleton({
 
 /* ────────────────────────── 2. 空状态 ────────────────────────── */
 
+/**
+ * 「问 AI」作用域:宿主在共享屏外层包一层 AiAskScope,
+ * 该屏下所有 EmptyState 自动带「问 AI」入口(显式 props 优先于作用域)。
+ * 这样接入新屏只需宿主包一层,不必逐个屏加 props。
+ */
+export interface AiAskScopeValue {
+  /** 按钮文案(宿主传自家词条,如 t('common.askAi')) */
+  label: string
+  onAskAi: () => void
+}
+
+const AiAskContext = createContext<AiAskScopeValue | null>(null)
+
+export function AiAskScope({ value, children }: { value: AiAskScopeValue; children: ReactNode }) {
+  return <AiAskContext.Provider value={value}>{children}</AiAskContext.Provider>
+}
+
+/**
+ * 「问 AI」槽位的统一兜底:宿主包了 AiAskScope 时自动获得入口;
+ * 显式字符串覆盖作用域文案,显式 false 关闭。EmptyState 与 ErrorState 共用。
+ */
+function useAskAiSlot(askAiLabel?: string | false, onAskAi?: () => void) {
+  const scope = useContext(AiAskContext)
+  if (askAiLabel === false) return null
+  const label = askAiLabel ?? scope?.label
+  const handler = onAskAi ?? scope?.onAskAi
+  return label && handler ? { label, handler } : null
+}
+
 export interface EmptyStateProps {
   /** 顶部真图标(ReactNode,建议 lucide-react-native 组件)。与 glyph 二者其一,icon 优先 */
   icon?: ReactNode
@@ -125,6 +154,14 @@ export interface EmptyStateProps {
   desc?: string
   actionLabel?: string
   onAction?: () => void
+  /**
+   * 「问 AI」按钮文案。三态:
+   * - 不传:沿用外层 AiAskScope 作用域(宿主包了就有,没包就没有);
+   * - 传字符串:用调用方给的文案并覆盖作用域;
+   * - 传 false:显式关闭(纯后台表格等确属噪音的场景,需评论写明理由)。
+   */
+  askAiLabel?: string | false
+  onAskAi?: () => void
   colorScheme?: Scheme
   testID?: string
 }
@@ -136,11 +173,14 @@ export function EmptyState({
   desc,
   actionLabel,
   onAction,
+  askAiLabel,
+  onAskAi,
   colorScheme = 'light',
   testID,
 }: EmptyStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const askSlot = useAskAiSlot(askAiLabel, onAskAi)
   return (
     <View style={styles.stateWrap} testID={testID}>
       <View style={styles.stateGlyphCircle}>
@@ -153,6 +193,11 @@ export function EmptyState({
           <Text style={styles.stateBtnText}>{actionLabel}</Text>
         </Tappable>
       ) : null}
+      {askSlot ? (
+        <Tappable style={styles.stateGhostBtn} onPress={askSlot.handler} accessibilityRole="button">
+          <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
+        </Tappable>
+      ) : null}
     </View>
   )
 }
@@ -163,6 +208,9 @@ export interface ErrorStateProps {
   message: string
   onRetry?: () => void
   retryLabel?: string
+  /** 「问 AI」入口:不传走 AiAskScope 作用域,传字符串覆盖,传 false 关闭(错误态比空态更该能问) */
+  askAiLabel?: string | false
+  onAskAi?: () => void
   colorScheme?: Scheme
   testID?: string
 }
@@ -171,11 +219,14 @@ export function ErrorState({
   message,
   onRetry,
   retryLabel = '重试',
+  askAiLabel,
+  onAskAi,
   colorScheme = 'light',
   testID,
 }: ErrorStateProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const askSlot = useAskAiSlot(askAiLabel, onAskAi)
   return (
     <View style={styles.stateWrap} testID={testID}>
       <View style={styles.stateGlyphCircle}>
@@ -185,6 +236,11 @@ export function ErrorState({
       {onRetry ? (
         <Tappable style={styles.stateBtn} onPress={onRetry} accessibilityRole="button">
           <Text style={styles.stateBtnText}>{retryLabel}</Text>
+        </Tappable>
+      ) : null}
+      {askSlot ? (
+        <Tappable style={styles.stateGhostBtn} onPress={askSlot.handler} accessibilityRole="button">
+          <Text style={styles.stateGhostBtnText}>{askSlot.label}</Text>
         </Tappable>
       ) : null}
     </View>
@@ -323,6 +379,20 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
+    },
+    // 「问 AI」次按钮:中性描边、不取墨档(AGENTS §4 描边规则)
+    stateGhostBtn: {
+      marginTop: rnSpacing['xs-loose'],
+      paddingHorizontal: SCREEN_STATES_STATE_BTN_PAD_X_PX,
+      paddingVertical: 9,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.stroke.subtle,
+    },
+    stateGhostBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.medium,
     },
     // 按压卡片
     pressCard: {

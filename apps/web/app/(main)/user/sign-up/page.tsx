@@ -6,12 +6,15 @@
 
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, ClipboardList } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+
+import { SignUpScreen } from '@ihui/rn-app/pilot'
+import type { SignUpRowView, SignUpStatusView } from '@ihui/rn-app/pilot'
+
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { cn } from '@/lib/utils'
-import { BackButton } from '@/components/common'
+import { useTheme } from '@/hooks/use-theme'
 
 interface SignUpItem {
   id: string
@@ -26,12 +29,7 @@ interface SignUpListResponse {
   total?: number
 }
 
-const STATUS_STYLE: Record<string, string> = {
-  draft: 'bg-muted text-muted-foreground',
-  published: 'bg-green-500/10 text-green-600',
-  rejected: 'bg-destructive/10 text-destructive',
-  completed: 'bg-blue-500/10 text-blue-600',
-}
+const KNOWN_STATUS: readonly SignUpStatusView[] = ['draft', 'published', 'rejected', 'completed']
 
 async function fetchSignUps(userId: string): Promise<SignUpItem[]> {
   const r = await fetchApi<SignUpListResponse>(`/api/sign-ups?userId=${userId}`)
@@ -39,12 +37,25 @@ async function fetchSignUps(userId: string): Promise<SignUpItem[]> {
   return r.data?.list ?? []
 }
 
-export default function UserSignUpPage() {
+/**
+ * 我的报名(web 承载器):渲染体复用 SignUpScreen。
+ *
+ * 2026-12-06 收编:共享屏注释本来就写着「承载 web /user/sign-up」,行模型
+ * (targetTitle/typeText/status/statusText/dateText)与 Web 逐字段对应。
+ * 端内保留:登录门、userId 门控查询、locale 日期格式化、状态→四档映射与取词。
+ * 原登记「Web 有报名表单」是把 /member/exam/sign-up 的形态错记到本页。
+ */
+export default function UserSignUpPage(): React.JSX.Element {
+  const tRoot = useTranslations()
   const t = useTranslations('user.sign-up')
   const locale = useLocale()
+  const router = useRouter()
+  const { resolvedTheme } = useTheme()
   const user = useAuthStore((s) => s.user)
+
   // 2026-10-15 登录态门:/api/sign-ups?userId= = 当前用户的报名记录,未就绪/未登录不发注定 401 的查询
   const { allow } = useAuthGate()
+
   const STATUS_LABEL: Record<string, string> = {
     draft: t('statusDraft'),
     published: t('statusPublished'),
@@ -64,55 +75,36 @@ export default function UserSignUpPage() {
     day: '2-digit',
   })
 
-  const items = data ?? []
+  const rows: SignUpRowView[] = (data ?? []).map((s) => {
+    const raw = s.status ?? ''
+    const status = (KNOWN_STATUS as readonly string[]).includes(raw)
+      ? (raw as SignUpStatusView)
+      : 'draft'
+    return {
+      id: s.id,
+      targetTitle: s.targetTitle,
+      typeText: s.targetType ?? '',
+      status,
+      statusText: STATUS_LABEL[raw] ?? raw,
+      dateText: s.createdAt ? dateFmt.format(new Date(s.createdAt)) : '',
+    }
+  })
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
-      {isLoading ? (
-        <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-          {t('loading', { default: '加载中…' })}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-          <ClipboardList className="h-8 w-8 opacity-40" />
-          <p className="text-body">{t('empty')}</p>
-        </div>
-      ) : (
-        <ul className="space-y-3">
-          {items.map((s) => (
-            <li
-              key={s.id}
-              className="rounded-lg border bg-card p-3 transition-colors hover:bg-muted/30"
-            >
-              <div className="flex items-start justify-between gap-3">
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <h3 className="truncate text-body font-semibold">{s.targetTitle}</h3>
-                    {s.status ? (
-                      <span
-                        className={cn(
-                          'shrink-0 rounded-md px-2 py-0.5 text-label',
-                          STATUS_STYLE[s.status] ?? STATUS_STYLE.draft,
-                        )}
-                      >
-                        {STATUS_LABEL[s.status] ?? s.status}
-                      </span>
-                    ) : null}
-                  </div>
-                  <div className="mt-1 flex items-center gap-3 text-label text-muted-foreground">
-                    {s.targetType ? (
-                      <span className="rounded-md bg-muted px-2 py-0.5">{s.targetType}</span>
-                    ) : null}
-                    {s.createdAt ? <span>{dateFmt.format(new Date(s.createdAt))}</span> : null}
-                  </div>
-                </div>
-              </div>
-            </li>
-          ))}
-        </ul>
-      )}
+    <div className="mx-auto w-full max-w-2xl px-2 py-2 min-[640px]:px-4 min-[640px]:py-4">
+      <SignUpScreen
+        t={tRoot}
+        rows={rows}
+        loading={isLoading}
+        error={null}
+        onBack={() => router.back()}
+        labels={{
+          title: t('title'),
+          loading: t('loading', { default: '加载中…' }),
+          empty: t('empty'),
+        }}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

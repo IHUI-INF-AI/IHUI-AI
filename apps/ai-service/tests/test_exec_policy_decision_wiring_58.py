@@ -61,9 +61,13 @@ def test_dangerous_never_yields_allow_never():
         assert meta["decision"] in ("prompt", "forbidden")
 
 
-def test_unknown_policy_value_degrades_to_on_request():
-    meta = _unmatched_command_decision_meta({"unified_exec": "weird"}, "unified_exec")
-    assert meta["approval_policy"] == "on_request"
+def test_unknown_policy_value_is_undetermined_not_faked():
+    """未知档位 → 回执不带策略段(空 dict),不冒充 on_request。
+
+    2026-12 决议:把"没判"折成"按需询问"会让审计把配置错误读成正常默认;
+    拦截行为不变,只是回执少一段元数据。
+    """
+    assert _unmatched_command_decision_meta({"unified_exec": "weird"}, "unified_exec") == {}
 
 
 def test_exception_path_returns_empty(monkeypatch):

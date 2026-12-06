@@ -44,6 +44,7 @@ import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
+import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
   CategoryInlineBar,
@@ -64,7 +65,6 @@ import {
   listConversations,
   resolveFileUrl,
   updateProfile,
-  uploadFileMultipart,
   type AuthUser,
   type ConversationDetail,
   type UserStatistics,
@@ -113,6 +113,7 @@ import {
   LayoutGrid,
   type LucideIcon,
   MessageCircle,
+  MonitorSmartphone,
   MoreHorizontal,
   Music,
   Pause,
@@ -667,7 +668,8 @@ export function ProfileScreen() {
                     ? {
                         id: user.id,
                         nickname: user.nickname || user.username,
-                        avatar: user.avatar ?? null,
+                        // 兼容 Web 端上传的相对地址(/uploads/...),RN Image 必须绝对 URL
+                        avatar: user.avatar ? resolveFileUrl(user.avatar) : null,
                         email: user.email,
                         phone: user.phone,
                       }
@@ -686,35 +688,63 @@ export function ProfileScreen() {
                     : undefined
                 }
                 quickActions={
-                  <View style={styles.quickGrid}>
-                    {quickActions.map((action) => (
-                      <TouchableOpacity
-                        key={action.key}
-                        style={[styles.quickItem, largeText && styles.quickItemLarge]}
-                        activeOpacity={0.7}
-                        onPress={action.onPress}
-                        accessibilityRole="button"
-                        accessibilityLabel={action.label}
-                      >
-                        <View style={styles.quickIcon}>
-                          <action.icon size={18} color={tokens.text.primary} strokeWidth={1.8} />
-                        </View>
-                        <Text style={styles.quickLabel} numberOfLines={2}>
-                          {action.label}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
+                  <View style={styles.quickStack}>
+                    {/* 远程控制电脑：用户卡正下方第一块内容。此前入口埋在 「设置→设备管理」 三层深处，
+                        普通用户找不到；UU 远程这类产品都是一级可见，这里对齐。 */}
                     <TouchableOpacity
-                      style={styles.quickAllRow}
+                      style={styles.remoteCard}
                       activeOpacity={0.7}
-                      onPress={() => rootNav?.navigate('ProfileAllFunctions')}
+                      onPress={() =>
+                        user ? rootNav?.navigate('Remote') : rootNav?.navigate('Login')
+                      }
                       accessibilityRole="button"
-                      accessibilityLabel={t('profile.allFunctions')}
+                      accessibilityLabel="远程控制电脑"
                     >
-                      <LayoutGrid size={17} color={tokens.text.secondary} />
-                      <Text style={styles.quickAllText}>{t('profile.allFunctions')}</Text>
-                      <ChevronRight size={14} color={tokens.text.secondary} />
+                      <View style={styles.remoteIcon}>
+                        <MonitorSmartphone
+                          size={20}
+                          color={tokens.text.primary}
+                          strokeWidth={1.8}
+                        />
+                      </View>
+                      <View style={styles.remoteBody}>
+                        <Text style={styles.remoteTitle}>远程控制电脑</Text>
+                        <Text style={styles.remoteDesc} numberOfLines={1}>
+                          手机接管同账号在线电脑，远程办公、取文件
+                        </Text>
+                      </View>
+                      <ChevronRight size={16} color={tokens.text.secondary} />
                     </TouchableOpacity>
+                    <View style={styles.quickGrid}>
+                      {quickActions.map((action) => (
+                        <TouchableOpacity
+                          key={action.key}
+                          style={[styles.quickItem, largeText && styles.quickItemLarge]}
+                          activeOpacity={0.7}
+                          onPress={action.onPress}
+                          accessibilityRole="button"
+                          accessibilityLabel={action.label}
+                        >
+                          <View style={styles.quickIcon}>
+                            <action.icon size={18} color={tokens.text.primary} strokeWidth={1.8} />
+                          </View>
+                          <Text style={styles.quickLabel} numberOfLines={2}>
+                            {action.label}
+                          </Text>
+                        </TouchableOpacity>
+                      ))}
+                      <TouchableOpacity
+                        style={styles.quickAllRow}
+                        activeOpacity={0.7}
+                        onPress={() => rootNav?.navigate('ProfileAllFunctions')}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('profile.allFunctions')}
+                      >
+                        <LayoutGrid size={17} color={tokens.text.secondary} />
+                        <Text style={styles.quickAllText}>{t('profile.allFunctions')}</Text>
+                        <ChevronRight size={14} color={tokens.text.secondary} />
+                      </TouchableOpacity>
+                    </View>
                   </View>
                 }
                 onLogout={user ? () => void logout() : undefined}
@@ -1053,7 +1083,9 @@ function EditProfileModal({
 
   /**
    * 更换头像 — 相册选图 → 上传文件 → 更新用户 avatar → 刷新全局用户态。
-   * 替代原"头像更换功能开发中"占位,走真实上传链路(uploadFileMultipart + updateProfile)。
+   * 2026-12-06:改用 expo-file-system 的 multipart 上传任务。Expo SDK 54 的
+   * winter fetch 不支持 RN `{ uri }` FormData 分片,直接走 uploadFileMultipart
+   * 会抛 "Unsupported FormDataPart implementation",头像永远传不上去。
    */
   const handlePickAvatar = async () => {
     try {
@@ -1069,7 +1101,7 @@ function EditProfileModal({
 
       setAvatarUpdating(true)
       setAvatarHint(t('profile.avatarUploading'))
-      const uploadRes = await uploadFileMultipart({
+      const uploadRes = await uploadFileWithProgress({
         uri: asset.uri,
         type: asset.mimeType ?? 'image/jpeg',
         name: asset.fileName ?? `avatar_${Date.now()}.jpg`,
@@ -2292,6 +2324,42 @@ const styles = StyleSheet.create({
     color: tokens.brand.ctaForeground,
   },
   /** 首屏快捷入口:4 列 2 行装下 8 个高频入口,底部再给「全部功能」一条整行入口 */
+  quickStack: {
+    gap: rpx(12),
+  },
+  /** 远程控制一级入口卡：用户卡正下方第一块，不再藏进设置三层 */
+  remoteCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(14),
+    paddingHorizontal: rpx(20),
+    paddingVertical: rpx(18),
+    borderRadius: rnRadius.lg,
+    borderWidth: 1,
+    borderColor: tokens.border.light,
+    backgroundColor: tokens.surface.card,
+  },
+  remoteIcon: {
+    width: rpx(72),
+    height: rpx(72),
+    borderRadius: rnRadius.lg,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: tokens.surface.muted,
+  },
+  remoteBody: {
+    flex: 1,
+    gap: rpx(4),
+  },
+  remoteTitle: {
+    fontSize: rnType.strong.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  remoteDesc: {
+    fontSize: rnType.bodySm.size,
+    color: tokens.text.secondary,
+  },
   quickGrid: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -236,7 +236,7 @@ export function VoucherOpsTab({ ledgers }: { ledgers: FinLedger[] }) {
                 </thead>
                 <tbody>
                   {vouchers.map((v) => (
-                    <tr key={v.id} className="border-t border-stroke-subtle">
+                    <tr key={v.id} className="even:bg-muted/30">
                       <td className={td}>
                         {v.status !== 'posted' && (
                           <input

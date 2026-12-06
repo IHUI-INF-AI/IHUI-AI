@@ -25,6 +25,7 @@ import { mkdirSync } from 'node:fs'
 import { registerRoutes } from './routes/index.js'
 import { agentRegistryRoutes } from './routes/agent-registry.js'
 import { agentRegistryInternalRoutes } from './routes/agent-registry-internal.js'
+import { workspaceAgentsInternalRoutes } from './routes/workspace-agents-internal.js'
 import { livenessRoutes } from './routes/liveness.js'
 import { relayDiagnosticsRoutes } from './routes/admin/relay-diagnostics.js'
 import { systemUpdateCheckRoutes } from './routes/admin/update-check.js'
@@ -474,6 +475,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   // 那个巨型清单；前缀与 01 §4.1 固定契约一致。
   server.register(agentRegistryRoutes, { prefix: '/api/agent-registry' })
   server.register(agentRegistryInternalRoutes, { prefix: '/api/internal/agent-registry' })
+  server.register(workspaceAgentsInternalRoutes, { prefix: '/api/internal/workspace-agents' })
 
   // 根路径健康检查(兼容 CI e2e.yml 的 curl localhost:8802/health 与 k8s/dns 存活探针)
   // 完整就绪探针走 /api/health/ready(DB/Redis/AI service 三项连通性)

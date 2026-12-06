@@ -54,7 +54,7 @@ const held = (pid = 4242) => ({
 
 test('① 首枚直接到位:acquired + release 在位 + 只调用一次', () => {
   const { calls, acquireOnce } = scriptOutcomes([ok])
-  const r = acquireLandLock({ dir: '/tmp/x.lock', acquireOnce, sleep: () => {} })
+  const r = acquireLandLock({ dir: '/tmp/x.lock', ensureParent: () => {}, acquireOnce, sleep: () => {} })
   assert.equal(r.acquired, true, JSON.stringify(r))
   assert.equal(r.kind, 'acquired')
   assert.equal(typeof r.release, 'function')
@@ -67,6 +67,7 @@ test('② 别人持有 ⇒ 排队等到为止(等得到就做成,不是见锁就
   const slept = []
   const r = acquireLandLock({
     dir: '/tmp/x.lock',
+    ensureParent: () => {},
     waitMs: 60_000,
     pollMs: 1_500,
     acquireOnce,
@@ -88,6 +89,7 @@ test('③ 等满上限 ⇒ 未判定形态,且跳过者拿不到 release(删不�
   const { calls, acquireOnce } = scriptOutcomes([held(), held(), held(), held()])
   const r = acquireLandLock({
     dir: '/tmp/x.lock',
+    ensureParent: () => {},
     waitMs: 3_000,
     pollMs: 1_000,
     acquireOnce,
@@ -106,7 +108,7 @@ test('③ 等满上限 ⇒ 未判定形态,且跳过者拿不到 release(删不�
 
 test('④ waitMs=0 ⇒ 一枚都不等,首次持有即终局(上限可以合法地是"立刻放弃")', () => {
   const { calls, acquireOnce } = scriptOutcomes([held()])
-  const r = acquireLandLock({ dir: '/tmp/x.lock', waitMs: 0, acquireOnce, sleep: () => {} })
+  const r = acquireLandLock({ dir: '/tmp/x.lock', ensureParent: () => {}, waitMs: 0, acquireOnce, sleep: () => {} })
   assert.equal(r.acquired, false)
   assert.equal(r.timedOut, true)
   assert.equal(calls.length, 1)
@@ -118,7 +120,7 @@ test('⑤ error / undetermined 一律不等:把"没判"读成"无锁"是最坏�
       { acquired: false, kind, why: `${kind} 形态`, holder: null, release: null },
       ok,
     ])
-    const r = acquireLandLock({ dir: '/tmp/x.lock', waitMs: 60_000, acquireOnce, sleep: () => {} })
+    const r = acquireLandLock({ dir: '/tmp/x.lock', ensureParent: () => {}, waitMs: 60_000, acquireOnce, sleep: () => {} })
     assert.equal(r.acquired, false, `${kind} 不得被当无锁继续`)
     assert.equal(r.kind, kind, `${kind} 必须原样上报,不得折成 skipped-held`)
     assert.equal(r.timedOut, false, `${kind} 不是"等满",是"根本不该等"`)
@@ -130,6 +132,7 @@ test('⑥ 注入出口返回形状不成立 ⇒ 落未判定并点名,不抛穿�
   for (const bad of [null, undefined, 'x', {}, { acquired: 'yes' }]) {
     const r = acquireLandLock({
       dir: '/tmp/x.lock',
+      ensureParent: () => {},
       waitMs: 0,
       acquireOnce: () => bad,
       sleep: () => {},
@@ -147,6 +150,7 @@ test('⑥ 注入出口返回形状不成立 ⇒ 落未判定并点名,不抛穿�
 test('⑦ 同进程重入按到位处理(它本就在临界区里,不是抢锁失败)', () => {
   const r = acquireLandLock({
     dir: '/tmp/x.lock',
+    ensureParent: () => {},
     acquireOnce: () => ({ ...ok, kind: 'reentrant' }),
     sleep: () => {},
   })

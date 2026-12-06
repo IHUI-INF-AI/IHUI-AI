@@ -20,6 +20,7 @@ import type { TFunction } from '@ihui/types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { Tappable } from '@ihui/ui-native'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * SelfMediaScreen 自媒体助手(共享层)
@@ -119,15 +120,18 @@ export function SelfMediaScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <Header
-        title={t('selfMedia.title')}
-        onBack={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        styles={styles}
-      />
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <Header
+          title={t('selfMedia.title')}
+          onBack={onBack}
+          label={t('common.back')}
+          colorScheme={colorScheme}
+          styles={styles}
+        />
+      }
+    >
       {/* tab 切换 */}
       <View style={styles.tabRow}>
         {(['skills', 'records'] as const).map((key) => {
@@ -317,7 +321,7 @@ export function SelfMediaScreen({
           </View>
         )}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
@@ -337,13 +341,11 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
+      <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </View>
+    </GlassPage.Header>
   )
 }
 

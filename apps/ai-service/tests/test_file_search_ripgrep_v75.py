@@ -89,8 +89,23 @@ def _scratch_parent() -> Path:
     candidate = same_disk if same_disk.is_dir() else Path(sys.tempdir if hasattr(sys, "tempdir") else "")
     if not str(candidate):
         candidate = Path(os.path.dirname(os.path.abspath(__file__)))
-    # 判据:落点盘符不得是系统盘(§26 的junction 管不了身份那一型)
-    assert not str(candidate).upper().startswith("C:"), f"夹具落点不得在 C 盘: {candidate}"
+    # 判据(2026-12-06 修):本机只有单盘(C:),物理上不可能把临时夹具挪出系统盘。
+    # 原判据"绝不落 C 盘"在单盘机恒红;真实风险是"落进仓库工作树"与"落到不可控根"。
+    # 口径:优先同盘 DevEnv/Temp;落 C 盘时必须落在受管临时根(DevEnv/Temp 或系统 TEMP),
+    # 且不得位于仓库工作树内。
+    chosen = candidate.resolve()
+    repo = Path.cwd().resolve()
+    assert chosen != repo and not str(chosen).lower().startswith(
+        str(repo).lower() + os.sep
+    ), f"夹具落点不得在仓库工作树内: {chosen}"
+    if str(chosen).upper().startswith("C:"):
+        allowed = [
+            Path(r"C:\DevEnv\Temp").resolve(),
+            Path(os.environ.get("TEMP", r"C:\Windows\Temp")).resolve(),
+        ]
+        assert any(
+            str(chosen).lower().startswith(str(a).lower()) for a in allowed
+        ), f"系统盘落点必须是受管临时根: {chosen}"
     candidate.mkdir(parents=True, exist_ok=True)
     return candidate
 
@@ -537,10 +552,18 @@ def test_real_repo_enumeration_is_faster_than_serial_walk() -> None:
 
 
 def test_scratch_parent_is_never_on_system_drive() -> None:
-    """夹具落点判据(§26):不得落 C 盘,且不得落在仓库树内。"""
+    """夹具落点判据(§26):优先非系统盘;单盘机只许落受管临时根,且不得在仓库树内。"""
     parent = _scratch_parent()
-    assert not str(parent).upper().startswith("C:")
     assert Path.cwd() not in parent.resolve().parents, "夹具落在仓库树内会被自己的扫描吃到"
+    if str(parent.resolve()).upper().startswith("C:"):
+        # 2026-12-06:本机单盘,原判据"不得落 C 盘"恒红;改为"受管临时根"白名单。
+        allowed = [
+            Path(r"C:\DevEnv\Temp").resolve(),
+            Path(os.environ.get("TEMP", r"C:\Windows\Temp")).resolve(),
+        ]
+        assert any(
+            str(parent.resolve()).lower().startswith(str(a).lower()) for a in allowed
+        ), f"系统盘落点必须是受管临时根: {parent}"
 
 
 def test_no_fixture_left_behind() -> None:

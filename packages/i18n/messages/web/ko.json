@@ -18531,7 +18531,10 @@
     "search": "강사 검색",
     "subtitle": "포괄적인의개발문서및API참조",
     "title": "강사관리",
-    "viewDetail": "View상세"
+    "viewDetail": "View상세",
+    "liveNow": "라이브 중",
+    "unknownLecturer": "알 수 없는 강사",
+    "viewCount": "{count}회 시청"
   },
   "live": {
     "allCategories": "All categories",
@@ -30543,9 +30546,10 @@
   },
   "connectivity": {
     "hostLocalAvailable": "로컬 서비스 사용 가능",
-    "deviceOffline": "기기 오프라인",
-    "slow": "네트워크가 느림",
-    "unconfirmed": "확인되지 않음"
+    "deviceOffline": "네트워크가 끊겼습니다. 일부 기능을 사용할 수 없습니다.",
+    "slow": "네트워크가 느립니다. 응답이 지연될 수 있습니다.",
+    "serverUnreachable": "현재 서버에 연결할 수 없습니다. 네트워크는 정상입니다.",
+    "probeUnavailable": "현재 네트워크 상태를 확인할 수 없습니다."
   },
   "artifacts": {
     "countSummary": "읽어들이기 {loaded}/{total}",
@@ -32978,7 +32982,10 @@
       "searchEmpty": "일치하는 결과가 없습니다. 다른 검색어를 시도해 보세요",
       "uploadFailed": "파일 업로드에 실패했습니다. 용량 초과 또는 네트워크 중단일 수 있습니다",
       "listServiceError": "목록을 불러오지 못했습니다. 일시적인 서비스 문제일 수 있습니다",
-      "genericUnknown": "예기치 않은 문제가 발생했습니다"
+      "genericUnknown": "예기치 않은 문제가 발생했습니다",
+      "loginSessionExpired": "로그인 세션이 만료되었습니다. 다시 로그인해 주세요",
+      "uploadTooLarge": "파일 크기가 제한을 초과했습니다",
+      "listEmptyFiltered": "현재 필터 조건이 너무 좁아 일치하는 내용이 없습니다"
     },
     "step": {
       "relogin": "다시 로그인",
@@ -32991,7 +32998,9 @@
       "repurchase": "다시 결제하기",
       "shortenQuery": "검색어를 짧고 간단하게",
       "browse": "추천 콘텐츠 둘러보기",
-      "checkFileSize": "파일 크기가 제한을 초과했는지 확인"
+      "checkFileSize": "파일 크기가 제한을 초과했는지 확인",
+      "compressFile": "파일을 압축하거나 잘라낸 후 다시 시도하세요",
+      "clearFilter": "필터를 지우고 전체 내용을 확인하세요"
     },
     "planRun": "복구 계획 실행",
     "planConfirmTitle": "복구 계획 실행 확인",
@@ -33002,7 +33011,8 @@
     "planDone": "완료",
     "planRolledBack": "롤백됨",
     "planRollbackFailed": "롤백 실패",
-    "planClose": "닫기"
+    "planClose": "닫기",
+    "stuckTitle": "{seconds}초가 지나도 아직 로드되지 않았습니다"
   },
   "plazaMarket": {
     "detailTitle": "요구사항 상세",
@@ -33028,5 +33038,76 @@
     "trackDesign": "디자인",
     "trackMarket": "마케팅",
     "trackOperation": "운영"
+  },
+  "myResourcesPage": {
+    "title": "내 리소스",
+    "subtitle": "내가 업로드한 리소스",
+    "statusPending": "심사 대기",
+    "statusPublished": "게시됨",
+    "statusOffline": "내려됨",
+    "statusRejected": "반려됨"
+  },
+  "myCommentsPage": {
+    "title": "내 댓글",
+    "subtitle": "내가 작성한 댓글과 대상",
+    "targetLabel": "대상",
+    "typeArticle": "기사",
+    "typeNews": "뉴스",
+    "typeResource": "리소스",
+    "typeLesson": "레슨",
+    "typeAsk": "Q&A"
+  },
+  "myLessonsPage": {
+    "title": "내 코스",
+    "statusInProgress": "학습 중",
+    "statusCompleted": "완료",
+    "statusRefunded": "환불됨",
+    "progressLabel": "학습 진행률 {value}%"
+  },
+  "studentPage": {
+    "retry": "재시도",
+    "empty": "데이터가 없습니다",
+    "delete": "삭제",
+    "prev": "이전",
+    "next": "다음",
+    "pageInfo": "{page} / {total} 페이지"
+  },
+  "invitationsPage": {
+    "title": "AI인마음페이스테스트",
+    "subtitle": "포괄적인의개발문서및API참조",
+    "generate": "생성동영상",
+    "myCodes": "내 초대 코드",
+    "invitees": "초대한 사용자",
+    "loading": "로딩 중...",
+    "emptyCodes": "초대 코드가 없습니다. 우측 상단을 클릭하여 생성",
+    "emptyInvitees": "초대한 사용자가 없습니다",
+    "user": "사용자",
+    "registeredAt": "가입시간",
+    "reward": "보상",
+    "rewardValue": "초대자 +{inviter} / 피초대자 +{invitee} 포인트",
+    "expiresAt": "만료일",
+    "copy": "복사",
+    "copied": "복사됨",
+    "statusUnused": "활성",
+    "statusUsed": "사용됨",
+    "statusExpired": "만료됨",
+    "back": "뒤로",
+    "loginRequired": "먼저 로그인하세요",
+    "error": "로드 실패"
+  },
+  "learnHomework": {
+    "title": "강의 과제",
+    "empty": "과제가 없습니다",
+    "noDeadline": "마감 없음",
+    "expired": "마감됨",
+    "submitted": "제출됨",
+    "notSubmitted": "미제출",
+    "answerAction": "답변하기",
+    "answerLabel": "내 답변",
+    "answerPlaceholder": "답변 또는 첨부 링크를 입력하세요",
+    "submit": "제출",
+    "submitFailed": "제출 실패",
+    "urlRequired": "답변 링크를 입력하세요",
+    "deadlineLabel": "마감 {deadline}"
   }
 }

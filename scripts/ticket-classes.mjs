@@ -23,9 +23,19 @@
  *   node scripts/ticket-classes.mjs --set O41 --classes 文档 --note "验收口径模板"
  *   node scripts/ticket-classes.mjs --set 61789875cdb0f92e --classes 文档,测试
  *   node scripts/ticket-classes.mjs --check          # 校验台账:键在册、类在档
+ *   node scripts/ticket-classes.mjs --prune [--apply] # 死链退场(票已结清删除)
  *   node scripts/ticket-classes.mjs --self-test      # 离线自检(临时目录,不碰真台账)
  */
-import { readFileSync, appendFileSync, existsSync, mkdtempSync, writeFileSync, rmSync } from 'node:fs'
+import {
+  readFileSync,
+  appendFileSync,
+  existsSync,
+  mkdtempSync,
+  writeFileSync,
+  rmSync,
+  copyFileSync,
+  mkdirSync,
+} from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
@@ -102,7 +112,8 @@ function parseClasses(arg) {
 function assertClassesAllowed(classes, allowed) {
   if (!classes.length) throw new Error('classes 为空')
   const bad = classes.filter((c) => !allowed.includes(c))
-  if (bad.length) throw new Error(`不在 gates.ticketWhitelist 档位:${bad.join(', ')};可用:${allowed.join(', ')}`)
+  if (bad.length)
+    throw new Error(`不在 gates.ticketWhitelist 档位:${bad.join(', ')};可用:${allowed.join(', ')}`)
   return classes
 }
 
@@ -129,7 +140,11 @@ function cmdSet(argv) {
       : ''
   const noteEq = argv.find((a) => a.startsWith('--note='))
   const noteNext = argv.indexOf('--note')
-  const noteArg = noteEq ? noteEq.slice('--note='.length) : noteNext >= 0 ? argv[noteNext + 1] || '' : ''
+  const noteArg = noteEq
+    ? noteEq.slice('--note='.length)
+    : noteNext >= 0
+      ? argv[noteNext + 1] || ''
+      : ''
   if (!classesArg) throw new Error('--set 需要 --classes=文档,测试')
   const classes = assertClassesAllowed(parseClasses(classesArg), allowedClasses())
 
@@ -184,11 +199,15 @@ function cmdSelfTest() {
 
     // 用例1(正常):档位内类词原样返回、parseClasses 去空白丢弃空项
     assertSelf(
-      JSON.stringify(assertClassesAllowed(['文档', '测试'], allowed)) === JSON.stringify(['文档', '测试']),
-      '正常档位类词应原样返回'
+      JSON.stringify(assertClassesAllowed(['文档', '测试'], allowed)) ===
+        JSON.stringify(['文档', '测试']),
+      '正常档位类词应原样返回',
     )
     const parsed = parseClasses(' 文档 , 测试 ,')
-    assertSelf(parsed.length === 2 && parsed[0] === '文档' && parsed[1] === '测试', 'parseClasses 应去空白且丢弃空项')
+    assertSelf(
+      parsed.length === 2 && parsed[0] === '文档' && parsed[1] === '测试',
+      'parseClasses 应去空白且丢弃空项',
+    )
     passed++
 
     // 用例2(拒绝):档位外类词抛错、空 classes 抛错
@@ -254,7 +273,6 @@ function cmdSelfTest() {
     const badCmd = spawnSync(process.execPath, [selfPath, '--no-such-flag'], {
       encoding: 'utf8',
       env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
-      windowsHide: true,
     })
     assertSelf(badCmd.status !== 0, `未知子命令退出码应非 0,实际 ${badCmd.status}`)
     passed++
@@ -263,14 +281,16 @@ function cmdSelfTest() {
     const noClasses = spawnSync(process.execPath, [selfPath, '--set', 'O9999'], {
       encoding: 'utf8',
       env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' },
-      windowsHide: true,
     })
     assertSelf(noClasses.status !== 0, `--set 缺 --classes 退出码应非 0,实际 ${noClasses.status}`)
     passed++
 
     // 用例8(正常/幂等):16 位票键短路 resolveKey、不读 PROJECT_PLAN;空台账折叠为零张
     const hex = resolveKey('61789875cdb0f92e')
-    assertSelf(hex.key === '61789875cdb0f92e' && hex.id === null, '16 位票键应原样返回且 id 为 null')
+    assertSelf(
+      hex.key === '61789875cdb0f92e' && hex.id === null,
+      '16 位票键应原样返回且 id 为 null',
+    )
     assertSelf(lastWins(readLedger(join(dir, 'nope.jsonl'))).size === 0, '不存在的台账应折叠为空')
     passed++
 
@@ -281,13 +301,76 @@ function cmdSelfTest() {
   }
 }
 
+/**
+ * --prune:把指向「PROJECT_PLAN 里已不存在」的记录从台账里摘掉(2026-12-06 补)。
+ *
+ * 立因:台账沿用「追加写、不改旧行」,但票按「结清即删」从 PROJECT_PLAN 摘除后,
+ * 旧记录永远停在 --check 的「没有这张未完成票」上(实测 5 条,票 12-03/12-04
+ * 早已完成)。本档是死链退场的唯一出口:干跑只报数,`--apply` 才重写台账,
+ * 写前整份备份到 .ihui-agent/backups/ticket-classes/,回读断言「被摘的键全部
+ * 消失 ∧ 保留条数一致」,任一不成立 exit 2 并点名备份路径。
+ */
+function cmdPrune(argv) {
+  const apply = argv.includes('--apply')
+  const rows = readLedger()
+  const latest = lastWins(rows)
+  const dead = []
+  for (const r of latest.values()) {
+    if (r.id && !planRowOf(r.id)) dead.push(r)
+  }
+  if (!dead.length) {
+    console.log('台账无死链,无需清理')
+    return 0
+  }
+  for (const r of dead) {
+    console.log(
+      `${apply ? '✂' : '·'} ${r.id} ${r.key}: ${(r.classes || []).join(',')} — ${r.note ?? ''}`,
+    )
+  }
+  console.log(`死链 ${dead.length} 条${apply ? '' : '(干跑,加 --apply 才落盘)'}`)
+  if (!apply) return 0
+
+  const deadKeys = new Set(dead.map((r) => r.key))
+  const keep = [...latest.values()].filter((r) => !deadKeys.has(r.key))
+
+  const stamp = new Date().toISOString().replace(/[:.]/g, '-')
+  const backupDir = join(ROOT, '.ihui-agent', 'backups', 'ticket-classes')
+  mkdirSync(backupDir, { recursive: true })
+  const backupFile = join(backupDir, `ticket-classes-${stamp}.jsonl`)
+  copyFileSync(LEDGER, backupFile)
+
+  writeFileSync(
+    LEDGER,
+    keep.map((r) => JSON.stringify(r)).join('\n') + (keep.length ? '\n' : ''),
+    'utf8',
+  )
+
+  const reread = readLedger()
+  const stillDead = reread.filter((r) => deadKeys.has(r.key))
+  if (stillDead.length) {
+    console.error(`✗ 回读断言失败:死链仍有 ${stillDead.length} 条;写前备份 ${backupFile}`)
+    return 2
+  }
+  if (reread.length !== keep.length) {
+    console.error(
+      `✗ 回读断言失败:保留 ${keep.length} 条、回读 ${reread.length} 条;写前备份 ${backupFile}`,
+    )
+    return 2
+  }
+  console.log(`✅ 已摘 ${dead.length} 条死链,保留 ${keep.length} 张票;写前备份 ${backupFile}`)
+  return 0
+}
+
 function main() {
   const argv = process.argv.slice(2)
   if (argv[0] === '--list') return cmdList()
   if (argv[0] === '--check') return cmdCheck()
   if (argv[0] === '--set') return cmdSet(argv.slice(1))
+  if (argv[0] === '--prune') return cmdPrune(argv.slice(1))
   if (argv[0] === '--self-test') return cmdSelfTest()
-  console.log('用法: --list | --set <票号|票键> --classes=a,b [--note=…] | --check | --self-test')
+  console.log(
+    '用法: --list | --set <票号|票键> --classes=a,b [--note=…] | --check | --prune [--apply] | --self-test',
+  )
   return 2
 }
 

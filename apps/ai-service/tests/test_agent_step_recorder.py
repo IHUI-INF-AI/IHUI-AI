@@ -334,8 +334,15 @@ async def test_loop_parallel_record_steps(tmp_path):
 
     tools = [await mk("a"), await mk("b")]
 
+    # 2026-12-06:原判据是 len(messages)<=3,而系统提示/工具 schema 现在一开场就
+    # 注入 7 条消息,首轮 messages=8 直接落进 else 分支 ⇒ 工具从未发起,
+    # tool_steps 恒空(用例静默失去被测行为)。改按调用次序判,与本文件其余用例同型。
+    call_count = 0
+
     async def mock_llm(messages, tools, tool_choice=None):
-        if len(messages) <= 3:
+        nonlocal call_count
+        call_count += 1
+        if call_count == 1:
             return {
                 "content": "do both",
                 "tool_calls": [

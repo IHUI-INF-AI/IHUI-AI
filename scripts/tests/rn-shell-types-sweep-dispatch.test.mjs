@@ -59,9 +59,9 @@ const STALE_LINE =
 const SYNCED_LINE =
   '[gen-rn-shell-types] 面=head 覆盖面说明符 206 个 / declare 块 206 段 / 未判定 0 条 / 派生件与源一致\n'
 
-test('T1 契约落后且写回 ⇒ 绿行点名读数', () => {
+test('T1 契约落后且写回 ⇒ 绿行点名读数', async () => {
   const { logs, logger } = logsOf()
-  const r = sweepRnShellTypes({ ...fixture(), logger, runner: runnerOf(STALE_LINE) })
+  const r = await sweepRnShellTypes({ ...fixture(), logger, runner: runnerOf(STALE_LINE) })
   assert.equal(r.ran, true)
   assert.equal(r.ok, true)
   assert.equal(r.state, 'stale')
@@ -75,9 +75,9 @@ test('T1 契约落后且写回 ⇒ 绿行点名读数', () => {
   assert.doesNotMatch(line, /⚠️/)
 })
 
-test('T1b 落后但未写回 ⇒ 读数分得开(不能把"拒写/失败"读成"已同步")', () => {
+test('T1b 落后但未写回 ⇒ 读数分得开(不能把"拒写/失败"读成"已同步")', async () => {
   const { logs, logger } = logsOf()
-  const r = sweepRnShellTypes({
+  const r = await sweepRnShellTypes({
     ...fixture(),
     logger,
     runner: runnerOf(STALE_LINE.replace(/✅ 已写回[^\n]*\n/, '')),
@@ -90,9 +90,9 @@ test('T1b 落后但未写回 ⇒ 读数分得开(不能把"拒写/失败"读成"
   )
 })
 
-test('T1c 未判定条数 >0 ⇒ 读数点名枚数(上游壳自身有问题,本腿只报不裁)', () => {
+test('T1c 未判定条数 >0 ⇒ 读数点名枚数(上游壳自身有问题,本腿只报不裁)', async () => {
   const { logger, logs } = logsOf()
-  const r = sweepRnShellTypes({
+  const r = await sweepRnShellTypes({
     ...fixture(),
     logger,
     runner: runnerOf(
@@ -106,9 +106,9 @@ test('T1c 未判定条数 >0 ⇒ 读数点名枚数(上游壳自身有问题,本
   )
 })
 
-test('T2 契约与源一致 ⇒ ok 且仍打读数(区分"没活"与"没跑")', () => {
+test('T2 契约与源一致 ⇒ ok 且仍打读数(区分"没活"与"没跑")', async () => {
   const { logs, logger } = logsOf()
-  const r = sweepRnShellTypes({ ...fixture(), logger, runner: runnerOf(SYNCED_LINE) })
+  const r = await sweepRnShellTypes({ ...fixture(), logger, runner: runnerOf(SYNCED_LINE) })
   assert.equal(r.ok, true)
   assert.equal(r.state, 'in-sync')
   assert.equal(r.wrote, 0)
@@ -118,9 +118,9 @@ test('T2 契约与源一致 ⇒ ok 且仍打读数(区分"没活"与"没跑")', 
   )
 })
 
-test('T3 结论行取不到 ⇒ 未判定,不折成"契约已同步"(§0.3)', () => {
+test('T3 结论行取不到 ⇒ 未判定,不折成"契约已同步"(§0.3)', async () => {
   const { logs, logger } = logsOf()
-  const r = sweepRnShellTypes({ ...fixture(), logger, runner: runnerOf('') })
+  const r = await sweepRnShellTypes({ ...fixture(), logger, runner: runnerOf('') })
   assert.equal(r.ran, true)
   assert.equal(r.ok, false)
   assert.equal(r.state, 'undetermined')
@@ -130,9 +130,9 @@ test('T3 结论行取不到 ⇒ 未判定,不折成"契约已同步"(§0.3)', ()
   )
 })
 
-test('T3b 子进程被超时掐死 ⇒ 点名 signal 而不是"结论解析不出"', () => {
+test('T3b 子进程被超时掐死 ⇒ 点名 signal 而不是"结论解析不出"', async () => {
   const { logs, logger } = logsOf()
-  const r = sweepRnShellTypes({
+  const r = await sweepRnShellTypes({
     ...fixture(),
     logger,
     runner: () => ({ status: null, signal: 'SIGTERM', stdout: '', stderr: '' }),
@@ -144,25 +144,25 @@ test('T3b 子进程被超时掐死 ⇒ 点名 signal 而不是"结论解析不�
   )
 })
 
-test('T4 节流窗口内不派生第二次,过窗放行', () => {
+test('T4 节流窗口内不派生第二次,过窗放行', async () => {
   const f = fixture()
   let calls = 0
   const counting = () => {
     calls += 1
     return { status: 0, stdout: SYNCED_LINE, stderr: '' }
   }
-  sweepRnShellTypes({ ...f, logger: () => {}, runner: counting, now: 1_000_000 })
-  sweepRnShellTypes({ ...f, logger: () => {}, runner: counting, now: 1_000_000 + 60_000 })
+  await sweepRnShellTypes({ ...f, logger: () => {}, runner: counting, now: 1_000_000 })
+  await sweepRnShellTypes({ ...f, logger: () => {}, runner: counting, now: 1_000_000 + 60_000 })
   assert.equal(calls, 1, '30 分钟节流:一小时内第二次调用不得真派生')
-  sweepRnShellTypes({ ...f, logger: () => {}, runner: counting, now: 1_000_000 + 31 * 60_000 })
+  await sweepRnShellTypes({ ...f, logger: () => {}, runner: counting, now: 1_000_000 + 31 * 60_000 })
   assert.equal(calls, 2, '过窗必须放行 —— 节流写死不动就等于这条腿停摆')
 })
 
 test('T5 装车锁:定义在 HEAD 面、两处执行体都挂、挨同族腿派、节拍可 env 覆盖', () => {
   const src = headSrc('scripts/git-guardian.mjs')
-  assert.match(src, /export function sweepRnShellTypes\(/, '函数必须已定义')
-  const mainCall = /if \(!CHECK_ONLY\) sweepRnShellTypes\(\)/
-  const daemonCall = /\n\s+sweepRnShellTypes\(\)/
+  assert.match(src, /export (?:async )?function sweepRnShellTypes\(/, '函数必须已定义(现读为 async)')
+  const mainCall = /if \(!CHECK_ONLY\) await sweepRnShellTypes\(\)/
+  const daemonCall = /\n\s+await sweepRnShellTypes\(\)/
   assert.match(src, mainCall, 'main 健康轮次里必须有调用')
   assert.match(src, daemonCall, 'daemon tick 里必须有调用')
   assert.equal(
@@ -186,7 +186,7 @@ test('T6 被量着锁:节流戳必须落在 A8 黑腿探测器的候选集里且
   // 本仓 74 枚跨端族旧戳就是这种形态(它们不在 A8 射程)—— 新腿不得再复刻这一格。
   const src = headSrc('scripts/git-guardian.mjs')
   const tick = /tickFile = join\(dirname\(LOG\), '([^']+)'\)/.exec(
-    src.slice(src.search(/export function sweepRnShellTypes\(/)),
+    src.slice(src.search(/export (?:async )?function sweepRnShellTypes\(/)),
   )
   assert.ok(tick, '本腿必须自带节流戳默认值(与同族腿同形态)')
   assert.match(

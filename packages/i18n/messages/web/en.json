@@ -18501,7 +18501,10 @@
     "search": "Search lecturers",
     "subtitle": "Expert instructors, professional guidance",
     "title": "Lecturers",
-    "viewDetail": "View Details"
+    "viewDetail": "View Details",
+    "liveNow": "LIVE",
+    "unknownLecturer": "Unknown lecturer",
+    "viewCount": "{count} views"
   },
   "live": {
     "allCategories": "All Categories",
@@ -30723,9 +30726,10 @@
   },
   "connectivity": {
     "hostLocalAvailable": "Local service available",
-    "deviceOffline": "Device offline",
-    "slow": "Slow network",
-    "unconfirmed": "Unconfirmed"
+    "deviceOffline": "Network disconnected. Some features are unavailable.",
+    "slow": "Network is slow; responses may be delayed.",
+    "serverUnreachable": "Can't reach the server right now — your network looks fine.",
+    "probeUnavailable": "Can't confirm network status right now."
   },
   "artifacts": {
     "countSummary": "{loaded} of {total} loaded",
@@ -32978,7 +32982,10 @@
       "searchEmpty": "No matching results; try different keywords",
       "uploadFailed": "The upload failed, possibly a size limit or network interruption",
       "listServiceError": "The list failed to load, possibly a temporary service hiccup",
-      "genericUnknown": "An unexpected problem occurred"
+      "genericUnknown": "An unexpected problem occurred",
+      "loginSessionExpired": "Your login session has expired; please sign in again",
+      "uploadTooLarge": "The file exceeds the size limit",
+      "listEmptyFiltered": "The current filters are too narrow and matched nothing"
     },
     "step": {
       "relogin": "Sign in again",
@@ -32991,7 +32998,9 @@
       "repurchase": "Start the payment again",
       "shortenQuery": "Shorten or simplify your keywords",
       "browse": "Browse recommended content",
-      "checkFileSize": "Check whether the file exceeds the size limit"
+      "checkFileSize": "Check whether the file exceeds the size limit",
+      "compressFile": "Compress or crop the file and try again",
+      "clearFilter": "Clear the filters to see everything"
     },
     "planRun": "Run repair plan",
     "planConfirmTitle": "Confirm repair plan",
@@ -33002,7 +33011,8 @@
     "planDone": "Done",
     "planRolledBack": "Rolled back",
     "planRollbackFailed": "Rollback failed",
-    "planClose": "Close"
+    "planClose": "Close",
+    "stuckTitle": "Still loading after {seconds}s"
   },
   "plazaMarket": {
     "detailTitle": "Requirement details",
@@ -33028,5 +33038,76 @@
     "trackDesign": "Design",
     "trackMarket": "Marketing",
     "trackOperation": "Operations"
+  },
+  "myResourcesPage": {
+    "title": "My Resources",
+    "subtitle": "Resources you uploaded",
+    "statusPending": "Pending Review",
+    "statusPublished": "Published",
+    "statusOffline": "Offline",
+    "statusRejected": "Rejected"
+  },
+  "myCommentsPage": {
+    "title": "My Comments",
+    "subtitle": "Comments you posted and their targets",
+    "targetLabel": "Target",
+    "typeArticle": "Article",
+    "typeNews": "News",
+    "typeResource": "Resource",
+    "typeLesson": "Lesson",
+    "typeAsk": "Q&A"
+  },
+  "myLessonsPage": {
+    "title": "My Lessons",
+    "statusInProgress": "In Progress",
+    "statusCompleted": "Completed",
+    "statusRefunded": "Refunded",
+    "progressLabel": "Progress {value}%"
+  },
+  "studentPage": {
+    "retry": "Retry",
+    "empty": "No data",
+    "delete": "Delete",
+    "prev": "Previous",
+    "next": "Next",
+    "pageInfo": "Page {page} / {total}"
+  },
+  "invitationsPage": {
+    "title": "Invitations",
+    "subtitle": "Invite friends and both of you earn rewards",
+    "generate": "Generate Code",
+    "myCodes": "My Codes",
+    "invitees": "Invitees",
+    "loading": "Loading...",
+    "emptyCodes": "No codes yet, generate one above",
+    "emptyInvitees": "No invitees yet",
+    "user": "User",
+    "registeredAt": "Registered",
+    "reward": "Reward",
+    "rewardValue": "Inviter +{inviter} / Invitee +{invitee} points",
+    "expiresAt": "Expires",
+    "copy": "Copy",
+    "copied": "Copied",
+    "statusUnused": "Active",
+    "statusUsed": "Used",
+    "statusExpired": "Expired",
+    "back": "Back",
+    "loginRequired": "Please log in first",
+    "error": "Failed to load"
+  },
+  "learnHomework": {
+    "title": "Course Homework",
+    "empty": "No homework yet",
+    "noDeadline": "No deadline",
+    "expired": "Expired",
+    "submitted": "Submitted",
+    "notSubmitted": "Not submitted",
+    "answerAction": "Answer",
+    "answerLabel": "Your answer",
+    "answerPlaceholder": "Enter your answer or attachment link",
+    "submit": "Submit",
+    "submitFailed": "Submit failed",
+    "urlRequired": "Answer link is required",
+    "deadlineLabel": "Due {deadline}"
   }
 }

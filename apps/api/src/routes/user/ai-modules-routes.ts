@@ -12,7 +12,6 @@ import { eq, asc, sql } from 'drizzle-orm'
 import {
   BRAND_BG,
   DOC_BG,
-  DOC_BORDER,
   DOC_BRAND,
   DOC_BRAND_SOFT,
   DOC_BRAND_LIGHT,
@@ -702,7 +701,7 @@ const aiModulesRoutes: FastifyPluginAsync = async (server) => {
       `.cover h1{font-size:32px;color:${DOC_BRAND};margin:0 0 12px;font-weight:700;}` +
       `.cover .subtitle{font-size:14px;color:${DOC_TEXT_BODY};margin:0 0 8px;}` +
       `.cover .brand{font-size:12px;color:${DOC_TEXT_MUTED};margin-top:20px;letter-spacing:2px;}` +
-      `.footer{margin-top:48px;padding-top:16px;border-top:1px solid ${DOC_BORDER};text-align:center;font-size:10px;color:${DOC_TEXT_MUTED};}` +
+      `.footer{margin-top:48px;padding-top:16px;text-align:center;font-size:10px;color:${DOC_TEXT_MUTED};}` +
       `</style></head><body>` +
       `<div class="cover">` +
       `<h1>AI 生涯指导报告</h1>` +

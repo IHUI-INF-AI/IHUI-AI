@@ -5,7 +5,7 @@
 'use client'
 
 import Link from 'next/link'
-import { ArrowLeft, ListChecks } from 'lucide-react'
+import { ArrowLeft, ListChecks, Users } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
 
 import { MasterChatPanel } from '@/components/master/MasterChatPanel'
@@ -40,7 +40,7 @@ export default function MobileMasterPage() {
 
   return (
     <div className="flex h-[100dvh] flex-col bg-[#f7f4ee]">
-      <header className="flex shrink-0 items-center gap-2 border-b border-stroke-subtle bg-[#fbf9f4] px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
+      <header className="flex shrink-0 items-center gap-2 bg-[#fbf9f4] px-3 py-2 pt-[max(0.5rem,env(safe-area-inset-top))]">
         <Link
           href="/"
           aria-label="返回首页"
@@ -52,6 +52,14 @@ export default function MobileMasterPage() {
           <p className="truncate text-body font-semibold text-[#2b2721]">AI 总管</p>
           <p className="truncate text-size-caption text-[#8a8175]">派活、查任务、收交付物</p>
         </div>
+        <Link
+          href="/master/agents"
+          aria-label="我的智能体"
+          className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-[#4a443c] hover:bg-black/5"
+        >
+          <Users className="h-4 w-4" />
+          智能体
+        </Link>
         <Link
           href="/master/tasks"
           className="font-[weight:inherit] inline-flex h-9 items-center gap-1 rounded-md px-2 text-label text-[#4a443c] hover:bg-black/5"

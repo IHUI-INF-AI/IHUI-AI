@@ -206,13 +206,14 @@ export function MainShell({ children }: { children: React.ReactNode }) {
           {/* 2026-08-01 全局错误通知条:从顶部滑下,常驻直到用户关闭
               (用户需求:internet server error 这种错误提示应该从页面上面滑下来,常驻直到错误解决) */}
           <GlobalErrorBanner />
-          {/* 2026-10-18 票85③ 连通性横幅:四态各画各的格,在线/没结论时不出现 */}
-          <ConnectivityBanner />
           <GenAppWorkspaceHost />
           {children}
         </main>
       </div>
       <MobileMainTabBar />
+      {/* 连通性浮层:覆盖层形态(顶部滑下胶囊),必须挂在滚动容器与工作区卡片之外,
+          否则会随 main 的滚动/裁剪关系漂移;与 RN FloatBox 同为固定覆盖层。 */}
+      <ConnectivityBanner />
     </div>
   )
 }

@@ -32,6 +32,7 @@ import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
 import { Card, CardContent } from '@ihui/ui-react'
 import type { AiWorldCategory } from '@ihui/types'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 type ItemKind = 'news' | 'paper' | 'project' | 'tool' | 'app'
 
@@ -455,11 +456,14 @@ export default function AiWorldDetailPage() {
                 {body}
               </article>
             ) : (
-              <p className="text-body text-muted-foreground">暂无详细介绍</p>
+              <div className="flex flex-col items-start gap-2">
+                <p className="text-body text-muted-foreground">暂无详细介绍</p>
+                <AiAssistButton ctx={{ channel: 'generic', errorCode: 'ai_world.detail_empty' }} />
+              </div>
             )}
           </div>
 
-          <div className="flex items-center justify-between border-t pt-3 text-label text-muted-foreground">
+          <div className="flex items-center justify-between pt-3 text-label text-muted-foreground">
             <span>最后更新：{fmt(updatedAt)}</span>
             <span>{fmt(world.createdAt)} 收录</span>
           </div>

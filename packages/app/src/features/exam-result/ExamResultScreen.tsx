@@ -10,6 +10,8 @@ import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { ExamResultActions, ExamResultReviewList, ExamResultStats } from './exam-result-sections'
@@ -80,41 +82,46 @@ export function ExamResultScreen({
   const handleViewList = onViewList ?? (() => onNavigate('Exam'))
 
   return (
-    <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      {item.examTitle ? <Text style={styles.title}>{item.examTitle}</Text> : null}
-      <View
-        style={[styles.scoreCard, item.passed ? styles.scoreCardPassed : styles.scoreCardFailed]}
-      >
-        <Text style={styles.scoreText}>
-          {item.score}/{item.totalScore}
-        </Text>
-        <Text style={item.passed ? styles.passedText : styles.failedText}>
-          {item.passed ? t('examResult.passed') : t('examResult.failed')}
-        </Text>
-        {typeof item.rank === 'number' ? (
-          <Text style={styles.rankText}>
-            {t('examResult.rank', { rank: item.rank, total: item.rankTotal ?? 0 })}
+    <GlassPage
+      title={item.examTitle ?? t('examHistory.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView style={styles.container} contentContainerStyle={styles.content}>
+        <View
+          style={[styles.scoreCard, item.passed ? styles.scoreCardPassed : styles.scoreCardFailed]}
+        >
+          <Text style={styles.scoreText}>
+            {item.score}/{item.totalScore}
           </Text>
-        ) : null}
-      </View>
-      <ExamResultStats item={item} t={t} colorScheme={colorScheme} />
-      {item.submittedAt ? <Text style={styles.submittedAt}>{item.submittedAt}</Text> : null}
-      <ExamResultReviewList
-        reviews={reviews}
-        t={t}
-        colorScheme={colorScheme}
-        showScore={hasDetails}
-      />
-      <ExamResultActions
-        t={t}
-        colorScheme={colorScheme}
-        onRetryExam={handleRetryExam}
-        onViewList={handleViewList}
-        onShare={onShare}
-        shareAction={shareAction}
-      />
-    </ScrollView>
+          <Text style={item.passed ? styles.passedText : styles.failedText}>
+            {item.passed ? t('examResult.passed') : t('examResult.failed')}
+          </Text>
+          {typeof item.rank === 'number' ? (
+            <Text style={styles.rankText}>
+              {t('examResult.rank', { rank: item.rank, total: item.rankTotal ?? 0 })}
+            </Text>
+          ) : null}
+        </View>
+        <ExamResultStats item={item} t={t} colorScheme={colorScheme} />
+        {item.submittedAt ? <Text style={styles.submittedAt}>{item.submittedAt}</Text> : null}
+        <ExamResultReviewList
+          reviews={reviews}
+          t={t}
+          colorScheme={colorScheme}
+          showScore={hasDetails}
+        />
+        <ExamResultActions
+          t={t}
+          colorScheme={colorScheme}
+          onRetryExam={handleRetryExam}
+          onViewList={handleViewList}
+          onShare={onShare}
+          shareAction={shareAction}
+        />
+      </ScrollView>
+    </GlassPage>
   )
 }
 
@@ -138,7 +145,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     scoreCardPassed: { borderColor: tk.brandAccent.deep, backgroundColor: tk.success.light },
     scoreCardFailed: { borderColor: 'transparent' },
-    scoreText: { fontSize: rnType.displayLg.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    scoreText: {
+      fontSize: rnType.displayLg.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     passedText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,

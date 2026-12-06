@@ -8,6 +8,12 @@
  * 2026-12-04 用户定案:全项目取消玻璃态,只保留 RN 端与小程序的
  * 顶部标签栏、底部菜单栏玻璃。内容面、卡片、弹层、AI 面板、Switch
  * 一律实底,不得再引用本文件;控件玻璃材质已删除。
+ *
+ * 2026-12-06 用户追加**唯一例外**:网络连通性提示浮层(三端同一形态)与顶部标签栏
+ * 同一套液态玻璃 —— RN 直接用 `theme/glass-bar-surface` 的 `GLASS_BAR_SURFACE`,
+ * 小程序用 `constants/glass-bar-surface` 的 `glassChipSurface`,Web 取
+ * `--color-glass-bg` + 24px 背景模糊。它是**状态提示**而非内容弹层;
+ * 此例外不覆盖其他 toast / dialog / drawer / 卡片,别处仍按 12-04 的实底规矩办。
  */
 
 /** 唯一允许的玻璃模糊档位:bar(顶/底标签栏)。 */

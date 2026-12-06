@@ -12,7 +12,7 @@ import { Tappable } from '@ihui/ui-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** n8n 模型管理共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { N8nModelItem, N8nModelScreenProps, N8nModelTab }
@@ -54,20 +54,23 @@ export function N8nModelScreen({
   })
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('n8nModel.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          style={styles.createBtn}
-          onPress={onCreate}
-          activeOpacity={0.8}
-        >
-          <Text style={styles.createText}>{t('n8nModel.create')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text>{t('n8nModel.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            style={styles.createBtn}
+            onPress={onCreate}
+            activeOpacity={0.8}
+          >
+            <Text style={styles.createText}>{t('n8nModel.create')}</Text>
+          </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.searchRow}>
         <TextField
           colorScheme={colorScheme}
@@ -219,25 +222,13 @@ export function N8nModelScreen({
           }}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-    },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     createBtn: {
       paddingHorizontal: rnSpacing['md-loose'],
       paddingVertical: rnSpacing['xs-loose'],

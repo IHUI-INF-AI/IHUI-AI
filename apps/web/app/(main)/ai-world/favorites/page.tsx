@@ -4,16 +4,14 @@
 
 'use client'
 
-import Link from 'next/link'
-import Image from 'next/image'
+import { useCallback, useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
-import { Loader2, Star, ArrowLeft, Eye } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent } from '@ihui/ui-react'
-import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiWorldCollectionScreen } from '@ihui/rn-app/pilot'
 
 interface AiWorldItem {
   id: string
@@ -22,104 +20,65 @@ interface AiWorldItem {
   viewCount: number
   createdAt: string
 }
-
 interface ListData {
   list: AiWorldItem[]
 }
 
-export default function AiWorldFavoritesPage() {
-  const locale = useLocale()
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
+/**
+ * AI 世界「我的收藏」承载器:登录门 + 取数 + 导航注入,渲染体走共享屏
+ * AiWorldCollectionScreen(variant=favorites)。
+ * 文案沿用旧页的中文字面量(该页从未走 i18n,收编不新增 i18n 债务);
+ * 空态里的 AiAssistButton(问 AI 为什么空)未保留 —— 屏的空态无自定义槽,属已定档形态降级。
+ */
+export default function AiWorldFavoritesPage() {
+  const router = useRouter()
+  const t = useTranslations()
   const { allow } = useAuthGate()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ai-world', 'favorites'],
     queryFn: () => apiOrThrow<ListData>('/api/ai-world/favorites'),
     enabled: allow,
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-  })
-  const fmt = (v: string) => {
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
+  const items = useMemo(
+    () =>
+      (data?.list ?? []).map((item) => ({
+        id: item.id,
+        title: item.title,
+        coverImage: item.coverImage,
+        viewCount: item.viewCount,
+        date: item.createdAt,
+      })),
+    [data],
+  )
 
-  const items = data?.list ?? []
+  const onBack = useCallback(() => router.push('/ai-world'), [router])
+  const onLogin = useCallback(() => router.push('/login'), [router])
+  const onPressItem = useCallback((id: string) => router.push(`/ai-world/${id}`), [router])
+  const onRefresh = useCallback(() => void refetch(), [refetch])
 
   return (
-    <div className="mx-auto w-full max-w-4xl space-y-4 px-4 py-4">
-      <Link
-        href="/ai-world"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        返回
-      </Link>
-
-      <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <Star className="h-6 w-6 text-primary" />
-          收藏的项目
-        </h1>
-        <p className="mt-1 text-body text-muted-foreground">你收藏的 AI 世界项目</p>
-      </div>
-
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看收藏的项目" />
-      ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          加载中...
-        </div>
-      ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center text-muted-foreground">
-          <Star className="h-8 w-8 opacity-40" />
-          <p className="text-body">暂无收藏</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-          {items.map((item) => (
-            <Link key={item.id} href={`/ai-world/${item.id}`}>
-              <Card className="overflow-hidden transition-colors hover:bg-accent/40">
-                <div className="relative h-32 w-full bg-muted">
-                  {item.coverImage ? (
-                    <Image
-                      fill
-                      src={item.coverImage}
-                      alt={item.title}
-                      className="h-full w-full object-cover"
-                    />
-                  ) : (
-                    <div className="flex h-full items-center justify-center">
-                      <Star className="h-8 w-8 text-muted-foreground/40" />
-                    </div>
-                  )}
-                </div>
-                <CardContent className="min-[640px]:p-3 space-y-2 p-3">
-                  <h3 className="line-clamp-2 text-body font-medium">{item.title}</h3>
-                  <div className="flex items-center gap-3 text-label text-muted-foreground">
-                    <span className="inline-flex items-center gap-1">
-                      <Eye className="h-3 w-3" />
-                      {item.viewCount}
-                    </span>
-                    <span>{fmt(item.createdAt)}</span>
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
+    <AiWorldCollectionScreen
+      t={t}
+      onBack={onBack}
+      variant="favorites"
+      title="收藏的项目"
+      subtitle="你收藏的 AI 世界项目"
+      emptyText="暂无收藏"
+      loginRequiredText={allow ? '' : '请先登录后查看收藏的项目'}
+      loginLabel="去登录"
+      onLogin={onLogin}
+      loading={allow && isLoading}
+      refreshing={false}
+      error={allow && error ? messageOf(error) : ''}
+      onRetry={onRefresh}
+      onRefresh={onRefresh}
+      items={items}
+      onPressItem={onPressItem}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

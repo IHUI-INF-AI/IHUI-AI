@@ -122,7 +122,7 @@ export function StatementBulkCard({ ledgers }: { ledgers: FinLedger[] }) {
             </thead>
             <tbody>
               {statements.map((s) => (
-                <tr key={s.id} className="border-t border-stroke-subtle">
+                <tr key={s.id} className="even:bg-muted/30">
                   <td className={td}>
                     <input
                       type="checkbox"

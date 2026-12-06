@@ -10,7 +10,6 @@ import {
   StyleSheet,
   Text,
   TouchableOpacity,
-  View,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
@@ -18,6 +17,7 @@ import { TextField } from '../../components/TextField'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * KnowledgeCreateScreen 知识库新建(共享层)props 契约。
@@ -67,20 +67,24 @@ export function KnowledgeCreateScreen({
   const placeholderColor = colorScheme === 'dark' ? tk.text.secondary : tk.text.secondary
 
   return (
-    <View style={styles.container}>
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onSubmit}
+            disabled={submitting}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.submitText}>{t('knowledgeCreate.submit')}</Text>
+          </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
       {/* 顶部导航行:返回 / 标题 / 提交(校验与请求由 wrapper 的 onSubmit 处理) */}
-      <View style={styles.headerBar}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onSubmit}
-          disabled={submitting}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.submitText}>{t('knowledgeCreate.submit')}</Text>
-        </TouchableOpacity>
-      </View>
 
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t('knowledgeCreate.titleLabel')}</Text>
@@ -106,7 +110,7 @@ export function KnowledgeCreateScreen({
         />
         <Text style={styles.hint}>{t('knowledgeCreate.hint')}</Text>
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 

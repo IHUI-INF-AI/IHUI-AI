@@ -193,6 +193,8 @@ export function VisionAnalysis() {
               <ReactMarkdown
                 remarkPlugins={[[remarkGfm, { singleTilde: false }]]}
                 components={{
+                  // §4 禁止 <hr>:Markdown 的 --- 不画线
+                  hr: () => null,
                   code({ className: cls, children, ...props }: React.ComponentProps<'code'>) {
                     const match = /language-(\w+)/.exec(cls || '')
                     const inline = !match && !String(children).includes('\n')

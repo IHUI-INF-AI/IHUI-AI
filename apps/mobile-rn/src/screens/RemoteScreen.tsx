@@ -24,7 +24,8 @@ import { rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
-import { API_BASE_URL, WEB_BASE_URL } from '../lib/config'
+import { fetchApi } from '@ihui/api-client'
+import { WEB_BASE_URL } from '../lib/config'
 import {
   hostingStatus,
   openAccessibilitySettings,
@@ -34,7 +35,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron } from '@ihui/rn-app'
+import { GlassPage } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -75,14 +76,16 @@ export function RemoteScreen() {
       return
     }
     try {
-      const res = await fetch(`${API_BASE_URL}/api/remote/devices`, {
-        headers: { Authorization: `Bearer ${token}` },
-      })
-      const body = (await res.json()) as { data?: OnlineDevice[] }
+      // 走统一客户端而不是裸 fetch:401 时由 api-client 自动续期并重试。
+      // 裸 fetch 的旧写法在 access token 过期时只会得到 401,页面笼统报「读取失败」,
+      // 用户不知道是 token 过期还是网络坏(2026-12-06 模拟器实测)。
+      const r = await fetchApi<OnlineDevice[]>('/api/remote/devices')
       if (!aliveRef.current) return
-      if (res.ok && Array.isArray(body?.data)) {
-        setDevices(body.data)
+      if (r.success && Array.isArray(r.data)) {
+        setDevices(r.data)
         setError('')
+      } else if (r.status === 401 || r.status === 403) {
+        setError('登录已过期：到「我的」重新登录一次就能看到电脑')
       } else {
         setError('设备列表读取失败，稍后自动重试')
       }
@@ -172,10 +175,16 @@ export function RemoteScreen() {
   const faint = resolvedTheme === 'dark' ? 'text-white/40' : 'text-black/40'
 
   return (
-    <View className={`flex-1 ${resolvedTheme === 'dark' ? 'bg-neutral-900' : 'bg-white'}`}>
-      <View className="flex-row items-center justify-between px-4 pb-2 pt-3">
-        <BackChevron onPress={() => navigation.goBack()} label="返回" colorScheme={resolvedTheme} />
-        <Text className="text-base font-medium">远程控制</Text>
+    <GlassPage
+      style={{
+        flex: 1,
+        backgroundColor: resolvedTheme === 'dark' ? tokens.gray[900] : tokens.surface.light,
+      }}
+      title="远程控制"
+      onBack={() => navigation.goBack()}
+      backLabel="返回"
+      colorScheme={resolvedTheme}
+      actions={
         <TouchableOpacity
           onPress={() => void onRefresh()}
           accessibilityLabel="刷新设备"
@@ -183,8 +192,8 @@ export function RemoteScreen() {
         >
           <RefreshCw size={18} className={dim} />
         </TouchableOpacity>
-      </View>
-
+      }
+    >
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ padding: 16, gap: 12 }}
@@ -301,7 +310,7 @@ export function RemoteScreen() {
 
         {error ? <Text className="text-xs text-amber-600 dark:text-amber-300">{error}</Text> : null}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

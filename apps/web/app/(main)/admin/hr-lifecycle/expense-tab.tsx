@@ -140,7 +140,7 @@ export function ExpenseTab() {
                 const opened = expanded === String(r.id)
                 return (
                   <React.Fragment key={String(r.id)}>
-                    <tr className="border-t border-stroke-subtle">
+                    <tr className="even:bg-muted/30">
                       <td className={td}>{String(r.employeeId).slice(0, 8)}</td>
                       <td className={td}>
                         <button

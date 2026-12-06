@@ -266,8 +266,6 @@ function createStyles(tk: AppThemeTokens) {
     memberDesc: {
       marginTop: rnSpacing.lg,
       paddingTop: rnSpacing.md,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
     },
     memberDescTitle: {
       fontSize: rnType.body.size,

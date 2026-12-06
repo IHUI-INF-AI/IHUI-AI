@@ -4,43 +4,31 @@
 
 'use client'
 
+/**
+ * AI 生涯指导页 — 承载器。
+ *
+ * 渲染体走共享屏 AiCareerScreen(与 RN、小程序同一份):问卷卡片 + 提交 + 建议正文 + PDF/Word/PPT 导出。
+ * 本端只保留:8 题问卷定义(Web 版比移动端问卷短,只问 school/classLevel/scoreRange/
+ * languageDifficulty/scienceCharacteristics/learningObstacle/hobbies/target)、取数与导出下载。
+ *
+ * 与旧页的差异:导出从下拉菜单改成格式 chips(共享屏形态,同样三档,少一次点开);其余信息一致。
+ */
+
 import * as React from 'react'
-import {
-  GraduationCap,
-  Loader2,
-  Sparkles,
-  Download,
-  FileText,
-  FileType2,
-  Presentation,
-} from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-
-import { Card, CardHeader, CardTitle, CardContent, Button, Input } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
-import { Container } from '@/components/layout'
-import { Textarea } from '@/components/form'
-import {
-  DropdownMenu,
-  DropdownMenuTrigger,
-  DropdownMenuContent,
-  DropdownMenuItem,
-} from '@/components/ui/dropdown-menu'
 import { toast } from 'sonner'
+
 import { getCareerAdvice, exportCareerReport } from '@ihui/api-client'
+import {
+  AiCareerScreen,
+  type AiCareerFieldKey,
+  type AiCareerFormData,
+  type AiCareerQuestion,
+  type AiCareerReportFormat,
+} from '@ihui/rn-app/pilot'
 
-interface CareerForm {
-  school: string
-  classLevel: string
-  scoreRange: string
-  languageDifficulty: string
-  scienceCharacteristics: string
-  learningObstacle: string
-  hobbies: string
-  target: string
-}
-
-const INITIAL_FORM: CareerForm = {
+const EMPTY_FORM: AiCareerFormData = {
   school: '',
   classLevel: '',
   scoreRange: '',
@@ -49,39 +37,141 @@ const INITIAL_FORM: CareerForm = {
   learningObstacle: '',
   hobbies: '',
   target: '',
+  personality: '',
+  extraTime: '',
+  pressureTolerance: '',
+  learningGoal: '',
+  personalityTest1: '',
+  personalityTest2: '',
+  personalityTest3: '',
+  personalityTest4: '',
+  personalityTest5: '',
 }
 
+/** Web 问卷的题干/占位/选项键(选项与占位文案来自 web 消息文件,键必须字面量才能过 next-intl 类型) */
+const QUESTION_SPECS = [
+  { key: 'school', required: true },
+  { key: 'classLevel', required: true },
+  { key: 'scoreRange', required: true },
+  { key: 'languageDifficulty', required: true },
+  { key: 'scienceCharacteristics', required: false },
+  { key: 'learningObstacle', required: true },
+  { key: 'hobbies', required: false },
+  { key: 'target', required: true },
+] as const satisfies ReadonlyArray<{ key: AiCareerFieldKey; required: boolean }>
+
 export default function AICareerPage() {
+  const router = useRouter()
   const t = useTranslations('aiCareerPage')
-  const [form, setForm] = React.useState<CareerForm>(INITIAL_FORM)
-  const [loading, setLoading] = React.useState(false)
-  const [result, setResult] = React.useState<string>('')
-  const [error, setError] = React.useState<string>('')
+  const tRoot = useTranslations()
+  const [form, setForm] = React.useState<AiCareerFormData>(EMPTY_FORM)
+  const [submitting, setSubmitting] = React.useState(false)
+  const [result, setResult] = React.useState('')
+  const [error, setError] = React.useState<string | null>(null)
+  const [format, setFormat] = React.useState<AiCareerReportFormat>('pdf')
   const [exporting, setExporting] = React.useState(false)
 
-  const SCHOOL_OPTIONS = t.raw('options.school') as string[]
-  const CLASS_OPTIONS = t.raw('options.classLevel') as string[]
-  const DIFFICULTY_OPTIONS = t.raw('options.difficulty') as string[]
-  const OBSTACLE_OPTIONS = t.raw('options.obstacle') as string[]
+  const questions = React.useMemo<AiCareerQuestion[]>(() => {
+    const toOptions = (arr: string[]) => arr.map((opt) => ({ label: opt, value: opt }))
+    return [
+      {
+        key: 'school',
+        title: t('fields.school'),
+        required: true,
+        type: 'choice',
+        section: 'basic',
+        options: toOptions(t.raw('options.school') as string[]),
+      },
+      {
+        key: 'classLevel',
+        title: t('fields.classLevel'),
+        required: true,
+        type: 'choice',
+        section: 'basic',
+        options: toOptions(t.raw('options.classLevel') as string[]),
+      },
+      {
+        key: 'scoreRange',
+        title: t('fields.scoreRange'),
+        required: true,
+        type: 'input',
+        section: 'basic',
+        placeholder: t('fields.scoreRangePlaceholder'),
+        maxLength: 100,
+      },
+      {
+        key: 'languageDifficulty',
+        title: t('fields.languageDifficulty'),
+        required: true,
+        type: 'choice',
+        section: 'basic',
+        options: toOptions(t.raw('options.difficulty') as string[]),
+      },
+      {
+        key: 'scienceCharacteristics',
+        title: t('fields.scienceCharacteristics'),
+        required: false,
+        type: 'textarea',
+        section: 'basic',
+        placeholder: t('fields.scienceCharacteristicsPlaceholder'),
+        maxLength: 500,
+      },
+      {
+        key: 'learningObstacle',
+        title: t('fields.learningObstacle'),
+        required: true,
+        type: 'choice',
+        section: 'basic',
+        options: toOptions(t.raw('options.obstacle') as string[]),
+      },
+      {
+        key: 'hobbies',
+        title: t('fields.hobbies'),
+        required: false,
+        type: 'input',
+        section: 'basic',
+        placeholder: t('fields.hobbiesPlaceholder'),
+        maxLength: 100,
+      },
+      {
+        key: 'target',
+        title: t('fields.target'),
+        required: true,
+        type: 'input',
+        section: 'basic',
+        placeholder: t('fields.targetPlaceholder'),
+        maxLength: 100,
+      },
+    ]
+  }, [t])
 
-  const update = (key: keyof CareerForm, value: string) => {
+  const onSelectOption = (key: AiCareerFieldKey, value: string) => {
     setForm((prev) => ({ ...prev, [key]: value }))
+    setError(null)
+  }
+  const onInputChange = (key: AiCareerFieldKey, value: string) => {
+    setForm((prev) => ({ ...prev, [key]: value }))
+    setError(null)
   }
 
-  const canSubmit =
-    form.school &&
-    form.classLevel &&
-    form.scoreRange &&
-    form.languageDifficulty &&
-    form.learningObstacle &&
-    form.target
+  const canSubmit = QUESTION_SPECS.every((spec) => !spec.required || form[spec.key].trim())
 
-  const handleSubmit = async () => {
-    setLoading(true)
+  const onSubmit = async () => {
+    if (!canSubmit) return
+    setSubmitting(true)
     setResult('')
-    setError('')
+    setError(null)
     try {
-      const r = await getCareerAdvice(form)
+      const r = await getCareerAdvice({
+        school: form.school,
+        classLevel: form.classLevel,
+        scoreRange: form.scoreRange,
+        languageDifficulty: form.languageDifficulty,
+        scienceCharacteristics: form.scienceCharacteristics,
+        learningObstacle: form.learningObstacle,
+        hobbies: form.hobbies,
+        target: form.target,
+      })
       if (!r.success) {
         setError(r.error || t('result.failed'))
         return
@@ -90,19 +180,29 @@ export default function AICareerPage() {
     } catch (e) {
       setError(e instanceof Error ? e.message : t('result.failed'))
     } finally {
-      setLoading(false)
+      setSubmitting(false)
     }
   }
 
-  // 导出结构化报告(PDF / Word / PPT)— 复用 student 页面 use-report-generator 的 blob 下载模式
-  const handleExport = async (format: 'pdf' | 'word' | 'ppt') => {
+  const onExport = async () => {
     if (!result) {
       toast.error(t('export.empty'))
       return
     }
     setExporting(true)
     try {
-      const resp = await exportCareerReport({ ...form, format, content: result })
+      const resp = await exportCareerReport({
+        school: form.school,
+        classLevel: form.classLevel,
+        scoreRange: form.scoreRange,
+        languageDifficulty: form.languageDifficulty,
+        scienceCharacteristics: form.scienceCharacteristics,
+        learningObstacle: form.learningObstacle,
+        hobbies: form.hobbies,
+        target: form.target,
+        format,
+        content: result,
+      })
       if (!resp.ok) {
         toast.error(t('export.failed'))
         return
@@ -128,209 +228,28 @@ export default function AICareerPage() {
     }
   }
 
-  const RadioGroup = ({
-    value,
-    onChange,
-    options,
-  }: {
-    value: string
-    onChange: (v: string) => void
-    options: string[]
-  }) => (
-    <div className="flex flex-wrap gap-2">
-      {options.map((opt) => (
-        <button
-          key={opt}
-          type="button"
-          onClick={() => onChange(opt)}
-          className={`rounded-md border px-3 py-1.5 text-body transition-colors ${
-            value === opt
-              ? 'border-brand-accent-deep bg-cta text-cta-foreground'
-              : 'border-border hover:bg-muted'
-          }`}
-        >
-          {opt}
-        </button>
-      ))}
-    </div>
-  )
-
   return (
-    <Container maxWidth="md" className="px-4 py-4 space-y-6">
-      <BackButton />
-      <div>
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <GraduationCap className="h-7 w-7" />
-          {t('title')}
-        </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
-      </div>
-
-      <Card>
-        <CardContent className="min-[640px]:p-3 space-y-5 p-3">
-          <div>
-            <span className="mb-2 block text-body font-medium">
-              {t('fields.school')} <span className="text-destructive">*</span>
-            </span>
-            <RadioGroup
-              value={form.school}
-              onChange={(v) => update('school', v)}
-              options={SCHOOL_OPTIONS}
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block text-body font-medium">
-              {t('fields.classLevel')} <span className="text-destructive">*</span>
-            </span>
-            <RadioGroup
-              value={form.classLevel}
-              onChange={(v) => update('classLevel', v)}
-              options={CLASS_OPTIONS}
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block text-body font-medium">
-              {t('fields.scoreRange')} <span className="text-destructive">*</span>
-            </span>
-            <Input
-              value={form.scoreRange}
-              onChange={(e) => update('scoreRange', e.target.value)}
-              placeholder={t('fields.scoreRangePlaceholder')}
-              maxLength={100}
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block text-body font-medium">
-              {t('fields.languageDifficulty')} <span className="text-destructive">*</span>
-            </span>
-            <RadioGroup
-              value={form.languageDifficulty}
-              onChange={(v) => update('languageDifficulty', v)}
-              options={DIFFICULTY_OPTIONS}
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block text-body font-medium">
-              {t('fields.scienceCharacteristics')}
-            </span>
-            <Textarea
-              value={form.scienceCharacteristics}
-              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) =>
-                update('scienceCharacteristics', e.target.value)
-              }
-              placeholder={t('fields.scienceCharacteristicsPlaceholder')}
-              rows={3}
-              maxLength={500}
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block text-body font-medium">
-              {t('fields.learningObstacle')} <span className="text-destructive">*</span>
-            </span>
-            <RadioGroup
-              value={form.learningObstacle}
-              onChange={(v) => update('learningObstacle', v)}
-              options={OBSTACLE_OPTIONS}
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block text-body font-medium">{t('fields.hobbies')}</span>
-            <Input
-              value={form.hobbies}
-              onChange={(e) => update('hobbies', e.target.value)}
-              placeholder={t('fields.hobbiesPlaceholder')}
-              maxLength={100}
-            />
-          </div>
-
-          <div>
-            <span className="mb-2 block text-body font-medium">
-              {t('fields.target')} <span className="text-destructive">*</span>
-            </span>
-            <Input
-              value={form.target}
-              onChange={(e) => update('target', e.target.value)}
-              placeholder={t('fields.targetPlaceholder')}
-              maxLength={100}
-            />
-          </div>
-
-          <Button onClick={handleSubmit} disabled={!canSubmit || loading} className="w-full">
-            {loading ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                {t('submitting')}
-              </>
-            ) : (
-              <>
-                <Sparkles className="mr-2 h-4 w-4" />
-                {t('submit')}
-              </>
-            )}
-          </Button>
-        </CardContent>
-      </Card>
-
-      {error && (
-        <Card>
-          <CardContent className="min-[640px]:p-3 p-3">
-            <p className="text-body text-destructive">{error}</p>
-          </CardContent>
-        </Card>
-      )}
-
-      {result && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between gap-2 text-lg">
-              <span className="flex min-w-0 items-center gap-2">
-                <Sparkles className="h-5 w-5 shrink-0" />
-                <span className="truncate">{t('result.title')}</span>
-              </span>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="outline" size="sm" className="shrink-0" disabled={exporting}>
-                    {exporting ? (
-                      <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
-                    ) : (
-                      <Download className="mr-2 h-4 w-4 shrink-0" />
-                    )}
-                    <span className="whitespace-nowrap">
-                      {exporting ? t('export.exporting') : t('export.button')}
-                    </span>
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => handleExport('pdf')}>
-                    <FileText className="mr-2 h-4 w-4" />
-                    {t('export.pdf')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport('word')}>
-                    <FileType2 className="mr-2 h-4 w-4" />
-                    {t('export.word')}
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => handleExport('ppt')}>
-                    <Presentation className="mr-2 h-4 w-4" />
-                    {t('export.ppt')}
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <pre className="whitespace-pre-wrap text-body leading-relaxed text-muted-foreground">
-              {result}
-            </pre>
-          </CardContent>
-        </Card>
-      )}
-    </Container>
+    <AiCareerScreen
+      t={tRoot}
+      titleText={t('title')}
+      subtitleText={t('subtitle')}
+      submitLabel={t('submit')}
+      resultTitle={t('result.title')}
+      exportLabel={t('export.button')}
+      questions={questions}
+      formData={form}
+      error={error}
+      submitting={submitting}
+      onSelectOption={onSelectOption}
+      onInputChange={onInputChange}
+      onSubmit={() => void onSubmit()}
+      onBack={() => router.back()}
+      result={result || undefined}
+      format={format}
+      onFormatChange={setFormat}
+      onExport={result ? () => void onExport() : undefined}
+      exporting={exporting}
+      submitDisabled={!canSubmit}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

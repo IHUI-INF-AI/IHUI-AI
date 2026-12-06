@@ -124,7 +124,7 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
 
   return (
     <div className="my-2 overflow-hidden rounded-lg border border-border bg-card">
-      <div className="flex items-center gap-2 border-b border-border px-3 py-2">
+      <div className="flex items-center gap-2 px-3 py-2">
         <span className="flex h-7 w-7 items-center justify-center rounded-md bg-muted">
           <CapabilityAppIcon name={app.icon} className="h-4 w-4" />
         </span>
@@ -141,7 +141,7 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
           {app.description}
         </p>
       ) : null}
-      <div className="flex flex-wrap items-center gap-2 border-t border-border px-3 py-2">
+      <div className="flex flex-wrap items-center gap-2 px-3 py-2">
         <button
           type="button"
           disabled={saving}
@@ -165,7 +165,7 @@ export function CapabilityAppProposalCard({ json }: { json: string }) {
         </button>
       </div>
       {preview ? (
-        <div className="border-t border-border px-3 py-3">
+        <div className="px-3 py-3">
           <CapabilityAppRenderer app={app} />
         </div>
       ) : null}

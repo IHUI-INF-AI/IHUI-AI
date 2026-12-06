@@ -60,7 +60,7 @@ const LANDING_HTML = `<div id="root" style="font-family:sans-serif">
 </div>`
 
 const DASHBOARD_HTML = `<div id="root" style="display:flex;min-height:100vh;font-family:sans-serif">
-  <aside id="sidebar" style="width:200px;padding:16px;border-right:1px solid ${DOC_BORDER}">
+  <aside id="sidebar" style="width:200px;padding:16px;background:${DOC_BG_CARD}">
     <h3 style="margin:0 0 12px;font-size:14px">Menu</h3>
     <div style="padding:6px 0;font-size:13px;color:${DOC_TEXT_BODY}">Dashboard</div>
     <div style="padding:6px 0;font-size:13px;color:${DOC_TEXT_BODY}">Analytics</div>

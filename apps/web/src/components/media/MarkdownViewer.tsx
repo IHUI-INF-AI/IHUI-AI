@@ -64,6 +64,8 @@ export function MarkdownViewer({ content, className }: MarkdownViewerProps) {
       <ReactMarkdown
         remarkPlugins={remarkGfm ? [[remarkGfm, { singleTilde: false }]] : []}
         components={{
+          // §4 禁止 <hr>:Markdown 的 --- 不画线,靠段落间距分层
+          hr: () => null,
           code({ node: _node, className: cls, children, ...props }) {
             const match = /language-(\w+)/.exec(cls || '')
             const inline = !match && !String(children).includes('\n')

@@ -74,8 +74,10 @@ async def test_file_search_skips_oversized_files(monkeypatch):
         return sorted(paths), clean
 
     monkeypatch.setattr(_rgp, "enumerate_code_files", _clean_enumerate)
+    # 根取工作区内的一个小目录:整仓检索要枚举几万枚文件(本机实测 90 秒级),
+    # 而且仓里任何一枚读不到的文件都会让 unread_files>0 —— 那是本用例之外的变量。
     out = await ms._tool_file_search(
-        {"path": ".", "pattern": "*.py", "query": "def _validate_path_in_workspace"}
+        {"path": "app/services", "pattern": "*.py", "query": "def _validate_path_in_workspace"}
     )
     assert out["ok"] is True, out
     assert out["matches"] == [], out
@@ -83,7 +85,7 @@ async def test_file_search_skips_oversized_files(monkeypatch):
 
 async def test_file_search_still_works_inside_workspace(monkeypatch):
     """AIS-106 正向:工作区内搜索照常(闸不得误伤正常检索)。"""
-    out = await ms._tool_file_search({"path": ".", "pattern": "*.py", "max_results": 5})
+    out = await ms._tool_file_search({"path": "app/services", "pattern": "*.py", "max_results": 5})
     assert out["ok"] is True, out
     assert out["matches"]
 
@@ -122,8 +124,32 @@ async def test_investigate_codebase_passes_normalized_workspace_path(monkeypatch
     assert seen and Path(seen[0]["path"]).is_absolute(), seen
 
 
-async def test_image_edit_blocked_by_credit_gate_before_upstream(monkeypatch):
-    """AIS-116:余额 0 且无批准 ⇒ 上游前拦截(改前会直接调付费改图)。"""
+async def test_image_edit_offline_returns_before_upstream(monkeypatch):
+    """AIS-116:改图供应商已下线 ⇒ 恒不可用,且不建任何上游客户端(不产生费用)。
+
+    2026-12-06 跟实现:image_edit 已整体下线(第 48 批),计费闸对它不再可达;
+    仍在花钱的付费生图入口是 image_generation,闸的断言迁到那边(下两个用例)。
+    """
+    instances: list[Any] = []
+
+    class _NoClient:
+        def __init__(self, *a, **k):
+            instances.append(1)
+            raise AssertionError("下线入口不该创建上游 HTTP 客户端")
+
+    monkeypatch.setattr("httpx.AsyncClient", _NoClient)
+    out = await ms._tool_image_edit(
+        {"image": "http://example.test/a.png", "prompt": "把背景改成蓝色",
+         "__credit_balance": 0}
+    )
+    assert out["ok"] is False and out.get("errorCode") == "PROVIDER_UNAVAILABLE", out
+    assert out["tool"] == "image_edit", out
+    assert out.get("saved_path") is None, out
+    assert instances == []
+
+
+async def test_image_generation_blocked_by_credit_gate_before_upstream(monkeypatch):
+    """AIS-116:余额 0 且无批准 ⇒ 上游前拦截(生图链路会真花钱)。"""
     instances: list[Any] = []
 
     class _NoClient:
@@ -132,36 +158,36 @@ async def test_image_edit_blocked_by_credit_gate_before_upstream(monkeypatch):
             raise AssertionError("计费闸没拦住:已经创建了上游 HTTP 客户端")
 
     monkeypatch.setattr("httpx.AsyncClient", _NoClient)
-    out = await ms._tool_image_edit(
-        {"image": "http://example.test/a.png", "prompt": "把背景改成蓝色",
-         "__credit_balance": 0}
+    out = await ms._tool_image_generation(
+        {"prompt": "一只戴帽子的猫", "__credit_balance": 0}
     )
     assert out["ok"] is False and out.get("errorCode") == "CREDIT_APPROVAL_REQUIRED", out
-    assert out["tool"] == "image_edit", out
+    assert out["tool"] == "image_generation", out
     assert out.get("saved_path") is None, out
     assert instances == []
 
 
-async def test_image_edit_proceeds_when_gate_allows(monkeypatch):
-    """AIS-116 正向:没盖章余额 / 已批准 ⇒ 不被计费闸拦(仍走原链路)。"""
-    out = await ms._tool_image_edit(
-        {"image": "http://example.test/a.png", "prompt": "把背景改成蓝色"}
+async def test_image_generation_proceeds_when_gate_allows(monkeypatch):
+    """AIS-116 正向:没盖章余额 / 已批准 ⇒ 不被计费闸拦(继续往下走)。
+
+    把 provider 链置空,让"过得去闸"表现为 PROVIDER_NOT_CONFIGURED ——
+    既证明没被闸拦,又不真的联网。
+    """
+    monkeypatch.setattr(ms, "_image_provider_chain", lambda provider: [])
+
+    out = await ms._tool_image_generation({"prompt": "一只猫"})
+    assert out.get("errorCode") == "PROVIDER_NOT_CONFIGURED", out
+
+    approved = await ms._tool_image_generation(
+        {"prompt": "一只猫", "__credit_balance": 0, "__credit_approval": "granted"}
     )
-    assert out.get("errorCode") != "CREDIT_APPROVAL_REQUIRED", out
-
-    approved = await ms._tool_image_edit(
-        {"image": "http://example.test/a.png", "prompt": "把背景改成蓝色",
-         "__credit_balance": 0, "__credit_approval": "granted"}
-    )
-    assert approved.get("errorCode") != "CREDIT_APPROVAL_REQUIRED", approved
+    assert approved.get("errorCode") == "PROVIDER_NOT_CONFIGURED", approved
 
 
-async def test_rejection_is_observable(caplog, tmp_path):
+async def test_rejection_is_observable(caplog):
     """闸拒绝必须可检索(不静默)。"""
     caplog.set_level(logging.WARNING)
-    await ms._tool_image_edit(
-        {"image": "http://example.test/a.png", "prompt": "x", "__credit_balance": 0}
-    )
+    await ms._tool_image_generation({"prompt": "x", "__credit_balance": 0})
     messages = [r.getMessage() for r in caplog.records]
-    assert any("CREDIT_APPROVAL_REQUIRED" in m or "计费" in m for m in messages), messages
+    assert any("CREDIT_APPROVAL_REQUIRED" in m for m in messages), messages
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

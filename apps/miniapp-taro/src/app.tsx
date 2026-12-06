@@ -146,27 +146,15 @@ if (typeof window !== 'undefined') {
   })
 }
 
-// 2026-07-22 P0 Round 5 鲁棒性加固:防 NetworkStatusListener 在组件卸载后仍触发 toast
-let networkListenerRegistered = false
-
 /**
- * 2026-07-22 P0 Round 5 鲁棒性加固:全局网络状态监听。
- * - 网络断开(networkType === 'none')时 toast 提示
- * - 网络恢复时不弹 toast(WebSocket 重连逻辑自行恢复连接,避免打扰用户)
- * - 用模块级 flag 防止 HMR/多次挂载导致重复注册 listener
+ * 全局网络状态监听(2026-12-06 改口径)。
+ *
+ * 断网提示原先在这里弹微信原生 toast(居中、2 秒消失、只有一句"网络错误"),
+ * 与 RN/Web 的顶部滑下浮层不同形;现改由 `lib/network-status` 监听
+ * onNetworkStatusChange 立即重探 + `NetworkBanner` 自绘浮层(ThemeRoot 单点注入)。
+ * 本组件保留为 launch 侧职责的挂载点(页面访问埋点见下方 useLaunch)。
  */
 function NetworkStatusHandler() {
-  const { t } = useI18n()
-  useLaunch(() => {
-    if (networkListenerRegistered) return
-    networkListenerRegistered = true
-    Taro.onNetworkStatusChange((res) => {
-      if (!res.isConnected || res.networkType === 'none') {
-        Taro.showToast({ title: t('error.network'), icon: 'none', duration: 2000 })
-      }
-    })
-  })
-
   // 页面访问埋点:小程序端没有全局路由钩子,用页面栈轮询(见 utils/visit-tracker 头注)。
   // 单独一个 useLaunch:上面那块的守卫只覆盖网络监听,不应把埋点一起短路。
   useLaunch(() => {

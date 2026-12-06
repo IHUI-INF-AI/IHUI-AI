@@ -5,17 +5,25 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { CheckCircle2, Loader2, RotateCw, UserPlus } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+
+import { ReferrerScreen } from '@ihui/rn-app/pilot'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
 import { toast } from '@/components/common/Toaster'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTheme } from '@/hooks/use-theme'
 
-interface ReferrerInfo {
+/**
+ * 推荐人(web 承载器):渲染体复用 ReferrerScreen。
+ * 本文件只做:取数 / 绑定 mutation、Toast、登录态门、返回路由。
+ * 共享屏 2026-12-06 补 ownCode/ownCodeLabel 槽位后,「我的邀请码」一行不再端内自绘。
+ */
+
+interface ReferrerInfoRes {
   referrerName: string | null
   referrerCode: string | null
   code: string
@@ -23,14 +31,19 @@ interface ReferrerInfo {
 
 export default function ReferrerPage() {
   const t = useTranslations('referrer')
+  const tRoot = useTranslations()
+  const router = useRouter()
   const qc = useQueryClient()
+  const { resolvedTheme } = useTheme()
   const [code, setCode] = React.useState('')
+  const [success, setSuccess] = React.useState('')
 
   // 2026-09-30 登录态门
   const { allow } = useAuthGate()
+
   const q = useQuery({
     queryKey: ['user', 'referrer'],
-    queryFn: () => apiOrThrow<ReferrerInfo>('/user/referrer'),
+    queryFn: () => apiOrThrow<ReferrerInfoRes>('/user/referrer'),
     enabled: allow,
   })
 
@@ -42,93 +55,53 @@ export default function ReferrerPage() {
       }),
     onSuccess: () => {
       toast.success(t('bindSuccess'))
+      setSuccess(t('bindSuccess'))
       setCode('')
       void qc.invalidateQueries({ queryKey: ['user', 'referrer'] })
     },
     onError: (e: Error) => {
+      setSuccess('')
       toast.error(e.message || t('bindFailed'))
     },
   })
 
+  if (!allow) {
+    return (
+      <div className="px-4 py-4">
+        <AuthGatePrompt message="请先登录后查看推荐人信息" />
+      </div>
+    )
+  }
+
   const info = q.data
+    ? {
+        referrerName: q.data.referrerName,
+        referrerCode: q.data.referrerCode,
+        ownCode: q.data.code,
+      }
+    : null
 
   return (
-    <div className="mx-auto w-full max-w-md px-4 py-4">
-      <div className="mb-4 flex items-center justify-between">
-        <BackButton fallbackHref="/distribution" />
-        <h1 className="text-lg font-medium">{t('title')}</h1>
-        <div className="w-10" />
-      </div>
-
-      {/* 2026-09-30 登录态门 */}
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看推荐人信息" />
-      ) : q.isLoading ? (
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
-          <span>{t('loading')}</span>
-        </div>
-      ) : q.isError ? (
-        <div className="rounded-lg border border-border bg-card p-3 text-center">
-          <p className="mb-3 text-body text-muted-foreground">{t('loadFailed')}</p>
-          <Button variant="outline" size="sm" onClick={() => void q.refetch()}>
-            <RotateCw className="mr-2 h-4 w-4" />
-            {t('retry')}
-          </Button>
-        </div>
-      ) : info ? (
-        <div className="space-y-4">
-          <Card>
-            <CardContent className="min-[640px]:p-3 p-3">
-              <h3 className="mb-2 text-body font-medium">{t('myReferrer')}</h3>
-              {info.referrerName ? (
-                <div className="flex items-center gap-2 text-body">
-                  <CheckCircle2 className="h-4 w-4 text-green-600" />
-                  <span>
-                    {info.referrerName}
-                    {info.referrerCode ? ` (${info.referrerCode})` : ''}
-                  </span>
-                </div>
-              ) : (
-                <p className="text-body text-muted-foreground">{t('noReferrer')}</p>
-              )}
-              <p className="mt-3 text-label text-muted-foreground">
-                {t('myInviteCode')}: {info.code}
-              </p>
-            </CardContent>
-          </Card>
-
-          {!info.referrerName && (
-            <Card>
-              <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-                <h3 className="text-body font-medium">{t('bindTitle')}</h3>
-                <div className="space-y-1.5">
-                  <Label htmlFor="invite-code">{t('codeLabel')}</Label>
-                  <Input
-                    id="invite-code"
-                    value={code}
-                    onChange={(e) => setCode(e.target.value)}
-                    placeholder={t('codePlaceholder')}
-                    maxLength={32}
-                  />
-                </div>
-                <Button
-                  className="w-full"
-                  disabled={bindQ.isPending || !code.trim()}
-                  onClick={() => bindQ.mutate(code.trim())}
-                >
-                  {bindQ.isPending ? (
-                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  ) : (
-                    <UserPlus className="mr-2 h-4 w-4" />
-                  )}
-                  {t('bindBtn')}
-                </Button>
-              </CardContent>
-            </Card>
-          )}
-        </div>
-      ) : null}
+    <div className="mx-auto w-full max-w-md space-y-3 px-4 py-3">
+      <ReferrerScreen
+        t={tRoot}
+        info={info}
+        code={code}
+        loading={q.isLoading}
+        submitting={bindQ.isPending}
+        error={q.isError ? t('loadFailed') : ''}
+        success={success}
+        onCodeChange={(v) => {
+          setCode(v)
+          if (success) setSuccess('')
+        }}
+        onSubmit={() => bindQ.mutate(code.trim())}
+        onBack={() => router.push('/distribution')}
+        ownCodeLabel={t('myInviteCode')}
+        onRetry={() => void q.refetch()}
+        retryLabel={t('retry')}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

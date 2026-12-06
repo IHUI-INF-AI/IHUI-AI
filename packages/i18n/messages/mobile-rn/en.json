@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI Master",
+    "masterHint": "Say it once — it plans and dispatches to agents",
     "profile": "Profile",
     "agents": "Agents",
     "courses": "Courses"
@@ -726,6 +727,7 @@
     "menuWebLink": "Web link",
     "menuFileUpload": "Upload file",
     "menuHistory": "History",
+    "menuRemoteControl": "Remote Control",
     "modelSwitchStopped": "Switched to {model}. This response was stopped.",
     "meta": {
       "pullOnly": "This conversation syncs the next time you open the list"
@@ -1291,6 +1293,7 @@
     "network": "Network error, please retry"
   },
   "common": {
+    "askAi": "Ask AI",
     "free": "Free",
     "backToTop": "Jump to top",
     "ok": "OK",
@@ -6012,6 +6015,7 @@
   },
   "accountPool": {
     "backToCheckin": "Back to Check-in Assistant",
+    "askAi": "Ask AI",
     "calls": "Calls",
     "title": "My Account Pool",
     "subtitle": "Your own third-party AI account pool — the same accounts as Check-in Assistant, signed in daily, and used first for your own relay requests.",
@@ -6511,7 +6515,9 @@
     "categoryPublishedAt": "Published {date}",
     "categoryViewCount": "{count} views",
     "publishedAt": "Published {date}",
-    "viewCount": "{count} views"
+    "viewCount": "{count} views",
+    "prev": "Previous",
+    "next": "Next"
   },
   "iaa": {
     "removeAttach": "Remove attachment",
@@ -7428,7 +7434,22 @@
     "loadFailed": "Failed to load",
     "removeConfirm": "Delete \"{name}\"?",
     "fileCount": "{count} files",
-    "memberCount": "{count} members"
+    "memberCount": "{count} members",
+    "plan": {
+      "title": "Repair failed upload",
+      "stepReload": "Reload file list",
+      "stepReupload": "Re-upload “{name}”",
+      "stepRefresh": "Refresh file list",
+      "run": "Run repair plan",
+      "running": "Running...",
+      "stepRead": "Read-only",
+      "stepWrite": "Write",
+      "done": "Repair complete",
+      "rolledBack": "Rolled back, no partial file left",
+      "rollbackFailed": "Rollback failed, check the uploaded file manually",
+      "confirmTitle": "Run repair plan?",
+      "confirmDesc": "This runs {count} write step(s) and rolls back on failure. Continue?"
+    }
   },
   "eduGradeTrend": {
     "title": "Grade Trends",

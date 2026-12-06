@@ -11,7 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 课程报名共享屏 — props 注入式跨端组件 */
 export type { CourseEnrollItem, CourseEnrollScreenProps }
@@ -42,14 +42,17 @@ export function CourseEnrollScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('courseEnroll.title')}</Text>
-        <Text style={styles.subtitle}>{t('courseEnroll.subtitle')}</Text>
-        {userNickname ? <Text style={styles.userText}>{userNickname}</Text> : null}
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('courseEnroll.title')}</Text>
+          <Text style={styles.subtitle}>{t('courseEnroll.subtitle')}</Text>
+          {userNickname ? <Text style={styles.userText}>{userNickname}</Text> : null}
+        </GlassPage.Header>
+      }
+    >
       <View style={styles.searchRow}>
         <TextField
           colorScheme={colorScheme}
@@ -133,14 +136,13 @@ export function CourseEnrollScreen({
           )
         }}
       />
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

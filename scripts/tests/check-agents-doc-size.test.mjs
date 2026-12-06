@@ -78,16 +78,16 @@ test('装车形态锁:门 207 注册条目 blocking/args/id 齐备,且不得声�
 
 test('反向例:把 skipEnv 放回注册条目 ⇒ judgeRegistration 当场判红(摘除不是无人察觉)', () => {
   // 摘除若只是删了一行而无人看守,下一次有人"顺手恢复逃生舱"就会一路绿着落地。
-  // 本用例把真实条目里的跳过口原样加回,要求生产判据翻红 —— 这是"摘除有牙"的证明。
+  // 本用例把真实条目块里的跳过口原样加回,要求生产判据翻红 —— 这是"摘除有牙"的证明。
+  // 取**条目块**(entryTextOf)而不是单行:现读 runner 的条目是多行对象,mode 与 script 不同行。
   const runnerText = readRunnerFace()
-  const anchor = "script: 'check-agents-doc-size.mjs'"
-  const i = runnerText.indexOf(anchor)
-  assert.ok(i >= 0, '注册条目必须在读取面里,否则本反向例没有对照物')
-  const lineStart = runnerText.lastIndexOf('\n', i) + 1
-  const lineEnd = runnerText.indexOf('\n', i)
-  const line = runnerText.slice(lineStart, lineEnd < 0 ? runnerText.length : lineEnd)
-  const reinflated = line.replace("mode: 'blocking'", "mode: 'blocking', skipEnv: 'HUSKY_SKIP_AGENTS_DOC_SIZE'")
-  assert.notEqual(reinflated, line, '反向例没插进去(条目结构已变)⇒ 判据与装车形态已漂移,同样判红')
+  const entry = __test__.entryTextOf(runnerText)
+  assert.ok(entry !== '', '注册条目块必须在读取面里,否则本反向例没有对照物')
+  const reinflated = entry.replace(
+    "mode: 'blocking'",
+    "mode: 'blocking', skipEnv: 'HUSKY_SKIP_AGENTS_DOC_SIZE'",
+  )
+  assert.notEqual(reinflated, entry, '反向例没插进去(条目结构已变)⇒ 判据与装车形态已漂移,同样判红')
   const verdict = __test__.judgeRegistration(reinflated)
   assert.equal(verdict.ok, false, '把跳过口放回必须判红')
   assert.match(verdict.reason, /skipEnv/, `判红理由必须点名 skipEnv,实际:${verdict.reason}`)

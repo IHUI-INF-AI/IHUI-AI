@@ -2,15 +2,14 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
@@ -23,71 +22,86 @@ export function QrCodeScreen({
   onShare,
   onBack,
   onRetry,
+  titleText,
+  tipText,
+  codeLabel,
+  renderQr,
   colorScheme = 'light',
-}: QrCodeScreenProps & { onRetry?: () => void }) {
+}: QrCodeScreenProps & {
+  onRetry?: () => void
+  /** header 标题成品文案;缺省取 t('qrCode.title') */
+  titleText?: string
+  /** 扫码提示成品文案;缺省取 t('qrCode.scanTip')(Web 用的是 scanHint 键) */
+  tipText?: string
+  /** 邀请码前缀标签(如「邀请码」);缺省只渲染裸码 */
+  codeLabel?: string
+  /** 二维码绘制由平台决定:Web 注入自绘网格,RN/小程序走默认占位 */
+  renderQr?: () => ReactNode
+}) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('qrCode.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        title={titleText ?? t('qrCode.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error || !info) {
     return (
-      <View style={styles.container}>
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('qrCode.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        title={titleText ?? t('qrCode.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {error ? (
           <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
         ) : (
           <EmptyState title={t('common.empty')} colorScheme={colorScheme} />
         )}
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('qrCode.title')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={titleText ?? t('qrCode.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.qrBox}>
-            <Text style={styles.qrPlaceholder}>QR</Text>
+            {renderQr ? renderQr() : <Text style={styles.qrPlaceholder}>QR</Text>}
           </View>
-          <Text style={styles.tip}>{t('qrCode.scanTip')}</Text>
-          <Text style={styles.code}>{info.inviteCode}</Text>
+          <Text style={styles.tip}>{tipText ?? t('qrCode.scanTip')}</Text>
+          <Text style={styles.code}>
+            {codeLabel ? `${codeLabel}: ${info.inviteCode}` : info.inviteCode}
+          </Text>
           <TouchableOpacity accessibilityRole="button" style={styles.shareBtn} onPress={onShare}>
             <Text style={styles.shareText}>{t('qrCode.share')}</Text>
           </TouchableOpacity>
         </View>
       </View>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
     card: {

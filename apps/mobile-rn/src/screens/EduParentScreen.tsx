@@ -17,7 +17,7 @@ import { ActivityIndicator, RefreshControl, ScrollView, Text, View } from 'react
 import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { appAlert } from '../components/BottomPops'
 import { eduParentChildren } from '@ihui/api-client'
-import { BackChevron, getTokens } from '@ihui/rn-app'
+import { getTokens, GlassPage } from '@ihui/rn-app'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { Tabs, Tappable } from '@ihui/ui-native'
 import { useI18n } from '../i18n'
@@ -184,20 +184,17 @@ function EduParentScreen() {
   }
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <BackChevron
-          onPress={() => navigation.goBack()}
-          label={t('common.back')}
-          colorScheme={resolvedTheme}
-        />
-        <Text style={styles.title}>{t('eduParent.title')}</Text>
-        {/* 入口:学生本人考勤 + 自签(描边取中性档,不取墨档 —— 门 83 R8) */}
+    <GlassPage
+      style={styles.container}
+      title={t('eduParent.title')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+      actions={
         <Tappable
           onPress={() => navigation.navigate('EduMyAttendance')}
           accessibilityRole="button"
           style={{
-            marginLeft: 'auto',
             borderWidth: 1,
             borderColor: tk.border.medium,
             borderRadius: rnRadius.md,
@@ -209,7 +206,8 @@ function EduParentScreen() {
             {t('eduMyAttendance.title')}
           </Text>
         </Tappable>
-      </View>
+      }
+    >
       <View style={styles.tabBar}>
         <Tabs
           tabs={tabs}
@@ -236,7 +234,7 @@ function EduParentScreen() {
           renderChildren()
         )}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 

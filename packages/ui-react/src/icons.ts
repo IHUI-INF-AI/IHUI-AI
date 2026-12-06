@@ -362,7 +362,6 @@ export {
   Video,
   Volume2,
   Wallet,
-  Wand2,
   Webhook,
   Wifi,
   Workflow,

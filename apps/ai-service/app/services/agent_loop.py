@@ -58,7 +58,7 @@ def _build_tools_payload(tools: list[str] | None) -> list[dict[str, Any]]:
 
     candidates = [normalize(n) for n in tools]
     gated = set(_approval_gated_names(candidates))
-    available = {t.name: t for t in mcp_server.list_tools()}
+    available = {t.name: t for t in mcp_server.list_tools(include_hidden_aliases=True)}
     payload: list[dict[str, Any]] = []
     seen: set[str] = set()
     for name in candidates:

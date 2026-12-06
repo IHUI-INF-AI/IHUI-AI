@@ -8,9 +8,8 @@ import { useMemo } from 'react'
 import { Linking, View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { IcpRecordScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { Tappable } from '@ihui/ui-native'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { IcpRecordScreenProps }
 
@@ -48,11 +47,13 @@ export function IcpRecordScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('icpRecord.title')}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={t('icpRecord.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         {onCopy ? (
           <View style={styles.card}>
@@ -113,20 +114,13 @@ export function IcpRecordScreen({
 
         <Text style={styles.footer}>{t('icpRecord.footer')}</Text>
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     card: {
@@ -138,7 +132,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     tableCard: { paddingVertical: rnSpacing.sm },
     label: { fontSize: rnType.body.size, color: tk.text.medium, marginBottom: rnSpacing.sm },
-    value: { fontSize: rnType.subtitle.size, color: tk.text.primary, fontWeight: FONT_WEIGHTS.medium },
+    value: {
+      fontSize: rnType.subtitle.size,
+      color: tk.text.primary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     hint: { fontSize: rnType.caption.size, color: tk.text.medium, marginTop: rnSpacing.sm },
     row: {
       flexDirection: 'row',

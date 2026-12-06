@@ -138,12 +138,18 @@ async def test_receipt_carries_absolute_offset_fields():
 
 
 @pytest.mark.asyncio
-async def test_large_output_marks_lossy_instead_of_silent_empty(monkeypatch):
+async def test_large_output_marks_lossy_instead_of_silent_empty(monkeypatch, tmp_path):
     monkeypatch.setattr(engine_mod, "_EXEC_BUFFER_HEAD", 100)
     monkeypatch.setattr(engine_mod, "_EXEC_BUFFER_TAIL", 600)
     engine = _engine()
     tool = await _thread_tool(engine)
-    command = f'"{sys.executable}" -c "print(\'y\'*20000)"'
+    # 2026-12-06:不用外部解释器直出 —— 本机 Windows 常驻 cmd 会话对外部进程 stdout
+    # 捕获不可靠(实测 python -c 零输出,文件副作用亦未发生),那是另一条产品缺陷,
+    # 与本票判的"输出环截断"无关。这里用内建 type 回显一个真实大文件,判据不变:
+    # 超容量时必须 outputLossy=True + 丢弃数 > 0 + 仍有尾部内容 + 截断标记。
+    big = tmp_path / "big-output.txt"
+    big.write_text("y" * 20000 + "\n", encoding="ascii")
+    command = f'type "{big}"'
     first = await tool.executor({"command": command, "timeoutMs": 30000})
     assert "error" not in first, first
     assert first["outputLossy"] is True, first
@@ -154,17 +160,39 @@ async def test_large_output_marks_lossy_instead_of_silent_empty(monkeypatch):
 
 
 # =============================================================================
+# 3b. 外部进程首段输出不得被"静默收尾"吞掉(2026-12-06 回归)
+# =============================================================================
+
+
+@pytest.mark.asyncio
+async def test_external_process_first_output_is_not_lost_to_early_settle():
+    """python 启动可能 300ms 内一个字节都没有,旧判据会当场回"(无新增输出)"。
+
+    判据:首条回执必须含真实 stdout,不许把输出留到下一次调用才"突然出现"。
+    """
+    engine = _engine()
+    tool = await _thread_tool(engine)
+    command = f'"{sys.executable}" -c "print(\'external-stdout-ok\')"'
+    first = await tool.executor({"command": command, "timeoutMs": 15000})
+    assert first["output"] != "(无新增输出)", first
+    assert "external-stdout-ok" in first["output"], first
+
+
+# =============================================================================
 # 4. 截断后续读:从环窗口读,不报"无新增输出"的空欢喜
 # =============================================================================
 
 
 @pytest.mark.asyncio
-async def test_reuse_after_truncation_reads_from_ring_window(monkeypatch):
+async def test_reuse_after_truncation_reads_from_ring_window(monkeypatch, tmp_path):
     monkeypatch.setattr(engine_mod, "_EXEC_BUFFER_HEAD", 100)
     monkeypatch.setattr(engine_mod, "_EXEC_BUFFER_TAIL", 600)
     engine = _engine()
     tool = await _thread_tool(engine)
-    command = f'"{sys.executable}" -c "print(\'z\'*12000)"'
+    # 同上:内建 type 回显真实大文件,避开 Windows 外部进程 stdout 捕获缺陷。
+    big = tmp_path / "ring-window.txt"
+    big.write_text("z" * 12000 + "\n", encoding="ascii")
+    command = f'type "{big}"'
     first = await tool.executor({"command": command, "timeoutMs": 30000})
     session = engine._exec_sessions[first["sessionId"]]
     # 续写一条新命令:游标从当前 total 起,读到的是新输出(不再按旧长度错位)

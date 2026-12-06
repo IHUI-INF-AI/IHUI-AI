@@ -851,6 +851,7 @@ def compress_messages_if_needed(
     target_ratio: float = DEFAULT_TARGET_RATIO,
     keep_recent: int = DEFAULT_KEEP_RECENT,
     custom_summary: str = "",
+    accept_below_tokens: int | None = None,
 ) -> tuple[list[dict[str, Any]], dict[str, Any]]:
     """百分比阈值自动压缩(与 TS 共享包 compressContextIfNeeded 等价)。
 
@@ -862,6 +863,11 @@ def compress_messages_if_needed(
         keep_recent: 尾部保留的 non-system 消息数(默认 6;按配对组对齐,可能整组多保留)
         custom_summary: 外部预生成的语义摘要(可选,对齐 TS customSummary):
             非空时摘要正文整段用该文本(不做分层),标记行仍自动生成
+        accept_below_tokens: 防循环判据的例外上限(2026-12-06,应急腿专用)。
+            常规路径"压后仍 >= 触发阈值"就判无效,是为了避免每轮压缩、摘要套摘要;
+            但上游已明示装不下时,判据应是"装得下"而不是"压到六成"——只要压后
+            低于这个绝对值就接受(仍优先走截断降级,不会被无谓截断最后一条消息)。
+            None = 旧行为(严格按 trigger_ratio 判)。
 
     Returns:
         (compressed_messages, info)
@@ -885,6 +891,11 @@ def compress_messages_if_needed(
 
     original_tokens = estimate_messages_tokens(messages)
     trigger_threshold = int(context_limit * trigger_ratio)
+    # 防循环判据的实际门线:默认等于触发阈值;应急腿给的例外上限更高时以它为准
+    # (上限只许放宽到"模型真装得下",不放宽到"随便压一点就算成功")。
+    guard_threshold = trigger_threshold
+    if accept_below_tokens is not None:
+        guard_threshold = max(trigger_threshold, int(accept_below_tokens))
 
     if original_tokens <= trigger_threshold:
         return messages, {
@@ -978,14 +989,14 @@ def compress_messages_if_needed(
     # 防循环保护(与 TS 共享包对齐):压缩后仍超触发阈值 → 常规压缩无效,
     # 不再返回常规压缩结果,避免"每轮都压缩、摘要套摘要"的历史质量退化。
     # 两级降级:先截断最后一条消息内容(truncated),仍不行才判 incompressible
-    if compressed_tokens >= trigger_threshold:
+    if compressed_tokens >= guard_threshold:
         # 第一级:截断降级(超长单条消息摘要化收益不足时,截到最后一条消息上)
         fallback = _truncate_fallback(
             system_msgs=system_msgs,
             non_system=non_system,
             context_limit=context_limit,
             original_tokens=original_tokens,
-            trigger_threshold=trigger_threshold,
+            trigger_threshold=guard_threshold,
             target_threshold=int(context_limit * target_ratio),
         )
         if fallback is not None:
@@ -1014,13 +1025,13 @@ def compress_messages_if_needed(
             )
             return fallback_messages, fallback_info
 
-        # 第二级 incompressible:截断到最小长度仍超触发阈值
+        # 第二级 incompressible:截断到最小长度仍超门线
         # (典型场景:system prompt 本身巨大且 system 消息永不截断)
         logger.warning(
-            "Context incompressible: compressed %d tokens still >= trigger threshold %d "
+            "Context incompressible: compressed %d tokens still >= guard threshold %d "
             "(system/material 占用过大), skip re-summarization loop",
             compressed_tokens,
-            trigger_threshold,
+            guard_threshold,
         )
         return messages, {
             "compressed": False,

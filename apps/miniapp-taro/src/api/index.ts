@@ -11,7 +11,7 @@ import { normalizeDistributionOverview } from './distribution-normalize'
 import { BASE_URL } from '../utils/api-config'
 import { getMiniappVersion } from '../utils/app-version'
 import { t } from '../i18n'
-import { type UserInfo, type LoginResult } from '../utils/auth'
+import { type UserInfo, type LoginResult, isLoggedIn } from '../utils/auth'
 import type { SSEEvent } from '../utils/sse-parse'
 import { formatDateByTemplate } from '@ihui/shared'
 // 差距①(2026-11-13 立):发送准入回执的类型与判据都住在共享层(send-admission.ts)。
@@ -1796,6 +1796,10 @@ export const setLanguage = (lang: string) => post('/settings/language', { langua
  */
 export const pullAiStyleConfig = async (): Promise<void> => {
   warmAiStyleConfig()
+  // 游客态不发这条请求(2026-12-06):/settings/appearance 是账号级偏好,后端整组鉴权,
+  // 游客打过去必 401 —— 白白在控制台留一条失败、还让"网络异常"类提示误报。
+  // 未登录就用本地默认/上次缓存(H5 游客也能有主题)。
+  if (!isLoggedIn()) return
   try {
     const res = await get<{ config?: unknown }>('/settings/appearance')
     applyRemoteAppearance(res?.config)

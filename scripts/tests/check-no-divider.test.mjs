@@ -62,11 +62,15 @@ function runScript(cwd, extraArgs = []) {
     encoding: 'utf8',
     stdio: ['ignore', 'pipe', 'pipe'],
     windowsHide: true,
+    // 测试跑的是“本地这一代”门体,临时仓 HEAD 里的门体是旧底稿;
+    // 显式声明工作树门体,避免把“门体与被判修订不同代”误读成判据失败。
+    env: { ...process.env, IHUI_GATE_BODY_SOURCE: 'worktree' },
   })
 }
 
 const runHead = (cwd) => runScript(cwd)
 const runStaged = (cwd) => runScript(cwd, ['--staged'])
+const runCi = (cwd) => runScript(cwd, ['--ci'])
 
 // ─── 判据直连(源脚本 __test__ 出口,不复制常量) ───
 
@@ -142,6 +146,34 @@ test('D05 全量档:divide-y 仍进"发现 N 处违规"报告', () => {
   }
 })
 
+test('D05b CI 档:HEAD 存量 divide-y ⇒ exit 1(全量面不再只报数)', () => {
+  const dir = createRepo({
+    'apps/web/app/x/page.tsx':
+      'export function P() {\n  return <ul className="divide-y"><li>a</li></ul>\n}\n',
+  })
+  try {
+    const r = runCi(dir)
+    assert.equal(r.status, 1, `CI 档必须阻断存量\n${r.stdout}\n${r.stderr}`)
+    assert.match(r.stdout, /CI 分割线门失败/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
+test('D05c CI 档:整圈描边的干净仓 ⇒ exit 0', () => {
+  const dir = createRepo({
+    'apps/web/app/x/page.tsx':
+      'export function P() {\n  return <div className="border border-border p-3 space-y-2">a</div>\n}\n',
+  })
+  try {
+    const r = runCi(dir)
+    assert.equal(r.status, 0, `CI 档不应误杀整圈描边\n${r.stdout}\n${r.stderr}`)
+    assert.match(r.stdout, /CI 分割线门通过/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
 test('D06 全量档:整圈描边的仓判通过(✅)', () => {
   const dir = createRepo({
     'apps/web/app/x/page.tsx':
@@ -171,6 +203,42 @@ test('D07 staged:新增 divide-y ⇒ exit 1', () => {
     const r = runStaged(dir)
     assert.equal(r.status, 1, `新增 divide-y 应拦\n${r.stdout}`)
     assert.match(r.stdout, /\[divide-y\]/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
+test('D07b staged:新增低透明度单边描边 ⇒ exit 1(告警不再只报数)', () => {
+  const dir = createRepo({
+    'apps/web/app/x/page.tsx': 'export function P() {\n  return <div className="p-3">a</div>\n}\n',
+  })
+  try {
+    stage(
+      dir,
+      'apps/web/app/y/page.tsx',
+      'export function Q() {\n  return <div className="border-t border-border/50" />\n}\n',
+    )
+    const r = runStaged(dir)
+    assert.equal(r.status, 1, `新增低透明度单边描边必须拦提交\n${r.stdout}`)
+    assert.match(r.stdout, /border-border\/50|低透明度/)
+  } finally {
+    rmScratch(dir)
+  }
+})
+
+test('D07c staged:新增未判定发丝线 ⇒ exit 2(不允许未判即提交)', () => {
+  const dir = createRepo({
+    'packages/app/src/features/x/Screen.tsx': 'export const s = {\n  row: { paddingVertical: 8 },\n}\n',
+  })
+  try {
+    stage(
+      dir,
+      'packages/app/src/features/x/Screen.tsx',
+      'export const s = {\n  line: { height: StyleSheet.hairlineWidth * 2, backgroundColor: tk.border.light },\n}\n',
+    )
+    const r = runStaged(dir)
+    assert.equal(r.status, 2, `新增未判定必须 fail-closed\n${r.stdout}`)
+    assert.match(r.stdout, /新增行存在未判定项/)
   } finally {
     rmScratch(dir)
   }
@@ -485,11 +553,13 @@ test('D24 staged:三型排除结构件(交互式手柄/导引轨/分割器)不�
       'export function P() {\n  return <div className="p-3 space-y-1">a</div>\n}\n',
   })
   try {
-    // 正向锁:三型结构件(型①收窄后须带拖拽交互特征)不许被卷进射程
+    // 正向锁:三型结构件(型①收窄后须带拖拽交互特征)不许被卷进射程。
+    // 2026-12-06:裸 `w-full h-px bg-border` 是纯分隔线,已由 S97 判红;
+    // 这里只保留真正有交互/导轨语义的两型,不再拿纯线冒充“结构件”。
     stage(
       dir,
       'apps/web/app/x/page.tsx',
-      'export function P() {\n  return <div className="p-3 space-y-1">a</div>\n  <div role="separator" aria-orientation="vertical" onPointerDown={grab} className="h-px bg-border" />\n  <div className="absolute top-0 bottom-0 w-px bg-border" />\n  <div className="w-full h-px bg-border" />\n}\n',
+      'export function P() {\n  return <div className="p-3 space-y-1">a</div>\n  <div role="separator" aria-orientation="vertical" onPointerDown={grab} className="h-px bg-border" />\n  <div className="absolute top-0 bottom-0 w-px bg-border" />\n}\n',
     )
     const r = runStaged(dir)
     assert.equal(r.status, 0, `三型结构件(含交互式手柄)不该被卷进射程\n${r.stdout}`)

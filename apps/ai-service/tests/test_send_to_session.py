@@ -268,12 +268,23 @@ def _matrix_row(env: str) -> dict[str, str]:
 
 
 def test_relay_matrix_default_matches_code_literal() -> None:
-    """台账 default 必须等于代码字面默认;单改台账 true 即撒谎。"""
+    """台账 default 必须等于代码字面默认;单改一边即撒谎。
+
+    2026-12-06:原来是硬编码 `"false"` 的字面断言 —— 2026-12-05 第十一批把默认
+    放量翻成 on 后,台账已同步 `default: "true"`,只有这条测试还停在旧世界。
+    现在两侧都现读:正则取代码字面值,与 CAPABILITY_MATRIX 的 default 对比。
+    """
+    import re
+
     row = _matrix_row("AGENT_TEAM_RELAY_ENABLED")
     app_dir = Path(mcp_server.__file__).resolve().parents[1]
     loop_src = (app_dir / "services" / "agent_loop_v2.py").read_text(encoding="utf-8")
-    assert 'os.environ.get("AGENT_TEAM_RELAY_ENABLED", "false")' in loop_src
-    assert row["default"] == "false"
+    literal = re.search(
+        r'os\.environ\.get\(\s*"AGENT_TEAM_RELAY_ENABLED"\s*,\s*"([^"]+)"\s*\)',
+        loop_src,
+    )
+    assert literal is not None, "未找到 AGENT_TEAM_RELAY_ENABLED 的读取点"
+    assert literal.group(1) == row["default"]
     assert "放量" in row["reason_if_off"]
     assert "agent_loop_v2" in row["doc_ref"]
 
@@ -281,7 +292,10 @@ def test_relay_matrix_default_matches_code_literal() -> None:
 def test_relay_switch_env_semantics(monkeypatch: pytest.MonkeyPatch) -> None:
     from app.services.agent_loop_v2 import _team_relay_enabled_from_env
 
+    # 2026-12-05 第十一批起默认 on;显式 false 才回滚。
     monkeypatch.delenv("AGENT_TEAM_RELAY_ENABLED", raising=False)
+    assert _team_relay_enabled_from_env() is True
+    monkeypatch.setenv("AGENT_TEAM_RELAY_ENABLED", "false")
     assert _team_relay_enabled_from_env() is False
     monkeypatch.setenv("AGENT_TEAM_RELAY_ENABLED", "true")
     assert _team_relay_enabled_from_env() is True

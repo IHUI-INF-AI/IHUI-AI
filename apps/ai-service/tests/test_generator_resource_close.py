@@ -256,8 +256,10 @@ async def test_site1_error_then_fallback_closes_previous_gen_once(monkeypatch):
     stream = FakeStream([{"type": "error", "message": "上游 5xx"}])
     _wire_native_branch(monkeypatch, stream)
     out = [evt async for evt in _native_agen()]
-    assert [e.get("type") for e in out] == ["chunk", "done"]
-    assert out[0]["content"] == "FB"
+    # 2026-12-05 起流首帧固定是 usage_estimate(实时 token 计量),按业务帧判序。
+    frames = [e for e in out if e.get("type") != "usage_estimate"]
+    assert [e.get("type") for e in frames] == ["chunk", "done"]
+    assert frames[0]["content"] == "FB"
     assert stream.aclose_count == 1
     assert stream.body_finalized is True
 
@@ -270,6 +272,8 @@ async def test_site1_half_consumed_then_closed_closes_underlying_once(monkeypatc
     agen = _native_agen()
     out: list[dict[str, Any]] = []
     async for evt in agen:
+        if evt.get("type") == "usage_estimate":
+            continue  # 计量帧不参与"半消费"语义
         out.append(evt)
         break
     assert out == [{"type": "chunk", "content": "a"}]
@@ -290,7 +294,11 @@ async def test_site1_normal_exhaustion_output_unchanged(monkeypatch):
     out = [evt async for evt in _native_agen()]
     chunks = [evt for evt in out if evt.get("type") == "chunk"]
     assert chunks == [{"type": "chunk", "content": "a"}, {"type": "chunk", "content": "b"}]
-    assert [evt.get("type") for evt in out] == ["chunk", "chunk", "done"]
+    assert [evt.get("type") for evt in out if evt.get("type") != "usage_estimate"] == [
+        "chunk",
+        "chunk",
+        "done",
+    ]
     assert out[-1]["model"] == "fake/model"
     assert stream.aclose_count <= 1
     assert stream.body_finalized is True

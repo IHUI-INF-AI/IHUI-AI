@@ -1,0 +1,94 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { getAllSubagentDispatches } from '@ihui/api-client'
+import {
+  fetchDispatchDag,
+  fetchDispatchMessages,
+  fetchDispatchQuotas,
+} from '@/lib/subagents-api'
+import { MasterDispatchInspector } from '../MasterDispatchInspector'
+
+/** DAG 图用 @xyflow/react，jsdom 里需要尺量能力；本测试只钉数据接线，图体渲染交给组件自身测试。 */
+vi.mock('@/components/subagents/DagGraph', () => ({
+  DagGraph: () => <div data-testid="dag-graph" />,
+}))
+
+vi.mock('@ihui/api-client', () => ({
+  getAllSubagentDispatches: vi.fn(),
+}))
+
+vi.mock('@/lib/subagents-api', () => ({
+  fetchDispatchDag: vi.fn(),
+  fetchDispatchQuotas: vi.fn(),
+  fetchDispatchMessages: vi.fn(),
+}))
+
+const dispatch = {
+  id: 'disp-1',
+  goal: '把季度数据拆给三个子智能体并行分析',
+  status: 'running',
+  agentRole: 'researcher',
+  createdAt: '2026-12-06T01:30:00.000Z',
+}
+
+const mockList = vi.mocked(getAllSubagentDispatches)
+const mockDag = vi.mocked(fetchDispatchDag)
+const mockQuotas = vi.mocked(fetchDispatchQuotas)
+const mockMessages = vi.mocked(fetchDispatchMessages)
+
+beforeEach(() => {
+  mockList.mockResolvedValue({ dispatches: [dispatch as never] })
+  mockDag.mockResolvedValue({ nodes: [], edges: [] } as never)
+  mockQuotas.mockResolvedValue({
+    quota: { timeoutMs: 600000, tokenQuota: 120000, maxRetries: 3 },
+    used: { elapsedMs: 30000, tokensUsed: 20000, retriesUsed: 1 },
+    exceeded: false,
+  } as never)
+  mockMessages.mockResolvedValue({ messages: [] })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('MasterDispatchInspector', () => {
+  it('列出当前账号的派单，标题取目标原文', async () => {
+    render(<MasterDispatchInspector onClose={() => {}} />)
+
+    expect(await screen.findByText(dispatch.goal)).toBeTruthy()
+    expect(screen.getByText('运行中')).toBeTruthy()
+    expect(mockList).toHaveBeenCalledWith({ limit: 100 })
+  })
+
+  it('点开一条派单后同时接通 DAG、配额与消息三块', async () => {
+    render(<MasterDispatchInspector onClose={() => {}} />)
+    fireEvent.click(await screen.findByText(dispatch.goal))
+
+    expect(await screen.findByTestId('dag-graph')).toBeTruthy()
+    expect(screen.getByText('DAG 可视化')).toBeTruthy()
+    expect(screen.getByText('资源配额')).toBeTruthy()
+    expect(screen.getByText('智能体消息')).toBeTruthy()
+    expect(await screen.findByText('20,000 / 120,000')).toBeTruthy()
+
+    await waitFor(() => {
+      expect(mockDag).toHaveBeenCalledWith('disp-1')
+      expect(mockQuotas).toHaveBeenCalledWith('disp-1')
+      expect(mockMessages).toHaveBeenCalledWith('disp-1')
+    })
+  })
+
+  it('列表接口失败时给出重试入口而不是空白', async () => {
+    mockList.mockRejectedValue(new Error('服务开小差'))
+    render(<MasterDispatchInspector onClose={() => {}} />)
+
+    expect(await screen.findByText(/服务开小差/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: '重试' })).toBeTruthy()
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

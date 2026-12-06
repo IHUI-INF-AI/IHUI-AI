@@ -8,9 +8,8 @@ import { useMemo } from 'react'
 import { View, Text, ScrollView, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { FeedbackDetailItem, FeedbackDetailScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 反馈详情/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FeedbackDetailItem, FeedbackDetailScreenProps }
@@ -54,40 +53,36 @@ export function FeedbackDetailScreen({
   }
 
   return (
-    <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('feedbackDetail.title')}</Text>
-      </GlassHeader>
-      <View style={styles.body}>
-        <View style={styles.badgeRow}>
-          <Text style={styles.typeBadge}>{item.type}</Text>
-          <Text style={styles.statusBadge}>{item.status}</Text>
+    <GlassPage
+      title={t('feedbackDetail.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
+    >
+      <ScrollView style={styles.container}>
+        <View style={styles.body}>
+          <View style={styles.badgeRow}>
+            <Text style={styles.typeBadge}>{item.type}</Text>
+            <Text style={styles.statusBadge}>{item.status}</Text>
+          </View>
+          <Text style={styles.labelTitle}>{t('feedbackDetail.content')}</Text>
+          <Text style={styles.content}>{item.content}</Text>
+          <Text style={styles.createdAt}>{item.createdAt}</Text>
+          <Text style={styles.labelTitle}>{t('feedbackDetail.reply')}</Text>
+          {item.reply ? (
+            <Text style={styles.reply}>{item.reply}</Text>
+          ) : (
+            <Text style={styles.replyEmpty}>{t('common.empty')}</Text>
+          )}
         </View>
-        <Text style={styles.labelTitle}>{t('feedbackDetail.content')}</Text>
-        <Text style={styles.content}>{item.content}</Text>
-        <Text style={styles.createdAt}>{item.createdAt}</Text>
-        <Text style={styles.labelTitle}>{t('feedbackDetail.reply')}</Text>
-        {item.reply ? (
-          <Text style={styles.reply}>{item.reply}</Text>
-        ) : (
-          <Text style={styles.replyEmpty}>{t('common.empty')}</Text>
-        )}
-      </View>
-    </ScrollView>
+      </ScrollView>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     body: { padding: rnSpacing['md-loose'] },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     badgeRow: { flexDirection: 'row', gap: rnSpacing.sm, marginBottom: rnSpacing.md },

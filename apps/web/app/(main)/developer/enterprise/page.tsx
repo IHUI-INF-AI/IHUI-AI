@@ -20,6 +20,7 @@ import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { apiFailureToError } from '@ihui/shared/utils'
 import { formatCnyCents } from '@/lib/display-currency'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface OrderLite {
   id: string
@@ -427,9 +428,12 @@ export default function DeveloperEnterprisePage() {
               加载中...
             </div>
           ) : (listsQ.data?.contracts ?? []).length === 0 ? (
-            <p className="text-label text-muted-foreground">
-              暂无合同;认证通过后可联系我们签署企业合同。
-            </p>
+            <div className="flex flex-col items-start gap-2">
+              <p className="text-label text-muted-foreground">
+                暂无合同;认证通过后可联系我们签署企业合同。
+              </p>
+              <AiAssistButton ctx={{ channel: 'list', errorCode: 'developer.contracts_empty' }} />
+            </div>
           ) : (
             (listsQ.data?.contracts ?? []).map((c) => (
               <div

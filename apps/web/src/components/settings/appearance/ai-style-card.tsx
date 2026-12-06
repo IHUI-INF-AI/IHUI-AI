@@ -166,7 +166,7 @@ export function AiStyleCard() {
         </p>
       </div>
 
-      <div className="space-y-3 border-t pt-3">
+      <div className="space-y-3 pt-3">
         <ToggleField
           label={t('followQuestionLanguage')}
           hint={t('followQuestionLanguageHint')}

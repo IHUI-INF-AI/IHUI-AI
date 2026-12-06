@@ -28,7 +28,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { LearnDevelopEntry, LearnDevelopScreenProps }
 
@@ -60,13 +60,17 @@ export function LearnDevelopScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      {hideHeader ? null : (
-        <GlassHeader style={styles.header}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('learnDevelop.title', { fallback: '学习开发' })}</Text>
-        </GlassHeader>
-      )}
+    <GlassPage
+      style={styles.container}
+      header={
+        !hideHeader ? (
+          <GlassPage.Header>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('learnDevelop.title', { fallback: '学习开发' })}</Text>
+          </GlassPage.Header>
+        ) : null
+      }
+    >
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {entriesTitle ? <Text style={styles.sectionTitle}>{entriesTitle}</Text> : null}
         <View style={styles.grid}>
@@ -186,20 +190,13 @@ export function LearnDevelopScreen({
           </Pressable>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg } as ViewStyle,
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    } as ViewStyle,
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

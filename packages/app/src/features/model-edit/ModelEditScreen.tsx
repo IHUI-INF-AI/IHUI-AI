@@ -17,6 +17,8 @@ import type {
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
+import { GlassPage } from '../../components/GlassPage'
+
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
@@ -77,22 +79,26 @@ export function ModelEditScreen({
     cycleOptions.find((option) => option.value === fields.cycle)?.label ?? fields.cycle
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        {showCancel ? (
-          <TouchableOpacity
-            accessibilityRole="button"
-            onPress={onCancel}
-            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-          >
-            <Text style={styles.backText}>{t('common.cancel')}</Text>
-          </TouchableOpacity>
-        ) : (
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          {showCancel ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onCancel}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+            >
+              <Text style={styles.backText}>{t('common.cancel')}</Text>
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.headerSpacer} />
+          )}
+          <Text>{t('modelEdit.headerTitle')}</Text>
           <View style={styles.headerSpacer} />
-        )}
-        <Text style={styles.headerTitle}>{t('modelEdit.headerTitle')}</Text>
-        <View style={styles.headerSpacer} />
-      </View>
+        </GlassPage.Header>
+      }
+    >
       <ScrollView
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}
@@ -339,26 +345,14 @@ export function ModelEditScreen({
           </Text>
         </TouchableOpacity>
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-    },
     backText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     headerSpacer: { width: 40 },
     body: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     baseCard: { flexDirection: 'row', marginBottom: rnSpacing.sm },

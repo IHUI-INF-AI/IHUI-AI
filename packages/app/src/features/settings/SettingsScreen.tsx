@@ -14,7 +14,7 @@ import {
 
 import { useMemo, useState } from 'react'
 import type { ReactNode } from 'react'
-import { View, Text, Switch, TouchableOpacity, Modal, StyleSheet, ScrollView } from 'react-native'
+import { View, Text, Switch, TouchableOpacity, Modal, StyleSheet, ScrollView, Image } from 'react-native'
 import { Check, ChevronRight, Moon, RefreshCw, Sun } from 'lucide-react-native'
 import type { SettingsScreenProps, SharedNotificationToggles } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -158,9 +158,20 @@ export function SettingsScreen({
       <ScrollView style={styles.bodyScroll} contentContainerStyle={styles.body}>
         {user && onEditProfile ? (
           <PressableCard style={styles.userCard} onPress={onEditProfile} colorScheme={colorScheme}>
-            <View style={styles.avatar}>
-              <Text style={styles.avatarText}>{user.nickname?.charAt(0).toUpperCase() || 'U'}</Text>
-            </View>
+            {user.avatar ? (
+              <Image
+                testID="settings-avatar-image"
+                source={{ uri: user.avatar }}
+                style={styles.avatar}
+                accessibilityLabel={user.nickname || t('profile.nickname')}
+              />
+            ) : (
+              <View testID="settings-avatar-fallback" style={styles.avatar}>
+                <Text style={styles.avatarText}>
+                  {user.nickname?.charAt(0).toUpperCase() || 'U'}
+                </Text>
+              </View>
+            )}
             <View style={styles.userMeta}>
               <Text style={styles.nickname}>{user.nickname || t('profile.nickname')}</Text>
               <Text style={styles.subText}>{t('profile.editProfile')}</Text>
@@ -477,8 +488,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   const pageBg = tk.surface.bg
   // 卡片表面:浅色纯白 surface.light(对齐 uniapp section-card),深色沿用 surface.muted
   const cardBg = colorScheme === 'dark' ? tk.surface.muted : tk.surface.light
-  // 分隔线:浅色 border.light(对齐 uniapp border-bottom),深色沿用 border.light
-  const divider = tk.border.light
   // cell 标签文字:浅色 text.medium(对齐 uniapp item-label),深色沿用 text.primary
   const rowLabelColor = colorScheme === 'dark' ? tk.text.primary : tk.text.medium
   // 分组标题:浅色 text.secondary(对齐 uniapp section-title),深色沿用 text.secondary
@@ -507,6 +516,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       backgroundColor: tk.brandAccent.DEFAULT,
       alignItems: 'center',
       justifyContent: 'center',
+      overflow: 'hidden',
     },
     avatarText: {
       fontSize: rnType.heading.size,
@@ -524,9 +534,9 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     sectionTitle: { fontSize: rnType.body.size, color: sectionTitleColor },
     sectionCard: {
       borderRadius: rnRadius.lg,
-      backgroundColor: divider,
+      backgroundColor: 'transparent',
       overflow: 'hidden',
-      gap: StyleSheet.hairlineWidth,
+      gap: rnSpacing.xs,
     },
     plainRow: {
       flexDirection: 'row',

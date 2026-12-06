@@ -7,13 +7,13 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { getArtifactDownload } from '@ihui/api-client'
-import { BackChevron } from '@ihui/rn-app'
+import { GlassPage } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
-import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnSpacing, rnType } from '@ihui/design-tokens'
 /**
  * 产物预览屏(html_report / slides 的 html 导出体)—— 对齐 web 的「在线看产物」
  * 语义。渲染直接用导出端点的自包含 HTML 体(出口前有 sha256 复验),不走
@@ -49,17 +49,13 @@ export function ArtifactPreviewScreen() {
   }, [load])
 
   return (
-    <View style={styles.container}>
-      <View style={styles.header}>
-        <BackChevron
-          onPress={() => navigation.goBack()}
-          label={t('common.back')}
-          colorScheme={resolvedTheme}
-        />
-        <Text style={styles.headerTitle} numberOfLines={1}>
-          {name}
-        </Text>
-      </View>
+    <GlassPage
+      style={styles.container}
+      title={name}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
       {error ? (
         <View style={styles.center}>
           <Text style={[styles.errorText, { color: tokens.error.onBg }]}>
@@ -80,25 +76,12 @@ export function ArtifactPreviewScreen() {
           key={resolvedTheme}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: tokens.surface.bg },
-  header: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    paddingHorizontal: rnSpacing['sm-loose'],
-    paddingVertical: rnSpacing.md,
-    gap: rnSpacing.md,
-  },
-  headerTitle: {
-    fontSize: rnType.title.size,
-    fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.text.primary,
-    flexShrink: 1,
-  },
   center: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: rnSpacing.sm },
   errorText: { fontSize: rnType.bodySm.size },
   loadingText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },

@@ -28,6 +28,8 @@ import {
 import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { BackChevron } from '../../components/BackChevron'
+import { GlassPage } from '../../components/GlassPage'
 
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
@@ -101,16 +103,11 @@ export function PersonalHubScreen({
   const canSubmit = draft.trim().length > 0 && !submitting
 
   return (
-    <ScrollView
+    <GlassPage
       style={styles.container}
-      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-      keyboardShouldPersistTaps="handled"
-    >
-      <View style={styles.header}>
-        <TouchableOpacity accessibilityRole="button" onPress={onBack} hitSlop={styles.hitSlop}>
-          <Text style={styles.back}>{t('common.back')}</Text>
-        </TouchableOpacity>
-        <View style={styles.titleRow}>
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <View style={styles.titleBlock}>
             <Text style={styles.title}>{t('hub.title')}</Text>
             <Text style={styles.subtitle}>{t('hub.subtitle')}</Text>
@@ -128,125 +125,134 @@ export function PersonalHubScreen({
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}
           </TouchableOpacity>
+        </GlassPage.Header>
+      }
+    >
+      <ScrollView
+        refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
+        keyboardShouldPersistTaps="handled"
+      >
+        <View style={styles.composer}>
+          <TextInput
+            style={[styles.input, composerFocused && styles.inputFocused]}
+            value={draft}
+            onChangeText={onDraftChange}
+            onFocus={() => setComposerFocused(true)}
+            onBlur={() => setComposerFocused(false)}
+            placeholder={t('hub.placeholder')}
+            placeholderTextColor={tk.text.secondary}
+            multiline
+            maxLength={8000}
+          />
+          <View style={styles.composerRow}>
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
+              onPress={onSubmit}
+              disabled={!canSubmit}
+              hitSlop={styles.hitSlop}
+            >
+              {submitting ? (
+                <ActivityIndicator color={tk.brand.ctaForeground} />
+              ) : (
+                <Text style={styles.submitText}>{t('hub.submit')}</Text>
+              )}
+            </TouchableOpacity>
+            <Text style={styles.hint}>{t('hub.submitHint')}</Text>
+          </View>
         </View>
-      </View>
 
-      <View style={styles.composer}>
-        <TextInput
-          style={[styles.input, composerFocused && styles.inputFocused]}
-          value={draft}
-          onChangeText={onDraftChange}
-          onFocus={() => setComposerFocused(true)}
-          onBlur={() => setComposerFocused(false)}
-          placeholder={t('hub.placeholder')}
-          placeholderTextColor={tk.text.secondary}
-          multiline
-          maxLength={8000}
-        />
-        <View style={styles.composerRow}>
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[styles.submitButton, !canSubmit && styles.submitButtonDisabled]}
-            onPress={onSubmit}
-            disabled={!canSubmit}
-            hitSlop={styles.hitSlop}
-          >
-            {submitting ? (
-              <ActivityIndicator color={tk.brand.ctaForeground} />
-            ) : (
-              <Text style={styles.submitText}>{t('hub.submit')}</Text>
-            )}
-          </TouchableOpacity>
-          <Text style={styles.hint}>{t('hub.submitHint')}</Text>
-        </View>
-      </View>
+        {feedback !== null ? (
+          <View style={styles.feedbackBar}>
+            <Text style={styles.feedbackText}>{feedback}</Text>
+          </View>
+        ) : null}
 
-      {feedback !== null ? (
-        <View style={styles.feedbackBar}>
-          <Text style={styles.feedbackText}>{feedback}</Text>
-        </View>
-      ) : null}
+        {error !== null && view !== null ? (
+          <View style={styles.staleBar}>
+            <Text style={styles.staleText}>{t('hub.staleWarning', { message: error })}</Text>
+          </View>
+        ) : null}
 
-      {error !== null && view !== null ? (
-        <View style={styles.staleBar}>
-          <Text style={styles.staleText}>{t('hub.staleWarning', { message: error })}</Text>
-        </View>
-      ) : null}
+        {error !== null && view === null && !loading ? (
+          <View style={styles.errorBlock}>
+            <Text style={styles.errorText}>{t('hub.readFailed', { message: error })}</Text>
+            <TouchableOpacity
+              accessibilityRole="button"
+              onPress={onRefresh}
+              hitSlop={styles.hitSlop}
+            >
+              <Text style={styles.retryText}>{t('common.retry')}</Text>
+            </TouchableOpacity>
+          </View>
+        ) : null}
 
-      {error !== null && view === null && !loading ? (
-        <View style={styles.errorBlock}>
-          <Text style={styles.errorText}>{t('hub.readFailed', { message: error })}</Text>
-          <TouchableOpacity accessibilityRole="button" onPress={onRefresh} hitSlop={styles.hitSlop}>
-            <Text style={styles.retryText}>{t('common.retry')}</Text>
-          </TouchableOpacity>
-        </View>
-      ) : null}
+        {loading ? (
+          <View style={styles.loadingBlock}>
+            <ActivityIndicator color={tk.brand.DEFAULT} />
+            <Text style={styles.mutedText}>{t('hub.loading')}</Text>
+          </View>
+        ) : null}
 
-      {loading ? (
-        <View style={styles.loadingBlock}>
-          <ActivityIndicator color={tk.brand.DEFAULT} />
-          <Text style={styles.mutedText}>{t('hub.loading')}</Text>
-        </View>
-      ) : null}
+        {view !== null && view.counts.total === 0 ? (
+          <View style={styles.emptyBlock}>
+            <Text style={styles.emptyTitle}>{t('hub.emptyTitle')}</Text>
+            <Text style={styles.mutedText}>{t('hub.emptyBody')}</Text>
+          </View>
+        ) : null}
 
-      {view !== null && view.counts.total === 0 ? (
-        <View style={styles.emptyBlock}>
-          <Text style={styles.emptyTitle}>{t('hub.emptyTitle')}</Text>
-          <Text style={styles.mutedText}>{t('hub.emptyBody')}</Text>
-        </View>
-      ) : null}
-
-      {view !== null && view.counts.total > 0 ? (
-        <View style={styles.groups}>
-          {GROUP_KEYS.map((key) => {
-            const rows = view[key]
-            if (rows.length === 0) return null
-            return (
-              <View key={key} style={styles.group}>
-                <Text style={styles.groupTitle}>
-                  {t(GROUP_LABEL_KEYS[key])} ({rows.length})
-                </Text>
-                {rows.map((item) => (
-                  <View key={item.id} style={styles.item}>
-                    <View
-                      style={[
-                        styles.dot,
-                        key === 'needsPerson'
-                          ? styles.dotDanger
-                          : key === 'working'
-                            ? styles.dotActive
-                            : key === 'idle'
-                              ? styles.dotIdle
-                              : styles.dotEnded,
-                      ]}
-                    />
-                    <View style={styles.itemBody}>
-                      <Text style={styles.itemTitle}>{item.title}</Text>
-                      <Text style={styles.itemMeta}>
-                        {t(CHANNEL_KEYS[item.channel])} · {formatWhen(item.createdAt)}
-                        {item.resultSummary ? ` · ${item.resultSummary}` : ''}
-                      </Text>
-                    </View>
-                    {item.unread ? (
-                      <TouchableOpacity
-                        accessibilityRole="button"
-                        onPress={() => onMarkRead(item.id)}
-                        disabled={markingId === item.id}
-                        hitSlop={styles.hitSlop}
-                      >
-                        <Text style={styles.markRead}>
-                          {markingId === item.id ? t('common.loading') : t('hub.markRead')}
+        {view !== null && view.counts.total > 0 ? (
+          <View style={styles.groups}>
+            {GROUP_KEYS.map((key) => {
+              const rows = view[key]
+              if (rows.length === 0) return null
+              return (
+                <View key={key} style={styles.group}>
+                  <Text style={styles.groupTitle}>
+                    {t(GROUP_LABEL_KEYS[key])} ({rows.length})
+                  </Text>
+                  {rows.map((item) => (
+                    <View key={item.id} style={styles.item}>
+                      <View
+                        style={[
+                          styles.dot,
+                          key === 'needsPerson'
+                            ? styles.dotDanger
+                            : key === 'working'
+                              ? styles.dotActive
+                              : key === 'idle'
+                                ? styles.dotIdle
+                                : styles.dotEnded,
+                        ]}
+                      />
+                      <View style={styles.itemBody}>
+                        <Text style={styles.itemTitle}>{item.title}</Text>
+                        <Text style={styles.itemMeta}>
+                          {t(CHANNEL_KEYS[item.channel])} · {formatWhen(item.createdAt)}
+                          {item.resultSummary ? ` · ${item.resultSummary}` : ''}
                         </Text>
-                      </TouchableOpacity>
-                    ) : null}
-                  </View>
-                ))}
-              </View>
-            )
-          })}
-        </View>
-      ) : null}
-    </ScrollView>
+                      </View>
+                      {item.unread ? (
+                        <TouchableOpacity
+                          accessibilityRole="button"
+                          onPress={() => onMarkRead(item.id)}
+                          disabled={markingId === item.id}
+                          hitSlop={styles.hitSlop}
+                        >
+                          <Text style={styles.markRead}>
+                            {markingId === item.id ? t('common.loading') : t('hub.markRead')}
+                          </Text>
+                        </TouchableOpacity>
+                      ) : null}
+                    </View>
+                  ))}
+                </View>
+              )
+            })}
+          </View>
+        ) : null}
+      </ScrollView>
+    </GlassPage>
   )
 }
 
@@ -254,7 +260,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     hitSlop: { top: 4, bottom: 4, left: 4, right: 4 },
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.sm },
     back: { fontSize: rnType.body.size, color: tk.text.secondary },
     titleRow: {
       marginTop: rnSpacing.sm,
