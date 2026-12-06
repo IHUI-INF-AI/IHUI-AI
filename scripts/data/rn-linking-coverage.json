@@ -1,18 +1,18 @@
 {
-  "generatedAt": "2026-12-04T15:42:54.903Z",
+  "generatedAt": "2026-12-06T16:32:22.700Z",
   "inputSha256": {
-    "contract": "20f44a6cf6c8b4c6bba39e91d257e2fec6d23125d962727b9a33d7a70750c36e",
-    "navigator": "a2237c04bd9790268938a0f7c50a9640663a14e55ee613126ebece34b49bdcde",
-    "overrides": "7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86"
+    "contract": "c58eb183f6b3462f7ab5a08d5fffbb64630bc3b32ad983784d774dbc877fd98b",
+    "navigator": "86ffa5fe90f38fda0dd17e8728ad54053d649d337131fa6a93d4a18d620ffcf7",
+    "overrides": "72074642bd5fc6301869b6ebb2df64d4419219a3c0db0ade4a5f74f5229d2afb"
   },
-  "contractRowsWithRn": 302,
-  "coveredRows": 302,
-  "resolvedRows": 301,
+  "contractRowsWithRn": 303,
+  "coveredRows": 303,
+  "resolvedRows": 302,
   "aliasMerged": 1,
   "unresolvedRows": 0,
-  "screenCount": 241,
+  "screenCount": 242,
   "aliasRows": 60,
-  "nestedTabs": 1,
+  "nestedTabs": 2,
   "unresolved": [],
   "screens": {
     "About": "about",
@@ -96,12 +96,7 @@
     "ChatTemplates": "chat/templates",
     "ChatWorkbench": "chat/workbench",
     "CheckinAssistant": "checkin",
-    "CircleIndex": {
-      "path": "plaza",
-      "alias": [
-        "circles"
-      ]
-    },
+    "CircleIndex": "circles",
     "CircleDetail": "circles/:id",
     "CirclePost": "circles/post",
     "MyComments": {
@@ -371,6 +366,7 @@
     "Plan": "plan",
     "PlanDetail": "plan/:id",
     "PlanNew": "plan/new",
+    "PostDetail": "plaza/:id",
     "PlazaNew": "plaza/new",
     "Points": "points",
     "PointsMall": "points/mall",

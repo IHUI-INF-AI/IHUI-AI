@@ -731,7 +731,7 @@ export type RootStackParamList = {
   // 门 301 还账(2026-11-06):分享落地页 RN 腿,入口为 web 分享链接 h5/share/:code deep link
   ShareLanding: { code: string }
   SharedDemo: undefined
-  Recharge: undefined
+  // 2026-12-06 去冗余:Recharge 合并进 AppTopup(两者同组件同参数,Recharge 原为钱包页占位名)。
   AigcCover: { id: string; title: string }
   AigcPublish: undefined
   // H10-H18 新增路由(复刻 Uniapp 缺失页面)
@@ -1384,8 +1384,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Share" component={ShareScreen} />
             <RootStack.Screen name="ShareLanding" component={ShareLandingScreen} />
             <RootStack.Screen name="SharedDemo" component={SharedDemoScreen} />
-            {/* Recharge 指向完整充值页 AppTopup(真实微信支付链),替代此前复用钱包页的占位 */}
-            <RootStack.Screen name="Recharge" component={AppTopupScreen} />
+            {/* 2026-12-06 去冗余:Recharge 别名已删,统一走 AppTopup(同一屏/同参数,原别名是钱包页占位遗留)。 */}
             <RootStack.Screen name="AigcCover" component={AigcCoverScreen} />
             <RootStack.Screen name="AigcPublish" component={AigcPublishScreen} />
             {/* H10-H18 新增 Screen(复刻 Uniapp 缺失页面) */}
