@@ -11,6 +11,7 @@
  */
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
+import { gunzipSync } from 'node:zlib'
 import { describe, expect, it } from 'vitest'
 
 import { buildChatWorkbenchWebUrl } from '../webview-portal-config'
@@ -47,6 +48,30 @@ describe('完整工作台 WebView 入口', () => {
         ) as { chatWorkbenchPage?: { openWebWorkbench?: string } }
         expect(messages.chatWorkbenchPage?.openWebWorkbench, `${app}/${locale}`).toBeTruthy()
       }
+    }
+  })
+
+  it('小程序运行时词包确实带入口文案，不是只改了源 JSON', () => {
+    const pack = readFileSync(
+      resolve(ROOT, '../../apps/miniapp-taro/src/i18n/generated/zh-cn-pack.gen.ts'),
+      'utf8',
+    )
+    const inline = pack.match(/ZH_CN_PACK_B64 = '([^']+)'/)
+    expect(inline, 'zh-cn-pack 缺少 ZH_CN_PACK_B64').toBeTruthy()
+    const zh = JSON.parse(gunzipSync(Buffer.from(inline![1], 'base64')).toString()) as {
+      chatWorkbenchPage?: { openWebWorkbench?: string }
+    }
+    expect(zh.chatWorkbenchPage?.openWebWorkbench).toBe('打开桌面工作台')
+
+    for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
+      const b64 = readFileSync(
+        resolve(ROOT, `../../apps/miniapp-taro/src/assets/remote-locales/${locale}.b64.txt`),
+        'utf8',
+      ).trim()
+      const messages = JSON.parse(gunzipSync(Buffer.from(b64, 'base64')).toString()) as {
+        chatWorkbenchPage?: { openWebWorkbench?: string }
+      }
+      expect(messages.chatWorkbenchPage?.openWebWorkbench, locale).toBeTruthy()
     }
   })
 })
