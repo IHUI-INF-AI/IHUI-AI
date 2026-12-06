@@ -99,6 +99,15 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 🚀 Feature/Improvement:腾讯模板回填脚本+MAPPING(2796417/2796418/2796422/2796419/2796420) (6406de8f33)
+- 🐞 Fix:部署前从百度盘密钥库同步 WECHAT_MOBILE_* 到 apps/api/.env (6a0db8defd)
+- 🚀 Feature/Improvement:创建成功弹窗新增『下载双击安装包』零门槛入口 (f396b81654)
+- 🐞 Fix:apk 翻指针后重写 update-files.json 清单——与 ipa 同因,两条发布腿都收口 (71d1f83d2f)
+- 🐞 Fix:ipa 翻指针后重写 update-files.json 清单——根治部署环 prebuild 自校验 sha256_mismatch(10:22:58 清单 vs 10:22:59 指针) (408da053a9)
+- 🔧 Chore/Other:临时探测生产主机连通性(2026-12-06,用完即删) (8164054506)
+- 🐞 Fix:创建成功弹窗 grid 列宽溢出修复——去充值/我已保存按钮被推到视口外 (54d91b079e)
+- 🚀 Feature/Improvement:RN 全局搜索默认收起滑下，结果卡与空态精修（共享 SearchInput） (3b7d250963)
+- 🚀 Feature/Improvement:总管统一清单接通三套体系，全部视图可直接对话/编辑/停用/删除 (a59b94390b)
 - 🚀 Feature/Improvement:总管统一清单接通三套体系，全部视图可直接对话/编辑/停用/删除 (a59b94390)
 - 🐞 Fix:第 48 批测试跟实现——审批输出契约/图片编辑下线/终端面下线/额度通道优先级 (4929e7dfc)
 - 📚 Docs:补 RN 共享页头玻璃的双远端 sha 与适用范围 (d212b610f)

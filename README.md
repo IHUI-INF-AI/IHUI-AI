@@ -84,6 +84,17 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 <!-- END GENERATED NUMBERS -->
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-06**
+- 🚀 新功能/改进:腾讯模板回填脚本+MAPPING(2796417/2796418/2796422/2796419/2796420) (6406de8f33)
+- 🐞 修复:部署前从百度盘密钥库同步 WECHAT_MOBILE_* 到 apps/api/.env (6a0db8defd)
+- 🚀 新功能/改进:创建成功弹窗新增『下载双击安装包』零门槛入口 (f396b81654)
+- 🐞 修复:apk 翻指针后重写 update-files.json 清单——与 ipa 同因,两条发布腿都收口 (71d1f83d2f)
+- 🐞 修复:ipa 翻指针后重写 update-files.json 清单——根治部署环 prebuild 自校验 sha256_mismatch(10:22:58 清单 vs 10:22:59 指针) (408da053a9)
+- 🔧 工程/其他:临时探测生产主机连通性(2026-12-06,用完即删) (8164054506)
+- 🐞 修复:创建成功弹窗 grid 列宽溢出修复——去充值/我已保存按钮被推到视口外 (54d91b079e)
+- 🚀 新功能/改进:RN 全局搜索默认收起滑下，结果卡与空态精修（共享 SearchInput） (3b7d250963)
+- 🚀 新功能/改进:总管统一清单接通三套体系，全部视图可直接对话/编辑/停用/删除 (a59b94390b)
+
 **2026-12-05**
 - 🐞 修复:重封根护栏清单对齐实际文件(guardian-runner=6d7283),纠正 397f57383f 封了不存在 hash 导致的生产 fail-closed (8ddfc4d208)
 - 🔧 工程/其他:结清 O13(artifact-committed 8cea915307) (9c9a2a394b)
@@ -3019,7 +3030,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🔧 工程/其他:block gate-analyse on ten accessibility gates (8e68f3398)
 - 🚀 新功能/改进:make text inputs grow at 200% font scale (725744da4)
 - 🚀 新功能/改进:remove fixed text boxes for 200% font scaling (6bd44e921)
-**2026-12-03**
 - 🐞 修复:阴影唯一源 + 英文语言包中文残留清零 (65d5f8b904b)
 - 🐞 修复:收口迁移/RN/登录/AI接力/API lint/Knip/OpenAPI/Python 全量红项 (f0bc7ec3b99)
 - 📚 文档:归档生产检出 README 多语言改动 (4af5774613d)
@@ -3247,7 +3257,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🐞 修复:部署收尾缓存刷新同时覆盖 www 子域 (9834cc3e5ff)
 - ⚡ 性能:loop_v2 与 API 启动也接入模型池/进程优先级 (30a1515794c)
 - ⚡ 性能:32 路默认模型池，Gemini Lite/OpenRouter/Agnes 分流并加 RPM 节流 (0d6e21bf06b)
-**2026-12-02**
 - ⚡ 性能:默认模型池三 provider 分流，顶层并发升至 20 路 (c64c1956a15)
 - 🚀 新功能/改进:水墨山河二三轮细化——五色回中国色/圆角收28%/题字500/展卷动效，撤整页夜山改背景三层光 (499f2d5b0e8)
 - 📚 文档:记录 P0-6 全量门禁 34/34 收口读数 (5b3c69900d5)
@@ -3316,7 +3325,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🔧 工程/其他:入库 README 水印头(hook 自动追加) (c235abdefd8)
 - 🔧 工程/其他:对外生图接口接上免费通道，产品层真出图 (61d414a1ae0)
 - 🚀 新功能/改进:补齐应用分析、应用级配额与租户管理员审核 (8d1f8f4b038)
-**2026-12-01**
 - 🔧 工程/其他:补齐水印头(水印门在提交时自动追加,统一入库) (d8a0111c4bc)
 - 🚀 新功能/改进:语音真流式,首句一到就开口,不等整段生成完 (4d303f5b471)
 - 🔧 工程/其他:image_generate 接免费直连通道，真出图闭环 (8e342440b5e)
@@ -3585,7 +3593,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🔧 工程/其他:落仓在途改动（RN 标签栏/推送与路由码、api-client、发布证据与 README） (7c966fd898a)
 - 🐞 修复:one-time and non-critical tasks no longer masquerade as ops breaches (d44486ae4c6)
 - 🐞 修复:close remaining false-alarm paths (pool no-cred, undelivered once, self-dev non-fault, guardian-leg) (ef544c7d09f)
-**2026-11-30**
 - 📚 文档:同步最近更新条目 (847ee068be6)
 - 🐞 修复:本地自测包可用独立包名,不再与商店包签名/版本互撞 (cd7253332a7)
 - 🚀 新功能/改进:子代理轮内实时插话与上下文预算分层 (d7ddb8b7e68)
@@ -3819,7 +3826,6 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🐞 修复:补记 ScreenStates 量具盲区为允许差异 (841b8de1bfe)
 - 🐞 修复:补齐元素级允许差异 owner 并重生成深链映射 (c35d454ab18)
 - 🔧 工程/其他:合并 origin/main 前暂存本机已跟踪改动 (f0d12873138)
-**2026-11-29**
 - 🐞 修复:端侧断网兜底接入 N8n/AgentChat 并补分享脱敏 (57855d56291)
 <!-- END RECENT UPDATES -->
 ## Nine topic documents (verbatim archives from the old root README)
