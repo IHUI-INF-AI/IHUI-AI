@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 22,
+    "adopted": 23,
     "desktop-only": 59,
-    "web-richer": 13,
+    "web-richer": 12,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -235,8 +235,8 @@
     },
     {
       "route": "edu/exam",
-      "verdict": "web-richer",
-      "reason": "ExamScreen 可承载但 Web 有报名与成绩"
+      "verdict": "adopted",
+      "reason": "共享屏 ExamScreen 同物:补 titleText/subtitleText 与 renderBadge(成绩徽章)/renderExtra(最佳成绩)/renderAction(详情链接)三槽;次数字段 undefined 判「不限次数」,不会把 Web 数据面误判成次数用完"
     },
     {
       "route": "edu/notes",
