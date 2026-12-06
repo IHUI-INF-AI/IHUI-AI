@@ -213,6 +213,13 @@ describe('G-957 页面接线锚(onMessage 已接管,不再是只 logger.info)', 
     expect(webviewSrc).toContain("reLaunch({ url: '/pages/index/index' })")
   })
 
+  it('payment/paid 回传走成功提示并回原生,不再被当未知消息丢弃', () => {
+    expect(webviewSrc).toContain("bridgeEvent.type === 'payment'")
+    expect(webviewSrc).toContain("bridgeEvent.action === 'paid'")
+    expect(webviewSrc).toContain('pay.result.paid')
+    expect(webviewSrc).toContain('paymentCloseTimerRef')
+  })
+
   it('app.tsx 启动腿委托同一消费出口(判据不另抄一份)', () => {
     expect(appSrc).toContain('consumeSsoCode(code, successMsg)')
     expect(appSrc).not.toContain('exchangeSsoCode')
