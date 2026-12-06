@@ -813,6 +813,11 @@ export interface RecruitmentScreenProps {
 export interface ReferrerInfo {
   referrerName: string | null
   referrerCode: string | null
+  /**
+   * 我的邀请码(可选,2026-12-06 增补):Web 推荐人页有这一行,
+   * 共享屏此前不展示 ⇒ 该页只能整页手抄。给了才渲染。
+   */
+  ownCode?: string | null
 }
 
 /** ReferrerScreen props(平台无关,wrapper 注入数据+回调) */
@@ -828,6 +833,11 @@ export interface ReferrerScreenProps {
   onSubmit: () => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** 「我的邀请码」标签(可选,与 info.ownCode 成对给才渲染;屏内不硬编码文案) */
+  ownCodeLabel?: string
+  /** 加载失败重试(可选,与 retryLabel 成对给才渲染错误卡;info 缺省时才出现,不干扰绑定失败文案) */
+  onRetry?: () => void
+  retryLabel?: string
 }
 
 /** 团队成员状态 */

@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "web-richer": 29,
+    "web-richer": 28,
     "desktop-only": 59,
-    "adopted": 14,
+    "adopted": 15,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -165,8 +165,8 @@
     },
     {
       "route": "distribution/referrer",
-      "verdict": "web-richer",
-      "reason": "ReferrerScreen 可承载但 Web 有二维码与邀请记录"
+      "verdict": "adopted",
+      "reason": "ReferrerScreen 承载;2026-12-06 补 ownCode/ownCodeLabel(我的邀请码)与 onRetry/retryLabel 槽位,原页功能一一对应"
     },
     {
       "route": "distribution/team",
@@ -633,5 +633,6 @@
       "verdict": "desktop-only",
       "reason": "Web 工作流详情桌面布局"
     }
-  ]
+  ],
+  "updatedAt": "2026-12-06"
 }
