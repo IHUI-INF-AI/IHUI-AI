@@ -33,6 +33,10 @@ import {
 } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 import { rnRadius } from '@ihui/design-tokens'
+import {
+  createWebviewBridgeEvent,
+  postWebviewBridgeEvent,
+} from '@ihui/shared/constants/webview-bridge'
 import { cn } from '@/lib/utils'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
@@ -767,7 +771,7 @@ export function GlobalTopBar({ mobileMenu }: { mobileMenu?: React.ReactNode } = 
                 type="button"
                 onClick={openCommandPalette}
                 data-testid="global-topbar-command-palette-entry"
-                className="mt-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:bg-muted/50 focus-visible:text-foreground focus-visible:outline-none"
+                className="font-[weight:inherit] mt-1 flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-label text-muted-foreground transition-colors hover:bg-muted/50 hover:text-foreground focus-visible:bg-muted/50 focus-visible:text-foreground focus-visible:outline-none"
               >
                 <Search className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 <span className="min-w-0 truncate">{t('topBar.commandPalette')}</span>
@@ -953,9 +957,19 @@ function TopBarBackButton() {
     }
     if (typeof window !== 'undefined' && window.history.length > 1) {
       router.back()
-    } else {
-      router.push(cfg.fallbackHref ?? '/')
+      return
     }
+    // 无 H5 历史且跑在 App 内 WebView：让原生收掉承载页，不要用 router.push 硬造一条
+    // 无返回栈的 H5 记录。普通浏览器没有桥，post 返回 false，仍走 fallbackHref。
+    if (
+      typeof window !== 'undefined' &&
+      postWebviewBridgeEvent(
+        createWebviewBridgeEvent({ type: 'nav', action: 'back', status: 'ok' }),
+      )
+    ) {
+      return
+    }
+    router.push(cfg.fallbackHref ?? '/')
   }, [router])
 
   if (!mounted) return null
