@@ -20,6 +20,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * ImageGenGalleryScreen — 跨端共享「公开图库屏」(门 39 六屏共享化第一批)。
@@ -136,14 +137,15 @@ export function ImageGenGalleryScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <View style={styles.navHeader}>
+    <GlassScreen
+      style={styles.container}
+      header={
         <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('imageGenGallery.title')}</Text>
         </GlassHeader>
-      </View>
-
+      }
+    >
       <FlatList
         data={error ? [] : items}
         keyExtractor={(item) => item.id}
@@ -196,7 +198,7 @@ export function ImageGenGalleryScreen({
           ) : null
         }
       />
-    </View>
+    </GlassScreen>
   )
 }
 
