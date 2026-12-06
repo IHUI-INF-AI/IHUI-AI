@@ -39,6 +39,14 @@
 
 ![改提示词抽屉](2026-12-06-master-agent-management/master-prompt-sheet.png)
 
+### 移动端首屏入口（补拍）
+
+此前总管只能从左侧抽屉进，而抽屉里「AI 总管」排在整列历史对话之后，装好 App 首屏根本看不到。现在 AI 首页顶部常驻一张「AI 总管」入口卡（一句话交代，自己拆解并派给智能体），点一下直接进总管对话页；文案在简中、繁中、英、日、韩五套语言包里都有。入口卡落在 `apps/mobile-rn/src/screens/AgentScreen.tsx`，没动抽屉。
+
+![AI 首页总管入口](2026-12-06-master-agent-management/master-entry-card.png)
+
+点这张卡实测能直接进总管对话页（实机点按后标题栏显示「总管」、欢迎语与输入框就位）。
+
 ## AI 增量
 
 ### 它让 AI 多做了什么
@@ -47,7 +55,7 @@
 
 ### 用户从哪个入口交给 AI
 
-移动端左侧抽屉「热门」组首项「AI 总管」（route `Master`，共享屏 `packages/app/src/features/master/MasterScreen.tsx`），Web 端 `MasterCreatedAgentsPanel`，小程序 `pages/master/index`，三端同一份组件与同一套 actions 契约。
+移动端左侧抽屉「热门」组首项「AI 总管」（route `Master`，共享屏 `packages/app/src/features/master/MasterScreen.tsx`），另在 AI 首页顶部常驻一张入口卡（2026-12-06 补，首屏可见）；Web 端 `MasterCreatedAgentsPanel`，小程序 `pages/master/index`，三端同一份组件与同一套 actions 契约。
 
 ### 空态与错误态能否交给 AI
 
