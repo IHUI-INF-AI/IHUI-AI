@@ -117,6 +117,10 @@ beforeEach(() => {
       if (url.includes('/definitions?mine=1')) {
         return ok({ items: definitionItems, total: definitionItems.length })
       }
+      // 工作台条目「编辑提示词与模型」按 definitionId 拉详情，走的是这条
+      if (url.endsWith('/definitions/def-ws-1')) {
+        return ok({ ...activeDefinition, id: 'def-ws-1', name: 'shelf-bot', displayName: '上架机器人' })
+      }
       if (url.endsWith('/precheck-delete')) {
         return ok({ precheckToken: 'pc_token_1234567890' })
       }
@@ -302,6 +306,40 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
 
     expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
+  })
+
+  it('全部视图里工作台条目用 definitionId 打开真编辑器，不再跳市场资料页', async () => {
+    unifiedPayload = {
+      ...unifiedPayload,
+      items: unifiedPayload.items.map((item) =>
+        item.id === 'ws-1'
+          ? { ...item, dispatchable: true, definitionName: 'shelf-bot', definitionId: 'def-ws-1' }
+          : item,
+      ),
+    } as typeof unifiedPayload
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    expect(await screen.findByText('上架机器人')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: /编辑提示词与模型/ }))
+
+    await waitFor(() => {
+      expect(
+        calls.some(
+          (call) =>
+            call.url.endsWith('/definitions/def-ws-1') && (call.init?.method ?? 'GET') === 'GET',
+        ),
+      ).toBe(true)
+    })
+    expect(await screen.findByRole('dialog')).toBeTruthy()
+    // 市场资料编辑页是按 agentId 拼的，这里出现就等于又跳错了页
+    expect(
+      screen
+        .queryAllByRole('link')
+        .filter((el) => (el.getAttribute('href') ?? '').includes('/agents/edit/')),
+    ).toHaveLength(0)
   })
 
   it('三套接口挂了时说人话并给重试，不是只甩一串错误码', async () => {
