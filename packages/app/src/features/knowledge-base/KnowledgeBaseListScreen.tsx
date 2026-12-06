@@ -81,6 +81,9 @@ export function KnowledgeBaseListScreen({
   onRefresh,
   onRetry,
   onLoadMore,
+  titleText,
+  subtitleText,
+  emptyText,
   colorScheme = 'light',
 }: KnowledgeBaseListScreenProps) {
   const tk = getTokens(colorScheme)
@@ -129,7 +132,7 @@ export function KnowledgeBaseListScreen({
       header={
         <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text numberOfLines={1}>{t('knowledgeBase.title')}</Text>
+          <Text numberOfLines={1}>{titleText ?? t('knowledgeBase.title')}</Text>
           <View style={styles.headerSpacer} />
         </GlassPage.Header>
       }
@@ -164,6 +167,11 @@ export function KnowledgeBaseListScreen({
           }}
           ListHeaderComponent={
             <View style={styles.listHeader}>
+              {subtitleText ? (
+                <Text style={styles.subtitleText} numberOfLines={2}>
+                  {subtitleText}
+                </Text>
+              ) : null}
               <View style={styles.searchWrap}>
                 <Search size={16} color={tk.text.secondary} strokeWidth={2} />
                 <TextField
@@ -207,7 +215,7 @@ export function KnowledgeBaseListScreen({
           ListEmptyComponent={
             <EmptyState
               glyph="◎"
-              title={t('knowledgeBase.empty')}
+              title={emptyText ?? t('knowledgeBase.empty')}
               actionLabel={t('common.retry')}
               onAction={onRefresh}
               colorScheme={colorScheme}
@@ -301,6 +309,10 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.xs,
       paddingBottom: rnSpacing.md,
       gap: rnSpacing.sm,
+    },
+    subtitleText: {
+      fontSize: rnType.label.size,
+      color: tk.text.medium,
     },
     searchWrap: {
       flexDirection: 'row',

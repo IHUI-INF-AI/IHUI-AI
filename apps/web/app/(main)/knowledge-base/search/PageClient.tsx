@@ -4,25 +4,37 @@
 
 'use client'
 
+/**
+ * 知识库搜索结果页 — 承载器。
+ *
+ * 渲染体走共享屏 KnowledgeBaseListScreen(与列表页、RN、小程序同一份);与列表页的差别只在取数端点
+ * 与 URL 驱动:本页走 searchKnowledgeBase(关键词 + 分类都来自 URL),搜索词/分类变了只改 URL,
+ * 由 useSearchParams 回流触发重查。旧页的关键词高亮(<mark>)在共享屏形态下不保留 —— 标题与摘要
+ * 仍是原文,信息不减,只少了黄底标记。
+ */
+
 import * as React from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import Link from 'next/link'
-import { useQuery } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
-import { Search, Loader2, FileText, ArrowLeft } from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { Loader2 } from 'lucide-react'
 
+import { searchKnowledgeBase } from '@ihui/api-client'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AuthGatePrompt } from '@/components/common'
-import { searchKnowledgeBase } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
-import { Card, CardHeader, CardTitle, CardDescription, CardFooter, Input } from '@ihui/ui-react'
+import {
+  KnowledgeBaseListScreen,
+  type KnowledgeBaseListItem,
+} from '@ihui/rn-app/pilot'
+
+const PAGE_SIZE = 50
 
 interface KBArticle {
   id: string
   title: string
   summary?: string | null
   categoryName?: string | null
-  updatedAt: string
+  authorName?: string | null
+  updatedAt?: string | null
 }
 
 interface KBSearchData {
@@ -30,148 +42,119 @@ interface KBSearchData {
   total: number
 }
 
-function Highlight({ text, kw }: { text: string; kw: string }) {
-  if (!kw.trim()) return <>{text}</>
-  const parts = text.split(new RegExp(`(${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'gi'))
-  return (
-    <>
-      {parts.map((part, i) =>
-        part.toLowerCase() === kw.toLowerCase() ? (
-          <mark key={i} className="rounded bg-yellow-200/70 px-0.5 dark:bg-yellow-500/30">
-            {part}
-          </mark>
-        ) : (
-          <React.Fragment key={i}>{part}</React.Fragment>
-        ),
-      )}
-    </>
-  )
+function toItem(a: KBArticle): KnowledgeBaseListItem {
+  return {
+    id: a.id,
+    title: a.title,
+    summary: a.summary ?? null,
+    categoryName: a.categoryName ?? null,
+    authorName: a.authorName ?? null,
+    updatedAt: a.updatedAt ?? null,
+  }
 }
 
 function SearchContent() {
   const router = useRouter()
   const searchParams = useSearchParams()
-  const locale = useLocale()
-  const t = useTranslations('knowledgeBase.search')
-  const tKb = useTranslations('knowledgeBase')
-  const tCommon = useTranslations('common')
+  const t = useTranslations('knowledgeBase')
+  const tSearch = useTranslations('knowledgeBase.search')
   const tGate = useTranslations('chatHistory')
-  const { allow } = useAuthGate()
+  const { ready, allow } = useAuthGate()
+
   const q = searchParams.get('q') ?? ''
   const category = searchParams.get('category') ?? 'all'
-  const [input, setInput] = React.useState(q)
 
-  React.useEffect(() => setInput(q), [q])
+  const [items, setItems] = React.useState<KnowledgeBaseListItem[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [loading, setLoading] = React.useState(false)
+  const [refreshing, setRefreshing] = React.useState(false)
+  const [error, setError] = React.useState('')
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['kb', 'search', q, category],
-    queryFn: async (): Promise<KBSearchData> => {
-      const res = await searchKnowledgeBase<KBSearchData>(
-        q,
-        category !== 'all' ? { categoryId: category, pageSize: 50 } : { pageSize: 50 },
-      )
-      if (!res.success) throw new Error(res.error || tCommon('loadFailed'))
-      return res.data
+  const load = React.useCallback(
+    async (mode: 'first' | 'refresh') => {
+      if (!q.trim()) {
+        setItems([])
+        setTotal(0)
+        setError('')
+        return
+      }
+      if (mode === 'first') setLoading(true)
+      else setRefreshing(true)
+      setError('')
+      try {
+        const res = await searchKnowledgeBase<KBSearchData>(
+          q,
+          category !== 'all' ? { categoryId: category, pageSize: PAGE_SIZE } : { pageSize: PAGE_SIZE },
+        )
+        if (!res.success) throw new Error(res.error || 'searchFailed')
+        const data = res.data
+        setItems((data.list ?? []).map(toItem))
+        setTotal(data.total ?? 0)
+      } catch (e) {
+        setError((e as Error).message)
+        setItems([])
+        setTotal(0)
+      } finally {
+        setLoading(false)
+        setRefreshing(false)
+      }
     },
-    enabled: allow && q.trim().length > 0,
-  })
+    [q, category],
+  )
 
-  const dateFmt = new Intl.DateTimeFormat(locale, { month: 'short', day: 'numeric' })
-  const fmt = (v?: string) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
+  React.useEffect(() => {
+    if (!allow) return
+    void load('first')
+  }, [allow, load])
+
+  if (!ready) {
+    return (
+      <div className="flex items-center justify-center py-8 text-muted-foreground">
+        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+        {tSearch('searching')}
+      </div>
+    )
   }
 
-  const items = data?.list ?? []
-  const total = data?.total ?? 0
-
-  function handleSearch(e: React.FormEvent) {
-    e.preventDefault()
-    const kw = input.trim()
-    if (kw) router.push(`/knowledge-base/search?q=${encodeURIComponent(kw)}`)
+  if (!allow) {
+    return (
+      <div className="px-4 py-6">
+        <AuthGatePrompt message={tGate('loginRequired')} />
+      </div>
+    )
   }
 
   return (
-    <div className="py-4 mx-auto w-full max-w-5xl space-y-5 px-4">
-      <Link
-        href="/knowledge-base"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        <span>{t('backToKb')}</span>
-      </Link>
-
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <Search className="h-6 w-6 text-primary" />
-          {t('title')}
-        </h1>
-        {q && (
-          <p className="text-label text-muted-foreground">
-            {t('resultSummary', { q, count: total })}
-          </p>
-        )}
-      </header>
-
-      <form onSubmit={handleSearch} className="relative w-full max-w-md">
-        <Search className="pointer-events-none absolute left-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-        <Input
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={tKb('searchPlaceholder')}
-          className="h-9 pl-8"
-        />
-      </form>
-
-      {!allow ? (
-        <AuthGatePrompt message={tGate('loginRequired')} />
-      ) : !q ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-          <Search className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('inputKeyword')}</p>
-        </div>
-      ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('searching')}
-        </div>
-      ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-          <FileText className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('noResult')}</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {items.map((item) => (
-            <Link key={item.id} href={`/knowledge-base/${item.id}`} className="block">
-              <Card className={cn('transition-colors hover:bg-accent/50')}>
-                <CardHeader className="pb-2">
-                  <CardTitle className="text-base">
-                    <Highlight text={item.title} kw={q} />
-                  </CardTitle>
-                  {item.summary && (
-                    <CardDescription className="line-clamp-2">
-                      <Highlight text={item.summary} kw={q} />
-                    </CardDescription>
-                  )}
-                </CardHeader>
-                <CardFooter className="justify-between text-label text-muted-foreground">
-                  {item.categoryName && (
-                    <span className="rounded bg-muted px-1.5 py-0.5">{item.categoryName}</span>
-                  )}
-                  <span>{fmt(item.updatedAt)}</span>
-                </CardFooter>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
-    </div>
+    <KnowledgeBaseListScreen
+      t={t}
+      titleText={tSearch('title')}
+      subtitleText={q ? tSearch('resultSummary', { q, count: total }) : undefined}
+      emptyText={q ? tSearch('noResult') : tSearch('inputKeyword')}
+      items={items}
+      categories={[]}
+      activeCategoryId={category}
+      search={q}
+      total={total}
+      loading={loading}
+      refreshing={refreshing}
+      loadingMore={false}
+      hasMore={false}
+      error={error}
+      onBack={() => router.push('/knowledge-base')}
+      onSelect={(item) => router.push(`/knowledge-base/${item.id}`)}
+      onCategoryChange={() => undefined}
+      onSearchChange={(next) => {
+        const kw = next.trim()
+        router.replace(
+          kw
+            ? `/knowledge-base/search?q=${encodeURIComponent(kw)}${category !== 'all' ? `&category=${encodeURIComponent(category)}` : ''}`
+            : '/knowledge-base/search',
+        )
+      }}
+      onRefresh={() => void load('refresh')}
+      onRetry={() => void load('first')}
+      onLoadMore={() => undefined}
+    />
   )
 }
 
@@ -188,4 +171,3 @@ export default function KBSearchPage() {
     </React.Suspense>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
