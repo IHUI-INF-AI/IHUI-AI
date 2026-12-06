@@ -433,6 +433,17 @@ export async function main(argv = process.argv.slice(2), deps = {}) {
   })
   out(`[ipa] ✓ 版本副本已落地 ${pub.vKey}(${size} B)并翻指针 ${pub.pointerPath}`)
 
+  // 翻指针后必须重写逐文件清单(2026-12-06 立):update-files.json 记录的是 redirect 的 sha256,
+  // 指针一翻内容就变;若清单停在旧的,部署环 prebuild 的逐文件自校验会报 sha256_mismatch 并中止发布
+  // (实证:10:22:58 sync-downloads 写清单 eb751f4b → 10:22:59 本脚本翻指针 0ba0bf0a → 构建连续失败)。
+  try {
+    const { writeUpdateFileManifest } = await import('./update-file-manifest.mjs')
+    await writeUpdateFileManifest(dir)
+    out('[ipa] ✓ 逐文件清单已重写(update-files.json)')
+  } catch (e) {
+    out(`[ipa] WARN 逐文件清单重写失败(不阻断发布,部署环会重算): ${e?.message ?? e}`)
+  }
+
   const verdict = await (deps.verifySiteLegLive ?? verifySiteLegLive)({
     latestKey: LATEST_IPA_KEY,
     latestUrl: `${deps.localOrigin ?? LOCAL_ORIGIN}${SITE_LEG.UrlPrefix}/${LATEST_IPA_KEY}`,

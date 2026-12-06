@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 07e6184e8b9a2d6a2a440a59f7b6c5c28ef22080
-// inputsSha256: 950c1a574f4e3d3b0dd27c9bb06ed32274044b0e16f88fd08e122ae8c9462eb8
+// sourceCommit: 7d3c68c63f107e042241bf2944ba3c05dcee6445
+// inputsSha256: 3c4211f979b812fbb3bcf807bb457229b1f9806846259c619c26f31ebf763ff2
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -415,7 +415,7 @@
 // input: apps/web/app/(main)/api-test/page.tsx 40c4f0e8a9af80398e1ce7194a07cac51dd0ac9481ecc929d1bb4be9080bd8a0
 // input: apps/web/app/(main)/app-permissions/page.tsx 2c545a93b76c0a231440ba9d43ac6df057141d2d5a65d84d24fda2960df77915
 // input: apps/web/app/(main)/app-square/authors/[userId]/page.tsx 72b0194f337be5c3c41fa5b40737bcb37273ab190a1deaec154bda3cd81d52e0
-// input: apps/web/app/(main)/app-square/page.tsx 1fbee2f83e661acad6abf3fc627ac34448afd7fd408d54a1a965baf4db287184
+// input: apps/web/app/(main)/app-square/page.tsx 77cb70de78975fb5c77f93967b102cbdd303c81408bc6a8c04bed69a3ef4b623
 // input: apps/web/app/(main)/apps/[appId]/[[...pagePath]]/page.tsx 51e6441077a94791443a15ce0ee99a55d93473eb09ba98b3863723e63709cc68
 // input: apps/web/app/(main)/apps/[appId]/data/[collectionKey]/page.tsx 8da8c36e7c203f3f26b22c62ebaa55a0655cc13a84171a63400ded466c3ffc08
 // input: apps/web/app/(main)/apps/[appId]/settings/page.tsx 2ea874370d8dfd3dd39488b7c12498176184a924d660e39ff6c2fa8aeb3a18d8
@@ -531,7 +531,7 @@
 // input: apps/web/app/(main)/developer/page.tsx 058d223c910b0e6b113e86d58a7c5892f8110e31508fd90f988248c6ed9f80a6
 // input: apps/web/app/(main)/developer/pricing/page.tsx 98ff5a53b9448a91c64ec733e291aea8f124e35458fba949d11d8ac943aa1b42
 // input: apps/web/app/(main)/developer/relay/benefits/page.tsx bb891682ce223ec7e2e961b9935a9e47acaf06129fc2afc8af98329553f0fe4d
-// input: apps/web/app/(main)/developer/relay/keys/page.tsx 00bb196b0f5c31ed5ced8896751f7dd4813dd97dc260da6fd1d0e39f9851e4de
+// input: apps/web/app/(main)/developer/relay/keys/page.tsx e1474fe76044e78e380f782c6b92b207cb63707283d3dcedace962fd2e7cff4d
 // input: apps/web/app/(main)/developer/relay/page.tsx c159af6afbdd63e2c37e74e30260636e32c8b0187a94cf474b99d2b18c86bb7d
 // input: apps/web/app/(main)/developer/relay/subscriptions/page.tsx f3ec7dc240a8ceaea9bd88fbea51218c84c9cfed9edb777da938e6478ac81ff8
 // input: apps/web/app/(main)/developer/relay/usage/page.tsx a3feba28b60c1e5f80ea4b6e58d752bb74a47eb06046967e10caee50d38b00dd
@@ -559,7 +559,6 @@
 // input: apps/web/app/(main)/docs/manual/agent/page.tsx 065ae4e47c10d3c43227c0f4efdb60766f63d95763cdca2a2086dda4eadb3f59
 // input: apps/web/app/(main)/docs/manual/ai-chat/page.tsx a993bc96c59b0016943267cc4891430958ab5b5cef5d08cb00acac9d98b34fae
 // input: apps/web/app/(main)/docs/manual/billing/page.tsx 292b0da38ac86c22923eadc584dcc6d0efa3b36ea2db8c692f793ec9a50199fd
-// input: apps/web/app/(main)/docs/manual/developer-access/page.tsx 95936f08461db49cf541ed7d588020614f189f9d3ec903e9dc43430de5d65c50
 // input: apps/web/app/(main)/docs/manual/faq/page.tsx 92ec8a26b28a65eccb2507f153eb519fea1bdb48f85b4023d1dbecc84ffdea2f
 // input: apps/web/app/(main)/docs/manual/getting-started/page.tsx 2da3fcc34a0722dab031ffbaf92469fee613542d6e7deb948dd96276a994d3b3
 // input: apps/web/app/(main)/docs/manual/knowledge-base/page.tsx 5f3d597068003d736d7d9803cc7abd32beec2d82dffc605d259b8afded764e80
@@ -692,7 +691,7 @@
 // input: apps/web/app/(main)/knowledge-base/search/page.tsx 832f3347693415d4fce788faeffb0d9441afed480364754afa506b881ca5ceae
 // input: apps/web/app/(main)/knowledge-cards/page.tsx 52b5c8fabe8bf14e309268d97141c78fd9c6c587ffdfc0f23fc8ab79bf2ad110
 // input: apps/web/app/(main)/knowledge-graph/page.tsx 6ac1a1802f5ab9aa7bbb21e360827e2619ffbd94057b43e9bd8a61d96bb197c7
-// input: apps/web/app/(main)/knowledge-planet/page.tsx b08088255da8d59c8302d257d3368f14248c8557049d0fafd9b12bb2f2581539
+// input: apps/web/app/(main)/knowledge-planet/page.tsx df1f6d679da4e2ac65b411774a327fc40dc9b38378e8e2fbd558f9dd5990c65d
 // input: apps/web/app/(main)/knowledge-rag/[id]/chunks/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/knowledge-rag/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/knowledge-rag/manage/page.tsx d3fadd825e50a91de87aedb0de0c0e65dee264f02a94d9a49de2925c87bcf28b
@@ -715,10 +714,10 @@
 // input: apps/web/app/(main)/learn/topic/page.tsx 378d5064bfa7df1bbbc61526b2f74ed28f1819aeff3b6165847bdb43b5a99815
 // input: apps/web/app/(main)/lecturers/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/lecturers/page.tsx aa3d7e7299c21f8781932ceffb07b02b6610236a6bba7da1a79d7aa22f1a1821
-// input: apps/web/app/(main)/legal/service-specific-terms/page.tsx e8302bb6ad605c6f03d4cf974438e8d2b76a3f9f9f906ea76eae80d1647bd3c2
-// input: apps/web/app/(main)/legal/supported-regions/page.tsx b41a39b4d7c831340b1db82b138e5f3d22c2112e9930a0802e02fb74e3a7dfe9
-// input: apps/web/app/(main)/legal/terms/page.tsx 2b0d58df9fee1daef1f8420cd93933e938a156376cde7cd81b6ae79b0fdf56af
-// input: apps/web/app/(main)/legal/usage-policy/page.tsx aadc5fcb9674399d1774a4f943de346b068c26a151243fc5eeb88a72baca4b85
+// input: apps/web/app/(main)/legal/service-specific-terms/page.tsx 32c70ee8c0eb93916118c1cb67050a766c32f0ae86b703afb2ebaf2a5c51e187
+// input: apps/web/app/(main)/legal/supported-regions/page.tsx 69e4af9dda1fb56fa42e007caac458a15fd3d5390560f332b12377cb4769303d
+// input: apps/web/app/(main)/legal/terms/page.tsx b4536b1cdb949410cdbb8601c615bb979693f50b7c6eb60b275001dadc35cc3a
+// input: apps/web/app/(main)/legal/usage-policy/page.tsx 5ee054547344e87d802681d3e6703ae483712e0bc179e734d7383e66aa13f6b4
 // input: apps/web/app/(main)/letters/page.tsx 19c7728a9ce1a058ced6e85270d7e2767902ff713446fa2b95fcc62eea25c3eb
 // input: apps/web/app/(main)/live/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/live/[id]/play/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
@@ -826,7 +825,7 @@
 // input: apps/web/app/(main)/refund/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/refund/page.tsx 15d77dc25c30d09cc358bc70c25b92de2f90ba676c8b08923addd1fb4ed32845
 // input: apps/web/app/(main)/registry/page.tsx 42b8271866238fea87df98c97b290890b6f7dd612a30d2a31a57edd61fa28691
-// input: apps/web/app/(main)/remote/page.tsx 0e2b955207ee6e7ce8b01a30d7e0ff22ed73eb8db8162e530c801280628cf6ca
+// input: apps/web/app/(main)/remote/page.tsx 01593bc510fbcb6629fc0f5f567abd65cf147abc9a4c22ba8f0a24da93d7afba
 // input: apps/web/app/(main)/repo-wiki/page.tsx c2e75e4d57d31b73ae96e2c0530f652b3e0e412541a1fb121e46729a3d8220be
 // input: apps/web/app/(main)/resources/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/resources/affiliates/page.tsx 6ee0101f481fe2082729a14b5773d16413f70a44ea2d11bc3f784f6de5a728bd
@@ -1001,7 +1000,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-06T02:21:32.490Z
+// generatedAt: 2026-12-06T03:00:24.337Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1552,7 +1551,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/docs/manual/agent', param: false, group: 'docs' },
   { path: '/docs/manual/ai-chat', param: false, group: 'docs' },
   { path: '/docs/manual/billing', param: false, group: 'docs' },
-  { path: '/docs/manual/developer-access', param: false, group: 'docs' },
   { path: '/docs/manual/faq', param: false, group: 'docs' },
   { path: '/docs/manual/getting-started', param: false, group: 'docs' },
   { path: '/docs/manual/knowledge-base', param: false, group: 'docs' },

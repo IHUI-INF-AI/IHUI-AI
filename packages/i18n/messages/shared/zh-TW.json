@@ -1,4 +1,13 @@
 {
+  "knowledgePlanet": {
+    "title": "知識星球",
+    "memberCount": "{count} 位成員",
+    "latestNews": "最新資訊",
+    "loading": "載入中...",
+    "loadFailed": "資訊載入失敗",
+    "retry": "重試",
+    "empty": "暫無資訊"
+  },
   "studyIndex": {
     "catDouyin": "抖音實戰",
     "catPrivate": "私域運營",
@@ -489,6 +498,12 @@
     "toolSheetFormulaValidate": "表格公式校驗",
     "toolSubagentJob": "子代理作業",
     "toolTerminal": "終端命令",
+    "toolTerminalOpen": "啟動終端",
+    "toolTerminalSend": "終端輸入",
+    "toolTerminalRead": "讀取終端輸出",
+    "toolTerminalSignal": "終端訊號",
+    "toolTerminalClose": "關閉終端",
+    "toolTerminalList": "終端列表",
     "toolAnnounceList": "查詢公告",
     "toolAnnounceCreate": "建立公告",
     "toolAnnounceUpdate": "更新公告",

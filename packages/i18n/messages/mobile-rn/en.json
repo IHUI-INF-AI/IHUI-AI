@@ -2519,7 +2519,9 @@
       "post": "Post",
       "note": "Note",
       "agent": "Agent"
-    }
+    },
+    "scope": "Courses, articles, posts, notes and agents",
+    "startTyping": "Type a keyword to start searching"
   },
   "apiKeys": {
     "copied": "Copied",

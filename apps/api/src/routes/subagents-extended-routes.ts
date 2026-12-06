@@ -40,7 +40,7 @@ import { isAdminViewer, ownsDispatchById } from '../utils/dispatch-ownership.js'
 
 // ---------- 进程内存储(零迁移) ----------
 
-interface CustomRole {
+export interface CustomRole {
   id: string
   /** 创建者(2026-11-02):本 Map 此前无 owner ⇒ 任何登录用户都能列出/改写/删除别人的角色 */
   ownerUserId: string
@@ -111,6 +111,14 @@ function isCustomRoleOwnedBy(
   userId: string | undefined,
 ): role is CustomRole {
   return role?.ownerUserId === userId
+}
+
+/**
+ * 只读出口(总管统一清单用):只返回本人角色,与外层 404 防枚举口径一致 ——
+ * 别人的角色在这个出口根本不出现在结果里,而不是出现后再由调用方过滤。
+ */
+export function listCustomRolesByOwner(userId: string): CustomRole[] {
+  return Array.from(customRoles.values()).filter((role) => isCustomRoleOwnedBy(role, userId))
 }
 
 /** 内置角色初始 prompt(对应 5 个 SubagentRole) */

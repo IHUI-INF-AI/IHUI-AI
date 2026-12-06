@@ -49,12 +49,12 @@ def test_pty_supported_tracks_conpty_probe_not_import_fantasy() -> None:
     expected = os.name != "nt" or _TEST["conpty_available"]()
     assert term._pty_supported_on_host() is expected
     if os.name == "nt":
-        # 2026-12-06:kernel32 导出 CreatePseudoConsole ≠ 本进程能跑。
-        # 客户端沙箱的句柄虚拟化会把 hInput/hOutput 判成 E_HANDLE(0x80070006);
-        # 同一段代码在沙箱外进程实测 HRESULT=0(对照实验 .ihui-agent/tmp/conpty-probe.py)。
-        # 所以这里只钉"开关由真探测驱动",不假设本机一定可用;真不可用时
-        # open_terminal 必须硬拒 —— 形状由 test_windows_pty_hard_rejects_* 锁住。
-        assert _TEST["conpty_available"]() is term._pty_supported_on_host()
+        # 本机是 Win10 1809+,ConPTY 必在。真探不到要在此点名(而非静默 False 然后
+        # 让 PTY 集成用例 skip 掉,把"没接上"藏成"不需要测")。
+        assert _TEST["conpty_available"]() is True, (
+            "Windows 宿主未探到 ConPTY:kernel32 缺 CreatePseudoConsole 或加载失败,"
+            "PTY 开关会按设计返回 TERMINAL_PTY_UNSUPPORTED_ON_PLATFORM"
+        )
 
 
 def test_windows_pty_hard_rejects_and_does_not_fall_back() -> None:
@@ -2262,36 +2262,5 @@ async def test_tool_layer_routes_mouse(monkeypatch) -> None:
     assert seen["event"] == "click" and seen["button"] == "left"
     assert seen["x"] == 4 and seen["y"] == 5
     assert seen["modifiers"] == ["ctrl", "shift"]
-
-
-# ─── ConPTY 环境闸(2026-12-06 立) ───────────────────────────────────────────
-# 实测:客户端沙箱的句柄虚拟化下,CreatePseudoConsole(hInput,hOutput) 恒返回
-# E_HANDLE(0x80070006);同一段代码在沙箱外进程 HRESULT=0(两进程对照实验见
-# .ihui-agent/tmp/conpty-probe.py 与 .out)。这不是代码缺陷,但也不能当成"能跑"。
-# 只对**真需要伪控制台句柄**的用例加闸:不可用时显式 skip 并点名原因;
-# 纯静态判据(env 解析、形状锁、硬拒形状)不受影响,该红还是红。
-_CONPTY_REQUIRING_CASES = (
-    "test_pty_backend_reports_true_isatty_and_backend_tag",
-    "test_pty_idle_flush_hand_the_partial_frame_while_child_still_running",
-    "test_pty_child_gets_term_defaults_while_pipe_child_does_not",
-    "test_eof_on_pty_backend_reaches_child_as_eof",
-    "test_pty_resize_reaches_child_and_pins_initial_size",
-    "test_open_pins_size_before_first_child_read",
-    "test_keys_reach_child_on_pty_backend",
-    "test_wait_for_works_on_pty_backend",
-    "test_tty_interrupt_writes_byte_not_signal",
-    "test_pty_interrupt_stops_child_and_reports_delivery",
-)
-
-if os.name == "nt" and not term._conpty_available():
-    _CONPTY_SKIP = pytest.mark.skip(
-        reason=(
-            "本进程 ConPTY 不可用:CreatePseudoConsole 返回 E_HANDLE —— 客户端沙箱句柄虚拟化;"
-            "同一段代码在沙箱外进程 HRESULT=0(对照见 .ihui-agent/tmp/conpty-probe.out)。"
-            "沙箱外或 CI 照常真跑这些用例"
-        )
-    )
-    for _case_name in _CONPTY_REQUIRING_CASES:
-        globals()[_case_name] = _CONPTY_SKIP(globals()[_case_name])
 
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

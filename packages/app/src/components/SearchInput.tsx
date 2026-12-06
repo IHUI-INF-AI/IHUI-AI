@@ -47,6 +47,7 @@ import {
   TextInput,
   View,
   type NativeSyntheticEvent,
+  type StyleProp,
   type TextInputSubmitEditingEventData,
   type TextStyle,
   type ViewStyle,
@@ -78,6 +79,8 @@ export interface SearchInputProps {
   voiceEnabled?: boolean
   /** 明暗模式(默认 light,决定输入井配色取哪套 RN token) */
   colorScheme?: 'light' | 'dark'
+  /** 容器样式覆盖(共享屏可用它做更高一档的搜索井;聚焦描边仍由 useWrapFocus 最后覆盖) */
+  containerStyle?: StyleProp<ViewStyle>
 }
 
 const CONTAINER_HEIGHT = 40
@@ -145,6 +148,7 @@ export function SearchInput({
   onVoiceToggle,
   voiceEnabled = true,
   colorScheme = 'light',
+  containerStyle,
 }: SearchInputProps) {
   const tokens = getRnTokens(colorScheme)
   const [isVoiceMode, setIsVoiceMode] = useState(false)
@@ -208,10 +212,11 @@ export function SearchInput({
       style={[
         styles.container,
         { backgroundColor: tokens.surface.muted, borderColor: tokens.stroke.default },
+        Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
+        containerStyle,
         // 聚焦描边走 WRAP 唯一实现 useWrapFocus(墨档:亮纯黑/暗纯白,换色不换宽)——
         // 它是 AGENTS §4「描边不得取墨档」唯一例外位的取值出口,本站点不再自己挑 brand 色值。
         ff.focusBorder,
-        Platform.OS === 'web' ? WEB_CONTAINER_GEOMETRY : null,
       ]}
     >
       <Search size={ICON_FONT_SIZE} color={tokens.text.secondary} />

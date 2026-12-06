@@ -185,6 +185,35 @@ describe('MasterChatPanel', () => {
     })
   })
 
+  it('空态三句例句是按钮，点一下直接发出去', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({
+          url: String(url),
+          body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+        })
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: { final_response: '好的', session_id: 'conv-master-2' },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    // 开屏例句不再只是"照着打字"的文案:点一下就走同一条发送链路。
+    fireEvent.click(screen.getByRole('button', { name: '建一个专写小红书文案的智能体' }))
+
+    await screen.findByText('好的')
+    const body = calls.filter((call) => call.url === '/api/master/chat')[0]?.body
+    expect(body).toMatchObject({ message: '建一个专写小红书文案的智能体' })
+  })
+
   it('刷新后按 session_id 回放历史消息和工具卡', async () => {
     const calls: string[] = []
     vi.stubGlobal(

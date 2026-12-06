@@ -4,15 +4,24 @@
 
 'use client'
 
+import { useMemo } from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import Link from 'next/link'
-import { Globe, Loader2, RotateCw, Users } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Button } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
+import { useTheme } from '@/hooks/use-theme'
+import { KnowledgePlanetScreen } from '@ihui/rn-app/pilot'
+import type { TFunction } from '@ihui/types'
 
+/**
+ * 知识星球 · web 消费共享屏(2026-12-06)。
+ *
+ * 取数契约不变:`GET /knowledge-planet/info` + `/knowledge-planet/news?page=1&pageSize=20`。
+ * 数据层留在本页(React Query),渲染全部交给 RN 同源共享屏 —— 与手机端是同一份页面结构、
+ * 同一套卡片密度、同一套空态/错误态。收编前共享屏缺三样,先补后接(见 pilot.ts 注释):
+ * 真实封面图、可翻译标题、列表滚动容器。
+ */
 interface PlanetInfo {
   name: string
   memberCount: number
@@ -27,7 +36,10 @@ interface PlanetNews {
 }
 
 export default function KnowledgePlanetPage() {
-  const t = useTranslations('knowledgePlanet')
+  const t = useTranslations() as unknown as TFunction
+  const tn = useTranslations('knowledgePlanet')
+  const router = useRouter()
+  const { resolvedTheme } = useTheme()
 
   const infoQ = useQuery({
     queryKey: ['knowledge-planet', 'info'],
@@ -41,84 +53,36 @@ export default function KnowledgePlanetPage() {
       ),
   })
 
-  const info = infoQ.data
-  const list = newsQ.data?.list ?? []
+  const items = useMemo(
+    () =>
+      (newsQ.data?.list ?? []).map((item) => {
+        const ts = item.publishedAt ? Date.parse(item.publishedAt) : Number.NaN
+        return {
+          id: item.id,
+          title: item.title,
+          cover: item.coverImage ?? undefined,
+          summary: item.summary ?? undefined,
+          createdAt: Number.isNaN(ts) ? Date.now() : ts,
+        }
+      }),
+    [newsQ.data],
+  )
 
   return (
-    <div className="mx-auto w-full max-w-3xl px-4 py-4">
-      <div className="mb-4 flex items-center justify-between">
-        <BackButton fallbackHref="/" />
-        <h1 className="text-lg font-medium">{t('title')}</h1>
-        <div className="w-10" />
-      </div>
-
-      {info ? (
-        <Card className="mb-4">
-          <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
-            <div className="flex h-12 w-12 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <Globe className="h-6 w-6" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-base font-medium">{info.name}</h2>
-              <p className="truncate text-body text-muted-foreground">{info.description}</p>
-              <p className="mt-0.5 flex items-center gap-1 text-label text-muted-foreground">
-                <Users className="h-3.5 w-3.5" />
-                {t('memberCount', { count: info.memberCount })}
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      ) : null}
-
-      <h3 className="mb-3 text-body font-medium">{t('latestNews')}</h3>
-
-      {newsQ.isLoading ? (
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 shrink-0 animate-spin" />
-          <span>{t('loading')}</span>
-        </div>
-      ) : newsQ.isError ? (
-        <div className="rounded-lg border border-border bg-card p-3 text-center">
-          <p className="mb-3 text-body text-muted-foreground">{t('loadFailed')}</p>
-          <Button variant="outline" size="sm" onClick={() => void newsQ.refetch()}>
-            <RotateCw className="mr-2 h-4 w-4" />
-            {t('retry')}
-          </Button>
-        </div>
-      ) : list.length === 0 ? (
-        <Card>
-          <CardContent className="flex items-center justify-center py-12 text-body text-muted-foreground">
-            {t('empty')}
-          </CardContent>
-        </Card>
-      ) : (
-        <div className="space-y-3">
-          {list.map((item) => (
-            <Link key={item.id} href={`/news/${item.id}`} className="block">
-              <Card className="transition-colors hover:bg-secondary/40">
-                <CardContent className="min-[640px]:p-3 flex gap-3 p-3">
-                  {item.coverImage ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={item.coverImage}
-                      alt=""
-                      className="h-16 w-24 shrink-0 rounded-md object-cover"
-                    />
-                  ) : null}
-                  <div className="min-w-0">
-                    <h4 className="line-clamp-2 text-body font-medium">{item.title}</h4>
-                    {item.summary ? (
-                      <p className="mt-1 line-clamp-2 text-label text-muted-foreground">
-                        {item.summary}
-                      </p>
-                    ) : null}
-                  </div>
-                </CardContent>
-              </Card>
-            </Link>
-          ))}
-        </div>
-      )}
+    <div className="mx-auto flex h-[calc(100dvh-8rem)] min-h-[480px] w-full max-w-3xl flex-col overflow-hidden px-4 py-4">
+      <KnowledgePlanetScreen
+        t={t}
+        items={items}
+        planet={infoQ.data ?? null}
+        loading={newsQ.isLoading}
+        refreshing={newsQ.isFetching && !newsQ.isLoading}
+        error={newsQ.isError ? tn('loadFailed') : ''}
+        onRefresh={() => void newsQ.refetch()}
+        onItemClick={(id) => router.push(`/news/${id}`)}
+        onBack={() => router.back()}
+        onRetry={() => void newsQ.refetch()}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
     </div>
   )
 }

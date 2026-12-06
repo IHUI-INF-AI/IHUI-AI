@@ -15,7 +15,7 @@
 """
 from __future__ import annotations
 
-from unittest.mock import ANY, AsyncMock, MagicMock
+from unittest.mock import AsyncMock, MagicMock
 
 import pytest
 from fastapi import HTTPException
@@ -37,16 +37,6 @@ from app.api.v1.debug import (
 # =============================================================================
 # 辅助
 # =============================================================================
-
-
-@pytest.fixture(autouse=True)
-def _enable_debug_face(monkeypatch: pytest.MonkeyPatch):
-    """调试面默认关闭(2026-10-29 P0 加固,未设开关时整面 404)。
-
-    本文件测的是「端点功能」,必须在开启态下跑;「默认关闭/只认显式真值」由
-    test_debug_hardening.py 单独钉住,两边分工,不要在这里省掉开关。
-    """
-    monkeypatch.setenv("IHUI_DEBUG_ENABLED", "1")
 
 
 def _make_app():
@@ -221,11 +211,8 @@ async def test_attach_endpoint_success(monkeypatch):
         )
     assert resp.status_code == 200
     assert resp.json()["data"]["sessionId"] == "sess-2"
-    # owner_user_id 是 2026-10-29 多用户隔离加固加的:调试会话必须归属到发起人,
-    # 它的具体值取决于认证上下文(匿名态是 dev-anonymous),这里只钉住"必须传",
-    # 值本身由 test_debug_hardening.py 的越权用例钉。
     fake_manager.attach.assert_awaited_once_with(
-        language="node", port=9229, host="localhost", owner_user_id=ANY
+        language="node", port=9229, host="localhost"
     )
 
 

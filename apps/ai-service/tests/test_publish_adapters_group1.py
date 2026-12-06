@@ -84,18 +84,12 @@ def _make_playwright_chain(page_url: str = "https://example.com",
     """
     mock_locator = MagicMock()
     mock_locator.first = mock_locator
-    # CSDN 弹层确认按钮取 .last,漏配会让 await .last.count() 撞 MagicMock
-    mock_locator.last = mock_locator
     mock_locator.count = AsyncMock(return_value=locator_count)
     mock_locator.fill = AsyncMock()
     mock_locator.click = AsyncMock()
     mock_locator.set_input_files = AsyncMock()
     mock_locator.evaluate = AsyncMock()
     mock_locator.text_content = AsyncMock(return_value=locator_text)
-    # CSDN 弹层标签流程会 await press("Enter") / inner_text() / nth(i)
-    mock_locator.press = AsyncMock()
-    mock_locator.inner_text = AsyncMock(return_value=locator_text)
-    mock_locator.nth = MagicMock(return_value=mock_locator)
     if wait_for_raises:
         mock_locator.wait_for = AsyncMock(side_effect=Exception("timeout"))
     else:
@@ -169,8 +163,7 @@ class TestBilibiliAdapter:
         """类属性:platform_id / platform_name / supported_formats / requires_credentials / needs_browser。"""
         assert BilibiliAdapter.platform_id == "bilibili"
         assert BilibiliAdapter.platform_name == "B站"
-        # 2026-12-04 起 B站新增专栏能力,md/html 走 _publish_article,不再只有 video
-        assert BilibiliAdapter.supported_formats == ["video", "md", "html"]
+        assert BilibiliAdapter.supported_formats == ["video"]
         assert BilibiliAdapter.requires_credentials == ["sessdata", "bili_jct", "dedeuserid"]
         assert BilibiliAdapter.needs_browser is False
 
@@ -232,16 +225,12 @@ class TestBilibiliAdapter:
         assert "not logged in" in msg
 
     async def test_publish_unsupported_format(self):
-        """publish 三格式之外的格式 → success=False。
-
-        2026-12-04 起 md/html 走专栏(_publish_article),不再是"不支持";
-        这里改用一个真不支持的格式 docx 钉住分派兜底。
-        """
+        """publish 非 video 格式 → success=False。"""
         adapter = BilibiliAdapter()
-        content = PublishContent(format="docx", title="标题", text="正文")
+        content = PublishContent(format="md", title="标题", text="正文")
         result = await adapter.publish(content, {"sessdata": "sd"}, {})
         assert result.success is False
-        assert "supports video/md/html" in result.error_message
+        assert "only supports video format" in result.error_message
 
     async def test_publish_missing_file_path(self):
         """publish video 格式但无 file_path → success=False。"""
@@ -347,9 +336,7 @@ class TestCsdnAdapter:
         assert by_name["UserName"]["value"] == "u"
         assert by_name["UserName"]["domain"] == ".csdn.net"
         assert by_name["UserName"]["path"] == "/"
-        # 兜底分支显式写 httpOnly=False(键在、值 False),与"缺键"语义等价;
-        # 钉的是安全属性:UserName 不得是 HttpOnly
-        assert by_name["UserName"].get("httpOnly") is not True
+        assert "httpOnly" not in by_name["UserName"]
         assert by_name["UserToken"]["httpOnly"] is True
         assert by_name["UserSecret"]["httpOnly"] is True
 
@@ -412,25 +399,10 @@ class TestCsdnAdapter:
     async def test_publish_success(self, monkeypatch):
         """publish 成功:mock Playwright 全链路,wait_for_url 成功 → published_url。"""
         monkeypatch.setattr("app.services.publish.adapters.csdn._HAS_PLAYWRIGHT", True)
-        mock_pw, mock_page, _, mock_context = _make_playwright_chain(
+        mock_pw, _, _, mock_context = _make_playwright_chain(
             page_url="https://blog.csdn.net/testuser/article/details/123456",
             locator_count=1,
         )
-        # 2026-11-26 起 CSDN 弹层把"文章标签"设为必填:_add_modal_tag 会
-        # 填标签 → Enter 建自定义标签 → 再用 .form-tag-box .el-tag 回读 chip 文本确认。
-        # 这里只把 chip 选择器分流成"能回读到刚填的 tag",其余选择器仍走通用桩。
-        base_locator = mock_page.locator
-
-        def _locator(selector, *args, **kwargs):
-            if ".el-tag" in str(selector):
-                chip = MagicMock()
-                chip.count = AsyncMock(return_value=1)
-                chip.nth = MagicMock(return_value=chip)
-                chip.inner_text = AsyncMock(return_value="人工智能")
-                return chip
-            return base_locator(selector, *args, **kwargs)
-
-        mock_page.locator = _locator
         monkeypatch.setattr("app.services.publish.adapters.csdn.async_playwright", mock_pw, raising=False)
         with _patch_stealth_browser("app.services.publish.adapters.csdn", mock_context):
             adapter = CsdnAdapter()

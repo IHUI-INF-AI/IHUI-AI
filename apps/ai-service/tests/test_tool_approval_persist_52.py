@@ -130,7 +130,7 @@ async def test_first_call_pops_and_persists(_persist_env: list[dict]) -> None:
     emitted = _persist_env
 
     async def _exec(args: dict) -> dict:
-        return {"tool": "write_file", "ok": True, "path": args.get("path")}
+        return {"ok": True, "path": args.get("path")}
 
     loop = _write_loop(_exec)
     tc = ToolCall(id="c1", name="write_file", args={"path": "/tmp/x"})
@@ -139,7 +139,7 @@ async def test_first_call_pops_and_persists(_persist_env: list[dict]) -> None:
     # 弹窗发生且工具批准执行
     assert _popup_count(emitted) == 1
     assert tr.error is None
-    assert tr.result == {"tool": "write_file", "ok": True, "path": "/tmp/x"}
+    assert tr.result == {"ok": True, "path": "/tmp/x"}
     # 批准后持久层有 session 级记录
     key = _tool_approval_cache_key("write_file", {"path": "/tmp/x"})
     assert approval_persistence.check(key, "mcp_tool") == "session"
@@ -154,7 +154,7 @@ async def test_same_key_second_call_no_popup(_persist_env: list[dict]) -> None:
     emitted = _persist_env
 
     async def _exec(args: dict) -> dict:
-        return {"tool": "write_file", "ok": True}
+        return {"ok": True}
 
     loop = _write_loop(_exec)
     key = _tool_approval_cache_key("write_file", {"path": "/tmp/x"})
@@ -188,7 +188,7 @@ async def test_different_args_different_keys(_persist_env: list[dict]) -> None:
     emitted = _persist_env
 
     async def _exec(args: dict) -> dict:
-        return {"tool": "write_file", "ok": True}
+        return {"ok": True}
 
     loop = _write_loop(_exec)
     # 不同参数 → 不同键,各自弹窗各自落盘
@@ -216,7 +216,7 @@ async def test_revoke_restores_popup(_persist_env: list[dict]) -> None:
     emitted = _persist_env
 
     async def _exec(args: dict) -> dict:
-        return {"tool": "write_file", "ok": True}
+        return {"ok": True}
 
     loop = _write_loop(_exec)
     key = _tool_approval_cache_key("write_file", {"path": "/tmp/x"})
@@ -250,7 +250,7 @@ async def test_check_exception_falls_through_to_popup(
     emitted = _persist_env
 
     async def _exec(args: dict) -> dict:
-        return {"tool": "write_file", "ok": True}
+        return {"ok": True}
 
     def _boom(*_a, **_k):  # 持久层故障
         raise RuntimeError("persist down")
@@ -265,7 +265,7 @@ async def test_check_exception_falls_through_to_popup(
     # check 异常 → 仍走人工弹窗并批准执行(fail-closed,不静默放行)
     assert _popup_count(emitted) == 1
     assert tr.error is None
-    assert tr.result == {"tool": "write_file", "ok": True}
+    assert tr.result == {"ok": True}
 
 
 # =============================================================================
@@ -279,7 +279,7 @@ async def test_grant_exception_still_approves(
     emitted = _persist_env
 
     async def _exec(args: dict) -> dict:
-        return {"tool": "write_file", "ok": True}
+        return {"ok": True}
 
     def _boom(*_a, **_k):  # 落盘失败
         raise RuntimeError("grant down")
@@ -294,6 +294,6 @@ async def test_grant_exception_still_approves(
     # grant 异常 → 仍返回 None(批准),工具照常执行;持久层未落盘
     assert _popup_count(emitted) == 1
     assert tr.error is None
-    assert tr.result == {"tool": "write_file", "ok": True}
+    assert tr.result == {"ok": True}
     key = _tool_approval_cache_key("write_file", {"path": "/tmp/x"})
     assert approval_persistence.check(key, "mcp_tool") is None

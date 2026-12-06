@@ -774,11 +774,20 @@ export function MasterChatPanel({
       {/* 2026-12-04:空态只写"直接跟我说"等于把冷启动成本全丢给用户,给三句能被照抄的开口 */}
       <div className="mt-3">
         <p className="text-size-label font-medium text-master-ink">可以这样开口</p>
-        <ul className="mt-1 space-y-0.5 text-size-label">
-          <li>· 看看我现在有哪些智能体</li>
-          <li>· 建一个专写小红书文案的智能体</li>
-          <li>· 查一下今天跑了哪些任务</li>
-        </ul>
+        <div className="mt-1.5 flex flex-wrap gap-1.5">
+          {['看看我现在有哪些智能体', '建一个专写小红书文案的智能体', '查一下今天跑了哪些任务'].map(
+            (prompt) => (
+              <button
+                key={prompt}
+                type="button"
+                onClick={() => void sendMessage(prompt)}
+                className="rounded-md border border-master-line/70 bg-master-surface px-2.5 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
+              >
+                {prompt}
+              </button>
+            ),
+          )}
+        </div>
       </div>
     </div>
   )

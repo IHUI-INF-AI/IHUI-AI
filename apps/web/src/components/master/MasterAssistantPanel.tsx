@@ -59,6 +59,7 @@ export function MasterAssistantPanel() {
   const [masterName, setMasterName] = useState(DEFAULT_MASTER_NAME)
   const [maxLength, setMaxLength] = useState(24)
   const [pending, setPending] = useState(0)
+  const [running, setRunning] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -79,18 +80,23 @@ export function MasterAssistantPanel() {
 
   useEffect(() => {
     let alive = true
-    const loadPending = async () => {
-      try {
-        const result = await api<{ items?: Array<{ id: string }> }>(
+    // 两个角标各有各的语义：待你确认 = 要我拍板；我的任务 = 正在替我干活。
+    const loadBadges = async () => {
+      const [approvals, runs] = await Promise.allSettled([
+        api<{ items?: Array<{ id: string }> }>(
           '/api/agent-registry/approvals?status=pending&limit=20',
-        )
-        if (alive) setPending((result.items ?? []).length)
-      } catch {
-        if (alive) setPending(0)
-      }
+        ),
+        api<{ total?: number }>('/api/agent-registry/runs?status=running&limit=1'),
+      ])
+      if (!alive) return
+      setPending(approvals.status === 'fulfilled' ? (approvals.value.items ?? []).length : 0)
+      setRunning(runs.status === 'fulfilled' ? (runs.value.total ?? 0) : 0)
     }
-    void loadPending()
-    const timer = window.setInterval(() => void loadPending(), 30_000)
+    void loadBadges()
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void loadBadges()
+    }, 30_000)
     return () => {
       alive = false
       window.clearInterval(timer)
@@ -113,7 +119,10 @@ export function MasterAssistantPanel() {
   }
 
   return (
-    <section className="flex h-full min-h-0 flex-1 flex-col bg-master-surface" data-testid="master-assistant-panel">
+    <section
+      className="flex h-full min-h-0 flex-1 flex-col bg-master-surface"
+      data-testid="master-assistant-panel"
+    >
       <MasterIdentityHeader
         name={masterName}
         maxLength={maxLength}
@@ -145,6 +154,14 @@ export function MasterAssistantPanel() {
         >
           <ListTodo className="h-3.5 w-3.5" />
           我的任务
+          {running > 0 && (
+            <span
+              data-testid="master-running-badge"
+              className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-green-soft px-1 text-size-badge tabular-nums text-master-green"
+            >
+              {running}
+            </span>
+          )}
         </Link>
         <Link
           href="/master/approvals"

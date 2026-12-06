@@ -21,6 +21,9 @@
  *   R2 共享屏→RN 消费覆盖 —— 每个共享屏应至少被一个 RN 屏 import;只报数(存量口径,§12e)。
  *   R3 小程序镜像覆盖棘轮 —— 被小程序**显式镜像**的共享屏数只增不减(blocking,只拦本次带进来的倒退)。
  *   R4 RN 下沉率棘轮 —— RN 屏委托共享层的数量只增不减(blocking)。
+ *   W1 Web 页复用棘轮(2026-12-06 立) —— Web 路由页(apps/web/app 下 page.tsx)中把渲染
+ *      交给共享层(直接 import '@ihui/rn-app',或经本端桥接模块一跳引入)的页数只增不减
+ *      (blocking)。口径与桥接定义见 collectWebUsage 块头注;摘掉任一页的共享屏 import 即红。
  *
  * 「没判」绝不写成「判过」:小程序侧缺失靠路径启发式匹配不可靠 ⇒ 一律记**未判定**,
  * 既不进已对齐数也不进缺口数(§0.3)。只有显式标记或登记表的条目才进判定面。
@@ -248,6 +251,98 @@ function collectRn(face = FACE) {
       .replace(/\.tsx$/, ''),
     text: faceRead(face, rel),
   }))
+}
+
+const WEB_APP_DIR = 'apps/web/app'
+const WEB_SRC_DIR = 'apps/web/src'
+// 共享包导入:渲染 / 类型 / 工具都算 —— 本维判的是「该页是否把实现交给共享层」,不是「是否只用了渲染」
+const SHARED_PKG_IMPORT_RE = /from\s+['"]@ihui\/rn-app(?:\/[^'"]*)?['"]/
+
+/**
+ * 逐行判「有真 import」:注释掉的行不算。
+ * 实测事故(2026-12-06):整行 `// import … from '@ihui/rn-app'` 仍被行级正则命中 ⇒
+ * 既让「摘掉 import」探测摘不动(假绿),也会把注释残留当成仍在复用。判据必须看得见注释。
+ */
+function hasSharedImport(text) {
+  if (!text) return false
+  for (const line of text.split('\n')) {
+    const s = line.trim()
+    if (s.startsWith('//') || s.startsWith('/*') || s.startsWith('*')) continue
+    if (SHARED_PKG_IMPORT_RE.test(line)) return true
+  }
+  return false
+}
+
+/**
+ * W1:Web 端「页面复用共享屏」统计(2026-12-06 立,本门第五维)。
+ *
+ * 为什么单独一维:互通/同步/统一管理的真缺口不在 RN 与小程序 ——
+ * RN 358 屏里 342 屏委托共享层、小程序 100% 直渲,而 Web 986 个路由页长期各写一份桌面实现。
+ * 不对这条腿建立数字,「样式一致」在 Web 上永远只能靠对账追平、追不平。
+ *
+ * 口径(确定性,不递归):
+ *   分母 = apps/web/app 下 page.tsx(排除 __tests__)。
+ *   分子 = 页目录内任一 .tsx 满足二者之一:
+ *     ① 直接 import '@ihui/rn-app'(含子路径);
+ *     ② import 了本端「桥接模块」—— apps/web/src 下自身直接 import 共享包的 .ts(x),
+ *        以 `@/<src 相对路径>` 引入。桥接跳是必需的:承载器(如 SharedLegalDocPage)把
+ *        取词/主题/容器细节收敛一处,页面只声明章节 key —— 这是复用共享屏的最优形态,
+ *        不能因为多一层而漏计。
+ *
+ * 两侧同尺:anchor(HEAD)与 now(判定面)都走本函数,判据只有这一份(§0.6)。
+ */
+function collectWebUsage(face = FACE) {
+  const appTsx = faceList(face, WEB_APP_DIR).filter(
+    (f) => f.endsWith('.tsx') && !f.includes('/__tests__/'),
+  )
+  const srcTs = faceList(face, WEB_SRC_DIR).filter(
+    (f) => /\.(tsx|ts)$/.test(f) && !f.includes('/__tests__/') && !f.endsWith('.d.ts'),
+  )
+  if (appTsx.length === 0)
+    throw new Undetermined(
+      `${FACE_LABEL[face] ?? face} 上 ${WEB_APP_DIR} 枚举到 0 枚 .tsx ⇒ W1 判死不记绿(§0.3)`,
+    )
+  prefetchFace(face, [...appTsx, ...srcTs])
+
+  const bridgeSpecs = new Set()
+  const bridgeFiles = []
+  for (const f of srcTs) {
+    const t = faceRead(face, f)
+    if (!t || !hasSharedImport(t)) continue
+    bridgeFiles.push(f)
+    const rel = f.slice(WEB_SRC_DIR.length + 1).replace(/\.(tsx|ts)$/, '')
+    bridgeSpecs.add(`@/${rel}`)
+  }
+
+  const dirOf = (f) => f.slice(0, f.lastIndexOf('/'))
+  const directDirs = new Set()
+  for (const f of appTsx) {
+    const t = faceRead(face, f)
+    if (t && hasSharedImport(t)) directDirs.add(dirOf(f))
+  }
+  const bridgedDirs = new Map() // 页目录 -> 桥接说明符(逐枚可查)
+  for (const f of appTsx) {
+    const dir = dirOf(f)
+    if (directDirs.has(dir) || bridgedDirs.has(dir)) continue
+    const t = faceRead(face, f)
+    if (!t) continue
+    for (const b of bridgeSpecs) {
+      if (t.includes(`'${b}'`) || t.includes(`"${b}"`)) {
+        bridgedDirs.set(dir, b)
+        break
+      }
+    }
+  }
+
+  const hitDirs = new Set([...directDirs, ...bridgedDirs.keys()])
+  const pages = appTsx.filter((f) => /\/page\.tsx$/.test(f))
+  const hitPages = pages.filter((p) => hitDirs.has(dirOf(p))).sort()
+  return {
+    pages: pages.sort(),
+    hitPages,
+    bridgeFiles: bridgeFiles.sort(),
+    bridgedPages: [...bridgedDirs.entries()].map(([d, b]) => `${d} → ${b}`).sort(),
+  }
 }
 
 /** 同目录伴生样式表也算镜像标记载体(项目既有惯例:.css 头部写「对齐 RN 端 packages/app/...」)
@@ -520,6 +615,9 @@ function run() {
   const shared = collectShared()
   const rn = collectRn()
   const mp = collectMiniapp()
+  // --- W1 维取材(与判定面同面;anchor 恒 HEAD,§0.4) ---
+  const web = collectWebUsage()
+  const headWeb = FACE === 'head' ? web : collectWebUsage('head')
   // §0.3「枚举到 0 个候选判死,不得记绿」:三面任一枚在判定面上枚举为空 = 取材面残缺,
   // 而不是"这个仓没有共享屏"。HEAD 面实测 250/315/173,正常仓永远打不到这三条出口。
   if (shared.length === 0)
@@ -636,6 +734,8 @@ function run() {
   }
   const lostMirrored = lostMirroredSpecs(anchor.specs, nowMirrored, notApplicable)
   const lostDelegated = [...headDelegatedRn()].filter((x) => !nowDelegated.includes(x))
+  // W1:HEAD 面已复用共享屏的 Web 页,判定面撤掉 ⇒ 红(新增不拦,存量不拦,§12e)
+  const lostWeb = headWeb.hitPages.filter((x) => !web.hitPages.includes(x))
 
   // --- 未判定桶逐类拆解(报数 + 逐枚取证;判定尺度一寸未动) ---
   const gainedByForm = new Map() // 形 -> [spec](只列旧尺认不出的那些)
@@ -738,12 +838,19 @@ function run() {
     strictOnlyCount: strictSpecs.size,
     anchorReadCount: anchor.readCount,
     anchorWidthCount: anchorWidth.size,
+    webPagesTotal: web.pages.length,
+    webSharedPages: web.hitPages.length,
+    webSharedRatio: web.pages.length ? +(web.hitPages.length / web.pages.length).toFixed(4) : 0,
+    webHeadSharedPages: headWeb.hitPages.length,
+    webBridgeModules: web.bridgeFiles.length,
+    webBridgedPages: web.bridgedPages.length,
   }
 
   const red = []
   for (const x of r1Red) red.push({ rule: 'R1', ...x })
   for (const x of lostMirrored) red.push({ rule: 'R3', why: `共享屏的小程序镜像被撤: ${x}` })
   for (const x of lostDelegated) red.push({ rule: 'R4', why: `RN 屏不再委托共享层: ${x}` })
+  for (const x of lostWeb) red.push({ rule: 'W1', why: `Web 页不再复用共享屏: ${x}` })
 
   if (explainMode) {
     const rows = [...explainBySpec.entries()].sort((a, b) => a[0].localeCompare(b[0]))
@@ -773,6 +880,12 @@ function run() {
             真未判定: bucket.U.sort(),
           },
           recognizedByNewForms: gained,
+          web: {
+            pages: web.pages,
+            sharedPages: web.hitPages,
+            bridgedPages: web.bridgedPages,
+            bridgeModules: web.bridgeFiles,
+          },
         },
         null,
         2,
@@ -788,6 +901,9 @@ function run() {
       `小程序页                : ${stats.miniappPagesTotal}(有文件 ${stats.miniappPagesWithFile},声明载体 ${stats.carrierFilesScanned} 枚 + 射程外备查 ${stats.offCarrierFilesScanned} 枚)`,
     )
     log(`共享屏被 RN 消费        : ${stats.rnConsumedShared}/${stats.sharedTotal}`)
+    log(
+      `Web 路由页复用共享屏      : ${stats.webSharedPages}/${stats.webPagesTotal}(${(stats.webSharedRatio * 100).toFixed(1)}%,经本端桥接 ${stats.webBridgedPages} 页 / 桥接模块 ${stats.webBridgeModules} 枚;HEAD 面 ${stats.webHeadSharedPages})`,
+    )
     log(
       `共享屏被小程序显式镜像  : ${stats.mirroredShared}/${stats.sharedTotal}(旧硬路径尺只认 ${stats.strictOnlyCount})`,
     )
@@ -996,9 +1112,23 @@ function selfTestFn() {
     pass: [...strictReal].every((s) => wideReal.has(s)),
     got: `旧尺 ${strictReal.size} 枚全在宽尺内`,
   })
+  cases.push({
+    // 2026-12-06 实测事故:整行 `// import … from '@ihui/rn-app'` 被行级正则命中 ⇒
+    // 摘 import 探测摘不动(假绿)。这一格钉住「注释不算导入」,四种形态成对给。
+    name: 'W1 共享包导入判据:真 import 算,注释掉的 import 不算',
+    pass:
+      hasSharedImport("import { X } from '@ihui/rn-app'") &&
+      hasSharedImport("} from '@ihui/rn-app/pilot'") &&
+      hasSharedImport("import {\n  X,\n} from '@ihui/rn-app'") &&
+      !hasSharedImport("// import { X } from '@ihui/rn-app'") &&
+      !hasSharedImport(' * import { X } from "@ihui/rn-app"') &&
+      !hasSharedImport("/* from '@ihui/rn-app' */") &&
+      !hasSharedImport('') &&
+      !hasSharedImport("import { X } from '@ihui/react'"),
+    got: 'ok',
+  })
   let bad = 0
-  for (const c of cases) {
-    if (!c.pass) bad++
+  for (const c of cases) {    if (!c.pass) bad++
     console.log(
       `${c.pass ? '✓' : '✗'} ${c.name}${c.got !== undefined ? ` — ${JSON.stringify(c.got)}` : ''}`,
     )
@@ -1026,6 +1156,8 @@ export const __test__ = {
   rnConsumes,
   headMirroredSpecs,
   headDelegatedRn,
+  collectWebUsage,
+  hasSharedImport,
   FACE,
   MARK_RE,
   MARK_RE_LOOSE,

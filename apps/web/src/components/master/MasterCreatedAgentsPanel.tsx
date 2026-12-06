@@ -13,6 +13,7 @@
 'use client'
 
 import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import Link from 'next/link'
 import {
   Bot,
   Copy,
@@ -179,12 +180,13 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
 
   const load = useCallback(
     async (silent = false) => {
-      if (view === 'all') return
+      // all 视图也要一份注册表明细：卡片上的对话/编辑/停用/删除要靠它带 version 与 isBuiltin。
       if (!silent) setLoading(true)
       try {
         const suffix = view === 'deleted' ? '&status=deleted' : ''
+        const limit = view === 'all' ? 200 : 100
         const defs = await api<{ items?: AgentDefinitionView[] }>(
-          `/api/agent-registry/definitions?mine=1&limit=100${suffix}`,
+          `/api/agent-registry/definitions?mine=1&limit=${limit}${suffix}`,
         )
         setDefinitions(defs.items ?? [])
         setError('')
@@ -212,13 +214,23 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   }, [])
 
   useEffect(() => {
+    // 页面在后台时不再空转轮询，回到前台由下一拍自然补齐；避免挂着标签页也反复打接口。
+    const visible = () => document.visibilityState === 'visible'
     if (view === 'all') {
       void loadUnified(false)
-      const timer = window.setInterval(() => void loadUnified(true), 15000)
+      void load(true)
+      const timer = window.setInterval(() => {
+        if (!visible()) return
+        void loadUnified(true)
+        void load(true)
+      }, 15000)
       return () => window.clearInterval(timer)
     }
     void load(false)
-    const timer = window.setInterval(() => void load(true), 5000)
+    const timer = window.setInterval(() => {
+      if (!visible()) return
+      void load(true)
+    }, 5000)
     return () => window.clearInterval(timer)
   }, [load, loadUnified, view])
 
@@ -378,6 +390,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     }
   }
 
+  // 「全部」视图里，注册表项能直接操作：靠这份明细把 id 还原成带 version 的完整定义。
+  const defById = new Map(definitions.map((item) => [item.id, item]))
+
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
       <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
@@ -518,14 +533,18 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               </p>
             ) : unifiedError ? (
               <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
-                {unifiedError}
-                <button
-                  type="button"
-                  onClick={() => void loadUnified(false)}
-                  className="ml-2 underline underline-offset-2"
-                >
-                  重试
-                </button>
+                <p>三套体系这次没汇到一起：{unifiedError}</p>
+                <p className="mt-1">
+                  可以先切到「日常」逐个看，修好后这里自动恢复；也可以
+                  <button
+                    type="button"
+                    onClick={() => void loadUnified(false)}
+                    className="ml-1 underline underline-offset-2"
+                  >
+                    重试
+                  </button>
+                  。
+                </p>
               </div>
             ) : unified ? (
               <>
@@ -568,36 +587,99 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                           </span>
                         </div>
                         <ul className="grid gap-2.5 md:grid-cols-2">
-                          {group.map((item) => (
-                            <li
-                              key={`${item.source}:${item.id}`}
-                              className="rounded-md border border-master-line bg-master-surface px-4 py-3"
-                            >
-                              <div className="flex items-start justify-between gap-3">
-                                <div className="min-w-0">
-                                  <div className="flex items-center gap-2">
-                                    <span className="truncate text-size-label font-semibold text-master-ink">
-                                      {item.displayName}
-                                    </span>
-                                    <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
-                                      {item.sourceLabel}
-                                    </span>
+                          {group.map((item) => {
+                            const reg = defById.get(item.id)
+                            return (
+                              <li
+                                key={`${item.source}:${item.id}`}
+                                className="rounded-md border border-master-line bg-master-surface px-4 py-3"
+                              >
+                                <div className="flex items-start justify-between gap-3">
+                                  <div className="min-w-0">
+                                    <div className="flex items-center gap-2">
+                                      <span className="truncate text-size-label font-semibold text-master-ink">
+                                        {item.displayName}
+                                      </span>
+                                      <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+                                        {item.sourceLabel}
+                                      </span>
+                                    </div>
+                                    <p className="mt-1 line-clamp-2 text-size-caption leading-5 text-master-ink-subtle">
+                                      {item.description || item.name}
+                                    </p>
                                   </div>
-                                  <p className="mt-1 line-clamp-2 text-size-caption leading-5 text-master-ink-subtle">
-                                    {item.description || item.name}
-                                  </p>
+                                  <span className="shrink-0 text-size-caption text-master-ink-faint">
+                                    {dateText(item.updatedAt)}
+                                  </span>
                                 </div>
-                                <span className="shrink-0 text-size-caption text-master-ink-faint">
-                                  {dateText(item.updatedAt)}
-                                </span>
-                              </div>
-                              {item.actions.length > 0 && (
-                                <p className="mt-2 text-size-caption text-master-ink-faint">
-                                  可做：{item.actions.map(actionLabel).join(' / ')}
-                                </p>
-                              )}
-                            </li>
-                          ))}
+                                {item.source === 'registry' && reg ? (
+                                  <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+                                    <button
+                                      type="button"
+                                      onClick={() => setChatTarget(reg)}
+                                      disabled={reg.status !== 'active'}
+                                      className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                      <MessageCircle className="h-3.5 w-3.5" />
+                                      对话
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => setEditingId(reg.id)}
+                                      className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                                    >
+                                      <Pencil className="h-3.5 w-3.5" />
+                                      编辑
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => void toggleDefinition(reg)}
+                                      disabled={busyId === reg.id}
+                                      className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+                                    >
+                                      {busyId === reg.id ? (
+                                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                                      ) : reg.status === 'active' ? (
+                                        <PauseCircle className="h-3.5 w-3.5" />
+                                      ) : (
+                                        <PlayCircle className="h-3.5 w-3.5" />
+                                      )}
+                                      {reg.status === 'active' ? '停用' : '启用'}
+                                    </button>
+                                    <button
+                                      type="button"
+                                      onClick={() => openDelete(reg)}
+                                      disabled={busyId === reg.id || reg.isBuiltin}
+                                      className="inline-flex items-center gap-1 rounded-md border border-master-red-soft bg-master-surface px-2.5 py-1.5 text-size-caption text-master-red transition hover:bg-master-red-soft disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                      <Trash2 className="h-3.5 w-3.5" />
+                                      删除
+                                    </button>
+                                  </div>
+                                ) : (
+                                  <div className="mt-2 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-faint">
+                                    {item.source === 'workspace' ? (
+                                      <Link
+                                        href={`/agents/${item.id}`}
+                                        className="underline underline-offset-2 transition hover:text-master-ink"
+                                      >
+                                        去工作台看这个智能体
+                                      </Link>
+                                    ) : item.source === 'subagent-role' ? (
+                                      <Link
+                                        href="/subagents"
+                                        className="underline underline-offset-2 transition hover:text-master-ink"
+                                      >
+                                        去子智能体页管理角色
+                                      </Link>
+                                    ) : (
+                                      <span>可做：{item.actions.map(actionLabel).join(' / ')}</span>
+                                    )}
+                                  </div>
+                                )}
+                              </li>
+                            )
+                          })}
                         </ul>
                       </section>
                     )

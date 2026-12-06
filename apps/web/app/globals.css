@@ -30,15 +30,6 @@
    蓝槽当前读 .next-green9,本次构建输出 .next-green15。 */
 @source not '../.next-green9';
 @source not '../.next-green15';
-/* 2026-12-06 补:canary/staging/v2 三种产物目录此前未排除 ⇒ Tailwind 扫到部署中间产物
-   (.next-canary 灰度镜像、.next-staging 构建输出自身、.next-v2 历史产物) 里的 Turbopack
-   持久缓存(裸 0x1A 字节),PostCSS worker 编译卡死、next build 恒失败(04:50 起连续 4 次
-   prerenderEarlyExit 的直接根因;04:26 之前 canary 尚不存在故构建正常)。逐个精确排除 +
-   前缀通配双保险。 */
-@source not '../.next-canary';
-@source not '../.next-staging';
-@source not '../.next-v2';
-@source not '../.next-*';
 @source not '../.next';
 @source not '../.next-rollback';
 @source not '../.rollback';

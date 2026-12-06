@@ -1,4 +1,13 @@
 {
+  "knowledgePlanet": {
+    "title": "知识星球",
+    "memberCount": "{count} 位成员",
+    "latestNews": "最新资讯",
+    "loading": "加载中...",
+    "loadFailed": "资讯加载失败",
+    "retry": "重试",
+    "empty": "暂无资讯"
+  },
   "studyIndex": {
     "catDouyin": "抖音实战",
     "catPrivate": "私域运营",
@@ -489,6 +498,12 @@
     "toolSheetFormulaValidate": "表格公式校验",
     "toolSubagentJob": "子代理作业",
     "toolTerminal": "终端命令",
+    "toolTerminalOpen": "启动终端",
+    "toolTerminalSend": "终端输入",
+    "toolTerminalRead": "读取终端输出",
+    "toolTerminalSignal": "终端信号",
+    "toolTerminalClose": "关闭终端",
+    "toolTerminalList": "终端列表",
     "toolAnnounceList": "查询公告",
     "toolAnnounceCreate": "创建公告",
     "toolAnnounceUpdate": "更新公告",

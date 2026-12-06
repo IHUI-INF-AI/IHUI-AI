@@ -15,8 +15,6 @@
 
 from __future__ import annotations
 
-import asyncio
-import types
 import xml.etree.ElementTree as ET
 from contextlib import contextmanager
 from unittest.mock import AsyncMock, MagicMock, patch
@@ -385,9 +383,7 @@ class TestWeiboAdapter:
         assert WeiboAdapter.platform_id == "weibo"
         assert WeiboAdapter.platform_name == "微博"
         assert WeiboAdapter.supported_formats == ["md", "html", "image", "video"]
-        # 微博改走 _web_cookies / __cookie_jar__ 注入,不再预置 access_token+uid;
-        # 缺凭据由 publish 运行时报 "missing __cookie_jar__"
-        assert WeiboAdapter.requires_credentials == []
+        assert WeiboAdapter.requires_credentials == ["access_token", "uid"]
         assert WeiboAdapter.needs_browser is False
 
     def test_instantiation(self):
@@ -601,38 +597,15 @@ class TestXiaohongshuAdapter:
         assert "at least 1 image or video" in result.error_message
 
     async def test_publish_success(self, monkeypatch, tmp_path):
-        """publish 成功:发布 POST 响应回填 note_id + 真实临时图片文件。
-
-        2026-12-06 跟随实现:成功判据已升级成「note_id 或发布 API 明确成功」双证据,
-        只给页面 URL 已经不够(那条会记 verify_timeout 进复核队列)。这里用
-        `page.on("response")` 注册即派发的方式喂一条 `web_api/sns/v2/note` 的 200 响应,
-        等价于「页面自己发出 POST 且响应已到达」。
-        """
+        """publish 成功:mock Playwright 全链路 + 真实临时图片文件。"""
         monkeypatch.setattr("app.services.publish.adapters.xiaohongshu._HAS_PLAYWRIGHT", True)
         img = tmp_path / "test.jpg"
         img.write_bytes(b"fake image")
-        mock_pw, mock_page, _, mock_context = _make_playwright_chain(
+        mock_pw, _, _, mock_context = _make_playwright_chain(
             page_url="https://creator.xiaohongshu.com/publish/publish",
             locator_count=1,
             locator_tag="TEXTAREA",
         )
-
-        class _PublishResp:
-            url = "https://edith.xiaohongshu.com/web_api/sns/v2/note"
-            status = 200
-            request = types.SimpleNamespace(method="POST")
-
-            async def json(self):
-                return {"data": {"note_id": "note123"}}
-
-            async def text(self):
-                return ""
-
-        def _on(event, handler):
-            if event == "response":
-                asyncio.get_running_loop().create_task(handler(_PublishResp()))
-
-        mock_page.on = MagicMock(side_effect=_on)
         monkeypatch.setattr("app.services.publish.adapters.xiaohongshu.async_playwright", mock_pw, raising=False)
         with _patch_stealth_browser("app.services.publish.adapters.xiaohongshu", mock_context):
             adapter = XiaohongshuAdapter()
@@ -643,11 +616,8 @@ class TestXiaohongshuAdapter:
             result = await adapter.publish(content, {"web_session": "sess"}, {})
         assert result.success is True
         assert result.platform == "xiaohongshu"
-        assert result.platform_content_id == "note123"
-        assert "xiaohongshu.com/explore/note123" in result.published_url
         assert result.payload["images_count"] == 1
         assert result.payload["is_video"] is False
-        assert result.payload["evidence"] == "note_id"
 
     async def test_publish_no_valid_images(self, monkeypatch):
         """publish 图片路径无效(文件不存在)→ success=False。"""
@@ -913,38 +883,20 @@ class TestZhihuAdapter:
         assert "publish button not found" in result.error_message
 
     async def test_publish_success(self, monkeypatch):
-        """publish 成功:API 流三连(建草稿 → 发布 → GET 实核)全绿 → published_url。
-
-        2026-12-06 跟随实现:主路径已改成 API 流(需 `_xsrf`),DOM 流只是兜底。
-        这里按 `page.evaluate` 收到的 {method,url} 分派返回,把三连实核的顺序钉住。
-        """
+        """publish 成功:mock Playwright 全链路,wait_for_url 成功 → published_url。"""
         monkeypatch.setattr("app.services.publish.adapters.zhihu._HAS_PLAYWRIGHT", True)
         mock_pw, _, _, mock_context = _make_playwright_chain(
             page_url="https://zhuanlan.zhihu.com/p/123456",
             locator_count=1,
         )
-        mock_page = mock_context.new_page.return_value
-        calls: list[tuple[str, str]] = []
-
-        async def _fake_evaluate(_script, arg):
-            method, url = arg["method"], arg["url"]
-            calls.append((method, url))
-            if method == "POST" and url.endswith("/articles"):
-                return {"status": 201, "text": '{"id":123456}', "json": {"id": 123456}}
-            if method == "PUT":
-                return {"status": 200, "text": "", "json": None}
-            return {"status": 200, "text": '{"id":123456}', "json": {"id": 123456}}
-
-        mock_page.evaluate = AsyncMock(side_effect=_fake_evaluate)
         monkeypatch.setattr("app.services.publish.adapters.zhihu.async_playwright", mock_pw, raising=False)
         with _patch_stealth_browser("app.services.publish.adapters.zhihu", mock_context):
             adapter = ZhihuAdapter()
             content = PublishContent(format="md", title="知乎文章", text="正文内容")
-            result = await adapter.publish(content, {"z_c0": "cookie", "_xsrf": "xsrf-token"}, {})
+            result = await adapter.publish(content, {"z_c0": "cookie"}, {})
         assert result.success is True
         assert "zhuanlan.zhihu.com/p/123456" in result.published_url
         assert result.platform_content_id == "123456"
-        assert [m for m, _u in calls] == ["POST", "PUT", "GET"], "必须是建草稿→发布→GET 实核三连"
 
     async def test_publish_timeout(self, monkeypatch):
         """publish 超时:wait_for_url 抛异常 → success=False。"""

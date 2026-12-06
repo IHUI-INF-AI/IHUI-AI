@@ -217,14 +217,8 @@ class TestWiring:
         assert src.count('"publish timeout (no redirect)"') == 1
 
     def test_success_path_untouched(self) -> None:
-        """约束边界:只改失败归因,成功判据必须还在。
-
-        2026-11-26 起成功页可能是 /mp_blog/creation/success/<id>(先弹发布设置层),
-        判据从"只等 article/details"扩成同时认两种 URL,仍然是 wait_for_url 等跳转。
-        """
-        src = self._src()
-        assert "await page.wait_for_url(" in src
-        assert "creation/success|article/details" in src
+        """约束边界:只改失败归因,成功判据那一句必须还在。"""
+        assert 'wait_for_url("**/article/details/**", timeout=30000)' in self._src()
 
 
 if __name__ == "__main__":

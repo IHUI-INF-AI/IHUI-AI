@@ -482,6 +482,18 @@ async function main() {
     `[publish] ✓ 站点腿 ${site.vKey} (${(statSync(site.target).size / 1048576).toFixed(1)} MB, 回读一致)`,
   )
   console.log(`[publish] ✓ 指针已翻 → ${site.pointer.url}`)
+
+  // 翻指针后必须重写逐文件清单(2026-12-06 立;与 publish-mobile-ipa.mjs 同因):
+  // update-files.json 记录 redirect 的 sha256,指针一翻内容就变;停在旧的会让部署环 prebuild
+  // 的逐文件自校验报 sha256_mismatch 并中止发布。APK/IPA 共用同一份清单,两条发布腿都必须收口。
+  try {
+    const { writeUpdateFileManifest } = await import('./update-file-manifest.mjs')
+    await writeUpdateFileManifest(plan.chosen.dir)
+    console.log('[publish] ✓ 逐文件清单已重写(update-files.json)')
+  } catch (e) {
+    console.log(`[publish] WARN 逐文件清单重写失败(不阻断发布,部署环会重算): ${e?.message ?? e}`)
+  }
+
   const live = await verifySiteLegLive({ expectSize: size, expectVersionCode: args.versionCode })
   console.log(
     `[publish] ✓ 公网自证 HTTP ${live.status} content-range 大小 ${live.size} → ${live.location}`,
