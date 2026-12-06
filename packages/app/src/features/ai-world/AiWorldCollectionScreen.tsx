@@ -94,7 +94,7 @@ export function AiWorldCollectionScreen({
   const styles = useMemo(() => createAiWorldCollectionStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{title}</Text>
     </GlassHeader>
@@ -217,7 +217,11 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
     listContent: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.sm },
     hero: { gap: rnSpacing.xs, paddingBottom: rnSpacing.md },
     heroTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    heroTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     rowCard: {
       flexDirection: 'row',
@@ -245,7 +249,11 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     rowBody: { flex: 1, gap: rnSpacing.xs },
-    rowTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    rowTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     rowMeta: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.md },
     rowMetaText: { fontSize: rnType.label.size, color: tk.text.medium },
   } satisfies Record<string, ViewStyle | TextStyle>)

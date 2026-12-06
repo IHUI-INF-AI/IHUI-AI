@@ -61,7 +61,7 @@ export function TopupSuccessScreen({
   return (
     <View style={styles.container}>
       {showBack && (
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{title ?? '充值结果'}</Text>
         </GlassHeader>

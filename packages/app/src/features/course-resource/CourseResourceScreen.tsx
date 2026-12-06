@@ -36,7 +36,7 @@ export function CourseResourceScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('courseResource.title')}</Text>
       </GlassHeader>
@@ -85,7 +85,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     error: {
       paddingHorizontal: rnSpacing['sm-loose'],
       fontSize: rnType.body.size,
@@ -100,7 +104,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: 'transparent',
       backgroundColor: tk.surface.light,
     },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

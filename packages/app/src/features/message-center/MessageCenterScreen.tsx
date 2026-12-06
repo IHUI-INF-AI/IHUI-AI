@@ -107,7 +107,7 @@ export function MessageCenterScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('messageCenter.title')}</Text>
         {onPressSettings ? (

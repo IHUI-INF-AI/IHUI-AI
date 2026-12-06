@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 会员中心首页共享屏(2026-10-29 立)。
@@ -77,11 +78,15 @@ export function MemberDashboardScreen({
   ]
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('memberDashboard.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('memberDashboard.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.grid}>
           {cards.map((c) => (
@@ -136,7 +141,7 @@ export function MemberDashboardScreen({
           )}
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -150,7 +155,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     body: { padding: rnSpacing.md, gap: rnSpacing.md },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     card: {
@@ -162,7 +171,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    cardValue: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardValue: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
     banner: {
       flexDirection: 'row',
@@ -185,13 +198,21 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     sectionHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    sectionTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sectionAction: { fontSize: rnType.caption.size, color: tk.brandAccent.deep },
     orderRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     orderMain: { flex: 1, gap: rnSpacing['2xs'] },
     orderTitle: { fontSize: rnType.body.size, color: tk.text.primary },
     orderMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
-    orderAmount: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    orderAmount: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

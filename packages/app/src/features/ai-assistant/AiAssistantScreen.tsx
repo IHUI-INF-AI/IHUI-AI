@@ -17,6 +17,7 @@ import type { AiAssistantScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 
@@ -48,16 +49,11 @@ export function AiAssistantScreen({
 
   return (
     <View style={styles.container}>
-      <BackChevron
-        onPress={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        style={styles.backBtn}
-      />
-      <View style={styles.header}>
+      <GlassHeader>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('aiAssistant.title')}</Text>
         <Text style={styles.headerSub}>{t('aiAssistant.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.searchRow}>
         <TextField

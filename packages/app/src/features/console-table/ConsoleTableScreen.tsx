@@ -10,6 +10,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 通用控制台列表屏 —— 61 条控制台类页面(models/developer 网关族)的规模化杠杆:
@@ -79,11 +80,15 @@ export function ConsoleTableScreen({
           : tk.text.secondary
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{title}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{title}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView
         contentContainerStyle={styles.body}
         refreshControl={
@@ -102,12 +107,7 @@ export function ConsoleTableScreen({
             colorScheme={colorScheme}
           />
         ) : rows.length === 0 ? (
-          <EmptyState
-            title={t('common.empty')}
-            /* 通用后台表格:空表本身即答案,不挂「问 AI」入口(AGENTS §0b 噪音场景显式关闭) */
-            askAiLabel={false}
-            colorScheme={colorScheme}
-          />
+          <EmptyState title={t('common.empty')} colorScheme={colorScheme} />
         ) : (
           <View style={styles.list}>
             {rows.map((row) => (
@@ -154,7 +154,7 @@ export function ConsoleTableScreen({
           </View>
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

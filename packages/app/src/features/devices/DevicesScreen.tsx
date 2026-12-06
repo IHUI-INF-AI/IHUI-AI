@@ -54,6 +54,7 @@ import {
 } from '@ihui/api-client'
 
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { assertRequiredPort } from '../../host/ports'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
@@ -380,11 +381,13 @@ export function DevicesScreen({
 
   return (
     <View style={styles.container}>
-      <View style={[styles.header, headerInsetTop > 0 ? { paddingTop: headerInsetTop + 8 } : null]}>
-        {onBack ? (
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        ) : null}
-        <Text style={styles.headerTitle}>{t('devices.title')}</Text>
+      <View style={headerInsetTop > 0 ? { paddingTop: headerInsetTop } : undefined}>
+        <GlassHeader colorScheme={colorScheme}>
+          {onBack ? (
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          ) : null}
+          <Text style={styles.headerTitle}>{t('devices.title')}</Text>
+        </GlassHeader>
       </View>
       <ScrollView contentContainerStyle={styles.body}>
         {/* 无在线设备:说清"为什么派不出去",并给出可执行的那一步 */}

@@ -16,6 +16,7 @@ import type { AgentCreateScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { TextField } from '../../components/TextField'
 
 /** Agent 创建共享屏 — props 注入式跨端组件(表单,状态由 wrapper 管理) */
@@ -54,8 +55,10 @@ export function AgentCreateScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('agent.createTitle')}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{t('agent.createTitle')}</Text>
+      </GlassHeader>
       {error ? <Text style={styles.error}>{error}</Text> : null}
       <Text style={styles.label}>{t('agent.fieldName')}</Text>
       <TextField

@@ -1,0 +1,102 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { globSync, readFileSync } from 'node:fs'
+import { join } from 'node:path'
+import { describe, expect, it } from 'vitest'
+
+/**
+ * 统一页头布局锁(2026-12-06,二级页统一组件第三刀)。
+ *
+ * 用户实报“192 个页面一个个调要开发到猴年”。材质层此前已统一到 GlassHeader,
+ * 但各页仍各自传 padding / 字号 / 是否换行,视觉继续漂。这里锁三件事:
+ * 1) GlassHeader 自己决定布局和标题字号,调用方 style 不再参与;
+ * 2) GlassScreen 把页头改成悬浮层,并只给滚动子节点补页头高度;
+ * 3) 共享屏的 GlassHeader 调用量没有回退,简单页已开始套 GlassScreen。
+ */
+const ROOT = join(import.meta.dirname, '..')
+const REPO = join(ROOT, '..', '..')
+const read = (rel: string): string => readFileSync(join(REPO, rel), 'utf8')
+
+describe('统一页头布局', () => {
+  it('页头布局只由 GlassHeader 决定,调用方连 style 都传不进来', () => {
+    const src = read('packages/app/src/components/GlassHeader.tsx')
+    expect(src).toMatch(/export function GlassHeader\(\{[\s\S]*?\}: GlassHeaderProps\)/)
+    expect(src).toMatch(/inset = 10/)
+    expect(src).toMatch(/styles\.host/)
+    expect(src).toMatch(/minHeight: 56/)
+    expect(src).toMatch(/paddingHorizontal: 16/)
+    expect(src).toMatch(/gap: 12/)
+    expect(src).not.toMatch(/mergeHeaderStyle/)
+    expect(src).not.toMatch(/headerRadiusOf/)
+    const props = src.match(/export interface GlassHeaderProps[\s\S]*?\n\}/)?.[0] ?? ''
+    expect(props).not.toMatch(/\bstyle\??:/)
+
+    const offenders = globSync('packages/app/src/features/**/*.tsx', {
+      cwd: join(import.meta.dirname, '..', '..', '..'),
+    }).filter((file) => /<GlassHeader[^>]*\sstyle=/s.test(read(file)))
+    expect(offenders).toEqual([])
+  })
+
+  it('标题与副标题收进中间列,不再各页写字号', () => {
+    const src = read('packages/app/src/components/GlassHeader.tsx')
+    expect(src).toMatch(/function normalizeHeaderChildren/)
+    expect(src).toMatch(/key="glass-header-text"/)
+    expect(src).toMatch(/fontSize: 18/)
+    expect(src).toMatch(/fontWeight: '600'/)
+    expect(src).toMatch(/fontSize: 12/)
+    expect(src).toMatch(/marginTop: 2/)
+    expect(src).toMatch(/numberOfLines: title\.props\.numberOfLines \?\? 1/)
+    // NativeWind 的 css-interop 把 Text 包成 CssInterop.Text(displayName 带前缀)。
+    // 只比 `node.type === Text` 会让标题退回行内布局、永远靠左;这里锁按后缀识别。
+    expect(src).toContain('CssInterop.Text')
+    expect(src).toContain('/(^|\\.)Text$/')
+    // 标题/副标题不能合并页面 style:页面残留的 flex:1 会把标题压成 0 宽,
+    // 旧品牌色会把它染成与玻璃同色(Publish 实测只有返回键、没有标题)。
+    expect(src).not.toMatch(/title\.props\.style/)
+    expect(src).not.toMatch(/subtitle\.props\.style/)
+    // 没有原生注入的宿主(小程序/Web/旧二进制)必须还有 token 玻璃底,不能把页头
+    // 改成一条无底透明文字;页面明暗要能从 BackChevron 推断,不能只看系统值。
+    expect(src).toContain('const fallbackGlass = !renderBackdrop')
+    expect(src).toContain('schemeFromChildren')
+    expect(src).toContain('useGlassScreenSource')
+  })
+
+  it('GlassScreen 页头绝对悬浮并按实测高度给滚动内容补内边距', () => {
+    const src = read('packages/app/src/components/GlassScreen.tsx')
+    expect(src).toMatch(/position: 'absolute'/)
+    expect(src).toMatch(/onLayout=\{onHeaderLayout\}/)
+    expect(src).toMatch(/paddingTop: baseTop \+ headerHeight/)
+    expect(src).toMatch(/node\.type === ScrollView \|\| node\.type === FlatList/)
+    expect(src).toMatch(/styles\.scroll/)
+    expect(src).toMatch(/renderBackdropSource/)
+    expect(src).toMatch(/backdropSource: sourceId/)
+    // 页头常被页面自己的 <Header> 包一层,克隆注入进不去;取样源必须走 context 继承。
+    expect(src).toMatch(/GlassScreenSourceContext.Provider value=\{sourceId\}/)
+    expect(src).toMatch(/export function useGlassScreenSource/)
+  })
+
+  it('简单页已套 GlassScreen,页头调用量没有回退', () => {
+    const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
+    const headerCalls = screens.reduce(
+      (count, file) => count + (read(file).match(/<GlassHeader/g)?.length ?? 0),
+      0,
+    )
+    expect(headerCalls).toBeGreaterThanOrEqual(200)
+
+    const glassScreens = screens.filter((file) => read(file).includes('<GlassScreen'))
+    expect(glassScreens.length).toBeGreaterThanOrEqual(30)
+
+    for (const file of [
+      'packages/app/src/features/about/AboutScreen.tsx',
+      'packages/app/src/features/my-agents/MyAgentsScreen.tsx',
+    ]) {
+      const src = read(file)
+      expect(src).toMatch(/import \{ GlassScreen \}/)
+      expect(src).toMatch(/<GlassScreen[\s\S]*?<GlassHeader/)
+      expect(src).toMatch(/<\/GlassScreen>/)
+    }
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

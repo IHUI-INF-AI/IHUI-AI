@@ -85,7 +85,7 @@ export function CirclePostScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader inset={0}>
         <BackChevron onPress={onBack} label={t('circlePostPage.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('circlePostPage.title')}</Text>
       </GlassHeader>

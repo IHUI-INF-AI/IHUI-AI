@@ -9,6 +9,7 @@ import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 文档详情(结构对齐 @ihui/api-client KnowledgeDocDetail,wrapper 直接传其值)。
@@ -90,13 +91,13 @@ export function KnowledgeDocScreen({
   return (
     <View style={styles.container}>
       {/* 顶部导航行:返回 / 标题(路由参数)/ 右侧占位 */}
-      <View style={styles.headerBar}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {title}
         </Text>
         <View style={styles.headerSpacer} />
-      </View>
+      </GlassHeader>
 
       <ScrollView style={styles.scroll}>
         {error ? (

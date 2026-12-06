@@ -38,7 +38,7 @@ export function MessageDetailScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('messageDetail.title')}</Text>
         <TouchableOpacity

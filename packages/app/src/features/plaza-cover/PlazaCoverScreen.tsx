@@ -20,6 +20,7 @@ import { Banknote, Globe, Shield, Target, Zap } from 'lucide-react-native'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { PlazaCoverScreenProps }
@@ -48,11 +49,15 @@ export function PlazaCoverScreen({
   ]
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>AI 需求广场</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle}>AI 需求广场</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.hero}>
           <Globe size={64} color={tk.text.primary} />
@@ -97,7 +102,7 @@ export function PlazaCoverScreen({
 
         <Text style={styles.footerNote}>已入驻 1000+ 开发者,500+ 需求成功对接</Text>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

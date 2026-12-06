@@ -16,7 +16,14 @@ import {
   type ViewStyle,
 } from 'react-native'
 import { Search } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import type {
   KnowledgeBaseCategoryItem,
   KnowledgeBaseListItem,
@@ -31,6 +38,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { KnowledgeBaseCategoryItem, KnowledgeBaseListItem, KnowledgeBaseListScreenProps }
 
@@ -118,13 +126,13 @@ export function KnowledgeBaseListScreen({
   return (
     <View style={styles.container}>
       {/* header 常驻:加载/错误也不连导航一起消失 */}
-      <View style={styles.headerBar}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {t('knowledgeBase.title')}
         </Text>
         <View style={styles.headerSpacer} />
-      </View>
+      </GlassHeader>
 
       {showSkeleton ? (
         <ScreenSkeleton variant="card" count={SKELETON_COUNT} colorScheme={colorScheme} />

@@ -44,4 +44,29 @@
 - iOS 26 模拟器或真机截图验收（编译、打包与 IPA 发布已由 run 47510061453 证明）
 - Android 16 debug 明文运行时复验（HTTP 已放行并有 Metro 打包进度证据；node_modules 被并发 `pnpm --force` 破坏，首屏待依赖完整后复验）
 - Android 16 二级页已从“只做主 Tab”推进到 `NavChrome` 69 个入口 / 66 个屏，再推进到共享层 192 个 `*Screen.tsx` 页头；共享页头已完成 `意见反馈`、`我的订单`、`设置` 三个代表性真机验收，其余 189 个未逐屏截图。后续若要进一步接近 Glisse 的“背景真实折射”，需要逐屏把正文滚动进页头后方，属于布局级改造，不再作为本次范围
+
+## 2026-12-06 统一页头收口（第四刀）
+
+- 共享页头覆盖从 192 个提升到 214 个：新增收编 22 个仍在用 `<View style={styles.headerBar}>` 的二级页（`ai-skill`、`ai-world`、`context`、`edu-grade-trend`、`image-gen-history`、`knowledge-base` 系列、`learn-homework`、`lecturer`、`news`、`publish`、`self-media`、`skills-market` 系列、`spec` 等），全部改为 `<GlassHeader>`；其余 17 个是登录、视频播放、直播间、课程详情等沉浸式/内容英雄头，不属于二级导航页头，保留原布局
+- **调用方 style 彻底移除**：`GlassHeaderProps` 不再接受 `style`，205 处 `style={styles.header|headerBar}` 入参由 AST codemod 一次性清掉。以后想改页头只能改 `GlassHeader`，页面没有第二条调参通道
+- **布局单一事实源**：`GlassHeader` 固定 56 高、16 横内边距、12 间距；标题列绝对居中（左右各留 64），标题 18/600、副标题 12/400；返回键只清页面遗留 margin；右侧动作统一进 trailing 组
+- **`GlassScreen` 页面级真实取样**：新增 `GlassScreenBackdropProvider`，由 RN 宿主 `GlassScreenBackdrop` 用 `GlassBackdropSource` 包住正文，`GlassScreen` 再给页头克隆注入 `backdropSource`。Android 13–16 的页头玻璃因此折射**真实正文**（日志 `mode=CAPTURE`），不再只吃本地环境渐变；没有 `GlassScreen` 的页仍走本地 ambient 兜底，视觉不倒退
+- `GlassScreen` 同时支持“页头 + 唯一滚动体”和“页头 + 任意子节点”：前者把页头高度加进 `contentContainerStyle.paddingTop`，正文可从玻璃背后穿过；后者整块下移，至少不被页头压住
+- 顺带修掉 `apps/mobile-rn/src/screens/LiveDetailScreen.tsx` 的 2 条 `renderVideo` 类型错误：`LiveDetailScreenProps` 增加可选 `renderVideo` 插槽，共享屏有播放器时渲染真实播放器，没有时显示原占位
+- 验证：`glass-screen-layout` + `shared-header-glass` + `about-screen-render` → 21 passed（2026-12-06 13:27 现跑）；`@ihui/rn-app` 与 `@ihui/mobile-rn` 定向 `tsc --noEmit` → 0 错误（13:27 现跑）；水印 226 个文件覆盖 226/226
+- 真机：Android 16 `24018RPACC` 重装 debug 1.28.7（versionCode 26160106，DEBUGGABLE，`adb reverse tcp:8081 tcp:8085`）加载最新一次性 bundle。`关于我们` 滚动后正文从页头背后穿过，日志 `GlassLab effect=liquid-blur mode=CAPTURE applied=true sdk=36.0`；`内容发布`、`知识库` 两个新收编页头为半透明玻璃、左朱砂右山青与上缘受光可见。证据：`.screenshots/rn-shared-header-20261206/about-capture-scrolled.png`、`publish-unified.png`、`knowledge-unified.png`
+- 说明：真机上曾出现 `zh.ai.sq` 被并行安装成 release 1.28.7（26160105，无 DEBUGGABLE），导致原生玻璃模块缺失、顶栏变实心；重装调试 APK 后恢复。后续验收前必须先核 `dumpsys package` 的 DEBUGGABLE 与 versionCode
+
+## 2026-12-06 统一页头收口（第五刀：标题根因、主题、取样继承、跨端兜底）
+
+- **Publish 只有返回键、没有标题**：真机 `内容发布` 页头中心亮度只有 92/255，确认标题不是颜色浅，而是被页面自己的 `styles.headerTitle` 压没了 —— 旧逻辑把 `title.props.style` 合进标题数组，页面里的 `flex:1` 与旧品牌色重新参与布局。现在标题/副标题**不再合并页面 style**，只保留 `GlassHeader` 自己的 18/600、12/400、主题色；页面没有任何第二条调参通道。
+- **主题色不再只看系统值**：`GlassHeader` 新增可选 `colorScheme`，不传时从第一个带 `colorScheme` 的子节点（通常是 `BackChevron`）推断，最后才退回 `useColorScheme()`。App 内手动切浅/深色时，标题不会和页面主题相反。
+- **无原生注入的宿主也有玻璃底**：Web / 小程序 / Expo Go / 旧二进制没有 Provider 时，页头原来只剩透明文字；现在统一铺 `tk.glass.bg` + `tk.border.light` 的 token 玻璃底，迁移后页面不会出现“标题浮在正文上”。
+- **取样源走 context 继承**：页头常被页面自己的 `<Header>` 包一层，`GlassScreen` 克隆注入 `backdropSource` 进不去。新增 `GlassScreenSourceContext` / `useGlassScreenSource()`，`GlassHeader` 自动读取当前页取样源，包装组件不用手抄，Android 13–16 的页头仍能 CAPTURE 真实正文。
+- **页头浮边统一 10**：`GlassHeader` 默认 `inset=10`，`GlassHeaderSurface` 负责 `marginHorizontal`；`NavChrome` 继续用自己的停靠留边，两者共用同一枚玻璃壳但互不叠加双份边距。页面父容器已有内边距时传 `inset={0}`。
+- **再收编 `DevicesScreen`**：自绘 `styles.header` 改为 `GlassHeader + BackChevron`；小程序状态栏避让保留在外层 `paddingTop`，不再让页头自己写第二套背景。剩余 6 个非标准页头（`api-keys`、`community-home`、`course-detail`、`live-detail`、`login`、`personal-hub`）是英雄头/沉浸头/登录页，不属于二级导航页头，保留原布局。
+- **覆盖量现读（2026-12-06 14:2x）**：`packages/app/src/features/**/*Screen.tsx` 283 个文件，`<GlassHeader` 调用点 267 个，`GlassScreen` 页面 34 个，仍在用旧 `styles.header/headerBar` 的非标准页头 6 个。
+- **验证**：`glass-screen-layout` + `shared-header-glass` + `about-screen-render` → 21 passed（2026-12-06 14:19 现跑）；`@ihui/mobile-rn`、`@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误（14:19 现跑）。`@ihui/rn-app` 仍被仓库既有的 `packages/app/src/features/master/__tests__/use-master-agents.remove-definition.test.ts` 一条泛型 `MasterRequest` 类型错误挡住，该文件在工作区无改动、非本轮范围。
+- **真机最终复验**：Android 16 `24018RPACC` 重装 debug 1.28.7（versionCode 26160106，DEBUGGABLE）加载 14:22 编出的 bundle（5926 modules，40,672,010 字节）。`内容发布` 标题已居中、玻璃胶囊左右各留 10；`关于我们` 标题居中，滚动后正文从玻璃背后穿过。证据：`.screenshots/rn-shared-header-20261206/final8-publish-small.jpg`、`final8-about-small.jpg`、`final8-about-scrolled-small.jpg`。
+- **验收坑（再次实证）**：debug 包在 14:17 被并行安装成 release 26160105，页头玻璃当场消失；`dumpsys package` 的 `flags` 无 `DEBUGGABLE` 即判为假包，必须重装 `app-debug.apk` 再截图。另有 LogBox 重复 key `$005e3fcf-7e07-41f6-ac03-8c51ddf67c74` 与 `VipScreen` 裸 key `introducePopup.levelIndex.*` 仍是既有问题，不在本轮范围。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

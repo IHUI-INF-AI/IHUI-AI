@@ -65,7 +65,7 @@ export function LivePlaybackScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('livePlayback.title')}</Text>
         <Text style={styles.subtitle}>{t('livePlayback.subtitle')}</Text>
@@ -212,7 +212,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
     },
     playBtnDisabled: { backgroundColor: tk.border.medium },
-    playBtnText: { color: tk.brand.ctaForeground, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold },
+    playBtnText: {
+      color: tk.brand.ctaForeground,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     modalOverlay: {
       flex: 1,
       backgroundColor: tk.overlay.modal,

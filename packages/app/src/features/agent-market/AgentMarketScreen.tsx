@@ -62,7 +62,7 @@ export function AgentMarketScreen({
     <View style={styles.container}>
       {/* 2026-11-28:返回键与大标题包回同一 header row(与 Wallet/AgentChat/ProfileEdit 页头惯例一致;
           原先缩进显示 BackChevron 从 header View 里掉出,孤行返回箭头 + 标题下移) */}
-      <GlassHeader style={styles.header}>
+      <GlassHeader inset={0}>
         {showBack ? (
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         ) : null}

@@ -144,7 +144,7 @@ export function PlanListScreen({
   )
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('planPage.title')}</Text>
       <View style={styles.headerSpacer} />

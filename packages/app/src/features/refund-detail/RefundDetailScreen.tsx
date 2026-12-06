@@ -58,7 +58,7 @@ export function RefundDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('refundDetail.title')}</Text>
       </GlassHeader>
@@ -99,7 +99,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     body: { padding: rnSpacing['md-loose'] },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     row: {
       flexDirection: 'row',
       justifyContent: 'space-between',

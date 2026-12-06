@@ -42,6 +42,7 @@ import type { PostDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -106,8 +107,10 @@ export function PostDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{item.title}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{item.title}</Text>
+      </GlassHeader>
       <View style={styles.metaRow}>
         <Text style={styles.author}>{item.author}</Text>
         {item.circleName ? <Text style={styles.circle}>#{item.circleName}</Text> : null}
@@ -224,7 +227,11 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['xs-loose'],
       marginBottom: rnSpacing.md,
     },
-    author: { fontSize: rnType.body.size, color: tk.text.secondary, fontWeight: FONT_WEIGHTS.medium },
+    author: {
+      fontSize: rnType.body.size,
+      color: tk.text.secondary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
     circle: {
       fontSize: rnType.caption.size,
       color: tk.text.secondary,

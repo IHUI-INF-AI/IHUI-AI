@@ -10,6 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 我的报名共享屏 —— 承载 web /user/sign-up(课程报名 + 试卷报名两路聚合)。
@@ -73,11 +74,15 @@ export function SignUpScreen({ t, colorScheme, onBack, loading, error, rows }: S
   const stateBlock = (node: React.ReactNode) => <View style={styles.centerBlock}>{node}</View>
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('signUpPage.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle}>{t('signUpPage.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.scroll}>
         {loading ? (
           stateBlock(
@@ -121,7 +126,7 @@ export function SignUpScreen({ t, colorScheme, onBack, loading, error, rows }: S
           </View>
         )}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -134,7 +139,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
       marginTop: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     scroll: { paddingVertical: rnSpacing.md, gap: rnSpacing.sm },
     list: { gap: rnSpacing.sm },
     centerBlock: {
@@ -152,7 +161,11 @@ function createStyles(tk: AppThemeTokens) {
       padding: rnSpacing.md,
       gap: rnSpacing.xs,
     },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: rnSpacing.sm },
     chip: {
       borderRadius: rnRadius.md,

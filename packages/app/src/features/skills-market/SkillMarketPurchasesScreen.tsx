@@ -5,7 +5,14 @@
 import { useMemo, useState } from 'react'
 import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { ReceiptText, RotateCcw } from 'lucide-react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnControlHeight,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type {
   SkillMarketPurchasesScreenProps,
   SkillMyPurchaseView,
@@ -15,6 +22,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { SkillMarketPurchasesScreenProps, SkillMyPurchaseView }
 
@@ -81,13 +89,13 @@ export function SkillMarketPurchasesScreen({
   const [reason, setReason] = useState('')
 
   const header = (
-    <View style={styles.headerBar}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {t('skillsMarket.myPurchasesTitle')}
       </Text>
       <View style={styles.headerSpacer} />
-    </View>
+    </GlassHeader>
   )
 
   if (loading && items.length === 0) {
@@ -382,7 +390,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.xs,
     },
     metaLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    metaStrong: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    metaStrong: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metaValue: { fontSize: rnType.label.size, color: tk.text.secondary },
     requestBlock: {
       marginTop: rnSpacing.sm,
@@ -397,7 +409,11 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    requestLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.secondary },
+    requestLabel: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
     requestReason: {
       fontSize: rnType.label.size,
       lineHeight: rnType.bodySm.lineHeight,
@@ -416,7 +432,11 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.brandAccent.deep,
       backgroundColor: tk.brandAccent.light,
     },
-    requestBtnText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brandAccent.deep },
+    requestBtnText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brandAccent.deep,
+    },
     form: { marginTop: rnSpacing.sm, gap: rnSpacing.xs },
     reasonInput: {
       minHeight: 84,

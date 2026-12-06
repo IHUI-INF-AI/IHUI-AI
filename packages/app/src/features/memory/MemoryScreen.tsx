@@ -15,10 +15,7 @@ import {
   type ViewStyle,
 } from 'react-native'
 import type { MemoryEntry, MemoryEntryType, MemoryScope } from '@ihui/types'
-import {
-  LONGTERM_MEMORY_TYPE_LABELS,
-  type LongTermMemoryEntry,
-} from '@ihui/api-client'
+import { LONGTERM_MEMORY_TYPE_LABELS, type LongTermMemoryEntry } from '@ihui/api-client'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 
@@ -31,6 +28,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -304,7 +302,7 @@ export function MemoryScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.headerRow}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('memory.title')}</Text>
         <TouchableOpacity
@@ -314,7 +312,7 @@ export function MemoryScreen({
         >
           <Text style={styles.createText}>{t('memory.create')}</Text>
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       {showTabs ? (
         <View style={styles.tabBar}>

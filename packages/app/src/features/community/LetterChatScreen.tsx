@@ -67,7 +67,7 @@ export function LetterChatScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
         <View style={styles.avatarBox}>
           <Text style={styles.avatarText}>{(memberName || '?').slice(0, 1)}</Text>

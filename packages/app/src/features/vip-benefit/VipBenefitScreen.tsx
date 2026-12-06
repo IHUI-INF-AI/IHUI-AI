@@ -75,7 +75,7 @@ export function VipBenefitScreen({
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{header?.title ?? t('vipBenefit.title')}</Text>
         </GlassHeader>

@@ -112,7 +112,7 @@ export function ShareLandingScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title} numberOfLines={1}>
           {t('share.creation.title')}
@@ -354,7 +354,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     modelBody: { flex: 1, gap: rnSpacing['2xs'] },
-    modelName: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    modelName: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
     authorRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
     avatar: { width: 24, height: 24, borderRadius: rnRadius.md },
@@ -426,7 +430,11 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
     },
     actionSecondary: { backgroundColor: tk.surface.muted },
-    actionSecondaryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    actionSecondaryText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
   })
 }
 

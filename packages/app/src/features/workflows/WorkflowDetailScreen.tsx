@@ -159,7 +159,7 @@ export function WorkflowDetailScreen({
   }
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('workflowsPage.detailTitle')}</Text>
     </GlassHeader>
@@ -726,7 +726,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       paddingVertical: 0,
       justifyContent: 'center',
     },
-    dangerBtnText: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.danger.deepText },
+    dangerBtnText: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.danger.deepText,
+    },
     btnDisabled: { opacity: 0.6 },
     confirmBox: {
       gap: rnSpacing.sm,
@@ -817,7 +821,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       gap: rnSpacing.xs,
       paddingVertical: rnSpacing['2xs'],
     },
-    linkBtnText: { fontSize: rnType.label.size, color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
+    linkBtnText: {
+      fontSize: rnType.label.size,
+      color: tk.brandAccent.deep,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
     pageRow: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -835,7 +843,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    sectionTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     emptyText: { fontSize: rnType.label.size, color: tk.text.secondary },
     stepRow: {
       flexDirection: 'row',
@@ -846,7 +858,11 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
     },
     stepIndex: { fontSize: rnType.caption.size, color: tk.text.medium, width: 26 },
     stepBody: { flex: 1, gap: rnSpacing['2xs'] },
-    stepName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    stepName: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     stepInput: { fontSize: rnType.caption.size, color: tk.text.secondary, lineHeight: 15 },
   })
 }

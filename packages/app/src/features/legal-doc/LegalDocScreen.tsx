@@ -118,7 +118,7 @@ export function LegalDocScreen({
   return (
     <View style={styles.container}>
       {!headerless && (
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{title}</Text>
         </GlassHeader>

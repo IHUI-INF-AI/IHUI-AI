@@ -20,6 +20,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** AI 技能详情数据(平台无关,由 wrapper 从 AiSkillMeta 映射) */
 export interface AiSkillDetailData {
@@ -159,13 +160,13 @@ export function AiSkillDetailScreen({
   return (
     <View style={styles.container}>
       {/* 顶部导航行:返回 / 标题(路由参数 name)/ 占位 */}
-      <View style={styles.headerBar}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {title}
         </Text>
         <View style={styles.headerSidePlaceholder} />
-      </View>
+      </GlassHeader>
 
       <ScrollView
         style={styles.scroll}

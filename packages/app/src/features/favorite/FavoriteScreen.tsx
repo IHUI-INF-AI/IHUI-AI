@@ -77,7 +77,7 @@ export function FavoriteScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('favorite.title')}</Text>
         <Text style={styles.statsText}>

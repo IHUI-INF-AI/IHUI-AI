@@ -43,7 +43,7 @@ export function RealNameAuthScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('realNameAuth.title')}</Text>
         </GlassHeader>
@@ -57,7 +57,7 @@ export function RealNameAuthScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('realNameAuth.title')}</Text>
       </GlassHeader>

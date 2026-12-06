@@ -7,8 +7,11 @@ import {
   View,
   Text,
   TouchableOpacity,
+  Image,
+  ScrollView,
   StyleSheet,
   type TextStyle,
+  type ImageStyle,
   type ViewStyle,
 } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -42,9 +45,9 @@ export function KnowledgePlanetScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>知识星球</Text>
+        <Text style={styles.title}>{t('knowledgePlanet.title')}</Text>
       </GlassHeader>
       {planet ? (
         <View style={styles.planetCard}>
@@ -76,9 +79,13 @@ export function KnowledgePlanetScreen({
       ) : (
         <View style={styles.flex}>
           {items.length === 0 ? (
-            <EmptyState title="暂无内容" colorScheme={colorScheme} />
+            <EmptyState title={t('knowledgePlanet.empty')} colorScheme={colorScheme} />
           ) : (
-            <View style={styles.list}>
+            <ScrollView
+              style={styles.flex}
+              contentContainerStyle={styles.list}
+              showsVerticalScrollIndicator={false}
+            >
               {items.map((item) => (
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -89,7 +96,11 @@ export function KnowledgePlanetScreen({
                 >
                   <View style={styles.itemCover}>
                     {item.cover ? (
-                      <View style={styles.itemCoverImage} />
+                      <Image
+                        source={{ uri: item.cover }}
+                        style={styles.itemCoverImage}
+                        resizeMode="cover"
+                      />
                     ) : (
                       <Newspaper size={32} color={tk.text.medium} />
                     )}
@@ -107,7 +118,7 @@ export function KnowledgePlanetScreen({
                   </View>
                 </TouchableOpacity>
               ))}
-            </View>
+            </ScrollView>
           )}
         </View>
       )}
@@ -157,7 +168,7 @@ function createStyles(tk: AppThemeTokens) {
       width: '100%',
       height: '100%',
       backgroundColor: tk.border.light,
-    } as ViewStyle,
+    } as ImageStyle,
     itemBody: {
       flex: 1,
       padding: rnSpacing.md,

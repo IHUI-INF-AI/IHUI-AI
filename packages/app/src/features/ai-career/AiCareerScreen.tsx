@@ -10,6 +10,7 @@ import type { AiCareerScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { TextField } from '../../components/TextField'
 
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
@@ -48,16 +49,11 @@ export function AiCareerScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <BackChevron
-        onPress={onBack}
-        label={t('common.back')}
-        colorScheme={colorScheme}
-        style={styles.backBtn}
-      />
-      <View style={styles.header}>
+      <GlassHeader>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>AI生涯指导</Text>
         <Text style={styles.headerSub}>填写孩子学业情况问卷，提交后获取 AI 学业建议</Text>
-      </View>
+      </GlassHeader>
 
       {questions.map((q) => (
         <View

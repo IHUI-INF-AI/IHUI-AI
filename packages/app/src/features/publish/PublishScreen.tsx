@@ -19,6 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -305,7 +306,7 @@ export function PublishScreen({
                         onPress={() => onRetryTask(item)}
                         disabled={busy}
                         accessibilityRole="button"
-                        accessibilityLabel={t('publish.history.tryAgain')}
+                        accessibilityLabel={t('publish.history.retry')}
                       >
                         {({ pressed }) => (
                           <View
@@ -316,7 +317,7 @@ export function PublishScreen({
                             ]}
                           >
                             <Text style={styles.actionBtnPrimaryText}>
-                              {t('publish.history.tryAgain')}
+                              {t('publish.history.retry')}
                             </Text>
                           </View>
                         )}
@@ -349,13 +350,13 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {title}
       </Text>
       <View style={styles.headerSidePlaceholder} />
-    </View>
+    </GlassHeader>
   )
 }
 

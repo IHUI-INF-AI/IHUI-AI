@@ -62,7 +62,7 @@ export function AigcCoverScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('aigcCover.title')}</Text>
         <Text style={styles.subtitle} numberOfLines={1}>

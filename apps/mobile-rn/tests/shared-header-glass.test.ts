@@ -22,43 +22,72 @@ const REPO = join(ROOT, '..', '..')
 const read = (rel: string): string => readFileSync(join(REPO, rel), 'utf8')
 
 describe('共享屏页头玻璃插槽', () => {
-  it('共享层只在 Provider 注入时铺背景,默认仍是普通 View', () => {
+  it('共享层只在 Provider 注入时铺背景,页头布局由组件单点决定', () => {
     const src = read('packages/app/src/components/GlassHeader.tsx')
     expect(src).toMatch(/createContext<GlassHeaderBackdropRenderer \| null>\(null\)/)
     expect(src).toMatch(/renderBackdrop \? \(/)
-    expect(src).toMatch(/renderBackdrop\(\{ borderRadius: radius \}\)/)
-    expect(src).toMatch(/borderRadius \?\? headerRadiusOf\(mergedStyle\)/)
-    expect(src).toMatch(/styles\.host[\s\S]*?position: 'relative'/)
+    expect(src).toMatch(/renderBackdrop\(\{ borderRadius: glassRadius, backdropSource \}\)/)
+    expect(src).toMatch(/style=\{\[/)
+    expect(src).toMatch(/styles\.host/)
+    expect(src).toMatch(/minHeight: 56/)
+    expect(src).toMatch(/paddingHorizontal: 16/)
+    expect(src).toMatch(/gap: 12/)
+    expect(src).toMatch(/backgroundColor: 'transparent'/)
+    expect(src).toMatch(/function normalizeHeaderChildren/)
+    expect(src).toMatch(/fontSize: 18/)
+    expect(src).toMatch(/fontWeight: '600'/)
+    expect(src).toMatch(/fontSize: 12/)
+    expect(src).toMatch(/marginTop: 2/)
   })
 
-  it('RN 根部在 ThemedNavigation 外包 GlassHeaderProvider', () => {
+  it('RN 根部在 ThemedNavigation 外包 GlassHeaderProvider 与页面取样源 Provider', () => {
     const app = read('apps/mobile-rn/App.tsx')
-    expect(app).toMatch(/import \{ GlassHeaderProvider \} from '@ihui\/rn-app'/)
+    expect(app).toMatch(
+      /import \{ GlassHeaderProvider, GlassScreenBackdropProvider \} from '@ihui\/rn-app'/,
+    )
     expect(app).toMatch(/<GlassHeaderProvider renderBackdrop=\{renderGlassHeaderBackdrop\}>/)
+    expect(app).toMatch(
+      /<GlassScreenBackdropProvider renderBackdropSource=\{renderGlassScreenBackdrop\}>/,
+    )
     expect(app).toMatch(/<ThemedNavigation \/>/)
     expect(app).toMatch(/function renderGlassHeaderBackdrop/)
+    expect(app).toMatch(/function renderGlassScreenBackdrop/)
   })
 
-  it('RN 背景器与 NavChrome 同一套原生玻璃和本地环境源', () => {
+  it('RN 背景器有页面级取样源时折射真实正文,没有时才退回本地环境源', () => {
     const src = read('apps/mobile-rn/src/components/GlassHeaderBackdrop.tsx')
     expect(src).toMatch(/nativeGlassTarget\(\)/)
     expect(src).toMatch(/loadAndroidGlassModule\(\)\?\.GlassBackdropSource/)
+    expect(src).toMatch(/if \(backdropSource\) \{/)
     expect(src).toMatch(/<NavGlassAmbient borderRadius=\{borderRadius\} \/>/)
     expect(src).toMatch(/<NativeGlassSurface/)
     expect(src).toMatch(/variant="clear"/)
     expect(src).toMatch(/blurRadius=\{8\}/)
+    expect(src).toMatch(/backdropSource=\{target === 'android' \? backdropSource : undefined\}/)
     expect(src).toMatch(/backdropSource=\{target === 'android' \? sourceId : undefined\}/)
+  })
+
+  it('GlassScreen 包住正文取样,页头作为兄弟层压在上面', () => {
+    const screen = read('packages/app/src/components/GlassScreen.tsx')
+    expect(screen).toMatch(/export function GlassScreenBackdropProvider/)
+    expect(screen).toMatch(/renderBackdropSource\(\{ sourceId, children: body \}\)/)
+    expect(screen).toMatch(/backdropSource: sourceId/)
+    expect(screen).toMatch(/<View style=\{\[styles\.root, style\]\} testID=\{testID\}>/)
+
+    const host = read('apps/mobile-rn/src/components/GlassScreenBackdrop.tsx')
+    expect(host).toMatch(/<GlassBackdropSource name=\{sourceId\} style=\{styles\.fill\}>/)
+    expect(host).toMatch(/fill: \{ flex: 1 \}/)
   })
 
   it('意见反馈与帮助中心页头已改用 GlassHeader', () => {
     const feedback = read('packages/app/src/features/feedback/FeedbackScreen.tsx')
     expect(feedback).toMatch(/import \{ GlassHeader \} from '\.\.\/\.\.\/components\/GlassHeader'/)
-    expect(feedback).toMatch(/<GlassHeader style=\{styles\.header\}>/)
+    expect(feedback).toMatch(/<GlassHeader>/)
     expect(feedback).not.toMatch(/<View style=\{styles\.header\}>/)
 
     const help = read('packages/app/src/features/help/HelpScreen.tsx')
     expect(help).toMatch(/import \{ GlassHeader \} from '\.\.\/\.\.\/components\/GlassHeader'/)
-    expect(help.match(/<GlassHeader style=\{styles\.header\}>/g)?.length).toBe(2)
+    expect(help.match(/<GlassHeader>/g)?.length).toBe(2)
     expect(help).not.toMatch(/<View style=\{styles\.header\}>/)
   })
 

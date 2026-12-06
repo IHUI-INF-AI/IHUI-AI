@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
 export type { TeamDetailScreenProps }
@@ -62,7 +63,7 @@ export function TeamDetailScreen({
   if (!member) {
     return (
       <View style={styles.root}>
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
         </GlassHeader>
@@ -88,11 +89,15 @@ export function TeamDetailScreen({
   }
 
   return (
-    <View style={styles.root}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.root}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>
           <View style={styles.avatar}>
@@ -149,7 +154,7 @@ export function TeamDetailScreen({
           </Pressable>
         </View>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -163,7 +168,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     scroll: { flex: 1 },
     scrollContent: { padding: rnSpacing['md-loose'], gap: rnSpacing.md },
     memberCard: {
@@ -182,9 +191,17 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    avatarText: { fontSize: rnType.headline.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    avatarText: {
+      fontSize: rnType.headline.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
     memberMeta: { flex: 1, gap: rnSpacing.xs },
-    nickname: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    nickname: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     metaText: { fontSize: rnType.body.size, color: tk.text.secondary },
     statsRow: {
       flexDirection: 'row',
@@ -194,7 +211,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     statItem: { flex: 1, alignItems: 'center', gap: rnSpacing.xs },
-    statValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
+    statValue: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.DEFAULT,
+    },
     statLabel: { fontSize: rnType.body.size, color: tk.text.secondary },
     actionRow: { flexDirection: 'row', gap: rnSpacing.md },
     // 外层 = 在 actionRow 里占一半 + 定高的布局档;视觉档在下面的 actionBtn(内层面)。
@@ -212,7 +233,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     actionBtnPrimary: { backgroundColor: tk.brand.cta },
-    actionBtnText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    actionBtnText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     actionBtnPrimaryText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,

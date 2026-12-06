@@ -114,7 +114,7 @@ export function StudyRecordScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <View style={styles.titleBox}>
           <Text style={styles.title}>{t('studyRecord.title')}</Text>
@@ -188,7 +188,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     titleBox: { flex: 1 },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     errorText: {
       paddingHorizontal: rnSpacing['sm-loose'],
@@ -210,7 +214,11 @@ function createStyles(tk: AppThemeTokens) {
       marginBottom: rnSpacing.sm,
     },
     statItem: { flex: 1, alignItems: 'center' },
-    statValue: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    statValue: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     statLabel: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.caption.size,

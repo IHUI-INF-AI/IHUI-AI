@@ -23,6 +23,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export interface SetNeedScreenProps {
   t: TFunction
@@ -97,11 +98,15 @@ export function SetNeedScreen({
     .filter(Boolean)
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>设置需求</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>设置需求</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
@@ -268,7 +273,7 @@ export function SetNeedScreen({
           )}
         </Pressable>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

@@ -57,7 +57,7 @@ export function TaskCenterScreen({
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('taskCenter.title')}</Text>
         <Text style={styles.subtitle}>{t('taskCenter.subtitle')}</Text>

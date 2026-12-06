@@ -255,7 +255,7 @@ export function SupportScreen({
   }
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron
         onPress={selectedId ? closeDetail : onBack}
         label={t('common.back')}

@@ -1353,7 +1353,7 @@ export function EduAiHubScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('eduAiPage.title')}</Text>
       </GlassHeader>

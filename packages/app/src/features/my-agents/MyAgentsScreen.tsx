@@ -11,6 +11,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * 我的智能体列表共享屏(2026-10-29 立)。
@@ -58,11 +59,15 @@ export function MyAgentsScreen({
     return <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('myAgentsPage.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('myAgentsPage.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}
@@ -94,7 +99,7 @@ export function MyAgentsScreen({
           </Tappable>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -108,7 +113,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing.sm,
     },
-    title: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     list: { padding: rnSpacing.md, gap: rnSpacing.sm },
     row: {
       borderWidth: 1,
@@ -123,7 +132,12 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       gap: rnSpacing.sm,
     },
-    name: { flex: 1, fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    name: {
+      flex: 1,
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     badge: { fontSize: rnType.caption.size, color: tk.text.medium },
     desc: { fontSize: rnType.body.size, color: tk.text.medium },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },

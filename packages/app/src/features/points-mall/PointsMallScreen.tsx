@@ -41,7 +41,7 @@ export function PointsMallScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}

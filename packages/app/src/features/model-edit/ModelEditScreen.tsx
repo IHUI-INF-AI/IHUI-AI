@@ -17,6 +17,7 @@ import type {
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 import { assertRequiredPort } from '../../host/ports'
 import { MODEL_EDIT_READ_ONLY_FIELDS } from '@ihui/shared/constants'
 
@@ -78,7 +79,7 @@ export function ModelEditScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader>
         {showCancel ? (
           <TouchableOpacity
             accessibilityRole="button"
@@ -92,7 +93,7 @@ export function ModelEditScreen({
         )}
         <Text style={styles.headerTitle}>{t('modelEdit.headerTitle')}</Text>
         <View style={styles.headerSpacer} />
-      </View>
+      </GlassHeader>
       <ScrollView
         contentContainerStyle={styles.body}
         showsVerticalScrollIndicator={false}

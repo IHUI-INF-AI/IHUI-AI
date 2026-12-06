@@ -91,7 +91,7 @@ export function HelpScreen({
       <GlassScreen
         style={styles.container}
         header={
-          <GlassHeader style={styles.header}>
+          <GlassHeader>
             <BackChevron
               onPress={onCloseArticle ?? onBack}
               label={t('common.back')}
@@ -158,7 +158,7 @@ export function HelpScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('help.title')}</Text>
       </GlassHeader>
@@ -304,9 +304,7 @@ export function HelpScreen({
                 {item.summary}
               </Text>
             ) : null}
-            {metaOf ? (
-              <Text style={styles.itemMeta}>{metaOf(item) ?? ''}</Text>
-            ) : null}
+            {metaOf ? <Text style={styles.itemMeta}>{metaOf(item) ?? ''}</Text> : null}
             {!onOpenArticle && expandedId === item.id ? (
               <Text style={styles.answerText}>{item.answer}</Text>
             ) : null}

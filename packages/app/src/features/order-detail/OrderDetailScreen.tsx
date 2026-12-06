@@ -52,7 +52,7 @@ export function OrderDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('orderDetail.title')}</Text>
       </GlassHeader>
@@ -91,7 +91,11 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.md,
     },
     body: { padding: rnSpacing['sm-loose'] },
-    title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    title: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     card: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.lg,

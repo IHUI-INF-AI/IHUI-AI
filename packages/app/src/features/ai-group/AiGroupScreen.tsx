@@ -22,6 +22,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiGroupItem, AiGroupScreenProps, AiGroupTab } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 import {
   FONT_WEIGHTS,
@@ -85,12 +86,12 @@ export function AiGroupScreen({
   if (selectedItem) {
     return (
       <View style={styles.container}>
-        <View style={styles.detailHead}>
+        <GlassHeader>
           <BackChevron onPress={onBackToList} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.detailTitle} numberOfLines={1}>
             {selectedItem.name}
           </Text>
-        </View>
+        </GlassHeader>
         <ScrollView
           style={styles.detailBody}
           contentContainerStyle={{ padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] }}

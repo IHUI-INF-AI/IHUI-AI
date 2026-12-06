@@ -156,7 +156,7 @@ export function MoreCourseScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>更多课程</Text>
         {total > 0 ? <Text style={styles.countText}>{`共${total}门`}</Text> : null}

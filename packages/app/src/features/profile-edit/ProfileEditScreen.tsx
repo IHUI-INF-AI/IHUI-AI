@@ -276,7 +276,7 @@ export function ProfileEditScreen({
       contentContainerStyle={{ padding: rnSpacing['md-loose'], gap: rnSpacing.md }}
       keyboardShouldPersistTaps="handled"
     >
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}

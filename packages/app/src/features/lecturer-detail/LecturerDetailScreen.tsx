@@ -29,6 +29,7 @@ import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/de
 import { formatPrice } from '@ihui/shared/utils'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 讲师详情共享屏 — props 注入式跨端组件 */
 export type {
@@ -362,13 +363,13 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <View style={styles.headerBar}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
       <Text style={styles.headerTitle} numberOfLines={1}>
         {title}
       </Text>
       <View style={styles.headerSidePlaceholder} />
-    </View>
+    </GlassHeader>
   )
 }
 

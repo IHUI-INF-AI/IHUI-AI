@@ -9,6 +9,7 @@ import type { CourseChapterItem, CourseChapterScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import {
   EmptyState,
   ErrorState,
@@ -49,8 +50,10 @@ export function CourseChapterScreen({
 
   return (
     <View style={styles.container}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.title}>{t('courseChapter.title')}</Text>
+      <GlassHeader inset={0}>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{t('courseChapter.title')}</Text>
+      </GlassHeader>
       <FlatList<CourseChapterItem>
         data={items}
         keyExtractor={(item) => item.id}
@@ -101,9 +104,18 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
       marginBottom: rnSpacing.md,
     },
-    idx: { width: 28, fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.DEFAULT },
+    idx: {
+      width: 28,
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.DEFAULT,
+    },
     cardBody: { flex: 1 },
-    cardTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     meta: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
   })
 }

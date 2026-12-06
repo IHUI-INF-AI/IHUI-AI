@@ -10,6 +10,7 @@ import type { ExamResultItem, ExamResultReviewItem, ExamResultScreenProps } from
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { usePublishShareIntent } from '@ihui/shared/share'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { ExamResultActions, ExamResultReviewList, ExamResultStats } from './exam-result-sections'
@@ -81,8 +82,10 @@ export function ExamResultScreen({
 
   return (
     <ScrollView style={styles.container} contentContainerStyle={styles.content}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      {item.examTitle ? <Text style={styles.title}>{item.examTitle}</Text> : null}
+      <GlassHeader>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.title}>{item.examTitle ?? t('examHistory.title')}</Text>
+      </GlassHeader>
       <View
         style={[styles.scoreCard, item.passed ? styles.scoreCardPassed : styles.scoreCardFailed]}
       >
@@ -138,7 +141,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     scoreCardPassed: { borderColor: tk.brandAccent.deep, backgroundColor: tk.success.light },
     scoreCardFailed: { borderColor: 'transparent' },
-    scoreText: { fontSize: rnType.displayLg.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    scoreText: {
+      fontSize: rnType.displayLg.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     passedText: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.title.size,

@@ -18,6 +18,7 @@ import { TextField } from '../../components/TextField'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * KnowledgeCreateScreen 知识库新建(共享层)props 契约。
@@ -69,7 +70,7 @@ export function KnowledgeCreateScreen({
   return (
     <View style={styles.container}>
       {/* 顶部导航行:返回 / 标题 / 提交(校验与请求由 wrapper 的 onSubmit 处理) */}
-      <View style={styles.headerBar}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
         <TouchableOpacity
@@ -80,7 +81,7 @@ export function KnowledgeCreateScreen({
         >
           <Text style={styles.submitText}>{t('knowledgeCreate.submit')}</Text>
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       <ScrollView style={styles.scroll} keyboardShouldPersistTaps="handled">
         <Text style={styles.label}>{t('knowledgeCreate.titleLabel')}</Text>

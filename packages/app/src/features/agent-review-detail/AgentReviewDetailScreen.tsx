@@ -29,7 +29,7 @@ export function AgentReviewDetailScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
         </GlassHeader>
@@ -41,7 +41,7 @@ export function AgentReviewDetailScreen({
   if (error || !item) {
     return (
       <View style={styles.container}>
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
         </GlassHeader>
@@ -59,7 +59,7 @@ export function AgentReviewDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('agentReviewDetail.title')}</Text>
       </GlassHeader>
@@ -90,7 +90,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
-    agentName: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    agentName: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     metaRow: {
       flexDirection: 'row',
       justifyContent: 'space-between',

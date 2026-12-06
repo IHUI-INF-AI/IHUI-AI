@@ -95,7 +95,7 @@ export function TagDetailScreen({
   }, [list])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('tagsPage.backToList')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{tag ? tag.name : t('tagsPage.title')}</Text>
     </GlassHeader>

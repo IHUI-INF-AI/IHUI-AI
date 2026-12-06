@@ -123,7 +123,7 @@ export function RegisterScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader inset={0}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('register.title')}</Text>
       </GlassHeader>

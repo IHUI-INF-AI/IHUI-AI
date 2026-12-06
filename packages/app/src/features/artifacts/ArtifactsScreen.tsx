@@ -14,7 +14,15 @@
 import { useMemo } from 'react'
 import { Download, Eye, MessageSquare, PackageOpen, RefreshCw } from 'lucide-react-native'
 import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
-import { FONT_WEIGHTS, rnHue, rnHueTintOnly, rnRadius, rnTokens, rnSpacing, rnType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnHue,
+  rnHueTintOnly,
+  rnRadius,
+  rnTokens,
+  rnSpacing,
+  rnType,
+} from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import type { AppThemeTokens } from '../../theme/tokens'
@@ -101,7 +109,11 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     desc: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -114,7 +126,11 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       gap: rnSpacing['sm-loose'],
     },
     cardTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     emptyBox: {
       alignItems: 'center',
       paddingVertical: rnSpacing['3xl'],
@@ -130,7 +146,11 @@ function createArtifactsStyles(tk: AppThemeTokens) {
       borderTopColor: tk.border.light,
     },
     rowMain: { flex: 1, minWidth: 0, gap: rnSpacing.xs },
-    rowName: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    rowName: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     rowMeta: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -230,7 +250,7 @@ export function ArtifactsScreen({
   )
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.headerTitleRow}>
         <PackageOpen size={18} color={tk.text.primary} />

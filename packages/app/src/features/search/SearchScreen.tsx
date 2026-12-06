@@ -16,7 +16,7 @@ import {
 import { Search, SearchX, X } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SearchScreenItem, SearchScreenProps } from '../../types'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -89,27 +89,27 @@ export function SearchScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('common.search')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={searchOpened ? t('common.close') : t('common.search')}
-          accessibilityState={{ expanded: searchOpened }}
-          onPress={toggleSearch}
-          style={[
-            styles.searchToggle,
-            searchOpened ? { backgroundColor: tk.brandAccent.light } : null,
-          ]}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          {searchOpened ? (
-            <X size={20} color={tk.brandAccent.deep} />
-          ) : (
-            <Search size={20} color={tk.text.secondary} />
-          )}
-        </TouchableOpacity>
-      </GlassHeader>
+      <View style={styles.headerBlock}>
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('common.search')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={searchOpened ? t('common.close') : t('common.search')}
+            accessibilityState={{ expanded: searchOpened }}
+            onPress={toggleSearch}
+            activeOpacity={0.55}
+            style={styles.searchToggle}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            {searchOpened ? (
+              <X size={22} color={tk.brandAccent.deep} />
+            ) : (
+              <Search size={22} color={tk.text.primary} />
+            )}
+          </TouchableOpacity>
+        </GlassHeader>
+      </View>
 
       {searchMounted ? (
         <Animated.View
@@ -139,7 +139,6 @@ export function SearchScreen({
               onChangeText={onKeywordChange}
               placeholder={t('search.placeholder')}
               onSubmit={onSearch}
-              autoFocus={searchOpened}
               voiceEnabled={false}
               colorScheme={colorScheme}
               containerStyle={styles.searchField}
@@ -226,34 +225,26 @@ function createStyles(tk: AppThemeTokens) {
       // 避免页面一进来输入框贴着标题（2026-12-06 用户实报）。
       paddingTop: rnSpacing.lg,
     },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
+    headerBlock: {
       marginBottom: rnSpacing['2xl'],
     },
     title: {
-      flex: 1,
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
     searchToggle: {
-      width: 40,
-      height: 40,
+      width: rnControlHeight.medium,
+      height: rnControlHeight.medium,
       alignItems: 'center',
       justifyContent: 'center',
-      borderRadius: 20,
-      backgroundColor: tk.surface.card,
-      borderWidth: 1,
-      borderColor: tk.stroke.subtle,
     },
     searchField: {
       height: SEARCH_FIELD_HEIGHT,
       paddingHorizontal: rnSpacing.lg,
       borderRadius: rnRadius.xl,
       backgroundColor: tk.surface.card,
-      borderColor: tk.stroke.strong,
+      borderColor: tk.stroke.default,
     },
     discover: {
       flex: 1,

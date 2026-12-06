@@ -16,6 +16,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 问答列表共享屏 — props 注入式跨端组件 */
 export type { AskListScreenProps }
@@ -43,7 +44,7 @@ export function AskListScreen({
   if (error && items.length === 0) {
     return (
       <View style={styles.container}>
-        <GlassHeader style={styles.header}>
+        <GlassHeader inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('askList.title')}</Text>
         </GlassHeader>
@@ -58,18 +59,22 @@ export function AskListScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('askList.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onCreate}
-          accessibilityLabel={t('common.add')}
-        >
-          <Text style={styles.action}>+</Text>
-        </TouchableOpacity>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader inset={0}>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('askList.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onCreate}
+            accessibilityLabel={t('common.add')}
+          >
+            <Text style={styles.action}>+</Text>
+          </TouchableOpacity>
+        </GlassHeader>
+      }
+    >
       <FlatList
         data={items}
         keyExtractor={(item) => item.id}
@@ -96,7 +101,7 @@ export function AskListScreen({
           </PressableCard>
         )}
       />
-    </View>
+    </GlassScreen>
   )
 }
 

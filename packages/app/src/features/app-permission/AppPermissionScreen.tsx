@@ -11,6 +11,7 @@ import type { AppPermissionScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { AppPermissionScreenProps }
 
@@ -42,11 +43,15 @@ export function AppPermissionScreen({
         : t('appPermission.unknown')
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('appPermission.title')}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('appPermission.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <Text style={styles.intro}>{t('appPermission.intro')}</Text>
         {items.map((item, index) => (
@@ -92,7 +97,7 @@ export function AppPermissionScreen({
 
         <Text style={styles.footer}>{t('appPermission.footer')}</Text>
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

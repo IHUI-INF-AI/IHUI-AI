@@ -175,7 +175,7 @@ export function TeamWorkspaceScreen({
     }
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('teamsPage.backToList')} colorScheme={colorScheme} />
       <Text style={styles.title}>{team ? team.name : t('teamsPage.title')}</Text>
     </GlassHeader>

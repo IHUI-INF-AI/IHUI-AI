@@ -74,7 +74,7 @@ export function PromoteScreen({
       style={styles.container}
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
     >
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}

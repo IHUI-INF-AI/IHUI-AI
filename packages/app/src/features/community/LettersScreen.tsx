@@ -59,7 +59,7 @@ export function LettersScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader inset={0}>
         <BackChevron onPress={onBack} label={t('lettersPage.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('lettersPage.title')}</Text>
       </GlassHeader>

@@ -64,7 +64,7 @@ export function TagsScreen({
   }, [list])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('tagsPage.title')}</Text>
     </GlassHeader>

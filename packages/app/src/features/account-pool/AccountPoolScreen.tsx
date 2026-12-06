@@ -93,7 +93,7 @@ export function AccountPoolScreen({
     <GlassScreen
       style={styles.container}
       header={
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('accountPool.title')}</Text>
         </GlassHeader>

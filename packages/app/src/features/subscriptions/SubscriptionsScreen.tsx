@@ -144,7 +144,7 @@ export function SubscriptionsScreen({
   return (
     <View style={styles.container}>
       {onBack ? (
-        <GlassHeader style={styles.header}>
+        <GlassHeader>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('subscriptions.title')}</Text>
         </GlassHeader>

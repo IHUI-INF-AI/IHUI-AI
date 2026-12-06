@@ -9,6 +9,7 @@ import type { ShareScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 import { TextField } from '../../components/TextField'
 
 /** 分享共享屏 — props 注入式跨端组件(平台侧 onShare 注入原生 Share API) */
@@ -44,8 +45,10 @@ export function ShareScreen({
         renderHeader()
       ) : (
         <>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('share.title')}</Text>
+          <GlassHeader>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('share.title')}</Text>
+          </GlassHeader>
           <Text style={styles.targetTitle}>{targetTitle}</Text>
         </>
       )}

@@ -95,7 +95,7 @@ export function NewsCategoryScreen({
   if (!categoryName) {
     return (
       <View style={styles.container}>
-        <GlassHeader style={styles.header}>
+        <GlassHeader inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('newsCategoryPage.backToList')}
@@ -112,7 +112,7 @@ export function NewsCategoryScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader inset={0}>
         <BackChevron
           onPress={onBack}
           label={t('newsCategoryPage.backToList')}

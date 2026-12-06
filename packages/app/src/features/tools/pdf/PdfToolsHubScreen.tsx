@@ -650,7 +650,7 @@ export function PdfToolsHubScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('pdfToolsPage.title')}</Text>
       </GlassHeader>

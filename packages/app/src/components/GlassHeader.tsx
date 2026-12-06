@@ -2,8 +2,39 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { createContext, useContext, type ReactNode } from 'react'
-import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from 'react-native'
+import {
+  Children,
+  cloneElement,
+  createContext,
+  isValidElement,
+  useContext,
+  type ReactElement,
+  type ReactNode,
+} from 'react'
+import {
+  StyleSheet,
+  Text,
+  View,
+  useColorScheme,
+  type StyleProp,
+  type TextStyle,
+  type ViewProps,
+  type ViewStyle,
+} from 'react-native'
+import { rnRadius } from '@ihui/design-tokens'
+import { getTokens } from '../theme/tokens'
+import { useGlassScreenSource } from './GlassScreen'
+
+/**
+ * 只取页头标题真正消费的字段。
+ * 不能直接用 `TextProps`:小程序端把 react-native 别名到 Taro 组件,
+ * 那套 `TextProps` 没有 style/numberOfLines,整包 tsc 会在这里断。
+ */
+interface GlassHeaderTextProps {
+  style?: StyleProp<TextStyle>
+  numberOfLines?: number
+  children?: ReactNode
+}
 
 /**
  * 共享屏页头的玻璃插槽(2026-12-06,二级页边界第二批)。
@@ -11,15 +42,32 @@ import { StyleSheet, View, type StyleProp, type ViewProps, type ViewStyle } from
  * `packages/app` 要同时跑 Web / 小程序,不能直接依赖 iOS / Android 原生玻璃包;
  * 这里只留一个渲染插槽:RN 宿主在根部注入真玻璃,Web / 小程序没有注入就是普通 View。
  * 页头自己一行布局不动,插槽只往它背后铺绝对定位的背景层。
+ *
+ * 2026-12-06 第二刀:页头布局收成单一事实源。
+ * 全仓 200+ 个调用点都传 `style={styles.header}`,各页 padding / 字体 / 是否换行
+ * 各写一套,视觉永远追不齐。这里不再合并调用方的内边距、背景和圆角,统一成
+ * 一条 56 高的行:返回键 + 标题区(标题 18/600,副标题 12) + 右侧动作。
+ * 调用方不再能传 style —— 想改页头只改本文件。
  */
 export interface GlassHeaderBackdropProps {
-  /** 页头圆角;共享屏默认 0(通栏页头),需要浮起时由调用方显式传。 */
+  /** 页头圆角;共享屏默认 rnRadius.xl(12),通栏页头由 GlassScreen 显式覆盖。 */
   borderRadius?: number
+  /** Android 13–16 页面级取样源名;有它时玻璃折射真实正文,不再吃环境光兜底。 */
+  backdropSource?: string
 }
 
 export type GlassHeaderBackdropRenderer = (props: GlassHeaderBackdropProps) => ReactNode
 
 const GlassHeaderContext = createContext<GlassHeaderBackdropRenderer | null>(null)
+
+/**
+ * 玻璃页头统一左右留边(px)。
+ *
+ * 与原生 `TAB_BAR_MARGIN_H_PX`(input-area 容器 10)同值:原生 NavBar 页、
+ * 共享 GlassScreen 页、普通 GlassHeader 页的玻璃壳都必须离屏幕左右各 10,
+ * 不再出现「关于我们贴边、搜索页有边」的分叉(2026-12-06 用户实报)。
+ */
+export const GLASS_HEADER_INSET_PX = 10
 
 export interface GlassHeaderProviderProps {
   renderBackdrop: GlassHeaderBackdropRenderer
@@ -33,53 +81,72 @@ export function GlassHeaderProvider({ renderBackdrop, children }: GlassHeaderPro
 }
 
 export interface GlassHeaderProps extends Omit<ViewProps, 'style' | 'children'> {
-  style?: StyleProp<ViewStyle>
   children?: ReactNode
   /** 显式圆角;不传时取 style 里的圆角,再退回 0。 */
   borderRadius?: number
+  /** 页面级取样源名;由 GlassScreen 自动注入,页面不手写。 */
+  backdropSource?: string
+  /**
+   * 页面明暗。不传时从第一个带 `colorScheme` 的子节点(通常是 BackChevron)推断,
+   * 再退回系统值 —— App 内手动切主题时,系统值和页面主题可能相反。
+   */
+  colorScheme?: 'light' | 'dark'
+  /**
+   * 玻璃壳距屏幕左右的安全留边(px),默认 10 —— 与原生 NavChrome 的
+   * TAB_BAR_MARGIN_H_PX 同值。页面父容器自己已经有 10 左右内边距时传 0,
+   * 避免双层边距;0 仍表示“玻璃壳贴父容器”,不是贴屏幕。
+   */
+  inset?: number
 }
 
 /**
- * 合并成单对象再交给 View。
+ * 统一玻璃壳:只负责玻璃背景/描边/圆角与取样源,不决定行内布局。
  *
- * 共享包在 jsdom 测试里用的 react-native mock 没有 `StyleSheet.flatten`,
- * 而 `[styles.host, style]` 数组会让 react-native-web 的样式 setter 拿到数字下标;
- * 这里优先走真实 flatten,取不到就手工展开,保证 Web 测试与 RN 运行时同形。
+ * `GlassHeader` 用它铺共享屏页头;RN 的 `NavChrome` 也用它铺原生导航行。
+ * 两套页面因此共用同一枚玻璃面,不再各画一套 NativeGlassSurface。
  */
-function mergeHeaderStyle(style: StyleProp<ViewStyle>): ViewStyle {
-  const flatten = StyleSheet.flatten as ((value: StyleProp<ViewStyle>) => ViewStyle) | undefined
-  if (typeof flatten === 'function') {
-    return { ...styles.host, ...(flatten(style) ?? {}) }
-  }
-  if (Array.isArray(style)) {
-    return { ...styles.host, ...Object.assign({}, ...style) }
-  }
-  return { ...styles.host, ...((style as ViewStyle | undefined) ?? {}) }
+export interface GlassHeaderSurfaceProps extends Omit<ViewProps, 'style' | 'children'> {
+  children?: ReactNode
+  borderRadius?: number
+  backdropSource?: string
+  style?: StyleProp<ViewStyle>
+  colorScheme?: 'light' | 'dark'
+  /** 玻璃壳距父容器左右的留边(px);默认 0,共享页由 GlassHeader 传 10。 */
+  inset?: number
 }
 
-function numericRadius(value: unknown): number {
-  return typeof value === 'number' && Number.isFinite(value) ? value : 0
-}
-
-/** 通栏页头通常是 borderRadius,浮起页头可能只设上边两角,取其中最大者。 */
-function headerRadiusOf(style: ViewStyle): number {
-  return Math.max(
-    numericRadius(style.borderRadius),
-    numericRadius(style.borderTopLeftRadius),
-    numericRadius(style.borderTopRightRadius),
-  )
-}
-
-export function GlassHeader({ style, children, borderRadius, ...rest }: GlassHeaderProps) {
+export function GlassHeaderSurface({
+  children,
+  borderRadius,
+  backdropSource,
+  style,
+  colorScheme,
+  inset = 0,
+  ...rest
+}: GlassHeaderSurfaceProps) {
   const renderBackdrop = useContext(GlassHeaderContext)
-  const mergedStyle = mergeHeaderStyle(style)
-  const radius = borderRadius ?? headerRadiusOf(mergedStyle)
+  const systemScheme = useColorScheme()
+  const tk = getTokens(colorScheme ?? (systemScheme === 'dark' ? 'dark' : 'light'))
+  const glassRadius = borderRadius ?? rnRadius.xl
+  // 没注入原生玻璃的宿主(Web / 小程序 / Expo Go / 旧二进制)给一层同 token 的玻璃底:
+  // 页头迁移后页面自己那块背景已经被删,透明头会让标题直接浮在正文上。
+  const fallbackGlass = !renderBackdrop
 
   return (
-    <View {...rest} style={mergedStyle}>
+    <View
+      {...rest}
+      style={[
+        styles.surface,
+        { borderRadius: glassRadius },
+        inset > 0 && { marginHorizontal: inset },
+        fallbackGlass && styles.fallbackGlass,
+        fallbackGlass && { backgroundColor: tk.glass.bg, borderColor: tk.border.light },
+        style,
+      ]}
+    >
       {renderBackdrop ? (
         <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-          {renderBackdrop({ borderRadius: radius })}
+          {renderBackdrop({ borderRadius: glassRadius, backdropSource })}
         </View>
       ) : null}
       {children}
@@ -87,7 +154,172 @@ export function GlassHeader({ style, children, borderRadius, ...rest }: GlassHea
   )
 }
 
+/**
+ * 页头统一结构:返回键 + 标题区 + 右侧动作。
+ *
+ * 调用方历史样式不参与布局 —— 200+ 个页面各写一份 padding / 字号是视觉漂移的根因。
+ * 文本节点自动收进中间列:第一个 Text 是标题,其余是副标题;非文本节点保持原顺序,
+ * 首个前导节点(返回键)只清掉页面遗留的 marginBottom,避免行内错位。
+ * 标题/副标题**不合并页面传进来的 style**:页面残留的 flex:1、品牌色、旧字号
+ * 会让同一个页头在不同屏上再次漂移,甚至把标题压成 0 宽或染成与玻璃同色。
+ * 标题列绝对居中(左右各留 64):页头标题全端统一在栏中,右侧动作单独贴右,
+ * 不再受页面传入的 flex:1 影响(2026-12-06 用户实报标题跑到左边/竖直偏上)。
+ */
+function normalizeHeaderChildren(
+  children: ReactNode,
+  colors: { title: string; subtitle: string },
+): ReactNode {
+  const nodes = Children.toArray(children)
+  const textIndexes = nodes
+    .map((node, index) => (isTextNode(node) ? index : -1))
+    .filter((index) => index >= 0)
+  if (textIndexes.length === 0) return nodes
+
+  const firstTextIndex = textIndexes[0] as number
+  const leading = nodes.slice(0, firstTextIndex)
+  const texts = nodes.filter(isTextNode)
+  const trailing = nodes.filter((node, index) => index > firstTextIndex && !isTextNode(node))
+
+  const normalizedLeading = leading.map((node, index) => {
+    if (index !== 0 || !isValidElement(node)) return node
+    const back = node as ReactElement<{ style?: StyleProp<ViewStyle> }>
+    return cloneElement(back, {
+      style: [back.props.style, styles.back],
+    })
+  })
+
+  const [title, ...subtitles] = texts as [
+    ReactElement<GlassHeaderTextProps>,
+    ...ReactElement<GlassHeaderTextProps>[],
+  ]
+  return [
+    ...normalizedLeading,
+    <View key="glass-header-text" pointerEvents="none" style={styles.textGroup}>
+      {cloneElement(title, {
+        style: [styles.title, { color: colors.title }] as StyleProp<TextStyle>,
+        numberOfLines: title.props.numberOfLines ?? 1,
+      })}
+      {subtitles.map((subtitle, index) =>
+        cloneElement(subtitle, {
+          key: subtitle.key ?? `glass-header-subtitle-${index}`,
+          style: [styles.subtitle, { color: colors.subtitle }] as StyleProp<TextStyle>,
+          numberOfLines: subtitle.props.numberOfLines ?? 1,
+        }),
+      )}
+    </View>,
+    trailing.length > 0 ? (
+      <View key="glass-header-trailing" style={styles.trailing}>
+        {trailing}
+      </View>
+    ) : null,
+  ]
+}
+
+function isTextNode(node: ReactNode): node is ReactElement<GlassHeaderTextProps> {
+  if (!isValidElement(node)) return false
+  // 不能只比 `node.type === Text`:NativeWind 的 css-interop 会把 Text 包成
+  // `CssInterop.Text`(displayName 带前缀,真机日志实证),身份与显示名都不等于 `Text`,
+  // 页头就会退回“返回键+标题”行内布局,标题永远靠左。按显示名后缀兜底。
+  const type = node.type as unknown as { displayName?: string; name?: string }
+  const displayName = type?.displayName ?? type?.name ?? ''
+  return (
+    node.type === Text ||
+    node.type === 'Text' ||
+    displayName === 'Text' ||
+    /(^|\.)Text$/.test(displayName)
+  )
+}
+
+function isAppScheme(value: unknown): value is 'light' | 'dark' {
+  return value === 'light' || value === 'dark'
+}
+
+/** 从页头子节点(通常是 BackChevron)推断页面明暗,避免手动主题与系统值相反。 */
+function schemeFromChildren(children: ReactNode): 'light' | 'dark' | undefined {
+  for (const node of Children.toArray(children)) {
+    if (!isValidElement(node)) continue
+    const scheme = (node.props as { colorScheme?: unknown }).colorScheme
+    if (isAppScheme(scheme)) return scheme
+  }
+  return undefined
+}
+
+export function GlassHeader({
+  children,
+  borderRadius,
+  backdropSource,
+  colorScheme,
+  inset = GLASS_HEADER_INSET_PX,
+  ...rest
+}: GlassHeaderProps) {
+  const systemScheme = useColorScheme()
+  const scheme =
+    colorScheme ?? schemeFromChildren(children) ?? (systemScheme === 'dark' ? 'dark' : 'light')
+  const tk = getTokens(scheme)
+  const inheritedSource = useGlassScreenSource()
+  return (
+    <GlassHeaderSurface
+      {...rest}
+      colorScheme={scheme}
+      borderRadius={borderRadius}
+      backdropSource={backdropSource ?? inheritedSource}
+      inset={inset}
+      style={styles.host}
+    >
+      {normalizeHeaderChildren(children, { title: tk.text.primary, subtitle: tk.text.secondary })}
+    </GlassHeaderSurface>
+  )
+}
+
 const styles = StyleSheet.create({
-  host: { position: 'relative' },
+  surface: {
+    position: 'relative',
+    overflow: 'hidden',
+    backgroundColor: 'transparent',
+  },
+  host: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    minHeight: 56,
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    gap: 12,
+  },
+  fallbackGlass: {
+    borderWidth: 1,
+    backdropFilter: 'blur(14px)',
+    WebkitBackdropFilter: 'blur(14px)',
+  } as ViewStyle,
+  back: { marginBottom: 0, marginTop: 0 },
+  textGroup: {
+    position: 'absolute',
+    left: 64,
+    right: 64,
+    top: 0,
+    bottom: 0,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  trailing: { marginLeft: 'auto', flexDirection: 'row', alignItems: 'center', gap: 12 },
+  title: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    alignSelf: 'stretch',
+    margin: 0,
+    fontSize: 18,
+    fontWeight: '600',
+    textAlign: 'center',
+  },
+  subtitle: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    alignSelf: 'stretch',
+    marginTop: 2,
+    fontSize: 12,
+    fontWeight: '400',
+    textAlign: 'center',
+  },
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

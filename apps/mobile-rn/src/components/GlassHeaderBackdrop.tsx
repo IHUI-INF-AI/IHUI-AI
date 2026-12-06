@@ -17,7 +17,13 @@ import { NavGlassAmbient } from './NavGlassAmbient'
  * - 没有原生能力的旧二进制 / Expo Go:返回 null,共享屏页头保持原来的透明布局,
  *   不额外加一层假的渐变底。
  */
-export function GlassHeaderBackdrop({ borderRadius = 0 }: { borderRadius?: number }) {
+export function GlassHeaderBackdrop({
+  borderRadius = 0,
+  backdropSource,
+}: {
+  borderRadius?: number
+  backdropSource?: string
+}) {
   const target = nativeGlassTarget()
   const rawId = useId().replace(/[^a-zA-Z0-9_-]/g, '')
   const sourceId = `ihui-header-ambient-${rawId}`
@@ -26,6 +32,25 @@ export function GlassHeaderBackdrop({ borderRadius = 0 }: { borderRadius?: numbe
 
   const GlassBackdropSource =
     target === 'android' ? loadAndroidGlassModule()?.GlassBackdropSource : null
+
+  // 有页面级取样源(GlassScreen 注入)时,玻璃必须直接引用它,不能再自己包一层
+  // 环境光取样源 —— 那样采到的是渐变而不是正文,页头永远是实心条。
+  if (backdropSource) {
+    return (
+      <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>
+        <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+          <NavGlassAmbient borderRadius={borderRadius} />
+        </View>
+        <NativeGlassSurface
+          style={StyleSheet.absoluteFill}
+          cornerRadius={borderRadius}
+          variant="clear"
+          blurRadius={8}
+          backdropSource={target === 'android' ? backdropSource : undefined}
+        />
+      </View>
+    )
+  }
 
   return (
     <View style={[styles.fill, { borderRadius, overflow: 'hidden' }]}>

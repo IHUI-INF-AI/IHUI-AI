@@ -86,7 +86,7 @@ export function AiWorldEditScreen({
   const styles = useMemo(() => createAiWorldEditStyles(tk), [tk])
 
   const header = (
-    <GlassHeader style={styles.header}>
+    <GlassHeader>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('aiWorldEditPage.title')}</Text>
     </GlassHeader>

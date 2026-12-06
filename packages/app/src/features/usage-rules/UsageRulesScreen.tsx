@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { UsageRulesScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type { UsageRulesScreenProps }
 
@@ -292,11 +293,15 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader style={styles.header}>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('settings.usageRules', { fallback: '使用规范' })}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('settings.usageRules', { fallback: '使用规范' })}</Text>
+        </GlassHeader>
+      }
+    >
       <ScrollView contentContainerStyle={styles.body} showsVerticalScrollIndicator={false}>
         <View style={styles.introCard}>
           {INTRO_PARAGRAPHS.map((p, i) => (
@@ -340,7 +345,7 @@ export function UsageRulesScreen({ t, onBack, colorScheme = 'light' }: UsageRule
           </View>
         ))}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 

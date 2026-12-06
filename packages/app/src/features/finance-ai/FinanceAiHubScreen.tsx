@@ -143,7 +143,7 @@ export function FinanceAiHubScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         {cardIcon(Wallet)}
         <Text style={styles.headerTitle} numberOfLines={1}>

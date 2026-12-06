@@ -60,7 +60,7 @@ export function EarnCommissionScreen({
 
   return (
     <View style={styles.root}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('earnCommission.title') || '分佣计划'}</Text>
       </GlassHeader>
