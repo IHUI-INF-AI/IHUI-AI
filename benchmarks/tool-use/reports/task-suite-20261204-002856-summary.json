@@ -1,0 +1,61 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 24.81,
+  "by_domain": {
+    "code": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-list-read",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI 根目录的文件，再读 C:\\IHUI-AI\\README.md 前 20 行，告诉我 README 第一行是什么。",
+      "expected_tools": [
+        "list_files",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 24.81,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': False, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'step-1', 'tool': 'list_files', 'ok': True, 'result': "
+        }
+      ],
+      "successful_tools": [
+        "list_files",
+        "read_file"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "**根目录文件列表**：`C:\\IHUI-AI` 下共有 156 个条目（目录+文件），主要包括 `.git`、`.github`、`.vscode`、`apps/`、`packages/`、`docs/`、`scripts/` 等常规项目目录，以及 `README.md`、`package.json`、`pnpm-lock.yaml`、`AGENTS.md` 等核心文件。\n\n**README.md 前 20 行已读取**，**第 1 ",
+      "attempts": 1
+    }
+  ]
+}

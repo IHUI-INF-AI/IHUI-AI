@@ -1,0 +1,208 @@
+{
+  "schema": "ihui-tool-direct-probe/1",
+  "generated_at": "2026-12-06T17:18:11+0800",
+  "base": "http://127.0.0.1:8803",
+  "total": 14,
+  "ok": 0,
+  "ok_rate": 0.0,
+  "envelope_coverage": 0.0,
+  "rows": [
+    {
+      "tool": "get_tool_schema",
+      "http_status": null,
+      "error": "TimeoutError: timed out",
+      "elapsed_s": 60.09,
+      "ok": false,
+      "arguments": {
+        "tool": "read_file"
+      }
+    },
+    {
+      "tool": "list_files",
+      "http_status": 404,
+      "elapsed_s": 6.69,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {
+        "path": "."
+      }
+    },
+    {
+      "tool": "read_file",
+      "http_status": null,
+      "error": "TimeoutError: timed out",
+      "elapsed_s": 60.0,
+      "ok": false,
+      "arguments": {
+        "path": "README.md"
+      }
+    },
+    {
+      "tool": "search_codebase",
+      "http_status": 404,
+      "elapsed_s": 31.02,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {
+        "query": "tool_search",
+        "max_results": 3
+      }
+    },
+    {
+      "tool": "todo_read",
+      "http_status": 404,
+      "elapsed_s": 0.02,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {}
+    },
+    {
+      "tool": "terminal_list",
+      "http_status": 404,
+      "elapsed_s": 0.02,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {}
+    },
+    {
+      "tool": "browser_close_tab",
+      "http_status": 404,
+      "elapsed_s": 0.03,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {}
+    },
+    {
+      "tool": "computer_active_window",
+      "http_status": 404,
+      "elapsed_s": 0.01,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {}
+    },
+    {
+      "tool": "edu_my_bills",
+      "http_status": 404,
+      "elapsed_s": 0.01,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {}
+    },
+    {
+      "tool": "hr_my_payroll_periods",
+      "http_status": 404,
+      "elapsed_s": 0.03,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {}
+    },
+    {
+      "tool": "list_publish_accounts",
+      "http_status": 404,
+      "elapsed_s": 0.02,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {}
+    },
+    {
+      "tool": "list_scheduled_tasks",
+      "http_status": 404,
+      "elapsed_s": 0.01,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {}
+    },
+    {
+      "tool": "context_recall",
+      "http_status": 404,
+      "elapsed_s": 0.01,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {
+        "query": "工具调用"
+      }
+    },
+    {
+      "tool": "analyze_code",
+      "http_status": 404,
+      "elapsed_s": 0.03,
+      "ok": false,
+      "has_envelope": false,
+      "keys": [
+        "detail"
+      ],
+      "error": null,
+      "errorCode": null,
+      "preview": "{\"detail\": \"Not Found\"}",
+      "arguments": {
+        "path": "apps/ai-service/app/services/tool_search.py"
+      }
+    }
+  ]
+}
