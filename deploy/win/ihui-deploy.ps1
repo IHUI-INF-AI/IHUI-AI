@@ -86,6 +86,35 @@ $env:RNLLAMA_SKIP_POSTINSTALL = '1'
 . (Join-Path $PSScriptRoot 'ihui-root-common.ps1')
 $Root       = Resolve-IhuiProjectRoot -StartDir $PSScriptRoot
 
+# ── 微信移动应用配置同步(2026-12-06 立)──────────────────────────────────────
+# 背景:App 端微信一键登录用 wx85fa...(移动应用),后端换 token 必须读
+# WECHAT_MOBILE_APP_ID/WECHAT_MOBILE_SECRET。密钥不入仓(仓库公开),权威来源是
+# 李总百度盘密钥库(生产机已装百度盘,PG 备份同走 D:\BaiduSyncdisk)。
+# 行为:部署前把源文件里的 WECHAT_MOBILE_* 两键同步进 apps/api/.env;源文件缺失、
+# 两键缺失或读失败一律跳过(WARN 不阻断) —— 绝不让配置同步本身把部署停掉。
+try {
+    $wxEnvSrc = 'D:\BaiduSyncdisk\密钥\IHUI-AI项目密钥\apps\api\.env'
+    $wxEnvDst = Join-Path $Root 'apps\api\.env'
+    if ((Test-Path -LiteralPath $wxEnvSrc) -and (Test-Path -LiteralPath $wxEnvDst)) {
+        $wxSrcLines = @(Get-Content -LiteralPath $wxEnvSrc -Encoding UTF8 -ErrorAction Stop |
+            Where-Object { $_ -match '^WECHAT_MOBILE_(APP_ID|SECRET)=' })
+        if ($wxSrcLines.Count -ge 1) {
+            $wxKeys = @($wxSrcLines | ForEach-Object { ($_ -split '=', 2)[0].Trim() })
+            $wxDst = @(Get-Content -LiteralPath $wxEnvDst -Encoding UTF8 -ErrorAction Stop |
+                Where-Object { $k = ($_ -split '=', 2)[0].Trim(); -not ($wxKeys -contains $k) })
+            $wxDst += $wxSrcLines
+            [System.IO.File]::WriteAllLines($wxEnvDst, $wxDst, (New-Object System.Text.UTF8Encoding($false)))
+            Write-Output "[ENV-SYNC] 已同步 WECHAT_MOBILE_* 到 apps/api/.env($($wxSrcLines.Count) 键)"
+        } else {
+            Write-Output '[ENV-SYNC] 源文件无 WECHAT_MOBILE_* 行,跳过'
+        }
+    } else {
+        Write-Output '[ENV-SYNC] 源或目标 .env 缺失,跳过(不阻断部署)'
+    }
+} catch {
+    Write-Output "[ENV-SYNC] WARN 同步失败已跳过: $($_.Exception.Message)"
+}
+
 # ── 部署窗口状态(2026-10-26 立)──────────────────────────────────────────────
 # 部署侧显式写、监控侧只读的唯一信号:窗口内及成功后 settle 期抑制部署相关告警,
 # 失败/回滚/心跳失联立即放行。立因与判定表见 deploy-window-common.ps1 头注。
