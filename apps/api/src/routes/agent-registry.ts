@@ -48,6 +48,7 @@ import {
   rollbackAgentDefinition,
   setAgentDefinitionEnabled,
   updateAgentDefinition,
+  type AgentDefinitionView,
   type AgentRegistryActor,
   type CloneAgentDefinitionInput,
   type CreateAgentDefinitionInput,
@@ -67,6 +68,137 @@ import {
   publishAgentRegistryChanged,
   snapshotVersionFromUpdatedAt,
 } from '../services/agent-registry-invalidation.js'
+import { findAgentsList } from '../db/agents-queries.js'
+import { listCustomRolesByOwner } from './subagents-extended-routes.js'
+
+// =============================================================================
+// 总管统一清单:三套智能体体系只读合并(注册表 / 工作台 / 子智能体角色)
+// =============================================================================
+
+export type UnifiedAgentSource = 'registry' | 'workspace' | 'subagent-role'
+
+export interface UnifiedAgentItem {
+  id: string
+  source: UnifiedAgentSource
+  sourceLabel: string
+  name: string
+  displayName: string
+  description: string
+  status: string
+  role: string
+  updatedAt: string
+  tools: string[]
+  actions: string[]
+}
+
+export interface UnifiedWorkspaceAgentInput {
+  agentId: string
+  name: string
+  description: string | null
+  status: string
+  updatedAt: Date | string
+}
+
+export interface UnifiedRoleInput {
+  id: string
+  ownerUserId: string
+  role: string
+  displayName: string
+  recommendedTasks: string[]
+  updatedAt: string
+}
+
+export interface UnifiedAgentCounts {
+  registry: number
+  workspace: number
+  subagentRole: number
+  total: number
+}
+
+export interface UnifiedAgentPayload {
+  items: UnifiedAgentItem[]
+  counts: UnifiedAgentCounts
+}
+
+/**
+ * 每套体系只声明它真正能做的动作 —— 前端据此出按钮,不做"看起来都能点、
+ * 点下去 404"的统一动作表。写动作仍回各自页面(见 MasterCreatedAgentsPanel 定档)。
+ */
+const UNIFIED_ACTIONS: Record<UnifiedAgentSource, string[]> = {
+  registry: ['chat', 'edit', 'toggle', 'delete', 'restore'],
+  workspace: ['open'],
+  'subagent-role': ['open', 'delete'],
+}
+
+const UNIFIED_SOURCE_LABELS: Record<UnifiedAgentSource, string> = {
+  registry: '注册表',
+  workspace: '工作台',
+  'subagent-role': '子智能体角色',
+}
+
+function toIsoString(value: Date | string): string {
+  return value instanceof Date ? value.toISOString() : value
+}
+
+/** 纯函数:不碰数据库、不判权限,只做形状归一与排序(入参已由调用方按可见性收敛)。 */
+export function assembleUnifiedAgents(input: {
+  registry: AgentDefinitionView[]
+  workspace: UnifiedWorkspaceAgentInput[]
+  roles: UnifiedRoleInput[]
+}): UnifiedAgentPayload {
+  const items: UnifiedAgentItem[] = [
+    ...input.registry.map((row) => ({
+      id: row.id,
+      source: 'registry' as const,
+      sourceLabel: UNIFIED_SOURCE_LABELS.registry,
+      name: row.name,
+      displayName: row.displayName,
+      description: row.description ?? '',
+      status: row.status,
+      role: row.role,
+      updatedAt: row.updatedAt,
+      tools: Array.isArray(row.tools) ? row.tools : [],
+      actions: UNIFIED_ACTIONS.registry,
+    })),
+    ...input.workspace.map((row) => ({
+      id: row.agentId,
+      source: 'workspace' as const,
+      sourceLabel: UNIFIED_SOURCE_LABELS.workspace,
+      name: row.name,
+      displayName: row.name,
+      description: row.description ?? '',
+      status: row.status,
+      role: '',
+      updatedAt: toIsoString(row.updatedAt),
+      tools: [],
+      actions: UNIFIED_ACTIONS.workspace,
+    })),
+    ...input.roles.map((row) => ({
+      id: row.id,
+      source: 'subagent-role' as const,
+      sourceLabel: UNIFIED_SOURCE_LABELS['subagent-role'],
+      name: row.role,
+      displayName: row.displayName,
+      description: row.recommendedTasks.join('、'),
+      status: 'active',
+      role: row.role,
+      updatedAt: row.updatedAt,
+      tools: [],
+      actions: UNIFIED_ACTIONS['subagent-role'],
+    })),
+  ]
+
+  // ISO 时间串的字典序即时间序;三源混排,最近改动的排前面。
+  items.sort((a, b) => (a.updatedAt < b.updatedAt ? 1 : a.updatedAt > b.updatedAt ? -1 : 0))
+
+  const counts: UnifiedAgentCounts = {
+    registry: input.registry.length,
+    workspace: input.workspace.length,
+    subagentRole: input.roles.length,
+    total: items.length,
+  }
+  return { items, counts }
+}
 
 const uuidSchema = z.string().uuid('必须是 UUID')
 const nameSchema = z.string().min(1).max(64)
@@ -270,6 +402,68 @@ function assertRegistryWriteEnabled(request: FastifyRequest): void {
 export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
   server.addHook('preHandler', requireAuth)
   server.addHook('preHandler', async (request) => assertRegistryWriteEnabled(request))
+
+  // 总管统一清单:只读合并三套体系,任一源取不到就降级点名,不整体失败。
+  // 注册表取"当前账号可见集"(system + 自己的个人 + 所在团队),而不是只看自己做过的 ——
+  // 总管要回答的是"我能用/能管哪些",不是"我创建过哪些"。
+  server.get('/unified', async (request, reply) => {
+    const actor = actorOf(request)
+    const degraded: string[] = []
+
+    const [registryResult, workspaceResult, rolesResult] = await Promise.allSettled([
+      listAgentDefinitions(actor, { limit: 200 }),
+      findAgentsList({ userId: actor.userId, pageSize: 200 }),
+      Promise.resolve(listCustomRolesByOwner(actor.userId)),
+    ])
+
+    let registry: AgentDefinitionView[] = []
+    if (registryResult.status === 'fulfilled') {
+      // 非 mine 查询不会替我们排除回收站,统一清单是"现在能用的",软删项留到回收站页看。
+      registry = registryResult.value.list.filter((row) => row.status !== 'deleted')
+    } else {
+      degraded.push('registry')
+    }
+
+    let workspace: UnifiedWorkspaceAgentInput[] = []
+    if (workspaceResult.status === 'fulfilled') {
+      workspace = workspaceResult.value.list.map((row) => ({
+        agentId: row.agentId,
+        name: row.name,
+        description: row.description ?? null,
+        status: row.status,
+        updatedAt: row.updatedAt,
+      }))
+    } else {
+      degraded.push('workspace')
+    }
+
+    let roles: UnifiedRoleInput[] = []
+    if (rolesResult.status === 'fulfilled') {
+      roles = rolesResult.value.map((row) => ({
+        id: row.id,
+        ownerUserId: row.ownerUserId,
+        role: row.role,
+        displayName: row.displayName,
+        recommendedTasks: row.recommendedTasks,
+        updatedAt: row.updatedAt,
+      }))
+    } else {
+      degraded.push('subagent-role')
+    }
+
+    const { items, counts } = assembleUnifiedAgents({ registry, workspace, roles })
+    return reply.send(
+      withRequestId(
+        request,
+        success({
+          items,
+          counts,
+          degraded,
+          note: '三套体系只读合并;每项只列该源真正能做的动作,写操作回各自页面。',
+        }),
+      ),
+    )
+  })
 
   server.get('/definitions', async (request, reply) => {
     const actor = actorOf(request)

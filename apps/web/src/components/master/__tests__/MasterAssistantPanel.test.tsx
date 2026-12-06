@@ -37,6 +37,12 @@ beforeEach(() => {
           }),
         }
       }
+      if (url.includes('/api/agent-registry/runs')) {
+        return {
+          ok: true,
+          json: async () => ({ code: 0, message: 'ok', data: { items: [], total: 2 } }),
+        }
+      }
       return {
         ok: true,
         json: async () => ({ code: 0, message: 'ok', data: { items: [{ id: 'a1' }] } }),
@@ -60,6 +66,10 @@ describe('MasterAssistantPanel', () => {
     expect(screen.getByTestId('master-open-tasks').textContent).toContain('我的任务')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('待你确认')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('1')
+    // 正在干活的角标与"待你确认"分开：一个是要我拍板，一个是替我跑着。
+    await waitFor(() =>
+      expect(screen.getByTestId('master-running-badge').textContent).toContain('2'),
+    )
   })
 
   it('改名成功后,面板里的名字跟着变', async () => {

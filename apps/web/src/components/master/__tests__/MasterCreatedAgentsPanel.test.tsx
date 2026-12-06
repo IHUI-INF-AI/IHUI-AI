@@ -47,6 +47,7 @@ const disabledDefinition = {
 
 let calls: FetchCall[] = []
 let definitionItems = [activeDefinition, disabledDefinition]
+let unifiedFail = false
 let unifiedPayload = {
   items: [
     {
@@ -97,6 +98,7 @@ let unifiedPayload = {
 beforeEach(() => {
   calls = []
   definitionItems = [activeDefinition, disabledDefinition]
+  unifiedFail = false
   unifiedPayload = { ...unifiedPayload, degraded: [] }
   vi.stubGlobal(
     'fetch',
@@ -104,6 +106,12 @@ beforeEach(() => {
       const url = String(input)
       calls.push({ url, init })
       if (url.endsWith('/api/agent-registry/unified')) {
+        if (unifiedFail) {
+          return {
+            ok: false,
+            json: async () => ({ code: 500, message: '服务开小差' }),
+          }
+        }
         return ok(unifiedPayload)
       }
       if (url.includes('/definitions?mine=1')) {
@@ -253,8 +261,11 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getAllByText('子智能体角色').length).toBeGreaterThan(0)
     expect(screen.getByText('上架机器人')).toBeTruthy()
     expect(screen.getByText('审稿人')).toBeTruthy()
-    // 写动作不在这里做，只如实告诉用户能去哪做
-    expect(screen.getByText(/可做：对话 \/ 编辑 \/ 停用\/启用/)).toBeTruthy()
+    // 注册表那套直接在这里就能操作；工作台与子智能体角色仍只写清能去哪做。
+    expect(screen.getAllByRole('button', { name: /对话/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('button', { name: /编辑/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: /去工作台/ }).length).toBeGreaterThan(0)
+    expect(screen.getAllByRole('link', { name: /去子智能体/ }).length).toBeGreaterThan(0)
   })
 
   it('某一套读不到时明确说哪一套缺了，而不是假装全都在', async () => {
@@ -265,6 +276,17 @@ describe('MasterCreatedAgentsPanel', () => {
     fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
 
     expect(await screen.findByText(/工作台\s*暂时读不到/)).toBeTruthy()
+  })
+
+  it('三套接口挂了时说人话并给重试，不是只甩一串错误码', async () => {
+    unifiedFail = true
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+
+    expect(await screen.findByText(/三套体系这次没汇到一起/)).toBeTruthy()
+    expect(screen.getByRole('button', { name: '重试' })).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
