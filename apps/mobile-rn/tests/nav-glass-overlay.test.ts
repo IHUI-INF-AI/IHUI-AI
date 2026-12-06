@@ -81,19 +81,22 @@ describe('主 Tab 悬浮顶栏取样', () => {
     expect(plaza).toMatch(/paddingTop: contentTopPadding/)
   })
 
-  it('二级页无页面取样源时,共用 NavChrome 的本地环境取样层', () => {
+  it('二级页无页面取样源时,共用共享页头的本地环境取样层', () => {
     const nav = read('src/components/NavChrome.tsx')
+    expect(nav).toMatch(/<GlassHeaderSurface/)
     expect(nav).toMatch(/const nativeGlass = target === 'ios' \|\| target === 'android'/)
-    expect(nav).toMatch(/ihui-nav-ambient-/)
-    expect(nav).toMatch(/GlassBackdropSource/)
-    expect(nav).toMatch(/<NavGlassAmbient \/>/)
-    expect(nav).toMatch(
-      /backdropSource=\{\s*backdropSource \?\? \(localAmbient && target === 'android' \?\s*ambientSource : undefined\)\s*\}/,
+
+    const header = readRepo('packages/app/src/components/GlassHeader.tsx')
+    const backdrop = read('src/components/GlassHeaderBackdrop.tsx')
+    expect(header).toMatch(/GlassHeaderSurface/)
+    expect(backdrop).toMatch(/ihui-header-ambient-/)
+    expect(backdrop).toMatch(/GlassBackdropSource/)
+    expect(backdrop).toMatch(/<NavGlassAmbient borderRadius=\{borderRadius\} \/>/)
+    expect(backdrop).toMatch(
+      /backdropSource=\{target === 'android' \? backdropSource : undefined\}/,
     )
     // 本地环境层只铺顶栏自身,不能退化成全屏取样源。
-    expect(nav).toMatch(/ambient: \{[\s\S]*?position: 'absolute'[\s\S]*?bottom: 0/)
-    // 老二进制 / Android 12 以下仍保留原受光层。
-    expect(nav).toMatch(/<GlassBarLighting \/>/)
+    expect(backdrop).toMatch(/fill: \{[\s\S]*?position: 'absolute'[\s\S]*?bottom: 0/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

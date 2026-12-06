@@ -23,13 +23,15 @@ interface Recorded {
   body?: Record<string, unknown>
 }
 
-function makeRequest(overrides: {
-  precheckToken?: string | null
-  approvalId?: string | null
-  approveOk?: boolean
-} = {}) {
+function makeRequest(
+  overrides: {
+    precheckToken?: string | null
+    approvalId?: string | null
+    approveOk?: boolean
+  } = {},
+) {
   const calls: Recorded[] = []
-  const request: MasterRequest = async (url, init) => {
+  const request = (async (url: string, init?: Parameters<MasterRequest>[1]) => {
     const method = init?.method ?? 'GET'
     const body = init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined
     calls.push({ url, method, body })
@@ -79,7 +81,7 @@ function makeRequest(overrides: {
         : { success: true, data: {} }
     }
     return { success: true, data: { items: [] } }
-  }
+  }) as unknown as MasterRequest
   return { request, calls }
 }
 
