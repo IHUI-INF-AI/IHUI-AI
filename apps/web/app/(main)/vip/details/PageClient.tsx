@@ -14,6 +14,10 @@ import { QRCodeCanvas } from 'qrcode.react'
 import { Crown, Check, Loader2, ArrowLeft, CheckCircle2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
+import {
+  createWebviewBridgeEvent,
+  postWebviewBridgeEvent,
+} from '@ihui/shared/constants/webview-bridge'
 import { useAnalytics } from '@/hooks/use-analytics'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
@@ -66,6 +70,7 @@ function DetailsContent() {
   const [method, setMethod] = React.useState<PaymentMethod>('wechat')
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)
+  const paidNotified = React.useRef(false)
   const { track } = useAnalytics()
 
   const METHODS: { id: PaymentMethod; label: string }[] = [
@@ -107,6 +112,17 @@ function DetailsContent() {
           const r = await apiOrThrow<PayStatusResult>(`/api/vip/order/${order.orderNo}/payinfo`)
           if (r.status === 'paid') {
             setPaid(true)
+            if (!paidNotified.current) {
+              paidNotified.current = true
+              postWebviewBridgeEvent(
+                createWebviewBridgeEvent({
+                  type: 'payment',
+                  action: 'paid',
+                  status: 'ok',
+                  payload: { orderNo: order.orderNo, scene: 'vip' },
+                }),
+              )
+            }
             // 埋点:VIP 支付成功
             track({
               name: 'payment_success',
