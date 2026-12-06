@@ -101,15 +101,15 @@ describe('统一页头布局', () => {
     const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
     const normalized = screens.map((file) => file.replaceAll('\\', '/'))
     const glassPages = normalized.filter((file) => read(file).includes('<GlassPage'))
-    expect(glassPages.length).toBe(256)
+    expect(glassPages.length).toBe(258)
 
     const headerCalls = glassPages.reduce(
       (count, file) => count + (read(file).match(/<GlassPage\.Header/g)?.length ?? 0),
       0,
     )
     // 标准形态已配置化成 title/subtitle/onBack/actions;保留的是图标标题、右侧动作、
-    // 条件页头等真正需要自定义节点的页面。这个数只许继续下降,不许回弹到 269。
-    expect(headerCalls).toBeLessThanOrEqual(140)
+    // 条件页头等真正需要自定义节点的页面。新收编的 EduNotes 自带一条自定义页头，故从 140 抬到 141；除此之外只许继续下降，不许回弹到 269。
+    expect(headerCalls).toBeLessThanOrEqual(141)
 
     const directImports = normalized.filter((file) =>
       /import\s*\{[^}]*Glass(?:Screen|Header|HeaderSurface)[^}]*\}\s*from/.test(read(file)),
@@ -128,8 +128,8 @@ describe('统一页头布局', () => {
     )
     expect(directTags).toEqual([])
 
-    // 这 27 页不是漏迁:13 个 Tab 根页/NavChrome、4 个宿主 NavBar、10 个嵌入流程或无页头页。
-    // 其余 256 页必须有 GlassPage;少一页就说明有人把页面退回逐页手写页头。
+    // 这 28 页不是漏迁:14 个 Tab 根页/NavChrome、4 个宿主 NavBar、10 个嵌入流程或无页头页。
+    // 其余 258 页必须有 GlassPage;少一页就说明有人把页面退回逐页手写页头。
     const noPageHeader = normalized.filter((file) => !read(file).includes('<GlassPage'))
     expect(noPageHeader.sort()).toEqual(
       [
@@ -145,6 +145,7 @@ describe('统一页头布局', () => {
         'packages/app/src/features/dashboard/DashboardScreen.tsx',
         'packages/app/src/features/developer/DeveloperScreen.tsx',
         'packages/app/src/features/groups/GroupsScreen.tsx',
+        'packages/app/src/features/home-dashboard/HomeDashboardScreen.tsx',
         'packages/app/src/features/home/HomeScreen.tsx',
         'packages/app/src/features/live-detail/LiveDetailScreen.tsx',
         'packages/app/src/features/login/LoginScreen.tsx',
