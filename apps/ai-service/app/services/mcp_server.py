@@ -7550,6 +7550,71 @@ def _screenshot_b64_from_agent_result(data: Any) -> str:
     return ""
 
 
+_COMPUTER_LOCAL_FALLBACK_ACTIONS = frozenset({
+    "screenshot_screen",
+    "mouse_move",
+    "mouse_click",
+    "mouse_scroll",
+    "keyboard_type",
+    "keyboard_press",
+    "keyboard_hotkey",
+    "active_window",
+    "clipboard_get",
+    "clipboard_set",
+})
+
+
+async def _computer_local_fallback(
+    action: str, params: dict[str, Any]
+) -> dict[str, Any] | None:
+    """desktop 端不可达时改用本机 python 执行(2026-12-06 装车)。
+
+    背景:local_computer 模块早已实现(pyautogui/mss 本机动作),但 mcp_server
+    从未接线 —— 桌面端离线时所有 computer_* 动作直接失败,模块成了死代码。
+    回退只在本机具备依赖时生效;截图沿用浏览器回退同一条交付链(本体转
+    图片暂存,正文只留元数据),避免 10MB base64 撑爆 tool 输出。
+    """
+    import asyncio
+
+    from . import local_computer as lc
+
+    tool_name = f"computer_{action}"
+    if not lc.is_available():
+        return {
+            "tool": tool_name,
+            "ok": False,
+            "fallback": "local_python",
+            "errorCode": "LOCAL_COMPUTER_UNAVAILABLE",
+            "error": "本机 python 控制不可用(缺少 pyautogui/mss/Pillow 等依赖)",
+        }
+    try:
+        raw = await asyncio.to_thread(lc.execute, action, dict(params or {}))
+    except Exception as exc:  # noqa: BLE001 —— 回退层任何异常都不得炸掉工具链
+        return {
+            "tool": tool_name,
+            "ok": False,
+            "fallback": "local_python",
+            "errorCode": "LOCAL_FALLBACK_EXECUTION_FAILED",
+            "error": f"本机回退执行异常: {exc}",
+        }
+    body = {k: v for k, v in raw.items() if k not in ("ok", "screenshot", "imageBase64", "base64")}
+    result: dict[str, Any] = {
+        "tool": tool_name,
+        "ok": bool(raw.get("ok")),
+        "fallback": "local_python",
+        "result": body,
+    }
+    shot = raw.get("screenshot") or raw.get("imageBase64") or raw.get("base64")
+    if isinstance(shot, str) and shot:
+        _deliver_inline_image(result, raw_b64=shot, label=f"computer:{action}")
+    if not result["ok"]:
+        if raw.get("error"):
+            result["error"] = raw.get("error")
+        if raw.get("errorCode"):
+            result["errorCode"] = raw.get("errorCode")
+    return result
+
+
 _BROWSER_HUB_FALLBACK_ACTIONS = frozenset({
     "navigate",
     "screenshot",
@@ -7963,6 +8028,18 @@ async def _tool_agent_control(
                                 "errorCode": data.get("errorCode"),
                             }
                         return fallback_result
+                # 桌面端不可达 ⇒ 本机 python 回退(2026-12-06 装车)。
+                # 与浏览器回退同一条判据面:端侧没连上/端侧执行失败才走,真业务
+                # 错误(元素不存在等)不在此列,避免把"操作失败"误判成"端离线"。
+                if category == "computer" and code in ("TARGET_NOT_CONNECTED", "EXECUTION_FAILED"):
+                    local_result = await _computer_local_fallback(action, params)
+                    if local_result is not None:
+                        if not local_result.get("ok"):
+                            local_result["desktopError"] = {
+                                "error": data.get("error"),
+                                "errorCode": data.get("errorCode"),
+                            }
+                        return local_result
             if action in ("screenshot", "screenshot_screen"):
                 # 截图 base64 不能留在 tool 正文:8000 token 截断会把它截成无效串。
                 # 取出 → 有界暂存 → 元数据交付(agent loop 追加 user 多模态消息)。
@@ -19918,7 +19995,13 @@ async def _tool_get_tool_schema(arguments: dict[str, Any]) -> dict[str, Any]:
 # 身份链路:web 主链 llm.py call_tool(user_id=owner_uuid) 直通 __user_id;
 # conversation 链 _execute_tool_call 传入 _resolve_user_id(sid) 解析结果。
 # ---------------------------------------------------------------------------
-_EDU_API_BASE_URL = os.environ.get("API_SERVICE_URL", "http://localhost:8802").rstrip("/")
+def _edu_api_base_url() -> str:
+    """读 API_SERVICE_URL 的当前值(每次调用现读)。
+
+    2026-12-06 恢复:上一版把它做成模块级常量,import 时固化 —— 运行期改环境变量
+    (切环境 / 单测打桩 / 多实例同进程)全部打到旧地址,且没有诊断信号。
+    """
+    return os.environ.get("API_SERVICE_URL", "http://localhost:8802").rstrip("/")
 
 
 def _edu_internal_headers(user_id: Any) -> dict[str, str]:
@@ -19981,7 +20064,7 @@ async def _edu_api_request(
             "error": "内部服务凭证不可用(既签不出内部票,也没有旧密钥)或用户身份缺失,无法调用教育管理接口",
             "errorCode": "INTERNAL_AUTH_UNAVAILABLE",
         }
-    url = f"{_EDU_API_BASE_URL}/api/edu-ai-management{path}"
+    url = f"{_edu_api_base_url()}/api/edu-ai-management{path}"
     try:
         async with httpx.AsyncClient(timeout=30.0) as client:
             resp = await client.request(method, url, headers=headers, params=params, json=json_body)

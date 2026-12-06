@@ -51,6 +51,11 @@ _ALWAYS_PUBLIC: tuple[str, ...] = (
     # 匿名穿过本中间件后仍被 state 校验拒掉 —— 变的只是"谁在拒"(与 SELF_AUTHENTICATED
     # 同型)。精确路径而非目录前缀,不随 connectors router 未来扩端点而放行。
     "/api/connectors/oauth/callback",
+    # 内网端点(2026-12-06 入列):/internal/* 的唯一 router(internal_checkin_pool)
+    # 每个端点都走 authorize_internal_secret_call(票/旧密钥自证),JWT 层再拦一次只会
+    # 把"号池↔签到同步"整条打断 —— 本机 .env 的 JWT_PUBLIC_PATHS 未含该前缀时实测
+    # 恒 401。与 SELF_AUTHENTICATED 同型:变的只是谁在拒,不是有没有拒。
+    "/internal/",
 )
 
 # router 根:该前缀下的任何条目(含精确到端点的写法)都不允许匿名可达

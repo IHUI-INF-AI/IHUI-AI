@@ -123,12 +123,16 @@ async def test_read_file_window_rejects_out_of_range(
     assert result["totalLines"] == 1
 
 
-async def test_read_file_window_rejects_bad_limit(_isolated_workspace: Path) -> None:
+async def test_read_file_window_clamps_oversized_limit(_isolated_workspace: Path) -> None:
+    """2026-12-04 决议:limit 超上限钳到上限(模型常把 limit 写成 2000+),
+    下界仍必须拒 —— 两边都要钉,只测钳位会放过 0/负数回潮。"""
     p = _isolated_workspace / "short.txt"
     p.write_text("only\n", encoding="utf-8")
     result = await mcp_server._tool_read_file({"path": str(p), "limit": 2001})
-    assert result["ok"] is False
-    assert result["errorCode"] == "INVALID_ARGUMENT"
+    assert result["ok"] is True, "limit 超上限应钳位而不是拒绝"
+    bad = await mcp_server._tool_read_file({"path": str(p), "limit": 0})
+    assert bad["ok"] is False
+    assert bad["errorCode"] == "INVALID_ARGUMENT"
 
 
 async def test_read_file_window_truncates_long_line(_isolated_workspace: Path) -> None:

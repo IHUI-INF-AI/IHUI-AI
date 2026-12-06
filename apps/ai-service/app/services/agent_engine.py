@@ -976,8 +976,11 @@ def _unmatched_command_decision_meta(
             render_decision_for_unmatched_command,
         )
 
-        raw = _resolve_approval_policy(dict(policies or {}), tool_name) or ""
-        policy_name = _APPROVAL_POLICY_TO_ASK.get(str(raw).strip().lower())
+        resolved = _resolve_approval_policy(dict(policies or {}), tool_name)
+        # 未配置 = 按需询问(与全仓默认档一致);显式值才做归一化,
+        # 未知值保持"未判定"而不是静默折成 on_request。
+        raw = "on-request" if resolved is None else str(resolved).strip().lower()
+        policy_name = _APPROVAL_POLICY_TO_ASK.get(raw)
         if policy_name is None:
             # 未知档位不得静默折成 on_request:那会把"没判"伪装成"按需询问"。
             # 回执只少一段策略元数据,拦截行为仍由前面的危险分类器决定。

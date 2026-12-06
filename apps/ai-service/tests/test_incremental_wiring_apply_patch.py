@@ -213,9 +213,15 @@ async def test_no_router_is_unjudged_and_named(engine_with_patch_tool, monkeypat
 
 @pytest.mark.asyncio
 async def test_gate_off_consumer_not_built(engine_with_patch_tool, monkeypatch):
-    """喂源门控 off ⇒ 事件与消费都不存在(默认态零副作用),不新建桥。"""
+    """喂源门控显式 off ⇒ 事件与消费都不存在(零副作用),不新建桥。
+
+    2026-12-05 放量第三批第五组起该开关默认 on;本用例判的是"关掉时的零副作用",
+    所以必须显式设 false —— delenv 拿到的是默认 on,判的就不是同一件事了。
+    """
     engine, _clock, calls, root = engine_with_patch_tool
     monkeypatch.delenv("ENGINE_FILE_WATCHER_ENABLED", raising=False)
+    assert ae._engine_file_watcher_enabled_from_env() is True, "默认档已放量为 on"
+    monkeypatch.setenv("ENGINE_FILE_WATCHER_ENABLED", "false")
     assert ae._engine_file_watcher_enabled_from_env() is False
 
     outcome = await engine.pump_incremental_index(str(root))

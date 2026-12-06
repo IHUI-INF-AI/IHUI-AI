@@ -404,6 +404,10 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 2026-12-01 自建号池反代(本机 8812 网关 /v1):缺这条则 _model_to_provider_code
     # 落到默认 'openai',provider 判定错乱(日志里 provider=unknown、降级判定全失效、
     # 埋点也记不到真实来源)。
+    # 2026-12-06 恢复:裸 `ihui/` 前缀(号池对外模型名 ihui/glm-5.3 等)曾被
+    # 03671b692 补进本表,又在 06a863a74 的整表覆盖里被抹掉 —— 缺它则落默认
+    # 'openai',provider 判定/降级/埋点全部错位。
+    "ihui/": "ihui_relay",
     "ihui_relay/": "ihui_relay",
     "qwen": "qwen",
     "qwen-": "qwen",
@@ -2942,6 +2946,11 @@ class LLMGateway:
             # 项目自有中转站(账号池):模型串保持 workbuddy/ 前缀,由中转站路由到账号池
             cfg = settings.get_provider_config("workbuddy_relay")
             return cfg.api_key, cfg.api_base, f"openai/{model}"
+        if m.startswith("ihui/"):
+            # 号池对外模型名 `ihui/<真实模型>`(2026-12-01 起):网关按 model 字段精确
+            # 匹配渠道行,**保留**完整串下发(与 ihui_relay/ 去前缀形态相反,别合并)。
+            cfg = settings.get_provider_config("ihui_relay")
+            return cfg.api_key, cfg.api_base, f"openai/{model}"
         if m.startswith("ihui_relay/"):
             # 本机号池反代(2026-12-01 立):`ihui_relay/<真实模型名>` → 去掉前缀发给
             # 本机 API 网关的 /v1(client/model 按 model_id 精确查号池渠道)。
@@ -3197,7 +3206,7 @@ class LLMGateway:
         """可选 token 压缩步骤:trim_messages 之后、litellm.acompletion 之前。
 
         启用条件(全部满足):
-        1. settings.token_compaction_enabled == True(默认 False,getattr 安全读取)
+        1. settings.token_compaction_enabled == True(默认 True,getattr 安全读取;显式 false 即回滚)
         2. messages 总 token 数 > settings.token_compaction_min_tokens(默认 2000)
         3. 非 stub 模式(stub 模式返回模拟响应,无需压缩)
         4. 不含 tools 参数(function calling 对消息结构敏感,压缩可能破坏 tool_calls)
@@ -5770,8 +5779,12 @@ class FallbackRouter:
         candidates: list[str] = [
             str(p) for p in config.get("fallbacks", []) if isinstance(p, str)
         ]
+        # 2026-12-06 修:额度耗尽分支**不接**默认链 —— 欠费时「同模型换厂商」才是第一优先
+        # (能力不变),出厂默认链是「没有专有链」的兜底;抢在额度通道前面等于把模型换掉,
+        # 与批次 60 钉住的顺序(同名其他通道 > 同族替代 > 报错)冲突。
+        quota_hit = is_quota_exhaustion_error(primary_error)
         # 2026-12-04 立:专有链为空时接出厂默认链(排除 primary 自身)。
-        if not candidates and self._default_fallbacks:
+        if not candidates and self._default_fallbacks and not quota_hit:
             candidates = [m for m in self._default_fallbacks if m != primary]
             logger.info(
                 "[fallback-default] %s 无专有链,启用出厂默认候选=%s", primary, candidates
@@ -5799,7 +5812,7 @@ class FallbackRouter:
         # 延迟导入避免循环(llm_gateway ↔ model_availability)
         from ..services.model_availability import model_availability
 
-        quota_hit = is_quota_exhaustion_error(primary_error)
+        # quota_hit 已在接默认链之前算过(默认链要用它决定接不接),这里不重复判定。
         blocked_providers: set[str] = set()
         primary_provider = ""
         if quota_hit:

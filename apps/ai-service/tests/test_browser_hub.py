@@ -393,6 +393,16 @@ def test_find_chromium_system_fallback(monkeypatch, tmp_path):
     edge = tmp_path / "Microsoft" / "Edge" / "Application" / "msedge.exe"
     edge.parent.mkdir(parents=True)
     edge.write_text("x")
+    # 本机开发环境可能设了 PLAYWRIGHT_BROWSERS_PATH(真装了 Chromium),
+    # 那条腿优先级最高会先命中 —— 本用例判的是"系统浏览器回落",先摘掉它。
+    monkeypatch.delenv("PLAYWRIGHT_BROWSERS_PATH", raising=False)
+    # 用户目录下的 ms-playwright 同样是高优先腿:把 home 指到空目录,
+    # 才能真走到 _SYSTEM_BROWSER_CANDIDATES 循环。
+    import pathlib
+
+    monkeypatch.setattr(
+        pathlib.Path, "home", classmethod(lambda cls: tmp_path / "nohome")
+    )
     monkeypatch.setenv("PROGRAMFILES", str(tmp_path))
     monkeypatch.setattr(
         bh,

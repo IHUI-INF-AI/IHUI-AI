@@ -44,7 +44,9 @@ class _FakeApi:
             patch.object(indexer, "_generate_embeddings_batch", new=AsyncMock(side_effect=self._embed)),
         ]
 
-    async def _write(self, repo_id, chunks, api_token=None, internal_user_id=None):
+    async def _write(
+        self, repo_id, chunks, api_token=None, internal_user_id=None, *, root=None
+    ):
         for fp in {c.file_path for c in chunks}:
             self.store.pop(fp, None)
         for c in chunks:
@@ -116,7 +118,7 @@ async def test_incremental_hits_equal_full_rescan(tmp_path):
         await indexer.index_repository(str(root), repo_id=REPO_ID)  # 冷启动(全量)
         baseline_store = copy.deepcopy(fake.store)
         baseline_snap = snap_path.read_bytes()
-        _churn_disk(root)
+        await _churn_disk(root)
 
         res_full = await indexer.index_repository(str(root), repo_id=REPO_ID)
         rows_full = fake.rows()

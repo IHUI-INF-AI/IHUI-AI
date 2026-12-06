@@ -6288,6 +6288,36 @@ class AgentLoopV2:
         except Exception as e:
             logger.warning("budget_governor.record_usage 失败(降级,不阻塞): %s", e)
 
+    async def _emit_interrupt_hook(
+        self,
+        reason: str,
+        iteration: int,
+        messages: list[dict[str, Any]],
+    ) -> None:
+        """取消/暂停时向 INTERRUPT 生命周期钩子递现场(2026-12-06 接线)。
+
+        `_KIND_BY_EVENT["interrupt"]` 早在 command_hooks 里登记了映射,但循环
+        从未发射过 —— 外部注册的 INTERRUPT 钩子等于死配置。钩子是旁路观测,
+        自身失败绝不阻塞取消/暂停。
+        """
+        runtime = getattr(self, "_hook_runtime", None)
+        if runtime is None:
+            return
+        from ..core.hook_runtime import HookKind as _InterruptKind
+
+        try:
+            await runtime.run(
+                _InterruptKind.INTERRUPT,
+                {
+                    "reason": reason,
+                    "iteration": iteration,
+                    "has_messages": bool(messages),
+                    "session_id": self._session_id,
+                },
+            )
+        except Exception as exc:  # noqa: BLE001 —— 观测面不得挡住用户意图
+            logger.warning("interrupt hook 执行失败(不阻塞取消): %s", exc)
+
     async def _run_loop(
         self,
         messages: list[dict[str, Any]],
@@ -6320,6 +6350,7 @@ class AgentLoopV2:
                 checkpoint_id = await self._save_checkpoint_safe(
                     iteration=i - 1, messages=messages, status="cancelled",
                 )
+                await self._emit_interrupt_hook("user_cancel", i, messages)
                 return AgentLoopResult(
                     compaction_events=self._compaction_events,
                     success=False,
@@ -7178,6 +7209,11 @@ class AgentLoopV2:
                 checkpoint_id = await self._save_checkpoint_safe(
                     iteration=i - 1, messages=messages, status=reason,
                     metadata=self._resume_interrupted_metadata(),
+                )
+                await self._emit_interrupt_hook(
+                    "user_cancel" if reason == "cancelled" else "user_pause",
+                    i,
+                    messages,
                 )
                 return AgentLoopResult(
                     compaction_events=self._compaction_events,
