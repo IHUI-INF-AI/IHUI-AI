@@ -258,6 +258,11 @@ testpaths = ["tests"]
 # 场景(find_project_root 向上找 .git / git baseline / 文档根越界)会撞上
 # 真实 .git 全部翻车(RUN5 7 个回归实证)。每次运行被 pytest 清空,
 # G:\.pytest_tmp 为专用目录,勿存其他内容。
+# 2026-12-06 立:Windows 上没有 SIGALRM,pytest-timeout 的默认方法由
+# HAVE_SIGALRM=hasattr(signal,"SIGALRM") 自动落到 thread,所以下面这行不写
+# --timeout-method 是**正确**的。千万不要为了"写明白"再补 --timeout-method=signal:
+# 它会绕过平台分支,每个用例开始就 AttributeError: module 'signal' has no
+# attribute 'SIGALRM',整轮 INTERNALERROR、一条用例都跑不到(同日实测)。
 addopts = "--capture=sys -n auto --dist loadfile --basetemp=../../../DevEnv/Temp/pytest_tmp --timeout=180"
 # 2026-09-02 立:真网集成测试标记(语雀/飞书等 Connector 真通验证,CI 默认不跑)
 markers = [

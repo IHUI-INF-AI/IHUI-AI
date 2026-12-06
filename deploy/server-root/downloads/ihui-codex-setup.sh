@@ -50,8 +50,12 @@ if command -v codex >/dev/null 2>&1; then
   echo "✔ 已安装：$(codex --version 2>/dev/null || echo codex)"
 else
   npm install -g @openai/codex || {
-    echo "✘ 安装失败。若提示权限不足，可尝试：sudo npm install -g @openai/codex"
-    exit 1
+    # 国内网络 npm 官方源常超时:自动切国内镜像重试一次(2026-12-06)
+    echo "  → 官方源安装未成功，切换国内镜像重试…"
+    npm install -g @openai/codex --registry=https://registry.npmmirror.com || {
+      echo "✘ 安装失败。若提示权限不足，可尝试：sudo npm install -g @openai/codex"
+      exit 1
+    }
   }
   echo "✔ 安装完成"
 fi
@@ -59,6 +63,11 @@ echo
 
 printf '%s\n' "第 4 步：写入配置"
 mkdir -p "$HOME/.codex"
+if [ -f "$HOME/.codex/config.toml" ] && ! grep -q '由一键脚本生成' "$HOME/.codex/config.toml" 2>/dev/null; then
+  # 已有非本脚本生成的配置:先备份再写,不让用户丢自己的设置(2026-12-06)
+  cp -f "$HOME/.codex/config.toml" "$HOME/.codex/config.toml.bak"
+  echo "  → 检测到已有配置文件，已备份为 config.toml.bak"
+fi
 cat > "$HOME/.codex/config.toml" <<'EOF'
 # 智汇AI 网关 · Codex 配置（由一键脚本生成）
 # 默认模型；切换：codex --model <模型名>，全部可用模型见 https://www.aizhs.top/v1/models
@@ -107,6 +116,10 @@ if printf '\n' | codex exec --skip-git-repo-check --config project_doc_max_bytes
   echo "查看平台全部可用模型（把凭证换成你自己的）："
   echo "  curl https://www.aizhs.top/v1/models -H \"Authorization: Bearer <完整接入凭证>\""
 else
-  echo "✘ 接入验证失败。请检查网络后重试；若仍失败，把本窗口截图发给客服。"
+  echo "⚠ 配置已写入，但验证调用没有拿到预期回复。"
+  echo "常见原因：网络波动 / 模型额度临时紧张 / 本机装有很旧的 Codex 版本。"
+  echo "你可以："
+  echo "  1) 运行  npm i -g @openai/codex@latest  升级到最新版后，重新运行本脚本"
+  echo "  2) 或稍后重开终端运行 codex 试一下；若持续失败，把本窗口截图发给客服。"
   exit 1
 fi

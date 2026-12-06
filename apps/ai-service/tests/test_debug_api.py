@@ -45,6 +45,9 @@ def _isolate_vector_memory(monkeypatch: pytest.MonkeyPatch):
     from app.services.vector_memory import vector_memory
 
     monkeypatch.setattr(settings, "jwt_secret", "")
+    # 调试面默认关闭(2026-10-29 P0 加固,未设开关时整面 404)。本文件是端点功能测试,
+    # 必须在开启态下跑;关闭态与"只认显式真值"由 test_debug_hardening.py 钉住。
+    monkeypatch.setenv("IHUI_DEBUG_ENABLED", "1")
     vector_memory._use_redis = False
     vector_memory._redis = None
     vector_memory._entries.clear()

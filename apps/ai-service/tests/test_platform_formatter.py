@@ -116,11 +116,12 @@ class TestFormatForPlatformEntry:
         assert isinstance(result, str)
 
     def test_supported_platforms_returns_list(self):
-        """supported_platforms() 返回非空 list[str],至少 38 个平台。"""
+        """supported_platforms() 返回非空 list[str],且不含已下线的 Medium/WordPress。"""
         platforms = supported_platforms()
         assert isinstance(platforms, list)
-        assert len(platforms) >= 38
+        assert len(platforms) >= 30
         assert all(isinstance(p, str) for p in platforms)
+        assert "medium" not in platforms and "wordpress" not in platforms
 
 
 # =============================================================================

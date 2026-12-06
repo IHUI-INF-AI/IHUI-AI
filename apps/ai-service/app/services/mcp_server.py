@@ -11349,12 +11349,18 @@ from ..tools.hr_ops_tools import (  # noqa: E402
 
 # 人事部自助/算薪描述常量(2026-11-21 实装):文案单源在 hr_tools
 from ..tools.hr_tools import (  # noqa: E402
+    HR_IMPORT_OPS_DESCRIPTION,
     HR_INSURANCE_READINESS_DESCRIPTION,
     HR_MY_ATTENDANCE_DESCRIPTION,
     HR_MY_LEAVES_DESCRIPTION,
     HR_MY_PAYROLL_DESCRIPTION,
     HR_MY_PAYROLL_PERIODS_DESCRIPTION,
+    HR_ORG_OPS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
+    HR_SETTLE_OPS_DESCRIPTION,
+    hr_import_ops as _hr_import_ops,
+    hr_org_ops as _hr_org_ops,
+    hr_settle_ops as _hr_settle_ops,
 )
 
 # 人事部→财务部交割描述常量(2026-11-13 立):文案单源在 payroll_handoff_tools
@@ -18127,6 +18133,85 @@ _TOOLS: list[MCPTool] = [
             "additionalProperties": False,
         },
     ),
+    # ------------------------------------------------------------------
+    # 人事部运维三枚(2026-12-06 接线):实现与描述常量早在 app/tools/hr_tools.py,
+    # PACKS["business"] 与 contracts.py 也一直登记着名字,但从未进入本注册表 ——
+    # 总管按 tool_pack 清单调 hr_import_ops / hr_org_ops / hr_settle_ops 一律找不到
+    # 工具(契约有、实现有、注册表没有的死链)。三枚都是写面,权限键分别是
+    # hr.org.write / hr.import.write / hr.settle.write,由 contracts 的审批矩阵兜底。
+    # ------------------------------------------------------------------
+    MCPTool(
+        name="hr_org_ops",
+        description=HR_ORG_OPS_DESCRIPTION,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "department.list",
+                        "department.create",
+                        "employee.list",
+                        "employee.create",
+                    ],
+                    "description": "部门/员工主数据动作;list 只读,create 改组织架构(需审批)",
+                },
+                "payload": {
+                    "type": "object",
+                    "description": "动作参数(create 时携带部门/员工字段)",
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        name="hr_import_ops",
+        description=HR_IMPORT_OPS_DESCRIPTION,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "batch.upload",
+                        "batch.list",
+                        "batch.detail",
+                        "row.resolve",
+                        "batch.confirm",
+                        "batch.discard",
+                    ],
+                    "description": "考勤/请假/加班/外出表导入批次动作;confirm/discard 改数据且需审批",
+                },
+                "payload": {
+                    "type": "object",
+                    "description": "动作参数(上传行、批次号、行级处置等)",
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        name="hr_settle_ops",
+        description=HR_SETTLE_OPS_DESCRIPTION,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["daily.generate", "monthly.generate", "monthly.list"],
+                    "description": "日结/月结动作;generate 会写月度考勤汇总(需审批)",
+                },
+                "payload": {
+                    "type": "object",
+                    "description": "动作参数(periodMonth 等,YYYY-MM)",
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
     MCPTool(
         # 社保配置体检(2026-11-21):算薪前先查"当年+参保地"配置齐不齐。
         # 算薪在配置缺失/不完整时会直接 400 拒绝,这枚工具让 AI 能提前把原因讲清。
@@ -20261,6 +20346,10 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "hr_my_attendance": _hr_my_attendance,
     "hr_my_leaves": _hr_my_leaves,
     "hr_payroll_calc": _hr_payroll_calc,
+    # 人事部运维三枚(2026-12-06 接线):此前只在 PACKS/contracts 里登记了名字
+    "hr_org_ops": _hr_org_ops,
+    "hr_import_ops": _hr_import_ops,
+    "hr_settle_ops": _hr_settle_ops,
     "hr_insurance_readiness": _hr_insurance_readiness,
     # 动作型财务/人事工具(2026-11-23 立):持久化账套、税务申报、人事生命周期、发薪闭环
     "finance_ledger_ops": _finance_ledger_ops,
@@ -21129,4 +21218,173 @@ def _install_master_tools() -> None:
 
 
 _install_master_tools()
+
+
+# =============================================================================
+# 媒体批处理三枚接线(2026-12-06 立)
+# =============================================================================
+# 事实:app/services/media_skills.py 里的三枚真实能力(batch_images / edit_video /
+# add_subtitles —— 只走本机 PIL + ffmpeg,不调用生成模型,逐文件回尺寸/字节/命令
+# 回执)早就写完,但**全仓没有任何模块 import 它** ⇒ 对话面永远调不到"批量图片、
+# 视频片头、字幕压制"这三件事。tests/test_media_skills.py::
+# test_media_tools_registered_with_handlers 钉的就是这条死链(实现有、注册表没有)。
+# 接法沿用总管四工具的增量模式(_TOOLS.append + _TOOL_HANDLERS + deferred schema),
+# 放在模块末尾,避免与 media_skills 对 mcp_server 的潜在反向依赖成环。
+def _install_media_skills() -> None:
+    from pathlib import Path as _Path
+
+    from .media_skills import add_subtitles as _add_subtitles
+    from .media_skills import batch_images as _batch_images
+    from .media_skills import edit_video as _edit_video
+
+    def _bad(tool: str, message: str) -> dict[str, Any]:
+        return {"ok": False, "tool": tool,
+                "error": {"code": "BAD_ARGS", "message": message}}
+
+    def _fail(tool: str, exc: Exception) -> dict[str, Any]:
+        return {"ok": False, "tool": tool,
+                "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    async def _run_image_batch(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "image_batch"
+        src = str(arguments.get("input_dir") or "").strip()
+        dst = str(arguments.get("output_dir") or "").strip()
+        if not src or not dst:
+            return _bad(tool, "input_dir 与 output_dir 均必填")
+        try:
+            return _batch_images(
+                _Path(src),
+                _Path(dst),
+                width=int(arguments.get("width") or 1200),
+                height=int(arguments.get("height") or 1200),
+                watermark_text=str(arguments.get("watermark_text") or ""),
+                watermark_opacity=float(arguments.get("watermark_opacity") or 0.18),
+                watermark_position=str(arguments.get("watermark_position") or "bottom-right"),
+                output_format=str(arguments.get("output_format") or "PNG"),
+                max_images=int(arguments.get("max_images") or 200),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    async def _run_video_edit(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "video_edit"
+        src = str(arguments.get("input_video") or "").strip()
+        dst = str(arguments.get("output_video") or "").strip()
+        if not src or not dst:
+            return _bad(tool, "input_video 与 output_video 均必填")
+        intro = str(arguments.get("intro_image") or "").strip()
+        cover = str(arguments.get("cover_image") or "").strip()
+        try:
+            return _edit_video(
+                _Path(src),
+                _Path(dst),
+                intro_image=_Path(intro) if intro else None,
+                intro_seconds=float(arguments.get("intro_seconds") or 3.0),
+                cover_image=_Path(cover) if cover else None,
+                width=int(arguments.get("width") or 1920),
+                height=int(arguments.get("height") or 1080),
+                fps=int(arguments.get("fps") or 30),
+                keep_audio=bool(arguments.get("keep_audio", True)),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    async def _run_subtitle_add(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "subtitle_add"
+        src = str(arguments.get("input_video") or "").strip()
+        sub = str(arguments.get("subtitle_path") or "").strip()
+        dst = str(arguments.get("output_video") or "").strip()
+        if not src or not sub or not dst:
+            return _bad(tool, "input_video / subtitle_path / output_video 均必填")
+        try:
+            return _add_subtitles(
+                _Path(src),
+                _Path(sub),
+                _Path(dst),
+                font_size=int(arguments.get("font_size") or 44),
+                font_name=str(arguments.get("font_name") or "Microsoft YaHei"),
+                margin_v=int(arguments.get("margin_v") or 48),
+                primary_color=str(arguments.get("primary_color") or "&H00FFFFFF"),
+                outline_color=str(arguments.get("outline_color") or "&H00000000"),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    entries = (
+        (
+            "image_batch",
+            "批量图片处理:等比缩放/补白到统一画布 + 半透明水印,原图不动。"
+            "只处理本机目录里的真实图片(png/jpg/jpeg/webp/bmp),返回逐文件尺寸与字节数。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_dir": {"type": "string", "description": "输入图片目录(必填)"},
+                    "output_dir": {"type": "string", "description": "输出目录(必填,不得位于输入目录内)"},
+                    "width": {"type": "integer", "description": "画布宽 1~8192,默认 1200"},
+                    "height": {"type": "integer", "description": "画布高 1~8192,默认 1200"},
+                    "watermark_text": {"type": "string", "description": "水印文字,留空则不加"},
+                    "watermark_opacity": {"type": "number", "description": "水印透明度 0~1,默认 0.18"},
+                    "watermark_position": {"type": "string", "description": "水印位置,默认 bottom-right"},
+                    "output_format": {"type": "string", "description": "输出格式,默认 PNG"},
+                    "max_images": {"type": "integer", "description": "最多处理张数,默认 200"},
+                },
+                "required": ["input_dir", "output_dir"],
+                "additionalProperties": False,
+            },
+            _run_image_batch,
+        ),
+        (
+            "video_edit",
+            "视频剪辑:给现有视频加图片片头、统一到指定分辨率、保留原音轨,可选附加封面。"
+            "只处理本机真实视频文件,输出必须 .mp4,返回 ffmpeg 命令回执。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_video": {"type": "string", "description": "输入视频路径(必填)"},
+                    "output_video": {"type": "string", "description": "输出 .mp4 路径(必填)"},
+                    "intro_image": {"type": "string", "description": "片头图片路径(可选)"},
+                    "intro_seconds": {"type": "number", "description": "片头时长 0~15 秒,默认 3"},
+                    "cover_image": {"type": "string", "description": "封面图路径(可选)"},
+                    "width": {"type": "integer", "description": "输出宽,默认 1920"},
+                    "height": {"type": "integer", "description": "输出高,默认 1080"},
+                    "fps": {"type": "integer", "description": "帧率,默认 30"},
+                    "keep_audio": {"type": "boolean", "description": "是否保留原音轨,默认 true"},
+                },
+                "required": ["input_video", "output_video"],
+                "additionalProperties": False,
+            },
+            _run_video_edit,
+        ),
+        (
+            "subtitle_add",
+            "字幕压制:把 .srt/.ass/.vtt 字幕烧录进视频并保留原音轨,输出 .mp4。"
+            "字幕文件只在临时目录用 ASCII 名,规避 ffmpeg 滤镜路径转义。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_video": {"type": "string", "description": "输入视频路径(必填)"},
+                    "subtitle_path": {"type": "string", "description": "字幕文件 .srt/.ass/.vtt(必填)"},
+                    "output_video": {"type": "string", "description": "输出 .mp4 路径(必填)"},
+                    "font_size": {"type": "integer", "description": "字号,默认 44"},
+                    "font_name": {"type": "string", "description": "字体名,默认 Microsoft YaHei"},
+                    "margin_v": {"type": "integer", "description": "底部边距,默认 48"},
+                    "primary_color": {"type": "string", "description": "字色(ASS 色值),默认 &H00FFFFFF"},
+                    "outline_color": {"type": "string", "description": "描边色(ASS 色值),默认 &H00000000"},
+                },
+                "required": ["input_video", "subtitle_path", "output_video"],
+                "additionalProperties": False,
+            },
+            _run_subtitle_add,
+        ),
+    )
+    for name, desc, schema, handler in entries:
+        if name in _TOOL_HANDLERS:
+            continue
+        tool = MCPTool(name=name, description=desc, input_schema=schema)
+        _TOOLS.append(tool)
+        _TOOL_HANDLERS[name] = handler
+        _register_deferred_schema(tool)
+
+
+_install_media_skills()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

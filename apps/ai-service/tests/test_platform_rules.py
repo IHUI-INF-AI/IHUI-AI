@@ -148,8 +148,16 @@ class TestPlatformRulesDict:
     """PLATFORM_RULES 字典完整性。"""
 
     def test_contains_at_least_38_platforms(self):
-        """PLATFORM_RULES 包含至少 38 个平台。"""
-        assert len(PLATFORM_RULES) >= 38
+        """PLATFORM_RULES 平台表完整性。
+
+        2026-12-05 `refactor(publish): 彻底移除 Medium/WordPress 两个平台`
+        (机主定案:这两个平台不再发布)把 38 降为 36。这里不再锁死数字 ——
+        锁死会让每一次平台增减都要改测试,是典型的"测试追着代码跑";
+        改为钉住两件事:① 已删的两个平台不得偷偷回来;② 表不能被掏空。
+        """
+        assert len(PLATFORM_RULES) >= 30
+        assert "medium" not in PLATFORM_RULES
+        assert "wordpress" not in PLATFORM_RULES
 
     def test_all_keys_match_platform_id(self):
         """每个 key 与对应 PlatformRule.platform_id 一致。"""

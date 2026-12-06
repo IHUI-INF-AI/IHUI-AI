@@ -81,18 +81,19 @@ describe('主 Tab 悬浮顶栏取样', () => {
     expect(plaza).toMatch(/paddingTop: contentTopPadding/)
   })
 
-  it('Android 17 QPR 平台自带 backdrop 时,无取样源也启用原生玻璃', () => {
-    const nativeGlass = read('src/theme/native-glass.ts')
-    expect(nativeGlass).toMatch(/hasAndroidPlatformBackdrop\(\): boolean/)
-    expect(nativeGlass).toMatch(
-      /platformBackdropFromInfo\(loadAndroidGlassModule\(\)\?\.getBackdropInfo\(\)\)/,
-    )
-    expect(nativeGlass).toMatch(/return !!info\?\.supported/)
-
+  it('二级页无页面取样源时,共用 NavChrome 的本地环境取样层', () => {
     const nav = read('src/components/NavChrome.tsx')
-    expect(nav).toMatch(/hasAndroidPlatformBackdrop/)
-    expect(nav).toMatch(/!!backdropSource \|\| hasAndroidPlatformBackdrop\(\)/)
-    expect(nav).toMatch(/backdropSource=\{backdropSource\}/)
+    expect(nav).toMatch(/const nativeGlass = target === 'ios' \|\| target === 'android'/)
+    expect(nav).toMatch(/ihui-nav-ambient-/)
+    expect(nav).toMatch(/GlassBackdropSource/)
+    expect(nav).toMatch(/<NavGlassAmbient \/>/)
+    expect(nav).toMatch(
+      /backdropSource=\{\s*backdropSource \?\? \(localAmbient && target === 'android' \?\s*ambientSource : undefined\)\s*\}/,
+    )
+    // 本地环境层只铺顶栏自身,不能退化成全屏取样源。
+    expect(nav).toMatch(/ambient: \{[\s\S]*?position: 'absolute'[\s\S]*?bottom: 0/)
+    // 老二进制 / Android 12 以下仍保留原受光层。
+    expect(nav).toMatch(/<GlassBarLighting \/>/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

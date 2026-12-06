@@ -14,8 +14,14 @@
 
 ## 验证证据
 
-- 6 个玻璃测试文件（`nav-glass-overlay`、`native-glass-wiring`、`nav-chrome-route-parity`、`glass-bar-surface`、`tab-bar-blur-target-coverage`、`native-glass-platform`）→ 24 passed
+- 7 个玻璃/明文测试文件（`nav-glass-overlay`、`native-glass-wiring`、`nav-chrome-route-parity`、`glass-bar-surface`、`tab-bar-blur-target-coverage`、`native-glass-platform`、`debug-cleartext-config`）→ 27 passed（2026-12-06 03:55 现跑）
 - 定向 `tsc --noEmit` → 本次改动文件 0 错误；仓库既有图片模块声明缺失、`@ihui/shared/icons` 缺失不在本次范围
+- 69 个 `NavChrome` 入口 / 66 个屏的二级页边界（2026-12-06）：主 Tab 继续用页面级 `BlurTargetView` 取样；其余没有页面取样源的页头，由 `NavChrome` 自动创建**与玻璃同尺寸**的本地 `GlassBackdropSource`，不新增全屏 RenderNode。`NavGlassAmbient` 只铺顶栏自身，品牌朱砂/山青收在左右上角（半径 0.42/0.36），中间保持页面底色，另加左右边缘受光带；`blurRadius=8`
+- Android 16 真机（`24018RPACC`，SDK 36.0）设置二级页：
+  - `android16-settings.png`（旧版）：顶栏左端 `#514846`、右端 `#333634`，偏棕的高饱和红绿渐变
+  - `android16-settings-corner2.png`（本次）：左端 `#525557`、右端 `#35393C`，中性冷灰玻璃，左右上角仅剩极轻品牌色边
+  - `android16-settings-light3.png`（本次浅色）：顶栏 `#FFFFFF` 半透明白玻璃，四角圆角、下投影和上缘受光可见
+  - 三张图同为 3048×2032；本次截图由一次性 `expo export:embed` 产物经 `adb reverse` 静态服务加载，未走 Metro watch（本工作区 `metro-file-map` 的 240s watch 启动上限被超大 `.pnpm` 目录超时，属本机环境问题，不影响打包产物）
 - Android 17 真机（`2604FRK1EC`，`ro.build.version.sdk_full=37.0`）→ `android17-final10.png`：顶栏 clear 透出轮播图，底栏 0.32 tint + 14px 模糊后图标可读
 - Android 16 真机（`2411DRN47C`，SDK 36.0）→ 现有 debug APK 报 `Unable to load script`，Metro 与 `adb reverse` 均正常但应用未发起 bundle 请求；本项未判定
 - Android 16 debug 明文根因 → main 的 `network_security_config.xml` 写了 `cleartextTrafficPermitted="false"`，它的优先级高于 debug 清单的 `usesCleartextTraffic="true"`，Metro 的 HTTP 被系统拦掉。已新增 debug 源集同名资源覆盖（插件 `withDebugNetworkSecurityConfig.cjs`），合并后的 `merged_res/debug` 已证 `cleartextTrafficPermitted=true`；`pm clear` 冷启动后设备出现 Metro `Bundling 81%` 进度条，证明 HTTP 已放行。完整首屏仍受并发 `pnpm install --force` 破坏 node_modules（`lucide-react-native`、`react-native-css-interop` 文件被裁剪）影响，本项未判定
@@ -31,5 +37,5 @@
 - Android 17 QPR（SDK 37.2）真机或云真机视觉验收
 - iOS 26 模拟器或真机截图验收（编译、打包与 IPA 发布已由 run 47510061453 证明）
 - Android 16 debug 明文运行时复验（HTTP 已放行并有 Metro 打包进度证据；node_modules 被并发 `pnpm --force` 破坏，首屏待依赖完整后复验）
-- 69 个二级页保持现有受光层兜底，不逐屏改全屏取样源
+- Android 16 二级页已从“只做主 Tab”推进到共享 `NavChrome` 全量覆盖（69 个入口 / 66 个屏）；后续若要进一步接近 Glisse 的“背景真实折射”，需要逐屏把正文滚动进页头后方，属于布局级改造，不再作为本次范围
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

@@ -79,10 +79,22 @@ export default function ManualDeveloperAccessPage() {
             安装 Node.js（缺则自动装）→ 安装 Codex → 写入配置 → 保存凭证 → 真实调用验证。
           </p>
           <div className="space-y-2">
-            <div className="text-label font-medium">Windows（PowerShell）</div>
+            <div className="text-label font-medium">方式 A · 一行命令（Windows PowerShell）</div>
             <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
               <code>{PS1_CMD}</code>
             </pre>
+            <div className="text-label font-medium">方式 B · 完全不懂命令？下载双击安装包（Windows）</div>
+            <p className="text-label text-muted-foreground">
+              下载后双击运行，按提示粘贴凭证即可，全程不用敲任何命令：
+              <a
+                href="/downloads/ihui-codex-setup.cmd"
+                className="ml-1 font-medium text-primary underline underline-offset-2"
+                download
+              >
+                下载 ihui-codex-setup.cmd
+              </a>
+              （若系统提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」即可）
+            </p>
             <div className="text-label font-medium">macOS / Linux（终端）</div>
             <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
               <code>{SH_CMD}</code>

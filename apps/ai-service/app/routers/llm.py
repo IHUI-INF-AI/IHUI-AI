@@ -1469,6 +1469,14 @@ _TOOL_DANGER_LEVELS: dict[str, str] = {
     "announce_update": "high",
     "carousel_create": "high",
     "carousel_update": "high",
+    # 飞书写操作(2026-12-06):feishu_doc_create / feishu_sheet_write /
+    # feishu_message_send 三枚写面此前不在本表 ⇒ danger=None 直接免审批,
+    # 模型可以不经用户确认就建文档、改表格、往群里发消息。三枚都判 high:
+    # 建文档与改表改的是别人可见的共享资产,发消息不可撤回。
+    # 只读面(feishu_sheet_info / feishu_bitable_query / 搜索类)不在本表,免审批。
+    "feishu_doc_create": "high",
+    "feishu_sheet_write": "high",
+    "feishu_message_send": "high",
 }
 
 

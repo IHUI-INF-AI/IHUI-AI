@@ -98,6 +98,10 @@ describe('原生玻璃接线', () => {
     expect(nav, 'NavChrome 删掉了原兜底受光层').toMatch(/<GlassBarLighting\s*\/>/)
     expect(nav, '顶栏原生玻璃没用 CLEAR 材质').toMatch(/variant="clear"/)
     expect(nav, '顶栏 CLEAR 又叠了 tint,通透感会丢').not.toMatch(/tintColor=\{/)
+    expect(nav, '二级页没有本地环境取样层').toMatch(/<NavGlassAmbient \/>/)
+    expect(nav, '二级页环境层没有接到 Android GlassBackdropSource').toMatch(
+      /<GlassBackdropSource[\s\S]*?name=\{ambientSource\}/,
+    )
 
     const surface = read('src/components/NativeGlassSurface.tsx')
     expect(surface).toMatch(/target === 'ios'[\s\S]*?loadIosGlassModule\(\)\?\.GlassView/)
