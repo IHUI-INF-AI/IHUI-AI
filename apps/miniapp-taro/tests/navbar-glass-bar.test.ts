@@ -66,8 +66,13 @@ describe('顶栏悬浮玻璃条(小程序 / RN 同一条垂直边线)', () => {
     expect(flat).not.toContain('relativeflexw-fullitems-centerjustify-center')
   })
 
-  it('RN:NavChrome 左右留边取同一枚 tab-bar-spec 档', () => {
-    expect(squash(RN_CHROME)).toContain('marginHorizontal:TAB_BAR_MARGIN_H_PX')
+  it('RN:NavChrome 左右留边取同一枚共享玻璃壳内距(与 tab-bar-spec 同值)', () => {
+    expect(squash(RN_CHROME)).toContain('marginHorizontal:GLASS_HEADER_INSET_PX')
+    const glassHeader = readFileSync(
+      join(ROOT, 'packages/app/src/components/GlassHeader.tsx'),
+      'utf8',
+    )
+    expect(glassHeader).toContain(`export const GLASS_HEADER_INSET_PX = ${TAB_BAR_MARGIN_H}`)
   })
 
   it('反向:留边改裸数字 / 容器退回横排,判据必须红', () => {

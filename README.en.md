@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 🐞 Fix:清零全量测试红项并补齐共享替身出口 (96d095f09eb)
 - 🐞 Fix:清零 main 剩余红项（web/API/rn-app） (f086feb6720)
 - 🐞 Fix:清掉 gate-analyse 的裸色/对比度/读屏/文字盒红 (87389ff2b71)
 - 🔧 Chore/Other:共享包替身补 GlassHeaderSurface (dca911f38fc)

@@ -346,10 +346,13 @@ describe('W7 消费侧棘轮:除契约判定出口,任何 src 文件不得自行
   it('逐文件 worktree ≤ HEAD(锚点 = 该文件 HEAD 自身读数;只拦"把就地问人抄回来")', () => {
     const offenders: string[] = []
     const remaining: string[] = []
-    for (const f of allFiles) {
-      if (f.relCli === GATE_REL || f.relCli === CONTRACT_EXIT_REL) continue
+    const probe = allFiles.filter((f) => f.relCli !== GATE_REL && f.relCli !== CONTRACT_EXIT_REL)
+    // 与 W1 同一提速:一次 cat-file --batch 取齐 HEAD 面,不再逐文件 spawn `git show`
+    // (Windows 上数百次进程 spawn 会顶穿 180s,CI 单跑实测 20 分钟)。
+    const heads = readHeadBlobs(probe.map((f) => f.rel))
+    for (const f of probe) {
       const work = countConsumerReads(readFileSync(f.abs, 'utf-8'))
-      const head = countConsumerReads(headOf(f.rel))
+      const head = countConsumerReads(heads.get(f.rel) ?? '')
       if (work > 0) remaining.push(`${f.relCli}=${work}`)
       if (work > head) {
         offenders.push(

@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 🐞 修正:清零全量测试红项并补齐共享替身出口 (96d095f09eb)
 - 🐞 修正:清零 main 剩余红项（web/API/rn-app） (f086feb6720)
 - 🐞 修正:清掉 gate-analyse 的裸色/对比度/读屏/文字盒红 (87389ff2b71)
 - 🔧 その他:共享包替身补 GlassHeaderSurface (dca911f38fc)
