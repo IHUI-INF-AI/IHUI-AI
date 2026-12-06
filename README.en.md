@@ -99,8 +99,15 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
-- 🐞 Fix:Codex 目录只收公开且实测通的模型,退役行不再回流 (c930dae91)
+- 📚 Docs:记录 RN 本端页头收口与 release SVG 双实例修复 (39cab37e8)
+- 🐞 Fix:收口本端页头并修复 release SVG 双实例 (1db08c3d1)
+- 🚀 Feature/Improvement:收编邀请奖励页(第 26 批) (ef97ce411)
+- 🚀 Feature/Improvement:补 AI 总管入口卡三语 README 与验收截图 (7f2e95049)
+- 🚀 Feature/Improvement:收编讲师详情 / 资讯分类 / 知识库阅读 / AI 世界收藏四页(第 25 批) (20d90017e)
+- 📚 Docs:O26 开发与生产双口径复跑均 9 passed [cross-domain] (9f423314b)
+- 🔧 Chore/Other:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (6f5a6a0f5)
 - 🐞 Fix:Codex 目录只收公开且实测通的模型,退役行不再回流 (a7d3a9e68)
+- 🐞 Fix:Codex 目录只收公开且实测通的模型,退役行不再回流 (c930dae91)
 - 🚀 Feature/Improvement:AI 首页顶部常驻「AI 总管」入口卡,首屏一键进总管 (619e4eae2)
 - 🚀 Feature/Improvement:收编学生中心三页 + 补齐 AI 生涯与我的反馈两批遗留(第 21-23 批) (6a43d41af)
 - 🔧 Chore/Other:重封 guardian-runner 清单,解开生产部署环 fail-closed (93aacce77)
