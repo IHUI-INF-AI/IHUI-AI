@@ -84,6 +84,7 @@ import {
   findUserById,
   createUser,
   updateUser,
+  isSystemAdminUser,
   revokeAllUserRefreshTokens,
   checkPhoneExists,
   checkEmailExists,
@@ -1279,6 +1280,16 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       ) {
         return reply.status(400).send(error(400, '至少提供一个要更新的字段'))
       }
+      // 2026-12-06:系统内置管理员只放行头像自助更换(数据库触发器已同步放行 avatar),
+      // 昵称/邮箱/性别/简介/生日仍完全不可变。此处在写库前显式拦截,避免落到触发器变 500。
+      if (await isSystemAdminUser(request.userId!)) {
+        const nonAvatarFields = [nickname, email, gender, bio, birthday].some(
+          (value) => value !== undefined,
+        )
+        if (nonAvatarFields) {
+          return reply.status(403).send(error(403, '系统内置管理员仅头像可修改'))
+        }
+      }
       // 安全加固(F-53):邮箱是登录凭据。本端点只做资料更新,若仅凭会话即可改绑,
       // 会形成「改邮箱 → 邮箱验证码登录」的持久接管链(临时会话/XSS 即可完成)。
       // 改绑统一收敛到 /api/auth/me:当前密码校验 + 唯一性校验 + 吊销全部 refresh token + 安全事件。
@@ -1319,10 +1330,14 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
         if (filtered.fields.nickname) nicknameSafe = filtered.fields.nickname.text
         if (filtered.fields.bio) bioSafe = filtered.fields.bio.text
       }
-      await updateUser(request.userId!, {
-        ...(nicknameSafe !== undefined ? { nickname: nicknameSafe } : {}),
-        ...(email !== undefined ? { email } : {}),
-      })
+      // 仅更新基础字段时才走 updateUser;avatar-only 场景直接走下面的扩展字段更新,
+      // 避免先单独刷新 updated_at 触发系统管理员不可变触发器。
+      if (nicknameSafe !== undefined || email !== undefined) {
+        await updateUser(request.userId!, {
+          ...(nicknameSafe !== undefined ? { nickname: nicknameSafe } : {}),
+          ...(email !== undefined ? { email } : {}),
+        })
+      }
       // 扩展字段直写 users (avatar/bio/birthday/gender)
       const { db } = await import('../db/index.js')
       const { users } = await import('@ihui/database')
