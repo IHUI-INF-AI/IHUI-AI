@@ -4,127 +4,146 @@
 
 'use client'
 
-import * as React from 'react'
 import { Loader2 } from 'lucide-react'
 import {
   Button,
-  Input,
-  Label,
   Dialog,
   DialogContent,
-  DialogHeader,
-  DialogTitle,
   DialogDescription,
   DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  Input,
 } from '@ihui/ui-react'
-import { DatePicker } from '@/components/form/DatePicker'
-import { DATE_FIELDS, FIELDS } from './helpers'
-import type { FormState, Item } from './types'
+import type { AutoAuditResult, AuthItem } from './types'
 
-interface EditProps {
-  open: boolean
-  editing: Item | null
-  form: FormState
-  setForm: React.Dispatch<React.SetStateAction<FormState>>
-  savePending: boolean
-  onSubmit: (e: React.FormEvent) => void
+interface RejectProps {
+  item: AuthItem | null
+  reason: string
+  onReasonChange: (value: string) => void
+  pending: boolean
+  onConfirm: () => void
   onClose: () => void
 }
 
-export function RealnameAuditDialog({
-  open,
-  editing,
-  form,
-  setForm,
-  savePending,
-  onSubmit,
+export function RealnameRejectDialog({
+  item,
+  reason,
+  onReasonChange,
+  pending,
+  onConfirm,
   onClose,
-}: EditProps) {
+}: RejectProps) {
   return (
     <Dialog
-      open={open}
-      onOpenChange={(o) => {
-        if (!o) onClose()
+      open={item !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose()
       }}
     >
       <DialogContent>
-        <form onSubmit={onSubmit} className="space-y-4">
-          <DialogHeader>
-            <DialogTitle>{editing ? '编辑实名信息' : '新增实名信息'}</DialogTitle>
-            <DialogDescription>{editing ? '修改实名信息' : '添加新的实名信息'}</DialogDescription>
-          </DialogHeader>
-          <div className="space-y-3">
-            {FIELDS.map((f) => (
-              <div key={f.key} className="space-y-1.5">
-                <Label>
-                  {f.label}
-                  {f.required ? ' *' : ''}
-                </Label>
-                <Input
-                  value={form[f.key]}
-                  onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-                />
-              </div>
-            ))}
-            {DATE_FIELDS.map((d) => (
-              <DatePicker
-                key={d.key}
-                label={d.label}
-                value={form[d.key]}
-                onChange={(v) => setForm({ ...form, [d.key]: v })}
-              />
-            ))}
-          </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose} disabled={savePending}>
-              取消
-            </Button>
-            <Button type="submit" disabled={savePending}>
-              {savePending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}保存
-            </Button>
-          </DialogFooter>
-        </form>
+        <DialogHeader>
+          <DialogTitle>拒绝实名认证</DialogTitle>
+          <DialogDescription>
+            将拒绝 {item?.realName || '该用户'} 的实名认证，用户可以修正后重新提交。
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-1.5">
+          <label className="text-label font-medium" htmlFor="realname-reject-reason">
+            拒绝原因
+          </label>
+          <Input
+            id="realname-reject-reason"
+            value={reason}
+            onChange={(e) => onReasonChange(e.target.value)}
+            placeholder="例如：身份证号与姓名不一致"
+            maxLength={255}
+          />
+        </div>
+        <DialogFooter>
+          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
+            取消
+          </Button>
+          <Button type="button" variant="destructive" onClick={onConfirm} disabled={pending}>
+            {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            确认拒绝
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   )
 }
 
-interface DeleteProps {
-  delId: string | null
-  onCancel: () => void
-  onConfirm: (id: string) => void
-  deletePending: boolean
+interface AutoProps {
+  open: boolean
+  pending: boolean
+  onConfirm: () => void
+  onClose: () => void
 }
 
-export function RealnameAuditDeleteDialog({
-  delId,
-  onCancel,
-  onConfirm,
-  deletePending,
-}: DeleteProps) {
+export function RealnameAutoAuditDialog({ open, pending, onConfirm, onClose }: AutoProps) {
   return (
     <Dialog
-      open={delId !== null}
-      onOpenChange={(o) => {
-        if (!o) onCancel()
+      open={open}
+      onOpenChange={(value) => {
+        if (!value) onClose()
       }}
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>确认删除</DialogTitle>
-          <DialogDescription>确定要删除该记录吗？此操作不可撤销。</DialogDescription>
+          <DialogTitle>自动审核待处理记录</DialogTitle>
+          <DialogDescription>
+            系统会逐条校验身份证号格式、出生日期和校验位；只有全部通过的记录才会被设为“已通过”，其余记录保持“审核中”并列出原因。
+          </DialogDescription>
         </DialogHeader>
         <DialogFooter>
-          <Button type="button" variant="outline" onClick={onCancel} disabled={deletePending}>
+          <Button type="button" variant="outline" onClick={onClose} disabled={pending}>
             取消
           </Button>
-          <Button
-            type="button"
-            variant="destructive"
-            disabled={deletePending}
-            onClick={() => delId && onConfirm(delId)}
-          >
-            {deletePending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}删除
+          <Button type="button" onClick={onConfirm} disabled={pending}>
+            {pending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
+            开始自动审核
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+interface ResultProps {
+  result: AutoAuditResult | null
+  onClose: () => void
+}
+
+export function RealnameAutoAuditResultDialog({ result, onClose }: ResultProps) {
+  return (
+    <Dialog
+      open={result !== null}
+      onOpenChange={(open) => {
+        if (!open) onClose()
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>自动审核完成</DialogTitle>
+          <DialogDescription>
+            共扫描 {result?.scanned ?? 0} 条，通过 {result?.approved ?? 0} 条，跳过{' '}
+            {result?.skipped ?? 0} 条。
+          </DialogDescription>
+        </DialogHeader>
+        {result && result.skippedItems.length > 0 ? (
+          <div className="max-h-64 space-y-2 overflow-y-auto rounded-lg border p-3">
+            {result.skippedItems.map((item) => (
+              <div key={item.userUuid} className="text-label">
+                <span className="font-medium">{item.realName || item.userUuid}</span>
+                <span className="ml-2 text-muted-foreground">{item.reason}</span>
+              </div>
+            ))}
+          </div>
+        ) : null}
+        <DialogFooter>
+          <Button type="button" onClick={onClose}>
+            知道了
           </Button>
         </DialogFooter>
       </DialogContent>
