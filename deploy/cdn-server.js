@@ -191,6 +191,14 @@ const MIME = {
   '.ico': 'image/x-icon',
   '.apng': 'image/apng',
   '.apk': 'application/vnd.android.package-archive',
+  // 2026-12-06: 之前缺这几项,`.html`/`.webm` 全落 application/octet-stream ⇒
+  // 浏览器打开 /downloads/connect.html 直接触发下载而不是渲染,落地页等于打不开
+  '.html': 'text/html; charset=utf-8',
+  '.htm': 'text/html; charset=utf-8',
+  '.webm': 'video/webm',
+  '.mp4': 'video/mp4',
+  '.txt': 'text/plain; charset=utf-8',
+  '.md': 'text/plain; charset=utf-8',
 }
 function mimeFor(ext) {
   return MIME[ext.toLowerCase()] || 'application/octet-stream'
