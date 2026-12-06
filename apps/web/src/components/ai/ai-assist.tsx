@@ -321,7 +321,7 @@ export function AiDiagnosisCard({
         data-testid="ai-diagnosis-card"
         data-state="anonymous"
         className={cn(
-          'rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm',
+          'rounded-xl border border-stroke-default bg-card p-4 shadow-elevation-sm',
           className,
         )}
       >
@@ -372,7 +372,7 @@ export function AiDiagnosisCard({
         data-testid="ai-diagnosis-card"
         data-state="failed"
         className={cn(
-          'rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm',
+          'rounded-xl border border-stroke-default bg-card p-4 shadow-elevation-sm',
           className,
         )}
       >
@@ -398,7 +398,7 @@ export function AiDiagnosisCard({
       data-testid="ai-diagnosis-card"
       data-state="ready"
       className={cn(
-        'rounded-lg border border-stroke-default bg-card p-4 shadow-elevation-sm',
+        'rounded-xl border border-stroke-default bg-card p-4 shadow-elevation-sm',
         className,
       )}
       aria-live="polite"

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { Calendar, Eye, Sparkles, Star, Tag } from 'lucide-react-native'
 import { Linking, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../types'
@@ -51,6 +51,11 @@ export interface AiWorldDetailScreenProps {
   onToggleFavorite: () => void
   /** 收藏写操作失败的内联提示(不顶替正文) */
   favoriteError: string
+  /**
+   * 正文尾部附加区(仅 web 传:相关推荐 + AI 助手入口)。
+   * RN 不传 ⇒ 屏保持原样,两侧零差异。
+   */
+  footer?: ReactNode
 }
 
 function formatDateTime(iso: string): string {
@@ -83,6 +88,7 @@ export function AiWorldDetailScreen({
   favoritePending,
   onToggleFavorite,
   favoriteError,
+  footer,
 }: AiWorldDetailScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createAiWorldDetailStyles(tk), [tk])
@@ -256,6 +262,8 @@ export function AiWorldDetailScreen({
           ) : (
             <Text style={styles.contentEmpty}>{t('aiWorld.empty')}</Text>
           )}
+
+          {footer}
 
           <Text style={styles.updatedText}>
             {t('aiWorldDetailPage.updatedLabel')} {formatDateTime(world.updatedAt)}

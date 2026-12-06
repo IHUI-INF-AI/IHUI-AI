@@ -65,7 +65,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
       <Card>
         <CardContent className="space-y-2 py-4">
           <div className="flex items-center justify-between">
-            <h3 className="text-sm font-medium">{t('title')}</h3>
+            <h3 className="text-body font-medium">{t('title')}</h3>
             <Link
               href="/publish/workspace"
               className="inline-flex items-center gap-1 text-label text-primary hover:underline"
@@ -111,7 +111,7 @@ export function DouyinOfficialCard({ data, loading, refreshing, onRefresh }: Pro
       <CardContent className="space-y-3 py-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="space-y-0.5">
-            <h3 className="text-sm font-medium">{t('title')}</h3>
+            <h3 className="text-body font-medium">{t('title')}</h3>
             <p className="text-label text-muted-foreground">{t('subtitle')}</p>
           </div>
           <div className="flex items-center gap-3">

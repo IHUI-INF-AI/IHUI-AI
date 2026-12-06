@@ -38,7 +38,8 @@ interface AskUserArgs {
   question: string;
   header?: string;
   multiSelect?: boolean;
-  options: AskOption[];
+  options?: AskOption[];
+  allowCustom?: boolean;
 }
 
 /** 检测是否在交互式终端(非 headless) */
@@ -136,7 +137,7 @@ export const ask_user_question: Tool = {
     multiSelect: { type: 'boolean', description: '是否多选(默认 false 单选)' },
     options: {
       type: 'array',
-      description: '选项数组(2-4 项)',
+      description: '选项数组(2-4 项);不给则只让用户自由输入一段文字',
       items: {
         type: 'object',
         description: '单个选项',
@@ -147,22 +148,35 @@ export const ask_user_question: Tool = {
         required: ['label'],
       },
     },
+    allowCustom: {
+      type: 'boolean',
+      description: '为 true 时单选附“(Other)自定义输入”入口(默认 true)',
+    },
   },
-  required: ['question', 'options'],
+  // timeout_s 刻意不接：inquirer 的 prompt 无法中途干净取消，Promise.race 超时会把
+  // 残留的输入框留在 TUI 里、吞掉用户下一次按键。服务端那侧是 HTTP 请求超时，
+  // 语义不同（见 scripts/tool-surface-diff.mjs 的 executionModelOnly 白名单）。
+  required: ['question'],
   async execute(args: Record<string, unknown>, ctx: ToolContext): Promise<ToolResult> {
     const opts = args as unknown as AskUserArgs;
     if (!opts.question || typeof opts.question !== 'string') {
       return { success: false, output: '', error: 'question 参数必须为非空字符串' };
     }
-    if (!Array.isArray(opts.options) || opts.options.length < 2 || opts.options.length > 4) {
-      return { success: false, output: '', error: 'options 必须是 2-4 项数组' };
-    }
-    for (let i = 0; i < opts.options.length; i++) {
-      const o = opts.options[i]!;
-      if (!o || typeof o.label !== 'string' || o.label.length === 0) {
-        return { success: false, output: '', error: `options[${i}].label 必须为非空字符串` };
+    // options 从"必填"放开为"可选"：服务端 schema 本来就允许只问一句、让用户自由回答
+    // （2026-12-06 双栈对齐）。给了就必须是 2-4 项，不给就走自由输入分支。
+    const rawOptions = (opts as { options?: AskOption[] }).options;
+    if (rawOptions !== undefined) {
+      if (!Array.isArray(rawOptions) || rawOptions.length < 2 || rawOptions.length > 4) {
+        return { success: false, output: '', error: 'options 给了就必须是 2-4 项数组' };
+      }
+      for (let i = 0; i < rawOptions.length; i++) {
+        const o = rawOptions[i]!;
+        if (!o || typeof o.label !== 'string' || o.label.length === 0) {
+          return { success: false, output: '', error: `options[${i}].label 必须为非空字符串` };
+        }
       }
     }
+    opts.options = rawOptions ?? [];
     if (!isInteractive()) {
       return {
         success: false,
@@ -199,7 +213,30 @@ export const ask_user_question: Tool = {
     const inquirer = (await import('inquirer')).default;
     const headerPrefix = opts.header ? chalk.cyan(`[${opts.header}] `) : '';
     const multiSelect = opts.multiSelect === true;
-    const choices = opts.options.map((o) => {
+    const options = opts.options ?? [];
+    // 无选项 = 只问一句让人自由回答（对齐服务端“options 可省略”的契约）。
+    if (options.length === 0) {
+      const answers = await inquirer.prompt([
+        {
+          type: 'input',
+          name: 'value',
+          message: `${headerPrefix}${opts.question}`,
+          validate: (v: string) => (v.trim().length > 0 ? true : '不能为空'),
+        },
+      ]);
+      const value = (answers.value as string).trim();
+      await fireElicitationResult({
+        workspacePath: ctx.workspacePath,
+        elicitationId,
+        action: 'accept',
+        content: JSON.stringify({ custom: value }),
+      });
+      return {
+        success: true,
+        output: `用户回答: ${value}\n继续基于该回答执行。`,
+      };
+    }
+    const choices = options.map((o) => {
       const desc = o.description ? chalk.dim(` — ${o.description}`) : '';
       return { name: `${o.label}${desc}`, value: o.label, short: o.label };
     });
@@ -226,14 +263,16 @@ export const ask_user_question: Tool = {
           output: `用户选择(多选): ${selected.join(', ')}\n继续基于这些选择执行。`,
         };
       }
-      // 单选 + "Other(自定义输入)" 选项(对齐 AI 工作台 AskUserQuestion 行为)
+      // 单选 + "Other(自定义输入)" 选项(对齐 AI 工作台 AskUserQuestion 行为);
+      // allowCustom=false 时不给这个入口，选项即全部可选答案。
+      const allowCustom = opts.allowCustom !== false;
       const otherChoice = { name: chalk.dim('Other(自定义输入)'), value: '__OTHER__', short: 'Other' };
       const answers = await inquirer.prompt([
         {
           type: 'select',
           name: 'selected',
           message: `${headerPrefix}${opts.question}`,
-          choices: [...choices, otherChoice],
+          choices: allowCustom ? [...choices, otherChoice] : choices,
         },
       ]);
       if (answers.selected === '__OTHER__') {

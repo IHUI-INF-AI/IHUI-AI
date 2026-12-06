@@ -66,8 +66,20 @@ describe('本地引擎帧子集(阶段 0 冻结)', () => {
 })
 
 describe('本地引擎工具白名单(阶段 0 冻结)', () => {
-  it('恒为 34 个(倒退即红,只拦新增不放松)', () => {
-    expect(LOCAL_ENGINE_TOOL_WHITELIST.length).toBe(34)
+  it('恒为 40 个(2026-12-06 新增 6 枚终端单动作工具;倒退即红,只拦新增不放松)', () => {
+    expect(LOCAL_ENGINE_TOOL_WHITELIST.length).toBe(40)
+  })
+
+  it('终端单动作工具与 terminal 同族,新增只能是这一族', () => {
+    const family = LOCAL_ENGINE_TOOL_WHITELIST.filter((t) => t.startsWith('terminal_'))
+    expect(family).toEqual([
+      'terminal_open',
+      'terminal_send',
+      'terminal_read',
+      'terminal_signal',
+      'terminal_close',
+      'terminal_list',
+    ])
   })
 
   it('无重复工具名', () => {

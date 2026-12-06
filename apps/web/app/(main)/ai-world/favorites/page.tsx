@@ -11,6 +11,7 @@ import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTheme } from '@/hooks/use-theme'
 import { AiWorldCollectionScreen } from '@ihui/rn-app/pilot'
 
 interface AiWorldItem {
@@ -36,6 +37,7 @@ export default function AiWorldFavoritesPage() {
   const router = useRouter()
   const t = useTranslations()
   const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
 
   const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['ai-world', 'favorites'],
@@ -78,6 +80,7 @@ export default function AiWorldFavoritesPage() {
       onRefresh={onRefresh}
       items={items}
       onPressItem={onPressItem}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
     />
   )
 }

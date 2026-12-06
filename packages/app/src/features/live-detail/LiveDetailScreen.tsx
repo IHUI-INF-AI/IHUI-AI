@@ -156,19 +156,19 @@ export function LiveDetailScreen({
       </View>
 
       <View style={styles.videoArea}>
-        {renderVideo && live.playUrl ? (
+        {live && renderVideo ? (
           renderVideo(live)
         ) : (
           <>
             <Play size={24} color={rnCssLight.white95} />
             <Text style={styles.videoHint}>{t('liveDetail.title')}</Text>
+            {live?.playUrl ? (
+              <Text style={styles.videoUrl} numberOfLines={1}>
+                {live.playUrl}
+              </Text>
+            ) : null}
           </>
         )}
-        {(!renderVideo || !live.playUrl) && live.playUrl ? (
-          <Text style={styles.videoUrl} numberOfLines={1}>
-            {live.playUrl}
-          </Text>
-        ) : null}
       </View>
 
       <View style={styles.subscribeSection}>

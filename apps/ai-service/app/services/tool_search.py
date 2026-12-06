@@ -40,10 +40,12 @@ EMBEDDING_FILE = DATA_DIR / "tool-embeddings-nvidia-nemotron-3.5-embed-1b.json"
 DEFAULT_CORE_TOOLS: tuple[str, ...] = (
     "get_tool_schema",
     "read_file",
+    "list_files",
+    "search_codebase",
     "write_file",
     "file_edit",
     "run_command",
-    "web_search",
+    "search_web",
     "browser_navigate",
     "browser_screenshot",
     "computer_screenshot_screen",
@@ -52,6 +54,155 @@ DEFAULT_CORE_TOOLS: tuple[str, ...] = (
     "todo_write",
     "ask_user_question",
 )
+
+# 基础意图保底(2026-12-06):核心工具即使已常驻，检索路径也必须能稳定召回。
+# 立因：独立 20 条真实口吻里“读 README”“改代码里的变量”两条，read_file /
+# file_edit 都掉出 top5；模型不是不会调，是检索先把它带偏。这里只对
+# **动作词 + 对象词同时出现**的明确意图做前置，不参与 BM25 打分、不改同义词表。
+_BASE_INTENT_BOOSTS: tuple[
+    tuple[frozenset[str], frozenset[str], tuple[str, ...]], ...
+] = (
+    (
+        frozenset({"读", "查看", "打开", "读取", "看一下"}),
+        frozenset({"文件", "代码", "readme", "文档"}),
+        ("read_file", "list_files"),
+    ),
+    (
+        frozenset(),
+        frozenset({"目录", "文件夹", "文件列表", "有哪些文件"}),
+        ("list_files",),
+    ),
+    (
+        frozenset({"改", "修改", "替换", "重命名", "重构", "编辑"}),
+        frozenset({"代码", "文件", "变量", "函数"}),
+        ("file_edit", "read_file"),
+    ),
+    (
+        frozenset({"新建", "创建", "写"}),
+        frozenset({"文件"}),
+        ("write_file",),
+    ),
+    (
+        frozenset({"搜", "搜索", "查找", "定位"}),
+        frozenset({"代码", "符号", "函数", "定义", "引用"}),
+        ("search_codebase",),
+    ),
+    (
+        frozenset({"跑", "执行", "运行"}),
+        frozenset({"命令", "脚本", "测试", "终端"}),
+        ("run_command", "terminal"),
+    ),
+)
+
+# 表格/工作簿场景不抢 read_file：这类查询的对象是单元格，不是文件。
+_SHEET_INTENT_RE = re.compile(r"表格|单元格|工作簿|sheet|excel|a1", re.I)
+
+# ---------------------------------------------------------------------------
+# 语义信号重排（2026-12-06 从评测器移植）
+# ---------------------------------------------------------------------------
+# 立因：`benchmarks/tool-use/tool_retrieval.py` 里一直有一套域/意图/动作词特征，
+# 但它只活在评测器里 —— 生产检索器没有。量具比被测物更聪明时，Recall 数字好看
+# 却不代表线上。这里把有效特征收进生产，评测器改为调同一份实现。
+_DOMAIN_HINTS: dict[str, tuple[str, ...]] = {
+    "education": ("学员", "学费", "欠费", "班级", "家长", "退款", "缴费", "年级", "课程", "催缴", "退费"),
+    "finance_hr": (
+        "工资", "薪资", "报销", "发票", "社保", "个税", "考勤", "假期", "入职",
+        "账", "奖金", "公积金", "扣除", "工资单", "打卡",
+    ),
+    "code": (
+        "代码", "仓库", "分支", "提交", "函数", "单测", "编译", "终端", "目录",
+        "import", "模块", "符号", "诊断", "pr", "git", "脚本", "接口",
+    ),
+    "web": ("网页", "网站", "页面", "标签页", "下拉", "浏览器", "抓取", "链接", "url", "控制台", "网络请求"),
+    "desktop": ("屏幕", "窗口", "鼠标", "键盘", "剪贴板", "桌面", "坐标", "滚动", "空格", "按键", "回车"),
+    "media_meta": (
+        "图片", "照片", "语音", "音频", "视频", "文档", "表格", "报告", "图表",
+        "pdf", "word", "助手", "智能体", "任务", "待办", "会话", "交付", "截图",
+    ),
+}
+_ACTION_HINTS: dict[str, str] = {
+    "滚动": "scroll", "翻页": "scroll", "滚轮": "scroll",
+    "输入": "type", "填写": "type", "敲": "press", "空格": "key", "回车": "enter", "按键": "key",
+    "点击": "click", "右键": "click",
+    "截图": "screenshot", "截屏": "screenshot", "拍下来": "screenshot",
+    "导航": "navigate", "打开网页": "navigate",
+    "标签页": "tab", "切换": "switch", "下拉": "select", "选择": "select",
+    "等待": "wait", "出现": "wait", "控制台": "console", "报错": "console",
+    "网络请求": "network", "请求": "network",
+    "剪贴板": "clipboard", "窗口": "window", "坐标": "mouse",
+    "后台": "background", "索引": "index", "编译": "rebuild", "终端": "terminal",
+    "单测": "test", "测试": "test", "pr": "review", "合并请求": "review",
+    "发票": "reimbursement", "报销": "reimbursement", "工资": "payroll",
+    "考勤": "attendance", "退款": "refund", "欠费": "arrears",
+    "任务": "todo", "待办": "todo", "助手": "agent", "智能体": "agent",
+    "照片": "image", "图片": "image", "语音": "tts", "报告": "report", "图表": "chart",
+}
+_TOOL_READ = ("list", "get", "read", "search", "query", "check", "status", "view", "show", "find", "review", "inspect", "analyze")
+_TOOL_WRITE = ("create", "add", "update", "edit", "delete", "remove", "send", "approve", "reject", "remind", "pay", "submit", "write", "set", "apply", "generate")
+_TOOL_EXEC = ("run", "execute", "terminal", "background", "rebuild", "index", "command")
+
+
+def _tool_domains(name: str) -> frozenset[str]:
+    if name.startswith("edu_"):
+        return frozenset({"education"})
+    if name.startswith(("finance_", "hr_", "ai_")):
+        return frozenset({"finance_hr"})
+    if name.startswith("browser_") or name in (
+        "crawl_site", "fetch_readable", "map_site", "screenshot_url", "search_web", "web_search",
+    ):
+        return frozenset({"web"})
+    if name.startswith("computer_"):
+        return frozenset({"desktop"})
+    if any(
+        token in name
+        for token in (
+            "code", "file", "git", "terminal", "command", "patch", "test", "pr",
+            "import", "symbol", "diagnostic", "rebuild", "index", "repo",
+        )
+    ):
+        return frozenset({"code"})
+    return frozenset({"media_meta"})
+
+
+def query_signals(text: str) -> tuple[frozenset[str], bool, bool, bool, frozenset[str]]:
+    """把 query 拆成(域集合, 读意图, 写意图, 执行意图, 动作词集合)。"""
+    lower = (text or "").lower()
+    domains = frozenset(
+        domain for domain, words in _DOMAIN_HINTS.items() if any(word.lower() in lower for word in words)
+    )
+    read = any(word in lower for word in ("看看", "查看", "查一下", "查", "列", "哪些", "读取", "打开", "状态", "进度", "记录", "清单", "有什么", "有没有", "多少", "谁", "哪", "找", "搜索", "解释", "分析", "看懂"))
+    write = any(word in lower for word in ("创建", "新建", "生成", "发起", "添加", "修改", "改成", "更新", "替换", "删除", "删掉", "移除", "驳回", "审批", "批准", "发送", "发给", "提醒", "催缴", "录入", "登记", "提交", "补", "写", "算", "计算", "测算"))
+    execute = any(word in lower for word in ("运行", "执行", "跑", "后台", "编译", "建索引", "开一个终端"))
+    actions = frozenset(token for word, token in _ACTION_HINTS.items() if word in lower)
+    return domains, read, write, execute, actions
+
+
+def signal_boost(query: str, name: str, signals: tuple[frozenset[str], bool, bool, bool, frozenset[str]]) -> float:
+    """语义特征打分：域匹配 + 意图一致 + 动作词命中 − 读写反向。"""
+    domains, read, write, execute, actions = signals
+    low = (query or "").lower()
+    feature = 0.0
+    if domains & _tool_domains(name):
+        feature += 0.25
+    has_read = any(token in name for token in _TOOL_READ)
+    has_write = any(token in name for token in _TOOL_WRITE)
+    if read and has_read:
+        feature += 0.30
+    if write and has_write:
+        feature += 0.30
+    if execute and any(token in name for token in _TOOL_EXEC):
+        feature += 0.25
+    if read and has_write:
+        feature -= 0.40
+    if write and has_read:
+        feature -= 0.30
+    if any(token in name for token in actions):
+        feature += 0.25
+    if ("我的" in low or "我这" in low) and "my" in name:
+        feature += 0.25
+    if any(part in low for part in name.split("_") if len(part) >= 4):
+        feature += 0.20
+    return feature
 
 # 自动档阈值（2026-12-03 立）：可见工具超过 40 枚才切检索装载。
 # 依据：现读 159 枚全量 51,586 tokens、deferral 后仍 42,634 tokens；
@@ -411,14 +562,66 @@ class ToolSearchIndex:
             alpha * bm + (1 - alpha) * emb for bm, emb in zip(bm25_norm, embedding_norm, strict=False)
         ]
         order = sorted(zip(names, combined, strict=False), key=lambda item: (-item[1], item[0]))
-        return [self._hit(name, score) for name, score in order[: max(1, min(limit, 8))]]
+        return [self._hit(name, score) for name, score in order[: max(1, min(limit, 32))]]
 
-    def search(self, query: str, limit: int = 5) -> list[ToolSearchHit]:
+    def _boost_base_tools(
+        self, query: str, hits: list[ToolSearchHit], limit: int, cap: int = 8
+    ) -> list[ToolSearchHit]:
+        """明确意图的基础工具前置：只排序，不新增不存在的工具。"""
+        boosted: list[ToolSearchHit] = []
+        seen: set[str] = set()
+        lowered = query.lower()
+        is_sheet = _SHEET_INTENT_RE.search(query) is not None
+        for actions, objects, names in _BASE_INTENT_BOOSTS:
+            if is_sheet and names[0] == "read_file":
+                continue
+            if actions and not any(action in query for action in actions):
+                continue
+            if objects and not any(obj in lowered for obj in objects):
+                continue
+            for name in names:
+                if name in self.tools and name not in seen:
+                    boosted.append(self._hit(name, 1.0))
+                    seen.add(name)
+        for hit in hits:
+            if hit.name not in seen:
+                boosted.append(hit)
+                seen.add(hit.name)
+        return boosted[: max(1, min(limit, cap))]
+
+    def _rerank_signals(self, query: str, hits: list[ToolSearchHit]) -> list[ToolSearchHit]:
+        """语义信号重排：在较宽的候选集上做，不新增工具、不改变候选来源。"""
+        if len(hits) < 2:
+            return hits
+        signals = query_signals(query)
+        scores = [hit.score for hit in hits]
+        lo, hi = min(scores), max(scores)
+        span = max(hi - lo, 1e-9)
+        ordered: list[tuple[ToolSearchHit, float, int]] = []
+        for index, hit in enumerate(hits):
+            base = (hit.score - lo) / span
+            feature = signal_boost(query, hit.name, signals)
+            prior = 0.03 * (len(hits) - index) / len(hits)
+            ordered.append((hit, 0.5 * base + 0.5 * feature + prior, index))
+        ordered.sort(key=lambda item: (-item[1], item[2]))
+        return [hit for hit, _score, _index in ordered]
+
+    def search(self, query: str, limit: int = 5, *, cap: int = 8) -> list[ToolSearchHit]:
         expanded = expand_query(query, self.synonyms)
-        hybrid = self._hybrid_search(expanded, query, limit)
+        # 语料面取宽（至少 12 条）再重排：只在前 8 条里重排，被 BM25 压到第 19 位的
+        # 正确工具永远翻不上来——这正是扩集后 30% 请求 top5 全空的形态。
+        # `cap` 只放开返回条数上限（评测拿深排名用），不改变生产默认 8 条。
+        wide = max(12, min(limit, 32))
+        hybrid = self._hybrid_search(expanded, query, wide)
         if hybrid is not None:
-            return hybrid
-        return [self._hit(name, score) for name, score in self.bm25.rank(expanded)[: max(1, min(limit, 8))]]
+            return self._boost_base_tools(
+                query, self._rerank_signals(query, hybrid), limit, cap=cap
+            )
+        ranked = self.bm25.rank(expanded)[:wide]
+        hits = [self._hit(name, score) for name, score in ranked]
+        return self._boost_base_tools(
+            query, self._rerank_signals(query, hits), limit, cap=cap
+        )
 
     def search_plan(
         self,

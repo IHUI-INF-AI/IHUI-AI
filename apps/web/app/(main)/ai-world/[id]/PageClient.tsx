@@ -4,172 +4,114 @@
 
 'use client'
 
-import { useParams } from 'next/navigation'
+import { useMemo } from 'react'
 import Link from 'next/link'
 import Image from 'next/image'
+import { useParams } from 'next/navigation'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { useLocale } from 'next-intl'
-import {
-  Loader2,
-  ArrowLeft,
-  Eye,
-  Calendar,
-  Tag,
-  Sparkles,
-  Star,
-  ExternalLink,
-  GitFork,
-  Code2,
-  Clock3,
-  BookOpen,
-  Globe,
-  Radar,
-} from 'lucide-react'
+import { useTranslations } from 'next-intl'
+import { Sparkles } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { addFavorite, checkFavorite, deleteFavorite } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
 import { useAuthStore } from '@/stores/auth'
-import { Card, CardContent } from '@ihui/ui-react'
-import type { AiWorldCategory } from '@ihui/types'
+import { useTheme } from '@/hooks/use-theme'
 import { AiAssistButton } from '@/components/ai/ai-assist'
+import { AiWorldDetailScreen, type AiWorldDetailData } from '@ihui/rn-app/pilot'
 
-type ItemKind = 'news' | 'paper' | 'project' | 'tool' | 'app'
-
-interface AiWorldItem {
+interface AiWorldItemRaw {
   id: string
-  kind: ItemKind
-  categoryId: string | null
+  kind?: string | null
   title: string
-  summary: string | null
-  content: string | null
-  coverImage: string | null
-  url: string | null
-  source: string
-  sourceUrl: string | null
-  publishedAt: string | null
-  fetchedAt: string | null
-  createdAt: string
-  updatedAt: string
-  metadata: Record<string, unknown> | null
-  viewCount: number
-  likeCount: number
-  trendingScore: number | null
-  trendingMetrics: Record<string, unknown> | null
-  trendingUpdatedAt: string | null
+  summary?: string | null
+  content?: string | null
+  coverImage?: string | null
+  viewCount?: number | null
+  createdAt?: string | null
+  updatedAt?: string | null
+  metadata?: Record<string, unknown> | null
+}
+
+interface RelatedItem {
+  id: string
+  title: string
+  summary?: string | null
+  coverImage?: string | null
 }
 
 interface RelatedList {
-  items: AiWorldItem[]
-  total: number
+  items?: RelatedItem[]
 }
 
-const KIND_LABEL: Record<ItemKind, string> = {
-  app: '应用',
-  tool: '工具',
-  news: '资讯',
-  paper: '论文',
-  project: '项目',
+interface CategoryRow {
+  id: string
+  name: string
 }
 
-const CATEGORY_LABEL: Record<string, string> = {
-  chat: '对话助手',
-  search: '搜索问答',
-  code: '编程开发',
-  image: '图像生成',
-  video: '视频生成',
-  audio: '音频语音',
-  framework: '框架库',
-  platform: '开发平台',
-  model: '模型',
-  product: '产品',
-  industry: '行业',
-  paper: '论文',
-  tip: '技巧',
-  opinion: '观点',
-}
+const asText = (v: unknown): string => (typeof v === 'string' ? v : '')
+const asNum = (v: unknown): number | null => (typeof v === 'number' && Number.isFinite(v) ? v : null)
+const asArr = (v: unknown): string[] =>
+  Array.isArray(v) ? v.filter((x): x is string => typeof x === 'string') : []
 
-function asNumber(value: unknown): number {
-  const n = Number(value)
-  return Number.isFinite(n) && n > 0 ? n : 0
-}
-
-function asText(value: unknown): string {
-  return typeof value === 'string' ? value.trim() : ''
-}
-
-function asStringArray(value: unknown): string[] {
-  if (!Array.isArray(value)) return []
-  return value.filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
-}
-
-function compact(n: number): string {
-  return new Intl.NumberFormat('en', { notation: 'compact', maximumFractionDigits: 1 }).format(n)
-}
-
+/**
+ * AI 世界条目详情承载器:主取数 / 收藏 / 分类解析 / 相关推荐四段注入,
+ * 渲染体走共享屏 AiWorldDetailScreen。相关推荐与「无正文时的 AI 助手入口」
+ * 经屏新增的 footer 槽回填,屏本身不为 web 长专有逻辑。
+ */
 export default function AiWorldDetailPage() {
   const params = useParams<{ id: string }>()
-  const locale = useLocale()
+  const id = params?.id ?? ''
+  const t = useTranslations()
   const queryClient = useQueryClient()
   const isAuthed = useAuthStore((s) => s.isAuthenticated)
+  const { resolvedTheme } = useTheme()
 
-  const {
-    data: world,
-    isLoading,
-    error,
-  } = useQuery({
-    queryKey: ['ai-world', 'detail', params.id],
-    queryFn: () => apiOrThrow<AiWorldItem>(`/api/ai-world/items/${params.id}`),
-    enabled: !!params.id,
+  const worldQ = useQuery({
+    queryKey: ['ai-world', 'detail', id],
+    queryFn: () => apiOrThrow<AiWorldItemRaw>(`/api/ai-world/items/${id}`),
+    enabled: Boolean(id),
   })
 
-  const { data: favData } = useQuery({
-    queryKey: ['ai-world', 'favorite', params.id],
+  const favQ = useQuery({
+    queryKey: ['ai-world', 'favorite', id],
     queryFn: () =>
-      checkFavorite('aiworld', params.id).then((r) => {
-        if (!r.success) throw new Error(r.error)
+      checkFavorite('aiworld', id).then((r) => {
+        if (!r.success) throw new Error(r.error ?? '')
         return r.data.favorited
       }),
-    enabled: !!params.id && isAuthed,
+    enabled: Boolean(id) && isAuthed,
   })
 
-  const favMutation = useMutation({
+  const favMut = useMutation({
     mutationFn: async (favorited: boolean) => {
       if (favorited) {
-        const r = await deleteFavorite('aiworld', params.id)
-        if (!r.success) throw new Error(r.error)
+        const r = await deleteFavorite('aiworld', id)
+        if (!r.success) throw new Error(r.error ?? '')
         return false
       }
-      const r = await addFavorite('aiworld', params.id)
-      if (!r.success) throw new Error(r.error)
+      const r = await addFavorite('aiworld', id)
+      if (!r.success) throw new Error(r.error ?? '')
       return true
     },
-    onMutate: async () => {
-      await queryClient.cancelQueries({ queryKey: ['ai-world', 'favorite', params.id] })
-    },
-    onSuccess: (newVal) => {
-      queryClient.setQueryData(['ai-world', 'favorite', params.id], newVal)
+    onSuccess: (next) => {
+      queryClient.setQueryData(['ai-world', 'favorite', id], next)
     },
   })
 
-  const favorited = favData ?? false
-  const favPending = favMutation.isPending
-
-  const { data: catData } = useQuery({
+  const catQ = useQuery({
     queryKey: ['ai-world', 'categories'],
-    queryFn: () => apiOrThrow<AiWorldCategory[]>('/api/ai-world/categories'),
+    queryFn: () => apiOrThrow<CategoryRow[]>('/api/ai-world/categories'),
   })
 
-  const worldMetadata = (world?.metadata ?? {}) as Record<string, unknown>
+  const world = worldQ.data
+  const metadata = (world?.metadata ?? {}) as Record<string, unknown>
   const isNews = world?.kind === 'news'
-  const metadataCategory = isNews
-    ? asText(worldMetadata.newsCategory)
-    : asText(worldMetadata.category)
+  const metadataCategory = isNews ? asText(metadata.newsCategory) : asText(metadata.category)
 
-  const { data: relatedData } = useQuery({
+  const relatedQ = useQuery({
     queryKey: ['ai-world', 'related', world?.kind, metadataCategory, world?.id],
     queryFn: () => {
-      if (world?.kind === 'news') {
+      if (isNews) {
         return apiOrThrow<RelatedList>(
           `/api/ai-world/news?limit=8&provider=aihot${metadataCategory ? `&newsCategory=${metadataCategory}` : ''}`,
         )
@@ -178,22 +120,35 @@ export default function AiWorldDetailPage() {
         `/api/ai-world/apps?limit=8${metadataCategory ? `&category=${metadataCategory}` : ''}`,
       )
     },
-    enabled: !!world?.id,
+    enabled: Boolean(world?.id),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-  })
-  const fmt = (v: string | null | undefined) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
+  const data: AiWorldDetailData | null = useMemo(() => {
+    if (!world) return null
+    const categoryId = asText(metadata.categoryId)
+    const cat = (catQ.data ?? []).find((c) => c.id === categoryId)
+    return {
+      id: world.id,
+      title: world.title,
+      summary: world.summary ?? null,
+      content: world.content ?? null,
+      coverImage: world.coverImage ?? null,
+      categoryName: cat?.name ?? (asText(metadata.category) || null),
+      officialUrl: asText(metadata.officialUrl) || null,
+      source: asText(metadata.source) || null,
+      language: asText(metadata.language) || null,
+      license: asText(metadata.license) || null,
+      stars: asNum(metadata.stars),
+      topics: asArr(metadata.topics),
+      viewCount: world.viewCount ?? 0,
+      createdAt: world.createdAt ?? '',
+      updatedAt: world.updatedAt ?? '',
+    }
+  }, [world, metadata, catQ.data])
 
+<<<<<<< 1911bbb5b771de8065210d5954c9809370a69e27
+  const related = (relatedQ.data?.items ?? []).filter((r) => r.id !== id).slice(0, 4)
+=======
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-8 text-muted-foreground">
@@ -469,7 +424,13 @@ export default function AiWorldDetailPage() {
           </div>
         </CardContent>
       </Card>
+>>>>>>> origin/main
 
+  const footer = (
+    <div className="space-y-4">
+      {!world?.content && (
+        <AiAssistButton ctx={{ channel: 'generic', errorCode: 'ai_world.detail_empty' }} />
+      )}
       {related.length > 0 && (
         <div className="space-y-3">
           <h2 className="text-body font-semibold">{isNews ? '相关情报' : '同类推荐'}</h2>
@@ -495,9 +456,7 @@ export default function AiWorldDetailPage() {
                 </div>
                 <span className="line-clamp-2 text-body font-medium">{item.title}</span>
                 {item.summary && (
-                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">
-                    {item.summary}
-                  </p>
+                  <p className="mt-1 line-clamp-2 text-label text-muted-foreground">{item.summary}</p>
                 )}
               </Link>
             ))}
@@ -505,6 +464,24 @@ export default function AiWorldDetailPage() {
         </div>
       )}
     </div>
+  )
+
+  return (
+    <AiWorldDetailScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      onBack={() => window.history.back()}
+      loading={worldQ.isLoading}
+      error={worldQ.error ? (worldQ.error as Error).message : ''}
+      data={data}
+      onRetry={() => void worldQ.refetch()}
+      showFavorite={isAuthed}
+      favorited={favQ.data ?? false}
+      favoritePending={favMut.isPending}
+      onToggleFavorite={() => favMut.mutate(favQ.data ?? false)}
+      favoriteError={favMut.error ? (favMut.error as Error).message : ''}
+      footer={footer}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

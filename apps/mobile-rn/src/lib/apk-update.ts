@@ -335,6 +335,12 @@ export function checkApkUpdate(): Promise<ApkUpdateState> {
 }
 
 async function runCheck(): Promise<ApkUpdateState> {
+  // 2026-12-06:验收期禁用 APK 更新检查 —— 模拟器装的是本地 debug 包(版本号低于线上),
+  // 不设防会被线上新版自动下载顶掉。EXPO_PUBLIC_DISABLE_APK_UPDATE=1 时直接当"已最新"。
+  if (process.env.EXPO_PUBLIC_DISABLE_APK_UPDATE === '1') {
+    patch({ state: 'up-to-date', lastError: null })
+    return 'up-to-date'
+  }
   if (!isApkUpdateSupported()) {
     patch({ state: 'unsupported', lastError: null })
     return 'unsupported'

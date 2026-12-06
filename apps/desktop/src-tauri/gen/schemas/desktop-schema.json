@@ -2937,6 +2937,54 @@
           "markdownDescription": "Enables the read_text_file command without any pre-configured scope."
         },
         {
+          "description": "Enables the remote_input_inject command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remote-input-inject",
+          "markdownDescription": "Enables the remote_input_inject command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the remote_probe command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remote-probe",
+          "markdownDescription": "Enables the remote_probe command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the remote_session_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remote-session-start",
+          "markdownDescription": "Enables the remote_session_start command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the remote_session_stats command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remote-session-stats",
+          "markdownDescription": "Enables the remote_session_stats command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the remote_session_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remote-session-stop",
+          "markdownDescription": "Enables the remote_session_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the remote_transport_connect command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remote-transport-connect",
+          "markdownDescription": "Enables the remote_transport_connect command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the remote_transport_disconnect command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remote-transport-disconnect",
+          "markdownDescription": "Enables the remote_transport_disconnect command without any pre-configured scope."
+        },
+        {
+          "description": "Enables the remote_transport_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "allow-remote-transport-status",
+          "markdownDescription": "Enables the remote_transport_status command without any pre-configured scope."
+        },
+        {
           "description": "Enables the reset_window_state command without any pre-configured scope.",
           "type": "string",
           "const": "allow-reset-window-state",
@@ -3853,6 +3901,54 @@
           "type": "string",
           "const": "deny-read-text-file",
           "markdownDescription": "Denies the read_text_file command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remote_input_inject command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remote-input-inject",
+          "markdownDescription": "Denies the remote_input_inject command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remote_probe command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remote-probe",
+          "markdownDescription": "Denies the remote_probe command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remote_session_start command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remote-session-start",
+          "markdownDescription": "Denies the remote_session_start command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remote_session_stats command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remote-session-stats",
+          "markdownDescription": "Denies the remote_session_stats command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remote_session_stop command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remote-session-stop",
+          "markdownDescription": "Denies the remote_session_stop command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remote_transport_connect command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remote-transport-connect",
+          "markdownDescription": "Denies the remote_transport_connect command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remote_transport_disconnect command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remote-transport-disconnect",
+          "markdownDescription": "Denies the remote_transport_disconnect command without any pre-configured scope."
+        },
+        {
+          "description": "Denies the remote_transport_status command without any pre-configured scope.",
+          "type": "string",
+          "const": "deny-remote-transport-status",
+          "markdownDescription": "Denies the remote_transport_status command without any pre-configured scope."
         },
         {
           "description": "Denies the reset_window_state command without any pre-configured scope.",

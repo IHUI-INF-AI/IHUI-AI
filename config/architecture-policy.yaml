@@ -356,6 +356,9 @@ modules:
       # D3 把 HEAD 在用消费方(apps/api/src/routes/knowledge-team.ts:50)判红 —— 表与 exports 对齐。
       - './knowledge-team'
       - './chat-sync-contract'
+      # 2026-12-06 补登(门 103 D3):AI 诊断/计划卡的共享类型从 `@ihui/types/ai-assist`
+      # 直接消费(web 2 处 + packages/app 4 处),package.json#exports 已声明该入口。
+      - './ai-assist'
   - id: 'packages/design-tokens'
     package: '@ihui/design-tokens'
     layer: 'contract'
@@ -537,6 +540,11 @@ modules:
       # 该入口在 packages/shared 的 package.json#exports 里真实存在,本表未登记 ⇒ D3 判红。
       - './plugins-data'
       - './plugins-data/*'
+      # 2026-12-06 补登(门 103 D3):三端 semantic-icons 生成物从 `@ihui/shared/icons`
+      # 取图标名表,web 模型推断从 `@ihui/shared/model-vendor` 取厂商判定;
+      # 两者在 packages/shared/package.json#exports 中均已真实声明。
+      - './icons'
+      - './model-vendor'
       - './utils'
       - './utils/*'
       - './hooks'
@@ -632,6 +640,9 @@ modules:
       # miniapp(about/ai-assistant 六屏)消费;exports 已补 './features/*' 通配。
       - './pilot'
       - './features/*'
+      # 2026-12-06 补登(门 103 D3):web 的 RN 预览壳从 `@ihui/rn-app/components/SearchInput`
+      # 复用同一枚搜索输入,package.json#exports 已声明该精确入口。
+      - './components/SearchInput'
   - id: 'packages/ui-react'
     package: '@ihui/ui-react'
     layer: 'composite'
@@ -661,6 +672,9 @@ modules:
       - 'packages/shared'
     public_entrypoints:
       - '.'
+      # 2026-12-06 补登(门 103 D3):packages/app 的 SearchInput 复用 `@ihui/ui-native/tappable`
+      # 作为可点基座,package.json#exports 已声明该精确入口。
+      - './tappable'
   - id: 'apps/web'
     package: '@ihui/web'
     layer: 'product'
@@ -865,6 +879,12 @@ exceptions:
     file: apps/api/src/services/workspace-ai-service.ts
     until: 2027-03-31
     reason: 工作区 AI 服务把会话编排/工具路由/权限闸与流式落库同住;拆分前置=把工具路由与权限闸切到 services/workspace-ai/*,并与 API 契约/集成测试同批改读,单批动刀会撞在飞会话热点,故按例外续期并写死到期日
+  - id: EX-C1-6
+    rule: 'file-lines'
+    module: apps/api
+    file: apps/api/src/routes/edu-ai-management.ts
+    until: 2027-03-31
+    reason: 教育 AI 管理路由把学期/班级/课表/餐食/学习计划/考勤/请假/家长绑定八域同住(6423 行);拆分前置=按子域拆成 routes/edu-ai/*.ts 并让 index 注册与契约测试同批改读,现为在飞热点;本次只补 D3 公开入口,未增行,故按例外挂账并写死到期日
   # EX-C1-3 已于 2026-11-19 清偿并删除(原 2026-10-29 登记,until 2026-11-14):
   #   清偿动作 = SSE 流式对话段下沉 packages/api-client/src/stream.ts(client.ts 7334 → 5107 行),
   #   `export * from './stream.js'` 保公开面逐名等值;原条目按登记原文里那句"不得再挂第二条例外续期"删除。

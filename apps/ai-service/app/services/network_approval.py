@@ -557,7 +557,7 @@ class NetworkApprovalGate:
         return verdict
 
     def evaluate_detailed(
-        self, url: str, *, reason: str | None = None
+        self, url: str, *, reason: str | None = None, owner: str | None = None
     ) -> tuple[str, str | None]:
         """批58(十六):在 ``evaluate`` 之上透出拒绝原因码(遵循统一工程规范)。
 
@@ -570,6 +570,11 @@ class NetworkApprovalGate:
 
         放行判定与 ``evaluate`` 逐字节等价(共享同一实现),denial_reason 只做标注,
         绝不改变放行/拒绝结果。
+
+        2026-12-06:增 ``owner``(令牌主体)。D159 三档落库写的是**主体绑定键**,
+        而本函数此前只查裸键 —— 用户在弹窗里点了"本次对话允许"也永远命中不了,
+        表现为"批准了还是被拒"。现先查主体键、再查裸键(后者是批 52 既有无主体
+        放行,不删它 = 不改变任何在跑的放行语义)。
         """
         # 1) 归一键(解析失败 → fail-closed 拒绝)
         try:
@@ -578,9 +583,20 @@ class NetworkApprovalGate:
             logger.warning("网络审批:target 解析失败,拒绝: %s", exc)
             return "deny", _unparsable_denial_reason(url)
 
-        # 2) 持久层命中 → 免弹放行(异常按未命中)
+        # 2) 持久层命中 → 免弹放行(异常按未命中);主体键优先
+        owner_key: str | None = None
+        o = str(owner or "").strip()
+        if o:
+            try:
+                owner_key = ap.scoped_cache_key(o, cache_key)
+            except ValueError:
+                owner_key = None
+        hit = None
         try:
-            hit = ap.check(cache_key, KIND_NET)
+            if owner_key is not None:
+                hit = ap.check(owner_key, KIND_NET)
+            if hit is None:
+                hit = ap.check(cache_key, KIND_NET)
         except Exception as exc:  # noqa: BLE001 - 持久层故障 fail-closed
             logger.warning("网络审批:持久层 check 异常,按未命中处理: %s", exc)
             hit = None
@@ -688,10 +704,13 @@ def evaluate_network_access(url: str, *, reason: str | None = None) -> str:
 
 
 def evaluate_network_access_detailed(
-    url: str, *, reason: str | None = None
+    url: str, *, reason: str | None = None, owner: str | None = None
 ) -> tuple[str, str | None]:
-    """批58(十六):便捷入口的带原因版本(委托 ``_default_gate.evaluate_detailed``)。"""
-    return _default_gate.evaluate_detailed(url, reason=reason)
+    """批58(十六):便捷入口的带原因版本(委托 ``_default_gate.evaluate_detailed``)。
+
+    ``owner`` 为令牌主体(承载层显式入参),用于命中 D159 的主体绑定授权键。
+    """
+    return _default_gate.evaluate_detailed(url, reason=reason, owner=owner)
 
 
 def _unparsable_denial_reason(url: str) -> str:

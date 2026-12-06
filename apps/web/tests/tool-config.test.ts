@@ -33,16 +33,16 @@ describe('mergeAgentTools — D22 网页搜索开关消费(2026-09-19 立)', () 
   it('普通问答(无插件工具 + 开关关):返回空数组,保住打字机流式(2026-08-29 回归)', () => {
     expect(mergeAgentTools()).toEqual([])
   })
-  it('开关开 + 无插件工具:仅返回 web_search 最小工具集(不携带全套 AGENT_TOOLS)', () => {
+  it('开关开 + 无插件工具:仅返回 search_web 最小工具集(不携带全套 AGENT_TOOLS)', () => {
     storeState.state.webSearchEnabled = true
-    expect(mergeAgentTools()).toEqual(['web_search'])
+    expect(mergeAgentTools()).toEqual(['search_web'])
   })
   it('开关开 + 已选插件工具:走完整 AGENT_TOOLS 合并路径,开关不额外附加', () => {
     storeState.state.webSearchEnabled = true
     storeState.state.selectedTools = ['filesystem-mcp']
     const tools = mergeAgentTools()
-    // AGENT_TOOLS 已含 web_search,开关不应产生重复;插件增量 write_file 必须出现
-    expect(tools.filter((t) => t === 'web_search')).toHaveLength(1)
+    // AGENT_TOOLS 已含 search_web,开关不应产生重复;插件增量 write_file 必须出现
+    expect(tools.filter((t) => t === 'search_web')).toHaveLength(1)
     expect(tools).toContain('write_file')
     expect(tools.length).toBe(new Set(tools).size)
     expect(new Set(tools)).toEqual(new Set([...AGENT_TOOLS, 'write_file']))
@@ -50,7 +50,7 @@ describe('mergeAgentTools — D22 网页搜索开关消费(2026-09-19 立)', () 
   it('构建模式无插件时只追加 orchestrate_agents,问答与未传模式不加', () => {
     expect(mergeAgentTools(undefined, 'build')).toEqual(['orchestrate_agents'])
     storeState.state.webSearchEnabled = true
-    expect(mergeAgentTools(undefined, 'build')).toEqual(['web_search', 'orchestrate_agents'])
+    expect(mergeAgentTools(undefined, 'build')).toEqual(['search_web', 'orchestrate_agents'])
     for (const mode of ['ask', 'plan', 'review', 'spec', undefined]) {
       storeState.state.webSearchEnabled = false
       expect(mergeAgentTools(undefined, mode)).toEqual([])

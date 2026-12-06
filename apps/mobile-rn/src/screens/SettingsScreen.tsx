@@ -23,7 +23,11 @@ import { useTheme } from '../context/ThemeContext'
 import { APP_VERSION } from '../lib/config'
 import { checkOtaUpdate, runningBundle } from '../lib/ota-update'
 import { apkSnapshot, checkApkUpdate } from '../lib/apk-update'
-import { getAutoInstallStatus, hasAutoInstallStatusModule, openAutoInstallSettingsSmart } from '../lib/auto-install'
+import {
+  getAutoInstallStatus,
+  hasAutoInstallStatusModule,
+  openAutoInstallSettingsSmart,
+} from '../lib/auto-install'
 import { getCachedAiLanguage, saveAiLanguage, warmAiStyleConfig } from '../lib/ai-style'
 import { useI18n, type Locale } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
@@ -210,7 +214,8 @@ export default function SettingsScreen() {
     {
       key: 'AutoInstallPermission',
       label: t('menu.autoInstallPermission'),
-      value: a11yOn === true ? t('common.enabled') : a11yOn === false ? t('common.disabled') : undefined,
+      value:
+        a11yOn === true ? t('common.enabled') : a11yOn === false ? t('common.disabled') : undefined,
     },
     // D28 多端同步(2026-09-21):外部会话导入(对应 web 端 /settings/import 会话导入 Tab)
     { key: 'ConversationImport', label: t('menu.conversationImport') },

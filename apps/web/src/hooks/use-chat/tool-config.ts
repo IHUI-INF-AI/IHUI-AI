@@ -51,7 +51,6 @@ export const AGENT_TOOLS = [
   'file_search',
   'analyze_code',
   'generate_test',
-  'web_search',
   'search_web',
   'vision_analyze',
   'knowledge_lookup',
@@ -443,7 +442,7 @@ export function mergeAgentTools(
   // (仅 web_search 单工具,不携带全套 AGENT_TOOLS,保住打字机流式效果)
   // 构建模式即使没选插件,也只追加 orchestrate_agents,让多步任务能派到既有 worker。
   if (selected.length === 0 && !webSearchEnabled) return [...dispatch]
-  if (selected.length === 0) return [...new Set(['web_search', ...dispatch])]
+  if (selected.length === 0) return [...new Set(['search_web', ...dispatch])]
   const extra = selected.flatMap((id) => PLUGIN_ID_TO_TOOLS[id] ?? [])
   return [...new Set([...AGENT_TOOLS, ...extra, ...dispatch])]
 }
@@ -760,6 +759,7 @@ export const BROWSER_TOOL_NAMES = new Set([
   'browser_extract',
   'browser_screenshot',
   'web_search',
+  'search_web',
   'fetch-url',
   'fetch_url',
   'web_fetch',

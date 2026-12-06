@@ -513,6 +513,11 @@ export function InputArea({
   // 品牌图标 16 + 模型名(截断 160) + ChevronDown 14;未选时 Sparkles + 「自动」。
   // 「× 清除」与触发钮同级并列,不嵌进钮内(防触摸冒泡,2026-10-18 事故)。
   const modelVendor = inferVendor(selectedModelName)
+  // 工具条只展示模型的“短名”:去掉尾部括号补充说明(如「智能路由（智汇AI）」→「智能路由」)。
+  // 首页的「自动」能放下、对话页却把发送键挤出屏幕,根因就是这里直接用了后端长名。
+  const modelDisplayName = selectedModelName
+    ? selectedModelName.replace(/\s*[（(][^）)]*[）)]\s*$/, '').trim() || selectedModelName
+    : null
   const modelButtonNode = hasModelSelect ? (
     <View style={styles.modelRow}>
       <TouchableOpacity
@@ -521,7 +526,7 @@ export function InputArea({
         onLongPress={onOpenModelConfig}
         activeOpacity={0.7}
         accessibilityRole="button"
-        accessibilityLabel={t('chat.selectModel')}
+        accessibilityLabel={selectedModelName ?? t('chat.modelAuto')}
         accessibilityState={{ selected: !!selectedModelName }}
       >
         {modelVendor ? (
@@ -530,7 +535,7 @@ export function InputArea({
           <Sparkles size={rnGeometry.glyphSm} color={tokens.text.secondary} />
         )}
         <Text style={styles.catChipText} numberOfLines={1}>
-          {selectedModelName ?? t('chat.modelAuto')}
+          {modelDisplayName ?? t('chat.modelAuto')}
         </Text>
         <ChevronDown size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
       </TouchableOpacity>
@@ -1153,20 +1158,21 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
-    // 同上:模型组整体不参与压缩,宽度由 catChip 的 maxWidth 封顶
-    flexShrink: 0,
+    // 工具条只有一行,模型组必须可压缩:固定件(麦克风/配置/加号/语音笔记/发送)先占位,
+    // 余量交给模型名;否则 360dp 真机发送键会被顶出屏幕(2026-12-06 真机实拍)。
+    flexShrink: 1,
+    minWidth: 0,
   },
   catChip: {
     flexDirection: 'row',
     alignItems: 'center',
     gap: rnSpacing.xs,
     marginLeft: rnSpacing.xs,
-    // 2026-12-05:160 容不下「智能路由（智能推荐）」9 个全角字(真机截断成「智能路由（智...」),
-    // 提到 200:工具条 mic36 + 本钮204 + 配置32 + 加号32 + 发送32 = 336,仍在卡内 369 可用宽内。
-    maxWidth: 200,
-    // 2026-12-05:工具条里 spacer 是 flex:1,若本钮也 flexShrink:1,浏览器式压缩会把
-    // 模型名挤成「智能路由（智...」;这里不参与压缩,超长由内部 Text 自己省略。
-    flexShrink: 0,
+    // 160 与 web 触发钮 max-w-40 同档;显示名已去尾括号,「智能路由」等短名可完整落下。
+    maxWidth: 160,
+    // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
+    flexShrink: 1,
+    minWidth: 0,
     height: INPUT_AREA_IN_SHELL_BTN_PX,
     paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
     borderRadius: rnRadiusFor.control,

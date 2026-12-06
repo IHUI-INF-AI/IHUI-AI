@@ -234,12 +234,12 @@ async function executeAction(req: AgentActionRequest): Promise<AgentActionRespon
       // 该等或换选择器。白名单与 Rust 脚本的 code 逐字一致。
       const rawCode = String(data.code ?? '')
       const passthroughCode: AgentActionErrorCode | undefined =
-        rawCode === 'USER_TAKEOVER'
-        || rawCode === 'AWAITING_USER'
-        || rawCode === 'ELEMENT_NOT_FOUND'
-        || rawCode === 'ELEMENT_DISABLED'
-        || rawCode === 'NOT_AN_INPUT'
-        || rawCode === 'SCRIPT_ERROR'
+        rawCode === 'USER_TAKEOVER' ||
+        rawCode === 'AWAITING_USER' ||
+        rawCode === 'ELEMENT_NOT_FOUND' ||
+        rawCode === 'ELEMENT_DISABLED' ||
+        rawCode === 'NOT_AN_INPUT' ||
+        rawCode === 'SCRIPT_ERROR'
           ? (rawCode as AgentActionErrorCode)
           : undefined
       return {

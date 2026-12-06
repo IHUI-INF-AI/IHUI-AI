@@ -92,7 +92,7 @@ export function runEslint(cwd: string, targetPath?: string): Diagnostic[] {
 
 export const get_diagnostics: Tool = {
   name: 'get_diagnostics',
-  description: '获取 TypeScript 类型错误和 ESLint 诊断。参数:path(限定路径,可选),linter(tsc|eslint|auto,默认 auto 两个都跑)。',
+  description: '获取 TypeScript 类型错误和 ESLint 诊断。参数:path/file(限定路径,可选,file 是服务端同义名),linter(tsc|eslint|auto,默认 auto 两个都跑),severity(error|warning|all,默认 all),limit(最多返回条数,默认 50),workspacePath(诊断根目录,默认当前工作区)。',
   dangerLevel: 'read',
   contract: {
     shape: { visibleToProvider: true, input: { type: 'object' } },
@@ -112,33 +112,55 @@ export const get_diagnostics: Tool = {
   },
   parameters: {
     path: { type: 'string', description: '限定检查路径(可选,仅 eslint 生效)' },
+    file: { type: 'string', description: '同 path,服务端叫 file;两者给一个即可' },
     linter: { type: 'string', description: 'tsc | eslint | auto(默认 auto)' },
+    severity: {
+      type: 'string',
+      enum: ['error', 'warning', 'all'],
+      description: '只返回该级别(默认 all)',
+    },
+    limit: { type: 'number', description: '最多返回条数(默认 50,上限 500)' },
+    workspacePath: { type: 'string', description: '诊断根目录(可选,默认当前工作区)' },
   },
   required: [],
   async execute(args, ctx): Promise<ToolResult> {
-    const targetPath = args.path as string | undefined;
+    const targetPath = (args.path as string | undefined) ?? (args.file as string | undefined);
     const linter = (args.linter as string) || 'auto';
+    const severity = (args.severity as string) || 'all';
+    const limit =
+      typeof args.limit === 'number' && args.limit > 0 ? Math.min(args.limit, 500) : 50;
+    // 诊断根：给了 workspacePath 就用它（必须是存在的目录），否则用当前工作区。
+    const root =
+      typeof args.workspacePath === 'string' && args.workspacePath.trim()
+        ? path.resolve(ctx.workspacePath, args.workspacePath)
+        : ctx.workspacePath;
     const preResult = await runPreToolCall('get_diagnostics', { linter, path: targetPath }, ctx.signal);
     if (!preResult.proceed) return { success: false, output: '', error: preResult.reason };
 
     const diags: Diagnostic[] = [];
-    if (linter === 'tsc' || linter === 'auto') diags.push(...runTsc(ctx.workspacePath));
-    if (linter === 'eslint' || linter === 'auto') diags.push(...runEslint(ctx.workspacePath, targetPath));
+    if (linter === 'tsc' || linter === 'auto') diags.push(...runTsc(root));
+    if (linter === 'eslint' || linter === 'auto') diags.push(...runEslint(root, targetPath));
 
     await runPostToolCall('get_diagnostics', { count: diags.length }, ctx.signal);
 
     const errors = diags.filter((d) => d.severity === 'error');
     const warnings = diags.filter((d) => d.severity === 'warning');
+    const kept = severity === 'all' ? diags : diags.filter((d) => d.severity === severity);
 
-    if (diags.length === 0) return { success: true, output: '无诊断(0 错误, 0 警告)' };
+    if (kept.length === 0) {
+      return {
+        success: true,
+        output: `无诊断(总计 ${errors.length} 错误, ${warnings.length} 警告;当前筛选 ${severity})`,
+      };
+    }
 
     const lines: string[] = [`总计: ${errors.length} 错误, ${warnings.length} 警告`];
-    for (const d of diags.slice(0, 50)) {
+    for (const d of kept.slice(0, limit)) {
       const icon = d.severity === 'error' ? '✗' : '⚠';
       const rule = d.ruleId ? ` [${d.ruleId}]` : '';
       lines.push(`  ${icon} ${d.file}:${d.line}:${d.column}${rule} ${d.message}`);
     }
-    if (diags.length > 50) lines.push(`  ...(还有 ${diags.length - 50} 条)`);
+    if (kept.length > limit) lines.push(`  ...(还有 ${kept.length - limit} 条)`);
     return {
       success: errors.length === 0,
       output: lines.join('\n'),

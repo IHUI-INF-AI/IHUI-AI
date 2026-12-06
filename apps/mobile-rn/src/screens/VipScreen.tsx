@@ -1,20 +1,13 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 // i18n-content-exempt-file: 多语言常量数据定义(label/title/description等选项值,内容体系定为中文单语,产品决策2026-11-15) until 2027-05-31
 
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import {
-  Pressable,
-  ScrollView,
-  StyleSheet,
-  Text,
-  View,
-  type TextStyle,
-  type ViewStyle,
-} from 'react-native'
+import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { QrCode } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -545,8 +538,8 @@ export function VipScreen() {
     return items
   }, [levels])
 
-  return (
-    <View style={styles.screen}>
+  const extraSections = (
+    <>
       {/* 权益介绍入口(对齐 Uniapp vip_info/index.vue 行 59-71 触发入口) */}
       <View style={styles.entryCard}>
         <Text style={styles.entryTitle}>{tStatic('uiText.benefitsIntro')}</Text>
@@ -607,11 +600,7 @@ export function VipScreen() {
         />
 
         {/* 价格卡片列表 */}
-        <ScrollView
-          style={styles.planScroll}
-          contentContainerStyle={styles.planList}
-          showsVerticalScrollIndicator={false}
-        >
+        <View style={styles.planList}>
           {filteredPlans.map((plan) => {
             const hasDiscount = plan.defAmount > plan.amount
 
@@ -671,7 +660,7 @@ export function VipScreen() {
               </View>
             )
           })}
-        </ScrollView>
+        </View>
 
         {/* 协议提示(对齐 Uniapp 行 122-124 agreement-text) */}
         <Text style={styles.agreementText}>{t('vipScreen.agreement')}</Text>
@@ -719,7 +708,11 @@ export function VipScreen() {
           </View>
         )}
       </Pressable>
+    </>
+  )
 
+  return (
+    <>
       <SharedVipScreen
         t={t}
         levels={levels}
@@ -745,7 +738,9 @@ export function VipScreen() {
           label: tt('vip.viewAllBenefits', '查看全部权益'),
           onPress: () => onNavigate('VipBenefit'),
         }}
-      />
+      >
+        {extraSections}
+      </SharedVipScreen>
       <PurchaseNoticePopUp
         visible={introVisible}
         title={t('vip.popTitle')}
@@ -825,7 +820,7 @@ export function VipScreen() {
           )}
         </Pressable>
       </BottomPops>
-    </View>
+    </>
   )
 }
 

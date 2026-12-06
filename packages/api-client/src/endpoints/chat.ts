@@ -1285,8 +1285,8 @@ export interface ChatSessionHandoff {
   token: string
   expiresAt: number
   deepLink: string
-  /** 桌面浏览器接收链接；后端未配置 PUBLIC_BASE_URL 时为 null */
-  webLink: string | null
+  /** Web 端兑换页;服务端已返回,移动端分享文案会用到(2026-12-06 补齐类型)。 */
+  webLink?: string
   miniappPath: string
 }
 

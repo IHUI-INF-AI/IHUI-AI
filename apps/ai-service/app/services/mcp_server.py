@@ -21873,7 +21873,7 @@ sampling_handler = SamplingHandler()
 # 接法沿用外部工具注入的增量模式(_TOOLS.append + _TOOL_HANDLERS + deferred schema),
 # 放在模块末尾,避免与 master_tools 内部对 mcp_server 的延迟反向导入成环。
 def _install_master_tools() -> None:
-    """把总管四件套幂等接进工具注册表(重复调用安全,已存在则跳过)。"""
+    """把总管工具面幂等接进工具注册表(重复调用安全,已存在则跳过)。"""
     from .master_tools.memory import (
         DESCRIPTION as _memory_desc,
     )
@@ -21927,6 +21927,15 @@ def _install_master_tools() -> None:
     )
     from .master_tools.workspace_agents import (
         workspace_agents_tool,
+    )
+    from .master_tools.subagent_roles import (
+        DESCRIPTION as _subagent_roles_desc,
+    )
+    from .master_tools.subagent_roles import (
+        INPUT_SCHEMA as _subagent_roles_schema,
+    )
+    from .master_tools.subagent_roles import (
+        subagent_roles_tool,
     )
 
     def _identity(arguments: dict[str, Any]) -> str:
@@ -22014,6 +22023,17 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "workspace_agents",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_subagent_roles(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "subagent_roles",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await subagent_roles_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "subagent_roles",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
         ("agent_ops", _ops_desc, _ops_schema, _tool_agent_ops),
@@ -22021,6 +22041,7 @@ def _install_master_tools() -> None:
         ("tool_pack", _pack_desc, _pack_schema, _tool_master_tool_pack),
         ("subagent_tools", _subagent_desc, _subagent_schema, _tool_subagent_tools),
         ("workspace_agents", _workspace_desc, _workspace_schema, _tool_workspace_agents),
+        ("subagent_roles", _subagent_roles_desc, _subagent_roles_schema, _tool_subagent_roles),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:

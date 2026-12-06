@@ -12,10 +12,10 @@
 //
 // ChatScreen 的入参契约(`BottomActionBarProps`)保持不变 —— 它不用改一行就能换皮。
 
-import { useMemo, useState, type ReactNode } from 'react'
-import { StyleSheet, View } from 'react-native'
+import { useEffect, useMemo, useState, type ReactNode } from 'react'
+import { Keyboard, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
-import { Folder, Library, Maximize, Scissors, Slash, SquareFunction } from 'lucide-react-native'
+import { Folder, Library, Scissors, Slash, SquareFunction } from 'lucide-react-native'
 import { ICON_GROUP_ITEMS, type BottomActionBarProps } from '../../components/BottomActionBar'
 import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
 import { InputArea, type InputImageItem } from '../../components/InputArea'
@@ -37,6 +37,14 @@ export interface ChatInputBarProps extends BottomActionBarProps {
   /** D43 票③ RN 会话屏挂载位:调用方传入 <VoiceNote/>(触发钮+面板自含),
    *  渲染在输入卡工具条内、`+` 与发送之间;不传不渲染。 */
   voiceNoteNode?: ReactNode
+  /** 录音转写中:与首页共用同一张输入卡的忙碌态,缺省 false */
+  voiceTranscribing?: boolean
+  /** 清除当前模型(回到自动):与首页同一条交互 */
+  onClearModel?: () => void
+  /** 进入会话即聚焦输入框 */
+  autoFocus?: boolean
+  /** 键盘高度透出(px,0=收起) */
+  onKeyboardHeightChange?: (height: number) => void
 }
 
 const PANEL_ICON_SIZE = 24
@@ -60,6 +68,17 @@ export function ChatInputBar(props: ChatInputBarProps) {
   const onChangeText = inputAreaProps?.onChangeText ?? onPromptChange
   const placeholder = inputAreaProps?.placeholder ?? props.placeholder ?? t('chat.inputPlaceholder')
   const disabled = inputAreaProps?.disabled ?? props.disabled ?? false
+  // 2026-12-06 真机:键盘升起后 safe-area bottom 仍返回手势条高度,
+  // 叠在 KeyboardAvoidingView 之上会把卡片底部连同发送键再压回键盘下面。
+  const [keyboardVisible, setKeyboardVisible] = useState(false)
+  useEffect(() => {
+    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true))
+    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false))
+    return () => {
+      show.remove()
+      hide.remove()
+    }
+  }, [])
 
   const openPalette = () => {
     setQuery(value)
@@ -93,14 +112,6 @@ export function ChatInputBar(props: ChatInputBarProps) {
       onPress: props.onFunctionHandle,
     })
   }
-  if (props.onFangda !== undefined) {
-    extraItems.push({
-      key: 'enlarge',
-      label: t('bab.enlarge'),
-      icon: <Maximize size={PANEL_ICON_SIZE} color={tokens.text.secondary} />,
-      onPress: props.onFangda,
-    })
-  }
   if (props.onCompactContext !== undefined) {
     extraItems.push({
       key: 'compact',
@@ -124,7 +135,12 @@ export function ChatInputBar(props: ChatInputBarProps) {
   }))
 
   return (
-    <View style={[styles.dock, { paddingBottom: Math.max(insets.bottom, rpx(12)) }]}>
+    <View
+      style={[
+        styles.dock,
+        { paddingBottom: keyboardVisible ? 0 : Math.max(insets.bottom, rpx(12)) },
+      ]}
+    >
       <InputArea
         value={value}
         onChangeText={(text) => onChangeText?.(text)}
@@ -135,11 +151,16 @@ export function ChatInputBar(props: ChatInputBarProps) {
         onStop={props.onStop}
         stopLabel={t('chat.stop')}
         sendLabel={t('chat.send')}
+        autoFocus={props.autoFocus}
+        onFocus={props.onInputFocus}
+        onBlur={props.onInputBlur}
+        onKeyboardHeightChange={props.onKeyboardHeightChange}
         images={images}
         onImageRemove={props.onRemoveImage}
         showVoiceMic
         transparentBackground
         voiceRecording={props.recording}
+        voiceTranscribing={props.voiceTranscribing}
         voiceDuration={props.recordingDuration}
         onVoiceStart={props.onStartLongPress}
         onVoiceEnd={props.onEndLongPress}
@@ -149,6 +170,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
         selectedModelName={props.modelName}
         onOpenModelSelect={props.onShowModelList}
         onOpenModelConfig={props.onShowModelConfig}
+        onClearModel={props.onClearModel}
         onPlusToggle={props.onPlusToggle}
         plusActive={props.plusActive}
         voiceNoteNode={props.voiceNoteNode}
