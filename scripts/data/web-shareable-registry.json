@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 40,
-    "desktop-only": 61,
+    "adopted": 41,
+    "desktop-only": 65,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -726,6 +726,33 @@
       "webPage": "apps/web/app/(main)/learn/[id]/homework/PageClient.tsx",
       "reason": "2026-12-06 收编且修真相 bug:后端 POST /learn/:id/homework/:hwId/submit 的 zod 要求 {url:1..3000},旧 Web 页裸发空 POST ⇒ 恒 400「作业链接不能为空」。收编后作答链接是显式输入(屏 answerUrl 槽),提交带 {url} 才真能交上。deadline/endTime 归一成屏的 dueDate;submitted 由 status 兜底。词块 learnHomework(13 键)从 mobile-rn 补进 web 五语言。",
       "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "edu/edu-management/grades/trend/[studentId]",
+      "verdict": "adopted",
+      "reason": "两段取数(趋势 ?subject= 过滤 + 薄弱)后直送 EduGradeTrendScreen;同笔修三个假字段——后端回 { weaknesses } 旧页读 weakness 单数(radar 恒空)、无 percentage(得分率恒 NaN)、无 isWeak(薄弱徽章恒不亮),承载器双键认+现算+回落 weak;科目 chips 用 '' 表示全部(旧页 Select 用 \"all\" 与初始空串打架)",
+      "sharedScreen": "EduGradeTrendScreen",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "workspace/[id]",
+      "verdict": "desktop-only",
+      "reason": "Web 侧是多文件装配:PageClient 242 行 + FilesSection 148 + MarkdownResultDialog 235 + PreviewDialog 69 + ProjectHeader 53 + helpers 110 + AIWorkspaceTabs 59(≈940 行);共享屏只吃 project/members/tasks/files 数据 + 抽象回调,Web 特有的文件预览弹窗与 Markdown 结果弹窗在屏上无对应槽位,复刻等于另建一套"
+    },
+    {
+      "route": "circles/post",
+      "verdict": "desktop-only",
+      "reason": "Web 的 ImageUpload 是「选择+上传+预览」一体组件(多图 ≤9),共享屏只接受已上传 images: string[] + onPickImage 抽象回调 ⇒ Web 侧要复刻整条上传链路才能接上"
+    },
+    {
+      "route": "ai-world/[id]",
+      "verdict": "desktop-only",
+      "reason": "Web 页含「相关推荐」双端点区 + AiAssistButton,共享屏 AiWorldDetailScreen 只有详情 + 收藏切换;补相关推荐槽位属新增屏能力(注:web 详情端点是 /api/ai-world/items/:id,编辑页才用 /api/ai-world/:id)"
+    },
+    {
+      "route": "letters",
+      "verdict": "desktop-only",
+      "reason": "Web 是桌面左右双栏(LettersScreen 列表 + LetterChatScreen 会话同屏)+ ai-assist + 实时轮询;共享屏是分页两屏,布局语义不同"
     }
   ],
   "updatedAt": "2026-12-06"
