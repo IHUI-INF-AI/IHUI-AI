@@ -324,25 +324,6 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         </View>
       ) : null}
 
-      {/* 快捷按钮区(对齐原 ai_assistant.vue .quick-actions-container,suggestedQuestions 横向滚动)
-          仅无消息或当前 Agent 提供 suggestedQuestions 时显示 */}
-      {messages.length === 0 && suggestions.length > 0 ? (
-        <View className="quick-actions-container">
-          <View className="quick-actions-wrapper">
-            {suggestions.map((q: string, i: number) => (
-              <View
-                key={`qa-${i}`}
-                className="quick-action-btn"
-                onClick={() => handleSuggestion(q)}
-                hoverClass="opacity-60"
-              >
-                <Text>{q}</Text>
-              </View>
-            ))}
-          </View>
-        </View>
-      ) : null}
-
       {/* 任务进度状态条(plan_updated 驱动;共享派生层返回 null 时整体不挂载,零占位)。
           实例由 chat.tsx 持有并注入,本壳只负责在原挂载位渲染 —— 同屏唯一实例。 */}
       {taskStatusBarNode}
