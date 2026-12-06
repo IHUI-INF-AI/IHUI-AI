@@ -12,13 +12,7 @@ import { useQuery, useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
 import { Loader2, ChevronLeft, Clock, Send } from 'lucide-react'
-import {
-  getExamById,
-  getExamPaper,
-  getExams,
-  startExam,
-  submitExamRecord,
-} from '@ihui/api-client'
+import { getExamById, getExamPaper, getExams, startExam, submitExamRecord } from '@ihui/api-client'
 import { cn } from '@/lib/utils'
 import { useDeadlineCountdown } from '@/hooks/use-deadline-countdown'
 import { Button, Card, CardContent } from '@ihui/ui-react'
@@ -153,7 +147,7 @@ function AnswerOnlineContent() {
         />
       ) : (
         <>
-          <div className="sticky top-2 z-20 flex items-center justify-between rounded-lg border bg-background/95 px-4 py-2 shadow-elevation-sm backdrop-blur">
+          <div className="sticky top-2 z-20 flex items-center justify-between rounded-lg border bg-background px-4 py-2 shadow-elevation-sm backdrop-blur">
             <div className="flex items-center gap-2 text-body">
               <Clock className="h-4 w-4 text-muted-foreground" />
               <span

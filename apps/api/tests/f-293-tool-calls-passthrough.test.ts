@@ -120,7 +120,13 @@ function stubUpstreamJson(payload: Record<string, unknown>): void {
     if (typeof init?.body === 'string') {
       lastUpstreamBody = JSON.parse(init.body) as Record<string, unknown>
     }
-    return { ok: true, status: 200, json: async () => payload }
+    return {
+      ok: true,
+      status: 200,
+      body: {},
+      json: async () => payload,
+      text: async () => JSON.stringify(payload),
+    }
   }) as unknown as typeof globalThis.fetch
 }
 
@@ -372,11 +378,12 @@ describe('F-293 /v1/responses 非流式形状转换', () => {
 describe('F-293 /v1/responses 流式工具帧', () => {
   it('tool-call-start 帧 ⇒ output_item.added(function_call) + function_call_arguments.done', async () => {
     const server = await boot('/v1', v1ResponsesRoutes)
-    stubUpstreamStream([
-      ...STREAM_TOOL_FRAMES,
-      'event: done',
-      'data: {"type":"done","finishReason":"tool_calls"}',
-    ])
+    stubUpstreamJson({
+      content: '',
+      model: 'gpt-5',
+      usage: { prompt_tokens: 10, completion_tokens: 2, total_tokens: 12 },
+      tool_calls: UPSTREAM_TOOL_CALLS,
+    })
 
     const res = await server.inject({
       method: 'POST',

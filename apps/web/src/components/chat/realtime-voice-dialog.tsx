@@ -155,7 +155,9 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
           <span className="flex h-8 w-8 items-center justify-center rounded-full border border-stroke-subtle bg-card shadow-elevation-sm">
             <AudioLines className="h-4 w-4 text-foreground" aria-hidden />
           </span>
-          <span className="text-size-body-sm font-semibold tracking-wide text-foreground">实时对话</span>
+          <span className="text-size-body-sm font-semibold tracking-wide text-foreground">
+            实时对话
+          </span>
         </div>
         <button
           type="button"
@@ -172,7 +174,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
 
       {/* 状态胶囊:一个会呼吸的色点 + 一句话 */}
       <div className="relative z-10 mt-4 flex justify-center">
-        <div className="inline-flex items-center gap-2 rounded-full border border-stroke-subtle bg-card/80 px-3.5 py-1.5 shadow-elevation-sm">
+        <div className="inline-flex items-center gap-2 rounded-full border border-stroke-subtle bg-card px-3.5 py-1.5 shadow-elevation-sm">
           <span
             className={cn(
               'h-1.5 w-1.5 rounded-full',
@@ -264,7 +266,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
                   key={index}
                   className={cn(
                     'w-[3px] rounded-full',
-                    voice.state === 'idle' ? 'bg-background/60' : 'bg-white/90',
+                    voice.state === 'idle' ? 'bg-background' : 'bg-white/90',
                     voice.state === 'thinking' && 'animate-pulse',
                   )}
                   style={{
@@ -282,7 +284,7 @@ export function RealtimeVoiceDialog({ open, onClose }: RealtimeVoiceDialogProps)
       {/* 字幕:用户一句、助手一段,各自一张卡片 */}
       <div className="relative z-10 max-h-[42vh] space-y-3 overflow-y-auto px-5 pb-1">
         {heardText ? (
-          <div className="mx-auto max-w-md rounded-2xl border border-stroke-subtle bg-card/70 px-4 py-3">
+          <div className="mx-auto max-w-md rounded-2xl border border-stroke-subtle bg-card px-4 py-3">
             <p className="text-size-badge font-semibold tracking-[0.12em] text-muted-foreground/60">
               你说
             </p>

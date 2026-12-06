@@ -144,7 +144,8 @@ export function toMediaStreamUrl(url?: string | null): string {
     try {
       const u = new URL(value)
       const host = u.hostname.toLowerCase()
-      if (host === 'aizhs.top' || host.endsWith('.aizhs.top')) return value
+      // 仅 live.aizhs.top 是 CSP media-src 精确放行的直播 HLS 源;裸域/其它子域仍必须代理。
+      if (host === 'live.aizhs.top') return value
     } catch {
       // 解析失败仍走代理,由后端 SSRF 闸门兜底
     }

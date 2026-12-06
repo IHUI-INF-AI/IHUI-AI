@@ -18,6 +18,7 @@ import { useIsoLayoutEffect } from '@/hooks/use-iso-layout-effect'
 import { useTagsViewStore, type TagItem } from '@/stores/tags-view'
 import { useWorkPanelStore } from '@/stores/work-panel'
 import { destroyDockedBrowser } from '@/lib/tauri-bridge'
+import { DESKTOP_COMMANDS } from '@/lib/desktop-commands'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
 /** 层栈 id(见 @/lib/overlay-stack):TagsView 搜索弹层的 Esc 只在栈顶时被消费 */
@@ -429,7 +430,7 @@ export function TagsView() {
         }
       ).__TAURI_INTERNALS__
       if (typeof internals?.invoke !== 'function') return []
-      const raw = (await internals.invoke('embedded_browser_dock_tabs', {})) as {
+      const raw = (await internals.invoke(DESKTOP_COMMANDS.embeddedBrowserDockTabs, {})) as {
         tabs?: NativeTab[]
       } | null
       return (raw?.tabs ?? []).filter((t): t is NativeTab & { url: string } => {

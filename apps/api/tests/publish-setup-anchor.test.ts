@@ -49,10 +49,13 @@ describe('publish setupHint 与文档锚点的契约', () => {
   const doc = readFileSync(DOC_PATH, 'utf8')
   const ids = registryPlatformIds()
   const docAnchors = [...doc.matchAll(/<a id="([a-z0-9_]+)"><\/a>/g)].map((m) => m[1]!)
+  // 2026-12-05 平台下线:wordpress/medium 适配器已物理删除,文档保留锚点只为
+  // 不打断后续章节编号与外部链接;反向防腐烂不能再要求注册表指向它们。
+  const RETIRED_ANCHORS = new Set(['wordpress', 'medium'])
 
   it('枚举到注册表条目与文档锚点(空扫描不算通过)', () => {
-    expect(ids.length).toBeGreaterThanOrEqual(14)
-    expect(docAnchors.length).toBeGreaterThanOrEqual(14)
+    expect(ids.length).toBeGreaterThanOrEqual(12)
+    expect(docAnchors.length).toBeGreaterThanOrEqual(12)
   })
 
   it('每条带锚点的 setupHint 都能在文档里解析得到', () => {
@@ -77,7 +80,7 @@ describe('publish setupHint 与文档锚点的契约', () => {
       const anchor = anchorOf(findPlatformEntry(pid)?.setupHint ?? '')
       if (anchor) referenced.add(anchor)
     }
-    const orphan = docAnchors.filter((a) => !referenced.has(a))
+    const orphan = docAnchors.filter((a) => !referenced.has(a) && !RETIRED_ANCHORS.has(a))
     expect(
       orphan,
       `这些锚点写在文档里却无人指向(登记表与文档不同步): ${orphan.join(', ')}`,

@@ -376,6 +376,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       fontSize: rnType.bodySm.size,
       color: tk.text.primary,
     },
+    editorInputFocused: { borderColor: tk.text.primary },
     editorPromptInput: { minHeight: 132 },
     editorSwitchRow: {
       marginTop: rnSpacing.sm,

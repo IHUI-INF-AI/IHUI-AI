@@ -59,6 +59,12 @@ vi.mock('@/components/feedback', () => ({
   Dropdown: ({ trigger }: { trigger: React.ReactNode }) => <>{trigger}</>,
 }))
 
+// 2026-12-06 全量面修复:SearchBar 经 search-input-rn 拉入 RN 源码(Flow 语法),
+// Vitest 解析不了。本测试只验标签页交互,搜索框用空替身。
+vi.mock('@/components/business', () => ({
+  SearchBar: () => null,
+}))
+
 // Mock next-intl:TagsView 用 useTranslations 解析 nav/admin/common 翻译。
 // 单元测试不依赖 messages 文件,只为 common 命名空间提供中文文案(供菜单文案断言用),
 // 其他命名空间直接回传 key 作为字面值(测试只校验样式/交互,不校验文案翻译)。
