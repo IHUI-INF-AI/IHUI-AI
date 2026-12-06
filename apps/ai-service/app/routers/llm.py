@@ -1438,6 +1438,15 @@ _TOOL_DANGER_LEVELS: dict[str, str] = {
     "run_command": "high",
     "sandbox_session": "high",
     "terminal": "high",
+    # 2026-12-06 拆分试点：terminal 的 6 个单动作工具同为执行面，判 high。
+    # 两份判定（本表 + agent_loop_v2._DEFAULT_HIGH_RISK_TOOLS）必须同批，
+    # 只改一边会留下“本地审批过了、前端不弹窗”的旁路。
+    "terminal_open": "high",
+    "terminal_send": "high",
+    "terminal_read": "high",
+    "terminal_signal": "high",
+    "terminal_close": "high",
+    "terminal_list": "high",
     "execute_command": "high",
     # 删除/移动/git:不可逆操作
     "delete_file": "high",
@@ -1469,6 +1478,14 @@ _TOOL_DANGER_LEVELS: dict[str, str] = {
     "announce_update": "high",
     "carousel_create": "high",
     "carousel_update": "high",
+    # 飞书写操作(2026-12-06):feishu_doc_create / feishu_sheet_write /
+    # feishu_message_send 三枚写面此前不在本表 ⇒ danger=None 直接免审批,
+    # 模型可以不经用户确认就建文档、改表格、往群里发消息。三枚都判 high:
+    # 建文档与改表改的是别人可见的共享资产,发消息不可撤回。
+    # 只读面(feishu_sheet_info / feishu_bitable_query / 搜索类)不在本表,免审批。
+    "feishu_doc_create": "high",
+    "feishu_sheet_write": "high",
+    "feishu_message_send": "high",
 }
 
 
@@ -1731,12 +1748,13 @@ def _format_plan_updated_event(
 
 
 def _sse_contract_enabled() -> bool:
-    """批58(接线):SSE 契约校验开关 —— 默认 off(与接线前逐字节等价)。
+    """批58(接线):SSE 契约校验开关。
 
-    开启后按 app/core/sse_contract.py 的 SSE_EVENT_CONTRACTS 校验事件名与 payload
-    必填字段,漂移只告警(不改写帧内容、不阻断流式输出)。
+    2026-12-05 放量第三批：默认 **on**，按 `app/core/sse_contract.py` 的
+    `SSE_EVENT_CONTRACTS` 校验事件名与 payload 必填字段；漂移只告警，
+    不改写帧内容、不阻断流式输出。显式设 false 即回滚旧行为。
     """
-    return os.environ.get("SSE_CONTRACT_VALIDATE_ENABLED", "false").strip().lower() in (
+    return os.environ.get("SSE_CONTRACT_VALIDATE_ENABLED", "true").strip().lower() in (
         "on",
         "1",
         "true",
@@ -3420,13 +3438,6 @@ class LLMCompleteRequest(BaseModel):
 
     messages: list[dict[str, Any]] = Field(..., description="OpenAI 格式消息列表")
     model: str | None = Field(None, description="模型名称,为空使用默认")
-    # 2026-12-05 立(对外中继):True = 外部 API 客户经网关接走的裸调用。
-    # 跳过本服务所有"产品级上下文注入"(工作区记忆/Repo Wiki/知识卡片/记忆子图/
-    # 交付物规则/自定义 system prompt/聊天模式前缀),否则会把平台内部提示与
-    # 系统账号的历史记忆拼进客户请求,表现为模型答非所问。
-    external_relay: bool = Field(
-        False, description="外部中继裸调用:跳过产品级上下文注入(仅保留压缩保护)"
-    )
     # function calling(OpenAI tools 格式,透传给 LiteLLM 或厂商原生 API)
     tools: list[dict[str, Any]] | None = Field(None, description="OpenAI 格式 tools 定义")
     tool_choice: str | dict[str, Any] | None = Field(
@@ -3934,29 +3945,31 @@ async def llm_complete(
             usage=trial,
         )
     # 工作区上下文注入:若 workspace_path 提供且存在 CLAUDE.md/AGENTS.md,合并到 system message
-    # 2026-12-05:外部中继裸调用(external_relay=True)跳过全部产品级注入,避免污染客户请求
-    if req.external_relay:
-        messages = req.messages
-    else:
-        messages = _inject_workspace_memory(req.messages, req.workspace_path, req.workspace_context)
-        # P1-8(2026-09-13 立,Repo Wiki):项目百科独立注入(紧邻工作区记忆,互不影响)
-        messages = _inject_repo_wiki(messages, req.wiki_context, req.wiki_repo)
-        # D9(2026-09-19 立):Repo Wiki 自动 wiki 化注入(紧邻手动 wiki 路径,互不影响)
-        messages = await _maybe_inject_auto_repo_wiki(messages, req)
-        # G5(2026-10-30 立):编译式知识卡片优先注入(开关 off ⇒ 计数 0,原样返回);
-        # 注入不足 3 条 ⇒ 回落 P1 #41 原记忆子图路径 ⇒ 开关 off 时行为逐字节与改动前一致。
-        messages, _kc_injected = _inject_knowledge_cards(
-            messages, _last_user_text(messages), req.workspace_path, _resolve_owner_uuid(request)
+    messages = _inject_workspace_memory(req.messages, req.workspace_path, req.workspace_context)
+    # P1-8(2026-09-13 立,Repo Wiki):项目百科独立注入(紧邻工作区记忆,互不影响)
+    messages = _inject_repo_wiki(messages, req.wiki_context, req.wiki_repo)
+    # D9(2026-09-19 立):Repo Wiki 自动 wiki 化注入(紧邻手动 wiki 路径,互不影响)
+    messages = await _maybe_inject_auto_repo_wiki(messages, req)
+    # G5(2026-10-30 立):编译式知识卡片优先注入(开关 off ⇒ 计数 0,原样返回);
+    # 注入不足 3 条 ⇒ 回落 P1 #41 原记忆子图路径 ⇒ 开关 off 时行为逐字节与改动前一致。
+    messages, _kc_injected = _inject_knowledge_cards(
+        messages, _last_user_text(messages), req.workspace_path, _resolve_owner_uuid(request)
+    )
+    if _kc_injected < 3:
+        # P1 #41 阶段3 增强(2026-09-17 立):相关记忆子图自动注入(全降级,零主链路影响)
+        messages = await _inject_memory_graph(
+            messages, _last_user_text(messages), _resolve_owner_uuid(request)
         )
-        if _kc_injected < 3:
-            # P1 #41 阶段3 增强(2026-09-17 立):相关记忆子图自动注入(全降级,零主链路影响)
-            messages = await _inject_memory_graph(
-                messages, _last_user_text(messages), _resolve_owner_uuid(request)
-            )
-        # 2026-11-14(遵循统一工程规范):交付物与文件引用规则。
+    # 2026-11-14(遵循统一工程规范):交付物与文件引用规则。
+    # 2026-12-06:Codex/Responses 协议调用方自带编码代理系统提示,再叠这段交付规约会让模型
+    # 把自己的首轮回答写成"已了解…present_files"的规则复述(实测 432 tokens 固定文本)。
+    _is_codex_protocol = bool(
+        isinstance(req.metadata, dict) and req.metadata.get("protocol") == "codex"
+    )
+    if not _is_codex_protocol:
         messages = _inject_deliverable_guidance(messages)
-        # P1-7(2026-09-13 立):会话级自定义 system prompt,叠加在工作区记忆之上(置顶优先级最高)
-        messages = _inject_custom_system_prompt(messages, req.system_prompt)
+    # P1-7(2026-09-13 立):会话级自定义 system prompt,叠加在工作区记忆之上(置顶优先级最高)
+    messages = _inject_custom_system_prompt(messages, req.system_prompt)
     # 跨端统一 88% 阈值自动压缩(Python 端兜底,API 层未压缩时由本层保护)
     _ctx_limit = _effective_context_limit(req)
     if _ctx_limit > 0:
@@ -4739,37 +4752,33 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
     # plan → Plan Mode 引导;ask/review/spec → 对应模式引导;build/None → 原样返回。
     # 注入在 _inject_workspace_memory 之前,确保模式引导位于 system prompt 最顶部。
     chat_mode = _resolve_chat_mode(req.mode, req.plan_mode)
-    # 2026-12-05:外部中继裸调用(external_relay=True)跳过产品级提示与全部注入
-    if req.external_relay:
-        messages = req.messages
+    if chat_mode == "plan":
+        messages = _inject_plan_mode_prompt(req.messages, "plan")
+    elif chat_mode in _CHAT_MODE_PROMPTS:
+        messages = _inject_system_prefix(req.messages, _CHAT_MODE_PROMPTS[chat_mode])
     else:
-        if chat_mode == "plan":
-            messages = _inject_plan_mode_prompt(req.messages, "plan")
-        elif chat_mode in _CHAT_MODE_PROMPTS:
-            messages = _inject_system_prefix(req.messages, _CHAT_MODE_PROMPTS[chat_mode])
-        else:
-            messages = req.messages
-        # 工作区上下文注入:若 workspace_path 提供且存在 CLAUDE.md/AGENTS.md,合并到 system message
-        messages = _inject_workspace_memory(messages, req.workspace_path, req.workspace_context)
-        # P1-8(2026-09-13 立,Repo Wiki):项目百科独立注入(紧邻工作区记忆,互不影响)
-        messages = _inject_repo_wiki(messages, req.wiki_context, req.wiki_repo)
-        # D9(2026-09-19 立):Repo Wiki 自动 wiki 化注入(紧邻手动 wiki 路径,互不影响)
-        messages = await _maybe_inject_auto_repo_wiki(messages, req)
-        # G5(2026-10-30 立):编译式知识卡片优先注入(开关 off ⇒ 计数 0,原样返回);
-        # 注入不足 3 条 ⇒ 回落 P1 #41 原记忆子图路径 ⇒ 开关 off 时行为逐字节与改动前一致。
-        messages, _kc_injected = _inject_knowledge_cards(
-            messages, _last_user_text(messages), req.workspace_path, _resolve_owner_uuid(request)
+        messages = req.messages
+    # 工作区上下文注入:若 workspace_path 提供且存在 CLAUDE.md/AGENTS.md,合并到 system message
+    messages = _inject_workspace_memory(messages, req.workspace_path, req.workspace_context)
+    # P1-8(2026-09-13 立,Repo Wiki):项目百科独立注入(紧邻工作区记忆,互不影响)
+    messages = _inject_repo_wiki(messages, req.wiki_context, req.wiki_repo)
+    # D9(2026-09-19 立):Repo Wiki 自动 wiki 化注入(紧邻手动 wiki 路径,互不影响)
+    messages = await _maybe_inject_auto_repo_wiki(messages, req)
+    # G5(2026-10-30 立):编译式知识卡片优先注入(开关 off ⇒ 计数 0,原样返回);
+    # 注入不足 3 条 ⇒ 回落 P1 #41 原记忆子图路径 ⇒ 开关 off 时行为逐字节与改动前一致。
+    messages, _kc_injected = _inject_knowledge_cards(
+        messages, _last_user_text(messages), req.workspace_path, _resolve_owner_uuid(request)
+    )
+    if _kc_injected < 3:
+        # P1 #41 阶段3 增强(2026-09-17 立):相关记忆子图自动注入(全降级,零主链路影响)
+        messages = await _inject_memory_graph(
+            messages, _last_user_text(messages), _resolve_owner_uuid(request)
         )
-        if _kc_injected < 3:
-            # P1 #41 阶段3 增强(2026-09-17 立):相关记忆子图自动注入(全降级,零主链路影响)
-            messages = await _inject_memory_graph(
-                messages, _last_user_text(messages), _resolve_owner_uuid(request)
-            )
-        # 2026-11-14(遵循统一工程规范):交付物与文件引用规则。
-        # 放在会话级自定义 prompt 之前:用户指令仍置顶,本段只约束"如何呈现结果"。
-        messages = _inject_deliverable_guidance(messages)
-        # P1-7(2026-09-13 立):会话级自定义 system prompt,叠加在工作区记忆之上(置顶优先级最高)
-        messages = _inject_custom_system_prompt(messages, req.system_prompt)
+    # 2026-11-14(遵循统一工程规范):交付物与文件引用规则。
+    # 放在会话级自定义 prompt 之前:用户指令仍置顶,本段只约束"如何呈现结果"。
+    messages = _inject_deliverable_guidance(messages)
+    # P1-7(2026-09-13 立):会话级自定义 system prompt,叠加在工作区记忆之上(置顶优先级最高)
+    messages = _inject_custom_system_prompt(messages, req.system_prompt)
     # D7(2026-09-19 立):主聊天自动语义检索注入(遵循统一工程规范)。
     # 普通对话且工作区路径存在、索引可用时,首答前自动检索 top-k 代码块注入 system。
     # 开关:autoContext=false 关闭;IHUI_AUTO_CONTEXT_DISABLE=1 全局禁用(auto_context 模块内生效)。
@@ -5322,6 +5331,8 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 try:
                     from ..services.api_tools_bridge import (
                         api_base_url as _api_base_url,
+                    )
+                    from ..services.api_tools_bridge import (
                         internal_headers as _internal_hdrs,
                     )
 
@@ -8349,41 +8360,6 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 # 成本经 model_pricing.estimate_cost_usd 推算(与 ai-cost 扣费同口径);
                 # 失败/未计费降级为 None,绝不阻塞主链路。仅当确有 token 用量时才构建,
                 # 否则保持 None(空值不写 key)。
-                # 2026-12-05:部分号池 provider(codearts 等)只在正文里给结果,
-                # 不回 usage。若直接跳过,SSE 终态与落库 usageDetail 都为空,
-                # 刷新后徽章费用消失。这里用本轮真实生成文本做一次可追溯估算:
-                # 输入=固定系统开销 + 非 system 消息,输出=正文+思考;标记 estimated,
-                # 不冒充供应商精确计量。成本仍走同一 model_pricing 口径。
-                _usage_estimated = False
-                if _total is None and _prompt is None and _completion is None:
-                    try:
-                        from ..core.context_compaction import estimate_tokens as _estimate_tokens
-                        from .cost_estimate import BASE_PROMPT_TOKENS
-
-                        _est_content = str(accumulated.get("content") or "")
-                        _est_reasoning = str(accumulated.get("reasoning") or "")
-                        if _est_content or _est_reasoning:
-                            _prompt = BASE_PROMPT_TOKENS + _estimate_tokens(
-                                "\n".join(
-                                    str(m.get("content") or "")
-                                    for m in (messages or [])
-                                    if isinstance(m, dict) and m.get("role") != "system"
-                                )
-                            )
-                            _completion = _estimate_tokens(_est_content) + _estimate_tokens(_est_reasoning)
-                            _total = _prompt + _completion
-                            _reasoning = _estimate_tokens(_est_reasoning) if _est_reasoning else None
-                            _usage_estimated = True
-                            _usage_frame["usage"].update(
-                                {
-                                    "promptTokens": _prompt,
-                                    "completionTokens": _completion,
-                                    "totalTokens": _total,
-                                    "reasoningTokens": _reasoning,
-                                }
-                            )
-                    except Exception as _est_err:  # noqa: BLE001 - 估算失败不阻塞收尾
-                        logger.warning("usageDetail 文本估算失败(保持空): %s", _est_err)
                 if _total is not None or _prompt is not None or _completion is not None:
                     _cost_usd: float | None = None
                     try:
@@ -8410,7 +8386,6 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                         "firstTokenMs": _first_ms,
                         "durationMs": _duration_ms,
                         "model": accumulated.get("model"),
-                        "estimated": _usage_estimated,
                         "costUsd": _cost_usd,
                     }
                 # AIS-006:客户端已断开(_stream_exiting 置位的 GeneratorExit /

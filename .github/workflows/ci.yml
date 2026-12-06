@@ -662,6 +662,20 @@ jobs:
             --ignore=tests/test_tool_loop_e2e.py \
             --basetemp "$RUNNER_TEMP/ihui-pytest_tmp"
 
+      - name: Tool surface audit (blocking)
+        id: tool-surface-audit
+        working-directory: apps/ai-service
+        # 2026-12-06(FC-A05):只拦"存量回退"——strict / 示例 / outputSchema 绝对数少一枚即红，
+        # 描述截断多一枚即红。新增工具把 strict_ratio 摊薄不判红（差值棘轮，§12e）。
+        # 基线 = benchmarks/tool-use/reports/tool-surface-baseline.json。
+        run: |
+          python ../../benchmarks/tool-use/audit_tool_surface.py \
+            --json "$RUNNER_TEMP/tool-surface.json" \
+            --md "$RUNNER_TEMP/tool-surface.md" \
+            --baseline benchmarks/tool-use/reports/tool-surface-baseline.json \
+            --fail-on-regression \
+            --quiet
+
       - name: Syntax check
         id: syntax-check
         working-directory: apps/ai-service
@@ -677,7 +691,7 @@ jobs:
         if: failure()
         env:
           TRIAGE_WORKFLOW_FILE: .github/workflows/ci.yml
-          TRIAGE_IDS: checkout install-pnpm setup-node install-js-deps build-database enable-pgvector apply-migrations setup-python install-uv install-deps probe-dev-extra pytest syntax-check
+          TRIAGE_IDS: checkout install-pnpm setup-node install-js-deps build-database enable-pgvector apply-migrations setup-python install-uv install-deps probe-dev-extra pytest tool-surface-audit syntax-check
           O_CHECKOUT: ${{ steps.checkout.outcome }}
           O_INSTALL_PNPM: ${{ steps.install-pnpm.outcome }}
           O_SETUP_NODE: ${{ steps.setup-node.outcome }}
@@ -690,6 +704,7 @@ jobs:
           O_INSTALL_DEPS: ${{ steps.install-deps.outcome }}
           O_PROBE_DEV_EXTRA: ${{ steps.probe-dev-extra.outcome }}
           O_PYTEST: ${{ steps.pytest.outcome }}
+          O_TOOL_SURFACE_AUDIT: ${{ steps.tool-surface-audit.outcome }}
           O_SYNTAX_CHECK: ${{ steps.syntax-check.outcome }}
         run: cd ../../ && bash scripts/ci-failure-triage.sh
 
