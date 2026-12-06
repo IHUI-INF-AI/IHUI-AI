@@ -4,12 +4,12 @@
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "adopted": 23,
-    "desktop-only": 59,
-    "web-richer": 12,
+    "desktop-only": 60,
+    "web-richer": 9,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
-    "not-a-screen": 9,
+    "not-a-screen": 11,
     "marketing": 2
   },
   "entries": [
@@ -95,13 +95,13 @@
     },
     {
       "route": "chat/history",
-      "verdict": "web-richer",
-      "reason": "Web 有会话搜索与删除弹窗,HistoryScreen 无搜索/删除槽位"
+      "verdict": "not-a-screen",
+      "reason": "Web /chat/history 是会话列表(ConversationList:置顶/搜索/删除/新建会话),共享屏 HistoryScreen(249 行)是课程/文章/帖子的浏览历史(targetType + clear);两套数据模型不同,不是一物"
     },
     {
       "route": "chat/settings",
-      "verdict": "web-richer",
-      "reason": "SettingsScreen 可承载,但 Web 有 AI 语言/通知细分,需逐项对"
+      "verdict": "not-a-screen",
+      "reason": "Web /chat/settings 是会话级采样参数(模型/温度/最大 token/系统提示,取 fetchProvidersV2 + FALLBACK_MODELS);共享屏 LlmSettingsScreen(405 行)是供应商配置(密钥/端点/模型清单),不是一物"
     },
     {
       "route": "chat/share",
@@ -256,7 +256,7 @@
     {
       "route": "feedback",
       "verdict": "web-richer",
-      "reason": "Web 有新建反馈入口与筛选"
+      "reason": "Web 单页两段(FeedbackList 列表 + FeedbackForm 提交表单,含提交任务登记);共享屏只有提交屏 FeedbackScreen(297 行),列表段无对应屏,收编要拼装"
     },
     {
       "route": "finance-ai",
@@ -296,7 +296,7 @@
     {
       "route": "knowledge-base/search",
       "verdict": "web-richer",
-      "reason": "SearchScreen 可承载,但 Web 有分类与历史侧栏"
+      "reason": "Web 走 searchKnowledgeBase 搜索端点(关键词与分类来自 URL 参数),共享屏 KnowledgeBaseListScreen(387 行)走 /api/knowledge-base 列表并带分类计数/分页/加载更多;取数口径与分页形态不同"
     },
     {
       "route": "knowledge-planet",
@@ -325,8 +325,8 @@
     },
     {
       "route": "master",
-      "verdict": "web-richer",
-      "reason": "MasterScreen props 未解析,需逐项对"
+      "verdict": "desktop-only",
+      "reason": "Web /master 是 MasterRegistryConsole(1305 行)桌面双栏控制台:左对话、右产物注册表,以 embedded + initialView=\"artifacts\" 嵌入;共享屏 MasterScreen(706 行)是移动端总管对话单列,不含产物注册表"
     },
     {
       "route": "mcp-store",
