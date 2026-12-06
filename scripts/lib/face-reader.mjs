@@ -84,7 +84,9 @@ export function gitProcessGuards({ timeout } = {}) {
   })
 }
 /** 64MB:真仓单文件最大已实测 >1MB,默认 1MB 会把大 blob 截成"取不到" */
-const GIT_MAX_BUFFER = 64 << 20
+// 2026-12-06:64MB→256MB。撞顶抛 ENOBUFS 时 e.status 为 undefined,调用方会把
+// "输出太大"误读成"git 出错/未判定" —— 与巡检那笔同一族病。
+const GIT_MAX_BUFFER = 256 << 20
 /**
  * 每块最多 2500 个规格 —— 这只是**条数**护栏(防止一批几千个小文件挤成一次巨大派生),
  * 真正防溢出的是下面的字节预算。依据是实测而不是估算:2026-09-25 按 500 条/块切分时第 4 块仍

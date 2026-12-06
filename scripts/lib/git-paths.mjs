@@ -31,7 +31,9 @@ import { resolveGitBin } from './gitdir.mjs'
 
 const GIT_BIN = resolveGitBin() || 'git'
 const DEFAULT_TIMEOUT_MS = 60_000
-const GIT_MAX_BUFFER = 64 << 20
+// 2026-12-06:64MB→256MB。撞顶抛 ENOBUFS 时 e.status 为 undefined,调用方会把
+// "输出太大"误读成"git 出错/未判定" —— 与巡检那笔同一族病。
+const GIT_MAX_BUFFER = 256 << 20
 
 /** `git -z` 输出(NUL 分帧)→ 路径数组(纯函数,可构造面证明)。 */
 export function splitNulPaths(raw) {
