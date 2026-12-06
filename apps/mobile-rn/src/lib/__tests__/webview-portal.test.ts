@@ -60,10 +60,12 @@ describe('完整工作台 WebView 入口', () => {
     expect(inline, 'zh-cn-pack 缺少 ZH_CN_PACK_B64').toBeTruthy()
     const zh = JSON.parse(gunzipSync(Buffer.from(inline?.[1] ?? '', 'base64')).toString()) as {
       chatWorkbenchPage?: { openWebWorkbench?: string }
-      spec?: { nativeTitle?: string }
+      spec?: { nativeTitle?: string; diffSummary?: string; enhanceAction?: string }
     }
     expect(zh.chatWorkbenchPage?.openWebWorkbench).toBe('打开桌面工作台')
     expect(zh.spec?.nativeTitle).toBe('原生生成规范')
+    expect(zh.spec?.diffSummary).toBe('新增 {added} 行 / 删除 {removed} 行')
+    expect(zh.spec?.enhanceAction).toBe('智能增强')
 
     for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
       const b64 = readFileSync(
@@ -72,10 +74,12 @@ describe('完整工作台 WebView 入口', () => {
       ).trim()
       const messages = JSON.parse(gunzipSync(Buffer.from(b64, 'base64')).toString()) as {
         chatWorkbenchPage?: { openWebWorkbench?: string }
-        spec?: { nativeTitle?: string }
+        spec?: { nativeTitle?: string; diffSummary?: string; enhanceAction?: string }
       }
       expect(messages.chatWorkbenchPage?.openWebWorkbench, locale).toBeTruthy()
       expect(messages.spec?.nativeTitle, locale).toBeTruthy()
+      expect(messages.spec?.diffSummary, locale).toBeTruthy()
+      expect(messages.spec?.enhanceAction, locale).toBeTruthy()
     }
   })
 })
