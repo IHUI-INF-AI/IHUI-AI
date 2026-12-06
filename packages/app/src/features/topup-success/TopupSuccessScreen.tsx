@@ -17,6 +17,7 @@ import {
   rnControlHeight,
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { TopupSuccessScreenProps }
@@ -60,10 +61,10 @@ export function TopupSuccessScreen({
   return (
     <View style={styles.container}>
       {showBack && (
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{title ?? '充值结果'}</Text>
-        </View>
+        </GlassHeader>
       )}
       <View style={styles.body}>
         <CheckCircle2 size={64} color={tk.success.deep} />

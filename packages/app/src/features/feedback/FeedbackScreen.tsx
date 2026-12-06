@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 问题截图最多张数(对齐 Uniapp fankui「最多9张」) */
 const MAX_IMAGES = 9
@@ -103,10 +104,10 @@ export function FeedbackScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('feedback.title')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.body}>
         <View style={styles.card}>

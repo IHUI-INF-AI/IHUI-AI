@@ -20,6 +20,7 @@ import type { CircleListItem, CircleListScreenProps } from '../../types'
 
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 圈子广场/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleListItem, CircleListScreenProps }
@@ -112,10 +113,10 @@ export function CircleIndexScreen({
   return (
     <View style={styles.container}>
       {hideHeader ? null : (
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{title}</Text>
-        </View>
+        </GlassHeader>
       )}
       {showSkeleton ? (
         <ScreenSkeleton variant="grid" count={6} colorScheme={colorScheme} />

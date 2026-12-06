@@ -16,6 +16,7 @@ import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ih
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
@@ -87,10 +88,10 @@ export function InvitationsScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('invitationsPage.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('invitationsPage.title')}</Text>
-      </View>
+      </GlassHeader>
       <Text style={styles.subtitle}>{t('invitationsPage.subtitle')}</Text>
 
       {loginRequiredText ? (

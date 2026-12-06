@@ -17,6 +17,7 @@ import type {
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 通知设置共享屏 — props 注入式跨端组件 */
 export type {
@@ -47,10 +48,10 @@ export function NotificationSettingsScreen({
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const header = showHeader ? (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.title}>{t('settings.notificationsTitle')}</Text>
-    </View>
+    </GlassHeader>
   ) : null
 
   if (loading) {

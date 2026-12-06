@@ -10,6 +10,7 @@ import type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType } from
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 积分记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsRecordItem, PointsRecordScreenProps, PointsRecordType }
@@ -55,10 +56,10 @@ export function PointsRecordScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('pointsRecord.title')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>{t('pointsRecord.balance')}</Text>

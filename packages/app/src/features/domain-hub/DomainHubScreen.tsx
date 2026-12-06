@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnGeometry, rnRadius, rnSpacing, rnType } from '@ihui/des
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * DomainHubScreen — 跨端共享「域入口二级屏」(G-921,2026-10-21)。
@@ -61,10 +62,10 @@ export function DomainHubScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         {title ? <Text style={styles.title}>{title}</Text> : null}
-      </View>
+      </GlassHeader>
       <ScrollView style={styles.body} contentContainerStyle={styles.bodyContent}>
         {items.map((item) => (
           <TouchableOpacity

@@ -18,6 +18,7 @@ import {
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { CategoryDetailScreenProps } from '@ihui/types'
+import { GlassHeader } from '../../components/GlassHeader'
 export type { CategoryDetailScreenProps }
 
 const TABS = ['推荐', '热门', '最新'] as const
@@ -68,10 +69,10 @@ export function CategoryDetailScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{title ?? '分类详情'}</Text>
-      </View>
+      </GlassHeader>
       {header ? (
         <View style={styles.headerSection}>
           <CategoryHeader {...header} colorScheme={colorScheme} />

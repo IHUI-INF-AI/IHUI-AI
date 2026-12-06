@@ -13,6 +13,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { PasswordField } from '../../components/PasswordField'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** API 设置共享屏 — props 注入式跨端组件 */
 export type { ApiSettingsConfig, ApiSettingsScreenProps, ApiSettingsTestState }
@@ -53,10 +54,10 @@ export function ApiSettingsScreen({
       contentContainerStyle={styles.content}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('apiSettings.title')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.card}>
         <Text style={styles.sectionTitle}>{t('apiSettings.capabilitiesTitle')}</Text>

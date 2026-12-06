@@ -19,6 +19,7 @@ import { Star } from 'lucide-react-native'
 import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 收藏列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { FavoriteFilterTab, FavoriteItemRow, FavoriteScreenProps }
@@ -76,13 +77,13 @@ export function FavoriteScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('favorite.title')}</Text>
         <Text style={styles.statsText}>
           {t('favorite.total')} {items.length} {t('favorite.items_unit')}
         </Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.tabs}>
         {TABS.map((tab) => {

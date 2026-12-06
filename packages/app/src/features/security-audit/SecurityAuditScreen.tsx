@@ -9,6 +9,7 @@ import { FlatList, RefreshControl, StyleSheet, Text, View } from 'react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 安全审计共享屏(2026-10-29 立)—— 平台无关,只渲染列表。
@@ -67,10 +68,10 @@ export function SecurityAuditScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('securityAudit.title')}</Text>
-      </View>
+      </GlassHeader>
       <FlatList
         data={items}
         keyExtractor={(it) => it.id}

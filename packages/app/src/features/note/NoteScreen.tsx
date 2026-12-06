@@ -20,6 +20,7 @@ import type { NoteItem, NoteScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnCssLight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 笔记管理共享屏(含编辑 Modal)— props 注入式跨端组件 */
 export type { NoteItem, NoteScreenProps }
@@ -75,12 +76,12 @@ export function NoteScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('note.title')}</Text>
         <Text style={styles.subtitle}>{t('note.subtitle')}</Text>
         {userLabel ? <Text style={styles.userText}>{userLabel}</Text> : null}
-      </View>
+      </GlassHeader>
 
       <View style={styles.actionRow}>
         <TouchableOpacity

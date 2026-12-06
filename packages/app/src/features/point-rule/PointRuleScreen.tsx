@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { PointRuleItem, PointRuleScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 积分规则/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointRuleItem, PointRuleScreenProps }
@@ -37,10 +38,10 @@ export function PointRuleScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('pointRule.title')}</Text>
-      </View>
+      </GlassHeader>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 

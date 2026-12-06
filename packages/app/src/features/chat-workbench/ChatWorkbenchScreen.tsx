@@ -30,6 +30,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { createChatWorkbenchStyles } from './chat-workbench-styles'
 import type { ChatWorkbenchConversationItem } from './chat-workbench-types'
 import { WorkbenchSessionRail } from './WorkbenchSessionRail'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface ChatWorkbenchScreenProps {
   t: TFunction
@@ -93,7 +94,7 @@ export function ChatWorkbenchScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle} numberOfLines={1}>
           {t('chatWorkbenchPage.title')}
@@ -123,7 +124,7 @@ export function ChatWorkbenchScreen({
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+      </GlassHeader>
 
       {onKeywordChange ? (
         <View style={styles.searchBox}>

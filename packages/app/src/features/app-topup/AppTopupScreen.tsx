@@ -20,6 +20,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveAppTopupSegments } from './view-model'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** AppTopupScreen props re-export(单一来源 @ihui/types) */
 export type { AppTopupScreenProps }
@@ -72,10 +73,10 @@ export function AppTopupScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{tx.title ?? '充值'}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         style={styles.scroll}

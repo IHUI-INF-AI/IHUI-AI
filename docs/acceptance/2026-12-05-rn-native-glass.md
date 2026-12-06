@@ -9,12 +9,17 @@
 
 - 日期：2026-12-05
 - 任务：现场修复（RN 端玻璃边界，无 PROJECT_PLAN 编号）
-- 变更范围：`apps/mobile-rn` 顶栏、底栏、取样层、平台判据与测试；未改 Web、API、ai-service、小程序
-- 是否新增用户可见页面或功能：否，仅替换既有顶栏/底栏材质与取样实现
+- 变更范围：`apps/mobile-rn` 顶栏、底栏、取样层、平台判据与测试；`packages/app` 共享屏页头插槽与 192 个 `*Screen.tsx` 页头接入；未改 Web、API、ai-service、小程序
+- 是否新增用户可见页面或功能：否，仅替换既有顶栏/底栏/二级页页头材质与取样实现
 
 ## 验证证据
 
 - 7 个玻璃/明文测试文件（`nav-glass-overlay`、`native-glass-wiring`、`nav-chrome-route-parity`、`glass-bar-surface`、`tab-bar-blur-target-coverage`、`native-glass-platform`、`debug-cleartext-config`）→ 27 passed（2026-12-06 03:55 现跑）
+- 8 个玻璃/明文测试文件（再加 `shared-header-glass`）→ 32 passed（2026-12-06 09:06 现跑）；共享页头一组 5 条，覆盖插槽只在 Provider 注入时铺背景、RN 根部接线、`GlassHeaderBackdrop` 与 `NavChrome` 同源、代表页接线、覆盖量 ≥185 且两处已带 `NavChrome` 页头的屏不重复叠玻璃
+- 共享页头插槽（2026-12-06）：`packages/app` 同时跑 Web / 小程序，不能依赖原生玻璃包，只留 `GlassHeader` + `GlassHeaderProvider` 插槽；RN 宿主在 `ThemedNavigation` 外注入 `GlassHeaderBackdrop`。iOS 走 `GlassView`，Android 13+ 走同尺寸 `GlassBackdropSource` + `AndroidGlassView`（`clear`、`blurRadius=8`、本地 `NavGlassAmbient`），旧二进制 / Expo Go 返回 null、页头保持原透明布局，不补假渐变。192 个共享 `*Screen.tsx` 页头由 AST codemod 从 `<View style={styles.header}>` 改为 `<GlassHeader>`，圆角从页头样式读取；`LetterChatScreen`、`ModelPlazaScreen` 的实底页头背景已去掉，`VideoPlayerScreen` 的沉浸黑页头保持原样、不纳入
+- `@ihui/rn-app` 与 `@ihui/mobile-rn` 定向 `tsc --noEmit` → 均 0 错误（2026-12-06 09:05 现跑）
+- Android 开发 bundle `expo export:embed` → 成功，5920 modules，40,575,231 字节（2026-12-06 09:00），证明 192 个页头改动可被 Metro 正常解析打包
+- 共享页头真机视觉 → **未判定**：Android 16 `24018RPACC`（`192.168.1.249:42561`）在 08:19 左右离线，`adb devices` 为空、`ping` 失败、`adb connect` 无输出；192 个页头尚无改造后真机截图。现有 04:09–04:12 截图只覆盖 `NavChrome` 的 69 个入口与“意见反馈”改造前状态
 - 定向 `tsc --noEmit` → 本次改动文件 0 错误；仓库既有图片模块声明缺失、`@ihui/shared/icons` 缺失不在本次范围
 - 69 个 `NavChrome` 入口 / 66 个屏的二级页边界（2026-12-06）：主 Tab 继续用页面级 `BlurTargetView` 取样；其余没有页面取样源的页头，由 `NavChrome` 自动创建**与玻璃同尺寸**的本地 `GlassBackdropSource`，不新增全屏 RenderNode。`NavGlassAmbient` 只铺顶栏自身，品牌朱砂/山青收在左右上角（半径 0.42/0.36），中间保持页面底色，另加左右边缘受光带；`blurRadius=8`
 - Android 16 真机（`24018RPACC`，SDK 36.0）设置二级页：
@@ -37,5 +42,5 @@
 - Android 17 QPR（SDK 37.2）真机或云真机视觉验收
 - iOS 26 模拟器或真机截图验收（编译、打包与 IPA 发布已由 run 47510061453 证明）
 - Android 16 debug 明文运行时复验（HTTP 已放行并有 Metro 打包进度证据；node_modules 被并发 `pnpm --force` 破坏，首屏待依赖完整后复验）
-- Android 16 二级页已从“只做主 Tab”推进到共享 `NavChrome` 全量覆盖（69 个入口 / 66 个屏）；后续若要进一步接近 Glisse 的“背景真实折射”，需要逐屏把正文滚动进页头后方，属于布局级改造，不再作为本次范围
+- Android 16 二级页已从“只做主 Tab”推进到 `NavChrome` 69 个入口 / 66 个屏，再推进到共享层 192 个 `*Screen.tsx` 页头；共享页头仍待真机视觉验收。后续若要进一步接近 Glisse 的“背景真实折射”，需要逐屏把正文滚动进页头后方，属于布局级改造，不再作为本次范围
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

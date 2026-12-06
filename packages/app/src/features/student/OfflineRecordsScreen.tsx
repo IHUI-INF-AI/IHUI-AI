@@ -18,6 +18,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface OfflineRecordAttachmentItem {
   url: string
@@ -97,7 +98,7 @@ export function OfflineRecordsScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('offlineRecordsPage.title')}</Text>
       <View style={styles.headerActions}>
@@ -112,7 +113,7 @@ export function OfflineRecordsScreen({
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
         </TouchableOpacity>
       </View>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {

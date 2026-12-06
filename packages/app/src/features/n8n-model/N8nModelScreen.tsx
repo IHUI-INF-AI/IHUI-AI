@@ -12,6 +12,7 @@ import { Tappable } from '@ihui/ui-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** n8n 模型管理共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { N8nModelItem, N8nModelScreenProps, N8nModelTab }
@@ -54,7 +55,7 @@ export function N8nModelScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('n8nModel.title')}</Text>
         <TouchableOpacity
@@ -65,7 +66,7 @@ export function N8nModelScreen({
         >
           <Text style={styles.createText}>{t('n8nModel.create')}</Text>
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       <View style={styles.searchRow}>
         <TextField

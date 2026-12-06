@@ -10,6 +10,7 @@ import type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps } fro
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { PromotionCouponStatus, PromotionCoupon, PromotionScreenProps }
 
@@ -47,10 +48,10 @@ export function PromotionScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('promotion.title')}</Text>
-      </View>
+      </GlassHeader>
       {error ? (
         <View style={styles.errorBar}>
           <Text style={styles.errorText}>{error}</Text>

@@ -11,6 +11,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createPlanStyles, PLAN_PALETTE } from './plan-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 状态筛选值(与 web 端 plan/page.tsx FILTERS 同集合:全部 + 四状态)。 */
 export type PlanFilterValue = 'all' | PlanDocument['status']
@@ -143,7 +144,7 @@ export function PlanListScreen({
   )
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('planPage.title')}</Text>
       <View style={styles.headerSpacer} />
@@ -162,7 +163,7 @@ export function PlanListScreen({
           {t('planPage.create')}
         </Text>
       </TouchableOpacity>
-    </View>
+    </GlassHeader>
   )
 
   if (loading && rows.length === 0) {

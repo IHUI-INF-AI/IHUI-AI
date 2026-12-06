@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 实名认证共享屏 — props 注入式跨端组件 */
 export type { RealNameAuthStatus, RealNameAuthItem, RealNameAuthScreenProps }
@@ -42,10 +43,10 @@ export function RealNameAuthScreen({
   if (loading) {
     return (
       <View style={styles.container}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('realNameAuth.title')}</Text>
-        </View>
+        </GlassHeader>
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       </View>
     )
@@ -56,10 +57,10 @@ export function RealNameAuthScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('realNameAuth.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.statusLabel}>{t('realNameAuth.status')}</Text>

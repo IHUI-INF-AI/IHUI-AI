@@ -9,6 +9,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息、点行带词重搜)。
@@ -57,7 +58,7 @@ export function SearchHistoryScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron
           onPress={onBack}
           label={t('searchHistoryPage.back')}
@@ -81,7 +82,7 @@ export function SearchHistoryScreen({
             <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
           </TouchableOpacity>
         ) : null}
-      </View>
+      </GlassHeader>
 
       {loginRequiredText ? (
         <Text style={styles.loginHint}>{loginRequiredText}</Text>

@@ -10,6 +10,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementItem, AnnouncementScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 公告/Props 类型 re-export(单一来源 @ihui/types) */
 export type { AnnouncementItem, AnnouncementScreenProps }
@@ -38,10 +39,10 @@ export function AnnouncementScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('announcement.title')}</Text>
-      </View>
+      </GlassHeader>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 

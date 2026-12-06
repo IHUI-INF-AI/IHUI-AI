@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
 
@@ -111,12 +112,12 @@ export function ShareLandingScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title} numberOfLines={1}>
           {t('share.creation.title')}
         </Text>
-      </View>
+      </GlassHeader>
 
       {state === 'loading' ? (
         <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />

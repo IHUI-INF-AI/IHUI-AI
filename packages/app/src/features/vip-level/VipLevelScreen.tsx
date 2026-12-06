@@ -15,6 +15,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { VipLevelScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export function VipLevelScreen({
   t,
@@ -49,10 +50,10 @@ export function VipLevelScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('vipLevel.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <Text style={styles.levelName}>{item.levelName}</Text>
         <View style={styles.row}>

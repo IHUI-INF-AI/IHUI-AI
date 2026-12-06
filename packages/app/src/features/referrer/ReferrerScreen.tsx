@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { ReferrerInfo, ReferrerScreenProps }
 
@@ -46,10 +47,10 @@ export function ReferrerScreen({
 
   return (
     <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('referrer.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.label}>{t('referrer.current')}</Text>

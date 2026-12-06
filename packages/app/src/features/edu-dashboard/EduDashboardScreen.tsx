@@ -9,6 +9,7 @@ import { FlatList, StyleSheet, Text, View } from 'react-native'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 教育看板共享屏(2026-10-29 立)。
@@ -100,10 +101,10 @@ export function EduDashboardScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('eduDashboard.title')}</Text>
-      </View>
+      </GlassHeader>
       <FlatList
         data={d?.recentCourses ?? []}
         keyExtractor={(it) => it.id}

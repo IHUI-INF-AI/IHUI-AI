@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 课程报名共享屏 — props 注入式跨端组件 */
 export type { CourseEnrollItem, CourseEnrollScreenProps }
@@ -42,12 +43,12 @@ export function CourseEnrollScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('courseEnroll.title')}</Text>
         <Text style={styles.subtitle}>{t('courseEnroll.subtitle')}</Text>
         {userNickname ? <Text style={styles.userText}>{userNickname}</Text> : null}
-      </View>
+      </GlassHeader>
 
       <View style={styles.searchRow}>
         <TextField

@@ -18,6 +18,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
@@ -84,10 +85,10 @@ export function CirclePostScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('circlePostPage.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('circlePostPage.title')}</Text>
-      </View>
+      </GlassHeader>
       <Text style={styles.cardTitle}>{t('circlePostPage.cardTitle')}</Text>
 
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">

@@ -17,6 +17,7 @@ import {
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { SubPackageIndexScreenProps, SubPackageEntry } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** Props 类型 re-export(单一来源 @ihui/types) */
 export type { SubPackageIndexScreenProps, SubPackageEntry }
@@ -38,10 +39,10 @@ export function SubPackageIndexScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>更多功能</Text>
-      </View>
+      </GlassHeader>
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         <View style={styles.grid}>
           {entries.map((entry: SubPackageEntry) => (

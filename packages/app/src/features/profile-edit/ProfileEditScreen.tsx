@@ -20,6 +20,7 @@ import type { AvatarEditorProps, Gender, ProfileEditScreenProps } from '../../ty
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 头像编辑共享组件 — props 注入式跨端组件。
@@ -275,7 +276,7 @@ export function ProfileEditScreen({
       contentContainerStyle={{ padding: rnSpacing['md-loose'], gap: rnSpacing.md }}
       keyboardShouldPersistTaps="handled"
     >
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -283,7 +284,7 @@ export function ProfileEditScreen({
           style={styles.backBtn}
         />
         <Text style={styles.title}>{t('profileEdit.title')}</Text>
-      </View>
+      </GlassHeader>
 
       {avatarEditor}
 

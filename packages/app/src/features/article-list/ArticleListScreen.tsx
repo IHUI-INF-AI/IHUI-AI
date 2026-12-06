@@ -29,6 +29,7 @@ import {
 import { ScrollJumpButton } from '../../components/ScrollJumpButton'
 import { SearchInput } from '../../components/SearchInput'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 文章列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ArticleListItem, ArticleListScreenProps }
@@ -156,10 +157,10 @@ export function ArticleListScreen({
     <View style={styles.container}>
       {/* header 始终渲染 — 保持页面框架可见(修复 P1 全灰屏连导航消失);宿主已有导航栏时隐藏 */}
       {hideHeader ? null : (
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('articleList.title')}</Text>
-        </View>
+        </GlassHeader>
       )}
 
       {/* 搜索栏:显式 props 控制,不传 onKeywordChange 则整段不存在 */}

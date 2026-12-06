@@ -21,6 +21,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipMatrix } from '../vip-compare/VipMatrix'
 import { TIERS } from './vip-benefit-tier-catalog'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** VIP 金色主题(与 VipScreen 同值) */
 const VIP_GOLD = baseTokens.vip.gold
@@ -74,10 +75,10 @@ export function VipBenefitScreen({
   return (
     <View style={styles.container}>
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollBody}>
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{header?.title ?? t('vipBenefit.title')}</Text>
-        </View>
+        </GlassHeader>
         {header ? (
           <View style={styles.levelHeader}>
             <View style={styles.levelRow}>

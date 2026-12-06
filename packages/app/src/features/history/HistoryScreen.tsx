@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { HistoryItem, HistoryScreenProps, HistoryTargetType } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 浏览历史共享屏 — props 注入式跨端组件
@@ -54,7 +55,7 @@ export function HistoryScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('history.title')}</Text>
         <TouchableOpacity
@@ -64,7 +65,7 @@ export function HistoryScreen({
         >
           <Text style={styles.refreshText}>{t('history.refresh')}</Text>
         </TouchableOpacity>
-      </View>
+      </GlassHeader>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 

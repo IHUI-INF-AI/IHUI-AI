@@ -11,6 +11,7 @@ import type { PointsMallItem, PointsMallScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 积分商城/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsMallItem, PointsMallScreenProps }
@@ -40,7 +41,7 @@ export function PointsMallScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -49,7 +50,7 @@ export function PointsMallScreen({
         />
         <Text style={styles.title}>{t('pointsMall.title')}</Text>
         <Text style={styles.subtitle}>{t('pointsMall.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       <View style={styles.balanceCard}>
         <Text style={styles.balanceLabel}>{t('pointsMall.balance')}</Text>

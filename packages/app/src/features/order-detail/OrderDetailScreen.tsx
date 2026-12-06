@@ -11,6 +11,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { OrderDetailScreenProps } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 订单详情共享屏 — 平台无关渲染层。
@@ -51,10 +52,10 @@ export function OrderDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('orderDetail.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <View style={styles.card}>
           <Text style={styles.label}>{t('orderDetail.orderNo')}</Text>

@@ -28,6 +28,7 @@ import {
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export type { LearnDevelopEntry, LearnDevelopScreenProps }
 
@@ -61,10 +62,10 @@ export function LearnDevelopScreen({
   return (
     <View style={styles.container}>
       {hideHeader ? null : (
-        <View style={styles.header}>
+        <GlassHeader style={styles.header}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('learnDevelop.title', { fallback: '学习开发' })}</Text>
-        </View>
+        </GlassHeader>
       )}
       <ScrollView contentContainerStyle={styles.scrollContent} showsVerticalScrollIndicator={false}>
         {entriesTitle ? <Text style={styles.sectionTitle}>{entriesTitle}</Text> : null}

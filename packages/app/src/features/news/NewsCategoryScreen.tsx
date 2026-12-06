@@ -25,6 +25,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 条目 / props 类型 re-export(单一来源 @ihui/types,同 KnowledgeEntryReadingScreen 口径) */
 export type { NewsCategoryArticle, NewsCategoryScreenProps }
@@ -81,7 +82,7 @@ export function NewsCategoryScreen({
   const showNotFound = !loading && !showError && !categoryName && items.length === 0
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron
         onPress={onBack}
         label={t('news.categoryBackToList')}
@@ -92,7 +93,7 @@ export function NewsCategoryScreen({
       </Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </View>
+    </GlassHeader>
   )
 
   if (showSkeleton) {

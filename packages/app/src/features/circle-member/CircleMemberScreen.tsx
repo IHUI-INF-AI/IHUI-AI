@@ -10,6 +10,7 @@ import type { CircleMemberItem, CircleMemberScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 圈子成员列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CircleMemberItem, CircleMemberScreenProps }
@@ -43,10 +44,10 @@ export function CircleMemberScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('circleMember.title')}</Text>
-      </View>
+      </GlassHeader>
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 

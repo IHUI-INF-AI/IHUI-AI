@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
+import { GlassHeader } from '../../components/GlassHeader'
 /**
  * 退款详情共享屏 — 平台无关渲染层。
  *
@@ -57,10 +58,10 @@ export function RefundDetailScreen({
 
   return (
     <ScrollView style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('refundDetail.title')}</Text>
-      </View>
+      </GlassHeader>
       <View style={styles.body}>
         <View style={styles.row}>
           <Text style={styles.label}>{t('refundDetail.orderNo')}</Text>

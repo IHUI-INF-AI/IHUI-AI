@@ -15,6 +15,7 @@ import {
   TICKET_PRIORITY_PALETTE,
   TICKET_STATUS_PALETTE,
 } from './support-styles'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
@@ -254,14 +255,14 @@ export function SupportScreen({
   }
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron
         onPress={selectedId ? closeDetail : onBack}
         label={t('common.back')}
         colorScheme={colorScheme}
       />
       <Text style={styles.headerTitle}>{t('supportPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   const statusBadge = (status: SupportTicketStatus) => {

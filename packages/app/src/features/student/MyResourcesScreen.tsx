@@ -17,6 +17,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
 import { ListPager } from './ListPager'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface MyResourceItem {
   id: string
@@ -92,10 +93,10 @@ export function MyResourcesScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{t('myResourcesPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {

@@ -19,6 +19,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createTagsStyles } from './tags-styles'
 import type { TagCloudItem } from './TagsScreen'
+import { GlassHeader } from '../../components/GlassHeader'
 
 export interface TagDetailResourceItem {
   id: string
@@ -94,10 +95,10 @@ export function TagDetailScreen({
   }, [list])
 
   const header = (
-    <View style={styles.header}>
+    <GlassHeader style={styles.header}>
       <BackChevron onPress={onBack} label={t('tagsPage.backToList')} colorScheme={colorScheme} />
       <Text style={styles.headerTitle}>{tag ? tag.name : t('tagsPage.title')}</Text>
-    </View>
+    </GlassHeader>
   )
 
   if (error && !loading) {

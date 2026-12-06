@@ -25,6 +25,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { Tappable } from '@ihui/ui-native'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** MoreCourseScreen props re-export(单一来源 @ihui/types) */
 export type { MoreCourseScreenProps }
@@ -155,11 +156,11 @@ export function MoreCourseScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>更多课程</Text>
         {total > 0 ? <Text style={styles.countText}>{`共${total}门`}</Text> : null}
-      </View>
+      </GlassHeader>
       {initialLoading ? (
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
       ) : (

@@ -26,6 +26,7 @@ import {
   ScreenSkeleton,
 } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /** 直播列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type {
@@ -90,7 +91,7 @@ export function LiveListScreen({
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron
           onPress={onBack}
           label={t('common.back')}
@@ -99,7 +100,7 @@ export function LiveListScreen({
         />
         <Text style={styles.title}>{t('liveList.title')}</Text>
         <Text style={styles.subtitle}>{t('liveList.subtitle')}</Text>
-      </View>
+      </GlassHeader>
 
       {quickActions ? <LiveQuickActions {...quickActions} /> : null}
 

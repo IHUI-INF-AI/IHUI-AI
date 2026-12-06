@@ -9,6 +9,7 @@ import { FONT_WEIGHTS, rnHue, rnRadius, rnSpacing, rnType } from '@ihui/design-t
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
+import { GlassHeader } from '../../components/GlassHeader'
 
 /**
  * 我的报名共享屏 —— 承载 web /user/sign-up(课程报名 + 试卷报名两路聚合)。
@@ -73,10 +74,10 @@ export function SignUpScreen({ t, colorScheme, onBack, loading, error, rows }: S
 
   return (
     <View style={styles.container}>
-      <View style={styles.header}>
+      <GlassHeader style={styles.header}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.headerTitle}>{t('signUpPage.title')}</Text>
-      </View>
+      </GlassHeader>
       <ScrollView contentContainerStyle={styles.scroll}>
         {loading ? (
           stateBlock(
