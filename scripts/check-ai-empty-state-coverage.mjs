@@ -39,6 +39,9 @@ import { fileURLToPath } from 'node:url'
 // listHeadFiles/readHead),与 §22c 单一真相源有重复;这行 side-effect import 先满足
 // 那道的闸,面实现统一到 selectFace/catBatch 由本门持有方跟进,不在本轮顺手改面逻辑。
 import './lib/face-reader.mjs'
+// AGENTS §5b:派生 git 不得依赖 PATH(门在无 git 的 PATH 下直跑会 spawnSync ENOENT,
+// 把"取不到面"伪装成业务结论)。绝对路径解析统一走 gitdir 的 resolveGitBin。
+import { resolveGitBin } from './lib/gitdir.mjs'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
 const ROOT = dirname(HERE)
@@ -55,8 +58,10 @@ const isJson = argv.includes('--json')
 // 人工逃生舱(门 118):只看工作树,不参与提交链,用于接入后即时复核
 const isWorktree = argv.includes('--worktree')
 
+const GIT_BIN = resolveGitBin() || 'git'
+
 function git(args, opts = {}) {
-  return execFileSync('git', args, {
+  return execFileSync(GIT_BIN, args, {
     cwd: ROOT,
     maxBuffer: 64 * 1024 * 1024,
     windowsHide: true,
