@@ -265,6 +265,19 @@ export function createMasterStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     agentBadgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    agentActionRow: {
+      marginTop: 2,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+    },
+    agentActionButton: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: 3,
+      paddingVertical: 2,
+    },
+    agentActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     // ── 删除二次确认(自绘,替代平台 Alert)──
     confirmMask: {
       position: 'absolute',
@@ -320,6 +333,85 @@ export function createMasterStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.bold,
       color: '#ffffff',
     },
+    // ── 编辑提示词与模型(2026-12-06)──
+    // 从底部升起的整块编辑面板:手机上提示词要写很多字,居中小卡片放不下。
+    editorMask: {
+      position: 'absolute',
+      top: 0,
+      right: 0,
+      bottom: 0,
+      left: 0,
+      backgroundColor: 'rgba(0,0,0,0.42)',
+      justifyContent: 'flex-end',
+    },
+    editorCard: {
+      width: '100%',
+      maxHeight: '92%',
+      borderTopLeftRadius: rnRadius.lg,
+      borderTopRightRadius: rnRadius.lg,
+      backgroundColor: tk.surface.bg,
+    },
+    editorLoading: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.lg,
+      gap: rnSpacing.sm,
+      alignItems: 'center',
+    },
+    editorScroll: { flexGrow: 0 },
+    editorContent: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing.md,
+      gap: rnSpacing.xs,
+    },
+    editorLabel: {
+      marginTop: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
+    },
+    editorInput: {
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+      fontSize: rnType.bodySm.size,
+      color: tk.text.primary,
+    },
+    editorPromptInput: { minHeight: 132 },
+    editorSwitchRow: {
+      marginTop: rnSpacing.sm,
+      flexDirection: 'row',
+      alignItems: 'flex-start',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+    },
+    editorSwitchBox: {
+      marginTop: 2,
+      width: 18,
+      height: 18,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      alignItems: 'center',
+      justifyContent: 'center',
+    },
+    editorSwitchBoxOn: { backgroundColor: '#2f9e44', borderColor: '#2f9e44' },
+    editorSwitchTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    editorFooter: {
+      flexDirection: 'row',
+      justifyContent: 'flex-end',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.md,
+      borderTopWidth: 1,
+      borderTopColor: tk.border.light,
+    },
+    editorSaveButton: { backgroundColor: '#2f9e44', minWidth: 64, alignItems: 'center' },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

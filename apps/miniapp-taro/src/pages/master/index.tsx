@@ -104,6 +104,8 @@ export default function MasterPage() {
         agentDeleteError={agents.errorText}
         onRefreshAgents={() => void agents.refresh()}
         onDeleteAgent={(id) => void agents.remove(id)}
+        agentDraftLoader={agents.loadDraft}
+        agentDraftSaver={agents.saveDraft}
       />
     </ThemeRoot>
   )

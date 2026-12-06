@@ -141,6 +141,7 @@ describe('统一智能体清单（三套体系只读合并）', () => {
           status: 'draft',
           updatedAt: new Date('2026-12-06T00:00:00.000Z'),
           definitionName: 'ws_abc12345',
+          definitionId: 'def-abc12345',
         },
         {
           agentId: 'ws-raw',
@@ -155,6 +156,8 @@ describe('统一智能体清单（三套体系只读合并）', () => {
     const byId = new Map(items.map((item) => [item.id, item]))
     expect(byId.get('ws-linked')?.dispatchable).toBe(true)
     expect(byId.get('ws-linked')?.definitionName).toBe('ws_abc12345')
+    // 编辑提示词要用定义 id，前端不能拿 agentId 硬猜
+    expect(byId.get('ws-linked')?.definitionId).toBe('def-abc12345')
     expect(byId.get('ws-raw') && 'dispatchable' in byId.get('ws-raw')!).toBe(false)
   })
 

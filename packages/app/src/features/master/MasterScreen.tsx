@@ -12,12 +12,14 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { History, LoaderCircle, Plus, Send, Sparkles, Trash2, X } from 'lucide-react-native'
+import { History, LoaderCircle, Pencil, Plus, Send, Sparkles, Trash2, X } from 'lucide-react-native'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
 import { GlassHeader } from '../../components/GlassHeader'
+import { MasterAgentEditorSheet } from './MasterAgentEditorSheet'
+import type { MasterAgentDraft, MasterAgentDraftSnapshot } from './use-master-agents'
 
 /** 总管对话里的一条气泡。网络与持久化在宿主,屏内只管画。 */
 export interface MasterChatMessage {
@@ -51,6 +53,8 @@ export interface MasterAgentSummary {
   /** 是否已接总管调度;null 表示这条来源不适用 */
   dispatchable?: boolean | null
   definitionName?: string | null
+  /** 已接调度时对应定义的 id —— 编辑提示词靠它，不能拿 agentId 猜 */
+  definitionId?: string | null
   /** 该来源允许的动作,含 'delete' 才显示删除按钮 */
   actions: string[]
 }
@@ -114,6 +118,18 @@ export interface SharedMasterScreenProps {
   agentDeleteError?: string
   onRefreshAgents?: () => void
   onDeleteAgent?: (agentId: string) => void
+  /**
+   * 编辑「提示词与模型」（2026-12-06）：宿主注入取数与保存（use-master-agents 的
+   * loadDraft/saveDraft）。不注入就不显示编辑入口 —— 小程序没接也不算功能缺失。
+   */
+  agentDraftLoader?: (definitionId: string) => Promise<MasterAgentDraftSnapshot | null>
+  agentDraftSaver?: (
+    definitionId: string,
+    version: number,
+    draft: MasterAgentDraft,
+  ) => Promise<boolean>
+  /** 打开工作台详情（RN 有 AgentDetail 路由；小程序不注入则不出这个按钮） */
+  onOpenAgent?: (agentId: string) => void
   agentsLabel?: string
 }
 
@@ -183,6 +199,9 @@ export function MasterScreen({
   agentDeleteError = '',
   onRefreshAgents,
   onDeleteAgent,
+  agentDraftLoader,
+  agentDraftSaver,
+  onOpenAgent,
   agentsLabel = '智能体',
 }: SharedMasterScreenProps) {
   const mode = colorScheme ?? 'light'
@@ -192,8 +211,10 @@ export function MasterScreen({
   const [historyOpen, setHistoryOpen] = useState(false)
   const [agentsOpen, setAgentsOpen] = useState(false)
   const [agentConfirmId, setAgentConfirmId] = useState<string | null>(null)
+  const [editingDefinitionId, setEditingDefinitionId] = useState('')
   const [inputFocused, setInputFocused] = useState(false)
   const canSend = draft.trim().length > 0 && !sending
+  const canEditDefinition = !!agentDraftLoader && !!agentDraftSaver
 
   const submit = () => {
     const text = draft.trim()
@@ -306,6 +327,7 @@ export function MasterScreen({
 
   const renderAgent = ({ item }: { item: MasterAgentSummary }) => {
     const canDelete = item.actions.includes('delete') && !!onDeleteAgent
+    const canEdit = canEditDefinition && !!item.definitionId
     const busy = item.id === agentDeleteBusyId
     return (
       <View style={styles.agentRow}>
@@ -330,6 +352,31 @@ export function MasterScreen({
             <Text style={styles.sessionPreview} numberOfLines={2}>
               {item.description}
             </Text>
+          ) : null}
+          {onOpenAgent || canEdit ? (
+            <View style={styles.agentActionRow}>
+              {onOpenAgent ? (
+                <TouchableOpacity
+                  style={styles.agentActionButton}
+                  onPress={() => onOpenAgent(item.id)}
+                  accessibilityRole="button"
+                  accessibilityLabel={`看详情:${item.name}`}
+                >
+                  <Text style={styles.agentActionText}>看详情</Text>
+                </TouchableOpacity>
+              ) : null}
+              {canEdit ? (
+                <TouchableOpacity
+                  style={styles.agentActionButton}
+                  onPress={() => setEditingDefinitionId(item.definitionId ?? '')}
+                  accessibilityRole="button"
+                  accessibilityLabel={`改提示词:${item.name}`}
+                >
+                  <Pencil size={12} color={tk.text.secondary} />
+                  <Text style={styles.agentActionText}>改提示词</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           ) : null}
         </View>
         {canDelete ? (
@@ -595,6 +642,19 @@ export function MasterScreen({
             </View>
           </View>
         </View>
+      ) : null}
+      {agentDraftLoader && agentDraftSaver ? (
+        <MasterAgentEditorSheet
+          visible={!!editingDefinitionId}
+          definitionId={editingDefinitionId}
+          colorScheme={mode}
+          onClose={() => setEditingDefinitionId('')}
+          onSaved={() => {
+            onRefreshAgents?.()
+          }}
+          loadDraft={agentDraftLoader}
+          saveDraft={agentDraftSaver}
+        />
       ) : null}
     </KeyboardAvoidingView>
   )

@@ -92,6 +92,9 @@ export function MasterScreen() {
       agentDeleteError={agents.errorText}
       onRefreshAgents={() => void agents.refresh()}
       onDeleteAgent={(id) => void agents.remove(id)}
+      agentDraftLoader={agents.loadDraft}
+      agentDraftSaver={agents.saveDraft}
+      onOpenAgent={(id) => navigation.navigate('AgentDetail', { id })}
     />
   )
 }

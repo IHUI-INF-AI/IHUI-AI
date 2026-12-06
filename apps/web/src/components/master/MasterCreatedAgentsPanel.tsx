@@ -81,6 +81,8 @@ interface UnifiedAgentItem {
   /** 工作台项：已接进派单面（有对应 agent_definitions，总管可直接派活）。 */
   dispatchable?: boolean
   definitionName?: string | null
+  /** 已接调度时给出对应定义 id，用于打开 MasterAgentEditor（2026-12-06）。 */
+  definitionId?: string | null
 }
 
 interface UnifiedAgentPayload {
@@ -189,6 +191,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [workspaceDeleteTarget, setWorkspaceDeleteTarget] = useState<UnifiedAgentItem | null>(null)
   const [workspaceDeleteBusy, setWorkspaceDeleteBusy] = useState(false)
   const [workspaceDeleteError, setWorkspaceDeleteError] = useState('')
+  /** 工作台条目「编辑提示词与模型」打开的正是定义编辑器（此前误跳市场资料页）。 */
+  const [workspaceEditingId, setWorkspaceEditingId] = useState('')
 
   const load = useCallback(
     async (silent = false) => {
@@ -746,12 +750,25 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                         >
                                           去工作台看这个智能体
                                         </Link>
-                                        <Link
-                                          href={`/agents/edit/${item.id}`}
-                                          className="underline underline-offset-2 transition hover:text-master-ink"
-                                        >
-                                          编辑提示词与模型
-                                        </Link>
+                                        {/*
+                                          2026-12-06 修：这里原先指到 /agents/edit/<id>，那是**市场智能体资料**编辑页
+                                          （改名字/封面/分类/价格），不是提示词与模型 —— 用户点开改不到提示词。
+                                          提示词/模型/温度属于 agent_definitions，正主是面板内的 MasterAgentEditor；
+                                          未接调度的条目没有定义可编，不给这个入口。
+                                        */}
+                                        {item.definitionId ? (
+                                          <button
+                                            type="button"
+                                            onClick={() => setWorkspaceEditingId(item.definitionId ?? '')}
+                                            className="underline underline-offset-2 transition hover:text-master-ink"
+                                          >
+                                            编辑提示词与模型
+                                          </button>
+                                        ) : (
+                                          <span className="text-master-ink-faint">
+                                            还没接调度，没有可编辑的提示词
+                                          </span>
+                                        )}
                                         <button
                                           type="button"
                                           onClick={() => {
@@ -868,6 +885,20 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
           onSaved={(text) => {
             setNotice(text)
             setEditingId('')
+            void load(true)
+          }}
+        />
+      )}
+
+      {workspaceEditingId && (
+        <MasterAgentEditor
+          definitionId={workspaceEditingId}
+          knownTools={[]}
+          knownSkills={[]}
+          onClose={() => setWorkspaceEditingId('')}
+          onSaved={(text) => {
+            setNotice(text)
+            setWorkspaceEditingId('')
             void load(true)
           }}
         />

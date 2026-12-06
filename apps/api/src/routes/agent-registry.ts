@@ -95,6 +95,8 @@ export interface UnifiedAgentItem {
   /** 工作台项专用：是否已建对应 agent_definitions（总管可直接派活）。 */
   dispatchable?: boolean
   definitionName?: string | null
+  /** 工作台项专用：对应定义的 id —— 前端「编辑提示词与模型」必须用它，不能拿 agentId 硬猜。 */
+  definitionId?: string | null
 }
 
 export interface UnifiedWorkspaceAgentInput {
@@ -105,6 +107,8 @@ export interface UnifiedWorkspaceAgentInput {
   updatedAt: Date | string
   /** 已接进派单面的工作台智能体：对应 agent_definitions 的机器名；未接则缺省。 */
   definitionName?: string | null
+  /** 对应定义的 id（同 definitionName 一并给出，编辑入口两端口径一致）。 */
+  definitionId?: string | null
 }
 
 export interface UnifiedRoleInput {
@@ -182,7 +186,11 @@ export function assembleUnifiedAgents(input: {
       tools: [],
       actions: UNIFIED_ACTIONS.workspace,
       ...(row.definitionName
-        ? { dispatchable: true, definitionName: row.definitionName }
+        ? {
+            dispatchable: true,
+            definitionName: row.definitionName,
+            definitionId: row.definitionId ?? null,
+          }
         : {}),
     })),
     ...input.roles.map((row) => ({
@@ -441,10 +449,14 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
       const rows = workspaceResult.value.list
       // 2026-12-06：把“已接进派单面”一次性标出来（按 marketAgentId 批量查一条定义），
       // 前端据此显示徽章，用户不用再逐条去问总管。
-      const defByAgent = new Map<string, string>()
+      const defByAgent = new Map<string, { id: string; name: string }>()
       if (rows.length) {
         const defs = await db
-          .select({ marketAgentId: agentDefinitions.marketAgentId, name: agentDefinitions.name })
+          .select({
+            id: agentDefinitions.id,
+            marketAgentId: agentDefinitions.marketAgentId,
+            name: agentDefinitions.name,
+          })
           .from(agentDefinitions)
           .where(
             and(
@@ -457,17 +469,23 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
             ),
           )
         for (const row of defs) {
-          if (row.marketAgentId) defByAgent.set(String(row.marketAgentId), row.name)
+          if (row.marketAgentId) {
+            defByAgent.set(String(row.marketAgentId), { id: row.id, name: row.name })
+          }
         }
       }
-      workspace = rows.map((row) => ({
-        agentId: row.agentId,
-        name: row.name,
-        description: row.description ?? null,
-        status: row.status,
-        updatedAt: row.updatedAt,
-        definitionName: defByAgent.get(row.agentId) ?? null,
-      }))
+      workspace = rows.map((row) => {
+        const def = defByAgent.get(row.agentId)
+        return {
+          agentId: row.agentId,
+          name: row.name,
+          description: row.description ?? null,
+          status: row.status,
+          updatedAt: row.updatedAt,
+          definitionName: def?.name ?? null,
+          definitionId: def?.id ?? null,
+        }
+      })
     } else {
       degraded.push('workspace')
     }

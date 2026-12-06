@@ -18,6 +18,8 @@ export { useMasterAgents } from './features/master/use-master-agents'
 export type {
   UseMasterAgentsOptions,
   UseMasterAgentsResult,
+  MasterAgentDraft,
+  MasterAgentDraftSnapshot,
 } from './features/master/use-master-agents'
 export type {
   MasterChatStorage,
@@ -544,12 +546,13 @@ export { BackChevron } from './components'
 export type { BackChevronProps } from './components'
 export { GlassScreen, GlassScreenBackdropProvider } from './components'
 export type { GlassScreenProps, GlassScreenBackdropRenderer } from './components'
-export { GlassHeader, GlassHeaderProvider } from './components'
+export { GlassHeader, GlassHeaderProvider, GlassHeaderSurface } from './components'
 export type {
   GlassHeaderProps,
   GlassHeaderProviderProps,
   GlassHeaderBackdropProps,
   GlassHeaderBackdropRenderer,
+  GlassHeaderSurfaceProps,
 } from './components'
 
 /** 滚动方向浮动按钮(返回顶部 / 跳到最新):RN 端唯一实现,几何与外观取自 @ihui/shared/ui 单一源 */

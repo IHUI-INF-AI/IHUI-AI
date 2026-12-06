@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * 「AI 总管」智能体清单 —— RN 端与小程序端共用的一份数据层(2026-12-06 立)。
@@ -32,12 +33,35 @@ interface UnifiedResponse {
     updatedAt?: string
     dispatchable?: boolean | null
     definitionName?: string | null
+    definitionId?: string | null
     actions?: string[]
   }>
 }
 
 export interface UseMasterAgentsOptions {
   request: MasterRequest
+}
+
+/**
+ * 编辑抽屉的表单值（2026-12-06）。
+ *
+ * 只收「提示词与模型」这组核心字段 —— 与 Web 的 MasterAgentEditor 同一批
+ * 后端字段，但工具/技能/角色/并发这些高级项不搬到手机上：PATCH 是部分更新，
+ * 不带就不动，原值不会被冲掉。
+ */
+export interface MasterAgentDraft {
+  displayName: string
+  description: string
+  systemPrompt: string
+  model: string
+  temperature: string
+  isDispatchable: boolean
+}
+
+/** 取回草稿时连同乐观锁版本一起给出：PATCH 必须带 ifVersion，否则服务端拒写。 */
+export interface MasterAgentDraftSnapshot {
+  draft: MasterAgentDraft
+  version: number
 }
 
 export interface UseMasterAgentsResult {
@@ -48,6 +72,16 @@ export interface UseMasterAgentsResult {
   deletingId: string | null
   refresh: () => Promise<void>
   remove: (agentId: string) => Promise<boolean>
+  /** 编辑抽屉的取数/保存（走注册表定义接口，与 Web 编辑器同源） */
+  draftLoading: boolean
+  saving: boolean
+  draftError: string
+  loadDraft: (definitionId: string) => Promise<MasterAgentDraftSnapshot | null>
+  saveDraft: (
+    definitionId: string,
+    version: number,
+    draft: MasterAgentDraft,
+  ) => Promise<boolean>
 }
 
 /** 把后端可能缺字段的行折成屏能直接渲染的形状,缺省值只在这一处定。 */
@@ -61,8 +95,20 @@ function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): MasterAg
     status: String(raw.status ?? 'active'),
     dispatchable: raw.dispatchable ?? null,
     definitionName: raw.definitionName ?? null,
+    definitionId: raw.definitionId ?? null,
     actions: Array.isArray(raw.actions) ? raw.actions : [],
   }
+}
+
+interface DefinitionDetailResponse {
+  id?: string
+  displayName?: string
+  description?: string
+  systemPrompt?: string
+  model?: string | null
+  temperature?: number | string | null
+  isDispatchable?: boolean | null
+  version?: number
 }
 
 export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgentsResult {
@@ -71,6 +117,9 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
   const [loading, setLoading] = useState(false)
   const [errorText, setErrorText] = useState('')
   const [deletingId, setDeletingId] = useState<string | null>(null)
+  const [draftLoading, setDraftLoading] = useState(false)
+  const [saving, setSaving] = useState(false)
+  const [draftError, setDraftError] = useState('')
 
   const refresh = useCallback(async () => {
     setLoading(true)
@@ -120,5 +169,114 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
     [request],
   )
 
-  return { items, loading, errorText, deletingId, refresh, remove }
+  /**
+   * 取一条定义，折成编辑抽屉的表单值与乐观锁版本。
+   * 提示词可能很长，这里不做截断 —— 截了保存就会把后半段写没。
+   */
+  const loadDraft = useCallback(
+    async (definitionId: string): Promise<MasterAgentDraftSnapshot | null> => {
+      setDraftLoading(true)
+      setDraftError('')
+      try {
+        const res = await request<DefinitionDetailResponse>(
+          `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
+          { method: 'GET' },
+        )
+        if (!res.success || !res.data) {
+          setDraftError(res.message || '这条定义的提示词没取回来，稍后再试。')
+          return null
+        }
+        const row = res.data
+        const version = typeof row.version === 'number' ? row.version : 0
+        return {
+          version,
+          draft: {
+            displayName: String(row.displayName ?? ''),
+            description: String(row.description ?? ''),
+            systemPrompt: String(row.systemPrompt ?? ''),
+            model: row.model ? String(row.model) : '',
+            temperature:
+              typeof row.temperature === 'number' || typeof row.temperature === 'string'
+                ? String(row.temperature)
+                : '',
+            isDispatchable: row.isDispatchable !== false,
+          },
+        }
+      } catch {
+        setDraftError('网络不通，提示词没取回来。')
+        return null
+      } finally {
+        setDraftLoading(false)
+      }
+    },
+    [request],
+  )
+
+  /**
+   * 保存提示词与模型。字段集与 Web 的 MasterAgentEditor 对齐，
+   * 但只带这六项（PATCH 是部分更新，工具/技能/角色/并发保持原值）。
+   */
+  const saveDraft = useCallback(
+    async (
+      definitionId: string,
+      version: number,
+      draft: MasterAgentDraft,
+    ): Promise<boolean> => {
+      if (!draft.displayName.trim()) {
+        setDraftError('显示名不能为空。')
+        return false
+      }
+      setSaving(true)
+      setDraftError('')
+      try {
+        const res = await request(
+          `/api/agent-registry/definitions/${encodeURIComponent(definitionId)}`,
+          {
+            method: 'PATCH',
+            body: JSON.stringify({
+              ifVersion: version,
+              displayName: draft.displayName.trim(),
+              description: draft.description.trim(),
+              model: draft.model.trim() ? draft.model.trim() : null,
+              ...(draft.temperature.trim()
+                ? { temperature: Number(draft.temperature) }
+                : {}),
+              isDispatchable: draft.isDispatchable,
+              systemPrompt: draft.systemPrompt,
+              changeSummary: '在总管里编辑提示词',
+              reason: '本人编辑',
+            }),
+          },
+        )
+        if (!res.success) {
+          setDraftError(res.message || '保存没成功，稍后再试。')
+          return false
+        }
+        // 名字/描述/可派活状态可能都变了，清单整表重拉一次再关抽屉。
+        await refresh()
+        return true
+      } catch {
+        setDraftError('网络不通，保存没成功。')
+        return false
+      } finally {
+        setSaving(false)
+      }
+    },
+    [request, refresh],
+  )
+
+  return {
+    items,
+    loading,
+    errorText,
+    deletingId,
+    refresh,
+    remove,
+    draftLoading,
+    saving,
+    draftError,
+    loadDraft,
+    saveDraft,
+  }
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
