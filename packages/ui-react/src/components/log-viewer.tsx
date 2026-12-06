@@ -5,7 +5,8 @@
 'use client'
 
 import * as React from 'react'
-import { CheckCircle2, ChevronDown, Loader2, AlertCircle, Terminal } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
+import { semanticIconComponent } from '../lib/generated/semantic-icons'
 import { cn } from '../lib/utils'
 import { Collapsible, CollapsibleTrigger, CollapsibleContent } from './collapsible'
 
@@ -26,10 +27,10 @@ const STATUS_CONFIG: Record<
   StatusKey,
   { icon: React.ComponentType<{ className?: string }>; className: string }
 > = {
-  running: { icon: Loader2, className: 'animate-spin text-primary' },
-  success: { icon: CheckCircle2, className: 'text-emerald-500' },
-  error: { icon: AlertCircle, className: 'text-red-500' },
-  idle: { icon: Terminal, className: 'text-muted-foreground' },
+  running: { icon: semanticIconComponent('loading'), className: 'animate-spin text-primary' },
+  success: { icon: semanticIconComponent('success'), className: 'text-emerald-500' },
+  error: { icon: semanticIconComponent('error'), className: 'text-red-500' },
+  idle: { icon: semanticIconComponent('terminal'), className: 'text-muted-foreground' },
 }
 
 export function LogViewer({

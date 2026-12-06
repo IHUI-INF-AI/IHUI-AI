@@ -74,9 +74,30 @@ const GEN = join(ROOT, 'scripts/gen-semantic-icons.mjs')
  * .venv(Python 虚拟环境)按目录名排除,与 node_modules 同级。
  */
 function walk(dir, out = []) {
-  for (const name of readdirSync(dir)) {
+  let names
+  try {
+    names = readdirSync(dir)
+  } catch (e) {
+    // 数据目录可能带拒绝 ACL(如实测 apps/ai-service/data/scan-profiles 的样本目录):
+    // 读不到就不是“没有硬编码”,但也不能让整道门崩成 EPERM。点名跳过,不静默。
+    if (e?.code === 'EPERM' || e?.code === 'EACCES' || e?.code === 'ENOENT') {
+      console.error(`⚠ 跳过不可读目录(权限拒绝,非 UI 源码): ${relative(ROOT, dir)}`)
+      return out
+    }
+    throw e
+  }
+  for (const name of names) {
     const p = join(dir, name)
-    const st = statSync(p)
+    let st
+    try {
+      st = statSync(p)
+    } catch (e) {
+      if (e?.code === 'EPERM' || e?.code === 'EACCES' || e?.code === 'ENOENT') {
+        console.error(`⚠ 跳过不可读路径(权限拒绝,非 UI 源码): ${relative(ROOT, p)}`)
+        continue
+      }
+      throw e
+    }
     if (st.isDirectory()) {
       if (name === 'node_modules' || name === 'dist' || name === '.next' || name === '__tests__' || name === 'tests' || name === 'test' || name === 'dist.__old__' || name === 'build' || name === 'coverage' || name === '.venv' || name === '__pycache__') continue
       walk(p, out)
@@ -418,12 +439,25 @@ const JSON_SKIP_DIRS = new Set([
 ])
 
 function walkJson(dir, out = []) {
-  for (const name of readdirSync(dir)) {
+  let names
+  try {
+    names = readdirSync(dir)
+  } catch (e) {
+    if (e?.code === 'EPERM' || e?.code === 'EACCES' || e?.code === 'ENOENT') {
+      console.error(`⚠ 跳过不可读目录(权限拒绝,非 i18n 源码): ${relative(ROOT, dir)}`)
+      return out
+    }
+    throw e
+  }
+  for (const name of names) {
     const p = join(dir, name)
     let st
     try {
       st = statSync(p)
-    } catch {
+    } catch (e) {
+      if (e?.code === 'EPERM' || e?.code === 'EACCES' || e?.code === 'ENOENT') {
+        console.error(`⚠ 跳过不可读路径(权限拒绝,非 i18n 源码): ${relative(ROOT, p)}`)
+      }
       continue
     }
     if (st.isDirectory()) {
