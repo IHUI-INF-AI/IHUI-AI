@@ -367,8 +367,16 @@ class ToolSearchIndex:
                 for name, tool in self.tools.items()
             }
         )
-        # 工具面变了但向量文件没重建时，宁可整段回退 BM25，也不做半套混合。
-        self.embeddings = embeddings if embeddings and set(embeddings) >= set(self.tools) else None
+        # 工具面会随版本增长，向量文件是某一刻的快照：只要向量文件里的工具名
+        # 仍属于当前工具面就保留（缺向量的新工具在混合分里按 0 计，仍能被 BM25
+        # 命中）。旧口径要求向量覆盖全部工具，工具数一涨就整段回退 BM25 ——
+        # 2026-12-06 实测 177 枚工具面 vs 156 枚向量，默认 auto 因此长期空转。
+        known = set(getattr(self, "tools", {}) or {})
+        self.embeddings = (
+            {name: vec for name, vec in embeddings.items() if name in known}
+            if embeddings and known
+            else None
+        )
         self.embed_query = embed_query
         self.embedding_alpha = EMBEDDING_ALPHA if alpha is None else max(0.0, min(float(alpha), 1.0))
 
@@ -390,7 +398,12 @@ class ToolSearchIndex:
             return None
         names = list(self.bm25.docs)
         bm25_scores = [self.bm25.score(expanded, name) for name in names]
-        embedding_scores = [_cosine(query_vector, self.embeddings[name]) for name in names]
+        # 缺向量的工具（向量文件是旧快照时新增的那批）按 0 分参与归一化，
+        # 不让一枚缺口把整段混合检索打成纯 BM25。
+        embedding_scores = [
+            _cosine(query_vector, self.embeddings[name]) if name in self.embeddings else 0.0
+            for name in names
+        ]
         bm25_norm = _normalize(bm25_scores)
         embedding_norm = _normalize(embedding_scores)
         alpha = self.embedding_alpha
