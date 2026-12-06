@@ -52,6 +52,8 @@ export interface ModelConfig {
   temperature: number
   maxTokens: number
   topP: number
+  /** Top-K 采样；undefined = 不向上游注入该键，沿用模型默认 */
+  topK?: number
   systemPrompt: string
   streamEnabled: boolean
   aspectRatio?: string
@@ -430,6 +432,15 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
     keyboardType: 'numeric',
   })
   useUiTextField({
+    label: 'Top K',
+    value: config.topK === undefined ? '' : String(config.topK),
+    setValue: (v) => {
+      const n = Number(v)
+      update({ topK: v.trim() && Number.isFinite(n) ? n : undefined })
+    },
+    keyboardType: 'numeric',
+  })
+  useUiTextField({
     label: t('profile.cfgSysPromptPh'),
     value: config.systemPrompt,
     setValue: (v) => update({ systemPrompt: v }),
@@ -486,6 +497,30 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
             color: tokens.text.primary,
           }}
         />
+      </Row>
+
+      <Row label="Top K">
+        <View className="flex-row items-center">
+          <TextField
+            colorScheme={currentRnTheme()}
+            value={config.topK === undefined ? '' : String(config.topK)}
+            keyboardType="numeric"
+            onChangeText={(v) => {
+              const n = Number(v)
+              update({ topK: v.trim() && Number.isFinite(n) ? n : undefined })
+            }}
+            placeholder="1 - 1000"
+            className="mr-2 flex-1 rounded-md text-xs"
+            style={{
+              ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
+              backgroundColor: tokens.surface.muted,
+              color: tokens.text.primary,
+            }}
+          />
+          <Text className="text-xs" style={{ color: tokens.text.medium }}>
+            1 - 1000
+          </Text>
+        </View>
       </Row>
 
       <Row label="System Prompt">

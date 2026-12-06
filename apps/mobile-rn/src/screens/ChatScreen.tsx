@@ -674,6 +674,12 @@ export function ChatScreen() {
     systemPrompt: '',
     streamEnabled: true,
   })
+  // 只把用户显式改过的键带给上游：未改过的键不发，沿用模型默认（与 Web 采样面板的
+  // "undefined = 不注入" 同义）。此前这份配置只改本地 state、发送链完全没读，等于死 UI。
+  const [modelConfigTouched, setModelConfigTouched] = useState<Set<keyof ModelConfig>>(
+    () => new Set(),
+  )
+  const modelConfigRef = useRef(modelConfig)
   // ── 弹层内容高度:单一真相源 src/lib/dialog-geometry.ts ──
   // RN 0.86 Fabric 下百分比 maxHeight 不给子节点确定高度 ⇒ 内部 ScrollView / FlatList
   // 无法滚动,且 overflow:'hidden' 会把底部内容裁掉。此前只有「模型列表」补了确定高度,
@@ -1525,6 +1531,15 @@ export function ChatScreen() {
     // 账号级回复风格快照:一次取两个用途(判空 + 塞 extraBody),避免同轮两次编译
     // 第二参数 = 当前界面语言,给"auto + 未勾跟随提问"的用户兜底(界面英文 ⇒ 回答英文)
     const styleDirective = getAiStyleDirective(locale)
+    // 模型配置弹窗里的自定义 system prompt 与账号级风格、文档修订指令同形合并：
+    // 只有用户显式改过 systemPrompt 才计入，空串不写键（与 Web send-message 的合并顺序一致）。
+    const customSystemPrompt = modelConfigTouched.has('systemPrompt')
+      ? modelConfig.systemPrompt.trim()
+      : ''
+    const mergedSystemPrompt = [customSystemPrompt, styleDirective]
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0)
+      .join('\n\n')
     // 差距①第 ① 腿(2026-11-13,对齐小程序端/ web 同一形态):本轮发送的稳定输入 ID。
     // 由共享 `createInputId()` 生成(端内不造第二源);服务端凭它回显准入回执并判 duplicate。
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。
@@ -1535,6 +1550,14 @@ export function ChatScreen() {
       channel: roundChannel ?? 'platform',
       ...(roundPoolScope ? { poolScope: roundPoolScope } : {}),
       messages: apiMessages,
+      // 采样参数只发用户显式改过的键：没碰过的参数缺席，沿用模型默认。
+      // topK 为 undefined 时同样不发（后端 zod 只接受 1–1000，0 是非法值）。
+      ...(modelConfigTouched.has('temperature') ? { temperature: modelConfig.temperature } : {}),
+      ...(modelConfigTouched.has('topP') ? { topP: modelConfig.topP } : {}),
+      ...(modelConfigTouched.has('topK') && modelConfig.topK !== undefined
+        ? { topK: modelConfig.topK }
+        : {}),
+      ...(modelConfigTouched.has('maxTokens') ? { maxTokens: modelConfig.maxTokens } : {}),
       // 差距①(2026-11-13):上行两把配对键。
       // ① inputId —— 服务端生产判据:缺席 ⇒ 不发 admission 帧。
       // ② metadata.conversationId —— 回执**有信息量**的前提:ai-service 的 take_admission
@@ -1550,7 +1573,7 @@ export function ChatScreen() {
       // 请求体与接线前逐字节一致。
       extraBody: {
         mode: 'build',
-        ...(styleDirective ? { systemPrompt: styleDirective } : {}),
+        ...(mergedSystemPrompt ? { systemPrompt: mergedSystemPrompt } : {}),
       },
       ...(conversationId ? { metadata: { conversationId } } : {}),
       // 不命中意图时连字段都不出现,请求体与改造前逐字节一致
@@ -2734,6 +2757,21 @@ export function ChatScreen() {
   /** model-config-change:模型名/配置按钮长按触发(对齐 Uniapp 长按进模型配置)→ 打开模型配置弹窗 */
   const handleModelConfigChange = (_config: unknown): void => {
     setModelConfigVisible(true)
+  }
+
+  /**
+   * 模型配置弹窗编辑：逐键记录用户改过哪些字段。
+   * 发送时只带 touched 键 —— 用户没碰过的参数不发，避免把弹窗展示默认值
+   * 当成显式覆盖写到上游（Web 采样面板同样只在有值时注入）。
+   */
+  const handleModelConfigEdited = (next: ModelConfig): void => {
+    const changed = new Set(modelConfigTouched)
+    for (const key of ['temperature', 'maxTokens', 'topP', 'topK', 'systemPrompt'] as const) {
+      if (next[key] !== modelConfigRef.current[key]) changed.add(key)
+    }
+    modelConfigRef.current = next
+    setModelConfigTouched(changed)
+    setModelConfig(next)
   }
 
   // ── 共享组件渲染回调 ──
@@ -4347,7 +4385,7 @@ export function ChatScreen() {
         visible={modelConfigVisible}
         modelType={getModelConfigType()}
         config={modelConfig}
-        onChange={setModelConfig}
+        onChange={handleModelConfigEdited}
         onClose={() => setModelConfigVisible(false)}
       />
 
