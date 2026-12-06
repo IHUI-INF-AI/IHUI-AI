@@ -3,20 +3,34 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * Spec 原生生成面板（2026-12-06 立）。
+ * Spec 原生生成面板（2026-12-06 立，同日继续接只读/低风险能力）。
  *
  * 背景：Web 端 `POST /api/spec/generate` 早已接通，移动端过去只做模板浏览，
  * 生成按钮把用户甩到 WebView。这里直接复用同一接口与同一默认工作区：
  *   1. `ensureAgentDefaultWorkspace()` 取当前账号的服务端默认工作区；
  *   2. `generateSpec()` 走 Web 完全同形的请求体；
- *   3. 结果在端内渲染，不再打开网页。
- * 不复制 Web 的十页签 UI；先把「生成」这条主链在端内跑通，历史/diff 仍可由
- * WebView 门户承载。没有工作区时如实报错，不伪造本地路径。
+ *   3. 历史版本、版本对比、任务拆分、智能增强均调 Web 同一路由，结果端内渲染；
+ *   4. 结果在端内渲染，不再打开网页。
+ * 不复制 Web 的十页签 UI；评审/代码生成/流水线/分支等写操作仍由 WebView
+ * 门户承载。没有工作区时如实报错，不伪造本地路径。
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native'
-import { generateSpec, type SpecGenerateOutput, type SpecScopeType } from '@ihui/api-client'
-import { ensureAgentDefaultWorkspace } from '@ihui/api-client'
+import {
+  diffSpec,
+  enhanceSpec,
+  ensureAgentDefaultWorkspace,
+  generateSpec,
+  listSpecHistory,
+  loadSpecVersion,
+  splitSpecTasks,
+  type SpecDiffOutput,
+  type SpecEnhanceOutput,
+  type SpecGenerateOutput,
+  type SpecHistoryEntry,
+  type SpecScopeType,
+  type SpecSplitTasksOutput,
+} from '@ihui/api-client'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import type { TFunction } from '@ihui/types'
 
@@ -26,11 +40,22 @@ export interface SpecGeneratePanelProps {
   t: TFunction
 }
 
+type SpecTool = 'history' | 'diff' | 'tasks' | 'enhance'
+
 const SCOPES: Array<{ key: SpecScopeType; label: string }> = [
   { key: 'workspace', label: 'spec.scopeWorkspace' },
   { key: 'dir', label: 'spec.scopeDir' },
   { key: 'file', label: 'spec.scopeFile' },
 ]
+
+const TOOLS: Array<{ key: SpecTool; label: string }> = [
+  { key: 'history', label: 'spec.historyTitle' },
+  { key: 'diff', label: 'spec.diffAction' },
+  { key: 'tasks', label: 'spec.tasksAction' },
+  { key: 'enhance', label: 'spec.enhanceAction' },
+]
+
+const EMPTY_STATS = { files: 0, symbols: 0, endpoints: 0, schemas: 0 }
 
 export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
   const [workspacePath, setWorkspacePath] = useState('')
@@ -41,6 +66,21 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [result, setResult] = useState<SpecGenerateOutput | null>(null)
+  const [tool, setTool] = useState<SpecTool | null>(null)
+  const [history, setHistory] = useState<SpecHistoryEntry[]>([])
+  const [historyBusy, setHistoryBusy] = useState(false)
+  const [historyError, setHistoryError] = useState('')
+  const [versionBusy, setVersionBusy] = useState('')
+  const [loadedVersion, setLoadedVersion] = useState('')
+  const [diff, setDiff] = useState<SpecDiffOutput | null>(null)
+  const [diffBusy, setDiffBusy] = useState(false)
+  const [diffError, setDiffError] = useState('')
+  const [tasks, setTasks] = useState<SpecSplitTasksOutput | null>(null)
+  const [tasksBusy, setTasksBusy] = useState(false)
+  const [tasksError, setTasksError] = useState('')
+  const [enhancement, setEnhancement] = useState<SpecEnhanceOutput | null>(null)
+  const [enhanceBusy, setEnhanceBusy] = useState(false)
+  const [enhanceError, setEnhanceError] = useState('')
   const workspacePromiseRef = useRef<ReturnType<typeof ensureAgentDefaultWorkspace> | null>(null)
 
   useEffect(() => {
@@ -70,6 +110,51 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     }
   }, [t])
 
+  const currentScope = useCallback(
+    (type: SpecScopeType = scopeType, relPath: string = scopePath) => ({
+      type,
+      path: type === 'workspace' ? undefined : relPath.trim(),
+    }),
+    [scopePath, scopeType],
+  )
+
+  const requireWorkspace = useCallback((): string | null => {
+    const path = workspacePath.trim()
+    if (!path) {
+      setError(t('spec.generateNoWorkspace'))
+      return null
+    }
+    return path
+  }, [t, workspacePath])
+
+  const refreshHistory = useCallback(
+    async (pathArg?: string, typeArg?: SpecScopeType, relArg?: string) => {
+      const path = (pathArg ?? workspacePath).trim()
+      if (!path) {
+        setHistoryError(t('spec.generateNoWorkspace'))
+        return
+      }
+      setHistoryBusy(true)
+      setHistoryError('')
+      try {
+        const res = await listSpecHistory({
+          workspacePath: path,
+          scope: currentScope(typeArg, relArg ?? scopePath),
+        })
+        if (!res.success || !res.data) {
+          setHistoryError(res.error || t('spec.loadFailed'))
+          return
+        }
+        setHistory(res.data.history)
+      } catch (e) {
+        setHistoryError(toFriendlyOr(e, t('spec.loadFailed')))
+      } finally {
+        setHistoryBusy(false)
+      }
+    },
+    [currentScope, scopePath, t, workspacePath],
+  )
+
   const onGenerate = useCallback(async () => {
     const path = workspacePath.trim()
     if (!path) {
@@ -86,23 +171,151 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     try {
       const res = await generateSpec({
         workspacePath: path,
-        scope: {
-          type: scopeType,
-          path: scopeType === 'workspace' ? undefined : scopePath.trim(),
-        },
+        scope: currentScope(),
       })
       if (!res.success || !res.data) {
         setError(res.error || t('spec.generateFailed'))
         return
       }
       setResult(res.data)
+      setLoadedVersion('')
+      setDiff(null)
+      setDiffError('')
+      setTasks(null)
+      setTasksError('')
+      setEnhancement(null)
+      setEnhanceError('')
       setNotice(t('spec.generateSuccess'))
+      void refreshHistory(path, scopeType, scopeType === 'workspace' ? '' : scopePath)
     } catch (e) {
       setError(toFriendlyOr(e, t('spec.generateFailed')))
     } finally {
       setBusy(false)
     }
-  }, [scopePath, scopeType, t, workspacePath])
+  }, [currentScope, refreshHistory, scopePath, scopeType, t, workspacePath])
+
+  const onLoadVersion = useCallback(
+    async (version: string) => {
+      const path = requireWorkspace()
+      if (!path) return
+      setVersionBusy(version)
+      setHistoryError('')
+      try {
+        const res = await loadSpecVersion({
+          workspacePath: path,
+          scope: currentScope(),
+          version,
+        })
+        if (!res.success || !res.data?.spec) {
+          setHistoryError(res.error || t('spec.loadFailed'))
+          return
+        }
+        setResult((prev) =>
+          prev
+            ? { ...prev, spec: res.data!.spec }
+            : {
+                spec: res.data!.spec,
+                sections: [],
+                stats: EMPTY_STATS,
+                durationMs: 0,
+              },
+        )
+        setLoadedVersion(version)
+      } catch (e) {
+        setHistoryError(toFriendlyOr(e, t('spec.loadFailed')))
+      } finally {
+        setVersionBusy('')
+      }
+    },
+    [currentScope, requireWorkspace, t],
+  )
+
+  const runDiff = useCallback(async () => {
+    const path = requireWorkspace()
+    if (!path) return
+    setDiffBusy(true)
+    setDiffError('')
+    try {
+      const res = await diffSpec({ workspacePath: path, scope: currentScope() })
+      if (!res.success || !res.data) {
+        setDiffError(res.error || t('spec.diffFailed'))
+        return
+      }
+      setDiff(res.data)
+      void refreshHistory(path, scopeType, scopeType === 'workspace' ? '' : scopePath)
+    } catch (e) {
+      setDiffError(toFriendlyOr(e, t('spec.diffFailed')))
+    } finally {
+      setDiffBusy(false)
+    }
+  }, [currentScope, refreshHistory, requireWorkspace, scopePath, scopeType, t])
+
+  const runTasks = useCallback(async () => {
+    const path = requireWorkspace()
+    if (!path) return
+    setTasksBusy(true)
+    setTasksError('')
+    try {
+      const res = await splitSpecTasks({ workspacePath: path, scope: currentScope() })
+      if (!res.success || !res.data) {
+        setTasksError(res.error || t('spec.tasksFailed'))
+        return
+      }
+      setTasks(res.data)
+    } catch (e) {
+      setTasksError(toFriendlyOr(e, t('spec.tasksFailed')))
+    } finally {
+      setTasksBusy(false)
+    }
+  }, [currentScope, requireWorkspace, t])
+
+  const runEnhance = useCallback(async () => {
+    const path = requireWorkspace()
+    if (!path) return
+    setEnhanceBusy(true)
+    setEnhanceError('')
+    try {
+      const res = await enhanceSpec({ workspacePath: path, scope: currentScope() })
+      if (!res.success || !res.data) {
+        setEnhanceError(res.error || t('spec.enhanceFailed'))
+        return
+      }
+      setEnhancement(res.data)
+      if (res.data.spec) {
+        setResult((prev) =>
+          prev
+            ? { ...prev, spec: res.data!.spec }
+            : {
+                spec: res.data!.spec,
+                sections: [],
+                stats: EMPTY_STATS,
+                durationMs: 0,
+              },
+        )
+        setLoadedVersion('')
+      }
+      void refreshHistory(path, scopeType, scopeType === 'workspace' ? '' : scopePath)
+    } catch (e) {
+      setEnhanceError(toFriendlyOr(e, t('spec.enhanceFailed')))
+    } finally {
+      setEnhanceBusy(false)
+    }
+  }, [currentScope, refreshHistory, requireWorkspace, scopePath, scopeType, t])
+
+  const onToggleTool = useCallback(
+    (next: SpecTool) => {
+      if (tool === next) {
+        setTool(null)
+        return
+      }
+      setTool(next)
+      if (next === 'history') void refreshHistory()
+      else if (next === 'diff') void runDiff()
+      else if (next === 'tasks') void runTasks()
+      else void runEnhance()
+    },
+    [refreshHistory, runDiff, runEnhance, runTasks, tool],
+  )
 
   return (
     <View className="mt-5 rounded-2xl border border-neutral-200 bg-white p-4 dark:border-neutral-800 dark:bg-neutral-900">
@@ -199,12 +412,20 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
             {t('spec.resultTitle')}
           </Text>
-          <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
-            {t('spec.stats', {
-              files: result.stats.files,
-              symbols: result.stats.symbols,
-              duration: result.durationMs,
-            })}
+          <Text
+            className={`mt-1 text-xs ${
+              loadedVersion
+                ? 'text-emerald-600 dark:text-emerald-400'
+                : 'text-neutral-500 dark:text-neutral-400'
+            }`}
+          >
+            {loadedVersion
+              ? t('spec.historyLoaded', { version: loadedVersion })
+              : t('spec.stats', {
+                  files: result.stats.files,
+                  symbols: result.stats.symbols,
+                  duration: result.durationMs,
+                })}
           </Text>
           <Text
             selectable
@@ -217,6 +438,222 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
           </Text>
         </View>
       ) : null}
+
+      <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
+        <Text className="text-xs font-medium text-neutral-500 dark:text-neutral-400">
+          {t('spec.toolsTitle')}
+        </Text>
+        <View className="mt-2 flex-row flex-wrap">
+          {TOOLS.map((item) => {
+            const active = tool === item.key
+            return (
+              <Pressable
+                key={item.key}
+                onPress={() => onToggleTool(item.key)}
+                disabled={preparing || busy}
+                className={`mb-2 mr-2 rounded-md border px-3 py-1.5 ${
+                  active
+                    ? 'border-neutral-900 bg-neutral-900 dark:border-neutral-100 dark:bg-neutral-100'
+                    : 'border-neutral-200 bg-white dark:border-neutral-700 dark:bg-neutral-900'
+                }`}
+              >
+                <Text
+                  className={`text-xs ${
+                    active
+                      ? 'text-white dark:text-neutral-900'
+                      : 'text-neutral-700 dark:text-neutral-300'
+                  }`}
+                >
+                  {t(item.label)}
+                </Text>
+              </Pressable>
+            )
+          })}
+        </View>
+
+        {tool === 'history' ? (
+          <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <View className="flex-row items-center justify-between">
+              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                {t('spec.historyTitle')}
+              </Text>
+              <Pressable onPress={() => void refreshHistory()} disabled={historyBusy}>
+                <Text className="text-xs text-neutral-500 dark:text-neutral-400">
+                  {t(historyBusy ? 'common.loading' : 'common.retry')}
+                </Text>
+              </Pressable>
+            </View>
+            {historyError ? (
+              <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{historyError}</Text>
+            ) : null}
+            {historyBusy && history.length === 0 ? (
+              <View className="mt-2 flex-row items-center">
+                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t('common.loading')}
+                </Text>
+              </View>
+            ) : null}
+            {!historyBusy && history.length === 0 && !historyError ? (
+              <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                {t('spec.historyEmpty')}
+              </Text>
+            ) : null}
+            {history.map((entry) => (
+              <Pressable
+                key={entry.timestamp}
+                onPress={() => void onLoadVersion(entry.timestamp)}
+                disabled={versionBusy !== ''}
+                className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
+              >
+                <View className="flex-row items-center justify-between">
+                  <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                    {entry.timestamp}
+                  </Text>
+                  {versionBusy === entry.timestamp ? (
+                    <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                  ) : null}
+                </View>
+                {entry.summary ? (
+                  <Text
+                    numberOfLines={2}
+                    className="mt-1 text-xs text-neutral-500 dark:text-neutral-400"
+                  >
+                    {entry.summary}
+                  </Text>
+                ) : null}
+              </Pressable>
+            ))}
+            {loadedVersion ? (
+              <Text className="mt-2 text-xs text-emerald-600 dark:text-emerald-400">
+                {t('spec.historyLoaded', { version: loadedVersion })}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        {tool === 'diff' ? (
+          <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              {t('spec.diffTitle')}
+            </Text>
+            {diffBusy ? (
+              <View className="mt-2 flex-row items-center">
+                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t('spec.diffRunning')}
+                </Text>
+              </View>
+            ) : null}
+            {diffError ? (
+              <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{diffError}</Text>
+            ) : null}
+            {diff ? (
+              <>
+                <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t('spec.diffSummary', {
+                    added: diff.addedLines,
+                    removed: diff.removedLines,
+                  })}
+                </Text>
+                {diff.changedFiles.length > 0 ? (
+                  <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    {diff.changedFiles.join(', ')}
+                  </Text>
+                ) : null}
+                <Text
+                  selectable
+                  className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+                  style={{
+                    fontFamily: Platform.select({ ios: 'Menlo', android: 'monospace' }),
+                  }}
+                >
+                  {diff.diff || t('spec.diffEmpty')}
+                </Text>
+              </>
+            ) : null}
+          </View>
+        ) : null}
+
+        {tool === 'tasks' ? (
+          <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              {t('spec.tasksTitle')}
+            </Text>
+            {tasksBusy ? (
+              <View className="mt-2 flex-row items-center">
+                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t('common.loading')}
+                </Text>
+              </View>
+            ) : null}
+            {tasksError ? (
+              <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{tasksError}</Text>
+            ) : null}
+            {tasks && tasks.tasks.length === 0 ? (
+              <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                {t('spec.tasksEmpty')}
+              </Text>
+            ) : null}
+            {tasks?.tasks.map((task, index) => (
+              <View
+                key={`${task.title}-${index}`}
+                className="mt-2 rounded-md border border-neutral-200 bg-white p-2 dark:border-neutral-800 dark:bg-neutral-900"
+              >
+                <Text className="text-xs font-medium text-neutral-900 dark:text-neutral-100">
+                  {task.priority} · {task.estimated_complexity}
+                </Text>
+                <Text className="mt-1 text-xs text-neutral-700 dark:text-neutral-300">
+                  {task.title}
+                </Text>
+                {task.description ? (
+                  <Text className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">
+                    {task.description}
+                  </Text>
+                ) : null}
+              </View>
+            ))}
+            {tasks?.fallback ? (
+              <Text className="mt-2 text-xs text-amber-600 dark:text-amber-400">
+                {t('spec.tasksFallback')}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+
+        {tool === 'enhance' ? (
+          <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
+            <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+              {t('spec.enhanceTitle')}
+            </Text>
+            {enhanceBusy ? (
+              <View className="mt-2 flex-row items-center">
+                <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />
+                <Text className="ml-2 text-xs text-neutral-500 dark:text-neutral-400">
+                  {t('common.loading')}
+                </Text>
+              </View>
+            ) : null}
+            {enhanceError ? (
+              <Text className="mt-2 text-xs text-red-600 dark:text-red-400">{enhanceError}</Text>
+            ) : null}
+            {enhancement?.enhancement ? (
+              <Text
+                selectable
+                className="mt-2 text-xs leading-5 text-neutral-700 dark:text-neutral-300"
+              >
+                {enhancement.enhancement}
+              </Text>
+            ) : null}
+            {enhancement?.message ? (
+              <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+                {enhancement.message}
+              </Text>
+            ) : null}
+          </View>
+        ) : null}
+      </View>
     </View>
   )
 }

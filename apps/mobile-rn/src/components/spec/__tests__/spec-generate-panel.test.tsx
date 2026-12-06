@@ -9,17 +9,30 @@
  * 而不是只看按钮文案。
  *  ① 挂载即取默认工作区，点生成后请求体 = 默认 workspacePath + scope=workspace；
  *  ② 切到「指定目录」后必须带用户填的相对路径，不静默退回整个工作区；
- *  ③ 接口失败时把后端错误上屏，不显示成功态。
+ *  ③ 接口失败时把后端错误上屏，不显示成功态；
+ *  ④ 生成后自动刷新历史，点历史版本用 load 替换正文；
+ *  ⑤ 对比当前走 diff 同一 scope，新增/删除行与 diff 正文上屏；
+ *  ⑥ 任务拆分与智能增强都端内出结果，增强后正文同步更新。
  */
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const ensureMock = vi.fn()
 const generateMock = vi.fn()
+const historyMock = vi.fn()
+const loadMock = vi.fn()
+const diffMock = vi.fn()
+const tasksMock = vi.fn()
+const enhanceMock = vi.fn()
 
 vi.mock('@ihui/api-client', () => ({
   ensureAgentDefaultWorkspace: (...args: unknown[]) => ensureMock(...args),
   generateSpec: (...args: unknown[]) => generateMock(...args),
+  listSpecHistory: (...args: unknown[]) => historyMock(...args),
+  loadSpecVersion: (...args: unknown[]) => loadMock(...args),
+  diffSpec: (...args: unknown[]) => diffMock(...args),
+  splitSpecTasks: (...args: unknown[]) => tasksMock(...args),
+  enhanceSpec: (...args: unknown[]) => enhanceMock(...args),
 }))
 
 import { SpecGeneratePanel } from '../SpecGeneratePanel'
@@ -37,11 +50,17 @@ describe('SpecGeneratePanel 原生接线', () => {
   beforeEach(() => {
     ensureMock.mockReset()
     generateMock.mockReset()
+    historyMock.mockReset()
+    loadMock.mockReset()
+    diffMock.mockReset()
+    tasksMock.mockReset()
+    enhanceMock.mockReset()
     ensureMock.mockResolvedValue({
       success: true,
       data: { workspacePath: '/srv/workspaces/u1', name: 'AI 默认工作区' },
     })
     generateMock.mockResolvedValue({ success: true, data: OK_RESULT })
+    historyMock.mockResolvedValue({ success: true, data: { history: [] } })
   })
 
   it('① 默认工作区 + 整个工作区:请求体与 Web 同形', async () => {
@@ -79,5 +98,100 @@ describe('SpecGeneratePanel 原生接线', () => {
     fireEvent.click(screen.getByText('spec.generate'))
     expect(await screen.findByText('ai-service 不可用')).toBeTruthy()
     expect(screen.queryByText('spec.generateSuccess')).toBeNull()
+  })
+
+  it('④ 生成后刷新历史，点版本用 load 替换正文', async () => {
+    historyMock.mockResolvedValue({
+      success: true,
+      data: {
+        history: [{ timestamp: '2026-12-06T13:00:00.000Z', filePath: 'spec.md', summary: '首次' }],
+      },
+    })
+    loadMock.mockResolvedValue({
+      success: true,
+      data: { spec: '# 旧版本\n\n历史内容', filePath: 'spec.md' },
+    })
+    render(<SpecGeneratePanel t={t} />)
+    await screen.findByDisplayValue('/srv/workspaces/u1')
+    fireEvent.click(screen.getByText('spec.generate'))
+    await waitFor(() => expect(historyMock).toHaveBeenCalledTimes(1))
+    expect(historyMock).toHaveBeenCalledWith({
+      workspacePath: '/srv/workspaces/u1',
+      scope: { type: 'workspace', path: undefined },
+    })
+    fireEvent.click(screen.getByText('spec.historyTitle'))
+    const row = await screen.findByText('2026-12-06T13:00:00.000Z')
+    fireEvent.click(row)
+    await waitFor(() => expect(loadMock).toHaveBeenCalledTimes(1))
+    expect(loadMock).toHaveBeenCalledWith({
+      workspacePath: '/srv/workspaces/u1',
+      scope: { type: 'workspace', path: undefined },
+      version: '2026-12-06T13:00:00.000Z',
+    })
+    expect(await screen.findByText(/# 旧版本/)).toBeTruthy()
+  })
+
+  it('⑤ 对比当前走同一 scope，diff 统计与正文上屏', async () => {
+    diffMock.mockResolvedValue({
+      success: true,
+      data: {
+        oldSpec: '# 旧',
+        newSpec: '# 新',
+        diff: '@@ -1 +1 @@\n-旧\n+新',
+        addedLines: 1,
+        removedLines: 1,
+        changedFiles: ['spec.md'],
+      },
+    })
+    render(<SpecGeneratePanel t={t} />)
+    await screen.findByDisplayValue('/srv/workspaces/u1')
+    fireEvent.click(screen.getByText('spec.diffAction'))
+    await waitFor(() => expect(diffMock).toHaveBeenCalledTimes(1))
+    expect(diffMock).toHaveBeenCalledWith({
+      workspacePath: '/srv/workspaces/u1',
+      scope: { type: 'workspace', path: undefined },
+    })
+    expect(await screen.findByText('spec.diffSummary')).toBeTruthy()
+    expect(await screen.findByText(/@@ -1 \+1 @@/)).toBeTruthy()
+    expect(screen.getByText('spec.md')).toBeTruthy()
+  })
+
+  it('⑥ 任务拆分与智能增强端内出结果，增强后正文更新', async () => {
+    tasksMock.mockResolvedValue({
+      success: true,
+      data: {
+        tasks: [
+          {
+            title: '补齐鉴权',
+            description: '为路由增加 requireAuth',
+            priority: 'P0',
+            estimated_complexity: 'S',
+          },
+        ],
+      },
+    })
+    enhanceMock.mockResolvedValue({
+      success: true,
+      data: {
+        spec: '# 增强后的规范',
+        enhancement: 'AI 新增分析',
+        filePath: 'spec.md',
+      },
+    })
+    render(<SpecGeneratePanel t={t} />)
+    await screen.findByDisplayValue('/srv/workspaces/u1')
+    fireEvent.click(screen.getByText('spec.tasksAction'))
+    expect(await screen.findByText('补齐鉴权')).toBeTruthy()
+    expect(tasksMock).toHaveBeenCalledWith({
+      workspacePath: '/srv/workspaces/u1',
+      scope: { type: 'workspace', path: undefined },
+    })
+    fireEvent.click(screen.getByText('spec.enhanceAction'))
+    expect(await screen.findByText('AI 新增分析')).toBeTruthy()
+    expect(enhanceMock).toHaveBeenCalledWith({
+      workspacePath: '/srv/workspaces/u1',
+      scope: { type: 'workspace', path: undefined },
+    })
+    expect(await screen.findByText(/# 增强后的规范/)).toBeTruthy()
   })
 })
