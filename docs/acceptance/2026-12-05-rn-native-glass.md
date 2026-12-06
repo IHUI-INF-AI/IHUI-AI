@@ -79,4 +79,14 @@
 - **测试**：`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render` 四套 23 passed（2026-12-06 14:56 现跑）；`@ihui/mobile-rn`、`@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误（14:56 现跑）。
 - **bundle**：Android 开发 bundle 已重编，5931 modules，14:52 写出；本机无线真机在安装阶段掉线（`adb devices` 无设备、`192.168.1.249:42819` 不可达），本轮没有新增真机截图，真机复验待设备重连后执行。
 - 说明：`GlassHeader` 的固定间距/字号在同日被并行会话改成 `rnSpacing` / `rnType` token，行为值不变；本轮测试已改为按 token 断言，避免下一次换 token 就假红。
+
+## 2026-12-06 统一页头收口（第七刀：标题容器与 22 页再扩面）
+
+- **标题被页面包进 View 时也会居中**：`Artifacts`、`CloudRuns`、`SearchHistory`、`ModelRecord`、`StudyRecord` 等页的标题不是直接 `Text`，而是 `View(图标 + 标题)` 或 `View(标题 + 副标题)`。共享页头此前只认直接 `Text`，这类标题会被当成 trailing 贴到右边；现在识别“不含 `onPress` 的标题容器”，整块收进中心列，容器内文本统一 `textAlign:center`，图标等非文本节点保留，返回键/保存按钮仍留在原位。
+- **支付结果页拆回标准页头契约**：`PayResultScreen` 原来用一个 `headerRow` 同时包返回键、标题和占位，整块带 `onPress`，共享页头无法把它当标题容器。现已拆成 `BackChevron`、`Text`、占位 `View` 三个直接子节点，标题居中重新由 `GlassHeader` 接管。
+- **再扩 21 个二级页到 GlassScreen**：把「页头 + 搜索/标签/状态 + 纵向列表」结构的 21 个页面套进 `GlassScreen`，`GlassScreen` 页面从 75 个增至 96 个；覆盖 `coupon`、`message-detail`、`message-direct`、`message-group`、`message-system`、`study-record`、`points-record`、`more-course`、`memory`、`mcp-store`、`live-list`、`learn`、`invite`、`edu-leave`、`course-planet`、`course-filter`、`connectors`、`invitations`、`circle-member`、`category-detail`、`business-card`。这些页的列表/错误态/加载态现在都在页头之后，滚动时正文可从玻璃背后穿过。
+- **验证**：`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render` 四套 **24 passed**（2026-12-06 15:38 现跑）；`@ihui/mobile-rn` 与 `@ihui/miniapp-taro` 的 `tsc --noEmit` 均 **0 错误**（15:38 现跑）。`business-i18n` 5 条通过；`study-index-screen-shell` 的 7 条失败仍是并行会话 `NavChrome` 组件未定义的既有问题，不是本轮页头改动。
+- **提交**：`7870a853a`（标题容器）、`7e2e1de43`（22 页扩面），均已推送 `origin/main` 与 `gitee/main`，推送后核对两支 tip 同为 `7e2e1de43`。
+- **真机复验未判定**：本轮 `adb devices` 只剩 `emulator-5554`（按用户要求不使用模拟器），无线真机 `192.168.1.249:42819` 不可达、mDNS 无服务，因此没有新增真实设备截图；不以模拟器或合成图冒充验收。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
