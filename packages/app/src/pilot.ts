@@ -327,3 +327,6 @@ export type { EduDashboardData, EduDashboardScreenProps } from './features/edu-d
 
 export { AccountPoolScreen } from './features/account-pool/AccountPoolScreen'
 export type { AccountPoolRow, AccountPoolDraft, AccountPoolScreenProps } from './features/account-pool/AccountPoolScreen'
+
+export { ArtifactsScreen } from './features/artifacts/ArtifactsScreen'
+export type { ArtifactItem, ArtifactsScreenProps } from './features/artifacts/ArtifactsScreen'
