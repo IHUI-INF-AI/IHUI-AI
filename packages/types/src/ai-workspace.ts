@@ -22,6 +22,7 @@
  *   `helpers.ts` 的 `AI_MOCK` 假数据，`AIWorkspaceTabs.tsx` 直接渲染 mock。故本文件的
  *   `member` / `task` 形状按契约目标声明，宿主拿不到就传空数组，**不得编造**。
  */
+import type { ReactNode } from 'react'
 import type { TFunction } from './app-shared.js'
 
 /** 项目详情（web `ProjectHeader` 消费的 ProjectDetail + 后端 serializeProject 的超集） */
@@ -101,6 +102,8 @@ export interface AiWorkspaceProjectScreenProps {
   uploading?: boolean
   /** 上传失败文案（web 在文件区顶部显示后端具体原因） */
   uploadError?: string
+  /** 文件区宿主插槽（RN/小程序放上传修复计划卡；未接线则不渲染） */
+  uploadExtra?: ReactNode
   /** 删除失败文案 */
   deleteError?: string
   /** 正在删除的文件 id（逐行禁用） */

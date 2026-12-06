@@ -42,6 +42,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 export type {
   AiWorkspaceConvertResult,
@@ -97,6 +98,7 @@ export function AiWorkspaceProjectScreen({
   filesError = '',
   uploading = false,
   uploadError = '',
+  uploadExtra = null,
   deleteError = '',
   removingFileId = null,
   convertingFileId = null,
@@ -164,8 +166,7 @@ export function AiWorkspaceProjectScreen({
   const memberCount = project.memberCount ?? members.length
 
   return (
-    <View style={styles.container}>
-      {header}
+    <GlassScreen style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {/* 项目头 —— 对齐 web ProjectHeader（名称 + 描述，描述空则回退到「项目描述」） */}
         <View style={styles.projectCard}>
@@ -263,6 +264,7 @@ export function AiWorkspaceProjectScreen({
           ) : null}
 
           {uploadError ? <Text style={styles.errorText}>{uploadError}</Text> : null}
+          {uploadExtra ? <View style={styles.uploadErrorExtra}>{uploadExtra}</View> : null}
           {deleteError ? <Text style={styles.errorText}>{deleteError}</Text> : null}
           {convertError ? <Text style={styles.errorText}>{convertError}</Text> : null}
 
@@ -364,7 +366,7 @@ export function AiWorkspaceProjectScreen({
           </View>
         ) : null}
       </ScrollView>
-    </View>
+    </GlassScreen>
   )
 }
 
@@ -511,6 +513,9 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.caption.size,
       lineHeight: 17,
       color: tk.error.onBg,
+    },
+    uploadErrorExtra: {
+      marginTop: rnSpacing.sm,
     },
     filesErrorBox: {
       gap: rnSpacing.sm,
