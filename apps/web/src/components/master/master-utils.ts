@@ -108,4 +108,64 @@ export function masterStageText(tools?: readonly string[] | null): string {
   const slow = names.includes('agent_ops') ? '，可能要几分钟' : ''
   return `${labels.join('，')}${slow}…`
 }
+
+/**
+ * 智能体角色 → 中文（2026-12-06 统一三份漂移的翻译）。
+ *
+ * 此前注册表控制台写「审查/调试」、编辑抽屉写「评审/排障」、派单实况写「研究员/编码员」，
+ * 同一个 reviewer 在三处穿三件衣服。枚举真源是 @ihui/shared 的 AGENT_ROLE_VALUES，
+ * 这里只负责中文，不新增值。
+ */
+export const MASTER_ROLE_LABELS: Record<string, string> = {
+  researcher: '研究',
+  coder: '编码',
+  reviewer: '审查',
+  architect: '架构',
+  debugger: '调试',
+  'frontend-dev': '前端',
+  'backend-dev': '后端',
+  devops: '运维',
+  'security-auditor': '安全审计',
+  'test-engineer': '测试',
+  custom: '自定义',
+}
+
+/** 角色中文名；未登记的角色原样回显，空值说「自定义」，不显示英文黑话。 */
+export function masterRoleLabel(role?: string | null): string {
+  const key = String(role ?? '').trim()
+  if (!key) return '自定义'
+  return MASTER_ROLE_LABELS[key] ?? key
+}
+
+/** 最近一次运行的结局 → 一句人话；没跑过返回空串，由调用方决定是否显示。 */
+export const MASTER_LAST_RUN_LABELS: Record<string, string> = {
+  succeeded: '上次成功',
+  failed: '上次没跑成',
+  canceled: '上次已取消',
+  timeout: '上次超时',
+  running: '正在跑',
+  queued: '排队中',
+  paused: '已暂停',
+  blocked: '等确认',
+}
+
+export function masterLastRunLabel(status?: string | null): string {
+  return MASTER_LAST_RUN_LABELS[String(status ?? '').trim()] ?? ''
+}
+
+/**
+ * 新建智能体时机器名的唯一生成处（2026-12-06）。
+ *
+ * 用户只填中文名，不再手输英文 slug 或团队 UUID；机器名由这里出，保证形如 `agent-xxx`。
+ * 中文没有拼音依赖，用 FNV-1a 哈希 + 时间尾数，碰撞概率足够低；真撞了由调用方报「换个名字」。
+ */
+export function masterAgentSlug(displayName: string): string {
+  const text = String(displayName ?? '').trim()
+  let hash = 2166136261
+  for (let index = 0; index < text.length; index += 1) {
+    hash ^= text.charCodeAt(index)
+    hash = Math.imul(hash, 16777619) >>> 0
+  }
+  return `agent-${hash.toString(36)}-${Date.now().toString(36).slice(-4)}`
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

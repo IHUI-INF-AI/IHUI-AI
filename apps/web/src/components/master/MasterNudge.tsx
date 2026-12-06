@@ -19,14 +19,14 @@
 
 import * as React from 'react'
 import { Bot, CheckCircle2, ShieldAlert, X } from 'lucide-react'
-import { TERMINAL_RUN_STATUSES } from '@ihui/shared'
+import { ACTIVE_RUN_STATUSES, TERMINAL_RUN_STATUSES } from '@ihui/shared'
 
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { cn } from '@/lib/utils'
 import type { MasterRunView } from './master-types'
+import { useSmartPoll } from './master-poll'
 import { stripInternalIds } from './master-utils'
 
-const POLL_MS = 8_000
 const FAILED_WINDOW_MS = 24 * 60 * 60 * 1000
 const REPORT_KEY_PREFIX = 'master:run-report-at:'
 const TERMINAL: ReadonlySet<string> = new Set(TERMINAL_RUN_STATUSES)
@@ -149,52 +149,30 @@ export function MasterNudge({ sessionId, className }: MasterNudgeProps) {
   const [runs, setRuns] = React.useState<MasterRunView[] | null>(null)
   const [report, setReport] = React.useState<RunReport | null>(null)
 
+  const load = React.useCallback(async () => {
+    if (!sessionId) return
+    try {
+      const data = await api<{ items?: MasterRunView[] }>(
+        `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=10&excludeHidden=1`,
+      )
+      setRuns(data.items ?? [])
+    } catch {
+      // 取不到就保持上一轮：一条已经说过的提醒，不该因为一次网络抖动突然消失。
+    }
+  }, [sessionId])
+
   React.useEffect(() => {
     setRuns(null)
     setReport(null)
-    if (!sessionId) return
-    let cancelled = false
-    let timer: number | undefined
-
-    const load = async () => {
-      try {
-        const data = await api<{ items?: MasterRunView[] }>(
-          `/api/agent-registry/runs?sessionId=${encodeURIComponent(sessionId)}&limit=10&excludeHidden=1`,
-        )
-        if (cancelled) return
-        setRuns(data.items ?? [])
-      } catch {
-        // 取不到就保持上一轮：一条已经说过的提醒，不该因为一次网络抖动突然消失。
-      }
-    }
-
-    const start = () => {
-      if (timer !== undefined) return
-      void load()
-      timer = window.setInterval(() => void load(), POLL_MS)
-    }
-    const stop = () => {
-      if (timer === undefined) return
-      window.clearInterval(timer)
-      timer = undefined
-    }
-    const onVisibility = () => {
-      if (document.visibilityState === 'visible') {
-        start()
-        void load()
-      } else {
-        stop()
-      }
-    }
-
-    start()
-    document.addEventListener('visibilitychange', onVisibility)
-    return () => {
-      cancelled = true
-      stop()
-      document.removeEventListener('visibilitychange', onVisibility)
-    }
   }, [sessionId])
+
+  // 有单在跑就 3 秒一拍（留言要跟手），全静止 12 秒一拍（别让挂着的标签页空烧）。
+  const hasActiveRun = Boolean(
+    runs?.some(
+      (run) => !run.parentRunId && (ACTIVE_RUN_STATUSES as readonly string[]).includes(run.status),
+    ),
+  )
+  useSmartPoll(load, { active: hasActiveRun, activeMs: 3000, idleMs: 12000 })
 
   // 本会话刚完成的任务：用 localStorage 记播报水位，关页面再回来也能补上。
   React.useEffect(() => {

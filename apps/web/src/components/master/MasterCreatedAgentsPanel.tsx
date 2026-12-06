@@ -12,7 +12,7 @@
  */
 'use client'
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import {
   Bot,
@@ -29,9 +29,18 @@ import {
   Trash2,
 } from 'lucide-react'
 
-import { isTestDefinition } from './master-utils'
+import {
+  isTestDefinition,
+  masterAgentSlug,
+  masterLastRunLabel,
+  masterRoleLabel,
+} from './master-utils'
+import { masterApi as api } from './master-api'
 import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
+import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterAgentEditor } from './MasterAgentEditor'
+import { MasterOrgChart } from './MasterOrgChart'
+import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
 
 interface AgentDefinitionView {
   id: string
@@ -50,46 +59,11 @@ interface AgentDefinitionView {
     runs7d: number
     runsTotal: number
     lastRunAt: string | null
+    /** 最近一次运行的结局（2026-12-06 起随 stats 一起回）。 */
+    lastRunStatus?: string | null
     successRate: number
     costPoints7d: string
   }
-}
-
-interface ApiBody<T> {
-  code: number
-  message: string
-  errorCode?: string
-  data?: T
-}
-
-/**
- * 三套体系合并后的统一项（GET /api/agent-registry/unified）。
- * 只读总览：合并的是"看"，写动作仍回各自页面。
- */
-interface UnifiedAgentItem {
-  id: string
-  source: 'registry' | 'workspace' | 'subagent-role'
-  sourceLabel: string
-  name: string
-  displayName: string
-  description: string
-  status: string
-  role: string
-  updatedAt: string
-  tools: string[]
-  actions: string[]
-  /** 工作台项：已接进派单面（有对应 agent_definitions，总管可直接派活）。 */
-  dispatchable?: boolean
-  definitionName?: string | null
-  /** 已接调度时给出对应定义 id，用于打开 MasterAgentEditor（2026-12-06）。 */
-  definitionId?: string | null
-}
-
-interface UnifiedAgentPayload {
-  items: UnifiedAgentItem[]
-  counts: { registry: number; workspace: number; subagentRole: number; total: number }
-  degraded: string[]
-  note: string
 }
 
 const UNIFIED_SOURCE_ORDER: Array<UnifiedAgentItem['source']> = [
@@ -134,23 +108,6 @@ const SCOPE_LABELS: Record<string, string> = {
   system: '系统',
 }
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      'content-type': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-      ...(init?.headers ?? {}),
-    },
-  })
-  const body = (await response.json()) as ApiBody<T>
-  if (!response.ok || body.code !== 0) {
-    throw new Error(body.errorCode ? `${body.errorCode}: ${body.message}` : body.message)
-  }
-  return body.data as T
-}
-
 function dateText(iso: string): string {
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
@@ -193,6 +150,28 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [workspaceDeleteError, setWorkspaceDeleteError] = useState('')
   /** 工作台条目「编辑提示词与模型」打开的正是定义编辑器（此前误跳市场资料页）。 */
   const [workspaceEditingId, setWorkspaceEditingId] = useState('')
+  /**
+   * 新建入口直接长在这一页（总管主路径），不再只藏在不 embedded 的旧控制台里。
+   * 2026-12-06：/master/agents 渲染的是本面板，旧控制台的新建表单这一页根本看不到。
+   */
+  const [createOpen, setCreateOpen] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
+  /** 两种看法：清单用来操作，组织用来看编制（2026-12-06）。 */
+  const [layout, setLayout] = useState<'list' | 'org'>('list')
+
+  /** 工具/技能候选来自当前账号已有定义的并集，避免让用户背工具名。 */
+  const knownTools = useMemo(
+    () => Array.from(new Set(definitions.flatMap((item) => item.tools ?? []))).sort(),
+    [definitions],
+  )
+  const knownSkills = useMemo(
+    () =>
+      Array.from(
+        new Set(definitions.flatMap((item) => (item as { skills?: string[] }).skills ?? [])),
+      ).sort(),
+    [definitions],
+  )
 
   const load = useCallback(
     async (silent = false) => {
@@ -200,7 +179,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       if (!silent) setLoading(true)
       try {
         const suffix = view === 'deleted' ? '&status=deleted' : ''
-        const limit = view === 'all' ? 200 : 100
+        // 接口契约上限就是 100（zod max(100)），传 200 会整条 400：
+        // 「全部（三套）」的跨体系清单来自 /unified，这里只要动作要用的明细。
+        const limit = 100
         const defs = await api<{ items?: AgentDefinitionView[] }>(
           `/api/agent-registry/definitions?mine=1&limit=${limit}${suffix}`,
         )
@@ -228,6 +209,46 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       if (!silent) setUnifiedLoading(false)
     }
   }, [])
+
+  /**
+   * 新建提交（2026-12-06）：字段与编辑抽屉同一套，机器名由 masterAgentSlug 统一生成。
+   * 建完立刻刷新列表与统一视图 —— 用户要的是「建完马上能被总管派活」，不是等他手动刷新。
+   */
+  const createAgent = useCallback(
+    async (draft: AgentCreateDraft) => {
+      if (creating) return
+      setCreating(true)
+      setCreateError('')
+      setNotice('')
+      try {
+        const displayName = draft.displayName.trim()
+        await api('/api/agent-registry/definitions', {
+          method: 'POST',
+          body: JSON.stringify({
+            scope: draft.scope,
+            name: masterAgentSlug(displayName),
+            displayName,
+            description: draft.description.trim() || undefined,
+            role: draft.role || 'custom',
+            model: draft.model.trim() || null,
+            tools: draft.tools,
+            skills: draft.skills,
+            systemPrompt: draft.systemPrompt.trim() || undefined,
+            teamId: draft.scope === 'team' && draft.teamId ? draft.teamId : null,
+          }),
+        })
+        setNotice(`「${displayName}」建好了，总管现在就能派活`)
+        setCreateOpen(false)
+        await load(true)
+        await loadUnified(true)
+      } catch (err) {
+        setCreateError(err instanceof Error ? err.message : '没建成，稍后再试')
+      } finally {
+        setCreating(false)
+      }
+    },
+    [creating, load, loadUnified],
+  )
 
   useEffect(() => {
     // 页面在后台时不再空转轮询，回到前台由下一拍自然补齐；避免挂着标签页也反复打接口。
@@ -523,16 +544,45 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 : '当前账号创建的全部智能体定义都在这里，不按某一次对话或入口裁剪；总管能调度、停用和删除。跑过的任务去「我的任务」看。'}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => void load(false)}
-          disabled={loading}
-          className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
-        >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
-          刷新
-        </button>
+        <div className="flex shrink-0 items-center gap-2">
+          {view === 'active' && (
+            <button
+              type="button"
+              onClick={() => {
+                setCreateError('')
+                setCreateOpen((open) => !open)
+              }}
+              aria-expanded={createOpen}
+              className="inline-flex items-center gap-1.5 rounded-md bg-master-ink px-3 py-2 text-size-label font-medium text-master-surface transition hover:opacity-90"
+            >
+              <Plus className={`h-3.5 w-3.5 transition ${createOpen ? 'rotate-45' : ''}`} />
+              {createOpen ? '收起新建' : '新建智能体'}
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => void load(false)}
+            disabled={loading}
+            className="inline-flex items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-3 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+          >
+            <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} />
+            刷新
+          </button>
+        </div>
       </header>
+
+      {createOpen && view === 'active' && (
+        <div className="shrink-0 px-7 pt-4">
+          <MasterAgentCreateForm
+            knownTools={knownTools}
+            knownSkills={knownSkills}
+            busy={creating}
+            error={createError}
+            onSubmit={createAgent}
+            onCancel={() => setCreateOpen(false)}
+          />
+        </div>
+      )}
 
       {selectedCount > 0 && (
         <div className="shrink-0 px-7 pt-4">
@@ -623,6 +673,29 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                   <span>工作台 {unified.counts.workspace}</span>
                   <span className="text-master-ink-faint">·</span>
                   <span>子智能体角色 {unified.counts.subagentRole}</span>
+                  {/* 两种看法：清单用来操作，组织用来看编制。 */}
+                  <div className="ml-auto inline-flex rounded-md border border-master-line bg-master-surface p-0.5">
+                    {(
+                      [
+                        { key: 'list', label: '清单' },
+                        { key: 'org', label: '组织' },
+                      ] as const
+                    ).map((option) => (
+                      <button
+                        key={option.key}
+                        type="button"
+                        onClick={() => setLayout(option.key)}
+                        aria-pressed={layout === option.key}
+                        className={`rounded px-2.5 py-0.5 text-size-caption transition ${
+                          layout === option.key
+                            ? 'bg-master-soft-3 text-master-ink'
+                            : 'text-master-ink-muted hover:text-master-ink'
+                        }`}
+                      >
+                        {option.label}
+                      </button>
+                    ))}
+                  </div>
                 </div>
                 {unified.degraded.length > 0 && (
                   <p className="mb-4 rounded-md border border-master-orange-soft bg-master-orange-soft px-3 py-2 text-size-label text-master-orange">
@@ -635,6 +708,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     title="三套体系里都还没有智能体"
                     body="跟总管说一句“帮我建一个…”，或者去工作台上架一个；建好后这里会一次列全。"
                   />
+                ) : layout === 'org' ? (
+                  <MasterOrgChart items={unified.items} />
                 ) : (
                   UNIFIED_SOURCE_ORDER.map((source) => {
                     const group = unified.items.filter((item) => item.source === source)
@@ -763,7 +838,9 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                         {item.definitionId ? (
                                           <button
                                             type="button"
-                                            onClick={() => setWorkspaceEditingId(item.definitionId ?? '')}
+                                            onClick={() =>
+                                              setWorkspaceEditingId(item.definitionId ?? '')
+                                            }
                                             className="underline underline-offset-2 transition hover:text-master-ink"
                                           >
                                             编辑提示词与模型
@@ -1007,7 +1084,10 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 <Trash2 className="h-4 w-4 text-master-red" />
               </span>
               <div className="min-w-0">
-                <h3 id="delete-role-title" className="text-size-title font-semibold text-master-ink">
+                <h3
+                  id="delete-role-title"
+                  className="text-size-title font-semibold text-master-ink"
+                >
                   删除角色「{roleDeleteTarget.displayName}」？
                 </h3>
                 <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
@@ -1146,7 +1226,9 @@ function AgentDefinitionCard({
 }) {
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
+  const runs7d = item.stats?.runs7d ?? 0
   const lastRunAt = item.stats?.lastRunAt ?? ''
+  const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
   const name = item.displayName?.trim() || '未命名智能体'
   return (
     <li
@@ -1185,16 +1267,20 @@ function AgentDefinitionCard({
           )}
           <div className="mt-2 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
             <span>{SCOPE_LABELS[item.scope] ?? '未知范围'}</span>
+            <span>· {masterRoleLabel(item.role)}</span>
             <span>· v{item.version}</span>
             <span>· {item.tools.length} 个工具</span>
             {item.updatedAt && <span>· {dateText(item.updatedAt)} 更新</span>}
           </div>
           <div className="mt-1.5 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-subtle">
             <span>{runsTotal > 0 ? `派过 ${runsTotal} 次` : '还没派过单'}</span>
-            {runsTotal > 0 && lastRunAt && <span>· 最近 {dateText(lastRunAt)}</span>}
-            {runsTotal > 0 && item.stats && item.stats.successRate > 0 && (
+            {runs7d > 0 && <span>· 近 7 天 {runs7d} 次</span>}
+            {/* 全失败也要给 0%，不能被 successRate>0 挡掉。 */}
+            {runs7d > 0 && item.stats && (
               <span>· 成功率 {Math.round(item.stats.successRate * 100)}%</span>
             )}
+            {runsTotal > 0 && lastRunAt && <span>· 最近 {dateText(lastRunAt)}</span>}
+            {lastRunLabel && <span>· {lastRunLabel}</span>}
           </div>
           <div className="mt-3 flex flex-wrap items-center gap-2">
             {deleted ? (

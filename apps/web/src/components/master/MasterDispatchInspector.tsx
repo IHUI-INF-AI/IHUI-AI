@@ -25,17 +25,14 @@ import {
 } from 'lucide-react'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
-import {
-  fetchDispatchDag,
-  fetchDispatchMessages,
-  fetchDispatchQuotas,
-} from '@/lib/subagents-api'
+import { fetchDispatchDag, fetchDispatchMessages, fetchDispatchQuotas } from '@/lib/subagents-api'
 import { DagGraph } from '@/components/subagents/DagGraph'
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { QuotaBar } from '@/components/subagents/QuotaBar'
+import { useSmartPoll } from './master-poll'
+import { masterRoleLabel } from './master-utils'
 import type {
   AgentMessage,
-  AgentRole,
   DagDefinition,
   QuotaUsage,
   SubagentDispatch,
@@ -65,19 +62,16 @@ const STATUS_STYLES: Record<string, string> = {
 
 const STATUS_FALLBACK = 'bg-master-soft text-master-ink-muted'
 
-const ROLE_LABELS: Record<AgentRole, string> = {
-  researcher: '研究员',
-  coder: '编码员',
-  reviewer: '评审员',
-  architect: '架构师',
-  debugger: '调试员',
-}
-
 function timeText(iso?: string): string {
   if (!iso) return ''
   const date = new Date(iso)
   if (Number.isNaN(date.getTime())) return ''
-  return date.toLocaleString('zh-CN', { month: 'numeric', day: 'numeric', hour: '2-digit', minute: '2-digit' })
+  return date.toLocaleString('zh-CN', {
+    month: 'numeric',
+    day: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  })
 }
 
 function dispatchTitle(dispatch: SubagentDispatch): string {
@@ -108,14 +102,14 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
     }
   }, [])
 
-  useEffect(() => {
-    void loadList(false)
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return
-      void loadList(true)
-    }, 8000)
-    return () => window.clearInterval(timer)
-  }, [loadList])
+  // 有在跑的单就 2.5 秒一拍，静止 12 秒；页面隐藏不跑，切回来立即补一拍。
+  const hasActive = dispatches.some(
+    (dispatch) => dispatch.status === 'running' || dispatch.status === 'pending',
+  )
+  useSmartPoll(
+    useCallback(() => loadList(true), [loadList]),
+    { active: hasActive, activeMs: 2500, idleMs: 12000 },
+  )
 
   return (
     <div className="fixed inset-0 z-modal flex justify-end" data-testid="master-dispatch-inspector">
@@ -185,9 +179,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               </button>
             </div>
           ) : listLoading && dispatches.length === 0 ? (
-            <p className="py-16 text-center text-size-label text-master-ink-faint">
-              正在读取派单…
-            </p>
+            <p className="py-16 text-center text-size-label text-master-ink-faint">正在读取派单…</p>
           ) : dispatches.length === 0 ? (
             <p className="py-16 text-center text-size-label text-master-ink-faint">
               当前没有子智能体派单。跟总管说一句要并行做的事，派单后会出现在这里。
@@ -215,7 +207,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
-                      {dispatch.agentRole && <span>{ROLE_LABELS[dispatch.agentRole]}</span>}
+                      {dispatch.agentRole && <span>{masterRoleLabel(dispatch.agentRole)}</span>}
                       <span>· {timeText(dispatch.createdAt)} 派出</span>
                       <span>· 编号 {dispatch.id.slice(0, 8)}</span>
                     </div>
@@ -262,20 +254,21 @@ function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
     void load()
   }, [load])
 
-  useEffect(() => {
-    const timer = window.setInterval(() => {
-      if (document.visibilityState !== 'visible') return
-      void fetchDispatchMessages(dispatch.id)
+  // 消息：有单在跑 2 秒一拍，静止 8 秒；失败不覆盖已有消息，下一拍自然补齐。
+  const refreshMessages = useCallback(
+    () =>
+      fetchDispatchMessages(dispatch.id)
         .then((result) => {
           setMessages(result.messages ?? [])
           setMsgsError('')
         })
         .catch(() => {
-          // 轮询失败不覆盖已有消息，保留上一拍内容，下次自然补齐。
-        })
-    }, 3000)
-    return () => window.clearInterval(timer)
-  }, [dispatch.id])
+          // 轮询失败不覆盖已有消息，保留上一拍内容。
+        }),
+    [dispatch.id],
+  )
+  const running = dispatch.status === 'running' || dispatch.status === 'pending'
+  useSmartPoll(refreshMessages, { active: running, activeMs: 2000, idleMs: 8000 })
 
   return (
     <div className="space-y-4 pt-1">

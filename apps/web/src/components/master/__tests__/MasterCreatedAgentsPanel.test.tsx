@@ -119,7 +119,12 @@ beforeEach(() => {
       }
       // 工作台条目「编辑提示词与模型」按 definitionId 拉详情，走的是这条
       if (url.endsWith('/definitions/def-ws-1')) {
-        return ok({ ...activeDefinition, id: 'def-ws-1', name: 'shelf-bot', displayName: '上架机器人' })
+        return ok({
+          ...activeDefinition,
+          id: 'def-ws-1',
+          name: 'shelf-bot',
+          displayName: '上架机器人',
+        })
       }
       if (url.endsWith('/precheck-delete')) {
         return ok({ precheckToken: 'pc_token_1234567890' })
@@ -291,7 +296,8 @@ describe('MasterCreatedAgentsPanel', () => {
 
     await waitFor(() => {
       const call = calls.find(
-        (item) => item.url.includes('/subagents/roles/custom/role-1') && item.init?.method === 'DELETE',
+        (item) =>
+          item.url.includes('/subagents/roles/custom/role-1') && item.init?.method === 'DELETE',
       )
       expect(call).toBeTruthy()
     })
@@ -351,6 +357,54 @@ describe('MasterCreatedAgentsPanel', () => {
 
     expect(await screen.findByText(/三套体系这次没汇到一起/)).toBeTruthy()
     expect(screen.getByRole('button', { name: '重试' })).toBeTruthy()
+  })
+
+  /**
+   * 新建入口必须落在总管主路径（这一页），而不是只藏在不 embedded 的旧控制台里。
+   * 同时钉住「新建表单与编辑抽屉同一套字段」：角色、描述、工具、技能都在，不再是逗号手输。
+   */
+  it('在用视图里直接能新建，表单带角色、描述、工具与技能', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: /新建智能体/ }))
+
+    expect(screen.getByPlaceholderText('例如：周报整理员')).toBeTruthy()
+    expect(screen.getByText('角色（决定总管怎么用它）')).toBeTruthy()
+    expect(screen.getByText('一句话说清它能干什么（选填，但很值）')).toBeTruthy()
+    expect(screen.getAllByText('工具').length).toBeGreaterThan(0)
+    expect(screen.getAllByText('技能').length).toBeGreaterThan(0)
+  })
+
+  it('新建提交把角色、描述与多选值一起发给注册表', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: /新建智能体/ }))
+
+    fireEvent.change(screen.getByPlaceholderText('例如：周报整理员'), {
+      target: { value: '周报整理员' },
+    })
+    fireEvent.change(screen.getByPlaceholderText('例如：把一周的群消息和文档整理成一份周报'), {
+      target: { value: '把一周消息整理成周报' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '创建' }))
+
+    await waitFor(() => {
+      const post = calls.find(
+        (call) =>
+          call.url.endsWith('/api/agent-registry/definitions') && call.init?.method === 'POST',
+      )
+      expect(post).toBeTruthy()
+      const body = JSON.parse(String(post?.init?.body ?? '{}')) as Record<string, unknown>
+      expect(body.displayName).toBe('周报整理员')
+      expect(body.role).toBe('custom')
+      expect(body.description).toBe('把一周消息整理成周报')
+      expect(body.tools).toEqual([])
+      expect(body.skills).toEqual([])
+      // 机器名由 masterAgentSlug 统一生成，不是让用户起英文名
+      expect(String(body.name)).toMatch(/^agent-/)
+    })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

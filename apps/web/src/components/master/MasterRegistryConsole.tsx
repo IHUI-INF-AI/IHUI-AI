@@ -4,7 +4,7 @@
 
 'use client'
 
-import { useCallback, useEffect, useState, type FormEvent } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 import Link from 'next/link'
 import {
   Activity,
@@ -28,9 +28,17 @@ import {
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsPanel'
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
+import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
-import { hasHan, isTestDefinition, stripInternalIds } from './master-utils'
+import { masterApi as api } from './master-api'
+import {
+  hasHan,
+  isTestDefinition,
+  masterAgentSlug,
+  masterRoleLabel,
+  stripInternalIds,
+} from './master-utils'
 import { useAiPanelStore } from '@/stores/ai-panel'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
 
@@ -68,13 +76,6 @@ interface ApprovalView {
   errorMessage?: string | null
 }
 
-interface ApiBody<T> {
-  code: number
-  message: string
-  errorCode?: string
-  data?: T
-}
-
 interface MasterProfileView {
   displayName: string
   defaultDisplayName?: string
@@ -83,20 +84,6 @@ interface MasterProfileView {
 }
 
 const DEFAULT_MASTER_NAME = '总管'
-
-const ROLE_LABELS: Record<string, string> = {
-  researcher: '研究',
-  coder: '编码',
-  reviewer: '审查',
-  architect: '架构',
-  debugger: '调试',
-  'frontend-dev': '前端',
-  'backend-dev': '后端',
-  devops: '运维',
-  'security-auditor': '安全',
-  'test-engineer': '测试',
-  custom: '自定义',
-}
 
 function statusText(status: string) {
   if (status === 'active') return '可用'
@@ -169,19 +156,6 @@ function impactDetails(snapshot?: Record<string, unknown>): string[] {
     ...warnings.map((item) => `提醒：${item.hint || item.domain || '有引用'}`),
     ...unverified.map((item) => `未验证：${item.domain || '未知范围'}`),
   ].slice(0, 5)
-}
-
-/** 内部标识自动生成，用户只需要起中文名。 */
-function agentSlug(displayName: string): string {
-  const ascii = displayName
-    .normalize('NFKD')
-    .replace(/[^\x00-\x7f]/g, '')
-    .toLowerCase()
-    .replace(/[^a-z0-9]+/g, '-')
-    .replace(/^-+|-+$/g, '')
-    .slice(0, 24)
-  const suffix = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 5)}`
-  return `agent-${ascii || 'custom'}-${suffix}`
 }
 
 /** 审批目标优先用中文展示名；找不到时明确说“已停用或已删除”，不甩英文 slug。 */
@@ -319,24 +293,6 @@ function ApprovalConfirmDialog({
 
 type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals'
 
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      'content-type': 'application/json',
-      // cookie 鉴权下，API 的写方法要求这个头过 CSRF；Bearer 链路不受影响。
-      'X-Requested-With': 'XMLHttpRequest',
-      ...(init?.headers ?? {}),
-    },
-  })
-  const body = (await response.json()) as ApiBody<T>
-  if (!response.ok || body.code !== 0) {
-    throw new Error(body.errorCode ? `${body.errorCode}: ${body.message}` : body.message)
-  }
-  return body.data as T
-}
-
 export function MasterRegistryConsole({
   initialView = 'registry',
   embedded = false,
@@ -354,6 +310,12 @@ export function MasterRegistryConsole({
   const [approvals, setApprovals] = useState<ApprovalView[]>([])
   const [definitionNames, setDefinitionNames] = useState<Record<string, string>>({})
   const [query, setQuery] = useState('')
+  /** 输入即时回显、请求晚 300ms 发：边打边搜不打爆接口（2026-12-06）。 */
+  const [debouncedQuery, setDebouncedQuery] = useState('')
+  useEffect(() => {
+    const timer = window.setTimeout(() => setDebouncedQuery(query), 300)
+    return () => window.clearTimeout(timer)
+  }, [query])
   const [status, setStatus] = useState('active')
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
@@ -371,15 +333,15 @@ export function MasterRegistryConsole({
   const [pendingApprovalCount, setPendingApprovalCount] = useState(0)
   const [expiredApprovalCount, setExpiredApprovalCount] = useState(0)
   const [showCreate, setShowCreate] = useState(false)
+  const [creating, setCreating] = useState(false)
+  const [createError, setCreateError] = useState('')
   const [view, setView] = useState<ConsoleView>(initialView)
   const [chatKey, setChatKey] = useState(0)
-  const [form, setForm] = useState({
-    displayName: '',
-    scope: 'personal',
-    teamId: '',
-    systemPrompt: '',
-    tools: '',
-  })
+  /** 工具候选来自当前账号已有定义；技能列表页不带回，允许直接输名字。 */
+  const knownTools = useMemo(
+    () => Array.from(new Set(items.flatMap((item) => item.tools ?? []))).sort(),
+    [items],
+  )
 
   const reload = useCallback(
     async (silent = false) => {
@@ -387,7 +349,7 @@ export function MasterRegistryConsole({
       setError('')
       try {
         const params = new URLSearchParams({ limit: '30' })
-        if (query.trim()) params.set('q', query.trim())
+        if (debouncedQuery.trim()) params.set('q', debouncedQuery.trim())
         if (status) params.set('status', status)
         const allParams = new URLSearchParams({ limit: '100' })
         const approvalParams = new URLSearchParams()
@@ -447,7 +409,7 @@ export function MasterRegistryConsole({
         if (!silent) setLoading(false)
       }
     },
-    [approvalLimit, approvalTab, query, status],
+    [approvalLimit, approvalTab, debouncedQuery, status],
   )
 
   useEffect(() => {
@@ -621,40 +583,34 @@ export function MasterRegistryConsole({
     if (view !== 'registry') setSelected(null)
   }, [view])
 
-  async function create(event: FormEvent) {
-    event.preventDefault()
-    const displayName = form.displayName.trim()
-    if (!displayName) {
-      setError('请先给智能体起个中文名')
-      return
-    }
+  async function createAgent(draft: AgentCreateDraft) {
+    if (creating) return
+    setCreating(true)
+    setCreateError('')
     try {
+      const displayName = draft.displayName.trim()
       await api('/api/agent-registry/definitions', {
         method: 'POST',
         body: JSON.stringify({
-          name: agentSlug(displayName),
+          name: masterAgentSlug(displayName),
           displayName,
-          scope: form.scope,
-          teamId: form.scope === 'team' ? form.teamId.trim() || null : null,
-          systemPrompt: form.systemPrompt,
-          tools: form.tools
-            .split(',')
-            .map((tool) => tool.trim())
-            .filter(Boolean),
+          description: draft.description.trim() || undefined,
+          scope: draft.scope,
+          teamId: draft.scope === 'team' && draft.teamId ? draft.teamId : null,
+          role: draft.role || 'custom',
+          model: draft.model.trim() || null,
+          tools: draft.tools,
+          skills: draft.skills,
+          systemPrompt: draft.systemPrompt.trim() || undefined,
         }),
       })
       setShowCreate(false)
-      setForm({
-        displayName: '',
-        scope: 'personal',
-        teamId: '',
-        systemPrompt: '',
-        tools: '',
-      })
       setNotice('定义已创建')
       await reload()
     } catch (err) {
-      setError(err instanceof Error ? err.message : '创建失败')
+      setCreateError(err instanceof Error ? err.message : '创建失败')
+    } finally {
+      setCreating(false)
     }
   }
 
@@ -964,62 +920,21 @@ export function MasterRegistryConsole({
                 </div>
 
                 {showCreate && (
-                  <form
-                    onSubmit={create}
-                    className="grid shrink-0 gap-2 bg-master-canvas px-7 py-4 md:grid-cols-2"
-                  >
-                    <input
-                      required
-                      placeholder="智能体名称（中文）"
-                      value={form.displayName}
-                      onChange={(event) => setForm({ ...form, displayName: event.target.value })}
-                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint"
+                  <div className="shrink-0 px-7 py-4">
+                    <MasterAgentCreateForm
+                      knownTools={knownTools}
+                      knownSkills={[]}
+                      busy={creating}
+                      error={createError}
+                      onSubmit={createAgent}
+                      onCancel={() => setShowCreate(false)}
                     />
-                    <div className="flex items-center rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-caption text-master-ink-subtle">
-                      内部标识由系统自动生成，不需要你起英文名。
-                    </div>
-                    <select
-                      value={form.scope}
-                      onChange={(event) => setForm({ ...form, scope: event.target.value })}
-                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none"
-                    >
-                      <option value="personal">个人</option>
-                      <option value="team">团队（需先选团队）</option>
-                    </select>
-                    {form.scope === 'team' && (
-                      <input
-                        required
-                        placeholder="团队 ID"
-                        value={form.teamId}
-                        onChange={(event) => setForm({ ...form, teamId: event.target.value })}
-                        className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint"
-                      />
-                    )}
-                    <input
-                      placeholder="可调用的工具（可留空）"
-                      value={form.tools}
-                      onChange={(event) => setForm({ ...form, tools: event.target.value })}
-                      className="rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint"
-                    />
-                    <textarea
-                      required
-                      placeholder="它是谁、负责什么、怎么做事"
-                      value={form.systemPrompt}
-                      onChange={(event) => setForm({ ...form, systemPrompt: event.target.value })}
-                      className="min-h-24 rounded-md border border-master-line-2 bg-master-surface px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint md:col-span-2"
-                    />
-                    <button
-                      type="submit"
-                      className="rounded-md bg-master-ink px-4 py-2.5 text-size-label font-medium text-white md:col-span-2"
-                    >
-                      保存智能体
-                    </button>
-                  </form>
+                  </div>
                 )}
 
                 <div className="flex shrink-0 flex-wrap gap-2 px-7 py-3">
                   <input
-                    placeholder="搜索智能体名称"
+                    placeholder="搜名称、描述或能力，比如「写周报」"
                     value={query}
                     onChange={(event) => setQuery(event.target.value)}
                     className="min-w-56 flex-1 rounded-md border border-master-line-2 bg-master-canvas px-3 py-2 text-size-label text-master-ink outline-none placeholder:text-master-ink-faint focus:border-master-ink-faint"
@@ -1072,7 +987,7 @@ export function MasterRegistryConsole({
 
                           <div className="mt-3 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-subtle">
                             <span className="rounded-md bg-master-soft-3 px-2 py-0.5">
-                              {ROLE_LABELS[item.role] ?? item.role}
+                              {masterRoleLabel(item.role)}
                             </span>
                             <span>{item.scope === 'team' ? '团队' : '个人'}</span>
                             {item.isBuiltin && <span>内置</span>}

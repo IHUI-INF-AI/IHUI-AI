@@ -53,4 +53,53 @@ export interface MasterRunLogItem {
   type: string
   payload?: MasterRunStep
 }
+
+/**
+ * 统一视图里一个智能体的运行战绩（2026-12-06 立）。
+ *
+ * 用户问「这个智能体到底干过活吗、靠不靠谱」，答案不能只靠一次运行记录：
+ * 近 7 天跑了多少、总成功率、最近一次是什么结局，三样一起给。
+ * 全部来自 api 侧的 group by 聚合，前端不做二次计算。
+ */
+export interface UnifiedAgentStats {
+  runs7d: number
+  runsTotal: number
+  /** 近 7 天成功率（0–1）；runs7d=0 时无意义，别显示。 */
+  successRate: number
+  costPoints7d: string
+  lastRunAt: string | null
+  lastRunStatus: string | null
+}
+
+/**
+ * 三套体系合并后的统一项（GET /api/agent-registry/unified）。
+ * 只读总览：合并的是"看"，写动作仍回各自页面。
+ */
+export interface UnifiedAgentItem {
+  id: string
+  source: 'registry' | 'workspace' | 'subagent-role'
+  sourceLabel: string
+  name: string
+  displayName: string
+  description: string
+  status: string
+  role: string
+  updatedAt: string
+  tools: string[]
+  actions: string[]
+  /** 工作台项：已接进派单面（有对应 agent_definitions，总管可直接派活）。 */
+  dispatchable?: boolean
+  definitionName?: string | null
+  /** 已接调度时给出对应定义 id，用于打开 MasterAgentEditor（2026-12-06）。 */
+  definitionId?: string | null
+  /** 注册表项才有：近 7 天/累计战绩与最近结局（2026-12-06）。 */
+  stats?: UnifiedAgentStats
+}
+
+export interface UnifiedAgentPayload {
+  items: UnifiedAgentItem[]
+  counts: { registry: number; workspace: number; subagentRole: number; total: number }
+  degraded: string[]
+  note: string
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
