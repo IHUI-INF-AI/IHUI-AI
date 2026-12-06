@@ -36,6 +36,14 @@ export interface LegalDocScreenPropsEx extends Omit<LegalDocScreenProps, 'subtit
   intro?: string
   groups?: LegalDocTagGroup[]
   headerless?: boolean
+  /**
+   * 正文是否由本屏内部滚动。手机端(React Native / 小程序)默认 true:视口固定,
+   * 文档在屏内滚动。桌面 Web 宿主必须传 false —— 桌面文档要参与页面级自然滚动,
+   * 内层 ScrollView 在高度 auto 的父容器里会塌成 0 高(RN Web 的 ScrollView 是
+   * overflow:auto 的 flex 子项,没有确定高度就不出内容)。false 时改用普通 View,
+   * 高度随内容增长,由宿主页面滚动。
+   */
+  scrollable?: boolean
 }
 
 /**
@@ -56,11 +64,56 @@ export function LegalDocScreen({
   onBack,
   colorScheme = 'light',
   headerless = false,
+  scrollable = true,
 }: LegalDocScreenPropsEx) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const hasMetaCard = Boolean(subtitle || updatedAt || updatedAtText || (headerless && title))
+
+  const body = (
+    <>
+      {hasMetaCard && (
+        <View style={styles.card}>
+          {headerless && <Text style={styles.docTitle}>{title}</Text>}
+          {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+          {updatedAtText ? (
+            <Text style={styles.updatedAt}>{updatedAtText}</Text>
+          ) : updatedAt ? (
+            <Text style={styles.updatedAt}>
+              {t('legalDoc.updatedAt')}: {updatedAt}
+            </Text>
+          ) : null}
+        </View>
+      )}
+      {intro ? (
+        <View style={styles.card}>
+          <Text style={styles.introText}>{intro}</Text>
+        </View>
+      ) : null}
+      {sections.map((section: LegalDocSection) => (
+        <View key={section.title} style={styles.card}>
+          <Text style={styles.sectionTitle}>{section.title}</Text>
+          <Text style={styles.sectionBody}>{section.body}</Text>
+        </View>
+      ))}
+      {groups?.map((group: LegalDocTagGroup) => (
+        <View key={group.title} style={styles.card}>
+          <Text style={styles.sectionTitle}>{group.title}</Text>
+          {group.intro ? <Text style={styles.groupIntro}>{group.intro}</Text> : null}
+          <View style={styles.chipRow}>
+            {group.tags.map((tag) => (
+              <View key={tag} style={[styles.chip, group.danger ? styles.chipDanger : null]}>
+                <Text style={[styles.chipText, group.danger ? styles.chipTextDanger : null]}>
+                  {tag}
+                </Text>
+              </View>
+            ))}
+          </View>
+        </View>
+      ))}
+    </>
+  )
 
   return (
     <View style={styles.container}>
@@ -70,47 +123,11 @@ export function LegalDocScreen({
           <Text style={styles.title}>{title}</Text>
         </GlassHeader>
       )}
-      <ScrollView contentContainerStyle={styles.body}>
-        {hasMetaCard && (
-          <View style={styles.card}>
-            {headerless && <Text style={styles.docTitle}>{title}</Text>}
-            {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
-            {updatedAtText ? (
-              <Text style={styles.updatedAt}>{updatedAtText}</Text>
-            ) : updatedAt ? (
-              <Text style={styles.updatedAt}>
-                {t('legalDoc.updatedAt')}: {updatedAt}
-              </Text>
-            ) : null}
-          </View>
-        )}
-        {intro ? (
-          <View style={styles.card}>
-            <Text style={styles.introText}>{intro}</Text>
-          </View>
-        ) : null}
-        {sections.map((section: LegalDocSection) => (
-          <View key={section.title} style={styles.card}>
-            <Text style={styles.sectionTitle}>{section.title}</Text>
-            <Text style={styles.sectionBody}>{section.body}</Text>
-          </View>
-        ))}
-        {groups?.map((group: LegalDocTagGroup) => (
-          <View key={group.title} style={styles.card}>
-            <Text style={styles.sectionTitle}>{group.title}</Text>
-            {group.intro ? <Text style={styles.groupIntro}>{group.intro}</Text> : null}
-            <View style={styles.chipRow}>
-              {group.tags.map((tag) => (
-                <View key={tag} style={[styles.chip, group.danger ? styles.chipDanger : null]}>
-                  <Text style={[styles.chipText, group.danger ? styles.chipTextDanger : null]}>
-                    {tag}
-                  </Text>
-                </View>
-              ))}
-            </View>
-          </View>
-        ))}
-      </ScrollView>
+      {scrollable ? (
+        <ScrollView contentContainerStyle={styles.body}>{body}</ScrollView>
+      ) : (
+        <View style={styles.body}>{body}</View>
+      )}
     </View>
   )
 }
@@ -137,14 +154,22 @@ function createStyles(tk: AppThemeTokens) {
     },
     subtitle: { fontSize: rnType.body.size, color: tk.text.secondary },
     updatedAt: { marginTop: rnSpacing.sm, fontSize: rnType.caption.size, color: tk.text.medium },
-    sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     sectionBody: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.body.size,
       color: tk.text.medium,
       lineHeight: rnType.bodySm.lineHeight,
     },
-    docTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    docTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     introText: {
       fontSize: rnType.body.size,
       color: tk.text.medium,
