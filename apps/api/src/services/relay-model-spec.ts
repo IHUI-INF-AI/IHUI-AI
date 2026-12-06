@@ -85,8 +85,10 @@ export const THINKING_LEVELS = ['low', 'medium', 'high'] as const
  */
 export const MODEL_FAMILY_RULES: readonly FamilyRule[] = [
   {
+    // prefix 而非 exact:号池里的名字是 DeepSeek-V4-Pro-Official / deepseek-v4-pro-0813
+    // 这类带后缀形态,exact 永远命中不了,96K 出处值因此失效、退回 DB 的 32000 假默认值。
     match: 'deepseek-v4-pro',
-    mode: 'exact',
+    mode: 'prefix',
     capabilities: ['tools', 'reasoning'],
     contextWindow: 96 * 1024,
   },

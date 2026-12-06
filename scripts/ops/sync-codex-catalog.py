@@ -42,6 +42,9 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from model_family import filter_latest_two  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 PSQL = Path(r"C:\Program Files\PostgreSQL\18\bin\psql.exe")
 EXCLUDE = re.compile(r"image|ocr|asr|whisper|diarize|audio|voice|tts|embed|video|speech", re.I)
@@ -283,6 +286,17 @@ def main() -> None:
         print(json.dumps({"ok": False, "reason": "no candidates"}, ensure_ascii=False))
         return
 
+    # 代际过滤:候选池必须先过"同族只留最新两代",否则号池里能通的 M2.7 这类
+    # 历史代会被测进来(用户 2026-12-06:"2.7 都是八百代前了怎么能留着")。
+    # 基准取平台全量库存(不限公开状态),判据唯一真相源 = scripts/ops/model_family.py。
+    inventory = [l.strip() for l in psql(
+        "select distinct model_id from ai_model_config_models order by 1;",
+        user, password, host).splitlines() if l.strip()]
+    names, legacy_drop = filter_latest_two(names, inventory)
+    if not names:
+        print(json.dumps({"ok": False, "reason": "all candidates filtered by generation rule"}, ensure_ascii=False))
+        return
+
     key = api_key()
     cache = load_cache()
     results: dict[str, dict] = {}
@@ -357,13 +371,14 @@ def main() -> None:
     new_sig = [(r["slug"], r["context_window"], tuple(r["input_modalities"])) for r in rows]
     if old_sig == new_sig:
         print(json.dumps({"ok": True, "changed": False, "count": len(rows),
+                          "legacy_dropped": legacy_drop,
                           "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                          ensure_ascii=False))
         return
 
     catalog.write_text(json.dumps({"models": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"ok": True, "changed": True, "before": len(old_models), "after": len(rows),
-                      "candidates": len(names),
+                      "candidates": len(names), "legacy_dropped": legacy_drop,
                       "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                      ensure_ascii=False))
 
