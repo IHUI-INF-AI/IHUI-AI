@@ -11,6 +11,7 @@
  * 要加类型请加到对应域文件;不要让类型回到 app.ts(app.ts 只允许再导出)。
  */
 
+import type { ReactNode } from 'react'
 import type { TFunction } from './app-shared.js'
 import type { NotificationPartition } from './notification.js'
 
@@ -20,6 +21,8 @@ export type FeedbackType = 'bug' | 'suggestion' | 'question' | 'other'
 /** Feedback 屏提交载荷 */
 export interface FeedbackSubmitPayload {
   type: FeedbackType
+  /** 工单标题(web 反馈页必填;移动端简版表单不启用,不传) */
+  title?: string
   content: string
   contact: string
   /** 问题截图 URL 数组(对齐 Uniapp fankui filePaths,最多 9 张,逗号分隔存 filePath 字段) */
@@ -34,6 +37,17 @@ export interface FeedbackScreenProps {
   onBack: () => void
   /** 选图回调(平台注入 expo-image-picker;返回已选图片 URL 数组,最多 9 张;不传则隐藏上传区) */
   onPickImages?: () => Promise<string[]>
+  /** 页头标题覆盖(web 走 member.feedback.title;不传用 feedback.title) */
+  titleText?: string
+  /** 隐藏自带页头(web 承载器自画 tab + 页头时用) */
+  hideHeader?: boolean
+  /** 启用标题输入(web 工单必填标题;移动端简版不启用) */
+  showTitleField?: boolean
+  /** 标题输入标签/占位(仅在 showTitleField 时生效) */
+  titleFieldLabel?: string
+  titleFieldPlaceholder?: string
+  /** 页头下方、正文上方的固定条(web 承载器把 tab 条放这里) */
+  topSlot?: ReactNode
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
 }
@@ -46,7 +60,11 @@ export interface FeedbackHistoryItem {
   id: string
   type: FeedbackType | string
   status: FeedbackStatus | string
+  /** 工单标题(web 反馈页有;移动端历史列表不传) */
+  title?: string
   content: string
+  /** 管理员回复(web 反馈页展示) */
+  reply?: string | null
   createdAt: string
 }
 
@@ -61,6 +79,18 @@ export interface FeedbackHistoryScreenProps {
   /** 点击列表项回调,平台注入导航跳转(如 navigate('FeedbackDetail', { id })) */
   onPressItem: (id: string) => void
   onBack: () => void
+  /** 页头标题覆盖(web 走 member.feedback.title) */
+  titleText?: string
+  /** 隐藏自带页头(web 承载器自画 tab + 页头时用) */
+  hideHeader?: boolean
+  /** 类型/状态词条映射(web 传翻译表;不传则原样显示枚举值) */
+  labels?: { type?: Record<string, string>; status?: Record<string, string> }
+  /** 回复前缀文案(如「回复」;不传则只显示回复正文) */
+  replyLabel?: string
+  /** 空态文案覆盖 */
+  emptyText?: string
+  /** 页头下方、列表上方的固定条(web 承载器把 tab 条放这里) */
+  topSlot?: ReactNode
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
 }

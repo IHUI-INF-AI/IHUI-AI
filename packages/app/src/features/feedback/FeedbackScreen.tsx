@@ -38,9 +38,16 @@ export function FeedbackScreen({
   onSubmit,
   onBack,
   onPickImages,
+  titleText,
+  hideHeader = false,
+  showTitleField = false,
+  titleFieldLabel,
+  titleFieldPlaceholder,
+  topSlot,
   colorScheme = 'light',
 }: FeedbackScreenProps) {
   const [type, setType] = useState<FeedbackType>('bug')
+  const [title, setTitle] = useState('')
   const [content, setContent] = useState('')
   const [contact, setContact] = useState('')
   // 问题截图(对齐 Uniapp fankui filePaths,最多 9 张)
@@ -71,6 +78,11 @@ export function FeedbackScreen({
   }
 
   const handleSubmit = async () => {
+    if (showTitleField && !title.trim()) {
+      setError(t('feedback.contentRequired'))
+      setSuccess('')
+      return
+    }
     if (!content.trim()) {
       setError(t('feedback.contentRequired'))
       setSuccess('')
@@ -82,12 +94,14 @@ export function FeedbackScreen({
     try {
       const ok = await onSubmit({
         type,
+        ...(showTitleField ? { title: title.trim() } : {}),
         content: content.trim(),
         contact: contact.trim(),
         images: images.length > 0 ? images : undefined,
       })
       if (ok) {
         setSuccess(t('feedback.success'))
+        setTitle('')
         setContent('')
         setContact('')
         setImages([])
@@ -104,12 +118,14 @@ export function FeedbackScreen({
   return (
     <GlassPage
       style={styles.container}
-      title={t('feedback.title')}
+      title={titleText ?? t('feedback.title')}
       onBack={onBack}
       backLabel={t('common.back')}
+      hideHeader={hideHeader}
       colorScheme={colorScheme}
     >
       <View style={styles.body}>
+        {topSlot ? <View style={styles.topSlot}>{topSlot}</View> : null}
         <View style={styles.card}>
           <Text style={styles.label}>{t('feedback.type')}</Text>
           <View style={styles.typeRow}>
@@ -126,6 +142,20 @@ export function FeedbackScreen({
               </TouchableOpacity>
             ))}
           </View>
+
+          {showTitleField ? (
+            <>
+              <Text style={styles.label}>{titleFieldLabel ?? t('feedback.content')}</Text>
+              <TextField
+                colorScheme={colorScheme}
+                value={title}
+                onChangeText={setTitle}
+                placeholder={titleFieldPlaceholder}
+                placeholderTextColor={tk.text.secondary}
+                style={styles.input}
+              />
+            </>
+          ) : null}
 
           <Text style={styles.label}>{t('feedback.content')}</Text>
           <TextField
@@ -206,6 +236,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
+    topSlot: { paddingBottom: rnSpacing.md },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,

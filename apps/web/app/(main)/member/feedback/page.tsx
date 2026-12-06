@@ -4,18 +4,32 @@
 
 'use client'
 
+/**
+ * 我的反馈页 — 承载器。
+ *
+ * 渲染体走共享屏:列表段 FeedbackHistoryScreen(类型/状态徽章、标题、内容、管理员回复、时间)、
+ * 提交段 FeedbackScreen(类型/标题/内容/联系方式)。两屏自带 GlassPage 页头,tab 条经 topSlot
+ * 插在页头下方(共享屏留的固定条位),不做嵌套容器 —— GlassScreen 是 flex:1 整屏布局,
+ * 包一层 div 高度会塌。
+ *
+ * 取数:GET /api/feedbacks 列表;POST /api/feedbacks 新建(成功后切回列表并失效缓存)。
+ * 登录门保留 Web 侧 AuthGatePrompt(平台特有)。
+ */
+
 import * as React from 'react'
+import { useRouter } from 'next/navigation'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale, useTranslations } from 'next-intl'
-import { MessageSquare, Loader2, Send } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, Button, Input, Label } from '@ihui/ui-react'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-
-import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
+import {
+  FeedbackHistoryScreen,
+  FeedbackScreen,
+  type FeedbackHistoryItem,
+  type FeedbackSubmitPayload,
+} from '@ihui/rn-app/pilot'
 
 type FeedbackType = 'bug' | 'suggestion' | 'question' | 'other'
 
@@ -29,36 +43,27 @@ interface FeedbackItem {
   reply?: string | null
 }
 
-const STATUS_CLS: Record<FeedbackItem['status'], string> = {
-  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
-  resolved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
-  closed: 'bg-muted text-muted-foreground',
+const TYPE_LABEL_KEYS: Record<string, string> = {
+  bug: 'typeBug',
+  suggestion: 'typeSuggestion',
+  question: 'typeQuestion',
+  other: 'typeOther',
+}
+
+const STATUS_LABEL_KEYS: Record<string, string> = {
+  pending: 'statusPending',
+  resolved: 'statusResolved',
+  closed: 'statusClosed',
 }
 
 export default function MemberFeedbackPage() {
+  const router = useRouter()
   const locale = useLocale()
   const t = useTranslations('member.feedback')
+  const tRoot = useTranslations()
   const qc = useQueryClient()
-  const [tab, setTab] = React.useState<'list' | 'new'>('list')
-  const [type, setType] = React.useState<FeedbackType>('bug')
-  const [title, setTitle] = React.useState('')
-  const [content, setContent] = React.useState('')
-  const [contact, setContact] = React.useState('')
-
-  const typeLabel: Record<FeedbackType, string> = {
-    bug: t('typeBug'),
-    suggestion: t('typeSuggestion'),
-    question: t('typeQuestion'),
-    other: t('typeOther'),
-  }
-  const statusLabel: Record<FeedbackItem['status'], string> = {
-    pending: t('statusPending'),
-    resolved: t('statusResolved'),
-    closed: t('statusClosed'),
-  }
-
-  // 2026-09-30 登录态门
   const { allow } = useAuthGate()
+  const [tab, setTab] = React.useState<'list' | 'new'>('list')
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['member', 'feedback'],
@@ -70,7 +75,7 @@ export default function MemberFeedbackPage() {
   })
 
   const createMut = useMutation({
-    mutationFn: (input: { type: FeedbackType; title: string; content: string; contact?: string }) =>
+    mutationFn: (input: FeedbackSubmitPayload) =>
       apiOrThrow<{ feedback: FeedbackItem }>('/api/feedbacks', {
         method: 'POST',
         body: JSON.stringify(input),
@@ -78,25 +83,9 @@ export default function MemberFeedbackPage() {
     onSuccess: () => {
       qc.invalidateQueries({ queryKey: ['member', 'feedback'] })
       setTab('list')
-      setType('bug')
-      setTitle('')
-      setContent('')
-      setContact('')
     },
   })
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault()
-    if (!title.trim() || !content.trim()) return
-    createMut.mutate({
-      type,
-      title: title.trim(),
-      content: content.trim(),
-      contact: contact.trim() || undefined,
-    })
-  }
-
-  const items = data ?? []
   const dateFmt = new Intl.DateTimeFormat(locale, {
     year: 'numeric',
     month: '2-digit',
@@ -105,161 +94,98 @@ export default function MemberFeedbackPage() {
     minute: '2-digit',
   })
 
-  return (
-    <div className="px-4 space-y-4">
-      <BackButton />
-      <div>
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
-          <MessageSquare className="h-5 w-5 text-primary" />
-          {t('title')}
-        </h1>
-        <p className="mt-0.5 text-body text-muted-foreground">{t('subtitle')}</p>
-      </div>
+  const items: FeedbackHistoryItem[] = React.useMemo(
+    () =>
+      (data ?? []).map((item) => ({
+        id: item.id,
+        type: item.type,
+        status: item.status,
+        title: item.title,
+        content: item.content,
+        reply: item.reply ?? null,
+        createdAt: dateFmt.format(new Date(item.createdAt)),
+      })),
+    [data, dateFmt],
+  )
 
-      <div className="flex gap-1 rounded-lg border bg-muted/30 p-1">
-        {(['list', 'new'] as const).map((v) => (
-          <button
-            key={v}
-            onClick={() => setTab(v)}
-            className={cn(
-              'flex-1 rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              tab === v
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {v === 'list' ? t('tabList') : t('tabNew')}
-          </button>
-        ))}
-      </div>
+  const labels = React.useMemo(
+    () => ({
+      type: Object.fromEntries(
+        Object.entries(TYPE_LABEL_KEYS).map(([value, key]) => [value, t(key)]),
+      ),
+      status: Object.fromEntries(
+        Object.entries(STATUS_LABEL_KEYS).map(([value, key]) => [value, t(key)]),
+      ),
+    }),
+    [t],
+  )
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.member.feedback.error' }}
-          variant="danger"
-          description={(error as Error).message}
-        />
-      )}
-
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看我的反馈" />
-      ) : tab === 'list' ? (
-        isLoading ? (
-          <div className="flex items-center justify-center py-8 text-muted-foreground">
-            <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-            {t('loading')}
-          </div>
-        ) : items.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
-            <MessageSquare className="h-8 w-8 text-muted-foreground opacity-40" />
-            <p className="text-body text-muted-foreground">{t('empty')}</p>
-          </div>
-        ) : (
-          <div className="space-y-2">
-            {items.map((item) => (
-              <Card key={item.id} className="transition-colors hover:bg-accent">
-                <CardContent className="min-[640px]:p-3 space-y-1 p-3">
-                  <div className="flex items-center justify-between">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded bg-muted px-1.5 py-0.5 text-label text-muted-foreground">
-                        {typeLabel[item.type] ?? item.type}
-                      </span>
-                      <span className="text-body font-medium">{item.title}</span>
-                    </div>
-                    <span
-                      className={cn(
-                        'rounded-md px-2 py-0.5 text-label font-medium',
-                        STATUS_CLS[item.status],
-                      )}
-                    >
-                      {statusLabel[item.status]}
-                    </span>
-                  </div>
-                  <p className="text-body text-muted-foreground">{item.content}</p>
-                  {item.reply && (
-                    <p className="rounded bg-muted/40 px-2 py-1 text-label text-muted-foreground">
-                      {t('replyLabel', { reply: item.reply })}
-                    </p>
-                  )}
-                  <p className="text-label text-muted-foreground">
-                    {dateFmt.format(new Date(item.createdAt))}
-                  </p>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )
-      ) : (
-        <Card>
-          <CardContent className="min-[640px]:p-3 p-3">
-            <form onSubmit={handleSubmit} className="space-y-3">
-              <div className="space-y-1">
-                <Label className="text-label">{t('fieldType')}</Label>
-                <select
-                  value={type}
-                  onChange={(e) => setType(e.target.value as FeedbackType)}
-                  className="h-9 w-full rounded-md border border-input bg-transparent px-3 text-body"
-                >
-                  {Object.entries(typeLabel).map(([v, l]) => (
-                    <option key={v} value={v}>
-                      {l}
-                    </option>
-                  ))}
-                </select>
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">{t('fieldTitle')}</Label>
-                <Input
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder={t('titlePlaceholder')}
-                  required
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">{t('fieldContent')}</Label>
-                <textarea
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder={t('contentPlaceholder')}
-                  required
-                  rows={4}
-                  className="w-full rounded-md border border-input bg-transparent px-3 py-2 text-body"
-                />
-              </div>
-              <div className="space-y-1">
-                <Label className="text-label">{t('fieldContact')}</Label>
-                <Input
-                  value={contact}
-                  onChange={(e) => setContact(e.target.value)}
-                  placeholder={t('contactPlaceholder')}
-                />
-              </div>
-              <div className="flex gap-2">
-                <Button type="submit" size="sm" disabled={createMut.isPending}>
-                  {createMut.isPending ? (
-                    <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />
-                  ) : (
-                    <Send className="h-4 w-4" />
-                  )}
-                  {t('submit')}
-                </Button>
-                <Button type="button" variant="outline" size="sm" onClick={() => setTab('list')}>
-                  {t('cancel')}
-                </Button>
-              </div>
-              {createMut.isError && (
-                <AiAlert
-                  ctx={{ channel: 'list', errorCode: 'page.member.feedback.error' }}
-                  variant="danger"
-                  description={(createMut.error as Error).message}
-                />
-              )}
-            </form>
-          </CardContent>
-        </Card>
-      )}
+  /** tab 条经 topSlot 注入共享屏(页头下方固定条);样式用 Web 的 tailwind,不进共享层 */
+  const tabsBar = (
+    <div className="flex gap-1 rounded-lg border bg-muted/30 p-1">
+      {(['list', 'new'] as const).map((v) => (
+        <button
+          key={v}
+          type="button"
+          onClick={() => setTab(v)}
+          className={
+            'flex-1 rounded-md px-3 py-1.5 text-body font-medium transition-colors ' +
+            (tab === v
+              ? 'bg-background text-foreground shadow-elevation-sm'
+              : 'text-muted-foreground hover:text-foreground')
+          }
+        >
+          {v === 'list' ? t('tabList') : t('tabNew')}
+        </button>
+      ))}
     </div>
   )
+
+  if (!allow) {
+    return (
+      <div className="px-4 py-6">
+        <AuthGatePrompt message="请先登录后查看我的反馈" />
+      </div>
+    )
+  }
+
+  if (tab === 'list') {
+    return (
+      <FeedbackHistoryScreen
+        t={tRoot}
+        titleText={t('title')}
+        items={items}
+        loading={isLoading}
+        refreshing={false}
+        error={error ? (error as Error).message : ''}
+        labels={labels}
+        replyLabel={t('replyLabel', { reply: '{reply}' })}
+        emptyText={t('empty')}
+        topSlot={tabsBar}
+        onRefresh={() => void qc.invalidateQueries({ queryKey: ['member', 'feedback'] })}
+        onPressItem={() => undefined}
+        onBack={() => router.back()}
+      />
+    )
+  }
+
+  return (
+    <FeedbackScreen
+      t={tRoot}
+      titleText={t('title')}
+      showTitleField
+      titleFieldLabel={t('fieldTitle')}
+      titleFieldPlaceholder={t('titlePlaceholder')}
+      topSlot={tabsBar}
+      onSubmit={async (payload) => {
+        try {
+          await createMut.mutateAsync(payload)
+          return true
+        } catch {
+          return false
+        }
+      }}
+      onBack={() => setTab('list')}
+    />
+  )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

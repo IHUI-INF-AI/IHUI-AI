@@ -3,13 +3,12 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 27,
+    "adopted": 29,
     "desktop-only": 61,
-    "web-richer": 4,
     "missing": 12,
+    "not-a-screen": 13,
     "redirect": 6,
     "needs-review": 1,
-    "not-a-screen": 11,
     "marketing": 2
   },
   "entries": [
@@ -30,8 +29,11 @@
     },
     {
       "route": "ai-career",
-      "verdict": "web-richer",
-      "reason": "两端问卷字段集不同:Web CareerForm 8 字段(含 target),共享屏 AiCareerFormData 13 字段(含 personalityTest*/learningGoal),提交契约需先对齐"
+      "verdict": "adopted",
+      "reason": "已收编(第 21 批):承载器 196 行,渲染体走共享屏 AiCareerScreen;8 题问卷(web 版比移动端 18 题短,含 web 独有的 target)按 questions 注入,补 titleText/subtitleText/submitLabel/resultTitle/exportLabel 五槽与 submitDisabled(必填未齐置灰);导出由下拉菜单改为格式 chips,功能等价",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "AiCareerScreen",
+      "webPage": "apps/web/app/(main)/ai-career/page.tsx"
     },
     {
       "route": "ai-world",
@@ -75,8 +77,8 @@
     },
     {
       "route": "business-license",
-      "verdict": "web-richer",
-      "reason": "共享屏 LICENSE_VALUES 混入广州信用代码与广州市监局,与吉林省主体不符;数据先修正再谈收编"
+      "verdict": "not-a-screen",
+      "reason": "同名不同页:Web 是 53 行企业资质介绍卡(公司名 + 4 条事实,不展示信用代码/登记机关),共享屏 BusinessLicenseScreen 是营业执照图片 + 7 行工商信息表;收编等于把介绍页换成执照展示,属产品取舍不是渲染统一。附带修正:共享屏表里信用代码与登记机关原是广州示例值(91440101MA9X0000X1 / 广州市市场监督管理局),与吉林主体不符,已改占位「—」待按原件补录"
     },
     {
       "route": "carte",
@@ -255,8 +257,8 @@
     },
     {
       "route": "feedback",
-      "verdict": "web-richer",
-      "reason": "Web 单页两段(FeedbackList 列表 + FeedbackForm 提交表单,含提交任务登记);共享屏只有提交屏 FeedbackScreen(297 行),列表段无对应屏,收编要拼装"
+      "verdict": "not-a-screen",
+      "reason": "同名两页但提交段带 Web 专属机制:registerSubmissionJob 全局作业注册表(提交瞬间冻结快照、在途可按 jobId 查询、终态真删)+ 成功回执反馈编号 + 列表段提交任务登记提示;共享屏 FeedbackScreen 是自带 submitting/success 状态的简版提交屏,没有作业注册与回执编号能力,替换会丢机制,不是渲染统一"
     },
     {
       "route": "finance-ai",
@@ -351,8 +353,11 @@
     },
     {
       "route": "member/feedback",
-      "verdict": "web-richer",
-      "reason": "Web 单页同时承载列表与新建表单(useQuery /api/feedbacks + useMutation),共享屏拆为 FeedbackHistoryScreen(只读列表)与 FeedbackScreen(提交表单)两屏,收编需拼装与槽位"
+      "verdict": "adopted",
+      "reason": "已收编(第 22 批):承载器 192 行,列表段 FeedbackHistoryScreen + 提交段 FeedbackScreen 共用一页,tab 条经 topSlot 插页头下方;补 titleText/hideHeader/topSlot 与列表 labels/replyLabel/emptyText、title/reply 字段、提交段 showTitleField+标题词条(payload 带 title)",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "FeedbackHistoryScreen + FeedbackScreen",
+      "webPage": "apps/web/app/(main)/member/feedback/page.tsx"
     },
     {
       "route": "member/help",

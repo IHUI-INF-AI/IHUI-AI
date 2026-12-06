@@ -151,6 +151,30 @@ export type { ExamItem, ExamScreenProps, ExamStatus } from './features/exam/Exam
 // 后端没有 title 字段,标题由承载器退回 paperId 前 8 位。
 export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
 export type { ExamHistoryItem, ExamHistoryScreenProps } from './features/exam-history/ExamHistoryScreen'
+// web 收编第二十二批(2026-12-06):我的反馈页 — 列表段 + 提交段两屏拼一页。补 titleText / hideHeader /
+// topSlot 三槽(承载器自画 tab 条插页头下方)、列表的 labels / replyLabel / emptyText / title / reply 字段、
+// 提交段的 showTitleField + 标题词条(payload 带 title);此类 web 工单字段移动端简版表单不启用。
+export { FeedbackHistoryScreen } from './features/feedback/FeedbackHistoryScreen'
+export { FeedbackScreen } from './features/feedback/FeedbackScreen'
+export type {
+  FeedbackHistoryItem,
+  FeedbackHistoryScreenProps,
+  FeedbackScreenProps,
+  FeedbackSubmitPayload,
+  FeedbackStatus,
+  FeedbackType,
+} from '@ihui/types'
+// web 收编第二十一批(2026-12-06):AI 生涯指导 —— 问卷/结果/导出一体,补 titleText / subtitleText /
+// submitLabel / resultTitle / exportLabel 五槽(原屏页头与按钮写死中文)与 submitDisabled(必填未齐置灰,
+// 对齐 web 原页 canSubmit);AiCareerFormData 并入 web 独有的 target 字段。
+export { AiCareerScreen } from './features/ai-career/AiCareerScreen'
+export type {
+  AiCareerFieldKey,
+  AiCareerFormData,
+  AiCareerQuestion,
+  AiCareerReportFormat,
+  AiCareerScreenProps,
+} from '@ihui/types'
 // web 收编第二十批(2026-12-06):知识库列表 / 搜索结果两页共用一屏 —— 补 titleText /
 // subtitleText / emptyText 三槽承载 Web 独立标题、副标题/结果摘要与「请输入关键词」空态;
 // 形态从桌面左侧分类栏 + 底部分页统一为横滑 chips + 上拉加载(三端一份渲染)。
