@@ -919,16 +919,9 @@ export const BASE_CONFLICTS = {
     'RN 暗档取 red-300(#fca5a5),web/.dark 的 --color-danger-bright 取 #ef4444 —— 且 web 暗档里 danger.DEFAULT 与 danger.bright 同为 #ef4444,"bright"在暗档已不再更亮。谁对取决于暗档是否还要层级差,属视觉决策而非机械对齐。',
   'rnDarkTokens|surface.light':
     'tokens.css 与 miniapp app.css 都把 --color-surface-light 钉成明暗同值 #FFFFFF(注释原文「对比白字/白卡面,明暗同值」),而 RN 暗档是 #262626。把 RN 改成 #FFFFFF 会在深色档案下凭空造出白卡片面,正是守门 83 R2 要拦的形态;改 web 那侧又会破 §4「成对即合规」的前提。两侧合同互斥,必须人裁定哪一个才是合同。',
-  // 2026-12-06:玻璃表面不是同一张合同 —— RN 有原生 backdrop blur,CSS 侧没有;
-  // 0.44 在原生模糊下是"通透",在无模糊的 miniapp 回退面会读成"发灰透底";
-  // 0.6 在 CSS 侧是保可读性的近实底,搬到 RN 原生模糊上会过实、失去液态玻璃。
-  // 两侧都经过真机/小程序同屏目检,强行对齐任一方向都会回归,故登记为语义分歧而非漂移。
-  'rnTokens|glass.bg':
-    'RN 玻璃走原生 backdrop blur,0.44 的透感由模糊补偿;web/miniapp 没有同强度原生模糊,0.6 是 CSS 回退/近实底。把 RN 改成 0.6 会让原生玻璃过实,把 CSS 改成 0.44 会让小程序读成发灰透底;两侧都需各自真机目检,属跨端视觉决策。',
-  'rnLightTokens|glass.bg':
-    '亮档同 rnTokens|glass.bg:RN 原生 blur 用 0.44 保留通透,web/miniapp 无原生模糊用 0.6 保白底可读性;任一侧对齐都会改变对应端的感知透明度,需两端同屏比对后定档。',
-  'rnDarkTokens|glass.bg':
-    'RN 暗档玻璃取 88,91,98 中性灰,配合原生 blur 避免死黑;tokens.css 暗档取 26,26,26 近黑,在无模糊的 CSS 回退面保对比。改 RN 为近黑会丢玻璃层次,改 CSS 为中性灰会让小程序暗底发灰;属跨端视觉决策。',
+  // 2026-12-07:glass.bg 三档已在 2026-12-06 按 tokens.css 重派生为同值,
+  // 原先登记的三条 BASE_CONFLICTS 已失去冲突事实,按 R4 腐烂判据删除;
+  // 后续若再分叉,由 R4 现算重新冒红,不再保留手工豁免。
 }
 
 /** 取对象体里某个命名空间(如 brand)的顶层键名列表。 */
