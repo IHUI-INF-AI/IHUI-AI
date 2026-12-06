@@ -33106,5 +33106,20 @@
     "back": "뒤로",
     "loginRequired": "먼저 로그인하세요",
     "error": "로드 실패"
+  },
+  "learnHomework": {
+    "title": "강의 과제",
+    "empty": "과제가 없습니다",
+    "noDeadline": "마감 없음",
+    "expired": "마감됨",
+    "submitted": "제출됨",
+    "notSubmitted": "미제출",
+    "answerAction": "답변하기",
+    "answerLabel": "내 답변",
+    "answerPlaceholder": "답변 또는 첨부 링크를 입력하세요",
+    "submit": "제출",
+    "submitFailed": "제출 실패",
+    "urlRequired": "답변 링크를 입력하세요",
+    "deadlineLabel": "마감 {deadline}"
   }
 }

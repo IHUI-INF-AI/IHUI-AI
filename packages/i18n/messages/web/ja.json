@@ -33106,5 +33106,20 @@
     "back": "戻る",
     "loginRequired": "先にログインしてください",
     "error": "読み込み失敗"
+  },
+  "learnHomework": {
+    "title": "コース課題",
+    "empty": "課題はありません",
+    "noDeadline": "締切なし",
+    "expired": "締切済み",
+    "submitted": "提出済み",
+    "notSubmitted": "未提出",
+    "answerAction": "回答する",
+    "answerLabel": "あなたの回答",
+    "answerPlaceholder": "回答または添付リンクを入力",
+    "submit": "提出",
+    "submitFailed": "提出に失敗しました",
+    "urlRequired": "回答リンクを入力してください",
+    "deadlineLabel": "締切 {deadline}"
   }
 }

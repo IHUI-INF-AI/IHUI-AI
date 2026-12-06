@@ -33106,5 +33106,20 @@
     "back": "Back",
     "loginRequired": "Please log in first",
     "error": "Failed to load"
+  },
+  "learnHomework": {
+    "title": "Course Homework",
+    "empty": "No homework yet",
+    "noDeadline": "No deadline",
+    "expired": "Expired",
+    "submitted": "Submitted",
+    "notSubmitted": "Not submitted",
+    "answerAction": "Answer",
+    "answerLabel": "Your answer",
+    "answerPlaceholder": "Enter your answer or attachment link",
+    "submit": "Submit",
+    "submitFailed": "Submit failed",
+    "urlRequired": "Answer link is required",
+    "deadlineLabel": "Due {deadline}"
   }
 }

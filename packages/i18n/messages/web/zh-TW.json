@@ -33106,5 +33106,20 @@
     "back": "返回",
     "loginRequired": "請先登錄",
     "error": "加載失敗"
+  },
+  "learnHomework": {
+    "title": "課程作業",
+    "empty": "暫無作業",
+    "noDeadline": "無截止時間",
+    "expired": "已截止",
+    "submitted": "已提交",
+    "notSubmitted": "未提交",
+    "answerAction": "去作答",
+    "answerLabel": "我的答案",
+    "answerPlaceholder": "請輸入答案或附件連結",
+    "submit": "提交作業",
+    "submitFailed": "提交失敗",
+    "urlRequired": "請填寫答案連結",
+    "deadlineLabel": "截止 {deadline}"
   }
 }

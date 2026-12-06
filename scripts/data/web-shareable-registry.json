@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 39,
+    "adopted": 40,
     "desktop-only": 61,
     "missing": 12,
     "not-a-screen": 13,
@@ -717,6 +717,14 @@
       "sharedScreen": "AiWorldEditScreen",
       "webPage": "apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx",
       "reason": "2026-12-06 收编:屏 props 完整覆盖(表单/分类 chips/封面/校验/保存)。Web 原页多一个 config 输入框,但后端 PUT 的 zod 无 config 字段、提交即静默 strip ⇒ 该框填了也不生效(骗人的输入),收编时去掉并如实记录;水合只做一次(不覆盖用户输入);提交成功后 toast + 跳详情。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "learn/[id]/homework",
+      "verdict": "adopted",
+      "sharedScreen": "CourseHomeworkScreen",
+      "webPage": "apps/web/app/(main)/learn/[id]/homework/PageClient.tsx",
+      "reason": "2026-12-06 收编且修真相 bug:后端 POST /learn/:id/homework/:hwId/submit 的 zod 要求 {url:1..3000},旧 Web 页裸发空 POST ⇒ 恒 400「作业链接不能为空」。收编后作答链接是显式输入(屏 answerUrl 槽),提交带 {url} 才真能交上。deadline/endTime 归一成屏的 dueDate;submitted 由 status 兜底。词块 learnHomework(13 键)从 mobile-rn 补进 web 五语言。",
       "adoptedAt": "2026-12-06"
     }
   ],
