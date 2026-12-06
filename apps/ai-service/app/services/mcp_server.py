@@ -229,13 +229,19 @@ def _mcp_world_state_tools_enabled_from_env() -> bool:
 
 
 def _mcp_permission_profiles_enabled_from_env() -> bool:
-    """权限档案开关(env MCP_PERMISSION_PROFILES_ENABLED,默认 off)。
+    """权限档案开关(env MCP_PERMISSION_PROFILES_ENABLED,默认 on)。
+
+    2026-12-05 第三十五批:默认值由 off 改为 on,与台账对齐。台账第二十二批已把
+    default 改成 true(理由:档案加载器当前不存在,打开后走「档案为空 ⇒ 跳过」
+    分支,与现状逐字节等价),但代码默认值留在 false —— 台账说已放量、代码没
+    打开,是第二十五批 MCP_OFFICE_TOOLS_ENABLED 的同型问题。运行时生效值探针
+    把它判 CODE-GAP(台账 true vs 代码 false),这一批修掉。
 
     遵循统一工程规范。on 时解析生效档案参与审批决策;解析失败走现状
     默认(降级跳过)。
     """
     return os.environ.get(
-        "MCP_PERMISSION_PROFILES_ENABLED", "false"
+        "MCP_PERMISSION_PROFILES_ENABLED", "true"
     ).strip().lower() in ("on", "1", "true", "yes")
 
 
@@ -8065,6 +8071,10 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
     与 browser_* 的 12 个分工具不同,这里合成一个工具:动作多但共享同一组
     selector/url/text 参数,拆成十几个 MCPTool 只会把工具面预算吃光。
     参数面仍逐项校验白名单,非法动作在服务端就拒,不浪费一次端侧往返。
+
+    action='confirm' 会在端侧**阻塞等用户点页面内确认条**(Rust CONFIRM_WAIT_SECS=60),
+    批准是一次性凭据(120s 失效),所以整单超时由本函数抬到 65s —— 不抬会让 API 先判
+    TIMEOUT 而端侧确认条还在等,用户随后点同意、动作真执行,模型却已收到超时。
     """
     action = str(arguments.get("action") or "").strip().lower()
     if action not in _DESKTOP_BROWSER_ACTIONS:
@@ -8100,6 +8110,24 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
             except (TypeError, ValueError):
                 service_timeout = 30000
             payload["timeout"] = max(service_timeout, wait_ms + 5000)
+    # confirm 与 wait_for_element 是同一型的坑,后果更重:端侧阻塞 60s 等用户点
+    # 「同意执行」,整单 timeout 若停在默认 30s,API 先超时、确认条仍在页面上等 ——
+    # 用户随后点了同意,凭据被消费、动作真的执行,而模型只看到 TIMEOUT。
+    # 抬到等待上限 + 5s 余量;模型显式给的更大值不压低。
+    if action == "confirm":
+        try:
+            confirm_timeout = int(payload.get("timeout", 0) or 0)
+        except (TypeError, ValueError):
+            confirm_timeout = 0
+        # 端侧等待上限可由 waitSecs 指定(钳位 5..180 秒);整单超时要跟着抬,
+        # 否则模型要了 180 秒的等待、整单却仍停在 65 秒天花板,又是一次
+        # "API 先超时、条子还在等"。
+        try:
+            wait_secs = int(payload.get("waitSecs") or 0)
+        except (TypeError, ValueError):
+            wait_secs = 0
+        needed = max(65000, wait_secs * 1000 + 5000) if wait_secs > 0 else 65000
+        payload["timeout"] = max(confirm_timeout, needed)
     # 确认分级(2026-12-03 装车):`risk` 由模型显式声明这一步属于哪类风险,
     # 走 browser_confirmation_policy 的四档摩擦。handoff_required / always_confirm
     # 都在**执行前**拦下:前者要求先交权,后者要求先向用户说清。
@@ -8149,8 +8177,10 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
                 "riskCategory": decision.category,
             }
         # always_confirm / pre_approval_ok 未获同意时一律拦。
-        # 内置浏览器没有独立的确认 UI,`preApproved=true` 就代表模型刚在对话里
-        # 拿到用户明确同意 —— 这是唯一的确认通道,不是"模型自批"。
+        # 2026-12-05 起端侧有**独立页内确认条**(#__ihui_agent_confirm,「同意执行」/「我自己来」),
+        # 批一次发一张一次性凭据(绑动作/选择器/地址/方向/金额/标签页/序号/清空/文本哈希
+        # 九元指纹,120s 失效)。所以 preApproved=true 只是"已发起确认"的声明,端侧仍强校验:
+        # 未批 → CONFIRM_REQUIRED,指纹对不上 → CONFIRM_MISMATCH,过期 → CONFIRM_EXPIRED。
         if decision.requires_confirmation and not pre_approved:
             return {
                 "tool": "desktop_browser",
@@ -11047,6 +11077,30 @@ async def _tool_terminal(arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _make_terminal_single_action(action: str):
+    """把 terminal 的一个公开动作包成单动作工具（2026-12-06 拆分试点）。
+
+    拆分动机：terminal 一枚工具 11 参数 6 动作，参数全是“按 action 条件生效”，
+    严格模式要求全参数必填，这种结构天然不兼容。薄壳只注入 action，行为与
+    terminal 完全一致——能力面不变，审批门由 terminal_* 前缀族承接
+    （见 agent_loop_v2._HIGH_RISK_PREFIXES，拆分不得成为绕过审批的通道）。
+    """
+
+    async def _handler(arguments: dict[str, Any]) -> dict[str, Any]:
+        return await _tool_terminal({**arguments, "action": action})
+
+    _handler.__name__ = f"_tool_terminal_{action}"
+    return _handler
+
+
+_tool_terminal_open = _make_terminal_single_action("open")
+_tool_terminal_send = _make_terminal_single_action("send")
+_tool_terminal_read = _make_terminal_single_action("read")
+_tool_terminal_signal = _make_terminal_single_action("signal")
+_tool_terminal_close = _make_terminal_single_action("close")
+_tool_terminal_list = _make_terminal_single_action("list")
+
+
 async def _tool_session_search(arguments: dict[str, Any]) -> dict[str, Any]:
     """session_search:跨会话全文检索(只读)。
 
@@ -11263,11 +11317,6 @@ from ..tools import (
 from ..tools import (  # noqa: E402
     list_publish_accounts as _list_publish_accounts,
 )
-# 2026-12-05(抖音作品库):官方 CLI 只读本人作品/官方文本/收藏。
-# 只走当前 IHUI 用户已绑定的账号,不发布、不评论、不进账号池。
-from ..tools import (  # noqa: E402
-    read_douyin_account as _read_douyin_account,
-)
 from ..tools import (  # noqa: E402
     list_publish_tasks as _list_publish_tasks,
 )
@@ -11325,12 +11374,18 @@ from ..tools.hr_ops_tools import (  # noqa: E402
 
 # 人事部自助/算薪描述常量(2026-11-21 实装):文案单源在 hr_tools
 from ..tools.hr_tools import (  # noqa: E402
+    HR_IMPORT_OPS_DESCRIPTION,
     HR_INSURANCE_READINESS_DESCRIPTION,
     HR_MY_ATTENDANCE_DESCRIPTION,
     HR_MY_LEAVES_DESCRIPTION,
     HR_MY_PAYROLL_DESCRIPTION,
     HR_MY_PAYROLL_PERIODS_DESCRIPTION,
+    HR_ORG_OPS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
+    HR_SETTLE_OPS_DESCRIPTION,
+    hr_import_ops as _hr_import_ops,
+    hr_org_ops as _hr_org_ops,
+    hr_settle_ops as _hr_settle_ops,
 )
 
 # 人事部→财务部交割描述常量(2026-11-13 立):文案单源在 payroll_handoff_tools
@@ -11710,13 +11765,28 @@ _AUDIO_EXTENSIONS = (".mp3", ".wav", ".ogg", ".flac")
 _MAX_AUDIO_BYTES = 50 * 1024 * 1024  # 50MB(Suno 风格成曲一般 3~8MB)
 
 
+def _media_save_path_abs_error(save_path: str) -> str | None:
+    """媒体**写**路径必须绝对:相对路径会被 `Path.resolve()` 拼上 cwd,
+    在 ai-service 里就是 `apps/ai-service/apps/ai-service/...` 这种重复前缀。
+
+    读路径(`_validate_path_in_workspace`)允许相对并会在各工作区根下探测,
+    那是 2026-07-27 为读场景定的;写路径不能共用那一层 —— 写错位置的代价
+    是文件凭空落到意料之外的目录。三份 `_validate_*_save_path` 共用本判据,
+    禁止各写一份 isabs 分支。
+    """
+    return None if os.path.isabs(save_path) else "PATH_NOT_ABSOLUTE"
+
+
 def _validate_video_save_path(save_path: str) -> tuple[bool, str, str | None]:
-    """校验视频 save_path:工作区白名单 + 后缀(.mp4)。"""
+    """校验视频 save_path:绝对路径 + 工作区白名单 + 后缀(.mp4)。"""
     if not save_path or not isinstance(save_path, str):
         return False, "", "MISSING_PARAMS"
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _VIDEO_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    abs_err = _media_save_path_abs_error(save_path)
+    if abs_err:
+        return False, "", abs_err
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
@@ -11785,12 +11855,15 @@ async def _persist_video_for_save_path(
 
 
 def _validate_audio_save_path(save_path: str) -> tuple[bool, str, str | None]:
-    """校验音频 save_path:工作区白名单 + 后缀(.mp3/.wav/.ogg/.flac)。"""
+    """校验音频 save_path:绝对路径 + 工作区白名单 + 后缀(.mp3/.wav/.ogg/.flac)。"""
     if not save_path or not isinstance(save_path, str):
         return False, "", "MISSING_PARAMS"
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _AUDIO_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    abs_err = _media_save_path_abs_error(save_path)
+    if abs_err:
+        return False, "", abs_err
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
@@ -11816,7 +11889,7 @@ async def _persist_audio_to_disk(
 
 
 def _validate_image_save_path(save_path: str) -> tuple[bool, str, str | None]:
-    """校验 save_path:工作区白名单 + 后缀(.png/.jpg/.jpeg/.webp)。
+    """校验 save_path:绝对路径 + 工作区白名单 + 后缀(.png/.jpg/.jpeg/.webp)。
 
     Returns:
         (ok, resolved_path, error_code)
@@ -11826,6 +11899,11 @@ def _validate_image_save_path(save_path: str) -> tuple[bool, str, str | None]:
     ext = os.path.splitext(save_path)[1].lower()
     if ext not in _IMAGE_EXTENSIONS:
         return False, "", "INVALID_EXTENSION"
+    # 后缀先判、绝对性后判:后缀错误是"请求本身不合法",与落点无关,
+    # 先报 PATH_NOT_ABSOLUTE 会把一个格式错误说成路径错误。
+    abs_err = _media_save_path_abs_error(save_path)
+    if abs_err:
+        return False, "", abs_err
     ok, info = _validate_path_in_workspace(save_path)
     if not ok:
         return False, info, "PATH_NOT_ALLOWED"
@@ -15421,7 +15499,8 @@ _TOOLS: list[MCPTool] = [
         name="read_file",
         description=(
             "读取本地文件内容。大文件用 offset/limit 按行分页:返回带行号的窗口、总行数"
-            "和下一页 offset;不传 offset/limit 时返回整文件原文"
+            "和下一页 offset;不传 offset/limit 时返回整文件原文。"
+            "返回 {ok, path, content}(分页时 content 为当前窗口文本)。"
         ),
         input_schema={
             "type": "object",
@@ -15493,7 +15572,10 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="list_files",
-        description="列出目录内容(返回子项名称/类型/大小;路径必须在工作区白名单内)",
+        description=(
+            "列出目录内容。返回 {ok, path, total, truncated, entries:[{name, type, size}]};"
+            "路径必须在工作区白名单内。"
+        ),
         input_schema={
             "type": "object",
             "properties": {"path": {"type": "string", "description": f"目录绝对或相对路径,默认当前目录;{_CONTEXT_URI_HINT}"}},
@@ -15674,6 +15756,12 @@ _TOOLS: list[MCPTool] = [
             "适合 REPL、调试器、交互式脚手架等 run_command 一次跑不完的场景。"
             "cwd 必须在工作区白名单内;子进程环境走沙箱严档白名单;"
             "admin-only 且与 run_command 同档审批。"
+            "返回按 action 不同:{ok, terminal:{terminal_id, pid, running, next_seq}}(open)、"
+            "{ok, terminal_id, bytes_written}(send)、"
+            "{ok, chunks:[{seq, stream, text}], next_seq, running, exit_code, gap, truncated}(read)、"
+            "{ok, terminal_id, signal, running}(signal)、"
+            "{ok, terminal_id, closed, exit_code, forced, survived}(close)、"
+            "{ok, total, terminals:[...]}(list)。"
         ),
         input_schema={
             "type": "object",
@@ -15735,8 +15823,117 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
+        name="terminal_open",
+        description=(
+            "启动长驻交互式终端(同一进程跨多次调用),返回 "
+            "{ok, terminal:{terminal_id, pid, cwd, running, next_seq}}。"
+            "拿到 terminal_id 后用 terminal_send 分步输入、"
+            "terminal_read 增量读输出、terminal_signal 中断、terminal_close 收尾。"
+            "适合 REPL、调试器、交互式脚手架等 run_command 一次跑不完的场景。"
+            "cwd 必须在工作区白名单内;子进程环境走沙箱严档白名单;admin-only 且与 run_command 同档审批。"
+        ),
+        input_schema={
+            "type": "object",
+            "required": [],
+            "properties": {
+                "command": {"type": "string", "description": "启动命令(省略则用默认 shell)"},
+                "cwd": {"type": "string", "description": "工作目录(必须在工作区白名单内;省略用首个工作区根)"},
+                "env": {
+                    "type": "object",
+                    "additionalProperties": {"type": "string"},
+                    "description": "附加环境变量(仍受沙箱白名单约束)",
+                },
+            },
+        },
+    ),
+    MCPTool(
+        name="terminal_send",
+        description=(
+            "向长驻终端写入文本(可自动追加回车)。terminal_id 由 terminal_open 返回。"
+            "返回 {ok, terminal_id, bytes_written}。"
+        ),
+        input_schema={
+            "type": "object",
+            "required": ["terminal_id", "input"],
+            "properties": {
+                "terminal_id": {"type": "string", "description": "目标终端 id(terminal_open 返回)"},
+                "input": {"type": "string", "description": "写入的文本"},
+                "enter": {"type": "boolean", "description": "是否自动追加换行(默认 true)", "default": True},
+            },
+        },
+    ),
+    MCPTool(
+        name="terminal_read",
+        description=(
+            "按序号增量读取长驻终端输出，返回 "
+            "{ok, chunks:[{seq, stream, text}], next_seq, running, exit_code, gap, truncated}。"
+            "续读传 since_seq=上次的 next_seq。"
+        ),
+        input_schema={
+            "type": "object",
+            "required": ["terminal_id"],
+            "properties": {
+                "terminal_id": {"type": "string", "description": "目标终端 id"},
+                "since_seq": {
+                    "type": "integer",
+                    "description": "从哪个序号之后开始读(用上次返回的 next_seq 续读)",
+                    "default": 0,
+                },
+                "wait_s": {"type": "number", "description": "等待新输出的秒数(0-10,默认 1)", "default": 1},
+                "max_chars": {"type": "integer", "description": "本次最多返回字符数(默认 8000)", "default": 8000},
+            },
+        },
+    ),
+    MCPTool(
+        name="terminal_signal",
+        description=(
+            "向长驻终端发送信号(interrupt 中断 / terminate 终止 / kill 强杀)。"
+            "返回 {ok, terminal_id, signal, running}。"
+        ),
+        input_schema={
+            "type": "object",
+            "required": ["terminal_id"],
+            "properties": {
+                "terminal_id": {"type": "string", "description": "目标终端 id"},
+                "signal": {
+                    "type": "string",
+                    "enum": ["interrupt", "terminate", "kill"],
+                    "description": "信号类型(默认 interrupt)",
+                    "default": "interrupt",
+                },
+            },
+        },
+    ),
+    MCPTool(
+        name="terminal_close",
+        description=(
+            "关闭长驻终端并回收进程。"
+            "返回 {ok, terminal_id, closed, exit_code, forced, survived}。"
+        ),
+        input_schema={
+            "type": "object",
+            "required": ["terminal_id"],
+            "properties": {
+                "terminal_id": {"type": "string", "description": "目标终端 id"},
+            },
+        },
+    ),
+    MCPTool(
+        name="terminal_list",
+        description=(
+            "列出本会话已打开的长驻终端。"
+            "返回 {ok, total, terminals:[{terminal_id, command, cwd, running, ...}]}。"
+        ),
+        input_schema={"type": "object", "required": [], "properties": {}},
+    ),
+    MCPTool(
         name="run_command",
-        description="运行 shell 命令(asyncio.subprocess 流式读取 stdout/stderr,白名单: git/ls/cat/echo/python/node/npm/pnpm/ruff/mypy/pytest 等,禁止 rm/mv/cp/curl/重定向/管道)。支持 sandbox_backend 切换 local/docker/ssh,支持 env 透传(禁止覆盖 PATH/HOME),cwd 校验工作区,超时 kill 进程并返回 partial_output",
+        description=(
+            "运行 shell 命令(asyncio.subprocess 流式读取 stdout/stderr,白名单: git/ls/cat/echo/python/node/npm/pnpm/ruff/mypy/pytest 等,禁止 rm/mv/cp/curl/重定向/管道)。"
+            "支持 sandbox_backend 切换 local/docker/ssh,支持 env 透传(禁止覆盖 PATH/HOME),cwd 校验工作区,超时 kill 进程并返回 partial_output。"
+            "返回 {ok, command, exit_code, stdout, stderr, streamed, interactionCount, message};"
+            "streamed=true 表示输出经 SSE 流式下发、stdout 可能只含尾部片段。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -15768,7 +15965,10 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="web_search",
-        description="网页搜索(复用 DuckDuckGo Lite HTML,无 API key)。支持 1-10 个 queries 并发检索并按 URL 去重合并",
+        description=(
+            "网页搜索(DuckDuckGo Lite,无 API key),支持 1-10 个 queries 并发并按 URL 去重合并。"
+            "本工具是 search_web 的兼容别名(内部同一套实现),新代码与新建提示词请优先用 search_web。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -15843,7 +16043,11 @@ _TOOLS: list[MCPTool] = [
     ),
     MCPTool(
         name="file_search",
-        description="搜索文件内容(真实文件系统搜索,支持文件名 glob + 内容关键词)",
+        description=(
+            "搜索文件内容(真实文件系统搜索,支持文件名 glob + 内容关键词)。"
+            "返回 {ok, total, truncated, matches:[{file, path, line_numbers, preview}], enum_engine};"
+            "enum_degraded 非空说明语义检索降级、已回落到关键词匹配。"
+        ),
         input_schema={
             "type": "object",
             "properties": {
@@ -15860,7 +16064,9 @@ _TOOLS: list[MCPTool] = [
         description=(
             "Git 操作(真实 git 命令)。只读(所有用户): status/diff/log/branch/show/stash/list; "
             "写操作(需 admin): branch_create/branch_switch/branch_delete/merge/rebase/"
-            "stash_push/stash_pop/tag_create/tag_list"
+            "stash_push/stash_pop/tag_create/tag_list。"
+            "不传 action 默认执行 status。"
+            "返回 {ok, action, repo, output, exit_code, message},output 为 git 命令的原始文本。"
         ),
         input_schema={
             "type": "object",
@@ -15891,6 +16097,8 @@ _TOOLS: list[MCPTool] = [
                 "annotated": {"type": "boolean", "description": "创建附注标签(tag_create,-a)"},
                 "pattern": {"type": "string", "description": "glob 匹配模式(tag_list,如 v*)"},
             },
+            # 2026-12-06:实测不传 action 会默认执行 status,是有意的默认动作设计;
+            # 保持 required 为空,把“默认 status”写进描述,而不是改成必填去改变行为。
             "required": [],
         },
     ),
@@ -17429,40 +17637,6 @@ _TOOLS: list[MCPTool] = [
         },
     ),
     MCPTool(
-        # 2026-12-05(抖音作品库):官方 CLI 只读面。与发布适配器不同,这枚工具
-        # 只读当前 IHUI 用户已绑定的本人账号,不写、不评论、不点赞,也不接管账号池。
-        name="read_douyin_account",
-        description=(
-            "读取当前 IHUI 用户已绑定抖音账号的官方数据,只读。action=status 看登录态与到期时间;"
-            "videos 列本人作品(含互动数);transcript 取单条作品官方高精度文本;"
-            "favorites 列本人收藏。文本为空表示该作品无可提取文本,不要反复换 ID 重试。"
-            "未登录时返回 AUTH_REQUIRED,引导用户去「发布平台 → 作品库」扫码登录,不要让用户执行 CLI。"
-        ),
-        input_schema={
-            "type": "object",
-            "properties": {
-                "action": {
-                    "type": "string",
-                    "enum": ["status", "videos", "transcript", "favorites"],
-                    "description": "status 登录态 / videos 作品 / transcript 官方文本 / favorites 收藏",
-                },
-                "count": {
-                    "type": "integer",
-                    "minimum": 1,
-                    "maximum": 30,
-                    "description": "videos/favorites 返回条数,默认 10",
-                },
-                "maxTime": {
-                    "type": "integer",
-                    "description": "翻页游标:videos 用上次返回的 nextMaxTime(毫秒),favorites 用微秒",
-                },
-                "itemId": {"type": "string", "description": "transcript 必填,作品 ID"},
-            },
-            "required": ["action"],
-            "additionalProperties": False,
-        },
-    ),
-    MCPTool(
         # 2026-12-01(超级 App 入口执行链):知识库检索/入库。只读写当前用户资料,
         # 归属由内部服务凭据注入,不接受参数指定 owner。
         name="search_knowledge",
@@ -18134,6 +18308,85 @@ _TOOLS: list[MCPTool] = [
                 },
             },
             "required": ["periodMonth"],
+            "additionalProperties": False,
+        },
+    ),
+    # ------------------------------------------------------------------
+    # 人事部运维三枚(2026-12-06 接线):实现与描述常量早在 app/tools/hr_tools.py,
+    # PACKS["business"] 与 contracts.py 也一直登记着名字,但从未进入本注册表 ——
+    # 总管按 tool_pack 清单调 hr_import_ops/hr_org_ops/hr_settle_ops 一律找不到
+    # 工具(契约有、实现有、注册表没有的死链)。三枚都是写面,权限键分别是
+    # hr.org.write / hr.import.write / hr.settle.write,由 contracts 的审批矩阵兜底。
+    # ------------------------------------------------------------------
+    MCPTool(
+        name="hr_org_ops",
+        description=HR_ORG_OPS_DESCRIPTION,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "department.list",
+                        "department.create",
+                        "employee.list",
+                        "employee.create",
+                    ],
+                    "description": "部门/员工主数据动作;list 只读,create 改组织架构(需审批)",
+                },
+                "payload": {
+                    "type": "object",
+                    "description": "动作参数(create 时携带部门/员工字段)",
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        name="hr_import_ops",
+        description=HR_IMPORT_OPS_DESCRIPTION,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": [
+                        "batch.upload",
+                        "batch.list",
+                        "batch.detail",
+                        "row.resolve",
+                        "batch.confirm",
+                        "batch.discard",
+                    ],
+                    "description": "考勤/请假/加班/外出表导入批次动作;confirm/discard 改数据且需审批",
+                },
+                "payload": {
+                    "type": "object",
+                    "description": "动作参数(上传行、批次号、行级处置等)",
+                },
+            },
+            "required": ["action"],
+            "additionalProperties": False,
+        },
+    ),
+    MCPTool(
+        name="hr_settle_ops",
+        description=HR_SETTLE_OPS_DESCRIPTION,
+        input_schema={
+            "type": "object",
+            "properties": {
+                "action": {
+                    "type": "string",
+                    "enum": ["daily.generate", "monthly.generate", "monthly.list"],
+                    "description": "日结/月结动作;generate 会写月度考勤汇总(需审批)",
+                },
+                "payload": {
+                    "type": "object",
+                    "description": "动作参数(periodMonth 等,YYYY-MM)",
+                },
+            },
+            "required": ["action"],
             "additionalProperties": False,
         },
     ),
@@ -20161,6 +20414,13 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "run_command": _tool_run_command,
     "sandbox_session": _tool_sandbox_session,
     "terminal": _tool_terminal,
+    # 2026-12-06 拆分试点:单动作薄壳,行为与 terminal 一致;审批由 terminal_* 前缀族承接
+    "terminal_open": _tool_terminal_open,
+    "terminal_send": _tool_terminal_send,
+    "terminal_read": _tool_terminal_read,
+    "terminal_signal": _tool_terminal_signal,
+    "terminal_close": _tool_terminal_close,
+    "terminal_list": _tool_terminal_list,
     "web_search": _tool_web_search,
     "image_search": _tool_image_search,
     "search_web": _tool_search_web,
@@ -20248,8 +20508,6 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "generate_content": _generate_content,
     "precheck_content": _precheck_content,
     "list_publish_accounts": _list_publish_accounts,
-    # 2026-12-05(抖音作品库):官方 CLI 只读本人账号数据。
-    "read_douyin_account": _read_douyin_account,
     "search_knowledge": _search_knowledge,
     "ai_tutor": _ai_tutor,
     "list_publish_tasks": _list_publish_tasks,
@@ -20273,6 +20531,10 @@ _TOOL_HANDLERS: dict[str, Any] = {
     "hr_my_attendance": _hr_my_attendance,
     "hr_my_leaves": _hr_my_leaves,
     "hr_payroll_calc": _hr_payroll_calc,
+    # 人事部运维三枚(2026-12-06 接线):此前只在 PACKS/contracts 里登记了名字
+    "hr_org_ops": _hr_org_ops,
+    "hr_import_ops": _hr_import_ops,
+    "hr_settle_ops": _hr_settle_ops,
     "hr_insurance_readiness": _hr_insurance_readiness,
     # 动作型财务/人事工具(2026-11-23 立):持久化账套、税务申报、人事生命周期、发薪闭环
     "finance_ledger_ops": _finance_ledger_ops,
@@ -21049,6 +21311,15 @@ def _install_master_tools() -> None:
     from .master_tools.subagent_pack import (
         subagent_tool_pack,
     )
+    from .master_tools.workspace_agents import (
+        DESCRIPTION as _workspace_desc,
+    )
+    from .master_tools.workspace_agents import (
+        INPUT_SCHEMA as _workspace_schema,
+    )
+    from .master_tools.workspace_agents import (
+        workspace_agents_tool,
+    )
 
     def _identity(arguments: dict[str, Any]) -> str:
         """身份只认服务端注入的 __user_id,缺失即拒(与 search_codebase 同一纪律)。"""
@@ -21124,12 +21395,24 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "subagent_tools",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_workspace_agents(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "workspace_agents",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await workspace_agents_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "workspace_agents",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
         ("agent_ops", _ops_desc, _ops_schema, _tool_agent_ops),
         ("master_memory", _memory_desc, _memory_schema, _tool_master_memory),
         ("tool_pack", _pack_desc, _pack_schema, _tool_master_tool_pack),
         ("subagent_tools", _subagent_desc, _subagent_schema, _tool_subagent_tools),
+        ("workspace_agents", _workspace_desc, _workspace_schema, _tool_workspace_agents),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:
@@ -21141,4 +21424,173 @@ def _install_master_tools() -> None:
 
 
 _install_master_tools()
+
+
+# =============================================================================
+# 媒体批处理三枚接线(2026-12-06 立)
+# =============================================================================
+# 事实:app/services/media_skills.py 里的三枚真实能力(batch_images / edit_video /
+# add_subtitles —— 只走本机 PIL + ffmpeg,不调用生成模型,逐文件回尺寸/字节/命令
+# 回执)早就写完,但**全仓没有任何模块 import 它** ⇒ 对话面永远调不到"批量图片、
+# 视频片头、字幕压制"这三件事。tests/test_media_skills.py::
+# test_media_tools_registered_with_handlers 钉的就是这条死链(实现有、注册表没有)。
+# 接法沿用总管四工具的增量模式(_TOOLS.append + _TOOL_HANDLERS + deferred schema),
+# 放在模块末尾,避免与 media_skills 对 mcp_server 的潜在反向依赖成环。
+def _install_media_skills() -> None:
+    from pathlib import Path as _Path
+
+    from .media_skills import add_subtitles as _add_subtitles
+    from .media_skills import batch_images as _batch_images
+    from .media_skills import edit_video as _edit_video
+
+    def _bad(tool: str, message: str) -> dict[str, Any]:
+        return {"ok": False, "tool": tool,
+                "error": {"code": "BAD_ARGS", "message": message}}
+
+    def _fail(tool: str, exc: Exception) -> dict[str, Any]:
+        return {"ok": False, "tool": tool,
+                "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    async def _run_image_batch(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "image_batch"
+        src = str(arguments.get("input_dir") or "").strip()
+        dst = str(arguments.get("output_dir") or "").strip()
+        if not src or not dst:
+            return _bad(tool, "input_dir 与 output_dir 均必填")
+        try:
+            return _batch_images(
+                _Path(src),
+                _Path(dst),
+                width=int(arguments.get("width") or 1200),
+                height=int(arguments.get("height") or 1200),
+                watermark_text=str(arguments.get("watermark_text") or ""),
+                watermark_opacity=float(arguments.get("watermark_opacity") or 0.18),
+                watermark_position=str(arguments.get("watermark_position") or "bottom-right"),
+                output_format=str(arguments.get("output_format") or "PNG"),
+                max_images=int(arguments.get("max_images") or 200),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    async def _run_video_edit(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "video_edit"
+        src = str(arguments.get("input_video") or "").strip()
+        dst = str(arguments.get("output_video") or "").strip()
+        if not src or not dst:
+            return _bad(tool, "input_video 与 output_video 均必填")
+        intro = str(arguments.get("intro_image") or "").strip()
+        cover = str(arguments.get("cover_image") or "").strip()
+        try:
+            return _edit_video(
+                _Path(src),
+                _Path(dst),
+                intro_image=_Path(intro) if intro else None,
+                intro_seconds=float(arguments.get("intro_seconds") or 3.0),
+                cover_image=_Path(cover) if cover else None,
+                width=int(arguments.get("width") or 1920),
+                height=int(arguments.get("height") or 1080),
+                fps=int(arguments.get("fps") or 30),
+                keep_audio=bool(arguments.get("keep_audio", True)),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    async def _run_subtitle_add(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "subtitle_add"
+        src = str(arguments.get("input_video") or "").strip()
+        sub = str(arguments.get("subtitle_path") or "").strip()
+        dst = str(arguments.get("output_video") or "").strip()
+        if not src or not sub or not dst:
+            return _bad(tool, "input_video / subtitle_path / output_video 均必填")
+        try:
+            return _add_subtitles(
+                _Path(src),
+                _Path(sub),
+                _Path(dst),
+                font_size=int(arguments.get("font_size") or 44),
+                font_name=str(arguments.get("font_name") or "Microsoft YaHei"),
+                margin_v=int(arguments.get("margin_v") or 48),
+                primary_color=str(arguments.get("primary_color") or "&H00FFFFFF"),
+                outline_color=str(arguments.get("outline_color") or "&H00000000"),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    entries = (
+        (
+            "image_batch",
+            "批量图片处理:等比缩放/补白到统一画布 + 半透明水印,原图不动。"
+            "只处理本机目录里的真实图片(png/jpg/jpeg/webp/bmp),返回逐文件尺寸与字节数。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_dir": {"type": "string", "description": "输入图片目录(必填)"},
+                    "output_dir": {"type": "string", "description": "输出目录(必填,不得位于输入目录内)"},
+                    "width": {"type": "integer", "description": "画布宽 1~8192,默认 1200"},
+                    "height": {"type": "integer", "description": "画布高 1~8192,默认 1200"},
+                    "watermark_text": {"type": "string", "description": "水印文字,留空则不加"},
+                    "watermark_opacity": {"type": "number", "description": "水印透明度 0~1,默认 0.18"},
+                    "watermark_position": {"type": "string", "description": "水印位置,默认 bottom-right"},
+                    "output_format": {"type": "string", "description": "输出格式,默认 PNG"},
+                    "max_images": {"type": "integer", "description": "最多处理张数,默认 200"},
+                },
+                "required": ["input_dir", "output_dir"],
+                "additionalProperties": False,
+            },
+            _run_image_batch,
+        ),
+        (
+            "video_edit",
+            "视频剪辑:给现有视频加图片片头、统一到指定分辨率、保留原音轨,可选附加封面。"
+            "只处理本机真实视频文件,输出必须 .mp4,返回 ffmpeg 命令回执。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_video": {"type": "string", "description": "输入视频路径(必填)"},
+                    "output_video": {"type": "string", "description": "输出 .mp4 路径(必填)"},
+                    "intro_image": {"type": "string", "description": "片头图片路径(可选)"},
+                    "intro_seconds": {"type": "number", "description": "片头时长 0~15 秒,默认 3"},
+                    "cover_image": {"type": "string", "description": "封面图路径(可选)"},
+                    "width": {"type": "integer", "description": "输出宽,默认 1920"},
+                    "height": {"type": "integer", "description": "输出高,默认 1080"},
+                    "fps": {"type": "integer", "description": "帧率,默认 30"},
+                    "keep_audio": {"type": "boolean", "description": "是否保留原音轨,默认 true"},
+                },
+                "required": ["input_video", "output_video"],
+                "additionalProperties": False,
+            },
+            _run_video_edit,
+        ),
+        (
+            "subtitle_add",
+            "字幕压制:把 .srt/.ass/.vtt 字幕烧录进视频并保留原音轨,输出 .mp4。"
+            "字幕文件只在临时目录用 ASCII 名,规避 ffmpeg 滤镜路径转义。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_video": {"type": "string", "description": "输入视频路径(必填)"},
+                    "subtitle_path": {"type": "string", "description": "字幕文件 .srt/.ass/.vtt(必填)"},
+                    "output_video": {"type": "string", "description": "输出 .mp4 路径(必填)"},
+                    "font_size": {"type": "integer", "description": "字号,默认 44"},
+                    "font_name": {"type": "string", "description": "字体名,默认 Microsoft YaHei"},
+                    "margin_v": {"type": "integer", "description": "底部边距,默认 48"},
+                    "primary_color": {"type": "string", "description": "字色(ASS 色值),默认 &H00FFFFFF"},
+                    "outline_color": {"type": "string", "description": "描边色(ASS 色值),默认 &H00000000"},
+                },
+                "required": ["input_video", "subtitle_path", "output_video"],
+                "additionalProperties": False,
+            },
+            _run_subtitle_add,
+        ),
+    )
+    for name, desc, schema, handler in entries:
+        if name in _TOOL_HANDLERS:
+            continue
+        tool = MCPTool(name=name, description=desc, input_schema=schema)
+        _TOOLS.append(tool)
+        _TOOL_HANDLERS[name] = handler
+        _register_deferred_schema(tool)
+
+
+_install_media_skills()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

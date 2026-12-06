@@ -82,6 +82,9 @@ export interface CreateAgentInput {
   sort?: number
   publishedAt?: Date | null
   remark?: string | null
+  /** 2026-12-06：总管对话里新建智能体时可带提示词与模型（agents 表 H-3 字段）。 */
+  agentPrompt?: string | null
+  agentModel?: string | null
 }
 
 export async function createAgent(data: CreateAgentInput): Promise<Agent | undefined> {
@@ -101,6 +104,8 @@ export async function createAgent(data: CreateAgentInput): Promise<Agent | undef
       sort: data.sort,
       publishedAt: data.publishedAt,
       remark: data.remark,
+      agentPrompt: data.agentPrompt,
+      agentModel: data.agentModel,
     })
     .returning()
   return rows[0]

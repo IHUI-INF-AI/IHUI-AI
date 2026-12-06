@@ -177,6 +177,10 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [unified, setUnified] = useState<UnifiedAgentPayload | null>(null)
   const [unifiedLoading, setUnifiedLoading] = useState(false)
   const [unifiedError, setUnifiedError] = useState('')
+  /** 子智能体角色只存在服务进程里，删掉不能恢复；确认弹层要把这句话写在明面上。 */
+  const [roleDeleteTarget, setRoleDeleteTarget] = useState<UnifiedAgentItem | null>(null)
+  const [roleDeleteBusy, setRoleDeleteBusy] = useState(false)
+  const [roleDeleteError, setRoleDeleteError] = useState('')
 
   const load = useCallback(
     async (silent = false) => {
@@ -293,6 +297,30 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       setDeleteError(err instanceof Error ? err.message : '删除失败')
     } finally {
       setDeleteBusy(false)
+    }
+  }
+
+  /**
+   * 子智能体角色删除：它不是数据库记录，只存在服务进程的 Map 里，
+   * 没有回收站也没有恢复接口；所以这里单独走一次确认，不在通用删除弹层里复用。
+   */
+  async function confirmRoleDelete() {
+    if (!roleDeleteTarget || roleDeleteBusy) return
+    setRoleDeleteBusy(true)
+    setRoleDeleteError('')
+    try {
+      await api(`/api/subagents/roles/custom/${encodeURIComponent(roleDeleteTarget.id)}`, {
+        method: 'DELETE',
+      })
+      setNotice(
+        `已删除角色「${roleDeleteTarget.displayName}」。它只存在服务进程里，这一删不可恢复；需要时请在子智能体页重新创建。`,
+      )
+      setRoleDeleteTarget(null)
+      await loadUnified(true)
+    } catch (err) {
+      setRoleDeleteError(err instanceof Error ? err.message : '删除失败')
+    } finally {
+      setRoleDeleteBusy(false)
     }
   }
 
@@ -666,12 +694,26 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                         去工作台看这个智能体
                                       </Link>
                                     ) : item.source === 'subagent-role' ? (
-                                      <Link
-                                        href="/subagents"
-                                        className="underline underline-offset-2 transition hover:text-master-ink"
-                                      >
-                                        去子智能体页管理角色
-                                      </Link>
+                                      <span className="inline-flex flex-wrap items-center gap-2">
+                                        <Link
+                                          href="/subagents"
+                                          className="underline underline-offset-2 transition hover:text-master-ink"
+                                        >
+                                          去子智能体页管理角色
+                                        </Link>
+                                        <button
+                                          type="button"
+                                          onClick={() => {
+                                            setRoleDeleteTarget(item)
+                                            setRoleDeleteError('')
+                                            setNotice('')
+                                          }}
+                                          className="inline-flex items-center gap-1 rounded-md border border-master-red-soft bg-master-surface px-2 py-1 text-size-caption text-master-red transition hover:bg-master-red-soft"
+                                        >
+                                          <Trash2 className="h-3 w-3" />
+                                          删除角色
+                                        </button>
+                                      </span>
                                     ) : (
                                       <span>可做：{item.actions.map(actionLabel).join(' / ')}</span>
                                     )}
@@ -836,6 +878,68 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
               </button>
             </div>
           </form>
+        </div>
+      )}
+      {roleDeleteTarget && (
+        <div className="fixed inset-0 z-modal flex items-center justify-center px-4">
+          <button
+            type="button"
+            aria-label="关闭角色删除确认"
+            className="absolute inset-0 bg-black/35"
+            onClick={() => {
+              if (!roleDeleteBusy) setRoleDeleteTarget(null)
+            }}
+          />
+          <div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="delete-role-title"
+            className="relative w-full max-w-[440px] rounded-xl border border-master-line-3 bg-master-surface p-5 shadow-elevation-xl"
+          >
+            <div className="flex items-start gap-3">
+              <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-md bg-master-red-soft">
+                <Trash2 className="h-4 w-4 text-master-red" />
+              </span>
+              <div className="min-w-0">
+                <h3 id="delete-role-title" className="text-size-title font-semibold text-master-ink">
+                  删除角色「{roleDeleteTarget.displayName}」？
+                </h3>
+                <p className="mt-1 text-size-label leading-5 text-master-ink-muted">
+                  子智能体角色只存在服务进程里，没有回收站，删掉不能恢复；需要时只能重新创建。正在用这个角色的派单可能中断。
+                </p>
+              </div>
+            </div>
+
+            <p className="mt-4 rounded-md border border-master-red-soft bg-master-canvas px-3 py-2.5 text-size-label leading-5 text-master-ink-muted">
+              只删除这一个角色，不影响其他智能体；已经跑过的任务记录和产物都保留。
+            </p>
+
+            {roleDeleteError && (
+              <p className="mt-2 rounded-md bg-master-red-soft px-3 py-2 text-size-label text-master-red">
+                {roleDeleteError}
+              </p>
+            )}
+
+            <div className="mt-5 flex justify-end gap-2">
+              <button
+                type="button"
+                onClick={() => setRoleDeleteTarget(null)}
+                disabled={roleDeleteBusy}
+                className="rounded-md border border-master-line bg-master-surface px-3.5 py-2 text-size-label text-master-ink-muted transition hover:bg-master-soft-2 disabled:opacity-50"
+              >
+                取消
+              </button>
+              <button
+                type="button"
+                onClick={() => void confirmRoleDelete()}
+                disabled={roleDeleteBusy}
+                className="inline-flex items-center gap-1.5 rounded-md bg-master-red px-3.5 py-2 text-size-label font-medium text-white transition hover:bg-master-red disabled:cursor-not-allowed disabled:opacity-50"
+              >
+                {roleDeleteBusy && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
+                {roleDeleteBusy ? '正在删除…' : '确认删除角色'}
+              </button>
+            </div>
+          </div>
         </div>
       )}
     </section>
