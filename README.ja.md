@@ -2227,6 +2227,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 🔧 その他:对齐 main 统一 GlassScreen 后的共享屏套件 (dc7166c50cc)
 - 📚 ドキュメント:补远程链路上行实测基线 + worktree 守门 git 改绝对路径 (b73840156e4)
 - 🚀 機能/改善:AVCC 路径补编码缩放,手机端不再推 1440p 全量 (0fcfe98b86c)
 - 🐞 修正:字号/圆角角色档回潮修复并登记生成物水印豁免（第 71 批） (b9473512eb5)
