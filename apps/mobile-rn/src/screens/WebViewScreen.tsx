@@ -22,7 +22,7 @@ import {
 import { canStepBackInAdminHistory } from '../lib/webview-history'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron, GlassHeader } from '@ihui/rn-app'
+import { BackChevron, GlassPage } from '@ihui/rn-app'
 
 // react-native-webview 的类型把带 ref 的 props 折叠成 never,这里按运行时能力声明句柄
 type WebViewHandle = {
@@ -246,20 +246,20 @@ export function WebViewScreen() {
     })()
 
   return (
-    <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
+    <GlassPage
+      style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+      header={immersive ? null : undefined}
+      title={headerTitle}
+      onBack={handleBack}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
       {/* immersive：远程控制这类画面要独占屏幕，标题栏会压掉一条画面，直接用浮动返回键 */}
       {immersive ? (
         <View className="absolute left-3 top-3 z-10 rounded-full bg-black/50 p-1">
           <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
         </View>
-      ) : (
-        <GlassHeader colorScheme={resolvedTheme}>
-          <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
-          <Text numberOfLines={1} style={{ color: tokens.text.primary }}>
-            {headerTitle}
-          </Text>
-        </GlassHeader>
-      )}
+      ) : null}
 
       <View className="flex-1">
         <WebView
@@ -298,7 +298,7 @@ export function WebViewScreen() {
           </View>
         ) : null}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

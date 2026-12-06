@@ -29,7 +29,7 @@ import { generateSsoCode } from '@ihui/api-client'
 import { tokens } from '../theme/active-tokens'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
-import { BackChevron, GlassHeader } from '@ihui/rn-app'
+import { GlassPage } from '@ihui/rn-app'
 import { useAuthStore } from '../stores/auth-store'
 import { WEB_BASE_URL } from '../lib/webview-portal-config'
 import { useWebviewLoadWatchdog } from '../hooks/use-webview-load-watchdog'
@@ -177,12 +177,13 @@ export function ChatToolsScreen() {
   }
 
   return (
-    <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
-      <GlassHeader colorScheme={resolvedTheme}>
-        <BackChevron onPress={handleBack} label={t('common.back')} colorScheme={resolvedTheme} />
-        <Text>{t('webChat.title')}</Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+      title={t('webChat.title')}
+      onBack={handleBack}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
       <View className="flex-1">
         <WebView
           key={sourceUri}
@@ -220,7 +221,7 @@ export function ChatToolsScreen() {
           </View>
         ) : null}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 

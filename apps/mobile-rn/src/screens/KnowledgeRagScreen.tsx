@@ -33,7 +33,7 @@ import { useI18n } from '../i18n'
 import { useUiTextField } from '../lib/use-ui-text-field'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron, GlassHeader, TextField } from '@ihui/rn-app'
+import { GlassPage, TextField } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -189,13 +189,6 @@ export function KnowledgeRagScreen() {
   const metaCls = dark ? 'text-gray-500' : 'text-gray-400'
   const bodyCls = dark ? 'text-gray-200' : 'text-gray-700'
 
-  const renderHeader = (title: string, onBack: () => void) => (
-    <GlassHeader colorScheme={resolvedTheme}>
-      <BackChevron onPress={onBack} label={t('common.back')} colorScheme={resolvedTheme} />
-      <Text>{title}</Text>
-    </GlassHeader>
-  )
-
   const renderSearchBar = () => (
     <View className="flex-row items-center px-4 pb-3">
       {/* G-978007:TextInput → 共享 TextField(聚焦墨档描边,亮纯黑/暗纯白);聚焦只换色不改描边
@@ -236,8 +229,13 @@ export function KnowledgeRagScreen() {
   // ---- 文档详情视图(详情 + 切片,切片可展开/收起) ----
   if (view === 'detail') {
     return (
-      <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
-        {renderHeader(doc?.title ?? t('knowledgeDoc.title'), () => setView(detailBack))}
+      <GlassPage
+        style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+        title={doc?.title ?? t('knowledgeDoc.title')}
+        onBack={() => setView(detailBack)}
+        backLabel={t('common.back')}
+        colorScheme={resolvedTheme}
+      >
         {docLoading ? (
           <View className="flex-1 items-center justify-center">
             <Text className="text-gray-500">{t('common.loading')}</Text>
@@ -294,18 +292,23 @@ export function KnowledgeRagScreen() {
             }}
           />
         ) : null}
-      </View>
+      </GlassPage>
     )
   }
 
   // ---- 文档列表 / 搜索结果视图 ----
   return (
-    <View className={`flex-1 ${dark ? 'bg-neutral-900' : 'bg-white'}`}>
+    <GlassPage
+      style={{ flex: 1, backgroundColor: dark ? tokens.gray[900] : tokens.surface.light }}
+      title={t('knowledgeRag.title')}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
       <KeyboardAvoidingView
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {renderHeader(t('knowledgeRag.title'), () => navigation.goBack())}
         {renderSearchBar()}
 
         {view === 'docs' ? (
@@ -394,7 +397,7 @@ export function KnowledgeRagScreen() {
           />
         )}
       </KeyboardAvoidingView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

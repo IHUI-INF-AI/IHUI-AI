@@ -35,7 +35,7 @@ import {
   stopHosting,
 } from '../lib/remote-host'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { BackChevron, GlassHeader } from '@ihui/rn-app'
+import { GlassPage } from '@ihui/rn-app'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -175,10 +175,16 @@ export function RemoteScreen() {
   const faint = resolvedTheme === 'dark' ? 'text-white/40' : 'text-black/40'
 
   return (
-    <View className={`flex-1 ${resolvedTheme === 'dark' ? 'bg-neutral-900' : 'bg-white'}`}>
-      <GlassHeader colorScheme={resolvedTheme}>
-        <BackChevron onPress={() => navigation.goBack()} label="返回" colorScheme={resolvedTheme} />
-        <Text>远程控制</Text>
+    <GlassPage
+      style={{
+        flex: 1,
+        backgroundColor: resolvedTheme === 'dark' ? tokens.gray[900] : tokens.surface.light,
+      }}
+      title="远程控制"
+      onBack={() => navigation.goBack()}
+      backLabel="返回"
+      colorScheme={resolvedTheme}
+      actions={
         <TouchableOpacity
           onPress={() => void onRefresh()}
           accessibilityLabel="刷新设备"
@@ -186,8 +192,8 @@ export function RemoteScreen() {
         >
           <RefreshCw size={18} className={dim} />
         </TouchableOpacity>
-      </GlassHeader>
-
+      }
+    >
       <ScrollView
         className="flex-1"
         contentContainerStyle={{ padding: 16, gap: 12 }}
@@ -304,7 +310,7 @@ export function RemoteScreen() {
 
         {error ? <Text className="text-xs text-amber-600 dark:text-amber-300">{error}</Text> : null}
       </ScrollView>
-    </View>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -498,6 +498,14 @@ config.resolver.resolveRequest = (context, moduleName, platform) => {
     const local = require.resolve(moduleName, { paths: [__dirname] })
     return { type: 'sourceFile', filePath: realpathOrNull(local) }
   }
+  // react-native-svg 单实例去重(2026-12-06 真机 release 包实证):
+  // release bundle 里出现两份 CircleNativeComponent,启动即红屏
+  // "Tried to register two views with the same name RNSVGCircle"。
+  // 与 lucide 同类,统一解析到 apps/mobile-rn 本地这一份,避免 native view 重复注册。
+  if (moduleName === 'react-native-svg' || moduleName.startsWith('react-native-svg/')) {
+    const local = require.resolve(moduleName, { paths: [__dirname] })
+    return { type: 'sourceFile', filePath: realpathOrNull(local) }
+  }
   // pnpm 隔离目录内包的裸包名依赖(详见上方 react-devtools-core 红屏修复注释):
   // 两级解析——
   // ① app 本地 node_modules 优先:react-native-svg 等共享包存在多个 peer 组合的
