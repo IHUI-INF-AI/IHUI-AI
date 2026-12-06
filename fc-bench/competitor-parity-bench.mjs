@@ -11,20 +11,30 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(__dirname, '..');
-const SRC = join(ROOT, 'apps/cli/src');
+// 扫描面按「工具能力住哪」定，不按「哪个 app 名字像 CLI」定（2026-12-07 修）。
+// 原实现只扫 apps/cli/src，导致服务端工具实现（run_python / run_command_background /
+// bg_command_output 全在 apps/ai-service/app/services）永远命中不了，把已具备的能力
+// 判成 absent。判据衡量能力是否存在，就得扫到能力真正落地的目录。
+const SRC_ROOTS = [
+  join(ROOT, 'apps/cli/src'),
+  join(ROOT, 'apps/ai-service/app'),
+];
 const TESTS = join(ROOT, 'apps/cli/tests');
 
-function walk(dir, out = []) {
+function walk(dir, out = [], ext = '.ts') {
   for (const name of readdirSync(dir)) {
     const p = join(dir, name);
     const st = statSync(p);
-    if (st.isDirectory()) walk(p, out);
-    else if (p.endsWith('.ts')) out.push(p);
+    if (st.isDirectory()) walk(p, out, ext);
+    else if (p.endsWith(ext)) out.push(p);
   }
   return out;
 }
 
-const srcFiles = walk(SRC);
+const srcFiles = SRC_ROOTS.flatMap((dir) => [
+  ...walk(dir),
+  ...walk(dir, [], '.py'),
+]);
 const testFiles = walk(TESTS);
 
 // 竞品能力项（出处：本轮抓取的官方文档 URL，见 report 引用）
@@ -59,7 +69,10 @@ const OURS_UNIQUE = [
   { id: 'u-failguide', name: '工具失败可执行建议（七类）', file: 'apps/cli/src/tools/tool-failure-guidance.ts' },
   { id: 'u-secret', name: '结果凭据打码（六类高置信形态）', file: 'apps/cli/src/tools/secret-redaction.ts' },
   { id: 'u-benchgate', name: '基准读数回归闸（五判据 + 别名表）', file: 'apps/cli/src/telemetry/bench-regression.ts' },
-  { id: 'u-portability', name: '跨协议 schema 可移植性', file: 'apps/cli/src/tools/schema-portability.ts' },
+  // u-portability 已摘（2026-12-07）：apps/cli/src/tools/schema-portability.ts 从不存在，
+  // 之前这条一直以 exists:false 挂在清单里、却仍被报告读成"12 项独有"，属自吹读数。
+  // 跨协议 schema 可移植性真正落地的只有 MCP inputSchema → 内部 ToolParameter 的
+  // convertSchema（apps/cli/src/mcp-runtime.ts），不是 OpenAI/Anthropic/Gemini 互转那一层。
   { id: 'u-pool', name: '子代理池内收割 / 扇出合并计划', file: 'apps/cli/src/tools/subagent.ts' },
 ];
 
@@ -70,7 +83,11 @@ const PROBES = {
   'cc-permissions': /permission|allowlist|denyRule|allowRule/,
   'cc-mcp': /mcpServer|McpClient|mcp["']|stdio.*mcp/i,
   'cc-lsp': /languageServer|LspClient|textDocument\/definition/,
-  'cc-monitor': /monitorCommand|feedLines|tailFollow|streamLinesToModel/, 
+  // cc-monitor 补两条本仓锚点（2026-12-07）：能力同形但命名不同 —— 竞品叫 Monitor /
+  // BashOutput，本仓叫 run_command_background / bg_command_output（apps/ai-service/
+  // app/services/bg_commands.py）。判据衡量的是"后台命令 + 增量回喂"这个能力是否存在，
+  // 锚点就该按能力收，不能只认竞品那套命名。原四个关键词保留，兼容对竞品的直接检索。
+  'cc-monitor': /monitorCommand|feedLines|tailFollow|streamLinesToModel|run_command_background|bg_command_output/,
   'cc-worktree': /worktree/,
   'cc-skills': /skillDir|SkillManifest|loadSkill/,
   'cur-checkpoint': /snapshot-store|CheckpointStore|restoreSnapshot/, 
