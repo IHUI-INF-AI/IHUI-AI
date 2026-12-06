@@ -886,6 +886,39 @@ export default function RelayKeysPage() {
                 >
                   ⬇ 下载一键安装包（已含密钥，双击即装）
                 </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  className="shrink-0"
+                  onClick={() => {
+                    if (!created) return
+                    // 2026-12-06:macOS 对齐版——生成 .command,双击由 Terminal 执行,
+                    // 内部复用公网 .sh(自动装 Node/装 Codex/写配置/自检),密钥已写死。
+                    const credential = `${created.apiKey.key}.${created.secret}`
+                    const sh = [
+                      '#!/bin/bash',
+                      '# IHUI AI · macOS 一键接入 Codex（已含密钥；首次打开请右键 → 打开）',
+                      'set -e',
+                      `export IHUI_KEY="${credential}"`,
+                      'export IHUI_BASE="https://www.aizhs.top/v1"',
+                      'echo "正在安装，请稍候（约 1-2 分钟）..."',
+                      'curl -fsSL https://www.aizhs.top/downloads/ihui-codex-setup.sh | bash',
+                      'echo',
+                      'read -n 1 -s -r -p "按任意键关闭窗口..."',
+                    ]
+                    const blob = new Blob([sh.join('\n')], { type: 'text/x-shellscript' })
+                    const url = URL.createObjectURL(blob)
+                    const a = document.createElement('a')
+                    a.href = url
+                    a.download = 'IHUI-Codex-一键接入.command'
+                    document.body.appendChild(a)
+                    a.click()
+                    a.remove()
+                    setTimeout(() => URL.revokeObjectURL(url), 10000)
+                  }}
+                >
+                  🍎 下载 Mac 一键包（.command）
+                </Button>
                 <a
                   href="/downloads/ihui-codex-setup.cmd"
                   download

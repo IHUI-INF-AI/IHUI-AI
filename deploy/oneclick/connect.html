@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>3 步接入 Codex · IHUI AI 智汇AI</title>
+<meta name="description" content="不需要懂技术：创建密钥 → 下载双击安装包 → 输入 codex，全程 1 分钟。" />
+<style>
+  :root{--bg:#0b1020;--card:#121a2f;--line:#22304f;--text:#e8eefc;--muted:#93a4c8;--brand:#4f8cff;--ok:#22c55e}
+  *{box-sizing:border-box}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;background:radial-gradient(1200px 600px at 20% -10%,#1b2a52 0%,transparent 60%),var(--bg);color:var(--text);line-height:1.7}
+  .wrap{max-width:920px;margin:0 auto;padding:56px 20px 80px}
+  .tag{display:inline-block;font-size:13px;color:#bcd0ff;background:rgba(79,140,255,.14);border:1px solid rgba(79,140,255,.35);padding:4px 10px;border-radius:999px}
+  h1{font-size:40px;line-height:1.25;margin:18px 0 12px;letter-spacing:-.5px}
+  h1 em{font-style:normal;color:#7fb0ff}
+  .sub{color:var(--muted);font-size:17px;margin:0 0 28px}
+  .cta{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0 40px}
+  .btn{display:inline-flex;align-items:center;gap:8px;padding:13px 20px;border-radius:12px;font-weight:600;text-decoration:none;font-size:15px}
+  .btn.primary{background:linear-gradient(180deg,#5b96ff,#3f78e6);color:#fff;box-shadow:0 10px 30px rgba(79,140,255,.28)}
+  .btn.ghost{border:1px solid var(--line);color:var(--text);background:rgba(255,255,255,.02)}
+  .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:8px 0 34px}
+  @media(max-width:760px){.grid{grid-template-columns:1fr}h1{font-size:30px}}
+  .card{background:linear-gradient(180deg,rgba(255,255,255,.03),rgba(255,255,255,0));border:1px solid var(--line);border-radius:16px;padding:20px}
+  .n{width:34px;height:34px;border-radius:50%;display:flex;align-items:center;justify-content:center;background:rgba(79,140,255,.16);color:#8db6ff;font-weight:700;margin-bottom:12px}
+  .card h3{margin:0 0 6px;font-size:17px}
+  .card p{margin:0;color:var(--muted);font-size:14px}
+  .card code{background:#0c1428;border:1px solid var(--line);padding:1px 6px;border-radius:6px;color:#bcd0ff}
+  video{width:100%;border-radius:16px;border:1px solid var(--line);background:#000}
+  h2{font-size:22px;margin:40px 0 14px}
+  details{border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin-bottom:10px;background:rgba(255,255,255,.02)}
+  summary{cursor:pointer;font-weight:600}
+  details p{color:var(--muted);margin:10px 0 0;font-size:14px}
+  .foot{margin-top:48px;color:#6f81a6;font-size:13px;text-align:center}
+  .ok{color:var(--ok)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <span class="tag">IHUI AI · 智汇AI</span>
+  <h1>3 步接入 <em>Codex</em><br/>不用懂技术，1 分钟搞定</h1>
+  <p class="sub">创建密钥 → 下载双击安装包 → 输入 <code>codex</code>。全程自动，密钥已经帮你写好了。</p>
+
+  <div class="cta">
+    <a class="btn primary" href="https://www.aizhs.top/developer/relay/keys">① 去创建密钥（30 秒）</a>
+    <a class="btn ghost" href="./ihui-codex-setup.cmd" download>② 下载通用安装包</a>
+    <a class="btn ghost" href="https://www.aizhs.top/docs/manual/developer-access">查看完整文档</a>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div class="n">1</div>
+      <h3>创建密钥</h3>
+      <p>登录后打开「开发者接入 → 密钥管理」，点「新建」。创建成功的弹窗里点<strong>「下载一键安装包（已含密钥）」</strong>。</p>
+    </div>
+    <div class="card">
+      <div class="n">2</div>
+      <h3>双击安装</h3>
+      <p>找到刚下载的 <code>.cmd</code> 文件，双击。若提示「Windows 已保护你的电脑」，点「更多信息 → 仍要运行」。剩下全自动。</p>
+    </div>
+    <div class="card">
+      <div class="n">3</div>
+      <h3>开始使用</h3>
+      <p>安装完成后关掉窗口，重新打开 PowerShell，输入 <code>codex</code> 回车即可对话。</p>
+    </div>
+  </div>
+
+  <h2>60 秒看懂全流程</h2>
+  <video controls preload="metadata" src="./ihui-3step-demo.webm?v=2"></video>
+
+  <h2>常见问题</h2>
+  <details><summary>提示「余额不足 / 402」怎么办？</summary><p>密钥本身没问题，是账户余额为 0。到网站「钱包 / 充值」充值后立刻可用，无需重新安装。</p></details>
+  <details><summary>下载的 .cmd 被浏览器/杀毒拦了？</summary><p>这是 Windows 对未签名脚本的常规拦截。点「保留 / 更多信息 → 仍要运行」即可；也可以改用文档里的 PowerShell 一行命令。</p></details>
+  <details><summary>装完输入 codex 说找不到命令？</summary><p>关掉当前窗口，重新开一个 PowerShell 再试（新窗口才会加载最新的环境变量）。</p></details>
+  <details><summary>想换模型 / 换客户端？</summary><p>编辑 <code>%USERPROFILE%\.codex\config.toml</code> 第一行 <code>model = "模型名"</code>；Cursor、Cline 等 OpenAI 兼容客户端见<a href="https://www.aizhs.top/docs/manual/developer-access" style="color:#7fb0ff">文档 8.2+</a>。</p></details>
+
+  <div class="foot">© 2026 IHUI AI（智汇AI）· <a href="https://www.aizhs.top" style="color:#7fb0ff;text-decoration:none">aizhs.top</a></div>
+</div>
+</body>
+</html>

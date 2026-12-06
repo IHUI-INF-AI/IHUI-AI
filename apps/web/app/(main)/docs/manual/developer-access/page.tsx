@@ -5,6 +5,7 @@
 import type { Metadata } from 'next'
 import { Lightbulb, ShieldCheck, Terminal } from 'lucide-react'
 import { ManualNav, chapters } from '../_manual-nav'
+import { ClientConfigGenerator } from './client-config-generator'
 
 const SITE_URL = 'https://aizhs.top'
 
@@ -109,6 +110,10 @@ export default function ManualDeveloperAccessPage() {
                 三步接入演示页
               </a>
             </p>
+            <p className="text-label text-muted-foreground">
+              🍎 Mac 用户：创建弹窗里点「下载 Mac 一键包（.command）」，下载后
+              <b>右键 → 打开</b>即可自动安装（首次可能需在「系统设置 → 隐私与安全性」点「仍要打开」）。
+            </p>
             <div className="text-label font-medium">macOS / Linux（终端）</div>
             <pre className="overflow-x-auto rounded-md bg-muted p-3 text-label">
               <code>{SH_CMD}</code>
@@ -131,6 +136,8 @@ export default function ManualDeveloperAccessPage() {
             <b>和</b>
             <b>完整接入凭证</b>（<code className="rounded bg-muted px-1 text-label">ihui_xxx.sk_yyy</code>，创建 Key 时一次性展示）。
           </p>
+
+          <ClientConfigGenerator />
 
           <div className="space-y-2">
             <div className="text-label font-medium">Cursor（编辑器）</div>
