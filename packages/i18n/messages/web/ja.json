@@ -33145,5 +33145,19 @@
   },
   "settingsHub": {
     "title": "設定"
+  },
+  "memberSettings": {
+    "title": "環境設定",
+    "saving": "保存中…",
+    "notification": "通知",
+    "privacy": "プライバシー",
+    "hint": "スイッチは切り替えるとすぐ保存されます。保存ボタンはありません。",
+    "orderUpdates": "注文の更新",
+    "promotions": "キャンペーン",
+    "points": "ポイント変動",
+    "newsletter": "週次ダイジェスト",
+    "showProfile": "プロフィールを公開",
+    "showActivity": "アクティビティを公開",
+    "allowInvites": "招待を許可"
   }
 }

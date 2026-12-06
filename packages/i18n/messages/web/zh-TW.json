@@ -33145,5 +33145,19 @@
   },
   "settingsHub": {
     "title": "設定中心"
+  },
+  "memberSettings": {
+    "title": "偏好設定",
+    "saving": "儲存中…",
+    "notification": "通知提醒",
+    "privacy": "隱私",
+    "hint": "開關切換後立即生效並儲存,無需額外點擊儲存按鈕。",
+    "orderUpdates": "訂單動態",
+    "promotions": "優惠活動",
+    "points": "積分變動",
+    "newsletter": "每週簡報",
+    "showProfile": "公開我的主頁",
+    "showActivity": "公開我的動態",
+    "allowInvites": "允許他人邀請我"
   }
 }

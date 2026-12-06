@@ -5,195 +5,127 @@
 'use client'
 
 import * as React from 'react'
-import { useMutation } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Settings, Loader2, Bell, Shield, Save } from 'lucide-react'
-
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { apiOrThrow } from '@/lib/api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { Card, CardContent, Button, Label } from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
+import { useTheme } from '@/hooks/use-theme'
+import { MemberSettingsScreen, type MemberPrefs } from '@ihui/rn-app/pilot'
 
-import { cn } from '@/lib/utils'
-import { AiAlert } from '@/components/ai/ai-assist'
-
-interface NotificationPrefs {
-  orderUpdates: boolean
-  promotions: boolean
-  points: boolean
-  newsletter: boolean
-}
-
-interface PrivacyPrefs {
-  showProfile: boolean
-  showActivity: boolean
-  allowInvites: boolean
-}
-
-const DEFAULT_NOTIF: NotificationPrefs = {
+const NOTIF_DEFAULT: MemberPrefs = {
   orderUpdates: true,
   promotions: false,
   points: true,
   newsletter: false,
 }
-
-const DEFAULT_PRIVACY: PrivacyPrefs = {
+const PRIVACY_DEFAULT: MemberPrefs = {
   showProfile: true,
   showActivity: false,
   allowInvites: true,
 }
 
-const NOTIF_KEYS = ['orderUpdates', 'promotions', 'points', 'newsletter'] as const
-const PRIVACY_KEYS = ['showProfile', 'showActivity', 'allowInvites'] as const
+/** 偏好值在库里是字符串('1'/'true'),这里统一折成布尔 */
+const toBool = (v: unknown): boolean => v === true || v === '1' || v === 'true'
 
-/** i18n 静态映射表 — 用于消除 `t(\`notif.${var}\`)` / `t(\`privacy.${var}\`)` 动态拼接 */
-const NOTIF_KEY: Record<string, string> = {
-  orderUpdates: 'notif.orderUpdates',
-  promotions: 'notif.promotions',
-  points: 'notif.points',
-  newsletter: 'notif.newsletter',
-}
-const PRIVACY_KEY: Record<string, string> = {
-  showProfile: 'privacy.showProfile',
-  showActivity: 'privacy.showActivity',
-  allowInvites: 'privacy.allowInvites',
+function foldPrefs(
+  raw: Record<string, string | null> | undefined,
+  fallback: MemberPrefs,
+): MemberPrefs {
+  const out: MemberPrefs = { ...fallback }
+  for (const k of Object.keys(fallback)) {
+    if (raw && k in raw) out[k] = toBool(raw[k])
+  }
+  return out
 }
 
-function Toggle({ checked, onChange }: { checked: boolean; onChange: (v: boolean) => void }) {
-  return (
-    <button
-      type="button"
-      onClick={() => onChange(!checked)}
-      className={cn(
-        'relative h-5 w-9 rounded-md transition-colors',
-        checked ? 'bg-primary' : 'bg-muted',
-      )}
-    >
-      <span
-        className={cn(
-          'absolute top-0.5 h-4 w-4 rounded bg-background shadow transition-transform',
-          checked ? 'left-4' : 'left-0.5',
-        )}
-      />
-    </button>
-  )
-}
-
+/**
+ * 会员偏好设置承载器(通知 / 隐私两组开关)。
+ *
+ * 契约取后端权威腿(`apps/api/src/routes/user/settings-routes.ts`):
+ * GET `/api/settings/{notifications,privacy}` 回 `{ settings: Record<string, string|null> }`,
+ * PUT 同路径收**裸对象**并按单键 upsert。旧页读写的 `/api/member/settings` 与本形状
+ * 不符(开关读不到真值、保存也不落库),本页借此一并纠正。
+ *
+ * 屏是"切换即保存"模式(无保存按钮),saving 由 mutation 驱动。
+ */
 export default function MemberSettingsPage() {
-  const t = useTranslations('memberSettingsPage')
+  const router = useRouter()
+  const t = useTranslations()
+  const { resolvedTheme } = useTheme()
   const { allow } = useAuthGate()
-  const [notif, setNotif] = React.useState<NotificationPrefs>(DEFAULT_NOTIF)
-  const [privacy, setPrivacy] = React.useState<PrivacyPrefs>(DEFAULT_PRIVACY)
-  const [loaded, setLoaded] = React.useState(false)
+  const qc = useQueryClient()
 
-  React.useEffect(() => {
-    if (!allow) {
-      // 未登录不拉个人设置,但放行渲染(用默认值),避免整页永久停在 loading
-      setLoaded(true)
-      return
-    }
-    apiOrThrow<{ settings: { notifications?: NotificationPrefs; privacy?: PrivacyPrefs } }>(
-      '/api/member/settings',
-    )
-      .then((d) => {
-        if (d.settings?.notifications) setNotif({ ...DEFAULT_NOTIF, ...d.settings.notifications })
-        if (d.settings?.privacy) setPrivacy({ ...DEFAULT_PRIVACY, ...d.settings.privacy })
-      })
-      .catch(() => {})
-      .finally(() => setLoaded(true))
-  }, [allow])
-
-  const saveMut = useMutation({
-    mutationFn: () =>
-      apiOrThrow('/api/member/settings', {
-        method: 'PUT',
-        body: JSON.stringify({ notifications: notif, privacy }),
-      }),
+  const notifQ = useQuery({
+    queryKey: ['settings', 'notifications'],
+    queryFn: () =>
+      apiOrThrow<{ settings: Record<string, string | null> }>('/api/settings/notifications'),
+    enabled: allow,
+    retry: false,
+  })
+  const privacyQ = useQuery({
+    queryKey: ['settings', 'privacy'],
+    queryFn: () => apiOrThrow<{ settings: Record<string, string | null> }>('/api/settings/privacy'),
+    enabled: allow,
+    retry: false,
   })
 
-  if (!loaded) {
-    return (
-      <div className="px-4 flex items-center justify-center py-8 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
-      </div>
-    )
-  }
+  const [notifications, setNotifications] = React.useState<MemberPrefs>(NOTIF_DEFAULT)
+  const [privacy, setPrivacy] = React.useState<MemberPrefs>(PRIVACY_DEFAULT)
+
+  React.useEffect(() => {
+    if (notifQ.data) setNotifications(foldPrefs(notifQ.data.settings, NOTIF_DEFAULT))
+  }, [notifQ.data])
+  React.useEffect(() => {
+    if (privacyQ.data) setPrivacy(foldPrefs(privacyQ.data.settings, PRIVACY_DEFAULT))
+  }, [privacyQ.data])
+
+  const saveMut = useMutation({
+    mutationFn: (args: { group: 'notifications' | 'privacy'; key: string; value: boolean }) =>
+      apiOrThrow<{ success: boolean }>(`/api/settings/${args.group}`, {
+        method: 'PUT',
+        body: JSON.stringify({ [args.key]: args.value }),
+      }),
+    onSuccess: (_d, args) => {
+      void qc.invalidateQueries({ queryKey: ['settings', args.group] })
+    },
+    onError: (_e, args) => {
+      // 落败回滚本地开关,避免界面显示与库内相反
+      if (args.group === 'notifications') {
+        setNotifications((p) => ({ ...p, [args.key]: !args.value }))
+      } else {
+        setPrivacy((p) => ({ ...p, [args.key]: !args.value }))
+      }
+    },
+  })
+
+  const onToggle = React.useCallback(
+    (group: 'notifications' | 'privacy', key: string, value: boolean) => {
+      if (group === 'notifications') setNotifications((p) => ({ ...p, [key]: value }))
+      else setPrivacy((p) => ({ ...p, [key]: value }))
+      saveMut.mutate({ group, key, value })
+    },
+    [saveMut],
+  )
+
+  const err = notifQ.error ?? privacyQ.error
 
   return (
-    <div className="px-4 space-y-4">
-      <BackButton />
-      <div>
-        <h1 className="flex items-center gap-2 text-heading font-bold tracking-tight">
-          <Settings className="h-5 w-5 text-primary" />
-          {t('title')}
-        </h1>
-        <p className="mt-0.5 text-body text-muted-foreground">{t('description')}</p>
-      </div>
-
-      <Card>
-        <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-          <div className="flex items-center gap-2 pb-2 text-body font-semibold">
-            <Bell className="h-4 w-4" />
-            {t('notifTitle')}
-          </div>
-          {NOTIF_KEYS.map((key) => (
-            <div key={key} className="flex items-center justify-between gap-3">
-              <Label className="min-w-0 flex-1 truncate text-body font-normal text-muted-foreground">
-                {t(NOTIF_KEY[key] ?? 'notif.unknown')}
-              </Label>
-              <div className="shrink-0">
-                <Toggle checked={notif[key]} onChange={(v) => setNotif({ ...notif, [key]: v })} />
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardContent className="min-[640px]:p-3 space-y-3 p-3">
-          <div className="flex items-center gap-2 pb-2 text-body font-semibold">
-            <Shield className="h-4 w-4" />
-            {t('privacyTitle')}
-          </div>
-          {PRIVACY_KEYS.map((key) => (
-            <div key={key} className="flex items-center justify-between gap-3">
-              <Label className="min-w-0 flex-1 truncate text-body font-normal text-muted-foreground">
-                {t(PRIVACY_KEY[key] ?? 'privacy.unknown')}
-              </Label>
-              <div className="shrink-0">
-                <Toggle
-                  checked={privacy[key]}
-                  onChange={(v) => setPrivacy({ ...privacy, [key]: v })}
-                />
-              </div>
-            </div>
-          ))}
-        </CardContent>
-      </Card>
-
-      <div className="flex items-center gap-2">
-        <Button onClick={() => saveMut.mutate()} disabled={saveMut.isPending} size="sm">
-          {saveMut.isPending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Save className="h-4 w-4" />
-          )}
-          {t('saveBtn')}
-        </Button>
-        {saveMut.isSuccess && (
-          <span className="text-label text-emerald-600 dark:text-emerald-500">{t('saved')}</span>
-        )}
-      </div>
-
-      {saveMut.isError && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.member.settings.error' }}
-          variant="danger"
-          description={(saveMut.error as Error).message}
-        />
-      )}
-    </div>
+    <MemberSettingsScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      notifications={notifications}
+      privacy={privacy}
+      loading={allow && (notifQ.isLoading || privacyQ.isLoading)}
+      saving={saveMut.isPending}
+      error={err ? (err as Error).message : ''}
+      onToggle={onToggle}
+      onRetry={() => {
+        void notifQ.refetch()
+        void privacyQ.refetch()
+      }}
+      onBack={() => router.back()}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

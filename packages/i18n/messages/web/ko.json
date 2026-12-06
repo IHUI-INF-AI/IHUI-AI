@@ -33145,5 +33145,19 @@
   },
   "settingsHub": {
     "title": "설정"
+  },
+  "memberSettings": {
+    "title": "환경 설정",
+    "saving": "저장 중…",
+    "notification": "알림",
+    "privacy": "개인정보",
+    "hint": "스위치를 바꾸면 바로 저장됩니다. 저장 버튼이 없습니다.",
+    "orderUpdates": "주문 알림",
+    "promotions": "프로모션",
+    "points": "포인트 변동",
+    "newsletter": "주간 요약",
+    "showProfile": "프로필 공개",
+    "showActivity": "활동 공개",
+    "allowInvites": "초대 허용"
   }
 }

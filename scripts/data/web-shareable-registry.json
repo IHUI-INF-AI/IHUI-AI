@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 46,
-    "desktop-only": 61,
+    "adopted": 47,
+    "desktop-only": 60,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -371,8 +371,8 @@
     },
     {
       "route": "member/settings",
-      "verdict": "desktop-only",
-      "reason": "桌面设置形态"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 MemberSettingsScreen 渲染(切换即保存,无独立保存按钮),Web 承载器只做取数与提交。同时纠正契约:旧页读写 /api/member/settings 与后端形状不符(开关读不到真值、保存不落库),改用权威腿 GET/PUT /api/settings/{notifications,privacy},值按字符串折布尔。"
     },
     {
       "route": "memory",

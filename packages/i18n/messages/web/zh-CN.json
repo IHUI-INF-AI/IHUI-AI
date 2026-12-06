@@ -33145,5 +33145,19 @@
   },
   "settingsHub": {
     "title": "设置中心"
+  },
+  "memberSettings": {
+    "title": "偏好设置",
+    "saving": "保存中…",
+    "notification": "通知提醒",
+    "privacy": "隐私",
+    "hint": "开关切换后立即生效并保存,无需额外点击保存按钮。",
+    "orderUpdates": "订单动态",
+    "promotions": "优惠活动",
+    "points": "积分变动",
+    "newsletter": "每周简报",
+    "showProfile": "公开我的主页",
+    "showActivity": "公开我的动态",
+    "allowInvites": "允许他人邀请我"
   }
 }

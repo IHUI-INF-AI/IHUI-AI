@@ -259,6 +259,10 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十六批(2026-12-07):会员通知/隐私偏好 —— 切换即保存的开关组。
+export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
+export type { MemberPrefs, MemberSettingsScreenProps } from './features/member-settings/MemberSettingsScreen'
+
 // web 收编第三十五批(2026-12-07):工作台首页 —— 问候/公告/学习进度三段屏内渲染,
 // banner 会员卡与模块网格走 hero/modules 槽由端侧回填。
 export { HomeDashboardScreen } from './features/home-dashboard/HomeDashboardScreen'
