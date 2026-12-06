@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "web-richer": 31,
+    "web-richer": 30,
     "desktop-only": 59,
-    "adopted": 12,
+    "adopted": 13,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -276,7 +276,7 @@
     {
       "route": "help",
       "verdict": "web-richer",
-      "reason": "Web 有分类筛选+文章详情页跳转,HelpScreen 无分类槽位"
+      "reason": "桌面两栏:200px 分类侧栏含每类文章计数(1024px 以上),共享屏为手机单列手风琴。2026-12-06 复核仍不收编,避免把桌面分类导航降级成手机列表。"
     },
     {
       "route": "home",
@@ -350,8 +350,8 @@
     },
     {
       "route": "member/help",
-      "verdict": "web-richer",
-      "reason": "Web 有分类筛选+mailto 客服,HelpScreen 无这两个槽位"
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:HelpScreen 补 subtitle/showSummary/metaOf/footer 四槽后,摘要、分类·日期标签、mailto 客服、详情跳转全部可承载。"
     },
     {
       "route": "member/history",
