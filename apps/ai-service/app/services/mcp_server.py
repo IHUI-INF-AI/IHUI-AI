@@ -298,6 +298,39 @@ def _tool_result_token_estimate(obj: object) -> int:
     return total
 
 
+def _normalize_tool_envelope(result: Any, *, tool_name: str | None = None) -> Any:
+    """统一出参信封：保证模型拿到的最终结果一定带 `ok`。
+
+    为什么在出口做、而不是逐个 handler 补：177 个 handler 里有 74 个存在"某个
+    return 分支忘了写 ok"（`reports/tool-output-contracts.json` 的 drifting 档），
+    逐个改必然漂移、且新增 handler 会重新欠账。出口归一只有一处，覆盖面 100%。
+
+    判失败的口径与既有 handler 一致：显式 `error` / `errorCode` / `blocked=True`
+    任一成立即 ok=False；其余按成功。已是 dict 且自带 `ok` 的原样返回（不覆盖
+    handler 自己更精确的判断）。
+    """
+    if isinstance(result, dict):
+        if "ok" in result:
+            return result
+        failed = bool(
+            result.get("error")
+            or result.get("errorCode")
+            or result.get("blocked")
+            or result.get("failed") is True
+            or result.get("success") is False
+        )
+        merged: dict[str, Any] = {"ok": not failed}
+        if tool_name and "tool" not in result:
+            merged["tool"] = tool_name
+        merged.update(result)
+        return merged
+    # 非 dict（字符串/列表/None）包成信封，避免上游按 result.get("ok") 直接崩。
+    wrapped: dict[str, Any] = {"ok": True, "result": result}
+    if tool_name:
+        wrapped["tool"] = tool_name
+    return wrapped
+
+
 def _truncate_tool_output(
     result: dict[str, Any],
     *,
@@ -1989,6 +2022,98 @@ async def _tool_auto_rebuild_codebase(arguments: dict[str, Any]) -> dict[str, An
     }
 
 
+_MAX_WALK_ENTRIES = 200_000  # 检索遍历规模上限(条目),超限如实标记不完整
+_MAX_FILE_BYTES = 1_500_000  # 单文件扫描上限:超大产物扫全文会把检索拖进分钟级
+
+_WINDOWS_RESERVED_NAMES: frozenset[str] = frozenset(
+    {"CON", "PRN", "AUX", "NUL"}
+    | {f"COM{i}" for i in range(1, 10)}
+    | {f"LPT{i}" for i in range(1, 10)}
+)
+
+
+def _is_reserved_device_name(name: str) -> bool:
+    """Windows 保留设备名判定(含带扩展名形态,大小写不敏感)。
+
+    这类名字在 Win32 路径解析里永远指向设备而不是磁盘条目:一旦它真被创建成文件
+    (PowerShell 的 ``> NUL`` 就是创建文件而不是丢弃输出),``os.path.relpath`` 会把它
+    当成另一个卷(``\\\\.\\NUL``)抛 ``ValueError`` —— 一个垃圾条目足以带走整条检索腿。
+    遍历收集阶段必须先把它们挡掉。
+    """
+    return name.split(".", 1)[0].strip().upper() in _WINDOWS_RESERVED_NAMES
+
+
+def _safe_relpath(path: str, root: Any) -> str | None:
+    """relpath 的兜底:跨卷/设备名条目返回 None,绝不把整腿带走。"""
+    import os
+
+    try:
+        return os.path.relpath(path, root).replace("\\", "/")
+    except ValueError:
+        return None
+
+
+def _search_codebase_git_grep(
+    root: Any, query: str, max_results: int, code_exts: set[str]
+) -> tuple[list[dict[str, Any]], int] | None:
+    """git grep 快路径(2026-12-06)。不在 git 仓/失败/超时返回 None,由调用方回落 os.walk。
+
+    纯关键词检索不需要 Python 逐文件读:本仓 30 万条目、几千个候选文件,``os.walk``
+    加全文读一遍实测 75 秒,工具等于不可用;``git grep`` 在同样的树上 1 秒级完成,
+    且天然只碰 tracked 文件(``.gitignore`` 自动生效,不必再跑 check-ignore)。
+    """
+    if "\n" in query or "\r" in query:
+        return None
+    import subprocess
+
+    from .process_tree import CREATE_NO_WINDOW
+
+    try:
+        proc = subprocess.run(
+            [
+                "git", "-C", str(root), "grep", "-n", "-I", "-i", "--no-color",
+                "-F", "-e", query, "--", *[f"*{ext}" for ext in sorted(code_exts)],
+            ],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="replace",
+            timeout=25,
+            creationflags=CREATE_NO_WINDOW,
+        )
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    if proc.returncode not in (0, 1):
+        return None
+    if proc.returncode == 1:
+        # git grep 明确回答"没有命中" —— 这不是失败,不该回落成慢路径再搜一遍。
+        return [], 0
+    matches: list[dict[str, Any]] = []
+    count = 0
+    for line in (proc.stdout or "").splitlines():
+        # 从左切两刀:path 与行号在前,剩下全是内容。用 rsplit 会在
+        # 内容本身以冒号结尾时切错(实测 `...():` 这种行直接 parse-failed),
+        # 而从左切只依赖"路径里没有冒号"这一条(Windows 文件名禁冒号)。
+        try:
+            rel_path, lineno_s, content = line.split(":", 2)
+            lineno = int(lineno_s)
+        except ValueError:
+            continue
+        rel_posix = rel_path.replace("\\", "/")
+        matches.append({
+            "path": rel_posix,
+            "file": rel_posix.rsplit("/", 1)[-1],
+            "line": lineno,
+            "symbol_type": "reference",
+            "code": content.strip()[:200],
+            "preview": content.strip()[:500],
+        })
+        count += 1
+        if count >= max_results:
+            break
+    return matches, count
+
+
 def _git_check_ignore(root: Path, rels: list[str]) -> set[str]:
     """用这份仓库自己的 gitignore 丢掉路径。不是 git 仓或 git 失败则一条都不丢。"""
     if not rels:
@@ -2027,6 +2152,8 @@ def _search_codebase_keyword_sync(
     on_walk_error: Callable[[OSError], None] | None = None,
     on_unread_file: Callable[[], None] | None = None,
     should_skip: Callable[[str], bool] | None = None,
+    on_walk_truncate: Callable[[], None] | None = None,
+    on_skip_large: Callable[[], None] | None = None,
 ) -> tuple[list[dict[str, Any]], int]:
     """同步执行关键词腿:os.walk + 一次性 git check-ignore + 文件读取/符号匹配。
 
@@ -2061,19 +2188,46 @@ def _search_codebase_keyword_sync(
     _q_base = _q_norm.rsplit("/", 1)[-1]
     name_mode = bool(_q_base) and " " not in _q_base and len(_q_base) <= 120
 
+    # ⓪ git grep 快路径:纯关键词(无 glob / 无符号类型)走它,1 秒级;
+    # 返回 None 才说明这条路不可用(非 git 仓/超时/git 缺失),回落下面的 os.walk。
+    if not patterns and not symbol_type and root is not None:
+        fast = _search_codebase_git_grep(root, query, max_results, code_exts)
+        if fast is not None:
+            return fast
+
     # ① 一次 os.walk 收齐全部目录/文件相对路径(纯遍历,无子进程)
     snapshots: list[tuple[str, list[str], list[str]]] = []
     all_rels: list[str] = []
+    walk_entries = 0
+    walk_truncated = False
     for dirpath, dirnames, filenames in os.walk(root, onerror=on_walk_error):
-        dirnames[:] = [d for d in dirnames if d not in ignored_dirs]
-        file_rels = [
-            os.path.relpath(os.path.join(dirpath, fname), root).replace("\\", "/")
-            for fname in filenames
+        dirnames[:] = [
+            d for d in dirnames
+            if d not in ignored_dirs and not _is_reserved_device_name(d)
         ]
+        walk_entries += len(dirnames) + len(filenames)
+        if walk_entries > _MAX_WALK_ENTRIES:
+            walk_truncated = True
+            if on_walk_truncate is not None:
+                on_walk_truncate()
+            break
+        # 一条垃圾条目(设备名文件)不许把整条腿带走:逐条隔离,丢的那条不进快照。
+        kept: list[str] = []
+        file_rels: list[str] = []
+        for fname in filenames:
+            if _is_reserved_device_name(fname):
+                continue
+            rel = _safe_relpath(os.path.join(dirpath, fname), root)
+            if rel is None:
+                continue
+            kept.append(fname)
+            file_rels.append(rel)
+        filenames = kept
         snapshots.append((dirpath, filenames, file_rels))
         all_rels.extend(
-            os.path.relpath(os.path.join(dirpath, d), root).replace("\\", "/")
+            rel
             for d in dirnames
+            if (rel := _safe_relpath(os.path.join(dirpath, d), root)) is not None
         )
         all_rels.extend(file_rels)
 
@@ -2126,6 +2280,10 @@ def _search_codebase_keyword_sync(
                     })
                     count += 1
             try:
+                if os.path.getsize(fpath) > _MAX_FILE_BYTES:
+                    if on_skip_large is not None:
+                        on_skip_large()
+                    continue
                 with open(fpath, encoding="utf-8", errors="ignore") as f:
                     content = f.read()
             except FileNotFoundError:
@@ -2536,6 +2694,10 @@ async def _tool_search_codebase(arguments: dict[str, Any]) -> dict[str, Any]:
         "node_modules", ".git", "__pycache__", ".venv", "venv",
         "dist", "build", ".next", ".turbo", ".cache", "coverage",
         ".mypy_cache", ".pytest_cache", ".ruff_cache", ".tox", "env",
+        # 2026-12-06:运行时垃圾目录。本仓 .ihui-agent/tmp 下挂着成批 Chrome profile
+        # (anti-profiles/scan-profiles),单目录几十万小文件;不改这里,一次全仓检索
+        # 实测要 153 秒,工具等于不可用。这些目录里没有源码,跳过不影响检索完整性。
+        ".ihui-agent", ".tmp", ".DevEnv", "anti-profiles", "scan-profiles",
     }
     # 符号定义模式(按语言)
     # 匹配 def/class/func/function/interface/type 等关键字后跟符号名
@@ -2825,6 +2987,16 @@ async def _tool_search_codebase(arguments: dict[str, Any]) -> dict[str, Any]:
                 unread_files += 1
 
             denied_files = 0
+            walk_truncated = False
+            skipped_large = 0
+
+            def _on_walk_truncate() -> None:
+                nonlocal walk_truncated
+                walk_truncated = True
+
+            def _on_skip_large() -> None:
+                nonlocal skipped_large
+                skipped_large += 1
 
             def _should_skip_keyword_file(abs_path: str) -> bool:
                 nonlocal denied_files
@@ -2838,14 +3010,27 @@ async def _tool_search_codebase(arguments: dict[str, Any]) -> dict[str, Any]:
                 root, query, pattern, max_results, symbol_type,
                 _CODE_EXTS, _IGNORED_DIRS, _SYMBOL_PATTERNS,
                 _on_walk_error, _on_unread_file, _should_skip_keyword_file,
+                _on_walk_truncate, _on_skip_large,
             )
             _note_access_denied(denied_files)
             note = None
+            notes: list[str] = []
             if unread_dirs or unread_files:
-                note = (
+                notes.append(
                     f"有 {unread_dirs} 个目录、{unread_files} 个文件读不到,"
                     "不能把检索说成完整"
                 )
+            if walk_truncated:
+                notes.append(
+                    f"遍历条目超过 {_MAX_WALK_ENTRIES} 上限已中止,"
+                    "结果只覆盖已遍历部分,不能把检索说成完整"
+                )
+            if skipped_large:
+                notes.append(
+                    f"另有 {skipped_large} 个超过 {_MAX_FILE_BYTES} 字节的大文件未扫描"
+                )
+            if notes:
+                note = ";".join(notes)
             if not matches and note:
                 return {
                     "status": "unjudged",
@@ -5915,6 +6100,11 @@ async def _tool_search_web(arguments: dict[str, Any]) -> dict[str, Any]:
         }
 
     except Exception as e:
+        # 2026-12-06 修：连接类异常 str(e) 为空串，"搜索失败: " 什么都看不出。
+        # 本工具后端是 DuckDuckGo Lite（境外站点），offshore=True。
+        from .error_detail import describe_exc
+
+        detail, suffix, hint = describe_exc(e, offshore=True)
         return {
             "tool": "search_web",
             "ok": False,
@@ -5924,8 +6114,9 @@ async def _tool_search_web(arguments: dict[str, Any]) -> dict[str, Any]:
             "results": [],
             "total": 0,
             "truncated": False,
-            "message": f"搜索失败: {e}",
-            "error": str(e),
+            "message": f"搜索失败: {detail}{hint}",
+            "error": detail,
+            "errorCode": f"WEB_SEARCH_{suffix}",
         }
 
 
@@ -7017,15 +7208,20 @@ async def _tool_file_search(arguments: dict[str, Any]) -> dict[str, Any]:
             **({"cursorignore_denied": access_denied_files} if access_denied_files else {}),
         }
     except Exception as e:
+        # 本地文件检索：同一处吞错修法，但 offshore=False（不涉及境外后端点）。
+        from .error_detail import describe_exc
+
+        detail, suffix, hint = describe_exc(e)
         return {
             "tool": "file_search",
             "query": query,
             "path": path,
             "pattern": pattern,
             "matches": [],
-            "message": f"搜索失败: {e}",
+            "message": f"搜索失败: {detail}{hint}",
             "ok": False,
-            "error": str(e),
+            "error": detail,
+            "errorCode": f"FILE_SEARCH_{suffix}",
         }
 
 
@@ -7585,7 +7781,7 @@ async def _computer_local_fallback(
     from . import local_computer as lc
 
     tool_name = f"computer_{action}"
-    if not lc.is_available():
+    if not lc.is_action_available(action):
         return {
             "tool": tool_name,
             "ok": False,
@@ -8328,6 +8524,11 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
     full_page = bool(arguments.get("full_page", False))
     wait_until = str(arguments.get("wait_until", "load"))
     timeout = int(arguments.get("timeout", 15000))
+    # 2026-12-06 修：`save_path` 可选落盘。此前本工具只回 base64 长度与元数据，
+    # 模型拿不到任何可读文件，`read_image` 无从读起 —— `task-media-url-shot-read`
+    # 里模型答得没错（"工具没落盘所以我读不了"），但链路是断的：截图产出进不了下游。
+    # 不传 `save_path` 时行为与历史完全一致（前端 WorkPanel 走 HTTP 端点取图）。
+    save_path = str(arguments.get("save_path") or "").strip()
 
     try:
         from .screenshot_service import take_screenshot
@@ -8340,7 +8541,7 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
             wait_until=wait_until,
             timeout=timeout,
         )
-        return {
+        payload: dict[str, Any] = {
             "tool": "screenshot_url",
             "ok": True,
             "url": result["url"],
@@ -8350,6 +8551,25 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
             "captured_at": result["captured_at"],
             # 注意:不直接返回 base64(可能很大),客户端调 HTTP 端点获取
         }
+        if save_path:
+            allowed, resolved_or_reason = _validate_write_path_in_workspace(save_path)
+            if not allowed:
+                return {
+                    "tool": "screenshot_url",
+                    "ok": False,
+                    "url": url,
+                    "error": f"save_path 不允许写入: {resolved_or_reason}",
+                    "errorCode": "PATH_DENIED",
+                }
+            import base64
+
+            raw = base64.b64decode(result["screenshot"])
+            with open(resolved_or_reason, "wb") as handle:
+                handle.write(raw)
+            payload["file_path"] = str(resolved_or_reason)
+            payload["bytes"] = len(raw)
+            payload["message"] = f"截图已保存到 {resolved_or_reason}（{len(raw)} 字节），可直接用 read_image 读取"
+        return payload
     except Exception as e:
         err_type = type(e).__name__
         return {
@@ -8359,7 +8579,6 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
             "errorCode": "SCREENSHOT_FAILED",
             "message": f"截图失败: {err_type}",
         }
-
 
 # ===== D11 浏览器自检截图(2026-09)=====
 async def _tool_browser_selfcheck_screenshot(arguments: dict[str, Any]) -> dict[str, Any]:
@@ -10184,11 +10403,14 @@ async def _tool_dispatch_subagent(
             session_id=_bg_session,
         )
         if not _seed.get("ok"):
+            # 显式写死失败原因，不用 `**_seed` 展开：seed 失败时只有 error/errorCode
+            # 两个键，展开让静态契约审计看不见字段（2026-12-06 修）。
             return {
                 "tool": "orchestrate_agents",
                 "ok": False,
                 "mode": "background",
-                **{k: v for k, v in _seed.items() if k != "ok"},
+                "error": str(_seed.get("error") or "后台任务上下文播种失败"),
+                "errorCode": str(_seed.get("errorCode") or "CONTEXT_SEED_FAILED"),
             }
         _effective_task = str(_seed.get("prefix") or "") + resident_prefix + task
 
@@ -15365,7 +15587,24 @@ async def _tool_ask_user_question(arguments: dict[str, Any]) -> dict[str, Any]:
 # 模型可见面的同义工具合并(B05,2026-12-06):`web_search` 与 `search_web` 是同一实现的
 # 两个名字,模型面同时出现会让选择在两者之间摇摆。这里只从**清单面**隐藏旧名,
 # dispatch 层仍按 `_TOOLS` 查找,老调用不破坏。
-_MODEL_HIDDEN_TOOL_ALIASES: Final[frozenset[str]] = frozenset({"web_search"})
+#
+# 2026-12-06 二轮:终端一族收敛到宽工具 `terminal`(action=open/send/read/signal/close/list)。
+# 六枚细粒度工具的入参是宽工具 action 参数的子集(逐项核对过:open=command/cwd/env、
+# send=terminal_id/input/enter、read=terminal_id/since_seq/wait_s/max_chars、
+# signal=terminal_id/signal、close=terminal_id、list 零参),能力零损失。
+# 隐藏前 selection 200 条里 auto 域 60.7%(17/28),四条失误全是"选了 `terminal` 而不是
+# `terminal_open/send/signal/close`"——不是模型选错,是同一件事有两个入口。
+_MODEL_HIDDEN_TOOL_ALIASES: Final[frozenset[str]] = frozenset(
+    {
+        "web_search",
+        "terminal_open",
+        "terminal_send",
+        "terminal_read",
+        "terminal_signal",
+        "terminal_close",
+        "terminal_list",
+    }
+)
 
 # 模型面描述首行上限(B04,2026-12-06)。与 `routers.agents._TOOL_DEFERRAL_DESC_LIMIT`
 # 同为 120：deferral 视图只取首行，首行超限就会被硬截断成半句话（审计里 99 枚中招）。
@@ -16796,9 +17035,11 @@ _TOOLS: list[MCPTool] = [
     MCPTool(
         name="screenshot_url",
         description=(
-            "对指定 URL 截图(Playwright headless Chromium),返回 base64 PNG。"
-            "适用于:目标站点禁止 iframe 嵌入时,后端截图供前端展示。"
-            "注意:本工具返回截图元数据(不含 base64 全文),如需获取 base64 数据请调 HTTP 端点 /api/screenshot/take。"
+            "对指定 URL 截图(Playwright headless Chromium),返回截图元数据。"
+            "适用于:目标站点禁止 iframe 嵌入时,后端截图供前端展示;"
+            "需要把截图交给下游(读图/看图)时传 save_path,截图落盘并回 file_path,"
+            "之后可用 read_image 或 vision_analyze 读取。"
+            "不传 save_path 时只回元数据,base64 全文仍走 HTTP 端点 /api/screenshot/take。"
         ),
         input_schema={
             "type": "object",
@@ -16814,6 +17055,14 @@ _TOOLS: list[MCPTool] = [
                     "default": "load",
                 },
                 "timeout": {"type": "integer", "description": "超时 ms(默认 15000)", "default": 15000},
+                "save_path": {
+                    "type": "string",
+                    "description": (
+                        "可选。把截图 PNG 落盘的绝对路径(必须在工作区白名单内)。"
+                        "给了就回 file_path 与 bytes,可直接交给 read_image / vision_analyze;"
+                        "不给则只回元数据。"
+                    ),
+                },
             },
             "required": ["url"],
         },
@@ -20069,6 +20318,48 @@ def _close_input_schemas(tools: list[MCPTool]) -> list[MCPTool]:
     return closed
 
 
+def _apply_auto_output_schemas(tools: list[MCPTool]) -> list[MCPTool]:
+    """给 stable 档工具回填 outputSchema（B02 扩展）。
+
+    数据表 `tool_output_schemas.py` 由静态审计生成：只有"每个返回分支都带 ok、
+    ok=False 都带原因、无未知返回"的工具才在册，required 取分支键集交集。
+    已有 output_schema 的工具（核心五枚）不动；_CORE_OUTPUT_SCHEMAS 在 deferral
+    重建分支里仍优先生效。
+
+    核心工具额外把返回键写进描述尾部：MCP 协议的 outputSchema 客户端能读，但走
+    OpenAI 风格 tools 参数的模型看不见，只躺在协议里等于没给模型。
+    """
+    from .tool_output_schemas import AUTO_OUTPUT_SCHEMAS
+    from .tool_search import DEFAULT_CORE_TOOLS
+
+    filled: list[MCPTool] = []
+    for tool in tools:
+        schema = tool.output_schema or AUTO_OUTPUT_SCHEMAS.get(tool.name)
+        description = tool.description
+        if (
+            tool.name in DEFAULT_CORE_TOOLS
+            and schema
+            and tool.name not in _MODEL_HIDDEN_TOOL_ALIASES
+            and "返回键：" not in (description or "")
+        ):
+            keys = ", ".join(schema.get("required") or [])
+            if keys:
+                description = f"{description}\n返回键：{keys}"
+        if schema is tool.output_schema and description == tool.description:
+            filled.append(tool)
+            continue
+        filled.append(
+            MCPTool(
+                name=tool.name,
+                description=description,
+                input_schema=tool.input_schema,
+                input_examples=tool.input_examples,
+                output_schema=dict(schema) if schema else None,
+            )
+        )
+    return filled
+
+
 # ---------------------------------------------------------------------------
 # 工具定义 deferral(瘦身)数据层(2026-09-02 立)
 # ---------------------------------------------------------------------------
@@ -21290,7 +21581,13 @@ class MCPServer:
             except Exception:  # noqa: BLE001
                 logger.warning("[mcp] 媒体任务落库异常(忽略): tool=%s", name)
             # 0-2 出口统一输出护栏:token 上限截断(保持结构与控制字段完整)
-            return _truncate_tool_output(result, tool_name=name, session_id=session_id)
+            # 先归一信封再截断：截断是按 dict 结构走的，非 dict 结果归一成 dict 后
+            # 才能享受同一套预算与续读凭据。
+            return _truncate_tool_output(
+                _normalize_tool_envelope(result, tool_name=name),
+                tool_name=name,
+                session_id=session_id,
+            )
         except TimeoutError:
             logger.warning(
                 "[mcp] 工具执行超时: tool=%s timeout=%ss", name, MCP_GLOBAL_TIMEOUT
@@ -21413,6 +21710,8 @@ mcp_server = MCPServer()
 # B01:参数契约收口放在实例化之前。_TOOLS 是清单面/反查面/服务端校验的同一份真相,
 # 收口后三面自动同尺;放到实例之后会让重载路径拿回未收口的旧对象。
 _TOOLS = _close_input_schemas(_TOOLS)
+# B02 扩展:stable 档工具的 outputSchema 回填,同样必须在 deferral 注册表灌入之前。
+_TOOLS = _apply_auto_output_schemas(_TOOLS)
 
 # 模块加载末段:把全部内置工具(含本文件新增的 get_tool_schema)的完整 schema 灌入
 # deferral 注册表。外部工具在 register_external_tool 时各自增量写入,二者共同覆盖两来源。

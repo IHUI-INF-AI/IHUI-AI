@@ -151,6 +151,30 @@ export type { ExamItem, ExamScreenProps, ExamStatus } from './features/exam/Exam
 // 后端没有 title 字段,标题由承载器退回 paperId 前 8 位。
 export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
 export type { ExamHistoryItem, ExamHistoryScreenProps } from './features/exam-history/ExamHistoryScreen'
+// web 收编第二十二批(2026-12-06):我的反馈页 — 列表段 + 提交段两屏拼一页。补 titleText / hideHeader /
+// topSlot 三槽(承载器自画 tab 条插页头下方)、列表的 labels / replyLabel / emptyText / title / reply 字段、
+// 提交段的 showTitleField + 标题词条(payload 带 title);此类 web 工单字段移动端简版表单不启用。
+export { FeedbackHistoryScreen } from './features/feedback/FeedbackHistoryScreen'
+export { FeedbackScreen } from './features/feedback/FeedbackScreen'
+export type {
+  FeedbackHistoryItem,
+  FeedbackHistoryScreenProps,
+  FeedbackScreenProps,
+  FeedbackSubmitPayload,
+  FeedbackStatus,
+  FeedbackType,
+} from '@ihui/types'
+// web 收编第二十一批(2026-12-06):AI 生涯指导 —— 问卷/结果/导出一体,补 titleText / subtitleText /
+// submitLabel / resultTitle / exportLabel 五槽(原屏页头与按钮写死中文)与 submitDisabled(必填未齐置灰,
+// 对齐 web 原页 canSubmit);AiCareerFormData 并入 web 独有的 target 字段。
+export { AiCareerScreen } from './features/ai-career/AiCareerScreen'
+export type {
+  AiCareerFieldKey,
+  AiCareerFormData,
+  AiCareerQuestion,
+  AiCareerReportFormat,
+  AiCareerScreenProps,
+} from '@ihui/types'
 // web 收编第二十批(2026-12-06):知识库列表 / 搜索结果两页共用一屏 —— 补 titleText /
 // subtitleText / emptyText 三槽承载 Web 独立标题、副标题/结果摘要与「请输入关键词」空态;
 // 形态从桌面左侧分类栏 + 底部分页统一为横滑 chips + 上拉加载(三端一份渲染)。
@@ -172,4 +196,77 @@ export type {
   ModelRecordScreenProps,
   ModelRecordStats,
 } from '@ihui/types'
+// web 收编第二十三批(2026-12-06):学生中心三页(我的资源 / 我的评论 / 我的课程)—— 三屏与 RN 同一份渲染,
+// props 全注入式(items / page / totalPages / onPageChange / onDelete / onRefresh);词条走根翻译器
+// (屏内用 myResourcesPage.* / myCommentsPage.* / myLessonsPage.* / studentPage.*,web 词包已同键补齐)。
+export { MyResourcesScreen } from './features/student/MyResourcesScreen'
+export { MyCommentsScreen } from './features/student/MyCommentsScreen'
+export { MyLessonsScreen } from './features/student/MyLessonsScreen'
+export type { MyResourceItem, MyResourcesScreenProps } from './features/student/MyResourcesScreen'
+export type { MyCommentItem, MyCommentsScreenProps } from './features/student/MyCommentsScreen'
+export type { MyLessonItem, MyLessonsScreenProps } from './features/student/MyLessonsScreen'
+
+// web 收编第二十四批(2026-12-06):直播讲师列表 —— 屏按 web `/lecturers` 同口径实现(前端拼串搜索、
+// 讲师卡、空态/错误态),props 零新增;词条走根翻译器(lecturer.* 与 common.*,web 词包同名键齐备)。
+export { LiveLecturerListScreen } from './features/lecturer/LecturerListScreen'
+export type { LiveLecturerListItem, LiveLecturerListScreenProps } from '@ihui/types'
+
+// web 收编第二十五批(2026-12-06):四个「屏已在、页未收编」的存量屏 —— 直播讲师详情 /
+// 资讯分类 / 知识库条目阅读 / AI 世界收藏。前三个屏注释本就写明「承载 web 对应对口页」,
+// 但 Web 侧一直没接;知识库详情同时修一个真相 bug(后端只回 `{item}`,旧页按 `{article}` 读)。
+export { LecturerProfileScreen } from './features/lecturer/LecturerProfileScreen'
+export { NewsCategoryScreen } from './features/news/NewsCategoryScreen'
+export { KnowledgeEntryReadingScreen } from './features/knowledge-base/KnowledgeEntryReadingScreen'
+export { AiWorldCollectionScreen } from './features/ai-world/AiWorldCollectionScreen'
+export type {
+  LecturerProfileScreenProps,
+  LiveLecturerChannelItem,
+  NewsCategoryArticle,
+  NewsCategoryScreenProps,
+  KnowledgeEntryArticle,
+  KnowledgeEntryNavItem,
+  KnowledgeEntryReadingScreenProps,
+} from '@ihui/types'
+export type {
+  AiWorldCollectionRow,
+  AiWorldCollectionScreenProps,
+} from './features/ai-world/AiWorldCollectionScreen'
+
+// web 收编第二十六批(2026-12-06):邀请奖励 —— 屏要预格式化行视图(rewardText/expiresText/
+// registeredText),由 web 承载器按原页同一套 Intl 参数拼好;词块 invitationsPage 已补进 web 词包。
+export { InvitationsScreen } from './features/community/InvitationsScreen'
+export type {
+  InvitationStatus,
+  InvitationRowView,
+  InviteeRowView,
+  InvitationsScreenProps,
+} from './features/community/InvitationsScreen'
+
+// web 收编第二十七批(2026-12-06):AI 世界条目编辑 —— 屏表单是 {name,description,categoryId,coverImage},
+// 不提供 web 原页的 config 框(后端 zod 无此字段,提交即被 strip,填了也不生效)。
+export { AiWorldEditScreen } from './features/ai-world/AiWorldEditScreen'
+export type {
+  AiWorldEditFormState,
+  AiWorldEditCategoryOption,
+  AiWorldEditScreenProps,
+} from './features/ai-world/AiWorldEditScreen'
+
+// web 收编第二十八批(2026-12-06):课程作业 —— 同时修真相 bug:后端 submit 的 zod 要求
+// {url: 1..3000},旧 web 页裸发空 POST 恒 400;收编后作答链接是显式输入,提交带 {url}。
+export { CourseHomeworkScreen } from './features/learn-homework/CourseHomeworkScreen'
+export type {
+  CourseHomeworkItem,
+  CourseHomeworkScreenProps,
+} from './features/learn-homework/CourseHomeworkScreen'
+
+// web 收编第二十九批(2026-12-06):成绩趋势 / 薄弱环节 —— 同时修三个假字段:
+// 后端回 `{ weaknesses }`(旧页读 weakness 单数 ⇒ radar 恒空)、无 percentage(⇒ NaN)、
+// 无 isWeak(⇒ 薄弱徽章恒不亮);归一逻辑在 web 承载器,屏按契约形状直取。
+export { EduGradeTrendScreen } from './features/edu-grade-trend/EduGradeTrendScreen'
+export type {
+  EduGradeTrendEntry,
+  EduGradeWeaknessItem,
+  EduGradeTrendScreenProps,
+} from '@ihui/types'
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

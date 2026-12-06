@@ -4,17 +4,15 @@
 
 'use client'
 
-import * as React from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import { useQuery, useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ArrowLeft, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Input, Label } from '@ihui/ui-react'
-
-import { AiAlert } from '@/components/ai/ai-assist'
+import { useTheme } from '@/hooks/use-theme'
+import { AiWorldEditScreen } from '@ihui/rn-app/pilot'
 
 interface AiWorldItem {
   id: string
@@ -22,57 +20,62 @@ interface AiWorldItem {
   title: string
   content: string | null
   coverImage: string | null
-  config?: string | null
 }
-
 interface Category {
   id: string
   name: string
 }
-
 interface CategoriesData {
   list: Category[]
 }
 
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
+
+/**
+ * AI 世界条目编辑承载器:取数 + 水合 + 提交,渲染体走共享屏 AiWorldEditScreen。
+ *
+ * Web 原页的 config 输入框不保留:后端 PUT 的 zod 里没有 config 字段,提交即被静默 strip
+ * ⇒ 那个框填了也不生效(骗人的输入),共享屏同口径不提供(见屏头注)。
+ * 词条走根翻译器(屏内用 aiWorldEditPage.*)。
+ */
 export default function AiWorldEditPage() {
-  const t = useTranslations('aiWorldEditPage')
+  const t = useTranslations()
   const params = useParams<{ id: string }>()
   const router = useRouter()
+  const { resolvedTheme } = useTheme()
 
-  const { data: world, isLoading } = useQuery({
+  const worldQ = useQuery({
     queryKey: ['ai-world', 'detail', params.id],
-    queryFn: () =>
-      apiOrThrow<{ world: AiWorldItem }>(`/api/ai-world/${params.id}`).then((d) => d.world),
-    enabled: !!params.id,
+    queryFn: () => apiOrThrow<{ world: AiWorldItem }>(`/api/ai-world/${params.id}`).then((d) => d.world),
+    enabled: Boolean(params.id),
   })
 
-  const { data: catData } = useQuery({
+  const catsQ = useQuery({
     queryKey: ['ai-world', 'categories'],
     queryFn: () => apiOrThrow<CategoriesData>('/api/ai-world/categories'),
   })
 
-  const [form, setForm] = React.useState({
+  const [form, setForm] = useState({
     name: '',
     description: '',
     categoryId: '',
     coverImage: '',
-    config: '',
   })
-  const [err, setErr] = React.useState<string | null>(null)
-  const [hydrated, setHydrated] = React.useState(false)
+  const [err, setErr] = useState('')
+  const [hydrated, setHydrated] = useState(false)
 
-  React.useEffect(() => {
-    if (world && !hydrated) {
+  useEffect(() => {
+    if (worldQ.data && !hydrated) {
+      const w = worldQ.data
       setForm({
-        name: world.title ?? '',
-        description: world.content ?? '',
-        categoryId: world.categoryId ?? '',
-        coverImage: world.coverImage ?? '',
-        config: world.config ?? '',
+        name: w.title ?? '',
+        description: w.content ?? '',
+        categoryId: w.categoryId ?? '',
+        coverImage: w.coverImage ?? '',
       })
       setHydrated(true)
     }
-  }, [world, hydrated])
+  }, [worldQ.data, hydrated])
 
   const updateMut = useMutation({
     mutationFn: () => {
@@ -81,7 +84,6 @@ export default function AiWorldEditPage() {
         content: form.description.trim() || undefined,
         categoryId: form.categoryId || undefined,
         coverImage: form.coverImage.trim() || undefined,
-        config: form.config.trim() || undefined,
       }
       return apiOrThrow<unknown>(`/api/ai-world/${params.id}`, {
         method: 'PUT',
@@ -89,144 +91,47 @@ export default function AiWorldEditPage() {
       })
     },
     onSuccess: () => {
-      toast.success(t('toastUpdated'))
+      toast.success(t('aiWorldEditPage.toastUpdated'))
       router.push(`/ai-world/${params.id}`)
     },
     onError: (e: Error) => setErr(e.message),
   })
 
-  function update<K extends keyof typeof form>(key: K, value: string) {
-    setForm((f) => ({ ...f, [key]: value }))
-  }
+  const onChange = useCallback((patch: Partial<typeof form>) => {
+    setForm((f) => ({ ...f, ...patch }))
+  }, [])
 
-  function submit(e: React.FormEvent) {
-    e.preventDefault()
-    setErr(null)
+  const onSubmit = useCallback(() => {
+    setErr('')
     if (!form.name.trim()) {
-      setErr(t('errNameRequired'))
+      setErr(t('aiWorldEditPage.errNameRequired'))
       return
     }
     updateMut.mutate()
-  }
+  }, [form.name, t, updateMut])
 
-  const categories = catData?.list ?? []
-  const inputClass =
-    'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm transition-colors placeholder:text-muted-foreground focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
-
-  if (isLoading) {
-    return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
-      </div>
-    )
-  }
+  const onBack = useCallback(() => router.back(), [router])
+  const onRetry = useCallback(() => void worldQ.refetch(), [worldQ])
+  const onRetryCategories = useCallback(() => void catsQ.refetch(), [catsQ])
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-2xl space-y-4">
-      <Button variant="ghost" size="sm" onClick={() => router.push(`/ai-world/${params.id}`)}>
-        <ArrowLeft className="h-4 w-4" />
-        {t('back')}
-      </Button>
-
-      <div>
-        <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
-      </div>
-
-      <form onSubmit={submit} className="space-y-4">
-        <Card>
-          <CardContent className="min-[640px]:p-3 space-y-4 p-3">
-            <div className="space-y-2">
-              <Label htmlFor="aw-name">
-                {t('nameLabel')} <span className="text-destructive">*</span>
-              </Label>
-              <Input
-                id="aw-name"
-                value={form.name}
-                onChange={(e) => update('name', e.target.value)}
-                placeholder={t('namePlaceholder')}
-                maxLength={100}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="aw-desc">{t('descLabel')}</Label>
-              <textarea
-                id="aw-desc"
-                value={form.description}
-                onChange={(e) => update('description', e.target.value)}
-                placeholder={t('descPlaceholder')}
-                rows={4}
-                className={inputClass}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="aw-cat">{t('categoryLabel')}</Label>
-              <select
-                id="aw-cat"
-                value={form.categoryId}
-                onChange={(e) => update('categoryId', e.target.value)}
-                className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-body shadow-elevation-sm transition-colors focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus"
-              >
-                <option value="">{t('noCategory')}</option>
-                {categories.map((c: Category) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name}
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="aw-cover">{t('coverLabel')}</Label>
-              <Input
-                id="aw-cover"
-                value={form.coverImage}
-                onChange={(e) => update('coverImage', e.target.value)}
-                placeholder={t('coverPlaceholder')}
-              />
-            </div>
-
-            <div className="space-y-2">
-              <Label htmlFor="aw-config">{t('configLabel')}</Label>
-              <textarea
-                id="aw-config"
-                value={form.config}
-                onChange={(e) => update('config', e.target.value)}
-                placeholder={t('configPlaceholder')}
-                rows={3}
-                className={`${inputClass} font-mono`}
-              />
-            </div>
-          </CardContent>
-        </Card>
-
-        {err && (
-          <AiAlert
-            ctx={{ channel: 'list', errorCode: 'page.edit.[id].error' }}
-            variant="danger"
-            description={err}
-          />
-        )}
-
-        <div className="flex justify-end gap-2">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={() => router.push(`/ai-world/${params.id}`)}
-            disabled={updateMut.isPending}
-          >
-            {t('cancel')}
-          </Button>
-          <Button type="submit" disabled={updateMut.isPending}>
-            {updateMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-            {updateMut.isPending ? t('submitting') : t('save')}
-          </Button>
-        </div>
-      </form>
-    </div>
+    <AiWorldEditScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      onBack={onBack}
+      loading={worldQ.isLoading}
+      error={worldQ.error && !worldQ.data ? messageOf(worldQ.error) : ''}
+      onRetry={onRetry}
+      form={form}
+      onChange={onChange}
+      formError={err}
+      categories={catsQ.data?.list ?? []}
+      categoriesLoading={catsQ.isLoading}
+      categoriesError={catsQ.error ? messageOf(catsQ.error) : ''}
+      onRetryCategories={onRetryCategories}
+      saving={updateMut.isPending}
+      onSubmit={onSubmit}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

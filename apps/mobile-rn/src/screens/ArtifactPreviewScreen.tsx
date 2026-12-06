@@ -7,7 +7,7 @@ import { ActivityIndicator, StyleSheet, Text, View } from 'react-native'
 import { WebView } from 'react-native-webview'
 import { useNavigation, useRoute } from '@react-navigation/native'
 import { getArtifactDownload } from '@ihui/api-client'
-import { BackChevron, GlassHeader } from '@ihui/rn-app'
+import { GlassPage } from '@ihui/rn-app'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
@@ -49,15 +49,13 @@ export function ArtifactPreviewScreen() {
   }, [load])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader colorScheme={resolvedTheme}>
-        <BackChevron
-          onPress={() => navigation.goBack()}
-          label={t('common.back')}
-          colorScheme={resolvedTheme}
-        />
-        <Text numberOfLines={1}>{name}</Text>
-      </GlassHeader>
+    <GlassPage
+      style={styles.container}
+      title={name}
+      onBack={() => navigation.goBack()}
+      backLabel={t('common.back')}
+      colorScheme={resolvedTheme}
+    >
       {error ? (
         <View style={styles.center}>
           <Text style={[styles.errorText, { color: tokens.error.onBg }]}>
@@ -78,7 +76,7 @@ export function ArtifactPreviewScreen() {
           key={resolvedTheme}
         />
       )}
-    </View>
+    </GlassPage>
   )
 }
 

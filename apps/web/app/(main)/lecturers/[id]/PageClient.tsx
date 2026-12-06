@@ -4,15 +4,13 @@
 
 'use client'
 
-import Link from 'next/link'
-import { useParams } from 'next/navigation'
+import { useCallback } from 'react'
+import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { PlayCircle, Eye, ArrowLeft, Loader2 } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Avatar } from '@/components/data/Avatar'
+import { LecturerProfileScreen } from '@ihui/rn-app/pilot'
 
 interface Lecturer {
   id: string
@@ -26,7 +24,6 @@ interface Lecturer {
 interface LecturerResp {
   lecturer: Lecturer | null
 }
-
 interface ChannelItem {
   id: string
   title: string
@@ -43,17 +40,24 @@ interface ChannelsResp {
   pageSize: number
 }
 
+type ApiFailure = Error & { status?: number }
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
+
+/**
+ * 直播讲师详情承载器:取数 + 导航注入,渲染体走共享屏 LecturerProfileScreen。
+ * 两段取数保持分开(讲师本体 / 频道课程),与移动端同口径。
+ * 404 归一成「讲师不存在」(error 留空),其余失败才给可重试错误态 —— 与旧 Web 页同判据。
+ */
 export default function LecturerDetailPageClient() {
   const { id } = useParams<{ id: string }>()
-  const t = useTranslations('lecturer')
-  const tl = useTranslations('live')
+  const router = useRouter()
+  const t = useTranslations()
 
   const lecturerQuery = useQuery({
     queryKey: ['live', 'lecturer', id],
     queryFn: () => apiOrThrow<LecturerResp>(`/api/live/lecturers/${id}`),
+    retry: false,
   })
-
-  const lecturer = lecturerQuery.data?.lecturer ?? null
 
   const channelsQuery = useQuery({
     queryKey: ['live', 'channels', 'lecturer', id],
@@ -61,106 +65,32 @@ export default function LecturerDetailPageClient() {
       apiOrThrow<ChannelsResp>(`/api/live/channels?lecturerId=${encodeURIComponent(id)}`),
   })
 
-  const channels = channelsQuery.data?.list ?? []
+  const onBack = useCallback(() => router.push('/lecturers'), [router])
+  const onRetry = useCallback(() => void lecturerQuery.refetch(), [lecturerQuery])
+  const onRetryChannels = useCallback(() => void channelsQuery.refetch(), [channelsQuery])
+  const onOpenChannel = useCallback(
+    (item: { id: string }) => router.push(`/live/${item.id}`),
+    [router],
+  )
 
-  if (lecturerQuery.isLoading) {
-    return (
-      <div className="mx-auto flex w-full max-w-6xl items-center justify-center py-12">
-        <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
-      </div>
-    )
-  }
-
-  if (!lecturer) {
-    return (
-      <div className="mx-auto w-full max-w-6xl space-y-4 py-12 text-center">
-        <PlayCircle className="mx-auto h-10 w-10 text-muted-foreground" />
-        <p className="text-body text-muted-foreground">{t('notFound')}</p>
-        <Link
-          href="/lecturers"
-          className="inline-flex items-center gap-1 text-body text-primary transition-colors hover:underline"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('backToList')}
-        </Link>
-      </div>
-    )
-  }
+  const lecturer = lecturerQuery.data?.lecturer ?? null
+  const lecturerError = lecturerQuery.error as ApiFailure | null
+  const lecturerFailed = Boolean(lecturerError) && lecturerError?.status !== 404
+  const channelsError = channelsQuery.error as ApiFailure | null
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
-      <Link
-        href="/lecturers"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('backToList')}
-      </Link>
-
-      <Card>
-        <CardContent className="min-[640px]:p-3 flex flex-col items-center gap-4 p-3 text-center min-[640px]:flex-row min-[640px]:text-left">
-          <Avatar
-            src={lecturer.avatar ?? undefined}
-            name={lecturer.name}
-            size="xl"
-            className="h-20 w-20 text-display"
-          />
-          <div className="min-w-0 space-y-1">
-            <h1 className="text-display font-bold tracking-tight">{lecturer.name}</h1>
-            {lecturer.title ? <p className="text-body text-primary">{lecturer.title}</p> : null}
-            {lecturer.intro ? (
-              <p className="whitespace-pre-line text-body leading-6 text-muted-foreground">
-                {lecturer.intro}
-              </p>
-            ) : null}
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="space-y-3">
-        <h2 className="text-lg font-semibold tracking-tight">{t('courses')}</h2>
-        {channelsQuery.isLoading ? (
-          <div className="flex items-center justify-center py-8">
-            <Loader2 className="h-5 w-5 animate-spin text-muted-foreground" />
-          </div>
-        ) : channels.length === 0 ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-            <PlayCircle className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('noCourses')}</p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-            {channels.map((channel) => (
-              <Link key={channel.id} href={`/live/${channel.id}`} className="group block">
-                <Card className="h-full overflow-hidden transition-colors hover:bg-accent">
-                  <div className="relative flex h-32 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-                    <PlayCircle className="h-10 w-10 text-primary/40" />
-                    {channel.isLive && (
-                      <span className="absolute left-2 top-2 flex items-center gap-1 rounded-md bg-red-500 px-2 py-0.5 text-label font-medium text-white">
-                        <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-                        {tl('liveNow')}
-                      </span>
-                    )}
-                  </div>
-                  <CardHeader className="p-3 pb-2">
-                    <CardTitle className="text-base">{channel.title}</CardTitle>
-                  </CardHeader>
-                  <CardContent className="space-y-1.5 p-3 pt-0 min-[640px]:pt-0 text-body">
-                    <p className="text-muted-foreground">
-                      {channel.lecturerName ?? tl('unknownLecturer')}
-                    </p>
-                    <div className="flex items-center gap-1 text-label text-muted-foreground">
-                      <Eye className="h-3.5 w-3.5" />
-                      {tl('viewCount', { count: channel.viewCount })}
-                    </div>
-                  </CardContent>
-                </Card>
-              </Link>
-            ))}
-          </div>
-        )}
-      </div>
-    </div>
+    <LecturerProfileScreen
+      t={t}
+      lecturer={lecturer}
+      channels={channelsQuery.data?.list ?? []}
+      loading={lecturerQuery.isLoading}
+      channelsLoading={channelsQuery.isLoading}
+      error={lecturerFailed ? messageOf(lecturerError) : ''}
+      channelsError={channelsError ? messageOf(channelsError) : ''}
+      onBack={onBack}
+      onRetry={onRetry}
+      onRetryChannels={onRetryChannels}
+      onOpenChannel={onOpenChannel}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

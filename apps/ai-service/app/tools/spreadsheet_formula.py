@@ -1280,11 +1280,16 @@ def _split_range(text: str) -> tuple[str | None, int, int, int, int] | None:
         sheet = sheet_part.strip().strip("'")
         if not sheet:
             return None
-    if ":" not in raw:
-        return None
-    left_text, right_text = raw.split(":", 1)
-    left = _parse_address(left_text.strip())
-    right = _parse_address(right_text.strip())
+    if ":" in raw:
+        left_text, right_text = raw.split(":", 1)
+        left = _parse_address(left_text.strip())
+        right = _parse_address(right_text.strip())
+    else:
+        # 单格(A4 / Sheet1!A4)收敛成 A4:A4。公式校验最常见的问法就是"看这一格",
+        # 旧实现一律判 INVALID_RANGE,把一个完全合法的 Excel 引用说成"写法不合法",
+        # 模型只能反复换写法试(A4 → A4:A4),把一次调用拖成两轮迭代。
+        left = _parse_address(raw)
+        right = left
     if left is None or right is None:
         return None
     return (

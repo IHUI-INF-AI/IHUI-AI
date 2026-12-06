@@ -84,7 +84,9 @@ describe('共享屏页头玻璃插槽', () => {
   it('意见反馈与帮助中心页头已改走 GlassPage', () => {
     const feedback = read('packages/app/src/features/feedback/FeedbackScreen.tsx')
     expect(feedback).toMatch(/import \{ GlassPage \} from '\.\.\/\.\.\/components\/GlassPage'/)
-    expect(feedback).toMatch(/<GlassPage[\s\S]*?title=\{t\('feedback\.title'\)\}/)
+    expect(feedback).toMatch(
+      /<GlassPage[\s\S]*?title=\{(?:titleText \?\? )?t\('feedback\.title'\)\}/,
+    )
     expect(feedback).not.toMatch(/<View style=\{styles\.header\}>/)
 
     const help = read('packages/app/src/features/help/HelpScreen.tsx')

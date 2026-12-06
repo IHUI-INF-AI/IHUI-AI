@@ -44,6 +44,8 @@ export interface MyResourcesScreenProps {
   onDelete?: (resource: MyResourceItem) => void
   deleting?: boolean
   onRefresh?: () => void
+  /** 点行主体(打开资源详情)。web 用 router.push(`/resources/${id}`);不传则行不可点。 */
+  onPressItem?: (resource: MyResourceItem) => void
 }
 
 function resourceTone(status: number): StudentTone {
@@ -88,6 +90,7 @@ export function MyResourcesScreen({
   onDelete,
   deleting = false,
   onRefresh,
+  onPressItem,
 }: MyResourcesScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
@@ -147,7 +150,14 @@ export function MyResourcesScreen({
                   key={resource.id}
                   style={[styles.row, idx === items.length - 1 ? { borderBottomWidth: 0 } : null]}
                 >
-                  <View style={styles.rowMain}>
+                  <TouchableOpacity
+                    style={styles.rowMain}
+                    activeOpacity={0.85}
+                    disabled={!onPressItem}
+                    accessibilityRole={onPressItem ? 'button' : undefined}
+                    accessibilityLabel={onPressItem ? resource.title : undefined}
+                    onPress={() => onPressItem?.(resource)}
+                  >
                     <View style={styles.cardHead}>
                       <Text style={styles.rowTitle} numberOfLines={1}>
                         {resource.title}
@@ -180,7 +190,7 @@ export function MyResourcesScreen({
                       ) : null}
                       <Text style={styles.metaText}>{formatDate(resource.createdAt)}</Text>
                     </View>
-                  </View>
+                  </TouchableOpacity>
                   <TouchableOpacity
                     style={styles.iconBtn}
                     activeOpacity={0.85}

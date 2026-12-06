@@ -18562,7 +18562,10 @@
     "search": "강사 검색",
     "subtitle": "포괄적인의개발문서및API참조",
     "title": "강사관리",
-    "viewDetail": "View상세"
+    "viewDetail": "View상세",
+    "liveNow": "라이브 중",
+    "unknownLecturer": "알 수 없는 강사",
+    "viewCount": "{count}회 시청"
   },
   "live": {
     "allCategories": "All categories",
@@ -33063,5 +33066,76 @@
     "trackDesign": "디자인",
     "trackMarket": "마케팅",
     "trackOperation": "운영"
+  },
+  "myResourcesPage": {
+    "title": "내 리소스",
+    "subtitle": "내가 업로드한 리소스",
+    "statusPending": "심사 대기",
+    "statusPublished": "게시됨",
+    "statusOffline": "내려됨",
+    "statusRejected": "반려됨"
+  },
+  "myCommentsPage": {
+    "title": "내 댓글",
+    "subtitle": "내가 작성한 댓글과 대상",
+    "targetLabel": "대상",
+    "typeArticle": "기사",
+    "typeNews": "뉴스",
+    "typeResource": "리소스",
+    "typeLesson": "레슨",
+    "typeAsk": "Q&A"
+  },
+  "myLessonsPage": {
+    "title": "내 코스",
+    "statusInProgress": "학습 중",
+    "statusCompleted": "완료",
+    "statusRefunded": "환불됨",
+    "progressLabel": "학습 진행률 {value}%"
+  },
+  "studentPage": {
+    "retry": "재시도",
+    "empty": "데이터가 없습니다",
+    "delete": "삭제",
+    "prev": "이전",
+    "next": "다음",
+    "pageInfo": "{page} / {total} 페이지"
+  },
+  "invitationsPage": {
+    "title": "AI인마음페이스테스트",
+    "subtitle": "포괄적인의개발문서및API참조",
+    "generate": "생성동영상",
+    "myCodes": "내 초대 코드",
+    "invitees": "초대한 사용자",
+    "loading": "로딩 중...",
+    "emptyCodes": "초대 코드가 없습니다. 우측 상단을 클릭하여 생성",
+    "emptyInvitees": "초대한 사용자가 없습니다",
+    "user": "사용자",
+    "registeredAt": "가입시간",
+    "reward": "보상",
+    "rewardValue": "초대자 +{inviter} / 피초대자 +{invitee} 포인트",
+    "expiresAt": "만료일",
+    "copy": "복사",
+    "copied": "복사됨",
+    "statusUnused": "활성",
+    "statusUsed": "사용됨",
+    "statusExpired": "만료됨",
+    "back": "뒤로",
+    "loginRequired": "먼저 로그인하세요",
+    "error": "로드 실패"
+  },
+  "learnHomework": {
+    "title": "강의 과제",
+    "empty": "과제가 없습니다",
+    "noDeadline": "마감 없음",
+    "expired": "마감됨",
+    "submitted": "제출됨",
+    "notSubmitted": "미제출",
+    "answerAction": "답변하기",
+    "answerLabel": "내 답변",
+    "answerPlaceholder": "답변 또는 첨부 링크를 입력하세요",
+    "submit": "제출",
+    "submitFailed": "제출 실패",
+    "urlRequired": "답변 링크를 입력하세요",
+    "deadlineLabel": "마감 {deadline}"
   }
 }

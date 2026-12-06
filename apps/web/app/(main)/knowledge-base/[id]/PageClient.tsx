@@ -4,204 +4,110 @@
 
 'use client'
 
-import { useParams } from 'next/navigation'
-import Link from 'next/link'
+import { useCallback, useMemo } from 'react'
+import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, Eye, ChevronLeft, ChevronRight, Calendar } from 'lucide-react'
+import { useTranslations } from 'next-intl'
 
-import { getKnowledgeBase } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
-import { extractToc } from '@/lib/content'
+import { getKnowledgeBase, getKnowledgeBaseCategories } from '@ihui/api-client'
 import { MarkdownViewer } from '@/components/media'
-import { Card, CardContent } from '@ihui/ui-react'
+import { KnowledgeEntryReadingScreen } from '@ihui/rn-app/pilot'
 
-interface KBArticle {
+/** 后端 `GET /api/knowledge-base/:id` 回的是 `{ item }`(裸行),不是 `{ article }` */
+interface KbItem {
   id: string
   title: string
   summary?: string | null
-  content: string
-  categoryName?: string | null
-  authorName?: string | null
-  tags?: string[]
-  viewCount: number
-  updatedAt: string
+  content?: string | null
+  coverImage?: string | null
+  categoryId?: string | null
+  authorId?: string | null
+  isPublished?: boolean
+  status?: number
+  viewCount?: number | null
+  createdAt?: string | null
+  updatedAt?: string | null
+}
+interface KbDetailResp {
+  item: KbItem
+}
+interface KbCategory {
+  id: string
+  name: string
 }
 
-interface KBDetailData {
-  article: KBArticle
-  prev?: { id: string; title: string }
-  next?: { id: string; title: string }
-}
-
+/**
+ * 知识库条目阅读承载器:取数 + 归一 + 导航注入,渲染体走共享屏 KnowledgeEntryReadingScreen。
+ *
+ * 2026-12-06 修:后端详情只回 `{ item }`(裸行),旧页按 `{ article, prev, next }` 读
+ * ⇒ `data.article` 恒 undefined ⇒ 正文区运行时崩。本承载器把 `item` 如实归一成
+ * `KnowledgeEntryArticle`;`categoryName` 用分类列表按 `categoryId` 解析;`authorName` /
+ * `tags` / `prev` / `next` 后端未提供,如实留空(不编造)。正文经 renderContent 注入
+ * MarkdownViewer,保住 web 的 Markdown 排版。
+ */
 export default function KBDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const locale = useLocale()
-  const t = useTranslations('knowledgeBase.detail')
-  const tKb = useTranslations('knowledgeBase')
-  const tCommon = useTranslations('common')
+  const router = useRouter()
+  const t = useTranslations()
 
-  const { data, isLoading, error } = useQuery({
+  const detailQuery = useQuery({
     queryKey: ['kb', 'detail', id],
-    queryFn: async (): Promise<KBDetailData> => {
-      const res = await getKnowledgeBase<KBDetailData>(id)
-      if (!res.success) throw new Error(res.error || tCommon('loadFailed'))
-      return res.data
-    },
+    queryFn: () => getKnowledgeBase<KbDetailResp>(id),
   })
 
-  const dateFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: 'long',
-    day: 'numeric',
+  const categoriesQuery = useQuery({
+    queryKey: ['kb', 'categories'],
+    queryFn: () => getKnowledgeBaseCategories<KbCategory>(),
   })
-  const fmt = (v?: string | null) => {
-    if (!v) return '-'
-    const d = new Date(v)
-    return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
-  }
 
-  if (isLoading)
-    return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {tCommon('loading')}
-      </div>
-    )
+  const item = detailQuery.data?.success ? (detailQuery.data.data?.item ?? null) : null
+  const categoryName = useMemo(() => {
+    if (!item?.categoryId) return null
+    const list = categoriesQuery.data?.success ? categoriesQuery.data.data?.list : undefined
+    return list?.find((c) => c.id === item.categoryId)?.name ?? null
+  }, [item?.categoryId, categoriesQuery.data])
 
-  if (error || !data)
-    return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
-        <Link
-          href="/knowledge-base"
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          <span>{tKb('backToList')}</span>
-        </Link>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error)?.message ?? t('notFound')}
-        </div>
-      </div>
-    )
+  const article = useMemo(
+    () =>
+      item
+        ? {
+            id: item.id,
+            title: item.title,
+            summary: item.summary ?? null,
+            content: item.content ?? '',
+            categoryName,
+            authorName: null,
+            tags: [] as string[],
+            viewCount: item.viewCount ?? 0,
+            updatedAt: item.updatedAt ?? null,
+          }
+        : null,
+    [item, categoryName],
+  )
 
-  const article = data.article
-  const toc = extractToc(article.content)
+  const onBack = useCallback(() => router.push('/knowledge-base'), [router])
+  const onRetry = useCallback(() => void detailQuery.refetch(), [detailQuery])
+
+  const errorText = detailQuery.error
+    ? detailQuery.error instanceof Error
+      ? detailQuery.error.message
+      : String(detailQuery.error)
+    : detailQuery.data && detailQuery.data.success === false
+      ? (detailQuery.data.error ?? '')
+      : ''
 
   return (
-    <div className="py-4 mx-auto w-full max-w-6xl space-y-4 px-4">
-      <Link
-        href="/knowledge-base"
-        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        <span>{tKb('backToList')}</span>
-      </Link>
-
-      <header className="space-y-2">
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-          {article.title}
-        </h1>
-        {article.summary && <p className="text-label text-muted-foreground">{article.summary}</p>}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-body text-muted-foreground">
-          {article.authorName && <span>{article.authorName}</span>}
-          {article.categoryName && (
-            <span className="rounded bg-muted px-1.5 py-0.5 text-label">
-              {article.categoryName}
-            </span>
-          )}
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="h-4 w-4" />
-            {fmt(article.updatedAt)}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <Eye className="h-4 w-4" />
-            {t('viewCount', { count: article.viewCount })}
-          </span>
-        </div>
-        {article.tags && article.tags.length > 0 && (
-          <div className="flex flex-wrap gap-1.5 pt-1">
-            {article.tags.map((tag: string) => (
-              <span
-                key={tag}
-                className="rounded-md bg-primary/10 px-2 py-0.5 text-label text-primary"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        )}
-      </header>
-
-      <div className="flex flex-col gap-8 min-[1024px]:flex-row">
-        <article className="min-w-0 flex-1">
-          <Card>
-            <CardContent className="min-[640px]:p-3 p-3">
-              <MarkdownViewer content={article.content} />
-            </CardContent>
-          </Card>
-        </article>
-
-        {toc.length > 0 && (
-          <aside className="w-full shrink-0 min-[1024px]:w-56">
-            <div className="min-[1024px]:sticky min-[1024px]:top-4">
-              <Card>
-                <CardContent className="min-[640px]:p-3 p-3">
-                  <p className="mb-3 text-label font-semibold uppercase tracking-wide text-muted-foreground">
-                    {t('toc')}
-                  </p>
-                  <nav className="space-y-1">
-                    {toc.map((item) => (
-                      <a
-                        key={item.id}
-                        href={`#${item.id}`}
-                        className={cn(
-                          'block rounded px-2 py-1 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-accent-foreground',
-                          item.level === 3 && 'pl-4',
-                        )}
-                      >
-                        {item.text}
-                      </a>
-                    ))}
-                  </nav>
-                </CardContent>
-              </Card>
-            </div>
-          </aside>
-        )}
-      </div>
-
-      <nav className="flex items-center justify-between mt-4 pt-4">
-        {data.prev ? (
-          <Link
-            href={`/knowledge-base/${data.prev.id}`}
-            className="group flex items-center gap-2 rounded-md px-3 py-2 text-body transition-colors hover:bg-accent"
-          >
-            <ChevronLeft className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
-            <span>
-              <span className="block text-label text-muted-foreground">{t('prev')}</span>
-              <span className="font-medium">{data.prev.title}</span>
-            </span>
-          </Link>
-        ) : (
-          <span />
-        )}
-        {data.next ? (
-          <Link
-            href={`/knowledge-base/${data.next.id}`}
-            className="group flex items-center gap-2 rounded-md px-3 py-2 text-right text-body transition-colors hover:bg-accent"
-          >
-            <span>
-              <span className="block text-label text-muted-foreground">{t('next')}</span>
-              <span className="font-medium">{data.next.title}</span>
-            </span>
-            <ChevronRight className="h-4 w-4 text-muted-foreground group-hover:text-foreground" />
-          </Link>
-        ) : (
-          <span />
-        )}
-      </nav>
-    </div>
+    <KnowledgeEntryReadingScreen
+      t={t}
+      article={article}
+      prev={null}
+      next={null}
+      loading={detailQuery.isLoading}
+      error={errorText}
+      onBack={onBack}
+      onRetry={onRetry}
+      renderContent={article ? <MarkdownViewer content={article.content} /> : undefined}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

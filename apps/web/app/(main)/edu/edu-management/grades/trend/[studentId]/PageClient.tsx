@@ -4,52 +4,14 @@
 
 'use client'
 
-import * as React from 'react'
+import { useCallback, useMemo, useState } from 'react'
+import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
-import { useParams } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, AlertCircle, TrendingUp, BookOpen, AlertTriangle } from 'lucide-react'
-import {
-  LineChart,
-  Line,
-  XAxis,
-  YAxis,
-  CartesianGrid,
-  Tooltip,
-  ResponsiveContainer,
-  RadarChart,
-  PolarGrid,
-  PolarAngleAxis,
-  PolarRadiusAxis,
-  Radar,
-} from 'recharts'
 
 import { eduExamScoreTrend, eduExamScoreWeakness } from '@ihui/api-client'
-import {
-  CHART_GREEN,
-  CHART_AMBER,
-  CHART_RED,
-  CHART_VIOLET,
-  CHART_PINK,
-  CHART_CYAN,
-  CHART_ORANGE,
-} from '@ihui/design-tokens'
-import { BackButton } from '@/components/common'
-import { FeaturePageShell } from '@/components/layout'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-  Badge,
-} from '@ihui/ui-react'
-
-/* ─── Types ─── */
+import { useTheme } from '@/hooks/use-theme'
+import { EduGradeTrendScreen } from '@ihui/rn-app/pilot'
 
 interface TrendEntry {
   id: string
@@ -60,265 +22,125 @@ interface TrendEntry {
   examDate: string
 }
 
-interface WeaknessItem {
-  subject: string
-  avgScore: number
-  totalScore: number
-  percentage: number
-  examCount: number
-  isWeak: boolean
+/** 后端真行:weak 是 0..1 比率,没有 percentage / isWeak */
+interface WeaknessRaw {
+  subject?: string | null
+  avgScore?: number | null
+  totalScore?: number | null
+  examCount?: number | null
+  weak?: number | null
+  percentage?: number | null
+  isWeak?: boolean | null
 }
 
-/* ─── API helper ─── */
+const num = (v: unknown): number => {
+  const n = typeof v === 'number' ? v : Number(v)
+  return Number.isFinite(n) ? n : 0
+}
 
-/* ─── Color palette ─── */
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
 
-const SUBJECT_COLORS = [
-  'var(--primary)',
-  CHART_GREEN,
-  CHART_AMBER,
-  CHART_RED,
-  CHART_VIOLET,
-  CHART_PINK,
-  CHART_CYAN,
-  CHART_ORANGE,
-]
-
-/* ─── Page ─── */
-
+/**
+ * 成绩趋势 / 薄弱环节承载器:两段取数 + 薄弱行归一 + 导航注入,渲染体走共享屏
+ * EduGradeTrendScreen。
+ *
+ * 2026-12-06 修三个假字段(旧 Web 页):
+ *  ① 后端 weakness 端点回 `{ weaknesses }`,旧页读 `data.weakness`(单数) ⇒ radar 恒空;
+ *  ② 后端没有 `percentage`,旧页读它 ⇒ 得分率恒 NaN;
+ *  ③ 后端没有 `isWeak`,旧页读它 ⇒ 薄弱徽章恒不亮。
+ * 本承载器两种键名都认,percentage 缺失按 avgScore/totalScore*100 现算,isWeak 回落 `weak`,
+ * 数字字段统一数值归一(脏数据不参与除法)。
+ */
 export default function TrendPage() {
-  const params = useParams()
-  const studentId = params?.studentId as string
-  const t = useTranslations('eduGrades')
+  const params = useParams<{ studentId: string }>()
+  const studentId = params?.studentId ?? ''
+  const router = useRouter()
+  const t = useTranslations()
+  const { resolvedTheme } = useTheme()
 
-  const [selectedSubject, setSelectedSubject] = React.useState('')
+  const [selectedSubject, setSelectedSubject] = useState('')
 
-  /* ── Queries ── */
-  const { data: trendData, isLoading: trendLoading } = useQuery({
+  const trendQ = useQuery({
     queryKey: ['edu-ai-management', 'exam-score', 'trend', studentId, selectedSubject],
     queryFn: async () => {
       const r = await eduExamScoreTrend<{ list: TrendEntry[] }>(studentId, {
         subject: selectedSubject || undefined,
       })
-      if (!r.success) throw new Error(r.error)
+      if (!r.success) throw new Error(r.error ?? '')
       return r.data
     },
-    enabled: !!studentId,
+    enabled: Boolean(studentId),
   })
 
-  const { data: weaknessData, isLoading: weaknessLoading } = useQuery({
+  const weaknessQ = useQuery({
     queryKey: ['edu-ai-management', 'exam-score', 'weakness', studentId],
     queryFn: async () => {
-      const r = await eduExamScoreWeakness<{ weakness: WeaknessItem[] }>(studentId)
-      if (!r.success) throw new Error(r.error)
+      const r = await eduExamScoreWeakness<{ weaknesses?: WeaknessRaw[]; weakness?: WeaknessRaw[] }>(
+        studentId,
+      )
+      if (!r.success) throw new Error(r.error ?? '')
       return r.data
     },
-    enabled: !!studentId,
+    enabled: Boolean(studentId),
   })
 
-  const trendList = React.useMemo(() => trendData?.list ?? [], [trendData])
-  const weakness = React.useMemo(() => weaknessData?.weakness ?? [], [weaknessData])
+  const entries = useMemo(
+    () =>
+      (trendQ.data?.list ?? []).map((e) => ({
+        id: e.id,
+        examName: e.examName,
+        subject: e.subject,
+        score: num(e.score),
+        totalScore: num(e.totalScore),
+        examDate: e.examDate,
+      })),
+    [trendQ.data],
+  )
 
-  /* ── Derived ── */
-  const subjects = React.useMemo(() => {
-    const set = new Set(trendList.map((entry) => entry.subject))
-    return Array.from(set).sort()
-  }, [trendList])
+  const weaknesses = useMemo(() => {
+    const rows = weaknessQ.data?.weaknesses ?? weaknessQ.data?.weakness ?? []
+    return rows.map((w) => {
+      const avgScore = num(w.avgScore)
+      const totalScore = num(w.totalScore)
+      const percentage =
+        w.percentage !== undefined && w.percentage !== null
+          ? num(w.percentage)
+          : totalScore > 0
+            ? Math.round((avgScore / totalScore) * 1000) / 10
+            : 0
+      const isWeak =
+        typeof w.isWeak === 'boolean' ? w.isWeak : w.weak !== undefined && w.weak !== null ? num(w.weak) < 0.6 : percentage < 60
+      return {
+        subject: w.subject ?? '',
+        avgScore,
+        totalScore,
+        percentage,
+        examCount: num(w.examCount),
+        isWeak,
+      }
+    })
+  }, [weaknessQ.data])
 
-  // Group trend data by subject for multiple lines
-  const trendBySubject = React.useMemo(() => {
-    const map = new Map<string, TrendEntry[]>()
-    for (const entry of trendList) {
-      const list = map.get(entry.subject) ?? []
-      list.push(entry)
-      map.set(entry.subject, list)
-    }
-    return map
-  }, [trendList])
-
-  // Unique exam names for x-axis
-  const examNames = React.useMemo(() => {
-    const set = new Set(trendList.map((entry) => entry.examName))
-    return Array.from(set)
-  }, [trendList])
-
-  // Radar chart data
-  const radarData = React.useMemo(() => {
-    return weakness.map((w) => ({
-      subject: w.subject,
-      percentage: w.percentage,
-      fullMark: 100,
-    }))
-  }, [weakness])
-
-  /* ── Loading / Error ── */
-  if (trendLoading || weaknessLoading) {
-    return (
-      <div className="space-y-4">
-        <BackButton />
-        <div className="flex items-center justify-center py-12 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          <span>{t('loading')}</span>
-        </div>
-      </div>
-    )
-  }
+  const onBack = useCallback(() => router.push('/edu/edu-management/grades'), [router])
+  const onRetry = useCallback(() => {
+    void trendQ.refetch()
+    void weaknessQ.refetch()
+  }, [trendQ, weaknessQ])
+  const onSelectSubject = useCallback((s: string) => setSelectedSubject(s), [])
 
   return (
-    // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
-    // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
-    // registry 的 href 索引只登记 /domains/*、/learn、/dashboard 等入口,不含
-    // /edu-management/* 路由前缀,自动解析会返回 null,故显式传 domain="edu"。
-    // 主分支已带壳,早退分支(loading)保留裸 BackButton 以免壳依赖未就绪的数据。
-    <FeaturePageShell
-      title={t('trendTitle')}
-      description={t('trendSubtitle', { studentId: studentId?.slice(0, 8) ?? '' })}
-      icon={TrendingUp}
-      domain="edu"
-    >
-      {/* Subject filter */}
-      <Card>
-        <CardContent className="min-[640px]:p-3 flex items-center gap-3 p-3">
-          <BookOpen className="h-4 w-4 text-muted-foreground" />
-          <Select value={selectedSubject} onValueChange={setSelectedSubject}>
-            <SelectTrigger className="w-40">
-              <SelectValue placeholder={t('allSubjects')} />
-            </SelectTrigger>
-            <SelectContent>
-              <SelectItem value="all">{t('allSubjects')}</SelectItem>
-              {subjects.map((s) => (
-                <SelectItem key={s} value={s}>
-                  {s}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
-
-      {/* Score Trend Line Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-body font-medium">
-            <TrendingUp className="h-4 w-4" />
-            {t('scoreTrend')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {trendList.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 text-muted-foreground">
-              <AlertCircle className="mb-2 h-8 w-8" />
-              <p className="text-body">{t('emptyScores')}</p>
-            </div>
-          ) : (
-            <div className="h-80">
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart
-                  data={examNames.map((name) => {
-                    const point: Record<string, string | number> = { examName: name }
-                    for (const [subject, entries] of trendBySubject) {
-                      const entry = entries.find((e) => e.examName === name)
-                      if (entry) point[subject] = entry.score
-                    }
-                    return point
-                  })}
-                >
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-border" />
-                  <XAxis dataKey="examName" className="text-label" />
-                  <YAxis className="text-label" />
-                  <Tooltip />
-                  {Array.from(trendBySubject.entries()).map(([subject], i) => (
-                    <Line
-                      key={subject}
-                      type="monotone"
-                      dataKey={subject}
-                      stroke={SUBJECT_COLORS[i % SUBJECT_COLORS.length]}
-                      strokeWidth={2}
-                      dot={{ r: 4 }}
-                      activeDot={{ r: 6 }}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Subject Breakdown Radar Chart */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-body font-medium">
-            <BookOpen className="h-4 w-4" />
-            {t('subjectScoreDistribution')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {radarData.length === 0 ? (
-            <div className="flex items-center justify-center py-12 text-muted-foreground">
-              <p className="text-body">{t('emptySubjects')}</p>
-            </div>
-          ) : (
-            <div className="h-72">
-              <ResponsiveContainer width="100%" height="100%">
-                <RadarChart data={radarData}>
-                  <PolarGrid className="stroke-border" />
-                  <PolarAngleAxis dataKey="subject" className="text-label" />
-                  <PolarRadiusAxis angle={90} domain={[0, 100]} className="text-label" />
-                  <Radar
-                    name={t('radarSeriesName')}
-                    dataKey="percentage"
-                    stroke="var(--primary)"
-                    fill="var(--primary)"
-                    fillOpacity={0.2}
-                  />
-                </RadarChart>
-              </ResponsiveContainer>
-            </div>
-          )}
-        </CardContent>
-      </Card>
-
-      {/* Weakness List */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-body font-medium">
-            <AlertTriangle className="h-4 w-4" />
-            {t('weaknesses')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {weakness.length === 0 ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
-              <p className="text-body">{t('emptyData')}</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {weakness.map((w) => (
-                <div
-                  key={w.subject}
-                  className="flex items-center justify-between rounded-md border p-3"
-                >
-                  <div className="flex items-center gap-3">
-                    <span className="font-medium">{w.subject}</span>
-                    {w.isWeak && (
-                      <Badge variant="destructive" className="text-size-badge">
-                        {t('weakBadge')}
-                      </Badge>
-                    )}
-                  </div>
-                  <div className="flex items-center gap-4 text-body text-muted-foreground">
-                    <span>{t('avgScoreStat', { score: w.avgScore })}</span>
-                    <span>{t('scoreRateStat', { percentage: w.percentage })}</span>
-                    <span>{t('examCountStat', { count: w.examCount })}</span>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
-    </FeaturePageShell>
+    <EduGradeTrendScreen
+      t={t}
+      entries={entries}
+      weaknesses={weaknesses}
+      selectedSubject={selectedSubject}
+      loading={trendQ.isLoading || weaknessQ.isLoading}
+      error={trendQ.error ? messageOf(trendQ.error) : ''}
+      onBack={onBack}
+      onRetry={onRetry}
+      onSelectSubject={onSelectSubject}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

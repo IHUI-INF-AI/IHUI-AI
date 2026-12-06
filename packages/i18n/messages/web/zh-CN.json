@@ -18542,7 +18542,10 @@
     "search": "搜索讲师",
     "subtitle": "优秀讲师，专业指导",
     "title": "讲师团队",
-    "viewDetail": "查看详情"
+    "viewDetail": "查看详情",
+    "liveNow": "直播中",
+    "unknownLecturer": "未知讲师",
+    "viewCount": "{count} 次观看"
   },
   "live": {
     "allCategories": "全部分类",
@@ -33063,5 +33066,76 @@
     "trackDesign": "设计",
     "trackMarket": "市场",
     "trackOperation": "运营"
+  },
+  "myResourcesPage": {
+    "title": "我的资源",
+    "subtitle": "我上传的资源",
+    "statusPending": "待审核",
+    "statusPublished": "已发布",
+    "statusOffline": "已下架",
+    "statusRejected": "已驳回"
+  },
+  "myCommentsPage": {
+    "title": "我的评论",
+    "subtitle": "我发表的评论与目标对象",
+    "targetLabel": "对象",
+    "typeArticle": "文章",
+    "typeNews": "资讯",
+    "typeResource": "资源",
+    "typeLesson": "课时",
+    "typeAsk": "问答"
+  },
+  "myLessonsPage": {
+    "title": "我的课程",
+    "statusInProgress": "学习中",
+    "statusCompleted": "已完成",
+    "statusRefunded": "已退款",
+    "progressLabel": "学习进度 {value}%"
+  },
+  "studentPage": {
+    "retry": "重试",
+    "empty": "暂无数据",
+    "delete": "删除",
+    "prev": "上一页",
+    "next": "下一页",
+    "pageInfo": "第 {page} / {total} 页"
+  },
+  "invitationsPage": {
+    "title": "邀请有奖",
+    "subtitle": "邀请好友，双方均可获得奖励",
+    "generate": "生成邀请码",
+    "myCodes": "我的邀请码",
+    "invitees": "已邀请用户",
+    "loading": "加载中...",
+    "emptyCodes": "暂无邀请码，点击右上角生成",
+    "emptyInvitees": "暂无已邀请用户",
+    "user": "用户",
+    "registeredAt": "注册时间",
+    "reward": "奖励",
+    "rewardValue": "邀请人 +{inviter} / 被邀请人 +{invitee} 积分",
+    "expiresAt": "过期时间",
+    "copy": "复制",
+    "copied": "已复制",
+    "statusUnused": "有效",
+    "statusUsed": "已使用",
+    "statusExpired": "已过期",
+    "back": "返回",
+    "loginRequired": "请先登录",
+    "error": "加载失败"
+  },
+  "learnHomework": {
+    "title": "课程作业",
+    "empty": "暂无作业",
+    "noDeadline": "无截止时间",
+    "expired": "已截止",
+    "submitted": "已提交",
+    "notSubmitted": "未提交",
+    "answerAction": "去作答",
+    "answerLabel": "我的答案",
+    "answerPlaceholder": "请输入答案或附件链接",
+    "submit": "提交作业",
+    "submitFailed": "提交失败",
+    "urlRequired": "请填写答案链接",
+    "deadlineLabel": "截止 {deadline}"
   }
 }

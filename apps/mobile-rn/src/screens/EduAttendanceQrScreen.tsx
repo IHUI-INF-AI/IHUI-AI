@@ -27,7 +27,7 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { QrCode, RefreshCw, ScanLine } from 'lucide-react-native'
 import QRCodeSvg from 'react-native-qrcode-svg'
 import { eduAttendanceQrcode, eduAttendanceQrcodeCheckIn, eduClassList } from '@ihui/api-client'
-import { getTokens, BackChevron, GlassHeader } from '@ihui/rn-app'
+import { getTokens, BackChevron, GlassPage } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
 import {
   FONT_WEIGHTS,
@@ -194,19 +194,23 @@ export function EduAttendanceQrScreen() {
   }, [classes, classId])
 
   return (
-    <View style={styles.shell}>
-      <GlassHeader colorScheme={resolvedTheme}>
-        <BackChevron
-          onPress={() => navigation.goBack()}
-          label={t('common.back')}
-          colorScheme={resolvedTheme}
-        />
-        <Text>
-          <QrCode size={16} color={tk.text.primary} />
-          {`  ${t('eduAttendanceQr.title')}`}
-        </Text>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.shell}
+      colorScheme={resolvedTheme}
+      header={
+        <GlassPage.Header colorScheme={resolvedTheme}>
+          <BackChevron
+            onPress={() => navigation.goBack()}
+            label={t('common.back')}
+            colorScheme={resolvedTheme}
+          />
+          <Text>
+            <QrCode size={16} color={tk.text.primary} />
+            {`  ${t('eduAttendanceQr.title')}`}
+          </Text>
+        </GlassPage.Header>
+      }
+    >
       {loadingClasses ? (
         <View style={styles.center}>
           <ActivityIndicator color={tk.text.secondary} />
@@ -279,7 +283,7 @@ export function EduAttendanceQrScreen() {
           </View>
         )}
       </View>
-    </View>
+    </GlassPage>
   )
 }
 

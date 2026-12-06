@@ -4,22 +4,22 @@
 
 'use client'
 
+import { useCallback, useMemo, useState } from 'react'
 import { useParams, useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useLocale, useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2, ClipboardList, Clock, Upload } from 'lucide-react'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent } from '@ihui/ui-react'
-import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTheme } from '@/hooks/use-theme'
+import { CourseHomeworkScreen } from '@ihui/rn-app/pilot'
 
 interface HomeworkItem {
   id: string
   title: string
   deadline?: string
   endTime?: string
+  description?: string | null
   status?: number | string
   submitted?: boolean
 }
@@ -27,23 +27,27 @@ interface HomeworkListData {
   list: HomeworkItem[]
 }
 
-/** i18n 静态映射表 — 用于消除 `t(`status.${var}`)` 动态拼接 */
-const STATUS_KEY: Record<string, string> = {
-  notSubmitted: 'status.notSubmitted',
-  submitted: 'status.submitted',
-  passApproval: 'status.passApproval',
-  failApproval: 'status.failApproval',
-}
+const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e) : '')
 
+/**
+ * 课程作业承载器:取数 + 提交 + 导航注入,渲染体走共享屏 CourseHomeworkScreen。
+ *
+ * 2026-12-06 修真相 bug:后端 `POST /learn/:id/homework/:hwId/submit` 的 zod 要求
+ * `{ url: 1..3000 字符 }`,旧 Web 页是裸发空 POST ⇒ 恒 400「作业链接不能为空」。
+ * 收编后作答链接是显式输入(屏内 answerUrl),提交带 `{url}` 才真能交上。
+ */
 export default function CourseHomeworkPage() {
-  const t = useTranslations('learnHomeworkPage')
-  const locale = useLocale()
   const { id } = useParams<{ id: string }>()
   const router = useRouter()
+  const t = useTranslations()
   const qc = useQueryClient()
-
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
+
+  const [selectedId, setSelectedId] = useState<string | null>(null)
+  const [answerUrl, setAnswerUrl] = useState('')
+  const [submittingId, setSubmittingId] = useState<string | null>(null)
+  const [submitError, setSubmitError] = useState('')
 
   const { data, isLoading, error } = useQuery({
     queryKey: ['learn', 'homework', id],
@@ -53,141 +57,73 @@ export default function CourseHomeworkPage() {
 
   const submitMut = useMutation({
     mutationFn: (hwId: string) =>
-      apiOrThrow(`/api/learn/${id}/homework/${hwId}/submit`, { method: 'POST' }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['learn', 'homework', id] }),
+      apiOrThrow(`/api/learn/${id}/homework/${hwId}/submit`, {
+        method: 'POST',
+        body: JSON.stringify({ url: answerUrl.trim() }),
+      }),
+    onSuccess: () => {
+      setSubmitError('')
+      setAnswerUrl('')
+      setSelectedId(null)
+      void qc.invalidateQueries({ queryKey: ['learn', 'homework', id] })
+    },
+    onError: (e: Error) => setSubmitError(e.message),
   })
 
-  const deadlineFmt = new Intl.DateTimeFormat(locale, {
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    hour12: false,
-  })
+  const items = useMemo(
+    () =>
+      (data?.list ?? []).map((item) => {
+        const submitted =
+          item.submitted ?? (item.status === 'submitted' || item.status === 1) ?? false
+        return {
+          id: item.id,
+          title: item.title,
+          description: item.description ?? null,
+          dueDate: item.deadline ?? item.endTime ?? null,
+          status: typeof item.status === 'number' ? String(item.status) : (item.status ?? null),
+          submitted: Boolean(submitted),
+        }
+      }),
+    [data],
+  )
 
-  const formatDeadline = (t?: string) => {
-    if (!t) return ''
-    const d = new Date(t)
-    if (isNaN(d.getTime())) return t
-    return deadlineFmt.format(d)
-  }
-
-  const statusText = (status?: number | string) => {
-    if (status === undefined || status === null) return t('status.notSubmitted')
-    if (typeof status === 'number') {
-      const numKey = ['notSubmitted', 'submitted', 'passApproval', 'failApproval'][status] as
-        'notSubmitted' | 'submitted' | 'passApproval' | 'failApproval'
-      return numKey ? t(STATUS_KEY[numKey] ?? 'status.unknown') : t('status.unknown')
-    }
-    return t(STATUS_KEY[status] ?? 'status.unknown')
-  }
-
-  const list = data?.list ?? []
-
-  if (!allow)
-    return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
-        <Link
-          href={`/learn/${id}`}
-          className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('backToCourse')}
-        </Link>
-        <AuthGatePrompt message="请先登录后查看作业" />
-      </div>
-    )
-
-  if (isLoading)
-    return (
-      <div className="flex items-center justify-center py-8 text-muted-foreground">
-        <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-        {t('loading')}
-      </div>
-    )
-
-  if (error)
-    return (
-      <div className="mx-auto w-full max-w-4xl space-y-4">
-        <button
-          type="button"
-          onClick={() => router.push(`/learn/${id}`)}
-          className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-        >
-          <ArrowLeft className="h-4 w-4" />
-          {t('backToCourse')}
-        </button>
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error)?.message ?? t('errorFallback')}
-        </div>
-      </div>
-    )
+  const onSelect = useCallback((itemId: string) => {
+    setSelectedId((cur) => (cur === itemId ? null : itemId))
+    setSubmitError('')
+  }, [])
+  const onChangeAnswer = useCallback((v: string) => setAnswerUrl(v), [])
+  const onSubmit = useCallback(
+    (itemId: string) => {
+      setSubmitError('')
+      if (!answerUrl.trim()) {
+        setSubmitError(t('learnHomework.urlRequired'))
+        return
+      }
+      setSubmittingId(itemId)
+      submitMut.mutate(itemId, { onSettled: () => setSubmittingId(null) })
+    },
+    [answerUrl, submitMut, t],
+  )
+  const onBack = useCallback(() => router.push(`/learn/${id}`), [router, id])
+  const onRetry = useCallback(() => void qc.invalidateQueries({ queryKey: ['learn', 'homework', id] }), [qc, id])
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
-      <Link
-        href={`/learn/${id}`}
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {t('backToCourse')}
-      </Link>
-
-      <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-        <ClipboardList className="h-6 w-6 text-primary" />
-        {t('title')}
-      </h1>
-
-      {list.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-          <ClipboardList className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
-      ) : (
-        <div className="space-y-3">
-          {list.map((item: HomeworkItem) => {
-            const deadline = formatDeadline(item.deadline ?? item.endTime)
-            const submitted = item.submitted ?? (item.status === 'submitted' || item.status === 1)
-            return (
-              <Card key={item.id}>
-                <CardContent className="min-[640px]:p-3 flex flex-col gap-3 p-3 min-[640px]:flex-row min-[640px]:items-center min-[640px]:justify-between">
-                  <div className="space-y-1.5">
-                    <h3 className="text-base font-medium">{item.title}</h3>
-                    <div className="flex flex-wrap items-center gap-3 text-label text-muted-foreground">
-                      {deadline && (
-                        <span className="flex items-center gap-1">
-                          <Clock className="h-3.5 w-3.5" />
-                          {t('deadlineLabel', { deadline })}
-                        </span>
-                      )}
-                      <span className="rounded px-1.5 py-0.5 bg-muted">
-                        {statusText(item.status)}
-                      </span>
-                    </div>
-                  </div>
-                  <div className="shrink-0">
-                    <Button
-                      size="sm"
-                      variant={submitted ? 'outline' : 'default'}
-                      disabled={submitted || submitMut.isPending}
-                      onClick={() => submitMut.mutate(item.id)}
-                    >
-                      {submitMut.isPending && submitMut.variables === item.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Upload className="h-4 w-4" />
-                      )}
-                      {submitted ? t('submitBtn.submitted') : t('submitBtn.notSubmitted')}
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            )
-          })}
-        </div>
-      )}
-    </div>
+    <CourseHomeworkScreen
+      t={t}
+      items={items}
+      loading={allow && isLoading}
+      error={error ? messageOf(error) : ''}
+      selectedId={selectedId}
+      answerUrl={answerUrl}
+      submittingId={submittingId}
+      submitError={submitError}
+      onSelect={onSelect}
+      onChangeAnswer={onChangeAnswer}
+      onSubmit={onSubmit}
+      onBack={onBack}
+      onRetry={onRetry}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -7,6 +7,7 @@ import {
   ActivityIndicator,
   FlatList,
   Image,
+  Pressable,
   RefreshControl,
   StyleSheet,
   Text,
@@ -70,11 +71,43 @@ export function NewsCategoryScreen({
   onRefresh,
   onRetry,
   onLoadMore,
+  page,
+  totalPages,
+  onPageChange,
   onSelect,
   colorScheme = 'light',
 }: NewsCategoryScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+
+  /** 翻页三件套齐备才渲染页码器(web 的 `?page=` 形态);缺一则维持触底追加 */
+  const pagerReady =
+    typeof page === 'number' && typeof totalPages === 'number' && Boolean(onPageChange)
+  const curPage = page ?? 1
+  const lastPage = totalPages ?? 1
+  const prevDisabled = !pagerReady || curPage <= 1
+  const nextDisabled = !pagerReady || curPage >= lastPage
+  const pager = pagerReady ? (
+    <View style={styles.pagerRow}>
+      <Pressable
+        accessibilityRole="button"
+        disabled={prevDisabled}
+        onPress={() => (prevDisabled ? undefined : onPageChange?.(curPage - 1))}
+        style={[styles.pagerBtn, prevDisabled && styles.pagerBtnDisabled]}
+      >
+        <Text style={styles.pagerText}>{t('news.prev')}</Text>
+      </Pressable>
+      <Text style={styles.pagerText}>{`${curPage} / ${lastPage}`}</Text>
+      <Pressable
+        accessibilityRole="button"
+        disabled={nextDisabled}
+        onPress={() => (nextDisabled ? undefined : onPageChange?.(curPage + 1))}
+        style={[styles.pagerBtn, nextDisabled && styles.pagerBtnDisabled]}
+      >
+        <Text style={styles.pagerText}>{t('news.next')}</Text>
+      </Pressable>
+    </View>
+  ) : null
 
   const showSkeleton = loading && items.length === 0
   const showError = !loading && error.length > 0 && items.length === 0
@@ -147,12 +180,13 @@ export function NewsCategoryScreen({
           />
         }
         ListFooterComponent={
-          loadingMore || total > 0 ? (
+          loadingMore || total > 0 || pager ? (
             <View style={styles.footer}>
               {loadingMore ? <ActivityIndicator color={tk.brand.DEFAULT} /> : null}
               {total > 0 ? (
                 <Text style={styles.footerText}>{t('news.categoryTotal', { total })}</Text>
               ) : null}
+              {pager}
             </View>
           ) : null
         }
@@ -332,6 +366,26 @@ function createStyles(tk: AppThemeTokens) {
     footerText: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
+    },
+    /* 页码器(仅 web 宿主接线时出现):中性底,不用描边避免与暖色描边约束纠缠 */
+    pagerRow: {
+      marginTop: rnSpacing.xs,
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.md,
+    },
+    pagerBtn: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+    },
+    pagerBtnDisabled: {
+      opacity: 0.45,
+    },
+    pagerText: {
+      fontSize: rnType.caption.size,
+      color: tk.text.secondary,
     },
   } satisfies Record<string, ViewStyle | TextStyle>)
 }

@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI 총괄",
+    "masterHint": "한마디로 맡기면 스스로 나눠 각 에이전트에 배분합니다",
     "profile": "마이",
     "agents": "에이전트",
     "courses": "강좌"
@@ -6272,7 +6273,9 @@
     "categoryPublishedAt": "{date} 게시",
     "categoryViewCount": "{count}회 조회",
     "publishedAt": "{date} 게시",
-    "viewCount": "{count}회 조회"
+    "viewCount": "{count}회 조회",
+    "prev": "이전",
+    "next": "다음"
   },
   "iaa": {
     "removeAttach": "첨부 삭제",

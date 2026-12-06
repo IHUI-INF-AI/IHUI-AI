@@ -18562,7 +18562,10 @@
     "search": "を",
     "subtitle": "のなドキュメントとAPIリファレンス",
     "title": "講師チーム",
-    "viewDetail": "View"
+    "viewDetail": "View",
+    "liveNow": "配信中",
+    "unknownLecturer": "不明な講師",
+    "viewCount": "{count} 回視聴"
   },
   "live": {
     "allCategories": "All categories",
@@ -33063,5 +33066,76 @@
     "trackDesign": "デザイン",
     "trackMarket": "マーケティング",
     "trackOperation": "運営"
+  },
+  "myResourcesPage": {
+    "title": "マイリソース",
+    "subtitle": "アップロードしたリソース",
+    "statusPending": "審査待ち",
+    "statusPublished": "公開済み",
+    "statusOffline": "非公開",
+    "statusRejected": "却下済み"
+  },
+  "myCommentsPage": {
+    "title": "マイコメント",
+    "subtitle": "投稿したコメントとその対象",
+    "targetLabel": "対象",
+    "typeArticle": "記事",
+    "typeNews": "ニュース",
+    "typeResource": "リソース",
+    "typeLesson": "レッスン",
+    "typeAsk": "Q&A"
+  },
+  "myLessonsPage": {
+    "title": "マイコース",
+    "statusInProgress": "学習中",
+    "statusCompleted": "完了",
+    "statusRefunded": "返金済み",
+    "progressLabel": "学習進捗 {value}%"
+  },
+  "studentPage": {
+    "retry": "再試行",
+    "empty": "データがありません",
+    "delete": "削除",
+    "prev": "前へ",
+    "next": "次へ",
+    "pageInfo": "{page} / {total} ページ"
+  },
+  "invitationsPage": {
+    "title": "APIテスト",
+    "subtitle": "のなドキュメントとAPIリファレンス",
+    "generate": "招待コード生成",
+    "myCodes": "マイコード",
+    "invitees": "みユーザー",
+    "loading": "読み込み中...",
+    "emptyCodes": "コードがありません。をクリックして",
+    "emptyInvitees": "みユーザーがいません",
+    "user": "ユーザー",
+    "registeredAt": "登録時間",
+    "reward": "報酬",
+    "rewardValue": "+{inviter} / られる +{invitee} ポイント",
+    "expiresAt": "有効期限",
+    "copy": "コピー",
+    "copied": "コピーしました",
+    "statusUnused": "アクティブ",
+    "statusUsed": "使用済み",
+    "statusExpired": "期限切れ",
+    "back": "戻る",
+    "loginRequired": "先にログインしてください",
+    "error": "読み込み失敗"
+  },
+  "learnHomework": {
+    "title": "コース課題",
+    "empty": "課題はありません",
+    "noDeadline": "締切なし",
+    "expired": "締切済み",
+    "submitted": "提出済み",
+    "notSubmitted": "未提出",
+    "answerAction": "回答する",
+    "answerLabel": "あなたの回答",
+    "answerPlaceholder": "回答または添付リンクを入力",
+    "submit": "提出",
+    "submitFailed": "提出に失敗しました",
+    "urlRequired": "回答リンクを入力してください",
+    "deadlineLabel": "締切 {deadline}"
   }
 }

@@ -3,13 +3,12 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 27,
-    "desktop-only": 61,
-    "web-richer": 4,
+    "adopted": 41,
+    "desktop-only": 65,
     "missing": 12,
+    "not-a-screen": 13,
     "redirect": 6,
     "needs-review": 1,
-    "not-a-screen": 11,
     "marketing": 2
   },
   "entries": [
@@ -30,8 +29,11 @@
     },
     {
       "route": "ai-career",
-      "verdict": "web-richer",
-      "reason": "两端问卷字段集不同:Web CareerForm 8 字段(含 target),共享屏 AiCareerFormData 13 字段(含 personalityTest*/learningGoal),提交契约需先对齐"
+      "verdict": "adopted",
+      "reason": "已收编(第 21 批):承载器 196 行,渲染体走共享屏 AiCareerScreen;8 题问卷(web 版比移动端 18 题短,含 web 独有的 target)按 questions 注入,补 titleText/subtitleText/submitLabel/resultTitle/exportLabel 五槽与 submitDisabled(必填未齐置灰);导出由下拉菜单改为格式 chips,功能等价",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "AiCareerScreen",
+      "webPage": "apps/web/app/(main)/ai-career/page.tsx"
     },
     {
       "route": "ai-world",
@@ -75,8 +77,8 @@
     },
     {
       "route": "business-license",
-      "verdict": "web-richer",
-      "reason": "共享屏 LICENSE_VALUES 混入广州信用代码与广州市监局,与吉林省主体不符;数据先修正再谈收编"
+      "verdict": "not-a-screen",
+      "reason": "同名不同页:Web 是 53 行企业资质介绍卡(公司名 + 4 条事实,不展示信用代码/登记机关),共享屏 BusinessLicenseScreen 是营业执照图片 + 7 行工商信息表;收编等于把介绍页换成执照展示,属产品取舍不是渲染统一。附带修正:共享屏表里信用代码与登记机关原是广州示例值(91440101MA9X0000X1 / 广州市市场监督管理局),与吉林主体不符,已改占位「—」待按原件补录"
     },
     {
       "route": "carte",
@@ -255,8 +257,8 @@
     },
     {
       "route": "feedback",
-      "verdict": "web-richer",
-      "reason": "Web 单页两段(FeedbackList 列表 + FeedbackForm 提交表单,含提交任务登记);共享屏只有提交屏 FeedbackScreen(297 行),列表段无对应屏,收编要拼装"
+      "verdict": "not-a-screen",
+      "reason": "同名两页但提交段带 Web 专属机制:registerSubmissionJob 全局作业注册表(提交瞬间冻结快照、在途可按 jobId 查询、终态真删)+ 成功回执反馈编号 + 列表段提交任务登记提示;共享屏 FeedbackScreen 是自带 submitting/success 状态的简版提交屏,没有作业注册与回执编号能力,替换会丢机制,不是渲染统一"
     },
     {
       "route": "finance-ai",
@@ -351,8 +353,11 @@
     },
     {
       "route": "member/feedback",
-      "verdict": "web-richer",
-      "reason": "Web 单页同时承载列表与新建表单(useQuery /api/feedbacks + useMutation),共享屏拆为 FeedbackHistoryScreen(只读列表)与 FeedbackScreen(提交表单)两屏,收编需拼装与槽位"
+      "verdict": "adopted",
+      "reason": "已收编(第 22 批):承载器 192 行,列表段 FeedbackHistoryScreen + 提交段 FeedbackScreen 共用一页,tab 条经 topSlot 插页头下方;补 titleText/hideHeader/topSlot 与列表 labels/replyLabel/emptyText、title/reply 字段、提交段 showTitleField+标题词条(payload 带 title)",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "FeedbackHistoryScreen + FeedbackScreen",
+      "webPage": "apps/web/app/(main)/member/feedback/page.tsx"
     },
     {
       "route": "member/help",
@@ -641,6 +646,113 @@
       "route": "workflows",
       "verdict": "desktop-only",
       "reason": "Web 工作流详情桌面布局"
+    },
+    {
+      "route": "student/my-resources",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 92 行,渲染体走共享屏 MyResourcesScreen(与 RN / 小程序同一份):标题/副标题/空态/状态徽章(待审核·已发布·已下架·已驳回)/浏览·下载计数/文件类型·大小/日期/删除/分页。取数 GET /api/resources/mine,删除 DELETE /api/resources/:id,点行跳 /resources/:id。桌面三列卡片网格 → 单列列表(形态降级已定档);web 词包补 myResourcesPage.* 与 studentPage.* 同键词条。"
+    },
+    {
+      "route": "student/my-comments",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 106 行,渲染体走共享屏 MyCommentsScreen:目标类型图标(文章/资讯/资源/课时/问答)、目标标题、评论正文、类型标签 + 日期、删除、分页。取数 GET /api/comments/mine,删除 DELETE /api/comments/:id,点行按 targetType 跳详情(未知类型不跳)。桌面卡片 → 单列列表(形态降级已定档)。"
+    },
+    {
+      "route": "student/my-lessons",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 68 行,渲染体走共享屏 MyLessonsScreen:封面/占位图、标题、学习进度条、状态徽章(学习中·已完成·已退款)、分页。取数 GET /api/edu/my-lessons,点行跳 /learn/:lessonId。桌面卡片网格 → 单列列表(形态降级已定档)。"
+    },
+    {
+      "route": "lecturers",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 24 批):承载器 42 行,渲染体走共享屏 LecturerListScreen —— 该屏本就按 web `/lecturers` 同口径实现(页头 + 副标题 + 搜索框纯前端按 name/title/intro 拼串匹配 + 讲师卡 + 空态/错误态),props 零新增。取数 GET /api/live/lecturers,点卡跳 /lecturers/:id;Web 的域返回 chip 收为共享屏标准页头(形态降级已定档)。"
+    },
+    {
+      "route": "lecturers/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "LecturerProfileScreen",
+      "webPage": "apps/web/app/(main)/lecturers/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:共享屏注释本就写明承载本页(两段取数:讲师本体 / 频道课程,两套 loading/error)。Web 承载器只做取数+导航注入;404 归一成「讲师不存在」(error 留空),其余失败才可重试。词包补 lecturer.{liveNow,unknownLecturer,viewCount} 三键(五语言)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "news/category/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "NewsCategoryScreen",
+      "webPage": "apps/web/app/(main)/news/category/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:屏给 web 补 page/totalPages/onPageChange 三槽(web 有地址栏,保持 ?page= 翻页而非触底追加;RN 不传走原无限滚动)。词包补 news.{prev,next} 两键(五语言)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "knowledge-base/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "KnowledgeEntryReadingScreen",
+      "webPage": "apps/web/app/(main)/knowledge-base/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编且修真相 bug:后端详情只回 {item}(裸行),旧页按 {article,prev,next} 读 ⇒ data.article 恒 undefined ⇒ 正文区运行时崩。承载器把 item 归一成 article(categoryName 用分类列表解析,authorName/tags/prev/next 后端无则留空);正文经 renderContent 槽注入 MarkdownViewer,保住 web 的 Markdown 排版(RN 不传走纯文本)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "ai-world/favorites",
+      "verdict": "adopted",
+      "sharedScreen": "AiWorldCollectionScreen",
+      "webPage": "apps/web/app/(main)/ai-world/favorites/page.tsx",
+      "reason": "2026-12-06 收编:屏单组件双变体(favorites/history),props 全注入式(标题/副标题/空态/登录门文案)。承载器保留登录门(未登录不发请求);列表映射 date←createdAt。空态里的 AiAssistButton 未保留(屏空态无自定义槽),属已定档形态降级。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "invitations",
+      "verdict": "adopted",
+      "sharedScreen": "InvitationsScreen",
+      "webPage": "apps/web/app/(main)/invitations/page.tsx",
+      "reason": "2026-12-06 收编:屏 props 完整覆盖(邀请码列表 / 被邀请人列表 / 生成 / 复制回填 copiedId / 登录门)。屏吃预格式化行视图(rewardText/expiresText/registeredText),承载器按原页同一套 Intl.DateTimeFormat 参数与文案模板拼好;复制走 navigator.clipboard。词块 invitationsPage(21 键)从 mobile-rn 补进 web 五语言。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "ai-world/edit/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "AiWorldEditScreen",
+      "webPage": "apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:屏 props 完整覆盖(表单/分类 chips/封面/校验/保存)。Web 原页多一个 config 输入框,但后端 PUT 的 zod 无 config 字段、提交即静默 strip ⇒ 该框填了也不生效(骗人的输入),收编时去掉并如实记录;水合只做一次(不覆盖用户输入);提交成功后 toast + 跳详情。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "learn/[id]/homework",
+      "verdict": "adopted",
+      "sharedScreen": "CourseHomeworkScreen",
+      "webPage": "apps/web/app/(main)/learn/[id]/homework/PageClient.tsx",
+      "reason": "2026-12-06 收编且修真相 bug:后端 POST /learn/:id/homework/:hwId/submit 的 zod 要求 {url:1..3000},旧 Web 页裸发空 POST ⇒ 恒 400「作业链接不能为空」。收编后作答链接是显式输入(屏 answerUrl 槽),提交带 {url} 才真能交上。deadline/endTime 归一成屏的 dueDate;submitted 由 status 兜底。词块 learnHomework(13 键)从 mobile-rn 补进 web 五语言。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "edu/edu-management/grades/trend/[studentId]",
+      "verdict": "adopted",
+      "reason": "两段取数(趋势 ?subject= 过滤 + 薄弱)后直送 EduGradeTrendScreen;同笔修三个假字段——后端回 { weaknesses } 旧页读 weakness 单数(radar 恒空)、无 percentage(得分率恒 NaN)、无 isWeak(薄弱徽章恒不亮),承载器双键认+现算+回落 weak;科目 chips 用 '' 表示全部(旧页 Select 用 \"all\" 与初始空串打架)",
+      "sharedScreen": "EduGradeTrendScreen",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "workspace/[id]",
+      "verdict": "desktop-only",
+      "reason": "Web 侧是多文件装配:PageClient 242 行 + FilesSection 148 + MarkdownResultDialog 235 + PreviewDialog 69 + ProjectHeader 53 + helpers 110 + AIWorkspaceTabs 59(≈940 行);共享屏只吃 project/members/tasks/files 数据 + 抽象回调,Web 特有的文件预览弹窗与 Markdown 结果弹窗在屏上无对应槽位,复刻等于另建一套"
+    },
+    {
+      "route": "circles/post",
+      "verdict": "desktop-only",
+      "reason": "Web 的 ImageUpload 是「选择+上传+预览」一体组件(多图 ≤9),共享屏只接受已上传 images: string[] + onPickImage 抽象回调 ⇒ Web 侧要复刻整条上传链路才能接上"
+    },
+    {
+      "route": "ai-world/[id]",
+      "verdict": "desktop-only",
+      "reason": "Web 页含「相关推荐」双端点区 + AiAssistButton,共享屏 AiWorldDetailScreen 只有详情 + 收藏切换;补相关推荐槽位属新增屏能力(注:web 详情端点是 /api/ai-world/items/:id,编辑页才用 /api/ai-world/:id)"
+    },
+    {
+      "route": "letters",
+      "verdict": "desktop-only",
+      "reason": "Web 是桌面左右双栏(LettersScreen 列表 + LetterChatScreen 会话同屏)+ ai-assist + 实时轮询;共享屏是分页两屏,布局语义不同"
     }
   ],
   "updatedAt": "2026-12-06"

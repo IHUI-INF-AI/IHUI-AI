@@ -2,49 +2,44 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import type { ExportColumn } from '@/lib/export-utils'
-import type { FieldDef, FormState, Item, SearchFieldDef } from './types'
-
-export const RESOURCE = '/api/admin/auth-info'
+export const RESOURCE = '/api/auth/realname/list'
+export const AUDIT_RESOURCE = '/api/auth/realname'
+export const AUTO_AUDIT_RESOURCE = '/api/auth/realname/auto-audit'
 export const PERM = 'auth:auth_info'
 export const PAGE_SIZE = 10
 
-export const FIELDS: FieldDef[] = [
-  { key: 'userUuid', label: '用户UUID', required: true },
-  { key: 'username', label: '用户名' },
-  { key: 'phone', label: '手机号' },
-  { key: 'certificate', label: '证件号', required: true },
-  { key: 'email', label: '邮箱' },
-  { key: 'country', label: '国家' },
-  { key: 'province', label: '省份' },
-  { key: 'city', label: '城市' },
-]
-export const SEARCH_FIELDS: SearchFieldDef[] = [
-  { key: 'username', label: '用户名' },
-  { key: 'phone', label: '手机号' },
-  { key: 'certificate', label: '证件号' },
-]
-export const DATE_FIELDS: FieldDef[] = [{ key: 'createdAt', label: '创建时间' }]
+export type StatusValue = 'pending' | 'approved' | 'rejected'
 
-export const ALL_KEYS = [...FIELDS.map((f) => f.key), ...DATE_FIELDS.map((d) => d.key)]
-export const LABELS: Record<string, string> = Object.fromEntries(
-  [...FIELDS, ...DATE_FIELDS].map((f) => [f.key, f.label]),
-)
-export const EMPTY: FormState = Object.fromEntries(ALL_KEYS.map((k) => [k, '']))
-export const EXPORT_COLS: ExportColumn[] = [
-  { key: 'id', title: 'ID' },
-  ...ALL_KEYS.map((k) => ({ key: k, title: LABELS[k] ?? '' })),
+export const STATUS_TABS: Array<{ value: StatusValue | 'all'; label: string }> = [
+  { value: 'pending', label: '待审核' },
+  { value: 'approved', label: '已通过' },
+  { value: 'rejected', label: '已拒绝' },
+  { value: 'all', label: '全部' },
 ]
-export const th = 'px-4 py-2.5 font-medium'
-export const colCount = 1 + ALL_KEYS.length + 1
 
-export function itemToForm(item: Item): FormState {
-  const next: FormState = { ...EMPTY }
-  for (const k of ALL_KEYS) next[k] = String(item[k] ?? '')
-  return next
+export const STATUS_LABEL: Record<string, string> = {
+  unverified: '未认证',
+  pending: '审核中',
+  approved: '已通过',
+  rejected: '已拒绝',
 }
 
-export function emptySearch(): FormState {
-  return Object.fromEntries(SEARCH_FIELDS.map((f) => [f.key, '']))
+export const STATUS_CLASS: Record<string, string> = {
+  unverified: 'bg-muted text-muted-foreground',
+  pending: 'bg-amber-500/10 text-amber-600 dark:text-amber-500',
+  approved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-500',
+  rejected: 'bg-destructive/10 text-destructive',
+}
+
+/** 身份证只展示前 6 后 4,后台列表不铺全量号码。 */
+export function maskIdCard(idCard: string | null): string {
+  if (!idCard) return '-'
+  const value = idCard.trim()
+  if (value.length <= 10) return value
+  return `${value.slice(0, 6)}********${value.slice(-4)}`
+}
+
+export function shortUserUuid(userUuid: string): string {
+  return userUuid.length > 13 ? `${userUuid.slice(0, 8)}…${userUuid.slice(-4)}` : userUuid
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -125,6 +125,15 @@ describe('Auth Identity API', () => {
       expect(res.statusCode).toBe(401)
     })
 
+    it('POST /api/auth/realname/auto-audit 未登录返回 401', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/auth/realname/auto-audit',
+        body: {},
+      })
+      expect(res.statusCode).toBe(401)
+    })
+
     it('PUT /api/auth/realname/:userUuid/audit 未登录返回 401', async () => {
       const res = await app.inject({
         method: 'PUT',

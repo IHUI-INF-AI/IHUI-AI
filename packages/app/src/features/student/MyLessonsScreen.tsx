@@ -38,6 +38,8 @@ export interface MyLessonsScreenProps {
   totalPages?: number
   onPageChange?: (page: number) => void
   onRefresh?: () => void
+  /** 点行主体(打开课程详情)。web 用 router.push(`/learn/${lessonId}`);不传则行不可点。 */
+  onPressItem?: (item: MyLessonItem) => void
 }
 
 function lessonTone(status: number): StudentTone {
@@ -63,6 +65,7 @@ export function MyLessonsScreen({
   totalPages = 1,
   onPageChange,
   onRefresh,
+  onPressItem,
 }: MyLessonsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStudentStyles(tk), [tk])
@@ -133,7 +136,14 @@ export function MyLessonsScreen({
                       <BookOpen size={18} color={tk.text.secondary} strokeWidth={2} />
                     </View>
                   )}
-                  <View style={styles.rowMain}>
+                  <TouchableOpacity
+                    style={styles.rowMain}
+                    activeOpacity={0.85}
+                    disabled={!onPressItem}
+                    accessibilityRole={onPressItem ? 'button' : undefined}
+                    accessibilityLabel={onPressItem ? item.title : undefined}
+                    onPress={() => onPressItem?.(item)}
+                  >
                     <Text style={styles.rowTitle} numberOfLines={2}>
                       {item.title}
                     </Text>
@@ -148,7 +158,7 @@ export function MyLessonsScreen({
                         {t(lessonToneLabelKey(item.status))}
                       </Text>
                     </View>
-                  </View>
+                  </TouchableOpacity>
                 </View>
               )
             })}

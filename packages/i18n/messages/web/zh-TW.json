@@ -18532,7 +18532,10 @@
     "search": "搜索講師",
     "subtitle": "優秀講師，專業指導",
     "title": "講師團隊",
-    "viewDetail": "查看詳情"
+    "viewDetail": "查看詳情",
+    "liveNow": "直播中",
+    "unknownLecturer": "未知講師",
+    "viewCount": "{count} 次觀看"
   },
   "live": {
     "allCategories": "全部分類",
@@ -33063,5 +33066,76 @@
     "trackDesign": "設計",
     "trackMarket": "市場",
     "trackOperation": "運營"
+  },
+  "myResourcesPage": {
+    "title": "我的資源",
+    "subtitle": "我上傳的資源",
+    "statusPending": "待審核",
+    "statusPublished": "已發布",
+    "statusOffline": "已下架",
+    "statusRejected": "已駁回"
+  },
+  "myCommentsPage": {
+    "title": "我的評論",
+    "subtitle": "我發表的評論與目標對象",
+    "targetLabel": "對象",
+    "typeArticle": "文章",
+    "typeNews": "資訊",
+    "typeResource": "資源",
+    "typeLesson": "課時",
+    "typeAsk": "問答"
+  },
+  "myLessonsPage": {
+    "title": "我的課程",
+    "statusInProgress": "學習中",
+    "statusCompleted": "已完成",
+    "statusRefunded": "已退款",
+    "progressLabel": "學習進度 {value}%"
+  },
+  "studentPage": {
+    "retry": "重試",
+    "empty": "暫無資料",
+    "delete": "刪除",
+    "prev": "上一頁",
+    "next": "下一頁",
+    "pageInfo": "第 {page} / {total} 頁"
+  },
+  "invitationsPage": {
+    "title": "邀請有獎",
+    "subtitle": "邀請好友，雙方均可獲得獎勵",
+    "generate": "生成邀請碼",
+    "myCodes": "我的邀請碼",
+    "invitees": "已邀請用戶",
+    "loading": "加載中...",
+    "emptyCodes": "暫無邀請碼，點擊右上角生成",
+    "emptyInvitees": "暫無已邀請用戶",
+    "user": "用戶",
+    "registeredAt": "注冊時間",
+    "reward": "獎勵",
+    "rewardValue": "邀請人 +{inviter} / 被邀請人 +{invitee} 積分",
+    "expiresAt": "過期時間",
+    "copy": "復制",
+    "copied": "已復制",
+    "statusUnused": "有效",
+    "statusUsed": "已使用",
+    "statusExpired": "已過期",
+    "back": "返回",
+    "loginRequired": "請先登錄",
+    "error": "加載失敗"
+  },
+  "learnHomework": {
+    "title": "課程作業",
+    "empty": "暫無作業",
+    "noDeadline": "無截止時間",
+    "expired": "已截止",
+    "submitted": "已提交",
+    "notSubmitted": "未提交",
+    "answerAction": "去作答",
+    "answerLabel": "我的答案",
+    "answerPlaceholder": "請輸入答案或附件連結",
+    "submit": "提交作業",
+    "submitFailed": "提交失敗",
+    "urlRequired": "請填寫答案連結",
+    "deadlineLabel": "截止 {deadline}"
   }
 }

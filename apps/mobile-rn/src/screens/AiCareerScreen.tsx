@@ -33,6 +33,7 @@ const EMPTY_FORM: AiCareerFormData = {
   scienceCharacteristics: '',
   learningObstacle: '',
   hobbies: '',
+  target: '',
   personality: '',
   extraTime: '',
   pressureTolerance: '',

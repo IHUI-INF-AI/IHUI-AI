@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI Master",
+    "masterHint": "Say it once — it plans and dispatches to agents",
     "profile": "Profile",
     "agents": "Agents",
     "courses": "Courses"
@@ -6272,7 +6273,9 @@
     "categoryPublishedAt": "Published {date}",
     "categoryViewCount": "{count} views",
     "publishedAt": "Published {date}",
-    "viewCount": "{count} views"
+    "viewCount": "{count} views",
+    "prev": "Previous",
+    "next": "Next"
   },
   "iaa": {
     "removeAttach": "Remove attachment",

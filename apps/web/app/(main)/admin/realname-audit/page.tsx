@@ -5,198 +5,207 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Download, ShieldCheck } from 'lucide-react'
-import { exportFromApi } from '@/lib/export-utils'
-import { HasPermi } from '@/components/auth/HasPermi'
+import { ChevronLeft, ChevronRight, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
-
-import { RealnameAuditFilter } from './RealnameAuditFilter'
-import { RealnameAuditTable } from './RealnameAuditTable'
-import { RealnameAuditDialog, RealnameAuditDeleteDialog } from './RealnameAuditDialog'
+import { HasPermi } from '@/components/auth/HasPermi'
+import { BackButton } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import {
-  RESOURCE,
-  PERM,
+  AUTO_AUDIT_RESOURCE,
+  AUDIT_RESOURCE,
   PAGE_SIZE,
-  FIELDS,
-  SEARCH_FIELDS,
-  EMPTY,
-  EXPORT_COLS,
-  itemToForm,
-  emptySearch,
+  PERM,
+  RESOURCE,
+  STATUS_LABEL,
+  type StatusValue,
 } from './helpers'
-import type { FormState, Item, ListData } from './types'
-import { BackButton } from '@/components/common'
+import { RealnameAuditFilter } from './RealnameAuditFilter'
+import { RealnameAuditTable } from './RealnameAuditTable'
+import {
+  RealnameAutoAuditDialog,
+  RealnameAutoAuditResultDialog,
+  RealnameRejectDialog,
+} from './RealnameAuditDialog'
+import type { AuthItem, AutoAuditResult, ListData } from './types'
 
-export default function AuthInfoPage() {
+export default function RealnameAuditPage() {
   const qc = useQueryClient()
-  const [search, setSearch] = React.useState<FormState>(emptySearch())
+  const [status, setStatus] = React.useState<StatusValue | 'all'>('pending')
+  const [keyword, setKeyword] = React.useState('')
+  const [appliedKeyword, setAppliedKeyword] = React.useState('')
   const [page, setPage] = React.useState(1)
-  const [open, setOpen] = React.useState(false)
-  const [editing, setEditing] = React.useState<Item | null>(null)
-  const [form, setForm] = React.useState<FormState>(EMPTY)
-  const [delId, setDelId] = React.useState<string | null>(null)
+  const [rejectItem, setRejectItem] = React.useState<AuthItem | null>(null)
+  const [rejectReason, setRejectReason] = React.useState('')
+  const [autoOpen, setAutoOpen] = React.useState(false)
+  const [autoResult, setAutoResult] = React.useState<AutoAuditResult | null>(null)
 
   const params = React.useMemo(() => {
-    const p: Record<string, string> = { pageNum: String(page), pageSize: String(PAGE_SIZE) }
-    for (const f of SEARCH_FIELDS) {
-      const v = search[f.key]?.trim()
-      if (v) p[f.key] = v
-    }
-    return p
-  }, [search, page])
+    const qs = new URLSearchParams({
+      page: String(page),
+      pageSize: String(PAGE_SIZE),
+    })
+    if (status !== 'all') qs.set('status', status)
+    if (appliedKeyword.trim()) qs.set('keyword', appliedKeyword.trim())
+    return qs.toString()
+  }, [page, status, appliedKeyword])
 
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin', PERM, params],
-    queryFn: () => apiOrThrow<ListData>(`${RESOURCE}?${new URLSearchParams(params)}`),
+  const { data, isLoading, error } = useQuery({
+    queryKey: ['admin', 'realname-audit', params],
+    queryFn: () => apiOrThrow<ListData>(`${RESOURCE}?${params}`),
   })
+
+  const auditMut = useMutation({
+    mutationFn: (vars: { userUuid: string; action: 'approve' | 'reject'; rejectReason?: string }) =>
+      apiOrThrow(`${AUDIT_RESOURCE}/${vars.userUuid}/audit`, {
+        method: 'PUT',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: vars.action, rejectReason: vars.rejectReason }),
+      }),
+    onSuccess: (_data, vars) => {
+      toast.success(vars.action === 'approve' ? '已通过实名认证' : '已拒绝实名认证')
+      setRejectItem(null)
+      setRejectReason('')
+      qc.invalidateQueries({ queryKey: ['admin', 'realname-audit'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  const autoMut = useMutation({
+    mutationFn: () =>
+      apiOrThrow<AutoAuditResult>(AUTO_AUDIT_RESOURCE, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ limit: 500 }),
+      }),
+    onSuccess: (result) => {
+      setAutoOpen(false)
+      setAutoResult(result)
+      toast.success(`自动审核完成：通过 ${result.approved} 条，跳过 ${result.skipped} 条`)
+      qc.invalidateQueries({ queryKey: ['admin', 'realname-audit'] })
+    },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
   const list = data?.list ?? []
   const total = data?.total ?? 0
   const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
 
-  const saveMut = useMutation({
-    mutationFn: () =>
-      editing
-        ? apiOrThrow(`${RESOURCE}/${editing.id}`, { method: 'PUT', body: JSON.stringify(form) })
-        : apiOrThrow(RESOURCE, { method: 'POST', body: JSON.stringify(form) }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', PERM] })
-      toast.success(editing ? '更新成功' : '创建成功')
-      close()
-    },
-    onError: (e: Error) => toast.error(e.message),
-  })
-  const delMut = useMutation({
-    mutationFn: (id: string) => apiOrThrow(`${RESOURCE}/${id}`, { method: 'DELETE' }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', PERM] })
-      toast.success('删除成功')
-      setDelId(null)
-    },
-    onError: (e: Error) => toast.error(e.message),
-  })
-
-  function openCreate() {
-    setEditing(null)
-    setForm(EMPTY)
-    setOpen(true)
-  }
-  function openEdit(item: Item) {
-    setEditing(item)
-    setForm(itemToForm(item))
-    setOpen(true)
-  }
-  function close() {
-    if (saveMut.isPending) return
-    setOpen(false)
-    setEditing(null)
-  }
-  function submit(e: React.FormEvent) {
-    e.preventDefault()
-    for (const f of FIELDS)
-      if (f.required && !form[f.key]?.trim()) {
-        toast.error(`${f.label}为必填项`)
-        return
-      }
-    saveMut.mutate()
-  }
-  function handleReset() {
-    setSearch(emptySearch())
+  function handleStatusChange(value: StatusValue | 'all') {
+    setStatus(value)
     setPage(1)
   }
-  async function handleExport() {
-    const ok = await exportFromApi(
-      `${RESOURCE}?${new URLSearchParams(params)}`,
-      '实名信息',
-      EXPORT_COLS,
-    )
-    if (!ok) toast.error('导出失败')
+
+  function handleReset() {
+    setKeyword('')
+    setAppliedKeyword('')
+    setStatus('pending')
+    setPage(1)
   }
 
   return (
     <div className="space-y-4 px-4 py-4">
       <BackButton />
-      <div className="flex items-center justify-between">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <ShieldCheck className="h-6 w-6 text-primary" />
-          实名信息
-        </h1>
-        <div className="flex gap-2">
-          <HasPermi code={`${PERM}:export`}>
-            <Button variant="outline" size="sm" onClick={handleExport}>
-              <Download className="h-4 w-4" />
-              导出
-            </Button>
-          </HasPermi>
-          <HasPermi code={`${PERM}:add`}>
-            <Button size="sm" onClick={openCreate}>
-              <Plus className="h-4 w-4" />
-              新增
-            </Button>
-          </HasPermi>
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
+            <ShieldCheck className="h-6 w-6 text-primary" />
+            实名认证审核
+          </h1>
+          <p className="mt-1 text-body text-muted-foreground">
+            审核用户提交的真实姓名与身份证信息；自动审核只放行格式与校验位都合法的记录。
+          </p>
         </div>
+        <HasPermi code={`${PERM}:edit`}>
+          <Button variant="outline" size="sm" onClick={() => setAutoOpen(true)}>
+            <Sparkles className="h-4 w-4" />
+            自动审核
+          </Button>
+        </HasPermi>
       </div>
 
       <RealnameAuditFilter
-        search={search}
-        setSearch={setSearch}
-        onSearch={() => setPage(1)}
+        status={status}
+        onStatusChange={handleStatusChange}
+        keyword={keyword}
+        onKeywordChange={setKeyword}
+        onSearch={() => {
+          setAppliedKeyword(keyword)
+          setPage(1)
+        }}
         onReset={handleReset}
       />
 
       <RealnameAuditTable
         list={list}
         isLoading={isLoading}
-        onEdit={openEdit}
-        onDelete={(id) => setDelId(id)}
+        error={error as Error | null}
+        auditPending={auditMut.isPending}
+        onApprove={(item) => auditMut.mutate({ userUuid: item.userUuid, action: 'approve' })}
+        onReject={(item) => {
+          setRejectItem(item)
+          setRejectReason('')
+        }}
       />
 
-      {total > 0 && (
-        <div className="flex items-center justify-between gap-3 text-body">
-          <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-            共 {total} 条 · {page}/{totalPages}
-          </span>
-          <div className="flex shrink-0 gap-1">
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              上一页
-            </Button>
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              下一页
-            </Button>
-          </div>
+      <div className="flex items-center justify-between gap-3 text-body">
+        <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
+          共 {total} 条 · 当前 {STATUS_LABEL[status] ?? '全部'} · {page}/{totalPages}
+        </span>
+        <div className="flex shrink-0 items-center gap-1">
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page <= 1}
+            onClick={() => setPage((p) => Math.max(1, p - 1))}
+          >
+            <ChevronLeft className="h-4 w-4" />
+            上一页
+          </Button>
+          <Button
+            size="sm"
+            variant="outline"
+            disabled={page >= totalPages}
+            onClick={() => setPage((p) => p + 1)}
+          >
+            下一页
+            <ChevronRight className="h-4 w-4" />
+          </Button>
         </div>
-      )}
+      </div>
 
-      <RealnameAuditDialog
-        open={open}
-        editing={editing}
-        form={form}
-        setForm={setForm}
-        savePending={saveMut.isPending}
-        onSubmit={submit}
-        onClose={close}
+      <RealnameRejectDialog
+        item={rejectItem}
+        reason={rejectReason}
+        onReasonChange={setRejectReason}
+        pending={auditMut.isPending}
+        onConfirm={() => {
+          if (!rejectItem) return
+          auditMut.mutate({
+            userUuid: rejectItem.userUuid,
+            action: 'reject',
+            rejectReason: rejectReason.trim() || undefined,
+          })
+        }}
+        onClose={() => {
+          if (auditMut.isPending) return
+          setRejectItem(null)
+          setRejectReason('')
+        }}
       />
 
-      <RealnameAuditDeleteDialog
-        delId={delId}
-        onCancel={() => setDelId(null)}
-        onConfirm={(id) => delMut.mutate(id)}
-        deletePending={delMut.isPending}
+      <RealnameAutoAuditDialog
+        open={autoOpen}
+        pending={autoMut.isPending}
+        onConfirm={() => autoMut.mutate()}
+        onClose={() => {
+          if (autoMut.isPending) return
+          setAutoOpen(false)
+        }}
       />
+
+      <RealnameAutoAuditResultDialog result={autoResult} onClose={() => setAutoResult(null)} />
     </div>
   )
 }

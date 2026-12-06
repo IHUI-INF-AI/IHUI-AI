@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI 総管",
+    "masterHint": "ひとことで伝えるだけ。自分で分解して各エージェントに割り振ります",
     "profile": "マイページ",
     "agents": "エージェント",
     "courses": "コース"
@@ -6272,7 +6273,9 @@
     "categoryPublishedAt": "{date} 公開",
     "categoryViewCount": "{count} 回閲覧",
     "publishedAt": "{date} 公開",
-    "viewCount": "{count} 回閲覧"
+    "viewCount": "{count} 回閲覧",
+    "prev": "前のページ",
+    "next": "次のページ"
   },
   "iaa": {
     "removeAttach": "添付削除",

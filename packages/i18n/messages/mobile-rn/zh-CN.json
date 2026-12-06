@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI 总管",
+    "masterHint": "一句话交代,自己拆解并派给智能体",
     "profile": "我的",
     "agents": "智能体",
     "courses": "课程"
@@ -6272,7 +6273,9 @@
     "categoryPublishedAt": "发布于 {date}",
     "categoryViewCount": "{count} 次浏览",
     "publishedAt": "发布于 {date}",
-    "viewCount": "{count} 次浏览"
+    "viewCount": "{count} 次浏览",
+    "prev": "上一页",
+    "next": "下一页"
   },
   "iaa": {
     "removeAttach": "删除附件",
