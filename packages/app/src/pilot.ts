@@ -259,6 +259,14 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十八批(2026-12-07):会员中心首页 —— 等级/积分/券/订单四卡 + 最近订单。
+export { MemberDashboardScreen } from './features/member-dashboard/MemberDashboardScreen'
+export type {
+  MemberCardKey,
+  MemberDashboardScreenProps,
+  MemberOrderRow,
+} from './features/member-dashboard/MemberDashboardScreen'
+
 // web 收编第三十七批(2026-12-07):教育域笔记列表 —— 搜索 + 卡片网格 + 单条删除。
 export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
 export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduNotesScreen'

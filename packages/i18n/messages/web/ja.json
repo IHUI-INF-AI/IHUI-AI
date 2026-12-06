@@ -33160,5 +33160,18 @@
     "showProfile": "プロフィールを公開",
     "showActivity": "アクティビティを公開",
     "allowInvites": "招待を許可"
+  },
+  "memberDashboard": {
+    "title": "会員センター",
+    "level": "会員ランク",
+    "points": "ポイント",
+    "coupons": "クーポン",
+    "orders": "注文",
+    "expireAt": "{date} まで",
+    "noExpire": "無期限",
+    "renew": "更新",
+    "recentOrders": "最近の注文",
+    "viewAll": "すべて見る",
+    "noOrders": "注文はありません"
   }
 }

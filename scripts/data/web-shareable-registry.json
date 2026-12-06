@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 48,
-    "desktop-only": 59,
+    "adopted": 49,
+    "desktop-only": 58,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -343,8 +343,8 @@
     },
     {
       "route": "member/dashboard",
-      "verdict": "desktop-only",
-      "reason": "桌面个人中心仪表盘"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 MemberDashboardScreen 渲染(等级/积分/券/订单四卡 + 最近订单)。同时纠正取数:GET /api/members/me 不返回 points/couponCount/orderCount,旧页靠 ?? 0 静默回退,三个数字长期为 0;现按屏注释的 recon 组合取数(积分 getUserStatistics、券数 getCoupons.total、订单数 getOrders.total、最近订单 getOrders(pageSize:5)),金额走 shared formatPrice(分入参)。"
     },
     {
       "route": "member/exam/sign-up",

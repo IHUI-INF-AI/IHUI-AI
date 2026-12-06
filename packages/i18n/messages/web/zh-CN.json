@@ -33160,5 +33160,18 @@
     "showProfile": "公开我的主页",
     "showActivity": "公开我的动态",
     "allowInvites": "允许他人邀请我"
+  },
+  "memberDashboard": {
+    "title": "会员中心",
+    "level": "会员等级",
+    "points": "积分",
+    "coupons": "优惠券",
+    "orders": "订单",
+    "expireAt": "{date} 到期",
+    "noExpire": "永久有效",
+    "renew": "续费",
+    "recentOrders": "最近订单",
+    "viewAll": "查看全部",
+    "noOrders": "暂无订单"
   }
 }

@@ -33160,5 +33160,18 @@
     "showProfile": "Public profile",
     "showActivity": "Public activity",
     "allowInvites": "Allow invitations"
+  },
+  "memberDashboard": {
+    "title": "Membership",
+    "level": "Level",
+    "points": "Points",
+    "coupons": "Coupons",
+    "orders": "Orders",
+    "expireAt": "Expires {date}",
+    "noExpire": "No expiry",
+    "renew": "Renew",
+    "recentOrders": "Recent orders",
+    "viewAll": "View all",
+    "noOrders": "No orders yet"
   }
 }

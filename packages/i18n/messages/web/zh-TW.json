@@ -33160,5 +33160,18 @@
     "showProfile": "公開我的主頁",
     "showActivity": "公開我的動態",
     "allowInvites": "允許他人邀請我"
+  },
+  "memberDashboard": {
+    "title": "會員中心",
+    "level": "會員等級",
+    "points": "積分",
+    "coupons": "優惠券",
+    "orders": "訂單",
+    "expireAt": "{date} 到期",
+    "noExpire": "永久有效",
+    "renew": "續費",
+    "recentOrders": "最近訂單",
+    "viewAll": "查看全部",
+    "noOrders": "暫無訂單"
   }
 }

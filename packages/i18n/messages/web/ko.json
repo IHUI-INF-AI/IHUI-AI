@@ -33160,5 +33160,18 @@
     "showProfile": "프로필 공개",
     "showActivity": "활동 공개",
     "allowInvites": "초대 허용"
+  },
+  "memberDashboard": {
+    "title": "멤버십",
+    "level": "회원 등급",
+    "points": "포인트",
+    "coupons": "쿠폰",
+    "orders": "주문",
+    "expireAt": "{date} 만료",
+    "noExpire": "기간 제한 없음",
+    "renew": "갱신",
+    "recentOrders": "최근 주문",
+    "viewAll": "전체 보기",
+    "noOrders": "주문이 없습니다"
   }
 }
