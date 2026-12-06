@@ -542,9 +542,14 @@ async function runCase(testCase) {
       Array.isArray(r.result?.results) ? r.result.results : [r.result],
     );
     const leafOk = leafResults.every((r) => !(r && typeof r === 'object' && r.ok === false));
-    const toolOk =
-      (actualTools.includes(turn.expectTool) || leafTools.includes(turn.expectTool)) &&
-      leafOk;
+    // 错误恢复回合：故意让工具报错（如更新不存在的文档），这时"全部成功"反而是
+    // 判据没造对；expectError 把这一回合的通过条件反转成"至少有一个 ok=false"。
+    const leafHasError = leafResults.some((r) => r && typeof r === 'object' && r.ok === false);
+    // expectError 回合只要求"确实吃到了一个错误"：模型先读后写、或先查再改都是正常
+    // 探测行为，不能因为它多调了一个只读工具就判失败。
+    const toolOk = turn.expectError
+      ? leafHasError
+      : (actualTools.includes(turn.expectTool) || leafTools.includes(turn.expectTool)) && leafOk;
     turnResults.push({
       index,
       prompt: turn.prompt,

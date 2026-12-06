@@ -186,6 +186,15 @@ def _is_write(name: str) -> bool:
     return name.startswith(WRITE_PREFIXES)
 
 
+def is_write_tool(name: str) -> bool:
+    """工具名是否属于写族。
+
+    循环守卫只拦写工具：读工具（轮询任务状态、重读终端输出）连续同参调用是
+    正常用法，拦了就是误伤。
+    """
+    return _is_write(str(name or ""))
+
+
 def build_tool_graph(tools: Sequence[Any]) -> ToolGraph:
     """按工具 schema 构图；工具列表为空时返回空图。"""
     nodes: dict[str, ToolNode] = {}
