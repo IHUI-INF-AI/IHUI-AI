@@ -130,6 +130,34 @@ describe('统一智能体清单（三套体系只读合并）', () => {
     expect(items[0]?.description).toBe('甲、乙')
   })
 
+  it('工作台项接进派单面后带 dispatchable 与机器名，未接时不带该键', () => {
+    const { items } = assembleUnifiedAgents({
+      registry: [],
+      workspace: [
+        {
+          agentId: 'ws-linked',
+          name: '已接的',
+          description: null,
+          status: 'draft',
+          updatedAt: new Date('2026-12-06T00:00:00.000Z'),
+          definitionName: 'ws_abc12345',
+        },
+        {
+          agentId: 'ws-raw',
+          name: '没接的',
+          description: null,
+          status: 'draft',
+          updatedAt: new Date('2026-12-05T00:00:00.000Z'),
+        },
+      ],
+      roles: [],
+    })
+    const byId = new Map(items.map((item) => [item.id, item]))
+    expect(byId.get('ws-linked')?.dispatchable).toBe(true)
+    expect(byId.get('ws-linked')?.definitionName).toBe('ws_abc12345')
+    expect(byId.get('ws-raw') && 'dispatchable' in byId.get('ws-raw')!).toBe(false)
+  })
+
   it('三源全空时返回空清单而不是抛错', () => {
     const { items, counts } = assembleUnifiedAgents({ registry: [], workspace: [], roles: [] })
     expect(items).toEqual([])

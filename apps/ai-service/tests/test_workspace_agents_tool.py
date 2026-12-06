@@ -155,6 +155,57 @@ async def test_network_error_is_retryable() -> None:
 
 
 @pytest.mark.asyncio
+async def test_link_requires_id_before_http() -> None:
+    calls = 0
+
+    def handler(_request: httpx.Request) -> httpx.Response:
+        nonlocal calls
+        calls += 1
+        return httpx.Response(200, json={"code": 0, "data": {"result": None}})
+
+    envelope = await _tool(handler).handle({"action": "link"}, user_id="user-1")
+
+    assert calls == 0
+    assert envelope["ok"] is False
+    assert envelope["error"]["code"] == "WORKSPACE_AGENTS_ID_REQUIRED"
+
+
+@pytest.mark.asyncio
+async def test_link_returns_definition_and_is_idempotent_shape() -> None:
+    captured: dict[str, Any] = {}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        captured.update(json.loads(request.content))
+        return httpx.Response(
+            200,
+            json={
+                "code": 0,
+                "message": "success",
+                "data": {
+                    "action": "link",
+                    "result": {
+                        "created": True,
+                        "definitionId": "def-9",
+                        "definitionName": "ws_1a2b3c4d",
+                        "definitionStatus": "active",
+                        "isDispatchable": True,
+                    },
+                },
+            },
+        )
+
+    envelope = await _tool(handler).handle(
+        {"action": "link", "id": "1a2b3c4d-0000-4000-8000-000000000001"},
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["definitionName"] == "ws_1a2b3c4d"
+    assert envelope["data"]["isDispatchable"] is True
+    assert captured == {"action": "link", "id": "1a2b3c4d-0000-4000-8000-000000000001"}
+
+
+@pytest.mark.asyncio
 async def test_unknown_action_is_rejected_before_http() -> None:
     calls = 0
 

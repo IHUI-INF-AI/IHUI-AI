@@ -69,6 +69,9 @@ import {
   snapshotVersionFromUpdatedAt,
 } from '../services/agent-registry-invalidation.js'
 import { findAgentsList } from '../db/agents-queries.js'
+import { and, eq, inArray, ne } from 'drizzle-orm'
+import { agentDefinitions } from '@ihui/database'
+import { db } from '../db/index.js'
 import { listCustomRolesByOwner } from './subagents-extended-routes.js'
 
 // =============================================================================
@@ -89,6 +92,9 @@ export interface UnifiedAgentItem {
   updatedAt: string
   tools: string[]
   actions: string[]
+  /** 工作台项专用：是否已建对应 agent_definitions（总管可直接派活）。 */
+  dispatchable?: boolean
+  definitionName?: string | null
 }
 
 export interface UnifiedWorkspaceAgentInput {
@@ -97,6 +103,8 @@ export interface UnifiedWorkspaceAgentInput {
   description: string | null
   status: string
   updatedAt: Date | string
+  /** 已接进派单面的工作台智能体：对应 agent_definitions 的机器名；未接则缺省。 */
+  definitionName?: string | null
 }
 
 export interface UnifiedRoleInput {
@@ -172,6 +180,9 @@ export function assembleUnifiedAgents(input: {
       updatedAt: toIsoString(row.updatedAt),
       tools: [],
       actions: UNIFIED_ACTIONS.workspace,
+      ...(row.definitionName
+        ? { dispatchable: true, definitionName: row.definitionName }
+        : {}),
     })),
     ...input.roles.map((row) => ({
       id: row.id,
@@ -426,12 +437,35 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
 
     let workspace: UnifiedWorkspaceAgentInput[] = []
     if (workspaceResult.status === 'fulfilled') {
-      workspace = workspaceResult.value.list.map((row) => ({
+      const rows = workspaceResult.value.list
+      // 2026-12-06：把“已接进派单面”一次性标出来（按 marketAgentId 批量查一条定义），
+      // 前端据此显示徽章，用户不用再逐条去问总管。
+      const defByAgent = new Map<string, string>()
+      if (rows.length) {
+        const defs = await db
+          .select({ marketAgentId: agentDefinitions.marketAgentId, name: agentDefinitions.name })
+          .from(agentDefinitions)
+          .where(
+            and(
+              inArray(
+                agentDefinitions.marketAgentId,
+                rows.map((row) => row.agentId),
+              ),
+              eq(agentDefinitions.ownerUserId, actor.userId),
+              ne(agentDefinitions.status, 'deleted'),
+            ),
+          )
+        for (const row of defs) {
+          if (row.marketAgentId) defByAgent.set(String(row.marketAgentId), row.name)
+        }
+      }
+      workspace = rows.map((row) => ({
         agentId: row.agentId,
         name: row.name,
         description: row.description ?? null,
         status: row.status,
         updatedAt: row.updatedAt,
+        definitionName: defByAgent.get(row.agentId) ?? null,
       }))
     } else {
       degraded.push('workspace')

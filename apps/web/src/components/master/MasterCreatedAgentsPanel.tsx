@@ -22,6 +22,7 @@ import {
   PauseCircle,
   Pencil,
   PlayCircle,
+  Plus,
   RefreshCw,
   RotateCcw,
   Sparkles,
@@ -77,6 +78,9 @@ interface UnifiedAgentItem {
   updatedAt: string
   tools: string[]
   actions: string[]
+  /** 工作台项：已接进派单面（有对应 agent_definitions，总管可直接派活）。 */
+  dispatchable?: boolean
+  definitionName?: string | null
 }
 
 interface UnifiedAgentPayload {
@@ -613,6 +617,15 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                           <span className="text-size-caption text-master-ink-faint">
                             {UNIFIED_SOURCE_HINT[source]}
                           </span>
+                          {source === 'workspace' && (
+                            <Link
+                              href="/agents/create"
+                              className="ml-auto inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2 py-1 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                            >
+                              <Plus className="h-3 w-3" />
+                              新建智能体
+                            </Link>
+                          )}
                         </div>
                         <ul className="grid gap-2.5 md:grid-cols-2">
                           {group.map((item) => {
@@ -687,12 +700,33 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                 ) : (
                                   <div className="mt-2 flex flex-wrap items-center gap-2 text-size-caption text-master-ink-faint">
                                     {item.source === 'workspace' ? (
-                                      <Link
-                                        href={`/agents/${item.id}`}
-                                        className="underline underline-offset-2 transition hover:text-master-ink"
-                                      >
-                                        去工作台看这个智能体
-                                      </Link>
+                                      <span className="inline-flex flex-wrap items-center gap-2">
+                                        {item.dispatchable ? (
+                                          <span
+                                            className="inline-flex items-center gap-1 rounded-md bg-master-green-soft px-1.5 py-0.5 text-size-caption text-master-green"
+                                            data-testid={`workspace-dispatchable-${item.id}`}
+                                          >
+                                            <Sparkles className="h-3 w-3" />
+                                            已接调度 {item.definitionName}
+                                          </span>
+                                        ) : (
+                                          <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption text-master-ink-subtle">
+                                            未接调度
+                                          </span>
+                                        )}
+                                        <Link
+                                          href={`/agents/${item.id}`}
+                                          className="underline underline-offset-2 transition hover:text-master-ink"
+                                        >
+                                          去工作台看这个智能体
+                                        </Link>
+                                        <Link
+                                          href={`/agents/edit/${item.id}`}
+                                          className="underline underline-offset-2 transition hover:text-master-ink"
+                                        >
+                                          编辑提示词与模型
+                                        </Link>
+                                      </span>
                                     ) : item.source === 'subagent-role' ? (
                                       <span className="inline-flex flex-wrap items-center gap-2">
                                         <Link

@@ -6,18 +6,26 @@
  * 总管智能体 · 工作台智能体内部操作面（2026-12-06 新增）。
  *
  * 给 ai-service 的 `workspace_agents` 工具用：让总管对话能列出现有工作台智能体、
- * 新建一个草稿。删除与上架涉及市场可见性和审核，不在本面暴露 —— 那些动作仍回
- * 工作台自己的页面做。只认内部服务票（scope = workspace-agents）。
+ * 新建一个草稿、并把某个智能体**接进派单面**（建一条 agent_definitions，
+ * scope=personal、marketAgentId 指向 agents 行 —— 这是总管 dispatch 解析的唯一种类）。
+ *
+ * 删除与上架仍不在这里暴露：涉及市场可见性和定价，回工作台页面由作者确认。
+ * 只认内部服务票（scope = workspace-agents）。
  */
 import type { FastifyInstance } from 'fastify'
 import { z } from 'zod'
+import { and, eq, inArray, ne } from 'drizzle-orm'
+import { agentDefinitions } from '@ihui/database'
 
 import { checkInternalServiceToken } from '../plugins/internal-service-token.js'
-import { createAgent, findAgentsList } from '../db/agents-queries.js'
+import { createAgent, findAgentById, findAgentsList } from '../db/agents-queries.js'
+import { db } from '../db/index.js'
+import { createAgentDefinition } from '../services/agent-registry-service.js'
+import { AppError } from '../errors/AppError.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 
 const opsSchema = z.object({
-  action: z.enum(['list', 'create']),
+  action: z.enum(['list', 'create', 'link']),
   limit: z.number().int().min(1).max(100).default(20),
   page: z.number().int().min(1).default(1),
   keyword: z.string().max(80).optional(),
@@ -26,7 +34,103 @@ const opsSchema = z.object({
   description: z.string().max(2000).optional(),
   agentPrompt: z.string().max(8000).optional(),
   agentModel: z.string().max(100).optional(),
+  id: z.string().uuid().optional(),
 })
+
+interface RegistryActor {
+  userId: string
+  roleId: number
+}
+
+/** 工作台智能体必须属于调用者本人才允许接进派单面（防止替别人建定义）。 */
+class LinkError extends Error {
+  constructor(
+    readonly code: string,
+    message: string,
+    readonly statusCode: number,
+  ) {
+    super(message)
+  }
+}
+
+async function findLinkedDefinition(userId: string, agentId: string) {
+  const rows = await db
+    .select({
+      id: agentDefinitions.id,
+      name: agentDefinitions.name,
+      status: agentDefinitions.status,
+      isDispatchable: agentDefinitions.isDispatchable,
+    })
+    .from(agentDefinitions)
+    .where(
+      and(
+        eq(agentDefinitions.marketAgentId, agentId),
+        eq(agentDefinitions.ownerUserId, userId),
+        ne(agentDefinitions.status, 'deleted'),
+      ),
+    )
+    .limit(1)
+  return rows[0]
+}
+
+/**
+ * 工作台智能体 → 可派定义（幂等）。
+ *
+ * 定义是总管 `agent_ops.dispatch` 唯一能解析的种类（AgentDefinitionProvider 读
+ * agent_definitions），所以“接进调度”就是在这里建一条 personal 定义：
+ * systemPrompt 取 agents.agent_prompt、model 取 agents.agent_model，
+ * marketAgentId 回指 agents.agent_id，isDispatchable=true。
+ * 机器名用 `ws_<agentId 前 8 位>`，与工作台的中文名解耦（定义名有字符集约束）。
+ */
+async function linkWorkspaceAgent(actor: RegistryActor, agentId: string) {
+  const agent = await findAgentById(agentId)
+  if (!agent) throw new LinkError('AGENT_NOT_FOUND', '工作台智能体不存在', 404)
+  if (String(agent.userId ?? '') !== actor.userId) {
+    throw new LinkError('AGENT_FORBIDDEN', '只能把自己创建的工作台智能体接进调度', 403)
+  }
+  const existing = await findLinkedDefinition(actor.userId, agentId)
+  if (existing) {
+    return {
+      created: false,
+      definitionId: existing.id,
+      definitionName: existing.name,
+      definitionStatus: existing.status,
+      isDispatchable: existing.isDispatchable,
+    }
+  }
+  const baseName = `ws_${agentId.replace(/-/g, '').slice(0, 8)}`
+  const candidates = [baseName, `${baseName}_${Date.now().toString(36).slice(-4)}`]
+  let lastError: unknown
+  for (const name of candidates) {
+    try {
+      const view = await createAgentDefinition(actor, {
+        scope: 'personal',
+        name,
+        displayName: agent.name.slice(0, 100),
+        description: agent.description ?? '',
+        role: 'custom',
+        systemPrompt: agent.agentPrompt ?? '',
+        model: agent.agentModel ?? null,
+        isDispatchable: true,
+        marketAgentId: agentId,
+        metadata: { source: 'workspace_agents.link' },
+        reason: '总管把工作台智能体接进派单面',
+      })
+      return {
+        created: true,
+        definitionId: view.id,
+        definitionName: view.name,
+        definitionStatus: view.status,
+        isDispatchable: view.isDispatchable,
+      }
+    } catch (err) {
+      lastError = err
+      // 只有名称撞车才换后缀重试；越权/校验错直接抛给调用方。
+      if (!(err instanceof AppError) || err.errorCode !== 'AGENT_NAME_TAKEN') throw err
+    }
+  }
+  throw lastError
+}
 
 export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Promise<void> {
   server.addHook('preHandler', async (request, reply) => {
@@ -40,6 +144,7 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
     if (!userId) {
       return reply.status(401).send(error(401, '请先登录'))
     }
+    const actor: RegistryActor = { userId, roleId: request.internalUserRoleId ?? 0 }
 
     if (body.action === 'list') {
       const result = await findAgentsList({
@@ -49,6 +154,25 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
         keyword: body.keyword,
         status: body.status,
       })
+      const ids = result.list.map((agent) => agent.agentId)
+      const defs = ids.length
+        ? await db
+            .select({
+              id: agentDefinitions.id,
+              name: agentDefinitions.name,
+              isDispatchable: agentDefinitions.isDispatchable,
+              marketAgentId: agentDefinitions.marketAgentId,
+            })
+            .from(agentDefinitions)
+            .where(
+              and(
+                inArray(agentDefinitions.marketAgentId, ids),
+                eq(agentDefinitions.ownerUserId, userId),
+                ne(agentDefinitions.status, 'deleted'),
+              ),
+            )
+        : []
+      const defByAgent = new Map(defs.map((row) => [String(row.marketAgentId), row]))
       return reply.send(
         success({
           action: 'list',
@@ -56,16 +180,37 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
             total: result.total,
             page: result.page,
             pageSize: result.pageSize,
-            items: result.list.map((agent) => ({
-              id: agent.agentId,
-              name: agent.name,
-              description: agent.description,
-              status: agent.status,
-              updatedAt: agent.updatedAt,
-            })),
+            items: result.list.map((agent) => {
+              const linked = defByAgent.get(agent.agentId)
+              return {
+                id: agent.agentId,
+                name: agent.name,
+                description: agent.description,
+                status: agent.status,
+                updatedAt: agent.updatedAt,
+                dispatchable: Boolean(linked?.isDispatchable),
+                definitionName: linked?.name ?? null,
+              }
+            }),
           },
         }),
       )
+    }
+
+    if (body.action === 'link') {
+      if (!body.id) return reply.status(400).send(error(400, 'link 需要 id'))
+      try {
+        const linked = await linkWorkspaceAgent(actor, body.id)
+        return reply.send(success({ action: 'link', result: linked }))
+      } catch (err) {
+        if (err instanceof LinkError) {
+          return reply.status(err.statusCode).send(error(err.statusCode, err.message))
+        }
+        if (err instanceof AppError) {
+          return reply.status(err.statusCode).send(error(err.statusCode, err.message))
+        }
+        throw err
+      }
     }
 
     if (!body.name) {
@@ -83,6 +228,14 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
     if (!created) {
       return reply.status(500).send(error(500, '创建失败'))
     }
+    // 建完立刻接进派单面：总管对话里说“建个写作助手”之后马上就能派活；
+    // 定义建不出来（名称撞车等）不让整笔创建失败，回 definition=null 由调用方提示。
+    let linked: Awaited<ReturnType<typeof linkWorkspaceAgent>> | null = null
+    try {
+      linked = await linkWorkspaceAgent(actor, created.agentId)
+    } catch {
+      linked = null
+    }
     return reply.status(201).send(
       success({
         action: 'create',
@@ -91,6 +244,7 @@ export async function workspaceAgentsInternalRoutes(server: FastifyInstance): Pr
           name: created.name,
           description: created.description,
           status: created.status,
+          definition: linked,
         },
       }),
     )
