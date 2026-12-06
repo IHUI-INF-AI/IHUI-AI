@@ -633,7 +633,7 @@
 {"web":"feature-center/apis","webPath":"/feature-center/apis","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"feature-center/documents","webPath":"/feature-center/documents","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"feature-center/models","webPath":"/feature-center/models","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"feature-center/sdks","webPath":"/feature-center/sdks","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
+{"web":"feature-center/sdks","webPath":"/feature-center/sdks","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：feature-center 是官网能力目录页,SDKs 子页仅展示接入说明与文档链接,无用户数据/无后端取数;RN 与小程序端不承载官网目录"}
 {"web":"feedback","webPath":"/feedback","category":"mini-native","rn":"packages/app/src/features/feedback/FeedbackScreen.tsx","shared":"packages/app/src/features/feedback/FeedbackScreen.tsx","mini":["pkg-user/user/feedback"],"reason":"共享屏壳承载"}
 {"web":"feedback/[id]","webPath":"/feedback/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/FeedbackDetailScreen.tsx","shared":"packages/app/src/features/feedback-detail/FeedbackDetailScreen.tsx","mini":["pkg-mirror/feedback-detail/index"],"reason":"共享屏壳承载"}
 {"web":"figma-import","webPath":"/figma-import","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：子代理判定@2026-10-25: Figma→代码转换器:web page.tsx:15-16 自述「贴 fileKey + nodeId → 选 target(React+Tailwind / Taro)→ 展示生成代码」,:63 POST /api/figma/import —— 纯桌面开发工具。"}

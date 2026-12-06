@@ -4,6 +4,12 @@
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 */
 
+/* Tailwind utilities 入口必须在所有规则之前：H5 走 postcss-import，@import 出现在
+   @tailwind base 之后会被直接丢弃（"@import statements must precede all other statements"），
+   导致 pkg-ai 聊天页等共享屏的 flex-1 / w-[30rpx] / truncate 整批不落地。
+   weapp 的 v4 链同样按顶部入口处理，不改变分层顺序。 */
+@import 'tailwindcss/utilities.css';
+
 /* ===== 共享基础样式(自动同步自 packages/design-tokens/src/styles/base.css,勿手动编辑;变更后运行 sync-design-tokens.mjs)===== */
 /*
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
@@ -141,6 +147,40 @@ page {
 }
 
 /**
+ * 运行时间距/圆角令牌（H5 与共享屏必需）。
+ *
+ * `@theme` 只服务 Tailwind 构建器，浏览器不认识这个 at-rule；若 spacing/radius 只写在
+ * `@theme` 里，H5 的 `var(--spacing-*)` 全为空，`padding: 3rem var(--spacing-lg) ...`
+ * 这类简写会整条失效（实测聊天页 nav-bar padding=0、卡片圆角为 0）。
+ *
+ * 这里落一份普通 `:root, page` 副本：值仍用 rpx（与 @theme 档同源），weapp 侧原样落
+ * WXSS，H5 侧由 pxtransform 在普通规则里换算成 rem。@theme 内的 rpx 不会被 pxtransform
+ * 处理，这正是此前 H5 取空的原因。
+ */
+:root,
+page {
+  --spacing-none: 0rpx;
+  --spacing-2xs: 4rpx;
+  --spacing-xs: 8rpx;
+  --spacing-xs-loose: 12rpx;
+  --spacing-sm: 16rpx;
+  --spacing-sm-loose: 20rpx;
+  --spacing-md: 24rpx;
+  --spacing-lg: 32rpx;
+  --spacing-xl: 40rpx;
+  --spacing-2xl: 48rpx;
+  --spacing-3xl: 64rpx;
+  --spacing-4xl: 80rpx;
+  --spacing-5xl: 96rpx;
+  --spacing-6xl: 128rpx;
+  --radius-md: 12rpx;
+  --radius-lg: 16rpx;
+  --radius-xl: 24rpx;
+  --radius-2xl: 32rpx;
+  --radius-full: 9999rpx;
+}
+
+/**
  * 原生表单控件的选中色必须显式钉死。
  *
  * 立因与"输入框凭空多出一圈橙"是同一条因果律:**没设不等于没色** —— `accent-color` 的初值
@@ -166,13 +206,8 @@ progress {
 }
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */
 /* ===== 共享基础样式结束(自动生成,勿手动编辑)===== */
-/* 2026-12-06 定稿:v4 入口只留三条 v3 指令,源码目录 glob 那条 source 指令已停用。
-   停用原因:本仓 tailwindcss@4.3.3 解析"带引号的源码目录 glob 形 source 指令"时抛
-   "Cannot read properties of undefined (reading 'source')" 并中断 h5 构建(实测 build9..build15);
-   注意连注释里的同形写法也会被下游插件正则命中(2026-12-06 build17 复现),描述时不要写引号形态。
-   停用后 v4 的自动内容检测仍会扫本端源码 —— h5 产物 css 68.4KB(含 .flex/.items-center/.p-3/
-   .bg-white/.text-foreground/.rounded-xl),weapp 走 check-miniapp-css-landing 判 exit 0
-   (utilities 参考层 35.8KB,主包余量 78KB)。 */
+@tailwind base;
+@tailwind components;
 /* weapp 构建下命名档 utility(flex/items-center/w-full/p-3…)此前一条不产,而同一份 app.css 走 h5
    构建时全都有 ⇒ 缺口在 weapp-tailwindcss 那条 weapp 专用链上,不在 Tailwind 本身。
    起效的是下面那行 @source:它把端内源码显式喂给生成器,命名档才进候选集。
@@ -181,13 +216,7 @@ progress {
    项目色档(bg-/text-/border- 三族)此前同样整族 0 落地,根因是 v4 只把 @theme 里的 --color-*
    认作主题档,而色值原本只落在普通 :root/.dark 上;现由下面那个 @theme 注册区补上(派生态,
    改档请改 tokens.css 后跑 sync,不得手写)。见 PROJECT_PLAN O62 附⑧补/附⑨。 */
-/* 三条 v3 指令 = 本端唯一入口形态。勿换回 `@import 'tailwindcss'` —— 会触发
-   "@layer base is used but no matching @tailwind base directive is present";
-   也勿把 utilities 单独写成 `@import 'tailwindcss/utilities.css'` —— 该写法排在指令区之后会被
-   postcss-import 静默丢弃(只剩 21 字节空转),整族 utilities 0 落地。 */
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@source "./**/*.{ts,tsx}";
 /* 2026-10-31 小程序端补:内置 leading-none 被 --spacing-none 覆盖成 0rpx(与 web 端 2026-10-30
    那起生产事故同根)。Tailwind v4 把 leading-* 行高工具类挂在 --spacing-* 命名空间下,而项目档
    SPACING_STEPS.none=0 经 sync 派生为 --spacing-none:0rpx ⇒ 产物里
@@ -1816,6 +1845,17 @@ image {
 /* 灰瓦线:卡片顶沿的一条青灰发丝线,小程序侧唯一"园林"暗示(不占布局) */
 .skin-ink .ink-card-cap {
   position: relative;
+}
+
+.skin-ink .ink-card-cap::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: 12rpx;
+  right: 12rpx;
+  height: 2rpx;
+  background: linear-gradient(90deg, transparent, var(--ink-tile), transparent);
+  opacity: 0.5;
 }
 
 /* 印章红点:主按钮/标签的方形印章角(只用伪元素,不改尺寸) */

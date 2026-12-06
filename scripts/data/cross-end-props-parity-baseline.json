@@ -19,9 +19,7 @@
     },
     "BottomActionBar": {
       "state": "ok",
-      "onlyRn": [
-        "onStop"
-      ],
+      "onlyRn": ["onStop"],
       "onlyMini": [],
       "reqDrift": [],
       "mapped": [
@@ -118,10 +116,7 @@
     },
     "InputArea": {
       "state": "ok",
-      "onlyRn": [
-        "micActive",
-        "onMicPress"
-      ],
+      "onlyRn": ["micActive", "onMicPress"],
       "onlyMini": [],
       "reqDrift": [],
       "mapped": [
@@ -181,7 +176,15 @@
       "driftTotal": 0
     },
     "ModelConfigDialog": {
-      "state": "ok",
+      "state": "not-applicable",
+      "owner": "cross-end-props-parity",
+      "expires": "2027-03-31",
+      "evidence": [
+        "apps/mobile-rn/src/screens/ChatScreen.tsx:4404-4412",
+        "apps/miniapp-taro/src/components/ModelConfigDialog.tsx:74-93",
+        "apps/miniapp-taro/src/components/index.ts:25-26"
+      ],
+      "why": "同名不同命:RN 端 ModelConfigDialog 由 ChatScreen 真实挂载,承载按会话持久化的采样参数与「提升为默认」;小程序端同名文件只有 barrel 导出、全端 0 个消费点,聊天页当前也没有采样参数面。属一端已上线、另一端未接的功能缺口,不是组件 props 契约漂移;若只为对齐键名补 onPromoteToDefaults,只会造出无人调用的死 prop。功能对齐列入 P3 聊天同源,接线后删除本裁决并重测。",
       "onlyRn": [],
       "onlyMini": [],
       "reqDrift": [],

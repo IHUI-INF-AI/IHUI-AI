@@ -39,7 +39,7 @@
     "miniNativeDirect": 10,
     "note": "rn-only 是 RN 有屏但小程序无同对象原生页/共享壳的平台差；当前 51/51 屏已完成逐屏裁决（41 屏落 cross-end-rn-only-verdicts.jsonl，另有既有 not-applicable 裁决），0 屏待审；有同对象页的已改判 mini-native-own。rn-pending 是待真机验收；mini-native-direct 是小程序直接 import RN shell 的真实承载；mini-native-own 是页头/人工复核显式声明的自有页。四者都不冒充共享屏全量承载"
   },
-  "contractHash": "c58eb183f6b3462f7ab5a08d5fffbb64630bc3b32ad983784d774dbc877fd98b",
+  "contractHash": "f300710ad55ce9ff3ac22826cb13d5ce7208362049c643317dfea80298c5f6ce",
   "contractRows": 962,
   "sources": [
     "scripts/data/cross-end-screen-registry.json",

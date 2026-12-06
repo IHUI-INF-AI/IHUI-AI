@@ -13,6 +13,7 @@ import * as api from '@/api'
 import { useTt, t } from '@/i18n'
 import { logger } from '@/utils/logger'
 import ThemeRoot from '@/components/ThemeRoot'
+import LineIcon from '@/components/LineIcon'
 import { PlazaScreen } from '@ihui/rn-app/features/plaza/PlazaScreen'
 import { useUserStore } from '@/stores/user'
 import type { PlazaItem } from '@ihui/types'
@@ -60,7 +61,7 @@ export default function PlazaIndex() {
   const [hasMore, setHasMore] = useState(false)
   const [status, setStatus] = useState('waiting')
   const [search, setSearch] = useState('')
-  const [showSearch, setShowSearch] = useState(true)
+  const [showSearch, setShowSearch] = useState(false)
   const [track, setTrack] = useState('')
   const [trackVisible, setTrackVisible] = useState(false)
   const [identity, setIdentity] = useState('demander')
@@ -148,19 +149,22 @@ export default function PlazaIndex() {
           <View className="pza-nav-btns">
             {[
               {
-                id: 'search',
-                label: tt('plaza.index.navSearch', '搜索'),
-                onClick: () => setShowSearch((v) => !v),
+                id: 'category',
+                icon: 'layout-grid' as const,
+                label: tt('plaza.index.navCategory', '分类'),
+                onClick: () => setTrackVisible(true),
               },
               {
                 id: 'menu',
+                icon: 'user' as const,
                 label: tt('plaza.index.navMenu', '菜单'),
                 onClick: () => setIdentityVisible(true),
               },
               {
-                id: 'category',
-                label: tt('plaza.index.navCategory', '分类'),
-                onClick: () => setTrackVisible(true),
+                id: 'search',
+                icon: 'search' as const,
+                label: tt('plaza.index.navSearch', '搜索'),
+                onClick: () => setShowSearch((v) => !v),
               },
             ].map((action) => (
               <View
@@ -169,7 +173,7 @@ export default function PlazaIndex() {
                 hoverClass="opacity-60"
                 onClick={action.onClick}
               >
-                <Text>{action.label}</Text>
+                <LineIcon name={action.icon} size={40} ariaRole="button" ariaLabel={action.label} />
               </View>
             ))}
           </View>

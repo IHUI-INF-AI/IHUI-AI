@@ -1975,6 +1975,1206 @@
       "count": 1,
       "reason": "财务 AI 步骤圆点为 RN 3px 小圆角，属步骤指示的 RN 单侧形状；小程序侧无同值数值载体，登记为允许差异（platform 值 rn-only 非法，2026-12-03 改为合法值 rn）。",
       "evidence": "node scripts/measure-cross-end-fork-elements.mjs(2026-12-03,worktree): 元素级 rn-only-shape 命中 1 处"
+    },
+    {
+      "component": "settings",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 12,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 12 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/page.tsx ↔ packages/app/src/features/security-settings/SecuritySettingsScreen.tsx；packages/app/src/features/security-settings/SecuritySettingsScreen.tsx:props[loading,error,onToggle]；dims=widthHeight:web[20]/rn[]；padding:web[8]/rn[12,4]；spacing:web[2]/rn[]；radius:web[2]/rn[6]；fontSize:web[16]/rn[20,14,12,11]"
+    },
+    {
+      "component": "settings/notifications",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 6,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 6 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/notifications/page.tsx ↔ apps/mobile-rn/src/screens/NotificationSettingsScreen.tsx；apps/mobile-rn/src/screens/NotificationSettingsScreen.tsx:77,118,135,151；dims=padding:web[12,8]/rn[]；spacing:web[4,16]/rn[]；fontSize:web[16]/rn[14]"
+    },
+    {
+      "component": "settings/account-deletion",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 8,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 8 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/account-deletion/page.tsx ↔ packages/app/src/features/account-cancel/AccountCancelScreen.tsx；packages/app/src/features/account-cancel/AccountCancelScreen.tsx:17-34(phone/smsCode/onSubmit 由宿主注入)；dims=widthHeight:web[16]/rn[44]；padding:web[]/rn[24]；spacing:web[]/rn[4]；radius:web[]/rn[12,16]；fontSize:web[]/rn[20,18]"
+    },
+    {
+      "component": "member/addresses",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 12,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 12 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/member/addresses/page.tsx ↔ apps/mobile-rn/src/screens/AddressesScreen.tsx；apps/mobile-rn/src/screens/AddressesScreen.tsx:17；dims=widthHeight:web[20,32,14]/rn[18,28]；padding:web[8]/rn[1,40]；spacing:web[2]/rn[10,6]；radius:web[]/rn[6]"
+    },
+    {
+      "component": "member/coupons",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/member/coupons/page.tsx ↔ packages/app/src/features/coupon/CouponScreen.tsx；packages/app/src/features/coupon/CouponScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[20,32,64]/rn[96]；padding:web[4]/rn[10,8,2]；spacing:web[2,4,12]/rn[10]；fontSize:web[18]/rn[20,14,11,16]"
+    },
+    {
+      "component": "user/fans",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 4,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 4 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/fans/page.tsx ↔ packages/app/src/features/user-fans/UserFansScreen.tsx；packages/app/src/features/user-fans/UserFansScreen.tsx:props[export function UserFansScreen     t,rows,loading]；dims=widthHeight:web[16,32,14]/rn[13]"
+    },
+    {
+      "component": "wallet",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 15,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 15 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/wallet/page.tsx ↔ packages/app/src/features/wallet/WalletScreen.tsx；packages/app/src/features/wallet/WalletScreen.tsx:props[loading,error,onRefresh,flows,onRetryFlows,onLoadMoreFlows,onLogin]；dims=padding:web[8,6,40]/rn[48,24]；spacing:web[16,4]/rn[2,24]；fontSize:web[18]/rn[20,14,11,16,12]"
+    },
+    {
+      "component": "wallet/withdraw",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 7,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 7 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/wallet/withdraw/page.tsx ↔ packages/app/src/features/withdraw/WithdrawScreen.tsx；packages/app/src/features/withdraw/WithdrawScreen.tsx:props[loading,error,onSubmit]；dims=padding:web[]/rn[12]；spacing:web[6]/rn[4,8,20,12]；radius:web[]/rn[6]"
+    },
+    {
+      "component": "chat/templates",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/chat/templates/page.tsx ↔ apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx；apps/mobile-rn/src/screens/ChatTemplatesScreen.tsx:34；dims=widthHeight:web[24]/rn[260]；padding:web[4]/rn[6,24,14,40,2,20,10]；spacing:web[16,4,12,2]/rn[10,6]；radius:web[]/rn[12]"
+    },
+    {
+      "component": "chat",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 21,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 21 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/chat/page.tsx ↔ packages/app/src/features/chat/ChatScreen.tsx；packages/app/src/features/chat/ChatScreen.tsx:props[messages,error,navItems]; apps/mobile-rn/src/screens/ChatScreen.tsx:3630 SharedChatScreen; apps/miniapp-taro/src/pkg-ai/ai/chat.tsx:114 SharedChatScreen；dims=widthHeight:web[56,28,16]/rn[10,14]；padding:web[]/rn[12,8,10]；spacing:web[20,8,24,6]/rn[4,12,2]；radius:web[]/rn[16]；fontSize:web[18]/rn[20,14,16,12]"
+    },
+    {
+      "component": "user/profile",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 20,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 20 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/profile/page.tsx ↔ packages/app/src/features/profile-edit/ProfileEditScreen.tsx；packages/app/src/features/profile-edit/ProfileEditScreen.tsx:props[export function ProfileEditScreen     t,loading,error]；dims=widthHeight:web[20,56,16]/rn[96,24,44,50,80,36,14]；padding:web[64,10]/rn[14,8]；spacing:web[16]/rn[2,12]；radius:web[]/rn[6,12,16]"
+    },
+    {
+      "component": "member/benefits",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 13,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 13 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/member/benefits/page.tsx ↔ packages/app/src/features/vip-benefit/VipBenefitScreen.tsx；packages/app/src/features/vip-benefit/VipBenefitScreen.tsx:props[items,loading,error]；dims=widthHeight:web[32,14]/rn[48,24,28]；spacing:web[6]/rn[4,14]；fontSize:web[]/rn[20,12,24,11,14]"
+    },
+    {
+      "component": "user/follow",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 4,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 4 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/follow/page.tsx ↔ packages/app/src/features/follow/FollowScreen.tsx；packages/app/src/features/follow/FollowScreen.tsx:props[items,loading,refreshing]；dims=padding:web[]/rn[10,8,32,6]"
+    },
+    {
+      "component": "edu/exam",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 12,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 12 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/edu/exam/page.tsx ↔ packages/app/src/features/exam/ExamScreen.tsx；packages/app/src/features/exam/ExamScreen.tsx:props[items,loading,refreshing]；dims=padding:web[2,12]/rn[10,4,14,32,16]；spacing:web[4]/rn[10,8,12]；radius:web[]/rn[8]"
+    },
+    {
+      "component": "edu/qa",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 14,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 14 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/edu/qa/page.tsx ↔ packages/app/src/features/course-qa-list/CourseQAListScreen.tsx；packages/app/src/features/course-qa-list/CourseQAListScreen.tsx:props[export function CourseQAListScreen     t,items,loading]；dims=padding:web[8,4,12,32,2]/rn[10,14]；spacing:web[2,24]/rn[6]；radius:web[6]/rn[]；fontSize:web[]/rn[20,16,11]"
+    },
+    {
+      "component": "edu/notes",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/edu/notes/page.tsx ↔ packages/app/src/features/note-list/NoteListScreen.tsx；packages/app/src/features/note-list/NoteListScreen.tsx:props[export function NoteListScreen     t,items,loading]；dims=widthHeight:web[20,32,24,14]/rn[11]；padding:web[32,12,0]/rn[10,14]；spacing:web[]/rn[4]"
+    },
+    {
+      "component": "edu/progress",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 12,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 12 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/edu/progress/page.tsx ↔ packages/app/src/features/study-progress/StudyProgressScreen.tsx；packages/app/src/features/study-progress/StudyProgressScreen.tsx:props[loading,error]；dims=widthHeight:web[2,20,160,8,32]/rn[6]；padding:web[]/rn[10,14]；spacing:web[0,4]/rn[]；radius:web[2]/rn[12]"
+    },
+    {
+      "component": "learn/map",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 27,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 27 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/learn/map/page.tsx ↔ apps/mobile-rn/src/screens/LearnMapScreen.tsx；apps/mobile-rn/src/screens/LearnMapScreen.tsx:17；dims=widthHeight:web[28,48,24,8,36,16,6,14]/rn[42,26,22,13,18]；padding:web[16]/rn[48,14,6,10]；spacing:web[16]/rn[10,14]；radius:web[12]/rn[]；fontSize:web[16]/rn[12,13,15,11]"
+    },
+    {
+      "component": "learn/review",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 31,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 31 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/learn/review/page.tsx ↔ apps/mobile-rn/src/screens/LearnReviewScreen.tsx；apps/mobile-rn/src/screens/LearnReviewScreen.tsx:17；dims=widthHeight:web[40,20,56,32,12,14]/rn[54,30,13]；padding:web[16,64]/rn[7,48,14,6,24,10]；spacing:web[4,16]/rn[3,5,10,6]；radius:web[12]/rn[]；fontSize:web[]/rn[12,13,10,16,11,15,14]"
+    },
+    {
+      "component": "member/feedback",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 7,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 7 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/member/feedback/page.tsx ↔ packages/app/src/features/feedback/FeedbackScreen.tsx；packages/app/src/features/feedback/FeedbackScreen.tsx:36-42(onSubmit 由宿主注入)；dims=padding:web[4,16,24]/rn[14]；spacing:web[4]/rn[12,8]"
+    },
+    {
+      "component": "member/history",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 13,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 13 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/member/history/page.tsx ↔ packages/app/src/features/history/HistoryScreen.tsx；packages/app/src/features/history/HistoryScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[32]/rn[48,26]；padding:web[64,16]/rn[10,4,12,6,2]；spacing:web[12]/rn[4,2]"
+    },
+    {
+      "component": "member/help",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 13,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 13 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/member/help/page.tsx ↔ packages/app/src/features/help/HelpScreen.tsx；packages/app/src/features/help/HelpScreen.tsx:props[items,loading,refreshing]；dims=padding:web[16]/rn[10,8,14,2,48,4]；spacing:web[]/rn[2,8,14,24,4,16]"
+    },
+    {
+      "component": "member/exam/record",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 15,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 15 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/member/exam/record/page.tsx ↔ packages/app/src/features/exam-history/ExamHistoryScreen.tsx；packages/app/src/features/exam-history/ExamHistoryScreen.tsx:props[items,loading,refreshing]；dims=padding:web[16,32,12,8,2]/rn[10,14,6,4]；spacing:web[16,2,4]/rn[]；fontSize:web[]/rn[20,16,11]"
+    },
+    {
+      "component": "member/subscription",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 18,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 18 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/member/subscription/page.tsx ↔ packages/app/src/features/subscriptions/SubscriptionsScreen.tsx；packages/app/src/features/subscriptions/SubscriptionsScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[20,32,14,16]/rn[40,56,26]；padding:web[]/rn[10,4,6]；spacing:web[16,2,6]/rn[]；radius:web[]/rn[12]；fontSize:web[]/rn[20,14,11,12]"
+    },
+    {
+      "component": "user/articles",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 19,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 19 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/articles/page.tsx ↔ apps/mobile-rn/src/screens/UserArticlesScreen.tsx；apps/mobile-rn/src/screens/UserArticlesScreen.tsx:18；dims=widthHeight:web[16,20,96]/rn[84,28,14]；padding:web[16,8,2]/rn[1,48,4,6,10]；spacing:web[16]/rn[3,10,6,2]"
+    },
+    {
+      "component": "user/ask",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 12,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 12 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/ask/page.tsx ↔ packages/app/src/features/ask-list/AskListScreen.tsx；packages/app/src/features/ask-list/AskListScreen.tsx:props[export function AskListScreen     t,items,loading]；dims=padding:web[16,40,32,12,6,2]/rn[10,14]；spacing:web[16,6,4]/rn[]；radius:web[6]/rn[]"
+    },
+    {
+      "component": "user/circle",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 13,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 13 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/circle/page.tsx ↔ packages/app/src/features/circle-member/CircleMemberScreen.tsx；packages/app/src/features/circle-member/CircleMemberScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[16,32,12]/rn[44]；padding:web[16,40]/rn[3,10,8]；spacing:web[16,4]/rn[]；radius:web[]/rn[6,16]"
+    },
+    {
+      "component": "user/security",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 8,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 8 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/security/page.tsx ↔ packages/app/src/features/change-phone/ChangePhoneScreen.tsx；packages/app/src/features/change-phone/ChangePhoneScreen.tsx:15；dims=padding:web[16]/rn[24,12,14,10]；spacing:web[]/rn[8,24,12]"
+    },
+    {
+      "component": "user/subscription",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 22,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 22 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/subscription/page.tsx ↔ packages/app/src/features/subscriptions/SubscriptionsScreen.tsx；packages/app/src/features/subscriptions/SubscriptionsScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[24,20,48,12,16]/rn[40,56,26]；padding:web[]/rn[10,8,4,2,6]；spacing:web[16,2]/rn[]；radius:web[]/rn[6,8]；fontSize:web[18]/rn[20,14,11,12]"
+    },
+    {
+      "component": "user/qr-code",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 14,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 14 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/qr-code/page.tsx ↔ packages/app/src/features/qr-code/QrCodeScreen.tsx；packages/app/src/features/qr-code/QrCodeScreen.tsx:props[info,loading,error]；dims=widthHeight:web[224]/rn[200]；padding:web[12,16,8]/rn[14,20,10]；spacing:web[2]/rn[12,8,16]；radius:web[]/rn[8,12]"
+    },
+    {
+      "component": "settings/connected-accounts",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 4,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 4 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/connected-accounts/page.tsx ↔ packages/app/src/features/connected-accounts/ConnectedAccountsScreen.tsx；packages/app/src/features/connected-accounts/ConnectedAccountsScreen.tsx:props[loading,error,onRefresh]；dims=padding:web[]/rn[32,2,4,10]"
+    },
+    {
+      "component": "settings/data-rights",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/data-rights/page.tsx ↔ apps/mobile-rn/src/screens/DataRightsScreen.tsx；apps/mobile-rn/src/screens/DataRightsScreen.tsx:17；dims=widthHeight:web[80,320,14]/rn[44]；padding:web[]/rn[10,4]；spacing:web[16]/rn[]；fontSize:web[]/rn[15,13,12,14]"
+    },
+    {
+      "component": "settings/icp-record",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/icp-record/page.tsx ↔ packages/app/src/features/icp-record/IcpRecordScreen.tsx；packages/app/src/features/icp-record/IcpRecordScreen.tsx:1；dims=padding:web[0]/rn[14,32,8,4]；spacing:web[6]/rn[12]；radius:web[]/rn[6]；fontSize:web[]/rn[20,18,11]"
+    },
+    {
+      "component": "account-pool",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 1,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 1 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/account-pool/page.tsx ↔ packages/app/src/features/account-pool/AccountPoolScreen.tsx；packages/app/src/features/account-pool/AccountPoolScreen.tsx:props[rows,loading,refreshing]；dims=widthHeight:web[80]/rn[]"
+    },
+    {
+      "component": "automations",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 9,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 9 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/automations/page.tsx ↔ packages/app/src/features/automations/AutomationsScreen.tsx；packages/app/src/features/automations/AutomationsScreen.tsx:props[items,detail,loading]；dims=widthHeight:web[16]/rn[80]；padding:web[64]/rn[24,8,2,48]；spacing:web[24,6]/rn[]"
+    },
+    {
+      "component": "context",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 6,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 6 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/context/page.tsx ↔ packages/app/src/features/context/ContextScreen.tsx；packages/app/src/features/context/ContextScreen.tsx:props[stats,loading]；dims=padding:web[32,0,40]/rn[8,6,2]"
+    },
+    {
+      "component": "deep-research",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 13,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 13 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/deep-research/page.tsx ↔ apps/mobile-rn/src/screens/DeepResearchScreen.tsx；apps/mobile-rn/src/screens/DeepResearchScreen.tsx:9；dims=widthHeight:web[20,80,16]/rn[24,6]；padding:web[20]/rn[10,40,2]；spacing:web[24]/rn[16,2]；radius:web[]/rn[2]"
+    },
+    {
+      "component": "distribution",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 28,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 28 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/distribution/page.tsx ↔ packages/app/src/features/distribution/DistributionScreen.tsx；packages/app/src/features/distribution/DistributionScreen.tsx:props[info,loading,refreshing]；dims=widthHeight:web[64,24,14,20]/rn[36,340,180,48,88,26,18]；padding:web[]/rn[10,8,14]；spacing:web[16,4]/rn[1,2,10,14,24]；radius:web[]/rn[6]；fontSize:web[18]/rn[14,11,20,10,24]"
+    },
+    {
+      "component": "exam",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 15,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 15 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/exam/page.tsx ↔ packages/app/src/features/exam/ExamScreen.tsx；packages/app/src/features/exam/ExamScreen.tsx:props[items,loading,refreshing]；dims=padding:web[12,0]/rn[10,4,14,16]；spacing:web[16,4]/rn[10]；radius:web[]/rn[6]；fontSize:web[16]/rn[20,14,18,11]"
+    },
+    {
+      "component": "favorites",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/favorites/page.tsx ↔ packages/app/src/features/favorite/FavoriteScreen.tsx；packages/app/src/features/favorite/FavoriteScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[16,32,14]/rn[64]；padding:web[4,40,2]/rn[8,14]；spacing:web[16]/rn[]；radius:web[]/rn[12]"
+    },
+    {
+      "component": "feedback",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/feedback/page.tsx ↔ packages/app/src/features/feedback/FeedbackScreen.tsx；packages/app/src/features/feedback/FeedbackScreen.tsx:36-42(onSubmit 由宿主注入)；dims=widthHeight:web[16]/rn[94,70,20]；padding:web[16,8,4]/rn[14]；spacing:web[16,4]/rn[12]"
+    },
+    {
+      "component": "help",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 23,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 23 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/help/page.tsx ↔ packages/app/src/features/help/HelpScreen.tsx；packages/app/src/features/help/HelpScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[24,16,20,32]/rn[88]；padding:web[16,36,32]/rn[10,14,2,48,4]；spacing:web[]/rn[12,2,14]；radius:web[]/rn[6]；fontSize:web[]/rn[20,16,11,13,10,12]"
+    },
+    {
+      "component": "live",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 9,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 9 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/live/page.tsx ↔ packages/app/src/features/live/LiveScreen.tsx；packages/app/src/features/live/LiveScreen.tsx:props[items,loading,refreshing]；dims=padding:web[32,8,2]/rn[16,10,14]；spacing:web[16,4]/rn[6]"
+    },
+    {
+      "component": "memory",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/memory/page.tsx ↔ packages/app/src/features/memory/MemoryScreen.tsx；packages/app/src/features/memory/MemoryScreen.tsx:26；dims=widthHeight:web[16,24,14,40]/rn[96]；padding:web[32]/rn[2,4]；spacing:web[20]/rn[6,4,16]；radius:web[]/rn[12]；fontSize:web[]/rn[14,12,10,11]"
+    },
+    {
+      "component": "payment",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 14,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 14 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/payment/page.tsx ↔ packages/app/src/features/payment/PaymentScreen.tsx；packages/app/src/features/payment/PaymentScreen.tsx:props[orders,loading,refreshing]；dims=padding:web[16]/rn[10,32,8,6]；spacing:web[16,4,2]/rn[10,12]；fontSize:web[]/rn[24,14,20,16]"
+    },
+    {
+      "component": "points",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 9,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 9 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/points/page.tsx ↔ packages/app/src/features/points/PointsScreen.tsx；packages/app/src/features/points/PointsScreen.tsx:props[loading,txLoading,onOpenTasks]；dims=widthHeight:web[]/rn[96]；padding:web[6]/rn[32,4]；spacing:web[16]/rn[10,12,2]；radius:web[]/rn[8]"
+    },
+    {
+      "component": "search",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 21,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 21 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/search/page.tsx ↔ packages/app/src/features/search/SearchScreen.tsx；packages/app/src/features/search/SearchScreen.tsx:props[loading,error]；dims=widthHeight:web[]/rn[48,64,300,22,28,30]；padding:web[12,40]/rn[10,32,6,2]；spacing:web[20,10,2]/rn[4,24,16]；radius:web[]/rn[6,12,16]"
+    },
+    {
+      "component": "subscriptions",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 8,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 8 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/subscriptions/page.tsx ↔ packages/app/src/features/subscriptions/SubscriptionsScreen.tsx；packages/app/src/features/subscriptions/SubscriptionsScreen.tsx:props[items,loading,refreshing]；dims=padding:web[]/rn[10,8,4,2,32,6]；spacing:web[]/rn[4,8]"
+    },
+    {
+      "component": "vip",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 19,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 19 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/vip/page.tsx ↔ packages/app/src/features/vip/VipScreen.tsx；packages/app/src/features/vip/VipScreen.tsx:props[loading,refreshing,error]；dims=widthHeight:web[28,20,32]/rn[18,140,26,46,24,40]；padding:web[0]/rn[3,14]；spacing:web[24]/rn[]；radius:web[]/rn[12]；fontSize:web[]/rn[24,12,14,11,20]"
+    },
+    {
+      "component": "agent-runtime",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 15,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 15 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/agent-runtime/page.tsx ↔ apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx；apps/mobile-rn/src/screens/AgentRuntimeScreen.tsx:9；dims=padding:web[32,4]/rn[48]；spacing:web[20,6,0,2,32]/rn[16]；radius:web[8]/rn[2,12]；fontSize:web[16]/rn[14,12]"
+    },
+    {
+      "component": "patrol",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/patrol/page.tsx ↔ apps/mobile-rn/src/screens/PatrolScreen.tsx；apps/mobile-rn/src/screens/PatrolScreen.tsx:9；dims=padding:web[]/rn[8,6,4,24,2]；spacing:web[24,6]/rn[16]；radius:web[8]/rn[2,12]"
+    },
+    {
+      "component": "repo-wiki",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/repo-wiki/page.tsx ↔ apps/mobile-rn/src/screens/RepoWikiScreen.tsx；apps/mobile-rn/src/screens/RepoWikiScreen.tsx:9；dims=widthHeight:web[16,80]/rn[36]；padding:web[32]/rn[40,4,8,64]；spacing:web[24,16]/rn[]；radius:web[8]/rn[2,6,12]；fontSize:web[16]/rn[14,12]"
+    },
+    {
+      "component": "resources",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 19,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 19 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/resources/page.tsx ↔ apps/mobile-rn/src/screens/ResourcesScreen.tsx；apps/mobile-rn/src/screens/ResourcesScreen.tsx:9；dims=widthHeight:web[16,20,32,112,40,14]/rn[]；padding:web[4,32,0]/rn[24,16,64,10,6]；spacing:web[6]/rn[24]；radius:web[8]/rn[12]；fontSize:web[]/rn[12]"
+    },
+    {
+      "component": "self-healing",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/self-healing/page.tsx ↔ apps/mobile-rn/src/screens/SelfHealingScreen.tsx；apps/mobile-rn/src/screens/SelfHealingScreen.tsx:9；dims=widthHeight:web[20,16,12,192]/rn[80]；padding:web[6]/rn[40]；spacing:web[24,6,2]/rn[]；radius:web[8]/rn[2]；fontSize:web[18]/rn[14,12,20,16]"
+    },
+    {
+      "component": "subagents",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 8,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 8 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/subagents/page.tsx ↔ apps/mobile-rn/src/screens/SubagentsScreen.tsx；apps/mobile-rn/src/screens/SubagentsScreen.tsx:10；dims=padding:web[0,40,6]/rn[24,64,4]；spacing:web[16,6]/rn[]"
+    },
+    {
+      "component": "team-knowledge",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 15,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 15 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/team-knowledge/page.tsx ↔ apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx；apps/mobile-rn/src/screens/TeamKnowledgeScreen.tsx:9；dims=widthHeight:web[16,224]/rn[72,36,24]；padding:web[]/rn[4,8,32]；radius:web[8]/rn[2,6,12]；fontSize:web[18]/rn[12,14]"
+    },
+    {
+      "component": "team-memory",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 16,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 16 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/team-memory/page.tsx ↔ apps/mobile-rn/src/screens/TeamMemoryScreen.tsx；apps/mobile-rn/src/screens/TeamMemoryScreen.tsx:9；dims=widthHeight:web[16,224]/rn[72,36]；padding:web[]/rn[12,6,64,24,2]；spacing:web[2]/rn[4]；radius:web[]/rn[2,12]；fontSize:web[18]/rn[12,14]"
+    },
+    {
+      "component": "tools/voice-stt",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 18,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 18 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/tools/voice-stt/page.tsx ↔ apps/mobile-rn/src/screens/VoiceSttScreen.tsx；apps/mobile-rn/src/screens/VoiceSttScreen.tsx:18；dims=widthHeight:web[28,32,36]/rn[18,30]；padding:web[16,40,4,8]/rn[14,6,10,24]；spacing:web[16,4]/rn[5,10,6]"
+    },
+    {
+      "component": "workspace",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 10,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 10 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/workspace/page.tsx ↔ apps/mobile-rn/src/screens/WorkspaceScreen.tsx；apps/mobile-rn/src/screens/WorkspaceScreen.tsx:9；dims=widthHeight:web[20,14]/rn[]；padding:web[32]/rn[6,48,2]；spacing:web[2]/rn[]；radius:web[8]/rn[2,12]"
+    },
+    {
+      "component": "image-gen",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/image-gen/page.tsx ↔ apps/mobile-rn/src/screens/ImageGenCreateScreen.tsx；apps/mobile-rn/src/screens/ImageGenCreateScreen.tsx:14；dims=widthHeight:web[24,16,36]/rn[96]；padding:web[8,4]/rn[6,10]；spacing:web[4,6]/rn[]；fontSize:web[]/rn[12]"
+    },
+    {
+      "component": "image-gen/gallery",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 14,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 14 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/image-gen/gallery/page.tsx ↔ packages/app/src/features/image-gen-gallery/ImageGenGalleryScreen.tsx；packages/app/src/features/image-gen-gallery/ImageGenGalleryScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[16,20]/rn[]；padding:web[]/rn[10,8,2,24,14,6,40]；spacing:web[16,12]/rn[10,6]；radius:web[]/rn[6]"
+    },
+    {
+      "component": "image-gen/history",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 5,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 5 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/image-gen/history/page.tsx ↔ packages/app/src/features/image-gen-history/ImageGenHistoryScreen.tsx；packages/app/src/features/image-gen-history/ImageGenHistoryScreen.tsx:47；dims=padding:web[]/rn[8,6,2]；spacing:web[]/rn[8,4]"
+    },
+    {
+      "component": "image-gen/templates",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/image-gen/templates/page.tsx ↔ packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx；packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[24,32,128]/rn[260]；padding:web[4]/rn[2,6,14,20,10]；spacing:web[16,4,12,2]/rn[10,6]；radius:web[]/rn[12]"
+    },
+    {
+      "component": "publish/accounts",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 29,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 29 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/publish/accounts/page.tsx ↔ apps/mobile-rn/src/screens/PublishAccountsScreen.tsx；apps/mobile-rn/src/screens/PublishAccountsScreen.tsx:35；dims=widthHeight:web[16,20,32,224,10,12,44]/rn[36,200,28,18]；padding:web[10,4,6]/rn[14,48]；spacing:web[16,4,12]/rn[10,2]；radius:web[2]/rn[12]；fontSize:web[]/rn[12,15,11,10,13,14]"
+    },
+    {
+      "component": "publish/analytics",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 21,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 21 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/publish/analytics/page.tsx ↔ apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx；apps/mobile-rn/src/screens/PublishAnalyticsScreen.tsx:30；dims=widthHeight:web[20]/rn[96,64,6,32,28]；padding:web[16]/rn[12,32,4]；spacing:web[]/rn[10,8,4,2]；fontSize:web[16]/rn[12,13,11,20,14,10]"
+    },
+    {
+      "component": "publish/calendar",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 18,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 18 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/publish/calendar/page.tsx ↔ apps/mobile-rn/src/screens/PublishCalendarScreen.tsx；apps/mobile-rn/src/screens/PublishCalendarScreen.tsx:29；dims=widthHeight:web[20]/rn[28,11,18]；padding:web[]/rn[12,32,8,2,10]；spacing:web[]/rn[5,8,4,6]；fontSize:web[]/rn[12,13,14,11,10]"
+    },
+    {
+      "component": "publish/new",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 16,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 16 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/publish/new/page.tsx ↔ apps/mobile-rn/src/screens/PublishNewScreen.tsx；apps/mobile-rn/src/screens/PublishNewScreen.tsx:31；dims=padding:web[2]/rn[32,48,10,14]；spacing:web[16]/rn[10,8,6,2]；fontSize:web[16]/rn[12,11,13,14,15]"
+    },
+    {
+      "component": "tools/pdf",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 7,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 7 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/tools/pdf/page.tsx ↔ apps/mobile-rn/src/screens/PdfToolsScreen.tsx；apps/mobile-rn/src/screens/PdfToolsScreen.tsx:14；dims=spacing:web[4,0,2]/rn[6,8]；radius:web[8]/rn[6]"
+    },
+    {
+      "component": "articles/hot",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 18,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 18 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/articles/hot/page.tsx ↔ apps/mobile-rn/src/screens/ArticleHotScreen.tsx；apps/mobile-rn/src/screens/ArticleHotScreen.tsx:19；dims=widthHeight:web[24,16,20,40,64,96]/rn[72,52,12]；padding:web[16,4]/rn[24,14,6]；spacing:web[16,12]/rn[3,10]"
+    },
+    {
+      "component": "distribution/company",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 20,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 20 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/distribution/company/page.tsx ↔ apps/mobile-rn/src/screens/DistributionCompanyScreen.tsx；apps/mobile-rn/src/screens/DistributionCompanyScreen.tsx:10；dims=widthHeight:web[28,48,12,20]/rn[14]；padding:web[8,2]/rn[32,10,14]；spacing:web[16,4]/rn[2]；radius:web[6]/rn[]；fontSize:web[18]/rn[13,24,12,14,15]"
+    },
+    {
+      "component": "distribution/referrer",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 4,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 4 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/distribution/referrer/page.tsx ↔ packages/app/src/features/referrer/ReferrerScreen.tsx；packages/app/src/features/referrer/ReferrerScreen.tsx:props[info,loading,error]；dims=padding:web[16]/rn[14,8]；spacing:web[]/rn[8]"
+    },
+    {
+      "component": "agents/categories",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 28,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 28 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/agents/categories/page.tsx ↔ apps/mobile-rn/src/screens/AgentCategoriesScreen.tsx；apps/mobile-rn/src/screens/AgentCategoriesScreen.tsx:32；dims=widthHeight:web[24,20,32,12]/rn[36,28,18,10,22]；padding:web[]/rn[14,6,48,20]；spacing:web[16,12]/rn[3,10,6,2]；radius:web[]/rn[12]；fontSize:web[18]/rn[12,15,10,11,13,16,14]"
+    },
+    {
+      "component": "agents/create",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/agents/create/page.tsx ↔ packages/app/src/features/agent-create/AgentCreateScreen.tsx；packages/app/src/features/agent-create/AgentCreateScreen.tsx:props[error,onDescriptionChange,onTogglePublic]；dims=widthHeight:web[16,12,14]/rn[80,160]；padding:web[4,2]/rn[10,32,14]；spacing:web[2,6,4]/rn[12,20]；radius:web[8]/rn[12]"
+    },
+    {
+      "component": "knowledge-base/edit",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/knowledge-base/edit/page.tsx ↔ apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx；apps/mobile-rn/src/screens/KnowledgeBaseEditScreen.tsx:17；dims=widthHeight:web[24]/rn[160,18,13]；padding:web[16]/rn[12,32,14,6,8,4,10]；spacing:web[16]/rn[5,10,12,6]"
+    },
+    {
+      "component": "ai-world/create",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 18,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 18 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/ai-world/create/page.tsx ↔ apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx；apps/mobile-rn/src/screens/AiWorldCreateScreen.tsx:17；dims=widthHeight:web[36]/rn[120,18]；padding:web[16]/rn[32,14,10,6]；spacing:web[16,4,8]/rn[5,10,12,6]；radius:web[]/rn[8]；fontSize:web[]/rn[12,15]"
+    },
+    {
+      "component": "student/my-articles",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 22,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 22 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/student/my-articles/page.tsx ↔ apps/mobile-rn/src/screens/UserArticlesScreen.tsx；apps/mobile-rn/src/screens/UserArticlesScreen.tsx:18；dims=widthHeight:web[16,20,32,80,128,24]/rn[84,64,12]；padding:web[16,8,2]/rn[1,48,4,6,10]；spacing:web[16]/rn[3,10,6,2]"
+    },
+    {
+      "component": "student/my-asks",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 10,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 10 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/student/my-asks/page.tsx ↔ packages/app/src/features/ask-list/AskListScreen.tsx；packages/app/src/features/ask-list/AskListScreen.tsx:props[export function AskListScreen     t,items,loading]；dims=padding:web[16,32,12,8,2]/rn[10,14]；spacing:web[16,4]/rn[]；radius:web[6]/rn[]"
+    },
+    {
+      "component": "student/my-circles",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 14,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 14 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/student/my-circles/page.tsx ↔ packages/app/src/features/circle-member/CircleMemberScreen.tsx；packages/app/src/features/circle-member/CircleMemberScreen.tsx:props[items,loading,refreshing]；dims=widthHeight:web[28,20,32,16,14]/rn[44]；padding:web[16]/rn[3,10,8]；spacing:web[16,4]/rn[]；radius:web[]/rn[6,16]"
+    },
+    {
+      "component": "student/papers",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/student/papers/page.tsx ↔ apps/mobile-rn/src/screens/MyPapersScreen.tsx；apps/mobile-rn/src/screens/MyPapersScreen.tsx:10；dims=widthHeight:web[28,20,32,40,12]/rn[]；padding:web[2,4]/rn[3,48]；spacing:web[16]/rn[10]"
+    },
+    {
+      "component": "student/wrong-book",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 13,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 13 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/student/wrong-book/page.tsx ↔ packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx；packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx:props[stats,items,loading]；dims=widthHeight:web[28,20,32,36]/rn[14,18]；padding:web[2]/rn[1,4]；spacing:web[12]/rn[2,10]；radius:web[]/rn[12]"
+    },
+    {
+      "component": "student/notes",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 16,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 16 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/student/notes/page.tsx ↔ packages/app/src/features/note-list/NoteListScreen.tsx；packages/app/src/features/note-list/NoteListScreen.tsx:props[export function NoteListScreen     t,items,loading]；dims=widthHeight:web[28,16,36,20,32,12]/rn[11]；padding:web[16,32,12,8,2]/rn[10,14]；spacing:web[16]/rn[]；radius:web[6]/rn[]"
+    },
+    {
+      "component": "student/certificates",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 8,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 8 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/student/certificates/page.tsx ↔ packages/app/src/features/cert-list/CertListScreen.tsx；packages/app/src/features/cert-list/CertListScreen.tsx:props[export function CertListScreen     t,items,loading]；dims=padding:web[16,32,2]/rn[10]；spacing:web[16,4,6]/rn[]；radius:web[6]/rn[]"
+    },
+    {
+      "component": "agents/stats",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 3,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 3 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/agents/stats/page.tsx ↔ packages/app/src/features/agent-stat/AgentStatScreen.tsx；packages/app/src/features/agent-stat/AgentStatScreen.tsx:props[export function AgentStatScreen     t,loading,error]；dims=padding:web[16,32]/rn[14]"
+    },
+    {
+      "component": "agents/featured",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 8,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 8 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/agents/featured/page.tsx ↔ packages/app/src/features/agent-market/AgentMarketScreen.tsx；packages/app/src/features/agent-market/AgentMarketScreen.tsx:props[items,loading,error]；dims=padding:web[16,8,2,4]/rn[10,14]；spacing:web[16,4]/rn[]"
+    },
+    {
+      "component": "distribution/team",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 26,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 26 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/distribution/team/page.tsx ↔ packages/app/src/features/team/TeamScreen.tsx；packages/app/src/features/team/TeamScreen.tsx:props[stats,loading,refreshing]；dims=widthHeight:web[16,32,24]/rn[64,44,22,320,14]；padding:web[40,2]/rn[1,14,32,4,6,20]；spacing:web[]/rn[1,10]；radius:web[]/rn[12,16]；fontSize:web[]/rn[14,24,20,10,11,16]"
+    },
+    {
+      "component": "spec/generate",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/spec/generate/page.tsx ↔ packages/app/src/features/spec/SpecScreen.tsx；packages/app/src/features/spec/SpecScreen.tsx:37-47(templates/loading/onReload)；dims=widthHeight:web[16,14]/rn[44,36]；padding:web[]/rn[10,8,6,2]；spacing:web[2]/rn[4,6]；radius:web[]/rn[8]；fontSize:web[16]/rn[18,14,12,10]"
+    },
+    {
+      "component": "user/exam",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 9,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 9 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/exam/page.tsx ↔ packages/app/src/features/exam/ExamScreen.tsx；packages/app/src/features/exam/ExamScreen.tsx:props[items,loading,refreshing]；dims=padding:web[2,12]/rn[10,14,32,16]；spacing:web[4]/rn[10]；radius:web[]/rn[8]"
+    },
+    {
+      "component": "edu/parent",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/edu/parent/page.tsx ↔ apps/mobile-rn/src/screens/EduParentScreen.tsx；apps/mobile-rn/src/screens/EduParentScreen.tsx:19；dims=padding:web[48,6,32,8,2,16]/rn[4]；radius:web[2,8]/rn[]；fontSize:web[18]/rn[12]"
+    },
+    {
+      "component": "activities",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 12,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 12 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/activities/page.tsx ↔ packages/app/src/features/activity/ActivityScreen.tsx；packages/app/src/features/activity/ActivityScreen.tsx:props[items,loading,refreshing]；dims=padding:web[16,12,32]/rn[10,48,14]；spacing:web[16,4]/rn[]；fontSize:web[]/rn[20,14,10,11]"
+    },
+    {
+      "component": "announcements",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 7,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 7 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/announcements/page.tsx ↔ packages/app/src/features/announcement/AnnouncementScreen.tsx；packages/app/src/features/announcement/AnnouncementScreen.tsx:props[items,loading,refreshing]；dims=padding:web[32,8]/rn[10,6]；spacing:web[12,2,4]/rn[]"
+    },
+    {
+      "component": "agent-teams",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 12,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 12 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/agent-teams/page.tsx ↔ apps/mobile-rn/src/screens/SubagentsScreen.tsx；apps/mobile-rn/src/screens/SubagentsScreen.tsx:10；dims=padding:web[40]/rn[24,64,2]；spacing:web[16,2]/rn[]；radius:web[12]/rn[]；fontSize:web[18]/rn[14,12,24,16]"
+    },
+    {
+      "component": "exam/wrong-questions",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 22,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 22 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/exam/wrong-questions/page.tsx ↔ packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx；packages/app/src/features/wrong-questions/WrongQuestionsScreen.tsx:props[stats,items,loading]；dims=widthHeight:web[240,280,32,36,256,128]/rn[14,18]；padding:web[40]/rn[1,8,32,6,4]；spacing:web[12]/rn[2,10,6,16,4]；radius:web[]/rn[6,12]"
+    },
+    {
+      "component": "edu-ai/map",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 35,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 35 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/edu-ai/map/page.tsx ↔ apps/mobile-rn/src/screens/LearnMapScreen.tsx；apps/mobile-rn/src/screens/LearnMapScreen.tsx:17；dims=widthHeight:web[28,144,40,14,16,36,12,176,24,56]/rn[42,26,22,13,18]；padding:web[16,4,0,24]/rn[48,14,6,10]；spacing:web[24,16,6]/rn[10,14]；radius:web[]/rn[2]；fontSize:web[18,16]/rn[12,13,15,11]"
+    },
+    {
+      "component": "learn",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/learn/page.tsx ↔ packages/app/src/features/learn/LearnScreen.tsx；packages/app/src/features/learn/LearnScreen.tsx:props[loading,error,onOpenBrowse]；dims=widthHeight:web[16,36,20]/rn[140,100,110,26,40]；padding:web[32]/rn[24,20,14,10,4]；spacing:web[16]/rn[12]；radius:web[]/rn[6]"
+    },
+    {
+      "component": "settings/authorizations",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 20,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 20 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/authorizations/page.tsx ↔ apps/mobile-rn/src/screens/SecurityCenterScreen.tsx；apps/mobile-rn/src/screens/SecurityCenterScreen.tsx:38；dims=widthHeight:web[12,8]/rn[6,168,14]；padding:web[2]/rn[12,4,10]；spacing:web[16]/rn[12,4,2]；radius:web[]/rn[2,8]；fontSize:web[]/rn[13,30,14,15,12]"
+    },
+    {
+      "component": "settings/security-log",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 16,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 16 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/security-log/page.tsx ↔ apps/mobile-rn/src/screens/SecurityCenterScreen.tsx；apps/mobile-rn/src/screens/SecurityCenterScreen.tsx:38；dims=widthHeight:web[280]/rn[6,168]；padding:web[0]/rn[8,4,10]；spacing:web[16]/rn[12,2]；radius:web[]/rn[2,6]；fontSize:web[]/rn[13,30,15,12]"
+    },
+    {
+      "component": "settings/import",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 10,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 10 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/import/page.tsx ↔ apps/mobile-rn/src/screens/ConversationImportScreen.tsx；apps/mobile-rn/src/screens/ConversationImportScreen.tsx:19；dims=padding:web[12,8,6,2]/rn[10]；spacing:web[4,8,12,6,2]/rn[]"
+    },
+    {
+      "component": "user/realname",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/user/realname/page.tsx ↔ packages/app/src/features/real-name-auth/RealNameAuthScreen.tsx；packages/app/src/features/real-name-auth/RealNameAuthScreen.tsx:props[loading,error,onSubmit]；dims=padding:web[16,32]/rn[14]；spacing:web[16,4]/rn[12]；radius:web[12]/rn[6,8]；fontSize:web[]/rn[20,14]"
+    },
+    {
+      "component": "chat/history",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 19,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 19 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/chat/history/page.tsx ↔ packages/app/src/features/chat/ChatScreen.tsx；packages/app/src/features/chat/ChatScreen.tsx:props[messages,error,navItems]；dims=widthHeight:web[24,16,32]/rn[10,14]；padding:web[6,2,40,32]/rn[12,8,10]；spacing:web[16,8,6]/rn[2]；radius:web[6]/rn[12,16]"
+    },
+    {
+      "component": "context/compression",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 9,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 9 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/context/compression/page.tsx ↔ packages/app/src/features/context/ContextScreen.tsx；packages/app/src/features/context/ContextScreen.tsx:props[stats,loading]；dims=padding:web[4,32,0]/rn[6,2]；fontSize:web[]/rn[16,14,10,12]"
+    },
+    {
+      "component": "context/mentions",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 7,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 7 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/context/mentions/page.tsx ↔ packages/app/src/features/context/ContextScreen.tsx；packages/app/src/features/context/ContextScreen.tsx:props[stats,loading]；dims=padding:web[0,40,32,10,4,24]/rn[]；spacing:web[6]/rn[]"
+    },
+    {
+      "component": "memory/new",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 20,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 20 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/memory/new/page.tsx ↔ apps/mobile-rn/src/screens/MemoryNewScreen.tsx；apps/mobile-rn/src/screens/MemoryNewScreen.tsx:17；dims=widthHeight:web[16,20,100,36]/rn[120,18]；padding:web[16,4]/rn[32,14,10,6]；spacing:web[20,8,16,4]/rn[5,10]；fontSize:web[]/rn[15,11]"
+    },
+    {
+      "component": "status",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 5,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 5 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/status/page.tsx ↔ packages/app/src/features/status/StatusScreen.tsx；packages/app/src/features/status/StatusScreen.tsx:51-58(data/loading/error/onRefresh)；dims=widthHeight:web[32,20,14]/rn[28,13]"
+    },
+    {
+      "component": "business-license",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 20,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 20 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/business-license/page.tsx ↔ packages/app/src/features/business-license/BusinessLicenseScreen.tsx；packages/app/src/features/business-license/BusinessLicenseScreen.tsx:21-53(双侧无取数端点)；dims=widthHeight:web[40,56,28,16]/rn[260]；padding:web[16,32]/rn[24,8]；spacing:web[16,4,10,2]/rn[8]；radius:web[]/rn[6]；fontSize:web[18,16]/rn[20,14,11]"
+    },
+    {
+      "component": "checkin",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 33,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 33 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/checkin/page.tsx ↔ apps/mobile-rn/src/screens/CheckinAssistantScreen.tsx；apps/mobile-rn/src/screens/CheckinAssistantScreen.tsx:18；dims=widthHeight:web[380,72,148,88,272,420,140,76,104,96,180,120,32,20,6,12,14,28,36,240,288,160]/rn[40,18]；padding:web[8,4,64]/rn[6,10]；spacing:web[24,16,28]/rn[]；radius:web[12]/rn[]"
+    },
+    {
+      "component": "dashboard",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 17,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 17 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/dashboard/page.tsx ↔ packages/app/src/features/home/HomeScreen.tsx；packages/app/src/features/home/HomeScreen.tsx:props[userNickname,menuItems,loading]；dims=padding:web[]/rn[32,4,12,10,8,2,14,6]；spacing:web[16]/rn[8,6,12,24,10,4]；radius:web[]/rn[2,6]"
+    },
+    {
+      "component": "distribution/commission",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 19,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 19 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/distribution/commission/page.tsx ↔ apps/mobile-rn/src/screens/DistributionCompanyScreen.tsx；apps/mobile-rn/src/screens/DistributionCompanyScreen.tsx:10；dims=widthHeight:web[28,32]/rn[14]；padding:web[40,8,2]/rn[32,14]；spacing:web[16,4]/rn[2]；radius:web[6]/rn[]；fontSize:web[18]/rn[16,13,24,12,14,15]"
+    },
+    {
+      "component": "knowledge-cards",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 21,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 21 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/knowledge-cards/page.tsx ↔ apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx；apps/mobile-rn/src/screens/KnowledgeRagManageScreen.tsx:34；dims=widthHeight:web[16,80,96,224]/rn[20,14,18,32]；padding:web[]/rn[10,14,40]；spacing:web[12,24,16]/rn[10]；radius:web[]/rn[6]；fontSize:web[16]/rn[13,15,12,11]"
+    },
+    {
+      "component": "models/skills",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 18,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 18 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/models/skills/page.tsx ↔ apps/mobile-rn/src/screens/AiSkillScreen.tsx；apps/mobile-rn/src/screens/AiSkillScreen.tsx:10；dims=widthHeight:web[16,40,32,20,36]/rn[140]；padding:web[16,36,2,4]/rn[6]；spacing:web[16,6]/rn[]；radius:web[8]/rn[]；fontSize:web[16,18]/rn[12,14]"
+    },
+    {
+      "component": "n8n-agents",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 23,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 23 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/n8n-agents/page.tsx ↔ apps/mobile-rn/src/screens/N8nModelScreen.tsx；apps/mobile-rn/src/screens/N8nModelScreen.tsx:18；dims=widthHeight:web[28,16,40,20]/rn[44]；padding:web[16,4,12]/rn[48,8,6,14]；spacing:web[24,16,12,2]/rn[10]；radius:web[]/rn[6,12]；fontSize:web[18]/rn[13,14,15]"
+    },
+    {
+      "component": "plaza/new",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 16,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 16 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/plaza/new/page.tsx ↔ apps/mobile-rn/src/screens/PlazaNewScreen.tsx；apps/mobile-rn/src/screens/PlazaNewScreen.tsx:9；dims=widthHeight:web[40,16]/rn[176]；padding:web[8,36]/rn[40]；spacing:web[16,8]/rn[4,10,20]；fontSize:web[18]/rn[13,14,15,16]"
+    },
+    {
+      "component": "settings/data-export",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 14,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 14 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/data-export/page.tsx ↔ apps/mobile-rn/src/screens/DataRightsScreen.tsx；apps/mobile-rn/src/screens/DataRightsScreen.tsx:17；dims=widthHeight:web[]/rn[44]；padding:web[8,2]/rn[32,10,4]；spacing:web[16]/rn[6,4]；radius:web[]/rn[8]；fontSize:web[]/rn[15,13,12,14]"
+    },
+    {
+      "component": "subagents/topology",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 11,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 11 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/subagents/topology/page.tsx ↔ apps/mobile-rn/src/screens/SubagentsScreen.tsx；apps/mobile-rn/src/screens/SubagentsScreen.tsx:10；dims=padding:web[0,32]/rn[8,24,64,2,4]；spacing:web[16,6]/rn[12]；radius:web[]/rn[6]"
+    },
+    {
+      "component": "token-value",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 9,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 9 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/token-value/page.tsx ↔ apps/mobile-rn/src/screens/TokenValueScreen.tsx；apps/mobile-rn/src/screens/TokenValueScreen.tsx:17；dims=widthHeight:web[28]/rn[20]；padding:web[16]/rn[8,6,1]；spacing:web[16,8,12]/rn[]"
+    },
+    {
+      "component": "topics",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 24,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 24 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/topics/page.tsx ↔ apps/mobile-rn/src/screens/TopicListScreen.tsx；apps/mobile-rn/src/screens/TopicListScreen.tsx:9；dims=widthHeight:web[20,32,112,40,14]/rn[50,18]；padding:web[32,8,0]/rn[20,60]；spacing:web[16]/rn[12,10]；radius:web[]/rn[6,12]；fontSize:web[16]/rn[14,20,15,12,11,13]"
+    },
+    {
+      "component": "wallet/recharge",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 19,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 19 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/wallet/recharge/page.tsx ↔ apps/mobile-rn/src/screens/PurchaseScreen.tsx；apps/mobile-rn/src/screens/PurchaseScreen.tsx:18；dims=widthHeight:web[]/rn[12,14,180]；padding:web[16]/rn[32,48,14,10]；spacing:web[16]/rn[5,10,4]；radius:web[]/rn[8]；fontSize:web[]/rn[12,13,15,18,14,11]"
+    },
+    {
+      "component": "workspace/permissions",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 10,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 10 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/workspace/permissions/page.tsx ↔ apps/mobile-rn/src/screens/WorkspaceScreen.tsx；apps/mobile-rn/src/screens/WorkspaceScreen.tsx:9；dims=widthHeight:web[20,32,12]/rn[16]；padding:web[32]/rn[8,48]；radius:web[8]/rn[2,12]"
+    },
+    {
+      "component": "settings/devices",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 24,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 24 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/settings/devices/page.tsx ↔ apps/mobile-rn/src/screens/DevicesScreen.tsx；apps/mobile-rn/src/screens/DevicesScreen.tsx:7；dims=widthHeight:web[200,360,240,320,14,36]/rn[18,13,12]；padding:web[24]/rn[1,10,6,2,4]；radius:web[]/rn[2,12]；fontSize:web[]/rn[13,14,15,30,10,12,11]"
+    },
+    {
+      "component": "edu/edu-management/attendance",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 13,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 13 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/edu/edu-management/attendance/page.tsx ↔ apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx；apps/mobile-rn/src/screens/EduAttendanceQrScreen.tsx:106 GET /api/edu-ai-management/class;:134 GET attendance/qrcode;:327 POST attendance/qrcode-check-in；dims=widthHeight:web[160,20]/rn[176,220,26,1,28]；padding:web[]/rn[16,4,8,20]；spacing:web[16]/rn[]；radius:web[]/rn[12]"
+    },
+    {
+      "component": "finance-ai",
+      "key": "webRnGeometry",
+      "platform": "both",
+      "owner": "cross-end-ui",
+      "expires": "2027-03-31",
+      "count": 7,
+      "reason": "桌面 Web 与移动 RN 同路由的五维几何读数差 7 处，判定为布局基准差（桌面侧栏/栅格 vs 移动单列），不是同一元素同槽异值；逐屏 web/rn 文件与差异维已写入 evidence，到期前复核收敛或转真分叉。",
+      "evidence": "apps/web/app/(main)/finance-ai/page.tsx ↔ packages/app/src/features/finance-ai/FinanceAiHubScreen.tsx；packages/app/src/features/finance-ai/FinanceAiHubScreen.tsx:1-20(共享屏头注自述对齐 web finance-ai,RP-46 财务部板块)+apps/mobile-rn/src/screens/FinanceAiHubScreen.tsx:92-107(financeAi.* namespace prompt)+apps/mobile-rn/src/navigation/RootNavigator.tsx:1162(RootStack.Screen name=FinanceAi)+apps/miniapp-taro/src/pkg-user/finance-ai-hub/index.tsx(小程序承载,ui-routes.generated.ts:1956 path=/pkg-user/finance-ai-hub/index);web 侧 apps/web/app/(main)/finance-ai/page.tsx:53 useTranslations(financeAi)；dims=widthHeight:web[24,20,16,36]/rn[18,15,13]"
     }
   ]
 }

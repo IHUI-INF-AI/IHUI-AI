@@ -24,36 +24,56 @@
 
 /* 页头(小程序特有入口:搜索/菜单/分类;底色对齐 RN chipsBar surface.light) */
 .pza-header {
+  position: relative;
   display: flex;
   align-items: center;
-  justify-content: space-between;
-  padding: var(--spacing-md) var(--spacing-lg) var(--spacing-sm);
+  padding: var(--spacing-md) var(--spacing-sm) var(--spacing-sm) var(--spacing-lg);
   background: var(--color-card);
-  gap: var(--spacing-sm);
 }
 
+/* RN NavBar 是「标题居中 + 右侧三枚动作」，不是标题占满剩余宽度。
+   绝对居中后再给动作组让位，避免 390 宽下标题被 actions 挤到左侧。 */
 .pza-page-title {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  max-width: 50%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
   font-size: var(--text-subtitle);
   font-weight: var(--font-weight-semibold);
   color: var(--color-foreground);
-  flex: 1;
+  text-align: center;
 }
 
 .pza-nav-btns {
   display: flex;
   align-items: center;
-  gap: var(--spacing-xs-loose);
+  gap: 8rpx;
+  margin-left: auto;
 }
 
-/* 头部按钮对齐 RN chip 视觉语言:px 10dp→20rpx / py 6dp→12rpx / bg surface.muted /
-   border border.light / 字 14dp→28rpx text.secondary;圆角按角色档 control→sm(它们是动作按钮,不是选中项) */
+/* 头部按钮对齐 RN NavBar:20dp 线性图标 + 40dp 点击盒,无 chip 底/描边。
+   RN 对应 Search / User / LayoutGrid 三枚 lucide 图标。
+   2026-12-06:布局盒收到 40rpx(20.8px),与 RN 图标视觉间距一致;点击热区用
+   ::after 向外扩 16rpx,实际 72rpx(37.4px),不牺牲可点性。80rpx 实盒会把
+   三枚动作推到标题上(实测 grid 中心 266 vs RN 305)。 */
 .pza-nav-btn {
-  padding: var(--spacing-xs-loose) var(--spacing-sm-loose);
-  font-size: var(--text-body);
-  color: var(--color-muted-foreground);
-  background: var(--color-muted);
-  border: 1px solid var(--color-stroke-default);
+  position: relative;
+  width: 40rpx;
+  height: 40rpx;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-foreground);
   border-radius: var(--radius-md);
+}
+.pza-nav-btn::after {
+  content: '';
+  position: absolute;
+  inset: -16rpx;
+  border-radius: var(--radius-full);
 }
 
 /* 状态 chips 条容器:仅负责页面级留白(chips 本身由统一分类条 CategoryBar 组件负责,

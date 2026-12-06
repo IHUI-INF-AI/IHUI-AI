@@ -107,4 +107,36 @@ test('R5 反斜杠形态与 issuer 是文件路径的形态都要命中', () => 
   assert.equal(normalizeModuleKey('/a/b/index.tsx'), '/a/b', '归一 = 去扩展名 + 去结尾 /index')
   assert.equal(normalizeModuleKey('/a/b'), '/a/b', '目录形态与显式 index 形态必须同解')
 })
+
+test('R6 RN 侧的 @/ 别名按 RN tsconfig 落到 RN 源码根,不落小程序 src', () => {
+  assert.equal(
+    fire(
+      { request: '@/lib/generated/semantic-icons', context: '/repo/apps/mobile-rn/src/components/ai' },
+      RULES,
+    ),
+    '/repo/apps/mobile-rn/src/lib/generated/semantic-icons',
+    'Taro 的 @ 指向小程序 src;RN 共享组件里的 @/... 必须按 RN 自己的 paths 解析',
+  )
+  assert.equal(
+    fire(
+      {
+        request: '@/lib/theme',
+        contextInfo: { issuer: 'D:\\repo\\apps\\mobile-rn\\src\\screens\\HomeScreen.tsx' },
+      },
+      RULES,
+    ),
+    'D:/repo/apps/mobile-rn/src/lib/theme',
+    'issuer 是文件路径且为 Windows 形态时也要命中',
+  )
+  assert.equal(
+    fire({ request: '@/lib/theme', context: '/repo/apps/miniapp-taro/src/pages/index' }, RULES),
+    '@/lib/theme',
+    '小程序自己的 @ 仍归小程序 alias,本插件不得改写',
+  )
+  assert.equal(
+    fire({ request: '@tarojs/components', context: '/repo/apps/mobile-rn/src/screens' }, RULES),
+    '@tarojs/components',
+    '非 @/ 的裸包名不在本尺管辖内',
+  )
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
