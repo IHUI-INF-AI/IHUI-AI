@@ -2802,9 +2802,11 @@ export function landTicketArtifacts({
     }
   }
   let r
+  // 最终落地的路径集:正常情况下就是 dirty;命中"部分无差异"重取后可能是它的子集。
+  let finalFiles = dirty
   try {
     r = commitFn({
-      files: dirty,
+      files: finalFiles,
       message: buildArtifactCommitMessage({ ticketKey, ticketText }),
       env,
     })
@@ -2812,9 +2814,32 @@ export function landTicketArtifacts({
     // 并发索引锁/进程起不来都不许把整轮打崩:落 failed 台账,下一轮照常。
     return {
       action: 'artifact-commit-failed',
-      files: dirty,
+      files: finalFiles,
       dropped,
       why: `代提交抛错(不牵连本轮):${e?.message ?? e}`,
+    }
+  }
+  // 2026-12-06:共享工作树里"声明面部分无差异"会让落地器整批拒绝(rc=1 业务拒绝)。
+  // 那不是差错,是别席在检查与落地之间把其中一枚改回了与基线相同。重取一次改动面,
+  // 用真还脏的那几枚再落一次;仍不成才如实记失败(绝不部分提交未经取证的面)。
+  if (
+    r &&
+    r.ok !== true &&
+    !r.deferred &&
+    Number(r.status) === 1 &&
+    /部分|无差异/.test(String(r.stderr ?? ''))
+  ) {
+    const again = selectDirtyPaths(dirty, statusFn)
+    if (again.dirty.length > 0 && again.dirty.length < dirty.length) {
+      const retry = commitFn({
+        files: again.dirty,
+        message: buildArtifactCommitMessage({ ticketKey, ticketText }),
+        env,
+      })
+      if (retry && retry.ok === true) {
+        r = retry
+        finalFiles = again.dirty
+      }
     }
   }
   if (!r || r.ok !== true) {
@@ -2822,21 +2847,21 @@ export function landTicketArtifacts({
       // 排不到 commit-core 锁 = 本轮没轮到,不是失败:清单原样保留,下一轮同一票原样重试。
       return {
         action: 'artifact-commit-deferred',
-        files: dirty,
+        files: finalFiles,
         dropped,
         why: `等 commit-core 锁超预算,本轮顺延、清单保留:${String(r.stderr ?? '').slice(-200) || '(无输出)'}`,
       }
     }
     return {
       action: 'artifact-commit-failed',
-      files: dirty,
+      files: finalFiles,
       dropped,
       why: `代提交未落地或未自证通过(status=${r?.status ?? '?'}):${String(r?.stderr ?? '').slice(-300) || '(无输出)'}`,
     }
   }
   return {
     action: 'artifact-committed',
-    files: dirty,
+    files: finalFiles,
     dropped,
     why: `isolated-git 已落地并自证通过(票键 ${ticketKey},sha ${(r?.landedSha ?? '').slice(0, 12)})`,
   }
@@ -3153,11 +3178,20 @@ export function runLandCommit({ files, message, env = {} }) {
   }
   const landedSha = proof.landedSha
   try {
+    // 2026-12-06 修:`committed` 是 attempt() 里的局部量,这个位置取不到 ⇒ 每次都抛
+    // "committed is not defined" 被 catch 吞掉,正证留痕事实上从未写过。改为按落地 sha 现取。
+    const committedNow = (() => {
+      try {
+        return committedPathsOf(landedSha)
+      } catch {
+        return null
+      }
+    })()
     const w = recordGatesThenCommit({
       root: ROOT,
       landedSha,
       headBefore: beforeSha,
-      commitFiles: committed ? [...committed] : declared,
+      commitFiles: Array.isArray(committedNow) && committedNow.length ? committedNow : declared,
       declaredFiles: declared,
       // isolated-git 禁 --no-verify 与一切关钩参数,且钩子往声明集之外塞条目即当场拒 ⇒ gatesRan 恒真
       gatesRan: true,

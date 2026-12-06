@@ -217,4 +217,54 @@ test('E2E③ 成对反向:清单混进逃逸路径/活文档 ⇒ 整批不提交
     rmScratch(dir, { bestEffort: true })
   }
 })
+
+test('E2E⑥ 声明面部分无差异 ⇒ 重取仍脏的子集再落一次,不许整批判失败(2026-12-06 立)', async () => {
+  // 立因:共享工作树里,检查与落地之间别席可能把其中一枚改回基线 ⇒ 落地器按"部分无差异"
+  // 整批拒绝(rc=1)。那不是票的失败,也不是差错:重取一次改动面、用真还脏的几枚再落即可。
+  // 存量证据:近 7 天 artifact-commit-failed 11 笔,其中有整批只因一枚无差异被拒。
+  const dir = mkScratch('ae-land-')
+  try {
+    makeRepo(dir)
+    // 基线里再放一枚 b.txt
+    writeFileSync(join(dir, 'b.txt'), 'same\n')
+    git(dir, ['add', 'b.txt'])
+    git(dir, ['commit', '-q', '-m', 'fixture b'])
+    const before = String(git(dir, ['rev-parse', 'HEAD']).stdout).trim()
+    // 只有 a.txt 真改
+    writeFileSync(join(dir, 'a.txt'), 'v3\n')
+    const ae = await loadScheduler(dir)
+    let scanRound = 0
+    let commitCalls = 0
+    const r = ae.landTicketArtifacts({
+      ticketKey: KEY,
+      ticketText: TICKET,
+      manifestText: JSON.stringify({ ticketKey: KEY, files: ['a.txt', 'b.txt'] }),
+      statusFn: (f) => {
+        if (f === 'a.txt') return ' M a.txt\n'
+        // 首轮 b.txt 报脏(竞态),重取时已与基线相同
+        return scanRound === 0 ? ' M b.txt\n' : ''
+      },
+      commitFn: (args) => {
+        commitCalls++
+        if (commitCalls === 1) {
+          scanRound = 1
+          return { ok: false, status: 1, stderr: '声明路径部分无差异 ⇒ 整批不落' }
+        }
+        return ae.runLandCommit(args)
+      },
+      dryRun: false,
+    })
+    assert.equal(
+      r.action,
+      'artifact-committed',
+      '部分无差异必须能靠重取子集落地,实得:' + r.action + '/' + r.why,
+    )
+    assert.deepEqual(r.files, ['a.txt'], '重落只能带真还脏的那几枚')
+    const after = String(git(dir, ['rev-parse', 'HEAD']).stdout).trim()
+    assert.notEqual(after, before, 'HEAD 必须真前进')
+    assert.equal(String(git(dir, ['show', `${after}:a.txt`]).stdout), 'v3\n', '真改动必须进树')
+  } finally {
+    rmScratch(dir, { bestEffort: true })
+  }
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
