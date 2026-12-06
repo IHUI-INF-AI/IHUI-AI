@@ -245,7 +245,14 @@ PACK_MIN_ROLE: dict[str, int] = {
 }
 
 # 不是工具包内容、但属于总管直接工具的项，避免 all 里出现递归入口。
-_ALL_EXCLUDED = {"tool_pack", "get_tool_schema", "read_tool_output"}
+_ALL_EXCLUDED = {
+    "tool_pack",
+    "get_tool_schema",
+    "read_tool_output",
+    # 总管专属（2026-12-06）：不进 all 目录，避免子智能体以为自己也能改注册表/建角色。
+    "workspace_agents",
+    "subagent_roles",
+}
 
 _TOOL_TO_PACK = {tool: pack for pack, tools in PACKS.items() for tool in tools}
 

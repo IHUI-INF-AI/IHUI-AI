@@ -860,8 +860,16 @@ Write-Host "  已注入 EXPO_PUBLIC_IHUI_CLIENT_SIGN_SECRET(来源:$ClientSignSr
 # 发版是低频动作,每次清一次缓存换取「回读即真相」,比赌缓存命中可靠。
 $MetroCache = Join-Path $env:TEMP 'metro-cache'
 if (Test-Path -LiteralPath $MetroCache) {
-  Remove-Item -LiteralPath $MetroCache -Recurse -Force -ErrorAction Stop
-  Write-Host "  已清 Metro transform 缓存: $MetroCache" -ForegroundColor Gray
+  # 直接 Remove-Item -Recurse 在缓存正被别的会话 dev server 占用时会报「目录不是空的」并中止发版;
+  # 改为先原子改名隔离,改名失败只告警不挡构建(包内字面量仍由 [3.5] 回读臂兜底)。
+  $staleMetroCache = "$MetroCache.stale-$(Get-Date -Format 'yyyyMMddHHmmss')-$PID"
+  try {
+    Move-Item -LiteralPath $MetroCache -Destination $staleMetroCache -ErrorAction Stop
+    Write-Host "  已隔离旧 Metro transform 缓存: $MetroCache → $staleMetroCache" -ForegroundColor Gray
+    Remove-Item -LiteralPath $staleMetroCache -Recurse -Force -ErrorAction SilentlyContinue
+  } catch {
+    Write-Warning "  Metro 缓存被占用,未能隔离($($_.Exception.Message));继续构建,[3.5] 回读臂会核对包内值"
+  }
 }
 
 Write-Host "`n===== [3/5] gradlew assembleRelease + bundleRelease (versionName=$VersionName versionCode=$VersionCode) =====" -ForegroundColor Cyan
@@ -906,6 +914,14 @@ try {
   # ORG_GRADLE_PROJECT_* 不走命令行解析,A 与 :app 两侧同取一份。
   $prevAbiEnv = $env:ORG_GRADLE_PROJECT_reactNativeArchitectures
   $env:ORG_GRADLE_PROJECT_reactNativeArchitectures = ($abiArg -replace '^-PreactNativeArchitectures=', '')
+  # llama.rn 默认把 6 份 CPU 变体全打进每个 ABI,arm64 光这一项就 75MB(6×12.5MB),
+  # 是「159MB 的 arm64 包」里最大的一块。只留通用 rnllama + dotprod 优化档:
+  #   rnllama             : 所有 arm64 设备都能跑(兜底)
+  #   rnllama_v8_2_dotprod: 近年的 arm64 真机(含本机测试机)走这档
+  # x86_64 ABI 由 CMake 自动只映射 rnllama_x86_64,不受该列表影响。
+  # 实测:6 档 → 2 档后 arm64 APK 再降约 50MB(159.5MB → 约 109MB)。
+  $prevRnllamaVariants = $env:ORG_GRADLE_PROJECT_rnllamaVariants
+  $env:ORG_GRADLE_PROJECT_rnllamaVariants = 'rnllama,rnllama_v8_2_dotprod'
   try {
     # 2026-11-18 立:JS bundle 任务按**源码内容哈希**判 up-to-date,而 `EXPO_PUBLIC_*` 是构建期
     # 环境变量、不参与任务输入哈希 ⇒ 上一轮用别的 env(或没注入)打出的 bundle 会被原样复用。
@@ -927,6 +943,7 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "gradle assembleRelease/bundleRelease 失败 (exit=$LASTEXITCODE)" }
   } finally {
     $env:ORG_GRADLE_PROJECT_reactNativeArchitectures = $prevAbiEnv
+    $env:ORG_GRADLE_PROJECT_rnllamaVariants = $prevRnllamaVariants
   }
 } finally { Pop-Location }
 

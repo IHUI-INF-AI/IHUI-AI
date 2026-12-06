@@ -17,6 +17,7 @@ import asyncio
 import json
 import logging
 import os
+import time
 from collections.abc import AsyncIterator
 from datetime import UTC, datetime
 from typing import Any
@@ -30,6 +31,7 @@ from ...agents.master_profile import (
     MASTER_TOOL_NAMES,
     build_master_system_prompt,
     normalize_master_display_name,
+    render_agent_catalog,
 )
 from ...core.default_model import default_chat_model
 from ...core.jwt_auth import (
@@ -39,10 +41,58 @@ from ...core.jwt_auth import (
 )
 from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers, scan_output
 from ...services.conversation import SessionOwnershipError, conversation_service
+from ...services.master_tools.registry import AgentRegistryTool
 from ...services.memory import memory_store
 
 router = APIRouter()
 logger = logging.getLogger(__name__)
+
+# ── 智能体目录注入（2026-12-06）─────────────────────────────────────────────
+# 每次对话在人格后面带一段「你手上的智能体」快照：模型不用先调工具就知道谁在、
+# 谁最近跑得怎么样。三条硬约束：① 60s 进程内缓存，不让每轮对话都打注册表；
+# ② 2.5s 超时上限，注册表慢不能拖住首字；③ 取不到就缓存空串（同样 TTL），
+# 不在每轮重试里打爆下游。
+_CATALOG_TTL_SECONDS = 60.0
+_CATALOG_FETCH_TIMEOUT = 2.5
+_catalog_cache: dict[str, tuple[float, str]] = {}
+
+
+def _reset_catalog_cache() -> None:
+    """测试与热更新用：清空目录缓存。"""
+    _catalog_cache.clear()
+
+
+async def _agent_catalog_section(user_id: str | None) -> str:
+    """取「我手上的智能体」快照段落；任何失败都返回空串，绝不让对话因此报错。"""
+    if not user_id:
+        return ""
+    now = time.monotonic()
+    cached = _catalog_cache.get(user_id)
+    if cached is not None and cached[0] > now:
+        return cached[1]
+    try:
+        result = await asyncio.wait_for(
+            AgentRegistryTool().handle({"action": "list", "limit": 30}, user_id=user_id),
+            timeout=_CATALOG_FETCH_TIMEOUT,
+        )
+        items: list[dict[str, object]] = []
+        if isinstance(result, dict) and result.get("ok"):
+            data = result.get("data")
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                items = [item for item in data["items"] if isinstance(item, dict)]
+        section = render_agent_catalog(items, limit=12)
+    except Exception:  # noqa: BLE001 - 目录是增强项，失败降级为"没有目录"
+        logger.info("master agent catalog unavailable; degrade to persona-only prompt")
+        section = ""
+    _catalog_cache[user_id] = (now + _CATALOG_TTL_SECONDS, section)
+    return section
+
+
+async def _master_system_prompt(display_name: str, user_id: str | None) -> str:
+    """总管人格 + 当前智能体目录；目录为空时就是原人格，不多一个空段。"""
+    base = build_master_system_prompt(display_name)
+    catalog = await _agent_catalog_section(user_id)
+    return f"{base}\n\n{catalog}" if catalog else base
 
 
 class MasterChatRequest(BaseModel):
@@ -287,7 +337,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             max_iterations=req.max_iterations,
             user_id=user_id,
             user_role=resolve_request_role_id(request),
-            system_prompt=build_master_system_prompt(display_name),
+            system_prompt=await _master_system_prompt(display_name, user_id),
             # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
             # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
             skip_intent=True,
@@ -339,7 +389,7 @@ async def master_chat_stream(req: MasterChatRequest, request: Request) -> Stream
                     max_iterations=req.max_iterations,
                     user_id=user_id,
                     user_role=resolve_request_role_id(request),
-                    system_prompt=build_master_system_prompt(display_name),
+                    system_prompt=await _master_system_prompt(display_name, user_id),
                     skip_intent=True,
                     on_event=on_event,
                     on_token=on_token,

@@ -121,6 +121,62 @@ export function listCustomRolesByOwner(userId: string): CustomRole[] {
   return Array.from(customRoles.values()).filter((role) => isCustomRoleOwnedBy(role, userId))
 }
 
+/**
+ * 写出口（2026-12-06 抽出）：HTTP 路由与内部票面（`subagent-roles-internal.ts`）
+ * 共用同一份 Map 与同一套归属/唯一性判定，不各写一遍。
+ * 归属判据单一实现 = `isCustomRoleOwnedBy`；不存在与非本人统一当「不存在」，防枚举。
+ */
+export function getCustomRoleByOwner(userId: string, id: string): CustomRole | undefined {
+  const role = customRoles.get(id)
+  return isCustomRoleOwnedBy(role, userId) ? role : undefined
+}
+
+export type CustomRoleWriteResult =
+  { ok: true; role: CustomRole } | { ok: false; code: 'ROLE_TAKEN' | 'NOT_FOUND'; message: string }
+
+export function createCustomRoleByOwner(
+  userId: string,
+  input: Omit<CustomRole, 'id' | 'ownerUserId' | 'createdAt' | 'updatedAt'>,
+): CustomRoleWriteResult {
+  for (const role of customRoles.values()) {
+    if (isCustomRoleOwnedBy(role, userId) && role.role === input.role) {
+      return { ok: false, code: 'ROLE_TAKEN', message: `角色技术名 ${input.role} 已存在` }
+    }
+  }
+  const now = nowIso()
+  const created: CustomRole = {
+    id: genId(),
+    ownerUserId: userId,
+    ...input,
+    createdAt: now,
+    updatedAt: now,
+  }
+  customRoles.set(created.id, created)
+  return { ok: true, role: created }
+}
+
+export function updateCustomRoleByOwner(
+  userId: string,
+  id: string,
+  input: Omit<CustomRole, 'id' | 'ownerUserId' | 'createdAt' | 'updatedAt'>,
+): CustomRoleWriteResult {
+  const existing = getCustomRoleByOwner(userId, id)
+  if (!existing) return { ok: false, code: 'NOT_FOUND', message: '角色不存在' }
+  for (const role of customRoles.values()) {
+    if (role.id !== id && isCustomRoleOwnedBy(role, userId) && role.role === input.role) {
+      return { ok: false, code: 'ROLE_TAKEN', message: `角色技术名 ${input.role} 已存在` }
+    }
+  }
+  const updated: CustomRole = { ...existing, ...input, updatedAt: nowIso() }
+  customRoles.set(id, updated)
+  return { ok: true, role: updated }
+}
+
+export function deleteCustomRoleByOwner(userId: string, id: string): boolean {
+  if (!getCustomRoleByOwner(userId, id)) return false
+  return customRoles.delete(id)
+}
+
 /** 内置角色初始 prompt(对应 5 个 SubagentRole) */
 const INITIAL_PROMPTS: Record<string, string> = {
   researcher: 'You are a research agent. Gather information and summarize findings.',
@@ -357,9 +413,9 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (!userId) return
 
     // 只列本人创建的角色:全局 Map 里混着别的租户的 id / systemPrompt,不能整表返回
-    const roles = Array.from(customRoles.values())
-      .filter((r) => isCustomRoleOwnedBy(r, userId))
-      .sort((a, b) => a.createdAt.localeCompare(b.createdAt))
+    const roles = listCustomRolesByOwner(userId).sort((a, b) =>
+      a.createdAt.localeCompare(b.createdAt),
+    )
     return reply.send(success({ roles }))
   })
 
@@ -380,22 +436,11 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
       // role 唯一性校验:只在**本人**的角色集合内判重(2026-11-02)。
       // 原实现是全租户唯一 ⇒ 别的租户先占了同名,本租户就被 409 挡下 —— 既泄漏
       // 「全局已有该名」的存在性,又让租户之间的命名互相干扰。跨租户同名现在各自成立。
-      for (const r of customRoles.values()) {
-        if (isCustomRoleOwnedBy(r, userId) && r.role === input.role) {
-          return reply.status(409).send(error(409, `角色技术名 ${input.role} 已存在`))
-        }
+      const created = createCustomRoleByOwner(userId, input)
+      if (!created.ok) {
+        return reply.status(409).send(error(409, created.message))
       }
-
-      const now = nowIso()
-      const role: CustomRole = {
-        id: genId(),
-        ownerUserId: userId,
-        ...input,
-        createdAt: now,
-        updatedAt: now,
-      }
-      customRoles.set(role.id, role)
-      return reply.send(success({ role }))
+      return reply.send(success({ role: created.role }))
     },
   )
 
@@ -407,9 +452,9 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (!userId) return
 
     const { id } = request.params as { id: string }
-    const role = customRoles.get(id)
     // 不存在与「非本人」合并成同一个 404(无 403):不让调用方探测 id 是否真实存在
-    if (!isCustomRoleOwnedBy(role, userId)) {
+    const role = getCustomRoleByOwner(userId, id)
+    if (!role) {
       return reply.status(404).send(error(404, '角色不存在'))
     }
     return reply.send(success({ role }))
@@ -425,9 +470,9 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
       const userId = request.userId
       if (!userId) return reply.status(401).send(error(401, '请先登录'))
 
-      const existing = customRoles.get(id)
+      const existing = getCustomRoleByOwner(userId, id)
       // 归属闸在解析 body 之前:跨租户请求无论 body 是否合法都只得到 404,不暴露记录的存否
-      if (!isCustomRoleOwnedBy(existing, userId)) {
+      if (!existing) {
         return reply.status(404).send(error(404, '角色不存在'))
       }
 
@@ -438,19 +483,12 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
       const input = parsed.data
 
       // role 唯一性校验(排除自身,且只在本人角色集合内判重 —— 与创建同口径)
-      for (const r of customRoles.values()) {
-        if (r.id !== id && isCustomRoleOwnedBy(r, userId) && r.role === input.role) {
-          return reply.status(409).send(error(409, `角色技术名 ${input.role} 已存在`))
-        }
+      const updated = updateCustomRoleByOwner(userId, id, input)
+      if (!updated.ok) {
+        const status = updated.code === 'ROLE_TAKEN' ? 409 : 404
+        return reply.status(status).send(error(status, updated.message))
       }
-
-      const updated: CustomRole = {
-        ...existing,
-        ...input,
-        updatedAt: nowIso(),
-      }
-      customRoles.set(id, updated)
-      return reply.send(success({ role: updated }))
+      return reply.send(success({ role: updated.role }))
     },
   )
 
@@ -461,12 +499,10 @@ export const subagentsExtendedRoutes: FastifyPluginAsync = async (server) => {
     { preHandler: requireAdminRouteGuard },
     async (request, reply) => {
       const { id } = request.params as { id: string }
-      const existing = customRoles.get(id)
+      const userId = request.userId
+      if (!userId) return reply.status(401).send(error(401, '请先登录'))
       // 归属闸在删除之前:跨租户 DELETE 一律 404,且绝不能先删后补(别人的记录原样留在 Map 里)
-      if (!isCustomRoleOwnedBy(existing, request.userId)) {
-        return reply.status(404).send(error(404, '角色不存在'))
-      }
-      const deleted = customRoles.delete(id)
+      const deleted = deleteCustomRoleByOwner(userId, id)
       if (!deleted) {
         return reply.status(404).send(error(404, '角色不存在'))
       }
