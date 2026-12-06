@@ -10,6 +10,7 @@ import { ArchiveRestore, Loader2, Plus, Settings2, Sparkles, Trash2 } from 'luci
 
 import { cn } from '@/lib/utils'
 import { toast } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { deleteGenApp, listMyApps, listTrashApps, restoreGenApp } from '@/gen-app/client'
 import type { GenAppDetail } from '@/gen-app/types'
 
@@ -209,6 +210,9 @@ export function GenAppsPanel() {
           >
             去对话创建
           </Link>
+          <div className="mt-3 flex justify-center">
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'gen_apps.empty' }} />
+          </div>
         </div>
       ) : (
         <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">

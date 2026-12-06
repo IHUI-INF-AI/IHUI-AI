@@ -15,7 +15,7 @@ import { cn } from '@/lib/utils'
 import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { Tooltip } from '@/components/feedback'
-import { AiAlert } from '@/components/ai/ai-assist'
+import { AiAlert, AiAssistButton } from '@/components/ai/ai-assist'
 
 type CouponStatus = 'unused' | 'used' | 'expired'
 
@@ -118,6 +118,7 @@ export default function MemberCouponsPage() {
         <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <Ticket className="h-8 w-8 text-muted-foreground opacity-40" />
           <p className="text-body text-muted-foreground">{t('empty')}</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'coupons.empty' }} />
         </div>
       ) : (
         <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">

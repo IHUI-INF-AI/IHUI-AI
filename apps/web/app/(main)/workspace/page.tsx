@@ -12,7 +12,7 @@ import Link from 'next/link'
 
 import { fetchApi } from '@/lib/api'
 import { Button, CloseButton, Input, Label } from '@ihui/ui-react'
-import { AiDiagnosisCard } from '@/components/ai/ai-assist'
+import { AiAssistButton, AiDiagnosisCard } from '@/components/ai/ai-assist'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import {
@@ -260,6 +260,7 @@ export default function WorkspacePage() {
       ) : (
         <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8 text-center">
           <p className="text-body text-muted-foreground">{t('noProjects')}</p>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'workspace.no_projects' }} />
         </div>
       )}
     </div>

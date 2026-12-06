@@ -13,6 +13,7 @@ import { fetchMemory, deleteMemory, getMemoryScopeOption } from '@/lib/memory-ap
 import type { MemoryEntry, MemoryScope, MemoryEntryType } from '@ihui/types'
 import { MemoryCard } from '@/components/memory/MemoryCard'
 import { MemoryTypeFilter, type TypeFilter } from '@/components/memory/MemoryTypeFilter'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 const VALID_SCOPES: MemoryScope[] = ['global', 'project', 'session', 'user']
 
@@ -145,12 +146,15 @@ export default function MemoryScopePage() {
         <div className="flex flex-col items-center justify-center gap-3 rounded-lg border bg-card py-8 text-center">
           <Brain className="h-10 w-10 text-muted-foreground/50" />
           <p className="text-label text-muted-foreground">该作用域下还没有记忆条目</p>
-          <Button asChild variant="outline" size="sm">
-            <Link href="/memory/new">
-              <Plus className="h-4 w-4" />
-              创建记忆
-            </Link>
-          </Button>
+          <div className="flex flex-wrap items-center justify-center gap-2">
+            <Button asChild variant="outline" size="sm">
+              <Link href="/memory/new">
+                <Plus className="h-4 w-4" />
+                创建记忆
+              </Link>
+            </Button>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'memory.scope_empty' }} />
+          </div>
         </div>
       )}
 

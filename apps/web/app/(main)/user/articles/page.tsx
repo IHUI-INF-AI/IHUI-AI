@@ -19,6 +19,7 @@ import type { ArticleItem, MyArticlesData } from '../../articles/types'
 import { formatDateOnly } from '@/lib/date-utils'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 const STATUS_STYLE: Record<string, string> = {
   draft: 'bg-muted text-muted-foreground',
@@ -101,6 +102,7 @@ export default function MyArticlesPage() {
               {t('createFirst', { default: '写第一篇' })}
             </Button>
           </Link>
+          <AiAssistButton ctx={{ channel: 'list', errorCode: 'user.articles_empty' }} />
         </div>
       ) : (
         <>

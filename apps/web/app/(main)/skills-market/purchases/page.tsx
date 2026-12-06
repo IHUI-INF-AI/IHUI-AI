@@ -22,6 +22,7 @@ import {
 
 import type { SkillMyPurchaseItem } from '@ihui/shared/skills/market'
 import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { fetchMySkillPurchases, requestSkillRefund } from '@/lib/skills-market-api'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatPrice } from '@ihui/shared/utils'
@@ -140,6 +141,9 @@ export default function MySkillPurchasesPage() {
           >
             去 Skill 市场看看
           </Link>
+          <div className="mt-3 flex justify-center">
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'skills.purchases_empty' }} />
+          </div>
         </div>
       ) : (
         <div className="overflow-x-auto rounded-lg border">
