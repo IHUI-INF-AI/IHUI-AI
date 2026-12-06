@@ -44,6 +44,7 @@ import { BlurTargetView, backdropSourceFor } from '@/platform/blur'
 import * as FileSystem from '@/platform/fs'
 import * as ImagePicker from '@/platform/image-picker'
 import * as MediaLibrary from '@/platform/media-library'
+import { uploadFileWithProgress } from './AigcPublishUpload'
 import { tokens } from '../theme/active-tokens'
 import {
   CategoryInlineBar,
@@ -64,7 +65,6 @@ import {
   listConversations,
   resolveFileUrl,
   updateProfile,
-  uploadFileMultipart,
   type AuthUser,
   type ConversationDetail,
   type UserStatistics,
@@ -693,12 +693,18 @@ export function ProfileScreen() {
                     <TouchableOpacity
                       style={styles.remoteCard}
                       activeOpacity={0.7}
-                      onPress={() => (user ? rootNav?.navigate('Remote') : rootNav?.navigate('Login'))}
+                      onPress={() =>
+                        user ? rootNav?.navigate('Remote') : rootNav?.navigate('Login')
+                      }
                       accessibilityRole="button"
                       accessibilityLabel="远程控制电脑"
                     >
                       <View style={styles.remoteIcon}>
-                        <MonitorSmartphone size={20} color={tokens.text.primary} strokeWidth={1.8} />
+                        <MonitorSmartphone
+                          size={20}
+                          color={tokens.text.primary}
+                          strokeWidth={1.8}
+                        />
                       </View>
                       <View style={styles.remoteBody}>
                         <Text style={styles.remoteTitle}>远程控制电脑</Text>
@@ -1076,7 +1082,9 @@ function EditProfileModal({
 
   /**
    * 更换头像 — 相册选图 → 上传文件 → 更新用户 avatar → 刷新全局用户态。
-   * 替代原"头像更换功能开发中"占位,走真实上传链路(uploadFileMultipart + updateProfile)。
+   * 2026-12-06:改用 expo-file-system 的 multipart 上传任务。Expo SDK 54 的
+   * winter fetch 不支持 RN `{ uri }` FormData 分片,直接走 uploadFileMultipart
+   * 会抛 "Unsupported FormDataPart implementation",头像永远传不上去。
    */
   const handlePickAvatar = async () => {
     try {
@@ -1092,7 +1100,7 @@ function EditProfileModal({
 
       setAvatarUpdating(true)
       setAvatarHint(t('profile.avatarUploading'))
-      const uploadRes = await uploadFileMultipart({
+      const uploadRes = await uploadFileWithProgress({
         uri: asset.uri,
         type: asset.mimeType ?? 'image/jpeg',
         name: asset.fileName ?? `avatar_${Date.now()}.jpg`,
