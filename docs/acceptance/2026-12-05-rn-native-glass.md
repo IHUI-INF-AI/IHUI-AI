@@ -4,6 +4,7 @@
   [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 -->
 
+
 <!-- ai-super-app-acceptance:v1 -->
 # 交付报告：RN 顶栏/底栏原生玻璃与 Android 13+ 取样边界
 
@@ -91,7 +92,7 @@
 
 ## 2026-12-06 统一页头收口（第八刀：GlassScreen 覆盖 96→185）
 
-- **共享页头口径已全量收口**：`packages/app/src/features/**/*Screen.tsx` 现读 283 个，`<GlassHeader>` 调用点 269 个；仍带 `BackChevron` 但未用 `GlassHeader` 的自绘页头为 **0** 个。也就是说二级页标题、返回键、右侧动作已经只剩 `GlassHeader` 一条布局事实源，页面不再各自写 padding / 字号 / 标题位置。
+- **共享页头口径已全量收口**：`packages/app/src/features/**/*Screen.tsx` 现读 283 个，`<GlassHeader>` 调用点 270 个；仍带 `BackChevron` 但未用 `GlassHeader` 的自绘页头为 **0** 个。也就是说二级页标题、返回键、右侧动作已经只剩 `GlassHeader` 一条布局事实源，页面不再各自写 padding / 字号 / 标题位置。
 - **GlassScreen 页面从 96 增至 185**：本日共四批扩面。第一批 32 个「根容器首子节点就是 GlassHeader」的页面，加 `ActivityScreen`、`KnowledgePlanetScreen` 两个手工迁移，96→131；第二批 40 个「根 ScrollView 首子节点为 GlassHeader」及「根 View 无内边距且直接挂纵向滚动体」的页面，131→171；第三批 11 个静态/表单 View 页，171→182；第四批 3 个页头被单层 View 包住或根容器带水平内边距的页面（图库、图生模板、注册），182→185。
 - **剩余 98 个未套 GlassScreen 的页面不是漏收页头**：其中 70 个已用 `GlassHeader`，但页头位于条件分支、ScrollView 内部、内容英雄区或根容器带全向内边距，强行抽出会改变页面布局；另外 28 个是无页头的登录、视频播放、直播间、沉浸内容等页面。`LettersScreen`、`EduAiHubScreen`、`AgentMarketScreen`、`SearchHistoryScreen`、`SearchScreen`、`MasterScreen`、`CarteScreen` 等属于需要逐页重排正文内边距或条件页头的类型，留作下一刀。
 - **验证（2026-12-06 19:40 现跑）**：`@ihui/mobile-rn` 与 `@ihui/miniapp-taro` 定向 `tsc --noEmit` → 0 错误；页头四套（`glass-screen-layout`、`glass-screen-before`、`shared-header-glass`、`about-screen-render`）→ 26 passed；RN 全量 → 2050 passed / 20 failed（2070），失败文件仍是并行会话的 `app-root-background-focused-route`、`video-immersive-band`、`push-registrar-wired`、`chat-stream-execution-wiring`、`chat-stream-trace-id-rn-consume`、`d135-seam-wiring`、`input-area-model-props`、`shared-constants-alias-fidelity`、`t64-rn-message-flags`、`vip-purchase-order-contract`、`update-prompt-mandatory-block` 共 11 套，与本轮前三批前的失败集逐文件一致。
@@ -100,7 +101,7 @@
 - **真机复验仍未判定**：`adb devices` 只有 `emulator-5554`，按用户要求不使用模拟器；mDNS 无无线真机服务，`192.168.1.249:42819` 不可达。因此本轮 185 页没有新增真实设备截图，不以模拟图、预览图或合成图冒充验收；玻璃折射/边缘受光/色散的最终观感仍需等真机重连后按页抽查。
 ## 2026-12-06 统一页头收口（第九刀：GlassScreen 185→256，剩余 27 页全部销项）
 
-- **覆盖现读**：`packages/app/src/features/**/*Screen.tsx` 283 个，直接使用 `GlassScreen` 的页面 **256** 个；`<GlassHeader>` 调用点 **269** 个；仍带 `BackChevron` 但未用 `GlassHeader` 的自绘页头 **0** 个。`PrivacyScreen` 只返回 `LegalDocScreen`，页头由共享屏继承；`SkillMarketListScreen` 的页头是 `GlassHeaderSurface` 玻璃壳，外层已由 `GlassScreen` 接管。
+- **覆盖现读**：`packages/app/src/features/**/*Screen.tsx` 283 个，直接使用 `GlassScreen` 的页面 **256** 个；`<GlassHeader>` 调用点 **270** 个；仍带 `BackChevron` 但未用 `GlassHeader` 的自绘页头 **0** 个。`PrivacyScreen` 只返回 `LegalDocScreen`，页头由共享屏继承；`SkillMarketListScreen` 的页头是 `GlassHeaderSurface` 玻璃壳，外层已由 `GlassScreen` 接管。
 - **本轮新增 71 页**：16 个根首子节点直出页头页（AgentMarket、AiCareer、AiSkillDetail、AiWorld、AskCreate、Carte、Letters、SearchHistory、Devices、EduAiHub、ExamQuestion、KnowledgeBaseList、Master、Search、TaskCenter、Withdraw）；3 个页头在滚动体内部页（AgentEdit、Vip、VipBenefit）；8 个条件页头页（ArticleList、CircleIndex、LearnDevelop、Subscriptions、Team、TopupSuccess、VideoPlayer、LegalDoc）；2 个嵌套页头页（Share、Distribution）；32 个 `const header` 变量页；6 个局部 `<Header>` 包装页（ChatRoom、LecturerDetail、LecturerList、Publish、SelfMedia、Spec）；LecturerProfile、SkillMarketList、AigcList、PersonalHub 各 1 页。
 - **条件页头不再留白**：`GlassScreen` 的 `header` 改为可选，显式传 `null` 时不画页头层、正文不预留 56；`hideHeader` / `showHeader` / `immersive` / 宿主已带 NavBar 的页面可以继续按原条件显示或隐藏，不会多顶出一条空白。新增渲染用例锁住 `header=null`。
 - **剩余 27 页全部销项（均无自绘页头/返回键）**：13 个 Tab 根页或 NavChrome 页（Home、Chat、CourseTab、Plaza、Profile、CommunityHome、RepoWiki、TeamKnowledge、Workflows、Dashboard、Developer、StudyIndex、Automations）；4 个宿主 NavBar 页（Settings、LiveDetail、StudyPublish、CourseDetail，共享屏按既有 GA7/DH2 判定不画第二条返回键）；10 个嵌入流程/无页头页（ApiKeys、ChangePhone、Groups、Patrol、RankingDetail、Recruitment、ConversationHistory、ConversationImport、Login、Privacy 包装页）。完整 27 行原因清单现读于 `.ihui-agent/tmp/remaining27-reasons.tsv`，与未接入文件集合逐行相等。
