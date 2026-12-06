@@ -78,6 +78,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
    */
   React.useEffect(() => {
     if (pathname === null) return
+    // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(全后台仅 /admin/ai-skills 一页属此列)。
+    if (!document.title.startsWith('工作区')) return
     const seg = pathname.replace(/^\/admin\/?/, '').split('/')[0]
     const MODULE_LABELS: Record<string, string> = {
       agents: '智能体管理',

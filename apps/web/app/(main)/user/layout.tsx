@@ -50,6 +50,8 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
   // 全部继承 (main) 的默认标题「工作区 — AI 对话 / Agent / RAG / 内容创作」,与个人中心无关。
   // 这里按二级路由落准确标题;页面不进 sitemap、不被索引,故无须为拆 server/client 动结构。
   useEffect(() => {
+    // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(个人中心当前 0 页,留作护栏)。
+    if (!document.title.startsWith('工作区')) return
     const seg = pathname.replace(/^\/user\/?/, '').split('/')[0]
     const label = USER_PAGE_LABELS[seg]
     const isMemberPage = !label && /^\/user\/[^/]+\/?$/.test(pathname)

@@ -47,6 +47,8 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   // 全部继承 (main) 的默认标题「工作区 — AI 对话 / Agent / RAG / 内容创作」,与设置中心无关。
   // 这里按二级路由落准确标题;设置页不进 sitemap、不被索引,故无须为拆 server/client 动结构。
   useEffect(() => {
+    // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(设置中心当前 0 页,留作护栏)。
+    if (!document.title.startsWith('工作区')) return
     const seg = pathname.replace(/^\/settings\/?/, '').split('/')[0]
     const label = SETTINGS_PAGE_LABELS[seg]
     document.title = label ? `${label} · 设置 | IHUI AI` : '设置 | IHUI AI'
