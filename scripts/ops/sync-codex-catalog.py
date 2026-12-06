@@ -236,8 +236,9 @@ def main() -> None:
 
     old = json.loads(catalog.read_text(encoding="utf-8")) if catalog.exists() else {"models": []}
     old_slugs = [m.get("slug") for m in old.get("models", [])]
-    new_slugs = [r["slug"] for r in rows]
-    if old_slugs == new_slugs:
+    old_pairs = [(m.get("slug"), m.get("display_name")) for m in old.get("models", [])]
+    new_pairs = [(r["slug"], r["slug"]) for r in rows]
+    if old_pairs == new_pairs:
         print(json.dumps({"ok": True, "changed": False, "count": len(rows),
                           "failed": [n for n in chat if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                          ensure_ascii=False))
@@ -248,7 +249,9 @@ def main() -> None:
     for row in rows:
         m = dict(tpl)
         m["slug"] = row["slug"]
-        m["display_name"] = row["display_name"]
+        # 下拉里显示的和发出去的名字保持一致:vendor 前缀(moonshotai/ 等)
+        # 对用户是噪音,slug 已经验证能通,就拿它当显示名
+        m["display_name"] = row["slug"]
         m["priority"] = row["priority"]
         models.append(m)
     catalog.write_text(json.dumps({"models": models}, ensure_ascii=False, indent=2), encoding="utf-8")
