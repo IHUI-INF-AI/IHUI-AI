@@ -33019,7 +33019,8 @@
     "planDone": "已完成",
     "planRolledBack": "已回滾",
     "planRollbackFailed": "回滾失敗",
-    "planClose": "關閉"
+    "planClose": "關閉",
+    "stuckTitle": "載入超過 {seconds} 秒還沒出來"
   },
   "plazaMarket": {
     "detailTitle": "需求詳情",

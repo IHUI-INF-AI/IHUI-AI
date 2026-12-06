@@ -33019,7 +33019,8 @@
     "planDone": "完了",
     "planRolledBack": "ロールバック済み",
     "planRollbackFailed": "ロールバック失敗",
-    "planClose": "閉じる"
+    "planClose": "閉じる",
+    "stuckTitle": "{seconds} 秒を超えてもまだ読み込まれていません"
   },
   "plazaMarket": {
     "detailTitle": "募集詳細",

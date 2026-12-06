@@ -33019,7 +33019,8 @@
     "planDone": "已完成",
     "planRolledBack": "已回滚",
     "planRollbackFailed": "回滚失败",
-    "planClose": "关闭"
+    "planClose": "关闭",
+    "stuckTitle": "加载超过 {seconds} 秒还没出来"
   },
   "plazaMarket": {
     "detailTitle": "需求详情",

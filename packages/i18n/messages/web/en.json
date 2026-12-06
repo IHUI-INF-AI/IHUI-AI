@@ -33019,7 +33019,8 @@
     "planDone": "Done",
     "planRolledBack": "Rolled back",
     "planRollbackFailed": "Rollback failed",
-    "planClose": "Close"
+    "planClose": "Close",
+    "stuckTitle": "Still loading after {seconds}s"
   },
   "plazaMarket": {
     "detailTitle": "Requirement details",

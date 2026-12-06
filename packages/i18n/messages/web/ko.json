@@ -33019,7 +33019,8 @@
     "planDone": "완료",
     "planRolledBack": "롤백됨",
     "planRollbackFailed": "롤백 실패",
-    "planClose": "닫기"
+    "planClose": "닫기",
+    "stuckTitle": "{seconds}초가 지나도 아직 로드되지 않았습니다"
   },
   "plazaMarket": {
     "detailTitle": "요구사항 상세",
