@@ -10,8 +10,7 @@ import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 触发类型(与后端 /workflows triggerType 同域)。 */
 export type WfTriggerType = 'manual' | 'schedule' | 'event' | 'webhook'
@@ -138,9 +137,9 @@ export function WorkflowListScreen({
   }
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('workflowsPage.title')}</Text>
+      <Text>{t('workflowsPage.title')}</Text>
       <TouchableOpacity
         style={styles.createBtn}
         activeOpacity={0.85}
@@ -151,11 +150,11 @@ export function WorkflowListScreen({
         <Plus size={14} color={tk.brand.ctaForeground} strokeWidth={2.4} />
         <Text style={styles.createBtnText}>{t('workflowsPage.create')}</Text>
       </TouchableOpacity>
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -330,26 +329,13 @@ export function WorkflowListScreen({
           })
         )}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: ReturnType<typeof getTokens>) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      flex: 1,
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     createBtn: {
       flexDirection: 'row',
       alignItems: 'center',

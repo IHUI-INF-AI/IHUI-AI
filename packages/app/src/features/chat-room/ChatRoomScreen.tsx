@@ -19,8 +19,8 @@ import { FileText, Music, Video, X } from 'lucide-react-native'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState } from '../../components/ScreenStates'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import {
@@ -293,7 +293,7 @@ export function ChatRoomScreen({
   // ── 列表态(对齐 message/index.vue:搜索栏 + 聊天列表 + 未读徽章) ──
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.shell}
       header={
         <Header
@@ -347,7 +347,7 @@ export function ChatRoomScreen({
         )}
         ListEmptyComponent={<EmptyState title="未找到相关结果" colorScheme={colorScheme} />}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -367,13 +367,11 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={backLabel} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
+      <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </GlassHeader>
+    </GlassPage.Header>
   )
 }
 

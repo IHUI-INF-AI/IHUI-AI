@@ -15,8 +15,7 @@ import {
   TICKET_PRIORITY_PALETTE,
   TICKET_STATUS_PALETTE,
 } from './support-styles'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 工单状态/优先级(与后端 /api/customer-service 同域;共享层不依赖 api-client,独立声明)。 */
 export type SupportTicketStatus = 'pending' | 'open' | 'resolved' | 'closed' | 'rejected'
@@ -256,14 +255,14 @@ export function SupportScreen({
   }
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron
         onPress={selectedId ? closeDetail : onBack}
         label={t('common.back')}
         colorScheme={colorScheme}
       />
-      <Text style={styles.headerTitle}>{t('supportPage.title')}</Text>
-    </GlassHeader>
+      <Text>{t('supportPage.title')}</Text>
+    </GlassPage.Header>
   )
 
   const statusBadge = (status: SupportTicketStatus) => {
@@ -315,8 +314,7 @@ export function SupportScreen({
       (detail!.ticket.status === 'resolved' || detail!.ticket.status === 'closed') &&
       !detail!.rating
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <TouchableOpacity
             style={styles.secondaryBtn}
@@ -444,13 +442,13 @@ export function SupportScreen({
             </>
           ) : null}
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
   /* ===== 列表 / 新建 双页签视图(对齐 web SupportPage) ===== */
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -637,7 +635,7 @@ export function SupportScreen({
           ))
         )}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

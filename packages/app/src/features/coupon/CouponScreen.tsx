@@ -10,8 +10,7 @@ import type { CouponItem, CouponScreenProps, CouponStatus } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
@@ -54,10 +53,10 @@ export function CouponScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -66,7 +65,7 @@ export function CouponScreen({
           />
           <Text style={styles.title}>{t('coupon.title')}</Text>
           <Text style={styles.subtitle}>{t('coupon.subtitle')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <View style={styles.tabs}>
@@ -152,14 +151,13 @@ export function CouponScreen({
           <Text style={styles.couponCenterText}>{t('coupon.couponCenter')}</Text>
         </TouchableOpacity>
       ) : null}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
     title: {
       fontSize: rnType.heading.size,

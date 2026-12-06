@@ -11,8 +11,7 @@ import type { PointsMallItem, PointsMallScreenProps } from '../../types'
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 积分商城/Props 类型 re-export(单一来源 @ihui/types) */
 export type { PointsMallItem, PointsMallScreenProps }
@@ -41,10 +40,10 @@ export function PointsMallScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -53,7 +52,7 @@ export function PointsMallScreen({
           />
           <Text style={styles.title}>{t('pointsMall.title')}</Text>
           <Text style={styles.subtitle}>{t('pointsMall.subtitle')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <View style={styles.balanceCard}>
@@ -117,14 +116,13 @@ export function PointsMallScreen({
           }}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

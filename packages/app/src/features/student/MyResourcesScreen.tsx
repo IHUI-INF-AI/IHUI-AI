@@ -17,8 +17,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { createStudentStyles, STUDENT_PALETTE, type StudentTone } from './student-styles'
 import { ListPager } from './ListPager'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface MyResourceItem {
   id: string
@@ -94,16 +93,15 @@ export function MyResourcesScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('myResourcesPage.title')}</Text>
-    </GlassHeader>
+      <Text>{t('myResourcesPage.title')}</Text>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
@@ -118,12 +116,12 @@ export function MyResourcesScreen({
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{t('myResourcesPage.title')}</Text>
@@ -207,7 +205,7 @@ export function MyResourcesScreen({
           styles={styles}
         />
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

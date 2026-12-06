@@ -30,8 +30,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { EmptyState } from '../../components/ScreenStates'
 import { ListPager } from '../student/ListPager'
 import type { ListPagerStyles } from '../student/ListPager'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 产物条目投影(唯一源 @ihui/api-client 的 ArtifactListItem;本包不依赖 api-client,
@@ -103,18 +102,6 @@ export interface ArtifactsScreenProps {
 function createArtifactsStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      fontSize: rnType.subtitle.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
     headerTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     desc: { fontSize: rnType.label.size, color: tk.text.secondary },
@@ -251,13 +238,13 @@ export function ArtifactsScreen({
   )
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
       <View style={styles.headerTitleRow}>
         <PackageOpen size={18} color={tk.text.primary} />
-        <Text style={styles.headerTitle}>{t('artifacts.title')}</Text>
+        <Text>{t('artifacts.title')}</Text>
       </View>
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   const renderItem = (item: ArtifactItem) => {
@@ -322,7 +309,7 @@ export function ArtifactsScreen({
   }
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView style={{ flex: 1 }} contentContainerStyle={styles.scroll}>
         <Text style={styles.desc}>{t('artifacts.desc')}</Text>
         <View style={styles.card}>
@@ -372,7 +359,7 @@ export function ArtifactsScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

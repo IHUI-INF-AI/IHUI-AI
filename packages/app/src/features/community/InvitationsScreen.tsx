@@ -16,8 +16,7 @@ import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, rnSpacing, rnType } from '@ih
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 邀请奖励共享屏 —— 承载 web /invitations(同口径:邀请码卡列表 + 被邀请人列表 + 生成码)。
@@ -88,17 +87,17 @@ export function InvitationsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('invitationsPage.back')}
             colorScheme={colorScheme}
           />
           <Text style={styles.title}>{t('invitationsPage.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <Text style={styles.subtitle}>{t('invitationsPage.subtitle')}</Text>
@@ -221,7 +220,7 @@ export function InvitationsScreen({
           )}
         </ScrollView>
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -247,12 +246,6 @@ function EmptyBlock({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg, paddingHorizontal: rnSpacing.md },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginTop: rnSpacing.md,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

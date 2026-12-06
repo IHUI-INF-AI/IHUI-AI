@@ -1276,6 +1276,48 @@ class ModelHealthService:
             fallback.append(cid)
         return fallback[0] if fallback else None
 
+    async def _persist_probe_status(
+        self, mid: str, provider_hint: str, outcome: ProbeOutcome
+    ) -> None:
+        """把一轮探测结论回写 ai_model_config_models.last_test_status(2026-12-06 立)。
+
+        写库口径与手工实测脚本一致:PASS = 本轮真拿到 200 响应;FAIL = 上游明确
+        拒绝(4xx/5xx)。账户级错误与传输层抖动在调用点已排除,不会走到这里。
+
+        匹配面:mid 可能是带厂商前缀的 `opencode/kimi-k3`,DB 里同一模型也可能存成
+        裸名,所以三种形态一起匹配;给了 provider_hint 时只更新该渠道的行,避免把
+        "这一家不通"写成"所有家都不通"。
+        """
+        from ..core.db_pool import get_shared_pool
+
+        bare = mid.split("/", 1)[-1] if "/" in mid else mid
+        status = "PASS" if outcome.ok else "FAIL"
+        error = _redact_secrets(outcome.error or "")[:180]
+        try:
+            pool = await get_shared_pool()
+            async with pool.acquire() as conn:
+                await conn.execute(
+                    """UPDATE ai_model_config_models m
+                       SET last_test_status = $3,
+                           last_test_error = $4,
+                           last_test_response_ms = $5,
+                           updated_at = now()
+                       FROM ai_model_config c
+                       WHERE c.id = m.config_id
+                         AND c.owner_uuid IS NULL
+                         AND (m.model_id = $1::text OR m.model_id = $2::text
+                              OR m.model_id LIKE '%/' || $2::text)
+                         AND c.provider_code = COALESCE(NULLIF($6::text, ''), c.provider_code)""",
+                    mid,
+                    bare,
+                    status,
+                    error,
+                    int(outcome.latency_ms or 0),
+                    provider_hint or "",
+                )
+        except Exception as e:  # pragma: no cover - 回写失败不影响探测主循环
+            logger.warning("[model-health] 回写 last_test_status 失败(%s): %s", mid, e)
+
     def record_test_result(self, model_id: str, ok: bool, error: str = "") -> None:
         """单模型"测试连通"结果即时写入健康状态(2026-11-07 立)。
 
@@ -1486,6 +1528,8 @@ class ModelHealthService:
         self._last_total = len(candidates)
         self._last_done = 0
         semaphore = asyncio.Semaphore(PROBE_CONCURRENCY)
+        # 探测结论回写库的任务(2026-12-06 立,见 _persist_probe_status)
+        persist_tasks: list[asyncio.Task[Any]] = []
 
         async def _probe_one(mid: str, provider_hint: str) -> None:
             async with semaphore:
@@ -1546,6 +1590,17 @@ class ModelHealthService:
                         st.error = ""
                         st.consecutive_failures = 0
                 self._last_done += 1
+                # 探测结论回写库(2026-12-06 立):/v1/models 的目录过滤读的是
+                # ai_model_config_models.last_test_status,只存内存等于"探测归探测、
+                # 目录照旧"—— 复测恢复了,名字却永远回不到目录。
+                # 账户级(余额/配额/鉴权)与传输层抖动不写:那是账户/网络状态,
+                # 不是"模型不可用",写 FAIL 会把能用的模型永久拉黑。
+                if not outcome.account_level and not _is_infra_error(outcome.error):
+                    persist_tasks.append(
+                        asyncio.create_task(
+                            self._persist_probe_status(mid, provider_hint, outcome)
+                        )
+                    )
 
         try:
             await asyncio.gather(
@@ -1559,6 +1614,8 @@ class ModelHealthService:
             self._last_checked_at = time.time()
             self._running = False
             self._save_states()
+            if persist_tasks:
+                await asyncio.gather(*persist_tasks, return_exceptions=True)
             down = sum(1 for s in self._states.values() if s.status == "down")
             logger.info(
                 "[model-health] refreshed %d models, down=%d",

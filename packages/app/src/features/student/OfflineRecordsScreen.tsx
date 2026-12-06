@@ -18,8 +18,7 @@ import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { createStudentStyles, STUDENT_PALETTE } from './student-styles'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface OfflineRecordAttachmentItem {
   url: string
@@ -99,9 +98,9 @@ export function OfflineRecordsScreen({
   const styles = useMemo(() => createStudentStyles(tk), [tk])
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('offlineRecordsPage.title')}</Text>
+      <Text>{t('offlineRecordsPage.title')}</Text>
       <View style={styles.headerActions}>
         <TouchableOpacity
           style={styles.pagerBtn}
@@ -114,13 +113,12 @@ export function OfflineRecordsScreen({
           <Text style={styles.pagerBtnText}>{t('offlineRecordsPage.create')}</Text>
         </TouchableOpacity>
       </View>
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   if (error && !loading) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <View style={[styles.card, styles.errorBox]}>
           <Text style={styles.errorText}>{error}</Text>
           {onRefresh ? (
@@ -135,12 +133,12 @@ export function OfflineRecordsScreen({
             </TouchableOpacity>
           ) : null}
         </View>
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         <View style={styles.hero}>
           <Text style={styles.heroTitle}>{t('offlineRecordsPage.title')}</Text>
@@ -306,7 +304,7 @@ export function OfflineRecordsScreen({
           </View>
         )}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

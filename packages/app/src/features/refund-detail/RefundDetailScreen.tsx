@@ -7,12 +7,11 @@ import { useMemo } from 'react'
 import { ScrollView, StyleSheet, Text, View } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { RefundDetailScreenProps } from '../../types'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 import { FONT_WEIGHTS, rnSpacing, rnType } from '@ihui/design-tokens'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 /**
  * 退款详情共享屏 — 平台无关渲染层。
  *
@@ -58,13 +57,11 @@ export function RefundDetailScreen({
   }
 
   return (
-    <GlassScreen
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('refundDetail.title')}</Text>
-        </GlassHeader>
-      }
+    <GlassPage
+      title={t('refundDetail.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.container}>
         <View style={styles.body}>
@@ -90,20 +87,13 @@ export function RefundDetailScreen({
           </View>
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     body: { padding: rnSpacing['md-loose'] },
     title: {
       fontSize: rnType.heading.size,

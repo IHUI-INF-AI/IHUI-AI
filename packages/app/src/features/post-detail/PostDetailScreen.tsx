@@ -42,8 +42,8 @@ import type { PostDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 
@@ -107,12 +107,12 @@ export function PostDetailScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{item.title}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container}>
@@ -208,7 +208,7 @@ export function PostDetailScreen({
           })}
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

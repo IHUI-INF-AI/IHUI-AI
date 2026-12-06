@@ -8,10 +8,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { BusinessCardItem, BusinessCardScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 电子名片共享屏 — props 注入式跨端组件 */
 export type { BusinessCardItem, BusinessCardScreenProps }
@@ -50,14 +48,12 @@ export function BusinessCardScreen({
     : []
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>电子名片</Text>
-        </GlassHeader>
-      }
+      title="电子名片"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {loading ? (
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
@@ -131,20 +127,13 @@ export function BusinessCardScreen({
           <Text style={styles.actionBtnText}>朋友圈</Text>
         </TouchableOpacity>
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

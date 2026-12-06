@@ -16,7 +16,7 @@
  * `config` 按仓内既有离线路由测试(agents-market-public.test.ts)同一写法钉成测试档。
  *
  * 四条判据,每条各配反向对照:
- *  ① 无凭据 → **401 `Authentication required`**(不是 400)。
+ *  ① 无凭据 → **200 且取到列表**(2026-12-06 起公开;旧判据是 401,随产品面一起改)。
  *  ② 凭据失效 → **401 `Invalid or expired token`**(不是 400),且响应体**不带 errorCode**
  *     ⇒ 端上唯一能救回"这是鉴权失败"的档只剩 HTTP status。
  *  ③ 带着有效凭据打首屏那条 query → **200** ⇒ "参数形状错"这一假设被否证。
@@ -142,12 +142,16 @@ describe('GET /api/plaza/list 首屏真实结论面', () => {
     await app.ready()
   })
 
-  it('① 无凭据 ⇒ 401 Authentication required(不是 400),且一条查询都不发', async () => {
+  it('① 无凭据 ⇒ 200 且真的取到列表(2026-12-06 起广场列表公开)', async () => {
+    // 产品决策:需求广场是公开浏览面,与 apps/web 的 (main)/plaza 无登录守卫一致;
+    // 小程序 H5 游客进广场不再吃 401 显示"加载失败"。带错票仍 401(见 ②),别让登录态假活。
     const res = await app.inject({ method: 'GET', url: `/api/plaza/list?${FIRST_SCREEN_QUERY}` })
-    expect(res.statusCode).toBe(401)
-    const body = res.json() as Record<string, unknown>
-    expect(body.message).toBe('Authentication required')
-    expect(dbCalls.select).toBe(0)
+    expect(res.statusCode).toBe(200)
+    const body = res.json() as { data?: { list?: unknown[]; total?: number } }
+    expect(body.data?.list).toEqual(LIST_ROWS)
+    expect(body.data?.total).toBe(1)
+    // 公开 ≠ 空壳 200:必须真的跑进 handler 查了库(反向对照挪用 ④ 的"判据仍在")
+    expect(dbCalls.select).toBeGreaterThan(0)
   })
 
   it('② 凭据失效 ⇒ 401 Invalid or expired token,响应体不带 errorCode(身份只剩 status)', async () => {

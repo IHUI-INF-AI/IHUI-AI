@@ -81,15 +81,15 @@ describe('共享屏页头玻璃插槽', () => {
     expect(host).toMatch(/fill: \{ flex: 1 \}/)
   })
 
-  it('意见反馈与帮助中心页头已改用 GlassHeader', () => {
+  it('意见反馈与帮助中心页头已改走 GlassPage', () => {
     const feedback = read('packages/app/src/features/feedback/FeedbackScreen.tsx')
-    expect(feedback).toMatch(/import \{ GlassHeader \} from '\.\.\/\.\.\/components\/GlassHeader'/)
-    expect(feedback).toMatch(/<GlassHeader>/)
+    expect(feedback).toMatch(/import \{ GlassPage \} from '\.\.\/\.\.\/components\/GlassPage'/)
+    expect(feedback).toMatch(/<GlassPage[\s\S]*?title=\{t\('feedback\.title'\)\}/)
     expect(feedback).not.toMatch(/<View style=\{styles\.header\}>/)
 
     const help = read('packages/app/src/features/help/HelpScreen.tsx')
-    expect(help).toMatch(/import \{ GlassHeader \} from '\.\.\/\.\.\/components\/GlassHeader'/)
-    expect(help.match(/<GlassHeader>/g)?.length).toBe(2)
+    expect(help).toMatch(/import \{ GlassPage \} from '\.\.\/\.\.\/components\/GlassPage'/)
+    expect(help.match(/<GlassPage[\s\S]*?title=\{t\('help\.title'\)\}/g)?.length).toBe(2)
     expect(help).not.toMatch(/<View style=\{styles\.header\}>/)
   })
 
@@ -103,8 +103,8 @@ describe('共享屏页头玻璃插槽', () => {
 
   it('共享页头迁移覆盖量没有回退,且 NavChrome 已带页头的两屏不重复叠玻璃', () => {
     const screens = globSync('packages/app/src/features/**/*Screen.tsx', { cwd: REPO })
-    const migrated = screens.filter((file) => read(file).includes('<GlassHeader'))
-    expect(migrated.length).toBeGreaterThanOrEqual(185)
+    const migrated = screens.filter((file) => read(file).includes('<GlassPage'))
+    expect(migrated.length).toBeGreaterThanOrEqual(250)
 
     const circle = read('apps/mobile-rn/src/screens/CircleIndexScreen.tsx')
     expect(circle).toMatch(/hideHeader/)

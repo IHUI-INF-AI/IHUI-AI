@@ -16,10 +16,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** ModelIncome 共享屏 — props 注入式跨端组件(纯 UI,不依赖平台 API) */
 export type { ModelIncomeItem, ModelIncomeScreenProps, ModelIncomeTab }
@@ -95,14 +93,12 @@ export function ModelIncomeScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle}>{t('modelIncome.title')}</Text>
-        </GlassHeader>
-      }
+      title={t('modelIncome.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.summaryCard}>
         <View style={styles.sumTop}>
@@ -290,25 +286,13 @@ export function ModelIncomeScreen({
           </View>
         </View>
       </Modal>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.text.primary,
-    },
     summaryCard: {
       marginHorizontal: rnSpacing['sm-loose'],
       padding: rnSpacing.md,

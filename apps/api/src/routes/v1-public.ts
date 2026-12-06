@@ -23,7 +23,7 @@ import { randomUUID } from 'node:crypto'
 import { existsSync, mkdirSync, unlinkSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { publicUploadsDir } from '../utils/upload-paths.js'
-import { eq, and, isNull, desc, sql, or } from 'drizzle-orm'
+import { eq, and, isNull, desc, sql, or, ne } from 'drizzle-orm'
 import { z } from 'zod'
 import {
   fetchProviderHealth,
@@ -475,6 +475,12 @@ async function fetchModels(
           // 2026-11-23 根治私有配置泄漏:公开目录只认全局配置(owner_uuid IS NULL)。
           // owner 名下的 BYOK/号池行即使历史数据 is_relay_public=true 也不得对外。
           isNull(aiModelConfig.ownerUuid),
+          // 2026-12-06 立:模型级实测失败(probe 落库 last_test_status=FAIL)不得进目录。
+          // 判据来源 = 渠道健康探测/实调回写;NULL 表示未测,按原样保留(不冒充可用,也不误杀)。
+          or(
+            isNull(aiModelConfigModels.lastTestStatus),
+            ne(aiModelConfigModels.lastTestStatus, 'FAIL'),
+          ),
         ),
       )
       .orderBy(aiModelConfigModels.relaySortOrder, aiModelConfigModels.modelId)

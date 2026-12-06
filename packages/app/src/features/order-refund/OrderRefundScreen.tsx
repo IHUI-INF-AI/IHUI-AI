@@ -16,12 +16,10 @@ import {
   rnType,
   rnControlHeight,
 } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 退款订单项(平台注入,字段对齐 mobile-rn OrderRefundScreen Order 子集) */
 export interface OrderRefundItem {
@@ -104,15 +102,13 @@ export function OrderRefundScreen({
   ]
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('orderRefund.title')}</Text>
-          <Text style={styles.subtitle}>{t('orderRefund.subtitle')}</Text>
-        </GlassHeader>
-      }
+      title={t('orderRefund.title')}
+      onBack={onBack}
+      subtitle={t('orderRefund.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {error ? (
         <View style={styles.errorWrap}>
@@ -238,14 +234,13 @@ export function OrderRefundScreen({
           )
         }}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,

@@ -146,4 +146,30 @@ export type { SignUpRowView, SignUpStatusView, SignUpScreenLabels, SignUpScreenP
 // 并把次数字段的 undefined 判为「不限次数」(Web 数据面没有 attemptCount/maxAttempts)。
 export { ExamScreen } from './features/exam/ExamScreen'
 export type { ExamItem, ExamScreenProps, ExamStatus } from './features/exam/ExamScreen'
+// web 收编第十八批(2026-12-06):我的考试记录 —— 共享屏 ExamHistoryScreen 同物,
+// 补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;
+// 后端没有 title 字段,标题由承载器退回 paperId 前 8 位。
+export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
+export type { ExamHistoryItem, ExamHistoryScreenProps } from './features/exam-history/ExamHistoryScreen'
+// web 收编第二十批(2026-12-06):知识库列表 / 搜索结果两页共用一屏 —— 补 titleText /
+// subtitleText / emptyText 三槽承载 Web 独立标题、副标题/结果摘要与「请输入关键词」空态;
+// 形态从桌面左侧分类栏 + 底部分页统一为横滑 chips + 上拉加载(三端一份渲染)。
+export { KnowledgeBaseListScreen } from './features/knowledge-base/KnowledgeBaseListScreen'
+export type {
+  KnowledgeBaseCategoryItem,
+  KnowledgeBaseListItem,
+  KnowledgeBaseListScreenProps,
+} from '@ihui/types'
+// web 收编第十九批(2026-12-06):算法备案查询 —— 共享屏本就按 web 同口径实现(4 统计卡 + 搜索 +
+// 类型/批次筛选 + 分页 + 复制),补 subtitle 槽(原副标题只取 shared 的 desc,Web 有独立文案);
+// Web 无备案公示图片,images 不传即整块不渲染。形态从 7 列表格统一为卡片(三端一份渲染)。
+export { ModelRecordScreen } from './features/model-record/ModelRecordScreen'
+export type {
+  ModelRecordItem,
+  ModelRecordKindCount,
+  ModelRecordQuery,
+  ModelRecordQueryResult,
+  ModelRecordScreenProps,
+  ModelRecordStats,
+} from '@ihui/types'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

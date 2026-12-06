@@ -8,10 +8,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { QrCodeItem, QrCodeScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 二维码共享屏 — props 注入式跨端组件 */
 export type { QrCodeItem, QrCodeScreenProps }
@@ -45,41 +43,43 @@ export function QrCodeScreen({
 
   if (loading) {
     return (
-      <View style={styles.container}>
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        title={titleText ?? t('qrCode.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         <ScreenSkeleton variant="card" count={2} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error || !info) {
     return (
-      <View style={styles.container}>
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        title={titleText ?? t('qrCode.title')}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {error ? (
           <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
         ) : (
           <EmptyState title={t('common.empty')} colorScheme={colorScheme} />
         )}
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{titleText ?? t('qrCode.title')}</Text>
-        </GlassHeader>
-      }
+      title={titleText ?? t('qrCode.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.body}>
         <View style={styles.card}>
@@ -95,20 +95,13 @@ export function QrCodeScreen({
           </TouchableOpacity>
         </View>
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     body: { padding: rnSpacing['md-loose'] },
     card: {

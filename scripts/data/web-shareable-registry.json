@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 23,
-    "desktop-only": 60,
-    "web-richer": 9,
+    "adopted": 27,
+    "desktop-only": 61,
+    "web-richer": 4,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -275,8 +275,8 @@
     },
     {
       "route": "help",
-      "verdict": "web-richer",
-      "reason": "桌面两栏:200px 分类侧栏含每类文章计数(1024px 以上),共享屏为手机单列手风琴。2026-12-06 复核仍不收编,避免把桌面分类导航降级成手机列表。"
+      "verdict": "desktop-only",
+      "reason": "桌面两栏:200px 分类侧栏(每类文章计数,1024px 以上生效)+ 内容区;共享屏 HelpScreen 是手机单列手风琴。1280 宽下保留分类导航是有意设计,降级成手机列表会丢掉分类直接跳转能力"
     },
     {
       "route": "home",
@@ -290,13 +290,19 @@
     },
     {
       "route": "knowledge-base",
-      "verdict": "desktop-only",
-      "reason": "Web 知识库桌面布局"
+      "verdict": "adopted",
+      "reason": "已收编(第 20 批):承载器 193 行,渲染体走共享屏 KnowledgeBaseListScreen;桌面左侧分类栏改为横滑 chips、底部分页改为上拉加载,条目信息项(title/summary/分类/作者/日期)一项不少;补 titleText/subtitleText/emptyText 三槽",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "KnowledgeBaseListScreen",
+      "webPage": "apps/web/app/(main)/knowledge-base/PageClient.tsx"
     },
     {
       "route": "knowledge-base/search",
-      "verdict": "web-richer",
-      "reason": "Web 走 searchKnowledgeBase 搜索端点(关键词与分类来自 URL 参数),共享屏 KnowledgeBaseListScreen(387 行)走 /api/knowledge-base 列表并带分类计数/分页/加载更多;取数口径与分页形态不同"
+      "verdict": "adopted",
+      "reason": "已收编(第 20 批):承载器 173 行,与列表页共用同一共享屏;取数走 searchKnowledgeBase(关键词+分类来自 URL),回搜索词只改 URL 由回流触发重查;补 titleText/subtitleText/emptyText 三槽承载独立标题、结果摘要与「请输入关键词」空态",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "KnowledgeBaseListScreen",
+      "webPage": "apps/web/app/(main)/knowledge-base/search/PageClient.tsx"
     },
     {
       "route": "knowledge-planet",
@@ -420,8 +426,8 @@
     },
     {
       "route": "publish/history",
-      "verdict": "web-richer",
-      "reason": "Web 有筛选/删除/详情,HistoryScreen 只有基础列表"
+      "verdict": "desktop-only",
+      "reason": "桌面发布任务运维台:232 行,4 张统计卡 + 调度横幅 + 平台/状态筛选 + 任务卡展开(删除/重试/去确认)+ 20 秒静默轮询 + URL 深链聚焦;共享包 features/publish 只有发布表单屏(PublishScreen),没有发布历史屏,移动端也没有发布任务队列这个场景"
     },
     {
       "route": "ranking",
@@ -495,8 +501,11 @@
     },
     {
       "route": "settings/model-record",
-      "verdict": "web-richer",
-      "reason": "Web 是 7 列桌面表格(模型名称/算法类型/申请者/产品/用途/备案号/批次)带复制与来源外链;共享屏为移动卡片形,收编将牺牲桌面表格密度"
+      "verdict": "adopted",
+      "reason": "已收编(第 19 批):承载器 117 行,渲染体走共享屏 ModelRecordScreen;补 subtitle 槽承载 Web 独立副标题文案,Web 无备案公示图片故 images 不传;形态由 7 列表格统一为卡片(三端一份渲染),顺带修掉原页切筛选用旧闭包值的 bug",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "ModelRecordScreen",
+      "webPage": "apps/web/app/(main)/settings/model-record/page.tsx"
     },
     {
       "route": "settings/privacy",
@@ -590,8 +599,8 @@
     },
     {
       "route": "user/exam",
-      "verdict": "web-richer",
-      "reason": "Web 有报名状态机与说明文案,ExamScreen 为考试列表形态"
+      "verdict": "adopted",
+      "reason": "共享屏 ExamHistoryScreen 同物:补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;后端无 title 由承载器退回 paperId 前 8 位,numeric 分数进屏前归一成 number"
     },
     {
       "route": "user/follow",

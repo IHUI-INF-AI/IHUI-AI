@@ -16,8 +16,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 学习记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { StudyRecordItem, StudyRecordScreenProps, StudyRecordStats, StudyRecordStatus }
@@ -114,16 +113,16 @@ export function StudyRecordScreen({
   )
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <View style={styles.titleBox}>
             <Text style={styles.title}>{t('studyRecord.title')}</Text>
             <Text style={styles.subtitle}>{t('studyRecord.subtitle', { name: userNickname })}</Text>
           </View>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -177,20 +176,13 @@ export function StudyRecordScreen({
           }}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     titleBox: { flex: 1 },
     title: {
       fontSize: rnType.heading.size,

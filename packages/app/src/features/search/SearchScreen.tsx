@@ -20,8 +20,7 @@ import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { SearchInput } from '../../components/SearchInput'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 搜索输入收起时高度为 0；展开后 = 输入井 48 + 与结果列表的 16 间距。 */
 const SEARCH_FIELD_HEIGHT = 48
@@ -89,9 +88,9 @@ export function SearchScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('common.search')}</Text>
           <TouchableOpacity
@@ -109,7 +108,7 @@ export function SearchScreen({
               <Search size={22} color={tk.text.primary} />
             )}
           </TouchableOpacity>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <View style={styles.container}>
@@ -214,7 +213,7 @@ export function SearchScreen({
           />
         )}
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

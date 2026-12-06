@@ -571,6 +571,8 @@ export { BackChevron } from './components'
 export type { BackChevronProps } from './components'
 export { GlassScreen, GlassScreenBackdropProvider } from './components'
 export type { GlassScreenProps, GlassScreenBackdropRenderer } from './components'
+export { GlassPage } from './components'
+export type { GlassPageProps } from './components'
 export {
   GLASS_HEADER_HEIGHT_PX,
   GLASS_HEADER_INSET_PX,

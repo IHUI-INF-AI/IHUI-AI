@@ -18,8 +18,8 @@ import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/de
 import type { LecturerProfileScreenProps, LiveLecturerChannelItem } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import {
   EmptyState,
   ErrorState,
@@ -70,43 +70,43 @@ export function LecturerProfileScreen({
 
   /** 返回行常驻:三种状态都留一条退路(web 的 notFound 分支也带「返回讲师列表」) */
   const backRow = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('lecturer.backToList')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{lecturer?.name ?? t('lecturer.title')}</Text>
-    </GlassHeader>
+      <Text>{lecturer?.name ?? t('lecturer.title')}</Text>
+    </GlassPage.Header>
   )
 
   if (loading && !lecturer) {
     return (
-      <GlassScreen style={styles.container} header={backRow}>
+      <GlassPage style={styles.container} header={backRow}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </GlassScreen>
+      </GlassPage>
     )
   }
 
   if (error && !lecturer) {
     return (
-      <GlassScreen style={styles.container} header={backRow}>
+      <GlassPage style={styles.container} header={backRow}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </GlassScreen>
+      </GlassPage>
     )
   }
 
   if (!lecturer) {
     return (
-      <GlassScreen style={styles.container} header={backRow}>
+      <GlassPage style={styles.container} header={backRow}>
         <ErrorState message={t('lecturer.notFound')} colorScheme={colorScheme} />
-      </GlassScreen>
+      </GlassPage>
     )
   }
 
   return (
-    <GlassScreen style={styles.container} header={backRow}>
+    <GlassPage style={styles.container} header={backRow}>
       <ScrollView contentContainerStyle={styles.scroll}>
         <View style={styles.profileCard}>
           {lecturer.avatar ? (
@@ -150,7 +150,7 @@ export function LecturerProfileScreen({
           ))
         )}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

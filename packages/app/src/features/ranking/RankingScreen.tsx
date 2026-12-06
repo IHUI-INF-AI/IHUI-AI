@@ -11,8 +11,7 @@ import type { RankingItem, RankingRange, RankingScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 排行榜/Props 类型 re-export(单一来源 @ihui/types) */
 export type { RankingItem, RankingRange, RankingScreenProps }
@@ -74,10 +73,10 @@ export function RankingScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron
             onPress={onBack}
             label={t('common.back')}
@@ -86,7 +85,7 @@ export function RankingScreen({
           />
           <Text style={styles.title}>{title ?? t('ranking.title')}</Text>
           <Text style={styles.subtitle}>{subtitle ?? t('ranking.subtitle')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {showRanges ? (
@@ -166,14 +165,13 @@ export function RankingScreen({
           </View>
         )}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     backBtn: { marginBottom: rnSpacing.sm },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },

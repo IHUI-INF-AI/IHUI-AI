@@ -32,8 +32,7 @@ import {
   type PlanStepFieldKey,
   type PlanVersionSnapshot,
 } from './plan-version-core'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface PlanDetailScreenProps {
   t: TFunction
@@ -135,11 +134,9 @@ export function PlanDetailScreen({
   const headerTitle = plan ? plan.title : t('planPage.title')
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {headerTitle}
-      </Text>
+      <Text numberOfLines={1}>{headerTitle}</Text>
       <View style={styles.headerSpacer} />
       {plan ? (
         <>
@@ -167,27 +164,25 @@ export function PlanDetailScreen({
           </TouchableOpacity>
         </>
       ) : null}
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   if (loading && !plan) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.card}>
             <View style={styles.skeletonRow} />
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
   if (!plan) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.card}>
             <View style={styles.emptyBox}>
@@ -204,7 +199,7 @@ export function PlanDetailScreen({
             </View>
           </View>
         </ScrollView>
-      </View>
+      </GlassPage>
     )
   }
 
@@ -261,7 +256,7 @@ export function PlanDetailScreen({
   const diffSameVersion = effectiveFromVersion === effectiveToVersion && diffFromSnap !== null
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll}>
         {confirmOpen ? (
           <View style={styles.confirmBox}>
@@ -706,7 +701,7 @@ export function PlanDetailScreen({
           )}
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -31,8 +31,7 @@ import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
 import { VipBenefitsSection, VipPlansSection } from './VipSections'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 特权 id → 图标(平台无关数据只带 id,图标由共享屏兜底) */
 const FEATURE_ICONS: Record<string, AppIcon> = {
@@ -106,17 +105,17 @@ export function VipScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.root}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('vip.title')}</Text>
           <Text style={styles.subtitle}>{t('vip.subtitle')}</Text>
           {headerPrice !== undefined ? (
             <Text style={styles.headerPrice}>¥{headerPrice}</Text>
           ) : null}
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView
@@ -324,7 +323,7 @@ export function VipScreen({
           </View>
         </View>
       ) : null}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -570,7 +569,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     body: { paddingBottom: rnSpacing['3xl'] },
-    header: { paddingHorizontal: rnSpacing.lg, paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.display.size,

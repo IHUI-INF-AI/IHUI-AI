@@ -17,8 +17,7 @@ import { TextField } from '../../components/TextField'
 import type { TFunction } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * KnowledgeCreateScreen 知识库新建(共享层)props 契约。
@@ -68,10 +67,10 @@ export function KnowledgeCreateScreen({
   const placeholderColor = colorScheme === 'dark' ? tk.text.secondary : tk.text.secondary
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.titleText}>{t('knowledgeCreate.title')}</Text>
           <TouchableOpacity
@@ -82,7 +81,7 @@ export function KnowledgeCreateScreen({
           >
             <Text style={styles.submitText}>{t('knowledgeCreate.submit')}</Text>
           </TouchableOpacity>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {/* 顶部导航行:返回 / 标题 / 提交(校验与请求由 wrapper 的 onSubmit 处理) */}
@@ -111,7 +110,7 @@ export function KnowledgeCreateScreen({
         />
         <Text style={styles.hint}>{t('knowledgeCreate.hint')}</Text>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

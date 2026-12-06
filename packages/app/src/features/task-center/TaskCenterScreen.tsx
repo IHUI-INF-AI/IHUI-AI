@@ -8,10 +8,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 任务中心共享屏 — props 注入式跨端组件 */
 export type { TaskCenterItem, TaskCenterScreenProps, TaskCenterTab }
@@ -54,14 +52,12 @@ export function TaskCenterScreen({
   const filtered = tasks.filter((task) => task.type === activeTab)
 
   return (
-    <GlassScreen
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('taskCenter.title')}</Text>
-          <Text style={styles.subtitle}>{t('taskCenter.subtitle')}</Text>
-        </GlassHeader>
-      }
+    <GlassPage
+      title={t('taskCenter.title')}
+      onBack={onBack}
+      subtitle={t('taskCenter.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         style={styles.container}
@@ -157,7 +153,7 @@ export function TaskCenterScreen({
           )}
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -165,7 +161,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     errorText: { fontSize: rnType.body.size, color: tk.danger.deepText },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

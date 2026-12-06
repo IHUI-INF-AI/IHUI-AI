@@ -8,10 +8,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { TeamDetailScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** TeamDetailScreen props re-export(单一来源 @ihui/types) */
 export type { TeamDetailScreenProps }
@@ -62,11 +60,13 @@ export function TeamDetailScreen({
   // 加载中/失败/空态(不渲染 member 卡片,避免访问空对象字段)
   if (!member) {
     return (
-      <View style={styles.root}>
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.root}
+        title={t('teamDetail.title') || '团队成员详情'}
+        onBack={onBack}
+        backLabel={t('common.back')}
+        colorScheme={colorScheme}
+      >
         {loading ? (
           <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
         ) : error ? (
@@ -84,19 +84,17 @@ export function TeamDetailScreen({
             colorScheme={colorScheme}
           />
         )}
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.root}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('teamDetail.title') || '团队成员详情'}</Text>
-        </GlassHeader>
-      }
+      title={t('teamDetail.title') || '团队成员详情'}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.scroll} contentContainerStyle={styles.scrollContent}>
         <View style={styles.memberCard}>
@@ -154,20 +152,13 @@ export function TeamDetailScreen({
           </Pressable>
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     root: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

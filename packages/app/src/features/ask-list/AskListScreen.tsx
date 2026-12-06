@@ -15,8 +15,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 问答列表共享屏 — props 注入式跨端组件 */
 export type { AskListScreenProps }
@@ -43,26 +42,30 @@ export function AskListScreen({
   }
   if (error && items.length === 0) {
     return (
-      <View style={styles.container}>
-        <GlassHeader inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('askList.title')}</Text>
-        </GlassHeader>
+      <GlassPage
+        style={styles.container}
+        header={
+          <GlassPage.Header inset={0}>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{t('askList.title')}</Text>
+          </GlassPage.Header>
+        }
+      >
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('askList.title')}</Text>
           <TouchableOpacity
@@ -72,7 +75,7 @@ export function AskListScreen({
           >
             <Text style={styles.action}>+</Text>
           </TouchableOpacity>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <FlatList
@@ -101,7 +104,7 @@ export function AskListScreen({
           </PressableCard>
         )}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -111,12 +114,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginBottom: rnSpacing.md,
     },
     title: {
       flex: 1,

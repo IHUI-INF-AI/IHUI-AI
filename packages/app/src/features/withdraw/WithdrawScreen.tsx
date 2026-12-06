@@ -8,11 +8,9 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { WithdrawScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
 import { resolveWithdrawSegments } from './view-model'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 提现共享屏 — props 注入式跨端组件(表单状态由 wrapper 管理) */
 export type { WithdrawScreenProps }
@@ -77,18 +75,12 @@ export function WithdrawScreen({
   const busy = loading || submitting
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
-      header={
-        <GlassHeader>
-          <BackChevron
-            onPress={onBack}
-            label={tx.back ?? t('common.back')}
-            colorScheme={colorScheme}
-          />
-          <Text style={styles.title}>{tx.title ?? t('withdraw.title')}</Text>
-        </GlassHeader>
-      }
+      title={tx.title ?? t('withdraw.title')}
+      onBack={onBack}
+      backLabel={tx.back ?? t('common.back')}
+      colorScheme={colorScheme}
     >
       <View style={styles.body}>
         <View style={styles.balanceCard}>
@@ -238,20 +230,13 @@ export function WithdrawScreen({
           </View>
         ) : null}
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing.lg,
-      paddingVertical: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: { ...rnType.heading, color: tk.text.primary },
     body: { padding: rnSpacing.lg },
     balanceCard: {

@@ -10,8 +10,8 @@ import type { PostCreateScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useUiField } from '@ihui/shared/ui-control/field-registry'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /** 发帖共享屏 — props 注入式跨端组件(表单类) */
@@ -81,12 +81,12 @@ export function PostCreateScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('postCreate.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
@@ -129,7 +129,7 @@ export function PostCreateScreen({
           <Text style={styles.submitText}>{t('postCreate.submit')}</Text>
         </TouchableOpacity>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

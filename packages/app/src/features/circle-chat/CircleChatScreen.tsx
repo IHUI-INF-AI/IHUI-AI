@@ -12,8 +12,7 @@ import type { CircleChatMessage, CircleChatScreenProps } from '../../types'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 圈子聊天共享屏 — props 注入式跨端组件(wrapper 保留 API 调用,共享层负责渲染+自动滚动) */
 export type { CircleChatMessage, CircleChatScreenProps }
@@ -64,15 +63,15 @@ export function CircleChatScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title} numberOfLines={1}>
             {title}
           </Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <FlatList
@@ -123,7 +122,7 @@ export function CircleChatScreen({
           <Text style={styles.sendBtnText}>{t('circleChat.send')}</Text>
         </TouchableOpacity>
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -133,12 +132,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginBottom: rnSpacing.sm,
     },
     title: {
       flex: 1,

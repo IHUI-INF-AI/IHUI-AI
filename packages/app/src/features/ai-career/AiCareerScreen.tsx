@@ -9,9 +9,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AiCareerScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /** 导出格式选项(PDF/Word/PPT 为通用专名,无需 i18n) */
@@ -40,19 +39,23 @@ export function AiCareerScreen({
   onFormatChange,
   onExport,
   exporting = false,
+  titleText,
+  subtitleText,
+  submitLabel,
+  resultTitle,
+  exportLabel,
+  submitDisabled = false,
 }: AiCareerScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle}>AI生涯指导</Text>
-          <Text style={styles.headerSub}>填写孩子学业情况问卷，提交后获取 AI 学业建议</Text>
-        </GlassHeader>
-      }
+    <GlassPage
+      title={titleText ?? 'AI生涯指导'}
+      onBack={onBack}
+      subtitle={subtitleText ?? '填写孩子学业情况问卷，提交后获取 AI 学业建议'}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView
         style={styles.container}
@@ -126,13 +129,13 @@ export function AiCareerScreen({
         <View style={styles.submitContainer}>
           <TouchableOpacity
             accessibilityRole="button"
-            style={styles.submitBtn}
+            style={[styles.submitBtn, (submitting || submitDisabled) && styles.submitBtnDisabled]}
             onPress={onSubmit}
-            disabled={submitting}
+            disabled={submitting || submitDisabled}
             activeOpacity={0.9}
           >
             <Text style={styles.submitBtnText}>
-              {submitting ? t('common.submitting') : '提交问卷'}
+              {submitting ? t('common.submitting') : (submitLabel ?? '提交问卷')}
             </Text>
           </TouchableOpacity>
         </View>
@@ -140,7 +143,7 @@ export function AiCareerScreen({
         {result !== undefined || onExport ? (
           <View style={styles.reportCard}>
             <View style={styles.reportHeader}>
-              <Text style={styles.reportTitle}>AI 学业建议</Text>
+              <Text style={styles.reportTitle}>{resultTitle ?? 'AI 学业建议'}</Text>
               {onExport ? (
                 <TouchableOpacity
                   accessibilityRole="button"
@@ -155,7 +158,7 @@ export function AiCareerScreen({
                       (!result || exporting) && styles.exportBtnTextDisabled,
                     ]}
                   >
-                    {exporting ? t('career.exportingReport') : t('studentPage.exportReport')}
+                    {exporting ? t('career.exportingReport') : (exportLabel ?? t('studentPage.exportReport'))}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -191,7 +194,7 @@ export function AiCareerScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -200,18 +203,6 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     content: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'] },
     backBtn: { paddingBottom: rnSpacing.xs },
-    header: { paddingTop: rnSpacing.xs, paddingBottom: rnSpacing.lg },
-    headerTitle: {
-      fontSize: rnType.heading.size,
-      fontWeight: FONT_WEIGHTS.bold,
-      color: tk.text.primary,
-    },
-    headerSub: {
-      marginTop: rnSpacing.sm,
-      fontSize: rnType.body.size,
-      color: tk.text.secondary,
-      lineHeight: rnType.body.lineHeight,
-    },
     questionCard: {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
@@ -307,6 +298,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
+    submitBtnDisabled: { opacity: 0.45 },
     submitBtnText: {
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.bold,

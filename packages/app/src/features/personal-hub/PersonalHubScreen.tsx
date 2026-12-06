@@ -29,8 +29,7 @@ import type { HubInboxView, HubWorkItem } from '@ihui/api-client'
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 type Translator = (key: string, values?: Record<string, string | number>) => string
 
@@ -104,10 +103,10 @@ export function PersonalHubScreen({
   const canSubmit = draft.trim().length > 0 && !submitting
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <View style={styles.titleBlock}>
             <Text style={styles.title}>{t('hub.title')}</Text>
@@ -126,7 +125,7 @@ export function PersonalHubScreen({
               <Text style={styles.syncText}>{t('hub.sync')}</Text>
             )}
           </TouchableOpacity>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <ScrollView
@@ -253,7 +252,7 @@ export function PersonalHubScreen({
           </View>
         ) : null}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -261,7 +260,6 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     hitSlop: { top: 4, bottom: 4, left: 4, right: 4 },
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.sm },
     back: { fontSize: rnType.body.size, color: tk.text.secondary },
     titleRow: {
       marginTop: rnSpacing.sm,

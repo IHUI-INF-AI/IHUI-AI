@@ -27,8 +27,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { CourseHomeworkItem, CourseHomeworkScreenProps }
 
@@ -92,39 +91,37 @@ export function CourseHomeworkScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle}>{t('learnHomework.title')}</Text>
+      <Text>{t('learnHomework.title')}</Text>
       {/* 右侧占位:与左侧返回键等宽,标题才是真居中而不是被按钮挤偏 */}
       <View style={styles.headerSpacer} />
-    </GlassHeader>
+    </GlassPage.Header>
   )
 
   if (loading && items.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={3} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && items.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
         {items.length === 0 ? (
           <View style={styles.emptyCard}>
@@ -244,7 +241,7 @@ export function CourseHomeworkScreen({
           })
         )}
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

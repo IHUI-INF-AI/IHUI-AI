@@ -21,9 +21,7 @@ import { Smartphone, Users, PenLine, BarChart3, BookOpen } from 'lucide-react-na
 import type { LearnCategory, LearnScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** LearnScreen props re-export(单一来源 @ihui/types) */
 export type { LearnCategory, LearnScreenProps }
@@ -78,14 +76,12 @@ export function LearnScreen({
   )
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>学习</Text>
-        </GlassHeader>
-      }
+      title="学习"
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {loading ? (
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
@@ -237,7 +233,7 @@ export function LearnScreen({
           </View>
         </ScrollView>
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -247,13 +243,6 @@ function createStyles(tk: AppThemeTokens) {
       flex: 1,
       backgroundColor: tk.surface.bg,
     } as ViewStyle,
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.md,
-      gap: rnSpacing.md,
-    },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,

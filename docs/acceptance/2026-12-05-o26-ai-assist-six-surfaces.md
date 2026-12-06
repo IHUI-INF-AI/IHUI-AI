@@ -7,7 +7,7 @@
 <!-- ai-super-app-acceptance:v1 -->
 # 交付报告：O26 ai-assist 六面端到端在隔离栈全绿
 
-- 日期：2026-12-05
+- 日期：2026-12-05（初验）/ 2026-12-06（隔离栈复跑收口）
 - 任务：O26 ai-assist 六面端到端复跑（PROJECT_PLAN 无此行，按现场任务执行）
 - 变更范围：零代码变更（纯运行时验收）。验证对象：`apps/web/e2e/ai-assist-surfaces.spec.ts`、`apps/web/src/components/ai/`（AiAssist 卡片与按钮）、`apps/api` 的 `POST /api/ai-assist/diagnose`
 - 是否新增用户可见页面或功能：否（验收既有能力）
@@ -29,6 +29,16 @@
   7. 真打后端：④⑤⑥ 的诊断卡均走 `POST /api/ai-assist/diagnose` 到 8810，`data-state=ready`、`ai-diagnosis-cause` 与 `ai-diagnosis-source` 非空，causeCode 可解析（LLM 不可达时后端回落规则表也计入通过）
 
 关键结论：AI 接力的六个用户面（回调失败、搜索错误、搜索空态、订单错误、订单空态、支付失败、工作区上传失败）在本机隔离栈上端到端通过，不再停留在「代码已接线、证据未跑满」。
+
+## 2026-12-06 隔离栈复跑（收口 ①）
+
+12-05 首跑时 ① 回调失败面曾在共享 dev（8801）上因路由布局差异失败，后改用隔离栈补跑但仍有 3 例 flaky。12-06 21:01–21:03 按 12-05 同口径原样复跑，零源码改动：
+
+- 库：`ihui_e2e`。复跑前现读发现 `test@aizhs.top` 行已不在库内，用 `seed:test-users` 对隔离库 upsert 补齐 `e2e_admin`（roleId=1）与 `test@aizhs.top`（roleId=0），只写隔离库，未触碰共享库。
+- 栈：`node scripts/e2e-local-supply.mjs --stack --base-url=http://localhost:8877 --api-port=8810 -- e2e/ai-assist-surfaces.spec.ts --project=chromium --workers=2`；API 8810 + Web 8877 + `ihui_e2e`，`TURNSTILE_SECRET_KEY=''`，`E2E_SKIP_SEED=1`、`E2E_AUTO_CLEANUP=0`。
+- 结果：`9 passed (1.3m)`（7 个业务用例 + 2 个 auth setup），无 failed、无 flaky、无重试；① 回调失败面在隔离栈上通过，不再复现 12-05 共享 dev 的路由布局失败。
+- 截图：7 张全部于 12-06 21:02–21:03 重新落盘（`.ihui-agent/tmp/o37-o38/screens/`），01 回调失败、02 搜索错误、03 搜索空态、04 订单错误、04b 订单空态、05 支付失败、06 工作区上传失败；已逐张目检非空、页面与卡片 state 对应正确。
+- 收口：spec 结束后隔离栈由脚本 `taskkill /T` 收口，8810/8877 均无残留监听；共享 8801/8802 未被本席重启或改动。
 
 ## AI 增量
 

@@ -1014,6 +1014,8 @@ export interface ModelRecordScreenProps {
   t: TFunction
   onBack: () => void
   title?: string
+  /** 副标题(不传则不渲染 —— 原 `modelRecord.subtitle` 键在词包里不存在,别再兜底成键名) */
+  subtitle?: string
   /** 查询条件(受控) */
   query: ModelRecordQuery
   onKeywordChange: (keyword: string) => void

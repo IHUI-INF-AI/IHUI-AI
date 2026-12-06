@@ -85,6 +85,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 📚 文档:刷新 README 自动更新 (1f3bb6ad720)
 - 🔧 工程/其他:对齐 main 统一 GlassScreen 后的共享屏套件 (dc7166c50cc)
 - 📚 文档:补远程链路上行实测基线 + worktree 守门 git 改绝对路径 (b73840156e4)
 - 🚀 新功能/改进:AVCC 路径补编码缩放,手机端不再推 1440p 全量 (0fcfe98b86c)

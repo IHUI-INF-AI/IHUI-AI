@@ -19,8 +19,7 @@ import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/t
 import type { TFunction } from '@ihui/types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * PublishScreen 内容发布中心(共享层)
@@ -185,7 +184,7 @@ export function PublishScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
         <Header
@@ -334,7 +333,7 @@ export function PublishScreen({
           }}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -354,13 +353,11 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
+      <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </GlassHeader>
+    </GlassPage.Header>
   )
 }
 

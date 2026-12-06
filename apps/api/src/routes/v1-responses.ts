@@ -34,7 +34,7 @@ import type { FastifyPluginAsync, FastifyReply, FastifyRequest } from 'fastify'
 import { randomUUID } from 'node:crypto'
 import { z } from 'zod'
 import { requireApiKeyAuth, requireApiKeyQuota } from '../plugins/api-key-auth.js'
-import { requireAnyCapability } from '../utils/capability-guard.js'
+import { requireCapabilityRules } from '../utils/capability-guard.js'
 import {
   checkQuota,
   recordCall,
@@ -162,31 +162,21 @@ const responsesSchema = z.object({
  * 将 Responses API 的 input 转换为 OpenAI Chat 的 messages 数组。
  * - instructions(若有)作为 system 消息置顶
  * - input 为字符串 → 单条 user 消息
- * - input 为数组 → developer/system 全部合并进一条 system(置顶),
- *   assistant/function_call 保留,其余归一为 user
- *
- * 2026-12-05 改判(Codex CLI 0.174 实测):Codex 把系统提示放在 input 里
- * role='developer' 的两大段(17KB+10KB),原实现把它们归一成 user ⇒ 模型
- * 把系统提示当用户提问来回答(实测答非所问/复述系统指令)。developer 与
- * system 在 Chat Completions 语义等价,必须合并成 system;多个 system 消息
- * 部分上游只认首条,故合并为单条。
+ * - input 为数组 → 逐项转换(role/content),developer/system/assistant 原样保留,其他归一为 user
  */
 function responsesInputToMessages(
   input: string | ResponsesInputItem[],
   instructions?: string,
 ): Array<Record<string, unknown>> {
   const messages: Array<Record<string, unknown>> = []
-  const systemParts: string[] = []
 
   if (instructions) {
-    systemParts.push(instructions)
+    messages.push({ role: 'system', content: instructions })
   }
 
   if (typeof input === 'string') {
     messages.push({ role: 'user', content: input })
-    return systemParts.length > 0
-      ? [{ role: 'system', content: systemParts.join('\n\n') }, ...messages]
-      : messages
+    return messages
   }
 
   for (const item of input) {
@@ -217,22 +207,15 @@ function responsesInputToMessages(
     }
     const role = item.role
     const content = extractContent(item.content)
-    if (role === 'system' || role === 'developer') {
-      // 2026-12-05:系统提示合并进置顶 system(见本函数头注释),不再当 user
-      if (content) systemParts.push(content)
-      continue
-    }
-    if (role === 'assistant') {
-      messages.push({ role: 'assistant', content })
+    if (role === 'system' || role === 'assistant') {
+      messages.push({ role, content })
     } else {
-      // user / undefined → user
+      // user / developer / undefined → user
       messages.push({ role: 'user', content })
     }
   }
 
-  return systemParts.length > 0
-    ? [{ role: 'system', content: systemParts.join('\n\n') }, ...messages]
-    : messages
+  return messages
 }
 
 /**
@@ -282,15 +265,10 @@ function extractContent(
 ): string {
   if (typeof content === 'string') return content
   if (Array.isArray(content)) {
-    return content
-      .map((c) =>
-        // 2026-12-05:Codex 0.174 用 responses 原生 input_text(不是 output_text/text),
-        // 原实现漏了它 ⇒ 用户消息被提取成空串,模型只能打招呼/答非所问。
-        c.type === 'output_text' || c.type === 'text' || c.type === 'input_text'
-          ? (c.text ?? '')
-          : '',
-      )
-      .join('')
+    // 2026-12-06 实测 Codex CLI 0.174:用户文本项类型是 `input_text`(Responses 规范),
+    // 旧实现只认 output_text/text ⇒ 整段用户消息被抽成空串,模型只收到一串空的 "user:"。
+    // 判据改为"项里带 text 就取",不按 type 白名单,避免下一个规范类型再被吞。
+    return content.map((c) => (typeof c.text === 'string' ? c.text : '')).join('')
   }
   return ''
 }
@@ -538,7 +516,7 @@ async function streamResponses(
     const fullText = typeof data.content === 'string' ? data.content : ''
     if (fullText.length > 0) {
       textItemAnnounced = true
-      textItemId = `msg_${randomUUID()}`
+      textItemId = `msg-${randomUUID()}`
       writeEvent('response.output_item.added', {
         type: 'response.output_item.added',
         output_index: 0,
@@ -564,7 +542,6 @@ async function streamResponses(
         output_index: 0,
         content_index: 0,
         delta: fullText,
-        item_id: textItemId,
       })
     }
 
@@ -617,7 +594,7 @@ async function streamResponses(
     if (responseText.length > 0 || streamedToolCalls.size === 0) {
       outputItems.push({
         type: 'message',
-        id: textItemId || `msg_${randomUUID()}`,
+        id: textItemId || `msg-${randomUUID()}`,
         status: isTruncated && !streamError ? 'incomplete' : 'completed',
         role: 'assistant',
         content: [
@@ -770,7 +747,9 @@ async function streamResponses(
 // =============================================================================
 
 // O3 能力闸:/v1/responses 需 responses:write(计费 + 幂等键登记)
-const responsesCapabilityGate = requireAnyCapability(['responses:write', 'chat:write'])
+const responsesCapabilityGate = requireCapabilityRules([
+  { methods: ['POST'], pattern: /^\/v1\/responses(\/|$)/, scope: 'responses:write' },
+])
 
 const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
   server.post(
@@ -780,9 +759,30 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       schema: {
         description: 'OpenAI Responses API 兼容端点(Cursor/Codex 客户端,支持 stream)',
         tags: ['Responses'],
-        // 2026-12-05: 移除 Fastify JSON Schema 的 body 校验(ajv 对 input 数组的 anyOf 分支误判,
-        // 实测 Codex 的 input=[{role,content:[{type:'input_text',text}]}] 被 400 拒绝);
-        // 请求体由下方 responsesSchema(zod) 完整校验,Swagger 描述由 tags/description 保留。
+        body: {
+          type: 'object',
+          properties: {
+            model: { type: 'string', description: '模型名(如 gpt-4o / gpt-5 / o3)' },
+            input: {
+              // 2026-12-06 实测:anyOf 写成 [{type:'string'},{type:'array'}] 时,fastify 默认
+              // coerceTypes:'array' 会把「数组项是对象」的请求判成 must be array 并 400
+              // (Codex CLI 0.174 的 input 数组正是对象项,整条接入被挡在 schema 层)。
+              // 联合类型 + allowUnionTypes(server.ts 已开)是同一语义、且实测通过对象数组。
+              type: ['string', 'array'],
+              items: {},
+              description: '输入文本或消息数组(OpenAI Responses API 格式)',
+            },
+            instructions: { type: 'string', description: '系统指令(等同 system 消息)' },
+            max_output_tokens: { type: 'number', minimum: 1 },
+            temperature: { type: 'number' },
+            tools: {
+              type: 'array',
+              description: '内置工具(web_search / file_search / code_interpreter)',
+            },
+            stream: { type: 'boolean', default: false },
+          },
+          required: ['model', 'input'],
+        },
         response: {
           200: {
             type: 'object',
@@ -850,10 +850,6 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
 
       // 构造 ai-service OpenAI 格式请求体(max_output_tokens → max_tokens)
       const openaiBody: Record<string, unknown> = { messages, model }
-      // 2026-12-05(对外中继):客户经网关接走的请求一律裸调用 ——
-      // 让 ai-service 跳过产品级注入(工作区记忆/知识卡片/记忆子图/交付物规则),
-      // 否则平台内部提示与系统账号历史记忆会拼进客户请求,表现为答非所问。
-      openaiBody.external_relay = true
       if (max_output_tokens !== undefined) openaiBody.max_tokens = max_output_tokens
       if (temperature !== undefined) openaiBody.temperature = temperature
       // 内置工具透传(ai-service 上游自行决定是否处理 web_search/file_search/code_interpreter)
@@ -870,15 +866,14 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         if (converted.error) {
           return reply.status(400).send(error(400, converted.error))
         }
-        // 2026-12-05(Codex 接入):自定义工具场景暂不向上游注入 tools,
-        // 避免 qwen3.8-flash 等 provider 因 tools 被路由到无 key 的 OpenAI 通道(401)。
-        // 标准 function 工具没有这个风险,继续转发,否则 Responses 工具调用形同虚设。
-        if (customToolNames.length === 0 && converted.tools.length > 0) {
-          openaiBody.tools = converted.tools
-        }
+        openaiBody.tools = converted.tools
       }
       if (apiKey?.userId) {
-        openaiBody.metadata = { userId: apiKey.userId }
+        // 2026-12-06:protocol 标记让 ai-service 跳过"交付物规约"注入(Codex 自带系统提示,
+        // 再叠一层会把首轮回答写成规则复述;实测固定 432 tokens 的"已了解…present_files")
+        openaiBody.metadata = { userId: apiKey.userId, protocol: 'codex' }
+      } else {
+        openaiBody.metadata = { protocol: 'codex' }
       }
 
       // P0-20b 参数覆盖系统转发层集成(2026-08-01):转发前应用 applyParamOps
@@ -1026,7 +1021,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             ? [
                 {
                   type: 'message',
-                  id: `msg_${randomUUID()}`,
+                  id: `msg-${randomUUID()}`,
                   status: 'completed',
                   role: 'assistant',
                   content: [

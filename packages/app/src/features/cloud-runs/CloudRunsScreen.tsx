@@ -20,8 +20,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ListPager } from '../student/ListPager'
 import { STUDENT_PALETTE } from '../student/student-styles'
 import { createCloudRunsStyles } from './cloud-runs-styles'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export interface CloudRunItem {
   run_id: string
@@ -84,17 +83,17 @@ export function CloudRunsScreen({
   if (detail) {
     const st = statusOf(detail.status, tk)
     return (
-      <GlassScreen
+      <GlassPage
         style={styles.container}
         header={
-          <GlassHeader>
+          <GlassPage.Header>
             <BackChevron
               onPress={onCloseDetail ?? onBack}
               label={t('cloudRuns.back')}
               colorScheme={colorScheme}
             />
-            <Text style={styles.headerTitle}>{t('cloudRuns.detailTitle')}</Text>
-          </GlassHeader>
+            <Text>{t('cloudRuns.detailTitle')}</Text>
+          </GlassPage.Header>
         }
       >
         <ScrollView style={styles.scroll} contentContainerStyle={styles.scroll}>
@@ -147,32 +146,35 @@ export function CloudRunsScreen({
             )}
           </View>
         </ScrollView>
-      </GlassScreen>
+      </GlassPage>
     )
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <View style={{ flex: 1 }}>
-          <Text style={styles.headerTitle}>{t('cloudRuns.title')}</Text>
-          <Text style={styles.subtitle}>{t('cloudRuns.subtitle')}</Text>
-        </View>
-        <View style={styles.headerActions}>
-          <TouchableOpacity
-            style={styles.statusRow}
-            activeOpacity={0.85}
-            accessibilityRole="button"
-            accessibilityLabel={t('cloudRuns.refresh')}
-            onPress={onRefresh}
-          >
-            <RefreshCw size={14} color={tk.brand.DEFAULT} strokeWidth={2} />
-            <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
-          </TouchableOpacity>
-        </View>
-      </GlassHeader>
-
+    <GlassPage
+      style={styles.container}
+      header={
+        <GlassPage.Header>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <View style={{ flex: 1 }}>
+            <Text>{t('cloudRuns.title')}</Text>
+            <Text style={styles.subtitle}>{t('cloudRuns.subtitle')}</Text>
+          </View>
+          <View style={styles.headerActions}>
+            <TouchableOpacity
+              style={styles.statusRow}
+              activeOpacity={0.85}
+              accessibilityRole="button"
+              accessibilityLabel={t('cloudRuns.refresh')}
+              onPress={onRefresh}
+            >
+              <RefreshCw size={14} color={tk.brand.DEFAULT} strokeWidth={2} />
+              <Text style={styles.headerActionText}>{t('cloudRuns.refresh')}</Text>
+            </TouchableOpacity>
+          </View>
+        </GlassPage.Header>
+      }
+    >
       {error ? (
         <View style={styles.errorBox}>
           <Text style={styles.errorText}>{error}</Text>
@@ -231,7 +233,7 @@ export function CloudRunsScreen({
           />
         </ScrollView>
       )}
-    </View>
+    </GlassPage>
   )
 }
 

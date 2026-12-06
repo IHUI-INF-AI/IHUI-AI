@@ -93,6 +93,29 @@ def test_qwen_group_max_generation_is_3_8_not_3_32() -> None:
     assert by_id["qwen2.5-72b-instruct"] == ModelTier.LEGACY.value
 
 
+def test_bare_param_size_is_not_generation() -> None:
+    """`qwen-14b-chat` / `qwen-72b-chat` 没有版本号,14/72 是参数量不是代次。
+
+    回归:qwen 家族最高版本曾被算成 72,真正的 3.8 全族被判成旧代。
+    """
+    cls = classify_model("qwen-14b-chat", "openrouter", now=NOW)
+    assert cls.generation is None
+    assert cls.family == "qwen-14b-chat"
+
+
+def test_qwen_mainline_not_poisoned_by_param_size_model() -> None:
+    """参数量型号不得改写主线代次:qwen3.8 仍是最新,qwen3.6 只退到标准档。"""
+    models = [
+        _mk("qwen-72b-chat"),
+        _mk("qwen3.8-27b"),
+        _mk("qwen3.6-plus"),
+    ]
+    annotate_models(models, now=NOW)
+    by_id = {m["id"]: m["model_tier"] for m in models}
+    assert by_id["qwen3.8-27b"] == ModelTier.LATEST.value
+    assert by_id["qwen3.6-plus"] != ModelTier.LEGACY.value
+
+
 # ---------------------------------------------------------------------------
 # 1b. 紧凑版本写法 `v41` 必须还原成 4.1(2026-11-21 立)
 # ---------------------------------------------------------------------------
@@ -121,6 +144,46 @@ def test_compact_version_does_not_poison_family() -> None:
     assert by_id["opencode/deepseek-v4.1-flash"] == ModelTier.LATEST.value
     assert by_id["codearts/deepseek-v41-flash-1017"] != ModelTier.LEGACY.value
     assert by_id["opencode/deepseek-v4-pro"] == ModelTier.STANDARD.value
+
+
+# ---------------------------------------------------------------------------
+# 1c. 编码线独立成族(codex / code,2026-12-06 立)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    "model_id,expected_family",
+    [
+        ("gpt-5.1-codex", "gpt-codex"),
+        ("gpt-5.1-codex-max", "gpt-codex"),
+        ("gpt-5.1-codex-mini", "gpt-codex"),
+        ("kimi-k2.7-code", "kimi-k-code"),
+    ],
+)
+def test_coding_line_has_own_family(model_id: str, expected_family: str) -> None:
+    """编码线必须独立成族,否则会被对话主线的新代次压成 legacy。"""
+    cls = classify_model(model_id, "opencode", now=NOW)
+    assert cls.family == expected_family, f"{model_id} → {cls.family}"
+
+
+def test_max_stays_in_mainline_family() -> None:
+    """`-max` 是档位修饰词不是独立线,不得分族(既有口径)。"""
+    assert classify_model("qwen3.8-max", "opencode", now=NOW).family == "qwen"
+
+
+def test_codex_line_not_retired_by_chat_mainline() -> None:
+    """回归:gpt 主线走到 6.x 后,实测可调通的 gpt-5.1-codex 不得被判旧代。"""
+    models = [
+        _mk("opencode/gpt-6.2-sol"),
+        _mk("opencode/gpt-6.1-sol"),
+        _mk("opencode/gpt-5.4-mini"),
+        _mk("opencode/gpt-5.1-codex"),
+    ]
+    annotate_models(models, now=NOW)
+    by_id = {m["id"]: m["model_tier"] for m in models}
+    assert by_id["opencode/gpt-5.1-codex"] != ModelTier.LEGACY.value
+    # 主线自己的两代制不受影响
+    assert by_id["opencode/gpt-6.2-sol"] == ModelTier.LATEST.value
 
 
 def test_generic_dash_video_name_is_video_category() -> None:

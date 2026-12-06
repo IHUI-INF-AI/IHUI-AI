@@ -26,8 +26,7 @@ import {
   PressableCard,
   ScreenSkeleton,
 } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type { LiveLecturerListItem, LiveLecturerListScreenProps }
 
@@ -88,17 +87,15 @@ export function LiveLecturerListScreen({
   const showError = !loading && error.length > 0 && items.length === 0
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader>
+        <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {t('lecturer.title')}
-          </Text>
+          <Text numberOfLines={1}>{t('lecturer.title')}</Text>
           {/* 右侧占位:与左侧返回键等宽,标题才是真居中 */}
           <View style={styles.headerSpacer} />
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       {/* header 常驻:加载/错误也不连导航一起消失 */}
@@ -191,7 +188,7 @@ export function LiveLecturerListScreen({
           )}
         />
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

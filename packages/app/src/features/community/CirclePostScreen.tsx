@@ -18,8 +18,7 @@ import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { TextField } from '../../components/TextField'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 圈子发帖共享屏 —— 承载 web /circles/post(同口径:选圈/标题/正文/图片≤9/校验文案)。
@@ -85,17 +84,17 @@ export function CirclePostScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('circlePostPage.back')}
             colorScheme={colorScheme}
           />
           <Text style={styles.title}>{t('circlePostPage.title')}</Text>
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <Text style={styles.cardTitle}>{t('circlePostPage.cardTitle')}</Text>
@@ -207,19 +206,13 @@ export function CirclePostScreen({
           </TouchableOpacity>
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg, paddingHorizontal: rnSpacing.md },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginTop: rnSpacing.md,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

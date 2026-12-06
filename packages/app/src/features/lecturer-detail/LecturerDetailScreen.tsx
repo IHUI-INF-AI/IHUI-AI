@@ -29,8 +29,7 @@ import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/de
 import { formatPrice } from '@ihui/shared/utils'
 import { Tappable } from '@ihui/ui-native'
 import { assertRequiredPort } from '../../host/ports'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 讲师详情共享屏 — props 注入式跨端组件 */
 export type {
@@ -122,7 +121,7 @@ export function LecturerDetailScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
         <Header
@@ -348,7 +347,7 @@ export function LecturerDetailScreen({
           </Pressable>
         )}
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -368,13 +367,11 @@ function Header({
   styles: ReturnType<typeof createStyles>
 }) {
   return (
-    <GlassHeader>
+    <GlassPage.Header>
       <BackChevron onPress={onBack} label={label} colorScheme={colorScheme} />
-      <Text style={styles.headerTitle} numberOfLines={1}>
-        {title}
-      </Text>
+      <Text numberOfLines={1}>{title}</Text>
       <View style={styles.headerSidePlaceholder} />
-    </GlassHeader>
+    </GlassPage.Header>
   )
 }
 

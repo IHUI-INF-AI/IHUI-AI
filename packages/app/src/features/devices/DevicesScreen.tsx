@@ -54,8 +54,8 @@ import {
 } from '@ihui/api-client'
 
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { assertRequiredPort } from '../../host/ports'
 import type { DeviceTaskExecutionPayload, DeviceTaskFileDiff, OnToast } from '@ihui/types'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
@@ -381,16 +381,16 @@ export function DevicesScreen({
   const noOnlineDevice = devices.length > 0 && devices.every((d) => d.online !== true)
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       headerStyle={headerInsetTop > 0 ? { paddingTop: headerInsetTop } : undefined}
       header={
-        <GlassHeader colorScheme={colorScheme}>
+        <GlassPage.Header colorScheme={colorScheme}>
           {onBack ? (
             <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           ) : null}
-          <Text style={styles.headerTitle}>{t('devices.title')}</Text>
-        </GlassHeader>
+          <Text>{t('devices.title')}</Text>
+        </GlassPage.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
@@ -824,7 +824,7 @@ export function DevicesScreen({
           )}
         </View>
       </ScrollView>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

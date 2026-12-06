@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 📚 Docs:刷新 README 自动更新 (1f3bb6ad720)
 - 🔧 Chore/Other:对齐 main 统一 GlassScreen 后的共享屏套件 (dc7166c50cc)
 - 📚 Docs:补远程链路上行实测基线 + worktree 守门 git 改绝对路径 (b73840156e4)
 - 🚀 Feature/Improvement:AVCC 路径补编码缩放,手机端不再推 1440p 全量 (0fcfe98b86c)

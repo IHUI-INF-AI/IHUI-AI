@@ -1,9 +1,3 @@
-<!--
-  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
--->
-
 
 <!-- ai-super-app-acceptance:v1 -->
 # 交付报告：RN 顶栏/底栏原生玻璃与 Android 13+ 取样边界
@@ -109,4 +103,22 @@
 - **覆盖棘轮**：`glass-screen-layout.test.ts` 的 `GlassScreen` 页面阈值从 180 抬到 **256**，只许继续增加；新增 `header=null` 行为断言。
 - **提交**：`37dec8c6e9e396a549cb352e1857a11fdcbc559c`（73 个文件，+1702/-1490）；本报告随后单独提交。代码提交与报告提交推送后，`origin/main` 与 `gitee/main` 必须逐 sha 同源。
 - **真机复验仍未判定**：`adb devices` 没有用户许可的真实设备，按用户要求不使用 `emulator-5554`，mDNS 无无线真机服务，`192.168.1.249:42819` 不可达。因此本轮 256 页没有新增真实设备截图，不以模拟图、预览图或合成图冒充验收；玻璃折射/边缘受光/色散的最终观感仍需真机重连后按页抽查。
-<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
+
+## 2026-12-06 第十刀：GlassPage 单一页面入口
+
+- **页面入口收成一层**：新增 `packages/app/src/components/GlassPage.tsx`，页面不再直接 import `GlassScreen` / `GlassHeader` / `GlassHeaderSurface`。标准页头只传 `title` / `subtitle` / `onBack` / `actions`；自定义头走 `header`；无头页走 `header={null}` 或 `hideHeader`。`GlassPage.Header` / `GlassPage.Surface` 只作为旧页面兼容锚点，页面文件只保留一个 `GlassPage` import。
+- **覆盖现读**：`packages/app/src/features/**/*Screen.tsx` 283 个，使用 `GlassPage` 的 256 个；`GlassPage.Header` 调用点 269 个；`GlassPage.Surface` 1 个；直接 import `GlassScreen` / `GlassHeader` 的页面 **0** 个；直接写 `<GlassScreen>` / `<GlassHeader>` / `<GlassHeaderSurface>` 的页面 **0** 个。
+- **剩余 27 页不是漏迁**：13 个 Tab 根页或 NavChrome 页、4 个宿主 NavBar 页、10 个嵌入流程或无页头页；它们没有二级页页头，硬套 `GlassPage` 会多一条空白或双返回键。27 页清单已锁进 `glass-screen-layout.test.ts`，少一页或擅自加回自绘页头都会红。
+- **逐页页头残件清零**：删除 **169** 个页面里已经不再参与渲染的 `styles.header` 定义（165 个批量 + 4 个收尾），删除 **69** 个页面里被 `GlassPage.Header` 覆盖的 `headerTitle` / `headerSub` 传参；现读 `styles.header` 仅剩 11 处内容区头（不是页头），页头残留为 **0**。
+- **验证（2026-12-06 20:3x 现跑）**：`glass-page-render`（3）、`glass-screen-layout`（4）、`glass-screen-before`（6）、`shared-header-glass`（7）、`about-screen-render`（10）→ **30 passed / 5 files**；`@ihui/mobile-rn` 与 `@ihui/miniapp-taro` 的 `tsc --noEmit` → **0 错误**；本轮改动文件已过 prettier，水印 verify 全绿。RN 全量本轮因本机 vitest fork 终止超时未取得完整结果，不把未跑完写成通过。
+- **提交**：`ffa201cd9c7f422ad256e12d5286cc8b880398c4`（262 files，+1644/-2816）；本报告随后单独提交。最终双远端 tip 以提交后 `git ls-remote` 直读为准。
+
+## 2026-12-06 第十一刀：渲染分支收口 + 标准页头配置化
+
+- **审计口径修正**：上一轮 256/283 是页面文件口径，不是渲染分支口径。按 AST 逐个 `return` 分支审计，发现 **40 个页面、75 处** loading / error / empty 分支仍把页头放在普通 `View` / `ScrollView` 里；这些分支没有 `GlassScreen` 页面级取样源，也没有正文让位。已全部收回 `GlassPage`，现读分支级孤立页头 **0**。
+- **标准页头配置化**：269 个 `GlassPage.Header` 调用点中，**130 个**是 `BackChevron + 标题/副标题` 的标准形态，已批量转成 `title` / `subtitle` / `onBack` / `backLabel` / `colorScheme`；`GlassPage.Header` 调用点降到 **139**，保留的是图标标题、右侧动作、条件页头等真正自定义结构。首轮转换曾误把 14 个带条件动作/占位节点的页头压成纯标题，已整段回退为 `GlassPage.Header`，不计入 130。
+- **页面入口**：283 个 `*Screen.tsx` 中 **256 个**使用 `GlassPage`；剩余 **27 个**仍是无页头页（Tab 根页/NavChrome 13、宿主 NavBar 4、嵌入流程/无页头 10），没有二级页页头，不硬套；清单继续锁在 `glass-screen-layout.test.ts`。
+- **残留清理**：`styles.header` 现读 11 处，全部是内容区头，不是页头；`headerTitle` 传参为 0；125 个复杂页头仍由 `GlassPage.Header` 承载，但布局/字号/返回键位置仍只由 `GlassHeader` 决定。
+- **验证（2026-12-06 21:22 现跑）**：`glass-page-render`（3）、`glass-screen-layout`（4）、`glass-screen-before`（6）、`shared-header-glass`（7）、`about-screen-render`（10）→ **30 passed / 5 files**；新增“分支页头不得出现在普通 `View` / `ScrollView`”静态断言；本批改动文件已过 prettier。`@ihui/mobile-rn` 全包 `tsc --noEmit` → **0 错误**。
+- **真机复验仍未判定**：`adb devices` 没有用户许可的真实设备，按用户要求不使用模拟器，mDNS 无无线真机服务，`192.168.1.249:42819` 不可达；本轮没有新增真实设备截图，不以预览图/模拟图/合成图冒充验收。
+- **提交**：待提交后回填 sha；推送后 `origin/main` 与 `gitee/main` 必须逐 sha 同源。

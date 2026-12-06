@@ -7,12 +7,10 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnSpacingFor, rnType } from '@ihui/design-tokens'
 import { Bot, ChevronDown, ChevronRight, Play } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { Tappable } from '@ihui/ui-native'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 export type ShareLandingState = 'loading' | 'error' | 'ready'
 
@@ -112,16 +110,12 @@ export function ShareLandingScreen({
   const lists = answer.lists ?? []
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title} numberOfLines={1}>
-            {t('share.creation.title')}
-          </Text>
-        </GlassHeader>
-      }
+      title={t('share.creation.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {state === 'loading' ? (
         <ScreenSkeleton variant="card" count={1} colorScheme={colorScheme} />
@@ -296,7 +290,7 @@ export function ShareLandingScreen({
           )}
         </ScrollView>
       )}
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
@@ -321,14 +315,6 @@ function FallbackVideo({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.sm,
-      paddingHorizontal: rnSpacing.lg,
-      paddingTop: rnSpacing.sm,
-      paddingBottom: rnSpacing.sm,
-    },
     title: {
       flex: 1,
       fontSize: rnType.heading.size,

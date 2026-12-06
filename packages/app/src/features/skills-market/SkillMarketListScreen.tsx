@@ -17,8 +17,8 @@ import {
 import type { SkillMarketEntryView, SkillMarketListScreenProps } from '@ihui/types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeaderSurface } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 import {
   EmptyState,
@@ -72,7 +72,7 @@ export function SkillMarketListScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   const header = (
-    <GlassHeaderSurface inset={10}>
+    <GlassPage.Surface inset={10}>
       <View style={styles.head}>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <View style={styles.titleRow}>
@@ -98,7 +98,7 @@ export function SkillMarketListScreen({
         </View>
         <Text style={styles.subtitle}>{t('skillsMarket.subtitle')}</Text>
       </View>
-    </GlassHeaderSurface>
+    </GlassPage.Surface>
   )
 
   const filters = (
@@ -154,29 +154,27 @@ export function SkillMarketListScreen({
 
   if (loading && items.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ScreenSkeleton variant="card" count={4} colorScheme={colorScheme} />
-      </View>
+      </GlassPage>
     )
   }
 
   if (error && items.length === 0) {
     return (
-      <View style={styles.container}>
-        {header}
+      <GlassPage style={styles.container} header={header}>
         <ErrorState
           message={error}
           onRetry={onRetry}
           retryLabel={t('common.retry')}
           colorScheme={colorScheme}
         />
-      </View>
+      </GlassPage>
     )
   }
 
   return (
-    <GlassScreen style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={header}>
       {filters}
       <FlatList
         data={items}
@@ -269,7 +267,7 @@ export function SkillMarketListScreen({
           ) : null
         }
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

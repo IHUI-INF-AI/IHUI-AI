@@ -81,10 +81,53 @@ export type FileListQuery = {
   keyword?: string
 }
 
+/**
+ * GET /api/workspace/projects 的线上形状是 `{ projects: [...] }`（见 apps/api/src/routes/workspace.ts
+ * 的 serializeProject），不是 PageData。2026-12-06 前这里直接按 PageData 解，`data.list`
+ * 恒为 undefined ⇒ RN 工作区永远显示「暂无项目」。归一化只在这一处做，调用方仍拿 PageData。
+ */
+type WorkspaceProjectWire = {
+  id: string
+  userId?: string
+  name: string
+  description?: string | null
+  status?: number | null
+  fileCount?: number
+  createdAt?: string
+  updatedAt?: string
+}
+
 export async function getWorkspaces(
   query: WorkspaceListQuery = {},
 ): Promise<ApiResult<PageData<Workspace>>> {
-  return fetchApi<PageData<Workspace>>(`/api/workspace/projects${buildQs(query)}`)
+  const res = await fetchApi<{ projects?: WorkspaceProjectWire[] }>(
+    `/api/workspace/projects${buildQs(query)}`,
+  )
+  if (!res.success) return res
+  const items = res.data?.projects ?? []
+  return {
+    success: true,
+    data: {
+      list: items.map((p) => ({
+        id: p.id,
+        name: p.name,
+        description: p.description ?? '',
+        icon: null,
+        ownerId: p.userId ?? '',
+        memberCount: 0,
+        fileCount: p.fileCount ?? 0,
+        swarmCount: 0,
+        storageUsed: 0,
+        storageLimit: 0,
+        isShared: false,
+        createdAt: p.createdAt ?? '',
+        updatedAt: p.updatedAt ?? '',
+      })),
+      total: items.length,
+      page: query.page ?? 1,
+      pageSize: query.pageSize ?? items.length,
+    },
+  }
 }
 
 export async function createWorkspace(input: WorkspaceInput): Promise<ApiResult<Workspace>> {

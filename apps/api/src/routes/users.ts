@@ -220,8 +220,19 @@ export const usersRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(404).send(error(404, '用户不存在'))
     }
 
+    // 2026-12-06:系统内置管理员只放行头像自助更换(数据库触发器已同步放行 avatar),
+    // 昵称/手机号/邮箱/角色等身份字段仍完全不可变。头像也仅本人可改,避免其他管理员越权。
     if (await isSystemAdminUser(id)) {
-      return reply.status(403).send(error(403, '系统内置管理员资料不可修改'))
+      if (id !== currentUserId) {
+        return reply.status(403).send(error(403, '系统内置管理员资料仅本人可修改'))
+      }
+      const changedKeys = Object.keys(parsed.data).filter((key) => key !== 'avatar')
+      if (changedKeys.length > 0) {
+        return reply.status(403).send(error(403, '系统内置管理员仅头像可修改'))
+      }
+      if (parsed.data.avatar === undefined) {
+        return reply.status(403).send(error(403, '系统内置管理员资料不可修改'))
+      }
     }
 
     // BUG-6 根治:改绑手机/邮箱属账号凭据变更,必须携带当前密码二次确认。
@@ -343,8 +354,10 @@ export const usersRoutes: FastifyPluginAsync = async (server) => {
         return reply.status(403).send(error(403, '无权修改他人头像'))
       }
 
-      if (await isSystemAdminUser(id)) {
-        return reply.status(403).send(error(403, '系统内置管理员头像不可修改'))
+      // 2026-12-06:系统内置管理员头像放行自助更换(数据库触发器已同步放行 avatar),
+      // 但仍禁止其他管理员替系统管理员换头像。
+      if (id !== currentUserId && (await isSystemAdminUser(id))) {
+        return reply.status(403).send(error(403, '系统内置管理员头像仅本人可修改'))
       }
 
       const data = await request.file()

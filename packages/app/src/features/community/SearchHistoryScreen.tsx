@@ -9,8 +9,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /**
  * 搜索历史共享屏 —— 承载 web /search/history(同口径:清空全部、逐条删除、结果数与时间元信息、点行带词重搜)。
@@ -58,9 +57,9 @@ export function SearchHistoryScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <GlassScreen
+    <GlassPage
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron
             onPress={onBack}
             label={t('searchHistoryPage.back')}
@@ -84,7 +83,7 @@ export function SearchHistoryScreen({
               <Text style={styles.clearText}>{t('searchHistoryPage.clearAll')}</Text>
             </TouchableOpacity>
           ) : null}
-        </GlassHeader>
+        </GlassPage.Header>
       }
     >
       <View style={styles.container}>
@@ -134,19 +133,13 @@ export function SearchHistoryScreen({
           </View>
         )}
       </View>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg, paddingHorizontal: rnSpacing.md },
-    header: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      gap: rnSpacing.md,
-      marginTop: rnSpacing.md,
-    },
     titleBox: { flex: 1 },
     titleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     title: {

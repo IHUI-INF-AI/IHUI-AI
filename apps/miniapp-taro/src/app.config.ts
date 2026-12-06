@@ -482,7 +482,10 @@ export default defineAppConfig({
     // 自定义组件实现悬浮液态玻璃胶囊(见 custom-tab-bar/index.tsx,2026-10-16 用户定稿)。
     // 2026-08-28:亮色 tabBar(对齐全站亮色 CSS 变量体系),图标由 gen-tabbar-icons.mjs 生成
     // 2026-09-03:颜色改 @变量 引用 theme.json(配合 darkmode: true),色值与 src/lib/theme.ts THEME_CHROME 对齐
-    custom: true,
+    // 2026-12-06:H5 端必须关掉 custom —— taro-tabbar 内置渲染只在 custom 为 false 时出现,
+    // 而 custom-tab-bar/index.tsx 按 Taro 约定只对小程序编译;H5 若也留 true,底部导航整条消失
+    // (实测 430×932 下 taro-tabbar / .weui-tabbar 命中 0)。小程序端仍走自定义液态玻璃胶囊。
+    custom: process.env.TARO_ENV !== 'h5',
     color: '@tabColor',
     selectedColor: '@tabSelectedColor',
     borderStyle: '@tabBorderStyle' as 'white' | 'black', // Taro 类型窄化为字面量,运行时 @变量 引用合法(原生 darkmode)

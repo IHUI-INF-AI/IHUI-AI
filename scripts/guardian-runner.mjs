@@ -342,9 +342,6 @@ const checks = [
     id: '11d',
     label: '🚫 分割线违规(divide-y / divide-x)',
     script: 'check-no-divider.mjs',
-    // 2026-12-06 根因修复:`args: []` 走的是“全量报告”分支,存量只报数、固定 exit 0,
-    // 所以 mode:'blocking' 过去在 CI 里没有牙。`--ci` 才会对 HEAD 全量面的
-    // 存量/告警/未判定判红;pre-commit 另走 --staged 的新增棘轮。
     args: ['--ci'],
     mode: 'blocking',
     stagedTriggers: ['**/*'],
@@ -3741,6 +3738,8 @@ const checks = [
       'packages/app/src/components/',
       'apps/mobile-rn/src/screens/',
       'apps/miniapp-taro/src/',
+      'apps/web/app/',
+      'apps/web/src/',
       'scripts/check-cross-end-screen-coverage.mjs',
       'scripts/data/cross-end-screen-registry.json',
     ],
@@ -6858,17 +6857,13 @@ const checks = [
   // --- 🧭 跨端路由契约(blocking,932 条 Web 路由逐条归到唯一承载体;真缺口必须为 0)(1 项,blocking)---
   {
     id: '329',
-    label:
-      '🧭 跨端路由契约(blocking,932 条 Web 路由逐条归到唯一承载体;真缺口必须为 0)',
+    label: '🧭 跨端路由契约(blocking,932 条 Web 路由逐条归到唯一承载体;真缺口必须为 0)',
     script: 'check-cross-end-route-contract.mjs',
     args: [],
     mode: 'blocking',
     skipEnv: 'HUSKY_SKIP_CROSS_END_ROUTE_CONTRACT',
     stagedTriggers: ['**/*'],
-    onFailHint: [
-      '',
-      '',
-    ].join('\n'),
+    onFailHint: ['', ''].join('\n'),
   },
 
   // --- info (1 项) ---
@@ -6992,7 +6987,6 @@ const checks = [
       '     应急放行:HUSKY_SKIP_DESKTOP_BROWSER_ACTIONS_PARITY=1 git commit ...(不推荐;跳过会留痕)',
     ].join('\n'),
   },
-
 ]
 
 // === push 门检查集(2026-08-31 新增) ===

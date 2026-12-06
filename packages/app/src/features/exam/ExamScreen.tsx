@@ -8,10 +8,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 
 import { rnRadius, rnSpacing, rnType, FONT_WEIGHTS } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
 
 /** 考试/Props 类型 re-export(单一来源 @ihui/types) */
 export type { ExamItem, ExamScreenProps, ExamStatus }
@@ -85,15 +83,13 @@ export function ExamScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{titleText ?? t('exam.title')}</Text>
-          <Text style={styles.subtitle}>{subtitleText ?? t('exam.subtitle')}</Text>
-        </GlassHeader>
-      }
+      title={titleText ?? t('exam.title')}
+      onBack={onBack}
+      subtitle={subtitleText ?? t('exam.subtitle')}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
@@ -111,7 +107,8 @@ export function ExamScreen({
           // hideAttempts:宿主数据面没有次数字段(Web)⇒ 不渲染该行,也不能把 0 当成已用完
           const attemptCount = item.attemptCount
           const maxAttempts = item.maxAttempts
-          const canStart = status === 'inProgress' && (maxAttempts === 0 || attemptCount < maxAttempts)
+          const canStart =
+            status === 'inProgress' && (maxAttempts === 0 || attemptCount < maxAttempts)
           return (
             <View style={styles.card}>
               <View style={styles.cardHead}>
@@ -184,14 +181,13 @@ export function ExamScreen({
           )
         }}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    header: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
     title: {
       marginTop: rnSpacing.sm,
       fontSize: rnType.heading.size,

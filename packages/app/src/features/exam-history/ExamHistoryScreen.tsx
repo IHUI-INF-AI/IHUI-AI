@@ -9,8 +9,8 @@ import type { ExamHistoryItem, ExamHistoryScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import {
   EmptyState,
   ErrorState,
@@ -32,6 +32,10 @@ export function ExamHistoryScreen({
   onBack,
   onRetry,
   colorScheme = 'light',
+  titleText,
+  renderBadge,
+  renderMeta,
+  renderAction,
 }: ExamHistoryScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -59,13 +63,13 @@ export function ExamHistoryScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.container}
       header={
-        <GlassHeader inset={0}>
+        <GlassPage.Header inset={0}>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('examHistory.title')}</Text>
-        </GlassHeader>
+          <Text style={styles.title}>{titleText ?? t('examHistory.title')}</Text>
+        </GlassPage.Header>
       }
     >
       <FlatList
@@ -83,22 +87,31 @@ export function ExamHistoryScreen({
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {item.examTitle}
               </Text>
-              <View style={[styles.badge, item.passed ? styles.badgePassed : styles.badgeFailed]}>
-                <Text style={item.passed ? styles.badgePassedText : styles.badgeFailedText}>
-                  {item.passed ? t('examHistory.passed') : t('examHistory.failed')}
+              {renderBadge ? (
+                renderBadge(item)
+              ) : (
+                <View style={[styles.badge, item.passed ? styles.badgePassed : styles.badgeFailed]}>
+                  <Text style={item.passed ? styles.badgePassedText : styles.badgeFailedText}>
+                    {item.passed ? t('examHistory.passed') : t('examHistory.failed')}
+                  </Text>
+                </View>
+              )}
+            </View>
+            {renderMeta ? (
+              renderMeta(item)
+            ) : (
+              <View style={styles.metaRow}>
+                <Text style={styles.score}>
+                  {item.score}/{item.totalScore ?? '—'}
                 </Text>
+                <Text style={styles.metaTime}>{item.submittedAt}</Text>
               </View>
-            </View>
-            <View style={styles.metaRow}>
-              <Text style={styles.score}>
-                {item.score}/{item.totalScore ?? '—'}
-              </Text>
-              <Text style={styles.metaTime}>{item.submittedAt}</Text>
-            </View>
+            )}
+            {renderAction ? renderAction(item) : null}
           </PressableCard>
         )}
       />
-    </GlassScreen>
+    </GlassPage>
   )
 }
 

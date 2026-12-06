@@ -18,9 +18,8 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AgentEditScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
-import { BackChevron } from '../../components/BackChevron'
-import { GlassHeader } from '../../components/GlassHeader'
-import { GlassScreen } from '../../components/GlassScreen'
+import { GlassPage } from '../../components/GlassPage'
+
 import { TextField } from '../../components/TextField'
 
 /**
@@ -68,14 +67,12 @@ export function AgentEditScreen({
   }
 
   return (
-    <GlassScreen
+    <GlassPage
       style={styles.root}
-      header={
-        <GlassHeader>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{t('agentEdit.title')}</Text>
-        </GlassHeader>
-      }
+      title={t('agentEdit.title')}
+      onBack={onBack}
+      backLabel={t('common.back')}
+      colorScheme={colorScheme}
     >
       <ScrollView style={styles.container} keyboardShouldPersistTaps="handled">
         <Text style={styles.muted}>{t('agentEdit.subtitle')}</Text>
@@ -301,7 +298,7 @@ export function AgentEditScreen({
           </TouchableOpacity>
         </KeyboardAvoidingView>
       </Modal>
-    </GlassScreen>
+    </GlassPage>
   )
 }
 
