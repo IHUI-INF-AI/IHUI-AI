@@ -61,6 +61,9 @@ export function FollowScreen({
   emptyAction,
   emptyLabel,
   showNoMore = false,
+  showTabs = true,
+  metaOf,
+  renderEmptyExtra,
 }: FollowScreenProps & { onRetry?: () => void }) {
   assertRequiredPort('onNavigate', onNavigate)
   assertRequiredPort('onToast', onToast)
@@ -74,27 +77,29 @@ export function FollowScreen({
 
   return (
     <View style={styles.container}>
-      <GlassHeader style={styles.header}>
+      <GlassHeader>
         <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
         <Text style={styles.title}>{t('follow.title')}</Text>
       </GlassHeader>
 
-      <View style={styles.tabs}>
-        {TABS.map((tab) => {
-          const active = tab === activeTab
-          return (
-            <TouchableOpacity
-              accessibilityRole="button"
-              key={tab}
-              onPress={() => onSelectTab(tab)}
-              style={[styles.tab, active && styles.tabActive]}
-              hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
-            >
-              <Text style={[styles.tabText, active && styles.tabTextActive]}>{tabLabel(tab)}</Text>
-            </TouchableOpacity>
-          )
-        })}
-      </View>
+      {showTabs ? (
+        <View style={styles.tabs}>
+          {TABS.map((tab) => {
+            const active = tab === activeTab
+            return (
+              <TouchableOpacity
+                accessibilityRole="button"
+                key={tab}
+                onPress={() => onSelectTab(tab)}
+                style={[styles.tab, active && styles.tabActive]}
+                hitSlop={{ top: 4, bottom: 4, left: 4, right: 4 }}
+              >
+                <Text style={[styles.tabText, active && styles.tabTextActive]}>{tabLabel(tab)}</Text>
+              </TouchableOpacity>
+            )
+          })}
+        </View>
+      ) : null}
 
       {error ? (
         <ErrorState
@@ -131,6 +136,7 @@ export function FollowScreen({
                   <Text style={styles.emptyActionText}>{emptyAction.label}</Text>
                 </TouchableOpacity>
               ) : null}
+              {renderEmptyExtra ? renderEmptyExtra() : null}
             </View>
           )
         }
@@ -165,7 +171,7 @@ export function FollowScreen({
                     {item.bio}
                   </Text>
                 ) : null}
-                <Text style={styles.cardMeta}>{item.followedAt}</Text>
+                <Text style={styles.cardMeta}>{metaOf ? metaOf(item) : item.followedAt}</Text>
               </View>
               {activeTab === 'following' ? (
                 <TouchableOpacity

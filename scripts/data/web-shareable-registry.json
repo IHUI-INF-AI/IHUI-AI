@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "web-richer": 28,
+    "web-richer": 27,
     "desktop-only": 59,
-    "adopted": 15,
+    "adopted": 16,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -595,8 +595,8 @@
     },
     {
       "route": "user/follow",
-      "verdict": "web-richer",
-      "reason": "FollowScreen 字段对得上,但缺 AI 入口槽位;Web 项目硬规则每页必须有 AI 入口"
+      "verdict": "adopted",
+      "reason": "FollowScreen 承载;2026-12-06 补 showTabs(关掉 Web 不存在的粉丝页签)/metaOf(locale 日期)/renderEmptyExtra(AiAssistButton 两条腿)三槽,原页功能一一对应"
     },
     {
       "route": "user/profile",
