@@ -33,6 +33,12 @@ $PgCtl = Join-Path $PgBin 'pg_ctl.exe'
 $DataDir = $env:IHUI_PGDATA
 $WaitBeforeAct = 30
 $WaitAfterStart = 180
+# 僵死判定（2026-12-06 立）：postmaster 活着、但 psql 始终不通、backend 越堆越多，
+# 这不是"正在恢复"，是僵死。旧版一律只等不杀，实测后端起 43 个仍无响应，永远等不到恢复。
+# 三个条件同时成立才动手：二次等待后仍不通 ∧ backend ≥ 阈值 ∧ postmaster 存活 ≥ 下限。
+$ZombieSecondWait = if ($env:IHUI_PG_ZOMBIE_WAIT_SEC) { [int]$env:IHUI_PG_ZOMBIE_WAIT_SEC } else { 30 }
+$ZombieBackendThreshold = if ($env:IHUI_PG_ZOMBIE_BACKENDS) { [int]$env:IHUI_PG_ZOMBIE_BACKENDS } else { 30 }
+$ZombieMinAgeMin = if ($env:IHUI_PG_ZOMBIE_MIN_AGE_MIN) { [double]$env:IHUI_PG_ZOMBIE_MIN_AGE_MIN } else { 5 }
 
 function Write-Log([string]$Text) {
   Add-Content -LiteralPath (Join-Path $LogDir 'pg-ensure.log') -Value ("{0:o} {1}" -f (Get-Date), $Text)
@@ -140,8 +146,48 @@ try {
 
   $pm = Get-PostmasterState
   if ($pm -eq 'running') {
-    # 正在恢复：**绝不杀**，只等。
-    Write-Log 'postmaster 在跑（可能在恢复），只等不杀'
+    # 在跑但 psql 不通：区分「崩溃恢复中」与「僵死」。二次等待后再判，避免误杀正在恢复的库。
+    Write-Log ("postmaster 在跑但 psql 不通，再等 {0} 秒做二次判定" -f $ZombieSecondWait)
+    Start-Sleep -Seconds $ZombieSecondWait
+    if ((Test-Pg) -eq $true) { Write-Log 'ok（二次等待期间自行恢复）'; exit 0 }
+    $zBackends = @(Get-Process -Name 'postgres' -ErrorAction SilentlyContinue)
+    $zCount = $zBackends.Count
+    $zPmPid = 0
+    $zAgeMin = -1
+    try {
+      $pidFile = Join-Path $DataDir 'postmaster.pid'
+      if (Test-Path -LiteralPath $pidFile) {
+        $first = (Get-Content -LiteralPath $pidFile -TotalCount 1 -ErrorAction SilentlyContinue)
+        if ($first -match '^\d+$') { $zPmPid = [int]$first }
+      }
+      if ($zPmPid -gt 0) {
+        $pp = Get-Process -Id $zPmPid -ErrorAction SilentlyContinue
+        if ($pp) { $zAgeMin = [math]::Round(((Get-Date) - $pp.StartTime).TotalMinutes, 1) }
+      }
+    } catch { }
+    if ($zCount -ge $ZombieBackendThreshold -and $zAgeMin -ge $ZombieMinAgeMin) {
+      Write-Log ("判僵死：backend={0} ≥ {1}，postmaster 存活 {2} 分钟 ≥ {3} ⇒ 立即停止并重启" -f $zCount, $ZombieBackendThreshold, $zAgeMin, $ZombieMinAgeMin)
+      $stopOk = $false
+      & $PgCtl stop -D $DataDir -m immediate 2>&1 | Out-Null
+      if ($LASTEXITCODE -eq 0) { $stopOk = $true; Write-Log 'pg_ctl stop -m immediate 已发出' }
+      if (-not $stopOk -and $zPmPid -gt 0) {
+        try {
+          Stop-Process -Id $zPmPid -Force -ErrorAction Stop
+          $stopOk = $true
+          Write-Log ("pg_ctl stop 被拒，已 Stop-Process -Force PID={0}" -f $zPmPid)
+        } catch { Write-Log ("Stop-Process 失败: {0}" -f $_.Exception.Message) }
+      }
+      if ($stopOk) {
+        Start-Sleep -Seconds 4
+        $zStartLog = Join-Path $LogDir 'pg-zombie-restart.log'
+        & $PgCtl start -D $DataDir -l $zStartLog -w -t 120 2>&1 | Out-Null
+        Write-Log ("僵死重启后 pg_ctl start rc={0}，日志 {1}" -f $LASTEXITCODE, $zStartLog)
+      } else {
+        Write-Log '僵死但停不掉 ⇒ 需要更高权限介入'
+      }
+    } else {
+      Write-Log ("postmaster 在跑、未达僵死线（backend={0}，存活 {1} 分钟）⇒ 只等不杀" -f $zCount, $zAgeMin)
+    }
   } else {
     # 先交给服务管理器；被拒（非提权令牌无 RP 权限）再回落 pg_ctl，绝不让库留在停机态。
     $started = $false

@@ -8,7 +8,23 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Maximize2, Minimize2, MonitorPlay, Power, Radio } from 'lucide-react'
+import {
+  AppWindow,
+  Layers,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  MonitorPlay,
+  MonitorSmartphone,
+  Power,
+  Radio,
+  RotateCw,
+  Shield,
+  ShieldOff,
+  Volume1,
+  Volume2,
+  VolumeX,
+} from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
 import { fetchApi } from '@/lib/api'
@@ -102,12 +118,23 @@ export default function RemotePage() {
   // 桌面端专属：把本机挂成被控端
   const [desktop, setDesktop] = React.useState(false)
   const [hostState, setHostState] = React.useState<'off' | 'connecting' | 'online'>('off')
+  const [privacyOn, setPrivacyOn] = React.useState(false)
+  // 竖屏锁定兜底：浏览器不给方向锁（iOS/部分 WebView）或锁了不生效时，
+  // 把整个控制台旋转 90 度铺满竖屏，手机横过来拿就是正常横屏布局。
+  const [cssRotate, setCssRotate] = React.useState(false)
+  const cssRotateRef = React.useRef(false)
+  React.useEffect(() => {
+    cssRotateRef.current = cssRotate
+  }, [cssRotate])
   const [hostInfo, setHostInfo] = React.useState<HostStatus | null>(null)
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
   const videoRef = React.useRef<HTMLVideoElement>(null)
   // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
   const surfaceRef = React.useRef<HTMLDivElement>(null)
+  // 手机上手指按下去看不到指针在哪，等于闭着眼点；这里在画面里画一枚本地光标，
+  // 手指/触控板推到哪它就出现在哪，被控端那层系统光标由被控端自己合成。
+  const cursorRef = React.useRef<HTMLDivElement>(null)
   // 手机浏览器里「全屏」必须由用户手势发起，脚本不能自己调，所以挂在触摸落下那一刻。
   // 布局本身已经按 immersive 铺满整屏，全屏 API 只是额外把地址栏也收掉；
   // 拿不到权限时画面照样满屏，不会退回半屏。
@@ -119,17 +146,47 @@ export default function RemotePage() {
     // Chrome 安卓的 ScreenOrientation.lock 属实验能力,TS lib.dom 尚未收录,这里显式补形状
     const so = (typeof screen !== 'undefined' ? screen.orientation : undefined) as
       (ScreenOrientation & { lock?: (orientation: string) => Promise<void> }) | undefined
+    // 只有触摸设备才走 CSS 旋转兜底：桌面浏览器全屏本来就不缺横屏，误转反而毁了布局
+    const touchLike = (() => {
+      try {
+        return window.matchMedia('(pointer: coarse)').matches
+      } catch {
+        return false
+      }
+    })()
+    const fallback = () => {
+      if (touchLike) setCssRotate(true)
+    }
+    // 拿不到方向锁能力（iOS Safari / 部分 WebView）⇒ 直接 CSS 旋转兜底
     if (!so || typeof so.lock !== 'function') {
       dbg('no-orient')
+      fallback()
       return
     }
     try {
       const r = so.lock!('landscape')
       if (r && typeof r.then === 'function') {
-        r.then(() => dbg('land')).catch((err: unknown) => dbg('land-err:' + String(err)))
+        r.then(() => {
+          dbg('land')
+          // 锁成功不等于真的转了：部分 WebView 静默忽略，600ms 后仍是竖屏就转 CSS 兜底
+          window.setTimeout(() => {
+            try {
+              if (window.matchMedia('(orientation: portrait)').matches) {
+                dbg('land-still-portrait')
+                fallback()
+              }
+            } catch {
+              // 忽略
+            }
+          }, 600)
+        }).catch((err: unknown) => {
+          dbg('land-err:' + String(err))
+          fallback()
+        })
       }
     } catch (err) {
       dbg('land-throw:' + String(err))
+      fallback()
     }
   }, [])
   const unlockOrientation = React.useCallback(() => {
@@ -140,6 +197,8 @@ export default function RemotePage() {
     } catch {
       // 忽略
     }
+    // CSS 旋转同样要归位，否则留在旋转态回不到正常界面
+    setCssRotate(false)
   }, [])
   React.useEffect(() => {
     const onChange = () => {
@@ -565,6 +624,7 @@ export default function RemotePage() {
     teardown()
     setPhase('idle')
     setMessage('')
+    setCssRotate(false)
   }, [teardown])
 
   const sendInput = React.useCallback((event: unknown) => {
@@ -581,8 +641,8 @@ export default function RemotePage() {
   //   双指捏合张开 = 画面放大缩小      放大后双指拖动 = 平移画面
   //   长按 = 按住左键不放（拖拽文件/框选），抬手才松开
   //   三指轻点 = 唤起/收起软键盘
-  const [touchMode, setTouchMode] = React.useState<'direct' | 'trackpad'>('direct')
-  const touchModeRef = React.useRef<'direct' | 'trackpad'>('direct')
+  const [touchMode, setTouchMode] = React.useState<'direct' | 'trackpad' | 'vpointer'>('direct')
+  const touchModeRef = React.useRef<'direct' | 'trackpad' | 'vpointer'>('direct')
   const [zoom, setZoom] = React.useState(1)
   const zoomRef = React.useRef(1)
   const [pan, setPan] = React.useState({ x: 0, y: 0 })
@@ -622,6 +682,35 @@ export default function RemotePage() {
       // 桌面画面按 contain 等比缩放居中，四周会留黑边（竖屏尤其明显）。
       // 拿整个 surface 归一化会把黑边也算进去：竖屏点画面最上边只落到桌面 37% 高度。
       // 这里先求出画面真实绘制矩形，再按该矩形换算，落在黑边上的点夹到边缘。
+      // cssRotate 兜底态下整个控制台被顺时针转了 90 度：
+      // 视口点 (clientX, clientY) 反解回旋转空间 (cx=clientY, cy=视口宽-clientX)，
+      // 画面矩形在旋转空间里按「宽=视口高、高=视口宽」重新 contain。
+      if (cssRotateRef.current) {
+        const CW = window.innerHeight
+        const CH = window.innerWidth
+        const cx = clientY
+        const cy = window.innerWidth - clientX
+        const canvasR = canvasRef.current
+        const videoR = videoRef.current
+        const onVideoR = transportRef.current === 'fmp4' && Boolean(videoR)
+        const vwR = onVideoR && videoR ? videoR.videoWidth : (canvasR?.width ?? 0)
+        const vhR = onVideoR && videoR ? videoR.videoHeight : (canvasR?.height ?? 0)
+        let oxR = 0
+        let oyR = 0
+        let dwR = CW
+        let dhR = CH
+        if (vwR && vhR) {
+          const fitR = Math.min(CW / vwR, CH / vhR)
+          dwR = vwR * fitR
+          dhR = vhR * fitR
+          oxR = (CW - dwR) / 2
+          oyR = (CH - dhR) / 2
+        }
+        return {
+          x: Math.min(1, Math.max(0, (cx - oxR) / Math.max(1, dwR))),
+          y: Math.min(1, Math.max(0, (cy - oyR) / Math.max(1, dhR))),
+        }
+      }
       const canvas = canvasRef.current
       const video = videoRef.current
       // 手机上走 MSE 播在 video 上，桌面有 WebCodecs 才画到 canvas；
@@ -649,6 +738,60 @@ export default function RemotePage() {
     }
 
     const distOf = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
+
+    // 把本地光标摆到画面里的真实位置。用 fixed + 视口坐标：画面被缩放/平移后
+    // getBoundingClientRect 已经是变换后的值，所以跟着走不会偏。
+    const placeCursor = (x: number, y: number) => {
+      const el = cursorRef.current
+      if (!el) return
+      // cssRotate 兜底态：root 带 transform 后 fixed 子元素以 root 为包含块，
+      // 光标直接按旋转空间坐标摆位，再自转 -90 度让箭头始终朝上。
+      if (cssRotateRef.current) {
+        const CWr = window.innerHeight
+        const CHr = window.innerWidth
+        const canvasR2 = canvasRef.current
+        const videoR2 = videoRef.current
+        const onVideoR2 = transportRef.current === 'fmp4' && Boolean(videoR2)
+        const vwR2 = onVideoR2 && videoR2 ? videoR2.videoWidth : (canvasR2?.width ?? 0)
+        const vhR2 = onVideoR2 && videoR2 ? videoR2.videoHeight : (canvasR2?.height ?? 0)
+        let oxR2 = 0
+        let oyR2 = 0
+        let dwR2 = CWr
+        let dhR2 = CHr
+        if (vwR2 && vhR2) {
+          const fitR2 = Math.min(CWr / vwR2, CHr / vhR2)
+          dwR2 = vwR2 * fitR2
+          dhR2 = vhR2 * fitR2
+          oxR2 = (CWr - dwR2) / 2
+          oyR2 = (CHr - dhR2) / 2
+        }
+        const cxr = oxR2 + x * dwR2
+        const cyr = oyR2 + y * dhR2
+        el.style.transform = `translate3d(${Math.round(cxr)}px, ${Math.round(cyr)}px, 0) rotate(-90deg)`
+        el.style.visibility = 'visible'
+        return
+      }
+      const canvas = canvasRef.current
+      const video = videoRef.current
+      const onVideo = transportRef.current === 'fmp4' && Boolean(video)
+      const node: HTMLElement = (onVideo ? video : canvas) ?? surface
+      const rect = node.getBoundingClientRect()
+      const vw = onVideo && video ? video.videoWidth : (canvas?.width ?? 0)
+      const vh = onVideo && video ? video.videoHeight : (canvas?.height ?? 0)
+      let left = rect.left
+      let top = rect.top
+      let w = rect.width
+      let h = rect.height
+      if (vw && vh && rect.width > 0 && rect.height > 0) {
+        const fit = Math.min(rect.width / vw, rect.height / vh)
+        w = vw * fit
+        h = vh * fit
+        left = rect.left + (rect.width - w) / 2
+        top = rect.top + (rect.height - h) / 2
+      }
+      el.style.transform = `translate3d(${Math.round(left + x * w)}px, ${Math.round(top + y * h)}px, 0)`
+      el.style.visibility = 'visible'
+    }
 
     const onStart = (e: TouchEvent) => {
       e.preventDefault()
@@ -687,14 +830,17 @@ export default function RemotePage() {
       holding = false
       // 落指时只记位置、不发移动：否则三指手势的第一指会先把光标拽走
       const p = toNorm(t.clientX, t.clientY)
-      pointer.x = p.x
-      pointer.y = p.y
+      if (touchModeRef.current !== 'vpointer') {
+        pointer.x = p.x
+        pointer.y = p.y
+      }
+      placeCursor(pointer.x, pointer.y)
       // 长按 = 按住左键（配合手指拖动实现拖拽、框选），抬手才松开
       window.clearTimeout(holdTimer)
       holdTimer = window.setTimeout(() => {
         if (moved) return
         holding = true
-        if (touchModeRef.current === 'direct') {
+        if (touchModeRef.current === 'direct' || touchModeRef.current === 'vpointer') {
           sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
         }
         sendInput({ type: 'mouse_button', button: 'left', down: true })
@@ -747,7 +893,19 @@ export default function RemotePage() {
         const p = toNorm(t.clientX, t.clientY)
         pointer.x = p.x
         pointer.y = p.y
+        placeCursor(pointer.x, pointer.y)
         sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+      } else if (touchModeRef.current === 'vpointer') {
+        // 虚拟鼠标：手指位移折算成相对移动，光标停在原地不跟手，适合小屏精点
+        const rect = surface.getBoundingClientRect()
+        const rx = (dx / Math.max(1, rect.width)) * 1.8
+        const ry = (dy / Math.max(1, rect.height)) * 1.8
+        startX = t.clientX
+        startY = t.clientY
+        pointer.x = Math.min(1, Math.max(0, pointer.x + rx))
+        pointer.y = Math.min(1, Math.max(0, pointer.y + ry))
+        placeCursor(pointer.x, pointer.y)
+        sendInput({ type: 'mouse_rel', dx: rx, dy: ry })
       } else {
         // 触控板：手指走一屏 ≈ 光标走一屏；按画布尺寸归一化，被控端分辨率无关
         const rect = surface.getBoundingClientRect()
@@ -755,6 +913,7 @@ export default function RemotePage() {
         pointer.y = Math.min(1, Math.max(0, pointer.y + dy / Math.max(1, rect.height)))
         startX = t.clientX
         startY = t.clientY
+        placeCursor(pointer.x, pointer.y)
         sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
       }
     }
@@ -781,7 +940,10 @@ export default function RemotePage() {
       } else if (!moved && dur < 480) {
         // 单指轻点 = 左键单击：先把光标挪到落指处，再点，避免点在旧位置
         if (touchModeRef.current === 'direct') {
+          placeCursor(pointer.x, pointer.y)
           sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
+        } else {
+          placeCursor(pointer.x, pointer.y)
         }
         sendInput({ type: 'mouse_button', button: 'left', down: true })
         sendInput({ type: 'mouse_button', button: 'left', down: false })
@@ -809,6 +971,27 @@ export default function RemotePage() {
       surface.removeEventListener('touchcancel', onEnd)
     }
   }, [sendInput, enterFullscreen])
+
+  // Win 组合键：手机上没有 Win 键，显示桌面/切换窗口只能给按钮。
+  // 按下 Win 再按目标键，最后倒序松开，和真实键盘顺序一致。
+  const sendCombo = React.useCallback(
+    (code: string) => {
+      sendInput({ type: 'key', code: 'MetaLeft', down: true })
+      sendInput({ type: 'key', code, down: true })
+      sendInput({ type: 'key', code, down: false })
+      sendInput({ type: 'key', code: 'MetaLeft', down: false })
+    },
+    [sendInput],
+  )
+
+  // 音量键是单键，不需要 Win 前缀
+  const sendKey = React.useCallback(
+    (code: string) => {
+      sendInput({ type: 'key', code, down: true })
+      sendInput({ type: 'key', code, down: false })
+    },
+    [sendInput],
+  )
 
   const sendCompose = React.useCallback(() => {
     const text = compose
@@ -954,9 +1137,27 @@ export default function RemotePage() {
   return (
     // 层级取 1005：高于浮层档（--z-overlay:1000，AI 面板用的 z-sticky 是 990），
     // 低于弹窗档（--z-modal:2000），保证登录弹窗/确认框仍能盖在页面上。
+    // cssRotate 时：宽取视口高、高取视口宽，绕左上角顺时针转 90 度后正好铺满竖屏。
     <div
       ref={rootRef}
       data-remote-build="uu-5"
+      style={
+        cssRotate
+          ? {
+              position: 'fixed',
+              left: 0,
+              top: 0,
+              right: 'auto',
+              bottom: 'auto',
+              width: '100vh',
+              height: '100vw',
+              transform: 'rotate(90deg) translateY(-100%)',
+              transformOrigin: 'top left',
+              zIndex: 1005,
+              background: '#000',
+            }
+          : undefined
+      }
       className={
         'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 ' +
         'max-md:fixed max-md:inset-0 max-md:z-[1005] max-md:mx-0 max-md:max-w-none ' +
@@ -1015,6 +1216,76 @@ export default function RemotePage() {
             <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
           </button>
         )}
+        {/* 手机没有 Win 键，这两个是远程办公最常用的窗口动作，直接给按钮 */}
+        {immersive && phase === 'streaming' && (
+          <>
+            <button
+              type="button"
+              onClick={() => sendCombo('KeyD')}
+              aria-label="显示桌面"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+            >
+              <AppWindow className="h-4 w-4" />
+              <span className="max-md:hidden">桌面</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => sendCombo('Tab')}
+              aria-label="切换窗口"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+            >
+              <Layers className="h-4 w-4" />
+              <span className="max-md:hidden">窗口</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => sendKey('AudioVolumeDown')}
+              aria-label="音量减"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              <Volume1 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => sendKey('AudioVolumeMute')}
+              aria-label="静音"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              <VolumeX className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => sendKey('AudioVolumeUp')}
+              aria-label="音量加"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !privacyOn
+                setPrivacyOn(next)
+                sendInput({ type: 'privacy', on: next })
+              }}
+              aria-label={privacyOn ? '关闭隐私屏幕' : '开启隐私屏幕'}
+              aria-pressed={privacyOn}
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+            </button>
+            {/* 自动链路没转成（或想转回来）时的手动开关：整页旋转 90 度 */}
+            <button
+              type="button"
+              onClick={() => setCssRotate((v) => !v)}
+              aria-label={cssRotate ? '恢复竖屏方向' : '旋转到横屏'}
+              aria-pressed={cssRotate}
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              <RotateCw className="h-4 w-4" />
+            </button>
+          </>
+        )}
         <span
           className={
             'inline-flex items-center gap-1.5 text-sm text-black/60 dark:text-white/60 ' +
@@ -1051,12 +1322,28 @@ export default function RemotePage() {
                 key={d.deviceId}
                 type="button"
                 onClick={() => void connect(d.deviceId)}
-                className="flex flex-col items-start gap-1 rounded-md border border-stroke-strong px-3 py-2 text-left text-sm hover:bg-black/5 dark:hover:bg-white/5"
+                className="flex min-w-[220px] items-center gap-3 rounded-lg border border-stroke-strong p-3 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/5"
               >
-                <span className="font-medium">{d.name}</span>
-                <span className="text-xs text-black/60 dark:text-white/60">
-                  {d.width && d.height ? `${d.width}×${d.height} · ` : ''}
-                  {d.viewers > 0 ? '正在被控制' : '空闲可连'}
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+                  <MonitorSmartphone className="h-5 w-5" />
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <span
+                      className={
+                        'inline-block h-2 w-2 rounded-full ' +
+                        (d.viewers > 0 ? 'bg-amber-500' : 'bg-emerald-500')
+                      }
+                    />
+                    <span className="truncate">{d.name}</span>
+                  </span>
+                  <span className="truncate text-xs text-black/60 dark:text-white/60">
+                    {d.platform} · {d.width && d.height ? `${d.width}×${d.height} · ` : ''}
+                    {d.viewers > 0 ? '正在被控制' : '空闲可连'}
+                    {d.connectedAt
+                      ? ` · 已在线 ${Math.max(1, Math.round((Date.now() - d.connectedAt) / 60000))} 分钟`
+                      : ''}
+                  </span>
                 </span>
               </button>
             ))}
@@ -1232,8 +1519,9 @@ export default function RemotePage() {
         <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
           {(
             [
-              ['direct', '点按'],
-              ['trackpad', '触控板'],
+              ['direct', '屏幕触控'],
+              ['trackpad', '鼠标指针'],
+              ['vpointer', '虚拟鼠标'],
             ] as const
           ).map(([mode, label]) => (
             <button
@@ -1353,6 +1641,25 @@ export default function RemotePage() {
         双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；
         浏览器需要支持 WebCodecs（Chrome 94+ / Edge 94+）。
       </p>
+
+      {/* 本地光标：手指/触控板推到哪它就出现在哪，让「点哪里」看得见。
+          被控端还会再合成一次系统光标，两层叠起来位置一致，不会互相对不上。 */}
+      <div
+        ref={cursorRef}
+        aria-hidden
+        className="pointer-events-none fixed left-0 top-0 z-[70]"
+        style={{ visibility: 'hidden', willChange: 'transform' }}
+      >
+        <svg width="20" height="26" viewBox="0 0 20 26" fill="none" aria-hidden>
+          <path
+            d="M2.5 1.8 L2.5 20.4 L7 15.9 L10.2 23.6 L13.4 22.2 L10.2 14.6 L16.8 14.1 Z"
+            fill="#ffffff"
+            stroke="#111111"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
     </div>
   )
 }

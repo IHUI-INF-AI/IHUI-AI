@@ -25,6 +25,7 @@ import io
 import json
 import os
 import queue
+import subprocess
 import sys
 import threading
 import time
@@ -212,7 +213,7 @@ CODE_TO_VK = {
     "ContextMenu": 0x5D, "PrintScreen": 0x2C, "Pause": 0x13,
     "Semicolon": 0xBA, "Equal": 0xBB, "Comma": 0xBC, "Minus": 0xBD, "Period": 0xBE,
     "Slash": 0xBF, "Backquote": 0xC0, "BracketLeft": 0xDB, "Backslash": 0xDC,
-    "BracketRight": 0xDD, "Quote": 0xDE,
+    "BracketRight": 0xDD, "Quote": 0xDE, "AudioVolumeUp": 0xAF, "AudioVolumeDown": 0xAE, "AudioVolumeMute": 0xAD,
 }
 
 BUTTON_FLAGS = {
@@ -235,6 +236,12 @@ def apply_input(event: dict) -> None:
         flags = BUTTON_FLAGS.get((str(event.get("button")), bool(event.get("down"))))
         if flags:
             _mouse(flags)
+    elif kind == "mouse_rel":
+        _vw, _vh, _ox, _oy = virtual_desktop()
+        _dx = int(round(float(event.get("dx", 0)) * max(1, _vw)))
+        _dy = int(round(float(event.get("dy", 0)) * max(1, _vh)))
+        if _dx or _dy:
+            _mouse(MOUSEEVENTF_MOVE, dx=_dx, dy=_dy)
     elif kind == "mouse_wheel":
         # 控制端一格 = 1，Windows 一格 = 120
         _mouse(MOUSEEVENTF_WHEEL, data=int(event.get("delta", 0)) * 120)
@@ -248,6 +255,50 @@ def apply_input(event: dict) -> None:
 
 
 # ────────────────────────── 屏幕采集 + H.264 编码 ──────────────────────────
+
+
+
+
+PRIVACY_SCRIPT = """
+import tkinter as tk
+r = tk.Tk()
+r.attributes('-fullscreen', True)
+r.attributes('-topmost', True)
+r.overrideredirect(True)
+r.configure(bg='black')
+tk.Label(r, text='屏幕已隐藏', fg='#2a2a2a', bg='black', font=('Microsoft YaHei', 28)).pack(expand=True)
+r.mainloop()
+"""
+
+_privacy_proc = None
+
+
+def set_privacy(on: bool) -> None:
+    """控制端开关隐私屏幕：在被控端盖一层全屏黑窗，防止旁人看到画面。"""
+    global _privacy_proc
+    if on:
+        if _privacy_proc is not None and _privacy_proc.poll() is None:
+            return
+        try:
+            _privacy_proc = subprocess.Popen(
+                [sys.executable, "-c", PRIVACY_SCRIPT],
+                creationflags=0x08000000,
+            )
+            print("[host] 隐私屏幕已开启", flush=True)
+        except Exception as exc:
+            print(f"[host] 隐私屏幕开启失败：{exc}", flush=True)
+    else:
+        if _privacy_proc is not None:
+            try:
+                _privacy_proc.terminate()
+                _privacy_proc.wait(timeout=3)
+            except Exception:
+                try:
+                    _privacy_proc.kill()
+                except Exception:
+                    pass
+            _privacy_proc = None
+            print("[host] 隐私屏幕已关闭", flush=True)
 
 
 def split_annexb(data: bytes):
@@ -1320,6 +1371,8 @@ async def run(ws_url: str, fps: int, bitrate_mbps: float) -> None:
                         pipeline.stop()
                         pipeline = None
                     print("[host] 停止推流", flush=True)
+                elif kind == "privacy":
+                    set_privacy(bool(event.get("on")))
                 elif kind == "viewer_left":
                     if pipeline:
                         pipeline.stop()
