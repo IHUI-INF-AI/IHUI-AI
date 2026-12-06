@@ -75,7 +75,7 @@ export default function MemberHistoryPage() {
 
   if (!ready) {
     return (
-      <div className="flex items-center justify-center py-16 text-muted-foreground">
+      <div className="flex items-center justify-center px-4 py-16 text-muted-foreground">
         <Loader2 className="mr-2 h-4 w-4 shrink-0 animate-spin" />
         <span className="whitespace-nowrap">正在校验登录状态...</span>
       </div>
@@ -84,7 +84,7 @@ export default function MemberHistoryPage() {
 
   if (!isAuthenticated) {
     return (
-      <div className="flex flex-col items-center justify-center gap-2 py-16 text-center text-muted-foreground">
+      <div className="flex flex-col items-center justify-center gap-2 px-4 py-16 text-center text-muted-foreground">
         <LogIn className="h-8 w-8 opacity-40" />
         <p className="text-body">请先登录后查看浏览历史</p>
       </div>

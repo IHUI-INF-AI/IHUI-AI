@@ -111,7 +111,20 @@ describe('AI callback route', () => {
         messageId: 'msg-1',
         content: 'AI 回复',
         tokens: 50,
-        metadata: { model: 'stepfun/step-3.7-flash', usage: { total_tokens: 50 }, stub: false },
+        metadata: {
+          model: 'stepfun/step-3.7-flash',
+          usage: { total_tokens: 50 },
+          stub: false,
+          usageDetail: {
+            promptTokens: null,
+            completionTokens: null,
+            totalTokens: 50,
+            reasoningTokens: null,
+            model: 'stepfun/step-3.7-flash',
+            estimated: true,
+            costUsd: null,
+          },
+        },
       }),
     )
 
@@ -285,6 +298,15 @@ describe('AI callback route', () => {
           stub: false,
           toolCalls,
           terminalTasks,
+          usageDetail: {
+            promptTokens: null,
+            completionTokens: null,
+            totalTokens: 50,
+            reasoningTokens: null,
+            model: 'stepfun/step-3.7-flash',
+            estimated: true,
+            costUsd: null,
+          },
         },
       }),
     )

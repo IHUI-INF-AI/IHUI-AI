@@ -52,10 +52,58 @@ vi.mock('lucide-react', () => {
   return { Loader2: Icon, FileQuestion: Icon }
 })
 
-vi.mock('@/components/common', () => ({ BackButton: () => <button>back</button> }))
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+}))
+
+vi.mock('lucide-react', () => {
+  const Icon = () => <span data-testid="icon" />
+  return { Loader2: Icon, FileQuestion: Icon }
+})
+
+vi.mock('@/components/common', () => ({
+  BackButton: () => <button>back</button>,
+  AuthGatePrompt: ({ message }: { message: string }) => <div>{message}</div>,
+}))
+
+// 共享屏入口会把 React Native 拖进 web 测试图;本组只锁取数与字段映射,
+// 渲染体用同契约的 DOM 替身承接 renderBadge/renderMeta/renderAction。
+vi.mock('@ihui/rn-app/pilot', () => ({
+  ExamHistoryScreen: ({
+    items,
+    loading,
+    error,
+    titleText,
+    renderBadge,
+    renderMeta,
+    renderAction,
+  }: {
+    items: Array<{ id: string; examTitle: string }>
+    loading?: boolean
+    error?: string
+    titleText?: string
+    renderBadge?: (item: { id: string; examTitle: string }) => React.ReactNode
+    renderMeta?: (item: { id: string; examTitle: string }) => React.ReactNode
+    renderAction?: (item: { id: string; examTitle: string }) => React.ReactNode
+  }) => (
+    <div>
+      <h1>{titleText}</h1>
+      {loading ? <span>loading</span> : null}
+      {error ? <span>{error}</span> : null}
+      {items.map((item) => (
+        <div key={item.id} data-testid="exam-item">
+          <span>{item.examTitle}</span>
+          {renderBadge?.(item)}
+          {renderMeta?.(item)}
+          {renderAction?.(item)}
+        </div>
+      ))}
+    </div>
+  ),
+}))
 
 vi.mock('@/stores/auth', () => {
-  const state = { token: 'jwt', user: { id: 'u-1' } }
+  const state = { token: 'jwt', user: { id: 'u-1' }, isAuthenticated: true }
   const useAuthStore: any = (selector?: (s: typeof state) => unknown) =>
     selector ? selector(state) : state
   useAuthStore.getState = () => state

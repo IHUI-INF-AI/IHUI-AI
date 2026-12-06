@@ -28,6 +28,8 @@ import { escapeRegExp, searchMessages } from '@ihui/shared/utils/message-search'
 import { X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import { tokens } from '../../theme/active-tokens'
+import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
+import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import type { TFunction } from '@ihui/types'
 
 export interface ChatSearchMessage {
@@ -53,7 +55,10 @@ export function ChatSearchModal({
   onSelectMessage,
 }: ChatSearchModalProps) {
   const [query, setQuery] = useState('')
+  const [focused, setFocused] = useState(false)
   const inputRef = useRef<TextInput>(null)
+  // 有滚动列表的弹层:固定高度 + 上限配对,给 FlatList 确定测量边界。
+  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm)
 
   useEffect(() => {
     if (!visible) setQuery('')
@@ -79,7 +84,7 @@ export function ChatSearchModal({
         style={styles.overlay}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        <View style={styles.sheet}>
+        <View style={[styles.sheet, dialogHeightStyle]}>
           <View style={styles.header}>
             <Text style={styles.title}>{t('chat.searchMessages')}</Text>
             <Tappable
@@ -94,9 +99,11 @@ export function ChatSearchModal({
 
           <TextInput
             ref={inputRef}
-            style={styles.input}
+            style={[styles.input, focused && styles.inputFocused]}
             value={query}
             onChangeText={setQuery}
+            onFocus={() => setFocused(true)}
+            onBlur={() => setFocused(false)}
             placeholder={t('chat.searchPlaceholder')}
             placeholderTextColor={tokens.text.secondary}
             returnKeyType="search"
@@ -114,6 +121,7 @@ export function ChatSearchModal({
             data={results}
             keyExtractor={(item) => item.id}
             keyboardShouldPersistTaps="handled"
+            style={styles.list}
             contentContainerStyle={styles.listContent}
             renderItem={({ item }) => (
               <Tappable
@@ -166,7 +174,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.overlay.modal,
   },
   sheet: {
-    maxHeight: '78%',
+    maxHeight: undefined,
     backgroundColor: tokens.surface.card,
     borderTopLeftRadius: rnRadius.xl,
     borderTopRightRadius: rnRadius.xl,
@@ -179,6 +187,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     marginBottom: rnSpacing.sm,
+    flexShrink: 0,
   },
   title: {
     fontSize: rnType.title.size,
@@ -187,17 +196,27 @@ const styles = StyleSheet.create({
   },
   input: {
     height: rnControlHeight.touch,
+    flexShrink: 0,
     borderRadius: rnRadius.md,
+    borderWidth: 1,
+    borderColor: 'transparent',
     backgroundColor: tokens.surface.muted,
     paddingHorizontal: rnSpacing.sm,
     fontSize: rnType.body.size,
     color: tokens.text.primary,
+  },
+  inputFocused: {
+    borderColor: tokens.text.primary,
   },
   count: {
     marginTop: rnSpacing.xs,
     marginBottom: rnSpacing.xs,
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
+    flexShrink: 0,
+  },
+  list: {
+    flex: 1,
   },
   listContent: {
     paddingBottom: rnSpacing.sm,

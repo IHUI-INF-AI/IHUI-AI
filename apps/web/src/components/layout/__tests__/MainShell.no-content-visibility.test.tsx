@@ -23,6 +23,19 @@
  */
 import { describe, it, expect, vi, afterEach } from 'vitest'
 import { render, cleanup } from '@testing-library/react'
+import { readFileSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { NextIntlClientProvider } from 'next-intl'
+
+// MainShell 里的子组件走 useTranslations('nav')：测试必须给真实词包，
+// 否则渲染期就抛上下文缺失，content-visibility 断言根本执行不到。
+const here = dirname(fileURLToPath(import.meta.url))
+const MESSAGES_ROOT = join(here, '../../../../../../packages/i18n/messages/web')
+const messages = JSON.parse(readFileSync(join(MESSAGES_ROOT, 'zh-CN.json'), 'utf8')) as Record<
+  string,
+  unknown
+>
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn(), replace: vi.fn(), back: vi.fn(), prefetch: vi.fn() }),
@@ -79,9 +92,11 @@ afterEach(() => {
 describe('MainShell content-visibility 移除维持锁(G-60 取证裁定)', () => {
   it('渲染树内不得出现 content-visibility / contain-intrinsic-size(维持 2026-08-11 移除)', () => {
     const { container } = render(
-      <MainShell>
-        <div data-testid="page-content">页面内容</div>
-      </MainShell>,
+      <NextIntlClientProvider locale="zh-CN" messages={messages as never}>
+        <MainShell>
+          <div data-testid="page-content">页面内容</div>
+        </MainShell>
+      </NextIntlClientProvider>,
     )
     // 先锁"容器在位"(锁的是它不带违规样式,不是它不存在),再锁全树无违规。
     const main = container.querySelector('main#main')

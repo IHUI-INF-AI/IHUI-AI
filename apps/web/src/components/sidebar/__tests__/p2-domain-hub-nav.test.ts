@@ -25,12 +25,14 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
 
   it('条目数量与 P2 收敛前的规模相符(清单一条不能丢)', () => {
     // 收敛前实测(2026-10-19 逐条点算,非估算):
-    //  edu    = 14 条顶层 + EDU_ITEMS 29 条   = 43(2026-12-04 域清单新增 1 条后实跑读数)
-    //  content= 16 条顶层(其中 /messages 带 6 个 children,children 不计入本数;新增第 16 条来自 2026-11-03 内容域收口)
+    //  edu    = 8 条顶层 + EDU_ITEMS 29 条 = 37
+    //           (2026-12-04 把 news/announcements/topics/asks/circles/resources
+    //            6 条内容域入口从教育域迁到内容域,43 → 37,总数不变)
+    //  content= 16 条顶层 + 上述迁入 6 条 = 22(/messages 带 6 个 children,children 不计入本数)
     //  trade  = 14 条顶层 + MEMBER_ITEMS 12 条 = 26
     // 注:三处数字均为本测试实跑读数;变更域清单时须同步更新本注释。
-    expect(EDU_HUB_ITEMS.length).toBe(43)
-    expect(CONTENT_HUB_ITEMS.length).toBe(16)
+    expect(EDU_HUB_ITEMS.length).toBe(37)
+    expect(CONTENT_HUB_ITEMS.length).toBe(22)
     expect(TRADE_HUB_ITEMS.length).toBe(26)
   })
 

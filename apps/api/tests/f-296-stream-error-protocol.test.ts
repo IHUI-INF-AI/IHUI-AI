@@ -111,6 +111,17 @@ function stubUpstreamFailure(status = 500): void {
   })) as unknown as typeof globalThis.fetch
 }
 
+/** 上游非流式 `/api/llm/complete` 200 + JSON */
+function stubUpstreamJson(payload: Record<string, unknown>): void {
+  globalThis.fetch = vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    body: {},
+    json: async () => payload,
+    text: async () => JSON.stringify(payload),
+  })) as unknown as typeof globalThis.fetch
+}
+
 /** 上游流式入口 200 + 指定 SSE 行 */
 function stubUpstreamStream(lines: string[]): void {
   const encoder = new TextEncoder()
@@ -249,7 +260,7 @@ describe('F-296 正常流未被误伤', () => {
 
   it('/v1/responses 上游 200 ⇒ 正常 output_text.delta + response.completed', async () => {
     const server = await boot('/v1', v1ResponsesRoutes)
-    stubUpstreamStream(['data: {"content":"你好"}', 'data: [DONE]'])
+    stubUpstreamJson({ content: '你好' })
 
     const res = await server.inject({
       method: 'POST',

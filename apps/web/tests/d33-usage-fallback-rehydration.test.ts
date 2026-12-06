@@ -71,6 +71,8 @@ describe('usageDetail → MessageUsage 读回', () => {
       durationMs: 3400,
       model: 'deepseek-chat',
       costUsd: 0.01,
+      costCny: null,
+      pricingEffectiveAt: null,
     })
   })
 

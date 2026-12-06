@@ -110,6 +110,17 @@ function stubUpstreamStream(lines: string[]): void {
   })) as unknown as typeof globalThis.fetch
 }
 
+/** 上游非流式 `/api/llm/complete` 替身:直接回 JSON */
+function stubUpstreamJson(payload: Record<string, unknown>): void {
+  globalThis.fetch = vi.fn(async () => ({
+    ok: true,
+    status: 200,
+    body: {},
+    json: async () => payload,
+    text: async () => JSON.stringify(payload),
+  })) as unknown as typeof globalThis.fetch
+}
+
 /** 等 finally 里的 fire-and-forget recordCall 落地 */
 async function waitForRecordCalls(count: number): Promise<void> {
   await vi.waitFor(() => {
@@ -250,11 +261,16 @@ describe('F-726 /v1/messages 工具与思维链输出', () => {
 describe('F-726 /v1/responses 流式采用上游 usage', () => {
   it('completed 事件与计费同源,reasoning 不丢弃', async () => {
     const server = await boot('/v1', v1ResponsesRoutes)
-    stubUpstreamStream([
-      'data: {"choices":[{"index":0,"delta":{"reasoning_content":"思考中"},"finish_reason":null}]}',
-      'data: {"choices":[{"index":0,"delta":{"content":"答案"},"finish_reason":null}]}',
-      'data: {"choices":[{"index":0,"delta":{},"finish_reason":"stop"}],"usage":{"prompt_tokens":1500,"completion_tokens":700,"total_tokens":2200,"prompt_tokens_details":{"cached_tokens":1000}}}',
-    ])
+    stubUpstreamJson({
+      content: '答案',
+      reasoning_content: '思考中',
+      usage: {
+        prompt_tokens: 1500,
+        completion_tokens: 700,
+        total_tokens: 2200,
+        prompt_tokens_details: { cached_tokens: 1000 },
+      },
+    })
 
     const res = await server.inject({
       method: 'POST',
@@ -289,9 +305,7 @@ describe('F-726 /v1/responses 流式采用上游 usage', () => {
 describe('F-726 /v1/responses 缺失 usage 走估算', () => {
   it('无 usage 帧时 usage/计费按字符估算', async () => {
     const server = await boot('/v1', v1ResponsesRoutes)
-    stubUpstreamStream([
-      'data: {"choices":[{"index":0,"delta":{"content":"abcdefgh"},"finish_reason":"stop"}]}',
-    ])
+    stubUpstreamJson({ content: 'abcdefgh' })
 
     const res = await server.inject({
       method: 'POST',

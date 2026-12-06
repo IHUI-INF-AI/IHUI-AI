@@ -90,7 +90,9 @@ describe('跨端接线(判据只许一份,缺闸的一侧必须被这条抓住)'
 
   it('RN WebViewScreen:签 sso_code 之前先过信任闸', () => {
     expect(rnScreen).toContain('isTrustedWebviewUrl')
-    expect(rnScreen).toContain("import { isTrustedWebviewUrl } from '@ihui/shared'")
+    expect(rnScreen).toMatch(
+      /import\s*\{[^}]*isTrustedWebviewUrl[^}]*\}\s*from\s*'@ihui\/shared'/,
+    )
     const gate = rnScreen.indexOf('isTrustedWebviewUrl(url)')
     const mint = rnScreen.indexOf('generateSsoCode(')
     expect(gate, 'RN 侧的信任闸被摘掉了 ⇒ 会话码会签给任意 origin').toBeGreaterThan(0)

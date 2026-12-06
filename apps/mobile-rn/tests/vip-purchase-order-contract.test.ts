@@ -15,8 +15,9 @@
  * 判三件事(任一不成立即红):
  *  F1 注释剥掉后源码里**不得**再出现对 `createOrder(` 的调用(旧名本身就是合并残留的指纹;
  *     文档注释里那句历史说明不算代码,故先剥注释再判);
- *  F2 两条购买路径都必须经 `createVipOrder(...)` 且把 targetId 传进去
- *     (`createVipOrder` 全文件出现恰 3 次 = 1 处声明 + 2 处调用,多一处少一处都说明接线被改过);
+ *  F2 三条购买路径(等级卡片 / 余额支付 / BottomPopup 确认)都必须经 `createVipOrder(...)`
+ *     且把 targetId 传进去(`createVipOrder` 全文件出现恰 4 次 = 1 处声明 + 3 处调用,
+ *     多一处少一处都说明接线被改过);
  *  F3 下单函数体仍是后端契约:`/api/orders`、`method: 'POST'`、`orderType: '2'`、`targetId`。
  *
  * 反证(提交前实测,非口头):把两条调用改回 `createOrder({ type: 'vip', ... })` ⇒ F1/F2 当场红;
@@ -38,13 +39,14 @@ describe('VipScreen 购买下单口', () => {
     ).toEqual([])
   })
 
-  it('F2 两条购买路径(等级卡片 / BottomPopup 确认)都走 createVipOrder 且传 targetId', () => {
-    // 1 处声明 + 2 处调用;少一处 = 接口漏接,多一处 = 出现第三条未审的下单口
+  it('F2 三条购买路径(等级卡片 / 余额支付 / BottomPopup 确认)都走 createVipOrder 且传 targetId', () => {
+    // 1 处声明 + 3 处调用;少一处 = 接口漏接,多一处 = 出现第四条未审的下单口
     expect(
       code.match(/createVipOrder\s*\(/g) ?? [],
-      'createVipOrder 的出现次数应为 3(1 声明 + 2 调用)',
-    ).toHaveLength(3)
+      'createVipOrder 的出现次数应为 4(1 声明 + 3 调用)',
+    ).toHaveLength(4)
     expect(code, '等级卡片购买路径未传 level.id').toMatch(/await createVipOrder\(level\.id\)/)
+    expect(code, '余额支付路径未传 level.id').toMatch(/await createVipOrder\(level\.id\)/)
     expect(code, 'BottomPopup 确认路径未传 levelId').toMatch(/await createVipOrder\(levelId\)/)
   })
 

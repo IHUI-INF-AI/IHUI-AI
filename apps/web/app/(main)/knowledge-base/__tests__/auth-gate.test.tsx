@@ -39,6 +39,32 @@ vi.mock('next/link', () => ({
   default: ({ children }: { children?: React.ReactNode }) => <a href="/mock-link">{children}</a>,
 }))
 
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push: vi.fn(), back: vi.fn() }),
+}))
+
+// 共享屏入口会把 React Native 拖进 web 测试图;本组只锁登录门与取数时机,
+// 渲染体用同契约的 DOM 替身承接。
+vi.mock('@ihui/rn-app/pilot', () => ({
+  KnowledgeBaseListScreen: ({
+    loading,
+    error,
+    items,
+  }: {
+    loading?: boolean
+    error?: string
+    items?: Array<{ id: string; title: string }>
+  }) => (
+    <div>
+      {loading ? <span>loading</span> : null}
+      {error ? <span>{error}</span> : null}
+      {(items ?? []).map((item) => (
+        <div key={item.id}>{item.title}</div>
+      ))}
+    </div>
+  ),
+}))
+
 vi.mock('@/components/common', () => ({
   AuthGatePrompt: ({ message }: { message: string }) => <div>{message}</div>,
 }))

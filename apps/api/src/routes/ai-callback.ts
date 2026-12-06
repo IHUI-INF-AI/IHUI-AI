@@ -359,7 +359,10 @@ const aiCallbackPlugin: FastifyPluginAsync = async (server) => {
                     (usage as { reasoning_tokens?: number } | undefined)?.reasoning_tokens ?? null,
                   model: model ?? null,
                   estimated:
-                    usageObj.prompt_tokens == null || usageObj.completion_tokens == null,
+                    usageObj.prompt_tokens === null ||
+                    usageObj.prompt_tokens === undefined ||
+                    usageObj.completion_tokens === null ||
+                    usageObj.completion_tokens === undefined,
                   costUsd: null,
                 }
               : undefined)

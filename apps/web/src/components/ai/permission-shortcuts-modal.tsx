@@ -115,7 +115,7 @@ export function PermissionShortcutsModal({ open, onClose }: PermissionShortcutsM
                   return (
                     <li
                       key={row.labelKey ?? row.key ?? row.descKey}
-                      className="flex items-center gap-2 rounded-md border border-stroke-subtle bg-card/40 px-2 py-1.5"
+                      className="flex items-center gap-2 rounded-md border border-stroke-subtle bg-card px-2 py-1.5"
                     >
                       <kbd
                         className={cn(

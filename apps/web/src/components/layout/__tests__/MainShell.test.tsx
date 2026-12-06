@@ -51,6 +51,12 @@ vi.mock('@/components/common', async (importOriginal) => {
 vi.mock('@/components/ai/ai-side-panel', () => ({
   AISidePanel: () => null,
 }))
+// 2026-12-06 全量面修复:TagsView → @/components/business 的 SearchBar 会经
+// search-input-rn 拉入 RN 源码(Flow 语法),Vitest 无法解析。本测试只验移动菜单
+// toggle/Esc/onCloseMobile,搜索框用空替身即可。
+vi.mock('@/components/business', () => ({
+  SearchBar: () => null,
+}))
 
 // Mock next-intl:GlobalShell 用 useTranslations('a11y') 解析菜单按钮的 aria-label。
 // 单元测试不依赖真实 messages 文件,直接提供 a11y.menu 字面值,使 getByRole 能按 name 定位。
