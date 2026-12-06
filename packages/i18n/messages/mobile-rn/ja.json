@@ -4803,7 +4803,15 @@
     "branchStatusAbandoned": "破棄済み",
     "branchDiff": "差分",
     "branchDiffTitle": "ブランチ差分",
-    "branchDiffFailed": "ブランチ差分の読み込みに失敗しました"
+    "branchDiffFailed": "ブランチ差分の読み込みに失敗しました",
+    "copySpec": "全文をコピー",
+    "copySpecDone": "現在の Spec をコピーしました",
+    "copyFailed": "コピーに失敗しました",
+    "tasksCopy": "リストをコピー",
+    "tasksCopied": "タスクリストをコピーしました。PROJECT_PLAN.md に貼り付けてください",
+    "branchBaseVersion": "ベースバージョン",
+    "branchBaseVersionPlaceholder": "latest または履歴タイムスタンプ",
+    "pipelineStatusPartial": "一部完了"
   },
   "selfMedia": {
     "title": "セルフメディアアシスタント",

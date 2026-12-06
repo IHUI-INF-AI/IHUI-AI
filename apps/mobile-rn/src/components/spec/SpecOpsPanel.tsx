@@ -74,7 +74,7 @@ function PipelineResultView({
       : result.overallStatus === 'failed'
         ? 'spec.pipelineStageFailed'
         : result.overallStatus === 'partial'
-          ? 'spec.pipelineStatusSkipped'
+          ? 'spec.pipelineStatusPartial'
           : 'spec.pipelineStatusRunning'
   return (
     <View className="mt-2 rounded-lg bg-neutral-50 p-2.5 dark:bg-neutral-950">

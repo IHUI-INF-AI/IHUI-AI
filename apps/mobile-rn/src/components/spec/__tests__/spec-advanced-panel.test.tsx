@@ -245,13 +245,16 @@ describe('SpecAdvancedPanel 高级工作流', () => {
     fireEvent.change(screen.getByPlaceholderText('spec.branchNamePlaceholder'), {
       target: { value: 'feature-pay' },
     })
+    fireEvent.change(screen.getByPlaceholderText('spec.branchBaseVersionPlaceholder'), {
+      target: { value: '2026-12-01T00:00:00.000Z' },
+    })
     fireEvent.click(screen.getByText('spec.branchCreate'))
     await waitFor(() => expect(createBranchMock).toHaveBeenCalledTimes(1))
     expect(createBranchMock).toHaveBeenCalledWith({
       workspacePath: '/srv/workspaces/u1',
       scope: SCOPE,
       branchName: 'feature-pay',
-      baseVersion: 'latest',
+      baseVersion: '2026-12-01T00:00:00.000Z',
     })
     expect(await screen.findByText(/spec\.branchCreated/)).toBeTruthy()
     fireEvent.click(screen.getByText('spec.branchMerge'))

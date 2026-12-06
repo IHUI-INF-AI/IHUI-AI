@@ -4803,7 +4803,15 @@
     "branchStatusAbandoned": "Abandoned",
     "branchDiff": "Diff",
     "branchDiffTitle": "Branch diff",
-    "branchDiffFailed": "Branch diff failed"
+    "branchDiffFailed": "Branch diff failed",
+    "copySpec": "Copy full text",
+    "copySpecDone": "Current spec copied",
+    "copyFailed": "Copy failed",
+    "tasksCopy": "Copy list",
+    "tasksCopied": "Task list copied — paste it into PROJECT_PLAN.md",
+    "branchBaseVersion": "Base version",
+    "branchBaseVersionPlaceholder": "latest or a historical timestamp",
+    "pipelineStatusPartial": "Partially complete"
   },
   "selfMedia": {
     "title": "Self-Media Assistant",

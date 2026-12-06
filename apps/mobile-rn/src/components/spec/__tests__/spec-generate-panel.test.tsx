@@ -26,6 +26,11 @@ const diffMock = vi.fn()
 const tasksMock = vi.fn()
 const enhanceMock = vi.fn()
 const requirementMock = vi.fn()
+const clipboardMock = vi.fn()
+
+vi.mock('@react-native-clipboard/clipboard', () => ({
+  default: { setString: (...args: unknown[]) => clipboardMock(...args) },
+}))
 
 vi.mock('@ihui/api-client', () => ({
   ensureAgentDefaultWorkspace: (...args: unknown[]) => ensureMock(...args),
@@ -59,6 +64,7 @@ describe('SpecGeneratePanel 原生接线', () => {
     tasksMock.mockReset()
     enhanceMock.mockReset()
     requirementMock.mockReset()
+    clipboardMock.mockReset()
     ensureMock.mockResolvedValue({
       success: true,
       data: { workspacePath: '/srv/workspaces/u1', name: 'AI 默认工作区' },
@@ -229,5 +235,38 @@ describe('SpecGeneratePanel 原生接线', () => {
     fireEvent.click(screen.getByText('spec.requirementAdopt'))
     expect(await screen.findByText('spec.requirementAdopted')).toBeTruthy()
     expect(screen.getAllByText(/# 需求草稿/).length).toBeGreaterThan(0)
+  })
+
+  it('⑧ 当前 Spec 与任务清单可复制，任务清单格式可直接进 PROJECT_PLAN', async () => {
+    tasksMock.mockResolvedValue({
+      success: true,
+      data: {
+        tasks: [
+          {
+            title: '补齐鉴权',
+            description: '为路由增加 requireAuth',
+            priority: 'P0',
+            estimated_complexity: 'S',
+          },
+        ],
+      },
+    })
+    render(<SpecGeneratePanel t={t} />)
+    await screen.findByDisplayValue('/srv/workspaces/u1')
+    fireEvent.click(screen.getByText('spec.generate'))
+    expect(await screen.findByText(/生成内容/)).toBeTruthy()
+    fireEvent.click(screen.getByText('spec.copySpec'))
+    await waitFor(() => expect(clipboardMock).toHaveBeenCalledWith(OK_RESULT.spec))
+    expect(await screen.findByText('spec.copySpecDone')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('spec.tasksAction'))
+    expect(await screen.findByText('补齐鉴权')).toBeTruthy()
+    fireEvent.click(screen.getByText('spec.tasksCopy'))
+    await waitFor(() => {
+      const copied = clipboardMock.mock.calls.at(-1)?.[0] as string
+      expect(copied).toContain('## Spec 拆分任务')
+      expect(copied).toContain('- [ ] **P0** 补齐鉴权(S) — 为路由增加 requireAuth')
+    })
+    expect(await screen.findByText('spec.tasksCopied')).toBeTruthy()
   })
 })

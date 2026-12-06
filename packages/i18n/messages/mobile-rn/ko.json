@@ -4803,7 +4803,15 @@
     "branchStatusAbandoned": "폐기됨",
     "branchDiff": "차이",
     "branchDiffTitle": "브랜치 차이",
-    "branchDiffFailed": "브랜치 차이 불러오기 실패"
+    "branchDiffFailed": "브랜치 차이 불러오기 실패",
+    "copySpec": "전체 복사",
+    "copySpecDone": "현재 Spec이 복사되었습니다",
+    "copyFailed": "복사 실패",
+    "tasksCopy": "목록 복사",
+    "tasksCopied": "작업 목록이 복사되었습니다. PROJECT_PLAN.md에 붙여넣으세요",
+    "branchBaseVersion": "기준 버전",
+    "branchBaseVersionPlaceholder": "latest 또는 기록 타임스탬프",
+    "pipelineStatusPartial": "일부 완료"
   },
   "selfMedia": {
     "title": "셀프미디어 어시스턴트",

@@ -90,6 +90,7 @@ describe('SpecOpsPanel 流水线与监听', () => {
       autoCommit: false,
     })
     expect(await screen.findByText(/spec.pipelineStageApplySpec/)).toBeTruthy()
+    expect(screen.getByText(/spec.pipelineStatusPartial/)).toBeTruthy()
     expect(screen.getByText(/\.ihui-agent\/specs\/backups\/pipe-1/)).toBeTruthy()
   })
 

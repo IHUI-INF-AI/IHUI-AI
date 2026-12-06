@@ -199,6 +199,7 @@ export function SpecAdvancedPanel({
   const [branchesBusy, setBranchesBusy] = useState(false)
   const [branchesError, setBranchesError] = useState('')
   const [branchName, setBranchName] = useState('')
+  const [branchBaseVersion, setBranchBaseVersion] = useState('latest')
   const [branchBusy, setBranchBusy] = useState(false)
   const [branchError, setBranchError] = useState('')
   const [branchNotice, setBranchNotice] = useState('')
@@ -225,6 +226,8 @@ export function SpecAdvancedPanel({
     setApplyError('')
     setBranches([])
     setBranchesError('')
+    setBranchName('')
+    setBranchBaseVersion('latest')
     setBranchNotice('')
     setBranchDiff(null)
     setBranchDiffError('')
@@ -450,13 +453,14 @@ export function SpecAdvancedPanel({
         workspacePath: path,
         scope,
         branchName: branchName.trim(),
-        baseVersion: 'latest',
+        baseVersion: branchBaseVersion.trim() || 'latest',
       })
       if (!res.success || !res.data) {
         setBranchError(res.error || t('spec.branchFailed'))
         return
       }
       setBranchName('')
+      setBranchBaseVersion('latest')
       setBranchNotice(t('spec.branchCreated', { name: res.data.name }))
       void refreshBranches()
     } catch (e) {
@@ -464,7 +468,7 @@ export function SpecAdvancedPanel({
     } finally {
       setBranchBusy(false)
     }
-  }, [branchName, refreshBranches, scope, t, workspacePath])
+  }, [branchBaseVersion, branchName, refreshBranches, scope, t, workspacePath])
 
   const runBranchDiff = useCallback(
     async (name: string) => {
@@ -951,6 +955,18 @@ export function SpecAdvancedPanel({
             placeholder={t('spec.branchNamePlaceholder')}
             placeholderTextColor={tokens.text.secondary}
             className="mt-2 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
+          />
+          <Text className="mt-2 text-xs text-neutral-500 dark:text-neutral-400">
+            {t('spec.branchBaseVersion')}
+          </Text>
+          <TextInput
+            value={branchBaseVersion}
+            onChangeText={setBranchBaseVersion}
+            autoCapitalize="none"
+            autoCorrect={false}
+            placeholder={t('spec.branchBaseVersionPlaceholder')}
+            placeholderTextColor={tokens.text.secondary}
+            className="mt-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-sm text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
           />
           <View className="mt-2 flex-row flex-wrap">
             <ActionButton

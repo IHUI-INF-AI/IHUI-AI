@@ -4803,7 +4803,15 @@
     "branchStatusAbandoned": "已廢棄",
     "branchDiff": "差異",
     "branchDiffTitle": "分支差異",
-    "branchDiffFailed": "分支差異載入失敗"
+    "branchDiffFailed": "分支差異載入失敗",
+    "copySpec": "複製全文",
+    "copySpecDone": "目前 Spec 已複製",
+    "copyFailed": "複製失敗",
+    "tasksCopy": "複製清單",
+    "tasksCopied": "任務清單已複製，可貼上到 PROJECT_PLAN.md",
+    "branchBaseVersion": "基線版本",
+    "branchBaseVersionPlaceholder": "latest 或歷史時間戳",
+    "pipelineStatusPartial": "部分完成"
   },
   "selfMedia": {
     "title": "自媒體助手",

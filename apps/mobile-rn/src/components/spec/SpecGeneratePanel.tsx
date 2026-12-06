@@ -17,6 +17,7 @@
  */
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { ActivityIndicator, Platform, Pressable, Text, TextInput, View } from 'react-native'
+import Clipboard from '@react-native-clipboard/clipboard'
 import {
   diffSpec,
   enhanceSpec,
@@ -91,6 +92,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
   const [tasks, setTasks] = useState<SpecSplitTasksOutput | null>(null)
   const [tasksBusy, setTasksBusy] = useState(false)
   const [tasksError, setTasksError] = useState('')
+  const [tasksNotice, setTasksNotice] = useState('')
+  const [copyNotice, setCopyNotice] = useState('')
+  const [copyError, setCopyError] = useState('')
   const [enhancement, setEnhancement] = useState<SpecEnhanceOutput | null>(null)
   const [enhanceBusy, setEnhanceBusy] = useState(false)
   const [enhanceError, setEnhanceError] = useState('')
@@ -134,6 +138,9 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     setRequirementResult(null)
     setRequirementError('')
     setRequirementAdopted(false)
+    setTasksNotice('')
+    setCopyNotice('')
+    setCopyError('')
   }, [scopePath, scopeType, workspacePath])
 
   const currentScope = useCallback(
@@ -160,7 +167,42 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
         : { spec: next, sections: [], stats: EMPTY_STATS, durationMs: 0 },
     )
     setLoadedVersion('')
+    setCopyNotice('')
+    setCopyError('')
   }, [])
+
+  const copySpec = useCallback(async () => {
+    const text = result?.spec ?? ''
+    if (!text) return
+    setCopyNotice('')
+    setCopyError('')
+    try {
+      await Clipboard.setString(text)
+      setCopyNotice(t('spec.copySpecDone'))
+    } catch (e) {
+      setCopyError(toFriendlyOr(e, t('spec.copyFailed')))
+    }
+  }, [result?.spec, t])
+
+  const copyTasks = useCallback(async () => {
+    const items = tasks?.tasks ?? []
+    if (items.length === 0) return
+    // 与 Web `handleExportTasks` 同格式，移动端落到剪贴板，由用户粘贴进 PROJECT_PLAN。
+    const date = new Intl.DateTimeFormat('en-CA').format(new Date())
+    const lines = items.map((task) => {
+      const priority = task.priority.startsWith('P') ? task.priority : 'P2'
+      return `- [ ] **${priority}** ${task.title}(${task.estimated_complexity}) — ${task.description ?? ''}`
+    })
+    const text = `\n## Spec 拆分任务(${date})\n\n${lines.join('\n')}\n`
+    setTasksNotice('')
+    setCopyError('')
+    try {
+      await Clipboard.setString(text)
+      setTasksNotice(t('spec.tasksCopied'))
+    } catch (e) {
+      setCopyError(toFriendlyOr(e, t('spec.copyFailed')))
+    }
+  }, [tasks?.tasks, t])
 
   const refreshHistory = useCallback(
     async (pathArg?: string, typeArg?: SpecScopeType, relArg?: string) => {
@@ -201,6 +243,8 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
       return
     }
     setBusy(true)
+    setCopyNotice('')
+    setCopyError('')
     setError('')
     setNotice('')
     try {
@@ -281,6 +325,8 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
     if (!path) return
     setTasksBusy(true)
     setTasksError('')
+    setTasksNotice('')
+    setCopyError('')
     try {
       const res = await splitSpecTasks({ workspacePath: path, scope: currentScope() })
       if (!res.success || !res.data) {
@@ -464,9 +510,27 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
         {result ? (
           <View className="mt-4 border-t border-neutral-200 pt-3 dark:border-neutral-800">
-            <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
-              {t('spec.resultTitle')}
-            </Text>
+            <View className="flex-row items-center justify-between">
+              <Text className="text-sm font-semibold text-neutral-900 dark:text-neutral-100">
+                {t('spec.resultTitle')}
+              </Text>
+              <Pressable
+                onPress={() => void copySpec()}
+                className="rounded-md border border-neutral-200 px-2 py-1 dark:border-neutral-700"
+              >
+                <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                  {t('spec.copySpec')}
+                </Text>
+              </Pressable>
+            </View>
+            {copyNotice ? (
+              <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                {copyNotice}
+              </Text>
+            ) : null}
+            {copyError ? (
+              <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{copyError}</Text>
+            ) : null}
             <Text
               className={`mt-1 text-xs ${
                 loadedVersion
@@ -632,9 +696,29 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
 
           {tool === 'tasks' ? (
             <View className="mt-1 rounded-lg bg-neutral-50 p-3 dark:bg-neutral-950">
-              <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
-                {t('spec.tasksTitle')}
-              </Text>
+              <View className="flex-row items-center justify-between">
+                <Text className="text-xs font-semibold text-neutral-900 dark:text-neutral-100">
+                  {t('spec.tasksTitle')}
+                </Text>
+                {tasks?.tasks.length ? (
+                  <Pressable
+                    onPress={() => void copyTasks()}
+                    className="rounded-md border border-neutral-200 px-2 py-1 dark:border-neutral-700"
+                  >
+                    <Text className="text-xs text-neutral-700 dark:text-neutral-300">
+                      {t('spec.tasksCopy')}
+                    </Text>
+                  </Pressable>
+                ) : null}
+              </View>
+              {tasksNotice ? (
+                <Text className="mt-1 text-xs text-emerald-600 dark:text-emerald-400">
+                  {tasksNotice}
+                </Text>
+              ) : null}
+              {!result && copyError ? (
+                <Text className="mt-1 text-xs text-red-600 dark:text-red-400">{copyError}</Text>
+              ) : null}
               {tasksBusy ? (
                 <View className="mt-2 flex-row items-center">
                   <ActivityIndicator size="small" color={tokens.brand.DEFAULT} />

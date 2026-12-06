@@ -70,6 +70,10 @@ describe('完整工作台 WebView 入口', () => {
         opsTitle?: string
         pipelineRun?: string
         watchStart?: string
+        copySpec?: string
+        tasksCopy?: string
+        branchBaseVersion?: string
+        pipelineStatusPartial?: string
       }
     }
     expect(zh.chatWorkbenchPage?.openWebWorkbench).toBe('打开桌面工作台')
@@ -82,6 +86,10 @@ describe('完整工作台 WebView 入口', () => {
     expect(zh.spec?.opsTitle).toBe('流水线与文件监听')
     expect(zh.spec?.pipelineRun).toBe('执行流水线')
     expect(zh.spec?.watchStart).toBe('启动监听')
+    expect(zh.spec?.copySpec).toBe('复制全文')
+    expect(zh.spec?.tasksCopy).toBe('复制清单')
+    expect(zh.spec?.branchBaseVersion).toBe('基线版本')
+    expect(zh.spec?.pipelineStatusPartial).toBe('部分完成')
 
     for (const locale of ['en', 'ja', 'ko', 'zh-TW']) {
       const b64 = readFileSync(
@@ -100,6 +108,10 @@ describe('完整工作台 WebView 入口', () => {
           opsTitle?: string
           pipelineRun?: string
           watchStart?: string
+          copySpec?: string
+          tasksCopy?: string
+          branchBaseVersion?: string
+          pipelineStatusPartial?: string
         }
       }
       expect(messages.chatWorkbenchPage?.openWebWorkbench, locale).toBeTruthy()
@@ -112,6 +124,10 @@ describe('完整工作台 WebView 入口', () => {
       expect(messages.spec?.opsTitle, locale).toBeTruthy()
       expect(messages.spec?.pipelineRun, locale).toBeTruthy()
       expect(messages.spec?.watchStart, locale).toBeTruthy()
+      expect(messages.spec?.copySpec, locale).toBeTruthy()
+      expect(messages.spec?.tasksCopy, locale).toBeTruthy()
+      expect(messages.spec?.branchBaseVersion, locale).toBeTruthy()
+      expect(messages.spec?.pipelineStatusPartial, locale).toBeTruthy()
     }
   })
 })
