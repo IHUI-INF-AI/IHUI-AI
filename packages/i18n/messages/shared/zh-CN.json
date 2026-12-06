@@ -1216,13 +1216,18 @@
     "loadFailed": "加载历史失败",
     "refresh": "刷新",
     "clear": "清空",
+    "delete": "删除",
+    "askAi": "问 AI",
     "title": "浏览历史",
     "type": {
       "article": "文章",
       "course": "课程",
       "live": "直播",
       "note": "笔记",
-      "post": "动态"
+      "post": "动态",
+      "search": "搜索",
+      "image": "图片",
+      "version": "版本"
     }
   },
   "notificationList": {

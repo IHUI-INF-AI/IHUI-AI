@@ -1216,13 +1216,18 @@
     "loadFailed": "Failed to load history",
     "refresh": "Refresh",
     "clear": "Clear",
+    "delete": "Delete",
+    "askAi": "Ask AI",
     "title": "Browsing History",
     "type": {
       "article": "Article",
       "course": "Course",
       "live": "Live",
       "note": "Note",
-      "post": "Post"
+      "post": "Post",
+      "search": "Search",
+      "image": "Image",
+      "version": "Version"
     }
   },
   "notificationList": {

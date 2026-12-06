@@ -1102,13 +1102,18 @@
     "loadFailed": "기록 로드에 실패했습니다",
     "refresh": "새로고침",
     "clear": "지우기",
+    "delete": "삭제",
+    "askAi": "AI에게 묻기",
     "title": "검색 기록",
     "type": {
       "article": "기사",
       "course": "강의",
       "live": "라이브",
       "note": "노트",
-      "post": "게시물"
+      "post": "게시물",
+      "search": "검색",
+      "image": "이미지",
+      "version": "버전"
     }
   },
   "notificationList": {
