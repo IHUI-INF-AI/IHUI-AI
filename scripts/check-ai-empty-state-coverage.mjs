@@ -60,11 +60,20 @@ function git(args, opts = {}) {
   })
 }
 
+/**
+ * 剥掉块注释与行注释:正则无法区分「代码里的空态文案」与「注释里提到的空态词」,
+ * 不剥会把 QuickKeyDialog 这类纯注释文件误判成未覆盖。`(^|[^:])` 保护 `https://` 形态。
+ */
+export function stripComments(src) {
+  return src.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/[^\n]*/g, '$1')
+}
+
 /** 纯判据:一段源码是否"有空态文案却零 AI 出口"。导出供测试 import,禁复制(§22c)。 */
 export function classifySource(content) {
-  const hasEmptyText = EMPTY_PATTERNS.some((p) => content.includes(p))
+  const code = stripComments(content)
+  const hasEmptyText = EMPTY_PATTERNS.some((p) => code.includes(p))
   if (!hasEmptyText) return { verdict: 'not-empty-state' }
-  const hasAi = AI_MARKERS.some((m) => content.includes(m))
+  const hasAi = AI_MARKERS.some((m) => code.includes(m))
   if (hasAi) return { verdict: 'covered' }
   return { verdict: 'uncovered' }
 }
@@ -73,7 +82,7 @@ export function loadAllowlist() {
   if (!existsSync(ALLOWLIST_PATH)) return { entries: [], missing: true }
   try {
     const parsed = JSON.parse(readFileSync(ALLOWLIST_PATH, 'utf8'))
-    const entries = Array.isArray(parsed) ? parsed : parsed.entries ?? []
+    const entries = Array.isArray(parsed) ? parsed : (parsed.entries ?? [])
     return { entries, missing: false }
   } catch {
     return { entries: [], missing: true }
@@ -144,10 +153,19 @@ function readHead(path) {
 function selfTest() {
   const cases = [
     { name: '空态无 AI ⇒ uncovered', content: '<p>暂无数据</p>', want: 'uncovered' },
-    { name: '空态 + 按钮 ⇒ covered', content: '<p>暂无数据</p><AiAssistButton />', want: 'covered' },
+    {
+      name: '空态 + 按钮 ⇒ covered',
+      content: '<p>暂无数据</p><AiAssistButton />',
+      want: 'covered',
+    },
     { name: '空态 + 诊断卡 ⇒ covered', content: '还没有订单<AiDiagnosisCard />', want: 'covered' },
     { name: '空态 + AiAlert ⇒ covered', content: '暂无记录<AiAlert />', want: 'covered' },
     { name: '无空态 ⇒ not-empty-state', content: 'export const x = 1', want: 'not-empty-state' },
+    {
+      name: '空态词只在注释里 ⇒ not-empty-state',
+      content: '// 暂无数据说明\n/* 还没有 */\nexport const x = 1',
+      want: 'not-empty-state',
+    },
     {
       name: '白名单前缀命中',
       content: '暂无数据',
@@ -177,7 +195,9 @@ function selfTest() {
   const ok2 = m === null
   if (!ok2) failed++
   console.log(`${ok2 ? '✓' : '✗'} 白名单不命中返回 null`)
-  console.log(failed === 0 ? 'AI-EMPTY-STATE-SELFTEST ok' : `AI-EMPTY-STATE-SELFTEST failed=${failed}`)
+  console.log(
+    failed === 0 ? 'AI-EMPTY-STATE-SELFTEST ok' : `AI-EMPTY-STATE-SELFTEST failed=${failed}`,
+  )
   process.exit(failed === 0 ? 0 : 1)
 }
 
@@ -219,7 +239,14 @@ function main() {
     }
     let paths = []
     try {
-      paths = git(['ls-files', '--cached', '--others', '--exclude-standard', '--', 'apps/web/app/(main)'])
+      paths = git([
+        'ls-files',
+        '--cached',
+        '--others',
+        '--exclude-standard',
+        '--',
+        'apps/web/app/(main)',
+      ])
         .toString('utf8')
         .split('\n')
         .map((s) => s.trim())
@@ -229,7 +256,12 @@ function main() {
       process.exit(2)
     }
     for (const path of paths) {
-      if (!path.endsWith('.tsx') || path.includes('/__tests__/') || /\.(test|spec)\.tsx$/.test(path)) continue
+      if (
+        !path.endsWith('.tsx') ||
+        path.includes('/__tests__/') ||
+        /\.(test|spec)\.tsx$/.test(path)
+      )
+        continue
       let content = ''
       try {
         content = readFileSync(join(ROOT, path), 'utf8')
@@ -262,7 +294,9 @@ function main() {
   const decayed = []
   if (files.length > 0) {
     for (const e of entries) {
-      const hit = files.some((f) => classifySource(f.content).verdict === 'uncovered' && f.path.startsWith(e.path))
+      const hit = files.some(
+        (f) => classifySource(f.content).verdict === 'uncovered' && f.path.startsWith(e.path),
+      )
       if (!hit) decayed.push(e.path)
     }
   }
@@ -287,8 +321,12 @@ function main() {
   if (isStaged) {
     if (report.uncovered.length > 0) {
       console.error('')
-      console.error('❌ 本次提交带入了「空态文案 + 零 AI 出口」的文件(AGENTS §0b:每个空态都要有 AI 接手路径)')
-      console.error('   处置:接 <AiAssistButton ctx={{ channel: ... }} />;若确属噪音场景(表格/toast),')
+      console.error(
+        '❌ 本次提交带入了「空态文案 + 零 AI 出口」的文件(AGENTS §0b:每个空态都要有 AI 接手路径)',
+      )
+      console.error(
+        '   处置:接 <AiAssistButton ctx={{ channel: ... }} />;若确属噪音场景(表格/toast),',
+      )
       console.error('   在 scripts/data/ai-empty-state-allowlist.json 登记路径前缀 + 原因后重跑。')
       console.error('   应急:HUSKY_SKIP_AI_EMPTY_STATE_GUARD=1(须附定向说明)')
       process.exit(1)
@@ -302,7 +340,9 @@ function main() {
     console.error(`结论[strict] 存量未覆盖 ${report.uncovered.length} 处 ⇒ exit=1`)
     process.exit(1)
   }
-  console.log(`结论[stock-only] exit=0 存量未覆盖只报数(${report.uncovered.length});差值棘轮只拦 --staged 带入的`)
+  console.log(
+    `结论[stock-only] exit=0 存量未覆盖只报数(${report.uncovered.length});差值棘轮只拦 --staged 带入的`,
+  )
   process.exit(0)
 }
 

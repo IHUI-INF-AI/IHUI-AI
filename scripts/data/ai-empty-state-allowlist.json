@@ -6,16 +6,6 @@
       "reviewBy": "2027-06-06"
     },
     {
-      "path": "apps/web/app/(main)/models/QuickKeyDialog.tsx",
-      "reason": "「暂无」仅出现在代码注释(v2 端点说明),非用户可见空态;门 337 的正则无法区分注释",
-      "reviewBy": "2027-06-06"
-    },
-    {
-      "path": "apps/web/app/(main)/publish/accounts/ScanLoginDialog.tsx",
-      "reason": "「还没有」仅出现在并发判据注释,非用户可见空态",
-      "reviewBy": "2027-06-06"
-    },
-    {
       "path": "apps/web/app/(main)/models/ModelsHeader.tsx",
       "reason": "Provider 下拉面板内嵌空态,配置动作就在同一面板;页面级空态已由 models 主列表覆盖",
       "reviewBy": "2027-06-06"
@@ -41,28 +31,8 @@
       "reviewBy": "2027-06-06"
     },
     {
-      "path": "apps/web/app/(main)/distribution/company/page.tsx",
-      "reason": "「暂无」仅出现在代码注释(降级取数说明)",
-      "reviewBy": "2027-06-06"
-    },
-    {
       "path": "apps/web/app/(main)/docs/rag/page.tsx",
       "reason": "「暂无渲染器」是文档描述文案,非用户可见空态",
-      "reviewBy": "2027-06-06"
-    },
-    {
-      "path": "apps/web/app/(main)/feedback/page.tsx",
-      "reason": "「暂无」仅出现在代码注释(链路说明)",
-      "reviewBy": "2027-06-06"
-    },
-    {
-      "path": "apps/web/app/(main)/user/fans/page.tsx",
-      "reason": "「暂无粉丝」仅出现在代码注释(404 降级说明)",
-      "reviewBy": "2027-06-06"
-    },
-    {
-      "path": "apps/web/app/(main)/developer/capabilities/components/key-usage-panel.tsx",
-      "reason": "「暂无数据」仅出现在注释(窗口计数后端无只读端点说明)",
       "reviewBy": "2027-06-06"
     },
     {
