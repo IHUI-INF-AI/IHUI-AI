@@ -150,8 +150,8 @@
 - **修法**：共享 `VipScreen` 增加可选 `children`，在唯一的 `ScrollView` 顶部渲染；本端把四块模块收成 `extraSections`，作为 `SharedVipScreen` 的 children 传入，删除共享屏之前的独立渲染块，并把套餐列表的嵌套 `ScrollView` 改为 `View`，全页只保留一个纵向滚动体。共享页头仍是唯一的 `GlassPage.Header`，没有新增第二套页头。
 - **知识库搜索框**：`KnowledgeRagScreen` 的搜索行原先把 `flex-1` 挂在 `TextField` 自身，NativeWind 互操作下宽度只吃到半行；现改为外层 `View style={{ flex: 1 }}` 包裹 `TextField`，输入框恢复整行，搜索按钮留在右侧。
 - **真机证据**（目录 `C:\IHUI-AI\.screenshots\rn-device-20261206\`，设备 `2411DRN47C`，Android 16 / API 36，720×1640，`ro.kernel.qemu` 空）：
-  - `vip-new3.png` / `vip-new4.png`：Vip 页头“会员中心”居中、副标题“开通会员,尊享更多权益”在下方、返回键在左；下方“权益介绍”与套餐列表从页头之后开始。会员等级弹层仍会先弹出，关闭后可见完整页头。
-  - `knowledge-new1.png`：标题“RAG 知识库”居中、返回键在左；搜索框恢复整行宽度，右侧“搜索”按钮不再单独居中。
+  - `vip-clean2.png` / `vip-new3.png`：Vip 页头“会员中心”居中、副标题“开通会员,尊享更多权益”在下方、返回键在左；下方“权益介绍”与套餐列表从页头之后开始。`vip-clean2.png` 已关闭更新卡与会员等级弹层，是干净证据。
+  - `knowledge-clean.png` / `knowledge-new1.png`：标题“RAG 知识库”居中、返回键在左；搜索框恢复整行宽度，右侧“搜索”按钮不再单独居中。
   - `edu-parent-new2.png`：标题“家长端”居中、返回键在左，右侧“我的考勤”动作保留；下方“孩子 / 孩子账单”仍是普通文本样式，属既有 Tabs 样式问题，不是本刀页头改动引入，未在本刀处理。
 - **验证（2026-12-06 23:21 现跑）**：页头五套 `glass-page-render` 3、`glass-screen-layout` 5、`glass-screen-before` 6、`shared-header-glass` 7、`about-screen-render` 10 → **31 passed / 5 files**；`@ihui/mobile-rn` 全包 `tsc --noEmit` → **0 错误**；三个改动文件 `watermark verify` → **3/3 覆盖、0 残迹、0 损坏**。
 - **既有未闭环**：Vip 会员等级弹层的 `introducePopup.levelIndex.title` / `levelText` / `btnConfirm` 仍显示裸 i18n key，`packages/i18n/messages/mobile-rn/zh-CN.json` 的 `introducePopup` 只有 `closeA11y`；这是语言包删键遗留，不是页头问题，未在本刀扩大范围处理。
