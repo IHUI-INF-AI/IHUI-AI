@@ -219,6 +219,31 @@ describe('K1 · 别名面:@ihui/shared/constants* 必须解析到真实源码,�
 })
 
 describe('K2 · 真实面平台无关(它一红,K3 的"只许转发"就不再成立)', () => {
+  /**
+   * 平台 API 只在**代码**里才算越界;字符串里的 `window.` 是注入脚本的载荷
+   * (webview-bridge 生成 H5 运行时那一段),模块求值期不碰浏览器。
+   * 注意:运行时裸包 import 仍用原文扫描,不能把 import 说明符一起抹掉。
+   */
+  function maskStringLiterals(source: string): string {
+    let out = ''
+    let quote: "'" | '"' | '`' | null = null
+    let escaped = false
+    for (const ch of source) {
+      if (quote) {
+        if (escaped) escaped = false
+        else if (ch === '\\') escaped = true
+        else if (ch === quote) quote = null
+        out += ch === '\n' ? '\n' : ' '
+        continue
+      }
+      if (ch === "'" || ch === '"' || ch === '`') {
+        quote = ch
+        out += ' '
+      } else out += ch
+    }
+    return out
+  }
+
   const PLATFORM_PATTERNS: Array<[string, RegExp]> = [
     ['react-native', /['"]react-native['"]/],
     ['expo', /['"]expo[-/]/],
@@ -242,7 +267,8 @@ describe('K2 · 真实面平台无关(它一红,K3 的"只许转发"就不再成
     const files = realConstantFiles()
     const offenders: string[] = []
     for (const f of files) {
-      const code = readCode(f)
+      const raw = readCode(f)
+      const code = maskStringLiterals(raw)
       for (const [name, re] of PLATFORM_PATTERNS) {
         if (re.test(code)) offenders.push(`${path.basename(f)} → ${name}`)
       }
@@ -251,7 +277,7 @@ describe('K2 · 真实面平台无关(它一红,K3 的"只许转发"就不再成
       // 编译期擦除的,不算。
       const reRuntimeImport =
         /(?:^|\n)\s*import\s+(?!type\s)[^;\n]*?from\s+['"]([^./'"][^'"]*)['"]/g
-      for (const m of code.matchAll(reRuntimeImport)) {
+      for (const m of raw.matchAll(reRuntimeImport)) {
         offenders.push(`${path.basename(f)} → 运行时裸包 import:${m[1]}`)
       }
     }

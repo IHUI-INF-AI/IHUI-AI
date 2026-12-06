@@ -113,11 +113,14 @@ vi.mock('react-native', () => {
     return createElement(tag, dom, children as never)
   }
   return {
+    useColorScheme: () => 'light',
     View: rnEl('div'),
     Text: rnEl('span'),
     Pressable: rnEl('button'),
     ActivityIndicator: () => createElement('div', { 'data-spinner': '' }),
     RefreshControl: () => null,
+    // GlassScreen 会同时探测 ScrollView/FlatList;本屏主滚动体是 FlatList,ScrollView 空桩即可。
+    ScrollView: rnEl('div'),
     FlatList: (p: {
       data: unknown[]
       renderItem: (a: { item: unknown; index: number }) => ReactNode

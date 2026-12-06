@@ -891,9 +891,7 @@ export function AISidePanel() {
       if (!isAuthenticated) {
         if (ready) {
           openLoginDialogOnce(
-            typeof window === 'undefined'
-              ? '/'
-              : window.location.pathname + window.location.search,
+            typeof window === 'undefined' ? '/' : window.location.pathname + window.location.search,
           )
         }
         return false
@@ -2926,7 +2924,7 @@ export function AISidePanel() {
                   <IconButton
                     onClick={() => setWorkAreaFullscreen(false)}
                     aria-label={tc('headerActions.exitWorkspaceFullscreen')}
-                    className="border border-stroke-strong bg-popover/90 shadow-elevation-sm"
+                    className="border border-stroke-strong bg-popover shadow-elevation-sm"
                   >
                     <Minimize2 />
                   </IconButton>

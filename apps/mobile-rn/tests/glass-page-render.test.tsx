@@ -51,7 +51,10 @@ vi.mock('react-native', () => {
         tag,
         {
           'data-testid': props.testID,
-          'data-padding-top': flatContent.paddingTop == null ? '' : String(flatContent.paddingTop),
+          'data-padding-top':
+            flatContent.paddingTop === null || flatContent.paddingTop === undefined
+              ? ''
+              : String(flatContent.paddingTop),
         },
         props.children,
       )
@@ -79,11 +82,9 @@ afterEach(cleanup)
 describe('GlassPage 统一入口', () => {
   it('title/subtitle 生成标准页头,正文让位 56', () => {
     render(
-      createElement(GlassPage, {
-        title: '统一标题',
-        subtitle: '统一副标题',
-        children: createElement(ScrollView, { testID: 'body' }),
-      }),
+      <GlassPage title="统一标题" subtitle="统一副标题">
+        <ScrollView testID="body" />
+      </GlassPage>,
     )
     expect(screen.getByText('统一标题')).toBeTruthy()
     expect(screen.getByText('统一副标题')).toBeTruthy()
@@ -92,20 +93,17 @@ describe('GlassPage 统一入口', () => {
 
   it('header=null 与 hideHeader 都不画头、不留白', () => {
     render(
-      createElement(GlassPage, {
-        header: null,
-        children: createElement(ScrollView, { testID: 'bare' }),
-      }),
+      <GlassPage header={null}>
+        <ScrollView testID="bare" />
+      </GlassPage>,
     )
     expect(screen.getByTestId('bare').getAttribute('data-padding-top')).toBe('0')
 
     cleanup()
     render(
-      createElement(GlassPage, {
-        title: '不该出现',
-        hideHeader: true,
-        children: createElement(ScrollView, { testID: 'hidden' }),
-      }),
+      <GlassPage title="不该出现" hideHeader>
+        <ScrollView testID="hidden" />
+      </GlassPage>,
     )
     expect(screen.queryByText('不该出现')).toBeNull()
     expect(screen.getByTestId('hidden').getAttribute('data-padding-top')).toBe('0')
@@ -113,10 +111,9 @@ describe('GlassPage 统一入口', () => {
 
   it('自定义 header 原样透传,并且 Header/Surface 与旧组件同一枚', () => {
     render(
-      createElement(GlassPage, {
-        header: createElement(View, { testID: 'custom-header' }),
-        children: createElement(ScrollView, { testID: 'custom-body' }),
-      }),
+      <GlassPage header={createElement(View, { testID: 'custom-header' })}>
+        <ScrollView testID="custom-body" />
+      </GlassPage>,
     )
     expect(screen.getByTestId('custom-header')).toBeTruthy()
     expect(GlassPage.Header).toBe(GlassHeader)

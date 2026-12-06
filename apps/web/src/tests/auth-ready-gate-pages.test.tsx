@@ -48,6 +48,12 @@ vi.mock('@/components/chat/conversation-list', () => ({
   ConversationList: () => <div>会话列表</div>,
 }))
 vi.mock('@/lib/login-dialog-trigger', () => ({ openLoginDialogOnce: vi.fn() }))
+// 2026-12-06 全量面修复:member/history 的渲染体来自 @ihui/rn-app/pilot,
+// 直接加载会把 RN 源码(Flow 语法)拉进 Vitest 解析链。本测试只钉页级登录三态,
+// 共享屏用轻量替身即可;未登录分支在到达 HistoryScreen 前就已返回。
+vi.mock('@ihui/rn-app/pilot', () => ({
+  HistoryScreen: () => <div>history</div>,
+}))
 
 import ChatHistoryPage from '../../app/(main)/chat/history/page'
 import ChatFavoritesPage from '../../app/(main)/chat/favorites/page'

@@ -259,6 +259,16 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十批(2026-12-06):圈子发帖 —— 屏侧早就有 onPickImage/uploading 槽,
+// 承载器用隐藏 file input + 跨端同源 uploadFileMultipart 接住上传链路,
+// 因此该页从 desktop-only 改判可收编。
+export { CirclePostScreen } from './features/community/CirclePostScreen'
+export type {
+  CircleOption,
+  CirclePostImage,
+  CirclePostScreenProps,
+} from './features/community/CirclePostScreen'
+
 // web 收编第二十九批(2026-12-06):成绩趋势 / 薄弱环节 —— 同时修三个假字段:
 // 后端回 `{ weaknesses }`(旧页读 weakness 单数 ⇒ radar 恒空)、无 percentage(⇒ NaN)、
 // 无 isWeak(⇒ 薄弱徽章恒不亮);归一逻辑在 web 承载器,屏按契约形状直取。

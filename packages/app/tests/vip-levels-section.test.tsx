@@ -34,6 +34,7 @@ vi.mock('react-native', () => {
       createElement(tag, null, children)
   const StyleSheet = { create: <T,>(s: T) => s, hairlineWidth: 1 }
   return {
+    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     ScrollView: el('div'),

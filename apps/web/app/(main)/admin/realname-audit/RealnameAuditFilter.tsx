@@ -5,32 +5,53 @@
 'use client'
 
 import { Search } from 'lucide-react'
-import { Button, Label, SearchInput } from '@ihui/ui-react'
-import { SEARCH_FIELDS } from './helpers'
-import type { FormState } from './types'
+import { Button, SearchInput } from '@ihui/ui-react'
+import { cn } from '@/lib/utils'
+import { STATUS_TABS, type StatusValue } from './helpers'
 
 interface Props {
-  search: FormState
-  setSearch: (v: FormState) => void
+  status: StatusValue | 'all'
+  onStatusChange: (value: StatusValue | 'all') => void
+  keyword: string
+  onKeywordChange: (value: string) => void
   onSearch: () => void
   onReset: () => void
 }
 
-export function RealnameAuditFilter({ search, setSearch, onSearch, onReset }: Props) {
+export function RealnameAuditFilter({
+  status,
+  onStatusChange,
+  keyword,
+  onKeywordChange,
+  onSearch,
+  onReset,
+}: Props) {
   return (
-    <div className="flex flex-wrap items-end gap-3 rounded-lg border p-3">
-      {SEARCH_FIELDS.map((f) => (
-        <div key={f.key} className="space-y-1">
-          <Label className="text-label">{f.label}</Label>
-          <SearchInput
-            value={search[f.key] ?? ''}
-            onChange={(e) => setSearch({ ...search, [f.key]: e.target.value })}
-            placeholder={`搜索${f.label}`}
-            size="lg"
-            wrapperClassName="w-48"
-          />
-        </div>
-      ))}
+    <div className="flex flex-wrap items-center gap-2">
+      <div className="flex flex-wrap gap-1 rounded-lg border p-1">
+        {STATUS_TABS.map((tab) => (
+          <button
+            key={tab.value}
+            type="button"
+            onClick={() => onStatusChange(tab.value)}
+            className={cn(
+              'rounded-md px-3 py-1.5 text-label transition-colors',
+              status === tab.value
+                ? 'bg-primary text-primary-foreground'
+                : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+            )}
+          >
+            {tab.label}
+          </button>
+        ))}
+      </div>
+      <SearchInput
+        value={keyword}
+        onChange={(e) => onKeywordChange(e.target.value)}
+        placeholder="搜索真实姓名"
+        size="lg"
+        wrapperClassName="w-48"
+      />
       <Button size="sm" onClick={onSearch}>
         <Search className="h-4 w-4" />
         搜索

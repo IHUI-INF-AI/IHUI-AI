@@ -11,6 +11,7 @@ import { checkAuth } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { userAuthInfo } from '@ihui/database'
 import { encryptField, decryptField } from '../utils/crypto.js'
+import { validateRealNameSubmission } from '../utils/china-id-card.js'
 
 // =============================================================================
 // Zod schemas
@@ -40,6 +41,11 @@ const userUuidParamSchema = z.object({
 const auditBodySchema = z.object({
   action: z.enum(['approve', 'reject']),
   rejectReason: z.string().max(255).optional(),
+})
+
+const autoAuditBodySchema = z.object({
+  dryRun: z.boolean().optional().default(false),
+  limit: z.coerce.number().int().min(1).max(500).default(200),
 })
 
 // =============================================================================
@@ -214,6 +220,82 @@ export const authIdentityRoutes: FastifyPluginAsync = async (server) => {
     const total = countRows[0]?.count ?? 0
 
     return reply.send(success({ list, total, page, pageSize }))
+  })
+
+  // POST /auth/realname/auto-audit - 管理员批量自动审核
+  // 只做本地格式/校验位判定:通过的置 approved,不通过的保持 pending 并逐条给出原因。
+  server.post('/auth/realname/auto-audit', async (request, reply) => {
+    await requireAdmin(request, reply)
+    if (reply.sent) return
+
+    const parsed = autoAuditBodySchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+    const { dryRun, limit } = parsed.data
+
+    const rows = await db
+      .select()
+      .from(userAuthInfo)
+      .where(eq(userAuthInfo.authStatus, 'pending'))
+      .orderBy(userAuthInfo.updatedAt)
+      .limit(limit)
+
+    const approved: Array<{ userUuid: string; realName: string | null }> = []
+    const skipped: Array<{ userUuid: string; realName: string | null; reason: string }> = []
+
+    for (const row of rows) {
+      if (!row.realName) {
+        skipped.push({ userUuid: row.userUuid, realName: null, reason: '真实姓名为空' })
+        continue
+      }
+      if (!row.idCard) {
+        skipped.push({ userUuid: row.userUuid, realName: row.realName, reason: '身份证号为空' })
+        continue
+      }
+
+      let idCard: string
+      try {
+        idCard = decryptField(row.idCard)
+      } catch {
+        skipped.push({
+          userUuid: row.userUuid,
+          realName: row.realName,
+          reason: '身份证号无法解密',
+        })
+        continue
+      }
+
+      const reason = validateRealNameSubmission(row.realName, idCard)
+      if (reason) {
+        skipped.push({ userUuid: row.userUuid, realName: row.realName, reason })
+        continue
+      }
+
+      if (!dryRun) {
+        await db
+          .update(userAuthInfo)
+          .set({
+            authStatus: 'approved',
+            authAt: new Date(),
+            rejectReason: null,
+            updatedAt: new Date(),
+          })
+          .where(eq(userAuthInfo.userUuid, row.userUuid))
+      }
+      approved.push({ userUuid: row.userUuid, realName: row.realName })
+    }
+
+    return reply.send(
+      success({
+        dryRun,
+        scanned: rows.length,
+        approved: approved.length,
+        skipped: skipped.length,
+        approvedItems: approved,
+        skippedItems: skipped,
+      }),
+    )
   })
 
   // PUT /auth/realname/:userUuid/audit - 管理员审核

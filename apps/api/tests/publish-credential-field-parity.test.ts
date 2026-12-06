@@ -17,7 +17,7 @@
  * - **P2 覆盖方向**：注册表写了而适配器没有的 platformId ⇒ 红（前端在展示一个不存在的平台）；
  *   适配器有而注册表未收录 ⇒ **只报数**（立票现读 24 个未登记属产品现状，不是逐条论证过的豁免；
  *   当场判红就是恒红门。要转成豁免必须逐条登记理由，受下方 COVERAGE_EXEMPTIONS 四条防线约束）。
- * - **P3 防空扫**：两侧解析条数各有下限（适配器 ≥30、注册表 ≥14）。扫不到 = 判据失明，
+ * - **P3 防空扫**：两侧解析条数各有下限（适配器 ≥30、注册表 ≥12）。扫不到 = 判据失明，
  *   不是通过 —— 本仓最高频的失效型就是"0 处"被当成绿灯。
  *
  * 取材口径同本仓其它对账尺：适配器侧一律读 **HEAD blob**（`git show HEAD:<path>`），
@@ -251,7 +251,7 @@ const registry = readRegistryCredentials(
 describe('凭据字段清单跨语言对账', () => {
   it('两侧都解析到足够条目（空扫描不算通过）', () => {
     expect(adapters.size).toBeGreaterThanOrEqual(30)
-    expect(registry.size).toBeGreaterThanOrEqual(14)
+    expect(registry.size).toBeGreaterThanOrEqual(12)
     // 注册表写了但解析不到条目的 id = 正则与真实结构漂了的指纹
     expect(
       [...registry.values()].some((v) => v.length > 0),

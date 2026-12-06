@@ -331,7 +331,7 @@ export default function MediaTasksPage() {
                 aria-pressed={statusFilter === c.filter}
                 onClick={() => switchFilter(setStatusFilter)(c.filter)}
                 className={cn(
-                  'rounded-md border bg-card/50 p-3 text-left transition-colors',
+                  'rounded-md border bg-card p-3 text-left transition-colors',
                   statusFilter === c.filter
                     ? 'border-stroke-selected bg-primary/10'
                     : 'border-stroke-subtle hover:bg-muted/40',
@@ -477,7 +477,7 @@ export default function MediaTasksPage() {
               onDelete={deleteTask}
             />
           ) : (
-            <div className="overflow-hidden rounded-md border border-stroke-subtle bg-card/50">
+            <div className="overflow-hidden rounded-md border border-stroke-subtle bg-card">
               {listQuery.isLoading ? (
                 <div className="flex items-center justify-center py-10 text-muted-foreground">
                   <Loader2 className="mr-2 h-5 w-5 animate-spin" />

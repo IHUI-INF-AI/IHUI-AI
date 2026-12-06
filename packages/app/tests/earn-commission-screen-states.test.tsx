@@ -25,10 +25,13 @@ vi.mock('react-native', () => {
     return createElement(tag, dom, children as never)
   }
   return {
+    useColorScheme: () => 'light',
     View: el('div'),
     Text: el('span'),
     Pressable: el('button'),
     ScrollView: el('div'),
+    // GlassScreen 需要 FlatList 身份判定;本屏不渲染列表,空桩即可。
+    FlatList: () => null,
     StyleSheet: { create: <T,>(s: T) => s, flatten: (s: unknown) => s },
   }
 })

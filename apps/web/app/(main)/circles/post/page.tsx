@@ -4,130 +4,143 @@
 
 'use client'
 
-import * as React from 'react'
+import { useCallback, useRef, useState, type ChangeEvent } from 'react'
 import { useRouter } from 'next/navigation'
-import Link from 'next/link'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ArrowLeft, Loader2 } from 'lucide-react'
-import { apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { Input, Textarea, Select } from '@/components/form'
-import { ImageUpload } from '@/components/form/ImageUpload'
 
-interface CircleItem {
-  id: string
-  name: string
-}
+import { uploadFileMultipart } from '@ihui/api-client'
+import { apiOrThrow } from '@/lib/api'
+import { useTheme } from '@/hooks/use-theme'
+import { CirclePostScreen, type CirclePostImage } from '@ihui/rn-app/pilot'
+
 interface CirclesData {
-  list: CircleItem[]
+  list: Array<{ id: string; name: string }>
   total: number
 }
 
+/**
+ * 圈子发帖承载器:圈子列表 / 上传链路 / 提交注入,渲染体走共享屏 CirclePostScreen。
+ *
+ * 图片链路:屏只发「点选」信号(onPickImage 无参),本承载器用隐藏 file input 接住,
+ * 走跨端同源的 uploadFileMultipart()(RN 与浏览器同实现)拿 URL 后回填 images。
+ * 旧 Web 页用一体式 ImageUpload 受控组件,屏没有那个槽位 —— 用「信号 + 上传 + 回填」
+ * 的等价链路替代,不牺牲任何可用性(选图/预览/删除/≤9 张全在屏内)。
+ */
 export default function CirclePostPage() {
-  const t = useTranslations('circles')
-  const tc = useTranslations('common')
   const router = useRouter()
+  const t = useTranslations()
   const qc = useQueryClient()
-  const [circleId, setCircleId] = React.useState('')
-  const [title, setTitle] = React.useState('')
-  const [content, setContent] = React.useState('')
-  const [images, setImages] = React.useState<string[]>([])
-  const [formError, setFormError] = React.useState<string | null>(null)
+  const { resolvedTheme } = useTheme()
 
-  const { data: circlesData } = useQuery({
+  const fileRef = useRef<HTMLInputElement | null>(null)
+  const [circleId, setCircleId] = useState('')
+  const [title, setTitle] = useState('')
+  const [content, setContent] = useState('')
+  const [images, setImages] = useState<CirclePostImage[]>([])
+  const [uploading, setUploading] = useState(false)
+  const [error, setError] = useState<string | null>(null)
+
+  const circlesQ = useQuery({
     queryKey: ['circles', 'for-post'],
-    queryFn: () => apiOrThrow<CirclesData>(`/api/circles?page=1&pageSize=100`),
+    queryFn: () => apiOrThrow<CirclesData>('/api/circles?page=1&pageSize=100'),
   })
 
   const createMut = useMutation({
     mutationFn: async () => {
-      setFormError(null)
+      setError(null)
       if (!circleId) {
-        setFormError(t('post.errorCircleRequired'))
-        throw new Error(t('post.errorCircleRequired'))
+        const msg = t('circlePostPage.errorCircleRequired')
+        setError(msg)
+        throw new Error(msg)
       }
       if (!title.trim() || !content.trim()) {
-        setFormError(t('post.errorTitleContentRequired'))
-        throw new Error(t('post.errorTitleContentRequired'))
+        const msg = t('circlePostPage.errorTitleContentRequired')
+        setError(msg)
+        throw new Error(msg)
       }
       return apiOrThrow<{ post: { id: string } }>(`/api/circles/${circleId}/posts`, {
         method: 'POST',
         body: JSON.stringify({
           title: title.trim(),
           content: content.trim(),
-          images: images.length > 0 ? images : undefined,
+          images: images.length > 0 ? images.map((i) => i.uri) : undefined,
         }),
       })
     },
     onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['circle-posts'] })
-      qc.invalidateQueries({ queryKey: ['circles'] })
+      void qc.invalidateQueries({ queryKey: ['circle-posts'] })
+      void qc.invalidateQueries({ queryKey: ['circles'] })
       router.push(`/circles/${circleId}`)
     },
-    onError: (e: Error) => setFormError(e.message),
+    onError: (e: Error) => setError(e.message),
   })
 
-  const circleOptions = (circlesData?.list ?? []).map((c) => ({ label: c.name, value: c.id }))
+  const onPickImage = useCallback(() => {
+    fileRef.current?.click()
+  }, [])
+
+  const onFileChange = useCallback(
+    async (e: ChangeEvent<HTMLInputElement>) => {
+      const files = Array.from(e.target.files ?? [])
+      e.target.value = ''
+      if (files.length === 0) return
+      setUploading(true)
+      setError(null)
+      try {
+        for (const file of files) {
+          const r = await uploadFileMultipart(file)
+          if (!r.success) throw new Error(r.error ?? t('circlePostPage.uploadFailed'))
+          // 后端回 { file: { id } },公开访问前缀 /uploads/<id>(同 ImageUpload 的 resolveUrl 口径)
+          const url = `/uploads/${r.data.id}`
+          setImages((prev) => (prev.length >= 9 ? prev : [...prev, { key: url, uri: url }]))
+        }
+      } catch (err) {
+        setError(err instanceof Error ? err.message : t('circlePostPage.uploadFailed'))
+      } finally {
+        setUploading(false)
+      }
+    },
+    [t],
+  )
+
+  const onRemoveImage = useCallback((key: string) => {
+    setImages((prev) => prev.filter((i) => i.key !== key))
+  }, [])
 
   return (
-    <div className="mx-auto w-full max-w-3xl space-y-4 px-4 py-4">
-      <Link
-        href="/circles"
-        className="inline-flex items-center gap-1.5 text-body text-muted-foreground transition-colors hover:text-foreground"
-      >
-        <ArrowLeft className="h-4 w-4" />
-        {tc('back')}
-      </Link>
-      <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-lg">{t('post.cardTitle')}</CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <Select
-            label={t('post.selectCircle')}
-            options={circleOptions}
-            value={circleId}
-            onChange={(v) => setCircleId(v as string)}
-            placeholder={t('post.selectCirclePlaceholder')}
-          />
-          <Input
-            label={t('post.titleLabel')}
-            value={title}
-            onChange={(e) => setTitle(e.target.value)}
-            placeholder={t('post.titlePlaceholder')}
-            maxLength={200}
-          />
-          <Textarea
-            label={t('post.contentLabel')}
-            value={content}
-            onChange={(e) => setContent(e.target.value)}
-            placeholder={t('post.contentPlaceholder')}
-            rows={8}
-          />
-          <div className="space-y-1.5">
-            <span className="text-body font-medium leading-none">{t('post.images')}</span>
-            <ImageUpload
-              value={images}
-              onChange={(v) => setImages(v as string[])}
-              multiple
-              maxCount={9}
-            />
-          </div>
-          {formError && <p className="text-body text-destructive">{formError}</p>}
-          <div className="flex items-center gap-3 pt-2">
-            <Button onClick={() => createMut.mutate()} disabled={createMut.isPending}>
-              {createMut.isPending && <Loader2 className="mr-1.5 h-4 w-4 animate-spin" />}
-              {tc('submit')}
-            </Button>
-            <Button variant="outline" onClick={() => router.push('/circles')}>
-              {tc('cancel')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <>
+      <input
+        ref={fileRef}
+        type="file"
+        accept="image/*"
+        multiple
+        className="hidden"
+        onChange={onFileChange}
+        data-testid="circle-post-file"
+      />
+      <CirclePostScreen
+        t={t}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        onBack={() => router.push('/circles')}
+        circles={(circlesQ.data?.list ?? []).map((c) => ({ id: c.id, name: c.name }))}
+        circlesLoading={circlesQ.isLoading}
+        selectedCircleId={circleId}
+        onSelectCircle={setCircleId}
+        title={title}
+        onTitleChange={setTitle}
+        content={content}
+        onContentChange={setContent}
+        images={images}
+        onPickImage={onPickImage}
+        onRemoveImage={onRemoveImage}
+        uploading={uploading}
+        error={error}
+        submitting={createMut.isPending}
+        onSubmit={() => createMut.mutate()}
+        onCancel={() => router.push('/circles')}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

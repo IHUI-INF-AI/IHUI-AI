@@ -8,7 +8,9 @@
 1. 代际基准用平台全量库存(不限实测状态)——平台有过 m3/m3.1,就不许再留 m2.5。
 2. 每族按版本号降序取前两个版本(最新代 + 前一代),同档位不同版本都留:
    agnes 3.0-flash 与 2.5-flash 并存。
-3. 保底:top2 里一个能调的都没有时,保留该族最高 PASS 的(避免整族消失)。
+3. 无保底:top2 里一个能调的都没有时,该族整族不进目录。宁可少一个族,
+   也不拿第三代旧货充数(用户 2026-12-06:"2.7 都是八百代前的模型了
+   怎么能留着呢")。
 4. 主模型 Doubao-Seed-Code 强制保留。
 5. 剥 vendor 前缀,版本 - 归一成 .;族名小写;无版本旧命名(族内有版本时)淘汰。
 6. kimi 的 -code 不是独立产线,归回 kimi 族参与同一套代际比较。
@@ -138,10 +140,11 @@ def main() -> None:
         groups[fam].append((nums, n))
 
     keep, retire = [], []
-    fallback = []
+    dropped_fams = []
     for fam, items in groups.items():
         top2 = set(top2_by_fam.get(fam, []))
         by_sig = defaultdict(list)
+        kept_here = 0
         for v, n in items:
             if not v:
                 if top2:
@@ -150,26 +153,17 @@ def main() -> None:
                     by_sig[("", variant_sig(n))].append((v, n))
                 continue
             if v not in top2:
-                fallback.append((fam, v, n))
+                retire.append(n)
                 continue
             by_sig[(v, variant_sig(n))].append((v, n))
         for key, entries in by_sig.items():
             entries.sort(key=lambda x: (len(x[1]), x[1]))
             keep.append(entries[0][1])
+            kept_here += 1
             retire.extend(n for _, n in entries[1:])
-
-    # 保底:某族在 top2 内没有任何可留项时,保留该族最高 PASS 版本的全部档位
-    fams_with_keep = {fam_info(n)[0] for n in keep}
-    fb_groups = defaultdict(list)
-    for fam, v, n in fallback:
-        fb_groups[fam].append((v, n))
-    for fam, items2 in fb_groups.items():
-        if fam in fams_with_keep:
-            retire.extend(n for _, n in items2)
-            continue
-        max_v = max(v for v, _ in items2)
-        keep.extend(n for v, n in items2 if v == max_v)
-        retire.extend(n for v, n in items2 if v != max_v)
+        if top2 and kept_here == 0:
+            dropped_fams.append({"family": fam, "top2": sorted(top2, reverse=True),
+                                 "reason": "最新两代无一可调通,整族不进目录"})
 
     # 主模型强制保留
     for n in FORCE_KEEP:
@@ -183,8 +177,7 @@ def main() -> None:
     retire = sorted(set(retire) - set(keep))
 
     print(json.dumps({
-        "keep": len(keep), "retire": len(retire),
-        "fallback": sorted(f"{f}:{v}" for f, v, _ in fallback if f not in fams_with_keep),
+        "keep": len(keep), "retire": len(retire), "dropped_families": dropped_fams,
         "keep_list": keep, "retire_list": retire,
     }, ensure_ascii=False, indent=1))
 

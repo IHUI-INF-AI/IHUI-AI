@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 41,
-    "desktop-only": 65,
+    "adopted": 42,
+    "desktop-only": 64,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -741,8 +741,10 @@
     },
     {
       "route": "circles/post",
-      "verdict": "desktop-only",
-      "reason": "Web 的 ImageUpload 是「选择+上传+预览」一体组件(多图 ≤9),共享屏只接受已上传 images: string[] + onPickImage 抽象回调 ⇒ Web 侧要复刻整条上传链路才能接上"
+      "verdict": "adopted",
+      "reason": "屏早就有 onPickImage/uploading/onRemoveImage 槽,承载器用隐藏 file input(multiple)+ 跨端同源 uploadFileMultipart() 接住上传链,回填 /uploads/<id>;圈列表/标题/正文/校验/提交全在屏内,旧页的 ImageUpload 一体式组件不再需要",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "CirclePostScreen"
     },
     {
       "route": "ai-world/[id]",

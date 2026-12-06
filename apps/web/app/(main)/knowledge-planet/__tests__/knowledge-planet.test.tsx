@@ -117,9 +117,10 @@ describe('知识星球 × KnowledgePlanetScreen 装配', () => {
       summary: '摘要一',
       createdAt: Date.parse('2026-12-01T08:00:00.000Z'),
     })
-    expect(props.items[1].cover).toBeUndefined()
-    expect(props.items[1].summary).toBeUndefined()
-    expect(Number.isFinite(props.items[1].createdAt)).toBe(true)
+    const second = props.items[1]!
+    expect(second.cover).toBeUndefined()
+    expect(second.summary).toBeUndefined()
+    expect(Number.isFinite(second.createdAt)).toBe(true)
     expect(props.planet).toEqual(mocks.info)
     expect(props.colorScheme).toBe('dark')
     expect(props.error).toBe('')

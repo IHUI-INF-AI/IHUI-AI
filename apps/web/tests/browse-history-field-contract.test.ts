@@ -33,6 +33,15 @@ import { join } from 'node:path'
 const WEB_ROOT = join(__dirname, '..')
 const REPO_ROOT = join(WEB_ROOT, '..', '..')
 const PAGE = join(WEB_ROOT, 'app', '(main)', 'member', 'history', 'page.tsx')
+const SHARED_SCREEN = join(
+  REPO_ROOT,
+  'packages',
+  'app',
+  'src',
+  'features',
+  'history',
+  'HistoryScreen.tsx',
+)
 const WRITER = join(WEB_ROOT, 'app', '(main)', 'articles', '[id]', 'PageClient.tsx')
 const SHARED_TYPES = join(REPO_ROOT, 'packages', 'types', 'src', 'app-engagement.ts')
 const API_ROUTES = join(REPO_ROOT, 'apps', 'api', 'src', 'routes', 'other', 'history-routes.ts')
@@ -44,21 +53,25 @@ describe('浏览历史字段名口径:统一 targetType/targetId', () => {
     const src = read(PAGE)
     expect(src).not.toMatch(/resourceType/)
     expect(src).not.toMatch(/resourceId/)
-    expect(src).toMatch(/targetType/)
-    expect(src).toMatch(/targetId/)
+    // 2026-12-06:渲染体已收编到 @ihui/rn-app/pilot 的 HistoryScreen,
+    // 字段名判据随实现下移到共享屏;页面只保留共享契约类型与数据映射。
+    expect(src).toMatch(/from '@ihui\/rn-app\/pilot'/)
+    expect(src).toMatch(/import type \{ HistoryItem \}/)
   })
 
-  it('页面的类型与渲染处都走 target*(共享契约 + TYPE_ICON 取键与标签渲染)', () => {
+  it('共享屏的类型与渲染处都走 target*(共享契约 + 类型标签渲染)', () => {
     const src = read(PAGE)
     // 2026-11-03:本页不再抄一份本地联合类型,类型来自共享契约 HistoryItem
-    // (枚举值域的唯一真相在 packages/types,页面只消费) —— 断言随实现改指共享契约,
-    // 但"渲染三处必须取 target*"这一条原样保留。
+    // (枚举值域的唯一真相在 packages/types,页面只消费)。
     expect(src).toMatch(/import type \{ HistoryItem \} from '@ihui\/types'/)
     expect(src).toMatch(/HistoryItem\[\]/)
-    // 渲染处两处 + 回退标题一处
-    expect(src).toMatch(/TYPE_ICON\[item\.targetType\]/)
-    expect(src).toMatch(/\{item\.targetType\}/)
-    expect(src).toMatch(/item\.title \?\? item\.targetId/)
+
+    // 2026-12-06:页面只做承载,实际渲染在共享 HistoryScreen;字段名锁在渲染处。
+    const screen = read(SHARED_SCREEN)
+    expect(screen).not.toMatch(/resourceType/)
+    expect(screen).not.toMatch(/resourceId/)
+    expect(screen).toMatch(/item\.targetType/)
+    expect(screen).toMatch(/item\.title/)
   })
 
   it('共享契约 BookmarkItem 仍是 targetId/targetType(没被反向改回 resource*)', () => {

@@ -39,11 +39,11 @@ export function Hero() {
             {t('hero.subtitle')}
           </p>
           <div className="flex flex-wrap items-center gap-2 pt-1">
-            <span className="inline-flex items-center gap-1.5 rounded-md border bg-background/50 px-2 py-1 text-label text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-label text-muted-foreground">
               <Calendar className="h-3.5 w-3.5" />
               {today}
             </span>
-            <span className="inline-flex items-center gap-1.5 rounded-md border bg-background/50 px-2 py-1 text-label text-muted-foreground">
+            <span className="inline-flex items-center gap-1.5 rounded-md border bg-background px-2 py-1 text-label text-muted-foreground">
               {t('hero.updateFreq')}
             </span>
           </div>

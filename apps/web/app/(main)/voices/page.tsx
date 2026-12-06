@@ -255,7 +255,7 @@ export default function VoicesPage() {
         </div>
       )}
 
-      <div className="overflow-hidden rounded-md border border-stroke-subtle bg-card/50">
+      <div className="overflow-hidden rounded-md border border-stroke-subtle bg-card">
         {!allow ? (
           <AuthGatePrompt message={tGate('loginRequired')} />
         ) : listQuery.isLoading ? (

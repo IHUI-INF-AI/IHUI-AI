@@ -303,13 +303,18 @@ export interface PredictiveEditSettlementPayload {
 
 function createPredictiveEditMetricSettler() {
   let pending: PredictiveEditSettlementPayload | null = null
+  // 「应用」可能先于登记 effect 到达(点击发生在 commit 与 passive effect 之间);
+  // 记住已结算条目,阻止随后补跑的 shown() 再把它记成 dismissed,保证一条建议只入账一次。
+  let accepted: PredictiveEditSettlementPayload | null = null
   return {
     /** 建议开始展示:登记为待结算(同一条目重复登记幂等)。 */
     shown(payload: PredictiveEditSettlementPayload): void {
+      if (accepted === payload) return
       pending = payload
     },
     /** 以「应用」终结核对条目;未在展示中的条目照样上报(调用方已自行核对可用)。 */
     settledAsAccepted(payload: PredictiveEditSettlementPayload): void {
+      accepted = payload
       if (pending === payload) pending = null
       reportPredictiveEditMetric({
         accepted: true,

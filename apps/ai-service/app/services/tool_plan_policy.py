@@ -45,6 +45,12 @@ PLAN_READ_ONLY_PREFIXES: tuple[str, ...] = (
     "search_",
     "hr_my_",
     "edu_my_",
+    # 2026-12-06:教育读面的一族前缀。此前只有 edu_list_arrears / edu_payment_summary
+    # 两枚进了下面的精确表,edu_list_students 等 6 枚不匹配任何前缀 ⇒ 被当成"非只读",
+    # 于是一份纯读计划也触发整份计划审批,评测里表现为 Approval timeout(60s 无人点)。
+    # 写面 6 枚是 edu_send_* / edu_create_* / edu_approve_* / edu_reject_*,均不以
+    # edu_list_ 开头,放这个前缀不会把写工具误判成只读。
+    "edu_list_",
 )
 PLAN_READ_ONLY_EXACT: frozenset[str] = frozenset(
     {

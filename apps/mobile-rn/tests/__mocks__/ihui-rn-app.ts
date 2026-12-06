@@ -18,6 +18,14 @@ export function GlassHeaderSurface({ children }: { children?: ReactNode }) {
   return createElement('div', { 'data-testid': 'glass-header-surface' }, children)
 }
 
+/** App 根层的玻璃 Provider:替身只透传 children,判的是根底色接线而不是玻璃渲染。 */
+export function GlassHeaderProvider({ children }: { children?: ReactNode }) {
+  return children
+}
+export function GlassScreenBackdropProvider({ children }: { children?: ReactNode }) {
+  return children
+}
+
 export const plazaScreenPropsCaptured: Array<Record<string, unknown>> = []
 
 export function PlazaScreen(props: Record<string, unknown>) {

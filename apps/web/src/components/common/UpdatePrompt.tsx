@@ -136,7 +136,7 @@ export function UpdatePrompt() {
   const shellClass =
     'pointer-events-none fixed inset-x-4 bottom-5 z-[70] flex justify-end sm:inset-x-auto sm:right-6'
   const cardClass =
-    'pointer-events-auto flex w-full flex-col border border-border bg-card/95 backdrop-blur-md'
+    'pointer-events-auto flex w-full flex-col border border-border bg-card backdrop-blur-md'
   const cardStyle: React.CSSProperties = {
     width: `min(${UPDATE_PROMPT.desktopWidth}px, calc(100vw - 2rem))`,
     borderRadius: UPDATE_PROMPT.card.radius,
