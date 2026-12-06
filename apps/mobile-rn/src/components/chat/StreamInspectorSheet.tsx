@@ -29,8 +29,6 @@ import {
 import { Copy, Download, Play, Square, Trash2, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
-import { DIALOG_HEIGHT_RATIOS } from '../../lib/dialog-geometry'
-import { useDialogHeightStyle } from '../../lib/use-dialog-height'
 import { tokens } from '../../theme/active-tokens'
 
 const RENDER_CAP = 300
@@ -54,8 +52,6 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
   const [total, setTotal] = useState(0)
   const [kindFilter, setKindFilter] = useState('')
   const [expandedSeq, setExpandedSeq] = useState<number | null>(null)
-  // 有滚动列表的弹层:固定高度 + 上限配对,给 FlatList/ScrollView 确定测量边界。
-  const dialogHeightStyle = useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)
 
   useEffect(() => {
     if (!visible) return
@@ -129,7 +125,7 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
   return (
     <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <View style={styles.overlay}>
-        <View style={[styles.sheet, dialogHeightStyle]}>
+        <View style={styles.sheet}>
           <View style={styles.header}>
             <View style={styles.headerText}>
               <Text style={styles.title}>{t('chat.streamInspectorTitle')}</Text>
@@ -184,7 +180,6 @@ export function StreamInspectorSheet({ visible, t, onClose, onToast }: StreamIns
                   })}
                 </Text>
 
-                {/* // sheet-flex-ok: 横向筛选条,固定 chrome,不参与纵向高度分配 */}
                 <ScrollView horizontal showsHorizontalScrollIndicator={false}>
                   <View style={styles.chips}>
                     <FilterChip
@@ -317,7 +312,7 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.overlay.modal,
   },
   sheet: {
-    maxHeight: undefined,
+    maxHeight: '88%',
     backgroundColor: tokens.surface.card,
     borderTopLeftRadius: rnRadiusFor.panel,
     borderTopRightRadius: rnRadiusFor.panel,
@@ -331,7 +326,6 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     gap: rnSpacing.sm,
     marginBottom: rnSpacing.sm,
-    flexShrink: 0,
   },
   headerText: {
     flex: 1,
@@ -406,7 +400,7 @@ const styles = StyleSheet.create({
     paddingBottom: rnSpacing.sm,
   },
   list: {
-    flex: 1,
+    flexShrink: 1,
   },
   frame: {
     marginBottom: rnSpacing.xs,

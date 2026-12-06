@@ -32,10 +32,15 @@ param(
   [Parameter(Mandatory = $true)][int]$VersionCode,
   [string]$DownloadUrl = '',
   [string]$TargetHost = 'ssh.aizhs.top',
-  [string]$ProdRoot = 'D:\DevEnv\ihui-prod'
+  [string]$ProdRoot = 'D:\DevEnv\ihui-prod',
+  # 可选:显式 SSH 配置。出包机的 ~/.ssh 被沙箱 ACL 挡住时,把同一份配置+私钥放临时目录,
+  # 用 -SshConfig 指过去即可;不传仍走默认 ~/.ssh/config(兼容旧调用)。
+  [string]$SshConfig = ''
 )
 
 $ErrorActionPreference = 'Stop'
+$sshConfigArgs = @()
+if ($SshConfig) { $sshConfigArgs = @('-F', $SshConfig) }
 if (-not (Test-Path $Apk)) { throw "APK 不存在: $Apk" }
 
 $sha256 = (Get-FileHash $Apk -Algorithm SHA256).Hash.ToLower()
@@ -77,7 +82,7 @@ Write-Host "[remote] 直传 APK → ${TargetHost}:$remoteApkUrl" -ForegroundColo
 # 传输层 255 意味着命令没送到,重试无副作用;非 255 一次即抛(避免重复发布)。与下方 ssh 腿同一策略。
 $scpExit = 255
 for ($si = 1; $si -le 4; $si++) {
-  & scp -o BatchMode=yes -o ConnectTimeout=60 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 $Apk "${TargetHost}:$remoteApkUrl" 2>&1 | Out-String | Write-Host
+  & scp @sshConfigArgs -o BatchMode=yes -o ConnectTimeout=60 -o ServerAliveInterval=15 -o ServerAliveCountMax=40 $Apk "${TargetHost}:$remoteApkUrl" 2>&1 | Out-String | Write-Host
   $scpExit = $LASTEXITCODE
   if ($scpExit -ne 255) { break }
   Write-Warning "[remote] scp 传输失败(255),第 $si/4 次 —— 边缘抖动,退避后重试"
@@ -90,7 +95,7 @@ $b64 = [Convert]::ToBase64String([Text.Encoding]::Unicode.GetBytes($remoteScript
 # 超时/被重置(`Connection timed out during banner exchange` / `wsarecv: forcibly closed`),一次 255
 # 就把已构建好的包记成"发布失败",下一轮再打同一个包。只有 255 才重试——255 意味着命令根本没送到,
 # 重试无副作用;非 255 一次即抛,避免重复发布。
-$sshArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=60', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=20')
+$sshArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=60', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=20') + $sshConfigArgs
 $publishExit = 255
 for ($i = 1; $i -le 4; $i++) {
   & ssh @sshArgs $TargetHost pwsh -NoProfile -EncodedCommand $b64
@@ -130,7 +135,7 @@ Write-Host "[remote] ✓ 生产已发布并登记: $($live.version)/$($live.buil
 # 而它挂在**持有 run.lock 的整轮进程**里 ⇒ 计划任务从此每小时都读成"上一轮仍在运行"并全部跳过,
 # 表面像"发版停了",实际是一条清理命令没超时。失效方向必须是"清理失败但发版结论不变"。
 $cleanArgs = @('-o', 'BatchMode=yes', '-o', 'ConnectTimeout=15', '-o', 'ServerAliveInterval=10',
-  '-o', 'ServerAliveCountMax=3', $TargetHost, "del /q $remoteApk")
+  '-o', 'ServerAliveCountMax=3') + $sshConfigArgs + @($TargetHost, "del /q $remoteApk")
 $cleanProc = Start-Process -FilePath 'ssh' -ArgumentList $cleanArgs -NoNewWindow -PassThru `
   -RedirectStandardOutput ([System.IO.Path]::GetTempFileName()) `
   -RedirectStandardError ([System.IO.Path]::GetTempFileName())

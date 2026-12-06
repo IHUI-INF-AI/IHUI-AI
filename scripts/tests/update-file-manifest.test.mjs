@@ -8,7 +8,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { createHash } from 'node:crypto'
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
+import { mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 
@@ -234,6 +234,21 @@ test('清单落在包目录内时自我排除,重复校验仍通过(不自指缺
   try {
     writeFileSync(join(dir, 'a.bin'), 'a')
     const manifest = await writeUpdateFileManifest(dir, join(dir, 'update-files.json'))
+    const r = await verifyDirectory(dir, manifest)
+    assert.equal(r.ok, true, JSON.stringify(r.issues))
+  } finally {
+    rmSync(dir, { recursive: true, force: true })
+  }
+})
+
+test('省略 outPath 时默认写目录内 update-files.json(发布链只传目录的调用形态)', async () => {
+  const dir = tmpDir()
+  try {
+    writeFileSync(join(dir, 'a.bin'), 'a')
+    const manifest = await writeUpdateFileManifest(dir)
+    const written = JSON.parse(readFileSync(join(dir, 'update-files.json'), 'utf-8'))
+    assert.equal(written.schemaVersion, 1)
+    assert.deepEqual(written.files, manifest.files)
     const r = await verifyDirectory(dir, manifest)
     assert.equal(r.ok, true, JSON.stringify(r.issues))
   } finally {

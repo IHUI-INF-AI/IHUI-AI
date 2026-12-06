@@ -59,7 +59,8 @@ VERIFY_TTL_HOURS = 6
 TIMEOUT = 30
 # 2026-12-06 实测教训:并发 20 跑 410 条会把上游账号打到限流全超时
 # (连平时秒回的 Doubao-Seed-Code 都 60 秒不回)。降到 6:慢一点,但不打爆渠道。
-MAX_WORKERS = 6
+MAX_WORKERS = 2  # 2026-12-07 实测:并发 6 仍会把免费渠道打到限流(agnes 429/pollinations 402),
+# 24 条真能通的模型被误标 FAIL,再进不了目录。宁可慢,不能把活的标死。
 
 # Codex 目录里 thinking 不支持时的兜底档:Codex 的 UI 至少要一档能渲染。
 FALLBACK_LEVELS = [{"effort": "medium", "description": "默认"}]
