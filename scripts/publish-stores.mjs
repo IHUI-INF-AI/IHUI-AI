@@ -141,16 +141,22 @@ export function redact(text, secrets = []) {
 
 /** 产物解析(显式覆盖优先;显式给了但不存在 ⇒ 带 missing 标记,不静默回退到默认路径)。 */
 export function resolveArtifacts({ dir = OUTPUT_DIR, apk = null, aab = null, exists = existsSync, sizeOf = (p) => statSync(p).size } = {}) {
-  const one = (override, rel, kind) => {
+  const one = (override, rels, kind) => {
     if (override) {
       const p = String(override).replace(/\\/g, '/')
       return exists(p) ? { kind, path: p, bytes: sizeOf(p), source: 'cli' } : { kind, path: p, bytes: 0, source: 'cli', missing: true }
     }
-    const p = join(dir, rel).replace(/\\/g, '/')
-    return exists(p) ? { kind, path: p, bytes: sizeOf(p), source: 'default' } : null
+    const candidates = Array.isArray(rels) ? rels : [rels]
+    for (const rel of candidates) {
+      const p = join(dir, rel).replace(/\\/g, '/')
+      if (exists(p)) return { kind, path: p, bytes: sizeOf(p), source: 'default' }
+    }
+    return null
   }
   return {
-    apk: one(apk, 'apk/release/app-release.apk', 'apk'),
+    // ABI 拆包后没有 app-release.apk:默认优先真机主档 arm64,再退 x86_64 拆分件,
+    // 最后兼容旧 universal 产物(2026-12-06)。
+    apk: one(apk, ['apk/release/app-arm64-v8a-release.apk', 'apk/release/app-x86_64-release.apk', 'apk/release/app-release.apk'], 'apk'),
     aab: one(aab, 'bundle/release/app-release.aab', 'aab'),
   }
 }

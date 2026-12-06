@@ -302,6 +302,9 @@ module.exports = ({ config }) => {
       // 通知铃声 raw 音源:android/ 整目录在 .gitignore 内,裸放 res/raw 不入库、下次 prebuild
       // 即被洗掉;每次 prebuild 由本插件从 assets/sounds/ringtone-*.wav 重新生成 res/raw
       './plugins/withNotificationSounds.cjs',
+      // ABI 拆包:release APK 按 reactNativeArchitectures 逐 ABI 产出,
+      // 官网只发 arm64-v8a 那份;否则 universal 包把 x86_64 也塞进来(2026-12-06 现读 202.1MB)。
+      './plugins/withAndroidAbiSplits.cjs',
       // 签名统一:debug 变体也用正式 keystore(IHUI_RELEASE_* 存在时),让一个应用身份只有一把 key ——
       // 否则 dev client 与 release 各持一把 key,互装不上,每次换包必须先卸载(2026-10-30 实测)
       './plugins/withAndroidSigning.cjs',

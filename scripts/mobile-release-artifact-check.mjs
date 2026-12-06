@@ -94,9 +94,17 @@ function findJdkTool(name) {
   return name // 交给 PATH
 }
 
-/** 读 ~/.gradle/gradle.properties 的单键值;不打印值。 */
+/**
+ * Gradle 用户目录:GRADLE_USER_HOME 优先(本机 2026-12-06 现读 = D:\DevCaches\gradle),
+ * 缺省才回落 ~/.gradle。旧实现只看 ~/.gradle,自定义目录下凭据明明存在却判"缺失"。
+ */
+function gradleUserHome() {
+  return process.env.GRADLE_USER_HOME?.trim() || join(homedir(), '.gradle')
+}
+
+/** 读 Gradle 用户目录 gradle.properties 的单键值;不打印值。 */
 function readGradleProp(key) {
-  const file = join(homedir(), '.gradle', 'gradle.properties')
+  const file = join(gradleUserHome(), 'gradle.properties')
   if (!existsSync(file)) return ''
   for (const line of readFileSync(file, 'utf8').split(/\r?\n/)) {
     const t = line.trim()
@@ -117,7 +125,7 @@ export function expectedReleaseCert() {
   const storeFile = readGradleProp('IHUI_RELEASE_STORE_FILE')
   const storePass = readGradleProp('IHUI_RELEASE_STORE_PASSWORD')
   if (!storeFile || !storePass) {
-    return { error: '正式签名凭据缺失:~/.gradle/gradle.properties 缺 IHUI_RELEASE_STORE_FILE 或 IHUI_RELEASE_STORE_PASSWORD' }
+    return { error: `正式签名凭据缺失:${join(gradleUserHome(), 'gradle.properties')} 缺 IHUI_RELEASE_STORE_FILE 或 IHUI_RELEASE_STORE_PASSWORD` }
   }
   const ks = isAbsolute(storeFile) ? storeFile : resolve(join(ROOT, 'apps/mobile-rn/android/app'), storeFile)
   if (!existsSync(ks)) return { error: `正式 keystore 不存在:${ks}` }

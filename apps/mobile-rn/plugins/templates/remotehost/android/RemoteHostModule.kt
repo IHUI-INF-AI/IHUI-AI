@@ -41,7 +41,7 @@ class RemoteHostModule(private val ctx: ReactApplicationContext) :
 
   @ReactMethod
   fun start(wsUrl: String, fps: Int, bitrate: Int, promise: Promise) {
-    val activity = currentActivity
+    val activity = reactApplicationContext.currentActivity
     if (activity == null) {
       promise.reject("no_activity", "当前没有可用的前台页面")
       return

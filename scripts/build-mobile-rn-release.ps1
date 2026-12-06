@@ -930,9 +930,18 @@ try {
   }
 } finally { Pop-Location }
 
-$Apk = Join-Path $AndroidDir 'app/build/outputs/apk/release/app-release.apk'
+$wantAbis = if ($FullAbi) { @('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64') } elseif ($Abi) { @($Abi -split ',') } else { @($DefaultAbi -split ',') }
+$wantAbis = @($wantAbis | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
+$ApkDir = Join-Path $AndroidDir 'app/build/outputs/apk/release'
 $Aab = Join-Path $AndroidDir 'app/build/outputs/bundle/release/app-release.aab'
-if (-not (Test-Path $Apk)) { throw "APK 产物未找到: $Apk" }
+$splitCandidates = @(Get-ChildItem -LiteralPath $ApkDir -Filter '*.apk' -File -ErrorAction SilentlyContinue)
+
+# ABI 拆包后不再有 app-release.apk;发布腿固定取真机主档 arm64-v8a。
+# 若仍是旧 universal 产物(未 prebuild 到本插件),回落 app-release.apk 并保留原全量校验。
+$primaryAbi = if ($wantAbis -contains 'arm64-v8a') { 'arm64-v8a' } else { $wantAbis[0] }
+$splitApk = Join-Path $ApkDir "app-$primaryAbi-release.apk"
+$universalApk = Join-Path $ApkDir 'app-release.apk'
+$Apk = if (Test-Path -LiteralPath $splitApk) { $splitApk } elseif (Test-Path -LiteralPath $universalApk) { $universalApk } else { throw "APK 产物未找到: $splitApk / $universalApk" }
 if (-not (Test-Path $Aab)) { throw "AAB 产物未找到: $Aab —— bundleRelease 没产出,不许只交 APK" }
 $SizeMB = [math]::Round((Get-Item $Apk).Length / 1MB, 1)
 $AabSizeMB = [math]::Round((Get-Item $Aab).Length / 1MB, 1)
@@ -951,14 +960,24 @@ function Get-NativeAbis {
       Sort-Object -Unique)
   } finally { $zip.Dispose() }
 }
-$wantAbis = if ($FullAbi) { @('armeabi-v7a', 'arm64-v8a', 'x86', 'x86_64') } elseif ($Abi) { @($Abi -split ',') } else { @($DefaultAbi -split ',') }
-$wantAbis = @($wantAbis | ForEach-Object { $_.Trim() } | Where-Object { $_ -ne '' })
-foreach ($artifact in @(@{ Name = 'APK'; Path = $Apk; Abis = (Get-NativeAbis $Apk) }, @{ Name = 'AAB'; Path = $Aab; Abis = (Get-NativeAbis $Aab) })) {
-  $missingAbis = @($wantAbis | Where-Object { $artifact.Abis -notcontains $_ })
-  Write-Host "  $($artifact.Name) ABI 实装:$($artifact.Abis -join ',')  期望:$($wantAbis -join ',')" -ForegroundColor Gray
-  if ($missingAbis.Count -gt 0) {
-    throw "$($artifact.Name) 缺目标 ABI:$($missingAbis -join ', ') —— 构建成功但装不上对应真机。不要看 BUILD SUCCESSFUL 就交付。"
-  }
+
+# APK 侧:每个目标 ABI 都必须有一份自己的 split 产物(或旧 universal 包含它)。
+$apkAbis = @(Get-NativeAbis $Apk)
+if ($apkAbis -notcontains $primaryAbi) {
+  throw "发布 APK 缺主 ABI ${primaryAbi}: $Apk(实装:$($apkAbis -join ','))"
+}
+foreach ($wantAbi in $wantAbis) {
+  $hit = $splitCandidates | Where-Object { @(Get-NativeAbis $_.FullName) -contains $wantAbi } | Select-Object -First 1
+  if (-not $hit) { throw "缺目标 ABI $wantAbi 的 APK 产物 —— 构建成功但装不上对应设备。不要看 BUILD SUCCESSFUL 就交付。" }
+  Write-Host "  APK[$wantAbi] 实装:$($hit.Name)" -ForegroundColor Gray
+}
+
+# AAB 侧仍必须包含本次构建的全部目标 ABI(Play 由商店按设备 ABI 下发)。
+$aabAbis = @(Get-NativeAbis $Aab)
+$missingAbis = @($wantAbis | Where-Object { $aabAbis -notcontains $_ })
+Write-Host "  AAB ABI 实装:$($aabAbis -join ',')  期望:$($wantAbis -join ',')" -ForegroundColor Gray
+if ($missingAbis.Count -gt 0) {
+  throw "AAB 缺目标 ABI:$($missingAbis -join ', ') —— 构建成功但商店无法按设备下发。不要看 BUILD SUCCESSFUL 就交付。"
 }
 
 Write-Host "`n===== [3.5/5] 从包里回读烤进去的后端(不信任「我传了 env」) =====" -ForegroundColor Cyan
@@ -1014,11 +1033,11 @@ try {
 # 2026-11-12 ABI 治理第三道防线(本地生产发布腿):正式分发包必须只含真机两档架构
 # (arm64-v8a / armeabi-v7a)。check-apk-abi.mjs 纯 Node 解析 ZIP 中央目录,跨平台不依赖
 # unzip;任何人用 -FullAbi / -Abi 带了 x86/x86_64 等桌面/模拟器架构的验证构建,本门自动跳过
-# (那些是验证用途,不走发布),只有"期望架构全在真机两档内"的生产构建才判。
+# (那些是验证用途,不走发布),只有"发布 APK 实装架构全在真机两档内"的生产构建才判。
 Write-Host "`n===== [4.5/5] ABI 白名单门(仅生产构建) =====" -ForegroundColor Cyan
 $realAbiAllow = @('arm64-v8a', 'armeabi-v7a')
 $isProductionBuild = $true
-foreach ($a in $wantAbis) { if ($realAbiAllow -notcontains $a) { $isProductionBuild = $false; break } }
+foreach ($a in $apkAbis) { if ($realAbiAllow -notcontains $a) { $isProductionBuild = $false; break } }
 if ($isProductionBuild) {
   Push-Location $RepoRoot
   try {
