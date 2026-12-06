@@ -294,7 +294,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/ai-cost', labelKey: 'aiCost', icon: Coins },
   // P3-9 模型定价看板(labelKey 复用 web nav.pricing 存量键,清孤儿键)
   { href: '/admin/model-pricing', labelKey: 'pricing', icon: BadgeDollarSign },
-  { href: '/admin/agents', labelKey: 'agentGovernance', icon: Gauge },
+  // 2026-12-06 去重复入口：原「Agent Token 治理」(agentGovernance) 指向 /admin/agents，
+  // 与上方「智能体市场」同址，且该页无 Token 治理功能 ⇒ 删除重复入口，避免同名不同用的两个菜单项。
   // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)
   { href: '/admin/org-governance', labelKey: 'orgGovernance', icon: Building2 },
   // [2026-10-17 收敛] monitoring-dashboard / backend-health 与 Grafana monitor_health
@@ -516,15 +517,16 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
   {
     groupKey: 'operation',
     icon: Settings,
+    // 操作日志与登录日志直接挂系统管理规范页；旧 /admin/operlog、/admin/login-logs 只作历史兜底。
     items: [
       {
-        href: '/admin/operlog',
+        href: '/admin/system/operation-logs',
         labelKey: 'dashboard',
         icon: Activity,
         dynamicLabel: '操作日志',
       },
       {
-        href: '/admin/login-logs',
+        href: '/admin/system/login-logs',
         labelKey: 'dashboard',
         icon: History,
         dynamicLabel: '登录信息',
@@ -585,7 +587,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '试卷审核',
       },
       {
-        href: '/admin/exam/questions',
+        href: '/admin/edu/exam/questions',
         labelKey: 'dashboard',
         icon: HelpCircle,
         dynamicLabel: '试题审核',
@@ -628,7 +630,12 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: Banknote,
         dynamicLabel: '提现管理',
       },
-      { href: '/admin/invoices', labelKey: 'dashboard', icon: Receipt, dynamicLabel: '发票管理' },
+      {
+        href: '/admin/invoices/titles',
+        labelKey: 'dashboard',
+        icon: Receipt,
+        dynamicLabel: '发票管理',
+      },
       { href: '/admin/tax', labelKey: 'dashboard', icon: FileText, dynamicLabel: '税务管理' },
     ],
   },
@@ -797,27 +804,27 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         icon: BookOpen,
         dynamicLabel: '课程章节',
       },
-      { href: '/admin/learn', labelKey: 'dashboard', icon: Network, dynamicLabel: '学习地图' },
+      { href: '/admin/edu/learn', labelKey: 'dashboard', icon: Network, dynamicLabel: '学习地图' },
       {
-        href: '/admin/certificate',
+        href: '/admin/edu/certificate',
         labelKey: 'dashboard',
         icon: Award,
         dynamicLabel: '证书管理',
       },
       {
-        href: '/admin/edu/answer',
+        href: '/admin/edu/answer/online',
         labelKey: 'dashboard',
         icon: FileText,
         dynamicLabel: '答卷管理',
       },
       {
-        href: '/admin/exam/categories',
+        href: '/admin/edu/exam/categories',
         labelKey: 'dashboard',
         icon: Tag,
         dynamicLabel: '考试分类',
       },
       {
-        href: '/admin/exam/records',
+        href: '/admin/edu/exam/records',
         labelKey: 'dashboard',
         icon: History,
         dynamicLabel: '考试记录',

@@ -43,7 +43,7 @@ import json
 import os
 import re
 import sys
-from dataclasses import dataclass, asdict
+from dataclasses import asdict, dataclass
 from typing import Any
 
 from app.core.capability_matrix import get_capability_matrix
@@ -77,7 +77,8 @@ def load_py_files(root: str) -> dict[str, list[str]]:
                 continue
             p = os.path.join(dirpath, fn)
             try:
-                out[p] = open(p, encoding="utf-8", errors="replace").read().splitlines()
+                with open(p, encoding="utf-8", errors="replace") as fh:
+                    out[p] = fh.read().splitlines()
             except OSError:
                 continue
     return out

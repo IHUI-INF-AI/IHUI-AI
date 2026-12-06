@@ -480,14 +480,18 @@ test('⑫c 记账行把 stopReason 带进台账(只留 exit 码就永远分不�
   const sliceOf = (p) => src.slice(Math.max(0, src.lastIndexOf('record({', p)), p + 900)
   // 文件里有多处带 mode 标记的 record ⇒ 必须挑"带 action: res.action 的那一处",
   // 否则切片会落到别的 record 上,把仍在的判据读成不在了(本锁第一版就是这么误红的)。
-  const at = marks.find((p) => sliceOf(p).includes('action: res.action'))
+  // 2026-12-06 修纸锁:12-04 的配额改动把这里写成三元式
+  // (`action: quota ? 'provider-limited' : res.action`),按字面量锁随即漂红。
+  // 按本测试自己写的纪律(按语义形状、不按某一行原文)改成认"action 由 res.action 派生"。
+  const ACT_RE = /action:\s*[^,\n]*\bres\.action\b/
+  const at = marks.find((p) => ACT_RE.test(sliceOf(p)))
   assert.ok(
     at !== undefined,
-    `派发结果那一处 record 必须还在(现读带 mode 标记的候选 ${marks.length} 处,无一含 action: res.action ⇒ 搬家了就要同步本锁)`,
+    `派发结果那一处 record 必须还在(现读带 mode 标记的候选 ${marks.length} 处,无一含由 res.action 派生的 action ⇒ 搬家了就要同步本锁)`,
   )
   const rec = sliceOf(at)
   assert.ok(
-    rec.includes('action: res.action'),
+    ACT_RE.test(rec),
     '切片必须落在"派发结果"那一处 record,而不是别的 record',
   )
   assert.ok(
@@ -752,7 +756,10 @@ test('⑮f 探针模板的裸 node 也换成当次运行时(服务身份 PATH �
   assert.equal(p.requireSmoke, true)
   assert.ok(p.smokeCommand.includes(process.execPath), `探针必须用本进程运行时,实得:${p.smokeCommand}`)
   assert.ok(!p.smokeCommand.startsWith('node '), '裸 node 不得留在探针首 token')
-  assert.equal(p.smokeTimeoutMs, 60000, '冷启动实测 32.5s，20s 会把能起来的执行体误拦；探针预算必须 ≥60s')
+  // 2026-12-06 修纸锁:探针预算后来从 60s 抬到 180s(冷启动实测更严),
+  // 原断言写成 `equal 60000` 就把"抬预算"这种改好方向的动作也判红。
+  // 本锁要守的是"≥60s"(低于这个值会误拦能起来的执行体),不是某个具体数字。
+  assert.ok(p.smokeTimeoutMs >= 60000, `探针预算必须 ≥60s,实得 ${p.smokeTimeoutMs}`)
   assert.equal(preflightOpts({}).smokeCommand, undefined, '没配探针 ⇒ 原样 undefined(交由 requireSmoke 判 undetermined)')
 })
 
@@ -1256,10 +1263,13 @@ test('Ⓚc 接线锁:真闸门真用了 {sessionModel},两处填充真传值(§0
   // 真配置必须过真形状锁(不只看 JSON 能解析)
   assert.ok(ae.loadGates(() => gatesRaw).sessionModel, '现盘闸门过不了形状锁')
   // 两个真填充点(派发 / --probe)都得把值交出去
-  const wired = (src.match(/sessionModel:\s*gates\.sessionModel/g) ?? []).length
+  // 2026-12-06 修纸锁:真派发那一处已改成 `sessionModel: modelOverride || gates.sessionModel`
+  // (备用模型那一档),按字面量只数得到 1 处。改成认"值里含 gates.sessionModel"的填充点。
+  const WIRE_RE = /sessionModel:\s*[^,\n]*gates\.sessionModel/g
+  const wired = (src.match(WIRE_RE) ?? []).length
   assert.ok(wired >= 2, `填充点只 ${wired} 处:--probe 或真派发有一处没接`)
   const mutant = 'fillTemplate(resolved, { promptFile, ticketLine, ticketKey })'
-  assert.equal(/sessionModel:\s*gates\.sessionModel/.test(mutant), false, '模式空断言')
+  assert.equal(/sessionModel:\s*[^,\n]*gates\.sessionModel/.test(mutant), false, '模式空断言')
 })
 
 // Ⓜ provider 判别码(2026-11-05 立)。量出来的失效形状:今日 6/6 枚 `session-failed` 的台账 `why`
@@ -1552,6 +1562,18 @@ test('ⓝ 本地零点到八点这段窗口,今天(本地)的派班必须计入�
   ]
   const hit = rows.filter((r) => ae.isDispatchedToday(r, NOW))
   assert.equal(hit.length, 2, `应恰好计 2 枚(同一本地日的两条),实得 ${hit.length}`)
+  // 2026-12-06:施工级故障(上游限流/凭据过期/并发上限/发起腿断)的班次打 budgetCharged:false,
+  // 不占当日票额 —— 否则一次上游抖动就吃掉 6 轮里的一轮,环当天自我饿死。无字段的旧行照旧占额。
+  const charged = [
+    { action: 'dispatched', ts: '2026-11-05T16:07:13.000Z', budgetCharged: true },
+    { action: 'dispatched', ts: '2026-11-05T16:08:13.000Z', budgetCharged: false },
+    { action: 'dispatched', ts: '2026-11-05T16:09:13.000Z' },
+  ]
+  assert.equal(
+    charged.filter((r) => ae.isDispatchedToday(r, NOW)).length,
+    2,
+    'budgetCharged:false 必须跳过;无该字段的旧行按占额算(不改历史读数)',
+  )
   // 摘掉本次修复即翻红:旧口径是 `String(ts).startsWith(todayKey())`,本地日键对 UTC 串恒不匹配
   const oldCount = rows.filter(
     (r) => r.action === 'dispatched' && String(r.ts ?? '').startsWith(ae.todayKey(NOW)),
@@ -1696,9 +1718,30 @@ test('Ⓛ 工序第 0 步:第 1 轮就要发出工具调用本身,且排在第 1
   assert.ok(iSec > 0, '工序段被摘掉了')
   assert.ok(i0 > iSec && i1 > i0, `三行次序错:iSec=${iSec} i0=${i0} i1=${i1}`)
   // 反向锁:这段必须落在派单正文里(数组拼接的模板串),不是写在某条注释里
+  // 2026-12-06 修纸锁:第 1 步的措辞后来补成 `1. 改已有文件:只读与本品直接相关的目标文件…`,
+  // 原模式要求"只读"紧跟"1. ",于是把一次措辞改良判成"正文被改写"。
+  // 本锁要守的是"第 1 步是模板串元素(反引号内)且含那句只读约束",不是逐字原文。
   assert.ok(
-    /`,\n\s*`1\. 只读与本品直接相关的目标文件/.test(src),
+    /`1\.[^`]*只读与本品直接相关的目标文件/.test(src),
     '第 1 步不再是模板串元素 ⇒ 派单正文可能已改写',
+  )
+})
+
+test('Ⓠ 会话单通道排队闸:派发前抢槽、起会话后必放、等不到归施工级故障(2026-12-06 立)', () => {
+  const src = readFileSync(new URL('../auto-evolve.mjs', import.meta.url), 'utf8')
+  const iAcq = src.indexOf('acquireSessionSlot({')
+  const iSpawn = src.indexOf("spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)]")
+  assert.ok(iAcq > 0, '抢槽调用被摘掉了 ⇒ 并发撞墙会重新出现')
+  assert.ok(iSpawn > iAcq, '抢槽必须排在起会话之前(事后抢等于没抢)')
+  const tail = src.slice(iSpawn, iSpawn + 1500)
+  assert.ok(
+    tail.includes('releaseSessionSlot(slot.handle)'),
+    '起会话之后必须放槽(异常/超时都要放,否则一次崩溃永久堵死整条通道)',
+  )
+  // 反向锁:等不到时必须归 transport —— 否则又变成"票的失败",好票照样被封。
+  assert.ok(
+    /slot\.ok[\s\S]{0,900}failureKind: 'transport'/.test(src),
+    '排队超时那支必须按施工级故障返回(不占票额、不算票连败)',
   )
 })
 
@@ -1928,3 +1971,46 @@ test('⓮ 被上限掐死的一班归 cancelled:killed / 到顶 SIGTERM / 早退
   )
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+test('Ⓡ 票类冷却:同类连续 N 轮无产出 ⇒ 停 H 小时;中间出一次成功就清零(2026-12-06 立)', async () => {
+  const ae = await import('../auto-evolve.mjs')
+  const WL = ['测试', 'i18n', '文档']
+  assert.equal(ae.classOfTicket('- [ ] O94 测试: 补断言', WL), '测试')
+  assert.equal(ae.classOfTicket('- [ ] 任意标题 **i18n** 说明', WL), 'i18n')
+  assert.equal(ae.classOfTicket('- [ ] 什么都没命中', WL), null)
+
+  const NOW = new Date('2026-12-06T12:00:00+08:00')
+  const rows = [
+    { action: 'session-no-progress', ts: '2026-12-05T10:00:00+08:00', ticketLine: '测试: 甲' },
+    { action: 'session-no-write', ts: '2026-12-06T09:00:00+08:00', ticketLine: '测试: 乙' },
+    { action: 'session-no-progress', ts: '2026-12-06T10:00:00+08:00', ticketLine: '测试: 丙' },
+  ]
+  const classOf = (t) => ae.classOfTicket(t, WL)
+  const cool = ae.classCoolingOf(rows, '测试', { limit: 3, cooldownHours: 24, now: NOW, classOf })
+  assert.equal(cool.cooling, true, '连续三轮没产出必须冷却:' + JSON.stringify(cool))
+  assert.equal(cool.streak, 3)
+  assert.equal(cool.until, '2026-12-07T02:00:00.000Z', '到期 = 末次 + 24h(UTC 口径)')
+
+  // 中间出现一次成功 ⇒ 连续被打断,不得继续冷却
+  const broken = [...rows, { action: 'session-ok', ts: '2026-12-06T11:00:00+08:00', ticketLine: '测试: 丁' }]
+  assert.equal(
+    ae.classCoolingOf(broken, '测试', { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+    '成功一次必须清零连续计数',
+  )
+  // 不足门限 ⇒ 不拦
+  assert.equal(
+    ae.classCoolingOf(rows.slice(0, 2), '测试', { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+  )
+  // 取不到类名 ⇒ 不拦(不拿"判不出"去饿死环)
+  assert.equal(
+    ae.classCoolingOf(rows, null, { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+  )
+  // 别的类不受牵连
+  assert.equal(
+    ae.classCoolingOf(rows, 'i18n', { limit: 3, cooldownHours: 24, now: NOW, classOf }).cooling,
+    false,
+  )
+})

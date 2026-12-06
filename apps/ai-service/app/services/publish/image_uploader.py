@@ -30,7 +30,6 @@
 from __future__ import annotations
 
 import asyncio
-import base64
 import ipaddress
 import re
 import socket

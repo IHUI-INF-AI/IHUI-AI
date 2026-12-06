@@ -203,11 +203,6 @@ const docSections = [
     description: 'API、SDK、Webhook',
     icon: Wrench,
     items: [
-      {
-        name: '开发者接入（API Key / Codex 一键配置）',
-        href: '/docs/manual/developer-access',
-        desc: '创建 Key + 一行命令配置 Codex，非技术客户也能用',
-      },
       { name: 'API 参考', href: '/docs/api', desc: 'REST API + OpenAPI 3.1' },
       { name: '团队协作', href: '/docs/team', desc: 'RBAC + SSO + 审计' },
     ],
@@ -230,7 +225,7 @@ export default function DocsIndexPage() {
               <Files className="h-5 w-5 text-primary" />
             </span>
             <div className="min-w-0">
-              <h1 className="text-heading font-semibold">文档中心</h1>
+              <h2 className="text-heading font-semibold">文档中心</h2>
               <p className="font-[weight:inherit] mt-1 text-body text-muted-foreground">
                 不下载也能看:Markdown、PDF、Word / Excel / PPTX 版式、旧版 .doc/.ppt 转换预览、CSV、图片、音视频、3D、压缩包统一预览;打开文档即可让 AI 读取正文、生成摘要、提取要点或继续问答,也能一键把文件带入主 AI 对话继续处理,原文件下载与全屏阅读随取随用。
               </p>
@@ -251,7 +246,8 @@ export default function DocsIndexPage() {
             </div>
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
-            {/* 2026-12-06 新增:文档中心一级「开发者接入」入口——非技术客户的 Codex 一键配置全过程 */}
+            {/* 2026-12-06 新增:文档中心一级「开发者接入」入口。
+               注:该手册页在并发合并中已补入 HEAD（216 行），旧判"死链"作废，保持原指向。 */}
             <Link
               href="/docs/manual/developer-access"
               className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90"
@@ -270,7 +266,7 @@ export default function DocsIndexPage() {
         </div>
       </section>
 
-      <div className="grid grid-cols-1 gap-6 min-[768px]:grid-cols-2">
+      <div className="grid grid-cols-1 items-start gap-6 min-[768px]:grid-cols-2">
         {docSections.map((section) => (
           <section key={section.title} className="rounded-lg border bg-card p-3">
             <div className="flex items-center gap-2">

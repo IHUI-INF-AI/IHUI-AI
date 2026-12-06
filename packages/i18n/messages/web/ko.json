@@ -5204,20 +5204,6 @@
       "title": "민감 단어",
       "total": "총 {total}건"
     },
-    "sensitiveWords": {
-      "colCategory": "카테고리",
-      "colLevel": "레벨",
-      "colStatus": "상태",
-      "colWord": "금지어",
-      "disabled": "비활성화",
-      "enabled": "활성화",
-      "levelBan": "작성 금지",
-      "levelBlock": "차단",
-      "levelReplace": "교체",
-      "loading": "로딩 중...",
-      "noData": "데이터 없음",
-      "title": "금지어관리"
-    },
     "shop": {
       "funds": {
         "accountCount": "계정 수",
@@ -21157,6 +21143,7 @@
     "learn": "학습",
     "lecturers": "강사",
     "mainNav": "메인 내비게이션",
+    "domainDetail": "기능 목록",
     "maximize": "최대화",
     "mcpProjects": "MCP 프로젝트",
     "member": "멤버",
@@ -21911,7 +21898,8 @@
       "wechat": "위챗결제",
       "wechatQrAlt": "WeChat Pay QR 코드",
       "wechatScanDesc": "아래의 QR 코드를 WeChat으로 스캔해 주세요. 결제 완료 후 자동으로 이동합니다.",
-      "wechatScanTitle": "WeChat 스캔 결제"
+      "wechatScanTitle": "WeChat 스캔 결제",
+      "balance": "잔액 결제"
     },
     "perMonth": "/월",
     "plans": {
@@ -30294,7 +30282,7 @@
     "metaOgTitle": "엔터프라이즈 지식 베이스 RAG — IHUI AI",
     "metaOgDescription": "30개 이상 데이터 소스 + 하이브리드 검색 + 인용 추적 + 권한 관리",
     "list": {
-      "title": "지식 베이스",
+      "title": "지식 베이스 관리",
       "subtitle": "지식 베이스 문서를 보고 검색하고 관리합니다",
       "allCategories": "전체 분류",
       "empty": "문서가 없습니다"

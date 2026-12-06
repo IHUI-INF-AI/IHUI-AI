@@ -46,6 +46,17 @@ export interface TurnTraceToolDetail {
   durationMs: number
   args: Record<string, unknown>
   error?: string
+  /** LangGraph 工具循环迭代号;0/缺省表示后端未带迭代号 */
+  iteration?: number
+}
+
+/** 一次回答内部按迭代号归组后的工具轨迹 */
+export interface TurnTraceIteration {
+  /** 迭代号;0 表示该组工具调用未带迭代号 */
+  iteration: number
+  tools: TurnTraceToolDetail[]
+  durationMs: number
+  failed: boolean
 }
 
 export interface TurnTraceRow {
@@ -132,9 +143,40 @@ function readToolDetails(calls: readonly unknown[] | undefined): TurnTraceToolDe
       durationMs: toNumber(call['durationMs'] ?? call['duration']),
       args,
       error: typeof call['error'] === 'string' ? call['error'] : undefined,
+      iteration: readIteration(call['iteration']),
     })
   }
   return details
+}
+
+/** 迭代号只认正数;0/负数/非数一律视为未标注,避免造出「第 0 轮」 */
+function readIteration(value: unknown): number | undefined {
+  if (typeof value !== 'number' || !Number.isFinite(value) || value <= 0) return undefined
+  return Math.floor(value)
+}
+
+/**
+ * 把一轮内的工具调用按迭代号归组。
+ *
+ * 后端 `BaseToolCall.iteration` 是 LangGraph tool loop 的真实轮次;历史数据可能缺这个字段,
+ * 缺失的调用统一归到 0 组并排在前面,不猜它属于哪一轮。组内保持原调用顺序。
+ */
+export function groupToolIterations(tools: readonly TurnTraceToolDetail[]): TurnTraceIteration[] {
+  const buckets = new Map<number, TurnTraceToolDetail[]>()
+  for (const tool of tools) {
+    const iteration = readIteration(tool.iteration) ?? 0
+    const bucket = buckets.get(iteration)
+    if (bucket) bucket.push(tool)
+    else buckets.set(iteration, [tool])
+  }
+  return Array.from(buckets.entries())
+    .sort(([a], [b]) => a - b)
+    .map(([iteration, list]) => ({
+      iteration,
+      tools: list,
+      durationMs: list.reduce((sum, tool) => sum + tool.durationMs, 0),
+      failed: list.some((tool) => tool.status === 'error'),
+    }))
 }
 
 function emptyRow(ordinal: number): TurnTraceRow {

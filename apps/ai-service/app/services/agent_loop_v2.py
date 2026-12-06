@@ -82,7 +82,6 @@ from ..core.agent_failure_vocabulary import (
 from ..core.agent_failure_vocabulary import (
     stall_stage_for_error_family as _stall_stage_for_error_family,
 )
-from ..core.env_flags import flag_enabled
 
 # 守门 247(2026-11-01 收口):fire-and-forget 后台任务唯一出口 —— 事件循环只握弱引用,
 # 裸 create_task 的返回值一丢,任务可能被 GC 静默回收且零报错。
@@ -94,6 +93,7 @@ from ..core.budget_reason import (
     normalize_budget_reason,
     scope_for_budget_reason,
 )
+from ..core.env_flags import flag_enabled
 
 # 429 重试 gap 收口(2026-11-16 立):_classify_error 的文本启发式把 429 归 http_4xx
 # → 误判 terminal。此处接线 classify_error_structured_first,让 ProviderError.status_code

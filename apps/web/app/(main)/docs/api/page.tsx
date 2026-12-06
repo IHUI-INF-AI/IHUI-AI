@@ -57,6 +57,7 @@ export const metadata: Metadata = {
 export default function ApiDocsPage() {
   return (
     <div className="px-4 space-y-4 py-4">
+      <h1 className="sr-only">API 参考</h1>
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: jsonLdHtml(apiJsonLd) }}

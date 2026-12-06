@@ -40,6 +40,7 @@ import {
 } from '@ihui/shared/ui/model-config-dialog-spec'
 import { TextField } from '@ihui/rn-app'
 import { Tappable } from '@ihui/ui-native'
+import { PERSONALITY_PRESETS } from '@ihui/shared/chat/personality-presets'
 
 const toUnit = (px: number) => px
 
@@ -48,17 +49,9 @@ const toUnit = (px: number) => px
 // 但 export 关键字原本就在,删 export 会改变公开 API 表面)。
 export type ModelType = ModelConfigType
 
-export interface ModelConfig {
-  temperature: number
-  maxTokens: number
-  topP: number
-  systemPrompt: string
-  streamEnabled: boolean
-  aspectRatio?: string
-  resolution?: string
-  frameCount?: number
-  timbre?: string
-}
+import type { ModelConfig } from '../lib/model-config'
+
+export type { ModelConfig } from '../lib/model-config'
 
 /** 模型配置弹窗变体 */
 export type ModelConfigDialogVariant = 'index'
@@ -81,6 +74,8 @@ export interface ModelConfigDialogProps {
   config: ModelConfig
   onChange: (config: ModelConfig) => void
   onClose: () => void
+  /** 把当前会话覆盖提升为全局默认（有会话级覆盖时由父组件传入） */
+  onPromoteToDefaults?: () => void
   /** 变体选择,默认 'index' */
   variant?: ModelConfigDialogVariant
 
@@ -430,6 +425,15 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
     keyboardType: 'numeric',
   })
   useUiTextField({
+    label: 'Top K',
+    value: config.topK === undefined ? '' : String(config.topK),
+    setValue: (v) => {
+      const n = Number(v)
+      update({ topK: v.trim() && Number.isFinite(n) ? n : undefined })
+    },
+    keyboardType: 'numeric',
+  })
+  useUiTextField({
     label: t('profile.cfgSysPromptPh'),
     value: config.systemPrompt,
     setValue: (v) => update({ systemPrompt: v }),
@@ -488,6 +492,47 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
         />
       </Row>
 
+      <Row label="Top K">
+        <View className="flex-row items-center">
+          <TextField
+            colorScheme={currentRnTheme()}
+            value={config.topK === undefined ? '' : String(config.topK)}
+            keyboardType="numeric"
+            onChangeText={(v) => {
+              const n = Number(v)
+              update({ topK: v.trim() && Number.isFinite(n) ? n : undefined })
+            }}
+            placeholder="1 - 1000"
+            className="mr-2 flex-1 rounded-md text-xs"
+            style={{
+              ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
+              backgroundColor: tokens.surface.muted,
+              color: tokens.text.primary,
+            }}
+          />
+          <Text className="text-xs" style={{ color: tokens.text.medium }}>
+            1 - 1000
+          </Text>
+        </View>
+      </Row>
+
+      <Row label={t('profile.cfgPersonality')}>
+        <View className="flex-row flex-wrap">
+          {PERSONALITY_PRESETS.map((preset) => {
+            const prompt = t(preset.promptKey)
+            const active = config.systemPrompt === prompt
+            return (
+              <Chip
+                key={preset.id}
+                label={t(preset.labelKey)}
+                active={active}
+                onPress={() => update({ systemPrompt: active ? '' : prompt })}
+              />
+            )
+          })}
+        </View>
+      </Row>
+
       <Row label="System Prompt">
         <TextField
           colorScheme={currentRnTheme()}
@@ -502,19 +547,6 @@ function ModelParamsBody(props: ModelParamsBodyProps) {
             minHeight: MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
           }}
         />
-      </Row>
-
-      <Row label="Stream">
-        <View className="flex-row items-center justify-between">
-          <Text className="text-xs" style={{ color: tokens.text.secondary }}>
-            {config.streamEnabled ? t('profile.cfgEnabledOn') : t('profile.cfgEnabledOff')}
-          </Text>
-          <Switch
-            value={config.streamEnabled}
-            onValueChange={(v) => update({ streamEnabled: v })}
-            trackColor={{ false: tokens.border.light, true: tokens.brand.DEFAULT }}
-          />
-        </View>
       </Row>
 
       {isImage ? (
@@ -617,6 +649,7 @@ function BasicModelConfigDialog({
   config,
   onChange,
   onClose,
+  onPromoteToDefaults,
   variables = [],
   systemVoices,
 }: ModelConfigDialogProps) {
@@ -670,6 +703,16 @@ function BasicModelConfigDialog({
           </ScrollView>
 
           <View className="flex-row gap-2 px-4 pb-4 pt-2">
+            {onPromoteToDefaults ? (
+              <Pressable
+                onPress={onPromoteToDefaults}
+                className="items-center justify-center rounded-md px-2 py-2.5 active:opacity-60"
+              >
+                <Text className="text-xs" style={{ color: tokens.text.secondary }}>
+                  {t('profile.cfgPromoteDefaults')}
+                </Text>
+              </Pressable>
+            ) : null}
             <Pressable
               onPress={onClose}
               className="flex-1 items-center rounded-md py-2.5 active:opacity-60"

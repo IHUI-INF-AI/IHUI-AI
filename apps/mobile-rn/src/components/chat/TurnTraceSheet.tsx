@@ -13,15 +13,16 @@
  */
 import { useEffect, useMemo, useState } from 'react'
 import { FlatList, Modal, StyleSheet, Text, View } from 'react-native'
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
 import {
   buildTurnTraceRows,
+  groupToolIterations,
   type TurnTraceMessageLike,
   type TurnTraceRow,
   type TurnTraceToolDetail,
 } from '@ihui/shared/chat/turn-trace'
 import { toolDisplayKey } from '@ihui/shared/chat'
-import { BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
+import { Activity, BarChart3, ChevronDown, ChevronRight, X } from 'lucide-react-native'
 import { Tappable } from '@ihui/ui-native'
 import type { TFunction } from '@ihui/types'
 import { tokens } from '../../theme/active-tokens'
@@ -64,9 +65,17 @@ export interface TurnTraceSheetProps {
   messages: readonly TurnTraceMessageLike[]
   t: TFunction
   onClose: () => void
+  /** 打开原始 SSE 流帧检查器(与 Web stream-inspector 同数据面) */
+  onOpenStreamInspector?: () => void
 }
 
-export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheetProps) {
+export function TurnTraceSheet({
+  visible,
+  messages,
+  t,
+  onClose,
+  onOpenStreamInspector,
+}: TurnTraceSheetProps) {
   const summary = useMemo(() => buildTurnTraceRows(messages), [messages])
   const [expanded, setExpanded] = useState<Set<number>>(new Set())
   // 有滚动列表的弹层:固定高度 + 上限配对,给 FlatList 确定测量边界。
@@ -94,14 +103,27 @@ export function TurnTraceSheet({ visible, messages, t, onClose }: TurnTraceSheet
               <Text style={styles.title}>{t('chat.traceTitle')}</Text>
               <Text style={styles.subtitle}>{t('chat.traceSubtitle')}</Text>
             </View>
-            <Tappable
-              hitSlop={8}
-              onPress={onClose}
-              accessibilityRole="button"
-              accessibilityLabel={t('common.close')}
-            >
-              <X size={rnType.title.size} color={tokens.text.medium} />
-            </Tappable>
+            <View style={styles.headerActions}>
+              {onOpenStreamInspector ? (
+                <Tappable
+                  style={styles.inspectorBtn}
+                  onPress={onOpenStreamInspector}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('chat.streamInspectorOpen')}
+                >
+                  <Activity size={rnType.caption.size} color={tokens.text.secondary} />
+                  <Text style={styles.inspectorText}>{t('chat.streamInspectorOpen')}</Text>
+                </Tappable>
+              ) : null}
+              <Tappable
+                hitSlop={8}
+                onPress={onClose}
+                accessibilityRole="button"
+                accessibilityLabel={t('common.close')}
+              >
+                <X size={rnType.title.size} color={tokens.text.medium} />
+              </Tappable>
+            </View>
           </View>
 
           <FlatList
@@ -165,6 +187,8 @@ function TurnRow({
   onToggle: () => void
 }) {
   const failed = row.status === 'error'
+  const iterations = groupToolIterations(row.tools)
+  const showIterations = iterations.length > 1 || (iterations[0]?.iteration ?? 0) > 0
   return (
     <View style={[styles.row, failed && styles.rowFailed]}>
       <Tappable
@@ -213,9 +237,36 @@ function TurnRow({
 
       {expanded ? (
         <View style={styles.details}>
-          {row.tools.map((tool) => (
-            <ToolDetail key={tool.id} tool={tool} t={t} />
-          ))}
+          {iterations.length > 1 ? (
+            <Text style={styles.detailNote}>
+              {t('chat.traceIterations', { n: iterations.length })}
+            </Text>
+          ) : null}
+          {showIterations
+            ? iterations.map((group) => (
+                <View key={`iteration-${group.iteration}`} style={styles.iteration}>
+                  <View style={styles.iterationHead}>
+                    <Text style={styles.iterationTitle}>
+                      {group.iteration > 0
+                        ? t('chat.traceIteration', { n: group.iteration })
+                        : t('chat.traceIterationUnknown')}
+                    </Text>
+                    <Text style={[styles.iterationMeta, group.failed && styles.rowStatusFailed]}>
+                      {[
+                        t('chat.traceTools', { n: group.tools.length }),
+                        group.durationMs > 0 ? formatDuration(group.durationMs) : null,
+                        group.failed ? t('chat.traceIterationFailed') : null,
+                      ]
+                        .filter(Boolean)
+                        .join(' · ')}
+                    </Text>
+                  </View>
+                  {group.tools.map((tool) => (
+                    <ToolDetail key={tool.id} tool={tool} t={t} />
+                  ))}
+                </View>
+              ))
+            : row.tools.map((tool) => <ToolDetail key={tool.id} tool={tool} t={t} />)}
           {row.toolCalls > row.tools.length ? (
             <Text style={styles.detailNote}>
               {t('chat.traceToolsMissing', { n: row.toolCalls - row.tools.length })}
@@ -305,7 +356,7 @@ const styles = StyleSheet.create({
     marginBottom: rnSpacing.xs,
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
@@ -328,8 +379,8 @@ const styles = StyleSheet.create({
   sheet: {
     maxHeight: undefined,
     backgroundColor: tokens.surface.card,
-    borderTopLeftRadius: rnRadius.xl,
-    borderTopRightRadius: rnRadius.xl,
+    borderTopLeftRadius: rnRadiusFor.panel,
+    borderTopRightRadius: rnRadiusFor.panel,
     paddingHorizontal: rnSpacing.md,
     paddingTop: rnSpacing.md,
     paddingBottom: rnSpacing.lg,
@@ -345,6 +396,24 @@ const styles = StyleSheet.create({
   headerText: {
     flex: 1,
     gap: rnSpacing.xs,
+  },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.sm,
+  },
+  inspectorBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
+    paddingVertical: rnSpacing.xs,
+    borderRadius: rnRadiusFor.control,
+    backgroundColor: tokens.surface.muted,
+  },
+  inspectorText: {
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
   },
   title: {
     fontSize: rnType.title.size,
@@ -365,7 +434,7 @@ const styles = StyleSheet.create({
     flex: 1,
     alignItems: 'center',
     paddingVertical: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
   },
   totalValue: {
@@ -388,7 +457,7 @@ const styles = StyleSheet.create({
     paddingVertical: rnSpacing.sm,
     paddingHorizontal: rnSpacing.sm,
     marginBottom: rnSpacing.xs,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.muted,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
@@ -426,7 +495,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   },
   rowSub: {
-    marginTop: 2,
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
@@ -443,6 +512,29 @@ const styles = StyleSheet.create({
     paddingTop: rnSpacing.sm,
     gap: rnSpacing.xs,
   },
+  iteration: {
+    gap: rnSpacing.xs,
+    paddingLeft: rnSpacing.sm,
+    borderLeftWidth: 2,
+    borderLeftColor: tokens.border.light,
+  },
+  iterationHead: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: rnSpacing.xs,
+  },
+  iterationTitle: {
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.medium,
+    color: tokens.text.primary,
+  },
+  iterationMeta: {
+    flexShrink: 1,
+    textAlign: 'right',
+    fontSize: rnType.caption.size,
+    color: tokens.text.secondary,
+  },
   detailNote: {
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
@@ -455,7 +547,7 @@ const styles = StyleSheet.create({
   responseBlock: {
     marginTop: rnSpacing.xs,
     padding: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     gap: rnSpacing.xs,
   },
@@ -466,7 +558,7 @@ const styles = StyleSheet.create({
   },
   tool: {
     padding: rnSpacing.sm,
-    borderRadius: rnRadius.md,
+    borderRadius: rnRadiusFor.control,
     backgroundColor: tokens.surface.card,
     borderWidth: StyleSheet.hairlineWidth,
     borderColor: tokens.border.light,
@@ -491,12 +583,12 @@ const styles = StyleSheet.create({
     color: tokens.success.deepText,
   },
   toolMeta: {
-    marginTop: 2,
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     color: tokens.text.secondary,
   },
   toolError: {
-    marginTop: 2,
+    marginTop: rnSpacing['2xs'],
     fontSize: rnType.caption.size,
     color: tokens.danger.deepText,
   },

@@ -206,7 +206,6 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/admin/security/ip-reputation', spec: { ns: 'admin', key: 'ipReputation.title' } },
   { href: '/admin/security/threat-dashboard', spec: { ns: 'admin', key: 'threatDashboard.title' } },
   { href: '/admin/sensitive-word', spec: { ns: 'admin', key: 'sensitiveWord.title' } },
-  { href: '/admin/sensitive-words', spec: { ns: 'admin', key: 'sensitiveWords.title' } },
   { href: '/admin/signin-rule', spec: { ns: 'admin', key: 'signinRule.title' } },
   { href: '/admin/video-logs', spec: { ns: 'admin', key: 'videoLogs.title' } },
   // 其他独立页面

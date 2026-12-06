@@ -9,7 +9,7 @@ import * as React from 'react'
 import { Search } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
-import { DOMAIN_HUB_GROUPS, flattenNavItems, NAV_GROUPS } from '@/components/sidebar/nav-data'
+import { DOMAIN_HUB_GROUPS, NAV_GROUPS } from '@/components/sidebar/nav-data'
 import { useNavVisibilityFilter } from '@/components/sidebar/use-nav-visibility'
 import type { NavItem } from '@/components/sidebar/types'
 
@@ -29,10 +29,15 @@ export default function AllFeaturesPage() {
     // 域收敛后 NAV_GROUPS 顶层只剩 13 枚域入口,真正的 175 个页面在各域清单里
     // (DOMAIN_HUB_GROUPS)。只列前者,「全部功能」就退化成"域入口目录" ——
     // 用户还得再点一层。这里把两份都展开,并按 href 全局去重(先到先得:
-    // 域入口那一份优先,明细里同 href 不再重复出现)。
+    // 顶层入口优先,子项里同 href 不再重复出现)。
     const seen = new Set<string>()
     const source: { label: string; items: NavItem[]; suffixKey?: string }[] = [
-      ...NAV_GROUPS.map((g) => ({ label: g.label, items: g.items })),
+      // 纯域入口组(如「人事部」只有一枚 /domains/hr)不在这里再列一遍:
+      // 下面 DOMAIN_HUB_GROUPS 会以「域 · 功能明细」列出该域全部页面。
+      // 只跳过 href=/domains/* 的单入口组,财务部这类真实功能组照常保留。
+      ...NAV_GROUPS.filter(
+        (g) => !(g.items.length === 1 && g.items[0]?.href.startsWith('/domains/')),
+      ).map((g) => ({ label: g.label, items: g.items })),
       ...DOMAIN_HUB_GROUPS.map((g) => ({
         label: g.labelKey,
         items: g.items,
@@ -41,12 +46,25 @@ export default function AllFeaturesPage() {
     ]
     const out: { label: string; items: NavItem[]; suffixKey?: string }[] = []
     for (const g of source) {
-      const items = filterNav(g.items).filter((i) => {
-        if (seen.has(i.href)) return false
-        seen.add(i.href)
-        return true
+      // 先收顶层项,保证父项一定优先于它自己的子项出现。
+      const topLevel: NavItem[] = []
+      for (const item of filterNav(g.items)) {
+        if (seen.has(item.href)) continue
+        seen.add(item.href)
+        topLevel.push(item)
+      }
+      if (topLevel.length === 0) continue
+      // 再收子项:同 href(父项自己)、跨父项、跨分组一律只留第一份。
+      const items = topLevel.map((item) => {
+        if (!item.children?.length) return item
+        const children = item.children.filter((child) => {
+          if (seen.has(child.href)) return false
+          seen.add(child.href)
+          return true
+        })
+        return { ...item, children: children.length > 0 ? children : undefined }
       })
-      if (items.length > 0) out.push(g.suffixKey ? { ...g, items } : { label: g.label, items })
+      out.push(g.suffixKey ? { ...g, items } : { label: g.label, items })
     }
     return out
   }, [filterNav])
@@ -66,7 +84,11 @@ export default function AllFeaturesPage() {
   }, [groups, query, t])
 
   const total = React.useMemo(
-    () => groups.reduce((n, g) => n + flattenNavItems(g.items).length, 0),
+    () =>
+      groups.reduce(
+        (n, g) => n + g.items.reduce((m, item) => m + 1 + (item.children?.length ?? 0), 0),
+        0,
+      ),
     [groups],
   )
 
@@ -75,7 +97,7 @@ export default function AllFeaturesPage() {
       <header className="mb-5">
         <h1 className="text-display font-semibold tracking-tight">全部功能</h1>
         <p className="font-[weight:inherit] text-muted-foreground mt-1 text-body">
-          共 {total} 个入口。常用的五个在侧栏,其余按分类放这;搜不到就直接回开始页说一句话。
+          共 {total} 个入口。常用入口在侧栏,其余按分类放这;搜不到就直接回开始页说一句话。
         </p>
         <div className="relative mt-4 max-w-md">
           <Search className="text-muted-foreground pointer-events-none absolute top-2.5 left-3 h-4 w-4" />
@@ -94,8 +116,8 @@ export default function AllFeaturesPage() {
         </p>
       ) : (
         <div className="space-y-8">
-          {filtered.map((group) => (
-            <section key={group.label}>
+          {filtered.map((group, idx) => (
+            <section key={`${group.label}-${idx}`}>
               <h2 className="text-muted-foreground mb-3 text-label font-medium tracking-wide uppercase">
                 {t(group.label)}
                 {group.suffixKey ? ` · ${t(group.suffixKey)}` : ''}

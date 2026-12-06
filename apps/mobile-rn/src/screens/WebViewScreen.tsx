@@ -102,6 +102,7 @@ export function WebViewScreen() {
   const webViewRef = useRef<WebViewHandle | null>(null)
   const navHistoryRef = useRef<string[]>([url])
   const hasLoadedRef = useRef(false)
+  const paymentCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const dark = resolvedTheme === 'dark'
 
   /** 签发前的信任闸 + 每次重试都重新换码(不得重放已过期的一次性会话码) */
@@ -158,6 +159,27 @@ export function WebViewScreen() {
   }, [navigation])
 
   /**
+   * 支付完成回 App：H5 已在结果页显示成功，WebView 再停留只会让用户手动退出。
+   * 延迟 900ms 让成功态先可见，再关原生 WebView；回屏后 Wallet/Vip 的
+   * useRefreshOnFocus 会重取余额与会员态。卸载时清定时器，防退到后台才弹栈。
+   */
+  const closeAfterPayment = useCallback(() => {
+    if (paymentCloseTimerRef.current) clearTimeout(paymentCloseTimerRef.current)
+    paymentCloseTimerRef.current = setTimeout(() => {
+      paymentCloseTimerRef.current = null
+      if (navigation.canGoBack()) navigation.goBack()
+      else navigation.navigate('Main', undefined as never)
+    }, 900)
+  }, [navigation])
+
+  useEffect(
+    () => () => {
+      if (paymentCloseTimerRef.current) clearTimeout(paymentCloseTimerRef.current)
+    },
+    [],
+  )
+
+  /**
    * H5 结果回传统一入口（2026-12-05）：只认 shared 的 `webview-bridge` 信封。
    * 旧 SSO deep-link 链路不变；本桥是增量。未识别/不合规消息一律丢弃（fail-closed），
    * 不把 H5 传来的任意字符串当导航指令。
@@ -172,9 +194,13 @@ export function WebViewScreen() {
       }
       if (parsed.type === 'auth' && parsed.action === 'refresh') {
         void ensureFreshToken()
+        return
+      }
+      if (parsed.type === 'payment' && parsed.action === 'paid') {
+        closeAfterPayment()
       }
     },
-    [handleBack],
+    [closeAfterPayment, handleBack],
   )
 
   useEffect(() => {

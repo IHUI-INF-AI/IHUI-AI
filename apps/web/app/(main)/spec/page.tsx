@@ -139,12 +139,18 @@ export default function SpecListPage() {
               {SPEC_BUILTIN_TEMPLATES.map((tpl) => (
                 <Link
                   key={tpl.id}
-                  href="/spec/templates"
+                  href={`/spec/generate?template=${tpl.id}`}
                   className="block rounded-md px-2 py-1.5 text-body text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
                 >
                   {tpl.name}
                 </Link>
               ))}
+              <Link
+                href="/spec/templates"
+                className="mt-1 block rounded-md px-2 py-1.5 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              >
+                查看全部模板
+              </Link>
             </CardContent>
           </Card>
         </div>

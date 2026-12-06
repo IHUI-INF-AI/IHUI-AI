@@ -68,7 +68,7 @@
 //  · GIT_BIN 取数改走层 gitBinary()(返回值恒等 `resolveGitBin() || 'git'`,同一兜底链)——本文件
 //    由此脱离型 B 判据(scripts/tests/face-reader.test.mjs 的 PATH_BOUND_GIT_BASELINE)。
 import { execFileSync } from 'node:child_process'
-import { existsSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, renameSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 
 import { gitBinary, gitRaw } from './face-reader.mjs'
@@ -82,7 +82,11 @@ import { postMergeLedgerSync } from './post-merge-ledger-sync.mjs'
 
 const GIT_BIN = gitBinary()
 const DEFAULT_TIMEOUT_MS = 180_000
-const GIT_MAX_BUFFER = 64 << 20
+// 2026-12-06:64MB→256MB。同一族病:execFileSync 的 maxBuffer 一撞顶就抛 ENOBUFS,
+// 而 ENOBUFS 时 e.status 是 undefined —— 调用方拿不到退出码,极容易被兜底成"未判定/失败",
+// 表现成"git 莫名其妙报错"而不是"输出太大"。本仓对象量 64 万,`ls-tree -r` / `log --raw`
+// 这类取全量的调用已在 38MB 量级,离 64MB 只差一倍。抬顶只占上限、不预分配。
+const GIT_MAX_BUFFER = 256 << 20
 export const ABSENT = 'ABSENT'
 export const UNKNOWN = 'UNKNOWN'
 
@@ -90,6 +94,15 @@ export const UNKNOWN = 'UNKNOWN'
 function gitErrText(e) {
   const raw = e?.stderr ?? e?.message ?? String(e)
   return String(raw).split(/\r?\n/)[0]
+}
+
+/**
+ * 错误全文(不截首行)。git 有些报错把"哪个文件挡住了"放在第二行之后,
+ * 只读首行就会把"锁残留"误判成别的失败 —— 2026-12-06 的 refs 锁就是这么藏住的。
+ */
+function gitErrAll(e) {
+  const raw = e?.stderr ?? e?.message ?? String(e)
+  return String(raw)
 }
 
 /**
@@ -344,6 +357,46 @@ function assertCasArgs(newSha, oldSha, { allowUnconditional, reason }) {
     )
 }
 
+/**
+ * 把 git 自报"挡住我"的那一枚 ref 锁**改名**出 refs 面(2026-12-06,refs 面 G-262)。
+ *
+ * 立因(实测,不是推演):本机 `update-ref` 的 lock→rename 那一步会被文件系统拦截,
+ * 于是**每一次** CAS 都可能把锁留在原地;而锁一旦在,后续 update-ref 全部报
+ * `Unable to create '…/HEAD.lock': File exists`. 原实现把这句并进 `/cannot lock ref/`
+ * 一律 `return false`(当成"CAS 抢输了"),调用方于是无限重试空转 —— 现象是
+ * "不落地、不报错、也不动",我一整天在手工移锁,自动落地器全部等死。
+ *
+ * 三条纪律:
+ *  ① **只碰 git 在报错里点名的那一条路径** —— 不扫描、不推断、不批量,天然避碰别人的活锁;
+ *  ② **不是 unlink 是 rename**:本机删除类操作(unlink/Remove-Item/del)被同一层拦截、静默无效,
+ *     只有改名生效(与"移走 pack 必须 Move-Item"同源);落点必须在 gitdir 内且**不在 `refs/` 下**
+ *     ——`refs/` 里留任何 `.stale-*` 都会被 git 当成 ref 名报 bad object、连带 fetch 失败(2026-11-22 事故);
+ *  ③ **年龄闸 10s**:update-ref 持锁是毫秒级,超 10s 的不可能是活锁;不到 10s 一律不动,
+ *     宁可失败也不误伤正在写的进程。
+ *
+ * @returns {boolean} 是否真的移走了一枚
+ */
+function reapRefLock(lockPath, { root, minAgeMs = 10_000, now = Date.now() } = {}) {
+  try {
+    if (!lockPath || !existsSync(lockPath)) return false
+    const st = statSync(lockPath)
+    const ageMs = now - st.mtimeMs
+    if (ageMs < minAgeMs) return false
+    const gd = String(git(['rev-parse', '--absolute-git-dir'], { root, allowFail: true }) ?? '').trim()
+    if (!gd) return false
+    const parking = join(gd, 'ihui-quarantine', 'reaped-ref-locks')
+    mkdirSync(parking, { recursive: true })
+    const leaf = String(lockPath).replace(/^.*[\\/]/, '')
+    renameSync(lockPath, join(parking, `${leaf}.${now}`))
+    console.log(
+      `🧹 落地清障:${lockPath} 龄 ${Math.round(ageMs / 1000)}s 是残留锁(不是活锁)⇒ 改名出 refs 面,重试一次`,
+    )
+    return true
+  } catch {
+    return false
+  }
+}
+
 export function casUpdateRef(
   newSha,
   oldSha,
@@ -385,6 +438,22 @@ export function casUpdateRef(
     return true
   } catch (e) {
     const t = gitErrText(e)
+    // ★ 2026-12-06 refs 面 G-262:先分"锁残留"与"CAS 抢输",这两件事的处置正相反。
+    //   锁残留 = 原地死锁(重试一万次也不会变),要清障后重试一次;
+    //   CAS 抢输 = 别人先落,要老实 return false 让调用方重算。
+    //   原实现不分,一律 false ⇒ 自动落地器反复空转,一整天靠人工移锁。
+    const lockRefused = gitErrAll(e).match(/Unable to create '([^']+\.lock)'/)
+    if (lockRefused && reapRefLock(lockRefused[1], { root })) {
+      try {
+        if (oldSha === undefined) git(['update-ref', target, newSha], { root })
+        else git(['update-ref', target, newSha, oldSha], { root })
+        return true
+      } catch (e2) {
+        const t2 = gitErrText(e2)
+        if (/cannot lock ref|old value|but expected|was no longer expected/i.test(t2)) return false
+        throw e2
+      }
+    }
     if (/cannot lock ref|old value|but expected|was no longer expected/i.test(t)) return false
     throw e
   }

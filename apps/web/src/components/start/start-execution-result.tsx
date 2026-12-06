@@ -987,7 +987,8 @@ export function StartExecutionResult({
           <Link href="/account-pool">去账号池</Link>
         </Button>
         <Button size="sm" variant="ghost" asChild>
-          <Link href="/publish/acceptance">看发布验收矩阵</Link>
+          {/* 2026-12-06 修死链：/publish/acceptance 无对应路由（线上 404），指向真实存在的发布记录页 */}
+          <Link href="/publish/history">看发布记录</Link>
         </Button>
       </div>
     </div>

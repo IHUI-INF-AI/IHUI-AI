@@ -105,11 +105,16 @@ export default function WebviewIndex() {
   // XUI-044:600ms 后的 reLaunch 定时器必须可取消 —— 用户登录成功后立刻返回/切页时,
   // 旧实现仍会把页面栈强行重置回首页。
   const reLaunchTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const paymentCloseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   useEffect(
     () => () => {
       if (reLaunchTimerRef.current) {
         clearTimeout(reLaunchTimerRef.current)
         reLaunchTimerRef.current = null
+      }
+      if (paymentCloseTimerRef.current) {
+        clearTimeout(paymentCloseTimerRef.current)
+        paymentCloseTimerRef.current = null
       }
     },
     [],
@@ -122,7 +127,23 @@ export default function WebviewIndex() {
     // 未命中再落回旧 SSO 裸码解析（增量，不破坏既有微信登录回跳）。
     const bridgeEvent = parseWebviewBridgeEvent(detail?.data)
     if (bridgeEvent) {
-      if (bridgeEvent.type === 'nav' && bridgeEvent.action === 'back') navigateBack()
+      if (bridgeEvent.type === 'nav' && bridgeEvent.action === 'back') {
+        navigateBack()
+        return
+      }
+      // 支付完成：H5 结果页已显示成功，给 900ms 让用户看见终态后回小程序；
+      // 回屏后钱包/会员页重取余额与会员态。定时器可取消，避免退出后弹栈。
+      if (bridgeEvent.type === 'payment' && bridgeEvent.action === 'paid') {
+        onToast(t('pay.result.paid'), { kind: 'success' })
+        if (paymentCloseTimerRef.current) clearTimeout(paymentCloseTimerRef.current)
+        paymentCloseTimerRef.current = setTimeout(() => {
+          paymentCloseTimerRef.current = null
+          navigateBack({
+            delta: 1,
+            fail: () => reLaunch({ url: '/pages/index/index' }),
+          })
+        }, 900)
+      }
       return
     }
     // 2026-10-31 第 24 批:必须存在本次登录发起时记下的 state,才认 web-view 回传的码。

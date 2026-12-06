@@ -23,12 +23,10 @@ import {
 export default function DocsLayout({ children }: { children: React.ReactNode }) {
   const t = useTranslations('docs')
   const pathname = usePathname()
-  // 正文**没有**主题 hero H1 的 docs 路由:这些页继续把容器标题当作唯一 H1(保持原状,
-  // 不制造「整页无 H1」的新缺陷)。其余页各自带 hero <h1>(= 该页主题),容器标题降级为
-  // 非标题元素 ⇒ 每页只有一个 H1(a11y + SEO,2026-11-03 立;视觉零变化)。
-  const shellTitledPaths = ['/docs', '/docs/mcp', '/docs/api', '/docs/agent']
+  // 2026-12-06:mcp/api/agent 三页已补各自的 sr-only 主题 H1,
+  // 文档模块内所有页面都由正文持有唯一 H1;容器标题统一降级为 <p>(视觉不变)。
   const cleanPath = pathname.replace(/\/+$/, '')
-  const shellOwnsHeading = shellTitledPaths.some((p) => cleanPath === p || cleanPath.endsWith(p))
+  const isDocsIndex = cleanPath === '/docs'
   const navGroups: CategoryNavGroup[] = [
     {
       label: t('navDocs'),
@@ -62,8 +60,9 @@ export default function DocsLayout({ children }: { children: React.ReactNode }) 
       title={t('shellTitle')}
       description={t('shellSubtitle')}
       icon={BookOpen}
-      navGroups={navGroups}
-      contentOwnsH1={!shellOwnsHeading}
+      navGroups={isDocsIndex ? [] : navGroups}
+      hideHead={isDocsIndex}
+      contentOwnsH1
     >
       {children}
     </CategoryShell>

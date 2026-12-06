@@ -190,7 +190,7 @@ export function NewsletterContent(): React.JSX.Element {
                   <Checkbox checked={agreed} onCheckedChange={(v) => setAgreed(v === true)} />
                   <span>
                     {t('form.privacyPrefix')}{' '}
-                    <Link href="/privacy" className="text-primary hover:underline">
+                    <Link href="/agreement/privacy-policy" className="text-primary hover:underline">
                       {t('form.privacyLink')}
                     </Link>
                   </span>

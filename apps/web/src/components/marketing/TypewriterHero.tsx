@@ -160,7 +160,8 @@ export function TypewriterHeroSection() {
           <GraduationCap className="mr-1.5 h-4 w-4" />
           {t('typewriter.ctaSecondary')}
         </Button>
-        {/* 2026-12-06 新增:首页直挂「开发者接入」——Codex 一键配置入口(非技术客户最容易卡的一步) */}
+        {/* 2026-12-06 新增:首页直挂「开发者接入」。
+           注:目标手册页在并发合并中已补入 HEAD，旧判"死链"作废，恢复原指向。 */}
         <Button
           size="lg"
           variant="outline"

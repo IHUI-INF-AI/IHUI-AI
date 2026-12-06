@@ -21,6 +21,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from dataclasses import dataclass, field
 from typing import Any
 
@@ -198,7 +199,7 @@ def _select_within_budget(
 
 
 def assemble_perception_context(
-    items: list[PerceptionItem | None],
+    items: Sequence[PerceptionItem | None],
     *,
     max_chars: int = 4000,
     max_images: int = 4,

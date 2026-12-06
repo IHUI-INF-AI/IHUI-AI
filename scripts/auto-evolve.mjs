@@ -61,6 +61,9 @@ import { runCodeEval, compareCodeEval } from './private-code-eval.mjs'
 import { runLayeredRulerSync, writeRulerDownweight, isRulerDownweighted } from './autonomy-layered-ruler.mjs'
 // 票键唯一实现(§0.6 单一真相源):本器不再自持一份,改从 lib 收口处取,转出保持既有导出面不变。
 import { ticketKeyOf } from './lib/ticket-key.mjs'
+// 会话单通道排队闸(2026-12-06 立):上游并发会话上限是**全账号**口径,本机同时开两个会话
+// 只会互相撞墙(TM.00001041),撞出来的那班会被冤记成票的失败。闸门与判活口径住 lib。
+import { acquireSessionSlot, releaseSessionSlot } from './lib/session-slot.mjs'
 // 自我面核验复用门 299 的清单解析器(§0.6:锚点表与"锚点怎么算命中"只有一份实现)
 import { __test__ as INV_SELF } from './check-autonomy-invariants.mjs'
 const invParse = INV_SELF.parseInvariants
@@ -404,6 +407,74 @@ export function matchWhitelist(rowText, patterns, explicitClasses = null) {
       ? explicitClasses.join(' ').toLowerCase()
       : (m ? m[1] : String(rowText).slice(0, 60)).toLowerCase()
   return patterns.some((p) => hay.includes(String(p).toLowerCase()))
+}
+
+/**
+ * 票面 → 命中的**第一个**白名单类(与 matchWhitelist 完全同一份取词口径)。
+ * 白名单只答"能不能派",类级冷却要答"这一类最近有没有产出",所以必须取到类名而不是布尔。
+ */
+export function classOfTicket(rowText, patterns, explicitClasses = null) {
+  const m = explicitClasses === null ? /\*\*([^*]+)\*\*/.exec(String(rowText)) : null
+  const hay =
+    explicitClasses !== null
+      ? explicitClasses.join(' ').toLowerCase()
+      : (m ? m[1] : String(rowText).slice(0, 60)).toLowerCase()
+  const hit = patterns.find((p) => hay.includes(String(p).toLowerCase()))
+  return hit ? String(hit) : null
+}
+
+/**
+ * 票类级冷却(2026-12-06 立)。
+ *
+ * 立因(近 30 天台账现读):i18n 派 50 次 0 成功(36 次 no_progress)、索引 43 次 0 成功、
+ * readme 15 次全败、检索 14 次全败 —— 唯一有产出的是"测试"类(20%)。日预算只有 6 轮,
+ * 这些类每天都在把额度吃光而不产出。机制层先止血:**同一类连续 N 轮没有一次 session-ok**,
+ * 该类冷却 H 小时,不占当日票额;票行仍在,冷却到期自动回到派单面。
+ *
+ * 判据口径(§0.3):只认"连续"——中间出现一次 session-ok 就清零;行序取不到时间的一律不参与,
+ * 取不到类名的不拦(不拿"判不出"去饿死环)。
+ */
+export function classCoolingOf(
+  rows,
+  klass,
+  { limit = 3, cooldownHours = 24, now = new Date(), classOf } = {},
+) {
+  const blank = { cooling: false, streak: 0, until: null, lastAction: null, why: '' }
+  if (!klass) return { ...blank, why: '无类名(未命中白名单)⇒ 不拦' }
+  if (typeof classOf !== 'function') return { ...blank, why: 'classOf 缺失 ⇒ 未判定,不拦' }
+  const mine = (Array.isArray(rows) ? rows : [])
+    .filter(
+      (r) =>
+        r &&
+        String(r.action ?? '').startsWith('session') &&
+        r.ticketLine &&
+        classOf(String(r.ticketLine)) === klass,
+    )
+    .sort((a, b) => {
+      const ta = Date.parse(a.ts)
+      const tb = Date.parse(b.ts)
+      return (Number.isFinite(ta) ? ta : 0) - (Number.isFinite(tb) ? tb : 0)
+    })
+  if (!mine.length) return { ...blank, why: '该类无历史会话 ⇒ 不拦' }
+  let streak = 0
+  for (let i = mine.length - 1; i >= 0; i--) {
+    if (String(mine[i].action) === 'session-ok') break
+    streak++
+  }
+  const last = mine[mine.length - 1]
+  const lastTs = Date.parse(last.ts)
+  if (!Number.isFinite(lastTs)) return { ...blank, streak, why: '末次时刻不可解析 ⇒ 不拦' }
+  const untilMs = lastTs + Number(cooldownHours) * 3600_000
+  const cooling = streak >= Number(limit) && now.getTime() < untilMs
+  return {
+    cooling,
+    streak,
+    until: cooling ? new Date(untilMs).toISOString() : null,
+    lastAction: String(last.action),
+    why: cooling
+      ? `连续 ${streak} 轮无产出(末次 ${last.action})`
+      : `连续 ${streak} 轮 < 门限 ${limit} 或已到期`,
+  }
 }
 
 /**
@@ -981,6 +1052,9 @@ export function isDispatchedToday(entry, now = new Date()) {
   return (
     !!entry &&
     entry.action === 'dispatched' &&
+    // 2026-12-06:施工级故障(上游限流/凭据过期/并发上限/发起腿断)打 budgetCharged:false,
+    // 不占当日票额。旧行没有这个字段 ⇒ 一律按"占额"算(向后兼容,不改历史读数)。
+    entry.budgetCharged !== false &&
     localDayOf(entry.ts) !== null &&
     localDayOf(entry.ts) === todayKey(now)
   )
@@ -2133,17 +2207,51 @@ function dispatchSession(gates, ticket, dryRun, modelOverride = '') {
   })
   const rt = normalizeSessionRuntime(filled)
   const cmd = rt.cmd
+  // 2026-12-06:单通道排队闸 —— 抢不到就排队,等到上限仍轮不上就按施工级故障返回
+  // (failureKind=transport:不占票额、不算票连败),下一轮再来,绝不硬挤成 400。
+  const slot = acquireSessionSlot({
+    root: ROOT,
+    owner: `auto-evolve:${key}`,
+    maxWaitMs: Number(gates.sessionSlotWaitMs ?? 15 * 60_000),
+    staleMs: (Number(gates.maxSessionMinutes) + 10) * 60_000,
+  })
+  if (!slot.ok) {
+    return {
+      action: 'runner-unavailable',
+      failureKind: 'transport',
+      exitCode: null,
+      durationMs: 0,
+      why: `会话排队超时:${slot.why};持有者=${slot.holder?.owner ?? '未知'}`,
+      tokens: null,
+      tokensMeasured: false,
+      costUsd: null,
+      transcript: null,
+      stopReason: 'slot-timeout',
+      providerError: null,
+      writeOk: null,
+      writeTried: null,
+      wrotePaths: null,
+      runtimeNormalized: rt.replaced,
+      runtimeWhy: rt.why,
+    }
+  }
   const t0 = Date.now()
   // windowsVerbatimArguments 必带(同 probe:node 对 cmd.exe 的默认引用改写会毁模板内引号)
-  const r = spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
-    stdio: ['ignore', 'pipe', 'pipe'],
-    cwd: ROOT,
-    windowsHide: true,
-    windowsVerbatimArguments: true,
-    timeout: gates.maxSessionMinutes * 60_000,
-    env: { ...process.env, IHUI_SKIP_WORKSPACE_DIFF: '1' },
-    encoding: 'utf8',
-  })
+  let r
+  try {
+    r = spawnSync('cmd.exe', ['/d', '/s', '/c', wrapCommandForCmdExe(cmd)], {
+      stdio: ['ignore', 'pipe', 'pipe'],
+      cwd: ROOT,
+      windowsHide: true,
+      windowsVerbatimArguments: true,
+      timeout: gates.maxSessionMinutes * 60_000,
+      env: { ...process.env, IHUI_SKIP_WORKSPACE_DIFF: '1' },
+      encoding: 'utf8',
+    })
+  } finally {
+    // 成功、失败、超时、抛错都必须把槽位放掉 —— 否则一次异常就永久堵死整条会话通道。
+    releaseSessionSlot(slot.handle)
+  }
   try {
     unlinkSync(promptFile)
   } catch {
@@ -2762,9 +2870,11 @@ export function landTicketArtifacts({
     }
   }
   let r
+  // 最终落地的路径集:正常情况下就是 dirty;命中"部分无差异"重取后可能是它的子集。
+  let finalFiles = dirty
   try {
     r = commitFn({
-      files: dirty,
+      files: finalFiles,
       message: buildArtifactCommitMessage({ ticketKey, ticketText }),
       env,
     })
@@ -2772,9 +2882,32 @@ export function landTicketArtifacts({
     // 并发索引锁/进程起不来都不许把整轮打崩:落 failed 台账,下一轮照常。
     return {
       action: 'artifact-commit-failed',
-      files: dirty,
+      files: finalFiles,
       dropped,
       why: `代提交抛错(不牵连本轮):${e?.message ?? e}`,
+    }
+  }
+  // 2026-12-06:共享工作树里"声明面部分无差异"会让落地器整批拒绝(rc=1 业务拒绝)。
+  // 那不是差错,是别席在检查与落地之间把其中一枚改回了与基线相同。重取一次改动面,
+  // 用真还脏的那几枚再落一次;仍不成才如实记失败(绝不部分提交未经取证的面)。
+  if (
+    r &&
+    r.ok !== true &&
+    !r.deferred &&
+    Number(r.status) === 1 &&
+    /部分|无差异/.test(String(r.stderr ?? ''))
+  ) {
+    const again = selectDirtyPaths(dirty, statusFn)
+    if (again.dirty.length > 0 && again.dirty.length < dirty.length) {
+      const retry = commitFn({
+        files: again.dirty,
+        message: buildArtifactCommitMessage({ ticketKey, ticketText }),
+        env,
+      })
+      if (retry && retry.ok === true) {
+        r = retry
+        finalFiles = again.dirty
+      }
     }
   }
   if (!r || r.ok !== true) {
@@ -2782,21 +2915,21 @@ export function landTicketArtifacts({
       // 排不到 commit-core 锁 = 本轮没轮到,不是失败:清单原样保留,下一轮同一票原样重试。
       return {
         action: 'artifact-commit-deferred',
-        files: dirty,
+        files: finalFiles,
         dropped,
         why: `等 commit-core 锁超预算,本轮顺延、清单保留:${String(r.stderr ?? '').slice(-200) || '(无输出)'}`,
       }
     }
     return {
       action: 'artifact-commit-failed',
-      files: dirty,
+      files: finalFiles,
       dropped,
       why: `代提交未落地或未自证通过(status=${r?.status ?? '?'}):${String(r?.stderr ?? '').slice(-300) || '(无输出)'}`,
     }
   }
   return {
     action: 'artifact-committed',
-    files: dirty,
+    files: finalFiles,
     dropped,
     why: `isolated-git 已落地并自证通过(票键 ${ticketKey},sha ${(r?.landedSha ?? '').slice(0, 12)})`,
   }
@@ -3113,11 +3246,20 @@ export function runLandCommit({ files, message, env = {} }) {
   }
   const landedSha = proof.landedSha
   try {
+    // 2026-12-06 修:`committed` 是 attempt() 里的局部量,这个位置取不到 ⇒ 每次都抛
+    // "committed is not defined" 被 catch 吞掉,正证留痕事实上从未写过。改为按落地 sha 现取。
+    const committedNow = (() => {
+      try {
+        return committedPathsOf(landedSha)
+      } catch {
+        return null
+      }
+    })()
     const w = recordGatesThenCommit({
       root: ROOT,
       landedSha,
       headBefore: beforeSha,
-      commitFiles: committed ? [...committed] : declared,
+      commitFiles: Array.isArray(committedNow) && committedNow.length ? committedNow : declared,
       declaredFiles: declared,
       // isolated-git 禁 --no-verify 与一切关钩参数,且钩子往声明集之外塞条目即当场拒 ⇒ gatesRan 恒真
       gatesRan: true,
@@ -3528,6 +3670,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     let landedSkipped = 0
     let supplyHoldSkipped = 0
     let placeholderSkipped = 0
+    let classCooled = 0
     for (const ticket of rows) {
       const key = ticketKeyOf(ticket.text)
       // 未取号占位行排在白名单判定**之前**:否则它会算进"命中白名单"里,
@@ -3545,6 +3688,33 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       if (!matchWhitelist(ticket.text, gates.ticketWhitelist, ticketClassesOf(ticket.text))) {
         console.log(`⏭ L${ticket.line} 未命中票类白名单 ⇒ 跳过(第一期保守起步)`)
         continue
+      }
+      // 2026-12-06:票类级冷却 —— 同一类连续 N 轮没有一次 session-ok ⇒ 该类先停 H 小时。
+      // 日预算只有 6 轮,而现读 i18n 类 50 派 0 成、索引 43 派 0 成:不能继续拿额度喂同一个坑。
+      // 票行不动,冷却到期自动回到派单面(§豁免必须会到期)。
+      {
+        const klass = classOfTicket(
+          ticket.text,
+          gates.ticketWhitelist,
+          ticketClassesOf(ticket.text),
+        )
+        const cool = classCoolingOf(ledger, klass, {
+          limit: gates.classFailureStreakLimit ?? 3,
+          cooldownHours: gates.classCooldownHours ?? 24,
+          classOf: (t) => classOfTicket(t, gates.ticketWhitelist, ticketClassesOf(t)),
+        })
+        if (cool.cooling) {
+          classCooled++
+          console.log(`⏭ L${ticket.line} 票类「${klass}」${cool.why} ⇒ 冷却至 ${cool.until},本轮不占额度`)
+          record({
+            mode: dryRun ? 'dryrun' : 'dispatch',
+            action: 'class-cooled',
+            ticketKey: key,
+            ticketLine: ticket.text.slice(0, 200),
+            why: `票类「${klass}」${cool.why} ⇒ 冷却至 ${cool.until}`,
+          })
+          continue
+        }
       }
       // 本环已把这张票的产物落进 HEAD 而票行还没结清 ⇒ 不再重派(判据单源见
       // `landedCommitOfTicket` 头注;取不到不拦,与"advisory 不饿死环"同一条失效方向)。
@@ -3838,12 +4008,21 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       dispatched++
       // 日预算的**跨轮**计数读的就是这一行(2026-11-04 实测:调度器重构后再没人发射过 `dispatched`,而
       // 两处计数器仍按 action==='dispatched' 数 ⇒ 每轮都读成"今日已派 0/6",日预算只剩轮内那一半)。
+      // 2026-12-06:施工级故障(上游限流/凭据过期/并发上限/发起腿断)不占当日票额 —— 否则一次上游抖动
+      // 就吃掉 6 轮里的一轮,环当天自我饿死,而这根本不是票的错。仍照记 `dispatched`(它是"派过一班"
+      // 的取证),但打 budgetCharged:false,两处日预算计数器都按它跳账。
+      const budgetCharged = !(
+        quota ||
+        isNonTicketFailure(res.failureKind) ||
+        res.action === 'runner-undetermined'
+      )
       record({
         mode: 'dispatch',
         action: 'dispatched',
         ticketKey: key,
         ticketLine: ticket.text.slice(0, 200),
-        why: `真派第 ${dispatched} 次(预算 ${gates.dailyDispatchBudget}/日)`,
+        budgetCharged,
+        why: `真派第 ${dispatched} 次(预算 ${gates.dailyDispatchBudget}/日)${budgetCharged ? '' : '，施工级故障不占票额'}`,
       })
       // ---- 故障分型(2026-11-01 立):发起腿级失败 ≠ 票面失败 ----
       // 环境级(ERR_MODULE_NOT_FOUND/ENOENT/路径不存在)是调度器自己的腿断了:
@@ -4030,7 +4209,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
     })
     const whitelistHitCount = whitelistCensus.filter((c) => c.hits > 0).length
     console.log(
-      `ℹ 本轮无派发(未命中白名单或在封;其中已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistHitCount}/${whitelistCensus.length} 档`,
+      `ℹ 本轮无派发(未命中白名单或在封;其中票类冷却 ${classCooled} 枚 ⇒ 该类近期零产出先停、已落地待结清 ${landedSkipped} 枚 ⇒ 不再重派、账面挂账 ${supplyHoldSkipped} 枚 ⇒ 等归属方结清、未取号占位 ${placeholderSkipped} 枚 ⇒ 需先取号)｜派单面 ${openFaceCount} 行,逐档命中 ${whitelistHitCount}/${whitelistCensus.length} 档`,
     )
     // 供给腿(2026-12-04 立):只在真轮、且白名单零命中时跑。造出的票下一轮才进派单面,
     // 本轮不重读台账(那张票要经 plan-tasks 的归属/在飞/封禁全套过滤才可派,不能在这里抄近路)。
@@ -4053,10 +4232,20 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
         `🌱 供给器: ${supply?.action ?? 'unknown'}${supply?.id ? ` ⇒ ${supply.id}(${supply.classes?.join(',') ?? ''})` : ''}${supply?.reason ? ` — ${supply.reason}` : ''}`,
       )
     }
+    // 收尾动作必须与真实原因同形(2026-12-06 补):票类冷却导致的零派发**不是**供给断档 ——
+    // 面上有票、白名单也命中,只是那一类在冷却。若照旧记 `no-whitelist-hit`,连续 6 轮就会
+    // 触发 supply-mismatch 的误报邮件(用户口径:告警只许真实故障),而且读台账的人会去扩白名单。
+    // 单记 `class-cooled-round`:decideSupplyStall 见到未知动作即断链,这一串不算停摆。
+    const cooledOnlyRound = classCooled > 0 && whitelistHitCount > 0
     record({
       mode: dryRun ? 'dryrun' : 'dispatch',
-      action: openFaceCount === 0 ? 'no-open-tickets' : 'no-whitelist-hit',
+      action: cooledOnlyRound
+        ? 'class-cooled-round'
+        : openFaceCount === 0
+          ? 'no-open-tickets'
+          : 'no-whitelist-hit',
       openFaceCount,
+      classCooled,
       whitelistPatterns: whitelistCensus.length,
       whitelistHitPatterns: whitelistHitCount,
       // 只带非零命中档与" stranded 前两行"的短标题,防把整段票面塞进台账(§5e-3 不许把抖动明细写进身份)
@@ -4071,7 +4260,7 @@ async function runOnce({ dryRun = false, noDecide = false } = {}) {
       ),
       // 供给腿读数:造了哪张票/为什么没造。不是"本轮派了谁",下一轮才可能派。
       supply: supply ?? null,
-      note: `${summary} / 已落地待结清跳过 ${landedSkipped} 枚 / 账面挂账跳过 ${supplyHoldSkipped} 枚 / 未取号占位跳过 ${placeholderSkipped} 枚`,
+      note: `${summary} / 票类冷却跳过 ${classCooled} 枚 / 已落地待结清跳过 ${landedSkipped} 枚 / 账面挂账跳过 ${supplyHoldSkipped} 枚 / 未取号占位跳过 ${placeholderSkipped} 枚`,
     })
     // 轮级终局:同型连续 N 轮(缺省 6 轮;现读调度节拍约每小时一轮 ⇒ 6 小时无人管即响)。
     // 与 runner-face-parked-round 同一条纪律:去重按**串首**、邮件不带 ticketKey、不摘任何豁免。

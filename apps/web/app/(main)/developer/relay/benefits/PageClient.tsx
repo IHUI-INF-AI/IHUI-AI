@@ -131,9 +131,9 @@ export default function RelayBenefitsPage() {
       <div>
         <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
           <Gift className="h-6 w-6 text-primary" aria-hidden="true" />
-          {t('title')}
+          {t('benefits.title')}
         </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        <p className="mt-1 text-body text-muted-foreground">{t('benefits.subtitle')}</p>
       </div>
 
       {/* 区块 1: 阶梯计价进度 */}

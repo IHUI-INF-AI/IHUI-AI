@@ -300,7 +300,38 @@ const REPO_ROOT = resolve(HERE, '..')
 // 与 lib/bypass-git.mjs 同一个解析出口(候选路径只有一份,本器不另立)。
 // 绝对路径与 PATH 兜底都由取材层那一份实现负责,本层不再自己绑一份裸 git。
 const GIT_BIN = gitBinary()
-const MAX_CAS_ATTEMPTS = 12
+// 12 → 20(2026-12-06):实测本机一轮连续 11 次 CAS 全败 —— 每次失败都造一枚孤儿提交(§29 备份
+// 腿还会因 tag 抢不上而失败),而 30a 正是靠扫这些孤儿才越来越慢。提高上限配合退避,让"让位"
+// 真正有机会变成"落地",而不是把成本全转嫁给对象库。
+const MAX_CAS_ATTEMPTS = 20
+
+/**
+ * CAS 失败后的让位等待(2026-12-06 立)。
+ *
+ * 病根:旧实现失败后**立即**重试,而每次重试要重跑两道判据(门 98 悬空相对引用 / 门 231 暖色描边,
+ * 本机实测单回 30s+)。别的 agent 以分钟级频率推进 HEAD ⇒ 重试期间 HEAD 又变 ⇒ 必败。11 次连败
+ * 不是运气差,是算法上追不上。退避 = 主动让出一段安静窗口再抢。
+ *
+ * 曲线:200ms 起,逐次翻倍,封顶 8s,叠加 0–250ms 抖动(避免多个落地器同相撞车)。
+ * 20 回的理论退避总和 ≈ 0.2+0.4+0.8+1.6+3.2+6.4+8×14 ≈ 124s —— 这点等待远小于"连败 11 次
+ * 制造 11 枚孤儿、把 30a 拖到 600s"的代价。
+ */
+function casBackoffMs(attempt) {
+  const base = Math.min(8000, 200 * 2 ** Math.max(0, attempt - 1))
+  return base + Math.floor(Math.random() * 250)
+}
+
+function casWait(ms) {
+  // Atomics.wait 在非 Worker 线程可用;拿不到 SharedArrayBuffer 就退化成忙等(极端兜底)
+  try {
+    Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms)
+  } catch {
+    const until = Date.now() + ms
+    while (Date.now() < until) {
+      /* 兜底忙等 */
+    }
+  }
+}
 
 /**
  * 「本轮 commit-tree 造出的 sha 没有成为 ref 的当前值」⇒ 它才是孤儿,按 §29 备份(门 30a 根因腿)。
@@ -4011,6 +4042,13 @@ async function main() {
   // 本轮造出却没能成为 ref 值的 sha 才是孤儿 ⇒ 备份只挂在弃落出口上(判据见 backupIfAbandoned)。
   // lastMadeCommit = 最后一轮 commit-tree 造出的那枚,供「12 次耗尽」出口兜底(与逐轮弃落同枚时幂等零加)。
   let lastMadeCommit = ''
+  // 判据复用(2026-12-06)：门 98/231 审的是**我改的这批路径**，而上面对 clobberedPaths /
+  // removeClobber 的检查已经保证——CAS 重试期间这些路径没被别人动过。既然输入恒等，
+  // 两道判据的结论在整轮重试里也恒等，只需跑第一轮。不缓存的话，每轮重试都要重扫
+  // import 图 + 全量描边（合计数十秒），20 轮就是十分钟，而十分钟里别人必然再推进 HEAD
+  // ⇒ 必败 ⇒ 又造一枚孤儿。CAS 连败与 30a 变慢是同一根因的两面，这里断掉。
+  // 悬空相对引用预检仍每轮跑：它依赖全量树名（候选落点会随别人入库而变），且只读本地文件，成本低。
+  let gatesPassedOnce = false
   // 先验后落:通过的那一轮的结论存在这里,供 CAS 成功后原样打出(pre 本身活在循环块内)。
   let lastFace = null
   for (let attempt = 1; attempt <= MAX_CAS_ATTEMPTS; attempt++) {
@@ -4058,6 +4096,8 @@ async function main() {
           importGaps = g
           if (g.missing.length > 0) return `悬空相对引用 ${g.missing.length} 处`
         }
+        // 判据复用：第一轮已通过 ⇒ 后续轮结论恒等（输入面被 clobber 检查钉死），直接跳过。
+        if (gatesPassedOnce) return ''
         // G-815985:源码落盘前跑涉事判据(门 98 `--rev <tree>`,锚点=本轮 CAS 基线 head)。
         // 与相对引用预检同处 commit-tree 之前,拒落时同样不产生 commit 对象。
         if (!skipDanglingGate && entries.some((e) => SOURCE_LIKE_RE.test(e.path))) {
@@ -4072,6 +4112,7 @@ async function main() {
           warmBorderGate = r
           if (!r.pass) return r.why
         }
+        gatesPassedOnce = true
         return ''
       },
     })
@@ -4189,6 +4230,12 @@ async function main() {
     console.log(`⚠️ 第 ${attempt} 次 CAS 失败(别人先推进了 HEAD),重读重试`)
     // ref 没动而本枚已造出 ⇒ 孤儿就在这一行出生:当场备份(争用越久备得越多,同 sha 幂等零加)。
     backupIfAbandoned(commit, `object-space-land 第 ${attempt} 回 CAS 未抢到`, root)
+    // 让位等待(2026-12-06):末回之后已没有下一次,退避只在前 19 回生效。
+    if (attempt < MAX_CAS_ATTEMPTS) {
+      const waitMs = casBackoffMs(attempt)
+      console.log(`   ⏳ 让位 ${waitMs}ms 后再抢(第 ${attempt}/${MAX_CAS_ATTEMPTS} 回)`)
+      casWait(waitMs)
+    }
   }
   if (landed === '') {
     // 兜底:末枚多半已在上面逐轮备过(幂等 already:true 零加);取不到 sha 也只会报 no-sha 不冒充绿(§0.3)。

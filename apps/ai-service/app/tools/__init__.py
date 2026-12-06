@@ -42,6 +42,7 @@ from .content_compliance_tools import precheck_content
 from .content_tools import generate_content
 from .document_asset_tools import document_tables, extract_document_assets
 from .document_tools import parse_document
+from .douyin_cli_tools import read_douyin_account
 from .finance_ops_tools import (
     FINANCE_LEDGER_DESCRIPTION,
     FINANCE_TAX_DESCRIPTION,
@@ -87,7 +88,6 @@ from .knowledge_tools import search_knowledge
 from .learning_tools import ai_tutor
 from .payroll_handoff_tools import ai_payroll_handoff
 from .pipeline_tools import prepare_publish_draft
-from .douyin_cli_tools import read_douyin_account
 from .publish_tools import (
     create_publish_draft,
     get_publish_acceptance,

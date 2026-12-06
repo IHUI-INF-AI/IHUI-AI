@@ -84,6 +84,13 @@ test('T3 间距:具名档 / 默认数字档 / rpx 字面量三桶互不吞并', 
   assert.equal(d.spaceLiteralHittable, 2, '24rpx=12px / 12rpx=6px 都在 SPACING_STEPS')
 })
 
+test('T3b 组件尺寸/定位字面量单列 dimension,不得冒充间距可落档', () => {
+  const d = tier.scanText("style={{ width: '44rpx', height: '44rpx', top: '10rpx', left: '8rpx' }}", TABLE)
+  assert.equal(d.dimensionLiteral, 4)
+  assert.equal(d.spaceLiteral, 0)
+  assert.equal(d.spaceLiteralHittable, 0)
+})
+
 test('T4 注释里的写法不得计数(判据必须吃剥过注释的正文)', () => {
   const raw = '// className="text-sm p-3"\n/* text-[length:28rpx] */\n'
   const c = tier.scanText(raw.replace(/\/\/[^\n]*/g, '').replace(/\/\*[\s\S]*?\*\//g, ''), TABLE)
@@ -115,7 +122,7 @@ test('T7 真仓 --json:三桶都非零且形状稳定(尺子没静默读小)', (
   assert.ok(j.project > 0, '项目档桶为 0 ⇒ 尺子没认出具名档类')
   assert.ok(j.defaulted > 0, '默认档桶为 0 ⇒ 尺子没认出 Tailwind 默认档')
   assert.ok(j.literal > 0, '字面量桶为 0 ⇒ 尺子没认出 rpx 字面量')
-  for (const k of ['textProject', 'textDefault', 'textArbitrary', 'spaceProjectNamed', 'spaceDefaultNumeric', 'spaceLiteral', 'tsRefs', 'cssVarRefs']) {
+  for (const k of ['textProject', 'textDefault', 'textArbitrary', 'spaceProjectNamed', 'spaceDefaultNumeric', 'spaceLiteral', 'dimensionLiteral', 'tsRefs', 'cssVarRefs']) {
     assert.equal(typeof j[k], 'number', `缺字段 ${k}`)
   }
 })

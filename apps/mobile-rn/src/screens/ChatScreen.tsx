@@ -191,6 +191,7 @@ import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
 import { ChatSearchModal } from '../components/chat/ChatSearchModal'
 import { TurnTraceSheet, TurnTraceStrip } from '../components/chat/TurnTraceSheet'
+import { StreamInspectorSheet } from '../components/chat/StreamInspectorSheet'
 import { GoalBanner, GoalCard } from '../components/chat/GoalCard'
 import { useChatGoal } from '../hooks/use-chat-goal'
 import { NotesPanel } from '../components/chat/NotesPanel'
@@ -249,6 +250,8 @@ import {
   type DrawerTab,
 } from '../components/Drawer'
 import { ModelConfigDialog, type ModelConfig } from '../components/ModelConfigDialog'
+import { changedModelConfigKeys, resolveModelConfig } from '../lib/model-config'
+import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
@@ -647,6 +650,7 @@ export function ChatScreen() {
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [chatSearchVisible, setChatSearchVisible] = useState(false)
   const [turnTraceVisible, setTurnTraceVisible] = useState(false)
+  const [streamInspectorVisible, setStreamInspectorVisible] = useState(false)
   // 会话目标(ChatScreen 顶栏下的常驻目标条 + 全屏卡):/goal 本地缓存 + 服务端帧落点
   const [goalVisible, setGoalVisible] = useState(false)
   const [qrCodeVisible, setQrCodeVisible] = useState(false)
@@ -666,13 +670,6 @@ export function ChatScreen() {
   const [modelConfigVisible, setModelConfigVisible] = useState(false)
   const [modelListVisible, setModelListVisible] = useState(false)
   const [agentListVisible, setAgentListVisible] = useState(false)
-  const [modelConfig, setModelConfig] = useState<ModelConfig>({
-    temperature: 0.7,
-    maxTokens: 2048,
-    topP: 0.9,
-    systemPrompt: '',
-    streamEnabled: true,
-  })
   // ── 弹层内容高度:单一真相源 src/lib/dialog-geometry.ts ──
   // RN 0.86 Fabric 下百分比 maxHeight 不给子节点确定高度 ⇒ 内部 ScrollView / FlatList
   // 无法滚动,且 overflow:'hidden' 会把底部内容裁掉。此前只有「模型列表」补了确定高度,
@@ -692,6 +689,28 @@ export function ChatScreen() {
   // 当前对话 DB id(Profile/Drawer 跳转加载历史对话时写入;新会话为 null → 收藏降级为本地 UI 状态)
   const [conversationId, setConversationId] = useState<string | null>(
     route.params?.conversationId ?? null,
+  )
+  // 模型采样参数按会话持久化：store 只存用户显式改过的键，callee 读默认 + 本会话覆盖。
+  // 与 Web `useSamplingParamsStore` 同一语义（defaults / byConversation / 删除即回落）。
+  const modelConfigDefaults = useModelConfigStore((s) => s.defaults)
+  const modelConfigByConversation = useModelConfigStore((s) => s.byConversation)
+  const setModelConfigParam = useModelConfigStore((s) => s.setParam)
+  const promoteModelConfigDefaults = useModelConfigStore((s) => s.promoteToDefaults)
+  const modelConfig = useMemo(
+    () =>
+      resolveModelConfig(
+        modelConfigDefaults,
+        conversationId ? modelConfigByConversation[conversationId] : undefined,
+      ),
+    [conversationId, modelConfigByConversation, modelConfigDefaults],
+  )
+  /** 当前会话真正显式覆盖的键；undefined/缺席 = 不向上游注入 */
+  const modelConfigOverrides = useMemo(
+    () => ({
+      ...modelConfigDefaults,
+      ...(conversationId ? modelConfigByConversation[conversationId] : undefined),
+    }),
+    [conversationId, modelConfigByConversation, modelConfigDefaults],
   )
   const chatGoal = useChatGoal(conversationId)
   const [prompt, setPrompt] = useState('')
@@ -1537,6 +1556,13 @@ export function ChatScreen() {
     // 账号级回复风格快照:一次取两个用途(判空 + 塞 extraBody),避免同轮两次编译
     // 第二参数 = 当前界面语言,给"auto + 未勾跟随提问"的用户兜底(界面英文 ⇒ 回答英文)
     const styleDirective = getAiStyleDirective(locale)
+    // 模型配置弹窗里的自定义 system prompt 与账号级风格、文档修订指令同形合并：
+    // 只有用户显式改过 systemPrompt 才计入，空串不写键（与 Web send-message 的合并顺序一致）。
+    const customSystemPrompt = modelConfigOverrides.systemPrompt ?? ''
+    const mergedSystemPrompt = [customSystemPrompt, styleDirective]
+      .map((s) => s.trim())
+      .filter((s) => s.length > 0)
+      .join('\n\n')
     // 差距①第 ① 腿(2026-11-13,对齐小程序端/ web 同一形态):本轮发送的稳定输入 ID。
     // 由共享 `createInputId()` 生成(端内不造第二源);服务端凭它回显准入回执并判 duplicate。
     // 一次 sendMessage 只生成一次 ⇒ 重连重发沿用同值,不重造(否则服务端会当成新的一条)。
@@ -1547,6 +1573,29 @@ export function ChatScreen() {
       channel: roundChannel ?? 'platform',
       ...(roundPoolScope ? { poolScope: roundPoolScope } : {}),
       messages: apiMessages,
+      // 采样参数只发当前会话真正显式覆盖的键；没改过的参数缺席，沿用模型默认。
+      // 这里再做一次范围守门：弹窗允许输入中间态，非法值宁可不发也不能让整轮 400。
+      ...(typeof modelConfigOverrides.temperature === 'number' &&
+      modelConfigOverrides.temperature >= 0 &&
+      modelConfigOverrides.temperature <= 2
+        ? { temperature: modelConfigOverrides.temperature }
+        : {}),
+      ...(typeof modelConfigOverrides.topP === 'number' &&
+      modelConfigOverrides.topP >= 0 &&
+      modelConfigOverrides.topP <= 1
+        ? { topP: modelConfigOverrides.topP }
+        : {}),
+      ...(typeof modelConfigOverrides.topK === 'number' &&
+      Number.isInteger(modelConfigOverrides.topK) &&
+      modelConfigOverrides.topK >= 1 &&
+      modelConfigOverrides.topK <= 1000
+        ? { topK: modelConfigOverrides.topK }
+        : {}),
+      ...(typeof modelConfigOverrides.maxTokens === 'number' &&
+      Number.isInteger(modelConfigOverrides.maxTokens) &&
+      modelConfigOverrides.maxTokens >= 1
+        ? { maxTokens: modelConfigOverrides.maxTokens }
+        : {}),
       // 差距①(2026-11-13):上行两把配对键。
       // ① inputId —— 服务端生产判据:缺席 ⇒ 不发 admission 帧。
       // ② metadata.conversationId —— 回执**有信息量**的前提:ai-service 的 take_admission
@@ -1562,7 +1611,7 @@ export function ChatScreen() {
       // 请求体与接线前逐字节一致。
       extraBody: {
         mode: 'build',
-        ...(styleDirective ? { systemPrompt: styleDirective } : {}),
+        ...(mergedSystemPrompt ? { systemPrompt: mergedSystemPrompt } : {}),
       },
       ...(conversationId ? { metadata: { conversationId } } : {}),
       // 不命中意图时连字段都不出现,请求体与改造前逐字节一致
@@ -2758,6 +2807,17 @@ export function ChatScreen() {
   /** model-config-change:模型名/配置按钮长按触发(对齐 Uniapp 长按进模型配置)→ 打开模型配置弹窗 */
   const handleModelConfigChange = (_config: unknown): void => {
     setModelConfigVisible(true)
+  }
+
+  /**
+   * 模型配置弹窗编辑：把整表单 diff 成「这次实际改动的键」，逐键写 store。
+   * 不把弹窗展示的默认值当覆盖写盘；某个键清空时 store 会 delete，自然回落默认。
+   * conversationId 为空（纯本地新聊）时写全局 defaults，与 Web 的会话作用域同义。
+   */
+  const handleModelConfigEdited = (next: ModelConfig): void => {
+    for (const key of changedModelConfigKeys(modelConfig, next)) {
+      setModelConfigParam(conversationId, key, next[key])
+    }
   }
 
   // ── 共享组件渲染回调 ──
@@ -4377,8 +4437,11 @@ export function ChatScreen() {
         visible={modelConfigVisible}
         modelType={getModelConfigType()}
         config={modelConfig}
-        onChange={setModelConfig}
+        onChange={handleModelConfigEdited}
         onClose={() => setModelConfigVisible(false)}
+        onPromoteToDefaults={
+          conversationId ? () => promoteModelConfigDefaults(conversationId) : undefined
+        }
       />
 
       {/* ModelList 模型列表弹窗(对齐 Uniapp ai_index.vue 行 32 ModelList) */}
@@ -4512,6 +4575,21 @@ export function ChatScreen() {
         messages={messages}
         t={t}
         onClose={() => setTurnTraceVisible(false)}
+        onOpenStreamInspector={() => {
+          setTurnTraceVisible(false)
+          // 两个弹层不能在同一帧交接：等轨迹面板收起动画走完再打开流帧面板
+          setTimeout(() => setStreamInspectorVisible(true), 320)
+        }}
+      />
+
+      {/* 原始 SSE 流帧检查器(与 Web stream-inspector 共用 api-client 环形缓冲) */}
+      <StreamInspectorSheet
+        visible={streamInspectorVisible}
+        t={t}
+        onClose={() => setStreamInspectorVisible(false)}
+        onToast={(message, type) => {
+          showToast(type ?? 'info', message)
+        }}
       />
 
       {/* 会话内搜索(对齐 Web 结果预览列表;点结果回列表定位) */}

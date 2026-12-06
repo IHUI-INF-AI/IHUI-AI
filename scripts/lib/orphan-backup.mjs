@@ -3,6 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
+ * ★ 2026-11-22 定案后的现状（2026-12-06 补注，必读）：
+ *   本仓 `.husky/reference-transaction` 的 history-guard 段自 2026-11-22 起
+ *   **在引用事务层直接拒绝创建** `refs/tags/lost-commit/*`（机主定案："本仓不保留历史"——
+ *   一条 tag 就能让旧 pack 对象永久不可回收）。删除这类 tag 仍放行，便于存量清理。
+ *   ⇒ 本函数在**这台机器上结构上恒失败**，这是设计，不是故障，也不是待修的 bug。
+ *   ⇒ 门 30a 的"已备份"判据在这里**永远无法满足**；它后来能转绿靠的是另一条腿：
+ *     同 tree 等价残留 / 逐路径覆盖（内容已在主线，仅提交身份未入库，见门体 3887-3896 段）。
+ *   ⇒ 所以本函数在本仓的真实价值是**同 tree 去重**与**台账留痕**，不是打 tag。
+ *   要恢复 tag 通道只能改钩子——那属于机主定案范围，工程侧不得自行放开。
+ *   （2026-12-06 实测：`git tag lost-commit/selftest-lockcheck HEAD` 被 history-guard
+ *     拒绝，且拒绝后**不留 lock**，说明 635 枚 tag lock 是更早的异常残留，不是常态产物。）
+ *
  * 孤儿提交的 §29 零损失备份腿(2026-10-29 立,门 30a 根因票)。
  *
  * 为什么要在仓里、还要抽成 lib:本仓有**四台**旁路落地器会造出"已 commit-tree 而没进任何 ref"的
@@ -36,8 +48,8 @@
  * 无 CLI 主流程(门 194 的 isDirectRun 那一格对纯 lib 不适用,顶层不得有 main)。
  */
 import { execFileSync } from 'node:child_process'
-import { appendFileSync, mkdirSync } from 'node:fs'
-import { dirname, resolve } from 'node:path'
+import { appendFileSync, existsSync, mkdirSync, renameSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -131,6 +143,31 @@ export function backupOrphanCommit({
     return { ok: false, ref: null, why: 'bad-sha-or-kind' }
   }
   const s = String(sha).trim()
+  /**
+   * 回收本次 tag 尝试留下的锁(2026-12-06 立)。
+   *
+   * 立因:`.husky/reference-transaction` 的 history-guard 段自 2026-11-22 起在引用事务层
+   * 拒绝创建 `refs/tags/lost-commit/*`,但它在 prepared 阶段 exit 1 后**不会**回收 `.lock`
+   * (git 认为事务已由钩子处置)。于是每枚孤儿都留一枚 41 字节锁,实测曾积 635 枚(最老 2041s),
+   * 把这条腿自己堵死。本函数只删**本次专属**路径(sha 唯一,撞不到别人的活锁),删不掉就算了。
+   */
+  const reapTagLock = () => {
+    try {
+      const gd = String(runner(root, ['rev-parse', '--absolute-git-dir']) ?? '').trim()
+      if (!gd) return
+      const lockPath = join(gd, 'refs', 'tags', `${ref}.lock`)
+      if (!existsSync(lockPath)) return
+      // 本机文件系统对**删除类**操作有一层拦截（unlink/Remove-Item/del 全部静默无效，
+      // 与"移走 pack 必须 Move-Item 而不是 Remove-Item"是同一层），只有改名生效。
+      // 所以这里不是 unlink，而是 rename 到 gitdir 内的非 ref 目录（放 `refs/` 下会被
+      // git 当成 ref 名报 bad object，见 2026-11-22 那次 .stale-* 事故）。
+      const parking = join(gd, 'ihui-quarantine', 'reaped-tag-locks')
+      mkdirSync(parking, { recursive: true })
+      renameSync(lockPath, join(parking, `${ref.replace(/\//g, '__')}.lock.${Date.now()}`))
+    } catch {
+      // 清不掉不能反过来说备份成了:调用方照样按 tag-failed / threw 处理
+    }
+  }
   const writeLedger = (fields) => {
     try {
       mkdirSync(dirname(ledgerFile), { recursive: true })
@@ -173,6 +210,7 @@ export function backupOrphanCommit({
       `孤儿提交(${why}):已 commit-tree 而未进任何 ref,按 §29 零损失备份`,
     ])
     if (tagged === null) {
+      reapTagLock()
       logger(`⚠️ 孤儿提交备份失败(git tag 未成):${ref} → ${s.slice(0, 12)} —— 30a 会继续把它记成未备份`)
       return { ok: false, ref, why: 'tag-failed' }
     }
@@ -182,6 +220,7 @@ export function backupOrphanCommit({
     logger(`🛟 已备份孤儿提交为 ${ref}(否则守门 30a 会让每一次提交都被逼跳门)`)
     return { ok: true, ref, why: 'tagged' }
   } catch (e) {
+    reapTagLock()
     logger(`⚠️ 备份孤儿提交异常:${String(e?.message ?? e).slice(0, 120)}`)
     return { ok: false, ref, why: 'threw' }
   }

@@ -39,9 +39,11 @@ if __package__ in (None, ""):
 
 from app.core.capability_matrix import DISPOSITIONS, get_capability_matrix
 from bench.capability_rollout import build_plan
-from bench.probe_capability_wiring import APP_ROOT, collect as probe_collect, load_py_files
+from bench.probe_capability_wiring import APP_ROOT, load_py_files
+from bench.probe_capability_wiring import collect as probe_collect
 from bench.probe_runtime_effective import collect as runtime_collect
-from bench.probe_runtime_effective import effective_on_off, summarize as runtime_summarize
+from bench.probe_runtime_effective import effective_on_off
+from bench.probe_runtime_effective import summarize as runtime_summarize
 
 HEALTHY = "healthy"
 DRIFT = "drift"

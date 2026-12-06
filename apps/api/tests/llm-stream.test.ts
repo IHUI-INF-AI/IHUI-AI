@@ -102,6 +102,35 @@ describe('llm-stream route — /api/llm/complete/stream', () => {
     expect(res.statusCode).toBe(400)
   })
 
+  // 2026-12-06:agent 多轮里 tool 是合法角色(ai-service 的 LLMMessage 就认四种),
+  // 此前这里只放 user/assistant/system ⇒ 一带工具结果就 400,
+  // 文案正是台账里那条 `Invalid option: expected one of "user"|"assistant"|"system"`。
+  it('tool 角色的消息必须放行,且 tool_call_id 原样透传', async () => {
+    mockAuthed()
+    mockFetch.mockResolvedValue(
+      buildSseResponse([
+        { type: 'chunk', content: 'ok' },
+        { type: 'done', model: 'gpt-4o-mini' },
+      ]),
+    )
+    const res = await server.inject({
+      method: 'POST',
+      url: `${PREFIX}/llm/complete/stream`,
+      payload: {
+        messages: [{ role: 'tool', content: '工具结果', tool_call_id: 'call_1', name: 'read_file' }],
+      },
+    })
+    expect(res.statusCode).toBe(200)
+    const sent = JSON.parse(String(mockFetch.mock.calls[0]?.[1]?.body ?? '{}')) as {
+      messages?: Array<Record<string, unknown>>
+    }
+    expect(sent.messages?.[0]).toMatchObject({
+      role: 'tool',
+      tool_call_id: 'call_1',
+      name: 'read_file',
+    })
+  })
+
   it('AI-service 返回 SSE 成功流 → 200 + text/event-stream + 透传 chunk/done', async () => {
     mockAuthed()
     mockFetch.mockResolvedValue(

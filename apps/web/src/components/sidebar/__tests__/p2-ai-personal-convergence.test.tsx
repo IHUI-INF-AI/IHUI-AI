@@ -108,7 +108,7 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/available-channels',
   '/chat/history',
   '/checkin',
-  '/cloud-agent',
+  '/cloud-run',
   '/computer-use',
   '/context',
   '/context-compaction',

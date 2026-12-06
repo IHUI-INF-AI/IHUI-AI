@@ -5475,20 +5475,6 @@
       "title": "敏感詞",
       "total": "共 {total} 條"
     },
-    "sensitiveWords": {
-      "colCategory": "分類",
-      "colLevel": "級別",
-      "colStatus": "狀態",
-      "colWord": "敏感詞",
-      "disabled": "禁用",
-      "enabled": "啟用",
-      "levelBan": "禁言",
-      "levelBlock": "攔截",
-      "levelReplace": "替換",
-      "loading": "加載中...",
-      "noData": "暫無數據",
-      "title": "敏感詞管理"
-    },
     "shop": {
       "funds": {
         "accountCount": "賬戶數",
@@ -21492,6 +21478,7 @@
     "learn": "學習",
     "lecturers": "講師",
     "mainNav": "主導航",
+    "domainDetail": "功能明細",
     "maximize": "最大化",
     "mcpProjects": "MCP 項目",
     "member": "會員中心",
@@ -22242,7 +22229,8 @@
       "wechat": "微信支付",
       "wechatQrAlt": "微信支付二維碼",
       "wechatScanDesc": "請使用微信掃描下方二維碼,支付完成後自動跳轉",
-      "wechatScanTitle": "微信掃碼支付"
+      "wechatScanTitle": "微信掃碼支付",
+      "balance": "餘額支付"
     },
     "perMonth": "/月",
     "plans": {
@@ -30625,7 +30613,7 @@
     "metaOgTitle": "企業知識庫 RAG — 智匯 AI",
     "metaOgDescription": "30+ 數據源 + 混合檢索 + 引用追溯 + 權限管控",
     "list": {
-      "title": "知識庫",
+      "title": "知識庫管理",
       "subtitle": "瀏覽、搜索與管理知識庫文章",
       "allCategories": "全部分類",
       "empty": "暫無文章"

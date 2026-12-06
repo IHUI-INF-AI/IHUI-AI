@@ -21,7 +21,7 @@ from collections.abc import Mapping
 from typing import Any
 
 
-def _rank_key(record: dict[str, Any]) -> tuple:
+def _rank_key(record: dict[str, Any]) -> tuple[int, int, int, int, float]:
     """把一条结果压成可比较的键,越小越优。
 
     顺序即优先级;None 一律当最差,避免缺字段时被误判成最优。

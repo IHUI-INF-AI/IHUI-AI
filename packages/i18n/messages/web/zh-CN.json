@@ -5475,20 +5475,6 @@
       "title": "敏感词",
       "total": "共 {total} 条"
     },
-    "sensitiveWords": {
-      "colCategory": "分类",
-      "colLevel": "级别",
-      "colStatus": "状态",
-      "colWord": "敏感词",
-      "disabled": "禁用",
-      "enabled": "启用",
-      "levelBan": "禁言",
-      "levelBlock": "拦截",
-      "levelReplace": "替换",
-      "loading": "加载中...",
-      "noData": "暂无数据",
-      "title": "敏感词管理"
-    },
     "shop": {
       "funds": {
         "accountCount": "账户数",
@@ -21502,6 +21488,7 @@
     "learn": "学习",
     "lecturers": "讲师",
     "mainNav": "主导航",
+    "domainDetail": "功能明细",
     "maximize": "最大化",
     "mcpProjects": "MCP 项目",
     "member": "会员中心",
@@ -22252,7 +22239,8 @@
       "wechat": "微信支付",
       "wechatQrAlt": "微信支付二维码",
       "wechatScanDesc": "请使用微信扫描下方二维码,支付完成后自动跳转",
-      "wechatScanTitle": "微信扫码支付"
+      "wechatScanTitle": "微信扫码支付",
+      "balance": "余额支付"
     },
     "perMonth": "/月",
     "plans": {
@@ -30635,7 +30623,7 @@
     "metaOgTitle": "企业知识库 RAG — 智汇 AI",
     "metaOgDescription": "30+ 数据源 + 混合检索 + 引用追溯 + 权限管控",
     "list": {
-      "title": "知识库",
+      "title": "知识库管理",
       "subtitle": "浏览、搜索与管理知识库文章",
       "allCategories": "全部分类",
       "empty": "暂无文章"

@@ -88,7 +88,7 @@ const HEAD_ADVANCED_DIRECT: Record<NavAdvancedTier, string[]> = {
 const HEAD_ADVANCED_AI_EFFECTIVE = [
   '/a2a',
   '/agent-teams',
-  '/cloud-agent',
+  '/cloud-run',
   '/computer-use',
   '/context',
   '/context-compaction',

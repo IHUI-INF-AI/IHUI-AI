@@ -126,10 +126,12 @@ export const metadata: Metadata = {
     shortcut: [{ url: '/favicon.ico', type: 'image/x-icon' }],
     apple: [{ url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },
+  // 2026-12-06 去重复信号:删除全局 canonical:'/'。
+  // 此前未单独声明 canonical 的 41 个页面会全部继承“首页副本”,等于把不同内容页
+  // 主动指到 /;移除后由各页自身 metadata 声明,未声明时交给搜索引擎按真实 URL 判定。
   // 2026-08-02 hreflang:zh-CN 主 + zh-TW 5 个 use-cases 子页 + en 5 个 landing page(/en/*)。
   // ko/ja 路由仍不存在,不声明(避免 404)。
   alternates: {
-    canonical: '/',
     languages: {
       'x-default': '/',
       en: '/en',

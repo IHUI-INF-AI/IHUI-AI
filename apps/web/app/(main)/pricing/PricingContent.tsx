@@ -191,7 +191,7 @@ export function PricingContent(): React.JSX.Element {
                     <Link
                       href={
                         isFree
-                          ? '/register'
+                          ? '/sso/register'
                           : `/vip/details?levelId=${encodeURIComponent(level.id)}`
                       }
                     >
@@ -224,7 +224,7 @@ export function PricingContent(): React.JSX.Element {
           无需信用卡,全功能体验。30 天内不满意可申请全额退款。
         </p>
         <Button asChild className="mt-5">
-          <Link href="/register">
+          <Link href="/sso/register">
             <Sparkles className="mr-1 h-4 w-4" />
             立即免费试用
           </Link>

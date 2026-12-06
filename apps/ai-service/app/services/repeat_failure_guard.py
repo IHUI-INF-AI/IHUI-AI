@@ -70,7 +70,6 @@ class RepeatFailureGuard:
         }
         worst_level = 0
         worst_name = ""
-        worst_same_args = False
         for tc in tool_calls or []:
             name = str(getattr(tc, "name", "") or "")
             if not name:
@@ -91,11 +90,9 @@ class RepeatFailureGuard:
             if same_n >= self.same_call_limit and worst_level < 2:
                 worst_level = 2
                 worst_name = name
-                worst_same_args = True
             elif tool_n >= self.same_tool_limit and worst_level < 1:
                 worst_level = 1
                 worst_name = name
-                worst_same_args = False
         if worst_level == 2:
             return (
                 f"[编排层提醒] 你已连续 {self.same_call_limit} 次用**完全相同的参数**"

@@ -15,6 +15,7 @@ import {
 import { useAuth } from '../context/AuthContext'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
+import { useRefreshOnFocus } from '../hooks'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
@@ -160,6 +161,13 @@ export function WalletScreen() {
   useEffect(() => {
     void load()
   }, [load])
+
+  // 从 App 内 WebView 充值回来时，屏未卸载但余额已变；回屏重取钱包与流水。
+  const refreshOnFocus = useCallback(() => {
+    void load()
+    void loadFlows('initial')
+  }, [load, loadFlows])
+  useRefreshOnFocus(refreshOnFocus)
 
   useEffect(() => {
     if (!loggedIn) {
