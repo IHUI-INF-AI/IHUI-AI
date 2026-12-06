@@ -100,4 +100,17 @@ export type { ReferrerScreenProps, ReferrerInfo } from '@ihui/types'
 // 端内不再自绘用户卡与取关按钮。
 export { FollowScreen } from './features/follow/FollowScreen'
 export type { FollowScreenProps, FollowTab, FollowUserItem } from '@ihui/types'
+// web 收编第十一批(2026-12-06):已连接账号 —— 共享屏补 labels / platformLabelOf 覆盖槽,
+// 因为 Web 的这页词条在 settings.connectedAccounts* 命名空间,移动端在顶层 connectedAccounts.*,
+// 屏内硬取一套会让另一套显示键名;另把 onBindOnWeb 改成带 platform 参数,三平台才能各自跳授权。
+export {
+  ConnectedAccountsScreen,
+  accountPlatformLabel,
+  KNOWN_ACCOUNT_PLATFORMS,
+} from './features/connected-accounts/ConnectedAccountsScreen'
+export type {
+  ConnectedAccountsScreenProps,
+  ConnectedAccountBinding,
+  ConnectedAccountsLabels,
+} from './features/connected-accounts/ConnectedAccountsScreen'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
