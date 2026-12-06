@@ -48,28 +48,30 @@ export function SpecGeneratePanel({ t }: SpecGeneratePanelProps) {
   const [error, setError] = useState('')
   const [notice, setNotice] = useState('')
   const [result, setResult] = useState<SpecGenerateOutput | null>(null)
-  const preparedRef = useRef(false)
+  const workspacePromiseRef = useRef<ReturnType<typeof ensureAgentDefaultWorkspace> | null>(null)
 
   useEffect(() => {
-    // 语言切换会换 t 引用;默认工作区只准备一次,避免覆盖用户手填的路径。
-    if (preparedRef.current) return
-    preparedRef.current = true
+    // 语言切换会换 t 引用;默认工作区请求只发一次,但每次挂载都重新挂回调,
+    // 避免 StrictMode 的「挂载→清理→再挂载」把首次结果丢掉后一直停在 preparing。
     let alive = true
-    void (async () => {
-      try {
-        const res = await ensureAgentDefaultWorkspace()
+    const pending =
+      workspacePromiseRef.current ?? (workspacePromiseRef.current = ensureAgentDefaultWorkspace())
+    void pending
+      .then((res) => {
         if (!alive) return
         if (res.success && res.data?.workspacePath) {
-          setWorkspacePath(res.data.workspacePath)
+          // 用户手填的路径优先,不用异步返回覆盖。
+          setWorkspacePath((prev) => prev || res.data!.workspacePath)
         } else {
           setError(res.error || t('spec.workspaceFailed'))
         }
-      } catch (e) {
+      })
+      .catch((e) => {
         if (alive) setError(toFriendlyOr(e, t('spec.workspaceFailed')))
-      } finally {
+      })
+      .finally(() => {
         if (alive) setPreparing(false)
-      }
-    })()
+      })
     return () => {
       alive = false
     }
