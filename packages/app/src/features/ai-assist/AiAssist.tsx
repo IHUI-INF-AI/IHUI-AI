@@ -280,7 +280,7 @@ function createStyles(tk: AppThemeTokens) {
     fieldLabel: { fontSize: 11, color: tk.text.secondary, marginTop: 2 },
     bodyText: { fontSize: 13, color: tk.text.primary, lineHeight: 19 },
     summaryBox: {
-      borderRadius: 8,
+      borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
       paddingHorizontal: 10,
       paddingVertical: 8,

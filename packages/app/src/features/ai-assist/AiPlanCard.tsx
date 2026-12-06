@@ -187,7 +187,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: 10,
       color: tk.text.secondary,
       backgroundColor: tk.surface.muted,
-      borderRadius: 6,
+      borderRadius: rnRadius.md,
       paddingHorizontal: 6,
       paddingVertical: 2,
       overflow: 'hidden',
@@ -207,7 +207,7 @@ function createStyles(tk: AppThemeTokens) {
     runGlyph: { fontSize: 13, color: tk.text.primary },
     runText: { fontSize: 13, fontWeight: '500', color: tk.text.primary },
     confirmBox: {
-      borderRadius: 10,
+      borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
       padding: 10,
       gap: 6,
