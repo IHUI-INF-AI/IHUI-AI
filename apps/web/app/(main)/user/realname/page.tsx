@@ -90,7 +90,13 @@ export default function RealnamePage() {
     try {
       const r = await fetchApi('/api/auth/realname/submit', {
         method: 'POST',
-        body: JSON.stringify(values),
+        // 表单里的 source 是提交渠道；服务端只认 authSource 且只允许 pc/h5/miniapp/app，
+        // 核验方式（如国家网络身份认证）不能由客户端自报。
+        body: JSON.stringify({
+          realName: values.realName,
+          idCard: values.idCard,
+          authSource: values.source,
+        }),
       })
       if (r.success) {
         toast.success(t('realname.success'))
