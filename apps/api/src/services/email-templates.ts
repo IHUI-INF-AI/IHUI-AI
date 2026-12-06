@@ -703,8 +703,8 @@ export function renderChangelogEmail(input: {
   const t = DISPATCH_TOKENS
   const rows = input.items
     .map((item, i) => {
-      const last = i === input.items.length - 1
-      return `<tr><td style="padding:18px 0;${last ? '' : `border-bottom:1px dashed ${t.hairline};`}">
+      const zebra = i % 2 === 1 ? `background:${t.cardBg};` : ''
+      return `<tr><td style="padding:18px 0;${zebra}">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
           <td width="92" valign="top" style="font-family:Consolas,monospace;font-size:16px;font-weight:bold;color:${TAG_COLOR[item.tag]};letter-spacing:1px;">[${item.tag}]</td>
           <td><div style="font-family:'Microsoft YaHei',sans-serif;font-size:20px;font-weight:900;color:${t.ink};">${escapeHtml(item.title)}</div>
@@ -743,8 +743,8 @@ export function renderLaunchEmail(input: LaunchEmailInput): DispatchEmail {
   const t = DISPATCH_TOKENS
   const rows = input.features
     .map((f, i) => {
-      const last = i === input.features.length - 1
-      return `<tr><td style="padding:18px 0;${last ? '' : `border-bottom:1px dashed ${t.hairline};`}">
+      const zebra = i % 2 === 1 ? `background:${t.cardBg};` : ''
+      return `<tr><td style="padding:18px 0;${zebra}">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"><tr>
           <td width="64" valign="top" style="font-family:Impact,'Arial Black',sans-serif;font-size:30px;font-weight:bold;color:${t.accent};">0${i + 1}</td>
           <td><div style="font-family:'Microsoft YaHei',sans-serif;font-size:20px;font-weight:900;color:${t.ink};">${escapeHtml(f.title)}</div>

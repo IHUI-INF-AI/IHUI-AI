@@ -14,7 +14,7 @@
  * - 节省比例:仅当 compressedTokens < originalTokens 且 originalTokens > 0 时计算
  *   (Math.round 取整;等于/大于/原始为 0 均不渲染节省文本)
  * - 完整 token 前后对比挂 title/aria-label(不占视觉一行)
- * - 视觉细节:左右两条 1px 横线(aria-hidden) + 居中布局
+ * - 视觉细节:左右只留弹性空白,不画 1px 横线 + 居中布局
  * - 可选字段 removedCount/trigger 不影响渲染
  * - className + data-testid 透传
  */
@@ -147,16 +147,18 @@ describe('CompressionDivider — aria-label 完整描述', () => {
 
 // ─── 视觉细节 ─────────────────────────────────────────
 describe('CompressionDivider — 视觉细节', () => {
-  it('左右两侧 1px 横线(bg-border/50)各一条,共两条', () => {
+  it('左右两侧只留弹性空白,不画 1px 横线(共 0 条)', () => {
     const { container } = render(<CompressionDivider compaction={mk()} />)
     const lines = container.querySelectorAll('.flex-1.border-t.border-stroke-default')
-    expect(lines.length).toBe(2) // 左 + 右
+    expect(lines.length).toBe(0)
+    const spacers = container.querySelectorAll('.flex-1[aria-hidden="true"]')
+    expect(spacers.length).toBe(2) // 左 + 右仍占位,但不画线
   })
 
-  it('两条横线均 aria-hidden(装饰性,读屏忽略)', () => {
+  it('两侧空白占位仍 aria-hidden(装饰性,读屏忽略)', () => {
     const { container } = render(<CompressionDivider compaction={mk()} />)
-    const lines = container.querySelectorAll('.flex-1.border-t.border-stroke-default')
-    lines.forEach((line) => expect(line.getAttribute('aria-hidden')).toBe('true'))
+    const spacers = container.querySelectorAll('.flex-1[aria-hidden="true"]')
+    spacers.forEach((spacer) => expect(spacer.getAttribute('aria-hidden')).toBe('true'))
   })
 
   it('外层居中布局(flex items-center justify-center)', () => {

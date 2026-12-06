@@ -115,7 +115,7 @@ export function RecruitOps() {
               {openings.map((o) => {
                 const next = pending[o.id] ?? o.status
                 return (
-                  <tr key={o.id} className="border-t border-stroke-subtle">
+                  <tr key={o.id} className="even:bg-muted/30">
                     <td className={`${td} font-mono`}>{o.code}</td>
                     <td className={td}>{o.title}</td>
                     <td className={`${td} tabular-nums`}>{o.headCount}</td>

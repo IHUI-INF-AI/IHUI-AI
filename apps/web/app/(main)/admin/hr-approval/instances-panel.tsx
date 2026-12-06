@@ -160,7 +160,7 @@ export function InstancesPanel() {
           </thead>
           <tbody>
             {list.map((r) => (
-              <tr key={r.id} className="border-t">
+              <tr key={r.id} className="even:bg-muted/30">
                 <td className="px-2 py-1 font-mono text-size-caption">
                   {r.leaveRequestId.slice(0, 8)}
                 </td>

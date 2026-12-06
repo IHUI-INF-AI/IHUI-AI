@@ -829,7 +829,7 @@ function XlsxGrid({
       </div>
       {selectedRef ? (
         <div
-          className="flex items-center gap-2 border-b bg-background px-2 py-1 text-size-badge"
+          className="flex items-center gap-2 bg-background px-2 py-1 text-size-badge"
           data-testid="xlsx-formula"
         >
           <span className="w-14 shrink-0 rounded bg-muted px-1 py-0.5 text-center tabular-nums">

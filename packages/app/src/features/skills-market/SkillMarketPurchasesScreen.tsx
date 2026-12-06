@@ -399,8 +399,6 @@ function createStyles(tk: AppThemeTokens) {
     requestBlock: {
       marginTop: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: tk.border.light,
       gap: rnSpacing.xs,
     },
     requestHead: {

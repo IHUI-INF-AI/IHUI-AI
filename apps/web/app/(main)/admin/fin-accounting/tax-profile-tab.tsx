@@ -256,7 +256,7 @@ export function TaxProfileTab({
                   </thead>
                   <tbody>
                     {profiles.map((p) => (
-                      <tr key={p.id} className="border-t border-stroke-subtle">
+                      <tr key={p.id} className="even:bg-muted/30">
                         <td className={`${td} font-mono`}>{p.taxType}</td>
                         <td className={td}>{p.filingCycle ? t(cycleKey(p.filingCycle)) : '-'}</td>
                         <td className={`${td} tabular-nums`}>{p.dueMonthOffset ?? '-'}</td>

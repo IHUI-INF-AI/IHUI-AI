@@ -929,7 +929,7 @@ export default function GenUiAiPage() {
             ) : null}
 
             {run && run.attempts.length > 0 && (
-              <ul className="space-y-1 border-t border-stroke-field pt-2">
+              <ul className="space-y-1 pt-2">
                 {run.attempts.map((attempt) => (
                   <li key={attempt.round} className="text-size-caption text-muted-foreground">
                     第 {attempt.round} 轮：{attempt.ok ? '通过' : '未通过'}（错误{' '}
@@ -961,7 +961,7 @@ export default function GenUiAiPage() {
             )}
 
             {parsed.ok && parsed.spec && (
-              <div className="space-y-1 border-t border-stroke-field pt-2 text-size-caption text-muted-foreground">
+              <div className="space-y-1 pt-2 text-size-caption text-muted-foreground">
                 <p>
                   id：<code className="font-mono">{parsed.spec.id}</code>
                   {'　'}主键：<code className="font-mono">{parsed.spec.primaryKey}</code>

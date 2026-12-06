@@ -307,7 +307,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                       <div className="overflow-x-auto rounded-md border border-stroke-subtle">
                         <table className="w-full text-size-label">
                           <thead>
-                            <tr className="border-b border-stroke-subtle text-left text-muted-foreground">
+                            <tr className="text-left text-muted-foreground even:bg-muted/30">
                               {sqlColumns.map((column) => (
                                 <th
                                   key={column}
@@ -320,10 +320,7 @@ export default function AskPanel({ accountId }: { accountId: string }) {
                           </thead>
                           <tbody>
                             {sqlRows.slice(0, 10).map((row, rowIndex) => (
-                              <tr
-                                key={rowIndex}
-                                className="border-b border-stroke-subtle last:border-b-0"
-                              >
+                              <tr key={rowIndex} className="even:bg-muted/30">
                                 {sqlColumns.map((column) => (
                                   <td
                                     key={column}

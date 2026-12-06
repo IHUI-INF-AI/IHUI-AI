@@ -477,8 +477,6 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
   const pageBg = tk.surface.bg
   // 卡片表面:浅色纯白 surface.light(对齐 uniapp section-card),深色沿用 surface.muted
   const cardBg = colorScheme === 'dark' ? tk.surface.muted : tk.surface.light
-  // 分隔线:浅色 border.light(对齐 uniapp border-bottom),深色沿用 border.light
-  const divider = tk.border.light
   // cell 标签文字:浅色 text.medium(对齐 uniapp item-label),深色沿用 text.primary
   const rowLabelColor = colorScheme === 'dark' ? tk.text.primary : tk.text.medium
   // 分组标题:浅色 text.secondary(对齐 uniapp section-title),深色沿用 text.secondary
@@ -524,9 +522,9 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
     sectionTitle: { fontSize: rnType.body.size, color: sectionTitleColor },
     sectionCard: {
       borderRadius: rnRadius.lg,
-      backgroundColor: divider,
+      backgroundColor: 'transparent',
       overflow: 'hidden',
-      gap: StyleSheet.hairlineWidth,
+      gap: rnSpacing.xs,
     },
     plainRow: {
       flexDirection: 'row',

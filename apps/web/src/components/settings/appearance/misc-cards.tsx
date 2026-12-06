@@ -167,7 +167,7 @@ export function AccessibilityCard() {
         onCheckedChange={(mobileFontBoost) => config.update({ mobileFontBoost })}
         testId="appearance-mobile-font-boost"
       />
-      <div className="space-y-1.5 border-t pt-3">
+      <div className="space-y-1.5 pt-3">
         <span className="text-body font-medium">{t('shortcutsTitle')}</span>
         <ul className="space-y-1 text-label text-muted-foreground">
           <li className="flex items-center justify-between gap-3">

@@ -487,6 +487,20 @@ jobs:
         id: repo-weight
         run: node scripts/check-file-size.mjs --weight --budget-mb=450
 
+      # 2026-12-06:分割线门进 required check。gates-full.yml 是 30 分钟全量面,
+      # 但它不是分支保护 required check;只把 11d 挂在那边,PR 仍可能绿着合入。
+      # 这里用 `--ci` 对 HEAD 全量面判存量/告警/未判定,和本地 pre-commit 的
+      # `--staged` 新增棘轮形成双保险;该脚本无第三方依赖,可直接在聚合器跑。
+      - name: No divider gate
+        id: no-divider
+        # 2026-12-06:上游基线红时也必须先给出分割线门的独立结论。
+        # 否则 assert-all-gates 一失败,本步就被跳过,远端只剩“上游红”,
+        # 无法证明这次提交的分割线面到底过没过(失败互相掩盖)。
+        if: always()
+        run: |
+          node scripts/check-no-divider.mjs --self-test
+          node scripts/check-no-divider.mjs --ci
+
       # 2026-11-22:总量口径之外再按"本次推送区间"逐文件复核。
       # 本地 pre-push 可被 `git push --no-verify` 跳过;GitHub 侧必须能独立判出
       # "区间新增 >2MB / 任意 >20MB / 存量增量 >2MB",否则一次塞 3MB 仍能在 450MB 内混进来。

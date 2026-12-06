@@ -101,7 +101,7 @@ export function BoardTab() {
             </thead>
             <tbody>
               {ov.probationDue.employees.map((p) => (
-                <tr key={p.contractId} className="border-t border-stroke-subtle">
+                <tr key={p.contractId} className="even:bg-muted/30">
                   <td className={td}>{p.employeeNo}</td>
                   <td className={td}>{p.employeeName}</td>
                   <td className={td}>{p.probationEndDate}</td>
@@ -244,7 +244,7 @@ export function ContractsTab() {
             </thead>
             <tbody>
               {contracts.map((c) => (
-                <tr key={c.id} className="border-t border-stroke-subtle">
+                <tr key={c.id} className="even:bg-muted/30">
                   <td className={td}>{c.contractNo}</td>
                   <td className={td}>{c.employeeId.slice(0, 8)}</td>
                   <td className={td}>{c.contractType}</td>
@@ -335,7 +335,7 @@ export function ContractsTab() {
             </thead>
             <tbody>
               {due.map((p) => (
-                <tr key={p.contractId} className="border-t border-stroke-subtle">
+                <tr key={p.contractId} className="even:bg-muted/30">
                   <td className={td}>{p.employeeNo}</td>
                   <td className={td}>{p.employeeName}</td>
                   <td className={td}>{p.probationEndDate}</td>
@@ -519,7 +519,7 @@ export function RecruitTab() {
             </thead>
             <tbody>
               {openings.map((o) => (
-                <tr key={o.id} className="border-t border-stroke-subtle">
+                <tr key={o.id} className="even:bg-muted/30">
                   <td className={td}>{o.code}</td>
                   <td className={td}>{o.title}</td>
                   <td className={`${td} tabular-nums`}>
@@ -578,7 +578,7 @@ export function RecruitTab() {
             </thead>
             <tbody>
               {cands.map((c) => (
-                <tr key={c.id} className="border-t border-stroke-subtle">
+                <tr key={c.id} className="even:bg-muted/30">
                   <td className={td}>{c.name}</td>
                   <td className={td}>
                     <Badge status={c.stage} />

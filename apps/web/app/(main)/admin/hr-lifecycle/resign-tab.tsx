@@ -171,7 +171,7 @@ export function ResignTab() {
               {rows.map((r) => {
                 const prog = checklistProgress(r.checklist)
                 return (
-                  <tr key={r.id} className="border-t border-stroke-subtle">
+                  <tr key={r.id} className="even:bg-muted/30">
                     <td className={td}>{r.employeeId.slice(0, 8)}</td>
                     <td className={td}>{r.applyDate}</td>
                     <td className={td}>{r.lastWorkDate}</td>

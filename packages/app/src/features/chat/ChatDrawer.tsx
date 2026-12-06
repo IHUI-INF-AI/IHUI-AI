@@ -461,8 +461,6 @@ function createStyles(tokens: AppThemeTokens) {
       flexWrap: 'wrap',
       gap: rnSpacing.sm,
       paddingTop: rnSpacing.sm,
-      borderTopWidth: 1,
-      borderTopColor: tokens.border.light,
     },
     footerButton: {
       paddingHorizontal: rnSpacing.sm,

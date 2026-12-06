@@ -222,8 +222,6 @@ function createStyles(tk: AppThemeTokens) {
     footer: {
       paddingHorizontal: rnSpacing.lg,
       paddingTop: rnSpacing.md,
-      borderTopWidth: StyleSheet.hairlineWidth,
-      borderTopColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
   })

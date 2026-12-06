@@ -446,6 +446,13 @@
   * {
     border-color: var(--color-border);
   }
+
+  /* §4 端内禁止 <hr>:react-markdown/remark-gfm 会把 Markdown 的 `---` 生成为 <hr>,
+     逐处 components 覆盖易漏(当前 15 个 ReactMarkdown 面),这里统一兜底,
+     任何 <hr> 都不渲染;分段改用段落间距/背景对比。 */
+  hr {
+    display: none !important; /* -- ihui-allow-important: S92 全局 hr 兜底,必须压过 Markdown prose 的 display:block */
+  }
 }
 
 /* 2026-11-30 修复(用户反馈"密码输入框有两个眼睛图标"):Edge / WebView2 会给

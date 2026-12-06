@@ -248,7 +248,7 @@ export async function openBrowserPipMonitor(
   const header = makeEl(
     doc,
     'div',
-    'display:flex;align-items:center;gap:6px;padding:6px 10px;background:#16181d;border-bottom:1px solid rgba(255,255,255,0.08);pointer-events:none;flex:none',
+    'display:flex;align-items:center;gap:6px;padding:6px 10px;background:#16181d;pointer-events:none;flex:none',
   )
   const dot = makeEl(
     doc,
@@ -274,7 +274,7 @@ export async function openBrowserPipMonitor(
   const taskBar = makeEl(
     doc,
     'div',
-    'display:none;flex-direction:column;gap:2px;padding:4px 10px 5px;background:#141821;border-bottom:1px solid rgba(255,255,255,0.08);pointer-events:none;flex:none',
+    'display:none;flex-direction:column;gap:2px;padding:4px 10px 5px;background:#141821;pointer-events:none;flex:none',
   )
   const taskTop = makeEl(doc, 'div', 'display:flex;align-items:center;gap:8px;min-width:0')
   const goalText = makeEl(
@@ -326,7 +326,7 @@ export async function openBrowserPipMonitor(
   const footer = makeEl(
     doc,
     'div',
-    'display:flex;align-items:center;gap:8px;padding:5px 8px;background:#16181d;border-top:1px solid rgba(255,255,255,0.08);flex:none',
+    'display:flex;align-items:center;gap:8px;padding:5px 8px;background:#16181d;flex:none',
   )
   const urlText = makeEl(
     doc,

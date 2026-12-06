@@ -533,7 +533,7 @@ export function FreeTokenRadar() {
             <span className="text-label font-medium text-muted-foreground">
               {cadenceLabel(group.cadence)}
             </span>
-            <span className="h-px flex-1 bg-border" />
+            <span className="flex-1" />
             <span className="text-size-badge text-muted-foreground">
               {group.items.length}
               {t('radarUnitItem')}
@@ -652,7 +652,7 @@ export function FreeTokenRadar() {
                   </div>
                 )}
 
-                <footer className="mt-2.5 flex items-start justify-between gap-2 border-t pt-2">
+                <footer className="mt-2.5 flex items-start justify-between gap-2 pt-2">
                   <div className="flex min-w-0 flex-col gap-1">
                     {offer.deepLink ? (
                       <button
@@ -746,7 +746,7 @@ export function FreeTokenRadar() {
             <span className="text-label font-medium text-muted-foreground">
               {t('radarEndedGroup')}
             </span>
-            <span className="h-px flex-1 bg-border" />
+            <span className="flex-1" />
             <span className="text-size-badge text-muted-foreground">
               {endedOffers.length}
               {t('radarUnitItem')}
@@ -781,7 +781,7 @@ export function FreeTokenRadar() {
                   {offer.amountText ? ` · ${offer.amountText}` : ''}
                 </div>
                 {offer.claimUrl && (
-                  <footer className="mt-2 border-t pt-2">
+                  <footer className="mt-2 pt-2">
                     <a
                       href={offer.claimUrl}
                       target="_blank"

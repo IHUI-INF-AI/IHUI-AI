@@ -1903,6 +1903,39 @@ if (!TOOL_ONLY && process.env.HUSKY_SKIP_BUTTON_WRAP_CHECK !== '1') {
   console.log(`⏭  button 文字换行守门(${skipCause('HUSKY_SKIP_BUTTON_WRAP_CHECK')}, 跳过)`)
 }
 
+// 🚫 分割线守门(2026-12-06 立,blocking;根因:此前只有手动/guardian,pre-commit 未挂,
+// 所以 `<hr>`、单边 border、1-4px 盒子线仍能随提交进库。把门放到每次提交的索引面前,
+// 新增违规当场阻止;存量棘轮与结构豁免仍由脚本自己的 `--staged` 口径处理。
+// 跳过方法(紧急):HUSKY_SKIP_NO_DIVIDER=1 git commit ...
+if (process.env.HUSKY_SKIP_NO_DIVIDER !== '1') {
+  if (
+    !run(
+      '🧪 分割线守门自检(判据本身先过, 2026-12-06)...',
+      'node scripts/check-no-divider.mjs --self-test',
+    )
+  ) {
+    console.error('❌ 分割线守门自检失败,提交已阻止')
+    console.error('   修复:先修 scripts/check-no-divider.mjs 的判据/接线,再提交')
+    console.error('   紧急跳过:HUSKY_SKIP_NO_DIVIDER=1 git commit ...')
+    process.exit(1)
+  }
+  if (
+    !run(
+      '🚫 分割线守门(端内禁止 <hr>/divide/单边 border/1-4px 盒子线, 2026-12-06 接入 pre-commit)...',
+      'node scripts/check-no-divider.mjs --staged',
+    )
+  ) {
+    console.error('❌ 分割线守门失败,提交已阻止')
+    console.error('   修复:改用 space-y-* / 背景对比 / 段落间距;不要用 <hr>、divide-*、单边 border')
+    console.error('   结构豁免:容器完整边框、引用块左条、时间线、进度条、tab 选中下划线、拖拽手柄')
+    console.error('   自检: node scripts/check-no-divider.mjs --self-test')
+    console.error('   紧急跳过:HUSKY_SKIP_NO_DIVIDER=1 git commit ...')
+    process.exit(1)
+  }
+} else {
+  console.log(`⏭  分割线守门(${skipCause('HUSKY_SKIP_NO_DIVIDER')}, 跳过)`)
+}
+
 // 🦶 SiteFooter 守门(2026-07-30 立,blocking 防 v10/v11 回退)
 // 背景:SiteFooter v10(拉高放宽 + 放大 icon/QR/ICP)+ v11(国际/国产模型分组)涉及
 //      7 个关键 class(py-2 md:py-3 / h-7 w-7 / h-16 w-16 / h-5 w-5 ICP / lg:grid-cols-5 /

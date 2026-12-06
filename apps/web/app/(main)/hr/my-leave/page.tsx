@@ -299,7 +299,7 @@ export default function MyLeavePage() {
                   </thead>
                   <tbody>
                     {rows.map((r) => (
-                      <tr key={r.id} className="border-t">
+                      <tr key={r.id} className="even:bg-muted/30">
                         <td className="px-3 py-2">{r.leaveType}</td>
                         <td className="px-3 py-2">{r.startDate}</td>
                         <td className="px-3 py-2">{r.endDate}</td>
