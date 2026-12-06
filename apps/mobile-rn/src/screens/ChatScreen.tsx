@@ -71,22 +71,30 @@ import { resolveWebAssetUrl } from '../lib/web-asset-url'
 import {
   BookOpen,
   Bot,
+  Clapperboard,
+  Cpu,
   Download,
+  Image as ImageIcon,
   Link,
   type LucideIcon,
+  MessageCircle,
   MessageSquare,
   Mic,
   MonitorSmartphone,
+  Music,
   Paperclip,
   PenLine,
   QrCode,
   RefreshCw,
+  Search,
   Share2,
   Star,
   Trash2,
+  Video,
   Volume2,
   X,
 } from 'lucide-react-native'
+import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import {
   batchOperateConversations,
   claimShareFirstReward,
@@ -109,6 +117,7 @@ import {
   hasPersonalPoolModels,
   listConversations,
   poolScopeForModelId,
+  postSessionGoal,
   rateChatMessage,
   resolveFileUrl,
   setMessageFlags,
@@ -169,6 +178,7 @@ import {
   resendTargetText,
   conversationMetaLedger,
 } from '@ihui/shared/chat'
+import type { ModelConfigType } from '@ihui/ui-native'
 import {
   ChatScreen as SharedChatScreen,
   ChatCollapsibleCard,
@@ -179,6 +189,10 @@ import {
 } from '@ihui/rn-app'
 import { NavBar } from '../components/NavBar'
 import { AgentSelector } from '../components/chat/AgentSelector'
+import { ChatSearchModal } from '../components/chat/ChatSearchModal'
+import { TurnTraceSheet, TurnTraceStrip } from '../components/chat/TurnTraceSheet'
+import { GoalBanner, GoalCard } from '../components/chat/GoalCard'
+import { useChatGoal } from '../hooks/use-chat-goal'
 import { NotesPanel } from '../components/chat/NotesPanel'
 import { QuickNotesOverlay } from './QuickNotesScreen'
 import { composeInsertText } from '@ihui/shared/stores'
@@ -299,7 +313,7 @@ import {
   FONT_WEIGHTS,
   RN_FONT_FAMILIES,
 } from '@ihui/design-tokens'
-import type { OnToast } from '@ihui/types'
+import type { ChatModelType, OnToast } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
 import { useHostPorts } from '../host/use-host-ports'
 
@@ -313,6 +327,8 @@ type RootNav = NativeStackNavigationProp<RootStackParamList>
  * Uniapp 实际第 8 个按钮是 'sck'(素材库);2026-10-18 起 RN 模型类型行只渲染 7 项,
  * 'sck' 入口移入「+」面板「我的创作」主入口行,值域本身不变。
  */
+type ModelType = ChatModelType
+
 /** 素材卡片(对齐 Uniapp materialCards,引入到输入区的素材,支持删除) */
 interface MaterialCard {
   id: string
@@ -327,6 +343,13 @@ interface MaterialCard {
 }
 
 // 确认弹层:已统一走共享 appAlert(见 components/BottomPops 的 AppConfirmHost),本屏不再自维护状态。
+
+/** 模型类型按钮配置 */
+interface ModelTypeConfig {
+  key: ModelType
+  label: string
+  Icon: LucideIcon
+}
 
 /**
  * 底部上滑面板列表项配置(对齐 Uniapp function-handle / source-handle 子组件)。
@@ -412,6 +435,18 @@ const FALLBACK_MODELS: LlmModel[] = SHARED_FALLBACK_MODELS.map((m) => ({
   context_length: 8192,
   input_price: 0,
 }))
+
+/** 7 种模型类型按钮(对齐 Uniapp ai_index.vue 的 model-type-btn;
+ *  2026-10-18:原第 8 项「素材」(sck/我的创作)移入输入行「+」面板主入口行) */
+const MODEL_TYPES: readonly ModelTypeConfig[] = [
+  { key: 'skills', label: 'chat.assetCatSkills', Icon: semanticIconComponent('skill') },
+  { key: 'talk', label: 'chat.assetCatTalk', Icon: MessageCircle },
+  { key: 'image', label: 'chat.assetCatImage', Icon: ImageIcon },
+  { key: 'video', label: 'chat.assetCatVideo', Icon: Video },
+  { key: 'audio', label: 'chat.assetCatAudio', Icon: Music },
+  { key: 'videoa', label: 'chat.assetCatVideoAudio', Icon: Clapperboard },
+  { key: 'other', label: 'chat.assetCatOther', Icon: Cpu },
+] as const
 
 /** 素材库分类(对齐 Uniapp MaterialList 的 4 tab:文本/图片/视频/音频) */
 const MATERIAL_CATEGORY_KEYS: readonly MaterialCategory[] = [
@@ -610,6 +645,10 @@ export function ChatScreen() {
 
   // ── 弹窗/抽屉状态 ──
   const [drawerVisible, setDrawerVisible] = useState(false)
+  const [chatSearchVisible, setChatSearchVisible] = useState(false)
+  const [turnTraceVisible, setTurnTraceVisible] = useState(false)
+  // 会话目标(ChatScreen 顶栏下的常驻目标条 + 全屏卡):/goal 本地缓存 + 服务端帧落点
+  const [goalVisible, setGoalVisible] = useState(false)
   const [qrCodeVisible, setQrCodeVisible] = useState(false)
   const [shareValueVisible, setShareValueVisible] = useState(false)
   const [shareFirstReward, setShareFirstReward] = useState(0)
@@ -643,6 +682,7 @@ export function ChatScreen() {
   const dialogHeightStyle = useMemo(() => dialogContentHeightStyle(windowHeight), [windowHeight])
 
   // ── 模型/对话状态 ──
+  const [currentModelType, setCurrentModelType] = useState<ModelType | ''>('')
   // 对话页顶部「查看卡片」折叠(对齐 Uniapp ai_index2.vue tishi_show:初始展开,点击 tishiHandle 切换)
   const [tishiShow, setTishiShow] = useState(true)
   // 智汇值卡(对齐 Uniapp ai_index2 tokenQuantity;数据源 getTokenBalance 真实余额,
@@ -653,6 +693,7 @@ export function ChatScreen() {
   const [conversationId, setConversationId] = useState<string | null>(
     route.params?.conversationId ?? null,
   )
+  const chatGoal = useChatGoal(conversationId)
   const [prompt, setPrompt] = useState('')
   // I-03:输入草稿三端共享(本端 AsyncStorage 保底 + /api/chat/drafts 跨端)
   useChatDraftSync({ conversationId, value: prompt, setValue: setPrompt })
@@ -695,13 +736,7 @@ export function ChatScreen() {
     () => groupChatModelsByScope(modelsRaw, effectivePoolScope),
     [modelsRaw, effectivePoolScope],
   )
-  const hasPersonalModels = useMemo(
-    () => hasPersonalPoolModels(modelsRaw),
-    [modelsRaw],
-  )
-  // 2026-12-03:首页选中的模型随导航参数带入。此前 ChatScreen 只认 conversationId,
-  // 首页选了号池模型进聊天仍回落到列表第一个(平台模型),选择器与实际发送不一致。
-  const [model, setModel] = useState<string>(route.params?.modelId ?? FALLBACK_MODELS[0]!.id)
+  const hasPersonalModels = useMemo(() => hasPersonalPoolModels(modelsRaw), [modelsRaw])
   // 2026-12-06:Android 键盘完整高度(含 IME 候选词条)。系统只按键区让位,
   // 候选词条会盖住输入卡工具行,所以用事件上报的 endCoordinates.height 自己抬。
   const [keyboardHeight, setKeyboardHeight] = useState(0)
@@ -715,6 +750,9 @@ export function ChatScreen() {
       hide.remove()
     }
   }, [])
+  // 2026-12-03:首页选中的模型随导航参数带入。此前 ChatScreen 只认 conversationId,
+  // 首页选了号池模型进聊天仍回落到列表第一个(平台模型),选择器与实际发送不一致。
+  const [model, setModel] = useState<string>(route.params?.modelId ?? FALLBACK_MODELS[0]!.id)
   // 通道与来源档必须跟模型一起记:聚合行发送裸名时,不能再靠 id 回查列表。
   const [modelChannel, setModelChannel] = useState<'platform' | 'pool'>('platform')
   const [modelPoolScope, setModelPoolScope] = useState<'personal' | 'ops'>('ops')
@@ -735,6 +773,7 @@ export function ChatScreen() {
   modelPoolScopeRef.current = isAdmin ? modelPoolScope : 'ops'
   const [agents, setAgents] = useState<Agent[]>([])
 
+  const [fangdaVisible, setFangdaVisible] = useState(false)
   // 输入框键盘焦点状态(handleInputFocus/handleInputBlur 维护,供 SharedChatScreen isInputFocused 等 UI 调整)
   const [inputFocused, setInputFocused] = useState(false)
   // 端侧模型(2026-11-28):输入停顿期预热意图分类,发送时同步读判据 —— 发送链零 await,
@@ -1222,9 +1261,8 @@ export function ChatScreen() {
         if (cancelled) return
         const list = res?.models?.length ? res.models : FALLBACK_MODELS
         setModelsRaw(list)
-        const scope = isAdmin && route.params?.modelId
-          ? poolScopeForModelId(list, route.params.modelId)
-          : 'ops'
+        const scope =
+          isAdmin && route.params?.modelId ? poolScopeForModelId(list, route.params.modelId) : 'ops'
         setPoolScope(scope)
         const scoped = groupChatModelsByScope(list, scope)
         const routeModel =
@@ -1234,7 +1272,9 @@ export function ChatScreen() {
         const fallbackModel = scoped[0]
         const def =
           routeModel ??
-          (res.default && scoped.some((m) => m.id === res.default) ? res.default : fallbackModel?.id)
+          (res.default && scoped.some((m) => m.id === res.default)
+            ? res.default
+            : fallbackModel?.id)
         if (!def) {
           setModelsRaw(FALLBACK_MODELS)
           return
@@ -1584,6 +1624,11 @@ export function ChatScreen() {
       // 计划步骤可视化:plan 为权威快照整体替换(TaskStatusBar 渲染)
       onPlanUpdate: (event) => {
         foldExecutionFrame({ kind: 'plan-update', event })
+      },
+      // 会话目标:服务端主副本变更帧,落到 useChatGoal 的本地缓存(与 Web send-message 同口径)。
+      // cleared 单帧清空;progress / blockers 是端内维度,由 applyGoalFrame 保留。
+      onGoalUpdate: (event) => {
+        chatGoal.applyServerGoal(event)
       },
       // 终端任务生命周期:折叠进本轮 viz(气泡内最小可视态 = 命令 + 状态 + 耗时)
       onTerminalStart: (event) => {
@@ -2087,6 +2132,7 @@ export function ChatScreen() {
     void sendRef.current(text, base)
   }, [messages])
 
+  // ── 模型类型按钮点击(对齐 Uniapp handleModelTypeClick) ──
   /** 按分类加载素材库(对齐 Uniapp loadMaterialContent;数据源 getMyCreation,按分类映射 API type;
    *  audio 无对应类型 → 空态) */
   const loadMaterials = useCallback(
@@ -2138,6 +2184,23 @@ export function ChatScreen() {
     setShowMaterialList(false)
   }, [])
 
+  const handleModelTypeClick = useCallback((type: ModelType): void => {
+    // 其他类型:切换选中态 + 打开 ModelList 弹窗
+    // (对齐 Uniapp handleModelTypeClick 行 698-777:点击类型 → showModelList=true 显示
+    // 对应类型模型列表;二次点击同一类型收起。RN 端 ModelList 弹窗按 vendor 分组展示全部
+    // 模型,不区分类型,为内联等价实现)
+    setCurrentModelType((prev) => {
+      if (prev === type) {
+        setModelListVisible(false)
+        return ''
+      }
+      setModelListVisible(true)
+      setShowMaterialList(false)
+      setAgentListVisible(false)
+      return type
+    })
+  }, [])
+
   // ── BottomActionBar 核心事件回调(10 个核心) ──
 
   /** toggle-voice-input:切换语音输入(复用 useChatInput 平台能力) */
@@ -2158,6 +2221,21 @@ export function ChatScreen() {
   /** show-agent-list:显示 Agent 列表(对齐 Uniapp ai_index.vue 行 34 AgentList) */
   const showAgentList = (): void => {
     setAgentListVisible(true)
+  }
+
+  /** ChatScreen ModelType → ModelConfigType(ModelConfigDialog 内部用) */
+  const getModelConfigType = (): ModelConfigType => {
+    switch (currentModelType) {
+      case 'image':
+        return 'image'
+      case 'video':
+      case 'videoa':
+        return 'video'
+      case 'audio':
+        return 'audio'
+      default:
+        return 'text'
+    }
   }
 
   /** remove-image:删除图片(复用 useChatInput onInputRemoveFile) */
@@ -2656,6 +2734,11 @@ export function ChatScreen() {
     setInputPanelVisible(!inputPanelVisible)
   }
 
+  /** fangda:放大输入区(切换展开状态,占位提示) */
+  const handleFangda = (): void => {
+    setFangdaVisible(!fangdaVisible)
+  }
+
   // ── BottomActionBar 其余事件(补齐,全部纯前端逻辑,不涉及新后端接口) ──
 
   /** start-long-press / end-long-press:语音按钮长按开始/结束录音(复用 useChatInput 录音能力) */
@@ -2900,6 +2983,15 @@ export function ChatScreen() {
         <CompactionBoundaryNote key="compaction-boundary-note" boundary={compactionBoundary} />,
       )
     }
+    // 逐轮轨迹入口:与 Web 侧栏 trace 同一份派生规则;没有轮次时组件自身不渲染
+    nodes.push(
+      <TurnTraceStrip
+        key="turn-trace-strip"
+        messages={messages}
+        t={t}
+        onOpen={() => setTurnTraceVisible(true)}
+      />,
+    )
     // D135 交互帧最小可视态(列表条目):AI 提问 / 业务表单请求帧到了就得看得见;
     // 完整弹窗 + 作答/填报续流属后续票面,此处刻意只读不写(不造假可交互控件)
     if (pendingQuestions.length > 0 || pendingForms.length > 0) {
@@ -3038,6 +3130,7 @@ export function ChatScreen() {
     return nodes.length > 0 ? <>{nodes}</> : null
   }, [
     materialCards,
+    messages,
     inputFiles,
     removeMaterialCard,
     removeImage,
@@ -3056,6 +3149,35 @@ export function ChatScreen() {
     questionSubmitting,
     submitQuestionAnswer,
   ])
+
+  const renderListFooter = useCallback((): React.ReactNode => {
+    return (
+      <ScrollView
+        horizontal
+        showsHorizontalScrollIndicator={false}
+        style={styles.modelTypeScroll}
+        contentContainerStyle={styles.modelTypeContent}
+      >
+        {MODEL_TYPES.map(({ key, label, Icon }) => {
+          const active = currentModelType === key
+          const labelTxt = t(label)
+          return (
+            <Tappable
+              key={key}
+              onPress={() => handleModelTypeClick(key)}
+              style={[styles.modelTypeBtn, active ? styles.modelTypeBtnActive : null]}
+              accessibilityLabel={labelTxt}
+            >
+              <Icon size={24} color={active ? tokens.brand.DEFAULT : tokens.text.secondary} />
+              <Text style={[styles.modelTypeLabel, active ? styles.modelTypeLabelActive : null]}>
+                {labelTxt}
+              </Text>
+            </Tappable>
+          )
+        })}
+      </ScrollView>
+    )
+  }, [currentModelType, handleModelTypeClick, t])
 
   // ── 二维码弹窗(对齐 Uniapp showQrCode / hideQrCode) ──
   const showQrCode = (): void => setQrCodeVisible(true)
@@ -3352,6 +3474,38 @@ export function ChatScreen() {
     void sendRef.current(content)
   }, [route.params?.autoSendVoice, isStreaming, showToast, t])
 
+  /**
+   * /goal 上行出口(与 Web `pushGoalToServer` 同语义):先落本地缓存,再 fire-and-forget
+   * 打 `POST /llm/sessions/{id}/goal`;没有会话 id 就不发(不猜地址)。`accepted:false`
+   * 不弹错 —— 服务端对「没这条会话」与「不是你的」刻意同形回包。
+   */
+  const pushGoalToServer = useCallback(
+    (action: 'set' | 'pause' | 'resume' | 'clear', objective?: string): void => {
+      if (!conversationId) return
+      void postSessionGoal(conversationId, {
+        action,
+        ...(objective ? { objective } : {}),
+      })
+        .then((ack) => {
+          if (!ack.accepted) {
+            logger.info(
+              'mobile-rn/ChatScreen',
+              'goal push not accepted',
+              `action=${action} session=${conversationId}`,
+            )
+          }
+        })
+        .catch((e: unknown) => {
+          logger.warn(
+            'mobile-rn/ChatScreen',
+            'goal push failed',
+            `action=${action} ${(e as Error)?.message ?? String(e)}`,
+          )
+        })
+    },
+    [conversationId],
+  )
+
   // ── 手动压缩上下文(2026-09-02 立,对齐 web 端 message-input.tsx compactButton):
   // POST /api/chat/compact → compressed=true → 成功 toast + getMessages 刷新消息列表
   //   (压缩摘要已替换旧消息,本地列表需同步;仅刷新消息,不重置输入框/素材卡);
@@ -3550,16 +3704,10 @@ export function ChatScreen() {
         (m) =>
           m.id === model ||
           m.bare_model === model ||
-          m.routes?.some(
-            (route) =>
-              route.id === model ||
-              route.bare_model === model,
-          ),
+          m.routes?.some((route) => route.id === model || route.bare_model === model),
       )
       const nextModels = groupChatModelsByScope(modelsRaw, nextScope)
-      const keep = active
-        ? nextModels.find((m) => m.model_key === active.model_key)
-        : undefined
+      const keep = active ? nextModels.find((m) => m.model_key === active.model_key) : undefined
       const fallback = keep ?? nextModels[0]
       setPoolScope(nextScope)
       if (fallback) {
@@ -3611,6 +3759,21 @@ export function ChatScreen() {
     .filter((m) => m.role !== 'system')
     .map(toChatScreenMessage)
 
+  /**
+   * 搜索结果点选定位(2026-12-05):FlatList 没开 getItemLayout,长会话里
+   * scrollToIndex 可能因目标未测量失败 —— 失败时退到按均高估算 offset,
+   * 宁可粗定位也不让点击无反应。
+   */
+  const handleSearchSelectMessage = (messageId: string): void => {
+    const index = sharedMessages.findIndex((m) => m.id === messageId)
+    if (index < 0) return
+    try {
+      listRef.current?.scrollToIndex({ index, animated: true, viewPosition: 0.4 })
+    } catch {
+      listRef.current?.scrollToOffset({ offset: Math.max(0, index * 72), animated: true })
+    }
+  }
+
   return (
     <View style={styles.root}>
       {/* 推送通知弹窗由 RootNavigator 全局挂载(见该处 <NotificationPanel />);
@@ -3622,6 +3785,13 @@ export function ChatScreen() {
           title="智汇AI"
           rightAction={
             <View style={styles.navRight}>
+              <Tappable
+                hitSlop={8}
+                onPress={() => setChatSearchVisible(true)}
+                accessibilityLabel={t('chat.searchMessages')}
+              >
+                <Search size={NAVBAR_ACTION_GLYPH_PX} color={tokens.text.medium} />
+              </Tappable>
               <Tappable
                 hitSlop={8}
                 onPress={() => setDrawerVisible(true)}
@@ -3678,6 +3848,11 @@ export function ChatScreen() {
         />
       ) : null}
 
+      {/* 会话目标常驻条:有目标才出现,点开完整卡;不占顶栏图标位 */}
+      {chatGoal.goal ? (
+        <GoalBanner goal={chatGoal.goal} onPress={() => setGoalVisible(true)} />
+      ) : null}
+
       <KeyboardAvoidingView
         style={[
           styles.body,
@@ -3723,8 +3898,7 @@ export function ChatScreen() {
             showInput={false}
             renderMessage={renderMessage}
             renderListHeader={renderListHeader() as React.ReactNode}
-            // 2026-12-06:模型类型 7 胶囊不再挂在消息列表尾部。
-            // 它是第二个模型入口且把输入区顶高一截;模型选择统一走输入卡模型钮/模型列表。
+            renderListFooter={renderListFooter() as React.ReactNode}
             // 批次 3:硬停止提示条挂在消息列表尾部(最后一条消息之后、脚注之前),
             // 不是请求失败卡 —— 它在流成功收口后仍常驻,直到下一轮开始或换会话。
             messageListSlots={{
@@ -3758,6 +3932,7 @@ export function ChatScreen() {
             onLongPressMessage={(msg) => void handleLongPressMessage(msg)}
             onInputFocus={handleInputFocus}
             onInputBlur={handleInputBlur}
+            onInputFullscreenToggle={handleFangda}
             onInputVoiceToggle={onInputVoiceToggle}
             onInputAddImage={onInputAddImage}
             onInputAddFile={() => void handleFileUpload()}
@@ -3818,11 +3993,9 @@ export function ChatScreen() {
           onShowModelList={showModelList}
           onShowModelConfig={showModelConfig}
           onToggleVoiceInput={toggleVoiceInput}
-          onRemoveImage={(index) => {
-            // 2026-12-06:按索引删对应图片。旧实现固定删 inputFiles[0],多图时点第二张的 × 会删第一张。
-            const target = inputFiles.filter((f) => f.type === 'image')[index]
-            if (target) onInputRemoveFile(target.id)
-          }}
+          onRemoveImage={
+            inputFiles.length > 0 ? () => onInputRemoveFile(inputFiles[0]!.id) : undefined
+          }
           onInputFocus={handleInputFocus}
           onInputBlur={handleInputBlur}
           onFunctionHandle={handleFunctionHandle}
@@ -3861,6 +4034,38 @@ export function ChatScreen() {
               )
               return
             }
+            if (cmd.id === 'slashGoal') {
+              // /goal:设定 / 查看 / 完成 / 清除,与 Web tryHandleGoalSlash 同语义。
+              // 命中即吞掉这条输入,不进 LLM 流。
+              const rest = prompt.trim().slice('/goal'.length).trim()
+              if (!rest) {
+                setGoalVisible(true)
+                setPrompt('')
+                return
+              }
+              if (rest === 'done') {
+                if (chatGoal.goal) {
+                  chatGoal.setStatus('done')
+                  showToast('success', t('chat.goalDone'))
+                } else {
+                  showToast('info', t('chat.goalNone'))
+                }
+                setPrompt('')
+                return
+              }
+              if (rest === 'clear') {
+                chatGoal.clear()
+                pushGoalToServer('clear')
+                showToast('success', t('chat.goalCleared'))
+                setPrompt('')
+                return
+              }
+              chatGoal.setGoal(rest)
+              pushGoalToServer('set', rest)
+              showToast('success', t('chat.goalSet'))
+              setPrompt('')
+              return
+            }
             if (cmd.promptTemplate !== undefined) {
               const trailing = prompt.trim()
               setPrompt(cmd.promptTemplate + (trailing !== '' ? '\n' + trailing : ''))
@@ -3868,6 +4073,7 @@ export function ChatScreen() {
             }
             showToast('info', formatSlashHelp(t))
           }}
+          onFangda={handleFangda}
           onCompactContext={() => void handleCompactContext()}
           compactContextLoading={compacting}
           onStartLongPress={handleStartLongPress}
@@ -4169,7 +4375,7 @@ export function ChatScreen() {
       {/* ModelConfigDialog 模型配置弹窗(对齐 Uniapp ai_index.vue 行 104 ModelConfigDialog) */}
       <ModelConfigDialog
         visible={modelConfigVisible}
-        modelType="text"
+        modelType={getModelConfigType()}
         config={modelConfig}
         onChange={setModelConfig}
         onClose={() => setModelConfigVisible(false)}
@@ -4300,6 +4506,47 @@ export function ChatScreen() {
         </Pressable>
       </BottomPops>
 
+      {/* 逐轮轨迹(整个会话每一轮的时间/token/工具账) */}
+      <TurnTraceSheet
+        visible={turnTraceVisible}
+        messages={messages}
+        t={t}
+        onClose={() => setTurnTraceVisible(false)}
+      />
+
+      {/* 会话内搜索(对齐 Web 结果预览列表;点结果回列表定位) */}
+      <ChatSearchModal
+        visible={chatSearchVisible}
+        messages={sharedMessages}
+        t={t}
+        onClose={() => setChatSearchVisible(false)}
+        onSelectMessage={handleSearchSelectMessage}
+      />
+
+      {/* 会话目标卡(/goal):本地缓存 + 服务端 pause/resume;自动续跑直接走本屏 send */}
+      <GoalCard
+        visible={goalVisible}
+        goal={chatGoal.goal}
+        conversationId={conversationId}
+        onClose={() => setGoalVisible(false)}
+        onSetGoal={chatGoal.setGoal}
+        onRenameGoal={chatGoal.renameGoal}
+        onSetProgress={chatGoal.setProgress}
+        onAdvance={chatGoal.advance}
+        onAddBlocker={chatGoal.addBlocker}
+        onRemoveBlocker={chatGoal.removeBlocker}
+        onSetStatus={chatGoal.setStatus}
+        onClear={() => {
+          chatGoal.clear()
+          pushGoalToServer('clear')
+        }}
+        onContinue={(text) => {
+          setGoalVisible(false)
+          void send(text)
+        }}
+        notify={showToast}
+      />
+
       {/* Drawer(H3 重建版,管理 visible 状态) */}
       <Drawer
         visible={drawerVisible}
@@ -4319,6 +4566,51 @@ export function ChatScreen() {
         onNavigateExtra={handleNavigateExtra}
       />
       <FloatBox visible={toastVisible} type={toastType} message={toastMessage} onHide={hideToast} />
+
+      {/* 放大输入区弹窗(对齐 Uniapp fangdaVisible 放大输入) */}
+      <Modal
+        visible={fangdaVisible}
+        animationType="slide"
+        onRequestClose={() => setFangdaVisible(false)}
+      >
+        {/* 放大输入是 multiline 输入框,没有避让层时键盘会把输入区与发送键一起盖住 */}
+        <KeyboardAvoidingView
+          style={styles.fangdaContainer}
+          behavior={Platform.OS === 'ios' ? 'padding' : undefined}
+        >
+          <View style={styles.fangdaHeader}>
+            <Text style={styles.fangdaTitle}>{tStatic('uiText.expandInput')}</Text>
+            <Tappable
+              hitSlop={8}
+              onPress={() => setFangdaVisible(false)}
+              style={styles.fangdaCloseBtn}
+            >
+              <X size={rnGeometry.glyphMd} color={tokens.text.primary} />
+            </Tappable>
+          </View>
+          <TextInput
+            style={styles.fangdaInput}
+            value={prompt}
+            onChangeText={setPrompt}
+            placeholder={t('chat.inputPlaceholder')}
+            placeholderTextColor={tokens.text.secondary}
+            multiline
+            autoFocus
+            textAlignVertical="top"
+          />
+          <View style={styles.fangdaFooter}>
+            <Tappable
+              style={styles.fangdaSendBtn}
+              onPress={() => {
+                setFangdaVisible(false)
+                void send()
+              }}
+            >
+              <Text style={styles.fangdaSendBtnText}>{tStatic('chat.send')}</Text>
+            </Tappable>
+          </View>
+        </KeyboardAvoidingView>
+      </Modal>
 
       {/* 消息图片全屏预览(对齐 Uniapp ai_index2 previewImage) */}
       <Modal
@@ -4861,6 +5153,39 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
+  // ── 模型类型切换区 ──
+  modelTypeScroll: {
+    maxHeight: 44,
+  },
+  modelTypeContent: {
+    paddingHorizontal: rpx(taroSpacing.md),
+    gap: rpx(16),
+    alignItems: 'center',
+  },
+  modelTypeBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(8),
+    paddingHorizontal: rpx(taroSpacing['sm-loose']),
+    paddingVertical: rpx(12),
+    borderRadius: rnRadius.md,
+    backgroundColor: tokens.surface.card,
+    height: rnControlHeight.compact,
+    minWidth: 100,
+  },
+  modelTypeBtnActive: {
+    backgroundColor: tokens.surface.muted,
+    borderWidth: 1,
+    borderColor: tokens.brandAccent.deep,
+  },
+  modelTypeLabel: {
+    fontSize: rnType.label.size,
+    color: tokens.text.secondary,
+  },
+  modelTypeLabelActive: {
+    color: tokens.brand.DEFAULT,
+    fontWeight: FONT_WEIGHTS.medium,
+  },
   // ── 功能开关组(ToggleButtonGroup 容器) ──
   toggleGroupWrap: {
     paddingHorizontal: rpx(taroSpacing.md),
@@ -4946,7 +5271,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignSelf: 'center',
     backgroundColor: tokens.surface.muted,
-    borderRadius: rnRadius.xl,
+    borderRadius: rnRadius.md,
     padding: rpx(3),
     marginBottom: rpx(12),
   },
@@ -5069,6 +5394,52 @@ const styles = StyleSheet.create({
     fontSize: rnType.body.size,
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
+  },
+  // ── 放大输入区弹窗(对齐 Uniapp fangdaVisible) ──
+  fangdaContainer: {
+    flex: 1,
+    backgroundColor: tokens.surface.bg,
+    paddingTop: Platform.OS === 'ios' ? 60 : 40,
+  },
+  fangdaHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingVertical: rpx(24),
+    backgroundColor: tokens.surface.card,
+  },
+  fangdaTitle: {
+    fontSize: rnType.subtitle.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.primary,
+  },
+  fangdaCloseBtn: {
+    padding: rpx(8),
+  },
+  fangdaInput: {
+    flex: 1,
+    fontSize: rnType.title.size,
+    color: tokens.text.primary,
+    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingVertical: rpx(24),
+    textAlignVertical: 'top',
+  },
+  fangdaFooter: {
+    paddingHorizontal: rpx(taroSpacing.lg),
+    paddingVertical: rpx(24),
+    backgroundColor: tokens.surface.card,
+  },
+  fangdaSendBtn: {
+    backgroundColor: tokens.brand.cta,
+    borderRadius: rnRadius.md,
+    paddingVertical: rpx(24),
+    alignItems: 'center',
+  },
+  fangdaSendBtnText: {
+    fontSize: rnType.title.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.brand.ctaForeground,
   },
   // ── P1.1 转语音 Modal ──
   ttsLoadingWrap: {
