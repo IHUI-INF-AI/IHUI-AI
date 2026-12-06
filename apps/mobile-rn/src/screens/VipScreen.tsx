@@ -780,6 +780,10 @@ export function VipScreen() {
         variant="levelIndex"
         level={membership?.level ?? 0}
         benefits={levelIntroBenefits}
+        // 等级说明是纯文案弹层：原版头像/左右装饰图在这里没有可指代的人，
+        // 渲染出来只是一块空白占位，还会把标题与列表顶到屏幕中部。
+        showDecorations={false}
+        showAvatar={false}
         onConfirm={openPaymentFromLevel}
       />
       {/* index 变体:会员权益介绍(行 65 options.type == 'IntroducePopup') */}
