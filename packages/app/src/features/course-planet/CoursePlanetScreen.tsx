@@ -23,6 +23,7 @@ import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenS
 import type { CoursePlanetScreenProps } from '@ihui/types'
 import { Tappable } from '@ihui/ui-native'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 export type { CoursePlanetScreenProps }
 
 /** 课程菜单项（由薄壳注入 8 项分类；label 已是展示文案） */
@@ -96,11 +97,15 @@ export function CoursePlanetScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>课程星球</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>课程星球</Text>
+        </GlassHeader>
+      }
+    >
       {error ? (
         <ErrorState message={error} onRetry={onRetry} retryLabel="重试" colorScheme={colorScheme} />
       ) : (
@@ -198,7 +203,7 @@ export function CoursePlanetScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

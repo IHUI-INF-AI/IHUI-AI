@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihu
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 邀请记录/Props 类型 re-export(单一来源 @ihui/types) */
 export type { InviteInfo, InviteRecordItem, InviteScreenProps }
@@ -39,12 +40,15 @@ export function InviteScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('invite.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('invite.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && !info ? (
@@ -120,7 +124,7 @@ export function InviteScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

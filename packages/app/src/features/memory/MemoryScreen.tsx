@@ -29,6 +29,7 @@ import {
 } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 import { TextField } from '../../components/TextField'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
@@ -301,19 +302,22 @@ export function MemoryScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.headerTitle}>{t('memory.title')}</Text>
-        <TouchableOpacity
-          accessibilityRole="button"
-          onPress={onOpenCreate}
-          hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
-        >
-          <Text style={styles.createText}>{t('memory.create')}</Text>
-        </TouchableOpacity>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.headerTitle}>{t('memory.title')}</Text>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onOpenCreate}
+            hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}
+          >
+            <Text style={styles.createText}>{t('memory.create')}</Text>
+          </TouchableOpacity>
+        </GlassHeader>
+      }
+    >
       {showTabs ? (
         <View style={styles.tabBar}>
           <TouchableOpacity
@@ -519,7 +523,7 @@ export function MemoryScreen({
           </View>
         </View>
       </Modal>
-    </View>
+    </GlassScreen>
   )
 }
 

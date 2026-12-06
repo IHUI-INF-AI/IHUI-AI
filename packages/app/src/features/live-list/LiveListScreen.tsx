@@ -27,6 +27,7 @@ import {
 } from '../../components/ScreenStates'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 直播列表/Props 类型 re-export(单一来源 @ihui/types) */
 export type {
@@ -90,18 +91,21 @@ export function LiveListScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{t('liveList.title')}</Text>
-        <Text style={styles.subtitle}>{t('liveList.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+          <Text style={styles.title}>{t('liveList.title')}</Text>
+          <Text style={styles.subtitle}>{t('liveList.subtitle')}</Text>
+        </GlassHeader>
+      }
+    >
       {quickActions ? <LiveQuickActions {...quickActions} /> : null}
 
       <View style={styles.tabs}>
@@ -182,7 +186,7 @@ export function LiveListScreen({
           )}
         />
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

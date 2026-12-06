@@ -11,6 +11,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 优惠券/Props 类型 re-export(单一来源 @ihui/types) */
 export type { CouponItem, CouponScreenProps, CouponStatus }
@@ -53,18 +54,21 @@ export function CouponScreen({
   }
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron
-          onPress={onBack}
-          label={t('common.back')}
-          colorScheme={colorScheme}
-          style={styles.backBtn}
-        />
-        <Text style={styles.title}>{t('coupon.title')}</Text>
-        <Text style={styles.subtitle}>{t('coupon.subtitle')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron
+            onPress={onBack}
+            label={t('common.back')}
+            colorScheme={colorScheme}
+            style={styles.backBtn}
+          />
+          <Text style={styles.title}>{t('coupon.title')}</Text>
+          <Text style={styles.subtitle}>{t('coupon.subtitle')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.tabs}>
         {TABS.map((s) => {
           const active = s === activeTab
@@ -148,7 +152,7 @@ export function CouponScreen({
           <Text style={styles.couponCenterText}>{t('coupon.couponCenter')}</Text>
         </TouchableOpacity>
       ) : null}
-    </View>
+    </GlassScreen>
   )
 }
 

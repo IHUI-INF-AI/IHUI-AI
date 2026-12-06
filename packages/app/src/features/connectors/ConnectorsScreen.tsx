@@ -11,6 +11,7 @@ import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * ConnectorsScreen — 跨端共享「连接器管理屏」(G-921 第二枚,2026-10-21)。
@@ -127,14 +128,17 @@ export function ConnectorsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        {onBack ? (
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        ) : null}
-        <Text style={onBack ? styles.title : styles.titleNoBack}>{t('connectors.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          {onBack ? (
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          ) : null}
+          <Text style={onBack ? styles.title : styles.titleNoBack}>{t('connectors.title')}</Text>
+        </GlassHeader>
+      }
+    >
       {loading ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : error ? (
@@ -270,7 +274,7 @@ export function ConnectorsScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

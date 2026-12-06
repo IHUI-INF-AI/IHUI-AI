@@ -11,6 +11,7 @@ import type { TFunction } from '../../types'
 import { BackChevron } from '../../components/BackChevron'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /**
  * McpStoreScreen — 跨端共享「MCP 商店 / 已注册 Server 管理屏」(G-921 第三枚,2026-10-21)。
@@ -123,14 +124,17 @@ export function McpStoreScreen({
   )
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        {onBack ? (
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        ) : null}
-        <Text style={onBack ? styles.title : styles.titleNoBack}>{t('mcpStore.title')}</Text>
-      </GlassHeader>
-
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          {onBack ? (
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          ) : null}
+          <Text style={onBack ? styles.title : styles.titleNoBack}>{t('mcpStore.title')}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.filterRow}>
         {(['all', 'installed'] as const).map((k) => {
           const active = filter === k
@@ -253,7 +257,7 @@ export function McpStoreScreen({
           )}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 

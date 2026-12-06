@@ -84,13 +84,11 @@ export function PayResultScreen({
     <View style={styles.container}>
       {/* 顶部导航行(对齐 RN NavBar:返回 + 居中标题) */}
       <GlassHeader>
-        <View style={styles.headerRow}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.headerTitle} numberOfLines={1}>
-            {t('payResult.title')}
-          </Text>
-          <View style={styles.sidePlaceholder} />
-        </View>
+        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+        <Text style={styles.headerTitle} numberOfLines={1}>
+          {t('payResult.title')}
+        </Text>
+        <View style={styles.sidePlaceholder} />
       </GlassHeader>
       <View style={styles.body}>
         {/* 状态圆标(对齐 miniapp 160rpx 圆角图标位) */}
@@ -169,11 +167,6 @@ function createStyles(tk: AppThemeTokens) {
     header: {
       // 状态栏区留白(对齐共享层 PaymentScreen 头部惯例)
       paddingHorizontal: rnSpacing['sm-loose'],
-    },
-    headerRow: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      height: 44,
     },
     headerTitle: {
       flex: 1,

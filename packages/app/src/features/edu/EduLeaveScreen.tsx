@@ -11,6 +11,7 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { GlassHeader } from '../../components/GlassHeader'
+import { GlassScreen } from '../../components/GlassScreen'
 
 /** 请假记录行(与 web attendance 页 LeaveRequest 同一数据面) */
 export interface EduLeaveItem {
@@ -56,11 +57,15 @@ export function EduLeaveScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
-    <View style={styles.container}>
-      <GlassHeader>
-        <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-        <Text style={styles.title}>{t('eduAttendance.leaveTitle') || '请假审批'}</Text>
-      </GlassHeader>
+    <GlassScreen
+      style={styles.container}
+      header={
+        <GlassHeader>
+          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+          <Text style={styles.title}>{t('eduAttendance.leaveTitle') || '请假审批'}</Text>
+        </GlassHeader>
+      }
+    >
       <View style={styles.filterRow}>
         {(['pending', 'all'] as const).map((key) => (
           <TouchableOpacity
@@ -139,7 +144,7 @@ export function EduLeaveScreen({
           ))}
         </ScrollView>
       )}
-    </View>
+    </GlassScreen>
   )
 }
 
