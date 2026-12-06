@@ -3,9 +3,9 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "web-richer": 30,
+    "web-richer": 29,
     "desktop-only": 59,
-    "adopted": 13,
+    "adopted": 14,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
@@ -550,8 +550,8 @@
     },
     {
       "route": "subscriptions",
-      "verdict": "web-richer",
-      "reason": "Web 有 5 个类型标签页+图标,SubscriptionsScreen 无 tabs"
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:SubscriptionsScreen 补 tabs/typeLabelOf/subtitle/askAi 槽位后,四个筛选、本地化类型名、取消订阅全部可承载。"
     },
     {
       "route": "support",

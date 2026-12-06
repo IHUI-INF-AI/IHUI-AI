@@ -15,6 +15,7 @@ import {
   StyleSheet,
   Image,
   Switch,
+  ScrollView,
 } from 'react-native'
 import { Bell } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -49,6 +50,13 @@ export function SubscriptionsScreen({
   onPressItem,
   onGoDiscover,
   colorScheme = 'light',
+  subtitle,
+  tabs,
+  activeTab,
+  onTabChange,
+  typeLabelOf,
+  askAiLabel,
+  onAskAi,
 }: SubscriptionsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -113,7 +121,7 @@ export function SubscriptionsScreen({
     return (
       <View style={styles.card}>
         <View style={styles.thumb}>
-          <Text style={styles.thumbText}>{item.targetType}</Text>
+          <Text style={styles.thumbText}>{typeLabelOf ? typeLabelOf(item) : item.targetType}</Text>
         </View>
         <View style={styles.body}>
           <Text style={styles.targetId} numberOfLines={1}>
@@ -143,6 +151,30 @@ export function SubscriptionsScreen({
       ) : null}
 
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
+
+      {subtitle ? <Text style={styles.subtitle}>{subtitle}</Text> : null}
+
+      {tabs && tabs.length > 0 ? (
+        <ScrollView
+          horizontal
+          showsHorizontalScrollIndicator={false}
+          contentContainerStyle={styles.tabsRow}
+        >
+          {tabs.map((tab) => (
+            <TouchableOpacity
+              key={tab.key}
+              accessibilityRole="button"
+              accessibilityState={{ selected: activeTab === tab.key }}
+              style={[styles.tabBtn, activeTab === tab.key && styles.tabBtnOn]}
+              onPress={() => onTabChange?.(tab.key)}
+            >
+              <Text style={[styles.tabText, activeTab === tab.key && styles.tabTextOn]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </ScrollView>
+      ) : null}
 
       {liveItems.length > 0 ? (
         <View style={styles.liveSection}>
@@ -180,6 +212,8 @@ export function SubscriptionsScreen({
               title={t('subscriptions.empty')}
               actionLabel={onGoDiscover ? t('live.subscribe.discover') : undefined}
               onAction={onGoDiscover}
+              askAiLabel={askAiLabel}
+              onAskAi={onAskAi}
               colorScheme={colorScheme}
             />
           )
@@ -219,6 +253,27 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
+    subtitle: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing.xs,
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
+    tabsRow: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.xs,
+      gap: rnSpacing.xs,
+    },
+    tabBtn: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.stroke.default,
+    },
+    tabBtnOn: { borderColor: tk.stroke.selected, backgroundColor: tk.surface.light },
+    tabText: { fontSize: rnType.caption.size, color: tk.text.medium },
+    tabTextOn: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     listBody: { padding: rnSpacing['sm-loose'], paddingBottom: rnSpacing['3xl'] },
     separator: { height: 12 },
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
