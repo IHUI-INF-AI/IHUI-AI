@@ -44,10 +44,11 @@ export function shortUserUuid(userUuid: string): string {
 }
 
 /**
- * 核验方式展示。当前只有三种来源：
+ * 核验方式展示（只认服务端写入的核验来源）。
  * - ncidas：国家网络身份认证公共服务（公安联网核验）
  * - format-check / auto：只做身份证号格式与校验位预审
  * - manual：管理员人工审核
+ * 未知值（如客户端提交渠道 pc/h5）一律显示“未标注”，不得冒充核验方式。
  */
 export function verificationLabel(authSource: string | null): string {
   if (!authSource) return '未标注'
@@ -56,6 +57,16 @@ export function verificationLabel(authSource: string | null): string {
   }
   if (authSource === 'format-check' || authSource === 'auto') return '格式预审'
   if (authSource === 'manual') return '人工审核'
-  return authSource
+  return '未标注'
+}
+
+/** 提交渠道展示（仅用于未通过记录，和核验方式分开）。 */
+export function sourceLabel(authSource: string | null): string {
+  if (!authSource) return '未标注'
+  if (authSource === 'pc') return '电脑端提交'
+  if (authSource === 'h5') return 'H5 提交'
+  if (authSource === 'miniapp') return '小程序提交'
+  if (authSource === 'app') return 'App 提交'
+  return '未标注'
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

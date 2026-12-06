@@ -176,6 +176,20 @@ describe('Auth Identity API', () => {
       expect(res.json().message).toContain('身份证号')
     })
 
+    it('POST /api/auth/realname/submit 不允许客户端自报核验方式', async () => {
+      const res = await app.inject({
+        method: 'POST',
+        url: '/api/auth/realname/submit',
+        headers: AUTH_HEADERS,
+        body: {
+          realName: '张三',
+          idCard: '110101199001011234',
+          authSource: 'ncidas',
+        },
+      })
+      expect(res.statusCode).toBe(400)
+    })
+
     it('PUT /api/auth/realname/:userUuid/audit 无效 action 返回 400', async () => {
       vi.mocked(verifyAccessToken).mockResolvedValue({
         userId: '00000000-0000-4000-8000-000000000ad1',

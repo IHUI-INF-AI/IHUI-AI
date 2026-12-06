@@ -20,7 +20,9 @@ import { validateRealNameSubmission } from '../utils/china-id-card.js'
 const submitBodySchema = z.object({
   realName: z.string().min(1, '真实姓名不能为空').max(50),
   idCard: z.string().min(1, '身份证号不能为空').max(20),
-  authSource: z.string().max(50).optional(),
+  // 只允许客户端申报"提交渠道"，不允许自报核验方式（如 ncidas/manual），
+  // 否则用户可以把 authSource 伪造成"国家网络身份认证"。
+  authSource: z.enum(['pc', 'h5', 'miniapp', 'app']).optional(),
 })
 
 const paginationQuery = {
