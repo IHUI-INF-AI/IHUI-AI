@@ -580,7 +580,21 @@ const checks = [
     // 降为 warn:仍然真跑、逐条点名(输出与 --blocking 档一字不差),只是不再阻断**与本门无关**的提交;
     // 问责/发版前跑 `node scripts/check-commit-loss-guard.mjs --blocking --filter-stash --strict`。
     mode: 'warn',
-    stagedTriggers: ['**/*'],
+    // 2026-12-06 触发面收窄(李总"四件全做"授权,AI智汇社-本席执行并留痕追认):
+    // 本门判的是**仓库级存量**(reflog reset / 悬空 commit / tag 指向未清偿路径),与"本笔提交改了
+    // 什么"零关系 —— 它从来只是同一份存量报告,每笔提交重印一次。代价实测:单跑 221.9s
+    // (detectUnreachable 136s + path-coverage 45s + derive 40s),门链 600s 看门狗先杀 ⇒ 本笔
+    // 提交白付 600s,而 mode=warn 又从不阻断。收窄后只在触碰**能改变这份存量**的面时跑:
+    // 门体自身、注册表、判据库、门链数据、钩子。普通业务代码/doc 提交不再为它付时间。
+    // 存量本身改由计划任务 IHUI-AI commit-loss-patrol(每 30 分钟)全量跑并落报告,
+    // 另有 dangling-commit-autotag 在悬空 commit 出现当下保活 ⇒ 保护面不缩,只是搬出提交路径。
+    stagedTriggers: [
+      'scripts/check-commit-loss-guard.mjs',
+      'scripts/guardian-runner.mjs',
+      'scripts/lib/**',
+      'scripts/data/**',
+      '.husky/**',
+    ],
     // 2026-10-03 补齐:门体头注一直写着 `HUSKY_SKIP_COMMIT_LOSS_CHECK`,但 runner 从未声明该字段
     // ⇒ 那是**假逃生舱**(设了毫无效果,只会逼人改用 --no-verify 连带废掉全部门)。
     // 照 TAGSVIEW_GUARD 的同一处修法补这一行即让承诺成真(runner 的分发循环统一 honors skipEnv)。
