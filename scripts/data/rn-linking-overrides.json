@@ -23,6 +23,10 @@
     "screen": "__NESTED_MAIN_NEWS__",
     "reason": "NewsScreen 现为 MainTabs 的 NewsMain 子路由（动态 tab），深链必须写在 linking Main.screens 下，不能作为顶层屏。"
   },
+  "/plaza": {
+    "screen": "__NESTED_MAIN_PLAZA__",
+    "reason": "Web /plaza 是广场页；RN 侧挂在 MainTabs 的 PlazaMain 子路由（RootStack 无 Plaza 顶层屏），basename 推断的 Plaza 落空。"
+  },
   "/settings": {
     "screen": "Settings",
     "reason": "web /settings 是设置总入口，App 对应 Settings 屏；契约 basename 把 SecuritySettingsScreen 定到 settings，与手写段 Settings: 'settings' 同 pattern，React Navigation 判冲突后整份 linking 失效（2026-11-30 release 包实测：所有 ihui:// 深链落首页）。SecuritySettings 是账户安全子屏，已在手写段以 settings/login-security 独立注册。"

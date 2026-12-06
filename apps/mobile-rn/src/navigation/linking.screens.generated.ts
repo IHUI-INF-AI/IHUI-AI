@@ -4,7 +4,7 @@
 
 // GENERATED FILE — DO NOT EDIT. 由 scripts/generate-rn-linking.mjs 生成。
 // 数据源: cross-end-route-contract.jsonl + RootNavigator.tsx + rn-linking-overrides.json
-// inputSha256: contract=20f44a6cf6c8b4c6bba39e91d257e2fec6d23125d962727b9a33d7a70750c36e navigator=281f5e394535309554e3877d00024915e1d6a2fa61fe05df6b63af1d989f5819 overrides=7ad7aabe7cb61be7c3ab177f781f73e1be6c82756cced92b8f3acb57545cec86
+// inputSha256: contract=c58eb183f6b3462f7ab5a08d5fffbb64630bc3b32ad983784d774dbc877fd98b navigator=281f5e394535309554e3877d00024915e1d6a2fa61fe05df6b63af1d989f5819 overrides=72074642bd5fc6301869b6ebb2df64d4419219a3c0db0ade4a5f74f5229d2afb
 
 import type { RootStackParamList } from './RootNavigator'
 
@@ -65,7 +65,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   CheckIn: 'points/sign-in',
   CheckinAssistant: 'checkin',
   CircleDetail: 'circles/:id',
-  CircleIndex: { path: 'plaza', alias: ['circles'] },
+  CircleIndex: 'circles',
   CircleMember: { path: 'user/circle', alias: ['student/my-circles'] },
   CirclePost: 'circles/post',
   Community: 'community',
@@ -193,6 +193,7 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   PlazaNew: 'plaza/new',
   Points: 'points',
   PointsMall: 'points/mall',
+  PostDetail: 'plaza/:id',
   Privacy: 'settings/privacy',
   ProfileEdit: 'user/profile',
   Publish: { path: 'publish', alias: ['publish/history'] },
