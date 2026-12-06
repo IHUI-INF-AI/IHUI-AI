@@ -50,7 +50,7 @@ describe('主 Tab 悬浮顶栏取样', () => {
   it('内容让位高度只在 NavChrome 里定义一次', () => {
     const nav = read('src/components/NavChrome.tsx')
     expect(nav).toMatch(
-      /export const NAV_CHROME_OVERLAY_HEIGHT = NAVBAR_ROW_HEIGHT_PX \+ TAB_BAR_GAP_TOP_PX/,
+      /export const NAV_CHROME_OVERLAY_HEIGHT = GLASS_HEADER_HEIGHT_PX \+ TAB_BAR_GAP_TOP_PX/,
     )
     for (const screen of MAIN_TABS) {
       const src = read(`src/screens/${screen}.tsx`)

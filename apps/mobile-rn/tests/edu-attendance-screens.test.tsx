@@ -205,6 +205,9 @@ vi.mock('@ihui/rn-app', () => ({
     error: { text: '#cc0000' },
     gray: { black: '#000000' },
   }),
+  GlassHeader: ({ children }: { children?: unknown }) =>
+    createElement('div', { 'data-testid': 'glass-header' }, children as never),
+  BackChevron: () => createElement('button', { 'data-testid': 'back-chevron' }),
   ConsoleTableScreen: (props: Record<string, unknown>) => {
     h.tables.push(props)
     const rows = (props.rows as LocalRowView[] | undefined) ?? []

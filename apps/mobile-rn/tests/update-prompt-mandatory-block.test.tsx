@@ -83,8 +83,13 @@ vi.mock('../src/theme/active-tokens', () => ({ tokens: tokenProxy() }))
 // 同样用代理兜任意 `rnSpacing.md` / `ELEVATION_STEPS.lg` 读数。
 vi.mock('@ihui/design-tokens', () => ({
   tokens: tokenProxy(),
+  rnTokens: tokenProxy(),
+  rnLightTokens: tokenProxy(),
+  rnDarkTokens: tokenProxy(),
   rnSpacing: tokenProxy(),
   rnRadius: tokenProxy(),
+  rnRadiusFor: tokenProxy(),
+  rnControlHeight: tokenProxy(),
   rnType: tokenProxy(),
   ELEVATION_STEPS: tokenProxy(),
   FONT_WEIGHTS: tokenProxy(),

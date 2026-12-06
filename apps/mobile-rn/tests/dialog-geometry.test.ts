@@ -172,6 +172,26 @@ const CARRIERS = [
     required: ['cardHeightStyle', 'useDialogHeightStyle'],
     forbidden: ['Math.round(windowHeight', 'CARD_HEIGHT', 'useWindowDimensions'],
   },
+  // 2026-12-06:搜索窗 / 目标卡 / 轮次追踪三个弹层从手写 maxHeight 收编到统一真相源
+  // (sheet-flex-contract 清零同笔),新增消费者必须在这里登记,否则全量扫描红。
+  {
+    rel: 'components/chat/ChatSearchModal.tsx',
+    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.businessForm)',
+    required: ['styles.sheet', 'dialogHeightStyle', 'useDialogHeightStyle'],
+    forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
+  },
+  {
+    rel: 'components/chat/GoalCard.tsx',
+    hook: 'useDialogMaxHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
+    required: ['s.sheet', 'dialogMaxHeightStyle', 'useDialogMaxHeightStyle'],
+    forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
+  },
+  {
+    rel: 'components/chat/TurnTraceSheet.tsx',
+    hook: 'useDialogHeightStyle(DIALOG_HEIGHT_RATIOS.extraTall)',
+    required: ['styles.sheet', 'dialogHeightStyle', 'useDialogHeightStyle'],
+    forbidden: ["'70%'", "'40%'", 'modelPickerHeight'],
+  },
 ] as const
 
 const readSrc = (rel: string) => readFileSync(join(SRC_DIR, rel), 'utf8')
