@@ -44,8 +44,26 @@ if (-not (Test-Path -LiteralPath (Join-Path $web '.next-prod\BUILD_ID'))) {
 $port = if ($env:IHUI_WEB_PORT) { [int]$env:IHUI_WEB_PORT } else { 8801 }
 $hostAddr = if ($env:IHUI_WEB_HOST) { $env:IHUI_WEB_HOST } else { '0.0.0.0' }
 
-# 浏览器端同源：/api 与 /ws 都由 next start 的 rewrites 反代到 8802。
-# 这里显式清空旧构建可能残留的绝对 API 地址；真实构建期值由 scripts/build-next-prod.ps1 负责。
+# 浏览器端同源：/api 与 /ws 由 next start 的 rewrites 反代到 API。
+# 注意：rewrites 的 destination 在 `next build` 时就被写进 routes-manifest.json，
+# 启动时再改 IHUI_API_PROXY_TARGET 不会生效（2026-12-07 实测：web 8804 仍把 /api
+# 打到旧 8802，新接口 404，页面却看起来正常）。这里按 API 端口算出期望值并核对
+# 构建产物，对不上直接拒绝启动，避免“进程换了、代码没换”的假切换。
+$apiPort = if ($env:IHUI_API_PORT) { [int]$env:IHUI_API_PORT } else { 8802 }
+$expectedApiBase = "http://127.0.0.1:$apiPort"
+if (-not $env:IHUI_API_PROXY_TARGET) { $env:IHUI_API_PROXY_TARGET = $expectedApiBase }
+$routesManifest = Join-Path $web '.next-prod\routes-manifest.json'
+if (Test-Path -LiteralPath $routesManifest) {
+  $manifest = Get-Content -LiteralPath $routesManifest -Raw | ConvertFrom-Json
+  $apiRule = @($manifest.rewrites.beforeFiles + $manifest.rewrites.afterFiles) |
+    Where-Object { $_.source -eq '/api/:path*' } | Select-Object -First 1
+  $expectedDestination = "$expectedApiBase/api/:path*"
+  if (-not $apiRule -or $apiRule.destination -ne $expectedDestination) {
+    throw "run-web-prod.ps1: .next-prod 的 /api 反代目标是 '$($apiRule.destination)'，与期望 '$expectedDestination' 不一致。请用 IHUI_API_PROXY_TARGET=$expectedApiBase 重新构建后再启动。"
+  }
+}
+
+# 显式清空旧构建可能残留的绝对 API 地址；真实构建期值由 scripts/build-next-prod.ps1 负责。
 $env:NEXT_PUBLIC_API_BASE_URL = ''
 $env:NEXT_PUBLIC_WS_BASE_URL = ''
 
