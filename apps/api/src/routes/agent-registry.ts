@@ -109,6 +109,12 @@ export interface UnifiedWorkspaceAgentInput {
   definitionName?: string | null
   /** 对应定义的 id（同 definitionName 一并给出，编辑入口两端口径一致）。 */
   definitionId?: string | null
+  /**
+   * 是否真的可派活（开关打开且定义在用）。
+   * 2026-12-06：与 definitionId 分开给 —— 关掉开关后仍要能进编辑抽屉把它打开，
+   * 所以 id 不能跟着摘，只让徽章灭。
+   */
+  dispatchable?: boolean
 }
 
 export interface UnifiedRoleInput {
@@ -185,11 +191,14 @@ export function assembleUnifiedAgents(input: {
       updatedAt: toIsoString(row.updatedAt),
       tools: [],
       actions: UNIFIED_ACTIONS.workspace,
-      ...(row.definitionName
+      ...(row.definitionId
         ? {
-            dispatchable: true,
-            definitionName: row.definitionName,
+            definitionName: row.definitionName ?? null,
             definitionId: row.definitionId ?? null,
+            // 2026-12-06：徽章跟着开关走。此前只要绑过定义就恒亮，用户关掉
+            // 「接进总管调度」后清单仍显示“已接调度”，与内部派单面的判据
+            // （workspace-agents-internal 读 isDispatchable）不一致。
+            dispatchable: row.dispatchable === true,
           }
         : {}),
     })),
@@ -449,13 +458,15 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
       const rows = workspaceResult.value.list
       // 2026-12-06：把“已接进派单面”一次性标出来（按 marketAgentId 批量查一条定义），
       // 前端据此显示徽章，用户不用再逐条去问总管。
-      const defByAgent = new Map<string, { id: string; name: string }>()
+      const defByAgent = new Map<string, { id: string; name: string; dispatchable: boolean }>()
       if (rows.length) {
         const defs = await db
           .select({
             id: agentDefinitions.id,
             marketAgentId: agentDefinitions.marketAgentId,
             name: agentDefinitions.name,
+            isDispatchable: agentDefinitions.isDispatchable,
+            status: agentDefinitions.status,
           })
           .from(agentDefinitions)
           .where(
@@ -470,7 +481,12 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
           )
         for (const row of defs) {
           if (row.marketAgentId) {
-            defByAgent.set(String(row.marketAgentId), { id: row.id, name: row.name })
+            defByAgent.set(String(row.marketAgentId), {
+              id: row.id,
+              name: row.name,
+              // 与派单面同源：开关打开且在用的定义才算可派活。
+              dispatchable: row.isDispatchable === true && row.status === 'active',
+            })
           }
         }
       }
@@ -484,6 +500,7 @@ export const agentRegistryRoutes: FastifyPluginAsync = async (server) => {
           updatedAt: row.updatedAt,
           definitionName: def?.name ?? null,
           definitionId: def?.id ?? null,
+          dispatchable: def?.dispatchable === true,
         }
       })
     } else {
