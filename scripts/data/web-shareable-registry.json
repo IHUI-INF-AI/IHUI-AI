@@ -3,20 +3,20 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "web-richer": 21,
+    "adopted": 19,
     "desktop-only": 59,
-    "adopted": 18,
+    "web-richer": 19,
     "missing": 12,
     "redirect": 6,
     "needs-review": 1,
-    "not-a-screen": 5,
+    "not-a-screen": 6,
     "marketing": 2
   },
   "entries": [
     {
       "route": "about",
-      "verdict": "web-richer",
-      "reason": "About 屏与 Web 关于页内容不同源"
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:6 段(hero/故事/价值观/平台能力/数字/CTA)本就同源于 @ihui/shared/constants,Web 承载器只注入 t/路由/提示;共享屏补 titleText(Web 词包无 menu.about)并让 entries 空时不渲染合规标题。原判“内容不同源”系误判,段落表一直是同一份。"
     },
     {
       "route": "account-pool",
@@ -500,8 +500,8 @@
     },
     {
       "route": "settings/privacy",
-      "verdict": "web-richer",
-      "reason": "Web 9 个合规开关,PrivacyScreen 仅 t/onBack 无开关模型"
+      "verdict": "not-a-screen",
+      "reason": "同名不同物:Web 这页是 6+ 个隐私开关控制台(dataVisibility/adTracking/personalizedRecommendation/llmRawRetentionOptOut/codeIndexEgressOptOut/autoMemoryOptOut,Switch + 读设置键),PrivacyScreen 是隐私政策文档(LegalDocScreen 封装三节正文)。开关页应另有共享屏,不能拿政策文档顶替。"
     },
     {
       "route": "settings/usage",
