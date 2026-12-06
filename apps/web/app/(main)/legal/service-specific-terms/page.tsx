@@ -4,39 +4,14 @@
 
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { Calendar } from 'lucide-react'
-import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { SharedLegalDocPage, type LegalChapterSpec } from '@/components/shared-legal-doc-page'
 
-const SECTIONS: readonly { titleKey: string; bodyKey: string }[] = [
-  { titleKey: 's1Title', bodyKey: 's1Body' },
-  { titleKey: 's2Title', bodyKey: 's2Body' },
-  { titleKey: 's3Title', bodyKey: 's3Body' },
-  { titleKey: 's4Title', bodyKey: 's4Body' },
-  { titleKey: 's5Title', bodyKey: 's5Body' },
-]
+const CHAPTERS: readonly LegalChapterSpec[] = Array.from({ length: 5 }, (_, index) => ({
+  titleKey: `s${index + 1}Title`,
+  bodyKey: `s${index + 1}Body`,
+}))
 
 export default function ServiceSpecificTermsPage() {
-  const t = useTranslations('legal.serviceSpecificTerms')
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle className="text-lg">{t('title')}</CardTitle>
-        <p className="flex items-center gap-1 text-label text-muted-foreground">
-          <Calendar className="h-3.5 w-3.5" />
-          <span>{t('lastUpdated')}</span>
-        </p>
-      </CardHeader>
-      <CardContent className="space-y-4">
-        {SECTIONS.map((s) => (
-          <section key={s.titleKey} className="space-y-1">
-            <h2 className="text-base font-semibold">{t(s.titleKey)}</h2>
-            <p className="text-body leading-relaxed text-muted-foreground">{t(s.bodyKey)}</p>
-          </section>
-        ))}
-      </CardContent>
-    </Card>
-  )
+  return <SharedLegalDocPage ns="legal.serviceSpecificTerms" chapters={[...CHAPTERS]} />
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

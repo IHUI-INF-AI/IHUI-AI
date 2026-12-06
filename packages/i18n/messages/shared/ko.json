@@ -1,4 +1,13 @@
 {
+  "knowledgePlanet": {
+    "title": "지식 플래닛",
+    "memberCount": "멤버 {count}명",
+    "latestNews": "최신 소식",
+    "loading": "불러오는 중...",
+    "loadFailed": "소식을 불러오지 못했습니다",
+    "retry": "다시 시도",
+    "empty": "아직 소식이 없습니다"
+  },
   "studyIndex": {
     "catDouyin": "더우인 실전",
     "catPrivate": "프라이빗 도메인",
@@ -369,6 +378,12 @@
     "toolSheetFormulaValidate": "시트 수식 검증",
     "toolSubagentJob": "서브에이전트 작업",
     "toolTerminal": "터미널 명령",
+    "toolTerminalOpen": "터미널 시작",
+    "toolTerminalSend": "터미널 입력",
+    "toolTerminalRead": "터미널 출력 읽기",
+    "toolTerminalSignal": "터미널 신호",
+    "toolTerminalClose": "터미널 닫기",
+    "toolTerminalList": "터미널 목록",
     "toolAnnounceList": "공지 목록 조회",
     "toolAnnounceCreate": "공지 생성",
     "toolAnnounceUpdate": "공지 업데이트",

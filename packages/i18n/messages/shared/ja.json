@@ -1,4 +1,13 @@
 {
+  "knowledgePlanet": {
+    "title": "知識プラネット",
+    "memberCount": "{count}人のメンバー",
+    "latestNews": "最新情報",
+    "loading": "読み込み中...",
+    "loadFailed": "情報の読み込みに失敗しました",
+    "retry": "再試行",
+    "empty": "まだ情報がありません"
+  },
   "studyIndex": {
     "catDouyin": "抖音実践",
     "catPrivate": "プライベートドメイン",
@@ -369,6 +378,12 @@
     "toolSheetFormulaValidate": "シート数式を検証",
     "toolSubagentJob": "サブエージェント作業",
     "toolTerminal": "ターミナルコマンド",
+    "toolTerminalOpen": "ターミナル起動",
+    "toolTerminalSend": "ターミナル入力",
+    "toolTerminalRead": "ターミナル出力読み取り",
+    "toolTerminalSignal": "ターミナル信号",
+    "toolTerminalClose": "ターミナルを閉じる",
+    "toolTerminalList": "ターミナル一覧",
     "toolAnnounceList": "お知らせ一覧取得",
     "toolAnnounceCreate": "お知らせ作成",
     "toolAnnounceUpdate": "お知らせ更新",

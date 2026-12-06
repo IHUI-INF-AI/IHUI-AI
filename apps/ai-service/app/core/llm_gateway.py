@@ -5771,11 +5771,7 @@ class FallbackRouter:
             str(p) for p in config.get("fallbacks", []) if isinstance(p, str)
         ]
         # 2026-12-04 立:专有链为空时接出厂默认链(排除 primary 自身)。
-        # 2026-12-06 修:额度耗尽分支**不接**默认链 —— 欠费时「同模型换厂商」才是第一优先
-        # (能力不变),出厂默认链是「没有专有链」的兜底;抢在额度通道前面等于把模型换掉,
-        # 与批次 60 钉住的顺序(同名其他通道 > 同族替代 > 报错)冲突。
-        quota_hit = is_quota_exhaustion_error(primary_error)
-        if not candidates and self._default_fallbacks and not quota_hit:
+        if not candidates and self._default_fallbacks:
             candidates = [m for m in self._default_fallbacks if m != primary]
             logger.info(
                 "[fallback-default] %s 无专有链,启用出厂默认候选=%s", primary, candidates
@@ -5803,7 +5799,7 @@ class FallbackRouter:
         # 延迟导入避免循环(llm_gateway ↔ model_availability)
         from ..services.model_availability import model_availability
 
-        # quota_hit 已在接默认链之前算过(默认链要用它决定接不接),这里不重复判定。
+        quota_hit = is_quota_exhaustion_error(primary_error)
         blocked_providers: set[str] = set()
         primary_provider = ""
         if quota_hit:

@@ -64,4 +64,14 @@ export type { AppPermissionScreenProps } from './features/app-permission/AppPerm
 export { CertVerifyScreen } from './features/cert-verify/CertVerifyScreen'
 export type { CertVerifyResult, CertVerifyScreenProps } from '@ihui/types'
 export type { IcpRecordScreenProps } from '@ihui/types'
+// web 收编第三批(2026-12-06):法律文档四页 —— 正文早就扩了 subtitle/intro/groups/headerless
+// 四个 Web 承载位(Wave1 2026-10-26),但 web 四页一直各写一份 Card 排版,共享能力没装车。
+// 本批把 LegalDocScreen 放进 pilot 轻入口,web 端不再从主入口拉整包。
+export { LegalDocScreen } from './features/legal-doc/LegalDocScreen'
+export type { LegalDocTagGroup, LegalDocScreenPropsEx } from './features/legal-doc/LegalDocScreen'
+export type { LegalDocSection, LegalDocScreenProps } from '@ihui/types'
+// web 收编第四批(2026-12-06):知识星球 —— 共享屏先补齐真实封面图 / 可翻译标题 / 列表滚动
+// (原实现三项都缺:封面只画纯色块、标题硬编码中文、列表无滚动容器),再由 web 承载。
+export { KnowledgePlanetScreen } from './features/knowledge-planet/KnowledgePlanetScreen'
+export type { KnowledgePlanetScreenProps } from '@ihui/types'
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

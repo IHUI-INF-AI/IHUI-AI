@@ -1,0 +1,46 @@
+# 临时探测工作流（2026-12-06）：确认 DEPLOY_HOST/DEPLOY_SSH_PRIVATE_KEY 是否仍可连通生产机。
+# 仅做只读探测（whoami/hostname/OSTYPE），不改任何文件、不重启任何服务。用完即删。
+name: Probe Prod 20261206
+
+on:
+  push:
+    branches:
+      - probe/workflow-20261206
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Stage SSH key
+        env:
+          SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+        run: |
+          set -euo pipefail
+          if [ -z "${SSH_PRIVATE_KEY:-}" ]; then
+            echo "::error::DEPLOY_SSH_PRIVATE_KEY 为空"
+            exit 1
+          fi
+          mkdir -p ~/.ssh
+          echo "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          wc -c ~/.ssh/deploy_key
+
+      - name: Probe (read-only)
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+        run: |
+          echo "DEPLOY_HOST=${DEPLOY_HOST}"
+          echo "DEPLOY_USER=${DEPLOY_USER}"
+          ssh -i ~/.ssh/deploy_key \
+              -o StrictHostKeyChecking=no \
+              -o UserKnownHostsFile=/dev/null \
+              -o ConnectTimeout=25 \
+              -o BatchMode=yes \
+              "${DEPLOY_USER}@${DEPLOY_HOST}" \
+              "whoami; hostname; echo OSTYPE=\$OSTYPE; uname -a 2>/dev/null; ver 2>/dev/null" \
+            || { echo "::warning::SSH 探测失败 rc=$?"; exit 0; }

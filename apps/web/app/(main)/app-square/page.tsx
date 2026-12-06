@@ -43,7 +43,7 @@ function AppCard({
   onReport: (item: GenAppSquareItem) => void
 }) {
   return (
-    <article className="group ui-lift flex flex-col overflow-hidden rounded-lg border border-slate-200 bg-white shadow-elevation-sm">
+    <article className="group ui-lift flex flex-col overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-elevation-sm">
       <Link href={`/s/${item.shortCode}`} className="block">
         <div className="relative h-32 overflow-hidden bg-gradient-to-br from-slate-800 via-slate-700 to-slate-900">
           {item.cover ? (
@@ -222,7 +222,7 @@ export default function AppSquarePage() {
           <button
             type="button"
             onClick={() => void load()}
-            className="rounded-md bg-slate-900 px-4 py-2 text-body font-medium text-white"
+            className="rounded-xl bg-slate-900 px-4 py-2 text-body font-medium text-white"
           >
             搜索
           </button>
@@ -239,7 +239,7 @@ export default function AppSquarePage() {
                 type="button"
                 onClick={() => setSort(item.key)}
                 className={cn(
-                  'inline-flex items-center gap-1 rounded-md px-3 py-1.5 text-label font-medium transition',
+                  'inline-flex items-center gap-1 rounded-lg px-3 py-1.5 text-label font-medium transition',
                   sort === item.key
                     ? 'bg-slate-900 text-white'
                     : 'text-slate-500 hover:bg-slate-50',

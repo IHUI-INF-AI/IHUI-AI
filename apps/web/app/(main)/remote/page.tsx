@@ -1009,7 +1009,7 @@ export default function RemotePage() {
             type="button"
             onClick={toggleFullscreen}
             aria-label={fullscreen ? '退出全屏' : '全屏'}
-            className="hidden border-white/30 max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
           >
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
@@ -1241,7 +1241,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => setTouchMode(mode)}
               className={
-                'rounded-md px-2 py-1 transition-colors ' +
+                'rounded px-2 py-1 transition-colors ' +
                 (touchMode === mode
                   ? 'bg-cta text-cta-foreground'
                   : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
@@ -1255,7 +1255,7 @@ export default function RemotePage() {
           <button
             type="button"
             onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             缩小
           </button>
@@ -1265,7 +1265,7 @@ export default function RemotePage() {
           <button
             type="button"
             onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             放大
           </button>
@@ -1275,7 +1275,7 @@ export default function RemotePage() {
               setZoom(1)
               setPan({ x: 0, y: 0 })
             }}
-            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
           >
             复位
           </button>
@@ -1283,7 +1283,7 @@ export default function RemotePage() {
             type="button"
             onClick={() => setKeyboardOpen((v) => !v)}
             className={
-              'rounded-md border px-2 py-1 transition-colors ' +
+              'rounded border px-2 py-1 transition-colors ' +
               (keyboardOpen
                 ? 'border-transparent bg-cta text-cta-foreground'
                 : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
@@ -1308,13 +1308,13 @@ export default function RemotePage() {
             onChange={(e) => setCompose(e.target.value)}
             rows={2}
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
-            className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
+            className="w-full resize-none rounded border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
           />
           <div className="flex flex-wrap gap-1 text-xs">
             <button
               type="button"
               onClick={sendCompose}
-              className="rounded-md bg-cta px-3 py-1 text-cta-foreground"
+              className="rounded bg-cta px-3 py-1 text-cta-foreground"
             >
               发送
             </button>
@@ -1337,7 +1337,7 @@ export default function RemotePage() {
                   sendInput({ type: 'key', code, down: true })
                   sendInput({ type: 'key', code, down: false })
                 }}
-                className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
               >
                 {label}
               </button>

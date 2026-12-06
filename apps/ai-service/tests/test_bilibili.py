@@ -33,8 +33,7 @@ def test_class_attributes():
     """类属性固定值。"""
     assert BilibiliAdapter.platform_id == "bilibili"
     assert BilibiliAdapter.platform_name == "B站"
-    # 2026-12-04 起新增专栏(md/html)能力,视频仍是主路径
-    assert BilibiliAdapter.supported_formats == ["video", "md", "html"]
+    assert BilibiliAdapter.supported_formats == ["video"]
     assert BilibiliAdapter.requires_credentials == ["sessdata", "bili_jct", "dedeuserid"]
     assert BilibiliAdapter.needs_browser is False
 
@@ -195,9 +194,9 @@ async def test_verify_credentials_success():
 
 
 async def test_publish_non_video_format():
-    """三格式之外的格式 → 失败(2026-12-04 起 md/html 已走专栏)。"""
+    """非 video 格式 → 失败。"""
     a = BilibiliAdapter()
-    content = PublishContent(format="docx", title="t", text="hello")
+    content = PublishContent(format="md", title="t", text="hello")
     result = await a.publish(content, {}, {})
     assert result.success is False
     assert "video" in result.error_message

@@ -1,4 +1,13 @@
 {
+  "knowledgePlanet": {
+    "title": "Knowledge Planet",
+    "memberCount": "{count} members",
+    "latestNews": "Latest News",
+    "loading": "Loading...",
+    "loadFailed": "Failed to load news",
+    "retry": "Retry",
+    "empty": "No news yet"
+  },
   "studyIndex": {
     "catDouyin": "Douyin Growth",
     "catPrivate": "Private Domain",
@@ -489,6 +498,12 @@
     "toolSheetFormulaValidate": "Validate sheet formula",
     "toolSubagentJob": "Subagent job",
     "toolTerminal": "Terminal command",
+    "toolTerminalOpen": "Open terminal",
+    "toolTerminalSend": "Terminal input",
+    "toolTerminalRead": "Read terminal output",
+    "toolTerminalSignal": "Terminal signal",
+    "toolTerminalClose": "Close terminal",
+    "toolTerminalList": "List terminals",
     "toolAnnounceList": "List announcements",
     "toolAnnounceCreate": "Create announcement",
     "toolAnnounceUpdate": "Update announcement",
