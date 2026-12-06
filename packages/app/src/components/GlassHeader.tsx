@@ -179,15 +179,17 @@ function normalizeHeaderChildren(
   colors: { title: string; subtitle: string },
 ): ReactNode {
   const nodes = Children.toArray(children)
-  const textIndexes = nodes
-    .map((node, index) => (isTextNode(node) ? index : -1))
-    .filter((index) => index >= 0)
-  if (textIndexes.length === 0) return nodes
+  const contentIndex = nodes.findIndex((node) => isTextNode(node) || isTitleContainer(node))
+  if (contentIndex < 0) return nodes
 
-  const firstTextIndex = textIndexes[0] as number
-  const leading = nodes.slice(0, firstTextIndex)
-  const texts = nodes.filter(isTextNode)
-  const trailing = nodes.filter((node, index) => index > firstTextIndex && !isTextNode(node))
+  const leading = nodes.slice(0, contentIndex)
+  const contentNode = nodes[contentIndex] as
+    | ReactElement<GlassHeaderTextProps>
+    | ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }>
+  if (!isValidElement(contentNode)) return nodes
+  const rest = nodes.slice(contentIndex + 1)
+  const subtitles = rest.filter(isTextNode)
+  const trailing = rest.filter((node) => !isTextNode(node))
 
   const normalizedLeading = leading.map((node, index) => {
     if (index !== 0 || !isValidElement(node)) return node
@@ -197,17 +199,30 @@ function normalizeHeaderChildren(
     })
   })
 
-  const [title, ...subtitles] = texts as [
-    ReactElement<GlassHeaderTextProps>,
-    ...ReactElement<GlassHeaderTextProps>[],
-  ]
+  // 标题可能是直接 Text,也可能是页面自己的 View(图标 + 标题、标题 + 副标题)。
+  // 后者不进 trailing,否则会被贴到右边;收进中心列并把里面文本统一居中。
+  let titleNode: ReactNode
+  if (isTextNode(contentNode)) {
+    const title = contentNode
+    titleNode = cloneElement(title, {
+      style: [styles.title, { color: colors.title }] as StyleProp<TextStyle>,
+      numberOfLines: title.props.numberOfLines ?? 1,
+    })
+  } else {
+    const container = contentNode as ReactElement<{
+      style?: StyleProp<ViewStyle>
+      children?: ReactNode
+    }>
+    titleNode = cloneElement(container, {
+      style: [container.props.style, styles.titleContainer],
+      children: centerTitleTexts(container.props.children),
+    })
+  }
+
   return [
     ...normalizedLeading,
     <View key="glass-header-text" pointerEvents="none" style={styles.textGroup}>
-      {cloneElement(title, {
-        style: [styles.title, { color: colors.title }] as StyleProp<TextStyle>,
-        numberOfLines: title.props.numberOfLines ?? 1,
-      })}
+      {titleNode}
       {subtitles.map((subtitle, index) =>
         cloneElement(subtitle, {
           key: subtitle.key ?? `glass-header-subtitle-${index}`,
@@ -236,6 +251,45 @@ function isTextNode(node: ReactNode): node is ReactElement<GlassHeaderTextProps>
     node.type === 'Text' ||
     displayName === 'Text' ||
     /(^|\.)Text$/.test(displayName)
+  )
+}
+
+/** 标题被页面包进 View(图标 + 标题、标题 + 副标题)时,递归找文本。 */
+function containsText(node: ReactNode): boolean {
+  if (isTextNode(node)) return true
+  if (!isValidElement(node)) return false
+  const children = (node.props as { children?: ReactNode }).children
+  return Children.toArray(children).some(containsText)
+}
+
+/** 带头部动作的 View 不能当标题容器,否则返回键/保存按钮会被收进中心列。 */
+function containsPress(node: ReactNode): boolean {
+  if (!isValidElement(node)) return false
+  if (typeof (node.props as { onPress?: unknown }).onPress === 'function') return true
+  const children = (node.props as { children?: ReactNode }).children
+  return Children.toArray(children).some(containsPress)
+}
+
+function isTitleContainer(
+  node: ReactNode,
+): node is ReactElement<{ style?: StyleProp<ViewStyle>; children?: ReactNode }> {
+  return isValidElement(node) && !isTextNode(node) && !containsPress(node) && containsText(node)
+}
+
+/** 标题容器里的所有 Text 统一居中;图标等非文本节点原样保留。 */
+function centerTitleTexts(node: ReactNode): ReactNode {
+  if (isTextNode(node)) {
+    return cloneElement(node, {
+      style: [node.props.style, { textAlign: 'center' }] as StyleProp<TextStyle>,
+    })
+  }
+  if (Array.isArray(node)) return Children.toArray(node).map(centerTitleTexts)
+  if (!isValidElement(node) || node.type !== View) return node
+  const children = Children.toArray((node.props as { children?: ReactNode }).children)
+  return cloneElement(
+    node as ReactElement<{ children?: ReactNode }>,
+    undefined,
+    ...children.map(centerTitleTexts),
   )
 }
 
@@ -300,6 +354,13 @@ const styles = StyleSheet.create({
     WebkitBackdropFilter: 'blur(14px)',
   } as ViewStyle,
   back: { marginBottom: 0, marginTop: 0 },
+  titleContainer: {
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   textGroup: {
     position: 'absolute',
     left: 64,

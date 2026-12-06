@@ -54,6 +54,12 @@ describe('统一页头布局', () => {
     // 只比 `node.type === Text` 会让标题退回行内布局、永远靠左;这里锁按后缀识别。
     expect(src).toContain('CssInterop.Text')
     expect(src).toContain('/(^|\\.)Text$/')
+    // 标题被页面包进 View(图标 + 标题、标题 + 副标题)时,也必须收进中心列;
+    // 带 onPress 的返回键/动作组不能误当标题容器。
+    expect(src).toContain('isTitleContainer')
+    expect(src).toContain('containsPress')
+    expect(src).toContain('centerTitleTexts')
+    expect(src).toContain('styles.titleContainer')
     // 标题/副标题不能合并页面 style:页面残留的 flex:1 会把标题压成 0 宽,
     // 旧品牌色会把它染成与玻璃同色(Publish 实测只有返回键、没有标题)。
     expect(src).not.toMatch(/title\.props\.style/)

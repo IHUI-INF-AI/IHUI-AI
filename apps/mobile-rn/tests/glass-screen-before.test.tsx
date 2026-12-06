@@ -12,7 +12,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createElement, type ReactNode } from 'react'
 import { cleanup, render, screen } from '@testing-library/react'
-import { ScrollView } from 'react-native'
+import { ScrollView, View, Text } from 'react-native'
 
 vi.mock('react-native', () => {
   const flatten = (value: unknown): Record<string, unknown> => {
@@ -59,11 +59,13 @@ vi.mock('react-native', () => {
     Text: mk('span'),
     ScrollView: scroll('div'),
     FlatList: scroll('div'),
+    useColorScheme: () => 'light',
     StyleSheet: { create: <T extends object>(styles: T) => styles, flatten },
   }
 })
 
 const { GlassScreen } = await import('../../../packages/app/src/components/GlassScreen')
+const { GlassHeader } = await import('../../../packages/app/src/components/GlassHeader')
 
 function renderScreen(children: ReactNode) {
   return render(
@@ -95,6 +97,26 @@ describe('GlassScreen 夹层布局', () => {
       createElement(ScrollView, { testID: 'list', contentContainerStyle: { paddingTop: 4 } }),
     )
     expect(screen.getByTestId('list').getAttribute('data-padding-top')).toBe('60')
+  })
+
+  it('标题被页面包进 View 时仍收进中心列,内部文本统一居中', () => {
+    const BackStub = (_props: { onPress?: () => void }) => createElement(View, { testID: 'back' })
+    render(
+      createElement(
+        GlassHeader,
+        null,
+        createElement(BackStub, { key: 'back', onPress: () => {} }),
+        createElement(
+          View,
+          { key: 'titleBox', testID: 'titleBox' },
+          createElement(Text, null, '标题'),
+          createElement(Text, null, '副标题'),
+        ),
+      ),
+    )
+    expect(screen.getByText('标题').style.textAlign).toBe('center')
+    expect(screen.getByText('副标题').style.textAlign).toBe('center')
+    expect(screen.getByTestId('titleBox').style.flexGrow).toBe('0')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
