@@ -84,6 +84,7 @@ class _FakeConn:
         self.executed: list[tuple[str, tuple[Any, ...]]] = []
         self.fetchvals: list[tuple[str, tuple[Any, ...]]] = []
         self.fetchrow_sqls: list[str] = []
+        self.fetch_sqls: list[str] = []
 
     async def fetchrow(self, sql: str, *args: Any) -> dict[str, Any] | None:
         self.fetchrow_sqls.append(sql)
@@ -100,6 +101,13 @@ class _FakeConn:
     async def fetchval(self, sql: str, *args: Any) -> int:
         self.fetchvals.append((sql, args))
         return 987654
+
+    async def fetch(self, sql: str, *args: Any) -> list[dict[str, Any]]:
+        """`_save_account_to_db` 在 account_id 为空时查"该用户该平台所有账号"。"""
+        self.fetch_sqls.append(sql)
+        if self._find_row is None:
+            return []
+        return [self._find_row]
 
     async def execute(self, sql: str, *args: Any) -> None:
         self.executed.append((sql, args))

@@ -607,9 +607,10 @@ async def test_rest_media_callback_route_removed():
 
 
 async def test_music_generation_local_only():
+    """供应商已下线:入口恒回 PROVIDER_UNAVAILABLE,不再按 mode 分流。"""
     out = await mcp_server._tool_music_generation({"prompt": "测试", "mode": "song"})
     assert out["ok"] is False
-    assert out["errorCode"] == "UNSUPPORTED_MODE"
+    assert out["errorCode"] == "PROVIDER_UNAVAILABLE"
 
 
 # ---------------------------------------------------------------------------
