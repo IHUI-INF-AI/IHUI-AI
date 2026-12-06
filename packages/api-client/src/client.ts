@@ -939,6 +939,9 @@ const INBOUND_ENVELOPE_ALLOWED_KEYS: ReadonlySet<string> = new Set([
   'message',
   'data',
   'errorCode',
+  // 2026-12-06:后端应答信封新增 requestId(链路追踪),前端白名单未同步 ⇒ 所有带该字段的
+  // 应答被 strict 判"未知字段",总管智能体清单首当其冲。补进白名单即恢复正常。
+  'requestId',
 ])
 
 /** 包络入站契约校验失败(与 @ihui/types/api-contracts 的同名错误同形)。 */
