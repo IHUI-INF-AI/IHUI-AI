@@ -21,7 +21,7 @@ import {
   type ViewProps,
   type ViewStyle,
 } from 'react-native'
-import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, tokens as tk } from '../theme/tokens'
 import { useGlassScreenSource } from './GlassScreen'
 
@@ -392,7 +392,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     margin: 0,
     fontSize: rnType.subtitle.size,
-    fontWeight: '600',
+    fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',
   },
   subtitle: {
@@ -402,7 +402,7 @@ const styles = StyleSheet.create({
     alignSelf: 'stretch',
     marginTop: rnSpacing['2xs'],
     fontSize: rnType.label.size,
-    fontWeight: '400',
+    fontWeight: FONT_WEIGHTS.regular,
     textAlign: 'center',
   },
 })

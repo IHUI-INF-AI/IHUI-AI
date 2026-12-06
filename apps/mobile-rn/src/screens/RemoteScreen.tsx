@@ -20,6 +20,7 @@ import {
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
+import { rnType } from '@ihui/design-tokens'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -241,11 +242,11 @@ export function RemoteScreen() {
             ) : null}
             {hostRunning ? (
               <>
-                <Text className={`text-[11px] ${faint}`}>
+                <Text className={faint} style={{ fontSize: rnType.caption.size }}>
                   推流期间保持屏幕常亮；键盘输入暂不支持（普通应用没有系统级按键注入权限）
                 </Text>
                 <TouchableOpacity onPress={() => void openBatterySettings()}>
-                  <Text className={`text-[11px] ${faint}`}>
+                  <Text className={faint} style={{ fontSize: rnType.caption.size }}>
                     息屏后系统可能掐断共享：点这里把智汇AI 加进电池后台白名单
                   </Text>
                 </TouchableOpacity>
