@@ -85,12 +85,25 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-07**
+- 🐞 修复:vm2 锁到 3.12.2(审计 4 条通告全修) (a5f8642d5)
+- 📚 文档:记录线上 0.01 元测试套餐下架 (640cfcfa8)
+- 🐞 修复:对标矩阵扫描面从 CLI 扩到服务端,并摘掉一条不存在的独有项 (a948c32fe)
+- 🔧 工程/其他:vm2 抬到 3.11.8 并把移动端体积基线收紧到 106/120MB (74cc01141)
+- 🔧 工程/其他:更新卡关闭按钮间距改用 rnSpacing token (506feefbc)
+- 📚 文档:补更新卡正文区滑动穿透证据 (9f9b3b412)
+- 🐞 修复:视觉冒烟 dev server 用 --no-backend,CI 无 postgres/redis/api (1f39314ab)
+- 🚀 新功能/改进:后台命令与增量输出(第八轮) (0010264d0)
+- 🐞 修复:429/402 归为号池限流,不再误标模型FAIL (de4e63252)
 - 🔧 工程/其他:同步新增页面的 GlassPage 覆盖断言 (4bb2e3f20)
 - 🚀 新功能/改进:目录按真实能力区分,候选扩到号池全量上架名 (ea6169229)
 - 🚀 新功能/改进:注册表搜索扩到四字段, 战绩聚合出六项(累计/近7天/成功率/花费/最近时刻/最近结局) (ee1b3235a)
 - 📚 文档:Web 全页共享屏收编第一段收尾报告 + 剩余 59 条施工图 (b15c7d2e5)
+- 🐞 修复:Playwright 安装切到 apps/web 目录,pnpm exec 才能解析声明 (0f71d009f)
 - 🚀 新功能/改进:收编会员中心首页 member/dashboard,修正三个长期为 0 的数字(第 38 批) (f92e6df72)
+- 🔧 工程/其他:基线随 2026-12-06 main 合并刷新(新增 4 文件/24 导出/9 类型,待接线;到期 2027-01-31 复核) (a60e6d94e)
+- 🔧 工程/其他:豁免 rescue 取证归档,不计入产品死代码面 (b5c26ecfe)
 - 🐞 修复:实名审核页标注国家网络身份认证接入进度 (767f45075)
+- 🐞 修复:StreamInspectorSheet 补弹性契约 + 视觉冒烟改用 pnpm exec playwright (ba73db0f5)
 - 🚀 新功能/改进:程序化工具调用 run_python(第七轮) (f7b0d403b)
 - 🚀 新功能/改进:收编总管工具包/spec面板/模型配置与 bench 报告 (7339d41c8)
 - 📚 文档:追加 RN 第二轮真机验收与修复证据 (25cbeefe0)
@@ -113,6 +126,7 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 - 🚀 新功能/改进:实名审核区分离线格式预审与公安核验 (244ab6012)
 
 **2026-12-06**
+- 🐞 修复:沙箱 worker 加 --preserve-symlinks-main 绕过 EPERM lstat C:\ (Windows AppContainer) (248bf0862)
 - 🔧 工程/其他:收编工具检索基准用例/报告/探针与测试 (94a6afb2c)
 - 🔧 工程/其他:清单按最新远端面重封（合并带入的 guardian-runner/git-guardian 规则更新复核通过；10 条目标全绿，解除部署环 fail-closed） (c5b5197ee)
 - 🔧 工程/其他:新增磁盘滚动清理脚本，接入每周计划任务 (2f7bd019b)
