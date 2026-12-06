@@ -52,6 +52,7 @@ export function AiAssistButton({
   return (
     <TouchableOpacity
       accessibilityRole="button"
+      accessibilityLabel={label}
       accessibilityState={{ disabled: state === 'pending' }}
       activeOpacity={0.8}
       disabled={state === 'pending'}
@@ -274,7 +275,7 @@ function createStyles(tk: AppThemeTokens) {
     loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
     titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardTitle: { fontSize: 15, fontWeight: '600', color: tk.text.primary },
-    sourceText: { fontSize: 11, color: tk.text.tertiary },
+    sourceText: { fontSize: 11, color: tk.text.secondary },
     fieldLabel: { fontSize: 11, color: tk.text.secondary, marginTop: 2 },
     bodyText: { fontSize: 13, color: tk.text.primary, lineHeight: 19 },
     summaryBox: {
@@ -321,7 +322,7 @@ function createStyles(tk: AppThemeTokens) {
     settledRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     settledMark: { fontSize: 12, color: tk.text.secondary },
     settledText: { fontSize: 12, color: tk.text.secondary },
-    srOnly: { height: 0, opacity: 0, fontSize: 1 },
+    srOnly: { height: 0, opacity: 0 },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

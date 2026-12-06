@@ -237,7 +237,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
       fontSize: rnType.caption.size,
-      color: '#d9534f',
+      color: tk.danger.deepText,
     },
     // ── 智能体抽屉(2026-12-06)──
     agentRow: {
@@ -325,11 +325,11 @@ export function createMasterStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     confirmButtonText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    confirmButtonDanger: { backgroundColor: '#d9534f' },
+    confirmButtonDanger: { backgroundColor: tk.danger.DEFAULT },
     confirmButtonDangerText: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: '#ffffff',
+      color: tk.surface.light,
     },
     // ── 编辑提示词与模型(2026-12-06)──
     // 从底部升起的整块编辑面板:手机上提示词要写很多字,居中小卡片放不下。
@@ -394,7 +394,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    editorSwitchBoxOn: { backgroundColor: '#2f9e44', borderColor: '#2f9e44' },
+    editorSwitchBoxOn: { backgroundColor: tk.success.DEFAULT, borderColor: tk.success.DEFAULT },
     editorSwitchTitle: {
       fontSize: rnType.bodySm.size,
       fontWeight: FONT_WEIGHTS.bold,
@@ -408,7 +408,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       marginTop: rnSpacing.sm,
     },
-    editorSaveButton: { backgroundColor: '#2f9e44', minWidth: 64, alignItems: 'center' },
+    editorSaveButton: { backgroundColor: tk.success.DEFAULT, minWidth: 64, alignItems: 'center' },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

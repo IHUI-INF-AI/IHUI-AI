@@ -281,7 +281,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing['2xl'],
       fontSize: rnType.bodySm.size,
       lineHeight: 20,
-      color: tk.text.tertiary,
+      color: tk.text.secondary,
       textAlign: 'center',
     },
     error: { fontSize: rnType.body.size, color: tk.danger.deepText, marginBottom: rnSpacing.sm },

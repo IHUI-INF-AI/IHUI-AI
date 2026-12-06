@@ -45,17 +45,20 @@ function StepMark({
   tick,
   cross,
   revert,
+  tk,
 }: {
   state: AiAssistPlanStepState
   tick: string
   cross: string
   revert: string
+  tk: AppThemeTokens
 }) {
-  if (state === 'running') return <ActivityIndicator size="small" color="#888" />
+  if (state === 'running') return <ActivityIndicator size="small" color={tk.text.secondary} />
   if (state === 'done') return <Text style={{ fontSize: 12 }}>{tick}</Text>
-  if (state === 'failed') return <Text style={{ fontSize: 12, color: '#dc2626' }}>{cross}</Text>
+  if (state === 'failed')
+    return <Text style={{ fontSize: 12, color: tk.danger.deepText }}>{cross}</Text>
   if (state === 'rolled-back' || state === 'rollback-failed')
-    return <Text style={{ fontSize: 12, color: '#888' }}>{revert}</Text>
+    return <Text style={{ fontSize: 12, color: tk.text.secondary }}>{revert}</Text>
   return <Text style={{ fontSize: 12, opacity: 0 }}>·</Text>
 }
 
@@ -106,7 +109,7 @@ export function AiPlanCard({
         return (
           <View key={step.id} style={styles.stepRow}>
             <View style={styles.stepMark}>
-              <StepMark state={state} tick="✓" cross="!" revert="↺" />
+              <StepMark state={state} tick="✓" cross="!" revert="↺" tk={tk} />
             </View>
             <Text style={styles.stepLabel}>{step.label}</Text>
             <Text style={styles.kindBadge}>
