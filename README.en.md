@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 🔧 Chore/Other:补新增测试溯源水印 (43dfa27e604)
+- 🔧 Chore/Other:收紧成绩趋势页空值断言 (c9540916357)
 - 📚 Docs:刷新 README 自动更新 (b78df8e21d7)
 - 🚀 Feature/Improvement:收编工具检索/网关/计划模式/技能与测试改动 (85a22ad0282)
 - 🐞 Fix:取消模型目录保底,历史代一律不进目录 (32da9b8642d)

@@ -85,6 +85,8 @@ Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mj
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-06**
+- 🔧 工程/其他:补新增测试溯源水印 (43dfa27e604)
+- 🔧 工程/其他:收紧成绩趋势页空值断言 (c9540916357)
 - 📚 文档:刷新 README 自动更新 (b78df8e21d7)
 - 🚀 新功能/改进:收编工具检索/网关/计划模式/技能与测试改动 (85a22ad0282)
 - 🐞 修复:取消模型目录保底,历史代一律不进目录 (32da9b8642d)
