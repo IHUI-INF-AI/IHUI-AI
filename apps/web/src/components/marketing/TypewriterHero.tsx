@@ -161,11 +161,11 @@ export function TypewriterHeroSection() {
           {t('typewriter.ctaSecondary')}
         </Button>
         {/* 2026-12-06 新增:首页直挂「开发者接入」。
-           2026-12-06 修死链:原指向不存在的 /docs/manual/developer-access，改指开发者门户。 */}
+           注:目标手册页在并发合并中已补入 HEAD，旧判"死链"作废，恢复原指向。 */}
         <Button
           size="lg"
           variant="outline"
-          onClick={() => router.push('/developer')}
+          onClick={() => router.push('/docs/manual/developer-access')}
           aria-label="开发者接入"
         >
           <Terminal className="mr-1.5 h-4 w-4" />

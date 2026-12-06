@@ -247,13 +247,12 @@ export default function DocsIndexPage() {
           </div>
           <div className="flex shrink-0 flex-wrap gap-2">
             {/* 2026-12-06 新增:文档中心一级「开发者接入」入口。
-               2026-12-06 修死链:原指向 /docs/manual/developer-access（该页不存在，线上 404），
-               改指开发者门户；Codex 一键安装脚本（.ps1/.cmd）尚未落盘，待补齐后再挂专属手册页。 */}
+               注:该手册页在并发合并中已补入 HEAD（216 行），旧判"死链"作废，保持原指向。 */}
             <Link
-              href="/developer"
+              href="/docs/manual/developer-access"
               className="font-[weight:inherit] inline-flex items-center gap-1 rounded-md bg-primary px-3 py-1.5 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90"
             >
-              开发者接入
+              开发者接入（Codex 一键配置）
               <ArrowRight className="h-4 w-4" />
             </Link>
             <Link
