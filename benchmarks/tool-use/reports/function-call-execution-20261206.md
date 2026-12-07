@@ -38,6 +38,20 @@
 
 strict 只到 23 不是没做完，是**协议层天花板**：OpenAI strict 要求"所有字段必填"，而 176 枚里 23 枚全必填、6 枚零参，其余 147 枚都含可选参数或多动作参数并集。把可选参数改成 `anyOf: [T, null]` 能刷到更高，代价是每个可选字段都逼模型传一次 `null`、schema 膨胀、多动作工具的参数并集被强制全传。分级诊断给出成因分布：已达标 23、零参 6、可选≤2 共 67、可选>2 共 50、多动作宽工具 30。**后两档的正解是拆工具，不是硬 strict**。
 
+### 读数更正（2026-12-07 复核，本表三处已被后续轮次推翻）
+
+上表的数字是 12-06 当天的快照，其中三行现在与事实不符，不改正会让后来人按错数派活：
+
+| 指标 | 上表旧值 | 2026-12-07 现读 | 推翻它的是什么 |
+| --- | ---: | ---: | --- |
+| 工具总数 | 170 模型可见 / 177 handler | **175 模型可见 / 182 注册**（含 7 枚 `_MODEL_HIDDEN_TOOL_ALIASES`） | 第七轮新增后台命令三件套与 `run_python`，并补登 `present_files` 等 |
+| strict 兼容 | 23（13.1%） | **175 / 175（100%）** | 第七轮 B04 把 strict 化前移到 `_TOOLS` 收口链：可选参数改 `[T, null]` 并进 `required`，出口 `_drop_null_arguments` 摘 null。上面「协议层天花板」整段结论**作废**，成本也不是"每个可选字段逼模型传 null"——null 在入口第一跳就摘掉了 |
+| 带 outputSchema | 109 / 170（64.1%） | **112 / 175（64.0%）** | 媒体三件套在收口链之后注册导致的时序 bug，见本节末「三笔账」 |
+| 全量 schema tokens | 60,416 | **67,198** | strict 全量后可选参数加 `null` 分支 + 示例 + 返回契约 |
+| deferral 后 tokens | 47,703 | **54,088**（省 19.5%） | 同上 |
+
+复现命令：`.venv\Scripts\python.exe benchmarks\tool-use\audit_tool_surface.py`（写盘后自带溯源注入，`--baseline … --fail-on-regression` 走回归档）。
+
 ---
 
 ## A 批：尺子与地基（7 条，已完成）
@@ -609,7 +623,7 @@ node --watch-path=src --import tsx src/index.ts
 ## 还没做的（如实列出，不冒充完成）
 
 - **strict 已达 175/175 = 100%**（第六、七轮）：四条注入路径全部接上，请求侧只在支持 `strict: true` 的 provider 发这个键。旧读数「23 → 更高」那一条已作废，不再成立。
-- outputSchema **109 / 175（62.3%）**：第三轮把判据修完后从 45 提上来的。剩 57 枚 drifting + 6 枚 opaque 全部是"返回变量拼装或穿到通用 dispatch 链"，静态分析到此为止；要再往上只能做运行期探针（`probe_output_contracts.py` 打真实调用采样返回形状，需要在线服务与合法参数），或逐个把返回改写成字面量。**不建议为了数字硬凑**——契约写错的代价比缺契约大。
+- outputSchema **112 / 175（64.0%）**：第三轮把判据修完后从 45 提上来，12-07 又修掉媒体三件套绕过收口链的时序 bug（109 → 112）。剩 63 枚全部是"返回变量拼装或穿到通用 dispatch 链"，静态分析到此为止；要再往上只能做运行期探针（`probe_output_contracts.py` 打真实调用采样返回形状，需要在线服务与合法参数），或逐个把返回改写成字面量。**不建议为了数字硬凑**——契约写错的代价比缺契约大。生成表侧 119 条已全部对上账（107 生效 + 5 被更精确手写档覆盖 + 7 隐藏别名），见「三笔账」一节。
 - execution 层 40 条读数：**40/40 全判定、32 条通过（80.0%）**。8 条失败逐条归因为 6 条审批门（desktop 5 + finance 污染门 1）与 2 条环境限制（`fetch_*` 网络审批、`image_search`/`search_web` 境外站点不可达），无一属能力缺陷。
 - **8802 仍未换新代码，根因已查清**：`api-8802.out.log` 里 `listen EADDRINUSE 127.0.0.1:8802` 反复出现——16:18 启动的旧实例（PID 14464）占着端口，`node --watch` 每次热重载都撞死、`Waiting for file changes`。该进程 `Path`/`StartTime` 都读不到、`taskkill` 报 Access denied、WMI `Terminate` 返 `2`（Access denied），是提权上下文启动的。不停它、也不去弹 UAC 打扰。**实际影响有限**：agent 工具链走 8815 → 8818（新代码），edu 豁免与单格 range 都已在链上生效；8802 只承载网页直接调用的非 agent 接口，本轮修复对它无影响。
 - `computer_*` 里真正只读的两枚（`computer_screenshot_screen` / `computer_active_window`）仍卡在 `plan_mode.py:61` 的整族排除里，desktop 域因此 0/5。**拆族需要产品决策**（截屏涉及隐私），本轮不动。已取证：5 条用例依赖 `screenshot_screen` 4 条、`active_window` 3 条、`clipboard_get` 3 条——三枚必须同时放开才能过，而 `clipboard_get` 能读到密码管理器复制的内容，不能松。
@@ -716,13 +730,27 @@ node --watch-path=src --import tsx src/index.ts
 
 所以这条不加断言、不改代码。**教训写在这里**：CAS 反复失败的正确处置是「停下看谁在推」，不是「把 CAS 绕过去」。绕一次，后面所有"提交在不在链上"都要重算。
 
-### 二、`outputSchema` 109 → 119：生成器跑通了，但这轮没装车
+### 二、`outputSchema` 109 → 119：不是"没装车"，是三笔账混在一起
 
-`benchmarks/tool-use/gen_output_schemas.py` 预演报 119 枚、`--apply` 也真写出了 119 条到 `apps/ai-service/app/services/tool_output_schemas.py`。但重算工具面读数仍是 109，追下去才发现链路是通的（`_apply_auto_output_schemas` 在 20420 行、`_TOOLS = _apply_auto_output_schemas(_TOOLS)` 在 21817 行，确实是「工具自带 > 手写核心表 > 自动生成」的优先级），109 与 119 的差**不在接线，在判定标准**：生成器从静态分支分析推 `required`，而 `mcp_server.py` 第 15654 行的头注写得很清楚——「outputSchema 会把漂移文档化，比不写更糟；成功必有的字段一律进 required」。
+`benchmarks/tool-use/gen_output_schemas.py` 预演报 119 枚、`--apply` 也真写出了 119 条。但重算工具面读数只有 109，两数差 10 枚。当时（12-06）我把它判成"这 10 枚是静态推出来、没跑过真返回，属于证据不足"，于是把生成表整份还原回 HEAD、不提交。**这个判断方向对、归因错**：把三笔性质完全不同的账，合并成了一句"证据不足"。
 
-也就是说，那 10 枚是「结构上推得出来、但没人跑过真返回验形状」的。硬装进去，等于给模型一份可能对不上的返回契约。这不是接线问题，是**证据不足**。所以我把 `tool_output_schemas.py` 精确还原到 HEAD（用 `git cat-file blob` 字节级写回，`git diff --numstat` 已复核为空），改动不进工作树、不提交。
+2026-12-07 逐条对表，10 枚的构成是这样的：
 
-出路只有一条：拿真实返回采样。`benchmarks/tool-use/cases/*.jsonl` 现在是「自然语言 + 期望工具名」，没有真实参数、也没有真实返回，静态分析到此为止。要再往上，得从线上会话里采工具返回体，那是另一件工程。
+| 构成 | 枚数 | 性质 |
+| --- | ---: | --- |
+| 模型面隐藏别名（`web_search` + `terminal_open/send/read/signal/close/list`） | 7 | **不是缺陷**。它们按 `_MODEL_HIDDEN_TOOL_ALIASES` 故意不给模型看，生成表里有它们是对的，但**不能计入 175 的覆盖率分母** |
+| 被工具自带 / 手写核心表覆盖（`get_tool_schema` / `list_files` / `present_files` / `read_file` / `todo_read`） | 5 | **不是缺陷**。优先级就是「工具自带 > 手写核心表 > 自动生成」，这 5 枚**本身有 outputSchema**，只是值更精确 |
+| 媒体三件套（`image_batch` / `video_edit` / `subtitle_add`） | 3 | **真 bug**：它们在文件末尾的 `_install_media_skills()` 里才 append 进 `_TOOLS`，而整条收口链（`_close_input_schemas` → `_apply_auto_output_schemas` → `_strictify_input_schemas`）在 L21815–21821 早就跑完了。生成表里明明有这三条 schema，运行期一个都没套上 |
+
+所以 119 这个数**从头到尾是对的**，它是「生成表条目数」；错的是拿它当「模型面覆盖率分子」。正确的账是：107 条自动生成在模型面生效 + 5 条被更精确的手写档覆盖 + 7 条隐藏别名 = 119，一分不差；模型面覆盖率 **112 / 175 = 64.0%**。
+
+三枚时序 bug 的修法是不给收口链开后门，而是在 `_install_media_skills()` 之后加一个 `_close_late_registered_tools()`，只对本段新装入的三个名字补跑同一套三道，并且**原地替换 `_TOOLS` 里的元素**——不是重建列表，因为 `mcp_server` 实例、模型清单面、deferred 注册表都持有同一个列表对象，换对象等于让它们继续拿旧 schema。补跑后再 `_register_deferred_schema` 覆盖一次注册（该函数是覆盖写、幂等）。
+
+顺带发现并修掉一个一直在拖慢落地的"生成器漏注"：`audit_tool_surface.py` 每次重跑都整份覆写基线，却不带溯源载荷，水印预检必然拒绝落地，之前一直是失败后手工补一次。现在写盘后立刻 `watermark.mjs inject` 并以 `verify` 的判定为准（`inject` 对已带载荷的文件按设计走 skip 分支、退出码不能当成败依据，这个坑也一并记在代码注释里）。
+
+剩下 63 枚没有 outputSchema，原因是静态分析推不出稳定键集（返回变量拼装、穿到通用 dispatch 链），`required` 若按并集写就会把条件字段说成必填——「outputSchema 会把漂移文档化，比不写更糟」。这部分只有一条出路：拿真实返回采样。`benchmarks/tool-use/cases/*.jsonl` 现在只有「自然语言 + 期望工具名」，没有真实参数与真实返回，静态分析到此为止。
+
+**两笔也因此更正**：旧读「109/170」的分母 170 已不成立（现读 175 模型面，另 7 枚别名注册但不可见）；旧文里"这 10 枚都缺证据"的说法作废，其中 7 枚从来不需要证据、5 枚早已有更精确的契约、只有 3 枚是接线 bug。
 
 ### 三、`index.lock`：这一夜的真正瓶颈，不是判据
 
@@ -734,7 +762,7 @@ node --watch-path=src --import tsx src/index.ts
 
 `git-sync-converge` 的建议撤回（省掉一次对全队基础设施的错误改动）、`tool_output_schemas.py` 的精确还原（避免未验证契约混进工作树）、以及本条记录的三个边界。加上前面已经交付的门 8 判据修复、门 41 的 bundle 留档与分支清零、门 105 的 `--face=head` 读面工具——**能修的修完了，修不了的都点明了为什么修不了**。
 
-后续建议到这里穷尽：`outputSchema` 需要真实返回采样、`index.lock` 需要 pid+时刻双证的清理器、门 105 需要流程纪律或 pre-commit 自愈、`computer_clipboard_get` 与 strict 扩 provider 需要李总拍板、桌面那两份明文 AppSecret 建议去微信开放平台重置一次。这些都不是代码能自己长出来的。
+当时在这里列了四条"代码长不出来"的出路。后续轮次里三条已经走通，只剩一条仍欠：**`index.lock` 的 pid+时刻双证清理器还没写**（判据要同时满足"锁内记录的 pid 已不存在 ∧ 该 pid 启动时刻早于锁 mtime ∧ 锁大小在同一次提交内不变"，写错比不写更危险，所以宁可不写）；`outputSchema` 的真实返回采样仍需在线服务与合法参数；门 105 的三处叠加缺陷已修完、四端 matched；strict 扩 provider 已在第七轮以"全量 175/175"收口，不需要再拍板；桌面那两份明文 AppSecret 李总已表态"无所谓"，此事就此结案。
 
 ## 门 105 为什么"永远追不平"：三个叠加的缺陷，逐个说清
 
