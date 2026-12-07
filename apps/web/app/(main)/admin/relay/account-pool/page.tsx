@@ -456,12 +456,14 @@ const HEALTH_CLASS: Record<string, string> = {
   healthy: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
   degraded: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
   down: 'bg-red-500/10 text-red-600 dark:text-red-400',
+  paused: 'bg-sky-500/10 text-sky-600 dark:text-sky-400',
 }
 const HEALTH_LABEL: Record<string, string> = {
   unknown: '未知',
   healthy: '健康',
   degraded: '降级',
   down: '异常',
+  paused: '已暂停(额度耗尽)',
 }
 
 // 体检徽章(admin 面写死中文映射即可,门 70 排除 admin;i18n  parity 不涉)
@@ -618,9 +620,9 @@ export default function AdminRelayAccountPoolPage() {
   const [search, setSearch] = React.useState('')
   const [provider, setProvider] = React.useState('')
   const [enabled, setEnabled] = React.useState<'all' | 'true' | 'false'>('all')
-  const [health, setHealth] = React.useState<'all' | 'unknown' | 'healthy' | 'degraded' | 'down'>(
-    'all',
-  )
+  const [health, setHealth] = React.useState<
+    'all' | 'unknown' | 'healthy' | 'degraded' | 'down' | 'paused'
+  >('all')
   // 归属(2026-10-31 机主令:admin 管理页要有"我的个人池"视图):ops=运营池(存量默认)
   // me=我的个人池 all=全部归属 shared=已共享到运营池(全局开放标记,2026-11-07 立)
   const [owner, setOwner] = React.useState<'ops' | 'me' | 'all' | 'shared'>('ops')
@@ -1973,6 +1975,7 @@ export default function AdminRelayAccountPoolPage() {
                 <SelectItem value="healthy">健康</SelectItem>
                 <SelectItem value="degraded">降级</SelectItem>
                 <SelectItem value="down">异常</SelectItem>
+                <SelectItem value="paused">已暂停(额度耗尽)</SelectItem>
               </SelectContent>
             </Select>
             <Select
