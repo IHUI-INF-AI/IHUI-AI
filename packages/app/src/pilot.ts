@@ -413,3 +413,14 @@ export type {
   CommunityHomeAgent,
   CommunityHomeScreenProps,
 } from './features/community-home/CommunityHomeScreen'
+
+export { SupportScreen } from './features/support/SupportScreen'
+export type {
+  SupportTicketRow,
+  SupportCategoryRow,
+  SupportTicketCreateInput,
+  SupportTicketDetailData,
+  SupportTicketCommentRow,
+  SupportTicketRatingRow,
+  SupportScreenProps,
+} from './features/support/SupportScreen'
