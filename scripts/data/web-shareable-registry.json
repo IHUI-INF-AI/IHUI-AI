@@ -117,8 +117,9 @@
     },
     {
       "route": "community",
-      "verdict": "desktop-only",
-      "reason": "Web 社区 18KB 桌面布局"
+      "verdict": "adopted",
+      "reason": "Web 承载器只留四个查询、分类筛选与路由跳转，渲染交给共享屏 CommunityHomeScreen。该屏本来就有 isWide 判断（700px 以上卡片走 32% 三列），Web 的多列排布装得下，不需要给屏加列数能力；只补了一个 onPressMoreMyAgents 槽（Web 的「我的智能体」更多跳 /agents/my，而屏原有 onPressMore 同时给最近使用与推荐用，两处都跳 /agents，本来就一致）。承载器 426 → 220 行，新增 2 例测试。",
+      "screen": "CommunityHomeScreen"
     },
     {
       "route": "connectors",
