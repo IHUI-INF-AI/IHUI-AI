@@ -793,6 +793,7 @@ const ADMIN_ITEMS: NavItem[] = [
   { href: '/admin/workflows', labelKey: 'adminWorkflows', icon: Workflow, adminOnly: true },
   { href: '/admin/tags', labelKey: 'adminTags', icon: Tag, adminOnly: true },
   { href: '/admin/logs', labelKey: 'adminLogs', icon: ScrollText, adminOnly: true },
+  { href: '/admin/monetization', labelKey: 'adminMonetization', icon: TrendingUp, adminOnly: true },
   // /admin/theme 9 项作为可展开子菜单(消除 /admin/theme/layout.tsx 双 aside 嵌套)
   {
     href: '/admin/theme',
