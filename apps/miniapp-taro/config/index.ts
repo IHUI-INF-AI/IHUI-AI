@@ -112,27 +112,13 @@ export default defineConfig(async (merge) => {
           from: 'src/static/default-agent.png',
           to: `${outputRoot}/pkg-ai/assets/default-agent.png`,
         },
-        // 2026-09-26 同一票:排除 8 张**守门 105 自己判定"没有任何静态引用"**的 tabbar 图标
-        // (`--worktree` 面 R2 逐条点名 agent/ai/share/square 的 normal+active 共 8 个,合计 15,022 B)。
-        // 为什么是"打包侧排除"而不是删文件:本机 `git-guardian` 的"工作区存续自愈"每 2 分钟把
-        // **未暂存的删除**按设计恢复(实测日志 11:56:08「恢复 9 个被外部删除的跟踪文件」),
-        // 删除只有 `git rm` 才落得住;而本票不得做 git 写操作。源文件因此留在树里(不丢历史),
-        // 只是不再占用主包。持有 `custom-tab-bar` 的人若要把它们清干净,`git rm` 后本条 ignore 即冗余无害。
-        // 注意:`community/home/course/live/user` 那五对**不在**本清单里 —— 它们被停放中的
-        // `src/custom-tab-bar/index.tsx` 引用,归该组件持有人一起处置(上一轮同类排查已记过这条边界)。
+        // 2026-12-07:原 ignore 8 条(agent/ai/share/square 的 normal+active)写的是无前缀名,
+        // 而实际文件是 tab-*.png,glob 从未命中 ⇒ 打包排除一直是空转。本票已把真正零引用的
+        // tab-agent / tab-share 两组 git rm;其余 5 组(tab-market/square/community/news/user)
+        // 被 app.config.ts 的 tabBar 配置引用,应随包分发 ⇒ 整条 ignore 退役。
         {
           from: 'src/assets/tabbar/',
           to: `${outputRoot}/assets/tabbar/`,
-          ignore: [
-            '**/agent.png',
-            '**/agent-active.png',
-            '**/ai.png',
-            '**/ai-active.png',
-            '**/share.png',
-            '**/share-active.png',
-            '**/square.png',
-            '**/square-active.png',
-          ],
         },
         // 2026-09-12 主包体积治理:以下静态图只被对应分包页面用字符串路径引用,
         // 整目录下沉进分包避免占主包(约减 640KB)。default-avatar/default-agent/share
