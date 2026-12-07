@@ -72,7 +72,6 @@ import {
   Mic,
   Minimize,
   Play,
-  SlidersHorizontal,
   Sparkles,
   Square,
   X,
@@ -80,6 +79,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { BrandIcon } from './brand-icon'
 import { inferVendor } from '../lib/vendor-infer'
+import { modelChipLabel } from '@ihui/shared/model-vendor'
 
 import {
   FONT_WEIGHTS,
@@ -510,14 +510,14 @@ export function InputArea({
     )
 
   // 模型触发钮:与 web ModelSelector 触发钮同形(ghost:无边框无底色,hover 才换 accent)。
-  // 品牌图标 16 + 模型名(截断 160) + ChevronDown 14;未选时 Sparkles + 「自动」。
+  // 品牌图标 16 + 模型名(截断 128) + ChevronDown 14;未选/自动路由时 Sparkles + 「自动」。
   // 「× 清除」与触发钮同级并列,不嵌进钮内(防触摸冒泡,2026-10-18 事故)。
   const modelVendor = inferVendor(selectedModelName)
-  // 工具条只展示模型的“短名”:去掉尾部括号补充说明(如「智能路由（智汇AI）」→「智能路由」)。
-  // 首页的「自动」能放下、对话页却把发送键挤出屏幕,根因就是这里直接用了后端长名。
-  const modelDisplayName = selectedModelName
-    ? selectedModelName.replace(/\s*[（(][^）)]*[）)]\s*$/, '').trim() || selectedModelName
-    : null
+  // 工具条只展示模型的“短名”,且自动路由统一显示「自动」:展示口径唯一源在
+  // @ihui/shared/model-vendor 的 modelChipLabel,屏幕侧不再各自 replace 括号。
+  // 2026-12-07:首页「自动」与对话页「智能路由」是同一状态,不能因为宿主不同长成两张脸。
+  const modelDisplayName = modelChipLabel(selectedModelName)
+  const hasExplicitModel = modelDisplayName !== null
   const modelButtonNode = hasModelSelect ? (
     <View style={styles.modelRow}>
       <TouchableOpacity
@@ -526,20 +526,20 @@ export function InputArea({
         onLongPress={onOpenModelConfig}
         activeOpacity={0.7}
         accessibilityRole="button"
-        accessibilityLabel={selectedModelName ?? t('chat.modelAuto')}
-        accessibilityState={{ selected: !!selectedModelName }}
+        accessibilityLabel={modelDisplayName ?? t('chat.modelAuto')}
+        accessibilityState={{ selected: hasExplicitModel }}
       >
         {modelVendor ? (
           <BrandIcon vendor={modelVendor} size={rnGeometry.glyphSm} color={tokens.text.primary} />
         ) : (
           <Sparkles size={rnGeometry.glyphSm} color={tokens.text.secondary} />
         )}
-        <Text style={styles.catChipText} numberOfLines={1}>
+        <Text style={styles.catChipText} numberOfLines={1} ellipsizeMode="tail">
           {modelDisplayName ?? t('chat.modelAuto')}
         </Text>
         <ChevronDown size={INPUT_AREA_CONTROL_GLYPH_PX} color={tokens.text.secondary} />
       </TouchableOpacity>
-      {selectedModelName && onClearModel ? (
+      {hasExplicitModel && onClearModel ? (
         <Tappable
           onPress={onClearModel}
           hitSlop={4}
@@ -721,20 +721,9 @@ export function InputArea({
               </Pressable>
 
               {modelButtonNode}
-              {hasModelSelect && selectedModelName && onOpenModelConfig ? (
-                <Tappable
-                  onPress={onOpenModelConfig}
-                  hitSlop={4}
-                  style={styles.configBtnInShell}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('chat.modelConfig')}
-                >
-                  <SlidersHorizontal
-                    size={INPUT_AREA_CONTROL_GLYPH_PX}
-                    color={tokens.text.secondary}
-                  />
-                </Tappable>
-              ) : null}
+              {/* 模型参数配置入口已收进模型选择弹层(2026-12-07):工具条只保留
+                  麦克风/模型/加号/语音笔记/发送五个槽位,三屏同序。
+                  卡片上仍可长按模型钮直达配置(onLongPress),不丢能力。 */}
               {/* 「+」按钮(对齐 Uniapp functionHandle → 底部滑出菜单;视觉统一走共享 PlusButton,
                   激活旋转 45° + 品牌高亮,面板由调用方渲染共享 AddPanel) */}
               {onPlusToggle !== undefined ? (
@@ -1168,11 +1157,12 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     gap: rnSpacing.xs,
     marginLeft: rnSpacing.xs,
-    // 160 与 web 触发钮 max-w-40 同档;显示名已去尾括号,「智能路由」等短名可完整落下。
-    maxWidth: 160,
+    // 128 = 图标 16 + 约 5 个全角字 + 下拉 12 + 内距/间隔;自动路由只占「自动」两字,
+    // 具体模型名超出时由 catChipText 省略。比旧的 200 短 72,给加号/语音笔记/发送留固定宽度。
+    maxWidth: 128,
+    minWidth: 84,
     // 余量不足时允许模型钮先缩,内部 Text 省略;固定操作键不参与压缩。
     flexShrink: 1,
-    minWidth: 0,
     height: INPUT_AREA_IN_SHELL_BTN_PX,
     paddingHorizontal: INPUT_AREA_STACK_GAP_PX,
     borderRadius: rnRadiusFor.control,
@@ -1183,14 +1173,6 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.medium,
     color: tokens.text.primary,
     flexShrink: 1,
-  },
-  // 配置入口:幽灵图标钮(32×32 透明,与 web 参数入口一致),原品牌色描边盒实拍「配色不搭」
-  configBtnInShell: {
-    marginLeft: rnSpacing.xs,
-    width: INPUT_AREA_IN_SHELL_BTN_PX,
-    height: INPUT_AREA_IN_SHELL_BTN_PX,
-    alignItems: 'center',
-    justifyContent: 'center',
   },
   // 框内「+」左距(与模型钮/配置钮/发送的 marginLeft 4 同档;共享 PlusButton 本体不留距,
   // 由本层在单排内补齐,不动共享组件)

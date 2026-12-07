@@ -4,8 +4,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
-import { KeyboardAvoidingView, Platform, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { KeyboardAvoidingView, Platform, StyleSheet } from 'react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import {
@@ -15,10 +14,11 @@ import {
 } from '@ihui/api-client'
 import { AgentChatScreen as SharedAgentChatScreen, type AgentChatMessage } from '@ihui/rn-app'
 import { InputArea } from '../components/InputArea'
+import { InputDock } from '../components/InputDock'
+import { VoiceNote } from '../components/chat/VoiceNote'
 import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { rpx } from '../utils/rpx'
 import { toFriendlyOr } from '@ihui/shared/utils'
 import { tryOfflineReply } from '../lib/on-device/facade'
 
@@ -40,7 +40,6 @@ export function AgentChatScreen() {
   const { t } = useI18n()
   const route = useRoute<Route>()
   const navigation = useNavigation<NavigationProp>()
-  const insets = useSafeAreaInsets()
   const { agentId, name } = route.params
   const [messages, setMessages] = useState<AgentChatMessage[]>([])
   const [loading, setLoading] = useState(true)
@@ -52,6 +51,9 @@ export function AgentChatScreen() {
   const [streaming, setStreaming] = useState(false)
   /** 发送/流式失败文案:与 error 分居,有历史消息时也要显式可见(不许静默失败) */
   const [sendError, setSendError] = useState('')
+  /** Android 键盘完整高度(px,0=收起):与 ChatScreen/AI 助手页同一口径,
+   *  edge-to-edge 下只靠 adjustResize 会让工具条落进键盘后面。 */
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
   const activeStreamRef = useRef<AgentChatStreamHandle | null>(null)
   /** 流内已收到的全文:用户主动停止时把已到账的部分固化成一条本地消息 */
   const partialRef = useRef('')
@@ -217,7 +219,10 @@ export function AgentChatScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[
+        styles.container,
+        Platform.OS === 'android' ? { paddingBottom: keyboardHeight } : null,
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <SharedAgentChatScreen
@@ -239,7 +244,7 @@ export function AgentChatScreen() {
         // 输入区走首页那张唯一的卡(InputArea),不再由共享层自绘输入行。
         // 底部安全区落在卡自己身上,避免被 Home Indicator 盖住。
         inputSlot={
-          <View style={{ paddingBottom: Math.max(insets.bottom, rpx(12)) }}>
+          <InputDock>
             <InputArea
               value={input}
               onChangeText={setInput}
@@ -250,6 +255,7 @@ export function AgentChatScreen() {
               onStop={onStopStreaming}
               stopLabel={t('agentChat.stop')}
               sendLabel={t('agentChat.send')}
+              onKeyboardHeightChange={setKeyboardHeight}
               showVoiceMic
               transparentBackground
               voiceRecording={voiceRecorder.recording}
@@ -257,8 +263,14 @@ export function AgentChatScreen() {
               voiceDuration={voiceRecorder.duration}
               onVoiceStart={voiceRecorder.start}
               onVoiceEnd={() => void voiceRecorder.stop()}
+              voiceNoteNode={
+                <VoiceNote
+                  conversationId={null}
+                  onInsert={(text) => setInput((prev) => (prev ? `${prev}${text}` : text))}
+                />
+              }
             />
-          </View>
+          </InputDock>
         }
       />
     </KeyboardAvoidingView>

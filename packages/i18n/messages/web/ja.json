@@ -429,7 +429,9 @@
     "export": "エクスポート",
     "clear": "クリア",
     "regenerate": "再生成",
-    "regenerateDisabledHint": "リポジトリフォルダが未選択か、ファイルが未収集のため生成できません。"
+    "regenerateDisabledHint": "リポジトリフォルダが未選択か、ファイルが未収集のため生成できません。",
+    "loadFailed": "読み込みに失敗しました",
+    "searchBtn": "読み込む"
   },
   "workPanel": {
     "back": "戻る",
@@ -25503,6 +25505,7 @@
     "currentLevel": "のレベル",
     "details": "VIP 詳細",
     "durationDays": "{days}",
+    "permanentOnce": "一度の購入で永久に有効",
     "empty": "コンテンツはまだありません。おしみに",
     "expireAt": "有効期限",
     "expired": "期限切れ",
@@ -27418,7 +27421,10 @@
     "anonymous": "匿名ユーザー",
     "empty": "ランキングはありません",
     "me": "私",
-    "studyHours": "{count} 学習時間"
+    "studyHours": "{count} 学習時間",
+    "weekly": "週間",
+    "monthly": "月間",
+    "total": "累計"
   },
   "rankingDetail": {
     "rank": "順位"

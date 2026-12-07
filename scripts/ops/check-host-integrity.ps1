@@ -1,4 +1,5 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿#requires -Version 7
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -103,6 +104,25 @@ if ($LASTEXITCODE -ne 0 -or [string]::IsNullOrWhiteSpace($taskText)) {
     $passed.Add('计划任务里没有挂载虚拟硬盘的动作')
 }
 
+# ---------------------------------------------------------------- ⑤ 虚拟盘符（subst）
+# 2026-12-07 立：subst 把任意目录伪造成盘符（S:\ => C:\IHUI-AI），不是真实卷，
+# 却会被资源管理器/构建工具/Agent 当成磁盘；Gradle 经 subst 盘还会报
+# .gradle\...\last-build.bin 找不到（docs/DEVELOPMENT.md 已有 subst G: 先例）。
+# 守门只判不改：发现即违规，摘除动作由人/运维执行（subst <盘符>: /D）。
+$substText = (& cmd /c subst 2>$null | Out-String)
+if ($LASTEXITCODE -ne 0) {
+    $undetermined.Add('读不到 subst 虚拟盘符列表（cmd /c subst 返回失败）')
+} else {
+    $substLines = @($substText -split "`r?`n" | Where-Object { $_ -match '^[A-Za-z]:\\:' })
+    if ($substLines.Count -gt 0) {
+        foreach ($line in $substLines) {
+            $violations.Add("存在 subst 虚拟盘符（不是真实磁盘，禁止再建）：$($line.Trim())")
+        }
+    } else {
+        $passed.Add('没有 subst 虚拟盘符')
+    }
+}
+
 # ---------------------------------------------------------------- 输出
 "IHUI-AI 宿主完整性检查"
 "检查时间：$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
@@ -117,7 +137,7 @@ if ($ShowExempt -eq $false) { }
 
 if ($violations.Count -gt 0) {
     ""
-    "处置：立即清除（引导项、挂载、残留文件、启动项四处都要清），回滚证据写进提交信息；"
+    "处置：立即清除（引导项、挂载、残留文件、启动项、subst 虚拟盘符五处都要清），回滚证据写进提交信息；"
     "系统级验证一律改走 CI 或云主机，不得再动本机。"
     exit 1
 }

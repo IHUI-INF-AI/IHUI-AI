@@ -238,8 +238,37 @@ def load_upstream_meta() -> dict:
 UPSTREAM_META = load_upstream_meta()
 
 
+_META_NORM: dict[str, dict] = {}
+
+
+def _norm_key(s: str) -> str:
+    """名字归一:去掉 - . _ 空格并小写。号池里的写法与上游目录常不一致
+    (hy4flash vs tencent/hy4-flash、Doubao-Seed-2.1-Turbo vs bytedance-seed/seed-2-1-turbo),
+    精确匹配会让这些模型的上下文/模态全部落空,退回 32000 假默认值。"""
+    return re.sub(r"[-._\s]+", "", s.lower())
+
+
 def meta_for(name: str) -> dict:
-    return UPSTREAM_META.get(name.lower().split("/")[-1]) or {}
+    bare = name.lower().split("/")[-1]
+    hit = UPSTREAM_META.get(bare)
+    if hit:
+        return hit
+    if not _META_NORM:
+        for k, v in UPSTREAM_META.items():
+            _META_NORM.setdefault(_norm_key(k), v)
+    nk = _norm_key(bare)
+    hit = _META_NORM.get(nk)
+    if hit:
+        return hit
+    # 厂商前缀差异:号池写 Doubao-Seed-2.1-Turbo,上游目录写 bytedance-seed/seed-2-1-turbo。
+    # 归一后前者是 doubaoseed21turbo、后者是 seed21turbo —— 前者以后者结尾。
+    # 取最长命中,避免 hy4 这类短键误吞 hy4std 之类的长名。
+    best_key = ""
+    best_val = None
+    for k, v in _META_NORM.items():
+        if len(k) >= 6 and nk.endswith(k) and len(k) > len(best_key):
+            best_key, best_val = k, v
+    return best_val or {}
 
 
 def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_name: str = "") -> dict:
@@ -300,15 +329,18 @@ def main() -> None:
     catalog: Path = args.catalog
 
     user, password, host = db_conn()
-    # 候选池 = 平台上架(is_relay_public=true)的号池全量名。
+    # 候选池 = 平台上架(is_relay_public=true)的号池全量名 **加上任何实测 PASS 的名字**。
     # 2026-12-06 改:不再只看 PASS —— 618 条上架名里有 403 条从未被探测过,
-    # 它们里的能调通,漏掉就是"获取不全";退役(is_relay_public=false)的仍排除,
-    # 那是 legacy-model-retire 判过“历史代”的,不能因为能调通就回流。
+    # 它们里的能调通,漏掉就是”获取不全”;退役(is_relay_public=false)的仍排除,
+    # 那是 legacy-model-retire 判过”历史代”的,不能因为能调通就回流。
+    # 2026-12-07 补:实测 PASS 的名字即使 is_relay_public 被回退成 false,也必须进候选 ——
+    # 用户口径是”百分百能调通才能进来”,能调通就是事实,公开位是展示开关不是可用性开关。
     out = psql(
         "select model_id, coalesce(max(context_length),0), coalesce(max(max_output_tokens),0), "
         "bool_or(coalesce(supports_vision,false)), bool_or(coalesce(supports_tool_call,false)) "
         "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
-        "where m.enabled and c.enabled and c.owner_uuid is null and m.is_relay_public = true "
+        "where m.enabled and c.enabled and c.owner_uuid is null "
+        "and (m.is_relay_public = true or m.last_test_status = 'PASS') "
         "group by model_id order by 1;",
         user, password, host)
     db_rows: dict[str, dict] = {}
@@ -383,7 +415,9 @@ def main() -> None:
         hit = cache.get(n)
         # 2026-12-06:成功与失败都复用缓存(TTL 6 小时)——否则每轮把 200 条
         # 调不通的再打一遍,守护每 10 分钟一轮会把网关压垮;过期后自动重测。
-        if isinstance(hit, dict) and hit.get("kind") in ("ok", "upstream", "timeout"):
+        # 2026-12-07 补 quota:402/429 是账号额度/限流,6 小时内重测既不会变通,
+        # 还会把限流打得更狠(实测 42 条 quota 每轮重测让整轮多跑 4 分钟)。
+        if isinstance(hit, dict) and hit.get("kind") in ("ok", "upstream", "timeout", "quota"):
             results[n] = hit
         else:
             to_probe.append(n)
@@ -404,9 +438,17 @@ def main() -> None:
             for i in range(0, len(failed), 200):
                 chunk = failed[i:i + 200]
                 sql_vals = ",".join("('%s','%s')" % (n.replace("'", "''"), results[n].get("error", "")[:180].replace("'", "''")) for n in chunk)
+                # 2026-12-07:实测 PASS 过的模型不因单次抖动降级。并发打满、渠道限流、
+                # 上游瞬时超时是常态;一次 timeout 就把 kimi-k2.8-preview / hunyuan-chat
+                # 踢出目录 = 把活模型标死,正是"获取不全"的另一面。错误记录照写,状态不降。
                 psql(
-                    "update ai_model_config_models set last_test_status='FAIL', last_tested_at=now(), "
+                    "update ai_model_config_models set last_tested_at=now(), "
                     "last_test_error=v.err from (values %s) as v(mid,err) where model_id=v.mid;" % sql_vals,
+                    user, password, host)
+                psql(
+                    "update ai_model_config_models set last_test_status='FAIL' "
+                    "from (values %s) as v(mid,err) where model_id=v.mid "
+                    "and last_test_status is distinct from 'PASS';" % sql_vals,
                     user, password, host)
 
         ok_names = [n for n in names if results.get(n, {}).get("ok")]
@@ -454,8 +496,15 @@ def main() -> None:
 
     old = json.loads(catalog.read_text(encoding="utf-8")) if catalog.exists() else {"models": []}
     old_models = old.get("models", [])
-    old_sig = [(m.get("slug"), m.get("context_window"), tuple(m.get("input_modalities") or [])) for m in old_models]
-    new_sig = [(r["slug"], r["context_window"], tuple(r["input_modalities"])) for r in rows]
+    # 2026-12-07:变更判据必须是**整条内容**,不能只比 slug/ctx/模态。
+    # 实测事故:DB 里把 space-bunny 的 supports_tool_call 改成 true 后重跑,
+    # 三元组没变 ⇒ changed=false ⇒ 文件不重写 ⇒ 目录里工具能力永远停在上一次。
+    # priority 随排序位置变动、不承载能力信息,比较时排除。
+    def _entry_sig(m: dict) -> str:
+        return json.dumps({k: v for k, v in m.items() if k != "priority"}, ensure_ascii=False, sort_keys=True)
+
+    old_sig = [_entry_sig(m) for m in old_models]
+    new_sig = [_entry_sig(r) for r in rows]
     if old_sig == new_sig:
         print(json.dumps({"ok": True, "changed": False, "count": len(rows),
                           "legacy_dropped": legacy_drop,

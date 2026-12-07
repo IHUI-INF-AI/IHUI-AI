@@ -429,7 +429,9 @@
     "export": "Export",
     "clear": "Clear",
     "regenerate": "Regenerate",
-    "regenerateDisabledHint": "No repository folder selected or no files collected yet."
+    "regenerateDisabledHint": "No repository folder selected or no files collected yet.",
+    "loadFailed": "Failed to load",
+    "searchBtn": "Load"
   },
   "workPanel": {
     "back": "Back",
@@ -25683,6 +25685,7 @@
     "currentLevel": "Current Level",
     "details": "VIP Details",
     "durationDays": "{days} days",
+    "permanentOnce": "One-time purchase, lifetime access",
     "empty": "No plans available",
     "expireAt": "Expires",
     "expired": "Expired",
@@ -27598,7 +27601,10 @@
     "anonymous": "Anonymous",
     "empty": "No ranking",
     "me": "Me",
-    "studyHours": "{count} study hours"
+    "studyHours": "{count} study hours",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "total": "All Time"
   },
   "rankingDetail": {
     "rank": "Rank"

@@ -429,7 +429,9 @@
     "export": "내보내기",
     "clear": "비우기",
     "regenerate": "다시 생성",
-    "regenerateDisabledHint": "저장소 폴더가 선택되지 않았거나 수집된 파일이 없습니다."
+    "regenerateDisabledHint": "저장소 폴더가 선택되지 않았거나 수집된 파일이 없습니다.",
+    "loadFailed": "불러오기 실패",
+    "searchBtn": "불러오기"
   },
   "workPanel": {
     "back": "뒤로",
@@ -25503,6 +25505,7 @@
     "currentLevel": "현재 등급",
     "details": "상세세부정보",
     "durationDays": "{days}일",
+    "permanentOnce": "1회 구매로 영구 이용",
     "empty": "콘텐츠가 없습니다",
     "expireAt": "만료일",
     "expired": "만료됨",
@@ -27418,7 +27421,10 @@
     "anonymous": "익명 사용자",
     "empty": "랭킹 데이터 없음",
     "me": "나",
-    "studyHours": "{count} 학습 시간"
+    "studyHours": "{count} 학습 시간",
+    "weekly": "주간",
+    "monthly": "월간",
+    "total": "전체"
   },
   "rankingDetail": {
     "rank": "순위"

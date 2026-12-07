@@ -429,7 +429,9 @@
     "export": "导出",
     "clear": "清空",
     "regenerate": "重新生成",
-    "regenerateDisabledHint": "未选择仓库目录或尚未收集到文件,无法生成。"
+    "regenerateDisabledHint": "未选择仓库目录或尚未收集到文件,无法生成。",
+    "loadFailed": "加载失败",
+    "searchBtn": "加载"
   },
   "workPanel": {
     "back": "后退",
@@ -25844,6 +25846,7 @@
     "currentLevel": "当前等级",
     "details": "VIP 详情",
     "durationDays": "{days} 天",
+    "permanentOnce": "一次购买，永久有效",
     "empty": "暂无可订阅方案",
     "expireAt": "到期时间",
     "expired": "已过期",
@@ -27759,7 +27762,10 @@
     "anonymous": "匿名用户",
     "empty": "暂无排行",
     "me": "我",
-    "studyHours": "{count} 学习小时"
+    "studyHours": "{count} 学习小时",
+    "weekly": "本周",
+    "monthly": "本月",
+    "total": "总计"
   },
   "rankingDetail": {
     "rank": "排名"

@@ -54,16 +54,16 @@ export default function ArtifactsPage() {
           setTotal(res.data.total ?? 0)
           setPage(targetPage)
         } else {
-          setError(res.error || t('artifacts.loadFailed'))
+          setError(res.error || '加载失败')
         }
       } catch {
-        setError(t('artifacts.loadFailed'))
+        setError('加载失败')
       } finally {
         setLoading(false)
         setLoadingMore(false)
       }
     },
-    [t],
+    [],
   )
 
   React.useEffect(() => {
