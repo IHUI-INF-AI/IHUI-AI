@@ -23,4 +23,6 @@
 
 - [ ] G-46 [dep-advisory] storybook 依赖安全通告(critical×2,CWE-22, CWE-94, CWE-96, CWE-346, CWE-441, CWE-749, CWE-862, CWE-1021)可升至 >=10.6.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 
+- [ ] O89 [deploy-feedback] [deploy_outcome/alert_firing] build-fail /deploy/build-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-08/deploy-feedback;来源:deploy_outcome;证据:dims=web action=build-fail 窗口=1440min count=2 first=2026-12-06T18:58:27.701Z last=2026-12-07T10:17:05.573Z route=/deploy/build-fail code=TS2344 cause="末次报错: __nextstale-staging-[sha-redacted:9]/types/app/(main)/admin/mo…）
 
+- [ ] O90 [deploy-feedback] [deploy_outcome/alert_firing] swap-fail /deploy/swap-fail 部署异常 ⇒ 排查链路并修复（登记@2026-12-08/deploy-feedback;来源:deploy_outcome;证据:dims=(none) action=swap-fail 窗口=1440min count=1 first=2026-12-07T14:08:05.712Z last=2026-12-07T14:08:05.712Z route=/deploy/swap-fail cause="web 蓝绿切换失败,未切流,保持当前在线版本"）
