@@ -171,9 +171,6 @@
       "apps/web/app/(main)/plaza/types.ts": ["apps/web/app/(main)/plaza/types.ts"],
       "apps/web/app/(main)/settings/ThemeCard.tsx": ["apps/web/app/(main)/settings/ThemeCard.tsx"],
       "apps/web/app/(main)/start/StartClient.tsx": ["apps/web/app/(main)/start/StartClient.tsx"],
-      "apps/web/src/components/ai/agent-tasks-panel.tsx": [
-        "apps/web/src/components/ai/agent-tasks-panel.tsx"
-      ],
       "apps/web/src/components/start/StartReview.tsx": [
         "apps/web/src/components/start/StartReview.tsx"
       ],
