@@ -8,6 +8,7 @@ import { getTranslations } from 'next-intl/server'
 import { MainShell } from '@/components/layout/MainShell'
 import { GlobalSearchPalette } from '@/components/search/global-search-palette'
 import { MasterPageBroadcaster } from '@/components/master/master-page-broadcaster'
+import { AutoHostStandby } from '@/components/remote/auto-host-standby'
 
 // 2026-07-28 P1-4 SEO 资产补全:
 // (main) 路由组下没有 page.tsx,根页面由 (marketing) 路由组提供。
@@ -90,6 +91,10 @@ export default async function MainLayout({ children }: { children: React.ReactNo
       {/* 页面广播：工作区走到哪一页，桌面端 AI 总管悬浮窗就跟到哪一页。
           只在 (main) 挂 —— 悬浮窗要知道的是"用户在办事的那一页"，不是登录页。 */}
       <MasterPageBroadcaster />
+      {/* 桌面端登录即待命：Tauri 壳在任何工作区页面都自挂为被控端，
+          手机或另一台电脑在远程控制页即可看到这台机器。
+          浏览器访客不受影响（组件内部按 isTauri 短路）。 */}
+      <AutoHostStandby />
     </>
   )
 }

@@ -62,6 +62,13 @@ import {
 // 一个发布链根本不更新的地址(页面看着能点,实际永远是旧包)。
 const CLI_NPM_PACKAGE = 'ihui-cli'
 const LOCAL_API_TIMEOUT_MS = 4000
+/**
+ * 对外唯一下载入口（2026-12-07）：极速页 16 路并行。
+ * 单流直链实测 0.12–2.6MB/s，极速页浏览器实测 44.9MB/s（360Mbps）——
+ * 用户只需要"最快的下载方式"，因此官网按钮与 App 内的 href 统一收敛到这里，
+ * 不再把慢腿（单流直链）当成可点的第二选项暴露出去。
+ */
+const FAST_DOWNLOAD_PAGE_URL = 'https://apk.aizhs.top/fast'
 const NPM_TIMEOUT_MS = 8000
 /**
  * 未认证 GitHub API 上限 60 次/小时/IP:desktop 与 iOS 两条腿各占 6 次/小时,留足余量。
@@ -242,6 +249,12 @@ async function resolveAndroid(
     nowIso,
   })
   if (info.source !== 'live') return info
+  // 下载入口唯一化：href 一律进极速页（16 路并行），
+  // 单流直链（0.12–2.6MB/s）不再作为用户可点的下载路径。
+  const asset = info.assets?.[0]
+  if (asset !== undefined) {
+    return { ...info, assets: [{ ...asset, href: FAST_DOWNLOAD_PAGE_URL }] }
+  }
   let path = ''
   try {
     path = new URL(info.assets?.[0]?.href ?? '').pathname

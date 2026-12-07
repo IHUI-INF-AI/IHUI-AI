@@ -180,6 +180,12 @@ const envSchema = z.object({
   // AI 回调共享密钥(可选,为空则不校验;配置后 ai-service 回调需带 X-Internal-Secret 头)
   AI_CALLBACK_SECRET: z.string().default(''),
 
+  // 小浣熊号池云主机滚动续期专用写回密钥(2026-12-07 立)。
+  // 只用于 POST /api/internal/relay/account-pool/raccoon-token:
+  // 云主机拿到新 30 天票后,用此密钥把 access_token 写回号池。
+  // 为空 => 该端点 503 fail-closed,绝不裸奔;与管理员 JWT / AI_CALLBACK_SECRET 完全隔离。
+  RACCOON_KEEPALIVE_SECRET: z.string().default(''),
+
   // ── 内部服务鉴权通道档位(2026-10-06 立,2026-11-05 默认收口)──
   // ticket = 只认一次性短期票(强校验 + 可轮换;默认档);
   // dual   = 两档并存(**必须显式写环境变量才开启**,启动打显著告警,仅兼容窗口用);

@@ -5187,12 +5187,14 @@
         "sessionUsage": {
           "promptTokens": "输入 Token",
           "completionTokens": "输出 Token",
+          "completionWithReasoning": "输出 Token(含推理)",
           "inputCost": "输入费用",
           "outputCost": "输出费用",
           "noPriceHint": "当前模型未提供价格",
           "pricingHint": "价格详情"
         },
         "usageEstimated": "估算值",
+        "usageCalibrated": "已校准",
         "messageUsage": {
           "total": "总费用",
           "ariaLabel": "消息使用量指标"

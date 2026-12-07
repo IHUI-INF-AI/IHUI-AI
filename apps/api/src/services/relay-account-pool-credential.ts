@@ -23,6 +23,8 @@ export interface CredentialWritebackInput {
   poolAccountId: string
   /** 签到侧记录的号池凭证版本(CAS 基准) */
   baseVersion: number
+  /** 新 access_token(小浣熊云主机滚动续期用;缺省 undefined 不动该列) */
+  accessToken?: string | null
   /** 新 refresh_token(null = 清空;缺省 undefined 不动该列) */
   refreshToken?: string | null
   /** 新到期时刻(epoch 秒/毫秒或 ISO 字符串;null 清空) */
@@ -35,6 +37,8 @@ export interface CredentialWritebackInput {
    * 带上 token 后,号池能按票面 exp 续命并清掉「RT 失效」的旧判死留痕。
    */
   token?: string | null
+  /** true = 同时把健康状态拉回 healthy 并清零失败计数(云主机续期成功语义) */
+  markHealthy?: boolean
 }
 
 /** 从 JWT 读 exp;非 JWT/解析失败 ⇒ null(不猜)。 */
@@ -104,6 +108,12 @@ export async function applyPoolCredentialWriteback(
     lastRefreshAt: new Date(),
     updatedAt: new Date(),
   }
+  if (input.accessToken !== undefined) {
+    // token_enc 是 NOT NULL 列:调用方若要清空 access token,应删号而不是写 null。
+    // 这里只接受非空字符串(路由层已做 min 长度校验),避免把号池写成不可调度。
+    if (!input.accessToken) throw new Error('accessToken 不能为空')
+    patch.tokenEnc = encryptField(input.accessToken)
+  }
   if (input.refreshToken !== undefined) {
     patch.refreshTokenEnc = input.refreshToken ? encryptField(input.refreshToken) : null
   }
@@ -132,6 +142,13 @@ export async function applyPoolCredentialWriteback(
         if (exp) patch.tokenExpiresAt = exp
       }
     }
+  }
+  if (input.markHealthy) {
+    patch.healthStatus = 'healthy'
+    patch.healthCheckedAt = new Date()
+    patch.lastErrorMessage = null
+    patch.refreshFailureCount = 0
+    patch.consecutiveFailures = 0
   }
 
   // 条件写(读后写间隙防护):版本仍匹配才落;0 行 = 并发方刚写过,按 conflict 丢弃

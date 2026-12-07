@@ -198,6 +198,11 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   // 免租户 ≠ 免鉴权:路由自身仍走 internal-service-ticket 鉴闸(auth-default-deny.ts 已登记
   // 为 self-authenticated route)。只放这一条精确路径,不顺带豁免 /api/internal/ 其余端点。
   '/api/internal/relay/account-pool/credential',
+  // 小浣熊云主机滚动续期专用写回(2026-12-07 立):云主机在公网跑无头浏览器,
+  // 换到新 30 天票后把 access_token 写回号池。与上一条同属机器回调,不带租户头;
+  // 免租户 ≠ 免鉴权:路由自身校验独立 X-Raccoon-Keepalive-Secret(未配置 503)。
+  // 只放这一条精确路径,不顺带豁免 /api/internal/ 其余端点。
+  '/api/internal/relay/account-pool/raccoon-token',
   // 公开内容面:tools / news / articles / announcements 的**读端点**是免登录公开内容
   // (已列于 AUTH_PUBLIC_PREFIX_PATHS),客户端未登录冷启动即调;后端 handler 不按 tenantId
   // 过滤(全局共享内容,非租户隔离数据)。补免租户,否则 TENANT_STRICT_MODE 缺省严格后

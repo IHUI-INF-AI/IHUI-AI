@@ -40,15 +40,8 @@ import {
   DownloadCancellation,
   DownloadCancelledError,
 } from './ranged-download'
-import { downloadApkParts } from './multipart-download'
 import { APP_USER_AGENT, APP_VERSION } from './config'
-import {
-  APK_CN_LEG_URL,
-  APK_MIN_BYTES,
-  APK_PARTS_MANIFEST_URL,
-  resolveApkDownloadUrl,
-  type ApkLegId,
-} from './apk-download-legs'
+import { resolveApkDownloadUrl, type ApkLegId } from './apk-download-legs'
 
 export type ApkUpdateState =
   | 'idle'
@@ -498,42 +491,8 @@ async function downloadApk(
   primaryUrl: string,
   version: string,
 ): Promise<{ uri: string; url: string }> {
-  const target = apkFileUri(version)
-  if (!target) throw new Error('设备没有可写的缓存目录')
-
-  const cancellation = new DownloadCancellation()
-  activeDownload = { kind: 'parts', cancellation }
-  try {
-    const result = await downloadApkParts({
-      manifestUrl: APK_PARTS_MANIFEST_URL,
-      expectedVersion: version,
-      uri: target,
-      minTotalBytes: APK_MIN_BYTES,
-      cancellation,
-      onProgress: (p) =>
-        patch({
-          downloadLeg: 'cn',
-          progress:
-            p.totalBytes > 0
-              ? Math.min(100, Math.round((p.downloadedBytes / p.totalBytes) * 100))
-              : 0,
-          downloadedBytes: p.downloadedBytes,
-          totalBytes: p.totalBytes,
-          bytesPerSecond: p.bytesPerSecond,
-          connections: p.connections,
-        }),
-    })
-    return { uri: result.uri, url: APK_CN_LEG_URL }
-  } catch (e) {
-    if (e instanceof DownloadCancelledError) throw e
-    // 多分片同样是"加速尝试":清单缺失/版本不符/首字节停滞/落盘不完整,一律退回单文件腿。
-    // 它与 ranged 腿的区别只在于:这里要先选腿(单文件腿有 site/cn 两条,谁快谁对账过谁)。
-  } finally {
-    if (activeDownload?.kind === 'parts' && activeDownload.cancellation === cancellation) {
-      activeDownload = null
-    }
-  }
-
+  // 单一最快路径：服务端下发的下载地址（apk.aizhs.top，R2 边缘 + 多连接分片）。
+  // 不再有国内分片腿 / 站点腿 / 候选探针 —— 一条地址，多连接拉满带宽。
   const leg = await resolveApkDownloadUrl(primaryUrl)
   patch({ downloadLeg: leg.leg })
   return { uri: await downloadApkSingle(leg.url, version), url: leg.url }

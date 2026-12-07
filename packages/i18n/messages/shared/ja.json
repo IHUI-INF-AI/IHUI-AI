@@ -5078,12 +5078,14 @@
         "sessionUsage": {
           "promptTokens": "入力トークン",
           "completionTokens": "出力トークン",
+          "completionWithReasoning": "出力トークン(推論込み)",
           "inputCost": "入力費用",
           "outputCost": "出力費用",
           "noPriceHint": "このモデルの価格は未提供です",
           "pricingHint": "料金詳細"
         },
         "usageEstimated": "推定値",
+        "usageCalibrated": "校正済み",
         "messageUsage": {
           "total": "総費用",
           "ariaLabel": "メッセージ使用量メトリクス"

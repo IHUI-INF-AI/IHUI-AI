@@ -6,7 +6,10 @@ import { create } from 'zustand'
 import { persist } from 'zustand/middleware'
 
 import type { ReasoningEffort } from '@ihui/types'
+import { SAMPLING_LIMITS } from '@ihui/shared/ui/sampling-params-spec'
 import { createPersistConfig } from './persist-helpers'
+
+export { SAMPLING_LIMITS }
 
 /** 会话级采样参数 + 自定义 system prompt(P1-7,2026-09-13 立)
  *
@@ -39,16 +42,6 @@ export interface SamplingParams {
    */
   reasoningEffort?: ReasoningEffort
 }
-
-/** 取值范围:与后端 zod(chatStreamSchema)/ Pydantic 校验保持一致,前端先拦一层 */
-export const SAMPLING_LIMITS = {
-  temperature: { min: 0, max: 2, step: 0.1 },
-  topP: { min: 0, max: 1, step: 0.05 },
-  topK: { min: 1, max: 1000, step: 1 },
-  maxTokens: { min: 1, max: 200000, step: 1 },
-  /** 与后端 z.string().max(8000) 对齐 */
-  systemPromptMax: 8000,
-} as const
 
 export type SamplingParamKey = keyof SamplingParams
 

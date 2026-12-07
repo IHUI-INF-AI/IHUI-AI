@@ -14,7 +14,6 @@ import {
   APK_CN_LEG_URL,
   APK_MIN_BYTES,
   APK_PROBE_BYTES,
-  DEFAULT_LEG_PROBE_TIMEOUT_MS,
   buildLegCandidates,
   isAllowedLegUrl,
   parseProbeTotal,
@@ -65,14 +64,13 @@ describe('允许域(字面量白名单,不许拼变量)', () => {
 })
 
 describe('候选腿', () => {
-  it('主腿恒在第一位,国内腿追加', () => {
-    expect(buildLegCandidates(SITE)).toEqual([
-      { id: 'site', url: SITE },
-      { id: 'cn', url: APK_CN_LEG_URL },
-    ])
+  it('只有服务端下发的一条腿（2026-12-07 收敛后不再追加国内腿）', () => {
+    expect(buildLegCandidates(SITE)).toEqual([{ id: 'site', url: SITE }])
   })
-  it('主腿就是国内腿时不重复追加', () => {
-    expect(buildLegCandidates(APK_CN_LEG_URL)).toEqual([{ id: 'cn', url: APK_CN_LEG_URL }])
+  it('服务端下发的就是 apk.aizhs.top 时同样只有这一条', () => {
+    expect(buildLegCandidates('https://apk.aizhs.top/ihui-ai-latest.apk')).toEqual([
+      { id: 'site', url: 'https://apk.aizhs.top/ihui-ai-latest.apk' },
+    ])
   })
   it('主腿非法 ⇒ 空清单(连主腿都不替它猜)', () => {
     expect(buildLegCandidates('https://evil.com/x.apk')).toEqual([])
@@ -158,19 +156,19 @@ describe('pickLeg:国内腿要同时满足「更快 ∧ 体积对账 ∧ 真读�
 })
 
 describe('resolveApkDownloadUrl:选腿失败不能把更新入口弄坏', () => {
-  const fastCn: LegProbeTransport = async (leg) => ({
-    status: leg.id === 'cn' ? 206 : 0,
-    totalBytes: leg.id === 'cn' ? TOTAL : null,
-    receivedBytes: leg.id === 'cn' ? APK_PROBE_BYTES : 0,
-    elapsedMs: leg.id === 'cn' ? 300 : DEFAULT_LEG_PROBE_TIMEOUT_MS,
-    error: leg.id === 'cn' ? null : '探针超时',
-  })
-
-  it('国内腿可用 ⇒ 真的返回国内腿 URL', async () => {
-    const out = await resolveApkDownloadUrl(SITE, { transport: fastCn })
-    expect(out.url).toBe(APK_CN_LEG_URL)
-    expect(out.leg).toBe('cn')
-    expect(out.probed).toBe(true)
+  it('只有一条腿时探针通过 ⇒ 就是它', async () => {
+    const onlySite: LegProbeTransport = async () => ({
+      status: 206,
+      totalBytes: TOTAL,
+      receivedBytes: APK_PROBE_BYTES,
+      elapsedMs: 300,
+      error: null,
+    })
+    const out = await resolveApkDownloadUrl(SITE, { transport: onlySite })
+    expect(out.url).toBe(SITE)
+    expect(out.leg).toBe('site')
+    // 只有一条腿时不跑探针（省掉最多 8 秒白等），如实标 probed=false
+    expect(out.probed).toBe(false)
   })
   it('反向:两条腿都抛 ⇒ 保持主腿,不抛异常', async () => {
     const out = await resolveApkDownloadUrl(SITE, {
