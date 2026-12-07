@@ -77,6 +77,8 @@ SSE 每帧带 `dispatchId`、`status`、`updatedAt`、`stepCount` 与完整 `mes
 - **体检摘要条按判据隐藏**：admin 名下仅 1 个从未派单的智能体，`judgeAgentHealth` 对「从未派单」不评价 → 摘要条不渲染（`watch=0 && dormant=0`），属正确空态而非缺陷。库内 `agent_runs` 仍为 0 行，步骤时间轴要真实数据时需一次真实派单。
 - **master 组件全量单测**：19 文件 88/90 通过；唯一失败文件 `MasterNudge.test.tsx` 单跑 6/6 全过（并行 + 10s `waitFor` 的时序 flaky，非回归）。
 - **8801 静态资源 500 处置**：`.next-prod` 的 BUILD_ID 被并发构建换为 `YQQUN72sMwqZvyNraZkRq`，8801 旧进程仍持旧产物 → 页面引用的 css/js 全部 500。停旧进程后以 `run-web-prod-auth.ps1` + 显式 `IHUI_API_PROXY_TARGET=http://127.0.0.1:8805` 重启，`/login` 200、css `text/css` 200、js `application/javascript` 200。
+- **8801 反代连接池持旧连接 → 全站 `/api` 503（真实坑，已复现两次）**：8805 重建后 8801 未重启，Next `rewrites` 的 keep-alive 连接仍指向旧进程；现象是 `GET /api/agent-registry/*` 全 503、页面「服务器错误」，而**直连 8805 同一请求 200**。重启 8801 后三个接口 544ms/250ms/1842ms 全 200。运维口径：**8805 换进程必须连带重启 8801**，否则前端整片 503。
+- **8805 启动竞态（守护与冷启动互踩）**：`prod-ensure` 守护每 60s 探活，发现 8805 未监听就经计划任务拉起；而 `run-api-prod.ps1` 用 `node --import tsx` 冷启动全量 TS 需 60-90s。两个实例在 `listen` 阶段互相 `EADDRINUSE` → 双双退出，日志只剩 `[IHUI-API] production start ...` 后无输出，表现为「守护一直说在拉、端口一直空」。修法：守护侧记「拉起中」标记并 90s 内抑制重复拉起，或把探活改为「端口在听但 health 未就绪」两档。
 
 ![总管面板](2026-12-07-master-three-closeout/01-master-panel.png)
 
@@ -88,11 +90,17 @@ SSE 每帧带 `dispatchId`、`status`、`updatedAt`、`stepCount` 与完整 `mes
 
 ![待你确认（过期审批自动收起）](2026-12-07-master-three-closeout/05-confirm-inbox.png)
 
+![终验通过：我的智能体零错误渲染](2026-12-07-master-three-closeout/06-agents-final-ok.png)
+
+- **终局复核（14:50）**：经 8801 反代 `?limit=100` / `?mine=1&limit=100` / `?limit=30&status=active` → **200 / 98ms、200 / 103ms、200 / 87ms**；真实浏览器打开「我的智能体」零错误请求（`bad: []`），卡片正常显示 `__e2e_del_01fd4e6e` 与操作按钮，`每 5 秒自动刷新 · 最近 14:50:39`。
+- **本轮所有 500/503 的共同上游：PostgreSQL 14:36-14:49 处于重启循环**。PG 日志 `FATAL: the database system is starting up` 连打，期间 API 的 110 条 vendor 初始化 insert 全失败、`SELECT 1` 耗时 3.2-11.2 秒、新起的 8805 卡在初始化不响应 health。14:49:02 `checkpoint complete` + `database system is ready to accept connections` 自愈后，重启 8805 与 8801 即恢复。触发源待查（`IHUI-Pg-Ensure` 计划任务在 14:36-14:47 高频拉起 + 并发会话集中建连，日志 `pg-ensure-start.log` 涨到 1.8MB）。
+
 ## 环境现状与遗留
 
 - 生产 web 的 `/api` 反代目标当前是 8805（隔离端口实例），非标准 8802；`build-web-safely.ps1` 不显式固化 `IHUI_API_PROXY_TARGET`，下次构建仍会继承进程环境——建议后续在脚本内固定为 8802 并复核。
 - 管理员密码与冻结指纹漂移仍存在（`/api/auth/login` 401，剩余 2 次重试，未再猜）；本次验收改走 e2e 规范的 JWT + 非 httpOnly cookie 恢复通道，未触碰密码。凭据是否重置由机主决定。
 - 8805 曾因 PostgreSQL 连接风暴退出（全查询 `read ECONNRESET`，含 `SELECT 1` keepalive；13:38 前后集中爆发）；PostgreSQL 18 服务包装器显示 Stopped 但实例进程仍在监听 5432，重启 8805 后恢复。建议给 8805 加「PG 断连后自动重启」守护（现计划任务里 `IHUI-API-Emergency` 未覆盖此场景）。
+- **PG 自愈时的启动顺序坑**：PG 重启期间起 API，进程会 `listen` 成功但初始化卡死（110 条 vendor insert 全超时），health 不响应；正确顺序是 **先确认 `SELECT 1` < 200ms，再起 API，再重启 web**。建议把这条写进 `deploy/local-prod` 的启动前检查。
 - 总管对话输入框里有一条历史遗留的 `[STT 失败] open() got an unexpected keyword argument 'metadata_errors'` 草稿文字，来自该账号之前的语音转写失败；ai-service 侧已用标准库 `wave` + PyAV 自解绕开该报错（`voice_stt.py`），草稿属用户数据未代清理。
 
 ## 后续工作
