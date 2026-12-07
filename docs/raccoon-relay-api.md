@@ -62,8 +62,8 @@
     内置浏览器经桌面 SSO 登录同样只有 `xhx_token`。
   - ⇒ **平台实际不发 1 年 RT**，`raccoon_refresh_token` 只是前端按 1 年 Cookie 寿命
     保存同票的容器，票本身仍是 30 天。当前可落地的正确姿势：把 `xhx_token` 同时作为
-    access_token 与 `refresh_token` 入池；适配器 `refreshTokenSupported:true`，在 7 天
-    窗口内按 6h 冷却重试、最后 10 分钟逐轮尝试。**若上游回票未比旧票多 60 秒，适配器
+    access_token 与 `refresh_token` 入池；适配器 `refreshTokenSupported:true`，**只在最后
+    10 分钟**才打刷新端点（提前不发请求，避免同票回显被判连败）。**若上游回票未比旧票多 60 秒，适配器
     显式抛“未延长”**，不把同票记成刷新成功，保证到期前健康度/告警反映真实状态。
   - 仅当 `xhx_token` 被吊销或过期时，才需重走一次网页登录
     （手机号+验证码，或 `/authorize?login_source=desktop&appname=办公小浣熊客户端`

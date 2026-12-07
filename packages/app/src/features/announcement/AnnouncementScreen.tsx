@@ -6,6 +6,7 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, FlatList, RefreshControl, StyleSheet } from 'react-native'
+import { Megaphone } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementItem, AnnouncementScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
@@ -32,6 +33,10 @@ export function AnnouncementScreen({
   onPressItem,
   onBack,
   colorScheme = 'light',
+  hideHeader = false,
+  badgeLabels,
+  formatDate,
+  showIcon = false,
 }: AnnouncementScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -43,6 +48,7 @@ export function AnnouncementScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
@@ -57,30 +63,48 @@ export function AnnouncementScreen({
           ListEmptyComponent={
             <EmptyState title={t('announcement.empty')} colorScheme={colorScheme} />
           }
-          renderItem={({ item }) => (
-            <PressableCard
-              style={styles.card}
-              onPress={() => onPressItem(item)}
-              colorScheme={colorScheme}
-            >
-              <View style={styles.titleRow}>
-                {item.pinned ? (
-                  <View style={styles.pinnedBadge}>
-                    <Text style={styles.pinnedText}>{t('announcement.pinned')}</Text>
+          renderItem={({ item }) => {
+            const badge = badgeLabels?.[item.id]
+            const dateText = formatDate ? formatDate(item.publishTime) : item.publishTime
+            return (
+              <PressableCard
+                style={styles.card}
+                onPress={() => onPressItem(item)}
+                colorScheme={colorScheme}
+              >
+                <View style={showIcon ? styles.cardRow : null}>
+                  {showIcon ? (
+                    <View style={styles.iconBox}>
+                      <Megaphone size={16} color={tk.brand.DEFAULT} />
+                    </View>
+                  ) : null}
+                  <View style={showIcon ? styles.cardBody : null}>
+                    <View style={styles.titleRow}>
+                      {badge ? (
+                        <View style={styles.typeBadge}>
+                          <Text style={styles.typeBadgeText}>{badge}</Text>
+                        </View>
+                      ) : null}
+                      {item.pinned ? (
+                        <View style={styles.pinnedBadge}>
+                          <Text style={styles.pinnedText}>{t('announcement.pinned')}</Text>
+                        </View>
+                      ) : null}
+                      <Text style={styles.cardTitle} numberOfLines={2}>
+                        {item.title}
+                      </Text>
+                    </View>
+                    <Text style={styles.cardContent} numberOfLines={3}>
+                      {item.content}
+                    </Text>
+                    <Text style={styles.publishTime}>
+                      {formatDate ? dateText : `${t('announcement.publishTime')}: ${dateText}`}
+                    </Text>
                   </View>
-                ) : null}
-                <Text style={styles.cardTitle} numberOfLines={2}>
-                  {item.title}
-                </Text>
-              </View>
-              <Text style={styles.cardContent} numberOfLines={3}>
-                {item.content}
-              </Text>
-              <Text style={styles.publishTime}>
-                {t('announcement.publishTime')}: {item.publishTime}
-              </Text>
-            </PressableCard>
-          )}
+                </View>
+              </PressableCard>
+            )
+          }}
         />
       )}
     </GlassPage>
@@ -107,6 +131,23 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.light,
     },
+    cardRow: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.md },
+    cardBody: { flex: 1, minWidth: 0 },
+    iconBox: {
+      width: 36,
+      height: 36,
+      borderRadius: rnRadius.lg,
+      alignItems: 'center',
+      justifyContent: 'center',
+      backgroundColor: tk.surface.muted,
+    },
+    typeBadge: {
+      paddingHorizontal: rnSpacing['xs-loose'],
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+    },
+    typeBadgeText: { fontSize: rnType.badge.size, color: tk.text.secondary },
     titleRow: {
       flexDirection: 'row',
       alignItems: 'center',

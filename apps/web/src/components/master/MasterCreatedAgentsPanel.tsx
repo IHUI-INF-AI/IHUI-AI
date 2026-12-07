@@ -26,6 +26,7 @@ import {
   Plus,
   RefreshCw,
   RotateCcw,
+  ScrollText,
   Sparkles,
   Trash2,
 } from 'lucide-react'
@@ -38,6 +39,7 @@ import {
 } from './master-utils'
 import { masterApi as api } from './master-api'
 import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
+import { MasterAgentRunsDrawer } from './MasterAgentRunsDrawer'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterAgentEditor } from './MasterAgentEditor'
 import { MasterOrgChart } from './MasterOrgChart'
@@ -139,6 +141,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [editingId, setEditingId] = useState('')
   const [copyingId, setCopyingId] = useState('')
   const [chatTarget, setChatTarget] = useState<AgentDefinitionView | null>(null)
+  /** 最近运行记录（2026-12-07）：卡片上只有汇总战绩，点「记录」看最近 5 次明细。 */
+  const [runsTarget, setRunsTarget] = useState<AgentDefinitionView | null>(null)
   const [unified, setUnified] = useState<UnifiedAgentPayload | null>(null)
   const [unifiedLoading, setUnifiedLoading] = useState(false)
   const [unifiedError, setUnifiedError] = useState('')
@@ -805,6 +809,15 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                     </button>
                                     <button
                                       type="button"
+                                      onClick={() => setRunsTarget(reg)}
+                                      data-testid={`agent-runs-${reg.id}`}
+                                      className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                                    >
+                                      <ScrollText className="h-3.5 w-3.5" />
+                                      记录
+                                    </button>
+                                    <button
+                                      type="button"
                                       onClick={() => void toggleDefinition(reg)}
                                       disabled={busyId === reg.id}
                                       className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
@@ -987,6 +1000,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                       onEdit={() => setEditingId(item.id)}
                       onCopy={() => void copyDefinition(item)}
                       onChat={() => setChatTarget(item)}
+                      onRuns={() => setRunsTarget(item)}
                     />
                   ))}
                 </ul>
@@ -1039,6 +1053,17 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             role: chatTarget.role,
           }}
           onClose={() => setChatTarget(null)}
+        />
+      )}
+
+      {runsTarget && (
+        <MasterAgentRunsDrawer
+          agent={{
+            id: runsTarget.id,
+            name: runsTarget.name,
+            displayName: runsTarget.displayName,
+          }}
+          onClose={() => setRunsTarget(null)}
         />
       )}
 
@@ -1254,6 +1279,7 @@ function AgentDefinitionCard({
   onEdit,
   onCopy,
   onChat,
+  onRuns,
 }: {
   item: AgentDefinitionView
   busy: boolean
@@ -1267,6 +1293,7 @@ function AgentDefinitionCard({
   onEdit: () => void
   onCopy: () => void
   onChat: () => void
+  onRuns: () => void
 }) {
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
@@ -1378,6 +1405,15 @@ function AgentDefinitionCard({
                 >
                   <Pencil className="h-3.5 w-3.5" />
                   编辑
+                </button>
+                <button
+                  type="button"
+                  onClick={onRuns}
+                  data-testid={`agent-runs-card-${item.id}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
+                >
+                  <ScrollText className="h-3.5 w-3.5" />
+                  记录
                 </button>
                 <button
                   type="button"

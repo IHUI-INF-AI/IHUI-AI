@@ -3,7 +3,7 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 65,
+    "adopted": 66,
     "not-a-screen": 21,
     "missing": 13,
     "desktop-only": 34,
@@ -766,7 +766,12 @@
       "reason": "复用 KnowledgeEntryReadingScreen(其文案「阅读文章/上一篇/下一篇/目录/文章不存在」与帮助页语义一致,故不新建屏):正文走 renderContent 槽注入 ReactMarkdown 保住排版与 TOC,上下篇与浏览量/更新时间在屏内;形态降级——屏无「相关文章」槽,旧页右侧同分类 5 条推荐不再渲染",
       "adoptedAt": "2026-12-06",
       "sharedScreen": "KnowledgeEntryReadingScreen"
+    },
+    {
+      "route": "announcements",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:AnnouncementScreen 移动端早已在用,Web 一直自己写 Tailwind 版,属\"屏在、线没接\"。给屏补四个可选槽位(hideHeader/badgeLabels/formatDate/showIcon)承接 Web 侧的类型徽章、日期格式、前置图标盒;页头仍由 FeaturePageShell 提供。改前改后 1440 宽度像素差 0.11%。"
     }
   ],
-  "updatedAt": "2026-12-09"
+  "updatedAt": "2026-12-07"
 }

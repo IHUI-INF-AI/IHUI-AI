@@ -101,3 +101,11 @@
 - SSH 链路核查：`ssh.aizhs.top` 的 CNAME 当前指向开发机隧道 `ihui-local-20261207`（c3dd81ac），连接落在开发机 sshd（主机指纹 = 本机 12/5 生成密钥 system@lichunchuan）；开发机未配授权密钥，返回 Permission denied。把 CNAME 临时切到服务器隧道 `ihui-local` 后连接被立即关闭（该隧道无 SSH 入口），测试完已恢复原 CNAME。
 - 生产服务器 139.212.92.123 的公网端口 22、3389、8804、8805 等全部不可达（NAT 之后只有出站 Cloudflare 隧道可用）。
 - 判定：打洞代码在开发机已验证、生产包已构建就绪；上线阻塞在服务器部署通道，需服务器侧 SSH 入口打通后，在服务器拉取新构建并重启，再做公网页面点开复测。
+
+## 生产归属二次核查：公网实际指向开发机、服务器自动部署未运行（23:00-00:00）
+
+- 公网现状（23:50 实测）：`https://www.aizhs.top/remote` 返回 200，引用 chunk `page-a4ae75232911245f.js`（本机 17:10 新构建，含 p2p_offer）；`https://www.aizhs.top/api/health` 的 uptime 与本机 8805 启动时刻（15:33）一致。⇒ 公网 www/api 实际指向开发机隧道 `ihui-local-20261207`（c3dd81ac），不是 139.212.92.123。16:10 的「公网由服务器服务」结论在 16:10 之后被 DNS 变更推翻（变更者未知，route dns 无审计）。
+- 服务器侧（139.212.92.123）：隧道 `ihui-api-dedicated`（b3888e68）与 `ihui-local`（516969d7）的 connector 均在线（05:46Z 创建，出口 139.212.92.123）；把测试 hostname（web2/api2/api3/s3）指到这两条隧道均返回 404，说明其 ingress 只登记了特定 hostname。服务器 IHUI 服务状态无法从外部确认。
+- 自动部署链路：生产机应跑 `IHUI-DEPLOYLOOP`（NSSM，60s 轮询 origin/main）；实测 `GET /api/admin/ops-wallboard/deploy` 全部状态文件不存在（boot/guard/deployWindow/buildFail/deployLog 均报「文件不存在」）⇒ DEPLOYLOOP 未运行（或从未部署）。API uptime 自 15:33 起无重启，与「推送 main 后 1-2 分钟自动部署」的约定不符。
+- 远程执行通道已穷举：SSH（服务器隧道无 tcp ingress，密钥交换超时）；端口（22/3389/8804/8805 全封）；API 终端（`POST /api/terminal/sessions` 返回 `Cannot launch conpty`）；写文件（`POST /api/v1/ai/apply-diff` 返回 `IHUI_WORKSPACE_ROOTS 为空`）；沙箱（ai-service `/api/sandbox/run` 未经 API 代理且需 MCP_WORKSPACE_ROOTS）；Cloudflare 隧道配置（cert token 对 configurations 401）。
+- 结论：服务器更新与公网 DNS 归位都需要服务器侧或 Cloudflare 控制台的一次人工操作；建议在服务器执行 `nssm start IHUI-DEPLOYLOOP`（若服务存在）或手动拉取 main 构建重启，并把 www/api 的 DNS 从 c3dd81ac 改回服务器隧道。在此之前，公网可用但跑在开发机上，不符合「公网不指向开发机」的既定约束。

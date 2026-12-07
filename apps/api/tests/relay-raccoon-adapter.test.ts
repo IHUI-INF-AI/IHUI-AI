@@ -505,7 +505,7 @@ describe('raccoon 认证判定与错误分级', () => {
     expect(mockFetch).not.toHaveBeenCalled()
   })
 
-  it('refreshToken:距到期还远但 6h 冷却已过 ⇒ 仍会试一次', async () => {
+  it('refreshToken:距到期还远 ⇒ 一律不发请求(平台只回同票)', async () => {
     mockFetch.mockReset()
     const farToken = makeJwt({
       sub: 'pu-01a1c8f5-37ee',
@@ -513,27 +513,15 @@ describe('raccoon 认证判定与错误分级', () => {
       aud: 'xiaohuanxiong.com',
       exp: Math.floor(Date.now() / 1000) + 86400,
     })
-    const nextToken = makeJwt({
-      sub: 'pu-01a1c8f5-37ee',
-      iss: 'xiaohuanxiong.com/iam',
-      aud: 'xiaohuanxiong.com',
-      exp: Math.floor(Date.now() / 1000) + 2 * 86400,
-    })
-    mockFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: async () => JSON.stringify({ code: 0, data: { access_token: nextToken } }),
-    })
     const ctx = makeCtx(farToken)
     ctx.credentials.refreshToken = 'rt-current'
     ;(ctx.row as unknown as { lastRefreshAt: Date }).lastRefreshAt = new Date(
       Date.now() - 7 * 60 * 60 * 1000,
     )
-    const result = await raccoonAdapter.refreshToken?.(ctx, {
-      fetchImpl: mockFetch as unknown as typeof fetch,
-    })
-    expect(mockFetch).toHaveBeenCalledTimes(1)
-    expect(result?.token).toBe(nextToken)
+    await expect(
+      raccoonAdapter.refreshToken?.(ctx, { fetchImpl: mockFetch as unknown as typeof fetch }),
+    ).resolves.toBeNull()
+    expect(mockFetch).not.toHaveBeenCalled()
   })
 
   it('refreshToken:上游只回同票 ⇒ 抛「未延长」,不把同票当成功', async () => {

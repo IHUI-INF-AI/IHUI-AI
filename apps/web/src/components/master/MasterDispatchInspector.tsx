@@ -21,11 +21,13 @@ import {
   MessagesSquare,
   Network,
   RefreshCw,
+  RotateCcw,
   X,
 } from 'lucide-react'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
 import {
+  createDispatch,
   fetchDispatchDag,
   fetchDispatchMessages,
   fetchDispatchQuotas,
@@ -172,7 +174,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
 
         <div className="min-h-0 flex-1 overflow-y-auto px-5 pb-6">
           {selected ? (
-            <DispatchDetail dispatch={selected} />
+            <DispatchDetail dispatch={selected} onRedispatched={() => void loadList(true)} />
           ) : listError ? (
             <div className="rounded-md border border-master-red-soft bg-master-red-soft px-4 py-2.5 text-size-label text-master-red">
               {listError}
@@ -234,7 +236,13 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
   )
 }
 
-function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
+function DispatchDetail({
+  dispatch,
+  onRedispatched,
+}: {
+  dispatch: SubagentDispatch
+  onRedispatched?: () => void
+}) {
   const [dag, setDag] = useState<DagDefinition | null>(null)
   const [quotas, setQuotas] = useState<QuotaUsage | null>(null)
   const [messages, setMessages] = useState<AgentMessage[]>([])
@@ -242,6 +250,9 @@ function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
   const [error, setError] = useState('')
   const [msgsError, setMsgsError] = useState('')
   const [tab, setTab] = useState<DetailTab>('overview')
+  const [retrying, setRetrying] = useState(false)
+  const [retryError, setRetryError] = useState('')
+  const [retryDone, setRetryDone] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -310,6 +321,47 @@ function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
   // SSE 在线时零轮询；流断开/终态后才让轮询接管。
   useSmartPoll(refreshMessages, { active: running && !streaming, activeMs: 2000, idleMs: 8000 })
 
+  /**
+   * 按原目标再派一次（2026-12-07 补）。
+   *
+   * 此前失败/取消的派单只能看看，想重跑必须回总管把需求重说一遍。
+   * 这里复用原派的 goal / 约束 / 交付物 / 角色 / 编排，等价于“照原样再来一遍”。
+   */
+  const canRedispatch = liveStatus === 'failed' || liveStatus === 'cancelled'
+  const redispatch = useCallback(async () => {
+    if (retrying) return
+    setRetrying(true)
+    setRetryError('')
+    setRetryDone('')
+    try {
+      const result = await createDispatch({
+        goal: dispatch.goal,
+        affectedFiles: dispatch.affectedFiles ?? [],
+        forbidden: dispatch.forbidden,
+        verifyCommands: dispatch.verifyCommands,
+        constraints: dispatch.constraints ?? '',
+        deliverables: dispatch.deliverables ?? '',
+        agentRole: dispatch.agentRole,
+        orchestration: dispatch.orchestration,
+      })
+      if (result.outcome !== 'success') {
+        setRetryError(
+          result.error ||
+            (result.outcome === 'concurrent_limit'
+              ? '并发名额已满，等前一条跑完再试。'
+              : '编排存在循环依赖，不能按原样重派。'),
+        )
+        return
+      }
+      setRetryDone(`已重新派出，新编号 ${(result.dispatch?.id ?? '').slice(0, 8)}`)
+      onRedispatched?.()
+    } catch (err) {
+      setRetryError(err instanceof Error ? err.message : '重新派单失败')
+    } finally {
+      setRetrying(false)
+    }
+  }, [dispatch, onRedispatched, retrying])
+
   return (
     <div className="space-y-4 pt-1">
       <section className="rounded-lg border border-master-line bg-master-soft px-3 py-2.5">
@@ -317,6 +369,36 @@ function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
           {dispatch.goal || '这条派单没有写目标。'}
         </p>
       </section>
+
+      {canRedispatch && (
+        <section
+          data-testid="dispatch-redispatch"
+          className="rounded-lg border border-master-gold-soft bg-master-gold-soft/40 px-3 py-2.5"
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="min-w-0 flex-1 break-words text-size-caption leading-5 text-master-ink-muted">
+              {dispatch.errorMessage
+                ? `失败原因：${dispatch.errorMessage}`
+                : '这条派单已经结束，可以按原目标再派一次。'}
+            </p>
+            <button
+              type="button"
+              onClick={() => void redispatch()}
+              disabled={retrying}
+              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption font-medium text-master-ink transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              {retrying ? (
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+              ) : (
+                <RotateCcw className="h-3.5 w-3.5" />
+              )}
+              {retrying ? '正在重新派…' : '按原目标再来一次'}
+            </button>
+          </div>
+          {retryError && <p className="mt-1.5 text-size-caption text-master-red">{retryError}</p>}
+          {retryDone && <p className="mt-1.5 text-size-caption text-master-green">{retryDone}</p>}
+        </section>
+      )}
 
       {/* 2026-12-07:详情从一条长滚动拆成三段 —— DAG/配额、步骤时间轴、消息,
           各看各的,不用一路滚到底找。默认仍落在概览。 */}
