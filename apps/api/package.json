@@ -7,7 +7,7 @@
   "main": "dist/index.js",
   "scripts": {
     "dev": "node --watch-path=src --import tsx src/index.ts",
-    "build": "tsc -p tsconfig.json && node scripts/copy-assets.mjs",
+    "build": "node ../../scripts/deploy-lock.mjs run --mode build --timeout 600000 --stale 600000 -- node --max-old-space-size=6144 node_modules/typescript/bin/tsc -p tsconfig.json && node scripts/copy-assets.mjs",
     "start": "node --import tsx dist/index.js",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.scripts.json",
