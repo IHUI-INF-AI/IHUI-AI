@@ -185,9 +185,9 @@ _JOB_ID_LOCAL_SYNC = "checkin_local_creds_sync"
 _JOB_ID_MINIMAX_BROKER = "checkin_minimax_token_broker"
 # 豆包会话心跳(2026-12-08 立):passport `security_token_beat` 是官方 CLI 常驻时
 # 用的服务端会话续命端点(二进制取证)。sid_guard 本身 30 天 TTL 且页面访问不会
-# 重发,但心跳可让服务端会话持续活跃 ⇒ 无客户端卸载后仍保活。每 4h 一轮。
+# 重发,但心跳可让服务端会话持续活跃 ⇒ 无客户端卸载后仍保活。每 1h 一轮。
 _JOB_ID_DOUBAO_BEAT = "checkin_doubao_token_beat"
-_DOUBAO_BEAT_INTERVAL_HOURS = 4
+_DOUBAO_BEAT_INTERVAL_HOURS = 1
 # O68 WorkBuddy 任务赚积分巡检(2026-10-29 立):四族 growth/travel/activity/blackcat,
 # 双门控 WORKBUDDY_TASKS_ENABLED(节拍开关,默认 off)+ WORKBUDDY_TASKS_LIVE_RUN
 # (写侧开关,默认 off ⇒ 调度轮只 dry-run)。
@@ -876,7 +876,7 @@ class CheckinScheduler:
             IntervalTrigger(minutes=30),
             _JOB_ID_MINIMAX_BROKER,
         )
-        # 豆包会话心跳:每 4h 一次(远小于 30 天 sid_guard TTL),启动后 90s 先补一轮,
+        # 豆包会话心跳:每 1h 一次(远小于 30 天 sid_guard TTL),启动后 90s 先补一轮,
         # 避免部署重启恰好错过 cron 点。心跳失败不影响其它 job。
         _add(
             self._doubao_keepalive_tick,
@@ -2980,3 +2980,4 @@ class CheckinScheduler:
 checkin_scheduler = CheckinScheduler()
 # ⁠[IHUI-AI-PROVENANCE-TAIL]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
