@@ -735,7 +735,26 @@ def _explicit_provider_code_of(model: str) -> str:
 
 
 def _model_to_provider_code(model: str) -> str:
+    forced, _ = _split_forced_provider(model)
+    if forced:
+        return forced
     return _explicit_provider_code_of(model) or "openai"
+
+
+# 强制渠道语法:`@<provider_code>/<model_id>`(2026-12-07 立)。
+# 为什么需要:同名模型挂多家时,换渠道候选必须能"点名某一家"。原生只有带斜杠的
+# 厂商前缀(llm7/、openrouter/)能点到渠道,而 moonshot、zhipu、nvidia 这些是按
+# 裸模型名("kimi-"/"glm-")归因的,拼 `moonshot/kimi-k3-1` 会被 LiteLLM 当未知
+# 厂商。`@code/` 是本层私有的强制前缀,解析时剥掉后再按指定 provider_code 取配置,
+# 不出现在任何对外模型名里。
+_FORCED_PROVIDER_RE = re.compile(r"^@([A-Za-z0-9_-]+)/(.+)$")
+
+
+def _split_forced_provider(model: str) -> tuple[str, str]:
+    m = _FORCED_PROVIDER_RE.match(model or "")
+    if not m:
+        return "", model
+    return m.group(1), m.group(2)
 
 
 def _degrade_openai_compat_messages(
@@ -925,7 +944,8 @@ async def _query_provider_ownership(model: str) -> str:
         pool = await _get_pool()
         async with pool.acquire() as conn:
             rows = await conn.fetch(
-                """SELECT c.provider_code, m.model_id, m.last_test_status, m.last_tested_at
+                """SELECT c.provider_code, m.model_id, m.last_test_status, m.last_tested_at,
+                          m.last_test_error
                    FROM ai_model_config_models m
                    JOIN ai_model_config c ON m.config_id = c.id
                    WHERE m.enabled = true AND c.enabled = true AND c.owner_uuid IS NULL
@@ -953,12 +973,19 @@ async def _query_provider_ownership(model: str) -> str:
         if not code:
             continue
         exact = 0 if str(row["model_id"] or "").lower() == lowered else 1
-        # PASS 且 24 小时内才算"近期实证";NULL/FAIL 一律排到 PASS 之后
+        # PASS 且 24 小时内、且没有登记失败原文才算"近期实证"。
+        # 2026-12-07 补:原判只看状态位,库里一批行 status=PASS 但 last_test_error
+        # 仍是 TimeoutError(上一轮超时、这一轮 PASS 只覆盖状态不覆盖错误列),
+        # 结果 glm-5.4 被排到 zcode(密钥是别家 openai key)⇒ 502。
         fresh_pass = 0
         try:
             status = str(row["last_test_status"] or "")
             tested = row["last_tested_at"]
-            if status == "PASS" and tested is not None:
+            try:
+                last_err = str(row["last_test_error"] or "")
+            except (KeyError, IndexError):
+                last_err = ""
+            if status == "PASS" and tested is not None and not last_err.strip():
                 ts = tested.timestamp() if hasattr(tested, "timestamp") else 0
                 if ts and now_ts - ts < 24 * 3600:
                     fresh_pass = 0
@@ -1000,6 +1027,9 @@ async def _resolve_provider_code(model: str) -> str:
     与 _explicit_provider_code_of 同语义(不兜底成 openai),供额度归因使用;
     需要 openai 兜底的调用方自行 `or "openai"`(见 _resolve_from_db)。
     """
+    forced, _ = _split_forced_provider(model)
+    if forced:
+        return forced
     return (
         _declared_provider_code_of(model)
         or await _db_provider_code_for_model(model)
@@ -1029,7 +1059,10 @@ def _provider_prefix_for_code(provider_code: str) -> str | None:
             continue
         if _model_to_provider_code(f"{prefix}x") == provider_code:
             return prefix
-    return None
+    # 2026-12-07:moonshot/zhipu/nvidia 这类按裸名归因的厂商没有斜杠前缀,
+    # 用本层私有的强制语法点名(见 _split_forced_provider),否则换渠道候选
+    # 永远漏掉真正有 key 的那一家。
+    return f"@{provider_code}/" if provider_code else None
 
 
 async def _find_quota_alternate_channels(
@@ -1084,6 +1117,50 @@ async def _find_quota_alternate_channels(
         if len(channels) >= _MAX_QUOTA_FAILOVER_CHANNELS:
             break
     return channels
+
+
+# 渠道级失败判据(2026-12-07 立):这类错误换一条同名通道**可能**直接好;
+# 而 400 参数错/上下文超限/内容审核属于请求本身的问题,换渠道只会把同一份
+# 坏请求再打一遍。只认"这条管道坏了"的形态:
+#   401/403 鉴权死、404/405 端点或模型不在该家、408 超时、
+#   5xx 上游崩/网关错;文案侧兜住 LiteLLM 把状态码吞掉只剩原文的场景。
+_CHANNEL_LEVEL_STATUS = {401, 403, 404, 405, 408, 500, 502, 503, 504}
+_CHANNEL_LEVEL_HINTS = (
+    "incorrect api key",
+    "invalid api key",
+    "api key not valid",
+    "unauthorized",
+    "permission denied",
+    "未配置",
+    "connection error",
+    "timed out",
+    "timeout",
+    "temporarily unavailable",
+    "service unavailable",
+    "reconnecting",
+    "does not exist",
+    "not found",
+)
+
+
+def _http_status_of_error(err: Any) -> int:
+    for attr in ("status_code", "http_status", "status"):
+        val = getattr(err, attr, None)
+        if isinstance(val, int):
+            return val
+        if isinstance(val, str) and val.isdigit():
+            return int(val)
+    m = re.search(r"(?:error code|status(?: code)?)[:=]?\s*(\d{3})", str(err), re.I)
+    return int(m.group(1)) if m else 0
+
+
+def _is_channel_level_error(err: Any) -> bool:
+    if err is None:
+        return False
+    if _http_status_of_error(err) in _CHANNEL_LEVEL_STATUS:
+        return True
+    text = str(err).lower()
+    return any(hint in text for hint in _CHANNEL_LEVEL_HINTS)
 
 
 # ============================================================================
@@ -1870,6 +1947,11 @@ async def _resolve_from_db(
     key。归属归因(指标/日志)仍按 DB 实证不变,只有**取 key 这一步**允许回落到前缀厂商,
     因此不会让归因随 ping 漂移。
     """
+    forced_code, real_model = _split_forced_provider(model)
+    if forced_code:
+        # 强制渠道:跳过归属推断,直接按点名的那家取配置(找不到就 422,不回落别家
+        # —— 换渠道失败必须如实报错,不能偷偷换成别的模型冒充)。
+        return await _resolve_from_db_by_provider(real_model, forced_code, owner_uuid)
     provider_code = await _resolve_provider_code(model) or "openai"
     result = await _resolve_from_db_by_provider(model, provider_code, owner_uuid)
     if result is not None:
@@ -4016,6 +4098,9 @@ class LLMGateway:
                     fallback_router._configs
                     or fallback_router._default_fallbacks
                     or is_quota_exhaustion_error(e)
+                    # 2026-12-07:渠道级失败(鉴权死/占位符/上游 5xx)即使没配静态
+                    # fallbacks 也进 —— 候选是"同名模型的其他厂商通道",能力不变。
+                    or _is_channel_level_error(e)
                 )
             ):
                 fb_result = await fallback_router.complete_with_fallback(
@@ -5511,6 +5596,8 @@ class LLMGateway:
                     fallback_router._configs
                     or fallback_router._default_fallbacks
                     or is_quota_exhaustion_error(e)
+                    # 同非流式:渠道级失败也进,由完整体同名换渠道补齐候选。
+                    or _is_channel_level_error(e)
                 )
             ):
                 fb_reason = classify_fallback_reason(e)
@@ -5919,6 +6006,23 @@ class FallbackRouter:
                 "[quota-failover] %s 额度耗尽,替代通道=%s(跳过厂商=%s)",
                 primary, candidates, sorted(blocked_providers) or "-",
             )
+        elif _is_channel_level_error(primary_error):
+            # 2026-12-07 立(Codex 目录"点开就断流"根因):鉴权死/占位符/渠道 5xx 也
+            # 属于"这条通道坏了",与欠费同构,必须换**同名模型的其他厂商通道**。
+            # 实测 glm-5.4 挂在 zcode/trae/workbuddy/llm7 四家,归属排序把它排到
+            # zcode(密钥是别人家的 openai key)⇒ Incorrect API key 502,而 llm7 的
+            # 同名通道是通的。换渠道优先于换模型:能力不变、结果可复现。
+            primary_provider = await _resolve_provider_code(primary)
+            if primary_provider:
+                blocked_providers.add(primary_provider)
+            same_model = await _find_quota_alternate_channels(primary, blocked_providers)
+            if same_model:
+                candidates = same_model + [c for c in candidates if c not in same_model]
+                logger.info(
+                    "[channel-failover] %s 渠道级失败(%s),同名换渠道=%s(跳过厂商=%s)",
+                    primary, type(primary_error).__name__ if isinstance(primary_error, BaseException) else "str",
+                    same_model, sorted(blocked_providers) or "-",
+                )
 
         # 第二档(同族等效)惰性加载:同名通道里任一能成就不必多打一次 DB,
         # 也保证优先级严格为 同名其他通道 > 同族替代 > 报错。
