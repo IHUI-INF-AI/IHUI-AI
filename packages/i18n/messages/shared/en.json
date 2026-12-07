@@ -3314,6 +3314,7 @@
       "execPolicyApproved": "Allowed by execution policy",
       "autoSkipApproval": "Auto-approved (no approval needed)",
       "autoReviewAllow": "Auto-review allowed",
+      "networkApproved": "Network access approved",
       "skillGrantSkipApproval": "Skill grant allows this tool (no approval needed)",
       "hookAllowSkipApproval": "Hook allowed this tool (no approval needed)",
       "hookAskRequireApproval": "Hook requires your confirmation",
@@ -5684,3 +5685,4 @@
     "creditsHeatmapSessionsEmpty": "No session details"
   }
 }
+

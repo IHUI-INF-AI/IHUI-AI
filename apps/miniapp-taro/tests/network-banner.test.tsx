@@ -52,10 +52,14 @@ vi.mock('@/lib/network-status', () => ({
   subscribeNetworkStatus: () => () => {},
 }))
 
+import { glassChipSurface } from '../src/constants/glass-bar-surface'
+
 import NetworkBanner, {
   networkBannerPillStyle,
   networkBannerTone,
 } from '../src/components/NetworkBanner'
+
+const GLASS_BG = String(glassChipSurface('light').backgroundColor)
 
 function render(banner: string, reason = 'no-sample'): string {
   status.now = { banner, reason }
@@ -77,8 +81,8 @@ describe('小程序连通性浮层', () => {
 
   it('面是顶栏同款液态玻璃:半透明玻璃底 + 24px 背景模糊 + 12px 同档圆角 + 细描边', () => {
     const html = render('slow', 'slow-response')
-    // glass.bg 亮档 = rgba(255,255,255,0.44),与顶部标签栏同一枚 token(getRnTokens)
-    expect(html).toContain('background-color:rgba(255,255,255,0.44)')
+    // 与顶部标签栏同一枚 token（glassChipSurface 派生），不在此硬编码 alpha
+    expect(html).toContain('background-color:' + GLASS_BG)
     // 模糊半径取共享单一源 TAB_BAR_GLASS_BLUR_PX = 24,与顶栏/底栏同档
     expect(html).toContain('backdrop-filter:blur(24px)')
     expect(html).toContain('-webkit-backdrop-filter:blur(24px)')
@@ -93,7 +97,7 @@ describe('小程序连通性浮层', () => {
       status.now = { banner: kind, reason: 'probe-target-unreachable' }
       const html = renderToStaticMarkup(createElement(NetworkBanner))
       const m = html.match(/background-color:([^;]+);/)
-      expect(m?.[1]).toBe('rgba(255,255,255,0.44)')
+      expect(m?.[1]).toBe(GLASS_BG)
       return m?.[1]
     })
     expect(new Set(surfaces).size).toBe(1)
@@ -152,3 +156,5 @@ describe('小程序连通性浮层', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+

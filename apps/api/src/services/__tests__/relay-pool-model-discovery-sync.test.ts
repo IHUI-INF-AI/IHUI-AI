@@ -93,10 +93,10 @@ vi.mock('../../services/relay-account-pool-scheduler.js', () => ({
   accountSchedulableCondition: () => ({ __sched: true }),
 }))
 
-const upstreamByProvider = new Map<string, { ok: boolean; ids: string[] }>()
+const upstreamByProvider = new Map<string, { ok: boolean; models: Array<{ id: string }> }>()
 vi.mock('../../services/relay-account-pool-service.js', () => ({
-  fetchUpstreamModelIdsForProvider: async (code: string) =>
-    upstreamByProvider.get(code) ?? { ok: false, ids: [] },
+  fetchUpstreamModelsDetailedForProvider: async (code: string) =>
+    upstreamByProvider.get(code) ?? { ok: false, models: [] },
 }))
 
 vi.mock('../../services/relay-account-format.js', () => ({
@@ -144,7 +144,7 @@ describe('syncRelayPoolModelDiscovery(整轮)', () => {
 
   it('ok=false 平台整块跳过:不插新、不退役(取不到 ≠ 没模型)', async () => {
     hoisted.accountRows = [{ providerCode: 'trae' }]
-    upstreamByProvider.set('trae', { ok: false, ids: [] })
+    upstreamByProvider.set('trae', { ok: false, models: [] })
     const result = await syncRelayPoolModelDiscovery()
     expect(result.providersScanned).toBe(1)
     expect(result.providersSkipped).toBe(1)
@@ -156,7 +156,7 @@ describe('syncRelayPoolModelDiscovery(整轮)', () => {
 
   it('ok=true:上游新模型进发现表且 status=discovered', async () => {
     hoisted.accountRows = [{ providerCode: 'trae' }]
-    upstreamByProvider.set('trae', { ok: true, ids: ['step-3', 'step-4'] })
+    upstreamByProvider.set('trae', { ok: true, models: [{ id: 'step-3' }, { id: 'step-4' }] })
     const result = await syncRelayPoolModelDiscovery()
     expect(result.providersOk).toBe(1)
     expect(result.modelsDiscovered).toBe(2)
@@ -167,10 +167,11 @@ describe('syncRelayPoolModelDiscovery(整轮)', () => {
   it('ok=true 且发现表已有同模型 ⇒ 不重复插', async () => {
     hoisted.accountRows = [{ providerCode: 'trae' }]
     hoisted.discoveryRows = [{ id: 'd1', modelId: 'step-3', status: 'discovered' }]
-    upstreamByProvider.set('trae', { ok: true, ids: ['step-3'] })
+    upstreamByProvider.set('trae', { ok: true, models: [{ id: 'step-3' }] })
     const result = await syncRelayPoolModelDiscovery()
     expect(result.modelsDiscovered).toBe(0)
     expect(hoisted.insertedRows).toEqual([])
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

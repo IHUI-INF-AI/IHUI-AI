@@ -15,7 +15,7 @@
  *
  * 使用方式:
  *   import { REMOTE_ICONS, icon, getRemoteIcon } from '@/constants/remote-icons';
- *   <Image src={icon('empty')} />
+ *   <Image src={icon('search')} />
  *   <Image src={REMOTE_ICONS.king!} />
  *   const src = getRemoteIcon('search');
  */
@@ -24,7 +24,6 @@ import { aizhsUrl, bspappUrl } from '@/constants/icon-urls'
 
 const modelIcon = aizhsUrl('remote-images/model.png')
 const erweimaIcon = aizhsUrl('remote-images/erweima.png')
-const emptyIcon = aizhsUrl('remote-images/empty.png')
 const tishiIconIcon = aizhsUrl('remote-images/tishi_icon.png')
 const searchIcon = aizhsUrl('remote-images/search.svg')
 const shoucangIcon = aizhsUrl('remote-images/shoucang.png')
@@ -60,7 +59,6 @@ export const REMOTE_ICONS: Record<string, string> = {
   message: bspappUrl('tabbar/home/xia/message.png'),
   fufei: bspappUrl('tabbar/course/fufei.png'),
   jiqirenBig: bspappUrl('tabbar/ai_agent/jiqiren-big.png'),
-  empty: emptyIcon,
   aimusic: aizhsUrl('sys-mini/xtk/aimusic.png'),
   aitext: aizhsUrl('sys-mini/xtk/aiText.png'),
   tishiIcon: tishiIconIcon,
@@ -102,3 +100,4 @@ export function getRemoteIcon(name: string): string | undefined {
   return REMOTE_ICONS[name]
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

@@ -17,7 +17,7 @@
  * - idle：波浪 / 计时 / 转写区都不出现。
  */
 import { useMemo, useState } from 'react'
-import { Dimensions, Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { Modal, Pressable, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import type { TFunction } from '@ihui/types'
 
@@ -369,7 +369,7 @@ function createStyles(tokens: AppThemeTokens) {
     },
     panel: {
       width: '88%',
-      maxHeight: Dimensions.get('window').height * 0.7,
+      maxHeight: '70%',
       padding: rnSpacing.lg,
       borderRadius: rnRadius.xl,
       backgroundColor: tokens.surface.card,
@@ -431,3 +431,4 @@ function createStyles(tokens: AppThemeTokens) {
     },
   })
 }
+
