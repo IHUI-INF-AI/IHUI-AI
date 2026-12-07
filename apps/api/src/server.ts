@@ -25,8 +25,12 @@ import { mkdirSync } from 'node:fs'
 import { registerRoutes } from './routes/index.js'
 import { agentRegistryRoutes } from './routes/agent-registry.js'
 import { agentRegistryInternalRoutes } from './routes/agent-registry-internal.js'
-import { subagentRolesInternalRoutes } from './routes/subagent-roles-internal.js'
 import { workspaceAgentsInternalRoutes } from './routes/workspace-agents-internal.js'
+// 2026-12-07 补挂载:总管工具侧已就绪 —— ai-service internal_ticket 白名单已登记 scope
+// 'subagent-roles' 与 'fleet-overview',且 master_tools/subagent_roles.py:171 已在调
+// /api/internal/subagent-roles/ops;API 侧此前漏注册 ⇒ 工具恒 404。
+import { subagentRolesInternalRoutes } from './routes/subagent-roles-internal.js'
+import { fleetInternalRoutes } from './routes/fleet-internal.js'
 import { livenessRoutes } from './routes/liveness.js'
 import { relayDiagnosticsRoutes } from './routes/admin/relay-diagnostics.js'
 import { systemUpdateCheckRoutes } from './routes/admin/update-check.js'
@@ -476,8 +480,11 @@ export async function buildServer(): Promise<FastifyInstance> {
   // 那个巨型清单；前缀与 01 §4.1 固定契约一致。
   server.register(agentRegistryRoutes, { prefix: '/api/agent-registry' })
   server.register(agentRegistryInternalRoutes, { prefix: '/api/internal/agent-registry' })
-  server.register(subagentRolesInternalRoutes, { prefix: '/api/internal/subagent-roles' })
   server.register(workspaceAgentsInternalRoutes, { prefix: '/api/internal/workspace-agents' })
+  // 2026-12-07 补挂载:subagent-roles 有真实消费方(master_tools/subagent_roles.py:171),
+  // fleet-overview 的 scope 已预登记、随同批接上。两者均走 checkInternalServiceToken 鉴权。
+  server.register(subagentRolesInternalRoutes, { prefix: '/api/internal/subagent-roles' })
+  server.register(fleetInternalRoutes, { prefix: '/api/internal/fleet' })
 
   // 根路径健康检查(兼容 CI e2e.yml 的 curl localhost:8802/health 与 k8s/dns 存活探针)
   // 完整就绪探针走 /api/health/ready(DB/Redis/AI service 三项连通性)
