@@ -34,6 +34,9 @@ import { chatIssueBindingRoutes } from './chat-issue-binding.js'
 // D125(2026-10-23,owner 2026-09-27 拍板):多用户协作会话 —— 邀请(只读)+ 逐消息评论
 import { chatCollabRoutes } from './chat-collab.js'
 import { chatSkillsRoutes } from './chat-skills.js'
+// 2026-12-07 补挂载:前端 apps/web/src/hooks/use-chat/send-message.ts:714 每轮发送前调
+// POST /api/chat/cost-estimate 做「发送前知情」,此前未注册 ⇒ 恒 404 ⇒ CostEstimateBar 整体空转。
+import { chatCostEstimateRoutes } from './chat-cost-estimate.js'
 // 对话模板目录(2026-10-18 立服务端最小闭环):GET /api/chat/templates
 import { chatTemplateRoutes } from './chat-templates.js'
 import { teamRoutes } from './teams.js'
@@ -221,6 +224,10 @@ import { genAppRoutes } from './gen-apps.js'
 import { genAppAiRoutes } from './gen-apps-ai.js'
 import { genAppDataRoutes } from './gen-apps-data.js'
 import { genAppAssetRoutes, publicGenAppAssetRoutes } from './gen-app-assets.js'
+// 2026-12-07 补挂载:2026-11-29 那次「7 个路由文件全在、API 未注册」的收口漏了这个第 8 个。
+// 前端 apps/web/src/gen-app/client.ts 已在调 /api/gen-apps/:id/code-blocks(保存/编译/列状态),
+// 未注册即恒 404,自定义代码区块整体空转。
+import { genAppCodeRoutes } from './gen-apps-code.js'
 import { publicGenAppRoutes } from './public-gen-apps.js'
 import { appSquareRoutes } from './app-square.js'
 import { genAppAdminRoutes } from './gen-app-admin.js'
@@ -690,6 +697,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(chatModelRoutes, { prefix: '/api/chat' })
   // 用户自定义 AI 对话框技能(2026-07-21 新增,Skill 库统一面板支撑):GET/POST/PATCH/DELETE /api/chat/skills
   server.register(chatSkillsRoutes, { prefix: '/api/chat/skills' })
+  server.register(chatCostEstimateRoutes, { prefix: '/api/chat' })
   // 对话模板目录(2026-10-18 立):GET /api/chat/templates —— web /chat/templates 页 + CLI `ihui chat templates`
   // + extension sidepanel 三侧消费者的共同数据源;需登录,只下发 status=published 的白名单投影。
   server.register(chatTemplateRoutes, { prefix: '/api/chat' })
@@ -1699,6 +1707,7 @@ export function registerRoutes(server: FastifyInstance) {
     server.register(genAppAiRoutes, { prefix: '/api/gen-apps' })
     server.register(genAppDataRoutes, { prefix: '/api/gen-apps' })
     server.register(genAppAssetRoutes, { prefix: '/api/gen-apps' })
+  server.register(genAppCodeRoutes, { prefix: '/api/gen-apps' })
     server.register(publicGenAppRoutes, { prefix: '/api/public/gen-apps' })
     server.register(publicGenAppAssetRoutes, { prefix: '/api/public/gen-app-assets' })
     server.register(appSquareRoutes, { prefix: '/api/app-square' })

@@ -12,6 +12,7 @@ import { Crown, Check, Loader2, Sparkles } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { useAnalytics } from '@/hooks/use-analytics'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { isPermanentVipDuration } from '@ihui/shared'
 import { Badge } from '@/components/data'
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -177,6 +178,7 @@ export default function VipPage() {
         <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3 min-[1024px]:items-stretch">
           {levels.map((level, idx) => {
             const isPopular = idx === popularIdx
+            const isPermanent = isPermanentVipDuration(level.durationDays)
             const benefits = Array.isArray(level.benefits) ? level.benefits : []
             return (
               <Card
@@ -201,14 +203,16 @@ export default function VipPage() {
                       {formatCNY(level.price)}
                     </span>
                     <span className="text-body text-muted-foreground">
-                      {t('durationDays', { days: level.durationDays })}
+                      {isPermanent
+                        ? t('permanentOnce')
+                        : t('durationDays', { days: level.durationDays })}
                     </span>
-                    {hasRecurring && (
+                    {!isPermanent && hasRecurring && (
                       <Badge variant="primary" className="ml-1">
                         连续包月
                       </Badge>
                     )}
-                    {maxTrialDays > 0 && (
+                    {!isPermanent && maxTrialDays > 0 && (
                       <span className="text-label text-primary">前 {maxTrialDays} 天试用</span>
                     )}
                   </div>

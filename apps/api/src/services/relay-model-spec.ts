@@ -101,13 +101,45 @@ export const MODEL_FAMILY_RULES: readonly FamilyRule[] = [
   { match: 'gpt-', mode: 'prefix', capabilities: ['tools', 'vision'] },
   { match: 'claude-', mode: 'prefix', capabilities: ['tools', 'vision'] },
   { match: 'gemini-', mode: 'prefix', capabilities: ['tools', 'vision', 'audio'] },
+  {
+    // 阶跃星辰 Step 系:step-5 公开元数据 1048576 上下文 + 视觉 + 工具
+    // (openrouter stepfun/step-5)。更多后端档位由 nameCapabilities 与上游元数据补。
+    match: 'step-',
+    mode: 'prefix',
+    capabilities: ['tools', 'vision'],
+    contextWindow: 1024 * 1024,
+  },
+  {
+    // 腾讯混元 Hy 系:hy4 公开元数据 1048576 上下文 + 视觉 + 工具
+    // (openrouter tencent/hy4)。hy4flash 这类不带连字符的写法一并覆盖。
+    match: 'hy4',
+    mode: 'prefix',
+    capabilities: ['tools', 'vision'],
+    contextWindow: 1024 * 1024,
+  },
+  { match: 'hy-', mode: 'prefix', capabilities: ['tools'] },
+  { match: 'hunyuan-', mode: 'prefix', capabilities: ['tools'] },
+  { match: 'openpangu', mode: 'prefix', capabilities: ['tools'] },
+  { match: 'pangu', mode: 'prefix', capabilities: ['tools'] },
+  { match: 'spark-', mode: 'prefix', capabilities: ['tools'] },
+  { match: 'agnes', mode: 'prefix', capabilities: ['tools'] },
+  { match: 'doubao', mode: 'prefix', capabilities: ['tools'] },
+  { match: 'seed-', mode: 'prefix', capabilities: ['tools'] },
+  { match: 'space-', mode: 'prefix', capabilities: ['tools'] },
+  {
+    // 月之暗面 Kimi K3:上游公开元数据 1048576 上下文 + 视觉 + 工具
+    // (openrouter moonshotai/kimi-k3)。kimi-k3-1 / kimi-k3.1-pro 都是同代同系。
+    match: 'kimi-k3',
+    mode: 'prefix',
+    capabilities: ['tools', 'vision'],
+    contextWindow: 1024 * 1024,
+  },
   { match: 'qwen', mode: 'prefix', capabilities: ['tools'] },
   { match: 'deepseek-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'glm-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'kimi-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'minimax-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'ernie-', mode: 'prefix', capabilities: ['tools'] },
-  { match: 'hunyuan-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'grok-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'llama-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'mistral-', mode: 'prefix', capabilities: ['tools'] },
@@ -118,11 +150,29 @@ const CAPABILITY_NAME_HINTS: ReadonlyArray<{ capability: string; needles: string
   { capability: 'vision', needles: ['vision', '-vl', 'omni', 'multimodal'] },
   { capability: 'audio', needles: ['audio', 'realtime', 'speech'] },
   { capability: 'code', needles: ['code', 'coder'] },
-  { capability: 'reasoning', needles: ['thinking', 'reasoner', '-r1', 'o1', 'o3'] },
+  {
+    capability: 'reasoning',
+    // 2026-12-07 补:step-5 / glm-5 / minimax-m4 / kimi-k3 是有公开推理档位的
+    // 新一代旗舰(阶跃、智谱、MiniMax、月之暗面官方均宣告 reasoning effort),
+    // 名称不含 thinking 却全被当成"无思考档",目录里只能给一档兜底 = 没按真实能力区分。
+    needles: ['thinking', 'reasoner', '-r1', 'o1', 'o3', 'step-5', 'glm-5', 'minimax-m4', 'kimi-k3'],
+  },
 ]
 
 /** 思考型模型名判别(与 CAPABILITY_NAME_HINTS 的 reasoning 同源词表,单独导出供测试锁) */
-const THINKING_NAME_NEEDLES = ['thinking', 'reasoner', '-r1', 'o1-', 'o3-', ' o1', ' o3'] as const
+const THINKING_NAME_NEEDLES = [
+  'thinking',
+  'reasoner',
+  '-r1',
+  'o1-',
+  'o3-',
+  ' o1',
+  ' o3',
+  'step-5',
+  'glm-5',
+  'minimax-m4',
+  'kimi-k3',
+] as const
 
 // =============================================================================
 // 判据

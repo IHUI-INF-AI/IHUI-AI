@@ -2,55 +2,30 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-'use client'
+import { describe, expect, it } from 'vitest'
+import { PERMANENT_VIP_MIN_DAYS, isPermanentVipDuration } from '../vip-utils.js'
 
-import * as React from 'react'
-import { useTranslations } from 'next-intl'
-import { Megaphone } from 'lucide-react'
-import { CloseButton } from '@ihui/ui-react'
-import { useLatestAnnouncementTitle } from '@/hooks/use-announcements'
+describe('isPermanentVipDuration(永久会员判定唯一出口)', () => {
+  it('种子 0037 的 36500 天判永久', () => {
+    expect(isPermanentVipDuration(36500)).toBe(true)
+  })
 
-const STORAGE_KEY = 'home-announcement-dismissed'
+  it('下限 3650 天判永久，少一天不判', () => {
+    expect(isPermanentVipDuration(PERMANENT_VIP_MIN_DAYS)).toBe(true)
+    expect(isPermanentVipDuration(PERMANENT_VIP_MIN_DAYS - 1)).toBe(false)
+  })
 
-export function AnnouncementBar() {
-  const t = useTranslations('home.announcement')
-  const latestTitle = useLatestAnnouncementTitle()
-  const [visible, setVisible] = React.useState(false)
-  const [text, setText] = React.useState('')
+  it('月度/年度/操盘手不判永久', () => {
+    expect(isPermanentVipDuration(30)).toBe(false)
+    expect(isPermanentVipDuration(365)).toBe(false)
+    expect(isPermanentVipDuration(31)).toBe(false)
+  })
 
-  React.useEffect(() => {
-    try {
-      const dismissed = localStorage.getItem(STORAGE_KEY)
-      if (dismissed === '1') return
-    } catch {
-      // localStorage 不可用
-    }
-    // 优先用后台最新公告标题;无则 i18n 静态兜底
-    setText(latestTitle ?? t('welcomeMessage'))
-    setVisible(true)
-  }, [t, latestTitle])
-
-  const handleClose = () => {
-    setVisible(false)
-    try {
-      localStorage.setItem(STORAGE_KEY, '1')
-    } catch {
-      // localStorage 不可用
-    }
-  }
-
-  if (!visible) return null
-
-  return (
-    <div className="flex items-center gap-2 ui-card rounded-lg border border-stroke-selected bg-primary/5 px-4 py-2">
-      <Megaphone className="h-4 w-4 shrink-0 text-primary" />
-      <p className="flex-1 truncate text-body text-foreground/80">{text}</p>
-      <CloseButton
-        aria-label={t('close')}
-        onClick={handleClose}
-        className="shrink-0 hover:bg-primary/10 hover:text-primary"
-      />
-    </div>
-  )
-}
+  it('空值与非有限数一律不判永久', () => {
+    expect(isPermanentVipDuration(undefined)).toBe(false)
+    expect(isPermanentVipDuration(null)).toBe(false)
+    expect(isPermanentVipDuration(Number.NaN)).toBe(false)
+    expect(isPermanentVipDuration(Number.POSITIVE_INFINITY)).toBe(false)
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

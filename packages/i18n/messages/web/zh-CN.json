@@ -25846,6 +25846,7 @@
     "currentLevel": "当前等级",
     "details": "VIP 详情",
     "durationDays": "{days} 天",
+    "permanentOnce": "一次购买，永久有效",
     "empty": "暂无可订阅方案",
     "expireAt": "到期时间",
     "expired": "已过期",

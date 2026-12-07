@@ -20,6 +20,7 @@ import {
 } from '@ihui/shared/constants/webview-bridge'
 import { useAnalytics } from '@/hooks/use-analytics'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { isPermanentVipDuration } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 
@@ -269,7 +270,9 @@ function DetailsContent() {
                   {formatCNY(level.price)}
                 </span>
                 <span className="text-body text-muted-foreground">
-                  {t('durationDays', { days: level.durationDays })}
+                  {isPermanentVipDuration(level.durationDays)
+                    ? t('permanentOnce')
+                    : t('durationDays', { days: level.durationDays })}
                 </span>
               </div>
 
@@ -280,7 +283,7 @@ function DetailsContent() {
                     {benefits.map((b, i) => (
                       <li key={`benefit-${i}`} className="flex items-start gap-2">
                         <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                        <span>{b}</span>
+                        <span>{t(`benefitList.${b}`)}</span>
                       </li>
                     ))}
                   </ul>
