@@ -18,7 +18,7 @@
   - `01-tasks-with-run.png`：我的任务列表里一条真实 failed run（周报整理员、1 个产物、错误原文、编号）
   - `02-run-detail.png`：任务详情弹窗，「运行日志」折叠区默认收起
   - `03-run-logs-expanded.png`：展开后 8 条事件全在（状态/步骤/工具/备注/错误/状态/产物，含中文类型标签）
-  - `04-agents-with-runs-button.png`：我的智能体卡片新增「记录」按钮，卡片汇总「派过 1 次 · 近 7 天 1 次 · 成功率 0% · 上次没跑成」
+  - `04-agents-with-runs-button.png`：我的智能体卡片新增「记录」按钮，卡片汇总「派过 1 次 · 近 7 天 1 次 · 成功率 0% · 上次没跑成」（历史截图：卡面 `_e2e_del_01fd4e6e` 是当时的数据，17:4x 已清数据并加前端过滤，现网见 `08/09/10`）
   - `05-agent-runs-drawer.png`：点「记录」打开最近运行抽屉，实拉 `/api/agent-registry/definitions/:id/runs?limit=5`，显示状态、目标、时间、耗时、产物数、错误原文，底部链到「我的任务」
   - `06-dispatch-inspector.png`：派单实况抽屉（当前无派单的真实空态：「跟总管说一句要并行做的事，派单后会出现这里」）
   - `07-tasks-empty-handoff.png`：我的任务空态带「去跟总管说一句 →」按钮
@@ -35,6 +35,19 @@
 - 代码：`readableAgentName` 兜住无中文展示名（回落「未命名智能体」）；`isTestDefinition` 先剥前导下划线再匹配；`stripInternalIds` 用 lookbehind 覆盖 `__e2e_del_*`；`masterApi` 改为先取文本再解析，非 JSON 不再把 `Unexpected token 'I'` 甩给用户（8805 短暂挂掉时出现过），`MasterMyTasksPanel` 的本地请求壳收编到 `masterApi`。
 - 证据：`08-agents-clean.png`（「在用的」tab 空态「还没有你自己的智能体」）、`09-agents-all-clean.png`（「全部（三套）」126 条全中文名）；截图脚本增加机器名扫描，页面可见文本命中 0。
 - 单测：master 四个文件 `Test Files 4 passed (4)`、`Tests 34 passed (34)`；`tsc --noEmit` 0 错误；生产重建 `BUILD_ID=L7zKfG5OLyF7ASL3waOZS`，8801/8806 `/login` 200。
+
+## 第二轮：中文界面不许起英文名（2026-12-07 19:5x）
+
+李总把诉求讲透：「我的意思是不能在中文语言时别起英文名吗，看不懂啊」。所以不只是清一条残留，而是把「展示名必须中文」做成入口处的硬规则，分三层堵：
+
+- **后端服务层**：`agent-registry-service` 新增并导出 `assertDisplayNameReadable`，`/[\u3400-\u9fff]/u` 不含中文即拒，报「展示名请用中文填写，英文内部名请放名称字段」；create 与 update 两处接线，workspace 内部 create/update/clone 走同一服务自动继承。错误码复用既有 `AGENT_SCOPE_INVALID`（新增码要走 ADR，不在本轮范围）。
+- **后端链接层**：`workspace-agents-internal` 的 `linkWorkspaceAgent` 不再 `agent.name.slice(0,100)` 照抄原名，改用 `readableWorkspaceName(name, description)`：名字含中文直接用，否则从描述抓 18 字内中文片段，再没有就叫「待命名智能体」——`_e2e_del_xxx` 这类机器名从此进不了展示位。
+- **前端表单**：`MasterAgentCreateForm` 的 `submit()` 与 `MasterAgentEditor` 的 `save()` 各加一条中文校验，报「名字请用中文，比如「周报整理员」；英文只适合当内部机器名」，用户在国内界面填英文名时当场被拦，不会白建一条看不懂的东西。
+- 单测：新增 `agent-display-name.test.ts` 2 例（纯英文/机器名被拒且文案含「中文」，含中文放行并 trim）；master 单测 18 文件 91 例全绿；api/web typecheck 0 错误。
+- 接口级：在 8807 临时实例上对创建接口发英文名 → `400 展示名请用中文填写，英文内部名请放名称字段`；中文名 → 201。探测产生的 `probe-*` 定义已 SQL 清理，复查残留 0。
+- 数据复查：`agents` 表 126 条工作台智能体名字不动产中文 0 条、纯 ASCII 0 条；`agent_definitions` 当前未删定义 0 条（那条「周报整理员」也已清）。
+- 证据：`10-form-zh-only.png`（真实浏览器、生产构建）：新建表单填 `probe_english_only` 点「创建」，底部红字「名字请用中文，比如「周报整理员」；英文只适合当内部机器名」，**没有创建任何定义**（复查 `probe_english` 定义数 0）；`08/09` 同步重截，页面机器名扫描命中 0。
+- 上线：生产重建 `BUILD_ID=BCq486kUxCVfHvod7sZBL`（19:55 原子切换成功，8801/8806 `/login` 200）。后端 8805 当前仍由高权限旧进程占用（`Stop-Process`/`taskkill`/CIM 全部拒绝访问），服务层中文校验待该进程重启后生效；界面侧已由前端表单拦住，用户正常路径不受影响。
 
 ## AI 增量
 
