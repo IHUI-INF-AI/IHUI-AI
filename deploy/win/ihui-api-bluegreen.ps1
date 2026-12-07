@@ -78,7 +78,9 @@ function Write-BgStateAtomic {
     $tmp = "$StateFile.tmp"
     $payload = [ordered]@{ active = $Active; blue = $Ports.blue; green = $Ports.green; updatedAt = (Get-Date).ToString('o') }
     $payload | ConvertTo-Json | Set-Content -LiteralPath $tmp -Encoding utf8
-    Move-Item -LiteralPath $tmp -Destination $StateFile -Force
+    # 2026-12-07 实测:PowerShell 7.6 的 Move-Item -Force 在目标已存在时会抛
+    # "当文件已存在时,无法创建该文件" ⇒ 改用 .NET 的覆盖移动(同卷原子语义)。
+    [System.IO.File]::Move($tmp, $StateFile, $true)
 }
 
 function Test-ApiHealth {
