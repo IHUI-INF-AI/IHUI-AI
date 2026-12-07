@@ -14,9 +14,11 @@
 
 ## 结论
 
-`node scripts/check-cross-end-screen-coverage.mjs --worktree` 现读：Web 路由页复用共享屏 **77/987（7.8%）**，可收编页收编率 **64/64（100%）**，桌面专属 **37 页**，待核 **0 页**，未判定 **0 页**。
+`node scripts/check-cross-end-screen-coverage.mjs --worktree` 现读：Web 路由页复用共享屏 **77/987（7.8%）**，可收编页收编率 **64/64（100%）**，桌面专属 **35 页**，待核 **0 页**，未判定 **0 页**。
 
-能收的都收完了：凡是「同一件事、只差列数或一两个槽位」的页面已全部改成承载器；剩下 37 条是真差异（表格/图表/多栏/专有编辑器/不同物），逐条理由写在 `scripts/data/web-shareable-registry.json` 的 `reason` 字段里，每条都带 Web 侧行数与组件名、屏侧对照，可独立复核。
+能收的都收完了：凡是「同一件事、只差列数或一两个槽位」的页面已全部改成承载器；剩下 35 条是真差异（表格/图表/多栏/专有编辑器/不同物），逐条理由写在 `scripts/data/web-shareable-registry.json` 的 `reason` 字段里，每条都带 Web 侧行数与组件名、屏侧对照，可独立复核。
+
+最后又复核了四条「证据相对单薄」的裁定，订正两条：`spec` 从桌面专属改为**同名不同物**（Web 主体是历史记录列表、模板只是 220px 侧栏，屏主体反而是模板库）；`developer/settings` 从桌面专属改为**无对应屏**（三卡表单在 `features/` 下没有任何屏承接）。`vip` 与 `settings/devices` 维持桌面专属，理由补到了可复核的颗粒度。
 
 ## 本轮（12-08 ~ 12-09）新增收编
 
@@ -30,9 +32,9 @@
 
 累计收编 **64 条**，覆盖 40 个域。
 
-## 37 条桌面专属：按差异类型分组
+## 35 条桌面专属：按差异类型分组
 
-完整的逐条证据在 `scripts/data/web-shareable-registry.json`（`verdict=desktop-only` 的 37 条，每条 `reason` 含 Web 行数、组件名、屏对照）。按性质分四组：
+完整的逐条证据在 `scripts/data/web-shareable-registry.json`（`verdict=desktop-only` 的 35 条，每条 `reason` 含 Web 行数、组件名、屏对照）。按性质分四组：
 
 **表格与多列台账（9 条）**
 `distribution/team`（Table + 四列）、`edu/edu-management/history`（五列 + 1190 行）、`settings/activity`（Table + 分页）、`settings/api-keys`（七文件含多对话框）、`settings/devices`（两处 Table + 轮询 + 执行器卡）、`token-value`（Table + 时间范围 + 分页）、`developer/relay/usage`（六列 + 716 行）、`distribution`（五列）、`publish/account-pool`（三列 + 平台图标台账）
@@ -43,13 +45,13 @@
 **专有编辑器与多文件装配（10 条）**
 `automations`（表单编辑器）、`connectors`（4 个业务区块 + 覆盖探测 + 调用/编辑对话框）、`mcp-store`（质量看板 + 评分徽章 + 三级网格）、`workspace/[id]`（11 个专有组件含 diff 预览与上传区）、`workflows`（编排）、`sag2`（1663 行检索增强工作台）、`edu/edu-management/study-plan`（12 文件 2722 行 + 七列周课表）、`user/profile`（8 专有组件 + 2 图表）、`publish/history`（1359 行运维台 + 20 秒轮询 + 深链）、`letters`（桌面左右双栏同屏 + 轮询）
 
-**同名不同物与页面职责相反（14 条）**
-`commission/plan`（佣金 vs 套餐）、`business-card`（双列大卡 vs 单列紧凑行、收藏操作相反）、`help`（两栏分类侧栏 vs 单列手风琴）、`home`（营销首页 vs 工作台）、`master`（注册表控制台 vs 聊天）、`payment`（SSR 定价页，首帧必须带价）、`search`（nav 功能匹配 + 四类 tab vs 单一列表）、`settings`（桌面专有卡：托盘/小程序码/侧栏偏好）、`skills-market`（市场列表 vs 单技能详情）、`spec`、`student/notes`（附件上传 + 公开态 + 课程关联 vs 快捷笔记）、`vip`（购买链路跳 `/vip/details` 与外部 landing，不在本页下单）、`recruitment`（招聘计划 vs 交易者计划推广卡）、`ai-world`（七 tab 聚合台 vs 单类目集合）
+**同名不同物与页面职责相反（12 条）**
+`commission/plan`（佣金 vs 套餐）、`business-card`（双列大卡 vs 单列紧凑行、收藏操作相反）、`help`（两栏分类侧栏 vs 单列手风琴）、`home`（营销首页 vs 工作台）、`master`（注册表控制台 vs 聊天）、`payment`（SSR 定价页，首帧必须带价）、`search`（nav 功能匹配 + 四类 tab vs 单一列表）、`settings`（桌面专有卡：托盘/小程序码/侧栏偏好）、`skills-market`（市场列表 vs 单技能详情）、`student/notes`（附件上传 + 公开态 + 课程关联 vs 快捷笔记）、`vip`（三列档位 + 逐条权益清单 + 跳详情下单 vs 单列 + 权益项数 + 直接扣款）、`recruitment`（招聘计划 vs 交易者计划推广卡）、`ai-world`（七 tab 聚合台 vs 单类目集合）
 
 ## 其他分类（不构成工作项）
 
-- `missing` 12 条：路由目录不存在或无源文件（`apps/settings`、`login`、`sso/login` 等）
-- `not-a-screen` 16 条：纯转发壳、静态文档页、DomainHub 入口页、纯 redirect 落地
+- `missing` 13 条：路由目录不存在，或存在但没有屏承接（`apps/settings`、`login`、`sso/login`、`developer/settings` 等）
+- `not-a-screen` 21 条：纯转发壳、静态文档页、DomainHub 入口页、纯 redirect 落地、同名不同物（`spec`、`plaza`、`plan`、`chat` 等）
 - `redirect` 6 条、`marketing` 2 条：本身不是屏
 
 ## 判据沉淀（下一批直接复用）
@@ -59,6 +61,7 @@
 3. **响应式列数只有 `community-home` 一处**。其余屏的 `numColumns={2}` 都是固定值，不随宽度变。
 4. **同名先查业务域**。`plaza`（社区广场 vs 任务广场）、`plan`（计划文档 vs 套餐）、`recruitment`（招聘 vs 交易者计划）都是同名不同物，靠字段比对能一秒定案。
 5. **SSR 页不收编**。`payment` 用 `getTranslations` + `seedServerCurrency` 直出首帧价格，改客户端承载会丢 SEO 与防闪烁。
+6. **购买链路要先问「下单在哪发生」**。`vip` 的屏是 `onPurchase`/`onBalancePurchase` 两个回调直接扣款，Web 是跳 `/vip/details?levelId=` 到另一个页再下单；同一个按钮背后是两套状态机，不能靠槽位对齐。
 
 ## 验证证据
 

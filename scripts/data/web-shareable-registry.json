@@ -3,12 +3,11 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 58,
-    "desktop-only": 47,
-    "missing": 12,
-    "not-a-screen": 15,
+    "adopted": 64,
+    "not-a-screen": 21,
+    "missing": 13,
+    "desktop-only": 35,
     "redirect": 6,
-    "needs-review": 1,
     "marketing": 2
   },
   "entries": [
@@ -153,8 +152,8 @@
     },
     {
       "route": "developer/settings",
-      "verdict": "desktop-only",
-      "reason": "Web 269 行，grid-cols-2 两列设置卡 + ai-assist；屏 SettingsScreen 649 行是移动设置总览（含主题/通知/账号），与「开发者设置」（回调地址/密钥/限流）不是同一组开关，共用会混进无关项。"
+      "verdict": "missing",
+      "reason": "无对应屏。Web 页是 267 行三卡表单：开发者资料（名称/邮箱/公司/网站四输入，grid-cols-1→640px:grid-cols-2）+ 偏好（默认版本文本 + 沙箱自动运行开关 + 错误上报开关）+ 危险区（删账号，useConfirm 二次确认），对接 GET/PUT/DELETE /api/developer/settings。packages/app/src/features 下没有 DeveloperSettingsScreen 或同类屏；SettingsScreen 是设置菜单列表，SettingsAccountScreen 是账号安全，都不承接这三张表单。"
     },
     {
       "route": "developer/team",
@@ -498,7 +497,7 @@
     {
       "route": "settings/devices",
       "verdict": "desktop-only",
-      "reason": "Web 1075 行，2 处 Table + 轮询 + device-executor-card + rich-anchor-text：设备台账（在线态/执行器/最后活跃）；屏 DevicesScreen 837 行是设备卡列表 + 输入。台账的批量操作与执行器绑定屏没有。"
+      "reason": "运维台形态。Web 页 1075 行：两处 Table（设备台账 + 会话记录，各含表头/行选择/状态列）+ 15 秒轮询刷新 + device-executor-card（执行器在线状态与指令下发）+ 设备解绑确认对话框。屏侧最接近的 SettingsScreen/NotificationSettingsScreen 都只是开关列表，没有表格、没有轮询、没有执行器下发。表格的列对齐与冻结表头在移动端没有对应物。"
     },
     {
       "route": "settings/icp-record",
@@ -535,8 +534,8 @@
     },
     {
       "route": "spec",
-      "verdict": "desktop-only",
-      "reason": "Web 3 文件 212 行，grid-cols-1 单列规格说明 + ai-assist；屏 SpecScreen 294 行是规格条目渲染。两者内容口径不同（Web 是产品规格页，屏是技术规格清单），且 ai-assist 是 Web 专有浮层。"
+      "verdict": "not-a-screen",
+      "reason": "同名不同物。Web /spec 主体是「历史版本」：fetchSpecHistory() 返回 SpecHistoryEntry[]，每行渲染 scope 类型徽章（文件/目录/工作区）+ scope.path + summary + generatedAt + 「分析 N 个文件」，点行跳 /spec/<id>；模板只是右侧 220px 侧栏里的 4 行 Link。屏 SpecScreen 主体是「规范模板库」：每张卡渲染模板名称 + id 徽章 + description + sections 章节 tags，模板之后接 footer 扩展区（RN/小程序的原生生成面板）。两边的正文与侧栏互换，不是同一件事。"
     },
     {
       "route": "sso/login",
@@ -633,7 +632,7 @@
     {
       "route": "vip",
       "verdict": "desktop-only",
-      "reason": "Web 296 行，三列等级卡 + 顶栏促销条（跳外部 /landing 支付宝）+ 我的会员卡 + FAQ 提示 + 返回首页；购买动作是跳 /vip/details?levelId= 下单，不在本页完成。屏 VipScreen 610 行是完整会员中心（下单/套餐/续费弹层）。两者的购买链路与页面职责相反，强行互换会打断支付流程。"
+      "reason": "同域不同形态。Web 296 行：三列档位卡（grid-cols-1→640:2→1024:3），每卡渲染「最热」角标 + 价格 + 时长/永久 + 「连续包月」徽章 + 「前 N 天试用」+ 逐条权益清单（t(benefitList.*)），购买按钮跳 /vip/details?levelId=，页面顶部还有一条促销条跳外部收款页（https://api.aizhs.top/landing）。屏 VipScreen 589 行：单列档位，每卡只显示「N 项特权」而不是清单，购买走 onPurchase/onBalancePurchase 两个回调（直接下单或余额扣款），没有角标/连续包月/试用位，会员卡只在 isActive 时显示且没有「立即续费」。要收编需给屏加 4 个渲染槽（角标/附加标记/权益清单/列数）+ 改购买语义，等于重写档位段。"
     },
     {
       "route": "wallet",
@@ -769,5 +768,5 @@
       "sharedScreen": "KnowledgeEntryReadingScreen"
     }
   ],
-  "updatedAt": "2026-12-06"
+  "updatedAt": "2026-12-09"
 }
