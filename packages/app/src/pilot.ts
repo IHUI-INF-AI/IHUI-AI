@@ -424,3 +424,10 @@ export type {
   SupportTicketRatingRow,
   SupportScreenProps,
 } from './features/support/SupportScreen'
+
+export { TeamsScreen } from './features/teams/TeamsScreen'
+export type {
+  TeamCreateForm,
+  TeamCardItem,
+  TeamsScreenProps,
+} from './features/teams/TeamsScreen'

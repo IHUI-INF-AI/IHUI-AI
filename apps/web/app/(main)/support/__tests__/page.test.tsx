@@ -110,7 +110,7 @@ describe('客服中心（共享屏承载器）', () => {
     })
     expect(ok).toBe(true)
     expect(refetch).toHaveBeenCalled()
-    const [url, init] = api.mock.calls[0]!
+    const [url, init] = api.mock.calls[0] as [string, { method: string; body: string }]
     expect(url).toBe('/api/customer-service/tickets')
     expect(init.method).toBe('POST')
     expect(JSON.parse(init.body)).toEqual({

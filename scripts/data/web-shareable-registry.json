@@ -587,8 +587,8 @@
     },
     {
       "route": "teams",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "adopted",
+      "reason": "共享屏 TeamsScreen：TeamCardItem 与 Web TeamItem 字段逐项一致（id/name/slug/description/memberCount/createdAt），新建表单三字段一致；屏新增可选 numColumns，Web 传 3 对齐原 min-[640px]:2 / min-[1024px]:3 网格，移动端不传保持单列。Web 侧只保留登录门（AuthGatePrompt）、/api/teams 取数与 POST、路由跳转、日期格式化；原 TeamDialog / TeamList 删除（grep 确认无其他引用）。"
     },
     {
       "route": "token-value",
