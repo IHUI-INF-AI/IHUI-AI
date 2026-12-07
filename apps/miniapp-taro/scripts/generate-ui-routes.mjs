@@ -43,7 +43,8 @@ let faceTmp = null
  *  先认 PATH,再退到 Windows 两个已知安装位;都找不到就显式失败,绝不静默按工作树跑(那会算出假钉)。 */
 const GIT_BIN = (() => {
   try {
-    execFileSync(GIT_BIN, ['--version'], { stdio: 'ignore' })
+    // 这里必须用字面量 'git':GIT_BIN 还没初始化,引用自己是 TDZ 错误(会被 catch 吃掉,永远走兜底)
+    execFileSync('git', ['--version'], { stdio: 'ignore', windowsHide: true })
     return 'git'
   } catch {
     for (const c of ['C:/Program Files/Git/cmd/git.exe', 'C:/Program Files/Git/bin/git.exe']) {
@@ -56,7 +57,11 @@ const GIT_BIN = (() => {
 function materializeFace() {
   if (FACE === 'worktree') return
   const git = (args) =>
-    execFileSync(GIT_BIN, ['-C', repoRoot, ...args], { encoding: 'utf8', maxBuffer: 64 << 20 })
+    execFileSync(GIT_BIN, ['-C', repoRoot, ...args], {
+      encoding: 'utf8',
+      maxBuffer: 64 << 20,
+      windowsHide: true,
+    })
   const names = (
     FACE === 'head'
       ? git(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'apps/miniapp-taro/src'])
@@ -72,6 +77,7 @@ function materializeFace() {
   const buf = execFileSync(GIT_BIN, ['-C', repoRoot, 'cat-file', '--batch'], {
     input: names.map((r) => `${prefix}${r}`).join('\n') + '\n',
     maxBuffer: 512 * 1024 * 1024,
+    windowsHide: true,
   })
   faceTmp = join(repoRoot, '.ihui-agent', 'tmp', `gen-taro-face-${process.pid}`)
   const base = join(faceTmp, 'apps', 'miniapp-taro')
