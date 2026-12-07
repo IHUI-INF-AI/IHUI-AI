@@ -189,7 +189,10 @@ function buildPricePlans(
     // 永久档没有"连续续费"语义：只生成一条一次性购买档，避免出现
     // "连续包年 / 每年自动续费 / 36500 天 / 7 天试用"这种自相矛盾的卡片。
     const isPermanent = lv.durationDays >= 3650
-    if (!isPermanent) {
+    // 操盘手是独立等级的一次性档位，不生成「连续包月」自动续费卡；
+    // 否则套餐列表会出现两张同名「月度会员」（30 天档与操盘手档）。
+    const isOperator = lv.levelValue >= 2
+    if (!isPermanent && !isOperator) {
       const cycle = cycleLabel(lv.durationDays, t)
       // 连续订阅档(折扣价)
       plans.push({
@@ -208,11 +211,13 @@ function buildPricePlans(
     // 单次购买档(原价)；永久档的周期直接用「永久会员」，不再落进年度分支。
     const monthlyCycle = isPermanent
       ? t('vip.lvPermanent')
-      : lv.durationDays <= 31
-        ? t('vip.lvMonth')
-        : lv.durationDays <= 93
-          ? t('vip.lvQuarter')
-          : t('vip.lvYear')
+      : isOperator
+        ? lv.levelName
+        : lv.durationDays <= 31
+          ? t('vip.lvMonth')
+          : lv.durationDays <= 93
+            ? t('vip.lvQuarter')
+            : t('vip.lvYear')
     plans.push({
       id: `month-${lv.id}`,
       tab: 'monthly',
@@ -675,9 +680,11 @@ export function VipScreen() {
                       ¥{(plan.defAmount / 100).toFixed(2)}
                     </Text>
                   ) : null}
-                  <Text style={styles.planDuration}>
-                    {plan.durationDays} {tStatic('uiText.daysSuffix')}
-                  </Text>
+                  {plan.durationDays >= 3650 ? null : (
+                    <Text style={styles.planDuration}>
+                      {plan.durationDays} {tStatic('uiText.daysSuffix')}
+                    </Text>
+                  )}
                 </View>
                 {/* 立即开通按钮(对齐 Uniapp introduce-popup/index.vue 订阅 CTA,显式点击支付)
                     守门 131 改型:外层承槽位(marginTop+高度),可视盒与 pressed 淡出在内层。 */}
