@@ -182,7 +182,7 @@ function runOnce(localMerge = false) {
     // 2026-12-07 根因修复：主线同步的对象是 `main` 分支，不是当前工作树 HEAD。
     // 之前用 HEAD，工作树一旦停在 wip/* 分支，就会把 WIP 当成“本地主线”判成分叉并跳过，
     // 真正领先的 main 反而永远不被推送。这里固定读 refs/heads/main，缺失才退回 HEAD。
-    const local = rev(`refs/heads/${BRANCH}`) || rev('HEAD')
+    let local = rev(`refs/heads/${BRANCH}`) || rev('HEAD')
     const dirty = (() => {
       const r = git(['status', '--porcelain', '-uno'], 60_000)
       return out(r) ? out(r).split(/\r?\n/).length : 0
@@ -205,15 +205,52 @@ function runOnce(localMerge = false) {
     // 2) 本地与远端
     if (local && tips.origin && local !== tips.origin) {
       if (isAncestor(local, tips.origin)) {
-        actions.push({ action: 'local-behind', note: dirty > 0 ? `dirty=${dirty}，不改 HEAD` : 'clean' })
+        // 2026-12-08 补:本地落后的处置分两种,不能一律只记账。
+        // 工作树停在 main 上时才怕 checkout 拽走活跃改动;停在 wip/* 等别的分支时,
+        // 移动 refs/heads/main 不碰任何文件、不改 HEAD,可以安全快进。
+        // 只记账的旧行为会让本地 main 永久滞后远端——工作树长期停在 WIP 分支的机器上,
+        // 表现为“远端有、本地 main 没有”,看起来就像提交丢了。
+        const headBranch = out(git(['rev-parse', '--abbrev-ref', 'HEAD'], 30_000))
+        if (headBranch && headBranch !== BRANCH) {
+          const u = git(['update-ref', `refs/heads/${BRANCH}`, tips.origin], 30_000)
+          if (u.status === 0) {
+            local = tips.origin
+            actions.push({
+              action: 'local-fast-forward',
+              to: tips.origin,
+              note: `工作树在 ${headBranch},只移动 ${BRANCH} 引用,不 checkout`,
+            })
+          } else {
+            actions.push({ action: 'local-behind', note: `fast-forward 失败 rc=${u.status}`, to: tips.origin })
+          }
+        } else {
+          actions.push({ action: 'local-behind', note: dirty > 0 ? `dirty=${dirty}，不改 HEAD` : 'main 已检出，留给部署/人工 ff', to: tips.origin })
+        }
       } else if (isAncestor(tips.origin, local)) {
         actions.push({ action: 'push-local', origin: pushSha('origin', local), gitee: pushSha('gitee', local) })
       } else {
         if (!localMerge) {
           actions.push({ action: 'local-diverged-skip', note: '默认只守远端镜像；本地合并走 --local-merge' })
         } else {
+          // 2026-12-08 实测事故: 本地 main 有一枚未推提交时收敛器把 main 直接挪到 origin,
+          // 那枚提交只留在 reflog 里(01:55:24 提交 de11fb3286 → 01:55:36 被挪回 471109910b)。
+          // 这正是"提交白干"的现场,所以收敛后必须校验:本地旧 tip 若不在新 tip 的祖先链上,
+          // 就先给它钉一条 rescue 分支(仓库禁止历史 tag,改用分支保住对象),再记账告警。
+          const mainBefore = local
           const conv = sh(process.execPath, ['scripts/git-sync-converge.mjs', '--branch', BRANCH, '--rounds', '1'], 300_000)
           actions.push({ action: 'converge-local-origin', rc: conv.status, tail: out(conv).slice(-800) })
+          const mainAfter = rev(`refs/heads/${BRANCH}`)
+          if (mainBefore && mainAfter && mainBefore !== mainAfter && !isAncestor(mainBefore, mainAfter)) {
+            const rescueRef = `refs/heads/rescue/main-dropped-${mainBefore.slice(0, 12)}`
+            const r = git(['update-ref', rescueRef, mainBefore], 30_000)
+            actions.push({
+              action: 'converge-dropped-local-main',
+              from: mainBefore,
+              to: mainAfter,
+              rescued: r.status === 0 ? rescueRef : '',
+              note: '收敛把本地 main 的未推提交丢在 reflog 外;已用 rescue 分支保住,须人工挑回主线',
+            })
+          }
           if (conv.status !== 0) {
             const res = { ...payload, actions, status: 'converge-failed' }
             commit(res)
