@@ -4927,8 +4927,20 @@
       "title": "Image Generation",
       "tryThese": "Try these",
       "vertical": "Portrait 1024×1792",
-      "examples": ["A cute cat", "Sunset mountain landscape", "Futuristic city", "Abstract art"],
-      "styles": ["Realistic", "Anime", "Oil Painting", "Watercolor", "3D", "Pixel"]
+      "examples": [
+        "A cute cat",
+        "Sunset mountain landscape",
+        "Futuristic city",
+        "Abstract art"
+      ],
+      "styles": [
+        "Realistic",
+        "Anime",
+        "Oil Painting",
+        "Watercolor",
+        "3D",
+        "Pixel"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "Hold to speak",
@@ -5192,14 +5204,12 @@
         "sessionUsage": {
           "promptTokens": "Input Tokens",
           "completionTokens": "Output Tokens",
-          "completionWithReasoning": "Output Tokens (incl. reasoning)",
           "inputCost": "Input Cost",
           "outputCost": "Output Cost",
           "noPriceHint": "No price for this model",
           "pricingHint": "Pricing details"
         },
         "usageEstimated": "Estimated",
-        "usageCalibrated": "Calibrated",
         "messageUsage": {
           "total": "Total Cost",
           "ariaLabel": "Message usage metrics"
@@ -5684,5 +5694,18 @@
     "creditsHeatmapLegendHigh": "High",
     "creditsHeatmapDay": "{date}: {count} uses",
     "creditsHeatmapSessionsEmpty": "No session details"
+  },
+  "userFans": {
+    "title": "My Followers",
+    "anonymous": "Anonymous",
+    "empty": "No followers yet",
+    "follow": "Follow back",
+    "followed": "Following",
+    "followedAt": "Followed on",
+    "followSuccess": "Followed back",
+    "actionFailed": "Action failed, please try again later",
+    "loadFailed": "Failed to load followers",
+    "total": "{total} followers",
+    "loadMore": "Load more ({loaded}/{total})"
   }
 }

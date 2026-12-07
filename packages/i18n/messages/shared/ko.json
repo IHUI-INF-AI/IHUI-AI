@@ -4813,8 +4813,20 @@
       "title": "이미지 생성",
       "tryThese": "이것들 시도",
       "vertical": "세로 1024×1792",
-      "examples": ["귀여운 고양이", "일몰 산 풍경", "미래 도시", "추상 예술"],
-      "styles": ["실사", "애니메이션", "유화", "수채화", "3D", "픽셀"]
+      "examples": [
+        "귀여운 고양이",
+        "일몰 산 풍경",
+        "미래 도시",
+        "추상 예술"
+      ],
+      "styles": [
+        "실사",
+        "애니메이션",
+        "유화",
+        "수채화",
+        "3D",
+        "픽셀"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "누르고 말하기",
@@ -5078,14 +5090,12 @@
         "sessionUsage": {
           "promptTokens": "입력 토큰",
           "completionTokens": "출력 토큰",
-          "completionWithReasoning": "출력 토큰(추론 포함)",
           "inputCost": "입력 비용",
           "outputCost": "출력 비용",
           "noPriceHint": "모델 가격 정보 없음",
           "pricingHint": "요금 상세 정보"
         },
         "usageEstimated": "추정 값",
-        "usageCalibrated": "보정됨",
         "messageUsage": {
           "total": "총 비용",
           "ariaLabel": "메시지 사용량 지표"
@@ -5684,5 +5694,18 @@
     "creditsHeatmapLegendHigh": "높음",
     "creditsHeatmapDay": "{date}: {count}회",
     "creditsHeatmapSessionsEmpty": "세션 상세 없음"
+  },
+  "userFans": {
+    "title": "내 팬",
+    "anonymous": "익명 사용자",
+    "empty": "아직 팬이 없습니다",
+    "follow": "맞팔로우",
+    "followed": "팔로잉",
+    "followedAt": "팔로우 날짜",
+    "followSuccess": "맞팔로우했습니다",
+    "actionFailed": "작업에 실패했습니다. 잠시 후 다시 시도해 주세요",
+    "loadFailed": "팬 목록을 불러오지 못했습니다",
+    "total": "팬 {total}명",
+    "loadMore": "더 불러오기({loaded}/{total})"
   }
 }

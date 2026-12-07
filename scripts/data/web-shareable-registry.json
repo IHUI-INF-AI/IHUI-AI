@@ -5,9 +5,9 @@
   "counts": {
     "redirect": 27,
     "desktop-only": 485,
-    "adopted": 72,
+    "adopted": 73,
     "detail": 66,
-    "needs-review": 206,
+    "needs-review": 205,
     "not-a-screen": 46,
     "marketing": 54,
     "missing": 14,
@@ -4717,8 +4717,8 @@
     },
     {
       "route": "user/fans",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "adopted",
+      "reason": "屏 UserFansScreen(packages/app/src/features/user-fans)；承载器已换共享屏，数据面 /api/follows/followers + /api/follows/{id}；词条 userFans.* 已并入 shared 五语言"
     },
     {
       "route": "user/follow",
