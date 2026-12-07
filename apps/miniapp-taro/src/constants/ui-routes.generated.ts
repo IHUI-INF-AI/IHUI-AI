@@ -8,8 +8,8 @@
 
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/miniapp-taro/scripts/generate-ui-routes.mjs
-// sourceCommit: ce6ab8ce898abf77f99e3e00532843497d326a92
-// inputsSha256: 3963c3a729c9526678aa7a3035b2a60caf8f8af36332afc8fbbdbe02e4a63054
+// sourceCommit: 81d96f4f8bd9596ac50f5347cfa9b776d5f3e435
+// inputsSha256: e9df9cf88f6b2ccd4f0ac0c3c01bb732e02d2d92d1e2a8877f6d89afe20c18b6
 // input: apps/miniapp-taro/src/api/distribution-normalize.ts 0ade93b40fc74fa0a6ee1aab60799a80d9317e4eca41f1cb6ccb878f95aadf6d
 // input: apps/miniapp-taro/src/api/index.ts b8aa34530205a2f855ee895c39d4c1e9b7673c14ed3c4d1ffae908443dcb1432
 // input: apps/miniapp-taro/src/api/master-stream.ts f6120ab658c828c8e31196a4834d59f82d84928f1b9558137f01521d43f9bbb0
@@ -152,7 +152,7 @@
 // input: apps/miniapp-taro/src/lib/device-fingerprint.ts 1999b1834b4af60a8e091dc68d859516bc26d983ba3c7cac078e618aed3740dd
 // input: apps/miniapp-taro/src/lib/image-preview-pack.ts 5e7c9b22fea8d486cfbba70785160dab252527ae48649f22c35c36cba07a506d
 // input: apps/miniapp-taro/src/lib/login-popup-visibility.ts ac1de471458990979ec6afcc086728b033e228055f0600b002bb7150959416ea
-// input: apps/miniapp-taro/src/lib/model-config.ts 29039687ce9edaaa4bd59cca59097847d6307804328418730c66f6df304c3358
+// input: apps/miniapp-taro/src/lib/model-config.ts aba9dd233e88cafb4bc6df3bc73f504331c7e1a0b6d9fc08dee48cfe25c68d3b
 // input: apps/miniapp-taro/src/lib/network-status.ts 790be8ea282056778671d24cbab63fe0cd3c018a8116a0eb8287512c6566548b
 // input: apps/miniapp-taro/src/lib/notice-log-storage.ts 88a4c02b82e6aaa4fecf44b6a9d77b18dc254e7ba47ebe908a06b9217c3035bc
 // input: apps/miniapp-taro/src/lib/notification-ringtone.ts d22039b3464eed92f9d2b76592cc5ba254bd917fc8972c73ff5dc12f2bdfe7b6
@@ -834,7 +834,7 @@
 // input: apps/miniapp-taro/src/utils/wechat-login.ts 08992a45fbbfb70b37f5a3518c5a82d2c55b9337f6ece0e0192b3c8d9c29470e
 // scanned: 690 source files(navigateTo url 参数探测,requiresParams 的依据)
 // skipped: pagesWithoutOwnConfig=218(标题回落 app window / tabBar 文案)
-// generatedAt: 2026-12-07T04:45:40.049Z
+// generatedAt: 2026-12-07T04:56:50.590Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航页面条目:path 为 Taro 导航全路径(含前导斜杠,分包已拼 root) */
