@@ -1876,6 +1876,10 @@ export default function RemotePage() {
             type="button"
             aria-label={panelOpen ? '收起遥控面板' : '打开遥控面板'}
             onPointerDown={(e) => {
+              // 悬浮球与画面是两个兄弟层：这里必须断掉冒泡，
+              // 否则 Android WebView 会把同一次触摸再递给画面手势层，
+              // 表现为「点球开面板的同时被控端鼠标也跳一下」（2026-12-07 模拟器实测）。
+              e.stopPropagation()
               const d = fabDrag.current
               d.dragging = true
               d.moved = 0
@@ -1886,6 +1890,7 @@ export default function RemotePage() {
               ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
             }}
             onPointerMove={(e) => {
+              e.stopPropagation()
               const d = fabDrag.current
               if (!d.dragging) return
               const dx = e.clientX - d.sx
@@ -1893,10 +1898,12 @@ export default function RemotePage() {
               d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy))
               setFabPos({ x: d.ox + dx, y: d.oy + dy })
             }}
-            onPointerUp={() => {
+            onPointerUp={(e) => {
+              e.stopPropagation()
               fabDrag.current.dragging = false
             }}
-            onClick={() => {
+            onClick={(e) => {
+              e.stopPropagation()
               if (fabDrag.current.moved > 8) return
               setPanelOpen((v) => !v)
             }}
