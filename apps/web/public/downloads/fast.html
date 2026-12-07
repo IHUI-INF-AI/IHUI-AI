@@ -51,6 +51,7 @@
   .msg.err { color: #ff9b9b; }
   .msg.ok { color: #6fe3bb; }
   a.fallback { display: block; margin-top: 16px; text-align: center; color: #6fb6ff; font-size: 14px; text-decoration: none; }
+  a.fallback[hidden] { display: none; }
   a.fallback:hover { text-decoration: underline; }
   .tip { margin-top: 22px; padding-top: 18px; border-top: 1px solid rgba(120, 160, 200, 0.14); font-size: 12px; color: #6d8aa6; line-height: 1.8; }
 </style>
@@ -59,7 +60,7 @@
   <main class="card">
     <div class="brand"><i class="dot"></i><span>IHUI AI · 智汇AI</span></div>
     <h1>安卓安装包 · 极速下载</h1>
-    <p class="sub">多通道并行传输，理论速度是你当前网络的上限。下载过程中请不要关闭本页面。</p>
+    <p class="sub">多通道并行传输，速度取决于你当前的网络带宽。下载过程中请不要关闭本页面。</p>
     <div class="meta">
       <span class="chip">版本 1.29.2</span>
       <span class="chip gray">102.2 MB</span>
@@ -71,18 +72,18 @@
       <div class="stats">
         <span><b id="pctText">0%</b></span>
         <span><b id="speedText">—</b></span>
-        <span id="etaText">—</span>
+        <span id="etaText">剩余 —</span>
       </div>
     </div>
     <p class="msg" id="msg"></p>
     <a class="fallback" id="fallbackLink" href="https://apk.aizhs.top/ihui-ai-latest.apk" download hidden>普通下载（单通道）</a>
-    <div class="tip">手机端建议直接打开 App 内的更新入口，App 内使用国内加速通道，速度更快。</div>
+    <div class="tip">手机端建议直接使用 App 内的更新入口，App 内走国内加速通道，速度更快。</div>
   </main>
 <script>
 (function () {
-  var FILES = [
-    { url: 'https://apk.aizhs.top/ihui-ai-latest.apk', total: 107157650, name: 'ihui-ai-1.29.2.apk', label: '全球加速通道' }
-  ]
+  var SOURCE_URL = 'https://apk.aizhs.top/ihui-ai-latest.apk'
+  var FILE_NAME = 'ihui-ai-1.29.2.apk'
+  var TOTAL = 107157650
   var CONCURRENCY = 16
   var CHUNK = 4 * 1024 * 1024
   var btn = document.getElementById('startBtn')
@@ -94,7 +95,6 @@
   var msg = document.getElementById('msg')
   var fallbackLink = document.getElementById('fallbackLink')
   var connChip = document.getElementById('connChip')
-
   var running = false
 
   function fmtBytes(n) {
@@ -104,10 +104,12 @@
     if (n < 1073741824) return (n / 1048576).toFixed(1) + ' MB'
     return (n / 1073741824).toFixed(2) + ' GB'
   }
+
   function fmtSpeed(bps) {
     if (!bps || bps <= 0) return '—'
     return (bps / 1048576).toFixed(2) + ' MB/s'
   }
+
   function fmtEta(sec) {
     if (!isFinite(sec) || sec <= 0) return '剩余 —'
     if (sec < 60) return '剩余 ' + Math.ceil(sec) + ' 秒'
@@ -119,7 +121,7 @@
     msg.className = 'msg' + (kind ? ' ' + kind : '')
   }
 
-  // 串行写盘，避免并发写同一流互相打断；下载本身仍是并行的
+  // 写盘串行化：并发写同一个流会互相打断，下载本身仍然并行
   function makeWriter(writable) {
     var chain = Promise.resolve()
     return function writeAt(position, data) {
@@ -143,35 +145,30 @@
     }
   }
 
-  async function downloadWithStream(file, writable) {
+  async function downloadWithStream(writable) {
     var writeAt = makeWriter(writable)
-    var total = file.total
     var done = 0
     var startedAt = performance.now()
     var lastAt = startedAt
     var lastDone = 0
-
     var ranges = []
-    for (var offset = 0; offset < total; offset += CHUNK) {
-      ranges.push({ start: offset, end: Math.min(total - 1, offset + CHUNK - 1) })
+    for (var offset = 0; offset < TOTAL; offset += CHUNK) {
+      ranges.push({ start: offset, end: Math.min(TOTAL - 1, offset + CHUNK - 1) })
     }
-
     var cursor = 0
     function nextRange() {
       if (cursor >= ranges.length) return null
       return ranges[cursor++]
     }
-
     var workers = []
     var workerCount = Math.min(CONCURRENCY, ranges.length)
     connChip.textContent = workerCount + ' 通道并行'
-
     for (var i = 0; i < workerCount; i++) {
       workers.push((async function () {
         for (;;) {
           var range = nextRange()
           if (!range) return
-          var res = await fetch(file.url, {
+          var res = await fetch(SOURCE_URL, {
             headers: { Range: 'bytes=' + range.start + '-' + range.end },
             cache: 'no-store'
           })
@@ -188,11 +185,11 @@
             if (now - lastAt >= 200) {
               var inst = ((done - lastDone) * 1000) / (now - lastAt)
               var overall = done / ((now - startedAt) / 1000)
-              var pct = Math.min(100, (done / total) * 100)
+              var pct = Math.min(100, (done / TOTAL) * 100)
               fill.style.width = pct.toFixed(1) + '%'
-              pctText.textContent = pct.toFixed(1) + '%  ·  ' + fmtBytes(done) + ' / ' + fmtBytes(total)
+              pctText.textContent = pct.toFixed(1) + '%  ·  ' + fmtBytes(done) + ' / ' + fmtBytes(TOTAL)
               speedText.textContent = fmtSpeed(Math.max(inst, overall))
-              etaText.textContent = fmtEta((total - done) / Math.max(1, overall))
+              etaText.textContent = fmtEta((TOTAL - done) / Math.max(1, overall))
               lastAt = now
               lastDone = done
             }
@@ -200,15 +197,14 @@
         }
       })())
     }
-
     await Promise.all(workers)
     await writable.close()
     var sec = (performance.now() - startedAt) / 1000
     fill.style.width = '100%'
-    pctText.textContent = '100%  ·  ' + fmtBytes(total) + ' / ' + fmtBytes(total)
-    speedText.textContent = fmtSpeed(total / sec)
+    pctText.textContent = '100%  ·  ' + fmtBytes(TOTAL) + ' / ' + fmtBytes(TOTAL)
+    speedText.textContent = fmtSpeed(TOTAL / sec)
     etaText.textContent = '完成'
-    setMsg('下载完成：' + sec.toFixed(1) + ' 秒，平均 ' + fmtSpeed(total / sec) + '。请到下载目录安装。', 'ok')
+    setMsg('下载完成：' + sec.toFixed(1) + ' 秒，平均 ' + fmtSpeed(TOTAL / sec) + '。请到下载目录安装。', 'ok')
   }
 
   async function start() {
@@ -218,10 +214,7 @@
     btn.textContent = '准备中…'
     progress.hidden = false
     setMsg('')
-
-    var file = FILES[0]
-    var handle = await pickTarget(file.name)
-
+    var handle = await pickTarget(FILE_NAME)
     if (handle === 'aborted') {
       running = false
       btn.disabled = false
@@ -229,20 +222,17 @@
       setMsg('已取消。', '')
       return
     }
-
     if (!handle) {
-      // 浏览器不支持流式写盘：退回普通下载
       progress.hidden = true
       btn.hidden = true
       fallbackLink.hidden = false
       setMsg('当前浏览器不支持多通道下载，已切换为普通下载。建议使用 Chrome 或 Edge 打开本页。', '')
       return
     }
-
     btn.textContent = '下载中…'
     try {
       var writable = await handle.createWritable()
-      await downloadWithStream(file, writable)
+      await downloadWithStream(writable)
       btn.textContent = '已下载完成'
     } catch (e) {
       running = false
