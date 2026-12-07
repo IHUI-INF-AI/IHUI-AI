@@ -238,10 +238,13 @@ function toChatCompletionTools(tools: readonly Record<string, unknown>[]): {
     if (type !== 'function') {
       // Codex 0.174 会在 tools 里携带 {type:"namespace"} 等客户端内置工具;
       // Chat Completions 没有等价物,跳过以保住对话链路(2026-12-05 改判)。
-      if (type === 'namespace' || type === 'custom') continue
-      // web_search/file_search 等平台内置工具同样无法转换,但静默丢弃会让客户端
-      // 以为工具可用;保持显式 400,让调用方尽早改走 Chat Completions。
-      return { tools: out, error: `Unsupported built-in tool type: ${type || 'unknown'}` }
+      // 2026-12-07 改判(机主实报"点开就报错"):一律跳过,不再 400。
+      // 实测 Codex CLI `exec` 每一轮都默认携带 {type:"web_search"},只要这里 400,
+      // 整轮对话就失败 —— 目录里 32 个模型全部不可用,而模型本身完全正常。
+      // 降级语义:自定义 function 工具照常翻译;平台内置工具(web_search/file_search/
+      // computer_use 等)在 Chat Completions 面本就无等价物,丢弃后模型仍可对话,
+      // 只是没有联网/文件检索能力。可用性优先于"让调用方尽早发现工具缺失"。
+      continue
     }
     const nested =
       t.function && typeof t.function === 'object'

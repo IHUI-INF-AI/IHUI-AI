@@ -756,8 +756,13 @@ export async function selectChannelCandidates(
   ]
   if (configIds.length === 0) return []
   // configId → 该配置登记的上游 model 名(转发时替换,见 SelectedChannelKey.upstreamModel)
+  // 同一 config 如果登记了多条(modelId 大小写/vendor 前缀不同),优先取平台验证过 PASS 的那条,
+  // 否则可能拿着一条 403 的写法去转发。
   const modelIdByConfig = new Map<number, string>()
-  for (const r of modelRows) {
+  const rowsPassFirst = [...modelRows].sort(
+    (a, b) => Number(b.lastTestStatus === 'PASS') - Number(a.lastTestStatus === 'PASS'),
+  )
+  for (const r of rowsPassFirst) {
     if (!modelIdByConfig.has(r.configId)) modelIdByConfig.set(r.configId, r.modelId)
   }
 
@@ -871,7 +876,7 @@ export async function selectChannelCandidates(
    */
   const resolveCandidateTarget = (
     keyData: KeyPoolRow,
-  ): { baseUrl: string; configId: number; providerCode: string } | null => {
+  ): { baseUrl: string; configId: number; providerCode: string; upstreamModel: string } | null => {
     const cfg = configByProvider.get(keyData.providerCode)
     if (!cfg) return null
     const meta = readKeyMetadata(keyData.extraMetadata)
@@ -908,6 +913,10 @@ export async function selectChannelCandidates(
         baseUrl: target.baseUrl,
         providerCode: target.providerCode,
         configId: target.configId,
+        // 2026-12-07:target 里算好的 upstreamModel 之前在这里被丢掉,导致
+        // "按渠道换上游名"整条链路空转 —— 实测 ZHIPU/glm-5.3 原名 200、
+        // 裸名 glm-5.3 402,就是因为转发时 body.model 仍是裸名。
+        upstreamModel: target.upstreamModel,
         groupId,
         groupName,
       },

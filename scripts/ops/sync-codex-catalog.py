@@ -168,6 +168,24 @@ def slug_candidates(name: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def bare_or(hit: str, name: str, key: str) -> str:
+    '''目录 slug 统一裸名(用户口径:名字去重后统一裸名)。
+
+    裸名必须在当前网关下实测两次 200 才敢用 —— 网关的裸名路由靠
+    relay-channel-router 的两级匹配(lower 整名 + lower 剥 vendor 前缀),
+    老版本按精确 eq 查,裸名必然 403/404。不通就退回实测能通的形态:
+    宁可目录里名字带前缀,也不能进目录后用户点开就报错。
+    '''
+    base = name.split('/')[-1]
+    if base == hit:
+        return hit
+    if classify(probe(base, key)) != 'ok':
+        return hit
+    if classify(probe(base, key)) != 'ok':
+        return hit
+    return base
+
+
 def verify_one(name: str, key: str) -> dict:
     """一个名字要连续两次 200 才算数。
 
@@ -185,7 +203,7 @@ def verify_one(name: str, key: str) -> dict:
             continue
         confirm, cbody = probe(cand, key, retries=0)
         if classify(confirm) == "ok":
-            return {"model": name, "ok": True, "slug": cand, "last_status": 200, "kind": "ok"}
+            return {"model": name, "ok": True, "slug": bare_or(cand, name, key), "last_status": 200, "kind": "ok"}
         last = {"model": name, "ok": False, "slug": None, "last_status": confirm, "kind": classify(confirm), "error": cbody[:180]}
     return last
 
@@ -201,17 +219,41 @@ def load_cache() -> dict:
     return {}
 
 
-def build_entry(slug: str, db_row: dict, spec: dict, priority: int) -> dict:
+UPSTREAM_META_PATH = ROOT / ".tmp" / "upstream-meta.json"
+
+
+def load_upstream_meta() -> dict:
+    """上游公开元数据(openrouter /models):逐模型给 context_length / 输入模态 / 是否支持 tools。
+
+    2026-12-07 立:库里的 context_length 有 789 条是抓取时没拿到真值的默认 32000,
+    supports_tool_call 也大量未被探测。凭库里字段填目录 = "没按真实能力区分"。
+    这份元数据是一手出处,优先级排在族规则之后、DB 之前。
+    """
+    try:
+        return (json.loads(UPSTREAM_META_PATH.read_text(encoding="utf-8")).get("data") or {})
+    except Exception:
+        return {}
+
+
+UPSTREAM_META = load_upstream_meta()
+
+
+def meta_for(name: str) -> dict:
+    return UPSTREAM_META.get(name.lower().split("/")[-1]) or {}
+
+
+def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_name: str = "") -> dict:
     """按平台判据组装一条目录项。能力字段不再硬编码。"""
     caps = set(spec.get("capabilities") or [])
     thinking = spec.get("thinking") or {}
-    # 上下文窗口优先取平台判据表(它登记的是"有公开一手出处"的值,如 GLM-5.3 的 1M),
-    # DB 的 context_length 只在判据表没有时兜底 —— 库里有 789 条是抓取时没拿到真值的默认 32000。
-    ctx = spec.get("contextWindow") or db_row.get("ctx") or 0
+    um = meta_for(upstream_name or slug)
+    # 上下文窗口优先级:族规则(有字段级出处) > 上游公开元数据 > DB 抓取值。
+    # DB 那一档最不可信,只在上面两者都没有时才用。
+    ctx = spec.get("contextWindow") or um.get("ctx") or db_row.get("ctx") or 0
     if not ctx or ctx <= 0:
         ctx = 128000
-    vision = "vision" in caps
-    tools = "tools" in caps
+    vision = "vision" in caps or bool(um.get("vision")) or bool(db_row.get("vision"))
+    tools = "tools" in caps or bool(um.get("tools")) or bool(db_row.get("tool"))
     levels = thinking.get("levels") or []
     supported_levels = (
         [{"effort": lv, "description": LEVEL_DESC.get(lv, lv)} for lv in levels]
@@ -250,6 +292,10 @@ def main() -> None:
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
     ap.add_argument("--no-verify", action="store_true", help="跳过实调(紧急用,不建议)")
     ap.add_argument("--verify-ttl-hours", type=float, default=VERIFY_TTL_HOURS)
+    # 限定候选来源:补测/复核已有一份实测名单时,只对这份名单重建目录,
+    # 不去把 740 条全量重测一遍(全量要 30 分钟,还会把免费渠道再打限流)。
+    ap.add_argument("--candidates-from", type=Path, default=None,
+                    help="JSON: [{'model':...}] 或 ['名'] —— 限定候选池")
     args = ap.parse_args()
     catalog: Path = args.catalog
 
@@ -275,7 +321,19 @@ def main() -> None:
         db_rows[parts[0]] = {"ctx": int(parts[1] or 0), "maxout": int(parts[2] or 0),
                              "vision": parts[3] == "t", "tool": parts[4] == "t"}
 
-    names = [n for n in db_rows if is_chat_candidate(n)]
+    if args.candidates_from:
+        raw = json.loads(args.candidates_from.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            raw = raw.get("keep_list") or raw.get("ok") or raw.get("models") or []
+        wanted_in = []
+        for d in raw:
+            nm = d.get("model") if isinstance(d, dict) else d
+            if nm:
+                wanted_in.append(nm)
+        # 只保留库里真存在、且上架(is_relay_public)的 —— 目录不能出现库外名字。
+        names = [n for n in dict.fromkeys(wanted_in) if n in db_rows]
+    else:
+        names = [n for n in db_rows if is_chat_candidate(n)]
     if not names:
         print(json.dumps({"ok": False, "reason": "no candidates"}, ensure_ascii=False))
         return
@@ -347,12 +405,15 @@ def main() -> None:
     seen_slug: dict[str, int] = {}
     for n in ok_names:
         slug = n if args.no_verify else results[n]["slug"]
-        spec = specs.get(n) or {}
-        entry = build_entry(slug, db_rows[n], spec, 0)
-        # 同一 slug 只留描述更短的一条(裸名优先)
-        if slug in seen_slug:
+        # 同名不同大小写(MiniMax-M3 / minimax-m3)在 Codex 里是两个条目。
+        # 用户口径是"名字去重",所以去重键必须 lower 化;先到的胜出,
+        # 而 verify 已保证每条都实测两次 200。
+        key_slug = slug.lower()
+        if key_slug in seen_slug:
             continue
-        seen_slug[slug] = 1
+        spec = specs.get(n) or {}
+        entry = build_entry(slug, db_rows[n], spec, 0, upstream_name=n)
+        seen_slug[key_slug] = 1
         rows.append(entry)
 
     rows.sort(key=lambda r: (r["slug"] != "Doubao-Seed-Code", r["slug"]))
