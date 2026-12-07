@@ -174,10 +174,14 @@ page {
   --spacing-4xl: 80rpx;
   --spacing-5xl: 96rpx;
   --spacing-6xl: 128rpx;
+  /* ihui:runtime-radius-copy:start —— 这一份是**运行时**副本,不是手写漂移源:浏览器/WXSS 不认
+     @theme,H5 的 rpx 只在普通规则里被 pxtransform 换算,删掉它 .btn/.cs-float-btn 的圆角在真机为 0。
+     值由门 77 按 `rpx = px × 2`(750 设计宽)现算对账,与 @theme 派生区同一条强度;改档请改 radius.js 再同步。 */
   --radius-md: 12rpx;
   --radius-lg: 16rpx;
   --radius-xl: 24rpx;
   --radius-2xl: 32rpx;
+  /* ihui:runtime-radius-copy:end */
   --radius-full: 9999rpx;
 }
 
