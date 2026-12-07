@@ -37,10 +37,32 @@ jobs:
       DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
       SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
       EXPECTED_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+      CF_SSH_HOSTNAME: ${{ secrets.CF_SSH_HOSTNAME }}
+      CF_ACCESS_SSH_TOKEN_ID: ${{ secrets.CF_ACCESS_SSH_TOKEN_ID }}
+      CF_ACCESS_SSH_TOKEN_SECRET: ${{ secrets.CF_ACCESS_SSH_TOKEN_SECRET }}
       MODE: ${{ inputs.mode || 'keepalive' }}
 
     steps:
-      - name: 配置 SSH（固定指纹优先，缺省时只允许已知生产主机名 TOFU）
+      - name: 准备 Cloudflare Access SSH 隧道
+        if: env.CF_SSH_HOSTNAME != ''
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p ~/.ssh
+          CFD="${RUNNER_TEMP}/cloudflared"
+          curl -fsSL --retry 3 --retry-delay 2 \
+            https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64 \
+            -o "${CFD}"
+          chmod +x "${CFD}"
+          {
+            echo '#!/bin/bash'
+            printf 'exec %q access ssh --hostname %q --service-token-id %q --service-token-secret %q\n' \
+              "${CFD}" "${CF_SSH_HOSTNAME}" "${CF_ACCESS_SSH_TOKEN_ID}" "${CF_ACCESS_SSH_TOKEN_SECRET}"
+          } > ~/.ssh/cf-proxy.sh
+          chmod +x ~/.ssh/cf-proxy.sh
+          echo "Cloudflare SSH 隧道已就绪: ${CF_SSH_HOSTNAME}"
+
+      - name: 配置 SSH（Cloudflare 隧道优先，固定指纹）
         shell: bash
         run: |
           set -euo pipefail
@@ -58,7 +80,13 @@ jobs:
           printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
 
-          ssh-keyscan -T 20 -p "${PORT}" "${HOST}" > /tmp/ihui-hostkeys.pub 2>/tmp/ihui-hostkeys.err || true
+          KEYSCAN_PROXY_OPTS=()
+          if [ -n "${CF_SSH_HOSTNAME:-}" ]; then
+            echo "使用 Cloudflare Access 隧道: ${CF_SSH_HOSTNAME}"
+            KEYSCAN_PROXY_OPTS=(-O "ProxyCommand=${HOME}/.ssh/cf-proxy.sh %h")
+          fi
+
+          ssh-keyscan -T 20 -p "${PORT}" "${KEYSCAN_PROXY_OPTS[@]}" "${HOST}" > /tmp/ihui-hostkeys.pub 2>/tmp/ihui-hostkeys.err || true
           if [ ! -s /tmp/ihui-hostkeys.pub ]; then
             echo "::error::ssh-keyscan 未取得主机公钥；生产 SSH 入口不可达"
             sed -n '1,20p' /tmp/ihui-hostkeys.err || true
@@ -67,8 +95,8 @@ jobs:
           FINGERPRINTS="$(ssh-keygen -lf /tmp/ihui-hostkeys.pub | awk '{print $2}' | sort -u | tr '\n' ' ')"
           echo "实测主机指纹: ${FINGERPRINTS}"
 
-          # 没有 secret 时只对已知生产主机名钉死指纹；其他主机名要求显式配置，避免 TOFU 被中间人利用。
-          if [ -z "${EXPECTED_FINGERPRINT:-}" ] && [ "${HOST}" = "ssh.aizhs.top" ]; then
+          # 没有 secret 时只对已知生产入口钉死指纹；其他主机名要求显式配置，避免 TOFU 被中间人利用。
+          if [ -z "${EXPECTED_FINGERPRINT:-}" ] && { [ "${HOST}" = "ssh.aizhs.top" ] || [ -n "${CF_SSH_HOSTNAME:-}" ]; }; then
             EXPECTED_FINGERPRINT="SHA256:0f977g7/MdRbflXH27hBTY48hwfVd+4vZxt7lhGU22c"
           fi
           if [ -n "${EXPECTED_FINGERPRINT:-}" ]; then
@@ -77,10 +105,10 @@ jobs:
               exit 1
             fi
           else
-            echo "::warning::未配置 DEPLOY_HOST_FINGERPRINT，且主机名不是 ssh.aizhs.top；本轮按 TOFU 记录主机键"
+            echo "::warning::未配置 DEPLOY_HOST_FINGERPRINT，且主机名不是已知生产入口；本轮按 TOFU 记录主机键"
           fi
 
-          ssh-keyscan -T 20 -H -p "${PORT}" "${HOST}" > ~/.ssh/known_hosts 2>/dev/null
+          ssh-keyscan -T 20 -H -p "${PORT}" "${KEYSCAN_PROXY_OPTS[@]}" "${HOST}" > ~/.ssh/known_hosts 2>/dev/null
           chmod 600 ~/.ssh/known_hosts
 
       - name: 生产环境诊断 / 执行托管巡检
@@ -91,6 +119,10 @@ jobs:
           HOST="${RAW_HOST%%:*}"
           PORT="22"
           if [[ "${RAW_HOST}" == *:* ]]; then PORT="${RAW_HOST##*:}"; fi
+          SSH_PROXY_OPTS=()
+          if [ -n "${CF_SSH_HOSTNAME:-}" ]; then
+            SSH_PROXY_OPTS=(-o "ProxyCommand=${HOME}/.ssh/cf-proxy.sh %h")
+          fi
 
           if [ "${MODE}" = "diagnose" ]; then
             PS_SCRIPT="$(cat <<'PS'
@@ -131,6 +163,7 @@ jobs:
           B64="$(printf '%s' "${PS_SCRIPT}" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
           set +e
           ssh -i ~/.ssh/deploy_key \
+            "${SSH_PROXY_OPTS[@]}" \
             -o BatchMode=yes \
             -o ConnectTimeout=25 \
             -o ServerAliveInterval=30 \
