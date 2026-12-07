@@ -579,8 +579,9 @@
     },
     {
       "route": "team-knowledge",
-      "verdict": "desktop-only",
-      "reason": "Web 团队知识库桌面布局"
+      "verdict": "adopted",
+      "reason": "Web 承载器只留取数与回调，空间列表与整页壳交给共享屏 TeamKnowledgeScreen；web 独有的成员授权面板、条目编辑与修订历史经屏的 renderMembers / renderItems 整段注入（两槽源码注释原本就写明是 web 独有）",
+      "screen": "TeamKnowledgeScreen"
     },
     {
       "route": "teams",
