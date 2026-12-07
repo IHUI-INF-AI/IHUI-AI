@@ -141,7 +141,6 @@ export function ChatListHeader({
               </View>
             ))}
           </View>
-          <Text className="welcome-tip">{t('ai.thinkingTip')}</Text>
         </View>
       ) : null}
     </>

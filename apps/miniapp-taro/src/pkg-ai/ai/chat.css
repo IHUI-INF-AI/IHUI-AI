@@ -63,13 +63,6 @@
   font-size: var(--text-body-sm);
   color: var(--color-muted-foreground);
 }
-.welcome-tip {
-  display: block;
-  margin-top: var(--spacing-lg);
-  font-size: var(--text-caption);
-  color: var(--color-muted-foreground);
-  line-height: 1.5;
-}
 .suggest-list {
   margin-top: var(--spacing-2xl);
 }
@@ -604,8 +597,26 @@
   left: 0 !important;
   width: calc(100% - 44rpx) !important;
 }
-.textarea-int {
-  height: var(--spacing-xl) !important;
+/* ai-home 输入条:让宿主高度跟随 textarea 的 autoHeight,否则多行内容会被
+   `.input-area-back` 的 overflow:hidden 裁掉。高度上限由 Textarea 的 maxHeight 管。 */
+.input-box-content .textarea-int {
+  height: auto !important;
+  min-height: var(--spacing-2xl);
+}
+
+/* H5 形态:Taro 把原生 textarea 放进 taro-textarea-core,原生控件不继承宿主的
+   字号/行高/颜色,会落成浏览器默认 13.33px。这里只补 H5 DOM 形态;weapp 原生
+   textarea 不经过这条选择器。 */
+.input-box-content .taro-textarea {
+  font: inherit;
+  color: inherit;
+  line-height: inherit;
+  background: transparent;
+  border: 0;
+  padding: 0;
+  margin: 0;
+  outline: none;
+  resize: none;
 }
 
 /* ============ 加号旋转激活态(对齐原项目 .rotate-icon + .search-box2-img transition) ============ */
