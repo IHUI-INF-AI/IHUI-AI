@@ -52,7 +52,18 @@ SSE 断线时前端主动关闭并回调收口，随即回落原来的自适应�
 
 SSE 每帧带 `dispatchId`、`status`、`updatedAt`、`stepCount` 与完整 `messages`；`done` 帧带终态 `status`，`gone` 帧带 `dispatchId`；前端断线回落轮询后继续用同一 id 拉取，跨页交接不缺对象标识。
 
+## 本批增量（同日第二批：体验与一致性）
+
+- 派单状态跨端单源：`packages/shared/src/subagents/dispatch-status.ts` 新增十态文案、语义 tone、终态与活跃判据；web `MasterDispatchInspector`、`SubagentDetailClient` 与 RN `SubagentsScreen` 三处本地状态表全部收口，五个扩展态不再裸显英文；五语言补齐 queued/interrupted/preempted/quotaExceeded 四个词条。证据：shared 单测 5 例；`pnpm turbo typecheck --filter=@ihui/web` 7/7 绿。
+- 移动端派单详情：新增 `SubagentDispatchDetailScreen`（状态徽章/目标/实况消息/取消二次确认，非终态 3s 轮询、终态自动停），`RootNavigator` 注册 `SubagentDispatchDetail`，列表卡片可点入；`@ihui/api-client` 补 `getSubagentDispatchMessages`；状态展示抽到 `screens/subagents-status.ts` 两屏共用。证据：RN `tsc --noEmit` 绿、改动文件 eslint 绿。
+- web 派单详情三段 Tab + 步骤时间轴：`MasterDispatchInspector` 详情从长滚动拆为「概览（DAG+配额）/ 步骤时间轴 / 消息」；新增 `MasterDispatchTimeline`，`buildTimelineEvents` 纯函数把「派单创建 + 每条真实消息」按时间排序，时间戳非法的事件跳过、不编造状态变更时刻。证据：时间轴单测 6 例、inspector 4 例全过。
+- 智能体体检：`master-agent-health.ts` 判据（近 7 天样本 ≥3 且成功率 <50% 判「需关注」；最近派单 ≥14 天判「沉睡」；从未派单不评价），卡片角标 + 描边高亮 + 列表顶部摘要条，两处消费同一判据。证据：单测 7 例。
+- Ctrl+U 可发现性：侧栏 AI 总管入口展开态常驻 `Ctrl+U` kbd 角标，折叠态 tooltip 一并带出。
+- 顺手修 HEAD 存量类型错：`admin/settings/user` 三处 layout 的 `split('/')[0]` 补 `?? ''`，repo-wiki 页面测试删未使用 `fireEvent` 导入——非本批引入，但挡住全量 typecheck 验证。
+- 文案修正：`subagent_roles.py` 的 docstring 与工具描述从「角色只存在进程里、重启即失」改为「落 Postgres，重启与多实例保留；写操作走管理员面」。
+
 ## 后续工作
 
-无。本能力交付无欠账：SSE 与派单服务同层（`subagentDispatchService` 的进程内 `runtimes`），单实例语义是系统既有设计而非本能力引入的缺口；多实例化属于派单系统整体升级，届时 SSE 随系统一起改为 Redis 广播，不构成当前待办。
+- 小程序端派单列表尚未接体检角标与派单详情（RN 已完成；小程序与 RN 共用 `packages/app` 共享屏，需另一批接入）。
+- 步骤时间轴若要展示「步骤耗时」，需后端在消息契约里补 `stepName/durationMs`；现有契约只有 `timestamp` 与 `fromAgent/toAgent`，客户端不推算、不造数。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

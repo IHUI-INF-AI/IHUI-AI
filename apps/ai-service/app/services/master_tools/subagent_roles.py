@@ -7,8 +7,9 @@
 子智能体「自定义角色」的对话面入口：list / create / update / delete。
 与界面 `/api/subagents/roles/custom` 走同一份服务端存储与归属判定，不另造语义。
 
-边界如实：这些角色只存在**当前 API 进程**（Map），多实例不共享、重启即失。
-工具描述与答复都必须把这句话带给用户，不得说成持久化角色库。
+边界如实：角色已落 Postgres（`subagent_custom_roles`），重启与多实例都保留；
+写操作（create/update/delete）走管理员面（requireAdminRouteGuard + TOTP），普通账号只读本人可见角色。
+工具描述与答复都必须如实说明，不要说成"重启即失"。
 
 全部走 API 内部 `/ops`（scope = subagent-roles），不直连数据库，永不抛裸异常。
 """
@@ -56,8 +57,8 @@ DESCRIPTION = (
     "update 改动已有角色（要带 id，字段按需给全）；"
     "delete 删除（两段式：第一次不带 confirm 只回预检摘要，"
     "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次）。"
-    "重要边界：这些角色只存在当前服务进程里，重启即失、多实例不共享；"
-    "要长期保留请改用注册表定义（agent_registry.create）或工作台智能体（workspace_agents.create）。"
+    "角色已落 Postgres 持久保存（重启与多实例都在）；"
+    "写操作（create/update/delete）走管理员面，普通账号只能 list 自己可见的角色。"
 )
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())

@@ -72,7 +72,7 @@ export function SidebarQuickActions({
           工作台不再单独占侧栏入口,日常队列和八卡都收进总管工作展示区。 */}
       <div className={cn('mb-1', collapsed && 'flex justify-center')}>
         {collapsed ? (
-          <Tooltip content="AI总管" side="right">
+          <Tooltip content="AI总管 · Ctrl+U" side="right">
             <button
               type="button"
               onClick={() => {
@@ -118,8 +118,13 @@ export function SidebarQuickActions({
           >
             <Bot className="h-5 w-5 shrink-0" />
             <span className="min-w-0 whitespace-nowrap text-left">AI总管</span>
+            {/* 快捷键可发现性(2026-12-07):Ctrl+U 原先只活在注册表里,用户不知道;
+                角标常驻展示,不弹窗不打扰。 */}
+            <kbd className="ml-auto shrink-0 rounded border border-stroke-subtle px-1 py-0.5 font-mono text-[10px] leading-none text-muted-foreground">
+              Ctrl+U
+            </kbd>
             {masterPending !== null && masterPending > 0 && (
-              <MasterPendingBadge count={masterPending} className="ml-auto shrink-0" />
+              <MasterPendingBadge count={masterPending} className="ml-1 shrink-0" />
             )}
           </button>
         )}

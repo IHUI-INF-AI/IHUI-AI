@@ -49,7 +49,7 @@ export default function SettingsLayout({ children }: { children: React.ReactNode
   useEffect(() => {
     // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(设置中心当前 0 页,留作护栏)。
     if (!document.title.startsWith('工作区')) return
-    const seg = pathname.replace(/^\/settings\/?/, '').split('/')[0]
+    const seg = pathname.replace(/^\/settings\/?/, '').split('/')[0] ?? ''
     const label = SETTINGS_PAGE_LABELS[seg]
     document.title = label ? `${label} · 设置 | IHUI AI` : '设置 | IHUI AI'
   }, [pathname])

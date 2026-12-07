@@ -34,6 +34,7 @@ import {
 import { DagGraph } from '@/components/subagents/DagGraph'
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { QuotaBar } from '@/components/subagents/QuotaBar'
+import { DispatchTimeline } from './MasterDispatchTimeline'
 import { useSmartPoll } from './master-poll'
 import { masterRoleLabel } from './master-utils'
 import type {
@@ -42,30 +43,30 @@ import type {
   QuotaUsage,
   SubagentDispatch,
 } from '@ihui/shared/subagents'
+import { dispatchStatusLabel, dispatchStatusTone } from '@ihui/shared/subagents'
+import type { ElementPackTone } from '@ihui/shared/chat/element-pack'
 
-const STATUS_LABELS: Record<string, string> = {
-  pending: '等待',
-  running: '运行中',
-  completed: '已完成',
-  failed: '失败',
-  cancelled: '已取消',
-  paused: '已暂停',
-  queued: '排队中',
-  interrupted: '已中断',
-  preempted: '被抢占',
-  quota_exceeded: '配额超限',
+/**
+ * 状态文案与语义色调取自 `@ihui/shared/subagents` 的 dispatch-status 单源
+ * (2026-12-07 收口:此前 web/RN/小程序各写一份,文案与色调整体会漂移)。
+ * 这里只保留「tone → 本端 Tailwind 类」这一层平台翻译,不再维护第二张状态表。
+ */
+const TONE_CLASSES: Record<ElementPackTone, string> = {
+  neutral: 'bg-master-soft text-master-ink-muted',
+  info: 'bg-master-blue-soft text-master-blue',
+  success: 'bg-master-green-soft text-master-green',
+  warning: 'bg-master-orange-soft text-master-orange',
+  danger: 'bg-master-red-soft text-master-red',
 }
 
-const STATUS_STYLES: Record<string, string> = {
-  running: 'bg-master-green-soft text-master-green',
-  completed: 'bg-master-green-soft text-master-green',
-  failed: 'bg-master-red-soft text-master-red',
-  quota_exceeded: 'bg-master-red-soft text-master-red',
-  paused: 'bg-master-orange-soft text-master-orange',
-  preempted: 'bg-master-orange-soft text-master-orange',
-}
+/** 详情三段:概览(DAG+配额)/ 步骤时间轴 / 消息 */
+type DetailTab = 'overview' | 'timeline' | 'messages'
 
-const STATUS_FALLBACK = 'bg-master-soft text-master-ink-muted'
+const DETAIL_TABS: ReadonlyArray<{ key: DetailTab; label: string }> = [
+  { key: 'overview', label: '概览' },
+  { key: 'timeline', label: '步骤时间轴' },
+  { key: 'messages', label: '消息' },
+]
 
 function timeText(iso?: string): string {
   if (!iso) return ''
@@ -143,7 +144,7 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
               </h2>
               <p className="truncate text-size-caption text-master-ink-faint">
                 {selected
-                  ? `${STATUS_LABELS[selected.status] ?? selected.status} · ${timeText(selected.createdAt)} 派出`
+                  ? `${dispatchStatusLabel(selected.status)} · ${timeText(selected.createdAt)} 派出`
                   : '当前账号的子智能体派单，点开看 DAG、配额与消息'}
               </p>
             </div>
@@ -205,10 +206,16 @@ export function MasterDispatchInspector({ onClose }: MasterDispatchInspectorProp
                       </span>
                       <span
                         className={`shrink-0 rounded px-1.5 py-0.5 text-size-badge ${
-                          STATUS_STYLES[dispatch.status] ?? STATUS_FALLBACK
+                          TONE_CLASSES[dispatchStatusTone(dispatch.status)]
                         }`}
                       >
-                        {STATUS_LABELS[dispatch.status] ?? dispatch.status}
+                        {dispatch.status === 'running' && (
+                          <span
+                            aria-hidden="true"
+                            className="mr-1 inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-master-green align-middle"
+                          />
+                        )}
+                        {dispatchStatusLabel(dispatch.status)}
                       </span>
                     </div>
                     <div className="mt-1 flex flex-wrap items-center gap-1.5 text-size-caption text-master-ink-faint">
@@ -234,6 +241,7 @@ function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState('')
   const [msgsError, setMsgsError] = useState('')
+  const [tab, setTab] = useState<DetailTab>('overview')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -310,78 +318,110 @@ function DispatchDetail({ dispatch }: { dispatch: SubagentDispatch }) {
         </p>
       </section>
 
-      <section>
-        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
-          <GitBranch className="h-3.5 w-3.5 text-master-gold" />
-          DAG 可视化
-        </h3>
-        {loading ? (
-          <p className="flex items-center gap-1.5 py-6 text-size-caption text-master-ink-faint">
-            <Loader2 className="h-3.5 w-3.5 animate-spin" />
-            正在读取…
-          </p>
-        ) : error ? (
-          <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            {error}
-          </p>
-        ) : dag ? (
-          <div className="h-[320px] overflow-hidden rounded-lg border border-master-soft-4">
-            <DagGraph dag={dag} />
-          </div>
-        ) : (
-          <p className="text-size-caption text-master-ink-faint">这条派单没有 DAG 配置。</p>
-        )}
-      </section>
+      {/* 2026-12-07:详情从一条长滚动拆成三段 —— DAG/配额、步骤时间轴、消息,
+          各看各的,不用一路滚到底找。默认仍落在概览。 */}
+      <div
+        role="tablist"
+        aria-label="派单详情视图"
+        className="flex gap-1 rounded-lg border border-master-line bg-master-soft p-1"
+      >
+        {DETAIL_TABS.map(({ key, label }) => (
+          <button
+            key={key}
+            type="button"
+            role="tab"
+            aria-selected={tab === key}
+            data-testid={`dispatch-tab-${key}`}
+            onClick={() => setTab(key)}
+            className={`flex-1 rounded-md px-2 py-1 text-size-caption transition ${
+              tab === key
+                ? 'bg-master-surface font-semibold text-master-ink shadow-sm'
+                : 'text-master-ink-muted hover:bg-master-soft-2'
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
 
-      <section>
-        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
-          <Gauge className="h-3.5 w-3.5 text-master-gold" />
-          资源配额
-        </h3>
-        {quotas ? (
-          <div className="space-y-2.5 rounded-lg border border-master-line bg-master-surface px-3 py-2.5 text-size-caption">
-            <QuotaBar
-              label="时间"
-              used={quotas.used.elapsedMs}
-              total={quotas.quota.timeoutMs}
-              unit="ms"
-            />
-            <QuotaBar
-              label="Token"
-              used={quotas.used.tokensUsed}
-              total={quotas.quota.tokenQuota}
-              unit=""
-            />
-            <QuotaBar
-              label="重试"
-              used={quotas.used.retriesUsed}
-              total={quotas.quota.maxRetries}
-              unit="次"
-            />
-            {quotas.exceeded && (
-              <p className="text-size-caption font-medium text-master-red">配额已超限</p>
+      {tab === 'overview' ? (
+        <>
+          <section>
+            <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
+              <GitBranch className="h-3.5 w-3.5 text-master-gold" />
+              DAG 可视化
+            </h3>
+            {loading ? (
+              <p className="flex items-center gap-1.5 py-6 text-size-caption text-master-ink-faint">
+                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                正在读取…
+              </p>
+            ) : error ? (
+              <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+                {error}
+              </p>
+            ) : dag ? (
+              <div className="h-[320px] overflow-hidden rounded-lg border border-master-soft-4">
+                <DagGraph dag={dag} />
+              </div>
+            ) : (
+              <p className="text-size-caption text-master-ink-faint">这条派单没有 DAG 配置。</p>
             )}
-          </div>
-        ) : (
-          <p className="text-size-caption text-master-ink-faint">
-            {loading ? '正在读取…' : '这条派单没有配额数据。'}
-          </p>
-        )}
-      </section>
+          </section>
 
-      <section>
-        <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
-          <MessagesSquare className="h-3.5 w-3.5 text-master-gold" />
-          智能体消息
-        </h3>
-        {msgsError ? (
-          <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
-            {msgsError}
-          </p>
-        ) : (
-          <AgentMessageList messages={messages} isLoading={loading} />
-        )}
-      </section>
+          <section>
+            <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
+              <Gauge className="h-3.5 w-3.5 text-master-gold" />
+              资源配额
+            </h3>
+            {quotas ? (
+              <div className="space-y-2.5 rounded-lg border border-master-line bg-master-surface px-3 py-2.5 text-size-caption">
+                <QuotaBar
+                  label="时间"
+                  used={quotas.used.elapsedMs}
+                  total={quotas.quota.timeoutMs}
+                  unit="ms"
+                />
+                <QuotaBar
+                  label="Token"
+                  used={quotas.used.tokensUsed}
+                  total={quotas.quota.tokenQuota}
+                  unit=""
+                />
+                <QuotaBar
+                  label="重试"
+                  used={quotas.used.retriesUsed}
+                  total={quotas.quota.maxRetries}
+                  unit="次"
+                />
+                {quotas.exceeded && (
+                  <p className="text-size-caption font-medium text-master-red">配额已超限</p>
+                )}
+              </div>
+            ) : (
+              <p className="text-size-caption text-master-ink-faint">
+                {loading ? '正在读取…' : '这条派单没有配额数据。'}
+              </p>
+            )}
+          </section>
+        </>
+      ) : tab === 'timeline' ? (
+        <DispatchTimeline dispatch={dispatch} messages={messages} isLoading={loading} />
+      ) : (
+        <section>
+          <h3 className="mb-2 flex items-center gap-1.5 text-size-label font-semibold text-master-ink">
+            <MessagesSquare className="h-3.5 w-3.5 text-master-gold" />
+            智能体消息
+          </h3>
+          {msgsError ? (
+            <p className="rounded-md border border-master-red-soft bg-master-red-soft px-3 py-2 text-size-caption text-master-red">
+              {msgsError}
+            </p>
+          ) : (
+            <AgentMessageList messages={messages} isLoading={loading} />
+          )}
+        </section>
+      )}
     </div>
   )
 }
