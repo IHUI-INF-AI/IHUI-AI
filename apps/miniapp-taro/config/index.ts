@@ -22,6 +22,17 @@ export default defineConfig(async (merge) => {
   // node_modules/@tarojs/cli/src/cli.ts:66),此处读到的值即真实平台。
   // 显式 fallback 到 'weapp' 防御 shell 注入 TARO_ENV 但 --type 缺失的边界场景。
   const taroEnv = process.env.TARO_ENV || 'weapp'
+  // 机主 2026-12-07 强制:小程序端只做同步开发,不编译、不跑产物验证。
+  // 所有小程序目标(weapp/alipay/swan/tt/jd)的 Taro 编译入口都会加载本配置,故在此硬拦:
+  // 默认直接 exit 1,不再进入 webpack;确需发布出包时显式设 IHUI_MINAPP_BUILD_ALLOW=release。
+  // H5 不是小程序发布目标,保留给既有 H5 工具链;小程序目标不受此例外影响。
+  // 这是代码层闸门,不是注释约定——任何脚本/IDE/Agent 调用小程序 taro build 都绕不过。
+  const miniTargets = new Set(['weapp', 'alipay', 'swan', 'tt', 'jd'])
+  if (miniTargets.has(taroEnv) && (process.env.IHUI_MINAPP_BUILD_ALLOW || '').trim() !== 'release') {
+    console.error('[mini-build-policy] 小程序端只做同步开发，不编译、不产物验证。')
+    console.error('[mini-build-policy] 已阻断本次 Taro 编译；确需发布构建请显式设置 IHUI_MINAPP_BUILD_ALLOW=release。')
+    process.exit(1)
+  }
   // 隔离构建落点(2026-09-26 立):共享 `dist/` 被 .gitignore 忽略、被多会话**共读**,一次"只为量产物"
   // 的取证构建把它换成另一形态(h5 覆盖 weapp 是既发事故,见 check-miniapp-css-landing 的 C1 头注),
   // 别人的读数就失真。设 IHUI_MINIAPP_OUTPUT_ROOT 即把整条产物链(含下方 copy.patterns)改道到私有目录;
