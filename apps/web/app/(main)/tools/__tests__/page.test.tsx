@@ -4,6 +4,7 @@
 
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { render, waitFor } from '@testing-library/react'
+import type * as ReactQuery from '@tanstack/react-query'
 
 const captured: { props?: Record<string, unknown> } = {}
 
@@ -24,7 +25,7 @@ vi.mock('@/lib/api', () => ({ fetchApi: (...a: unknown[]) => fetchApi(...a) }))
 
 const refetch = vi.fn(async () => undefined)
 vi.mock('@tanstack/react-query', async () => {
-  const actual = await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query')
+  const actual = await vi.importActual<typeof ReactQuery>('@tanstack/react-query')
   return {
     ...actual,
     useQuery: () => ({

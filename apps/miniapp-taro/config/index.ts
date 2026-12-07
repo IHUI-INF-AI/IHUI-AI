@@ -627,6 +627,20 @@ export default defineConfig(async (merge) => {
                     ),
                     to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'theme.tsx'),
                   },
+                  {
+                    base: path.resolve(
+                      __dirname,
+                      '..',
+                      '..',
+                      '..',
+                      'apps',
+                      'mobile-rn',
+                      'src',
+                      'theme',
+                      'native-glass',
+                    ),
+                    to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-glass.ts'),
+                  },
                   // 登录态同理:RN 壳只认 useAuth() 的 user/token/ready,端内真相源是
                   // stores/user;换到 compat 实现后,壳页不需要再包 RN AuthProvider。
                   {
@@ -860,6 +874,20 @@ export default defineConfig(async (merge) => {
                 'ThemeContext',
               ),
               to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'theme.tsx'),
+            },
+            {
+              base: path.resolve(
+                __dirname,
+                '..',
+                '..',
+                '..',
+                'apps',
+                'mobile-rn',
+                'src',
+                'theme',
+                'native-glass',
+              ),
+              to: path.resolve(__dirname, '..', 'src', 'rn-compat', 'native-glass.ts'),
             },
             {
               base: path.resolve(
