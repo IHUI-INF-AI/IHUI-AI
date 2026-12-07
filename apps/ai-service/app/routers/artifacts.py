@@ -41,7 +41,7 @@ logger = logging.getLogger(__name__)
 
 router = APIRouter()
 
-# 项目根 = G:/IHUI-AI (app/routers -> app -> ai-service -> apps -> IHUI-AI)
+# 项目根 = 仓库根（由 __file__ 推导，禁止写死盘符）
 _PROJECT_ROOT = Path(__file__).resolve().parents[4]
 
 # 产物文件白名单根目录(相对项目根)。token 内 file_name 必须落在其一内。

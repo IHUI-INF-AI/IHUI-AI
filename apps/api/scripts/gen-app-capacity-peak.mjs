@@ -6,6 +6,11 @@
 // 用法：E2E_ADMIN_PASSWORD=... node scripts/gen-app-capacity-peak.mjs
 // 只写测试数据（手机号统一 199 前缀），生成任务写在一次性测试应用；结束后打印清理 SQL。
 import fs from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// 仓库根一律由脚本自身位置推导，禁止写死盘符（AGENTS.md §17 ⑤）。
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 const API = (process.env.GEN_APP_API ?? 'http://127.0.0.1:8900').replace(/\/+$/, '')
 const TENANT = process.env.GEN_APP_TENANT ?? 'aizhihui'
@@ -134,7 +139,7 @@ const report = {
   ].filter(Boolean),
   ok: results.every((r) => r.ok), results,
 }
-fs.writeFileSync('D:/IHUI-AI/.gen-app-capacity-peak-20261130.json', JSON.stringify(report, null, 2))
+fs.writeFileSync(resolve(REPO_ROOT, '.gen-app-capacity-peak-20261130.json'), JSON.stringify(report, null, 2))
 console.log(JSON.stringify({ ok: report.ok, testAppId, cleanupSql: report.cleanupSql }, null, 2))
 process.exit(report.ok ? 0 : 1)
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
