@@ -20,3 +20,5 @@
 - [ ] G-44 [dep-advisory] decompress 依赖安全通告(critical×4,CWE-22, CWE-59, CWE-732)可升至 >=4.2.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
 
 - [ ] G-45 [dep-advisory] form-data 依赖安全通告(critical×2,CWE-330)可升至 >=2.5.4(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
+
+- [ ] G-46 [dep-advisory] storybook 依赖安全通告(critical×2,CWE-22, CWE-94, CWE-96, CWE-346, CWE-441, CWE-749, CWE-862, CWE-1021)可升至 >=10.6.2(登记@2026-12-07/dep-advisory-radar;证据:pnpm audit critical=8/high=49/moderate=39/low=10)
