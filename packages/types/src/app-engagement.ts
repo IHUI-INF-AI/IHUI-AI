@@ -158,6 +158,18 @@ export interface NotificationRowStatus {
   pending?: boolean
 }
 
+/** 通知类型页签(宿主按词表给 label;value 是后端 type 过滤参数,all = 不传过滤) */
+export interface NotificationTabOption {
+  value: string
+  label: string
+}
+
+/** 通知视图选项:列表 / 时间线(时间线由屏内渲染,宿主管切换) */
+export interface NotificationViewOption {
+  value: 'list' | 'timeline'
+  label: string
+}
+
 /** NotificationList 屏 props */
 export interface NotificationListScreenProps {
   t: TFunction
@@ -179,6 +191,31 @@ export interface NotificationListScreenProps {
   /** D195 恢复一条:wrapper 打 POST /api/notifications/:id/restore */
   onRestore?: (item: NotificationListItem) => void
   rowStatus?: Record<string, NotificationRowStatus | undefined>
+  /** 宿主自画页头(标题 + 未读计数 + 全部标为已读)时传 true,屏内不再渲染标题栏 */
+  hideHeader?: boolean
+  /** 类型页签槽:给了就在分区开关后渲染一行页签(Web 通知页 6 页签) */
+  tabs?: NotificationTabOption[]
+  activeTab?: string
+  onTabChange?: (value: string) => void
+  /** 视图槽:列表 / 时间线替换口径;给了才渲染切换条,时间线由屏内渲染 */
+  views?: NotificationViewOption[]
+  activeView?: 'list' | 'timeline'
+  onViewChange?: (value: 'list' | 'timeline') => void
+  /**
+   * active 分区是否把未读单独收成「需要了解」一节(Web 通知页语义)。
+   * archived 分区恒不分组 —— 那里的组织维度是"何时收走的",未读只是行的一个属性。
+   */
+  groupUnread?: boolean
+  /** 「需要了解」节标题;缺省取 notificationList.unreadTitle */
+  unreadTitle?: string
+  /** 空态标题覆盖(宿主要"暂无消息 + 说明"两行形态时传;不传按分区用屏默认标题) */
+  emptyTitle?: string
+  /** 空态第二行说明(宿主按分区/视图给文案) */
+  emptyDescription?: string
+  /** 空态图标槽:Web 传 lucide 图标(Bell);不传则用屏默认字符图标 */
+  emptyIcon?: ReactNode
+  /** 卡片头部图标槽:Web 传 lucide 图标;不传则只显示类型标签 */
+  renderIcon?: (item: NotificationListItem) => ReactNode
 }
 
 /** 浏览历史对象类型(与后端 /api/browse-history 契约对齐) */

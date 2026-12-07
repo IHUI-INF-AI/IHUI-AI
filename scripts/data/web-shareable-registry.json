@@ -5,9 +5,9 @@
   "counts": {
     "redirect": 29,
     "desktop-only": 485,
-    "adopted": 73,
+    "adopted": 74,
     "detail": 66,
-    "needs-review": 203,
+    "needs-review": 202,
     "not-a-screen": 46,
     "marketing": 54,
     "missing": 14,
@@ -3889,8 +3889,8 @@
     },
     {
       "route": "notifications",
-      "verdict": "needs-review",
-      "reason": "核型否决：屏是单列表，Web 有动态流/已归档分区、6 个类型页签、列表/时间线双视图与全部已读"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:屏补七个槽后由 NotificationListScreen 承载 —— 类型页签(tabs)、列表/时间线双视图(views,时间线由屏内绘制)、未读单独收「需要了解」一节(groupUnread)、空态标题/说明/图标(emptyTitle/emptyDescription/emptyIcon)、卡片图标(renderIcon)、hideHeader。Web 承载器保留页头(未读计数 + 全部标为已读)与数据层(分页、标已读、归档/恢复、行级状态)。此前\"核型否决:屏只有单列表\"的依据已随槽位补齐失效。"
     },
     {
       "route": "oauth/authorize",
@@ -5046,5 +5046,5 @@
       "reason": "路由目录不存在"
     }
   ],
-  "updatedAt": "2026-12-07T16:32:52.959Z"
+  "updatedAt": "2026-12-07T19:45:00.406Z"
 }

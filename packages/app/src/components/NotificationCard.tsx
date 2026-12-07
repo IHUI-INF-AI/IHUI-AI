@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
+import type { ReactNode } from 'react'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import type { AppThemeTokens } from '../theme/tokens'
@@ -21,6 +22,11 @@ interface NotificationCardProps {
   item: CardItemLike
   /** 类型 → 展示文案(调用方注入 i18n) */
   typeLabel: (type: string) => string
+  /**
+   * 头部图标槽:Web 传 lucide 图标(该端只有图标没有类型文字)。
+   * 给了 icon 就不再渲染类型标签,避免"图标 + 类型文字"重复表达同一件事。
+   */
+  icon?: ReactNode
   onPress?: (item: CardItemLike) => void
   styles: ReturnType<typeof createCardStyles>
   /** D195 行尾操作文案(隐藏/恢复);不传即整块操作区不渲染,MessageCenter 等调用方零影响。 */
@@ -39,6 +45,7 @@ interface NotificationCardProps {
 export function NotificationCard({
   item,
   typeLabel,
+  icon,
   onPress,
   styles,
   actionLabel,
@@ -50,9 +57,13 @@ export function NotificationCard({
   const inner = (
     <View style={[styles.card, !item.read && styles.unread]}>
       <View style={styles.cardHead}>
-        <Text style={[styles.type, item.type === 'system' && styles.typeSystem]}>
-          {typeLabel(item.type)}
-        </Text>
+        {icon ? (
+          <View style={styles.iconBox}>{icon}</View>
+        ) : (
+          <Text style={[styles.type, item.type === 'system' && styles.typeSystem]}>
+            {typeLabel(item.type)}
+          </Text>
+        )}
         {!item.read ? <View style={styles.dot} /> : null}
         <Text style={styles.meta}>{formatNotificationTime(item.createdAt)}</Text>
       </View>
@@ -110,7 +121,9 @@ export function createCardStyles(tk: AppThemeTokens) {
       padding: rnSpacing.lg,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
-      borderColor: 'transparent',
+      // 已读卡片也留一条极淡描边:Web 白底上 tk.surface.light 几乎看不见,
+      // 没有描边时整行像"裸文字",与未读绿框并排时落差过大。
+      borderColor: tk.border.light,
       backgroundColor: tk.surface.light,
       marginBottom: rnSpacing.md,
     },
@@ -122,6 +135,12 @@ export function createCardStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       gap: rnSpacing.sm,
+    },
+    iconBox: {
+      width: 24,
+      height: 24,
+      alignItems: 'center',
+      justifyContent: 'center',
     },
     type: {
       fontSize: rnType.badge.size,

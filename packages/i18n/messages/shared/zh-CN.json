@@ -1238,8 +1238,22 @@
       "course": "课程",
       "order": "订单",
       "social": "社交",
-      "system": "系统"
-    }
+      "system": "系统",
+      "project": "项目",
+      "comment": "评论",
+      "mention": "提及",
+      "follow": "关注"
+    },
+    "viewActive": "返回动态",
+    "archived": "已归档",
+    "hide": "隐藏",
+    "hiding": "正在隐藏…",
+    "hideFailed": "这条动态未隐藏，请重试。",
+    "restore": "恢复",
+    "restoring": "正在恢复…",
+    "restoreFailed": "这条动态未恢复，请重试。",
+    "emptyArchived": "你隐藏的动态会保留在这里，随时可以恢复。",
+    "unreadTitle": "需要了解"
   },
   "faq": {
     "categoryDeploy": "部署与运维",

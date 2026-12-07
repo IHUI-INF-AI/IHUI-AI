@@ -2,9 +2,10 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import { View, Text, ScrollView, RefreshControl, TouchableOpacity, StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { NotificationCard, createCardStyles } from '../../components/NotificationCard'
 import { EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
@@ -39,30 +40,109 @@ export function NotificationListScreen({
   onArchive,
   onRestore,
   rowStatus,
+  hideHeader,
+  tabs,
+  activeTab,
+  onTabChange,
+  views,
+  activeView = 'list',
+  onViewChange,
+  groupUnread,
+  unreadTitle,
+  emptyTitle,
+  emptyDescription,
+  emptyIcon,
+  renderIcon,
 }: NotificationListScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const cardStyles = useMemo(() => createCardStyles(tk), [tk])
   const isArchivedView = partition === 'archived'
+  const isTimeline = activeView === 'timeline'
+  // 「需要了解」分节只在 active 分区生效:archived 分区的组织维度是"何时收走的",未读只是行属性。
+  const showUnreadSection = groupUnread === true && !isArchivedView
+  const unreadItems = showUnreadSection ? items.filter((item) => !item.read) : []
+  const readItems = showUnreadSection ? items.filter((item) => item.read) : items
 
   const typeLabel = (type: NotificationType) => {
     switch (type) {
-      case 'system':
-        return t('notificationList.type.system')
       case 'order':
         return t('notificationList.type.order')
       case 'course':
         return t('notificationList.type.course')
       case 'social':
         return t('notificationList.type.social')
+      case 'project':
+        return t('notificationList.type.project')
+      case 'comment':
+        return t('notificationList.type.comment')
+      case 'mention':
+        return t('notificationList.type.mention')
+      case 'follow':
+        return t('notificationList.type.follow')
+      case 'system':
+        return t('notificationList.type.system')
       default:
         return t('notificationList.type.system')
     }
   }
 
+  const rowOf = (item: NotificationListItem): ReactNode => {
+    const st = rowStatus?.[item.id]
+    return (
+      <NotificationCard
+        key={item.id}
+        item={item}
+        typeLabel={typeLabel}
+        icon={renderIcon?.(item)}
+        onPress={onPressItem}
+        styles={cardStyles}
+        actionLabel={t(isArchivedView ? 'notificationList.restore' : 'notificationList.hide')}
+        actionPending={st?.pending === true}
+        onAction={() => (isArchivedView ? onRestore?.(item) : onArchive?.(item))}
+        statusText={st?.text}
+        statusTone={st?.tone}
+      />
+    )
+  }
+
+  // 时间线:左侧竖轨 + 圆点(未读取 danger 主档,与卡片未读点同源),右侧时间/标题/内容/操作。
+  const timelineRowOf = (item: NotificationListItem): ReactNode => {
+    const st = rowStatus?.[item.id]
+    return (
+      <View key={item.id} style={styles.tlRow}>
+        <View style={styles.tlRail}>
+          <View style={[styles.tlDot, !item.read && styles.tlDotUnread]} />
+        </View>
+        <View style={styles.tlBody}>
+          <Text style={styles.tlMeta}>{formatNotificationTime(item.createdAt)}</Text>
+          <Text style={styles.tlTitle}>{item.title}</Text>
+          {item.content ? <Text style={styles.tlContent}>{item.content}</Text> : null}
+          {st?.text ? (
+            <Text style={[cardStyles.status, st.tone === 'destructive' && cardStyles.statusDestructive]}>
+              {st.text}
+            </Text>
+          ) : null}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={t(isArchivedView ? 'notificationList.restore' : 'notificationList.hide')}
+            style={[styles.tlAction, st?.pending === true && cardStyles.actionDisabled]}
+            disabled={st?.pending === true}
+            onPress={() => (isArchivedView ? onRestore?.(item) : onArchive?.(item))}
+          >
+            <Text style={cardStyles.actionText}>
+              {t(isArchivedView ? 'notificationList.restore' : 'notificationList.hide')}
+            </Text>
+          </TouchableOpacity>
+        </View>
+      </View>
+    )
+  }
+
   return (
     <GlassPage
-      style={styles.container}
+      style={[styles.container, hideHeader && styles.containerBare]}
+      hideHeader={hideHeader}
       title={t('notificationList.title')}
       onBack={onBack}
       backLabel={t('common.back')}
@@ -92,42 +172,76 @@ export function NotificationListScreen({
         </View>
       ) : null}
 
+      {tabs && tabs.length > 0 ? (
+        <View style={styles.chipRow}>
+          {tabs.map((tab) => (
+            <TouchableOpacity
+              key={tab.value}
+              accessibilityRole="button"
+              style={[styles.chip, activeTab === tab.value && styles.chipActive]}
+              onPress={() => onTabChange?.(tab.value)}
+            >
+              <Text style={[styles.chipText, activeTab === tab.value && styles.chipTextActive]}>
+                {tab.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+
+      {views && views.length > 0 ? (
+        <View style={styles.chipRow}>
+          {views.map((view) => (
+            <TouchableOpacity
+              key={view.value}
+              accessibilityRole="button"
+              style={[styles.chip, activeView === view.value && styles.chipActive]}
+              onPress={() => onViewChange?.(view.value)}
+            >
+              <Text style={[styles.chipText, activeView === view.value && styles.chipTextActive]}>
+                {view.label}
+              </Text>
+            </TouchableOpacity>
+          ))}
+        </View>
+      ) : null}
+
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
       {loading && items.length === 0 ? (
         <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
       ) : (
         <ScrollView
+          style={styles.scroll}
           contentContainerStyle={styles.listBody}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         >
           {items.length === 0 ? (
             <EmptyState
-              title={t(
-                isArchivedView ? 'notificationList.emptyArchived' : 'notificationList.empty',
-              )}
+              title={
+                emptyTitle ||
+                t(isArchivedView ? 'notificationList.emptyArchived' : 'notificationList.empty')
+              }
+              icon={emptyIcon}
+              desc={emptyDescription}
               colorScheme={colorScheme}
             />
+          ) : isTimeline ? (
+            items.map(timelineRowOf)
+          ) : showUnreadSection ? (
+            <View>
+              {unreadItems.length > 0 ? (
+                <View>
+                  <Text style={styles.sectionLabel}>
+                    {unreadTitle || t('notificationList.unreadTitle')}
+                  </Text>
+                  {unreadItems.map(rowOf)}
+                </View>
+              ) : null}
+              {readItems.map(rowOf)}
+            </View>
           ) : (
-            items.map((item: NotificationListItem) => {
-              const st = rowStatus?.[item.id]
-              return (
-                <NotificationCard
-                  key={item.id}
-                  item={item}
-                  typeLabel={typeLabel}
-                  onPress={onPressItem}
-                  styles={cardStyles}
-                  actionLabel={t(
-                    isArchivedView ? 'notificationList.restore' : 'notificationList.hide',
-                  )}
-                  actionPending={st?.pending === true}
-                  onAction={() => (isArchivedView ? onRestore?.(item) : onArchive?.(item))}
-                  statusText={st?.text}
-                  statusTone={st?.tone}
-                />
-              )
-            })
+            items.map(rowOf)
           )}
         </ScrollView>
       )}
@@ -138,6 +252,8 @@ export function NotificationListScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    // 宿主自己画页头时整页底由宿主决定(Web 页面本身白底),屏只出内容,不铺自己的灰底。
+    containerBare: { backgroundColor: 'transparent' },
     title: {
       fontSize: rnType.heading.size,
       fontWeight: FONT_WEIGHTS.semibold,
@@ -148,18 +264,26 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.danger.deepText,
     },
-    listBody: { padding: rnSpacing['sm-loose'] },
+    // RN Web 的 ScrollView 默认按内容收缩(卡片 + 行尾操作被拉成"两个独立块");
+    // 显式占满父宽,列表行才能拿到整行宽度。
+    scroll: { width: '100%', flexGrow: 0 },
+    listBody: { padding: rnSpacing['sm-loose'], width: '100%' },
     segment: {
       flexDirection: 'row',
-      gap: rnSpacing.xs,
-      paddingHorizontal: rnSpacing['sm-loose'],
-      paddingBottom: rnSpacing.sm,
+      alignSelf: 'flex-start',
+      gap: rnSpacing['2xs'],
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.sm,
+      padding: rnSpacing['2xs'],
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.light,
     },
     segmentItem: {
       paddingHorizontal: rnSpacing.md,
       paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.light,
     },
     segmentActive: {
       backgroundColor: tk.surface.card,
@@ -171,6 +295,78 @@ function createStyles(tk: AppThemeTokens) {
     segmentTextActive: {
       color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
+    },
+    chipRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignSelf: 'flex-start',
+      gap: rnSpacing['2xs'],
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.sm,
+      padding: rnSpacing['2xs'],
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.light,
+    },
+    chip: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing['xs-loose'],
+      borderRadius: rnRadius.md,
+    },
+    chipActive: { backgroundColor: tk.surface.card },
+    chipText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
+    chipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
+    sectionLabel: {
+      paddingHorizontal: rnSpacing['sm-loose'],
+      marginTop: rnSpacing.sm,
+      marginBottom: rnSpacing.xs,
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.secondary,
+    },
+    tlRow: { flexDirection: 'row', paddingHorizontal: rnSpacing['sm-loose'] },
+    // 时间轴竖轨:结构性线条(不是分隔线),取中性描边档。
+    tlRail: {
+      width: 20,
+      borderLeftWidth: 1,
+      borderLeftColor: tk.border.light,
+      alignItems: 'flex-start',
+      paddingTop: rnSpacing.md,
+    },
+    tlDot: {
+      width: 9,
+      height: 9,
+      borderRadius: rnRadius.md,
+      marginLeft: -5,
+      backgroundColor: tk.text.medium,
+    },
+    tlDotUnread: { backgroundColor: tk.danger.DEFAULT },
+    tlBody: {
+      flex: 1,
+      minWidth: 0,
+      paddingLeft: rnSpacing.sm,
+      paddingBottom: rnSpacing.lg,
+    },
+    tlMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    tlTitle: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
+    tlContent: {
+      marginTop: rnSpacing['2xs'],
+      fontSize: rnType.bodySm.size,
+      color: tk.text.medium,
+    },
+    tlAction: {
+      alignSelf: 'flex-start',
+      marginTop: rnSpacing.xs,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.card,
     },
   })
 }

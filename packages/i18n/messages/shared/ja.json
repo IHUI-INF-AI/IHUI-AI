@@ -1124,8 +1124,22 @@
       "course": "コース",
       "order": "注文",
       "social": "ソーシャル",
-      "system": "システム"
-    }
+      "system": "システム",
+      "project": "プロジェクト",
+      "comment": "コメント",
+      "mention": "メンション",
+      "follow": "フォロー"
+    },
+    "viewActive": "アクティブ",
+    "archived": "アーカイブ",
+    "hide": "非表示",
+    "hiding": "非表示にしています…",
+    "hideFailed": "このアクティビティを非表示にできませんでした。もう一度お試しください。",
+    "restore": "復元",
+    "restoring": "復元しています…",
+    "restoreFailed": "このアクティビティを復元できませんでした。もう一度お試しください。",
+    "emptyArchived": "非表示にしたアクティビティはここに保存され、いつでも復元できます。",
+    "unreadTitle": "確認が必要"
   },
   "faq": {
     "categoryDeploy": "デプロイと運用",

@@ -1238,8 +1238,22 @@
       "course": "Course",
       "order": "Order",
       "social": "Social",
-      "system": "System"
-    }
+      "system": "System",
+      "project": "Project",
+      "comment": "Comment",
+      "mention": "Mention",
+      "follow": "Follow"
+    },
+    "viewActive": "Active",
+    "archived": "Archived",
+    "hide": "Hide",
+    "hiding": "Hiding…",
+    "hideFailed": "This update couldn’t be hidden. Please try again.",
+    "restore": "Restore",
+    "restoring": "Restoring…",
+    "restoreFailed": "This update couldn’t be restored. Please try again.",
+    "emptyArchived": "Updates you hide are kept here and can be restored anytime.",
+    "unreadTitle": "Needs attention"
   },
   "faq": {
     "categoryDeploy": "Deployment & Operations",

@@ -1238,8 +1238,22 @@
       "course": "課程",
       "order": "訂單",
       "social": "社交",
-      "system": "系統"
-    }
+      "system": "系統",
+      "project": "專案",
+      "comment": "留言",
+      "mention": "提及",
+      "follow": "關注"
+    },
+    "viewActive": "返回動態",
+    "archived": "已歸檔",
+    "hide": "隱藏",
+    "hiding": "正在隱藏…",
+    "hideFailed": "這條動態未隱藏，請重試。",
+    "restore": "恢復",
+    "restoring": "正在恢復…",
+    "restoreFailed": "這條動態未恢復，請重試。",
+    "emptyArchived": "你隱藏的動態會保留在這裡，隨時可以恢復。",
+    "unreadTitle": "需要了解"
   },
   "faq": {
     "categoryDeploy": "部署與維運",

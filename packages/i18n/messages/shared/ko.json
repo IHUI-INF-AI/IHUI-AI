@@ -1124,8 +1124,22 @@
       "course": "강의",
       "order": "주문",
       "social": "소셜",
-      "system": "시스템"
-    }
+      "system": "시스템",
+      "project": "프로젝트",
+      "comment": "댓글",
+      "mention": "멘션",
+      "follow": "팔로우"
+    },
+    "viewActive": "활성",
+    "archived": "보관됨",
+    "hide": "숨기기",
+    "hiding": "숨기는 중…",
+    "hideFailed": "이 업데이트를 숨기지 않았습니다. 다시 시도해 주세요.",
+    "restore": "복원",
+    "restoring": "복원 중…",
+    "restoreFailed": "이 업데이트를 복원하지 않았습니다. 다시 시도해 주세요.",
+    "emptyArchived": "숨긴 업데이트는 여기에 보관되며 언제든지 복원할 수 있습니다.",
+    "unreadTitle": "확인 필요"
   },
   "faq": {
     "categoryDeploy": "배포 및 운영",
