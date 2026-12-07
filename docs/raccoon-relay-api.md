@@ -35,7 +35,7 @@
   `office_identity` 是**个人版身份标记**（字面量 `personal`），**不是** owner_id——
   业务侧 `owner_id`（数字）由 balance 接口返回（2026-11-11 实测纠正：先前推断
   "office_identity=owner_id" 为误判，两值现读不同）。
-- **桌面 auth.json 无 refresh_token；桌面 IAM 令牌自身不能刷新，但网页登录会发网页 RT，可永久轮换**（2026-12-07 二次取证）：
+- **桌面 auth.json 无 refresh_token；网页 `xhx_token` 与桌面 IAM token 都能被刷新端点接住，但“接住”不等于“延长”**（2026-12-07 三次取证，含内置浏览器真机）：
   - 客户端 `build/electron/main/client/account/accountRequests.js` 的 `refresh()` 构造为
     `POST /api/web/auth/v1/refresh`，body `{ refresh_token }` + `Authorization: Bearer <access_token>`；
     但函数首行硬判 `isIamToken(accessToken)` 即抛 `unauthorized`，注释原文
@@ -43,21 +43,86 @@
   - `isIamToken` = JWT `iss.endsWith('/iam')`（`build/shared/client/iamToken.js`），本号全部命中。
   - 登录链 `desktopLogin.js` → `login_with_authorization_code` 只回 IAM access_token；
     `boxAgentAuthFile.js` 落盘时对 IAM 令牌**主动跳过 refresh_token**（读、写两侧都丢）。
-  - 这解释了「桌面客户端拿不到 RT」，但**不等于平台没有 RT**：网页端前端 chunk
-    `6947-9a78a35d7d7cb18b.js` 实证，网页登录会把 `raccoon_token` 与
-    `raccoon_refresh_token` 写入 Cookie（`Max-Age=31536000`，1 年）；access_token 临期时调
-    `POST /api/web/auth/v1/refresh`，body `{refresh_token}` + Bearer 当前票，响应
-    `data.access_token` / `data.refresh_token`（未轮换则沿用旧 RT），前端随即回写两枚 Cookie。
-  - 实测边界：拿**桌面 IAM access_token 冒充 RT** → `401 AUTH_AUTHORIZATION_VERIFY_FAILED`
-    （`rt=<access_token>` 与空 Bearer 两态同码）；空体或伪 RT → `400 param token invalid format`。
-    说明端点真实存在，但只认网页登录签发的真 RT。
-  - ⇒ 正确姿势：**一次性网页登录种入 `raccoon_refresh_token`**（脚本
-    `scripts/raccoon-web-login.mjs`），此后适配器走标准保活腿每 6h 轮换，30 天到期不再需要重登；
-    没有 RT 的行 `refreshToken()` 返回 null，调度器不计失败、不误摘除。
-  - 仅当网页 RT 也被吊销/过期时，才需重走一次网页授权
-    （`/authorize?login_source=desktop&appname=办公小浣熊客户端` → 深链
-    `office-raccoon://auth/callback?code=` → `login_with_authorization_code`）。
+  - 网页前端 chunk `6947-9a78a35d7d7cb18b.js` 的设计是：`saveTokens()` 写
+    `xhx_token`（主票）与 `raccoon_refresh_token`（RT，`Max-Age=31536000`）两枚 Cookie；
+    access_token 临期（`exp - now <= 60s`）才调 `POST /api/web/auth/v1/refresh`，
+    body `{refresh_token}` + Bearer 当前票，响应 `data.access_token` / `data.refresh_token`。
+    **但登录路径不走 `saveTokens()`**：它只在 refresh 响应后执行，所以首登不会产生 RT。
+  - **真机复核推翻了两个旧结论**（2026-12-07，Chrome 手机号登录 + 桌面/内置浏览器三次对照）：
+    1. “桌面 IAM token 冒充 RT 必 401”不成立：用 `19944895160` 的桌面 IAM token 作
+       Bearer + `refresh_token`，端点回 `200 {"biz_code":"OK","code":0,...}`；
+    2. 返回的 `data.access_token` / `data.refresh_token` 与入参**同值同 exp**；
+       用内置浏览器 Profile 3 的 `xhx_token`（李总）与 Chrome 手机号登录后的
+       `xhx_token` 同样回 200、同票。
+    也就是说：端点对“格式合法的 IAM token”一律放行，当前票未临期时**只校验/回显，
+    不延长**，不是 grant；空体或伪 RT 仍是 `400 param token invalid format`。
+  - Chrome 手机号+短信登录实测（2026-12-07）：只落
+    `xhx_token`（30 天，`sub=pu-01a13651...` 李总）、`user_id`、`user_name`、
+    `website-session-present`，**没有** `raccoon_refresh_token` / `raccoon_token`；
+    内置浏览器经桌面 SSO 登录同样只有 `xhx_token`。
+  - ⇒ **平台实际不发 1 年 RT**，`raccoon_refresh_token` 只是前端按 1 年 Cookie 寿命
+    保存同票的容器，票本身仍是 30 天。当前可落地的正确姿势：把 `xhx_token` 同时作为
+    access_token 与 `refresh_token` 入池；适配器 `refreshTokenSupported:true`，**只在最后
+    10 分钟**才打刷新端点（提前不发请求，避免同票回显被判连败）。**若上游回票未比旧票多 60 秒，适配器
+    显式抛“未延长”**，不把同票记成刷新成功，保证到期前健康度/告警反映真实状态。
+  - 仅当 `xhx_token` 被吊销或过期时，才需重走一次网页登录
+    （手机号+验证码，或 `/authorize?login_source=desktop&appname=办公小浣熊客户端`
+    → 深链 `office-raccoon://auth/callback?code=` → `login_with_authorization_code`）。
 - 设备心跳：`/api/web/auth/v1/devices_current_heartbeat`（存在性实证；IAM 下与续期无关）。
+
+### 2.1 30 天滚动保活（云端无人值守，2026-12-07 真机实证）
+
+- **不需要**密码、短信、扫码，也不依赖 `refresh_token`：任意仍在有效期内的 `xhx_token` 都能作为会话，走桌面授权码链路换一张新的 30 天票。
+- `login_with_authorization_code` 返回的 `data.refresh_token` 与 `data.access_token` **同值**，数据库里的 `refresh_token_enc` 也与 access token 同值；刷新端点只回同票，没有“用 refresh token 绕过浏览器”的捷径。
+- 链路：
+  1. 打开 `/authorize?login_source=desktop&appname=办公小浣熊客户端&desktop_callback=loopback&redirect=http://127.0.0.1:18888/auth/callback&state=<64位hex>`；
+  2. 页面点“确认授权”；若出阿里云滑块，按住拖到最右；
+  3. 浏览器回调本地 `127.0.0.1:18888/auth/callback?code=...`；
+  4. `POST /api/web/auth/v1/login_with_authorization_code`，body `{"authorization_code":"..."}`；
+  5. 响应 `data.access_token` 即新票，`exp` 为自当前时刻起 30 天。
+
+#### 2.1.1 前置条件（旧票必须仍可用）
+
+续期前先用旧票请求 `GET https://xiaohuanxiong.com/api/web/auth/v1/user_info`：
+
+- 200：旧票仍是有效会话，可走授权码换票；
+- 401 `AUTH_AUTHORIZATION_VERIFY_FAILED`：会话已被上游撤销，**任何本地/云端脚本都无法用这张旧票换新票**，必须重新登录一次，把新 `xhx_token` 写回号池后才能恢复自动保活。
+
+#### 2.1.2 云端续期器
+
+云端目录 `/home/user/raccoon-keepalive/`，与生产数据库隔离：
+
+- `renew.js`：Playwright + Chromium，headless 打开授权页，注入 `xhx_token`、`website-session-present`，点击“确认授权”，拖阿里云滑块，等本地回调，兑换新票，校验 `sub` 与 `exp`，再调用生产写回端点；滑块失败会刷新重试（最多 6 次，46 步拟人拖拽）。
+- `run.sh`：`flock` 防重入，成功/失败写 `logs/run.log`、`logs/last-run.json`、`status.json`；单次手动强制续期用 `./run.sh --force --account='李总-小浣熊'`，`CAPTCHA_MAX_ATTEMPTS` 可控制滑块重试次数。
+- `state.key` + `seed.enc.json` + `state.enc.json`：AES-256-GCM 加密的账号状态，权限 600；`run.sh` 每轮先备份 `state.enc.json.bak`。
+- `.env`：`API_BASE=https://api.aizhs.top`、`KEEPALIVE_SECRET`、`HEADLESS=1`、`CHROMIUM_PATH=/usr/local/bin/chromium`。
+
+云端只写生产 API，不直连数据库；生产 API 的写回端点见 2.1.3。
+
+#### 2.1.3 生产写回端点
+
+`POST /api/internal/relay/account-pool/raccoon-token`
+
+- 请求头：`x-raccoon-keepalive-secret: $RACCOON_KEEPALIVE_SECRET`；请求体：`poolAccountId`、`baseVersion`、`accessToken`、`refreshToken`、`expiresAt`。
+- 服务端校验：JWT 三段式、`sub` 以 `pu-` 开头、`iss` 以 `/iam` 结尾、`exp` 与 `expiresAt` 相差 ≤120 秒且剩余有效期 >60 秒；只允许 `provider_code='raccoon'`；用 `cred_version` 做 CAS，冲突返回 `currentVersion`。
+- 成功后写 `token_enc`、`refresh_token_enc`、`token_expires_at`、`health_status='healthy'`、`refresh_failure_count=0`、`consecutive_failures=0`、`cred_version+1`。
+- 该精确路径已加入 `public-paths.ts`、`csrf.ts`，并在 `server.ts` 的 `/api/internal/` 网络硬化前特判为 `allowExternal:true`、`allowInternal:true`、`denyProxied:false`；不要扩大到其他内部路径。
+
+#### 2.1.4 调度与验收
+
+- 云端 cron：`15 */6 * * * /home/user/raccoon-keepalive/run.sh`，每 6 小时检查；距到期 ≤8 天才执行，成功后滚动到新 30 天。
+- 云端 supervisord：`/home/user/raccoon-keepalive/supervisord.conf` 常驻 `raccoon-loop`，每 6 小时兜底跑一次；`flock` 与 cron 互斥，不会双写。
+- 开机自启：`/etc/rc.local` 启动 cron 与 `boot.sh`；`crontab` 另有 `@reboot` 兜底。
+- 本机旧计划任务 `IHUI-RaccoonKeepalive`、`IHUI-RaccoonKeepalive-Logon` 已停用，避免与云端双写；本机脚本保留作应急手动工具。
+- 2026-12-07 实测：`19944895160` 连续成功（`credVersion=10`，新到期 2027-01-06T10:21:01Z）；`李总-小浣熊` 成功（`credVersion=12`，新到期 2027-01-06T10:20:42Z）。云端与公网写回均为真实 `200 applied`。
+
+#### 2.1.5 当前号池状态
+
+- `19944895160`、`李总-小浣熊`：healthy，云端自动保活可用。
+- `19390097993`：旧票与 13:46 备份旧票均 401；云端已停用该账号，数据库标记 `health_status='down'`、`temp_unschedulable=true`，错误为 `AUTH_AUTHORIZATION_VERIFY_FAILED`。该账号不是脚本 bug，是上游会话失效；**需要一次新的网页登录**把新票写回，之后才能重新纳入自动保活。
+
+因此“永久保活”不靠刷新端点，靠**每 22–25 天滚动换票**；只要旧票仍有效，云端无需人工；旧票一旦被上游撤销，任何脚本都无法替代一次新登录。
+
 
 ## 3. 已实证端点（真弹 200）
 
@@ -195,7 +260,7 @@ body: {}
 `/api/web/mobile/v1/desktops`、`/api/web/relay-ws/v1/{desktop/connect,mobile/subscribe}`、
 `/api/web/data-analysis/v1`、`/api/desktop/memory/v2`、`/api/web/client/v1/version_policy`、
 `/api/client/v1/{skill-categories,metrics}`、`/api/team-service/auth/officev3/exchange`、
-`/api/web/auth/v1/refresh`（只认网页 RT，桌面 IAM token 冒充 RT 会 401；见 §2）、
+`/api/web/auth/v1/refresh`（对网页 `xhx_token` 与桌面 IAM token 都回 200，但未临期时同票返回、不延长；见 §2）、
 `/api/web/auth/v1/devices_current_heartbeat`。
 
 ## 5. 号池对接映射（本仓既有体系）

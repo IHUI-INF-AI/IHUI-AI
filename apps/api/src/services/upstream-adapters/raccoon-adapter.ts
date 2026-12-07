@@ -12,15 +12,18 @@
  * - 对话:POST /api/web/llm/v2/chat/completions —— 端点与 origin 实证(asar 字面量 +
  *   桌面启动日志),**逐帧响应形状未实弹** ⇒ translate 按 OpenAI 兼容透传,
  *   业务错误形状 {code,message} 按 IAM 实证面识别;首呼由 forwarder 真弹定形。
- * - 续期(2026-12-07 二次取证修正):
- *   ① 桌面链路签发的 IAM access_token 自身**没有** refresh grant(客户端 refresh() 首行
- *      对 iss=/iam 硬拒),所以「只拿桌面 token」确实无法续期;
- *   ② 网页登录另发 `raccoon_refresh_token` Cookie(Max-Age 1 年),网页端用
- *      `POST /api/web/auth/v1/refresh {refresh_token}` 轮换 access_token + refresh_token
- *      (前端 chunk 6947 源码实证)。因此**种入一次网页 RT 后**,本适配器即可走标准
- *      6h 保活腿永久轮换,不再需要 30 天重登。
- *   ③ 没有 RT 的行 refreshToken() 返回 null,调度器不计失败、不误摘除。
- *   详见 docs/raccoon-relay-api.md §2。
+ * - 续期(2026-12-07 三次取证,含内置浏览器真机):
+ *   ① 桌面链路签发的 IAM access_token 在**客户端**没有 refresh grant(refresh() 首行
+ *      对 iss=/iam 硬拒),auth.json 也不落 RT;
+ *   ② 刷新端点 `POST /api/web/auth/v1/refresh` 对桌面 IAM token 与网页 `xhx_token`
+ *      **都回 200**;当前票未临期时同票返回、不延长,属于校验/回显而非 grant。
+ *      平台不发 1 年 `raccoon_refresh_token`;网页/桌面票据都是 30 天 IAM。
+ *   ③ 永久保活不靠 refresh,靠滚动授权:任意有效 `xhx_token` 走
+ *      `/authorize?login_source=desktop&desktop_callback=loopback` → 一次性 code →
+ *      `POST /api/web/auth/v1/login_with_authorization_code`,换一张新的 30 天票。
+ *      落地 `scripts/raccoon-keepalive/`,计划任务每天检查、到期前 8 天自动换票并写回号池。
+ *      适配器仍保留 refresh 腿,只作到期前校验/告警;同票未延长会显式拒绝,不把回显当续期。
+ *   详见 docs/raccoon-relay-api.md §2 与 §2.1。
  */
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
@@ -41,7 +44,16 @@ const RACCOON_API_BASE = 'https://xiaohuanxiong.com'
 const CHAT_PATH = '/api/web/llm/v2/chat/completions'
 const MODELS_PATH = '/api/web/llm/v2/model_catalog'
 const BALANCE_PATH = '/api/web/points/v1/balance'
-/** 网页登录态刷新腿:只认网页 RT(Cookie raccoon_refresh_token),不认桌面 IAM token 自身 */
+/**
+ * 网页登录态刷新腿。
+ *
+ * 2026-12-07 真机复核:`POST /api/web/auth/v1/refresh` 对网页 `xhx_token` 与桌面 IAM
+ * access_token **都返回 200**,返回体里的 `access_token`/`refresh_token` 与入参同值;
+ * Chrome 手机号/短信登录同样只写 30 天 `xhx_token`,**不写** `raccoon_refresh_token`。
+ * 即:平台实际不发 1 年 RT,刷新端点只是校验/回显,不是 grant。本适配器只在最后
+ * 10 分钟才打刷新端点;若回票未延长有效期则显式报错,不把同票当成功。提前不发请求,
+ * 避免同票回显在到期前几十天就把号记成连败。
+ */
 const REFRESH_PATH = '/api/web/auth/v1/refresh'
 
 // =============================================================================
@@ -97,12 +109,12 @@ function jwtExpiresAt(token: string): Date | null {
 }
 
 /**
- * 网页 RT 换票(2026-12-07 实证端点)。
+ * 网页刷新换票(2026-12-07 实证端点)。
  *
- * 只在 `credentials.refreshToken` 存在时生效 —— 该值来自一次网页登录的
- * `raccoon_refresh_token` Cookie(由 scripts/raccoon-web-login.mjs 种入)。
- * 桌面 IAM token 自身不是 RT:拿它冒充会 401 AUTH_AUTHORIZATION_VERIFY_FAILED,
- * 所以无 RT 的行直接返回 null,绝不空撞上游、也不计刷新失败。
+ * `credentials.refreshToken` 可以来自网页 `raccoon_refresh_token`,也可以来自同一枚
+ * `xhx_token`/桌面 IAM access_token(实测端点对两者都回 200,同票则原样返回)。
+ * 距到期 >10 分钟时按 6h 冷却重试;进入最后 10 分钟才逐轮尝试。这样既不会在 7 天
+ * 保活窗口里每 10 分钟空撞上游,也不会在真 RT 只在临期轮换时错过窗口。
  */
 async function refreshToken(
   ctx: AdapterAccountContext,
@@ -111,6 +123,13 @@ async function refreshToken(
   const rt = str(ctx.credentials.refreshToken)
   if (!rt) return null
   const currentToken = str(ctx.credentials.token)
+  const currentExpiresAt = jwtExpiresAt(currentToken)
+  // 平台没有真 RT:任何"提前刷新"都只会拿回同票。只在最后 10 分钟才打端点,
+  // 避免把同票回显判成失败、在到期前几十天就把号记成连败。
+  if (currentExpiresAt) {
+    const msLeft = currentExpiresAt.getTime() - Date.now()
+    if (msLeft > 10 * 60_000) return null
+  }
   const doFetch = resolveFetchImpl(opts)
   const headers: Record<string, string> = {
     'Content-Type': 'application/json',
@@ -143,12 +162,24 @@ async function refreshToken(
   }
   const nextToken = str(data?.access_token)
   if (!nextToken) throw new Error('raccoon 刷新响应无 access_token')
+  const nextExpiresAt = jwtExpiresAt(nextToken)
+  // 真机判据:上游对同票原样回显。若只校验"新票还没过期",同票在临期窗口仍会被
+  // 当成功(10 分钟后才到期 > now+60s),号到期后既不重试也不告警。这里以旧票 exp
+  // 为基线:新 exp 必须比旧 exp 至少多 60 秒,否则判"未延长"。
+  const extended =
+    nextExpiresAt !== null &&
+    (currentExpiresAt
+      ? nextExpiresAt.getTime() > currentExpiresAt.getTime() + 60_000
+      : nextExpiresAt.getTime() > Date.now() + 60_000)
+  if (!extended) {
+    throw new Error('raccoon 刷新未延长有效期(服务端只回同票,平台无 1 年 RT)')
+  }
   const nextRt = str(data?.refresh_token)
   return {
     token: nextToken,
     // 上游未轮换时返回 undefined,调度器保留原 RT;给了新 RT 才覆盖
     ...(nextRt ? { refreshToken: nextRt } : {}),
-    expiresAt: jwtExpiresAt(nextToken),
+    expiresAt: nextExpiresAt,
   }
 }
 
@@ -519,11 +550,11 @@ export const raccoonAdapter: RelayUpstreamAdapter = {
   isAuthFailure,
   isAuthError,
   classifyUpstreamFailure,
-  // 网页 RT 换票(种入一次 raccoon_refresh_token 后永久轮换;无 RT 行返回 null 不误伤)
+  // 刷新腿只作到期前校验/告警；永久保活由 scripts/raccoon-keepalive 滚动授权完成
   refreshToken,
   // balance/tasks 真弹实证 ⇒ 余额能力为真
   quotaSupported: true,
-  // 有网页 RT 即可续;无 RT 的行由 refreshToken() 返回 null,调度器不计失败
+  // 刷新端点只回同票；保活任务每 25 天左右换新 30 天票
   refreshTokenSupported: true,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
