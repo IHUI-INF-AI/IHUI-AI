@@ -960,6 +960,32 @@ export function extractMiniappThemeRegion(css) {
   return { body: rest.slice(r.bodyStart, r.bodyEnd), outside }
 }
 
+/**
+ * 运行时副本(2026-12-07 补):小程序/H5 的浏览器与 WXSS 都不认 `@theme`,Tailwind 的
+ * `@theme static` 在 H5 侧也不经 pxtransform 换算 rpx,所以 app.css 必须另留一份
+ * `:root, page` 的普通规则副本,否则 `var(--radius-md)` 在运行期为**空**(实测构建产物
+ * 里 4 处 radius 声明全来自这份副本,`.btn` / `.cs-float-btn` 直接吃它)。
+ *
+ * 这份副本不是"手写漂移源":它被 `ihui:runtime-radius-copy` 标记夹住,值由本门按
+ * `rpx = px × 2`(750 设计宽)现算对账 —— 源改档而副本不跟会当场判红,与 @theme 派生区同一条强度。
+ * 返回 { decls, masked }:decls 是 副本内读到的 {名: rpx 值};masked 是把该段替换成等长空白
+ * 之后的全文(供区外点名)。没有标记 ⇒ null(按旧判序:区外任何声明都算手写副本)。
+ */
+export function extractRuntimeRadiusCopy(css) {
+  const re =
+    /\/\*\s*ihui:runtime-radius-copy:start[\s\S]*?ihui:runtime-radius-copy:end\s*\*\//g
+  const spans = [...css.matchAll(re)]
+  if (spans.length === 0) return null
+  if (spans.length > 1)
+    throw new Undetermined(`运行时圆角副本标记出现 ${spans.length} 段,无法确定唯一落点`)
+  const [m] = spans
+  const decls = new Map()
+  for (const d of m[0].matchAll(/(--radius(?:-(?:xs|sm|md|lg|xl|2xl))?)\s*:\s*([0-9.]+)rpx/g))
+    decls.set(d[1], Number(d[2]))
+  const masked = css.slice(0, m.index) + m[0].replace(/[^\n]/g, ' ') + css.slice(m.index + m[0].length)
+  return { decls, masked }
+}
+
 /** 区外出现的 radius 声明名(注释先遮掉;`var(--radius-*)` 引用没有冒号,不算声明) */
 export function radiusDeclNames(css) {
   const out = new Set()
@@ -1020,9 +1046,34 @@ export async function checkTableConsistency() {
             `miniapp-taro app.css @theme 区 ${k}=${inTheme[k]}px 与 radius.js ${v}px 漂移`,
           )
       }
-      for (const k of radiusDeclNames(region.outside))
+      // 运行时副本(有标记才对账;无标记则区外任何声明照旧算手写副本)
+      let outsideCss = region.outside
+      try {
+        const rt = extractRuntimeRadiusCopy(appCss)
+        if (rt) {
+          const expectRpx = {
+            '--radius-md': table.md * 2,
+            '--radius-lg': table.lg * 2,
+            '--radius-xl': table.xl * 2,
+            '--radius-2xl': table['2xl'] * 2,
+          }
+          for (const [k, v] of Object.entries(expectRpx)) {
+            if (rt.decls.get(k) === undefined)
+              errors.push(`miniapp-taro app.css 运行时副本缺 ${k}(应为 ${v}rpx)`)
+            else if (Math.abs(rt.decls.get(k) - v) > 0.001)
+              errors.push(
+                `miniapp-taro app.css 运行时副本 ${k}=${rt.decls.get(k)}rpx 与档位表 ${v}rpx(px×2)漂移`,
+              )
+          }
+          const rtOutside = extractMiniappThemeRegion(rt.masked)
+          outsideCss = rtOutside.outside
+        }
+      } catch (e) {
+        errors.push(`miniapp-taro app.css 运行时圆角副本 ${e?.message || e}`)
+      }
+      for (const k of radiusDeclNames(outsideCss))
         errors.push(
-          `miniapp-taro app.css 注册区外仍有手写 ${k} 声明(唯一落点是 @theme 派生区,区外不得有副本)`,
+          `miniapp-taro app.css 注册区外仍有手写 ${k} 声明(唯一落点是 @theme 派生区与标记夹住的运行时副本,其余位置不得有副本)`,
         )
     }
   }
@@ -1709,6 +1760,28 @@ async function selfTest() {
         }
       })(),
       'marker-missing',
+    ],
+    [
+      'A5b 运行时副本(标记夹住)读到 4 档 rpx,且遮罩后区外不再点名',
+      (() => {
+        const rt = extractRuntimeRadiusCopy(
+          `${GOOD_THEME_CSS}\n:root, page {\n/* ihui:runtime-radius-copy:start */\n--radius-md: 12rpx;\n--radius-lg: 16rpx;\n--radius-xl: 24rpx;\n--radius-2xl: 32rpx;\n/* ihui:runtime-radius-copy:end */\n}`,
+        )
+        if (!rt) return false
+        const outside = radiusDeclNames(extractMiniappThemeRegion(rt.masked).outside)
+        return rt.decls.size === 4 && rt.decls.get('--radius-2xl') === 32 && outside.length === 0
+      })(),
+      'runtime-copy',
+    ],
+    [
+      'A5b 运行时副本值漂移(2xl 写成 28rpx)必须读得出来,不许被遮罩吞掉',
+      (() => {
+        const rt = extractRuntimeRadiusCopy(
+          `${GOOD_THEME_CSS}\n/* ihui:runtime-radius-copy:start */\n--radius-2xl: 28rpx;\n/* ihui:runtime-radius-copy:end */`,
+        )
+        return rt?.decls.get('--radius-2xl') === 28
+      })(),
+      'runtime-copy-drift',
     ],
   ]) {
     console.log(cond ? '✅' : '❌', nm, cond ? '' : JSON.stringify(det))
