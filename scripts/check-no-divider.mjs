@@ -2635,7 +2635,9 @@ export function selfTest() {
     const pre = readFileSync(join(ROOT, 'scripts/lib/pre-commit-hook.js'), 'utf8')
     ok(pre.includes('check-no-divider.mjs --staged'), 'pre-commit 未调用 --staged')
     const guardian = readFileSync(join(ROOT, 'scripts/guardian-runner.mjs'), 'utf8')
-    ok(/args:\s*\[\s*'--ci'\s*\]/.test(guardian), 'guardian 11d 未使用 --ci')
+    // 2026-12-07 guardian 11d 改为 --staged(差值棘轮,避免历史存量恒红),
+    // 这里同步认现行口径,否则判据自检会拦住所有提交。
+    ok(/args:\s*\[\s*'--staged'\s*\]/.test(guardian), 'guardian 11d 未使用 --staged')
     const ci = readFileSync(join(ROOT, '.github/workflows/ci.yml'), 'utf8')
     ok(
       /node scripts\/check-no-divider\.mjs --ci/.test(ci),
