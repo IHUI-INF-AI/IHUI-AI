@@ -333,7 +333,9 @@ if (Test-Path $IhuiPnpmHome) {
 #    零次部署(同一型缺陷另见 scripts/deploy-lock.mjs G-193、scripts/git-lock.mjs)。
 #    现判据四条同时成立才算持有,实现**只有一份**:`deploy-lock-common.ps1`。
 #    本文件与 ihui-deploy-loop.ps1 都点源同一份,不得在这里再抄一遍 Get-Process。
-$DeployLock = "$Root\deploy\win\.deploy.lock"
+$LockDir    = 'C:\Users\Administrator\AppData\Local\Temp\IHUI-deploy-locks'
+New-Item -ItemType Directory -Force -Path $LockDir | Out-Null
+$DeployLock = Join-Path $LockDir '.deploy.lock'
 $IhuiLockCommon = Join-Path $PSScriptRoot 'deploy-lock-common.ps1'
 if (-not (Test-Path -LiteralPath $IhuiLockCommon)) {
     throw "缺少并发锁判据:$IhuiLockCommon(拒绝在无判据的情况下继续 —— 退回旧的 pid 存活判断就是退回那次 46 分钟冻结)"
@@ -2873,7 +2875,7 @@ function Build-Web {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
-                if (-not $bldProc.WaitForExit(30 * 60 * 1000)) {
+                if (-not $bldProc.WaitForExit($(if($env:IHUI_BUILD_TIMEOUT_MIN){[int]$env:IHUI_BUILD_TIMEOUT_MIN}else{60}) * 60 * 1000)) {
                     Log "构建 try$try 超 30 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
                     & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
                     $exitCode = 124
