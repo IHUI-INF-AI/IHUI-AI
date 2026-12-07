@@ -199,12 +199,12 @@
 - **测试套餐真实下架**：上一段“补刀”所述后台接口调用未落库，2026-12-07 08:18 现读公开接口仍返回 Lv.99 `status=1`；同日 08:18:44 直接核库把 `vip_levels.status` 改为 0，`/api/vip/levels` 现只返回月度、年度、永久、操盘手 4 档，等级弹层与支付弹层均不再出现 Lv.99。
 - **验证（2026-12-07 08:3x 现跑）**：`@ihui/mobile-rn` `tsc --noEmit` 0 错误；i18n 8 文件 **128 tests passed**；3 个源码文件与报告 water mark verify 4/4 完整、0 残迹/0 损坏；Prettier 通过。
 - **x86 冒烟（仅冒烟，不作验收）**：`x86-final-monthly4.png` 显示“按月购买”四张卡为月度 ¥39.90、年度 ¥299.00、永久 ¥990.00（一次购买，永久有效）、操盘手 ¥324.00，永久卡无 36500 天；`x86-fix-pay1.png` 显示支付弹层四个档位全部可见，`x86-fix-pay-selected.png` 显示选中永久档后“立即开通”由禁用变可用。模拟器只证明布局与文案，不替代真机。
-- **arm64 正式包**：`app-arm64-v8a-release.apk` 180,807,410 bytes，`versionCode=26160110`、`versionName=1.29.3`、`native-code=arm64-v8a`；证书 SHA-256 `62b0ff0e950125230683aacfb5d0b110d93d30a229ca5df1950a572255b82514`；bundle 内可查到“去开通 / 永久会员 / 一次购买，永久有效”，查不到 `36500` 与 `IKUIINE`。版本从 1.29.2 升到 1.29.3，是为了避开 1.29.2 可能残留的 Expo Updates OTA 缓存，确保真机加载本次内嵌 bundle。
+- **arm64 正式包**：`app-arm64-v8a-release.apk` 180,807,410 bytes，`versionCode=26160110`、`versionName=1.29.3`、`native-code=arm64-v8a`；证书 SHA-256 `62b0ff0e950125230683aacfb5d0b110d93d30a229ca5df1950a572255b82514`；bundle 内可查到“去开通 / 永久会员 / 一次购买，永久有效”，查不到 `36500` 与 `IKUIINE`。本次测试包用显式 `-PversionName=1.29.3 -PversionCode=26160110` 构建，是为了避开 1.29.2 可能残留的 Expo Updates OTA 缓存；仓库版本源随后由并行提交 `e95690d95` 回到 1.29.2，1.29.3 不是对外发布版本。
 - **真机验收状态**：2026-12-07 09:34 设备已恢复无线调试并完成安装，真机证据见下节“第十五刀”；此前“设备不在 adb 列表”的记录自此失效。
 
 ## 2026-12-07 第十五刀：真机 1.29.3 验收（Vip 收口）
 
-- **设备与连接**：`2411DRN47C`，Android 16 / API 36，720×1640，`ro.kernel.qemu` 为空；无线调试 `adb-c12617dd-BjhBSz._adb-tls-connect._tcp`（`192.168.1.250:41747`）连接。安装前现读 `versionCode=26160108 / versionName=1.29.1`，安装后 `26160110 / 1.29.3`。证据统一落在 `docs/engineering/evidence/1.29.3-vip/`。
+- **设备与连接**：`2411DRN47C`，Android 16 / API 36，720×1640，`ro.kernel.qemu` 为空；无线调试 `adb-c12617dd-BjhBSz._adb-tls-connect._tcp`（`192.168.1.250:41747`）连接。安装前现读 `versionCode=26160108 / versionName=1.29.1`，安装后 `26160110 / 1.29.3`（显式测试包；仓库版本源 1.29.2）。证据统一落在 `docs/engineering/evidence/1.29.3-vip/`。
 - **等级弹层**：`vip-real-2.png` 真机同屏显示 4 条真实等级（Lv.1 月度/年度/永久 + Lv.2 操盘手），没有 Lv.99 0.01 元测试套餐；底部按钮为“去开通”，版权为“© 2026 IHUI AI (智汇AI) ALL RIGHTS RESERVED.”，没有 `IKUIINE`。
 - **支付弹层**：`vip-real-pay-1.png` 显示“选择会员档位”四档全部可见：月度 ¥39.90 / 年度 ¥299.00 / 永久 ¥990.00（一次购买，永久有效）/ 操盘手 ¥324.00；没有 36500 天、没有 0.01 元测试套餐。`vip-real-pay-selected.png` 显示选中永久档后边框高亮，“立即开通”由浅灰禁用变蓝可用。
 - **按月购买页**：`vip-real-monthly4c.png` 显示四张一次性购买卡，永久会员卡只有“永久会员 / 一次购买，永久有效 / ¥990.00”，没有“36500 天”，也没有“连续包年 / 每年自动续费 / 试用”；操盘手只出现一张 ¥324.00，不再与月度会员重名。
