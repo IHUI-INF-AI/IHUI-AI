@@ -689,15 +689,17 @@ node --watch-path=src --import tsx src/index.ts
 
 门 105 的三处 `[G5]` 是**结构性死锁**：产物头部的自述钉记录每个输入文件的 sha256，判据拿 HEAD 面重算再比对。并发会话改了 `apps/web/app/(main)/**` 几十个页面却没提交，我按工作树重生成的产物提交后，HEAD 面输入仍是旧版 ⇒ 依旧 stale。三端生成器我跑通了（web 978 / RN 361 / mini 349），产物已还原回 HEAD 版不再污染提交面。**唯一出路是那几个页面作者把自己的改动与产物同批提交**。
 
-### 这两道后来都关了（同一夜续做）
+### 这一夜的续做：门 41 关了；门 105 是流程问题，工具已就绪
 
-上面两段是当时的判断。李总给了「按你的最优建议执行」之后，两道都落地了。
+上面两段是当时的判断。李总给了「按你的最优建议执行」之后的结果如下——**两道性质不同，不能一起说「都关了」**。
 
 门 41 的 33 个分支，处置是**先留档再删**。留档用 `git bundle`（本仓的 history-guard 明确禁 `lost-commit/*` tag，正解就是仓库外 bare 库或 bundle）：`C:\DevEnv\backups\ihui-branch-archive-20261207.bundle`，6.3 MiB，33 个 ref 的独有提交全在里面，`git bundle verify` 通过（它记录 24 个 main 前置 ref，本仓 main 不被重写 ⇒ 恢复条件是稳的）。之后 26 个远端分支 `git push origin --delete`、7 个本地分支 `git branch -D` 一次清完，`git fetch origin --prune` 收尾。门 41 现状：`✅ 单分支检查通过:仅存在 main(及 goal/ 合法豁免分支)`。
 
 顺带记一笔代价：删分支是**破坏性**动作，我先量过每个分支的独有提交数（`git rev-list --count main..<ref>`），确认 7 个是 0、其余 1～160 不等，才有了 bundle 这一步。若当时直接删，`origin/feat/ma-api` 那 160 个提交就真没了。
 
-门 105 的死锁是**读错面**，不是产物旧。给 `apps/web/scripts/generate-ui-routes.mjs` 加了 `--face=head`：清单走 `git ls-tree HEAD -- apps/web/app`、正文走 `git show HEAD:<rel>`，产出与「将提交的那一面」逐字节一致；不带参数仍读工作树（默认口径不变）。这一改之后，脏工作树下也能产出一份「提交上去就自动匹配」的产物，不必等页面作者。RN 与小程序两腿由并发会话的产物轮次自然转 matched，离线包 `remote-locales.gen.ts` 重跑 `gen-i18n-compressed.mjs` 后钉对齐。门 105 现状：`✅ 未发现漏生成`，五枚自述钉（G-680 离线包 + G-816040 四端 ui-routes）全 matched。
+门 105 的死锁是**读错面**，不是产物旧。给 `apps/web/scripts/generate-ui-routes.mjs` 加了 `--face=head`：清单走 `git ls-tree HEAD -- apps/web/app`、正文走 `git show HEAD:<rel>`，产出与「将提交的那一面」逐字节一致；不带参数仍读工作树（默认口径不变）。这一改之后，脏工作树下也能产出一份「提交上去就自动匹配」的产物，不必等页面作者。RN 与小程序两腿由并发会话的产物轮次自然转 matched，离线包 `remote-locales.gen.ts` 重跑 `gen-i18n-compressed.mjs` 后钉对齐。**有过全绿的一刻**：`✅ 未发现漏生成`，五枚自述钉（G-680 离线包 + G-816040 四端 ui-routes）全 matched。
+
+**但要说清它为什么还会红**：本机同时有十几个会话在改页面，任何一个提交了 `page.tsx` 而不在同一提交里重生成产物，下一轮判据就再 stale 一次。这一夜我追平过三次（`071ac8f86`、`b5efae0c4` 及更早一枚），每次绿不过几分钟就被别人的新提交打回。**这是流程问题，不是代码问题**：判据要求「产物与 HEAD 面输入一致」是对的，缺的是「改页面的人必须同批重生成」这一环。工具侧已经给足（两条命令：`node apps/web/scripts/generate-ui-routes.mjs --face=head`、`node scripts/generate-rn-linking.mjs --write`），剩下的要么写进流程纪律，要么把重生成接进 pre-commit 自愈（像 watermark 那样检出缺口就自动 clean+inject 回写）。**在没有接自愈之前，别把门 105 的绿当成能长期保持的状态。**
 
 这里有一个必须写下来的教训：`5f0ab5d85` / `c3a228477` 两枚提交**在 `git-sync-converge` 的三方合并里没有成为父提交**，树面也被随后「按 HEAD 输入面重生」的提交覆盖 —— 内容一度整个消失，是我回头 `git show HEAD:...` 比对时发现的。重落一次才有 `a7ca4b3f9`。**"落地器报成功"不等于"内容在 HEAD 链上"**，收口时必须逐枚 `git merge-base --is-ancestor <sha> origin/main` 现验，这一条比任何复跑读数都硬。
 
