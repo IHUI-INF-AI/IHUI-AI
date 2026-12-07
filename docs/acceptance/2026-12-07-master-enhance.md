@@ -27,6 +27,15 @@
 - 生产构建：`deploy/local-prod/build-web-safely.ps1` → `构建结束：码 0，耗时 6.8 分钟`，`BUILD_ID=24AJQIjucTV1MD1g4IZ2s`，原子切换后 8801 `/login` 200、8806 `/login` 200
 - 造数可清理：验收用 definition + run + 8 events 全部由 `seed-log-run.mjs` / `cleanup-log-run.mjs` 固定 uuid 造与删，收尾后复查 `left run=0 def=0`
 
+## 追补：智能体名里的英文机器码（2026-12-07 17:4x）
+
+- 起因：李总在 `04-agents-with-runs-button.png` 里看到卡片名是 `_e2e_del_01fd4e6e`。
+- 根因：12-06 端到端测试在工作台塞过一个同名测试智能体，总管 `linkWorkspaceAgent()` 把它接进派单面时展示名原样照抄（`agent.name.slice(0,100)`），机器名因此进了 `agent_definitions`；前端 `isTestDefinition` 只认 `e2e-` 开头，前导下划线导致漏网。
+- 数据：删掉该定义（`943bd424-…`）与回收站里同批测试残留（`E2E 删除验收 1796537725612`、4 条 `dispatch-check-*` 的「单词闯关游戏」）。复验 `/api/agent-registry/definitions?mine=1` → 200 / 0 条；`/api/agent-registry/unified?mine=1` → 200 / 126 条，纯英文与机器名命中 0。
+- 代码：`readableAgentName` 兜住无中文展示名（回落「未命名智能体」）；`isTestDefinition` 先剥前导下划线再匹配；`stripInternalIds` 用 lookbehind 覆盖 `__e2e_del_*`；`masterApi` 改为先取文本再解析，非 JSON 不再把 `Unexpected token 'I'` 甩给用户（8805 短暂挂掉时出现过），`MasterMyTasksPanel` 的本地请求壳收编到 `masterApi`。
+- 证据：`08-agents-clean.png`（「在用的」tab 空态「还没有你自己的智能体」）、`09-agents-all-clean.png`（「全部（三套）」126 条全中文名）；截图脚本增加机器名扫描，页面可见文本命中 0。
+- 单测：master 四个文件 `Test Files 4 passed (4)`、`Tests 34 passed (34)`；`tsc --noEmit` 0 错误；生产重建 `BUILD_ID=L7zKfG5OLyF7ASL3waOZS`，8801/8806 `/login` 200。
+
 ## AI 增量
 
 - [x] 五问逐条回答，无空缺、无凑字数
@@ -60,7 +69,7 @@
 ## 已知边界（未做与原因）
 
 - **失败重派卡没有真浏览器截图**：派单状态存在 api 进程的内存 Map（`subagent-dispatch-service`），不在 Postgres，服务重启即清；本次没有为了截图去伪造一条假派单（会污染真实派单流），证据以单测 4 例 + 组件代码为准，生产上需要一个真实失败派单才可见。
-- `_e2e_del_01fd4e6e` 是历史端到端测试残留的定义（owner 为当前管理员），本轮未清理，避免误删其他会话正在使用的测试数据。
+- 测试数据为什么会进生产库（`5432/ihui`）：仓库里搜不到 `__e2e_del_` / `e2e-approve` / `ws-` 的固定测试代码，推测是别的会话用临时脚本或手工 API 造的，没有可修的测试清理链路；当前以「数据清干净 + 前端过滤 + 请求层兜底」三道防线为准，`linkWorkspaceAgent` 是否要在后端直接拒收下划线开头的展示名仍待定（历史残留 `_e2e_del_01fd4e6e` 与同批测试定义本轮已清理，见上方「追补」）。
 - `next.config.ts` 的 `cpus` 从 6 回退到 2 并写入注释：6 个 worker 在本机「收集页面数据」阶段连续三次被杀（主进程内存 11.4GB 撞顶），2 个 worker 同一份代码 6.8–9.9 分钟稳定通过；要再提速必须先在 CI 或云主机量到稳定峰值。
 - 组件体量（`MasterMyTasksPanel` 1450 行、`MasterCreatedAgentsPanel` 1441 行、`MasterRegistryConsole` 1299 行）与 `master-ink-faint` 对比度问题本轮明确不做，属结构性重构与三端派生 token 风险，留作独立任务。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

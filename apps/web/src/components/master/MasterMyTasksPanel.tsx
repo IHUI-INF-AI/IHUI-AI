@@ -34,6 +34,8 @@ import {
 
 import { MasterDispatchInspector } from './MasterDispatchInspector'
 import { MasterRunControlPanel } from './MasterRunControlPanel'
+/** 请求壳统一走 master-api（2026-12-07：本地副本漏了非 JSON 兜底，删掉重复实现）。 */
+import { masterApi as api } from './master-api'
 import {
   isTestDefinition,
   masterStatusLabel,
@@ -64,13 +66,6 @@ interface ChildRunView {
 interface HierarchyView {
   parent: AgentRunView
   children: ChildRunView[]
-}
-
-interface ApiBody<T> {
-  code: number
-  message: string
-  errorCode?: string
-  data?: T
 }
 
 /** 可被「暂停/继续」直接控制的状态。刻意不并进 ACTIVE_RUN_STATUSES：
@@ -239,23 +234,6 @@ function SubAgentAvatar({
       )}
     </svg>
   )
-}
-
-async function api<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(path, {
-    ...init,
-    credentials: 'include',
-    headers: {
-      'content-type': 'application/json',
-      'X-Requested-With': 'XMLHttpRequest',
-      ...(init?.headers ?? {}),
-    },
-  })
-  const body = (await response.json()) as ApiBody<T>
-  if (!response.ok || body.code !== 0) {
-    throw new Error(body.errorCode ? `${body.errorCode}: ${body.message}` : body.message)
-  }
-  return body.data as T
 }
 
 function latestHierarchyParent(runs: AgentRunView[]): AgentRunView | null {

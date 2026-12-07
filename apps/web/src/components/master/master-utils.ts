@@ -11,8 +11,13 @@
 
 /** 自动化/验收专用定义名，不能进入用户列表。 */
 export function isTestDefinition(name?: string | null): boolean {
+  // 2026-12-07：__e2e_del_ / _e2e_del_ 这类下划线包裹的机器名曾漏网，列表里裸显。
+  // 前导下划线不参与判据（机器名习惯用 _ 包裹），剥掉后仍按原前缀规则判。
   return Boolean(
-    name && /^(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_]/i.test(name.trim()),
+    name &&
+    /^(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_]/i.test(
+      name.trim().replace(/^_+/, ''),
+    ),
   )
 }
 
@@ -23,11 +28,17 @@ export function hasHan(value?: string | null): boolean {
 
 /** 去掉 goal/名称里的 e2e 测试标识和裸 UUID，避免用户看到乱码。 */
 export function stripInternalIds(value: string): string {
-  return value
-    .replace(/\b(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_][\w-]*/gi, '测试任务')
-    .replace(/\b[0-9a-f]{8,}(?:-[0-9a-f]{4,}){1,4}\b/gi, '')
-    .replace(/\s+/g, ' ')
-    .trim()
+  return (
+    value
+      // 2026-12-07：__e2e_del_xxx 这类下划线包裹的机器名同样要洗掉，\b 对 _ 不成立，改看前导字符。
+      .replace(
+        /(?<![\w])(?:_+)?(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_][\w-]*/gi,
+        '测试任务',
+      )
+      .replace(/\b[0-9a-f]{8,}(?:-[0-9a-f]{4,}){1,4}\b/gi, '')
+      .replace(/\s+/g, ' ')
+      .trim()
+  )
 }
 
 /** 智能体展示名：优先中文展示名，其次中文原名的回退，不显示英文 slug。 */

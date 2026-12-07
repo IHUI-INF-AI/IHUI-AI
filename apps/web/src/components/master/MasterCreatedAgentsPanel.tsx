@@ -36,6 +36,7 @@ import {
   masterAgentSlug,
   masterLastRunLabel,
   masterRoleLabel,
+  readableAgentName,
 } from './master-utils'
 import { masterApi as api } from './master-api'
 import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
@@ -1300,7 +1301,8 @@ function AgentDefinitionCard({
   const runs7d = item.stats?.runs7d ?? 0
   const lastRunAt = item.stats?.lastRunAt ?? ''
   const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
-  const name = item.displayName?.trim() || '未命名智能体'
+  // 2026-12-07：没有中文的展示名（__e2e_del_xxx / ws_xxx 这类机器名）不裸显，统一回落。
+  const name = readableAgentName(item.displayName, '未命名智能体')
   // 体检(2026-12-07):低成功率高亮 / 沉睡标记,判据单源在 master-agent-health.ts
   const health = judgeAgentHealth({
     runsTotal,

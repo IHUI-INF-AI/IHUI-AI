@@ -4,7 +4,12 @@
 
 import { describe, expect, it } from 'vitest'
 
-import { masterStageText } from '../master-utils'
+import {
+  isTestDefinition,
+  masterStageText,
+  readableAgentName,
+  stripInternalIds,
+} from '../master-utils'
 
 describe('masterStageText', () => {
   it('派活说成人话，并说明要等几分钟', () => {
@@ -32,6 +37,36 @@ describe('masterStageText', () => {
   it('只有 agent_ops 带等待提示，别的工具不吓人', () => {
     expect(masterStageText(['create_artifact'])).not.toContain('几分钟')
     expect(masterStageText(['create_artifact', 'agent_ops'])).toContain('几分钟')
+  })
+})
+
+describe('isTestDefinition 下划线包裹的机器名（2026-12-07 补漏）', () => {
+  it('__e2e_del_xxx / _e2e_del_xxx 都算测试定义', () => {
+    expect(isTestDefinition('__e2e_del_01fd4e6e')).toBe(true)
+    expect(isTestDefinition('_e2e_del_01fd4e6e')).toBe(true)
+    expect(isTestDefinition('e2e-del-01fd4e6e')).toBe(true)
+  })
+
+  it('原有前缀判据不受影响，正常名字不误伤', () => {
+    expect(isTestDefinition('ui-delete-check-1796537725612')).toBe(true)
+    expect(isTestDefinition('test-definition-abc')).toBe(true)
+    expect(isTestDefinition('周报整理员')).toBe(false)
+    expect(isTestDefinition('weekly-report-agent')).toBe(false)
+    expect(isTestDefinition('')).toBe(false)
+    expect(isTestDefinition(null)).toBe(false)
+  })
+})
+
+describe('readableAgentName / stripInternalIds 不裸显机器名', () => {
+  it('没有中文的展示名回落成人类可读文案', () => {
+    expect(readableAgentName('__e2e_del_01fd4e6e', '未命名智能体')).toBe('未命名智能体')
+    expect(readableAgentName('weekly-report-agent', '未命名智能体')).toBe('未命名智能体')
+    expect(readableAgentName('周报整理员', '未命名智能体')).toBe('周报整理员')
+  })
+
+  it('下划线包裹的 e2e 标识在文本里被洗成测试任务', () => {
+    expect(stripInternalIds('跑一下 __e2e_del_01fd4e6e 这个')).toBe('跑一下 测试任务 这个')
+    expect(stripInternalIds('顺手修 ui-delete-check-123456')).toBe('顺手修 测试任务')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

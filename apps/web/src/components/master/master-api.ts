@@ -29,7 +29,25 @@ export async function masterApi<T>(path: string, init?: RequestInit): Promise<T>
       ...(init?.headers ?? {}),
     },
   })
-  const body = (await response.json()) as ApiBody<T>
+  // 2026-12-07：网关/代理故障时后端会吐纯文本（如 "Internal Server Error"），
+  // 直接 response.json() 会把 `Unexpected token 'I'...` 这种解析报错甩到用户脸上。
+  // 先取文本再解析，非 JSON 一律翻译成一句中文，原状态码保留在文案里。
+  // text() 不存在（单测里的轻量 mock、SSR 垫片）时退回 json()，不改变原有契约。
+  const rawText = typeof response.text === 'function' ? await response.text() : null
+  let body: ApiBody<T>
+  if (rawText === null) {
+    body = (await response.json()) as ApiBody<T>
+  } else {
+    try {
+      body = JSON.parse(rawText) as ApiBody<T>
+    } catch {
+      throw new Error(
+        response.ok
+          ? '服务返回的内容看不懂，请稍后重试'
+          : `服务暂时不可用（HTTP ${response.status}），请稍后重试`,
+      )
+    }
+  }
   if (!response.ok || body.code !== 0) {
     throw new Error(body.errorCode ? `${body.errorCode}: ${body.message}` : body.message)
   }
