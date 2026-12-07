@@ -3263,7 +3263,7 @@
     {
       "route": "following",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：follow 屏 fans 页签没有回关按钮、卡片不可点进用户主页，收编等于砍掉两个入口"
     },
     {
       "route": "forge",
@@ -3659,7 +3659,7 @@
     {
       "route": "member/coupons",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：coupon 屏不渲染券码，Web 有 CODE 展示位，收编即丢真实信息"
     },
     {
       "route": "member/dashboard",
@@ -3890,7 +3890,7 @@
     {
       "route": "notifications",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：屏是单列表，Web 有动态流/已归档分区、6 个类型页签、列表/时间线双视图与全部已读"
     },
     {
       "route": "oauth/authorize",
@@ -4423,7 +4423,7 @@
     {
       "route": "student/certificates",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：cert-list 屏字段是名称/颁发机构/分数，Web 是证书编号/模板名称/签发时间/状态，数据域不同"
     },
     {
       "route": "student/my-articles",
@@ -4698,7 +4698,7 @@
     {
       "route": "user/ask",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：ask-list 屏卡片是 author/answerCount/views，Web 有状态徽章与内容摘要，两边各缺对方字段"
     },
     {
       "route": "user/circle",
@@ -4728,7 +4728,7 @@
     {
       "route": "user/learn-record",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：study-record 屏卡片只渲染一行标题加文字进度，Web 是两行文字加进度条，保真需自定义渲染、共享收益只剩外壳"
     },
     {
       "route": "user",
@@ -4758,7 +4758,7 @@
     {
       "route": "user/security",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：security-settings 屏是声明式设置列表（sections/rows + 开关 + 箭头），Web 是改密码、改手机号、设备列表三张交互表单"
     },
     {
       "route": "user/sign-up",
