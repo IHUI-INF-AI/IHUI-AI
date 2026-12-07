@@ -3788,6 +3788,8 @@
     "termHint": "유효 기간 {days}일",
     "loginRequired": "먼저 로그인해 주세요",
     "payNotConfigured": "WeChat Pay가 설정되지 않았습니다. 고객센터에 문의해 주세요",
+    "payFallbackAlipay": "위챗페이를 사용할 수 없습니다. 알리페이로 전환할까요?",
+    "payAlipay": "알리페이 사용",
     "payConfirming": "결제 결과 확인 중입니다. 잠시 후 \"주문\"에서 확인하세요"
   },
   "wallet": {

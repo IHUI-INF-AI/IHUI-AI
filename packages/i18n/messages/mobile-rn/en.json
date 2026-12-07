@@ -3788,6 +3788,8 @@
     "termHint": "Valid for {days} days",
     "loginRequired": "Please sign in before purchasing",
     "payNotConfigured": "WeChat Pay is not configured yet, please contact support",
+    "payFallbackAlipay": "WeChat Pay is unavailable. Switch to Alipay?",
+    "payAlipay": "Use Alipay",
     "payConfirming": "Payment is being confirmed, check \"My Orders\" shortly"
   },
   "wallet": {

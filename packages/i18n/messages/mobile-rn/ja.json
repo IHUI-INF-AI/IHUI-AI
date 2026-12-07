@@ -3788,6 +3788,8 @@
     "termHint": "有効期間 {days} 日",
     "loginRequired": "先にログインしてください",
     "payNotConfigured": "WeChat Pay が未設定です。サポートまでご連絡ください",
+    "payFallbackAlipay": "WeChat Payを利用できません。Alipayに切り替えますか?",
+    "payAlipay": "Alipayを使う",
     "payConfirming": "支払い結果を確認中です。「注文」でご確認ください"
   },
   "wallet": {

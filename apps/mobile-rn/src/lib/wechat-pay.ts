@@ -185,6 +185,26 @@ export async function createVipWechatOrder(input: {
 }
 
 /**
+ * 创建 VIP 支付宝订单(网页收银台)。
+ * 与微信走同一个 /vip/order 端点,订单同样落 productId ⇒ 支付回调 activateOrderSubscription
+ * 照常开通会员 + 发点;区别只是 payInfo 返回 payUrl(支付宝网关链接),由
+ * openAlipayPayment 用系统浏览器打开完成付款。
+ */
+export async function createVipAlipayOrder(input: {
+  levelId: string
+  amount: number
+  description: string
+}): Promise<VipWechatPaymentResult> {
+  const res = await upgradeVip(input.levelId, { paymentMethod: 'alipay' })
+  if (!res.success || !res.data) return { success: false, error: res.error }
+  const { orderNo, amount, payInfo } = res.data
+  return {
+    success: true,
+    data: { outTradeNo: orderNo, amount, mock: payInfo?.mock, payInfo },
+  }
+}
+
+/**
  * 调起 VIP 支付（宿主分流）。
  * @returns true=支付成功，false=用户取消；其他错误抛出，由 VipScreen 统一提示。
  */

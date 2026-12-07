@@ -3788,6 +3788,8 @@
     "termHint": "有效期 {days} 天",
     "loginRequired": "请先登录后再开通",
     "payNotConfigured": "微信支付未配置,请联系客服",
+    "payFallbackAlipay": "微信支付暂不可用,请改用支付宝支付",
+    "payAlipay": "改用支付宝",
     "payConfirming": "支付结果确认中,请稍后在「我的订单」查看"
   },
   "wallet": {

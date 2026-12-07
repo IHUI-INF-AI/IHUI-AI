@@ -15,7 +15,8 @@ import {
   type VipTraderBenefit,
 } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
-import { createVipWechatOrder, openVipWechatPayment } from '../lib/wechat-pay'
+import { createVipWechatOrder, createVipAlipayOrder, openVipWechatPayment } from '../lib/wechat-pay'
+import { openAlipayPayment } from '../lib/alipay'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useRefreshOnFocus } from '../hooks'
@@ -204,12 +205,14 @@ export default function VipTraderScreen() {
   }, [load])
 
   /**
-   * 支付必须走 /vip/order + wechat_android:订单落 productId,支付回调
-   * activateOrderSubscription 才会开通会员 + 发点。旧路径(useWechatPayment →
-   * /payments/wechat/android/create)客户端自报金额、订单无 productId ⇒ 付钱不开通。
-   * 成功判据只认服务端 paid,客户端 errCode=0 仅代表调起成功。
+   * 支付必须走 /vip/order:订单落 productId,支付回调 activateOrderSubscription
+   * 才会开通会员 + 发点。两条通道同一端点,只差 paymentMethod:
+   * - wechat: APP 微信支付(wechat_android)。微信侧需商户平台已关联该 APPID,
+   *   否则微信返回 APPID_MCHID_NOT_MATCH ⇒ 这里 catch 后自动降级支付宝。
+   * - alipay: 支付宝网页收银台(payUrl),系统浏览器打开付款,零原生模块依赖。
+   * 成功判据只认服务端 paid,客户端调起成功不算。
    */
-  const doPay = useCallback(async () => {
+  const runPay = async (prefer: 'wechat' | 'alipay') => {
     if (payingRef.current) return
     if (!levelId || priceCents <= 0) {
       appAlert(t('vipTrader.openTitle'), t('vipTrader.loginRequired'), [
@@ -219,11 +222,18 @@ export default function VipTraderScreen() {
     }
     payingRef.current = true
     try {
-      const orderRes = await createVipWechatOrder({
-        levelId,
-        amount: priceCents,
-        description: t(TRADER_PRODUCT_NAME_KEY),
-      })
+      const orderRes =
+        prefer === 'alipay'
+          ? await createVipAlipayOrder({
+              levelId,
+              amount: priceCents,
+              description: t(TRADER_PRODUCT_NAME_KEY),
+            })
+          : await createVipWechatOrder({
+              levelId,
+              amount: priceCents,
+              description: t(TRADER_PRODUCT_NAME_KEY),
+            })
       if (!orderRes.success || !orderRes.data) {
         appAlert(t('vipTrader.openTitle'), orderRes.error || t('vipTrader.loadFailed'), [
           { text: t('common.confirm') },
@@ -231,14 +241,34 @@ export default function VipTraderScreen() {
         return
       }
       const data = orderRes.data
-      if (data.mock) {
+      if (data.mock || data.payInfo?.error) {
+        // 微信不可用(未配置 / APPID 与商户号不匹配 / 预下单失败) ⇒ 引导切支付宝
+        if (prefer === 'wechat') {
+          appAlert(t('vipTrader.openTitle'), t('vipTrader.payFallbackAlipay'), [
+            { text: t('common.cancel'), style: 'cancel' },
+            { text: t('vipTrader.payAlipay'), onPress: () => void runPay('alipay') },
+          ])
+          return
+        }
         appAlert(t('vipTrader.openTitle'), t('vipTrader.payNotConfigured'), [
           { text: t('common.confirm') },
         ])
         return
       }
-      const paid = await openVipWechatPayment(data)
-      if (!paid) return // 用户取消:静默返回,不打扰
+      if (prefer === 'alipay') {
+        const payUrl = data.payInfo?.payUrl ?? ''
+        if (!payUrl) {
+          appAlert(t('vipTrader.openTitle'), t('vipTrader.payNotConfigured'), [
+            { text: t('common.confirm') },
+          ])
+          return
+        }
+        const opened = await openAlipayPayment(payUrl)
+        if (!opened) return
+      } else {
+        const paid = await openVipWechatPayment(data)
+        if (!paid) return // 用户取消:静默返回,不打扰
+      }
       const st = await checkPaymentStatus(data.outTradeNo)
       if (st.success && st.data?.paid) {
         setOpened(true)
@@ -255,19 +285,24 @@ export default function VipTraderScreen() {
     } finally {
       payingRef.current = false
     }
-  }, [levelId, priceCents, load, t])
+  }
 
   // 立即开通 → 确认步(对齐端内 openPopup 的 Taro.showModal:同标题/同正文/取消+确认两选项)
-  const onOpen = useCallback(() => {
-    appAlert(
-      t('vipTrader.openTitle'),
-      `${t('vipTrader.confirmPay')} ¥${(priceCents / 100).toLocaleString()} ${t('vipTrader.openTrader')}?`,
-      [
-        { text: t('common.cancel'), style: 'cancel' },
-        { text: t('common.confirm'), onPress: () => void doPay() },
-      ],
-    )
-  }, [doPay, priceCents, t])
+  const onOpen = useCallback(
+    () => {
+      appAlert(
+        t('vipTrader.openTitle'),
+        `${t('vipTrader.confirmPay')} ¥${(priceCents / 100).toLocaleString()} ${t('vipTrader.openTrader')}?`,
+        [
+          { text: t('common.cancel'), style: 'cancel' },
+          { text: t('common.confirm'), onPress: () => void runPay('wechat') },
+        ],
+      )
+    },
+    // runPay 每次渲染重建(依赖 levelId/priceCents/load/t),这里同样列出以消除闭包过期
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [priceCents, t],
+  )
 
   const { onToast } = useHostPorts()
 
