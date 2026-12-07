@@ -36,6 +36,17 @@ import type { TFunction } from '../types'
 
 type Scheme = 'light' | 'dark'
 
+function readItemLabel(item: unknown): string {
+  if (item && typeof item === 'object') {
+    const record = item as Record<string, unknown>
+    for (const key of ['title', 'name', 'label', 'id']) {
+      const value = record[key]
+      if (typeof value === 'string' || typeof value === 'number') return String(value)
+    }
+  }
+  return String(item)
+}
+
 export interface GenericListColumn<T> {
   key: string
   title: string
@@ -158,6 +169,7 @@ export function GenericListScreen<T>({
           <TouchableOpacity
             key={a.key}
             accessibilityRole="button"
+            accessibilityLabel={a.label}
             activeOpacity={0.85}
             onPress={() => a.onPress(item)}
             style={[
@@ -191,6 +203,7 @@ export function GenericListScreen<T>({
       <View style={styles.tableRowWrap}>
         <TouchableOpacity
           accessibilityRole="button"
+          accessibilityLabel={readItemLabel(item)}
           activeOpacity={onRowClick || canExpand ? 0.85 : 1}
           onPress={() => {
             if (onRowClick) onRowClick(item)
@@ -286,6 +299,7 @@ export function GenericListScreen<T>({
               ) : (
                 <TouchableOpacity
                   accessibilityRole="button"
+                  accessibilityLabel={readItemLabel(item)}
                   activeOpacity={onRowClick ? 0.85 : 1}
                   onPress={onRowClick ? () => onRowClick(item) : undefined}
                   style={styles.card}
@@ -335,12 +349,13 @@ export function GenericListScreen<T>({
               <TouchableOpacity
                 key={f.key}
                 accessibilityRole="button"
+                accessibilityLabel={current?.label ?? f.label}
                 activeOpacity={0.85}
                 onPress={() => setOpenFilter(openFilter === f.key ? null : f.key)}
                 style={styles.filterChip}
               >
                 <Text style={styles.filterChipText}>{current?.label ?? f.label}</Text>
-                <ChevronDown size={14} color={tk.text.tertiary} />
+                <ChevronDown size={14} color={tk.text.secondary} />
               </TouchableOpacity>
             )
           })}
@@ -355,6 +370,7 @@ export function GenericListScreen<T>({
               <TouchableOpacity
                 key={o.value}
                 accessibilityRole="button"
+                accessibilityLabel={o.label}
                 activeOpacity={0.85}
                 onPress={() => {
                   filters?.find((f) => f.key === openFilter)?.onChange(o.value)
@@ -374,6 +390,7 @@ export function GenericListScreen<T>({
         <View style={styles.pager}>
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityLabel={t('common.prevPage')}
             activeOpacity={0.85}
             disabled={page <= 1}
             onPress={() => onPageChange?.(page - 1)}
@@ -384,6 +401,7 @@ export function GenericListScreen<T>({
           <Text style={styles.pageInfo}>{t('common.pageOf', { page, total: totalPages })}</Text>
           <TouchableOpacity
             accessibilityRole="button"
+            accessibilityLabel={t('common.nextPage')}
             activeOpacity={0.85}
             disabled={page >= totalPages}
             onPress={() => onPageChange?.(page + 1)}
@@ -485,7 +503,7 @@ function createStyles(tk: AppThemeTokens) {
     cell: { minWidth: 0 },
     cellRight: { alignItems: 'flex-end' },
     cellCenter: { alignItems: 'center' },
-    expandHint: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    expandHint: { fontSize: rnType.label.size, color: tk.text.secondary },
     detailBox: {
       paddingHorizontal: rnSpacing.md,
       paddingBottom: rnSpacing['sm-loose'],
@@ -513,7 +531,7 @@ function createStyles(tk: AppThemeTokens) {
     actionDanger: { borderColor: tk.stroke.danger },
     actionText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     actionPrimaryText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
-    actionDangerText: { color: tk.danger.DEFAULT },
+    actionDangerText: { color: tk.danger.deepText },
     // 分页
     pager: {
       flexDirection: 'row',

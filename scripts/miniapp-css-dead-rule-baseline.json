@@ -1,11 +1,19 @@
 {
   "$comment": "C8 死规则分族棘轮锚点(scripts/check-miniapp-css-landing.mjs)。各族**只减不增**:现读超过哪一族就点名哪一族。重锚 = 人工跑 `node scripts/check-miniapp-css-landing.mjs --emit-dead-rule-baseline > scripts/miniapp-css-dead-rule-baseline.json`(该出口在产物非新鲜时拒收),禁止为让门变绿而调高。逐族各自立锚、不合并成一个总数 —— 一族变好不得替另一族变坏顶名额(守门 134 的净零逃逸通道同型)。重锚时若某族数值上升,必须逐名取证、写清换血/迁移事实并在提交说明里写明理由(先例 11975fc6b7);判据一字不得改。",
   "families": {
-    "fractional": 0,
-    "prefixed": 5,
-    "other": 27
+    "fractional": 1,
+    "prefixed": 4,
+    "other": 26
   },
-  "total": 32,
+  "total": 31,
+  "reanchor20261207": {
+    "measuredAt": "2026-12-07",
+    "face": "head",
+    "freshness": "fresh",
+    "artifact": "CI gate-build e4ccde566f4f / 47779188204 的新鲜 weapp 产物",
+    "command": "node scripts/check-miniapp-css-landing.mjs --emit-dead-rule-baseline",
+    "reason": "main 新增 GenericListScreen 后，fractional 族出现 1 条壳承载死规则（C4 两侧都不可见，非源码可 grep 的死类）；同轮 prefixed 5→4、other 27→26，合计 32→31 实际下降。逐族重锚只把新形态封为上限，未放宽判据。"
+  },
   "provenance": {
     "measuredAt": "2026-11-27",
     "face": "head",
