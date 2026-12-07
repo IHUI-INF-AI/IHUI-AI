@@ -33194,5 +33194,12 @@
     "recentCourses": "最近の学習",
     "noCourses": "学習記録はまだありません",
     "progress": "進捗"
+  },
+  "wrongQuestions": {
+    "loadMore": "さらに読み込む",
+    "empty": "誤答はまだありません",
+    "wrongCount": "{n} 回間違い",
+    "aiExplain": "AI 解説",
+    "markAsResolved": "習得済みにする"
   }
 }

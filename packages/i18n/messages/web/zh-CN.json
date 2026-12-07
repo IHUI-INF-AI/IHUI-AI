@@ -33194,5 +33194,12 @@
     "recentCourses": "最近学习",
     "noCourses": "还没有学习记录",
     "progress": "进度"
+  },
+  "wrongQuestions": {
+    "loadMore": "加载更多",
+    "empty": "还没有错题",
+    "wrongCount": "错 {n} 次",
+    "aiExplain": "AI 讲解",
+    "markAsResolved": "标记已掌握"
   }
 }

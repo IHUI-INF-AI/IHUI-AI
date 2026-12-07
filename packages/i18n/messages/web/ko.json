@@ -33194,5 +33194,12 @@
     "recentCourses": "최근 학습",
     "noCourses": "학습 기록이 없습니다",
     "progress": "진도"
+  },
+  "wrongQuestions": {
+    "loadMore": "더 불러오기",
+    "empty": "오답이 없습니다",
+    "wrongCount": "{n}회 오답",
+    "aiExplain": "AI 해설",
+    "markAsResolved": "습득 표시"
   }
 }

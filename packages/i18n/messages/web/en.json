@@ -33194,5 +33194,12 @@
     "recentCourses": "Recently learned",
     "noCourses": "No learning records yet",
     "progress": "Progress"
+  },
+  "wrongQuestions": {
+    "loadMore": "Load more",
+    "empty": "No wrong questions yet",
+    "wrongCount": "Wrong {n} times",
+    "aiExplain": "Explain with AI",
+    "markAsResolved": "Mark mastered"
   }
 }
