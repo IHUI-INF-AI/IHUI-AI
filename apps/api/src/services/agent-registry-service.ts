@@ -226,6 +226,22 @@ function assertPromptLength(systemPrompt: string | undefined): void {
   }
 }
 
+/**
+ * 展示名必须含中文（2026-12-07 立）。
+ *
+ * 界面全中文，纯英文/机器名用户看不懂（李总原话：「中文语言时别起英文名」）。
+ * 英文内部标识走 `name` 字段，展示位只给人类能读的名字；
+ * 工作台智能体原名无中文时，由链接处先兜成中文再进这里，不在这层放宽。
+ */
+export function assertDisplayNameReadable(displayName: string): string {
+  const value = displayName.trim()
+  if (!/[\u3400-\u9fff]/u.test(value)) {
+    // 错误码取既有档（40 码是契约，新增须走 ADR），文案讲清怎么改。
+    fail('AGENT_SCOPE_INVALID', '展示名请用中文填写，英文内部名请放名称字段')
+  }
+  return value
+}
+
 function pgErrorCode(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null) return undefined
   const code = (error as { code?: unknown }).code
@@ -691,7 +707,7 @@ export async function createAgentDefinition(
           teamId,
           scope: input.scope,
           name,
-          displayName: input.displayName.trim(),
+          displayName: assertDisplayNameReadable(input.displayName),
           description: input.description ?? '',
           role: input.role ?? 'custom',
           systemPrompt: input.systemPrompt ?? '',
@@ -760,7 +776,7 @@ export async function updateAgentDefinition(
 
   const patch: Record<string, unknown> = {}
   if (input.name !== undefined) patch.name = assertScopedNameValid(input.name, false)
-  if (input.displayName !== undefined) patch.displayName = input.displayName.trim()
+  if (input.displayName !== undefined) patch.displayName = assertDisplayNameReadable(input.displayName)
   if (input.description !== undefined) patch.description = input.description
   if (input.role !== undefined) {
     if (!isAgentRole(input.role)) fail('AGENT_SCOPE_INVALID', '角色非法')

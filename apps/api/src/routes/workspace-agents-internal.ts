@@ -91,6 +91,24 @@ async function findLinkedDefinition(userId: string, agentId: string) {
  * marketAgentId 回指 agents.agent_id，isDispatchable=true。
  * 机器名用 `ws_<agentId 前 8 位>`，与工作台的中文名解耦（定义名有字符集约束）。
  */
+const HAN_CHAR = /[\u3400-\u9fff]/u
+
+/**
+ * 工作台智能体的中文展示名（2026-12-07 立）。
+ *
+ * 界面全中文，纯英文/机器名（如 `__e2e_del_01fd4e6e`）用户看不懂。
+ * 名字有中文直接用；没有就退回描述里的中文片段；再没有叫「待命名智能体」，
+ * 由用户到智能体页改名，不把英文串搬到展示位。
+ */
+function readableWorkspaceName(name?: string | null, description?: string | null): string {
+  const rawName = String(name ?? '').trim()
+  if (HAN_CHAR.test(rawName)) return rawName.slice(0, 100)
+  const desc = String(description ?? '').replace(/\s+/g, ' ').trim()
+  const chunk = desc.match(/[\u3400-\u9fff][\u3400-\u9fff\w，。、；：（）()·\s]{1,17}/u)?.[0]?.trim()
+  if (chunk) return chunk.slice(0, 100)
+  return '待命名智能体'
+}
+
 async function linkWorkspaceAgent(actor: RegistryActor, agentId: string) {
   const agent = await findAgentById(agentId)
   if (!agent) throw new LinkError('AGENT_NOT_FOUND', '工作台智能体不存在', 404)
@@ -115,7 +133,7 @@ async function linkWorkspaceAgent(actor: RegistryActor, agentId: string) {
       const view = await createAgentDefinition(actor, {
         scope: 'personal',
         name,
-        displayName: agent.name.slice(0, 100),
+        displayName: readableWorkspaceName(agent.name, agent.description),
         description: agent.description ?? '',
         role: 'custom',
         systemPrompt: agent.agentPrompt ?? '',

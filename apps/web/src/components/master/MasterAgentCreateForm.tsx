@@ -88,6 +88,11 @@ export function MasterAgentCreateForm({
       setLocalError('先给它起个中文名，比如「周报整理员」')
       return
     }
+    if (!/[\u3400-\u9fff]/u.test(name)) {
+      // 2026-12-07 立：界面全中文，纯英文名用户看不懂；英文留作内部标识。
+      setLocalError('名字请用中文，比如「周报整理员」；英文只适合当内部机器名')
+      return
+    }
     if (scope === 'team' && !teamId) {
       setLocalError('选了团队范围就得挑一个团队；没团队就先建个人范围')
       return

@@ -177,6 +177,11 @@ export function MasterAgentEditor({
       setError('显示名不能为空')
       return
     }
+    if (!/[\u3400-\u9fff]/u.test(displayName.trim())) {
+      // 2026-12-07 立：界面全中文，纯英文名用户看不懂；英文留作内部标识。
+      setError('名字请用中文，比如「周报整理员」；英文只适合当内部机器名')
+      return
+    }
     setSaving(true)
     setError('')
     try {
