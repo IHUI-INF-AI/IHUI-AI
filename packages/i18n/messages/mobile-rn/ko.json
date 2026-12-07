@@ -3588,7 +3588,7 @@
     "promoTitle": "혜택 누리기",
     "openNow": "지금 활성화",
     "expirePrefix": "만료:",
-    "limitedTime": "한시 ¥{price}원/",
+    "limitedTime": "¥{price}부터/",
     "yuanUnit": "¥{price}원"
   },
   "devEnter": {
@@ -3761,7 +3761,7 @@
     "openTrader": "트레이더 회원 가입",
     "subtitle": "트레이더 전용 혜택을 누리세요",
     "badge": "트레이더 전용",
-    "heroDesc": "한정 ¥{price}에 개통하고 {power} 컴퓨팅 파워 증정, 대량 유통과 맞춤형 혜택 제공",
+    "heroDesc": "¥{price} 연간 결제 시 {points} 포인트 증정, 대규모 분배 및 전용 커스텀 혜택 제공",
     "entryTeam": "내 팀",
     "entryStats": "수익 통계",
     "entryWithdraw": "출금하기",
@@ -3783,7 +3783,12 @@
     "myInviteCode": "내 초대 코드",
     "invitedTrend": "초대 {n}명",
     "distLevel": "총판 등급",
-    "rateTrend": "수수료 {n}%"
+    "rateTrend": "수수료 {n}%",
+    "pointsIncluded": "{points} 포인트 증정",
+    "termHint": "유효 기간 {days}일",
+    "loginRequired": "먼저 로그인해 주세요",
+    "payNotConfigured": "WeChat Pay가 설정되지 않았습니다. 고객센터에 문의해 주세요",
+    "payConfirming": "결제 결과 확인 중입니다. 잠시 후 \"주문\"에서 확인하세요"
   },
   "wallet": {
     "points": "포인트",

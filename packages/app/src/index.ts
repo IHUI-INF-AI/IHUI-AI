@@ -1074,7 +1074,7 @@ export type {
 } from './features/mcp-store/McpStoreScreen'
 export type {
   VipTraderStat,
-  VipTraderFeature,
+  VipTraderBenefit,
   VipTraderScreenProps,
 } from './features/vip-trader/VipTraderScreen'
 /** 2026-09-14:IM 聊天室类型(内联定义在组件文件) */

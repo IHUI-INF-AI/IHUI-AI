@@ -14,7 +14,6 @@
  * react-native-wechat-lib 接受 camelCase(appId/partnerId/prepayId/nonceStr/timeStamp)。
  */
 import {
-  createWechatAppPayment,
   upgradeVip,
   type VipPayInfo,
   type WechatAppPaySignData,
@@ -165,20 +164,21 @@ export async function createVipWechatOrder(input: {
     }
   }
 
-  const res = await createWechatAppPayment({
-    amount: input.amount,
-    orderType: 1,
-    description: input.description,
-  })
+  // RN APP(Android/iOS):同样必须走 /vip/order 且带 levelId —— 订单落 productId,
+  // 支付回调 activateOrderSubscription 才会开通会员 + 发点。旧路径
+  // createWechatAppPayment(/payments/wechat/android/create)由客户端自报金额、订单无
+  // productId ⇒ 用户付钱不开通(2026-12-08 修复,资金安全)。
+  const res = await upgradeVip(input.levelId, { paymentMethod: 'wechat_android' })
   if (!res.success || !res.data) return { success: false, error: res.error }
-  const data = res.data
+  const { orderNo, amount, payInfo } = res.data
   return {
     success: true,
     data: {
-      outTradeNo: data.outTradeNo,
-      amount: data.amount,
-      mock: data.mock,
-      prepayData: data.prepayData,
+      outTradeNo: orderNo,
+      amount,
+      mock: payInfo?.mock,
+      payInfo,
+      prepayData: payInfo?.prepayData,
     },
   }
 }

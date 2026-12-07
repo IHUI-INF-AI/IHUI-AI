@@ -2363,7 +2363,7 @@
     "title": "VIP 트레이더",
     "subtitle": "트레이더 전용 혜택을 누리세요",
     "badge": "트레이더 전용",
-    "heroDesc": "한정 ¥{price}에 개통하고 {power} 컴퓨팅 파워 증정, 대량 유통과 맞춤형 혜택 제공",
+    "heroDesc": "¥{price} 연간 결제 시 {points} 포인트 증정, 대규모 분배 및 전용 커스텀 혜택 제공",
     "entryTeam": "내 팀",
     "entryStats": "수익 통계",
     "entryWithdraw": "출금하기",

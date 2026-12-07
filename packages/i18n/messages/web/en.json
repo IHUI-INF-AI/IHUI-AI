@@ -27666,7 +27666,7 @@
     "title": "VIP Trader",
     "subtitle": "Advanced trading tools",
     "badge": "VIP Exclusive",
-    "heroDesc": "Limited price ¥{price} · Power {power}",
+    "heroDesc": "¥{price} · {points} credits included",
     "entryTeam": "Team",
     "entryStats": "Stats",
     "entryWithdraw": "Withdraw",
@@ -32441,8 +32441,7 @@
     "colPeriod": "Period",
     "colTaxAmount": "Tax amount",
     "colStatus": "Status",
-    "colActions": "Actions"
-  ,
+    "colActions": "Actions",
     "filingPrefillAmount": "Tax bureau prefill amount",
     "filingPrefillManual": "No prefill shown; checked manually",
     "filingPrefillNote": "Verification note (required for manual check)",
@@ -32453,7 +32452,8 @@
     "filingReceiptFile": "Receipt screenshot reference (optional)",
     "filingReceiptRequired": "Provide a receipt number or a receipt image reference",
     "filingReceiptConfirm": "Save receipt and accept",
-    "iitExport": "Export withholding detail"},
+    "iitExport": "Export withholding detail"
+  },
   "hrLifecycle": {
     "title": "HR Lifecycle",
     "desc": "One chain from hiring and contracts to probation, offboarding and payroll payout.",

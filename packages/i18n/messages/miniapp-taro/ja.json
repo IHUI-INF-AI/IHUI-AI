@@ -2363,7 +2363,7 @@
     "title": "VIP トレーダー",
     "subtitle": "トレーダー専用権益をご利用いただけます",
     "badge": "トレーダー専用",
-    "heroDesc": "期間限定 ¥{price} で開通、{power} の計算力を贈呈、大量売上と専用カスタマイズ権益を楽しめます",
+    "heroDesc": "¥{price} で年間プラン開始、{points} ポイント付与、大型分銷と専用カスタム特典付き",
     "entryTeam": "マイチーム",
     "entryStats": "収益統計",
     "entryWithdraw": "出金する",

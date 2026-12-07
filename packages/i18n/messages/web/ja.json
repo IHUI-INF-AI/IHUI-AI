@@ -27486,7 +27486,7 @@
     "title": "VIP トレーダー",
     "subtitle": "高度な取引ツール",
     "badge": "VIP 限定",
-    "heroDesc": "期間限定価格 ¥{price} · 算力 {power}",
+    "heroDesc": "¥{price} · {points} ポイント付与",
     "entryTeam": "チーム",
     "entryStats": "データ",
     "entryWithdraw": "出金",
@@ -32441,8 +32441,7 @@
     "colTaxAmount": "税額",
     "colStatus": "状態",
     "colActions": "操作",
-    "filingApprove": "承認"
-  ,
+    "filingApprove": "承認",
     "filingPrefillAmount": "税務局の事前入力税額",
     "filingPrefillManual": "事前入力なし・目視確認済み",
     "filingPrefillNote": "確認メモ（目視確認時は必須）",
@@ -32453,7 +32452,8 @@
     "filingReceiptFile": "受付画面の保存参照（任意）",
     "filingReceiptRequired": "受付番号か受付画面の参照を少なくとも一つ記入してください",
     "filingReceiptConfirm": "受付を登記して受理",
-    "iitExport": "源泉徴収明細をエクスポート"},
+    "iitExport": "源泉徴収明細をエクスポート"
+  },
   "hrLifecycle": {
     "title": "人事ライフサイクル",
     "desc": "採用・入社、契約・試用、退職引継、給与振込までを一連で。",

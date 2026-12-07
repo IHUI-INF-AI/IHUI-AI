@@ -36,8 +36,10 @@ import {
   jsapiPrepay,
   nativePrepay,
   h5Prepay,
+  appPrepay,
   buildJsapiSign,
   queryOrder,
+  type AppPaySignData,
 } from '../services/wechat-pay.js'
 import { listUserBindings } from '../db/oauth-queries.js'
 import {
@@ -96,7 +98,7 @@ async function configList(
 
 type VipPayInfo = {
   mock: boolean
-  method: 'jsapi' | 'native' | 'h5' | 'alipay'
+  method: 'jsapi' | 'native' | 'h5' | 'alipay' | 'balance' | 'android'
   timeStamp?: string
   nonceStr?: string
   package?: string
@@ -105,6 +107,8 @@ type VipPayInfo = {
   codeUrl?: string
   h5Url?: string
   payUrl?: string
+  /** APP(Android/iOS) 微信支付:RN 端 react-native-wechat-lib 直接可用的签名参数 */
+  prepayData?: AppPaySignData
   error?: string
 }
 
@@ -114,6 +118,25 @@ async function createVipPrepay(
   openId?: string,
   clientIp?: string,
 ): Promise<VipPayInfo> {
+  // 2026-12-08 修复(RN 付款不开通):APP 微信支付必须走本路由的 /vip/order,
+  // 订单带 productId ⇒ 支付回调 activateOrderSubscription 才会开通会员 + 发点。
+  // 旧路径(/payments/wechat/android/create)是客户端自报金额、订单无 productId,付款不开通。
+  if (paymentMethod === 'wechat_android') {
+    if (!isWechatPayConfigured()) return { mock: true, method: 'android' }
+    try {
+      const prepayData = await appPrepay({
+        outTradeNo: order.orderNo,
+        amount: order.amount,
+        description: 'VIP 会员购买',
+        notifyUrl: env.WX_PAY_NOTIFY_URL ?? '',
+      })
+      return { mock: false, method: 'android', prepayData }
+    } catch (e) {
+      console.error('[vip-payinfo] android prepay failed:', e instanceof Error ? e.message : e)
+      return { mock: true, method: 'android', error: '预下单失败' }
+    }
+  }
+
   // 2026-09-18 修复:支付宝走独立的支付宝预下单,不再静默降级为微信
   if (paymentMethod === 'alipay') {
     if (!isAlipayConfigured()) return { mock: true, method: 'alipay' }
@@ -341,9 +364,20 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // POST /vip/order — 创建 VIP 订单 + 对接微信支付预下单
+  // 支付方式白名单:未知值直接 400,避免任意字符串落到 orders.pay_type 后
+  // 被支付回调/对账按未知通道处理(静默丢履约)。
+  const VIP_PAY_METHODS = [
+    'wechat',
+    'wechat_jsapi',
+    'wechat_native',
+    'wechat_h5',
+    'wechat_android',
+    'alipay',
+    'balance',
+  ] as const
   const vipOrderBody = z.object({
     vipLevelId: z.string().min(1),
-    paymentMethod: z.string().optional().default('wechat'),
+    paymentMethod: z.enum(VIP_PAY_METHODS).optional().default('wechat'),
     // F-148:quantity 决定实付金额,必须有服务端上限,不能只靠前端;0/负数由 min(1) 拒绝。
     quantity: z.number().int().min(1).max(VIP_MAX_QUANTITY).optional().default(1),
     openId: z.string().optional(),

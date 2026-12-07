@@ -27486,7 +27486,7 @@
     "title": "VIP 트레이더",
     "subtitle": "고급 거래 도구",
     "badge": "VIP 전용",
-    "heroDesc": "한정 가격 ¥{price} · 연산력 {power}",
+    "heroDesc": "¥{price} · {points} 포인트 증정",
     "entryTeam": "팀",
     "entryStats": "데이터",
     "entryWithdraw": "출금",
@@ -32441,8 +32441,7 @@
     "colTaxAmount": "세액",
     "colStatus": "상태",
     "colActions": "작업",
-    "filingApprove": "승인"
-  ,
+    "filingApprove": "승인",
     "filingPrefillAmount": "세무서 사전 입력 세액",
     "filingPrefillManual": "사전 입력 없음, 수동 확인 완료",
     "filingPrefillNote": "확인 메모(수동 확인 시 필수)",
@@ -32453,7 +32452,8 @@
     "filingReceiptFile": "접수 화면 저장 참조(선택)",
     "filingReceiptRequired": "접수 번호 또는 접수 이미지 참조를 하나 이상 입력하세요",
     "filingReceiptConfirm": "접수 등록 후 수리",
-    "iitExport": "원천징수 명세 내보내기"},
+    "iitExport": "원천징수 명세 내보내기"
+  },
   "hrLifecycle": {
     "title": "인사 라이프사이클",
     "desc": "채용·입사, 계약·수습, 퇴직 인수인계, 급여 송금을 하나의 흐름으로.",

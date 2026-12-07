@@ -27817,7 +27817,7 @@
     "title": "VIP 操盤手",
     "subtitle": "進階交易工具",
     "badge": "VIP 專屬",
-    "heroDesc": "限時價格 ¥{price} · 算力 {power}",
+    "heroDesc": "¥{price} · 贈送 {points} 點算力",
     "entryTeam": "團隊",
     "entryStats": "資料",
     "entryWithdraw": "提現",
@@ -32441,8 +32441,7 @@
     "colPeriod": "期間",
     "colTaxAmount": "稅額",
     "colStatus": "狀態",
-    "colActions": "操作"
-  ,
+    "colActions": "操作",
     "filingPrefillAmount": "稅局預填應納稅額",
     "filingPrefillManual": "平台無預填，已人工核對",
     "filingPrefillNote": "核對說明（人工核對時必填）",
@@ -32453,7 +32452,8 @@
     "filingReceiptFile": "回執截圖存檔引用（可選）",
     "filingReceiptRequired": "回執號與回執影像至少填一項",
     "filingReceiptConfirm": "登記回執並受理",
-    "iitExport": "匯出扣繳明細"},
+    "iitExport": "匯出扣繳明細"
+  },
   "hrLifecycle": {
     "title": "人事生命週期",
     "desc": "招聘入職、合約與試用、離職交接、發薪代發一條鏈。",

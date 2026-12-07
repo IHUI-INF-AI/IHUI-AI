@@ -66,10 +66,9 @@ export default function VipTraderPage() {
   })
 
   const levels = data?.items ?? []
-  let level: VipLevel | undefined
-  for (const l of levels) {
-    if (!level || l.levelValue > level.levelValue) level = l
-  }
+  // 明确选操盘手档(level_value=2 且在售),不按"最大 levelValue"猜:
+  // 生产库存在 level_value=99 的 ¥0.01 测试档(已停售),按最大值会把测试档当操盘手卖。
+  const level: VipLevel | undefined = levels.find((l) => l.levelValue === 2 && l.status === 1)
 
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)

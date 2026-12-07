@@ -3588,7 +3588,7 @@
     "promoTitle": "Enjoy benefits",
     "openNow": "Activate now",
     "expirePrefix": "Expires:",
-    "limitedTime": "Limited-time ¥{price}/",
+    "limitedTime": "from ¥{price}/",
     "yuanUnit": "¥{price}"
   },
   "devEnter": {
@@ -3761,7 +3761,7 @@
     "openTrader": "Open trader membership",
     "subtitle": "Exclusive trader benefits",
     "badge": "Trader Exclusive",
-    "heroDesc": "Open for ¥{price} and get {power} computing power, plus exclusive distribution and customization benefits",
+    "heroDesc": "Open annual for ¥{price}, get {points} credits, plus distribution and custom benefits",
     "entryTeam": "My Team",
     "entryStats": "Earnings Stats",
     "entryWithdraw": "Withdraw",
@@ -3783,7 +3783,12 @@
     "myInviteCode": "My invite code",
     "invitedTrend": "Invited {n}",
     "distLevel": "Commission tier",
-    "rateTrend": "Rate {n}%"
+    "rateTrend": "Rate {n}%",
+    "pointsIncluded": "{points} credits included",
+    "termHint": "Valid for {days} days",
+    "loginRequired": "Please sign in before purchasing",
+    "payNotConfigured": "WeChat Pay is not configured yet, please contact support",
+    "payConfirming": "Payment is being confirmed, check \"My Orders\" shortly"
   },
   "wallet": {
     "points": "Points",
