@@ -287,6 +287,7 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 - 逐门判据/档位/应急跳过变量**单源**:`scripts/guardian-runner.mjs` 与 `docs/GATEKEEPERS.md`;门名全量清单见 `README.md`「守门门名全量清单」。
 - 历次体积清偿的逐门原文(2026-11-28 十七千字节、2026-12-03 十八千字节、2026-12-07 一万一千字节)在 `.ihui-agent/archive/AGENTS_*.md`,只读。
 - **零文件哨兵由门 338 判**(`scripts/check-zeroed-files.mjs`):跟踪文件「长度 ≥512 且前 4KB 全 0x00」即报(进程被杀/半写留下的预分配零文件);`--self-test` 五例;`HUSKY_SKIP_ZEROED_FILES=1` 应急。
+- 其余已接线门(判据/档位/应急变量一律见 `docs/GATEKEEPERS.md`):`check-ai-empty-state-coverage.mjs`(门 337 空态 AI 入口)、`check-semantic-icons.mjs`(门 336 语义图标)、`check-worktree-runtime.mjs`(worktree 运行面)、`check-staged-downgrade.mjs`(门 298 旧 blob 回写)、`check-remote-parity.mjs`(双远端逐 sha 同源)、`scan-api-routes.mjs`(API 端点扫描,生成器非门)。
 - 改判据面(`scripts/check-*.mjs` / `scripts/lib/**` / runner / `AGENTS.md`)或门体,提交必须带 `immutable-exempt: <≥10 字理由>` trailer。
 - 品牌 Logo 由门 333 判(`check-brand-logo.mjs`),应急 `HUSKY_SKIP_BRAND_LOGO=1`。
 - 禁止分割线:`<hr>`/`divide-*`/单边 `border-t/b/l/r` 当纯分隔线一律禁止,`globals.css` 的 `hr{display:none!important}` 兜底,存量由 `check-no-divider.mjs` WARN。
