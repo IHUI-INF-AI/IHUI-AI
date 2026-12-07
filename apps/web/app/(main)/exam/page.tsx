@@ -4,26 +4,30 @@
 
 'use client'
 
+/**
+ * 考试列表 —— 共享屏 ExamScreen 的 Web 承载器。
+ *
+ * 屏本来就把 Web 的差异做成了槽位：titleText/subtitleText 覆盖标题、
+ * hideAttempts 隐藏「已考/上限」（Web 数据面没有次数字段）、
+ * renderBadge 替换状态徽章（Web 没有时间窗概念）、renderAction 换操作区
+ * （Web 用「开始考试」链接跳 /exam/[id]）。这里再补一个可选分页槽，
+ * 因为 Web 是 20 条/页服务端分页，移动端是下拉刷新。
+ * Web 侧只保留 getExams 取数、页码状态与路由跳转。
+ */
+
 import * as React from 'react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  FileCheck,
-  Clock,
-  ListChecks,
-  Target,
-  Loader2,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { ArrowRight } from 'lucide-react'
+
+import { ExamScreen, type ExamItem } from '@ihui/rn-app/pilot'
 
 import { getExams } from '@ihui/api-client'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { AuthGatePrompt } from '@/components/common'
-import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTheme } from '@/hooks/use-theme'
 
 interface Paper {
   id: string
@@ -34,6 +38,7 @@ interface Paper {
   passScore: number
   duration: number
 }
+
 interface PapersData {
   list: Paper[]
   total: number
@@ -44,13 +49,14 @@ interface PapersData {
 const PAGE_SIZE = 20
 
 export default function ExamPage() {
-  const t = useTranslations('exam')
+  const t = useTranslations()
+  const tGate = useTranslations('chatHistory')
+  const router = useRouter()
+  const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
   const [page, setPage] = React.useState(1)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
-
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch, isRefetching } = useQuery({
     queryKey: ['exam', 'papers', page],
     queryFn: async (): Promise<PapersData> => {
       const r = await getExams({ page, pageSize: PAGE_SIZE })
@@ -60,96 +66,66 @@ export default function ExamPage() {
     enabled: allow,
   })
 
-  const papers = data?.list ?? []
+  const items = React.useMemo<ExamItem[]>(
+    () =>
+      (data?.list ?? []).map((paper) => ({
+        id: paper.id,
+        title: paper.title,
+        description: paper.description,
+        duration: paper.duration,
+        totalScore: paper.totalScore,
+        passScore: paper.passScore,
+        questionCount: paper.questionCount,
+        attemptCount: 0,
+        maxAttempts: 0,
+      })),
+    [data],
+  )
+
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  if (!allow) {
+    return (
+      <div className="mx-auto w-full max-w-6xl px-4 py-4">
+        <AuthGatePrompt message={tGate('loginRequired')} />
+      </div>
+    )
+  }
 
   return (
-    // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
-    // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
-    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileCheck} domain="edu">
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看考试试卷" />
-      ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loading')}
-        </div>
-      ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
-        </div>
-      ) : papers.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-          <FileCheck className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
-      ) : (
-        <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-          {papers.map((paper) => (
-            <Card key={paper.id} className="flex h-full flex-col transition-colors hover:bg-accent">
-              <CardHeader className="p-3 pb-2">
-                <CardTitle className="text-base">{paper.title}</CardTitle>
-                {paper.description && (
-                  <p className="text-label text-muted-foreground">{paper.description}</p>
-                )}
-              </CardHeader>
-              <CardContent className="min-[640px]:p-3 flex-1 min-w-0 space-y-3 p-3 pt-0">
-                <div className="grid grid-cols-1 gap-2 text-label text-muted-foreground min-[768px]:grid-cols-2">
-                  <span className="flex items-center gap-1">
-                    <ListChecks className="h-3.5 w-3.5" />
-                    {t('questionCount', { count: paper.questionCount })}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Target className="h-3.5 w-3.5" />
-                    {t('totalScore', { score: paper.totalScore })}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Target className="h-3.5 w-3.5" />
-                    {t('passScore', { score: paper.passScore })}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {t('duration', { minutes: paper.duration })}
-                  </span>
-                </div>
-                <Button asChild size="sm" className="w-full">
-                  <Link href={`/exam/${paper.id}`}>
-                    {t('startExam')}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
+    <ExamScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      onBack={() => router.back()}
+      items={items}
+      getStatus={() => 'inProgress'}
+      loading={isLoading}
+      refreshing={isRefetching}
+      error={error ? (error as Error).message : ''}
+      toast=""
+      onRefresh={() => {
+        void refetch()
+      }}
+      onStart={(exam) => router.push(`/exam/${exam.id}`)}
+      hideAttempts
+      renderBadge={() => null}
+      renderAction={(exam) => (
+        <Link
+          href={`/exam/${exam.id}`}
+          className="inline-flex w-full items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-1.5 text-body font-medium text-primary-foreground transition-colors hover:bg-primary/90"
+        >
+          {t('exam.startExam')}
+          <ArrowRight className="h-4 w-4" />
+        </Link>
       )}
-
-      {/* 分页(page 此前写死 1,第 20 份以后的试卷不可见,G-978077) */}
-      {data && data.total > PAGE_SIZE && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">
-            {t('pageInfo', { page, total: Math.ceil(data.total / PAGE_SIZE) })}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= Math.ceil(data.total / PAGE_SIZE)}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-    </FeaturePageShell>
+      pagination={{
+        page,
+        totalPages,
+        onChange: setPage,
+        label: t('common.pageOf', { page, total: totalPages }),
+      }}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

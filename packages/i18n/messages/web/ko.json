@@ -13986,7 +13986,10 @@
     "follow": "팔로우",
     "logout": "로그아웃",
     "brandSlogan": "IHUI AI · 사무의 경계를 넘어",
-    "loginRequired": "먼저 로그인해 주세요"
+    "loginRequired": "먼저 로그인해 주세요",
+    "prevPage": "이전",
+    "nextPage": "다음",
+    "pageOf": "{page} / {total} 페이지"
   },
   "contactPage": {
     "addressTitle": "회사 주소",

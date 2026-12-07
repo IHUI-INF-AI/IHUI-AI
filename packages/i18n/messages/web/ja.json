@@ -13986,7 +13986,10 @@
     "follow": "フォロー",
     "logout": "ログアウト",
     "brandSlogan": "IHUI AI · オフィスの枠を超えて",
-    "loginRequired": "先にログインしてください"
+    "loginRequired": "先にログインしてください",
+    "prevPage": "前へ",
+    "nextPage": "次へ",
+    "pageOf": "{page} / {total} ページ"
   },
   "contactPage": {
     "addressTitle": "会社住所",

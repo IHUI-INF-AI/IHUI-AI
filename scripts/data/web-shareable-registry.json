@@ -37,8 +37,8 @@
     },
     {
       "route": "ai-world",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "not-a-screen",
+      "reason": "同名不同物：Web /ai-world 是七个 tab 的聚合台（模型榜/工具榜/应用集/资讯/论文/项目/模型排行），每个 tab 配 CategorySidebar + RankingTable + NewsFeed + AuthoritativeBenchmark，含表格与图表；共享屏 AiWorldCollectionScreen 是单类目集合列表（FlatList）。两者层级不同，不能互相顶替。2026-12-09 核实。"
     },
     {
       "route": "ai-world/history",
@@ -248,8 +248,8 @@
     },
     {
       "route": "exam",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "adopted",
+      "reason": "共享屏 ExamScreen 已为 Web 预留全部差异槽位：titleText/subtitleText 覆盖页头、hideAttempts 隐藏「已考/上限」、renderBadge 替换状态徽章（Web 无时间窗概念，恒 inProgress 且不画徽章）、renderAction 换「开始考试」链接跳 /exam/[id]。本轮再补可选 pagination 槽（Web 是 20 条/页服务端分页，移动端保持下拉刷新）。ExamItem 由 Paper 映射，attemptCount/maxAttempts 填 0 占位。Web 侧只留 getExams 取数、页码状态、路由跳转。2026-12-09 收编。"
     },
     {
       "route": "exam/wrong-questions",
@@ -442,8 +442,8 @@
     },
     {
       "route": "recruitment",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "not-a-screen",
+      "reason": "同名不同物：Web /recruitment 是招聘计划页（GET /api/recruitment 单对象：requirements/benefits/stats 三段 + 招募入口）；共享屏 features/recruitment 导出的却是 TraderPlanPromoProps（交易者计划推广卡：背景图/头像/二维码/购买回调），不是招聘。2026-12-09 核实。"
     },
     {
       "route": "repo-wiki",

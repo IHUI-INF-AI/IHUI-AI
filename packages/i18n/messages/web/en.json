@@ -13956,7 +13956,10 @@
     "follow": "Follow",
     "logout": "Log out",
     "brandSlogan": "IHUI AI · Beyond Office",
-    "loginRequired": "Please sign in first"
+    "loginRequired": "Please sign in first",
+    "prevPage": "Previous",
+    "nextPage": "Next",
+    "pageOf": "Page {page} of {total}"
   },
   "contactPage": {
     "addressTitle": "Company address",
