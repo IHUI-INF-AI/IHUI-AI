@@ -15762,6 +15762,7 @@
       "userInfo": "账户信息"
     },
     "groups": {
+      "title": "我的群组",
       "addMember": "添加成员",
       "cancel": "取消",
       "close": "关闭",
@@ -15782,7 +15783,6 @@
       "save": "保存",
       "subtitle": "创建和管理你的用户群组",
       "success": "操作成功",
-      "title": "我的群组",
       "type": "类型",
       "userId": "用户 ID"
     },
@@ -29009,7 +29009,10 @@
       "deleteFailed": "删除失败"
     },
     "cancel": "取消",
-    "save": "保存"
+    "save": "保存",
+    "updated": "已更新",
+    "created": "已创建",
+    "saveFailed": "保存失败"
   },
   "atomicRollback": {
     "workspacePath": "工作区路径",
@@ -33194,5 +33197,12 @@
     "recentCourses": "最近学习",
     "noCourses": "还没有学习记录",
     "progress": "进度"
+  },
+  "wrongQuestions": {
+    "loadMore": "加载更多",
+    "empty": "还没有错题",
+    "wrongCount": "错 {n} 次",
+    "aiExplain": "AI 讲解",
+    "markAsResolved": "标记已掌握"
   }
 }

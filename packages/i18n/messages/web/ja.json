@@ -15782,6 +15782,7 @@
       "userInfo": "プロフィール"
     },
     "groups": {
+      "title": "マイグループ",
       "addMember": "メンバー追加",
       "cancel": "キャンセル",
       "close": "閉じる",
@@ -15802,7 +15803,6 @@
       "save": "保存",
       "subtitle": "ユーザーグループの作成・管理",
       "success": "成功",
-      "title": "マイグループ",
       "type": "タイプ",
       "userId": "ユーザーID"
     },
@@ -28668,7 +28668,10 @@
       "deleteFailed": "削除に失敗しました"
     },
     "cancel": "キャンセル",
-    "save": "保存"
+    "save": "保存",
+    "updated": "更新しました",
+    "created": "作成しました",
+    "saveFailed": "保存失敗"
   },
   "atomicRollback": {
     "workspacePath": "ワークスペースパス",
@@ -33194,5 +33197,12 @@
     "recentCourses": "最近の学習",
     "noCourses": "学習記録はまだありません",
     "progress": "進捗"
+  },
+  "wrongQuestions": {
+    "loadMore": "さらに読み込む",
+    "empty": "誤答はまだありません",
+    "wrongCount": "{n} 回間違い",
+    "aiExplain": "AI 解説",
+    "markAsResolved": "習得済みにする"
   }
 }

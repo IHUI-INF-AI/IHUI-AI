@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 52,
-    "desktop-only": 55,
+    "adopted": 55,
+    "desktop-only": 52,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -252,8 +252,8 @@
     },
     {
       "route": "exam/wrong-questions",
-      "verdict": "desktop-only",
-      "reason": "Web 错题本桌面布局"
+      "verdict": "adopted",
+      "reason": "共享屏 WrongQuestionsScreen（2026-12-07 收编）：屏补 examId 输入槽后与原 366 行 Web 页功能对齐，统计/筛选/AI讲解/标记已掌握全由屏渲染"
     },
     {
       "route": "feedback",
@@ -267,8 +267,8 @@
     },
     {
       "route": "groups",
-      "verdict": "desktop-only",
-      "reason": "Web 群组桌面布局"
+      "verdict": "adopted",
+      "reason": "共享屏 GroupsScreen（2026-12-07 收编）：列表/新建/编辑/删除/加成员/二次确认全由屏渲染，Web 承载器只做 /api/groups 四个 mutation 与日期格式化"
     },
     {
       "route": "h5/share",
@@ -396,8 +396,8 @@
     },
     {
       "route": "patrol",
-      "verdict": "desktop-only",
-      "reason": "Web 巡检桌面布局"
+      "verdict": "adopted",
+      "reason": "共享屏 PatrolScreen（2026-12-07 收编）：屏自带列表+内联表单+历史展开+动作，Web 承载器只做 6 个 API 编排与 ConfirmDialog 的 Promise 桥"
     },
     {
       "route": "payment",

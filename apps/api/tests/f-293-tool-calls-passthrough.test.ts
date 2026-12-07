@@ -306,9 +306,9 @@ describe('F-293 /v1/responses 非流式形状转换', () => {
     })
   })
 
-  it('内置工具 web_search 无法转换 ⇒ 显式 400(不静默透传)', async () => {
+  it('内置工具 web_search 无等价物 ⇒ 跳过该工具但整轮对话照常(2026-12-07 改判)', async () => {
     const server = await boot('/v1', v1ResponsesRoutes)
-    stubUpstreamJson({ content: '不该被调用' })
+    stubUpstreamJson({ content: '这是回答', model: 'gpt-5' })
 
     const res = await server.inject({
       method: 'POST',
@@ -322,11 +322,13 @@ describe('F-293 /v1/responses 非流式形状转换', () => {
     })
     await server.close()
 
-    expect(res.statusCode).toBe(400)
-    expect(res.body).toContain('Unsupported built-in tool type')
-    expect(res.body).toContain('web_search')
-    // 未发上游请求:形状无法转换时不该把内置工具原样塞给 Chat Completions
-    expect(lastUpstreamBody).toBeNull()
+    // 可用性优先:Codex CLI 每轮都带 web_search,400 会让整轮失败 ⇒ 降级为丢弃该工具
+    expect(res.statusCode).toBe(200)
+    const sent = lastUpstreamBody as Record<string, unknown> | null
+    expect(sent).not.toBeNull()
+    const sentTools = (sent?.tools as Array<Record<string, unknown>> | undefined) ?? []
+    // 内置工具不得原样塞给 Chat Completions
+    expect(sentTools.some((t) => t.type === 'web_search')).toBe(false)
   })
 
   it('function_call / function_call_output 历史项 ⇒ assistant tool_calls + tool 消息', async () => {

@@ -5,76 +5,62 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useTranslations, useLocale } from 'next-intl'
+import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import {
-  FileText,
-  ListChecks,
-  AlertCircle,
-  CheckCircle2,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  Sparkles,
-  X,
-} from 'lucide-react'
-
+  WrongQuestionsScreen,
+  type WrongQuestionExplanation,
+  type WrongQuestionFilter,
+  type WrongQuestionItem,
+  type WrongQuestionStats,
+} from '@ihui/rn-app/pilot'
 import {
   explainWrongQuestion,
   getWrongQuestionStats,
   listWrongQuestions,
   resolveWrongQuestion,
 } from '@ihui/api-client'
-import {
-  Button,
-  Card,
-  CardContent,
-  Input,
-  Select,
-  SelectTrigger,
-  SelectValue,
-  SelectContent,
-  SelectItem,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-} from '@ihui/ui-react'
-import { Badge } from '@/components/data/Badge'
-import { AuthGatePrompt } from '@/components/common'
-import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import type { WrongQuestionListItem as WrongQuestion } from '@ihui/types'
+import { useTheme } from '@/hooks/use-theme'
+
+const PAGE_SIZE = 10
+
+interface RawWrongQuestion {
+  id: string
+  questionId: string
+  questionTitle: string | null
+  paperTitle: string | null
+  wrongCount: number
+  isMastered: boolean
+  createdAt: string
+}
 
 interface WrongQuestionListData {
-  list: WrongQuestion[]
+  list: RawWrongQuestion[]
   total: number
   page: number
   pageSize: number
 }
 
-interface WrongQuestionStats {
-  total: number
-  unresolved: number
-  resolved: number
-}
-
-const PAGE_SIZE = 10
-
+/**
+ * 错题本：共享屏 WrongQuestionsScreen 的 Web 承载器。
+ * 2026-12-07 收编：原 366 行表格版改为共享屏，补了 examId 输入槽
+ * （屏此前只有三档筛选），统计/筛选/AI 讲解/标记已掌握全部由屏渲染。
+ */
 export default function WrongQuestionsPage() {
-  const t = useTranslations('exam.wrongQuestions')
+  const t = useTranslations()
+  const router = useRouter()
   const locale = useLocale()
+  const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
   const qc = useQueryClient()
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
-
   const [examId, setExamId] = React.useState('')
-  const [filter, setFilter] = React.useState<'all' | 'unresolved' | 'resolved'>('all')
+  const [filter, setFilter] = React.useState<WrongQuestionFilter>('all')
   const [page, setPage] = React.useState(1)
+  const [explanation, setExplanation] = React.useState<WrongQuestionExplanation | null>(null)
 
   const dateFmt = React.useMemo(
     () =>
@@ -88,7 +74,7 @@ export default function WrongQuestionsPage() {
     [locale],
   )
 
-  const { data: statsEnvelope } = useQuery({
+  const statsQ = useQuery({
     queryKey: ['exam', 'wrong-questions', 'stats'],
     queryFn: async () => {
       const r = await getWrongQuestionStats<{ stats: WrongQuestionStats }>()
@@ -97,9 +83,8 @@ export default function WrongQuestionsPage() {
     },
     enabled: allow,
   })
-  const stats = statsEnvelope?.stats
 
-  const { data, isLoading, error } = useQuery({
+  const listQ = useQuery({
     queryKey: ['exam', 'wrong-questions', 'list', examId, filter, page],
     queryFn: async (): Promise<WrongQuestionListData> => {
       const r = await listWrongQuestions<WrongQuestionListData>({
@@ -122,244 +107,71 @@ export default function WrongQuestionsPage() {
       return r.data
     },
     onSuccess: () => {
-      toast.success(t('markSuccess'))
+      toast.success(t('exam.wrongQuestions.markSuccess'))
       qc.invalidateQueries({ queryKey: ['exam', 'wrong-questions'] })
     },
     onError: (e: Error) => toast.error(e.message),
   })
 
-  // AI 讲解:POST /exam/wrong-questions/:questionId/explain(首调生成并落库,此后回放缓存,G-978072)
-  const [explanation, setExplanation] = React.useState<{ title: string; text: string } | null>(null)
   const explainMut = useMutation({
-    mutationFn: async (wq: WrongQuestion) => {
-      const r = await explainWrongQuestion<{ explanation: string; cached: boolean }>(wq.questionId)
+    mutationFn: async (item: WrongQuestionItem) => {
+      const r = await explainWrongQuestion<{ explanation: string; cached: boolean }>(
+        item.questionId,
+      )
       if (!r.success) throw new Error(r.error)
       return r.data
     },
-    onSuccess: (d, wq) => {
+    onSuccess: (d, item) => {
       setExplanation({
-        title: wq.questionTitle || wq.paperTitle || wq.questionId,
+        title: item.questionTitle || item.paperTitle || item.questionId,
         text: d.explanation,
       })
     },
     onError: (e: Error) => toast.error(e.message),
   })
 
-  // 2026-09-30 登录态门:未登录时保留页面外壳,只以登录引导替换数据区
-  if (!allow) {
-    return (
-      <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileText} domain="edu">
-        <AuthGatePrompt message="请先登录后查看错题本" />
-      </FeaturePageShell>
-    )
-  }
-
-  const list = data?.list ?? []
-  const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
-  const cards = [
-    {
-      label: t('statsTotal'),
-      value: stats?.total ?? 0,
-      Icon: ListChecks,
-      tone: 'text-muted-foreground',
-    },
-    {
-      label: t('statsUnresolved'),
-      value: stats?.unresolved ?? 0,
-      Icon: AlertCircle,
-      tone: 'text-amber-500',
-    },
-    {
-      label: t('statsResolved'),
-      value: stats?.resolved ?? 0,
-      Icon: CheckCircle2,
-      tone: 'text-emerald-500',
-    },
-  ]
-
-  function handleFilterChange(v: string) {
-    setFilter(v as 'all' | 'unresolved' | 'resolved')
-    setPage(1)
-  }
+  const items: WrongQuestionItem[] = (listQ.data?.list ?? []).map((row) => ({
+    id: row.id,
+    questionId: row.questionId,
+    questionTitle: row.questionTitle,
+    paperTitle: row.paperTitle,
+    wrongCount: row.wrongCount,
+    isMastered: row.isMastered,
+    createdAtText: (() => {
+      const d = new Date(row.createdAt)
+      return Number.isNaN(d.getTime()) ? row.createdAt : dateFmt.format(d)
+    })(),
+  }))
 
   return (
-    <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileText} domain="edu">
-      <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-3">
-        {cards.map(({ label, value, Icon, tone }) => (
-          <Card key={label} className="transition-colors hover:bg-accent">
-            <CardContent className="min-[640px]:p-3 flex items-center justify-between p-3">
-              <div>
-                <p className="text-label text-muted-foreground">{label}</p>
-                <p className="text-display font-bold">{value}</p>
-              </div>
-              <Icon className={`h-8 w-8 ${tone}`} />
-            </CardContent>
-          </Card>
-        ))}
-      </div>
-
-      <div className="flex flex-wrap items-center gap-2">
-        <Input
-          value={examId}
-          onChange={(e) => {
-            setExamId(e.target.value)
-            setPage(1)
-          }}
-          placeholder={t('examIdPlaceholder')}
-          className="h-9 w-64"
-        />
-        <Select value={filter} onValueChange={handleFilterChange}>
-          <SelectTrigger className="h-9 w-32">
-            <SelectValue />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">{t('filterAll')}</SelectItem>
-            <SelectItem value="unresolved">{t('filterUnresolved')}</SelectItem>
-            <SelectItem value="resolved">{t('filterResolved')}</SelectItem>
-          </SelectContent>
-        </Select>
-      </div>
-
-      <div className="overflow-hidden rounded-lg border">
-        <Table>
-          <TableHeader>
-            <TableRow>
-              <TableHead className="min-w-[240px]">{t('colQuestion')}</TableHead>
-              <TableHead>{t('colSource')}</TableHead>
-              <TableHead>{t('colTime')}</TableHead>
-              <TableHead>{t('colStatus')}</TableHead>
-              <TableHead className="text-right">{t('colActions')}</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
-                  <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-                  {t('loading')}
-                </TableCell>
-              </TableRow>
-            ) : error ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-destructive">
-                  {(error as Error).message}
-                </TableCell>
-              </TableRow>
-            ) : list.length === 0 ? (
-              <TableRow>
-                <TableCell colSpan={5} className="py-10 text-center text-muted-foreground">
-                  <FileText className="mx-auto mb-2 h-8 w-8 opacity-40" />
-                  {t('empty')}
-                </TableCell>
-              </TableRow>
-            ) : (
-              list.map((wq) => (
-                <TableRow key={wq.id}>
-                  <TableCell className="max-w-[280px] truncate">
-                    {wq.questionTitle || wq.questionId.slice(0, 8)}
-                  </TableCell>
-                  <TableCell className="text-muted-foreground">{wq.paperTitle ?? '-'}</TableCell>
-                  <TableCell className="whitespace-nowrap text-muted-foreground">
-                    {dateFmt.format(new Date(wq.createdAt))}
-                  </TableCell>
-                  <TableCell>
-                    {wq.isMastered ? (
-                      <Badge variant="success">{t('filterResolved')}</Badge>
-                    ) : (
-                      <Badge variant="warning">{t('filterUnresolved')}</Badge>
-                    )}
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={explainMut.isPending}
-                      onClick={() => explainMut.mutate(wq)}
-                    >
-                      {explainMut.isPending &&
-                      explainMut.variables?.questionId === wq.questionId ? (
-                        <Loader2 className="h-4 w-4 animate-spin" />
-                      ) : (
-                        <Sparkles className="h-4 w-4" />
-                      )}
-                      {t('aiExplain')}
-                    </Button>
-                    {!wq.isMastered && (
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        disabled={resolveMut.isPending}
-                        onClick={() => resolveMut.mutate(wq.questionId)}
-                      >
-                        <CheckCircle2 className="h-4 w-4" />
-                        {t('markAsResolved')}
-                      </Button>
-                    )}
-                  </TableCell>
-                </TableRow>
-              ))
-            )}
-          </TableBody>
-        </Table>
-      </div>
-
-      {/* AI 讲解结果卡(生成后持久化在错题行,再次点击直接回放缓存) */}
-      {explanation && (
-        <Card>
-          <CardContent className="space-y-2 p-4">
-            <div className="flex items-center justify-between gap-2">
-              <p className="flex min-w-0 items-center gap-2 text-body font-semibold">
-                <Sparkles className="h-4 w-4 shrink-0 text-primary" />
-                <span className="truncate">
-                  {t('aiExplain')} · {explanation.title}
-                </span>
-              </p>
-              <Button
-                size="sm"
-                variant="ghost"
-                aria-label="close"
-                onClick={() => setExplanation(null)}
-              >
-                <X className="h-4 w-4" />
-              </Button>
-            </div>
-            <p className="whitespace-pre-wrap text-body leading-relaxed text-muted-foreground">
-              {explanation.text}
-            </p>
-          </CardContent>
-        </Card>
-      )}
-
-      {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">
-            {t('total', { total })} · {t('pageInfo', { page, totalPages })}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t('prev')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-            >
-              {t('next')}
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
-      )}
-    </FeaturePageShell>
+    <WrongQuestionsScreen
+      t={t}
+      stats={statsQ.data?.stats ?? null}
+      filter={filter}
+      items={items}
+      total={listQ.data?.total ?? 0}
+      loading={!allow ? false : listQ.isLoading}
+      failed={!!listQ.error && !listQ.isLoading}
+      resolvingId={resolveMut.isPending ? (resolveMut.variables ?? null) : null}
+      explainingId={explainMut.isPending ? (explainMut.variables?.questionId ?? null) : null}
+      explanation={explanation}
+      onFilterChange={(next) => {
+        setFilter(next)
+        setPage(1)
+      }}
+      onRetry={() => void listQ.refetch()}
+      onLoadMore={() => setPage((p) => p + 1)}
+      onResolve={(item) => resolveMut.mutate(item.questionId)}
+      onExplain={(item) => explainMut.mutate(item)}
+      onCloseExplanation={() => setExplanation(null)}
+      onBack={() => router.push('/exam')}
+      examId={examId}
+      onExamIdChange={(v) => {
+        setExamId(v)
+        setPage(1)
+      }}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

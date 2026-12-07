@@ -129,7 +129,12 @@ const THINKING_NAME_NEEDLES = ['thinking', 'reasoner', '-r1', 'o1-', 'o3-', ' o1
 // =============================================================================
 
 function hitByRule(modelId: string): FamilyRule | null {
-  const id = modelId.toLowerCase()
+  // 号池里的名字常带 vendor 前缀(ZHIPU/glm-5.3、bytedance-seed/seed-2-1-turbo、
+  // MiniMaxAI/minimax-m3.1-flash)。族规则登记的是裸名通式,不剥前缀就一条都命中不了,
+  // 结果所有带前缀的模型能力全部落空、退回 DB 里抓取时写的 32000 假默认值 ——
+  // 这正是"没按真实能力区分"。只剥最后一段厂商前缀,不动 @cf/meta/ 这类命名空间层级。
+  const raw = modelId.toLowerCase()
+  const id = raw.includes('/') ? raw.slice(raw.lastIndexOf('/') + 1) : raw
   for (const rule of MODEL_FAMILY_RULES) {
     if (rule.mode === 'exact' ? id === rule.match : id.startsWith(rule.match)) return rule
   }

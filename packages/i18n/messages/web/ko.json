@@ -15782,6 +15782,7 @@
       "userInfo": "프로필"
     },
     "groups": {
+      "title": "내 그룹",
       "addMember": "멤버 추가",
       "cancel": "취소",
       "close": "닫기",
@@ -15802,7 +15803,6 @@
       "save": "저장",
       "subtitle": "사용자 그룹 생성 및 관리",
       "success": "성공",
-      "title": "내 그룹",
       "type": "유형",
       "userId": "사용자 ID"
     },
@@ -28668,7 +28668,10 @@
       "deleteFailed": "삭제에 실패했습니다"
     },
     "cancel": "취소",
-    "save": "저장"
+    "save": "저장",
+    "updated": "수정됨",
+    "created": "생성됨",
+    "saveFailed": "저장 실패"
   },
   "atomicRollback": {
     "workspacePath": "작업 공간 경로",
@@ -33194,5 +33197,12 @@
     "recentCourses": "최근 학습",
     "noCourses": "학습 기록이 없습니다",
     "progress": "진도"
+  },
+  "wrongQuestions": {
+    "loadMore": "더 불러오기",
+    "empty": "오답이 없습니다",
+    "wrongCount": "{n}회 오답",
+    "aiExplain": "AI 해설",
+    "markAsResolved": "습득 표시"
   }
 }
