@@ -391,6 +391,7 @@ import { PdfToolsScreen } from '../screens/PdfToolsScreen'
 import { WebPortalScreen } from '../screens/WebPortalScreen'
 import { KnowledgeRagScreen } from '../screens/KnowledgeRagScreen'
 import { SubagentsScreen } from '../screens/SubagentsScreen'
+import { SubagentDispatchDetailScreen } from '../screens/SubagentDispatchDetailScreen'
 import { McpStoreScreen } from '../screens/McpStoreScreen'
 import { ConnectorsScreen } from '../screens/ConnectorsScreen'
 import { RepoWikiScreen } from '../screens/RepoWikiScreen'
@@ -829,6 +830,7 @@ export type RootStackParamList = {
   // SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐)
   Sag2: undefined
   Subagents: undefined
+  SubagentDispatchDetail: { id: string }
   McpStore: undefined
   Connectors: undefined
   RepoWiki: undefined
@@ -1468,6 +1470,10 @@ function RootNavigatorInner() {
             {/* SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐) */}
             <RootStack.Screen name="Sag2" component={Sag2Screen} />
             <RootStack.Screen name="Subagents" component={SubagentsScreen} />
+            <RootStack.Screen
+              name="SubagentDispatchDetail"
+              component={SubagentDispatchDetailScreen}
+            />
             <RootStack.Screen name="McpStore" component={McpStoreScreen} />
             <RootStack.Screen name="Connectors" component={ConnectorsScreen} />
             <RootStack.Screen name="RepoWiki" component={RepoWikiScreen} />

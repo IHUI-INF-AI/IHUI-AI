@@ -281,4 +281,22 @@ export function getSubagentQueue(): Promise<{ queue: SubagentQueueEntry[] }> {
 export function getSubagentDispatchStats(id: string): Promise<SubagentDispatchStats> {
   return api<SubagentDispatchStats>(`/api/subagents/${encodeURIComponent(id)}/stats`)
 }
+
+/** 派单实况消息(GET /api/subagents/:id/messages) */
+export interface SubagentDispatchMessage {
+  id: string
+  fromAgent: string
+  toAgent: string
+  content: string
+  timestamp: string
+  messageType: 'task' | 'review' | 'critique' | 'vote' | 'result'
+}
+
+export function getSubagentDispatchMessages(
+  id: string,
+): Promise<{ messages: SubagentDispatchMessage[] }> {
+  return api<{ messages: SubagentDispatchMessage[] }>(
+    `/api/subagents/${encodeURIComponent(id)}/messages`,
+  )
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
