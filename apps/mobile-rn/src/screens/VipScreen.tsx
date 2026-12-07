@@ -135,8 +135,13 @@ interface PricePlan {
   vipLevelId: string
 }
 
-/** 连续包月折扣率(对齐 Uniapp 连续订阅优惠) */
-const CONTINUOUS_DISCOUNT_RATE = 0.8
+/**
+ * 连续订阅折扣率。
+ * 盈利模式 v2 已统一为单一价目表，后端下单一律按目录价全额计费；
+ * 若这里继续按 0.8 折展示，用户会看到低于实付的价格（价格欺诈）。
+ * 因此固定为 1（无折扣），连续订阅卡与单次购买卡同价。
+ */
+const CONTINUOUS_DISCOUNT_RATE = 1
 
 /**
  * 根据 durationDays 生成周期标签(对齐 Uniapp 周期命名)。
@@ -194,13 +199,17 @@ function buildPricePlans(
     const isOperator = lv.levelValue >= 2
     if (!isPermanent && !isOperator) {
       const cycle = cycleLabel(lv.durationDays, t)
-      // 连续订阅档(折扣价)
+      // 连续订阅档：v2 无折扣，价格与单次购买一致；
+      // 不再展示"7 天试用"（后端没有试用实现，避免虚假承诺）。
       plans.push({
         id: `cont-${lv.id}`,
         tab: 'continuous',
         cycle: t('vip.continuous', { c: cycle }),
-        discount: t('vip.discountN', { n: Math.round(CONTINUOUS_DISCOUNT_RATE * 10) }),
-        trial: lv.durationDays >= 365 ? t('vip.trial7') : undefined,
+        discount:
+          CONTINUOUS_DISCOUNT_RATE < 1
+            ? t('vip.discountN', { n: Math.round(CONTINUOUS_DISCOUNT_RATE * 10) })
+            : undefined,
+        trial: undefined,
         amount: contAmount,
         defAmount,
         detail: detailText(lv.durationDays, true, t),
