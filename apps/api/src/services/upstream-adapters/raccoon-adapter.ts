@@ -49,8 +49,9 @@ const BALANCE_PATH = '/api/web/points/v1/balance'
  * 2026-12-07 真机复核:`POST /api/web/auth/v1/refresh` 对网页 `xhx_token` 与桌面 IAM
  * access_token **都返回 200**,返回体里的 `access_token`/`refresh_token` 与入参同值;
  * Chrome 手机号/短信登录同样只写 30 天 `xhx_token`,**不写** `raccoon_refresh_token`。
- * 即:平台实际不发 1 年 RT,刷新端点只是校验/回显,不是 grant。本适配器在 7 天窗口内
- * 按 6h 冷却重试、最后 10 分钟逐轮尝试;若回票未延长有效期则显式报错,不把同票当成功。
+ * 即:平台实际不发 1 年 RT,刷新端点只是校验/回显,不是 grant。本适配器只在最后
+ * 10 分钟才打刷新端点;若回票未延长有效期则显式报错,不把同票当成功。提前不发请求,
+ * 避免同票回显在到期前几十天就把号记成连败。
  */
 const REFRESH_PATH = '/api/web/auth/v1/refresh'
 
@@ -122,12 +123,11 @@ async function refreshToken(
   if (!rt) return null
   const currentToken = str(ctx.credentials.token)
   const currentExpiresAt = jwtExpiresAt(currentToken)
-  // 当前票离到期还远时不做无意义轮询:7 天保活窗口内每 6h 试一次,进入最后 10 分钟
-  // 才恢复逐轮尝试。上游对同票返回同票,密集空撞只会触发限流。
+  // 平台没有真 RT:任何"提前刷新"都只会拿回同票。只在最后 10 分钟才打端点,
+  // 避免把同票回显判成失败、在到期前几十天就把号记成连败。
   if (currentExpiresAt) {
     const msLeft = currentExpiresAt.getTime() - Date.now()
-    const last = ctx.row.lastRefreshAt ? new Date(ctx.row.lastRefreshAt).getTime() : 0
-    if (msLeft > 10 * 60_000 && last > 0 && Date.now() - last < 6 * 60 * 60_000) return null
+    if (msLeft > 10 * 60_000) return null
   }
   const doFetch = resolveFetchImpl(opts)
   const headers: Record<string, string> = {
