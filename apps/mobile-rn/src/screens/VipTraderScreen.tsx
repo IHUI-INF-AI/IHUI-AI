@@ -6,15 +6,9 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import {
-  getTraderDetail,
-  getOverview,
-  getInviteInfo,
-  getVipLevels,
-  checkPaymentStatus,
-} from '@ihui/api-client'
+import { getOverview, getInviteInfo, getVipLevels, checkPaymentStatus } from '@ihui/api-client'
 import type { CommissionOverview, InviteInfo, VipLevel } from '@ihui/api-client'
-import { apiFailureToText, findMonetizationProduct, vipBenefitLabel } from '@ihui/shared'
+import { findMonetizationProduct, vipBenefitLabel } from '@ihui/shared'
 import {
   VipTraderScreen as SharedVipTraderScreen,
   type VipTraderStat,
@@ -45,6 +39,22 @@ const FALLBACK_BENEFITS: VipTraderBenefit[] = (TRADER_FALLBACK?.deliverables ?? 
 function formatYuan(n: number): string {
   return `¥${n.toLocaleString()}`
 }
+
+/**
+ * 统计区的空值基线。非分销账号在 /distribution/overview 拿到的是全 0 数据(实测 200),
+ * 不该把它当"加载失败";只有 overview 与 invite-info 双双在网络层拒绝时才判失败。
+ */
+const EMPTY_OVERVIEW: CommissionOverview = {
+  totalCommission: 0,
+  availableCommission: 0,
+  frozenCommission: 0,
+  withdrawnCommission: 0,
+  pendingCommission: 0,
+  invitedCount: 0,
+  activeCount: 0,
+  rank: 0,
+  orderCount: null,
+} as CommissionOverview
 
 function buildStats(
   o: CommissionOverview,
@@ -112,8 +122,9 @@ export default function VipTraderScreen() {
   const load = useCallback(async () => {
     setError('')
     try {
-      const [traderRes, overviewRes, inviteRes, levelsRes] = await Promise.allSettled([
-        getTraderDetail('me'),
+      // /trader/me 只接受 UUID,传 'me' 必 400(2026-12-08 生产实测),而本页统计已由
+      // overview+invite 覆盖 ⇒ 不再发这个死请求。
+      const [overviewRes, inviteRes, levelsRes] = await Promise.allSettled([
         getOverview(),
         getInviteInfo(),
         getVipLevels(),
@@ -151,34 +162,26 @@ export default function VipTraderScreen() {
       if (inviteRes.status === 'fulfilled' && inviteRes.value.success) {
         inviteInfo = inviteRes.value.data
       }
-      if (overviewRes.status === 'fulfilled' && overviewRes.value.success) {
-        setStats(buildStats(overviewRes.value.data, inviteInfo, t))
-      } else {
-        setStats(
-          inviteInfo
-            ? buildStats(
-                {
-                  totalCommission: 0,
-                  availableCommission: 0,
-                  frozenCommission: 0,
-                  withdrawnCommission: 0,
-                  pendingCommission: 0,
-                  invitedCount: inviteInfo.inviteCount,
-                  activeCount: 0,
-                  rank: 0,
-                  orderCount: null,
-                },
-                inviteInfo,
-                t,
-              )
-            : [],
-        )
-        if (overviewRes.status === 'fulfilled' && !overviewRes.value.success) {
-          setError(apiFailureToText(overviewRes.value, t('vipTrader.loadFailed')))
-        }
+      const overviewOk = overviewRes.status === 'fulfilled' && overviewRes.value.success
+      const ov: CommissionOverview =
+        overviewRes.status === 'fulfilled' && overviewRes.value.success
+          ? overviewRes.value.data
+          : EMPTY_OVERVIEW
+      const fallbackOv: CommissionOverview = inviteInfo
+        ? { ...EMPTY_OVERVIEW, invitedCount: inviteInfo.inviteCount }
+        : EMPTY_OVERVIEW
+      setStats(buildStats(overviewOk ? ov : fallbackOv, inviteInfo, t))
+      // 只有"两个接口都在网络层失败"才判加载失败 —— 单个接口 4xx/空数据是
+      // "还没有分销资格"的正常态,报错会让待购客户以为系统坏了(2026-12-08 实测:
+      // 非分销账号 /distribution/overview 返回 200 全 0,旧判据却把成功的空数据当失败)。
+      if (
+        !overviewOk &&
+        !inviteInfo &&
+        overviewRes.status === 'rejected' &&
+        inviteRes.status === 'rejected'
+      ) {
+        setError(t('vipTrader.loadFailed'))
       }
-      // trader 详情(followers/level)已获取,统计已由 overview+invite 覆盖
-      void traderRes
     } catch {
       setError(t('vipTrader.loadFailed'))
       setStats([])

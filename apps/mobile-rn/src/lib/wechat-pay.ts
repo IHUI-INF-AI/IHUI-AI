@@ -144,7 +144,8 @@ export async function openWeChatPayment(prepayData: WechatAppPaySignData): Promi
 /**
  * 创建 VIP 支付订单（宿主分流）：
  * - 微信小程序：POST /vip/order，paymentMethod=wechat_jsapi，返回 JSAPI 签名；
- * - RN APP：沿用原 createWechatAppPayment + react-native-wechat-lib 的 APP 支付。
+ * - RN APP：/vip/order + paymentMethod=wechat_android，返回 APP 签名(prepayData)，
+ *   再由 react-native-wechat-lib 调起(金额由服务端按 levelId 定,客户端不再自报)。
  *
  * 注意：小程序端不要调用 /api/payments/wechat/android/create —— 那是 APP 支付签名，
  * wx.requestPayment 消费不了。
