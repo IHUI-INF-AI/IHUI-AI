@@ -1504,6 +1504,9 @@ function hitsAny(lowerText: string, hints: readonly string[]): boolean {
 export function classifyUpstreamFailure(status: number, bodyText: string): FailureKind {
   const lower = bodyText.toLowerCase()
   const code = extractUpstreamCode(bodyText)
+  // 991210 / operation_in_progress 是同一账号+模型的上一回合还没收尾，属于临时忙，
+  // 不是账号失效，更不该按 client 累计熔断。按 rate 短冷却并让转发层换号重试。
+  if (code === 991210 || lower.includes('operation_in_progress')) return 'rate'
   if (code !== null) {
     if (RISK_CODES.has(code)) return 'risk'
     if (RATE_CODES.has(code)) return 'rate'
