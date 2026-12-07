@@ -451,6 +451,8 @@ def main() -> None:
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
     ap.add_argument("--no-verify", action="store_true", help="跳过实调(紧急用,不建议)")
     ap.add_argument("--verify-ttl-hours", type=float, default=VERIFY_TTL_HOURS)
+    ap.add_argument("--promote-baseline", action="store_true",
+                    help="写盘后把新目录登记为验收基准(只有 Codex 本体全验过才该给)")
     # 限定候选来源:补测/复核已有一份实测名单时,只对这份名单重建目录,
     # 不去把 740 条全量重测一遍(全量要 30 分钟,还会把免费渠道再打限流)。
     ap.add_argument("--candidates-from", type=Path, default=None,
@@ -654,9 +656,11 @@ def main() -> None:
     tmp = catalog.with_name(catalog.name + f".tmp{os.getpid()}")
     tmp.write_text(json.dumps({"models": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp, catalog)
-    if not args.no_verify:
-        # 写完立刻登记为"验收基准":并发会话(旧版脚本/别的入口)再改出未验收条目时,
-        # catalog-guard 会按这份基准还原,不靠人盯。
+    # 2026-12-07 事故定档:sync 绝不自动改验收基准。并发会话里任何旧版 sync 一旦
+    # 自动 promote,就会把未过 Codex 本体的名字写成"基准"(实测 41 条里混进 auto /
+    # step-5-preview)。基准只能由**显式** --promote-baseline 或人工 catalog-guard
+    # --promote 落地,判据永远是 Codex 本体逐条实测结果。
+    if args.promote_baseline and not args.no_verify:
         subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "scripts" / "ops" / "catalog-guard.py"),
                         "--promote"], capture_output=True, text=True, timeout=30)
     print(json.dumps({"ok": True, "changed": True, "before": len(old_models), "after": len(rows),

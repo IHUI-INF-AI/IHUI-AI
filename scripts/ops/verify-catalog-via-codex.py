@@ -24,6 +24,7 @@ _stack = _ilu.module_from_spec(_stack_spec)
 _stack_spec.loader.exec_module(_stack)
 
 CATALOG = Path.home() / ".codex" / "model-catalog.local.json"
+VERIFY_CACHE = Path.home() / ".codex" / ".catalog-verify.json"
 OUT = Path(r"C:\IHUI-AI\.tmp\catalog-codex-verify.json")
 CX = Path(r"C:\Program Files\WindowsApps\OpenAI.Codex_26.1201.5006.0_x64__2p2nqsd0c76g0\app\resources\codex.exe")
 WORK = Path(r"C:\Windows\Temp\cx-test")
@@ -87,6 +88,23 @@ def one(slug: str, timeout: int = 70) -> dict:
             "err": ("answered-but-exit-hang; " if (ok and p.returncode not in (0,)) else "") + err[-300:]}
 
 
+def mark_cache_ok(slug: str) -> None:
+    """把 Codex 本体验过的 slug 记进四闸缓存:这是最强证据,后续 sync 不能再拿
+    旧的 401/超时缓存把已验收的模型挡在目录外(2026-12-07 grok-4.7 就吃过这一刀)。"""
+    try:
+        data = json.loads(VERIFY_CACHE.read_text(encoding="utf-8")) if VERIFY_CACHE.exists() else {}
+    except Exception:
+        data = {}
+    if not isinstance(data, dict):
+        data = {}
+    hit = data.get(slug)
+    if isinstance(hit, dict) and hit.get("ok"):
+        return
+    data[slug] = {"model": slug, "ok": True, "slug": slug, "last_status": 200, "kind": "ok",
+                  "source": "codex-exec"}
+    VERIFY_CACHE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--timeout", type=int, default=70)
@@ -123,6 +141,8 @@ def main() -> int:
         r = one(m["slug"], args.timeout)
         results.append(r)
         print(f"{i}/{len(models)} {'OK ' if r['ok'] else 'BAD'} {r['slug']} {r['sec']}s", flush=True)
+        if r["ok"]:
+            mark_cache_ok(r["slug"])
         Path(args.json_out).write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     bad = [r["slug"] for r in results if not r["ok"]]
     print(json.dumps({"total": len(results), "ok": len(results) - len(bad), "bad": bad}, ensure_ascii=False))
