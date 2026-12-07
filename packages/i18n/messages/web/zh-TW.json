@@ -27749,7 +27749,10 @@
     "anonymous": "匿名使用者",
     "empty": "暫無排行",
     "me": "我",
-    "studyHours": "{count} 學習小時"
+    "studyHours": "{count} 學習小時",
+    "weekly": "本週",
+    "monthly": "本月",
+    "total": "總計"
   },
   "rankingDetail": {
     "rank": "排名"

@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 55,
-    "desktop-only": 52,
+    "adopted": 56,
+    "desktop-only": 51,
     "missing": 12,
     "not-a-screen": 13,
     "redirect": 6,
@@ -436,8 +436,8 @@
     },
     {
       "route": "ranking",
-      "verdict": "desktop-only",
-      "reason": "Web 是 Tabs+Table 桌面数据表,RankingScreen 是移动卡片榜"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编：PageClient 改由共享屏 RankingScreen 渲染（range 名词 week/month/total ↔ weekly/monthly/allTime 双向映射，score→points，showStudyHours=false）；只保留 /api/ranking 取数与路由回调。"
     },
     {
       "route": "recruitment",

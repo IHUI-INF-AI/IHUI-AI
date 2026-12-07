@@ -27598,7 +27598,10 @@
     "anonymous": "Anonymous",
     "empty": "No ranking",
     "me": "Me",
-    "studyHours": "{count} study hours"
+    "studyHours": "{count} study hours",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "total": "All Time"
   },
   "rankingDetail": {
     "rank": "Rank"

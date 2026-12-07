@@ -1,30 +1,17 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍‌​‌‌​‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
 import * as React from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { Loader2, Trophy, Medal } from 'lucide-react'
+import { useQuery } from '@tanstack/react-query'
 
+import { RankingScreen, type RankingItem, type RankingRange } from '@ihui/rn-app/pilot'
 import { fetchApi } from '@/lib/api'
-import {
-  Card,
-  CardContent,
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-  Tabs,
-  TabsList,
-  TabsTrigger,
-  TabsContent,
-} from '@ihui/ui-react'
-import { BackButton } from '@/components/common'
+import { useTheme } from '@/hooks/use-theme'
 
 interface RankItem {
   id: string
@@ -33,95 +20,73 @@ interface RankItem {
   score: number
 }
 
-type RankRange = 'week' | 'month' | 'total'
+type WebRange = 'week' | 'month' | 'total'
 
-const RANGES: RankRange[] = ['week', 'month', 'total']
-
-/** i18n 静态映射表 — 用于消除 range.{r} 形式的动态拼接 */
-const RANGE_KEY: Record<RankRange, string> = {
-  week: 'range.week',
-  month: 'range.month',
-  total: 'range.total',
+const TO_SCREEN: Record<WebRange, RankingRange> = {
+  week: 'weekly',
+  month: 'monthly',
+  total: 'allTime',
 }
 
-export default function RankingPageClient() {
-  const t = useTranslations('rankingPage')
-  const [range, setRange] = React.useState<RankRange>('week')
+const TO_WEB: Record<RankingRange, WebRange> = {
+  weekly: 'week',
+  monthly: 'month',
+  allTime: 'total',
+}
 
-  const { data: list = [], isLoading } = useQuery({
+/**
+ * 排行榜：共享屏 RankingScreen 的 Web 承载器。
+ * 2026-12-07 收编：原 127 行 Web 版（Tabs + Table）改为共享屏，
+ * 本文件只做 /api/ranking 取数、range 名词映射、score→points 字段映射。
+ */
+export default function RankingPageClient() {
+  const t = useTranslations()
+  const router = useRouter()
+  const { resolvedTheme } = useTheme()
+  const [range, setRange] = React.useState<WebRange>('week')
+
+  const rankingQ = useQuery({
     queryKey: ['ranking', range],
     queryFn: async () => {
       const r = await fetchApi<RankItem[]>(`/api/ranking?range=${range}`)
-      if (r.success && r.data) return r.data
-      return []
+      return r.success && r.data ? r.data : []
     },
   })
 
+  const items = React.useMemo<RankingItem[]>(
+    () =>
+      (rankingQ.data ?? []).map((item) => ({
+        id: item.id,
+        rank: item.rank,
+        nickname: item.nickname,
+        avatar: null,
+        points: item.score,
+      })),
+    [rankingQ.data],
+  )
+
+  const top3 = React.useMemo(() => items.filter((i) => i.rank <= 3), [items])
+  const rest = React.useMemo(() => items.filter((i) => i.rank > 3), [items])
+
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
-      <BackButton />
-      <header className="space-y-1">
-        <h1 className="flex items-center gap-2 text-display font-bold tracking-tight">
-          <Trophy className="h-6 w-6 text-primary" />
-          {t('title')}
-        </h1>
-        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
-      </header>
-
-      <Tabs value={range} onValueChange={(v) => setRange(v as RankRange)}>
-        <TabsList>
-          {RANGES.map((r) => (
-            <TabsTrigger key={r} value={r}>
-              {t(RANGE_KEY[r])}
-            </TabsTrigger>
-          ))}
-        </TabsList>
-
-        {RANGES.map((r) => (
-          <TabsContent key={r} value={r}>
-            <Card>
-              <CardContent className="p-0">
-                {isLoading ? (
-                  <div className="flex items-center justify-center py-8 text-muted-foreground">
-                    <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-                    {t('loading')}
-                  </div>
-                ) : list.length === 0 ? (
-                  <p className="py-8 text-center text-body text-muted-foreground">{t('empty')}</p>
-                ) : (
-                  <Table>
-                    <TableHeader>
-                      <TableRow className="bg-muted/50">
-                        <TableHead className="w-20 px-4 py-2.5">{t('col.rank')}</TableHead>
-                        <TableHead className="px-4 py-2.5">{t('col.user')}</TableHead>
-                        <TableHead className="px-4 py-2.5 text-right">{t('col.score')}</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {list.map((item) => (
-                        <TableRow key={item.id}>
-                          <TableCell className="px-4 py-2.5 font-medium">
-                            {item.rank <= 3 ? (
-                              <Medal className="h-5 w-5 text-amber-500" />
-                            ) : (
-                              item.rank
-                            )}
-                          </TableCell>
-                          <TableCell className="px-4 py-2.5">{item.nickname}</TableCell>
-                          <TableCell className="px-4 py-2.5 text-right font-medium">
-                            {item.score}
-                          </TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                )}
-              </CardContent>
-            </Card>
-          </TabsContent>
-        ))}
-      </Tabs>
-    </div>
+    <RankingScreen
+      t={t}
+      top3={top3}
+      rest={rest}
+      range={TO_SCREEN[range]}
+      onSelectRange={(next) => setRange(TO_WEB[next] ?? 'week')}
+      loading={rankingQ.isLoading}
+      refreshing={rankingQ.isFetching && !rankingQ.isLoading}
+      error={rankingQ.error instanceof Error ? rankingQ.error.message : ''}
+      onRefresh={() => void rankingQ.refetch()}
+      onRetry={() => void rankingQ.refetch()}
+      onBack={() => router.back()}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      title={t('rankingPage.title')}
+      subtitle={t('rankingPage.subtitle')}
+      emptyText={t('rankingPage.empty')}
+      showStudyHours={false}
+    />
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌​‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌​‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

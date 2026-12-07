@@ -27418,7 +27418,10 @@
     "anonymous": "匿名ユーザー",
     "empty": "ランキングはありません",
     "me": "私",
-    "studyHours": "{count} 学習時間"
+    "studyHours": "{count} 学習時間",
+    "weekly": "週間",
+    "monthly": "月間",
+    "total": "累計"
   },
   "rankingDetail": {
     "rank": "順位"

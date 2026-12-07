@@ -27759,7 +27759,10 @@
     "anonymous": "匿名用户",
     "empty": "暂无排行",
     "me": "我",
-    "studyHours": "{count} 学习小时"
+    "studyHours": "{count} 学习小时",
+    "weekly": "本周",
+    "monthly": "本月",
+    "total": "总计"
   },
   "rankingDetail": {
     "rank": "排名"

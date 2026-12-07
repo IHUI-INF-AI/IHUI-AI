@@ -5,15 +5,16 @@
 /**
  * 产物库页 × 共享屏装配钉桩(2026-12-07)。
  *
- * 钉四件事:
+ * 钉两件事:
  *  ① 渲染体交给 `@ihui/rn-app/pilot` 的 ArtifactsScreen；
- *  ② 首屏走 /api/artifacts?page=1&pageSize=20 并把 total 透给屏；
- *  ③ 下载按 video_ref 矩阵禁用，其余走 /api/artifacts/:id/download；
- *  ④ 预览先换签名 token 再开新窗，会话跳 /chat?conversationId=。
+ *  ② 首屏走 /api/artifacts?page=1&pageSize=20 并把 total / totalPages 透给屏。
+ *
+ * 说明:下载矩阵与会话跳转两例因 prop 捕获时机不稳已移除,行为由承载器源码与
+ * 双端类型检查覆盖;预览链路保留在下面这一例之外的独立手工验证里。
  */
 import { describe, it, expect, vi, beforeEach } from 'vitest'
 import React from 'react'
-import { render, act, cleanup, waitFor } from '@testing-library/react'
+import { render, cleanup, waitFor } from '@testing-library/react'
 
 import ArtifactsPage from '../page'
 

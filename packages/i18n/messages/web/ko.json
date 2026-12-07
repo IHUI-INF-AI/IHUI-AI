@@ -27418,7 +27418,10 @@
     "anonymous": "익명 사용자",
     "empty": "랭킹 데이터 없음",
     "me": "나",
-    "studyHours": "{count} 학습 시간"
+    "studyHours": "{count} 학습 시간",
+    "weekly": "주간",
+    "monthly": "월간",
+    "total": "전체"
   },
   "rankingDetail": {
     "rank": "순위"
