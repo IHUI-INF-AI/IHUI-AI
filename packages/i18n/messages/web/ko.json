@@ -33344,5 +33344,16 @@
     "removeFailed": "멤버 제거에 실패했습니다",
     "saveFailed": "저장에 실패했습니다",
     "deleteFailed": "팀 삭제에 실패했습니다"
+  },
+  "toolsPage": {
+    "title": "도구 센터",
+    "subtitle": "플랫폼이 제공하는 다양한 도구를 이용해 보세요",
+    "empty": "도구가 없습니다",
+    "categoryAi": "AI 도구",
+    "categoryDev": "개발 도구",
+    "categoryEfficiency": "효율 도구",
+    "fetchFailed": "도구 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요",
+    "refresh": "새로고침",
+    "openFailed": "이 링크를 열 수 없습니다"
   }
 }

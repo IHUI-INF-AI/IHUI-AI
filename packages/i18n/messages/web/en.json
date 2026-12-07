@@ -33344,5 +33344,16 @@
     "removeFailed": "Failed to remove member",
     "saveFailed": "Failed to save",
     "deleteFailed": "Failed to delete team"
+  },
+  "toolsPage": {
+    "title": "Tools Center",
+    "subtitle": "Browse and use the tools provided by the platform",
+    "empty": "No tools yet",
+    "categoryAi": "AI Tools",
+    "categoryDev": "Developer Tools",
+    "categoryEfficiency": "Efficiency Tools",
+    "fetchFailed": "Failed to load the tools list. Please try again later",
+    "refresh": "Refresh",
+    "openFailed": "Unable to open this link"
   }
 }

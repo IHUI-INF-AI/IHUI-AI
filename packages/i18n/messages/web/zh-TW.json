@@ -33344,5 +33344,16 @@
     "removeFailed": "成員移除失敗",
     "saveFailed": "保存失敗",
     "deleteFailed": "團隊刪除失敗"
+  },
+  "toolsPage": {
+    "title": "工具中心",
+    "subtitle": "瀏覽並使用平臺提供的各類工具",
+    "empty": "暫無工具",
+    "categoryAi": "AI 工具",
+    "categoryDev": "開發工具",
+    "categoryEfficiency": "效率工具",
+    "fetchFailed": "工具列表載入失敗,請稍後重試",
+    "refresh": "重新整理",
+    "openFailed": "無法開啟此連結"
   }
 }

@@ -431,3 +431,6 @@ export type {
   TeamCardItem,
   TeamsScreenProps,
 } from './features/teams/TeamsScreen'
+
+export { ToolsScreen } from './features/tools/ToolsScreen'
+export type { ToolRow, ToolCategory, ToolsScreenProps } from './features/tools/ToolsScreen'
