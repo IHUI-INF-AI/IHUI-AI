@@ -839,15 +839,6 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "混合检索默认关；开启需 LLM_PROVIDERS 里 nvidia 配置，query 向量在线算，失败自动回退 BM25；离线工具向量已固化到 tool_search_data",
     },
     {
-        "key": "tool_search_auto_plan",
-        "env": "TOOL_SEARCH_AUTO_PLAN",
-        "default": "off",
-        "category": "门控类",
-        "owner_module": "app.services.tool_search",
-        "doc_ref": "app/services/tool_search.py:279",
-        "reason_if_off": "多意图自动并集默认关：2026-12-07 实测 multitool coverage 36.67%→33.33%（并集按最佳名次排序，5 个位置装不下第 3 个工具），heldout/golden 打平；开关保留给候选位≥8 且模型会逐个调的场景",
-    },
-    {
         "key": "tool_selector",
         "env": "TOOL_SELECTOR_ENABLED",
         "default": "off",
@@ -1159,13 +1150,13 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "0=该维不拦:第二层(聚合层)MCP token 总量上限未配置;由 consume_mcp_tokens 按 scope 跨桶累计(run / principal / server 兜底桶的合计都进同一聚合面),超限具名拒绝,不夹逼到上限也不静默少发一帧",
     },
     {
-        "key": "doubao_client_write_leg",
-        "env": "DOUBAO_CLIENT_WRITE_LEG",
-        "default": "0",
-        "category": "灰度类",
+        "key": "doubao_web_write_leg",
+        "env": "DOUBAO_WEB_WRITE_LEG",
+        "default": "1",
+        "category": "开关类",
         "owner_module": "app.services.checkin_doubao",
-        "doc_ref": "app/services/checkin_doubao.py:DOUBAO_CLIENT_WRITE_LEG",
-        "reason_if_off": "客户端内写腿默认关:写接口必须由客户端自身请求层发起(msToken+a_bogus 客户端 JS 现算),裸 HTTP 必被 710010702 拦;实测反复拉起实例会让同一账号会话在「客户端内部」与「注入副本」之间互踢(710012001)反而加深风控标记。账号权限恢复(客服解封/新号)后再开,由定时任务自动签上",
+        "doc_ref": "app/services/checkin_doubao.py:DOUBAO_WEB_WRITE_LEG",
+        "reason_if_off": "网页内写腿默认开:写接口必须由页面自身请求层发起(msToken+a_bogus 页面 JS 现算),裸 HTTP 必被 710010702 拦;网页 /pc/agent-explore 的 incentiveTaskUgCampaignApiService 可完成签到,不需要豆包客户端。关闭后只剩裸 HTTP,豆包会恒失败",
     },
 ]
 
