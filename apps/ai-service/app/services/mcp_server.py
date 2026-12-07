@@ -2199,7 +2199,6 @@ def _search_codebase_keyword_sync(
     snapshots: list[tuple[str, list[str], list[str]]] = []
     all_rels: list[str] = []
     walk_entries = 0
-    walk_truncated = False
     for dirpath, dirnames, filenames in os.walk(root, onerror=on_walk_error):
         dirnames[:] = [
             d for d in dirnames
@@ -2207,7 +2206,6 @@ def _search_codebase_keyword_sync(
         ]
         walk_entries += len(dirnames) + len(filenames)
         if walk_entries > _MAX_WALK_ENTRIES:
-            walk_truncated = True
             if on_walk_truncate is not None:
                 on_walk_truncate()
             break
@@ -11688,8 +11686,14 @@ from ..tools.hr_tools import (  # noqa: E402
     HR_ORG_OPS_DESCRIPTION,
     HR_PAYROLL_CALC_DESCRIPTION,
     HR_SETTLE_OPS_DESCRIPTION,
+)
+from ..tools.hr_tools import (
     hr_import_ops as _hr_import_ops,
+)
+from ..tools.hr_tools import (
     hr_org_ops as _hr_org_ops,
+)
+from ..tools.hr_tools import (
     hr_settle_ops as _hr_settle_ops,
 )
 
@@ -22008,15 +22012,6 @@ def _install_master_tools() -> None:
     from .master_tools.registry import (
         agent_registry_tool,
     )
-    from .master_tools.tool_pack import (
-        DESCRIPTION as _pack_desc,
-    )
-    from .master_tools.tool_pack import (
-        INPUT_SCHEMA as _pack_schema,
-    )
-    from .master_tools.tool_pack import (
-        master_tool_pack,
-    )
     from .master_tools.subagent_pack import (
         DESCRIPTION as _subagent_desc,
     )
@@ -22026,15 +22021,6 @@ def _install_master_tools() -> None:
     from .master_tools.subagent_pack import (
         subagent_tool_pack,
     )
-    from .master_tools.workspace_agents import (
-        DESCRIPTION as _workspace_desc,
-    )
-    from .master_tools.workspace_agents import (
-        INPUT_SCHEMA as _workspace_schema,
-    )
-    from .master_tools.workspace_agents import (
-        workspace_agents_tool,
-    )
     from .master_tools.subagent_roles import (
         DESCRIPTION as _subagent_roles_desc,
     )
@@ -22043,6 +22029,24 @@ def _install_master_tools() -> None:
     )
     from .master_tools.subagent_roles import (
         subagent_roles_tool,
+    )
+    from .master_tools.tool_pack import (
+        DESCRIPTION as _pack_desc,
+    )
+    from .master_tools.tool_pack import (
+        INPUT_SCHEMA as _pack_schema,
+    )
+    from .master_tools.tool_pack import (
+        master_tool_pack,
+    )
+    from .master_tools.workspace_agents import (
+        DESCRIPTION as _workspace_desc,
+    )
+    from .master_tools.workspace_agents import (
+        INPUT_SCHEMA as _workspace_schema,
+    )
+    from .master_tools.workspace_agents import (
+        workspace_agents_tool,
     )
 
     def _identity(arguments: dict[str, Any]) -> str:
@@ -22552,6 +22556,9 @@ def _install_media_skills() -> None:
         tool = _strictify_input_schemas(
             [MCPTool(name=name, description=desc, input_schema=schema)]
         )[0]
+        # 媒体工具在 `_apply_auto_output_schemas(_TOOLS)` 之后才追加；此处单独回填，
+        # 否则 stable 档契约表里有 schema、模型侧却永远拿到 None（test 会红）。
+        tool = _apply_auto_output_schemas([tool])[0]
         _TOOLS.append(tool)
         _TOOL_HANDLERS[name] = handler
         _register_deferred_schema(tool)

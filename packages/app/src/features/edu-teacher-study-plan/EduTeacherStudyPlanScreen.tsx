@@ -13,6 +13,7 @@ import {
   Text,
   TouchableOpacity,
   View,
+  Dimensions,
   type TextStyle,
   type ViewStyle,
 } from 'react-native'
@@ -1170,7 +1171,7 @@ function createStyles(tk: AppThemeTokens) {
     modalCancelText: { fontSize: rnType.body.size, color: tk.text.secondary },
     formAvoid: { flex: 1, justifyContent: 'flex-end' },
     formPanel: {
-      maxHeight: '88%',
+      maxHeight: Dimensions.get('window').height * 0.88,
       backgroundColor: tk.surface.card,
       borderTopLeftRadius: rnRadiusFor.panel,
       borderTopRightRadius: rnRadiusFor.panel,

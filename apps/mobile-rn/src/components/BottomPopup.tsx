@@ -256,8 +256,7 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   levelsScroll: {
-    flexGrow: 0,
-    flexShrink: 1,
+    flex: 1,
     marginTop: rnSpacing['md-loose'],
   } as ViewStyle,
   levelsContent: {

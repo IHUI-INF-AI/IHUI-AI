@@ -10,6 +10,7 @@ import {
   RefreshControl,
   ScrollView,
   StyleSheet,
+  Dimensions,
   Text,
   TouchableOpacity,
   View,
@@ -399,7 +400,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
       gap: rnSpacing['sm-loose'],
-      maxHeight: '80%',
+      maxHeight: Dimensions.get('window').height * 0.8,
     },
     sheetHead: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.sm },
     sheetTitle: {

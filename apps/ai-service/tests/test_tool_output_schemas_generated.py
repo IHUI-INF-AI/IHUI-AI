@@ -50,8 +50,8 @@ def test_stable_tools_have_output_schema() -> None:
 
 def test_core_tools_show_return_keys_in_description() -> None:
     from app.services.mcp_server import mcp_server
-    from app.services.tool_search import DEFAULT_CORE_TOOLS
     from app.services.tool_output_schemas import AUTO_OUTPUT_SCHEMAS
+    from app.services.tool_search import DEFAULT_CORE_TOOLS
 
     tools = {tool.name: tool for tool in mcp_server.list_tools()}
     expect = [name for name in DEFAULT_CORE_TOOLS if name in AUTO_OUTPUT_SCHEMAS]

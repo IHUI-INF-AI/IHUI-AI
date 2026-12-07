@@ -260,7 +260,6 @@ async def test_unified_exec_output_stripped_of_ansi(tmp_path):
     thread = engine._threads[started["threadId"]]
     tool = _find_builtin(engine, thread, "unified_exec")
     py = sys_exec = os.path.normpath(os.sys.executable) if hasattr(os, "sys") else None  # noqa: F841
-    import sys as _sys
 
     # 2026-12-06:原命令靠 python -c 现场吐 ANSI,但本机 unified_exec 的持久 cmd
     # 会话对外部进程的 stdout 捕获不可靠(实测 python 脚本零输出、连文件副作用都
