@@ -50,6 +50,7 @@ const HEALTH_LABEL: Record<string, string> = {
   down: '不可用',
   unknown: '未探测',
   degraded: '降级',
+  paused: '已暂停(额度耗尽)',
 }
 
 export default function KeySchedulingPage() {

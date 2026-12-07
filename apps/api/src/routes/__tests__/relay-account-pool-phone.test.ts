@@ -70,6 +70,8 @@ vi.mock('@ihui/database', () => ({
 }))
 vi.mock('@ihui/types', () => ({
   PROVIDER_HEALTH_STATUSES: ['healthy', 'degraded', 'down', 'unknown'],
+  // 号池账号词表比 Provider 多一档 paused(路由健康筛选用它)；mock 必须补齐导出。
+  RELAY_POOL_ACCOUNT_HEALTH_STATUSES: ['unknown', 'healthy', 'degraded', 'down', 'paused'],
   CHAT_SYNC_EVENT_NAMES: {
     MESSAGE_CREATED: 'message:created',
     MESSAGE_PATCHED: 'message:patched',

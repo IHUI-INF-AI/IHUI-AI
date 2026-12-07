@@ -39,6 +39,23 @@ export interface AgentTask {
 export const PROVIDER_HEALTH_STATUSES = ['unknown', 'healthy', 'degraded', 'down'] as const
 export type ProviderHealthStatus = (typeof PROVIDER_HEALTH_STATUSES)[number]
 
+/**
+ * 号池账号健康五档唯一真相源(2026-12-08 立,永久保活 v3)。
+ *
+ * 与 Provider 四档的差别只有一档 `paused`:上游凭据仍然有效,但这一轮没额度或票型
+ * 不被公开 API 接受(额度回补/换票前重试不会自愈)。它**不是死号**,所以不能写 down;
+ * 但它**不可调度**,所以也不能冒充 healthy/unknown 去参与选号与临期统计。
+ * 于是单开一档:对调度不可见,保留自动复检,额度回来由复检腿自动放回 unknown。
+ *
+ * 为什么不塞进 PROVIDER_HEALTH_STATUSES:那四档是「模型服务商健康」的对外契约,
+ * 给服务商加个 paused 会让前端徽章、告警阈值都多出一个永远用不到的分支。
+ */
+export const RELAY_POOL_ACCOUNT_HEALTH_STATUSES = [
+  ...PROVIDER_HEALTH_STATUSES,
+  'paused',
+] as const
+export type RelayPoolAccountHealthStatus = (typeof RELAY_POOL_ACCOUNT_HEALTH_STATUSES)[number]
+
 export type ToolCallSource = 'builtin' | 'plugin' | 'mcp'
 
 // ==================== 工具调用审批流(2026-08-30 立,遵循统一工程规范) ====================

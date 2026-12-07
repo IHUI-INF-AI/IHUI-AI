@@ -98,8 +98,8 @@ function isRelayPoolRowSchedulable(row: {
  * `unknown` 仍可选(新导入/未判定要给一次实测机会),`healthy`/`degraded` 照旧可选。
  */
 export const ACCOUNT_SCHEDULABLE_HEALTH_STATES = RELAY_POOL_HEALTH_STATES.filter(
-  (state) => state !== 'down',
-) as readonly Exclude<RelayPoolHealthState, 'down'>[]
+  (state) => state !== 'down' && state !== 'paused',
+) as readonly Exclude<RelayPoolHealthState, 'down' | 'paused'>[]
 
 /**
  * 账号池一行可调度性判定:与调度侧 `accountSchedulableCondition()` 同口径。
@@ -320,7 +320,7 @@ export async function computeRelayPoolLiveSnapshot(
   let keyAbnormalSchedulable = 0
   let keyRowsUnclassified = 0
   // 以下全部在**已加载的这两份行**上累加 ⇒ 相对现状零新增查询(5 秒轮询不变)
-  const keyHealth = { unknown: 0, healthy: 0, degraded: 0, down: 0 }
+  const keyHealth = { unknown: 0, healthy: 0, degraded: 0, down: 0, paused: 0 }
   const keyByProvider = new Map<string, { total: number; schedulable: number; abnormal: number }>()
   /** 余额预警阈值:5 元(500 分)。-1 = 无限,不参与预警 */
   const KEY_BALANCE_LOW_CENTS = 500
