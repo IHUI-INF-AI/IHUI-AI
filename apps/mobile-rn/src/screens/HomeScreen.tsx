@@ -68,6 +68,7 @@ import {
   Mic,
   UserPlus,
   MessageCircle,
+  SlidersHorizontal,
 } from 'lucide-react-native'
 import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { tokens } from '../theme/active-tokens'
@@ -2006,6 +2007,22 @@ export function HomeScreen() {
                         : t('home.modelSelectGroupCount', { count: modalModelCount })}
                   </Text>
                 </View>
+                {/* 模型参数配置:原先在输入卡工具条上的滑杆钮(2026-12-07 收进模型弹层,
+                    三屏工具条同序);点它先关列表再开配置,避免两层 Modal 叠着。 */}
+                <Tappable
+                  onPress={() => {
+                    // 两个 Modal 不能在同一帧里一关一开(iOS 会报 presentation in progress;
+                    // Android 偶发新弹层被旧弹层的 dismiss 动画带回)。先关列表,等一帧再开配置。
+                    closeModelModal()
+                    setTimeout(() => setShowModelConfig(true), 220)
+                  }}
+                  hitSlop={8}
+                  style={shellStyles.modelSearchToggle}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('chat.modelConfig')}
+                >
+                  <SlidersHorizontal size={18} color={tokens.text.secondary} />
+                </Tappable>
                 {/* 搜索开关(图标钮,2026-10-15 用户定:最右上一个图标,不带文字) */}
                 <Tappable
                   onPress={() => {

@@ -411,7 +411,10 @@ function modelVendorCandidates(input: ModelVendorInput): string[] {
   for (const value of values) {
     if (typeof value !== 'string' || !value.trim()) continue
     // 去掉号池后缀与端口/厂商命名空间,只留真正上游模型名;provider 前缀由 inferVendor 处理。
-    let token = value.trim().toLowerCase().replace(/\s+\[[^\]]*\]$/, '')
+    let token = value
+      .trim()
+      .toLowerCase()
+      .replace(/\s+\[[^\]]*\]$/, '')
     if (token.includes('/')) token = token.split('/').pop() ?? token
     token = token.replace(/^(?:person|sn)[-_]/, '')
     if (!token || seen.has(token)) continue
@@ -505,11 +508,40 @@ export function resolveModelVendorAsset(input: ModelVendorInput): ModelVendorAss
 
 /** 普通用户可见的统一模型名：剥掉接入平台品牌词，不改变真实模型名与 id。 */
 export function publicModelLabel(label: string): string {
-  return label
-    .replace(/（智汇AI）/g, '')
-    .replace(/\(智汇AI\)/g, '')
-    .replace(/^智汇AI[ ·\-]*/, '')
-    .replace(/[ ·\-]*智汇AI$/, '')
-    .trim()
+  return (
+    label
+      .replace(/（智汇AI）/g, '')
+      .replace(/\(智汇AI\)/g, '')
+      // 平台接入备注常被拼进 label(如「OpenAI Fast (Pollinations 永久免费)」),
+      // 括号里是渠道/计费说明而不是模型名本身,输入卡只留可识别的模型短名。
+      .replace(/[（(]\s*Pollinations[^）)]*[）)]/gi, '')
+      .replace(/[（(]\s*(?:永久)?免费[^）)]*[）)]/g, '')
+      .replace(/^智汇AI[ ·\-]*/, '')
+      .replace(/[ ·\-]*智汇AI$/, '')
+      .trim()
+  )
 }
 
+/**
+ * 自动路由在界面上的统一短名。后端 `FALLBACK_MODELS` 的 label 是「智能路由 (智汇AI)」，
+ * 首页未选模型时走 `chat.modelAuto`（「自动」）；同一个状态不能因为宿主不同而出现两种叫法。
+ */
+export const AUTO_MODEL_LABEL = '自动'
+
+/** 判断一个模型展示名是否其实是「自动路由」而不是用户显式选中的具体模型。 */
+export function isAutoModelLabel(label: string | null | undefined): boolean {
+  const normalized = publicModelLabel(label ?? '').toLowerCase()
+  return (
+    normalized === '' || normalized === 'auto' || normalized === '自动' || normalized === '智能路由'
+  )
+}
+
+/**
+ * 输入卡模型钮的唯一展示口径：自动路由 → null（调用方兜底「自动」），
+ * 具体模型 → 剥掉平台品牌词后的短名。屏幕侧不要再各自 `replace(/\\(.*\\)/)`。
+ */
+export function modelChipLabel(label: string | null | undefined): string | null {
+  if (!label) return null
+  const normalized = publicModelLabel(label)
+  return isAutoModelLabel(normalized) ? null : normalized || null
+}

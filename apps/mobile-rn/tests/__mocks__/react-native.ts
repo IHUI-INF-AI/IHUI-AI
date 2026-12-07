@@ -282,6 +282,16 @@ export const KeyboardAvoidingView = (props: {
     { 'data-role': 'keyboard-avoiding', style: flattenStyle(props.style) },
     resolveChildren(props.children),
   )
+/**
+ * jsdom 没有原生键盘事件源。InputDock 只订阅 keyboardDidShow/Hide 来切换底部
+ * 安全区,替身必须给出同形 API(addListener 返回可 remove 的订阅),
+ * 否则凡渲染对话输入卡的套件会以 "Cannot read properties of undefined" 崩。
+ */
+export const Keyboard = {
+  addListener: () => ({ remove: () => {} }),
+  removeAllListeners: () => {},
+  dismiss: () => {},
+}
 export const Modal = (props: { visible?: boolean; children?: ReactNode }) =>
   props?.visible ? createElement('div', null, props.children) : null
 export const Switch = (props: { value?: boolean; onValueChange?: (v: boolean) => void }) =>

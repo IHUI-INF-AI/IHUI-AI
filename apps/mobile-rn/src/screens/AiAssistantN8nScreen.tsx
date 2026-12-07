@@ -16,11 +16,11 @@
  * - 流式输出:复用 streamChat(@ihui/api-client)SSE 端点 + agentId 绑定 N8n 工作流;
  *   onDelta 累积实时更新最后一条 assistant 消息(对齐 Uniapp onMessage 累积 data.content)
  * - 模型选择器:ModelList(共享组件)底部弹出,单选切换模型(对齐 Uniapp ModelList + pitchHandle);
- *   模型名/配置入口在 InputArea 框内工具条上(2026-12-05 起不再单占一行);
+ *   模型名在 InputArea 框内工具条上(2026-12-05 起不再单占一行);
  *   路由参数 modelId 优先初始化选中模型(对齐 Uniapp onLoad options.modelNamea)
  * - 模型配置:ModelConfigDialog 弹层(温度/top_p/maxTokens/系统提示词等),
- *   入口在模型选择旁的"配置"按钮(对齐 Uniapp InputArea showModelaConfig 习惯),
- *   参数在发送时透传 streamChat(temperature/topP/maxTokens/systemPrompt)
+ *   入口收进模型选择弹层头部(2026-12-07;卡面工具条不再常驻滑杆钮,
+ *   长按模型钮仍可直达),参数在发送时透传 streamChat(temperature/topP/maxTokens/systemPrompt)
  * - 快捷操作:无消息时输入区上方横向 suggestedQuestions chip,点击直接发送
  *   (对齐 Uniapp ai_assistant_n8n quick-actions-container + handleQuickActionClick)
  * - 图片预览:assistant 回复中提取图片 URL(对齐 Uniapp processContent + imgUrlList),
@@ -82,6 +82,8 @@ import {
   MessageCircle,
   RefreshCw,
   Share2,
+  SlidersHorizontal,
+  X,
 } from 'lucide-react-native'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
@@ -135,6 +137,8 @@ import { NavBar } from '../components/NavBar'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { NavChrome } from '../components/NavChrome'
 import { InputArea } from '../components/InputArea'
+import { InputDock } from '../components/InputDock'
+import { VoiceNote } from '../components/chat/VoiceNote'
 import { TaskStatusBar } from '../components/ai/TaskStatusBar'
 import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { ModelConfigDialog, type ModelConfig } from '../components/ModelConfigDialog'
@@ -2094,33 +2098,44 @@ export default function AiAssistantN8nScreen() {
           toolCalls={planMessage?.toolCalls}
           isStreaming={sending}
         />
-        <InputArea
-          value={input}
-          onChangeText={setInput}
-          placeholder={t('aiAssistantN8n.placeholder')}
-          maxLength={2000}
-          onSubmit={(text) => void onSend(text)}
-          disabled={sending}
-          loading={sending}
-          onStop={onStop}
-          stopLabel={t('chat.stop')}
-          sendLabel={t('aiAssistantN8n.send')}
-          // 模型:与首页同一颗框内触发钮(ghost 样式),不再单占一行
-          selectedModelName={selectedModelLabel}
-          onOpenModelSelect={() => setShowModelPicker(true)}
-          onOpenModelConfig={() => setModelConfigVisible(true)}
-          // 「+」:直接开下面那个统一 AddPanel(原先只有一个选图按钮)
-          onPlusToggle={handleAddPanelToggle}
-          plusActive={addPanelVisible}
-          // 语音:框内麦克风长按录音(替代原先独立的「按住说出你的问题」灰条)。
-          // 近音输入按钮只在支持录音的宿主出现;无权限/失败由 voiceRecorder 走 FloatBox 提示。
-          showVoiceMic
-          voiceRecording={voiceRecorder.recording}
-          voiceTranscribing={voiceRecorder.transcribing}
-          voiceDuration={voiceRecorder.duration}
-          onVoiceStart={voiceRecorder.start}
-          onVoiceEnd={() => voiceRecorder.stop()}
-        />
+        <InputDock>
+          <InputArea
+            value={input}
+            onChangeText={setInput}
+            placeholder={t('aiAssistantN8n.placeholder')}
+            maxLength={2000}
+            onSubmit={(text) => void onSend(text)}
+            disabled={sending}
+            loading={sending}
+            onStop={onStop}
+            stopLabel={t('chat.stop')}
+            sendLabel={t('aiAssistantN8n.send')}
+            // 模型:与首页同一颗框内触发钮(ghost 样式),不再单占一行
+            selectedModelName={selectedModelLabel}
+            onOpenModelSelect={() => setShowModelPicker(true)}
+            onOpenModelConfig={() => setModelConfigVisible(true)}
+            // 「+」:直接开下面那个统一 AddPanel(原先只有一个选图按钮)
+            onPlusToggle={handleAddPanelToggle}
+            plusActive={addPanelVisible}
+            // 语音:框内麦克风长按录音(替代原先独立的「按住说出你的问题」灰条)。
+            // 近音输入按钮只在支持录音的宿主出现;无权限/失败由 voiceRecorder 走 FloatBox 提示。
+            showVoiceMic
+            transparentBackground
+            voiceRecording={voiceRecorder.recording}
+            voiceTranscribing={voiceRecorder.transcribing}
+            voiceDuration={voiceRecorder.duration}
+            onVoiceStart={voiceRecorder.start}
+            onVoiceEnd={() => voiceRecorder.stop()}
+            // 2026-12-07:与首页/主对话页同一个语音笔记槽。此前本屏漏传 voiceNoteNode,
+            // 工具条上少一枚声波入口,滑杆又占了它的位置 ⇒ 三屏三张脸。
+            voiceNoteNode={
+              <VoiceNote
+                conversationId={currentConversationId}
+                onInsert={(text) => setInput((prev) => (prev.trim() ? `${prev} ${text}` : text))}
+              />
+            }
+          />
+        </InputDock>
         {/* 「+」底部滑出添加面板(统一 AddPanel,与 HomeScreen/ChatScreen 同源) */}
         <AddPanel
           visible={addPanelVisible}
@@ -2176,14 +2191,28 @@ export default function AiAssistantN8nScreen() {
           <View style={[pickerStyles.sheet, dialogHeightStyle]}>
             <View style={pickerStyles.header}>
               <Text style={pickerStyles.title}>{t('chat.selectModel')}</Text>
-              <TouchableOpacity
-                onPress={() => setShowModelPicker(false)}
-                hitSlop={8}
-                accessibilityRole="button"
-                accessibilityLabel={t('home.closeBtn')}
-              >
-                <Text style={pickerStyles.close}>{'×'}</Text>
-              </TouchableOpacity>
+              <View style={pickerStyles.headerActions}>
+                <TouchableOpacity
+                  onPress={() => {
+                    setShowModelPicker(false)
+                    // 两个 Modal 不能同帧一关一开(iOS 会报 presentation in progress)
+                    setTimeout(() => setModelConfigVisible(true), 220)
+                  }}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('chat.modelConfig')}
+                >
+                  <SlidersHorizontal size={18} color={tokens.text.secondary} />
+                </TouchableOpacity>
+                <TouchableOpacity
+                  onPress={() => setShowModelPicker(false)}
+                  hitSlop={8}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('home.closeBtn')}
+                >
+                  <X size={18} color={tokens.text.secondary} />
+                </TouchableOpacity>
+              </View>
             </View>
             <View style={pickerStyles.listWrap}>
               {/* sheet 已有确定高度(dialogHeightStyle),listWrap 以 flex:1 占满 header 之外剩余空间;
@@ -2522,15 +2551,15 @@ const pickerStyles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(24),
   },
+  headerActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(20),
+  },
   title: {
     fontSize: rnType.strong.size,
     fontWeight: FONT_WEIGHTS.semibold,
     color: tokens.text.primary,
-  },
-  close: {
-    fontSize: rnType.display.size,
-    color: tokens.text.medium,
-    lineHeight: rnType.subtitle.lineHeight,
   },
   // sheet 已有确定高度,flex:1 占满 header 之外的剩余空间(不再手写比例)
   listWrap: {
