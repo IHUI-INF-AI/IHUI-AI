@@ -64,6 +64,8 @@ export function SkillMarketListScreen({
   onPageChange,
   onSelect,
   onOpenPurchases,
+  numColumns = 1,
+  renderCardActions,
   onBack,
   onRetry,
   colorScheme = 'light',
@@ -178,6 +180,9 @@ export function SkillMarketListScreen({
       {filters}
       <FlatList
         data={items}
+        key={`market-cols-${numColumns}`}
+        numColumns={numColumns}
+        columnWrapperStyle={numColumns > 1 ? styles.gridRow : undefined}
         keyExtractor={(item) => item.name}
         contentContainerStyle={styles.listContent}
         ListEmptyComponent={
@@ -188,6 +193,7 @@ export function SkillMarketListScreen({
           />
         }
         renderItem={({ item }) => (
+          <View style={numColumns > 1 ? styles.gridCell : undefined}>
           <PressableCard
             onPress={() => onSelect(item)}
             style={styles.card}
@@ -237,9 +243,16 @@ export function SkillMarketListScreen({
                   </Text>
                 ) : null}
                 {item.version ? <Text style={styles.foot}>v{item.version}</Text> : null}
+                {typeof item.priceCents === 'number' && item.priceCents > 0 ? (
+                  <Text style={styles.price}>
+                    ¥{(item.priceCents / 100).toFixed(2)}
+                  </Text>
+                ) : null}
               </View>
             ) : null}
+            {renderCardActions ? renderCardActions(item) : null}
           </PressableCard>
+          </View>
         )}
         ListFooterComponent={
           totalPages > 1 ? (
@@ -390,6 +403,11 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.lg,
       paddingBottom: rnSpacing['3xl'],
     },
+    gridRow: {
+      gap: rnSpacing.md,
+    },    gridCell: {
+      flex: 1,
+    },
     card: {
       marginTop: rnSpacing.sm,
     },
@@ -458,6 +476,12 @@ function createStyles(tk: AppThemeTokens) {
     foot: {
       fontSize: rnType.caption.size,
       color: tk.text.medium,
+    },
+    price: {
+      marginLeft: 'auto',
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.warning.amberText,
     },
     pager: {
       marginTop: rnSpacing.lg,

@@ -5,16 +5,14 @@
 // 品牌图标统一渲染:SVG 走 react-native-svg 的 SvgUri(Android 原生 Image 不解码 SVG),
 // PNG/JPG/WEBP 仍走 Image;调用方负责把相对路径解析成绝对 URL。
 
-import { Image, Platform, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native'
-import * as ReactNativeSvg from 'react-native-svg'
-import type { ComponentType } from 'react'
+import { Platform, Image, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native'
 
-// react-native-svg 的 web 构建只导出 Svg,没有 SvgUri;静态命名导入会让
-// next dev 在模块求值期直接抛 "export SvgUri not found",整棵 dashboard 树全挂。
-// 用命名空间取,web 端拿到 undefined 时回退到浏览器原生 Image(SVG 可直接渲染)。
-const SvgUri = (ReactNativeSvg as unknown as {
-  SvgUri?: ComponentType<{ width: string; height: string; uri: string }>
-}).SvgUri
+// SvgUri 仅原生端可用: web 端浏览器原生解码 SVG, 直接走 Image; 原生端按需 require,
+// 避免 web 打包把 react-native-svg 的 web 实现(无 SvgUri 导出)静态解析成 undefined。
+let NativeSvgUri: any = null
+if (Platform.OS !== 'web') {
+  try { NativeSvgUri = require('react-native-svg').SvgUri } catch { NativeSvgUri = null }
+}
 
 interface AiWorldBrandImageProps {
   uri: string | null | undefined
@@ -25,10 +23,10 @@ interface AiWorldBrandImageProps {
 export function AiWorldBrandImage({ uri, style, resizeMode = 'contain' }: AiWorldBrandImageProps) {
   if (!uri) return null
   const isSvg = /\.svg(?:[?#]|$)/i.test(uri)
-  if (isSvg && Platform.OS !== 'web' && SvgUri) {
+  if (isSvg && NativeSvgUri) {
     return (
       <View style={[style as StyleProp<ViewStyle>, { overflow: 'hidden' }]}>
-        <SvgUri width="100%" height="100%" uri={uri} />
+        <NativeSvgUri width="100%" height="100%" uri={uri} />
       </View>
     )
   }

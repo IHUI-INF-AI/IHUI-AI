@@ -53,7 +53,11 @@ DEFAULT_CATALOG = CATALOG_HOME / "model-catalog.local.json"
 VERIFY_CACHE = CATALOG_HOME / ".catalog-verify.json"
 GATEWAY = os.environ.get("IHUI_GATEWAY_URL", "http://127.0.0.1:8821")
 VERIFY_TTL_HOURS = 24
-TIMEOUT = 30
+# 超时类结果不许按 24 小时缓存:境外渠道走 127.0.0.1:7897 代理,链路抖动极常见,
+# 一次 30 秒超时被锁 24 小时 = 一个好模型整天进不了目录(2026-12-07 实测
+# gemini-3.5-flash / gemini-3.6-flash / glm-5.4 都是这么被判死的)。
+TIMEOUT_KINDS_SHORT_TTL_SEC = 30 * 60
+TIMEOUT = 60
 # 2026-12-06 实测教训:并发 20 跑 410 条会把上游账号打到限流全超时
 # (连平时秒回的 Doubao-Seed-Code 都 60 秒不回)。降到 6:慢一点,但不打爆渠道。
 MAX_WORKERS = 2  # 2026-12-07 实测:并发 6 仍会把免费渠道打到限流(agnes 429/pollinations 402),
@@ -212,7 +216,13 @@ def load_cache() -> dict:
     if VERIFY_CACHE.exists():
         try:
             data = json.loads(VERIFY_CACHE.read_text(encoding="utf-8"))
-            if time.time() - data.get("_ts", 0) < VERIFY_TTL_HOURS * 3600:
+            age = time.time() - data.get("_ts", 0)
+            if age < VERIFY_TTL_HOURS * 3600:
+                # 超时类条目按 30 分钟短 TTL 过期:代理链路抖一下就 timeout,
+                # 锁满 24 小时等于把活模型关在目录外一整天。
+                if age >= TIMEOUT_KINDS_SHORT_TTL_SEC:
+                    data = {k: v for k, v in data.items()
+                            if isinstance(v, dict) and v.get("kind") != "timeout"}
                 return data
         except Exception:
             pass
@@ -390,21 +400,11 @@ def main() -> None:
         print(json.dumps({"ok": False, "reason": "no candidates"}, ensure_ascii=False))
         return
 
-    # 代际过滤:候选池必须先过"同族只留最新两代",否则号池里能通的 M2.7 这类
-    # 历史代会被测进来(用户 2026-12-06:"2.7 都是八百代前了怎么能留着")。
-    # 基准取**实测 PASS** 的名字 —— 2026-12-07 两处实测教训:
-    #  ① 未测(NULL)的标称新型号(gpt-5.6 / gpt-6-* / inkling-2-mini 等)会把代际
-    #     基准推到从没验证过的版本,把实测能通的 gpt-5.4-mini 反判成"历史代"丢弃;
-    #  ② 明确 FAIL 的名字更不能占位(thinkingmachines/inkling 被 402 的 2 代挤掉)。
-    # "最新两代"的口径是**能用的最新两代**,不是库存表里写过的最新两代。
-    inventory = [l.strip() for l in psql(
-        "select distinct model_id from ai_model_config_models "
-        "where last_test_status = 'PASS' order by 1;",
-        user, password, host).splitlines() if l.strip()]
-    names, legacy_drop = filter_latest_two(names, inventory)
-    if not names:
-        print(json.dumps({"ok": False, "reason": "all candidates filtered by generation rule"}, ensure_ascii=False))
-        return
+    # 代际过滤挪到**实调之后**(见下面 ok_names 之后那一段)。原因见 2026-12-07 第三次
+    # 实测:候选池里只要有一条"历史 PASS 但早就调不通"的 `gemini-3.8-live`,它就会在
+    # 实调之前把 gemini 族的代际顶到 3.8,把真能调的 3.6-flash / 4-hydrogen 判成历史代。
+    # 这里先留空,实调完再按"真正 200 的名字"筛。
+    legacy_drop: list[str] = []
 
     key = api_key()
     cache = load_cache()
@@ -472,6 +472,17 @@ def main() -> None:
     if not ok_names:
         print(json.dumps({"ok": False, "reason": "all candidates failed live probe"}, ensure_ascii=False))
         return
+
+    # 代际过滤(实调之后版):基准 = **真正 200 的名字**,不是历史 PASS 库存。
+    # 用户口径"最新代与前一代可保留、历史更早代过滤",而"最新"必须按现在还能用的算:
+    # 一条 3.8-live 只要实测失败就不该占代际位,否则 3.6-flash / 4-hydrogen 这些
+    # 真能用的反而被挤掉(2026-12-07 实测:目录里只剩 flash-lite-latest 和 robotics)。
+    ok_names, legacy_drop = filter_latest_two(ok_names, list(ok_names))
+    if not ok_names:
+        print(json.dumps({"ok": False, "reason": "all candidates filtered by generation rule"}, ensure_ascii=False))
+        return
+    # 只保留最新两代的名字落进目录。
+
 
     specs = load_specs(ok_names)
     rows: list[dict] = []
