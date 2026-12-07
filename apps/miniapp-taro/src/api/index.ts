@@ -446,6 +446,13 @@ export interface MiniappStreamOptions extends ChatOptions {
    * 而聊天页本来就有 i18n 上下文,传进来零耦合。
    */
   aiFallbackLocale?: 'zh-CN' | 'zh-TW' | 'en' | 'ja' | 'ko'
+  /** 模型采样参数(2026-12-07 接活,对齐 RN/Web 同键):未出现则请求体不带该键,
+   *  由服务端沿用模型默认值。范围守门在调用方,本层只透传。 */
+  temperature?: number
+  topP?: number
+  maxTokens?: number
+  /** 用户在模型配置弹窗里填的自定义系统提示词;与账号级回复风格在 body 层合并 */
+  systemPrompt?: string
 }
 
 /**
@@ -895,9 +902,19 @@ export const chatStream = async (
     agentTools,
     plan_mode: options.plan_mode,
     // 账号级回复风格(2026-12-05):与 Web 的 extraBody.systemPrompt 同一个键
-    // (网关 chatStreamSchema 已声明并转成 basePrompt)。全默认/未预热时为空串 ⇒
-    // 不写该键,请求体与接线前逐字节一致。
-    systemPrompt: getAiStyleDirective(options.aiFallbackLocale) || undefined,
+    // (网关 chatStreamSchema 已声明并转成 basePrompt)。2026-12-07 起并入用户在模型配置
+    // 弹窗里填的自定义系统提示词;两段都空 ⇒ 不写该键,请求体与接线前逐字节一致。
+    systemPrompt: [
+      (options.systemPrompt ?? '').trim(),
+      getAiStyleDirective(options.aiFallbackLocale),
+    ]
+      .map((s) => (s ?? '').trim())
+      .filter((s) => s.length > 0)
+      .join('\n\n') || undefined,
+    // 采样参数:调用方未传 ⇒ 键缺席(JSON.stringify 省略),后端沿用模型默认;不发裸 0 遮蔽。
+    temperature: options.temperature,
+    topP: options.topP,
+    maxTokens: options.maxTokens,
     // 2026-11-13:ChatMode 5 态(ask/build/plan/review/spec)的会话模式。
     // 与 web 的 extraBody.mode 同一个键(ai-service `_resolve_chat_mode` 读它);
     // `plan_mode` 是 2026-07-28 已废弃的旧字段,语义已合并到 mode,这里不复活它。
