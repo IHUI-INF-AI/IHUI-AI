@@ -179,7 +179,10 @@ function runOnce(localMerge = false) {
   try {
     const fetches = REMOTES.map(fetchRemote)
     let tips = remoteTips()
-    const local = rev('HEAD')
+    // 2026-12-07 根因修复：主线同步的对象是 `main` 分支，不是当前工作树 HEAD。
+    // 之前用 HEAD，工作树一旦停在 wip/* 分支，就会把 WIP 当成“本地主线”判成分叉并跳过，
+    // 真正领先的 main 反而永远不被推送。这里固定读 refs/heads/main，缺失才退回 HEAD。
+    const local = rev(`refs/heads/${BRANCH}`) || rev('HEAD')
     const dirty = (() => {
       const r = git(['status', '--porcelain', '-uno'], 60_000)
       return out(r) ? out(r).split(/\r?\n/).length : 0
