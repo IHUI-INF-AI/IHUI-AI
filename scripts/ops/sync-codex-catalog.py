@@ -52,7 +52,7 @@ CATALOG_HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 DEFAULT_CATALOG = CATALOG_HOME / "model-catalog.local.json"
 VERIFY_CACHE = CATALOG_HOME / ".catalog-verify.json"
 GATEWAY = os.environ.get("IHUI_GATEWAY_URL", "http://127.0.0.1:8821")
-VERIFY_TTL_HOURS = 6
+VERIFY_TTL_HOURS = 24
 TIMEOUT = 30
 # 2026-12-06 实测教训:并发 20 跑 410 条会把上游账号打到限流全超时
 # (连平时秒回的 Doubao-Seed-Code 都 60 秒不回)。降到 6:慢一点,但不打爆渠道。
@@ -339,7 +339,7 @@ def main() -> None:
         "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
         "where m.enabled and c.enabled and c.owner_uuid is null "
         "and m.last_test_status = 'PASS' "
-        "and m.last_tested_at::timestamptz > now() - interval '6 hours' "
+        "and m.last_tested_at::timestamptz > now() - interval '24 hours' "
         "group by model_id order by 1;",
         user, password, host)
     db_rows: dict[str, dict] = {}

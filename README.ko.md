@@ -2227,6 +2227,14 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-07**
+- 🐞 수정:netsh 改绝对路径,并记录防火墙检测已落地 (36075a805)
+- 🐞 수정:网关守护三个致命 bug + 目录候选池时间列类型修正 (3771f21b8)
+- 🐞 수정:清除系统级写死的失效盘符，路径改由仓库根推导 (d1d30b695)
+- 📚 문서:11 条候选逐条核实，卡点归到列表容器这一层 (cbe77fac9)
+- 🚀 기능/개선:启动时检测 P2P 防火墙规则并给出管理员命令 (ee55ad4be)
+- 📚 문서:补跨网复测——放行防火墙后仍失败,判定云侧对称NAT (092205b96)
+- 📚 문서:桌面专属 46 条拆成可复算的三层，删掉未经验证的断言 (4bc762321)
+- 📚 문서:补收尾章节 - converge 建议撤回/outputSchema 证据不足/index.lock 瓶颈 (9536c0075)
 - 🚀 기능/개선:上游模型能力元数据落库 + 目录候选池收紧为「6 小时内实测通过」 (fe2ba3bcf)
 - 🚀 기능/개선:空态 AI 入口第三批 10 条(小程序) | DrawerComponent/Introduction/PrivateMessageList/SystemNotice/个人页四类内容/ranking detail/developer income/topic list/live calendar/contracts 全部改 EmptyState 并带 aiPrompt | 证据: 空态未覆盖 27->17(worktree 面), miniapp typecheck 全绿 (88c61eb3b)
 - 📚 문서:补跨网实测结论——移动CGNAT与电信家宽组合打洞失败 (1a34c29e6)
