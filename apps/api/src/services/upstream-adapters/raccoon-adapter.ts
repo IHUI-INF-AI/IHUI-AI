@@ -12,11 +12,15 @@
  * - 对话:POST /api/web/llm/v2/chat/completions —— 端点与 origin 实证(asar 字面量 +
  *   桌面启动日志),**逐帧响应形状未实弹** ⇒ translate 按 OpenAI 兼容透传,
  *   业务错误形状 {code,message} 按 IAM 实证面识别;首呼由 forwarder 真弹定形。
- * - 续期:auth.json 无 refresh_token;客户端 v1.2.7 源码实证 IAM 令牌(其 iss 以 /iam 结尾)
- *   在 `refresh()` 首行即被硬拒:"IAM has no legacy refresh grant" —— 刷新腿仅服务
- *   旧版 legacy 令牌,`{"refresh_token"}` + Bearer 实测 400 `param token invalid format`。
- *   ⇒ refreshTokenSupported:false 是协议事实(不进保活窗口、不因"刷新失败"被自动摘除,§0.3);
- *   30 天到期只能重走网页授权登录(见 docs/raccoon-relay-api.md §2)。
+ * - 续期(2026-12-07 二次取证修正):
+ *   ① 桌面链路签发的 IAM access_token 自身**没有** refresh grant(客户端 refresh() 首行
+ *      对 iss=/iam 硬拒),所以「只拿桌面 token」确实无法续期;
+ *   ② 网页登录另发 `raccoon_refresh_token` Cookie(Max-Age 1 年),网页端用
+ *      `POST /api/web/auth/v1/refresh {refresh_token}` 轮换 access_token + refresh_token
+ *      (前端 chunk 6947 源码实证)。因此**种入一次网页 RT 后**,本适配器即可走标准
+ *      6h 保活腿永久轮换,不再需要 30 天重登。
+ *   ③ 没有 RT 的行 refreshToken() 返回 null,调度器不计失败、不误摘除。
+ *   详见 docs/raccoon-relay-api.md §2。
  */
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
@@ -27,6 +31,7 @@ import type {
   RelayQuotaResult,
   RelayUpstreamAdapter,
   StreamState,
+  TokenRefreshResult,
   TranslatedChunk,
   UpstreamHttpRequest,
 } from '../relay-upstream-adapters.js'
@@ -36,6 +41,8 @@ const RACCOON_API_BASE = 'https://xiaohuanxiong.com'
 const CHAT_PATH = '/api/web/llm/v2/chat/completions'
 const MODELS_PATH = '/api/web/llm/v2/model_catalog'
 const BALANCE_PATH = '/api/web/points/v1/balance'
+/** 网页登录态刷新腿:只认网页 RT(Cookie raccoon_refresh_token),不认桌面 IAM token 自身 */
+const REFRESH_PATH = '/api/web/auth/v1/refresh'
 
 // =============================================================================
 // fetch 解析(测试缝 > 账号级代理 > 全局直连;与 grokbot/codearts 同款)
@@ -70,6 +77,79 @@ function readToken(ctx: AdapterAccountContext): string {
   const token = str(ctx.credentials.token)
   if (!token) throw new Error('raccoon 账号缺少 token(auth.json access_token 未导入或未解密)')
   return token
+}
+
+/** 从 JWT payload 取 exp(毫秒);取不到返回 null,不猜有效期 */
+function jwtExpiresAt(token: string): Date | null {
+  try {
+    const part = token.split('.')[1]
+    if (!part) return null
+    const padded = part.replace(/-/g, '+').replace(/_/g, '/')
+    const payload = JSON.parse(Buffer.from(padded, 'base64').toString('utf8')) as {
+      exp?: unknown
+    }
+    return typeof payload.exp === 'number' && Number.isFinite(payload.exp)
+      ? new Date(payload.exp * 1000)
+      : null
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 网页 RT 换票(2026-12-07 实证端点)。
+ *
+ * 只在 `credentials.refreshToken` 存在时生效 —— 该值来自一次网页登录的
+ * `raccoon_refresh_token` Cookie(由 scripts/raccoon-web-login.mjs 种入)。
+ * 桌面 IAM token 自身不是 RT:拿它冒充会 401 AUTH_AUTHORIZATION_VERIFY_FAILED,
+ * 所以无 RT 的行直接返回 null,绝不空撞上游、也不计刷新失败。
+ */
+async function refreshToken(
+  ctx: AdapterAccountContext,
+  opts: AdapterCallOptions = {},
+): Promise<TokenRefreshResult | null> {
+  const rt = str(ctx.credentials.refreshToken)
+  if (!rt) return null
+  const currentToken = str(ctx.credentials.token)
+  const doFetch = resolveFetchImpl(opts)
+  const headers: Record<string, string> = {
+    'Content-Type': 'application/json',
+    'Accept-Language': 'zh-Hans',
+    Origin: RACCOON_API_BASE,
+    Referer: `${RACCOON_API_BASE}/`,
+  }
+  // 网页端刷新时带当前 access_token 作 Bearer;它过期也不影响 RT 主体,但服务端中间件
+  // 可能先校验 Authorization,所以有票就带上。
+  if (currentToken) headers['Authorization'] = `Bearer ${currentToken}`
+  const res = await doFetch(`${RACCOON_API_BASE}${REFRESH_PATH}`, {
+    method: 'POST',
+    headers,
+    body: JSON.stringify({ refresh_token: rt }),
+  })
+  const text = await res.text().catch(() => '')
+  if (!res.ok) {
+    throw new Error(`raccoon 刷新失败(HTTP ${res.status})${text ? `: ${text.slice(0, 300)}` : ''}`)
+  }
+  let body: unknown
+  try {
+    body = JSON.parse(text)
+  } catch {
+    throw new Error('raccoon 刷新响应不是 JSON')
+  }
+  const envelope = body as { data?: unknown; access_token?: unknown; refresh_token?: unknown }
+  const data = (envelope?.data ?? envelope) as {
+    access_token?: unknown
+    refresh_token?: unknown
+  }
+  const nextToken = str(data?.access_token)
+  if (!nextToken) throw new Error('raccoon 刷新响应无 access_token')
+  const nextRt = str(data?.refresh_token)
+  return {
+    token: nextToken,
+    // 上游未轮换时返回 undefined,调度器保留原 RT;给了新 RT 才覆盖
+    ...(nextRt ? { refreshToken: nextRt } : {}),
+    expiresAt: jwtExpiresAt(nextToken),
+  }
 }
 
 // =============================================================================
@@ -212,7 +292,7 @@ async function checkHealth(
     if (status >= 500 || status === 0)
       return { ok: false, indeterminate: true, error: `balance HTTP ${status}` }
     // 其余 4xx(404/400/405 等)多为端点改版或网关应答,不是鉴权结论;
-    // 该平台 refreshTokenSupported=false,一旦写 down 就永不恢复 ⇒ 一律按未判定
+    // 未种入网页 RT 的行一旦写 down 就不可恢复 ⇒ 一律按未判定
     if (status !== 200)
       return {
         ok: false,
@@ -439,10 +519,11 @@ export const raccoonAdapter: RelayUpstreamAdapter = {
   isAuthFailure,
   isAuthError,
   classifyUpstreamFailure,
+  // 网页 RT 换票(种入一次 raccoon_refresh_token 后永久轮换;无 RT 行返回 null 不误伤)
+  refreshToken,
   // balance/tasks 真弹实证 ⇒ 余额能力为真
   quotaSupported: true,
-  // IAM 令牌协议层无 refresh grant(客户端 v1.2.7 refresh() 首行硬拒,2026-12-07 实证)
-  // ⇒ 明确不可续,调度器不得进保活窗口;到期走网页授权重登,不做假装可续的刷新腿。
-  refreshTokenSupported: false,
+  // 有网页 RT 即可续;无 RT 的行由 refreshToken() 返回 null,调度器不计失败
+  refreshTokenSupported: true,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
