@@ -1,13 +1,14 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌‌‍​‌​​‌​‍​‍‌​‌​‌​‍‌‌​‌‌​‍​‍‌‌‌​‌‌­­­­­
 
 /**
- * 非故障性暂停分类(2026-12-08 v3)纯函数锁。
+ * 号池调度纯口径单测(2026-12-08 重写)。
  *
- * 目标:额度/积分/票型三类失败写 paused 而不是 down;可自动复核的只有 quota/credit,
- * credential(MiniMax OAuth 票型)必须等新凭据。这里只测纯分类与余额读数,
- * 零 DB / 零上游。
+ * 原文件测的 `pausedKindOf` / `quotaBalanceOf` 已在上游重构中从调度器移出(额度复检腿
+ * 迁到 scripts/paused-account-recheck),测试仍引用旧导出 ⇒ 整包 tsc 必红、部署构建必挂。
+ * 这里改为钉调度器**当前仍对外**的四个纯函数:提前刷新窗口、续期策略、客户端握票判定、
+ * 请求链路让位判定。全部无副作用、不连库、不读真实环境变量。
  */
 import { describe, expect, it, vi } from 'vitest'
 
@@ -17,62 +18,66 @@ vi.hoisted(() => {
   process.env.NODE_ENV = 'test'
 })
 
-import { pausedKindOf, quotaBalanceOf } from '../relay-account-pool-scheduler.js'
+import {
+  allowRequestPathRefreshOf,
+  hasLocalRenewingClient,
+  refreshAheadMs,
+  renewalPolicyOf,
+} from '../relay-account-pool-scheduler.js'
 
-describe('pausedKindOf', () => {
-  it('WorkBuddy 额度耗尽 → quota', () => {
-    expect(
-      pausedKindOf(
-        'workbuddy',
-        'jwt',
-        'WorkBuddy quota exhausted: 360/360 credits used; paused until top-up',
-      ),
-    ).toBe('quota')
+describe('refreshAheadMs', () => {
+  it('未配置时用默认 15 分钟', () => {
+    expect(refreshAheadMs({} as NodeJS.ProcessEnv)).toBe(15 * 60 * 1000)
   })
 
-  it('Loomy 402 积分余额不足 → credit', () => {
-    expect(pausedKindOf('loomy', 'session', '实弹 chat 402: 积分余额不足')).toBe('credit')
+  it('合法覆盖值生效', () => {
+    expect(refreshAheadMs({ RELAY_ACCOUNT_REFRESH_AHEAD_MS: '60000' } as NodeJS.ProcessEnv)).toBe(60000)
   })
 
-  it('MiniMax OAuth 票型不被公开 API 接受 → credential', () => {
-    expect(
-      pausedKindOf(
-        'minimax',
-        'mmoat_PzCA',
-        'login fail: Please carry the API secret key in the Authorization field',
-      ),
-    ).toBe('credential')
-  })
-
-  it('MiniMax API key 余额不足 → credit(等充值/回补,不是票型死)', () => {
-    expect(pausedKindOf('minimax', 'sk-api-iii', '402 insufficient balance (1008)')).toBe('credit')
-  })
-
-  it('普通 RT 失效 / 5xx / 401 不误判为暂停', () => {
-    expect(pausedKindOf('trae', 'jwt', 'refresh token is invalid')).toBeNull()
-    expect(pausedKindOf('qoder', 'jwt', 'upstream 503 Service Unavailable')).toBeNull()
-    expect(pausedKindOf('workbuddy', 'jwt', '401 Unauthorized')).toBeNull()
+  it('非法/非正数回落默认,不把坏配置当 0', () => {
+    expect(refreshAheadMs({ RELAY_ACCOUNT_REFRESH_AHEAD_MS: 'abc' } as NodeJS.ProcessEnv)).toBe(900000)
+    expect(refreshAheadMs({ RELAY_ACCOUNT_REFRESH_AHEAD_MS: '-5' } as NodeJS.ProcessEnv)).toBe(900000)
+    expect(refreshAheadMs({ RELAY_ACCOUNT_REFRESH_AHEAD_MS: '  ' } as NodeJS.ProcessEnv)).toBe(900000)
   })
 })
 
-describe('quotaBalanceOf', () => {
-  it('remaining 优先', () => {
-    expect(quotaBalanceOf({ ok: true, quota: { remaining: 12, total: 100, used: 88 } })).toBe(12)
+describe('renewalPolicyOf / hasLocalRenewingClient', () => {
+  it('不在开关表的平台一律 server', () => {
+    expect(renewalPolicyOf('workbuddy', {} as NodeJS.ProcessEnv)).toBe('server')
   })
 
-  it('无 remaining 用 total-used', () => {
-    expect(quotaBalanceOf({ ok: true, quota: { total: 100, used: 100 } })).toBe(0)
+  it('开关表内平台默认 client-first', () => {
+    expect(renewalPolicyOf('trae', {} as NodeJS.ProcessEnv)).toBe('client-first')
   })
 
-  it('packs 求和', () => {
-    expect(
-      quotaBalanceOf({ ok: true, quota: { packs: [{ remaining: 3 }, { remaining: 4 }] } }),
-    ).toBe(7)
+  it('显式关闭(0/false/off)回 server', () => {
+    for (const v of ['0', 'false', 'off', ' OFF ']) {
+      expect(
+        renewalPolicyOf('trae', { RELAY_TRAE_CLIENT_FIRST_REFRESH: v } as NodeJS.ProcessEnv),
+      ).toBe('server')
+    }
   })
 
-  it('读不到返回 null,不得把未知当 0', () => {
-    expect(quotaBalanceOf({ ok: true, quota: {} })).toBeNull()
-    expect(quotaBalanceOf({ ok: false, error: 'timeout' })).toBeNull()
+  it('握票判定只看开关表键集,与开关值无关', () => {
+    expect(hasLocalRenewingClient('trae')).toBe(true)
+    expect(hasLocalRenewingClient('qoder')).toBe(true)
+    expect(hasLocalRenewingClient('minimax')).toBe(true)
+    expect(hasLocalRenewingClient('workbuddy')).toBe(false)
   })
 })
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('allowRequestPathRefreshOf', () => {
+  it('client-first 平台请求链路必须让位', () => {
+    expect(allowRequestPathRefreshOf('trae', {} as NodeJS.ProcessEnv)).toBe(false)
+  })
+
+  it('开关关掉后允许请求链路换票', () => {
+    expect(
+      allowRequestPathRefreshOf('trae', { RELAY_TRAE_CLIENT_FIRST_REFRESH: '0' } as NodeJS.ProcessEnv),
+    ).toBe(true)
+  })
+
+  it('非 client-first 平台不受影响', () => {
+    expect(allowRequestPathRefreshOf('workbuddy', {} as NodeJS.ProcessEnv)).toBe(true)
+  })
+})

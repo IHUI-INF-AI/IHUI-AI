@@ -1337,6 +1337,16 @@ async function refreshOneLocked(
   }
   const adapter = getRelayAdapter(row.providerCode)
   if (!adapter?.refreshToken) return false
+  // 单写者铁律(2026-12-08):MiniMax 的 refreshToken 是一次性轮换票,唯一轮换者是签到侧
+  // broker。号池若也参与,两消费者各换一次 ⇒ 上游按重放吊销整族(本轮掉号实证)。
+  // 需要临时让号池接管时置 RELAY_MINIMAX_POOL_REFRESH=1,并先停 broker。
+  if (row.providerCode.toLowerCase() === 'minimax' && process.env.RELAY_MINIMAX_POOL_REFRESH !== '1') {
+    logger.info('[relay-account-pool] 换票让位:MiniMax 由签到侧 broker 单写,号池不参与', {
+      accountId: row.id,
+      providerCode: row.providerCode,
+    })
+    return false
+  }
   // 存量凭据可能用旧密钥加密(AES-256-GCM 认证失败)。解密失败既不是上游拒收、也不是
   // 能给号续期的信号:若让它抛到 sweep 顶层,一条坏凭据就让整轮巡检(含其它所有号的
   // 保活/恢复/对账)全停,且 --once 拿不到结论行 ⇒ 守护报"永久保活腿未判定"。
