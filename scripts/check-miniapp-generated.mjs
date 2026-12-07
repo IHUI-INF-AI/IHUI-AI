@@ -925,6 +925,7 @@ const UI_ROUTES_ARTIFACTS = [
   {
     rel: 'apps/mobile-rn/src/constants/ui-routes.generated.ts',
     generator: 'apps/mobile-rn/scripts/generate-ui-routes.mjs',
+    faceArgs: (face) => (face === 'staged' ? ['--face=index'] : face === 'head' ? ['--face=head'] : []),
     inputRels: () => [RN_NAVIGATOR, RN_LINKING],
     derive: null,
     parse: null,
