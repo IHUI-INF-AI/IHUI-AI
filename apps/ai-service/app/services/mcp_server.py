@@ -11380,7 +11380,9 @@ async def _tool_terminal(arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
-def _make_terminal_single_action(action: str):
+def _make_terminal_single_action(
+    action: str,
+) -> Callable[[dict[str, Any]], Awaitable[dict[str, Any]]]:
     """把 terminal 的一个公开动作包成单动作工具（2026-12-06 拆分试点）。
 
     拆分动机：terminal 一枚工具 11 参数 6 动作，参数全是“按 action 条件生效”，
@@ -20406,7 +20408,7 @@ def _strictify_input_schemas(tools: list[MCPTool]) -> list[MCPTool]:
     return out
 
 
-def _drop_null_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
+def _drop_null_arguments(arguments: dict[str, Any] | None) -> dict[str, Any]:
     """摘掉顶层值为 None 的键。
 
     strict 面把可选参数写成可空类型，模型据此传 null 表示「不传」。这里在最外层
@@ -20415,7 +20417,7 @@ def _drop_null_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
     不许动。
     """
     if not arguments:
-        return arguments
+        return {}
     if not any(value is None for value in arguments.values()):
         return arguments
     return {key: value for key, value in arguments.items() if value is not None}

@@ -34,12 +34,12 @@ _PROBE_CALL: contextvars.ContextVar[bool] = contextvars.ContextVar(
 )
 
 
-def mark_probe_call() -> contextvars.Token:
+def mark_probe_call() -> contextvars.Token[bool]:
     """把当前任务标记为内部探活,返回复位令牌(配合 reset_probe_call 使用)。"""
     return _PROBE_CALL.set(True)
 
 
-def reset_probe_call(token: contextvars.Token) -> None:
+def reset_probe_call(token: contextvars.Token[bool]) -> None:
     """复位 mark_probe_call 打下的探活标记。"""
     try:
         _PROBE_CALL.reset(token)

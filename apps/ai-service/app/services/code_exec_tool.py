@@ -27,7 +27,7 @@ from __future__ import annotations
 import json
 import time
 import uuid
-from typing import Any
+from typing import Any, cast
 
 from app.services.sandbox_lifecycle import dispatch_sandbox_session
 
@@ -91,7 +91,7 @@ _TOOL_SPEC = {
 
 def tool_spec() -> dict[str, Any]:
     """返回工具清单条目。深拷贝，避免调用方改到模块常量。"""
-    return json.loads(json.dumps(_TOOL_SPEC))
+    return cast(dict[str, Any], json.loads(json.dumps(_TOOL_SPEC)))
 
 
 def _fail(error: str, message: str) -> dict[str, Any]:

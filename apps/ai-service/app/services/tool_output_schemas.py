@@ -10,7 +10,9 @@
 
 from __future__ import annotations
 
-AUTO_OUTPUT_SCHEMAS: dict[str, dict] = {
+from typing import Any
+
+AUTO_OUTPUT_SCHEMAS: dict[str, dict[str, Any]] = {
     "advisor_consult": {
         "type": "object",
         "required": ["ok", "tool"],

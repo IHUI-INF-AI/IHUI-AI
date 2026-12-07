@@ -328,6 +328,7 @@ async def _search_baidu(
     """
     headers = {"User-Agent": _UA, "Referer": "https://image.baidu.com/"}
     own = client is None
+    active: Any
     if own:
         # httpx 是可选依赖(模块级只在 TYPE_CHECKING 下导入),此处必须局部导入:
         # 上一版写成模块级 httpx.AsyncClient 直接 NameError,而 NameError 被下方
