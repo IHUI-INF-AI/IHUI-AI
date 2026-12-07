@@ -289,7 +289,10 @@ function logAgeSec() {
 
 function runSync() {
   if (!existsSync(SYNC)) return { ok: false, why: 'mainline-sync.mjs missing' }
-  const r = run(process.execPath, [SYNC, '--once'], 300_000)
+  // 2026-12-07 根因修复：这里原来只传 --once，mainline-sync 在“本地领先/分叉”时
+  // 只记 local-diverged-skip 而不合并，导致 23 个本地提交长期滞留、远端与生产看不到。
+  // 守护的职责就是把本地与双远端收敛，必须显式带 --local-merge。
+  const r = run(process.execPath, [SYNC, '--once', '--local-merge'], 300_000)
   let hb = null
   try {
     hb = JSON.parse(readFileSync(SYNC_HB, 'utf8'))
