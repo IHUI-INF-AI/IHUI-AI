@@ -3,6 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { aizhsUrl } from '@/constants/icon-urls'
+import EmptyState from '@/components/EmptyState'
 import { parseQrLoginTicket } from '@ihui/shared'
 import { TAB_BAR_PAGE_RESERVE_CSS } from '@/constants/tab-bar-metrics'
 import { useTt, useI18n, t } from '@/i18n'
@@ -1264,14 +1265,10 @@ export default function UserIndex() {
               <View>
                 {textContentList.length === 0 ? (
                   <View className="py-[96rpx] flex items-center justify-center">
-                    <Text
-                      style={{
-                        fontSize: taroType.body.fontSize,
-                        color: 'var(--color-muted-foreground)',
-                      }}
-                    >
-                      {tf('user.empty.text', '暂无文本内容')}
-                    </Text>
+                    <EmptyState
+                      text={tf('user.empty.text', '暂无文本内容')}
+                      aiPrompt="还没有发过文本内容，帮我看看发什么内容比较受欢迎或者怎么开始创作"
+                    />
                   </View>
                 ) : (
                   textContentList.map((item, index) => (
@@ -1294,14 +1291,10 @@ export default function UserIndex() {
               <View>
                 {imageContentList.length === 0 ? (
                   <View className="py-[96rpx] flex items-center justify-center">
-                    <Text
-                      style={{
-                        fontSize: taroType.body.fontSize,
-                        color: 'var(--color-muted-foreground)',
-                      }}
-                    >
-                      {tf('user.empty.image', '暂无图片内容')}
-                    </Text>
+                    <EmptyState
+                      text={tf('user.empty.image', '暂无图片内容')}
+                      aiPrompt="还没有发过图片内容，帮我看看配什么图比较吸引人或者怎么开始创作"
+                    />
                   </View>
                 ) : (
                   imageContentList.map((item, index) => (
@@ -1336,14 +1329,10 @@ export default function UserIndex() {
               <View>
                 {videoContentList.length === 0 ? (
                   <View className="py-[96rpx] flex items-center justify-center">
-                    <Text
-                      style={{
-                        fontSize: taroType.body.fontSize,
-                        color: 'var(--color-muted-foreground)',
-                      }}
-                    >
-                      {tf('user.empty.video', '暂无视频内容')}
-                    </Text>
+                    <EmptyState
+                      text={tf('user.empty.video', '暂无视频内容')}
+                      aiPrompt="还没有发过视频内容，帮我看看拍什么类型的视频比较合适或者怎么开始创作"
+                    />
                   </View>
                 ) : (
                   videoContentList.map((item, index) => (
@@ -1395,14 +1384,10 @@ export default function UserIndex() {
               <View>
                 {audioContentList.length === 0 ? (
                   <View className="py-[96rpx] flex items-center justify-center">
-                    <Text
-                      style={{
-                        fontSize: taroType.body.fontSize,
-                        color: 'var(--color-muted-foreground)',
-                      }}
-                    >
-                      {tf('user.empty.audio', '暂无音频内容')}
-                    </Text>
+                    <EmptyState
+                      text={tf('user.empty.audio', '暂无音频内容')}
+                      aiPrompt="还没有发过音频内容，帮我看看做什么样的音频内容比较合适或者怎么开始创作"
+                    />
                   </View>
                 ) : (
                   audioContentList.map((item, index) => (

@@ -507,7 +507,7 @@ export function resolveModelVendorAsset(input: ModelVendorInput): ModelVendorAss
 }
 
 /** 普通用户可见的统一模型名：剥掉接入平台品牌词，不改变真实模型名与 id。 */
-export function publicModelLabel(label: string): string {
+function stripModelLabel(label: string): string {
   return (
     label
       .replace(/（智汇AI）/g, '')
@@ -522,6 +522,19 @@ export function publicModelLabel(label: string): string {
   )
 }
 
+function isAutoModelText(normalized: string): boolean {
+  const text = normalized.toLowerCase()
+  return text === '' || text === 'auto' || text === '自动' || text === '智能路由'
+}
+
+export function publicModelLabel(label: string): string {
+  const normalized = stripModelLabel(label)
+  // 列表、弹层、输入卡同用这一个出口:自动路由一律显示「自动」,不能列表还叫「智能路由」。
+  // 空串保持空串(调用方仍可用模型 id 兜底),不要把「没名字」误标成自动路由。
+  const text = normalized.toLowerCase()
+  return text === 'auto' || text === '自动' || text === '智能路由' ? AUTO_MODEL_LABEL : normalized
+}
+
 /**
  * 自动路由在界面上的统一短名。后端 `FALLBACK_MODELS` 的 label 是「智能路由 (智汇AI)」，
  * 首页未选模型时走 `chat.modelAuto`（「自动」）；同一个状态不能因为宿主不同而出现两种叫法。
@@ -530,10 +543,7 @@ export const AUTO_MODEL_LABEL = '自动'
 
 /** 判断一个模型展示名是否其实是「自动路由」而不是用户显式选中的具体模型。 */
 export function isAutoModelLabel(label: string | null | undefined): boolean {
-  const normalized = publicModelLabel(label ?? '').toLowerCase()
-  return (
-    normalized === '' || normalized === 'auto' || normalized === '自动' || normalized === '智能路由'
-  )
+  return isAutoModelText(stripModelLabel(label ?? ''))
 }
 
 /**

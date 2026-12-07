@@ -25,7 +25,7 @@ import { and, eq, inArray, isNotNull } from 'drizzle-orm'
 import { db, dbRead } from '../db/index.js'
 import { aiRelayDiscovery, aiRelayAccountPool } from '@ihui/database'
 import { isRelayProviderCode, type RelayProviderCode } from './relay-account-format.js'
-import { fetchUpstreamModelIdsForProvider } from './relay-account-pool-service.js'
+import { fetchUpstreamModelsDetailedForProvider } from './relay-account-pool-service.js'
 import { logger } from '../utils/logger.js'
 
 /** 单轮最多处理的平台数(防上游抖动时打爆发现表) */
@@ -116,8 +116,8 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
   for (const providerCode of providers) {
     result.providersScanned += 1
     try {
-      // 2. 现拉上游清单(内部自带 8s 超时 + 适配器注册兜底)
-      const info = await fetchUpstreamModelIdsForProvider(providerCode as RelayProviderCode)
+      // 2. 现拉上游富清单(带能力元数据;内部自带超时 + 适配器注册兜底)
+      const info = await fetchUpstreamModelsDetailedForProvider(providerCode as RelayProviderCode)
       if (!info.ok) {
         // 取不到 ⇒ 整块跳过,不判下架(§0.3:「取不到 ≠ 没模型」)
         result.providersSkipped += 1
@@ -131,7 +131,8 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
         continue
       }
       result.providersOk += 1
-      const upstreamIds = info.ids
+      const upstreamModels = info.models
+      const upstreamIds = upstreamModels.map((m) => m.id)
 
       // 3. 读发现表现有行(该平台全部状态,供对账)
       const existingRows = await dbRead
@@ -139,6 +140,7 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
           id: aiRelayDiscovery.id,
           modelId: aiRelayDiscovery.modelId,
           status: aiRelayDiscovery.status,
+          contextLength: aiRelayDiscovery.contextLength,
         })
         .from(aiRelayDiscovery)
         .where(eq(aiRelayDiscovery.providerCode, providerCode))
@@ -148,13 +150,34 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
         if (norm !== '') existingByNorm.set(norm, { id: row.id, status: row.status })
       }
 
-      // 4. 新发现:上游有、发现表无 ⇒ 插入 status='discovered'
+      // 4. 新发现:上游有、发现表无 ⇒ 插入 status='discovered'(2026-12-07 起带能力元数据)
       let discovered = 0
-      const newRows: Array<{ providerCode: string; modelId: string; status: string }> = []
-      for (const upstreamId of upstreamIds) {
+      const capabilityTagsOf = (m: (typeof upstreamModels)[number]): string[] => {
+        const tags: string[] = ['chat']
+        if (m.supportsVision) tags.push('vision')
+        if (m.supportsToolCall) tags.push('tools')
+        return tags
+      }
+      const newRows: Array<{
+        providerCode: string
+        modelId: string
+        status: string
+        contextLength: number | null
+        capabilities: string[]
+        rawMetadata: Record<string, unknown>
+      }> = []
+      for (const m of upstreamModels) {
+        const upstreamId = m.id
         const norm = upstreamId.trim().toLowerCase().split('/').pop() ?? ''
         if (norm === '' || existingByNorm.has(norm)) continue
-        newRows.push({ providerCode, modelId: upstreamId, status: 'discovered' })
+        newRows.push({
+          providerCode,
+          modelId: upstreamId,
+          status: 'discovered',
+          contextLength: m.contextLength ?? null,
+          capabilities: capabilityTagsOf(m),
+          rawMetadata: m.rawMetadata ?? {},
+        })
         // 内存里也补上,避免同一轮内重复(多个上游 id 归一后同名的边界)
         existingByNorm.set(norm, { id: '', status: 'discovered' })
       }
@@ -175,6 +198,33 @@ export async function syncRelayPoolModelDiscovery(): Promise<ModelDiscoverySyncR
             count: newRows.length,
           })
         }
+      }
+
+      // 4b. 能力补写(2026-12-07 立):已在册行缺 context_length 而上游本轮明确给了 ⇒ 补上。
+      //     纪律:只补空,绝不覆盖已有值(人的审批与历史真值不在自动腿里被动摇);
+      //     上游没给(缺省)的行保持原样,不用 0 或默认值冒充。
+      const detailByNorm = new Map<string, (typeof upstreamModels)[number]>()
+      for (const m of upstreamModels) {
+        const norm = m.id.trim().toLowerCase().split('/').pop() ?? ''
+        if (norm !== '') detailByNorm.set(norm, m)
+      }
+      let enriched = 0
+      for (const row of existingRows) {
+        if (row.contextLength && row.contextLength > 0) continue
+        const d = detailByNorm.get(row.modelId.trim().toLowerCase().split('/').pop() ?? '')
+        if (!d || typeof d.contextLength !== 'number' || d.contextLength <= 0) continue
+        try {
+          await db
+            .update(aiRelayDiscovery)
+            .set({ contextLength: d.contextLength, updatedAt: new Date() })
+            .where(eq(aiRelayDiscovery.id, row.id))
+          enriched += 1
+        } catch {
+          // 单行补写失败不拖死整轮
+        }
+      }
+      if (enriched > 0) {
+        logger.info('[relay-pool-model-discovery] 能力补写完成', { providerCode, enriched })
       }
 
       // 5. 下架退役:发现表还在等审批、但上游这轮不再报 ⇒ 标 approved(退役)

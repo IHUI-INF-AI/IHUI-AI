@@ -256,6 +256,7 @@ import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
+import { AUTO_MODEL_ID, withAutoModel } from '../components/model-picker-auto'
 import type { AgentListItem } from '../components/AgentList'
 import { BottomPops, appAlert } from '../components/BottomPops'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
@@ -3736,23 +3737,25 @@ export function ChatScreen() {
   // 字段缺失(老后端/降级 FALLBACK_MODELS)时由共享层兜底为 latest+chat,不会误藏模型。
   const modelPickerItems: ModelListItem[] = useMemo(
     () =>
-      models.map((m) => ({
-        id: m.id,
-        name: publicModelLabel(m.name),
-        // 模型行不再展示接入平台名；厂商只决定品牌图标，未知厂商由 BrandIcon 用平台纯图标兜底。
-        description: '',
-        icon: Bot,
-        isFree: !m.input_price,
-        category: m.category,
-        modelTier: m.model_tier,
-        vendor:
-          resolveModelVendorAsset({
-            id: m.id,
-            name: publicModelLabel(m.name),
-            provider: m.provider,
-            bareModel: m.bare_model,
-          }) ?? 'platform',
-      })),
+      withAutoModel(
+        models.map((m) => ({
+          id: m.id,
+          name: publicModelLabel(m.name),
+          // 模型行不再展示接入平台名；厂商只决定品牌图标，未知厂商由 BrandIcon 用平台纯图标兜底。
+          description: '',
+          icon: Bot,
+          isFree: !m.input_price,
+          category: m.category,
+          modelTier: m.model_tier,
+          vendor:
+            resolveModelVendorAsset({
+              id: m.id,
+              name: publicModelLabel(m.name),
+              provider: m.provider,
+              bareModel: m.bare_model,
+            }) ?? 'platform',
+        })),
+      ),
     [models],
   )
 
@@ -4052,6 +4055,8 @@ export function ChatScreen() {
           onStop={stop}
           modelName={models.find((m) => m.id === model)?.name}
           onShowModelList={showModelList}
+          // 选了具体模型后必须能一键回自动:与 web AUTO_OPTION 同一出口。
+          onClearModel={() => setModel(AUTO_MODEL_ID)}
           onShowModelConfig={showModelConfig}
           onToggleVoiceInput={toggleVoiceInput}
           onRemoveImage={

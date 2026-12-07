@@ -17,7 +17,7 @@ import { describe, expect, it } from 'vitest'
 import { render } from '@testing-library/react'
 import { Text } from 'react-native'
 
-import { InputDock } from '../src/components/InputDock'
+import { InputDock, computeKeyboardLift } from '../src/components/InputDock'
 import { tokens } from '../src/theme/active-tokens'
 
 const HERE = dirname(fileURLToPath(import.meta.url))
@@ -81,6 +81,16 @@ describe('InputDock 对话页统一停靠层', () => {
         /Platform\.OS === 'android' \? \{ paddingBottom: keyboardHeight \} : null/,
       )
     }
+  })
+
+  it('停靠层按真实底边与键盘顶边补差:重叠多少抬多少,已让开不重复抬', () => {
+    // 真机实测:输入卡底边 1604,键盘顶边 1540 ⇒ 工具条还压住 64px。
+    expect(computeKeyboardLift(1604, 1540)).toBe(64)
+    // 停靠层已经被 KAV 抬到键盘上方 ⇒ 不许再抬,否则会飞出屏幕。
+    expect(computeKeyboardLift(1500, 1540)).toBe(0)
+    // 键盘收起 / 坐标缺失 ⇒ 零位移。
+    expect(computeKeyboardLift(1604, null)).toBe(0)
+    expect(computeKeyboardLift(1604, Number.NaN)).toBe(0)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
