@@ -9,16 +9,19 @@
  * 已 HTTP 200，但新票在写库前因 asyncpg 类型错误丢失；重放旧票 ⇒ invalid_grant，
  * 整条 grant 被上游吊销。根因是「先写库、后落盘」的顺序。
  *
- * 本模块把顺序倒过来并给崩溃恢复：
- *   1. begin()  先写 intent（fsync）—— 谁、何时、拿哪枚票的指纹去换。
- *   2. 换票返回后 commit() 立刻把**完整结果**写进 result 文件（tmp + fsync + rename）。
- *   3. 之后才写数据库；写成功才 markApplied()。
- *   4. 进程重启/写库失败 ⇒ pending() 仍能看到 result，由 recover 补写。
- *   5. intent 有、result 无 ⇒ 结果未知：默认**禁止重放**（重放就是吊销整条 grant），
- *      只允许一次带计数的重试，第二次仍未知就判「待重新授权」。
+ * 本模块把顺序倒过来并给崩溃恢复。**全程只写不删**（2026-12-08 加固）：每个凭据
+ * 一个状态文件 `{key}.ts-state.json`，相位机 + 原子替换，不依赖 unlink —— 删不掉
+ * 文件的环境（只读挂载 / 杀软占用）下同样正确。
  *
- * 跨进程互斥：Node 侧靠既有分布式锁（accountRefreshLockName）保证单写者；本模块
- * 只负责耐久性，不重复造锁。
+ * 相位：
+ *   inflight — 已发出换票请求、结果未回（结果未知，默认禁止重放）
+ *   result   — 响应已 fsync 落盘、未写库（待补写）
+ *   applied  — 已写进数据库，销账
+ *
+ * 顺序：begin(inflight) → 换票 → commit(result, fsync) → 写库 → markApplied(applied)。
+ * 进程重启/写库失败 ⇒ pendingRotations() 仍能看到 result，由恢复腿补写。
+ *
+ * 跨进程互斥由既有分布式锁（accountRefreshLockName）保证，本模块只负责耐久性。
  */
 import {
   closeSync,
@@ -29,7 +32,6 @@ import {
   readFileSync,
   readdirSync,
   renameSync,
-  unlinkSync,
   writeSync,
 } from 'node:fs'
 import { homedir } from 'node:os'
@@ -39,26 +41,31 @@ export type RotationResultPayload = {
   token: string
   refreshToken?: string | null
   expiresAt?: string | null
-  refreshExpiresAt?: string | null
+  refreshExpiresIn?: number | null
   secrets?: Record<string, unknown> | null
   snapshotCredVersion: number
   providerCode: string
   accountId: string
 }
 
-type JournalRecord = {
+export type RotationPhase = 'inflight' | 'result' | 'applied'
+
+type JournalState = {
   key: string
   providerCode: string
   accountId: string
   rtFingerprint: string
   snapshotCredVersion: number
-  at: string
+  phase: RotationPhase
   attempts: number
-  state: 'inflight' | 'unknown' | 'done'
+  startedAt: string
+  committedAt?: string
+  appliedAt?: string
   result?: RotationResultPayload
 }
 
 const SAFE_KEY = /[^A-Za-z0-9._-]+/g
+const STATE_SUFFIX = '.ts-state.json'
 
 export function journalDir(): string {
   const dir = process.env.TOKEN_JOURNAL_DIR || join(homedir(), '.ihui', 'token-journal')
@@ -70,12 +77,8 @@ function safeKey(key: string): string {
   return key.replace(SAFE_KEY, '_').slice(0, 120)
 }
 
-function intentPath(key: string): string {
-  return join(journalDir(), `${safeKey(key)}.ts-intent.json`)
-}
-
-function resultPath(key: string): string {
-  return join(journalDir(), `${safeKey(key)}.ts-result.json`)
+function statePath(key: string): string {
+  return join(journalDir(), `${safeKey(key)}${STATE_SUFFIX}`)
 }
 
 /** tmp → fsync → rename：任何时刻断电，文件要么是旧值要么是完整新值。 */
@@ -97,26 +100,21 @@ export function tokenFingerprint(token: string | null | undefined): string {
   return `${token.slice(0, 12)}#${token.length}`
 }
 
-/** 读取该凭据上一次轮换留下的状态（无则 null）。 */
-export function readState(key: string): JournalRecord | null {
-  const p = resultPath(key)
-  if (!existsSync(p)) {
-    const i = intentPath(key)
-    if (!existsSync(i)) return null
-    try {
-      return JSON.parse(readFileSync(i, 'utf8')) as JournalRecord
-    } catch {
-      return null
-    }
-  }
+export function readState(key: string): JournalState | null {
+  const p = statePath(key)
+  if (!existsSync(p)) return null
   try {
-    return JSON.parse(readFileSync(p, 'utf8')) as JournalRecord
+    const st = JSON.parse(readFileSync(p, 'utf8')) as JournalState
+    return st && typeof st === 'object' ? st : null
   } catch {
     return null
   }
 }
 
-/** 开始一次轮换。返回 false = 上一轮结果还没消费，调用方必须放弃本次。 */
+/**
+ * 开始一次轮换。返回 false = 上一轮结果未入账（不能覆盖），或已重放过一次仍未知。
+ * 宁可少换一次，绝不拿二手旧票去换 —— 重放 = 上游吊销整条 grant。
+ */
 export function beginRotation(args: {
   key: string
   providerCode: string
@@ -124,30 +122,21 @@ export function beginRotation(args: {
   refreshToken: string | null | undefined
   snapshotCredVersion: number
 }): boolean {
-  const key = args.key
-  const prev = readState(key)
-  if (prev && prev.state === 'done') {
-    markApplied(key)
-  } else if (prev && prev.result) {
-    // 有未消费结果 ⇒ 不能覆盖（那是唯一的新票）
-    return false
-  } else if (prev && prev.state === 'unknown' && prev.attempts >= 1) {
-    // 已经「结果未知」过一次 ⇒ 不再重放，宁可等自然到期后重新授权
-    return false
-  }
-  const attempts = (prev?.attempts ?? 0) + 1
-  const rec: JournalRecord = {
-    key,
+  const prev = readState(args.key)
+  if (prev?.phase === 'result') return false
+  if (prev?.phase === 'inflight' && (prev.attempts ?? 0) >= 2) return false
+  const attempts = prev?.phase === 'applied' ? 1 : (prev?.attempts ?? 0) + 1
+  const rec: JournalState = {
+    key: args.key,
     providerCode: args.providerCode,
     accountId: args.accountId,
     rtFingerprint: tokenFingerprint(args.refreshToken),
     snapshotCredVersion: args.snapshotCredVersion,
-    at: new Date().toISOString(),
+    phase: 'inflight',
     attempts,
-    state: 'unknown',
+    startedAt: new Date().toISOString(),
   }
-  atomicWrite(intentPath(key), rec)
-  // intent 留在盘上就是「结果未知」：commit 成功后会换成 done+result
+  atomicWrite(statePath(args.key), rec)
   return true
 }
 
@@ -155,46 +144,61 @@ export function beginRotation(args: {
 export function commitRotation(
   key: string,
   result: RotationResultPayload,
-  prev: JournalRecord | null,
+  prev: JournalState | null,
 ): void {
-  const rec: JournalRecord = {
+  const rec: JournalState = {
     key,
     providerCode: result.providerCode,
     accountId: result.accountId,
     rtFingerprint: prev?.rtFingerprint ?? '-',
     snapshotCredVersion: result.snapshotCredVersion,
-    at: new Date().toISOString(),
+    phase: 'result',
     attempts: prev?.attempts ?? 1,
-    state: 'done',
+    startedAt: prev?.startedAt ?? new Date().toISOString(),
+    committedAt: new Date().toISOString(),
     result,
   }
-  atomicWrite(resultPath(key), rec)
-  try {
-    unlinkSync(intentPath(key))
-  } catch {
-    /* 不存在即已清 */
-  }
+  atomicWrite(statePath(key), rec)
 }
 
-/** 结果已写进数据库：消费掉日志。 */
+/** 结果已写进数据库：相位改 applied（只写不删）。 */
 export function markApplied(key: string): void {
-  for (const p of [resultPath(key), intentPath(key)]) {
-    try {
-      unlinkSync(p)
-    } catch {
-      /* noop */
-    }
+  const prev = readState(key)
+  const rec: JournalState = {
+    key: prev?.key ?? key,
+    providerCode: prev?.providerCode ?? 'unknown',
+    accountId: prev?.accountId ?? '-',
+    rtFingerprint: prev?.rtFingerprint ?? '-',
+    snapshotCredVersion: prev?.snapshotCredVersion ?? 0,
+    phase: 'applied',
+    attempts: prev?.attempts ?? 1,
+    startedAt: prev?.startedAt ?? new Date().toISOString(),
+    appliedAt: new Date().toISOString(),
   }
+  atomicWrite(statePath(key), rec)
 }
 
 /** 未消费的换票结果（已落盘、未写库），供启动/周期恢复补写。 */
 export function pendingRotations(): RotationResultPayload[] {
+  return pendingRotationEntries().map((e) => e.result)
+}
+
+/** 带日志键的待补写结果：恢复腿用它 markApplied 同一把 key。 */
+export function pendingRotationEntries(): { key: string; result: RotationResultPayload }[] {
   const dir = journalDir()
-  const out: RotationResultPayload[] = []
-  for (const name of listFiles(dir, '.ts-result.json')) {
+  const out: { key: string; result: RotationResultPayload }[] = []
+  let names: string[] = []
+  try {
+    names = readdirSync(dir).filter((n) => n.endsWith(STATE_SUFFIX))
+  } catch {
+    return out
+  }
+  for (const name of names) {
     try {
-      const rec = JSON.parse(readFileSync(join(dir, name), 'utf8')) as JournalRecord
-      if (rec.result) out.push(rec.result)
+      const st = JSON.parse(readFileSync(join(dir, name), 'utf8')) as JournalState
+      if (st?.phase === 'result' && st.result) {
+        out.push({ key: st.key, result: st.result })
+      }
     } catch {
       /* 坏文件跳过，不阻塞恢复 */
     }
@@ -202,11 +206,41 @@ export function pendingRotations(): RotationResultPayload[] {
   return out
 }
 
-function listFiles(dir: string, suffix: string): string[] {
-  try {
-    return readdirSync(dir).filter((n) => n.endsWith(suffix))
-  } catch {
-    return []
+/** inflight 超过这段时长仍未出结果 ⇒ 视为「不知道上游有没有受理」，只允许一次接管重试。 */
+const INFLIGHT_STALE_MS = 15 * 60 * 1000
+
+export type RotationGate =
+  | { ok: true; prev: JournalState | null }
+  | { ok: false; reason: 'result-pending' | 'inflight' | 'unknown' }
+
+/**
+ * 换票闸门：把「能不能打上游」收敛成一个结论，调用方照结论执行。
+ *
+ * - result-pending：上一笔已换出、未写库 ⇒ 先让恢复腿补写，绝不重放旧票
+ * - inflight：另一次轮换正在路上（15 分钟内）⇒ 让位
+ * - unknown：同一枚票已试过两次仍无结论 ⇒ 上游很可能已受理过，再打就是重放
+ */
+export function rotationGate(args: {
+  key: string
+  providerCode: string
+  accountId: string
+  refreshToken: string | null | undefined
+  snapshotCredVersion: number
+}): RotationGate {
+  const prev = readState(args.key)
+  if (prev?.phase === 'result') return { ok: false, reason: 'result-pending' }
+  if (prev?.phase === 'inflight') {
+    if ((prev.attempts ?? 0) >= 2) return { ok: false, reason: 'unknown' }
+    const age = Date.now() - new Date(prev.startedAt).getTime()
+    if (Number.isFinite(age) && age < INFLIGHT_STALE_MS) return { ok: false, reason: 'inflight' }
   }
+  if (!beginRotation(args)) return { ok: false, reason: 'unknown' }
+  return { ok: true, prev }
+}
+
+/** 该凭据是否停在「结果未知且已重放过一次」—— 调用方必须放弃重放。 */
+export function isUnknown(key: string): boolean {
+  const st = readState(key)
+  return st?.phase === 'inflight' && (st.attempts ?? 0) >= 2
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

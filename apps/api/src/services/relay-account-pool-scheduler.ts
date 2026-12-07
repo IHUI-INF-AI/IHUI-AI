@@ -86,11 +86,10 @@ import {
   type RevivalEvidenceRow,
 } from './relay-credential-revival.js'
 import {
-  beginRotation,
   commitRotation,
   markApplied,
-  pendingRotations,
-  readState,
+  pendingRotationEntries,
+  rotationGate,
 } from './relay-token-rotation-journal.js'
 
 /** 临期刷新窗口:距过期 15 分钟内触发(上游 token 寿命 ~14 天,窗口足够宽) */
@@ -1475,45 +1474,48 @@ async function refreshOneLocked(
   } catch {
     /* pull 自身已兜日志;这里兜底绝不阻塞刷新主流程 */
   }
-  const journalKey = `relay:${row.id}`
-  const journalPrev = readState(journalKey)
+  const journalKey = `pool-refresh-${row.id}`
   try {
     const proxyUrl = await resolveEgressProxy(row, tally)
-    // 轮换日志闸门(2026-12-08):同一凭据上一轮结果还没落库 / 上一轮结果未知已重放过一次
-    // ⇒ 本次放弃。宁可少换一次,绝不拿二手旧票去换 —— 重放 = 上游吊销整条 grant。
-    if (
-      !beginRotation({
-        key: journalKey,
-        providerCode: row.providerCode,
+    // 闸门指纹以**真正要打上游的那枚票**为准(镜像 pull 之后可能已采纳客户端新票)。
+    const journalPrevToken = credentials.refreshToken ?? null
+    // 闸门(2026-12-08 WAL):先落盘 intent,再打上游。另一个消费端正在换这枚号(未 applied 的
+    // intent)或上一轮换出的 result 还没写库 ⇒ 本次绝不再打上游,避免旧票重放把整族刷死。
+    const gate = rotationGate({
+      key: journalKey,
+      providerCode: row.providerCode,
+      accountId: row.id,
+      refreshToken: journalPrevToken,
+      snapshotCredVersion: row.credVersion,
+    })
+    if (!gate.ok) {
+      logger.info('[relay-account-pool] 换票闸门:该号已有未完成轮换,本次不打上游', {
         accountId: row.id,
-        refreshToken: credentials.refreshToken ?? null,
-        snapshotCredVersion: row.credVersion,
-      })
-    ) {
-      logger.warn('[relay-account-pool] 轮换日志闸门拦下本次换票(上一轮结果未落库或未知)', {
-        accountId: row.id,
         providerCode: row.providerCode,
-        prevState: journalPrev?.state ?? '-',
-        prevAttempts: journalPrev?.attempts ?? '-',
+        gate: gate.reason,
       })
       return false
     }
     const result = await adapter.refreshToken(ctxOf(row, credentials), { proxyUrl })
-    if (!result) return false
-    // 关键顺序(2026-12-08):把换票结果**先落盘 fsync**,再碰数据库。写库失败/进程退出
-    // 时,新票仍在日志里,由恢复腿补写 —— 这是「换出票但没落库」掉号事故的根因修复。
+    if (!result) {
+      markApplied(journalKey)
+      return false
+    }
+    // 响应先落盘(含新 rt 的指纹与时间戳),再写库:中途崩溃时 recoverPendingRotations()
+    // 会把这笔补写回去,新票不会因为进程死掉而只存在过一瞬间。
     commitRotation(
       journalKey,
       {
         token: result.token,
         refreshToken: result.refreshToken ?? null,
-        expiresAt: result.expiresAt ? new Date(result.expiresAt).toISOString() : null,
+        expiresAt: result.expiresAt ? result.expiresAt.toISOString() : null,
+        refreshExpiresIn: typeof result.refreshExpiresIn === 'number' ? result.refreshExpiresIn : null,
         secrets: (result.secrets ?? null) as Record<string, unknown> | null,
         snapshotCredVersion: row.credVersion,
         providerCode: row.providerCode,
         accountId: row.id,
       },
-      journalPrev,
+      gate.prev,
     )
     const now = new Date()
     const refreshExpiresAt = refreshExpiresAtOf(result.refreshExpiresIn, now)
@@ -1825,54 +1827,68 @@ export type ClientRunningProbe = (
 ) => boolean | null | undefined | Promise<boolean | null | undefined>
 
 /**
- * 轮换日志恢复腿(2026-12-08):把「已换出、已 fsync 落盘、但没写进库」的新票补写回去。
+ * 换票恢复腿(2026-12-08 WAL):把「已换出、已落盘、未写库」的结果补写回库。
  *
- * 这是 MiniMax 掉号事故的收尾件:那次第一次换票 HTTP 200,响应在写库前丢了,旧票随即
- * 被判 invalid_grant。有了这条腿,同样的情形只会「晚几分钟生效」,不会再丢号。
- * CAS 用日志里记的快照 credVersion:期间别人已换过票就整笔作废,绝不覆盖更新的凭据。
+ * 崩溃窗口:commitRotation 落盘成功后、UPDATE 之前进程死/连接断 —— 新票只存在于日志里。
+ * 没有这一腿,下一轮会拿已作废的旧 rt 再打上游(重放 ⇒ 整族吊销),号就是这么死的。
+ * 写法与正常路径同一套 CAS:只在 snapshotCredVersion 仍相等时写;否则说明已被别的
+ * 路径换过,本笔作废但照样销账,绝不让过期结果回灌。
  */
 export async function recoverPendingRotations(): Promise<number> {
-  const pending = pendingRotations()
   let recovered = 0
-  for (const p of pending) {
-    const key = `relay:${p.accountId}`
+  for (const { key, result } of pendingRotationEntries()) {
     try {
       const now = new Date()
+      const refreshExpiresAt = refreshExpiresAtOf(result.refreshExpiresIn ?? undefined, now)
       const applied = await db
         .update(aiRelayAccountPool)
         .set({
-          tokenEnc: encryptField(p.token),
-          ...(p.refreshToken ? { refreshTokenEnc: encryptField(p.refreshToken) } : {}),
-          ...(p.expiresAt ? { tokenExpiresAt: new Date(p.expiresAt) } : {}),
+          tokenEnc: encryptField(result.token),
+          ...(result.refreshToken
+            ? { refreshTokenEnc: encryptField(result.refreshToken) }
+            : {}),
+          ...(result.secrets && Object.keys(result.secrets).length > 0
+            ? { secretsEnc: encryptField(JSON.stringify(result.secrets)) }
+            : {}),
+          ...(result.expiresAt ? { tokenExpiresAt: new Date(result.expiresAt) } : {}),
+          ...(refreshExpiresAt !== null ? { refreshExpiresAt } : {}),
           credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
           lastRefreshAt: now,
           refreshFailureCount: 0,
+          healthStatus: 'healthy',
+          healthCheckedAt: now,
+          consecutiveFailures: 0,
           lastErrorMessage: null,
           updatedAt: now,
+          extraMetadata: terminalVerdictRemovalPatch(),
         })
         .where(
           and(
-            eq(aiRelayAccountPool.id, p.accountId),
-            eq(aiRelayAccountPool.credVersion, p.snapshotCredVersion),
+            eq(aiRelayAccountPool.id, result.accountId),
+            eq(aiRelayAccountPool.credVersion, result.snapshotCredVersion),
           ),
         )
         .returning({ id: aiRelayAccountPool.id })
       if (applied.length > 0) {
-        recovered++
+        recovered += 1
         markPoolSyncDirty()
-        logger.warn('[relay-account-pool] 轮换日志补写成功(上次换票结果未落库)', {
-          accountId: p.accountId,
-          providerCode: p.providerCode,
-          snapshotCredVersion: p.snapshotCredVersion,
+        logger.info('[relay-account-pool] 换票恢复腿:补写未入账的新票', {
+          accountId: result.accountId,
+          providerCode: result.providerCode,
+        })
+      } else {
+        logger.info('[relay-account-pool] 换票恢复腿:结果已被更新版本取代,作废销账', {
+          accountId: result.accountId,
+          providerCode: result.providerCode,
         })
       }
-      // CAS 未命中 = 期间已有更新的凭据入账,这份日志已过期,同样销账
       markApplied(key)
     } catch (e) {
-      // 写库仍失败:日志留在盘上,下一轮再补 —— 新票不会丢
-      logger.warn('[relay-account-pool] 轮换日志补写失败,保留待下轮重试', {
-        accountId: p.accountId,
-        reason: e instanceof Error ? e.message.slice(0, 160) : String(e).slice(0, 160),
+      // 写库失败(连接断/DB 重启)⇒ 保留 result 相位,下一轮再补写。绝不丢票。
+      logger.warn('[relay-account-pool] 换票恢复腿写入失败,保留日志等下一轮', {
+        accountId: result.accountId,
+        providerCode: result.providerCode,
+        reason: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
       })
     }
   }
