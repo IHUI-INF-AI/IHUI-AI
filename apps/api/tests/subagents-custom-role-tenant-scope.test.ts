@@ -39,7 +39,10 @@ vi.mock('../src/plugins/auth.js', () => ({
 // 管理员闸由 subagent-roles-admin-gate.test.ts 单独覆盖;本票只验归属,放行并注入身份。
 // isSystemAdmin 必须一并给:dispatch-ownership 的 isAdminViewer 走这个唯一口径(本文件无管理面用例)。
 vi.mock('../src/plugins/require-permission.js', () => ({
-  requireAdminRouteGuard: async (request: { userId?: string; headers: Record<string, unknown> }) => {
+  requireAdminRouteGuard: async (request: {
+    userId?: string
+    headers: Record<string, unknown>
+  }) => {
     const raw = request.headers['x-probe-user']
     request.userId = typeof raw === 'string' && raw.length > 0 ? raw : 'tenant-a'
   },
@@ -56,6 +59,7 @@ vi.mock('../src/services/subagent-dispatch-service.js', () => ({
 }))
 
 import { subagentsExtendedRoutes, __test__ } from '../src/routes/subagents-extended-routes.js'
+import { createMemoryCustomRoleRepository } from './support/custom-role-memory-repository.js'
 
 const asA = { 'x-probe-user': 'tenant-a' }
 const asB = { 'x-probe-user': 'tenant-b' }
@@ -97,7 +101,8 @@ async function getRole(headers: Record<string, string>, id: string) {
 }
 
 beforeEach(async () => {
-  __test__.customRoles.clear()
+  // 自定义角色已落库：默认档测试注入全新内存替身（只换介质不换判据），不连真库
+  __test__.setCustomRoleRepository(createMemoryCustomRoleRepository())
   __test__.evolutionHistories.clear()
   app = Fastify()
   await app.register(subagentsExtendedRoutes, { prefix: '/api' })
@@ -147,7 +152,6 @@ describe('P0-3 ② GET / PUT 跨租户 404', () => {
   it('B PUT A 的角色 ⇒ 404,且 A 的记录逐字段 snapshot 不变', async () => {
     const a = await create(asA, 'a-put-role', 'A-PUT-ORIGINAL')
     const before = (await getRole(asA, a.id!)).json() as RoleBody
-    const beforeRecord = { ...__test__.customRoles.get(a.id!)! }
 
     const res = await app.inject({
       method: 'PUT',
@@ -159,14 +163,13 @@ describe('P0-3 ② GET / PUT 跨租户 404', () => {
 
     const after = (await getRole(asA, a.id!)).json() as RoleBody
     expect(after).toEqual(before)
-    expect(__test__.customRoles.get(a.id!)).toEqual(beforeRecord)
-    expect(__test__.customRoles.get(a.id!)!.systemPrompt).toBe('A-PUT-ORIGINAL')
-    expect(__test__.customRoles.get(a.id!)!.role).toBe('a-put-role')
+    expect(after.data.role.systemPrompt).toBe('A-PUT-ORIGINAL')
+    expect(after.data.role.role).toBe('a-put-role')
   })
 })
 
 describe('P0-3 ③ DELETE 跨租户 404 且记录仍在', () => {
-  it('B 删 A 的角色 ⇒ 404,底层 Map 仍存在该记录,A 仍能读到', async () => {
+  it('B 删 A 的角色 ⇒ 404,记录未被删,A 仍能读到原值', async () => {
     const a = await create(asA, 'a-del-role', 'A-DEL-ORIGINAL')
 
     const res = await app.inject({
@@ -175,11 +178,10 @@ describe('P0-3 ③ DELETE 跨租户 404 且记录仍在', () => {
       headers: asB,
     })
     expect(res.statusCode).toBe(404)
-    expect(__test__.customRoles.has(a.id!)).toBe(true)
-    expect(__test__.customRoles.get(a.id!)!.systemPrompt).toBe('A-DEL-ORIGINAL')
 
     const still = await getRole(asA, a.id!)
     expect(still.statusCode).toBe(200)
+    expect((still.json() as RoleBody).data.role.systemPrompt).toBe('A-DEL-ORIGINAL')
   })
 })
 
@@ -191,8 +193,8 @@ describe('P0-3 ④ role 唯一性改为租户内', () => {
     expect(a.status).toBe(200)
     expect(b.status).toBe(200)
     expect(a.id).not.toBe(b.id)
-    expect(__test__.customRoles.get(a.id!)!.ownerUserId).toBe('tenant-a')
-    expect(__test__.customRoles.get(b.id!)!.ownerUserId).toBe('tenant-b')
+    expect(a.body.data.role.ownerUserId).toBe('tenant-a')
+    expect(b.body.data.role.ownerUserId).toBe('tenant-b')
   })
 
   it('同租户内重名仍 409,文案只回显请求里的名字(不泄漏跨租户存在性)', async () => {
@@ -221,9 +223,10 @@ describe('P0-3 ⑥ 正例:本人 get / put / delete 全通', () => {
       payload: rolePayload('a-own-role-v2', 'A-OWN-UPDATED'),
     })
     expect(put.statusCode).toBe(200)
-    expect(__test__.customRoles.get(a.id!)!.systemPrompt).toBe('A-OWN-UPDATED')
+    const afterPut = (await getRole(asA, a.id!)).json() as RoleBody
+    expect(afterPut.data.role.systemPrompt).toBe('A-OWN-UPDATED')
     // owner 不因 PUT 丢失
-    expect(__test__.customRoles.get(a.id!)!.ownerUserId).toBe('tenant-a')
+    expect(afterPut.data.role.ownerUserId).toBe('tenant-a')
 
     const del = await app.inject({
       method: 'DELETE',
@@ -231,7 +234,19 @@ describe('P0-3 ⑥ 正例:本人 get / put / delete 全通', () => {
       headers: asA,
     })
     expect(del.statusCode).toBe(200)
-    expect(__test__.customRoles.has(a.id!)).toBe(false)
+    const gone = await getRole(asA, a.id!)
+    expect(gone.statusCode).toBe(404)
+  })
+})
+
+describe('P0-3 ⑦ 重名判据认得驱动的包装层', () => {
+  it('23505 挂在 cause 上也算重名（否则并发重名会冒成 500 而不是 409）', () => {
+    // drizzle 0.38 实测形状：Error -> cause: PostgresError(code=23505)
+    expect(__test__.isUniqueViolation({ cause: { code: '23505' } })).toBe(true)
+    expect(__test__.isUniqueViolation({ code: '23505' })).toBe(true)
+    expect(__test__.isUniqueViolation({ code: '23503' })).toBe(false)
+    expect(__test__.isUniqueViolation(new Error('boom'))).toBe(false)
+    expect(__test__.isUniqueViolation(null)).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

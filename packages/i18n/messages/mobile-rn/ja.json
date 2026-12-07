@@ -3740,6 +3740,8 @@
     "lvMonth": "月額会員",
     "lvQuarter": "四半期会員",
     "lvYear": "年額会員",
+    "lvPermanent": "永久会員",
+    "permanentOnce": "一度の購入で永久に有効",
     "benefitsA11y": "会員特典紹介",
     "traderA11y": "トレーダー特典",
     "advisorA11y": "アドバイザー紹介",
@@ -8100,7 +8102,7 @@
     "levelIndex": {
       "title": "会員レベル",
       "levelText": "成長値で会員レベルが決まり、レベルが高いほど特典が増えます",
-      "btnConfirm": "了解しました"
+      "btnConfirm": "加入する"
     }
   },
   "businessCardManage": {

@@ -1184,7 +1184,7 @@ export default function RemotePage() {
           <button
             type="button"
             onClick={() => void connect()}
-            className="inline-flex h-9 items-center gap-2 rounded-md bg-black px-4 text-sm font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
+            className="inline-flex h-9 items-center gap-2 rounded-md bg-black px-4 text-body font-medium text-white hover:bg-black/80 dark:bg-white dark:text-black"
           >
             <Power className="h-4 w-4" />
             连接本账号的设备
@@ -1195,7 +1195,7 @@ export default function RemotePage() {
             onClick={disconnect}
             aria-label="断开"
             className={
-              'inline-flex h-9 items-center gap-2 rounded-md border border-stroke-strong px-4 text-sm hover:bg-black/5 dark:hover:bg-white/5 ' +
+              'font-[weight:inherit] inline-flex h-9 items-center gap-2 rounded-md border border-stroke-strong px-4 text-body hover:bg-black/5 dark:hover:bg-white/5 ' +
               (immersive
                 ? 'max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10'
                 : '')
@@ -1210,7 +1210,7 @@ export default function RemotePage() {
             type="button"
             onClick={toggleFullscreen}
             aria-label={fullscreen ? '退出全屏' : '全屏'}
-            className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+            className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
           >
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
@@ -1223,7 +1223,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => sendCombo('KeyD')}
               aria-label="显示桌面"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+              className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
             >
               <AppWindow className="h-4 w-4" />
               <span className="max-md:hidden">桌面</span>
@@ -1232,7 +1232,7 @@ export default function RemotePage() {
               type="button"
               onClick={() => sendCombo('Tab')}
               aria-label="切换窗口"
-              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-sm max-md:text-white max-md:hover:bg-white/10"
+              className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
             >
               <Layers className="h-4 w-4" />
               <span className="max-md:hidden">窗口</span>
@@ -1288,9 +1288,9 @@ export default function RemotePage() {
         )}
         <span
           className={
-            'inline-flex items-center gap-1.5 text-sm text-black/60 dark:text-white/60 ' +
+            'font-[weight:inherit] inline-flex items-center gap-1.5 text-body text-black/60 dark:text-white/60 ' +
             (immersive
-              ? 'max-md:ml-auto max-md:whitespace-nowrap max-md:text-xs max-md:text-white/75'
+              ? 'font-[weight:inherit] max-md:ml-auto max-md:whitespace-nowrap max-md:text-label max-md:text-white/75'
               : '')
           }
         >
@@ -1304,7 +1304,7 @@ export default function RemotePage() {
         {stats.width > 0 && (
           <span
             className={
-              'text-sm tabular-nums text-black/60 dark:text-white/60 ' +
+              'font-[weight:inherit] text-body tabular-nums text-black/60 dark:text-white/60 ' +
               (immersive ? 'max-md:hidden' : '')
             }
           >
@@ -1315,14 +1315,14 @@ export default function RemotePage() {
 
       {showDevicePicker && (
         <div className="flex flex-col gap-2 rounded-lg border border-stroke-subtle p-3">
-          <span className="text-sm font-medium">同账号在线设备</span>
+          <span className="text-body font-medium">同账号在线设备</span>
           <div className="flex flex-wrap gap-2">
             {devices.map((d) => (
               <button
                 key={d.deviceId}
                 type="button"
                 onClick={() => void connect(d.deviceId)}
-                className="flex min-w-[220px] items-center gap-3 rounded-md border border-stroke-strong p-3 text-left text-sm transition-colors hover:bg-black/5 dark:hover:bg-white/5"
+                className="font-[weight:inherit] flex min-w-[220px] items-center gap-3 rounded-md border border-stroke-strong p-3 text-left text-body transition-colors hover:bg-black/5 dark:hover:bg-white/5"
               >
                 <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
                   <MonitorSmartphone className="h-5 w-5" />
@@ -1337,7 +1337,7 @@ export default function RemotePage() {
                     />
                     <span className="truncate">{d.name}</span>
                   </span>
-                  <span className="truncate text-xs text-black/60 dark:text-white/60">
+                  <span className="font-[weight:inherit] truncate text-label text-black/60 dark:text-white/60">
                     {d.platform} · {d.width && d.height ? `${d.width}×${d.height} · ` : ''}
                     {d.viewers > 0 ? '正在被控制' : '空闲可连'}
                     {d.connectedAt
@@ -1352,7 +1352,7 @@ export default function RemotePage() {
       )}
 
       {!showDevicePicker && devicesKnown && (phase === 'idle' || phase === 'error') && (
-        <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-subtle px-3 py-2 text-sm text-black/60 dark:text-white/60">
+        <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-subtle px-3 py-2 text-body text-black/60 dark:text-white/60">
           <span>
             账号下还没有在线的电脑。在电脑上打开智汇AI 桌面端并登录，这里就会出现一台可点开的设备。
           </span>
@@ -1361,7 +1361,7 @@ export default function RemotePage() {
       )}
 
       {desktop && (
-        <div className="flex flex-wrap items-center gap-3 rounded-lg border border-stroke-subtle px-3 py-2 text-sm">
+        <div className="font-[weight:inherit] flex flex-wrap items-center gap-3 rounded-lg border border-stroke-subtle px-3 py-2 text-body">
           <span className="font-medium">本机作为被控端</span>
           {hostState === 'off' && (
             <button
@@ -1404,7 +1404,7 @@ export default function RemotePage() {
 
       {message && (
         <div className="space-y-2">
-          <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
+          <div className="font-[weight:inherit] rounded-md bg-amber-50 px-3 py-2 text-body text-amber-800 dark:bg-amber-500/10 dark:text-amber-200">
             {message}
           </div>
           {phase === 'error' && (
@@ -1502,7 +1502,7 @@ export default function RemotePage() {
           />
         </div>
         {phase !== 'streaming' && (
-          <div className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-white/50">
+          <div className="font-[weight:inherit] pointer-events-none absolute inset-0 flex items-center justify-center text-body text-white/50">
             {phase === 'idle' ? '点击上方按钮开始' : '等待画面…'}
           </div>
         )}
@@ -1512,8 +1512,8 @@ export default function RemotePage() {
       <div
         className={
           immersive
-            ? 'flex flex-wrap items-center justify-between gap-2 text-xs absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85'
-            : 'flex flex-wrap items-center justify-between gap-2 text-xs'
+            ? 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85'
+            : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
         }
       >
         <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
@@ -1596,9 +1596,9 @@ export default function RemotePage() {
             onChange={(e) => setCompose(e.target.value)}
             rows={2}
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
-            className="w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-sm outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
+            className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
           />
-          <div className="flex flex-wrap gap-1 text-xs">
+          <div className="font-[weight:inherit] flex flex-wrap gap-1 text-label">
             <button
               type="button"
               onClick={sendCompose}
@@ -1635,7 +1635,7 @@ export default function RemotePage() {
       )}
 
       <p
-        className={immersive ? 'hidden' : 'text-xs text-black/50 dark:text-white/50 max-md:hidden'}
+        className={immersive ? 'hidden' : 'font-[weight:inherit] text-label text-black/50 dark:text-white/50 max-md:hidden'}
       >
         手势和 UU 远程一致：单指轻点=左键、长按=按住左键拖拽、双指轻点=右键、双指上下滑=滚动、
         双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；

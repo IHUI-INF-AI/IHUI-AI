@@ -10,6 +10,7 @@ import { View, Text, Image, Slider, CoverView } from '@tarojs/components'
 import Taro, { useDidShow, useShareAppMessage, useShareTimeline } from '@tarojs/taro'
 import { useState, useMemo, useCallback, useRef, useEffect, type ReactNode } from 'react'
 import { consumeLoginIntent, subscribeLoginIntent } from '@/stores/login-intent'
+import { useUserStore } from '@/stores/user'
 import {
   isLoggedIn,
   getUserInfo,
@@ -47,7 +48,14 @@ import aiIconLocal from '@/assets/remote-images/ai-icon.svg'
 import courseIconLocal from '@/assets/remote-images/course-icon.svg'
 import vipActIconLocal from '@/assets/remote-images/user-vip-act.svg'
 
-import { FONT_WEIGHTS, RN_FONT_FAMILIES, rnRadius, getRnTokens, taroSpacing, taroType } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  RN_FONT_FAMILIES,
+  rnRadius,
+  getRnTokens,
+  taroSpacing,
+  taroType,
+} from '@ihui/design-tokens'
 const dingdanIcon = aizhsUrl('remote-images/dingdan.jpg')
 const gerenIcon = aizhsUrl('remote-images/geren-icon.png')
 const shezhiIcon = aizhsUrl('remote-images/shezhi.png')
@@ -1127,6 +1135,13 @@ export default function UserIndex() {
               if (res.refreshToken) setRefreshToken(res.refreshToken)
               // 后端已随 token 一起回 user(形状对齐 /auth/login/sms),不必再打一次 profile
               if (res.user) persistUserInfo(res.user)
+              // 登录态的唯一内存副本:store 模块在 App 启动时就读过 storage,
+              // 此处只写 storage 不会让 useUserStore 的订阅者(聊天欢迎区等)刷新。
+              useUserStore.setState({
+                token: res.accessToken,
+                refreshToken: res.refreshToken ?? '',
+                user: (res.user as UserInfo | undefined) ?? getUserInfo(),
+              })
               setShowLoginPopup(false)
               refresh()
               onToast(tf('login.loginSuccess', '登录成功'), { kind: 'success' })
@@ -1144,6 +1159,11 @@ export default function UserIndex() {
             setToken(res.accessToken)
             if (res.refreshToken) setRefreshToken(res.refreshToken)
             if (res.user) persistUserInfo(res.user)
+            useUserStore.setState({
+              token: res.accessToken,
+              refreshToken: res.refreshToken ?? '',
+              user: (res.user as UserInfo | undefined) ?? getUserInfo(),
+            })
             setShowLoginPopup(false)
             refresh()
             onToast(tf('login.loginSuccess', '登录成功'), { kind: 'success' })
@@ -1203,7 +1223,11 @@ export default function UserIndex() {
                 <View className="flex flex-wrap px-[8rpx] pb-[16rpx] bg-card rounded-lg">
                   {membershipBenefits.map((b) => (
                     <View key={b.key} className="w-1/3 flex flex-col items-center py-[16rpx]">
-                      {renderIcon(b.icon, 'text-[length:var(--text-headline)]', 'w-[44rpx] h-[44rpx]')}
+                      {renderIcon(
+                        b.icon,
+                        'text-[length:var(--text-headline)]',
+                        'w-[44rpx] h-[44rpx]',
+                      )}
                       <Text className="mt-[8rpx] text-label text-foreground text-center">
                         {tf(b.key, b.fallback)}
                       </Text>
@@ -1458,7 +1482,11 @@ export default function UserIndex() {
                 hoverClass="opacity-60"
                 onClick={() => goPage(entry.path)}
               >
-                {renderIcon(entry.icon, 'text-[length:var(--text-headline)]', 'w-[44rpx] h-[44rpx]')}
+                {renderIcon(
+                  entry.icon,
+                  'text-[length:var(--text-headline)]',
+                  'w-[44rpx] h-[44rpx]',
+                )}
                 <Text className="mt-[6rpx] text-label text-foreground">{t(entry.key)}</Text>
               </View>
             ))}

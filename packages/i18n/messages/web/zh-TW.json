@@ -429,7 +429,9 @@
     "export": "匯出",
     "clear": "清空",
     "regenerate": "重新產生",
-    "regenerateDisabledHint": "未選擇倉庫目錄或尚未收集到檔案,無法產生。"
+    "regenerateDisabledHint": "未選擇倉庫目錄或尚未收集到檔案,無法產生。",
+    "loadFailed": "載入失敗",
+    "searchBtn": "載入"
   },
   "workPanel": {
     "back": "後退",
@@ -13953,7 +13955,8 @@
     "followed": "已關注",
     "follow": "關注",
     "logout": "登出",
-    "brandSlogan": "智匯AI · 不止於辦公"
+    "brandSlogan": "智匯AI · 不止於辦公",
+    "loginRequired": "請先登入後查看"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -15751,6 +15754,7 @@
       "userInfo": "賬戶信息"
     },
     "groups": {
+      "title": "我的群組",
       "addMember": "添加成員",
       "cancel": "取消",
       "close": "關閉",
@@ -15771,7 +15775,6 @@
       "save": "保存",
       "subtitle": "創建和管理你的用戶群組",
       "success": "操作成功",
-      "title": "我的群組",
       "type": "類型",
       "userId": "用戶 ID"
     },
@@ -27748,7 +27751,10 @@
     "anonymous": "匿名使用者",
     "empty": "暫無排行",
     "me": "我",
-    "studyHours": "{count} 學習小時"
+    "studyHours": "{count} 學習小時",
+    "weekly": "本週",
+    "monthly": "本月",
+    "total": "總計"
   },
   "rankingDetail": {
     "rank": "排名"
@@ -28998,7 +29004,10 @@
       "deleteFailed": "刪除失敗"
     },
     "cancel": "取消",
-    "save": "儲存"
+    "save": "儲存",
+    "updated": "已更新",
+    "created": "已建立",
+    "saveFailed": "儲存失敗"
   },
   "atomicRollback": {
     "workspacePath": "工作區路徑",
@@ -30900,31 +30909,31 @@
     "probeUnavailable": "暫時無法確認網路狀態"
   },
   "artifacts": {
-    "countSummary": "已載入 {loaded}/{total}",
-    "loadMore": "載入更多",
-    "refresh": "重新整理",
-    "navEntry": "產物",
+    "title": "產物中心",
+    "desc": "瀏覽並管理已產出的產物",
+    "empty": "暫無產物",
+    "download": "下載",
+    "preview": "預覽",
+    "viewSession": "查看工作階段",
     "justNow": "剛剛",
     "secondsAgo": "{n} 秒前",
     "minutesAgo": "{n} 分鐘前",
     "hoursAgo": "{n} 小時前",
     "daysAgo": "{n} 天前",
-    "loadFailed": "載入失敗",
+    "refresh": "重新整理",
+    "countSummary": "已載入 {loaded}/{total}",
     "previewFailed": "預覽失敗",
     "loading": "載入中",
-    "loginRequired": "需要登入",
-    "title": "產物中心",
-    "desc": "瀏覽並管理已產出的產物",
-    "empty": "暫無產物",
+    "loadFailed": "載入失敗",
+    "loadMore": "載入更多",
+    "navEntry": "產物",
+    "loginRequired": "請先登入後查看產物",
     "colName": "名稱",
     "colKind": "類型",
     "colVersion": "版本",
     "colCreated": "建立時間",
     "colSession": "工作階段",
     "colActions": "操作",
-    "viewSession": "查看工作階段",
-    "download": "下載",
-    "preview": "預覽",
     "kindHtmlReport": "網頁報告",
     "kindSlides": "簡報",
     "kindSheet": "試算表",
@@ -30933,33 +30942,39 @@
     "kindUnknown": "未知類型"
   },
   "accountPool": {
-    "checkin": "簽到",
-    "disable": "停用",
-    "enable": "啟用",
-    "confirmDelete": "確認刪除",
-    "delete": "刪除",
-    "addSuccess": "新增成功",
-    "actionFailed": "操作失敗",
-    "checkinSuccess": "簽到成功",
-    "add": "新增",
+    "backToCheckin": "返回簽到助手",
+    "askAi": "問 AI",
+    "calls": "呼叫次數",
     "title": "帳號池",
     "subtitle": "管理多帳號接入",
-    "loginRequired": "請先登入",
-    "provider": "供應商",
-    "name": "名稱",
     "namePlaceholder": "例如：我的 Trae",
     "token": "Token",
     "refreshToken": "刷新 Token",
     "optional": "選填",
-    "cancel": "取消",
     "save": "儲存",
-    "loading": "載入中",
     "empty": "暫無帳號",
     "emptyHint": "新增一個帳號開始使用",
     "enabled": "已啟用",
     "disabled": "已停用",
+    "enable": "啟用",
+    "disable": "停用",
+    "checkin": "簽到",
+    "delete": "刪除",
     "syncPending": "同步中",
-    "uid": "UID"
+    "uid": "UID",
+    "checkinSuccess": "簽到成功",
+    "actionFailed": "操作失敗",
+    "adding": "新增中…",
+    "deleteConfirm": "確認刪除 {name}？",
+    "summary": "共 {total} 個帳號 · 已啟用 {enabled}",
+    "addSuccess": "新增成功",
+    "add": "新增",
+    "confirmDelete": "確認刪除",
+    "loginRequired": "請先登入",
+    "provider": "供應商",
+    "name": "名稱",
+    "cancel": "取消",
+    "loading": "載入中"
   },
   "apps": {
     "invalidJson": "無效 JSON",
@@ -33173,5 +33188,26 @@
     "recentOrders": "最近訂單",
     "viewAll": "查看全部",
     "noOrders": "暫無訂單"
+  },
+  "eduDashboard": {
+    "studyHours": "學習時長",
+    "totalCourses": "課程總數",
+    "completedCourses": "已完成課程",
+    "inProgressCourses": "進行中",
+    "avgProgress": "平均進度",
+    "totalExams": "考試總數",
+    "passedExams": "已通過考試",
+    "totalCerts": "證書數",
+    "title": "學習面板",
+    "recentCourses": "最近學習",
+    "noCourses": "還沒有學習記錄",
+    "progress": "進度"
+  },
+  "wrongQuestions": {
+    "loadMore": "載入更多",
+    "empty": "還沒有錯題",
+    "wrongCount": "錯 {n} 次",
+    "aiExplain": "AI 講解",
+    "markAsResolved": "標記已掌握"
   }
 }

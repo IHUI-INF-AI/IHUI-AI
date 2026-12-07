@@ -24,7 +24,7 @@
  *
  * 注意:本服务只负责选 key + 熔断状态,不调用上游(调用链路由由 vendor-caller-service 等负责)
  */
-import { eq, and, inArray, isNull } from 'drizzle-orm'
+import { eq, and, inArray, isNull, or, sql } from 'drizzle-orm'
 import IORedis, { type Redis } from 'ioredis'
 import { dbRead } from '../db/index.js'
 import { config } from '../config/index.js'
@@ -86,6 +86,12 @@ export interface SelectedChannelKey {
   configId: number
   groupId: string
   groupName: string
+  /**
+   * 该渠道要求的上游 model 名(号池里登记的书写形态)。
+   * 2026-12-07 补:客户端传的大小写/裸名可能跟上游要求不同(glm-5.3 vs GLM-5.3),
+   * 转发时必须换成这条,否则渠道命中但上游仍 404/400。
+   */
+  upstreamModel?: string
 }
 
 interface GroupRow {
@@ -712,19 +718,53 @@ export async function selectChannelCandidates(
   const effectiveAffinityKey = affinityKey ?? userId
 
   // 1. 查 model → 全部匹配的 configId(多上游同模型:同一 modelId 允许多 config 同时上架)
+  //
+  // 2026-12-07 修"统一模型名不生效"(用户:后台自动切换哪去了):
+  // 原来是 `eq(modelId, model)` 精确且大小写敏感 —— 客户端传 glm-5.3 / kimi-k3,
+  // 库里存的是 GLM-5.3 / ZHIPU/glm-5.3 / z-ai/glm-5.3,一条都查不到,
+  // 于是落到默认 provider,上游回 400/403/超时。实测 kimi-k3→400、
+  // claude-opus-5→401、gpt-6.2-sol→403 都是这条路径。
+  // 现改为两级匹配:①整名大小写不敏感 ②裸名(剥 vendor 前缀)大小写不敏感。
+  // 客户端无论传哪种写法,都归到号池里真实存在的那几条配置,再由下面的
+  // 候选排序做渠道切换。
+  const wanted = model.trim().toLowerCase()
   const modelRows = await dbRead
-    .select({ configId: aiModelConfigModels.configId })
+    .select({
+      configId: aiModelConfigModels.configId,
+      modelId: aiModelConfigModels.modelId,
+      lastTestStatus: aiModelConfigModels.lastTestStatus,
+    })
     .from(aiModelConfigModels)
     .where(
       and(
-        eq(aiModelConfigModels.modelId, model),
+        or(
+          eq(sql`lower(${aiModelConfigModels.modelId})`, wanted),
+          eq(sql`lower(regexp_replace(${aiModelConfigModels.modelId}, '^.*/', ''))`, wanted),
+        ),
         eq(aiModelConfigModels.enabled, true),
         eq(aiModelConfigModels.isRelayPublic, true),
       ),
     )
   if (modelRows.length === 0) return []
-  const configIds = [...new Set(modelRows.map((r) => r.configId))]
+  // PASS 过的渠道排前面:同模型多配置时,先试平台验证过能通的那条。
+  const passConfigIds = new Set(
+    modelRows.filter((r) => r.lastTestStatus === 'PASS').map((r) => r.configId),
+  )
+  const configIds = [
+    ...passConfigIds,
+    ...new Set(modelRows.map((r) => r.configId).filter((id) => !passConfigIds.has(id))),
+  ]
   if (configIds.length === 0) return []
+  // configId → 该配置登记的上游 model 名(转发时替换,见 SelectedChannelKey.upstreamModel)
+  // 同一 config 如果登记了多条(modelId 大小写/vendor 前缀不同),优先取平台验证过 PASS 的那条,
+  // 否则可能拿着一条 403 的写法去转发。
+  const modelIdByConfig = new Map<number, string>()
+  const rowsPassFirst = [...modelRows].sort(
+    (a, b) => Number(b.lastTestStatus === 'PASS') - Number(a.lastTestStatus === 'PASS'),
+  )
+  for (const r of rowsPassFirst) {
+    if (!modelIdByConfig.has(r.configId)) modelIdByConfig.set(r.configId, r.modelId)
+  }
 
   // 2. 查全部启用 config → providerCode + baseUrl(每个 config = 一条独立上游链路)
   const configs = await dbRead
@@ -745,16 +785,22 @@ export async function selectChannelCandidates(
     )
   if (configs.length === 0) return []
 
+  // 按 configIds 的顺序(PASS 优先)重排 —— inArray 不保证返回顺序。
+  const configById = new Map(configs.map((c) => [c.id, c]))
+  const orderedConfigs = configIds
+    .map((id) => configById.get(id))
+    .filter((c): c is NonNullable<typeof c> => Boolean(c))
+
   /** providerCode → 首个启用 config(同一 provider 多 config 时取第一条;key 级覆盖可改 baseUrl) */
   const configByProvider = new Map<string, { id: number; providerCode: string; baseUrl: string }>()
-  for (const c of configs) {
+  for (const c of orderedConfigs) {
     if (!configByProvider.has(c.providerCode)) {
       configByProvider.set(c.providerCode, c)
     }
   }
 
   // 3. 查 key_pool → 所有相关 providerCode 的可用 key(按权重降序,天然成为备选顺序)
-  const providerCodes = [...new Set(configs.map((c) => c.providerCode))]
+  const providerCodes = [...new Set(orderedConfigs.map((c) => c.providerCode))]
   const keys = await dbRead
     .select({
       id: aiRelayKeyPool.id,
@@ -830,14 +876,15 @@ export async function selectChannelCandidates(
    */
   const resolveCandidateTarget = (
     keyData: KeyPoolRow,
-  ): { baseUrl: string; configId: number; providerCode: string } | null => {
+  ): { baseUrl: string; configId: number; providerCode: string; upstreamModel: string } | null => {
     const cfg = configByProvider.get(keyData.providerCode)
     if (!cfg) return null
     const meta = readKeyMetadata(keyData.extraMetadata)
     const override = meta['baseUrl']
     const baseUrl =
       typeof override === 'string' && override.trim() !== '' ? override.trim() : cfg.baseUrl
-    return { baseUrl, configId: cfg.id, providerCode: keyData.providerCode }
+    return { baseUrl, configId: cfg.id, providerCode: keyData.providerCode,
+      upstreamModel: modelIdByConfig.get(cfg.id) ?? model }
   }
 
   let decryptFailures = 0
@@ -866,6 +913,10 @@ export async function selectChannelCandidates(
         baseUrl: target.baseUrl,
         providerCode: target.providerCode,
         configId: target.configId,
+        // 2026-12-07:target 里算好的 upstreamModel 之前在这里被丢掉,导致
+        // "按渠道换上游名"整条链路空转 —— 实测 ZHIPU/glm-5.3 原名 200、
+        // 裸名 glm-5.3 402,就是因为转发时 body.model 仍是裸名。
+        upstreamModel: target.upstreamModel,
         groupId,
         groupName,
       },

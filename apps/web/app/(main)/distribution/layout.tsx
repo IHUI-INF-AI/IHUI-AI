@@ -5,10 +5,10 @@
 import type { Metadata } from 'next'
 
 // 页面级 metadata：该页原先继承 (main) 默认标题，导致与其他 24 页标题重复。
-// 2026-12-06 去重复：补独立 title + canonical，避免搜索引擎把不同内容页当成同一页。
+// 2026-12-07 修正：本目录下还有子页，canonical 指到父级会把子页判成父页副本，故只留 title；
+// 子页各自决定自己的 canonical。
 export const metadata: Metadata = {
   title: '分销中心',
-  alternates: { canonical: '/distribution' },
 }
 
 export default function DistributionLayout({ children }: { children: React.ReactNode }) {

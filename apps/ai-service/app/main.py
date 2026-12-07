@@ -621,111 +621,68 @@ async def lifespan(app: FastAPI) -> Any:
     # 2026-10-26 【stepfun 永久退役】:本段原为 stepfun 双模型互备 + gpt-4o -> stepfun
     # 兜底。stepfun 订阅失效(余额 -0.09 CNY,/v1/chat/completions 恒定 400
     # "you have no active step plan subscription"),机主明确不再续费 ⇒ 三条腿全部换掉。
-    # 现改为 agnes 双档互备(agnes 2026-10-26 实测直连 200,与 COMBO_CHAINS 同族),
-    # gpt-4o 显式指定失败时也落到 agnes,不再落到任何 stepfun 档。
+    # 2026-12-07:原 agnes/pollinations 互备链已耗尽免费额度且 429,全部换成号池实测 200 腿;
+    # gpt-4o 显式指定失败时也落到号池腿,不再落到任何已死渠道。只改常量,不改选链算法。
     fallback_router.configure(
-        "agnes/agnes-2.5-flash",
+        "ihui_relay/raccoon/sn-sensenova-6-8-flash-lite",
         {
-            "fallbacks": ["agnes/agnes-2.0-flash", "pollinations/openai-fast"],
+            "fallbacks": ["ihui_relay/raccoon/sn-qwen4-max", "workbuddy/deepseek-v4-flash"],
             "triggerOnError": ["timeout", "overloaded", "rate_limited"],
         },
     )
     fallback_router.configure(
-        "agnes/agnes-2.0-flash",
+        "ihui_relay/raccoon/sn-qwen4-max",
         {
-            "fallbacks": ["agnes/agnes-2.5-flash", "pollinations/openai-fast"],
+            "fallbacks": ["ihui_relay/raccoon/sn-sensenova-6-8-flash-lite", "workbuddy/deepseek-v4-flash"],
             "triggerOnError": ["timeout", "overloaded", "rate_limited"],
         },
     )
-    # gpt-4o(openai 官方端点)兜底(2026-09-04 立):auto-route 已显式排除 gpt-4o 作为
-    # premium 候选(本部署 openai key 无余额 + agnes 无 gpt-4o 通道);若调用方显式
-    # 指定 gpt-4o,失败(LLM_ERROR/timeout 等)时落到 agnes 保证不整体失败。
+    # gpt-4o(openai 官方端点)兜底:若调用方显式指定 gpt-4o 失败(LLM_ERROR/timeout 等),
+    # 落到号池实测腿保证不整体失败。
     fallback_router.configure(
         "gpt-4o",
         {
-            "fallbacks": ["agnes/agnes-2.5-flash", "pollinations/openai-fast"],
+            "fallbacks": ["ihui_relay/raccoon/sn-sensenova-6-8-flash-lite", "ihui_relay/raccoon/sn-qwen4-max"],
             "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
         },
     )
-    # 默认链故障转移(D208 2026-10-01):默认链首选 gemini/gemini-3.8-flash 与同族兜底
-    # @cf/zai-org/glm-4.7-flash 互备(两档均为 D150 当轮实测健康档)。原默认链
-    # step-router-v1 经 auto-route 落 llm7 上游 500,对普通用户断裂,已退役为非首选。
+    # workbuddy 快档双腿互备(均为巡检实测 200、低延迟档)。
     fallback_router.configure(
-        "gemini/gemini-3.8-flash",
+        "workbuddy/deepseek-v4-flash",
         {
-            "fallbacks": ["@cf/zai-org/glm-4.7-flash"],
+            "fallbacks": ["workbuddy/deepseek-v4.1-flash"],
             "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
         },
     )
     fallback_router.configure(
-        "@cf/zai-org/glm-4.7-flash",
+        "workbuddy/deepseek-v4.1-flash",
         {
-            "fallbacks": ["gemini/gemini-3.8-flash"],
+            "fallbacks": ["workbuddy/deepseek-v4-flash"],
             "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
         },
     )
-    # 2026-11-26 修复(auto 自愈):auto 首选切到 agnes/agnes-3.0-flash 后,原配置里
-    # 没有任何以它为 primary 的转移项 => 上游一挂就整条请求失败,用户只看到错误卡。
-    # 链的排序按**当天真机探针**而不是按"name 看起来对":
-    #   agnes-3.0 ✓ / agnes-2.5 ✓ / xai grok-4.20 ✓ 都当场回了 '2';
-    #   qwen-plus-2025-09-11 实测 401(AuthenticationError) ⇒ 移出链,留着只会白等;
-    #   gemini-4-hydrogen 实测 timeout ⇒ 降到末位,保留为极端场景的最后一搏。
-    fallback_router.configure(
-        "agnes/agnes-3.0-flash",
-        {
-            "fallbacks": [
-                "agnes/agnes-2.5-flash",
-                "xai/grok-4.20-0309-non-reasoning",
-                "gemini/gemini-4-hydrogen",
-            ],
-            "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
-        },
-    )
-    fallback_router.configure(
-        "xai/grok-4.20-0309-non-reasoning",
-        {
-            "fallbacks": [
-                "agnes/agnes-3.0-flash",
-                "agnes/agnes-2.5-flash",
-                "gemini/gemini-4-hydrogen",
-            ],
-            "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
-        },
-    )
-    fallback_router.configure(
-        "gemini/gemini-4-hydrogen",
-        {
-            "fallbacks": [
-                "agnes/agnes-3.0-flash",
-                "agnes/agnes-2.5-flash",
-                "xai/grok-4.20-0309-non-reasoning",
-            ],
-            "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
-        },
-    )
-    # 2026-11-26 补(默认链第二档):auto 候选头部是
-    # [settings.litellm_model, settings.litellm_fallback_model],
-    # 第二位当前是 openrouter 的免费预览位。免费位额度/限流波动大,挂掉时若没有以它为
-    # primary 的转移项,请求就停在第二个候选上 => 用户再次看到错误卡。
-    # 这里给它配一条落到 agnes 的链,保证「第二位挂了也有人接」。
+    # 2026-12-07:原以 agnes-3.0 / xai grok-4.20 / gemini-4-hydrogen 为主键的互备链整体摘除 ——
+    # 这些厂商未配 key 或 429/超时,失败请求仍把 prompt token 计进成本指标并打 4xx;
+    # 活跃路由不再出现 agnes / openrouter / pollinations / gemini / xai 任何引用。
+    # auto 候选第二档(settings.litellm_fallback_model)挂掉时,落到号池实测腿兜底。
     for _auto_second in filter(None, [settings.litellm_fallback_model]):
         _auto_second = str(_auto_second).strip()
         if _auto_second and _auto_second != settings.litellm_model:
             fallback_router.configure(
                 _auto_second,
                 {
-                    "fallbacks": ["agnes/agnes-3.0-flash", "agnes/agnes-2.5-flash"],
+                    "fallbacks": ["ihui_relay/raccoon/sn-sensenova-6-8-flash-lite", "workbuddy/deepseek-v4-flash"],
                     "triggerOnError": ["timeout", "overloaded", "rate_limited", "llm_error"],
                 },
             )
             logger.info(
-                "[fallback_router] auto 第二档 %s -> agnes-3.0 -> agnes-2.5",
+                "[fallback_router] auto 第二档 %s -> 号池实测腿",
                 _auto_second,
             )
     logger.info(
-        "[fallback_router] configured: agnes 双档互备(2.5 <-> 2.0,末位 pollinations)"
-        " + gpt-4o -> agnes 兜底 + 默认链 gemini-3.8-flash <-> @cf/glm-4.7-flash 互备(D208)"
-        " [2026-10-26 stepfun 已永久退役,全部腿已换掉]"
+        "[fallback_router] configured: 号池实测腿互备(raccoon lite <-> qwen4-max,"
+        " workbuddy deepseek-v4-flash / v4.1-flash 兜底)"
+        " [2026-12-07 agnes/pollinations/gemini/@cf/xai 死链全部摘除]"
     )
 
     # 启动时从 Redis 加载历史向量记忆(进程重启不丢)

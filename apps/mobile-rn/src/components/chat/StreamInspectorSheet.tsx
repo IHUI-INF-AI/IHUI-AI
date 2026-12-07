@@ -378,7 +378,7 @@ const styles = StyleSheet.create({
   },
   chip: {
     paddingHorizontal: rnSpacing.sm,
-    paddingVertical: 4,
+    paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.chip,
     backgroundColor: tokens.surface.muted,
     borderWidth: StyleSheet.hairlineWidth,

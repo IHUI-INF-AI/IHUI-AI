@@ -130,12 +130,12 @@ $prev = Join-Path $Web (".next-prod-prev-{0}" -f $Stamp)
 try {
   Stop-Web8801
   if (Test-Path -LiteralPath $Live) { Rename-Item -LiteralPath $Live -NewName (Split-Path -Leaf $prev) -ErrorAction Stop; Write-Step "旧产物改名 $(Split-Path -Leaf $prev)" }
-  Rename-Item -LiteralPath $Cand -NewName '.next' -ErrorAction Stop
-  Write-Step '候选产物已换名为 .next'
+  Rename-Item -LiteralPath $Cand -NewName '.next-prod' -ErrorAction Stop
+  Write-Step '候选产物已换名为 .next-prod'
 } catch {
   Write-Step "切换失败：$($_.Exception.Message)（回滚）"
   if ((Test-Path -LiteralPath $prev) -and -not (Test-Path -LiteralPath $Live)) {
-    Rename-Item -LiteralPath $prev -NewName '.next' -ErrorAction Stop
+    Rename-Item -LiteralPath $prev -NewName '.next-prod' -ErrorAction Stop
   }
   Start-Web8801
   throw
@@ -146,7 +146,7 @@ if (-not (Wait-Web8801 40)) {
   Write-Step '新产物起不来，回滚到上一份'
   Stop-Web8801
   if (Test-Path -LiteralPath $Live) { Rename-Item -LiteralPath $Live -NewName (".next-failed-{0}" -f $Stamp) }
-  if (Test-Path -LiteralPath $prev) { Rename-Item -LiteralPath $prev -NewName '.next' }
+  if (Test-Path -LiteralPath $prev) { Rename-Item -LiteralPath $prev -NewName '.next-prod' }
   Start-Web8801
   if (Wait-Web8801 40) { Write-Step '已回滚到上一份产物，8801 可用' }
   throw '新产物 40 秒内没有起来，已回滚'

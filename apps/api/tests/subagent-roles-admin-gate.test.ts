@@ -129,7 +129,8 @@ describe('子智能体全局配置变更面:管理员闸 + 去裸鉴权', () => 
     expect(mutationRoutesGuarded(stripped)).toBe(false)
 
     // 变异 2:把裸 authenticate 塞回 DELETE /roles/custom/:id(按块定位插入,不锚定整行)
-    // 2026-11-02 P0-3:DELETE 在 `customRoles.delete(id)` 之前插入归属闸,样本锚点随之前移
+    // 2026-11-02 P0-3:DELETE 先做归属判定再删记录,样本锚点随之前移
+    // (2026-12-07 角色落库后仍成立:归属判定在 deleteCustomRoleByOwner 内部)
     // (闸语义不变:仍是「才是这一条路由、且体内出现裸 authenticate ⇒ 判否」)。
     const bare = mutateRoute(
       s,

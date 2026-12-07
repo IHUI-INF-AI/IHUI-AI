@@ -141,23 +141,37 @@ describe('InputArea 模型按钮族', () => {
     expect(within(auto.container).queryByText('Kimi-K3')).toBeNull()
   })
 
-  it('配置钮:onOpenModelConfig 传入才出现,点击调 onOpenModelConfig;不传则整枚不出现', () => {
-    const onOpenModelConfig = vi.fn()
-    const withConfig = renderArea({
+  it('自动路由名归一:后端「智能路由 (智汇AI)」在卡上也必须显示「自动」,且没有可清除对象', () => {
+    const { container } = renderArea({
       onOpenModelSelect: () => {},
+      onClearModel: () => {},
+      selectedModelName: '智能路由 (智汇AI)',
+    })
+    expect(within(container).getByText(TEXT.auto)).toBeDefined()
+    expect(within(container).queryByText('智能路由')).toBeNull()
+    expect(buttonByLabel(container, TEXT.clear)).toBeUndefined()
+  })
+
+  it('配置入口不再占工具条:长按模型钮才触发 onOpenModelConfig,点击仍开模型列表', () => {
+    const onOpenModelConfig = vi.fn()
+    const onOpenModelSelect = vi.fn()
+    const { container } = renderArea({
+      onOpenModelSelect,
       onOpenModelConfig,
       selectedModelName: 'GLM-5.2',
     })
-    fireEvent.click(mustButton(withConfig.container, TEXT.config))
+    // 2026-12-07:滑杆钮从卡面工具条收进模型选择弹层,卡上不再有「模型配置」按钮
+    expect(buttonByLabel(container, TEXT.config)).toBeUndefined()
+    const chip = mustButton(container, 'GLM-5.2')
+    fireEvent.contextMenu(chip)
     expect(onOpenModelConfig).toHaveBeenCalledTimes(1)
-
-    const withoutConfig = renderArea({ onOpenModelSelect: () => {} })
-    expect(buttonByLabel(withoutConfig.container, TEXT.config)).toBeUndefined()
+    fireEvent.click(chip)
+    expect(onOpenModelSelect).toHaveBeenCalledTimes(1)
   })
 
   it('顺序契约:模型钮排在「+」(PlusButton)之前,两者同在大输入框 chrome 行内', () => {
     const { container } = renderArea({ onPlusToggle: () => {}, onOpenModelSelect: () => {} })
-    const chip = mustButton(container, TEXT.select)
+    const chip = mustButtonOf(within(container).getByText(TEXT.auto).closest('button'))
     const plus = mustButton(container, '展开面板')
     // plus 跟随 chip ⇒ chip 排在「+」之前
     expect(chip.compareDocumentPosition(plus) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
@@ -165,7 +179,7 @@ describe('InputArea 模型按钮族', () => {
 
   it('样式契约:圆角取 control 档、ghost 无边框无底色、图标是矢量 SVG', () => {
     const { container } = renderArea({ onOpenModelSelect: () => {} })
-    const chip = mustButton(container, TEXT.select)
+    const chip = mustButtonOf(within(container).getByText(TEXT.auto).closest('button'))
     // RN 替身把 style 摊平成 DOM style;React 给非 unitless 数值补 px
     //
     // 圆角取 **control** 档,不是 chip 档:这一档的权威侧是 web 端 model-selector 触发钮
@@ -183,9 +197,9 @@ describe('InputArea 模型按钮族', () => {
     expect(chip.style.borderWidth || '').toBe('')
     expect(chip.style.backgroundColor || '').toBe('')
     expect(chip.style.height).toBe('32px')
-    // 2026-12-05:160 在真机 720x1640 上装不下「智能路由(智汇 AI)」9 个全角字,
-    // 实拍截断成「智能路由(智...」;提到 200 后完整显示,工具条总和仍在卡内可用宽内。
-    expect(chip.style.maxWidth).toBe('200px')
+    // 2026-12-07:自动路由统一显示「自动」,具体模型名按 128 截断;原 200 会把
+    // 加号/语音笔记/发送挤出 360dp 工具条。128 的取值依据见 InputArea.catChip 注释。
+    expect(chip.style.maxWidth).toBe('128px')
     // 墨档禁入描边(AGENTS §4「描边不得取墨档」)
     for (const ink of [tokens.brand.DEFAULT, tokens.brand.foreground, tokens.text.primary]) {
       expect(chip.style.borderColor).not.toBe(cssColor(ink))

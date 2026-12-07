@@ -12,15 +12,13 @@
 //
 // ChatScreen 的入参契约(`BottomActionBarProps`)保持不变 —— 它不用改一行就能换皮。
 
-import { useEffect, useMemo, useState, type ReactNode } from 'react'
-import { Keyboard, StyleSheet, View } from 'react-native'
-import { useSafeAreaInsets } from 'react-native-safe-area-context'
+import { useMemo, useState, type ReactNode } from 'react'
 import { Folder, Library, Scissors, Slash, SquareFunction } from 'lucide-react-native'
 import { ICON_GROUP_ITEMS, type BottomActionBarProps } from '../../components/BottomActionBar'
 import { AddPanel, type AddPanelItem } from '../../components/AddPanel'
 import { InputArea, type InputImageItem } from '../../components/InputArea'
+import { InputDock } from '../../components/InputDock'
 import { tokens } from '../../theme/active-tokens'
-import { rpx } from '../../utils/rpx'
 import { useI18n } from '../../i18n'
 import {
   matchSlashCommands,
@@ -51,7 +49,6 @@ const PANEL_ICON_SIZE = 24
 
 export function ChatInputBar(props: ChatInputBarProps) {
   const { t } = useI18n()
-  const insets = useSafeAreaInsets()
   const [paletteVisible, setPaletteVisible] = useState(false)
   // palette 查询词:初始 '',打开瞬间用输入框当前文本播种(输入框文本即过滤词)。
   const [query, setQuery] = useState('')
@@ -68,17 +65,6 @@ export function ChatInputBar(props: ChatInputBarProps) {
   const onChangeText = inputAreaProps?.onChangeText ?? onPromptChange
   const placeholder = inputAreaProps?.placeholder ?? props.placeholder ?? t('chat.inputPlaceholder')
   const disabled = inputAreaProps?.disabled ?? props.disabled ?? false
-  // 2026-12-06 真机:键盘升起后 safe-area bottom 仍返回手势条高度,
-  // 叠在 KeyboardAvoidingView 之上会把卡片底部连同发送键再压回键盘下面。
-  const [keyboardVisible, setKeyboardVisible] = useState(false)
-  useEffect(() => {
-    const show = Keyboard.addListener('keyboardDidShow', () => setKeyboardVisible(true))
-    const hide = Keyboard.addListener('keyboardDidHide', () => setKeyboardVisible(false))
-    return () => {
-      show.remove()
-      hide.remove()
-    }
-  }, [])
 
   const openPalette = () => {
     setQuery(value)
@@ -135,46 +121,43 @@ export function ChatInputBar(props: ChatInputBarProps) {
   }))
 
   return (
-    <View
-      style={[
-        styles.dock,
-        { paddingBottom: keyboardVisible ? 0 : Math.max(insets.bottom, rpx(12)) },
-      ]}
-    >
-      <InputArea
-        value={value}
-        onChangeText={(text) => onChangeText?.(text)}
-        placeholder={placeholder}
-        onSubmit={() => onSend?.()}
-        disabled={disabled}
-        loading={props.isLoading === true}
-        onStop={props.onStop}
-        stopLabel={t('chat.stop')}
-        sendLabel={t('chat.send')}
-        autoFocus={props.autoFocus}
-        onFocus={props.onInputFocus}
-        onBlur={props.onInputBlur}
-        onKeyboardHeightChange={props.onKeyboardHeightChange}
-        images={images}
-        onImageRemove={props.onRemoveImage}
-        showVoiceMic
-        transparentBackground
-        voiceRecording={props.recording}
-        voiceTranscribing={props.voiceTranscribing}
-        voiceDuration={props.recordingDuration}
-        onVoiceStart={props.onStartLongPress}
-        onVoiceEnd={props.onEndLongPress}
-        // 主对话屏的短按语义是「切实时语音对话模式」,不是录音转写:分开走两个回调
-        onMicPress={props.onToggleVoiceInput}
-        micActive={props.voiceInputEnabled}
-        selectedModelName={props.modelName}
-        onOpenModelSelect={props.onShowModelList}
-        onOpenModelConfig={props.onShowModelConfig}
-        onClearModel={props.onClearModel}
-        onPlusToggle={props.onPlusToggle}
-        plusActive={props.plusActive}
-        voiceNoteNode={props.voiceNoteNode}
-      />
+    <>
+      <InputDock>
+        <InputArea
+          value={value}
+          onChangeText={(text) => onChangeText?.(text)}
+          placeholder={placeholder}
+          onSubmit={() => onSend?.()}
+          disabled={disabled}
+          loading={props.isLoading === true}
+          onStop={props.onStop}
+          stopLabel={t('chat.stop')}
+          sendLabel={t('chat.send')}
+          autoFocus={props.autoFocus}
+          onFocus={props.onInputFocus}
+          onBlur={props.onInputBlur}
+          onKeyboardHeightChange={props.onKeyboardHeightChange}
+          images={images}
+          onImageRemove={props.onRemoveImage}
+          showVoiceMic
+          transparentBackground
+          voiceRecording={props.recording}
+          voiceTranscribing={props.voiceTranscribing}
+          voiceDuration={props.recordingDuration}
+          onVoiceStart={props.onStartLongPress}
+          onVoiceEnd={props.onEndLongPress}
+          // 主对话屏的短按语义是「切实时语音对话模式」,不是录音转写:分开走两个回调
+          onMicPress={props.onToggleVoiceInput}
+          micActive={props.voiceInputEnabled}
+          selectedModelName={props.modelName}
+          onOpenModelSelect={props.onShowModelList}
+          onOpenModelConfig={props.onShowModelConfig}
+          onClearModel={props.onClearModel}
+          onPlusToggle={props.onPlusToggle}
+          plusActive={props.plusActive}
+          voiceNoteNode={props.voiceNoteNode}
+        />
+      </InputDock>
       <AddPanel
         visible={props.plusActive === true}
         onClose={() => props.onPlusToggle?.()}
@@ -202,15 +185,7 @@ export function ChatInputBar(props: ChatInputBarProps) {
         }}
         onClose={() => setPaletteVisible(false)}
       />
-    </View>
+    </>
   )
 }
-
-const styles = StyleSheet.create({
-  /** 停靠层:水平内距交给 InputArea 自己(10),这里只兜底部安全区。
-   *  刻意不做 absolute —— 旧版贴底定位会把列表最后一条永久压在卡下。 */
-  dock: {
-    paddingTop: rpx(4),
-  },
-})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

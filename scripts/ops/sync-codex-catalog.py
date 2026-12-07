@@ -17,7 +17,7 @@
   (NULL),它们里的能调通,漏掉就是"获取不全"。
 - 排除图像/语音/OCR/向量类(Codex 只吃对话)。
 - 能力字段按平台唯一判据 `apps/api/src/services/relay-model-spec.ts` 推导
-  (经 `scripts/ops/model-spec-export.mjs` 出口),不再对所有模型硬编码
+  (经 `apps/api/scripts/model-spec-export.mjs` 出口),不再对所有模型硬编码
   "128000 + 三档推理 + 纯文本"。
 - 上下文窗口取该模型所有配置里的 max(context_length) —— 同模型常有默认
   32000 的假值与真实 1M 两条并存,取小会把长对话切碎。
@@ -42,15 +42,12 @@ import urllib.error
 import urllib.request
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from model_family import filter_latest_two, is_chat_candidate  # noqa: E402
+
 ROOT = Path(__file__).resolve().parents[2]
 PSQL = Path(r"C:\Program Files\PostgreSQL\18\bin\psql.exe")
-EXCLUDE = re.compile(r"image|ocr|asr|whisper|diarize|audio|voice|tts|embed|video|speech", re.I)
-# 非对话类:图像/嵌入/重排/安全审查/代码补全/GUI agent 一律不进 Codex 目录,
-# 它们即使 chat/completions 回了 200,Codex 也只会拿它当对话模型用出错。
-SPECIAL = re.compile(
-    r"[:~]|^person-|^sn-|^custom_|^pro/|^~|^test-|^sre-|^azureml|^\d+$"
-    r"|bge-|llama-guard|starcoder|moondream|ui-tars|rerank|flux-|schnell|seedance",
-    re.I)
+# 候选面判据(EXCLUDE/SPECIAL)已收进 model_family.py 单一真相源 —— 本文件不再私抄。
 CATALOG_HOME = Path(os.environ.get("CODEX_HOME", Path.home() / ".codex"))
 DEFAULT_CATALOG = CATALOG_HOME / "model-catalog.local.json"
 VERIFY_CACHE = CATALOG_HOME / ".catalog-verify.json"
@@ -111,7 +108,7 @@ def load_specs(names: list[str]) -> dict:
     if not tsx.exists() or not node.exists():
         print(json.dumps({"warn": "tsx/node 不可用,能力字段退回默认"}, ensure_ascii=False), file=sys.stderr)
         return {}
-    proc = subprocess.run([str(node), str(tsx), "scripts/ops/model-spec-export.mjs"],
+    proc = subprocess.run([str(node), str(tsx), "apps/api/scripts/model-spec-export.mjs"],
                           input=inp, capture_output=True, text=True, encoding="utf-8", errors="ignore",
                           cwd=str(ROOT), timeout=120)
     if proc.returncode != 0:
@@ -171,6 +168,24 @@ def slug_candidates(name: str) -> list[str]:
     return list(dict.fromkeys(out))
 
 
+def bare_or(hit: str, name: str, key: str) -> str:
+    '''目录 slug 统一裸名(用户口径:名字去重后统一裸名)。
+
+    裸名必须在当前网关下实测两次 200 才敢用 —— 网关的裸名路由靠
+    relay-channel-router 的两级匹配(lower 整名 + lower 剥 vendor 前缀),
+    老版本按精确 eq 查,裸名必然 403/404。不通就退回实测能通的形态:
+    宁可目录里名字带前缀,也不能进目录后用户点开就报错。
+    '''
+    base = name.split('/')[-1]
+    if base == hit:
+        return hit
+    if classify(probe(base, key)) != 'ok':
+        return hit
+    if classify(probe(base, key)) != 'ok':
+        return hit
+    return base
+
+
 def verify_one(name: str, key: str) -> dict:
     """一个名字要连续两次 200 才算数。
 
@@ -188,7 +203,7 @@ def verify_one(name: str, key: str) -> dict:
             continue
         confirm, cbody = probe(cand, key, retries=0)
         if classify(confirm) == "ok":
-            return {"model": name, "ok": True, "slug": cand, "last_status": 200, "kind": "ok"}
+            return {"model": name, "ok": True, "slug": bare_or(cand, name, key), "last_status": 200, "kind": "ok"}
         last = {"model": name, "ok": False, "slug": None, "last_status": confirm, "kind": classify(confirm), "error": cbody[:180]}
     return last
 
@@ -204,17 +219,41 @@ def load_cache() -> dict:
     return {}
 
 
-def build_entry(slug: str, db_row: dict, spec: dict, priority: int) -> dict:
+UPSTREAM_META_PATH = ROOT / ".tmp" / "upstream-meta.json"
+
+
+def load_upstream_meta() -> dict:
+    """上游公开元数据(openrouter /models):逐模型给 context_length / 输入模态 / 是否支持 tools。
+
+    2026-12-07 立:库里的 context_length 有 789 条是抓取时没拿到真值的默认 32000,
+    supports_tool_call 也大量未被探测。凭库里字段填目录 = "没按真实能力区分"。
+    这份元数据是一手出处,优先级排在族规则之后、DB 之前。
+    """
+    try:
+        return (json.loads(UPSTREAM_META_PATH.read_text(encoding="utf-8")).get("data") or {})
+    except Exception:
+        return {}
+
+
+UPSTREAM_META = load_upstream_meta()
+
+
+def meta_for(name: str) -> dict:
+    return UPSTREAM_META.get(name.lower().split("/")[-1]) or {}
+
+
+def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_name: str = "") -> dict:
     """按平台判据组装一条目录项。能力字段不再硬编码。"""
     caps = set(spec.get("capabilities") or [])
     thinking = spec.get("thinking") or {}
-    # 上下文窗口优先取平台判据表(它登记的是"有公开一手出处"的值,如 GLM-5.3 的 1M),
-    # DB 的 context_length 只在判据表没有时兜底 —— 库里有 789 条是抓取时没拿到真值的默认 32000。
-    ctx = spec.get("contextWindow") or db_row.get("ctx") or 0
+    um = meta_for(upstream_name or slug)
+    # 上下文窗口优先级:族规则(有字段级出处) > 上游公开元数据 > DB 抓取值。
+    # DB 那一档最不可信,只在上面两者都没有时才用。
+    ctx = spec.get("contextWindow") or um.get("ctx") or db_row.get("ctx") or 0
     if not ctx or ctx <= 0:
         ctx = 128000
-    vision = "vision" in caps
-    tools = "tools" in caps
+    vision = "vision" in caps or bool(um.get("vision")) or bool(db_row.get("vision"))
+    tools = "tools" in caps or bool(um.get("tools")) or bool(db_row.get("tool"))
     levels = thinking.get("levels") or []
     supported_levels = (
         [{"effort": lv, "description": LEVEL_DESC.get(lv, lv)} for lv in levels]
@@ -253,6 +292,10 @@ def main() -> None:
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
     ap.add_argument("--no-verify", action="store_true", help="跳过实调(紧急用,不建议)")
     ap.add_argument("--verify-ttl-hours", type=float, default=VERIFY_TTL_HOURS)
+    # 限定候选来源:补测/复核已有一份实测名单时,只对这份名单重建目录,
+    # 不去把 740 条全量重测一遍(全量要 30 分钟,还会把免费渠道再打限流)。
+    ap.add_argument("--candidates-from", type=Path, default=None,
+                    help="JSON: [{'model':...}] 或 ['名'] —— 限定候选池")
     args = ap.parse_args()
     catalog: Path = args.catalog
 
@@ -278,9 +321,58 @@ def main() -> None:
         db_rows[parts[0]] = {"ctx": int(parts[1] or 0), "maxout": int(parts[2] or 0),
                              "vision": parts[3] == "t", "tool": parts[4] == "t"}
 
-    names = [n for n in db_rows if not EXCLUDE.search(n) and not SPECIAL.search(n)]
+    if args.candidates_from:
+        raw = json.loads(args.candidates_from.read_text(encoding="utf-8"))
+        if isinstance(raw, dict):
+            raw = raw.get("keep_list") or raw.get("ok") or raw.get("models") or []
+        wanted_in = []
+        for d in raw:
+            nm = d.get("model") if isinstance(d, dict) else d
+            if nm:
+                wanted_in.append(nm)
+        # 显式候选只校验"库里存在且 enabled",**不限 is_relay_public**。
+        # 2026-12-07 实测:is_relay_public 是"是否在模型广场公开展示",不是"能否路由"。
+        # gpt-5.4-mini / gpt-5.4-nano / kimi-k2.8-preview / thinkingmachines/inkling
+        # 这些最新代模型全是 public=false 但网关实测 200 —— 拿 public 当门槛正是
+        # "号池上游模型获取不全"的根因。历史代仍由 filter_latest_two 拦。
+        out_all = psql(
+            "select model_id, coalesce(max(context_length),0), coalesce(max(max_output_tokens),0), "
+            "bool_or(coalesce(supports_vision,false)), bool_or(coalesce(supports_tool_call,false)) "
+            "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
+            "where m.enabled and c.enabled and c.owner_uuid is null "
+            "group by model_id order by 1;",
+            user, password, host)
+        db_all: dict[str, dict] = {}
+        for line in out_all.splitlines():
+            if not line.strip():
+                continue
+            parts = line.split("|")
+            if len(parts) < 5:
+                continue
+            db_all[parts[0]] = {"ctx": int(parts[1] or 0), "maxout": int(parts[2] or 0),
+                                "vision": parts[3] == "t", "tool": parts[4] == "t"}
+        names = [n for n in dict.fromkeys(wanted_in) if n in db_all]
+        db_rows.update(db_all)
+    else:
+        names = [n for n in db_rows if is_chat_candidate(n)]
     if not names:
         print(json.dumps({"ok": False, "reason": "no candidates"}, ensure_ascii=False))
+        return
+
+    # 代际过滤:候选池必须先过"同族只留最新两代",否则号池里能通的 M2.7 这类
+    # 历史代会被测进来(用户 2026-12-06:"2.7 都是八百代前了怎么能留着")。
+    # 基准取**实测 PASS** 的名字 —— 2026-12-07 两处实测教训:
+    #  ① 未测(NULL)的标称新型号(gpt-5.6 / gpt-6-* / inkling-2-mini 等)会把代际
+    #     基准推到从没验证过的版本,把实测能通的 gpt-5.4-mini 反判成"历史代"丢弃;
+    #  ② 明确 FAIL 的名字更不能占位(thinkingmachines/inkling 被 402 的 2 代挤掉)。
+    # "最新两代"的口径是**能用的最新两代**,不是库存表里写过的最新两代。
+    inventory = [l.strip() for l in psql(
+        "select distinct model_id from ai_model_config_models "
+        "where last_test_status = 'PASS' order by 1;",
+        user, password, host).splitlines() if l.strip()]
+    names, legacy_drop = filter_latest_two(names, inventory)
+    if not names:
+        print(json.dumps({"ok": False, "reason": "all candidates filtered by generation rule"}, ensure_ascii=False))
         return
 
     key = api_key()
@@ -322,9 +414,15 @@ def main() -> None:
             for i in range(0, len(ok_names), 200):
                 chunk = ok_names[i:i + 200]
                 sql_ok = ",".join("'%s'" % n.replace("'", "''") for n in chunk)
+                # 2026-12-07:实测通过的必须同时上架(is_relay_public=true)。
+                # 运行时 relay-channel-router.ts 把 is_relay_public 当路由**硬门槛**
+                # (modelRows 查不到就直接返回空候选,回落到 ai-service)。
+                # 补登记时写 false 又不在这里翻真,就是"目录里有、点开 503"那一型。
                 psql(
-                    "update ai_model_config_models set last_test_status='PASS', last_tested_at=now(), last_test_error=null "
-                    "where model_id = any(array[%s]::text[]) and last_test_status is distinct from 'PASS';" % sql_ok,
+                    "update ai_model_config_models set last_test_status='PASS', last_tested_at=now(), "
+                    "last_test_error=null, is_relay_public=true "
+                    "where model_id = any(array[%s]::text[]) "
+                    "and (last_test_status is distinct from 'PASS' or is_relay_public is distinct from true);" % sql_ok,
                     user, password, host)
 
         VERIFY_CACHE.write_text(json.dumps({**results, "_ts": time.time()}, ensure_ascii=False, indent=1), encoding="utf-8")
@@ -339,12 +437,15 @@ def main() -> None:
     seen_slug: dict[str, int] = {}
     for n in ok_names:
         slug = n if args.no_verify else results[n]["slug"]
-        spec = specs.get(n) or {}
-        entry = build_entry(slug, db_rows[n], spec, 0)
-        # 同一 slug 只留描述更短的一条(裸名优先)
-        if slug in seen_slug:
+        # 同名不同大小写(MiniMax-M3 / minimax-m3)在 Codex 里是两个条目。
+        # 用户口径是"名字去重",所以去重键必须 lower 化;先到的胜出,
+        # 而 verify 已保证每条都实测两次 200。
+        key_slug = slug.lower()
+        if key_slug in seen_slug:
             continue
-        seen_slug[slug] = 1
+        spec = specs.get(n) or {}
+        entry = build_entry(slug, db_rows[n], spec, 0, upstream_name=n)
+        seen_slug[key_slug] = 1
         rows.append(entry)
 
     rows.sort(key=lambda r: (r["slug"] != "Doubao-Seed-Code", r["slug"]))
@@ -353,17 +454,25 @@ def main() -> None:
 
     old = json.loads(catalog.read_text(encoding="utf-8")) if catalog.exists() else {"models": []}
     old_models = old.get("models", [])
-    old_sig = [(m.get("slug"), m.get("context_window"), tuple(m.get("input_modalities") or [])) for m in old_models]
-    new_sig = [(r["slug"], r["context_window"], tuple(r["input_modalities"])) for r in rows]
+    # 2026-12-07:变更判据必须是**整条内容**,不能只比 slug/ctx/模态。
+    # 实测事故:DB 里把 space-bunny 的 supports_tool_call 改成 true 后重跑,
+    # 三元组没变 ⇒ changed=false ⇒ 文件不重写 ⇒ 目录里工具能力永远停在上一次。
+    # priority 随排序位置变动、不承载能力信息,比较时排除。
+    def _entry_sig(m: dict) -> str:
+        return json.dumps({k: v for k, v in m.items() if k != "priority"}, ensure_ascii=False, sort_keys=True)
+
+    old_sig = [_entry_sig(m) for m in old_models]
+    new_sig = [_entry_sig(r) for r in rows]
     if old_sig == new_sig:
         print(json.dumps({"ok": True, "changed": False, "count": len(rows),
+                          "legacy_dropped": legacy_drop,
                           "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                          ensure_ascii=False))
         return
 
     catalog.write_text(json.dumps({"models": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     print(json.dumps({"ok": True, "changed": True, "before": len(old_models), "after": len(rows),
-                      "candidates": len(names),
+                      "candidates": len(names), "legacy_dropped": legacy_drop,
                       "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                      ensure_ascii=False))
 

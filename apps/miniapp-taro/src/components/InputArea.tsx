@@ -647,7 +647,7 @@ export default function InputArea({
                 }
                 value={value}
                 placeholder={placeholder || t('messageInput.placeholder')}
-                placeholderStyle={`color: var(--color-muted-foreground); font-size: ${taroType.body.fontSize};`}
+                placeholderStyle={`color: var(--color-muted-foreground); font-size: ${taroType.subtitle.fontSize};`}
                 maxlength={maxLength}
                 autoFocus={autoFocus}
                 autoHeight

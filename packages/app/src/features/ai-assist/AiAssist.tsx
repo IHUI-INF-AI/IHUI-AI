@@ -10,7 +10,7 @@
  */
 import { ActivityIndicator, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 import type { StyleProp, ViewStyle } from 'react-native'
-import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType } from '@ihui/design-tokens'
+import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnType, rnSpacing } from '@ihui/design-tokens'
 import type { AiAssistContext, AiAssistDiagnosis, AiAssistPlan } from '@ihui/types/ai-assist'
 import { getTokens, type AppThemeMode, type AppThemeTokens } from '../../theme/tokens'
 import { AiPlanCard, type AiPlanCardLabels } from './AiPlanCard'
@@ -270,10 +270,10 @@ function createStyles(tk: AppThemeTokens) {
       borderWidth: 1,
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.card,
-      padding: 14,
-      gap: 8,
+      padding: rnSpacing['md-loose'],
+      gap: rnSpacing.sm,
     },
-    loadingRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+    loadingRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing['sm-loose'] },
     titleRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     cardTitle: {
       fontSize: rnType.strong.size,
@@ -281,13 +281,13 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     sourceText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    fieldLabel: { fontSize: rnType.caption.size, color: tk.text.secondary, marginTop: 2 },
+    fieldLabel: { fontSize: rnType.caption.size, color: tk.text.secondary, marginTop: rnSpacing['2xs'] },
     bodyText: { fontSize: rnType.bodySm.size, color: tk.text.primary, lineHeight: 19 },
     summaryBox: {
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.muted,
-      paddingHorizontal: 10,
-      paddingVertical: 8,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingVertical: rnSpacing.sm,
       fontSize: rnType.label.size,
       lineHeight: 18,
       color: tk.text.primary,
@@ -298,17 +298,17 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       flexWrap: 'wrap',
       alignItems: 'center',
-      gap: 8,
-      marginTop: 4,
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
     },
     button: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 6,
+      gap: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.medium,
-      paddingHorizontal: 12,
+      paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },
@@ -323,7 +323,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.border.light,
-      paddingHorizontal: 12,
+      paddingHorizontal: rnSpacing.md,
       minHeight: rnControlHeight.compact,
       justifyContent: 'center',
     },

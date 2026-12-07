@@ -12,6 +12,7 @@
 (由 main.py 的 Instrumentator.expose 挂载,无需额外注册)。
 """
 
+import contextvars
 import logging
 import re
 import time
@@ -21,6 +22,34 @@ from dataclasses import dataclass
 from prometheus_client import Counter, Gauge, Histogram
 
 logger = logging.getLogger(__name__)
+
+# 内部探活/测连通调用标记(2026-12-07 立)。
+# 带 metadata.testOnly 的"测连通"请求与 availability/model_health 体检都属于内部探活,
+# 其成败只应留在各自健康状态里,不得计入用户级 SLO(ihui_llm_requests_total)与
+# 上游尝试/错误 SLO(ihui_llm_calls_total / ihui_llm_provider_errors_total)。
+# 用 ContextVar 而非新增网关形参:同一任务内的递归重试/fallback/流式分支自动继承,
+# 无需在 complete/astream 几十处递归签名上逐个透传。
+_PROBE_CALL: contextvars.ContextVar[bool] = contextvars.ContextVar(
+    "ihui_probe_call", default=False
+)
+
+
+def mark_probe_call() -> contextvars.Token:
+    """把当前任务标记为内部探活,返回复位令牌(配合 reset_probe_call 使用)。"""
+    return _PROBE_CALL.set(True)
+
+
+def reset_probe_call(token: contextvars.Token) -> None:
+    """复位 mark_probe_call 打下的探活标记。"""
+    try:
+        _PROBE_CALL.reset(token)
+    except Exception:
+        pass
+
+
+def is_probe_call() -> bool:
+    """当前任务是否处于内部探活上下文。"""
+    return bool(_PROBE_CALL.get())
 
 # LLM token 计数(按 provider/model/direction 标签)
 llm_tokens_total = Counter(
@@ -148,6 +177,9 @@ def record_llm_call(
         duration_seconds: 调用耗时(秒)。
         error: 错误类型(None=成功,'auth'/'4xx'/'5xx'/'timeout'/'connection'=失败)。
     """
+    # 探活调用同样跳过 SLO 埋点(与 record_llm_outcome 同一道隔离)。
+    if is_probe_call():
+        return
     try:
         llm_request_duration_seconds.labels(provider=provider, model=model).observe(
             duration_seconds
@@ -187,6 +219,14 @@ def record_llm_outcome(
 
     任何一步抛异常都只 warn 不上抛 —— 观测层坏了不能把对话业务带崩。
     """
+    # 内部探活/测连通:成败只进健康状态,不进任何用户 SLO 计数器(尝试次数/错误/
+    # token/延迟/成本/腿健康采样全部跳过),避免体检失败把用户级失败率顶上去。
+    if is_probe_call():
+        logger.debug(
+            "探活调用跳过 SLO 埋点(provider=%s, model=%s, status=%s)",
+            provider, model, status,
+        )
+        return
     try:
         llm_calls_total.labels(
             provider=provider, model=model, status=status
@@ -260,6 +300,9 @@ def record_user_request(endpoint: str, status: str) -> None:
         endpoint: 'complete'(非流式) | 'stream'(流式)。
         status: 'ok' | 'failed'。
     """
+    # 内部探活不计用户级请求数(与 record_llm_outcome 同一道隔离)。
+    if is_probe_call():
+        return
     try:
         llm_requests_total.labels(endpoint=endpoint, status=status).inc()
     except Exception as e:

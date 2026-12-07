@@ -476,11 +476,29 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
   // 首个候选失败即按候选数(最多 3)重复序列化整包,图片/长上下文请求额外 CPU/内存峰值。
   // body 在循环内不再被改写,可安全复用。
   const serializedBody = JSON.stringify(body)
+  // 2026-12-07:号池里登记的上游名可能与客户端传的不同(glm-5.3 vs GLM-5.3 /
+  // ZHIPU/glm-5.3)。selectChannelCandidates 已把该渠道要求的名字放在
+  // channel.upstreamModel,这里按需重序列化;同名仍是复用同一份(保持 F-627 的意图)。
+  const bodyCache = new Map<string, string>()
+  const serializedForChannel = (channel: SelectedChannelKey): string => {
+    const name = channel.upstreamModel
+    if (!name || name === body['model']) return serializedBody
+    const hit = bodyCache.get(name)
+    if (hit !== undefined) return hit
+    const next = JSON.stringify({ ...body, model: name })
+    bodyCache.set(name, next)
+    return next
+  }
   // 动态成本采集(2026-11-14):OpenRouter 需显式 usage.include=true 才会在响应/末帧
   // 返回本次真实成本(USD)。按候选懒构造一次,其他渠道继续复用共享 serializedBody。
-  let openrouterBody: string | null = null
-  const openrouterSerialized = (): string => {
-    if (openrouterBody !== null) return openrouterBody
+  // 2026-12-07: 原来这里是单值缓存 openrouterBody —— 同一请求里若命中第二条
+  // OpenRouter 候选(不同 config 登记了不同上游名),第二次调用会直接返回第一条
+  // 的 body,换名静默失效。改为按 upstreamModel 分桶,与上面的 bodyCache 同构。
+  const openrouterCache = new Map<string, string>()
+  const openrouterSerialized = (upstreamModel?: string): string => {
+    const cacheKey = upstreamModel ?? ''
+    const cached = openrouterCache.get(cacheKey)
+    if (cached !== undefined) return cached
     const baseUsage =
       typeof body['usage'] === 'object' && body['usage'] !== null
         ? (body['usage'] as Record<string, unknown>)
@@ -489,15 +507,17 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
       typeof body['stream_options'] === 'object' && body['stream_options'] !== null
         ? (body['stream_options'] as Record<string, unknown>)
         : {}
-    openrouterBody = JSON.stringify({
+    const next = JSON.stringify({
       ...body,
+      ...(upstreamModel && upstreamModel !== body['model'] ? { model: upstreamModel } : {}),
       usage: { ...baseUsage, include: true },
       // 流式必须 include_usage,否则末帧不带 usage ⇒ 拿不到 cost(仍会兜底 1 分/次)
       ...(body['stream'] === true
         ? { stream_options: { ...baseStreamOptions, include_usage: true } }
         : {}),
     })
-    return openrouterBody
+    openrouterCache.set(cacheKey, next)
+    return next
   }
 
   // 连接层重试(见 RELAY_NET_RETRY_BACKOFF_MS 头注):同一候选内的网络抖动重试,
@@ -519,7 +539,10 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
             Authorization: `Bearer ${channel.apiKey}`,
             Accept: req.stream ? 'text/event-stream' : 'application/json',
           }),
-          body: channel.providerCode === 'openrouter' ? openrouterSerialized() : serializedBody,
+          body:
+            channel.providerCode === 'openrouter'
+              ? openrouterSerialized(channel.upstreamModel)
+              : serializedForChannel(channel),
           // F-616:头阶段 deadline + 客户端断开;拿到响应头后 clear 只撤定时器,正文不受限
           signal: headersTimeout.signal,
         }
@@ -562,9 +585,15 @@ export async function forwardToChannel(req: UpstreamForwardRequest): Promise<For
           }
           // 401/403:该 key 凭据异常 ⇒ 换下一候选,但不计渠道熔断(不是渠道挂了)
           if (resp.status === 401 || resp.status === 403) continue candidatesLoop
-          // 其余 4xx(参数/未知模型/上下文超限):同样的请求换候选也不会变好 ⇒ fail-fast
+          // 2026-12-07 修:原来这里一律 break(fail-fast),理由是"同样的请求换候选也不会变好"。
+          // 这个假设在**多渠道路由**下是错的 —— 同一个模型名在不同 provider 上的支持面完全不同:
+          // 实测 qwen3.8-2.4t-a95b 在 openrouter 402、在 huggingface 200;
+          // glm-5.3 在部分渠道 402、ZHIPU/glm-5.3 那条 200。
+          // 402(余额)/404(该渠道没这个模型)都是**渠道侧**结论,换候选正是要解决它;
+          // 400 也可能是"这家不认这个模型名",一并换。4xx 不计熔断(见上),
+          // 所以坏参数请求不会把渠道打掉,代价只是最坏 3 个候选各试一次。
           lastError = `upstream ${resp.status} (client error)`
-          break candidatesLoop
+          continue candidatesLoop
         }
 
         // F-674:渠道腿此前只看 resp.ok,200 text/html / 错误 JSON 也记 key 健康并当成功

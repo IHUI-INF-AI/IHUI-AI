@@ -70,7 +70,8 @@ describe('MasterRegistryConsole', () => {
 
     await screen.findAllByText('写作助手')
 
-    const input = screen.getByPlaceholderText('搜索智能体名称')
+    // 占位符随搜索扩维改为「名称/描述/能力」提示(03656901f);用正则只锚前缀,避免文案微调再断
+    const input = screen.getByPlaceholderText(/搜名称/)
     fireEvent.change(input, { target: { value: 'writer' } })
     await waitFor(() => {
       const last = calls

@@ -3740,6 +3740,8 @@
     "lvMonth": "월간 멤버",
     "lvQuarter": "분기 멤버",
     "lvYear": "연간 멤버",
+    "lvPermanent": "영구 회원",
+    "permanentOnce": "1회 구매로 영구 이용",
     "benefitsA11y": "멤버십 혜택 안내",
     "traderA11y": "트레이더 혜택 안내",
     "advisorA11y": "전담 어드바이저",
@@ -8100,7 +8102,7 @@
     "levelIndex": {
       "title": "회원 등급",
       "levelText": "성장 포인트로 회원 등급이 결정되며, 등급이 높을수록 더 많은 혜택을 받을 수 있습니다",
-      "btnConfirm": "확인"
+      "btnConfirm": "가입하기"
     }
   },
   "businessCardManage": {

@@ -137,6 +137,18 @@ if (Number(parsedDatabaseUrl.port || 5432) === 8810) {
       '或显式指向专用测试实例;默认面用例请 mock src/db,真实库用例走 test:real + .env.test。',
   )
 }
+// 2026-12-07:生产库清空事故后的第二道闸。本机生产库是 localhost:5432/ihui(不是 8810),
+// 只按端口拦不住"shell 里遗留 DATABASE_URL=生产"的测试进程;而真实库测试会清表
+// (setup-real-db 的 TRUNCATE + app-version-routes.real.test.ts 的 DELETE FROM app_versions)。
+// 这里要求库名必须带 test(ihui_test / ihui_test_metadata 均通过),证明不了是测试库就停手。
+const databaseName = parsedDatabaseUrl.pathname.replace(/^\/+/, '')
+if (!/test/i.test(databaseName)) {
+  throw new Error(
+    `[setup-env] 拒绝在测试中连接非测试库(database=${JSON.stringify(databaseName || '(空)')})。` +
+      '测试库名必须包含 test(如 ihui_test);本机生产库 ihui 不允许被测试进程访问。' +
+      '请 unset DATABASE_URL(默认走不可用哨兵 127.0.0.1:5399),或显式指向专用测试实例。',
+  )
+}
 if (
   process.env.DATABASE_URL === TEST_DATABASE_FALLBACK_URL &&
   !process.env.IHUI_TEST_DATABASE_FALLBACK_WARNED

@@ -142,6 +142,7 @@ const CONTINUOUS_DISCOUNT_RATE = 0.8
  * 根据 durationDays 生成周期标签(对齐 Uniapp 周期命名)。
  */
 function cycleLabel(days: number, t: (k: string) => string): string {
+  if (days >= 3650) return t('vip.lvPermanent')
   if (days <= 31) return t('vip.month')
   if (days <= 93) return t('vip.quarter')
   if (days <= 186) return t('vip.halfYear')
@@ -160,6 +161,8 @@ function detailText(
   continuous: boolean,
   tr: (k: string, v?: Record<string, string | number>) => string,
 ): string {
+  // 永久档不是"36500 天有效"，也不是按年续费：一次购买，永久有效。
+  if (days >= 3650) return tr('vip.permanentOnce')
   if (continuous) {
     if (days <= 31) return tr('vip.renewM')
     if (days <= 93) return tr('vip.renewQ')
@@ -183,27 +186,38 @@ function buildPricePlans(
     const baseAmount = lv.price
     const defAmount = baseAmount
     const contAmount = Math.round(baseAmount * CONTINUOUS_DISCOUNT_RATE)
-    const cycle = cycleLabel(lv.durationDays, t)
-    // 连续订阅档(折扣价)
-    plans.push({
-      id: `cont-${lv.id}`,
-      tab: 'continuous',
-      cycle: t('vip.continuous', { c: cycle }),
-      discount: t('vip.discountN', { n: Math.round(CONTINUOUS_DISCOUNT_RATE * 10) }),
-      trial: lv.durationDays >= 365 ? t('vip.trial7') : undefined,
-      amount: contAmount,
-      defAmount,
-      detail: detailText(lv.durationDays, true, t),
-      durationDays: lv.durationDays,
-      vipLevelId: lv.id,
-    })
-    // 按月购买档(原价)
-    const monthlyCycle =
-      lv.durationDays <= 31
-        ? t('vip.lvMonth')
-        : lv.durationDays <= 93
-          ? t('vip.lvQuarter')
-          : t('vip.lvYear')
+    // 永久档没有"连续续费"语义：只生成一条一次性购买档，避免出现
+    // "连续包年 / 每年自动续费 / 36500 天 / 7 天试用"这种自相矛盾的卡片。
+    const isPermanent = lv.durationDays >= 3650
+    // 操盘手是独立等级的一次性档位，不生成「连续包月」自动续费卡；
+    // 否则套餐列表会出现两张同名「月度会员」（30 天档与操盘手档）。
+    const isOperator = lv.levelValue >= 2
+    if (!isPermanent && !isOperator) {
+      const cycle = cycleLabel(lv.durationDays, t)
+      // 连续订阅档(折扣价)
+      plans.push({
+        id: `cont-${lv.id}`,
+        tab: 'continuous',
+        cycle: t('vip.continuous', { c: cycle }),
+        discount: t('vip.discountN', { n: Math.round(CONTINUOUS_DISCOUNT_RATE * 10) }),
+        trial: lv.durationDays >= 365 ? t('vip.trial7') : undefined,
+        amount: contAmount,
+        defAmount,
+        detail: detailText(lv.durationDays, true, t),
+        durationDays: lv.durationDays,
+        vipLevelId: lv.id,
+      })
+    }
+    // 单次购买档(原价)；永久档的周期直接用「永久会员」，不再落进年度分支。
+    const monthlyCycle = isPermanent
+      ? t('vip.lvPermanent')
+      : isOperator
+        ? lv.levelName
+        : lv.durationDays <= 31
+          ? t('vip.lvMonth')
+          : lv.durationDays <= 93
+            ? t('vip.lvQuarter')
+            : t('vip.lvYear')
     plans.push({
       id: `month-${lv.id}`,
       tab: 'monthly',
@@ -266,6 +280,9 @@ export function VipScreen() {
   // 私董会服务弹窗(对齐 Uniapp privateAdvisory.vue 行 100-114 名片二维码弹窗)
   const [servicePopupVisible, setServicePopupVisible] = useState(false)
 
+  // 只把在售等级暴露给等级说明与支付档位；后台下架(status=0)的档位不再出现在任何选择面。
+  const purchasableLevels = useMemo(() => levels.filter((level) => level.status === 1), [levels])
+
   /**
    * 等级介绍弹层的数据必须来自真实等级接口，不能再用 10 条写死的 i18n 键：
    * 语言包删键后那 10 条会直接回显 `introducePopup.levelIndex.lv*`，而且数据库里
@@ -274,14 +291,14 @@ export function VipScreen() {
    */
   const levelIntroBenefits = useMemo(
     () =>
-      [...levels]
+      [...purchasableLevels]
         .sort((a, b) => a.levelValue - b.levelValue)
         .map((level) => {
           const title = `Lv.${level.levelValue} ${level.levelName || ''}`.trim()
           const benefits = level.benefits?.filter(Boolean) ?? []
           return benefits.length > 0 ? `${title}：${benefits.join('、')}` : title
         }),
-    [levels],
+    [purchasableLevels],
   )
 
   const load = useCallback(
@@ -404,9 +421,15 @@ export function VipScreen() {
   // 对齐 Uniapp vip_info/index.vue 行 127-140 handleOpenPaymentPopup:
   // 关闭介绍/等级弹窗 → 显示 BottomPopup 支付弹窗
   const openPaymentFromLevel = useCallback(() => {
+    // 等级数据还没回来时直接开支付弹层只会得到一个空档位列表；
+    // 保持等级弹层不关并明确提示，等可选档位就绪后再让用户点。
+    if (purchasableLevels.length === 0) {
+      onToast(t('uiText.noTiersAvailable'))
+      return
+    }
     setLevelIntroVisible(false)
     setBottomPopupVisible(true)
-  }, [])
+  }, [onToast, purchasableLevels.length, t])
 
   // BottomPopup 确认 → 调 createVipOrder(后端 createOrderSchema 契约,见本文件 BUG-64 注)
   const onBottomPopupConfirm = useCallback(
@@ -657,9 +680,11 @@ export function VipScreen() {
                       ¥{(plan.defAmount / 100).toFixed(2)}
                     </Text>
                   ) : null}
-                  <Text style={styles.planDuration}>
-                    {plan.durationDays} {tStatic('uiText.daysSuffix')}
-                  </Text>
+                  {plan.durationDays >= 3650 ? null : (
+                    <Text style={styles.planDuration}>
+                      {plan.durationDays} {tStatic('uiText.daysSuffix')}
+                    </Text>
+                  )}
                 </View>
                 {/* 立即开通按钮(对齐 Uniapp introduce-popup/index.vue 订阅 CTA,显式点击支付)
                     守门 131 改型:外层承槽位(marginTop+高度),可视盒与 pressed 淡出在内层。 */}
@@ -733,7 +758,7 @@ export function VipScreen() {
     <>
       <SharedVipScreen
         t={t}
-        levels={levels}
+        levels={purchasableLevels}
         membership={membership}
         loading={loading}
         refreshing={refreshing}
@@ -813,7 +838,7 @@ export function VipScreen() {
       <BottomPopup
         visible={bottomPopupVisible}
         onClose={() => setBottomPopupVisible(false)}
-        levels={levels}
+        levels={purchasableLevels}
         onConfirm={onBottomPopupConfirm}
       />
       {/* 私董会名片二维码服务弹窗(对齐 Uniapp privateAdvisory.vue 行 100-114) */}

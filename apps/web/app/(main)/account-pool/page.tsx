@@ -5,13 +5,15 @@
 'use client'
 
 import * as React from 'react'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { CalendarCheck, Plus, Trash2 } from 'lucide-react'
-import { Button, Input } from '@ihui/ui-react'
-import { BackButton, AuthGatePrompt } from '@/components/common'
-import { useAuthGate } from '@/hooks/use-auth-gate'
+import {
+  AccountPoolScreen,
+  type AccountPoolDraft,
+  type AccountPoolRow,
+} from '@ihui/rn-app/pilot'
 import {
   checkinAccountPool,
   createAccountPool,
@@ -19,33 +21,33 @@ import {
   listAccountPool,
   updateAccountPool,
 } from '@ihui/api-client'
-import { cn } from '@/lib/utils'
-import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
+import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTheme } from '@/hooks/use-theme'
 
-interface PoolRow {
-  id: string
-  providerCode: string
-  uid: string
-  name: string
-  isEnabled: boolean
-  healthStatus: string
+interface PoolRow extends AccountPoolRow {
   tokenExpiresAt: string | null
-  totalCalls: number
-  checkinPending: boolean
   checkinSyncedAt: string | null
 }
 
-const PROVIDERS = ['trae', 'workbuddy', 'qoder', 'codearts'] as const
-const EMPTY_FORM = { providerCode: 'trae', name: '', token: '', refreshToken: '' }
+const EMPTY_DRAFT: AccountPoolDraft = {
+  providerCode: 'trae',
+  name: '',
+  token: '',
+  refreshToken: '',
+}
 
+/**
+ * 账号池：共享屏 AccountPoolScreen 的 Web 承载器。
+ * 2026-12-07 收编：原 271 行 Web 版（手写卡片列表 + 三个内联弹层）改为共享屏，
+ * 列表/增删改/启停/签到全部由屏渲染，本文件只负责取数、mutation 与 toast。
+ */
 export default function AccountPoolPage() {
-  const t = useTranslations('accountPool')
-  const tChat = useTranslations('chat')
+  const t = useTranslations()
+  const router = useRouter()
   const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
   const qc = useQueryClient()
-  const [adding, setAdding] = React.useState(false)
-  const [form, setForm] = React.useState(EMPTY_FORM)
-  const [confirmId, setConfirmId] = React.useState<string | null>(null)
+  const [draft, setDraft] = React.useState<AccountPoolDraft>(EMPTY_DRAFT)
 
   const listQ = useQuery({
     queryKey: ['account-pool'],
@@ -57,214 +59,88 @@ export default function AccountPoolPage() {
     },
   })
   const rows = listQ.data?.list ?? []
-
   const invalidate = () => qc.invalidateQueries({ queryKey: ['account-pool'] })
+
   const addMut = useMutation({
     mutationFn: async () => {
       const r = await createAccountPool({
-        providerCode: form.providerCode,
-        name: form.name.trim(),
-        token: form.token.trim(),
-        refreshToken: form.refreshToken.trim() || undefined,
+        providerCode: draft.providerCode,
+        name: draft.name.trim(),
+        token: draft.token.trim(),
+        refreshToken: draft.refreshToken.trim() || undefined,
       })
       if (!r.success) throw new Error(r.error)
       return r.data
     },
     onSuccess: () => {
-      toast.success(t('addSuccess'))
-      setForm(EMPTY_FORM)
-      setAdding(false)
+      toast.success(t('accountPool.addSuccess'))
+      setDraft(EMPTY_DRAFT)
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('accountPool.actionFailed'), { description: e.message }),
   })
+
   const toggleMut = useMutation({
-    mutationFn: async (row: PoolRow) => {
+    mutationFn: async (row: AccountPoolRow) => {
       const r = await updateAccountPool(row.id, { isEnabled: !row.isEnabled })
       if (!r.success) throw new Error(r.error)
       return r.data
     },
     onSuccess: invalidate,
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('accountPool.actionFailed'), { description: e.message }),
   })
+
   const checkinMut = useMutation({
-    mutationFn: async (row: PoolRow) => {
+    mutationFn: async (row: AccountPoolRow) => {
       const r = await checkinAccountPool(row.id)
       if (!r.success) throw new Error(r.error)
       return r.data
     },
     onSuccess: () => {
-      toast.success(t('checkinSuccess'))
+      toast.success(t('accountPool.checkinSuccess'))
       invalidate()
     },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: e.message }),
+    onError: (e: Error) => toast.error(t('accountPool.actionFailed'), { description: e.message }),
   })
+
   const deleteMut = useMutation({
-    mutationFn: async (id: string) => {
-      const r = await deleteAccountPool(id)
+    mutationFn: async (row: AccountPoolRow) => {
+      const r = await deleteAccountPool(row.id)
       if (!r.success) throw new Error(r.error)
       return r.data
     },
-    onSuccess: () => {
-      setConfirmId(null)
-      invalidate()
-    },
-    onError: (e: Error) => toast.error(t('actionFailed'), { description: e.message }),
+    onSuccess: invalidate,
+    onError: (e: Error) => toast.error(t('accountPool.actionFailed'), { description: e.message }),
   })
 
+  const busyId =
+    (toggleMut.isPending ? toggleMut.variables?.id : undefined) ??
+    (checkinMut.isPending ? checkinMut.variables?.id : undefined) ??
+    (deleteMut.isPending ? deleteMut.variables?.id : undefined) ??
+    null
+
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4">
-      <div className="flex items-center justify-between">
-        <BackButton />
-        <Button size="sm" variant="outline" onClick={() => setAdding((v) => !v)}>
-          <Plus className="h-4 w-4" />
-          <span>{t('add')}</span>
-        </Button>
-      </div>
-      <div>
-        <h1 className="text-display font-bold">{t('title')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
-      </div>
-
-      {!allow ? (
-        <AuthGatePrompt message={t('loginRequired')} />
-      ) : (
-        <>
-          {adding ? (
-            <div className="space-y-3 rounded-lg border border-border bg-card p-4">
-              <div className="grid gap-3 sm:grid-cols-2">
-                <label className="space-y-1 text-body">
-                  <span className="text-muted-foreground">{t('provider')}</span>
-                  <select
-                    className="ui-control w-full rounded-md border border-border bg-background px-3 py-2 text-body"
-                    value={form.providerCode}
-                    onChange={(e) => setForm((f) => ({ ...f, providerCode: e.target.value }))}
-                  >
-                    {PROVIDERS.map((p) => (
-                      <option key={p} value={p}>
-                        {p}
-                      </option>
-                    ))}
-                  </select>
-                </label>
-                <label className="space-y-1 text-body">
-                  <span className="text-muted-foreground">{t('name')}</span>
-                  <Input
-                    value={form.name}
-                    onChange={(e) => setForm((f) => ({ ...f, name: e.target.value }))}
-                    placeholder={t('namePlaceholder')}
-                  />
-                </label>
-              </div>
-              <label className="block space-y-1 text-body">
-                <span className="text-muted-foreground">{t('token')}</span>
-                <textarea
-                  className="ui-control min-h-20 w-full rounded-md border border-border bg-background px-3 py-2 text-body"
-                  value={form.token}
-                  onChange={(e) => setForm((f) => ({ ...f, token: e.target.value }))}
-                />
-              </label>
-              <label className="block space-y-1 text-body">
-                <span className="text-muted-foreground">{t('refreshToken')}</span>
-                <Input
-                  value={form.refreshToken}
-                  onChange={(e) => setForm((f) => ({ ...f, refreshToken: e.target.value }))}
-                  placeholder={t('optional')}
-                />
-              </label>
-              <div className="flex justify-end gap-2">
-                <Button size="sm" variant="ghost" onClick={() => setAdding(false)}>
-                  {t('cancel')}
-                </Button>
-                <Button
-                  size="sm"
-                  disabled={!form.name.trim() || !form.token.trim() || addMut.isPending}
-                  onClick={() => addMut.mutate()}
-                >
-                  {t('save')}
-                </Button>
-              </div>
-            </div>
-          ) : null}
-
-          {listQ.isLoading ? (
-            <p className="text-body text-muted-foreground">{t('loading')}</p>
-          ) : rows.length === 0 ? (
-            <div className="rounded-lg border border-border bg-card p-8 text-center">
-              <p className="text-body font-medium">{t('empty')}</p>
-              <p className="mt-1 text-body text-muted-foreground">{t('emptyHint')}</p>
-            </div>
-          ) : (
-            <div className="space-y-2">
-              {rows.map((row) => (
-                <div
-                  key={row.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-card p-3"
-                >
-                  <div className="min-w-0">
-                    <div className="flex items-center gap-2">
-                      <span className="rounded-md bg-secondary px-1.5 py-0.5 text-label text-muted-foreground">
-                        {resolveVendorDisplayName(row.providerCode, tChat)}
-                      </span>
-                      <span className="truncate text-body font-medium">{row.name}</span>
-                      <span
-                        className={cn(
-                          'rounded-md px-1.5 py-0.5 text-label',
-                          row.isEnabled
-                            ? 'bg-emerald-500/10 text-emerald-600'
-                            : 'bg-muted text-muted-foreground',
-                        )}
-                      >
-                        {row.isEnabled ? t('enabled') : t('disabled')}
-                      </span>
-                      {row.checkinPending ? (
-                        <span className="rounded-md bg-amber-500/10 px-1.5 py-0.5 text-label text-amber-600">
-                          {t('syncPending')}
-                        </span>
-                      ) : null}
-                    </div>
-                    <p className="mt-1 truncate text-label text-muted-foreground">
-                      {t('uid')}: {row.uid}
-                    </p>
-                  </div>
-                  <div className="flex items-center gap-1.5">
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={checkinMut.isPending}
-                      onClick={() => checkinMut.mutate(row)}
-                    >
-                      <CalendarCheck className="h-4 w-4" />
-                      <span>{t('checkin')}</span>
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      disabled={toggleMut.isPending}
-                      onClick={() => toggleMut.mutate(row)}
-                    >
-                      {row.isEnabled ? t('disable') : t('enable')}
-                    </Button>
-                    <Button
-                      size="sm"
-                      variant="ghost"
-                      className={cn(confirmId === row.id && 'text-destructive')}
-                      disabled={deleteMut.isPending}
-                      onClick={() =>
-                        confirmId === row.id ? deleteMut.mutate(row.id) : setConfirmId(row.id)
-                      }
-                    >
-                      <Trash2 className="h-4 w-4" />
-                      <span>{confirmId === row.id ? t('confirmDelete') : t('delete')}</span>
-                    </Button>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </>
-      )}
-    </div>
+    <AccountPoolScreen
+      t={t}
+      rows={rows}
+      loading={!allow ? false : listQ.isLoading}
+      refreshing={listQ.isFetching && !listQ.isLoading}
+      busyId={busyId}
+      submitting={addMut.isPending}
+      draft={draft}
+      onDraftChange={(patch) => setDraft((d) => ({ ...d, ...patch }))}
+      onSave={() => {
+        if (!draft.name.trim() || !draft.token.trim()) return
+        addMut.mutate()
+      }}
+      onCheckin={(row) => checkinMut.mutate(row)}
+      onToggle={(row) => toggleMut.mutate(row)}
+      onDelete={(row) => deleteMut.mutate(row)}
+      onRefresh={() => void listQ.refetch()}
+      onBack={() => router.back()}
+      onBackToCheckin={() => router.push('/checkin')}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

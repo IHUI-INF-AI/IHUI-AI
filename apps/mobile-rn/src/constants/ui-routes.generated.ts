@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 93683d1bb7c14417a46257eddd7944e4d1dc69de
-// inputsSha256: 52bf9ab2a3695ffb652e76bcc5e48deef98129537e06059a86e24291636fd5c3
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx f311a7201d159f6714037879ccf624b8213aa5fcc29901a7d0c0c282db3e4e7f
+// sourceCommit: 01f22d6bc3eb8dde3bb38a547d2c6f6c8bc58810
+// inputsSha256: 9a435c6f41c8fba1592ce2ce873a97af5eebb00173b3732825b9bf50cf1faa43
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 86ffa5fe90f38fda0dd17e8728ad54053d649d337131fa6a93d4a18d620ffcf7
 // input: apps/mobile-rn/src/navigation/linking.ts bad17db2934d177909d0a4145c67224cc39a8bf8c363d829bc7c9c4c0de1a892
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-04T13:51:05.313Z
+// generatedAt: 2026-12-06T16:32:21.837Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -290,7 +290,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Share', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ShareLanding', tab: false, requiresParams: true, requiredParams: ['code'] },
   { name: 'SharedDemo', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'Recharge', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AigcCover', tab: false, requiresParams: true, requiredParams: ['id', 'title'] },
   { name: 'AigcPublish', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Learn', tab: false, requiresParams: false, requiredParams: [] },
@@ -356,6 +355,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Context', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PdfTools', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'WebView', tab: false, requiresParams: true, requiredParams: ['url'] },
+  { name: 'Remote', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ChatTools', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'WebPortal', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'KnowledgeRag', tab: false, requiresParams: false, requiredParams: [] },

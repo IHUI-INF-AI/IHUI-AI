@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { getAllSubagentDispatches } from '@ihui/api-client'
@@ -10,6 +10,7 @@ import {
   fetchDispatchDag,
   fetchDispatchMessages,
   fetchDispatchQuotas,
+  openDispatchMessagesStream,
 } from '@/lib/subagents-api'
 import { MasterDispatchInspector } from '../MasterDispatchInspector'
 
@@ -26,6 +27,7 @@ vi.mock('@/lib/subagents-api', () => ({
   fetchDispatchDag: vi.fn(),
   fetchDispatchQuotas: vi.fn(),
   fetchDispatchMessages: vi.fn(),
+  openDispatchMessagesStream: vi.fn(),
 }))
 
 const dispatch = {
@@ -40,6 +42,10 @@ const mockList = vi.mocked(getAllSubagentDispatches)
 const mockDag = vi.mocked(fetchDispatchDag)
 const mockQuotas = vi.mocked(fetchDispatchQuotas)
 const mockMessages = vi.mocked(fetchDispatchMessages)
+const mockStream = vi.mocked(openDispatchMessagesStream)
+
+type StreamHandlers = Parameters<typeof openDispatchMessagesStream>[1]
+let streamHandlers: StreamHandlers | null = null
 
 beforeEach(() => {
   mockList.mockResolvedValue({ dispatches: [dispatch as never] })
@@ -50,6 +56,11 @@ beforeEach(() => {
     exceeded: false,
   } as never)
   mockMessages.mockResolvedValue({ messages: [] })
+  streamHandlers = null
+  mockStream.mockImplementation((_id, handlers) => {
+    streamHandlers = handlers
+    return () => {}
+  })
 })
 
 afterEach(() => {
@@ -89,6 +100,36 @@ describe('MasterDispatchInspector', () => {
 
     expect(await screen.findByText(/服务开小差/)).toBeTruthy()
     expect(screen.getByRole('button', { name: '重试' })).toBeTruthy()
+  })
+
+  it('详情优先走真 SSE：服务端推一帧就上屏，onDone 表示这条流收口', async () => {
+    render(<MasterDispatchInspector onClose={() => {}} />)
+    fireEvent.click(await screen.findByText(dispatch.goal))
+
+    await waitFor(() => expect(mockStream).toHaveBeenCalled())
+    expect(mockStream.mock.calls[0]![0]).toBe('disp-1')
+    expect(streamHandlers).not.toBeNull()
+
+    act(() => {
+      streamHandlers!.onMessages([
+        {
+          id: 'msg-sse-1',
+          fromAgent: 'researcher',
+          toAgent: 'coder',
+          messageType: 'result',
+          content: 'SSE 推来的第一条',
+          timestamp: '2026-12-07T00:00:00.000Z',
+        } as never,
+      ])
+    })
+
+    expect(await screen.findByText('SSE 推来的第一条')).toBeTruthy()
+
+    act(() => {
+      streamHandlers!.onDone?.()
+    })
+    // onDone 只把轮询还回来，不清空已经收到的消息
+    expect(screen.getByText('SSE 推来的第一条')).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

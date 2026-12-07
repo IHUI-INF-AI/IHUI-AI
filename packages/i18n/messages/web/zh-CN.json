@@ -429,7 +429,9 @@
     "export": "导出",
     "clear": "清空",
     "regenerate": "重新生成",
-    "regenerateDisabledHint": "未选择仓库目录或尚未收集到文件,无法生成。"
+    "regenerateDisabledHint": "未选择仓库目录或尚未收集到文件,无法生成。",
+    "loadFailed": "加载失败",
+    "searchBtn": "加载"
   },
   "workPanel": {
     "back": "后退",
@@ -13963,7 +13965,8 @@
     "followed": "已关注",
     "follow": "关注",
     "logout": "退出登录",
-    "brandSlogan": "智汇AI · 不止于办公"
+    "brandSlogan": "智汇AI · 不止于办公",
+    "loginRequired": "请先登录后查看"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -15761,6 +15764,7 @@
       "userInfo": "账户信息"
     },
     "groups": {
+      "title": "我的群组",
       "addMember": "添加成员",
       "cancel": "取消",
       "close": "关闭",
@@ -15781,7 +15785,6 @@
       "save": "保存",
       "subtitle": "创建和管理你的用户群组",
       "success": "操作成功",
-      "title": "我的群组",
       "type": "类型",
       "userId": "用户 ID"
     },
@@ -27758,7 +27761,10 @@
     "anonymous": "匿名用户",
     "empty": "暂无排行",
     "me": "我",
-    "studyHours": "{count} 学习小时"
+    "studyHours": "{count} 学习小时",
+    "weekly": "本周",
+    "monthly": "本月",
+    "total": "总计"
   },
   "rankingDetail": {
     "rank": "排名"
@@ -29008,7 +29014,10 @@
       "deleteFailed": "删除失败"
     },
     "cancel": "取消",
-    "save": "保存"
+    "save": "保存",
+    "updated": "已更新",
+    "created": "已创建",
+    "saveFailed": "保存失败"
   },
   "atomicRollback": {
     "workspacePath": "工作区路径",
@@ -30910,31 +30919,31 @@
     "probeUnavailable": "暂时无法确认网络状态"
   },
   "artifacts": {
-    "countSummary": "已加载 {loaded}/{total}",
-    "loadMore": "加载更多",
-    "refresh": "刷新",
-    "navEntry": "产物",
+    "title": "产物中心",
+    "desc": "浏览和管理已生成的产物",
+    "empty": "暂无产物",
+    "download": "下载",
+    "preview": "预览",
+    "viewSession": "查看会话",
     "justNow": "刚刚",
     "secondsAgo": "{n} 秒前",
     "minutesAgo": "{n} 分钟前",
     "hoursAgo": "{n} 小时前",
     "daysAgo": "{n} 天前",
-    "loadFailed": "加载失败",
+    "refresh": "刷新",
+    "countSummary": "已加载 {loaded}/{total}",
     "previewFailed": "预览失败",
     "loading": "加载中",
-    "loginRequired": "需要登录",
-    "title": "产物中心",
-    "desc": "浏览和管理已生成的产物",
-    "empty": "暂无产物",
+    "loadFailed": "加载失败",
+    "loadMore": "加载更多",
+    "navEntry": "产物",
+    "loginRequired": "请先登录后查看产物",
     "colName": "名称",
     "colKind": "类型",
     "colVersion": "版本",
     "colCreated": "创建时间",
     "colSession": "会话",
     "colActions": "操作",
-    "viewSession": "查看会话",
-    "download": "下载",
-    "preview": "预览",
     "kindHtmlReport": "网页报告",
     "kindSlides": "幻灯片",
     "kindSheet": "电子表格",
@@ -30943,33 +30952,39 @@
     "kindUnknown": "未知类型"
   },
   "accountPool": {
-    "checkin": "签到",
-    "disable": "禁用",
-    "enable": "启用",
-    "confirmDelete": "确认删除",
-    "delete": "删除",
-    "addSuccess": "添加成功",
-    "actionFailed": "操作失败",
-    "checkinSuccess": "签到成功",
-    "add": "添加",
+    "backToCheckin": "返回签到助手",
+    "askAi": "问 AI",
+    "calls": "调用次数",
     "title": "账号池",
     "subtitle": "管理多账号接入",
-    "loginRequired": "请先登录",
-    "provider": "提供方",
-    "name": "名称",
     "namePlaceholder": "例如：我的 Trae",
     "token": "Token",
     "refreshToken": "刷新 Token",
     "optional": "可选",
-    "cancel": "取消",
     "save": "保存",
-    "loading": "加载中",
     "empty": "暂无账号",
     "emptyHint": "添加一个账号开始使用",
     "enabled": "已启用",
     "disabled": "已停用",
+    "enable": "启用",
+    "disable": "禁用",
+    "checkin": "签到",
+    "delete": "删除",
     "syncPending": "同步中",
-    "uid": "UID"
+    "uid": "UID",
+    "checkinSuccess": "签到成功",
+    "actionFailed": "操作失败",
+    "adding": "添加中…",
+    "deleteConfirm": "确认删除 {name}？",
+    "summary": "共 {total} 个账号 · 已启用 {enabled}",
+    "addSuccess": "添加成功",
+    "add": "添加",
+    "confirmDelete": "确认删除",
+    "loginRequired": "请先登录",
+    "provider": "提供方",
+    "name": "名称",
+    "cancel": "取消",
+    "loading": "加载中"
   },
   "apps": {
     "invalidJson": "无效 JSON",
@@ -33173,5 +33188,26 @@
     "recentOrders": "最近订单",
     "viewAll": "查看全部",
     "noOrders": "暂无订单"
+  },
+  "eduDashboard": {
+    "studyHours": "学习时长",
+    "totalCourses": "课程总数",
+    "completedCourses": "已完成课程",
+    "inProgressCourses": "进行中",
+    "avgProgress": "平均进度",
+    "totalExams": "考试总数",
+    "passedExams": "已通过考试",
+    "totalCerts": "证书数",
+    "title": "学习面板",
+    "recentCourses": "最近学习",
+    "noCourses": "还没有学习记录",
+    "progress": "进度"
+  },
+  "wrongQuestions": {
+    "loadMore": "加载更多",
+    "empty": "还没有错题",
+    "wrongCount": "错 {n} 次",
+    "aiExplain": "AI 讲解",
+    "markAsResolved": "标记已掌握"
   }
 }

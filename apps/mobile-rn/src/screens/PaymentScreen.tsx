@@ -188,9 +188,9 @@ export function PaymentScreen() {
     setPendingPurchase(null)
   }
 
-  /** 「去充值」入口:跳转 Recharge(钱包页),对齐 ProfileScreen handleRecharge */
+  /** 「去充值」入口：跳转 AppTopup（完整充值页，Recharge 别名已合并） */
   const handleRecharge = () => {
-    navigation.navigate('Recharge')
+    navigation.navigate('AppTopup')
   }
 
   const pendingProduct: ConfirmPurchaseProduct | null = pendingPurchase

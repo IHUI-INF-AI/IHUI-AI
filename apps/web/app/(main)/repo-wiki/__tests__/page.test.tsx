@@ -3,36 +3,95 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 模型能力导出(2026-12-06 立)。
+ * 仓库百科页 × 共享屏装配钉桩(2026-12-07)。
  *
- * 用途:Codex 目录生成器(Python)不能 import TypeScript,但能力判据全仓只有一份
- * (`apps/api/src/services/relay-model-spec.ts` 的 deriveModelSpec)。本脚本是那
- * 一份判据的薄壳出口:stdin 收模型名 JSON 数组,stdout 出每条的
- * capabilities / contextWindow / maxOutputTokens / thinking。
- *
- * 调用姿势(必须经 tsx,普通 node 解析不了 .ts):
- *   echo '["Doubao-Seed-Code","claude-sonnet-5-5"]' | npx tsx scripts/ops/model-spec-export.mjs
+ * 钉两件事:
+ *  ① 列表/详情交给 `@ihui/rn-app/pilot` 的 RepoWikiScreen,生成区经 renderGenerator 注入;
+ *  ② 仓库名输入后 onLoad 走 listRepoWiki,文档行映射进屏的 docs。
  */
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
+import React from 'react'
+import { render, cleanup, waitFor, fireEvent } from '@testing-library/react'
 
-import { readFileSync } from 'node:fs'
-import { deriveModelSpec } from '../../apps/api/src/services/relay-model-spec.ts'
+import RepoWikiPage from '../page'
 
-const raw = readFileSync(0, 'utf8')
-const names = JSON.parse(raw)
-if (!Array.isArray(names)) {
-  process.stderr.write('stdin 必须是模型名 JSON 数组\n')
-  process.exit(2)
+interface CapturedProps {
+  docs: Array<{ id: string; title: string }>
+  repoName: string
+  onChangeRepoName: (v: string) => void
+  onLoad: () => void | Promise<void>
+  renderGenerator?: () => React.ReactNode
+  renderDetail?: (content: string) => React.ReactNode
 }
-const out = {}
-for (const name of names) {
-  if (typeof name !== 'string' || !name) continue
-  const spec = deriveModelSpec(name)
-  out[name] = {
-    capabilities: spec.capabilities,
-    contextWindow: spec.contextWindow,
-    maxOutputTokens: spec.maxOutputTokens,
-    thinking: spec.thinking,
-  }
-}
-process.stdout.write(JSON.stringify(out))
+
+const captured = vi.hoisted(() => ({ props: null as unknown as CapturedProps }))
+const listRepoWikiMock = vi.hoisted(() => vi.fn())
+
+vi.mock('@ihui/rn-app/pilot', () => ({
+  RepoWikiScreen: (props: CapturedProps) => {
+    captured.props = props
+    return React.createElement('div', null, props.renderGenerator ? props.renderGenerator() : null)
+  },
+}))
+
+vi.mock('@ihui/api-client', () => ({
+  listRepoWiki: listRepoWikiMock,
+  generateRepoWiki: vi.fn(),
+  getRepoWikiDoc: vi.fn(),
+  deleteRepoWikiDoc: vi.fn(),
+}))
+
+vi.mock('@/hooks/use-theme', () => ({
+  useTheme: () => ({ resolvedTheme: 'light' }),
+}))
+
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string) => key,
+}))
+
+vi.mock('@/components/ai/markdown-stream', () => ({
+  MarkdownStream: () => null,
+}))
+
+vi.mock('@/components/ai/ai-assist', () => ({
+  AiAlert: () => null,
+}))
+
+vi.mock('@/components/feedback', () => ({
+  confirmDialog: vi.fn(async () => true),
+}))
+
+const ROWS = [
+  { id: 'd1', title: '总览', kind: 'overview', fileCount: 12, generatedAt: '2026-12-07T00:00:00Z' },
+]
+
+describe('仓库百科页 × RepoWikiScreen 装配', () => {
+  beforeEach(() => {
+    captured.props = null as unknown as CapturedProps
+    listRepoWikiMock.mockReset()
+    listRepoWikiMock.mockResolvedValue(ROWS)
+  })
+
+  afterEach(() => {
+    cleanup()
+  })
+
+  it('生成区经 renderGenerator 注入，含选文件夹按钮', () => {
+    render(React.createElement(RepoWikiPage))
+    expect(captured.props).not.toBeNull()
+    const text = document.body.textContent ?? ''
+    expect(text).toContain('repoWiki.pickFolder')
+    expect(text).toContain('repoWiki.generate')
+  })
+
+  it('仓库名输入后 onLoad 走 listRepoWiki，行映射进 docs', async () => {
+    render(React.createElement(RepoWikiPage))
+    captured.props.onChangeRepoName('IHUI-AI')
+    await waitFor(() => expect(captured.props.repoName).toBe('IHUI-AI'))
+
+    await captured.props.onLoad()
+    await waitFor(() => expect(listRepoWikiMock).toHaveBeenCalledWith('IHUI-AI'))
+    await waitFor(() => expect(captured.props.docs.map((d) => d.id)).toEqual(['d1']))
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

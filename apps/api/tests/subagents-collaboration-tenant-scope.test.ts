@@ -63,7 +63,10 @@ vi.mock('../src/plugins/auth.js', () => ({
 // 管理员闸已在 subagent-roles-admin-gate.test.ts 单独覆盖;本票只验归属,放行并注入身份。
 // isSystemAdmin 必须一并给:dispatch-ownership 的 isAdminViewer 走的是这个唯一口径。
 vi.mock('../src/plugins/require-permission.js', () => ({
-  requireAdminRouteGuard: async (request: { userId?: string; headers: Record<string, unknown> }) => {
+  requireAdminRouteGuard: async (request: {
+    userId?: string
+    headers: Record<string, unknown>
+  }) => {
     const raw = request.headers['x-probe-user']
     request.userId = typeof raw === 'string' && raw.length > 0 ? raw : 'tenant-a'
   },
@@ -97,6 +100,7 @@ vi.mock('../src/services/subagent-dispatch-service.js', () => ({
 }))
 
 import { subagentsExtendedRoutes, __test__ } from '../src/routes/subagents-extended-routes.js'
+import { createMemoryCustomRoleRepository } from './support/custom-role-memory-repository.js'
 import { ownsDispatchById } from '../src/utils/dispatch-ownership.js'
 
 const asA = { 'x-probe-user': 'tenant-a' }
@@ -104,10 +108,7 @@ const asB = { 'x-probe-user': 'tenant-b' }
 const asAdmin = { 'x-probe-user': 'tenant-admin', 'x-probe-role': '1' }
 
 /** 每个派单的消息里带一条**唯一可检索**的原始内容,便于断言它没出现在响应里 */
-function seed(
-  id: string,
-  opts: { owner?: string; status?: string; secret?: string } = {},
-): string {
+function seed(id: string, opts: { owner?: string; status?: string; secret?: string } = {}): string {
   const secret = opts.secret ?? `secret-of-${opts.owner ?? 'legacy'}-${id}`
   store.set(id, {
     id,
@@ -130,7 +131,8 @@ let app: FastifyInstance
 
 beforeEach(async () => {
   store.clear()
-  __test__.customRoles.clear()
+  // 自定义角色已落库：默认档测试注入全新内存替身，等效于原来对 Map 的 clear()
+  __test__.setCustomRoleRepository(createMemoryCustomRoleRepository())
   __test__.evolutionHistories.clear()
   app = Fastify()
   await app.register(subagentsExtendedRoutes, { prefix: '/api' })

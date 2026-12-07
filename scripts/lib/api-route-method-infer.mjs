@@ -227,6 +227,14 @@ export function inferMethodAtLine(lines, idx) {
           for (let i = -1; i >= -3; i--) {
             const rawBefore = lines[idx + i] || ''
             if (/^\s*[)\]}>;,]*\s*$/.test(rawBefore)) break
+            // 2026-12-07 再加固:向前扫**遇到另一处路径字面量即停** —— 那一行是上一个调用
+            // (通常是同一函数体里前一条独立语句),它的 method 不属于本调用。
+            // 实测现场:apps/web/app/(main)/publish/analytics/page.tsx:116 的
+            // `apiOrThrow('/api/douyin-workspace/analytics?days=…')` 语义 GET,被 114 行
+            // 同一函数体内 `'/api/douyin-workspace/snapshot', { method: 'POST' }` 借成 POST
+            // ⇒ 门 8 报「POST 死调用」(后端只有 GET,api-client 无 method 时默认 GET)。
+            // 旧判据只拦「整行纯闭合」,拦不住「上一行就是一个完整调用」这一型。
+            if (/(['"`])\//.test(rawBefore)) break
             const beforeLine = rawBefore.toLowerCase()
             const beforeMatch = beforeLine.match(/method\s*:\s*['"`]?(get|post|put|patch|delete)/)
             if (beforeMatch) {
@@ -337,7 +345,30 @@ export function inferMethodAtLine(lines, idx) {
               }
             }
             if (funcStartLine >= 0) {
-              for (let i = funcStartLine; i <= idx; i++) {
+              /**
+               * 2026-12-07 收窄:⑤ 原先从函数开头一路扫到本行,取「块内第一个 `method:`」
+               * —— 于是**同一函数体内前一个调用**的 method 会被借给本调用。
+               * 实测两处现场(门 8 报 POST 死调用,后端实际都是 GET):
+               *   · apps/web/app/(main)/publish/analytics/page.tsx:116
+               *     `apiOrThrow('/api/douyin-workspace/analytics?days=…')` 本身无 method,
+               *     114 行 `…/snapshot` 的 `method: 'POST'` 被借走;
+               *   · apps/web/app/(main)/publish/workspace/useDouyinWorkspace.ts:183
+               *     `fetchRaw('/api/douyin-workspace/login/qrcode')` 同样被 175 行的 POST 借走。
+               * 判据:只有落在**本调用表达式区间**内的 `method:` 才算本调用的
+               * (区间由 ⑥ 的同一套 span 机器求,不另写一份)。
+               */
+              const spanForScope = callExprSpanWithMasked(lines, idx, maskedLinesFor(lines))
+              // 但**不能无差别收窄**:⑤ 的设计本意是「调用点住在 wrapper 块外,借 wrapper 的 method」
+              // (self-media/wechat/page.tsx 的 run(...) 就是这一型 —— :311/:331/:344 三处
+              // 被无差别收窄后掉成 GET,门 8 当场报三条 404 风险)。故按本调用是否住在
+              // 「那个函数块内」分两支:块内⇒只认本调用表达式;块外(wrapper 场景)⇒照旧从函数开头借。
+              const funcBlockEndForScope = findBraceBlockEnd(lines, funcStartLine)
+              const callInsideFunc =
+                funcBlockEndForScope > funcStartLine && funcBlockEndForScope >= idx
+              const scopeFrom = callInsideFunc
+                ? Math.max(funcStartLine, spanForScope.start)
+                : funcStartLine
+              for (let i = scopeFrom; i <= idx; i++) {
                 const raw = lines[i] || ''
                 // 别的 hook 对象块 ⇒ **整块跳过**(块内的 method 不属于本调用)。
                 // 配对到 idx 之后(含 idx)说明**本调用就写在这个块里** —— 它自己的

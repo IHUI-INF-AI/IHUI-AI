@@ -3,10 +3,10 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 49,
-    "desktop-only": 58,
+    "adopted": 57,
+    "desktop-only": 48,
     "missing": 12,
-    "not-a-screen": 13,
+    "not-a-screen": 15,
     "redirect": 6,
     "needs-review": 1,
     "marketing": 2
@@ -19,8 +19,8 @@
     },
     {
       "route": "account-pool",
-      "verdict": "desktop-only",
-      "reason": "Web 账号池桌面表格"
+      "verdict": "adopted",
+      "reason": "共享屏 AccountPoolScreen（2026-12-07 收编）：列表/新增/启停/签到/删除全由屏渲染，新增 onBackToCheckin 槽；Web 承载器只做取数、mutation 与 toast"
     },
     {
       "route": "agreement",
@@ -57,8 +57,8 @@
     },
     {
       "route": "artifacts",
-      "verdict": "desktop-only",
-      "reason": "Web 产物库桌面布局"
+      "verdict": "adopted",
+      "reason": "共享屏 ArtifactsScreen（2026-12-07 收编）：列表/分页/刷新/下载/预览/会话跳转全由屏渲染，Web 承载器只做三条链路注入"
     },
     {
       "route": "automations",
@@ -187,8 +187,8 @@
     },
     {
       "route": "docs/team",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "not-a-screen",
+      "reason": "静态文档页（无 use client，服务端直出 SEO 长文 + JSON-LD），不是可交互屏；收编会破坏 SSR 与结构化数据。2026-12-07 核实。"
     },
     {
       "route": "domains/developer",
@@ -222,8 +222,8 @@
     },
     {
       "route": "edu/dashboard",
-      "verdict": "desktop-only",
-      "reason": "桌面仪表盘"
+      "verdict": "adopted",
+      "reason": "共享屏 EduDashboardScreen（2026-12-07 收编）：9 张统计卡 + 最近课程列表，新增 onPressCourse / onPressViewAll 两个槽回填课程下钻与查看全部；Web 承载器只做取数与路由注入"
     },
     {
       "route": "edu/edu-management/history",
@@ -252,8 +252,8 @@
     },
     {
       "route": "exam/wrong-questions",
-      "verdict": "desktop-only",
-      "reason": "Web 错题本桌面布局"
+      "verdict": "adopted",
+      "reason": "共享屏 WrongQuestionsScreen（2026-12-07 收编）：屏补 examId 输入槽后与原 366 行 Web 页功能对齐，统计/筛选/AI讲解/标记已掌握全由屏渲染"
     },
     {
       "route": "feedback",
@@ -267,8 +267,8 @@
     },
     {
       "route": "groups",
-      "verdict": "desktop-only",
-      "reason": "Web 群组桌面布局"
+      "verdict": "adopted",
+      "reason": "共享屏 GroupsScreen（2026-12-07 收编）：列表/新建/编辑/删除/加成员/二次确认全由屏渲染，Web 承载器只做 /api/groups 四个 mutation 与日期格式化"
     },
     {
       "route": "h5/share",
@@ -334,7 +334,7 @@
     {
       "route": "master",
       "verdict": "desktop-only",
-      "reason": "Web /master 是 MasterRegistryConsole(1305 行)桌面双栏控制台:左对话、右产物注册表,以 embedded + initialView=\"artifacts\" 嵌入;共享屏 MasterScreen(706 行)是移动端总管对话单列,不含产物注册表"
+      "reason": "Web 用专有组件 MasterRegistryConsole（AI 总管对话产物注册表，embedded + initialView=\"artifacts\"）；共享屏 MasterScreen 是聊天形态，语义不同，不能替换。2026-12-07 核实。"
     },
     {
       "route": "mcp-store",
@@ -396,13 +396,13 @@
     },
     {
       "route": "patrol",
-      "verdict": "desktop-only",
-      "reason": "Web 巡检桌面布局"
+      "verdict": "adopted",
+      "reason": "共享屏 PatrolScreen（2026-12-07 收编）：屏自带列表+内联表单+历史展开+动作，Web 承载器只做 6 个 API 编排与 ConfirmDialog 的 Promise 桥"
     },
     {
       "route": "payment",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "SSR 定价页：服务端组件用 getTranslations 直出文案、seedServerCurrency 按 cookie 播汇率快照，首帧必须带价（SEO 与防闪烁）。改客户端承载会丢首帧价与结构化数据。2026-12-07 核实。"
     },
     {
       "route": "plan",
@@ -421,8 +421,8 @@
     },
     {
       "route": "publish",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "not-a-screen",
+      "reason": "纯转发：page.tsx 只写 export { default } from \"./history/page\"，等同 /publish/history，无独立界面。2026-12-07 核实。"
     },
     {
       "route": "publish/account-pool",
@@ -436,8 +436,8 @@
     },
     {
       "route": "ranking",
-      "verdict": "desktop-only",
-      "reason": "Web 是 Tabs+Table 桌面数据表,RankingScreen 是移动卡片榜"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编：PageClient 改由共享屏 RankingScreen 渲染（range 名词 week/month/total ↔ weekly/monthly/allTime 双向映射，score→points，showStudyHours=false）；只保留 /api/ranking 取数与路由回调。"
     },
     {
       "route": "recruitment",
@@ -446,8 +446,8 @@
     },
     {
       "route": "repo-wiki",
-      "verdict": "desktop-only",
-      "reason": "Web 仓库 wiki 桌面布局"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编：列表/详情/删除/搜索交给共享屏 RepoWikiScreen；web 独有的“选文件夹+生成”（File System Access API）保留为宿主块，经 renderGenerator / renderDetailActions 两槽注入（屏注释原就把这条边界写死）。"
     },
     {
       "route": "sag2",

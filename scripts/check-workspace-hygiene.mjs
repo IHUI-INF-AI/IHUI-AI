@@ -100,6 +100,15 @@ const FILE_WHITELIST = [
   /scripts[\\/]uninstall-g-root-guardian\.ps1$/, // v3.1: 卸载脚本
   /scripts[\\/]g-root-guardian-status\.ps1$/,  // v3.1: 状态查询脚本
   /apps[\\/]web[\\/]public[\\/]vs[\\/]/,        // v3.2: Monaco Editor 第三方编译产物(writeLog 包含 projectName 字符串,非项目代码)
+  /**
+   * v3.3(2026-12-07):产品内「使用手册」页 — 正文里的代码块是给用户看的文案,
+   * 不是本仓会执行的脚本。实测 `docs/manual/developer-access/page.tsx` 里那条
+   * 「irm … -OutFile $env:TEMP\ihui-codex-setup.ps1」是**让用户在自己 Windows 上**执行
+   * 的安装命令(下载到用户自己的 temp 属正常做法),被本门当成本仓写系统 temp 判红,
+   * 整门 hold 住全部提交。语义与 docs/port-management.md 同类(文档载体),故整目录豁免;
+   * 该目录内若出现真的派生/写盘逻辑,由门 52(no-visible-spawn)与代码评审各自兜住。
+   */
+  /apps[\\/]web[\\/]app[\\/].*[\\/]docs[\\/]manual[\\/]/,
 ];
 
 // ===== 违规检测器(分级:blocking 阻塞 / warning 提醒) =====
@@ -255,10 +264,31 @@ export function scanSetFromFace(root, face, relPaths) {
   return out;
 }
 
+/**
+ * 不可读子树台账(2026-12-07 立)。
+ *
+ * 立因:`.ihui-agent/tmp/anti-profiles/` 下各账号的 `browser-data/` 是发布账号池的 Chrome 配置,
+ * 运行中的浏览器把其中 `OptimizationGuideModelsManifest/*` 锁住时 `readdirSync` 抛 EPERM,
+ * 旧实现在此处直接崩(实测 `node:fs:1590 binding.readdir` + 整门非零退出),既不是红也不是绿 ——
+ * §0.3 要的是「取不到 ⇒ 显式未判定并点名原因」,崩掉连点名都没有。
+ *
+ * 这些子树本就不是源码(临时区的浏览器缓存),读不到不影响「源码卫生」的判定;
+ * 因此记录后继续扫,结论行如实报出条数与路径,供人复核覆盖面缺口。
+ */
+const UNREADABLE_DIRS = [];
+
 function scanDir(dir, allFiles = []) {
   if (!existsSync(dir)) return allFiles;
-  for (const entry of readdirSync(dir)) {
+  let entries;
+  try {
+    entries = readdirSync(dir);
+  } catch (e) {
+    UNREADABLE_DIRS.push({ dir, code: e?.code ?? 'UNKNOWN', message: e?.message ?? String(e) });
+    return allFiles;
+  }
+  for (const entry of entries) {
     // 跳过 .ihui-agent/tmp(单独扫描,因为里面是临时脚本)
+    if (dir === ROOT && entry === RESCUE_ARCHIVE_DIR) continue; // §0.14 快照归档,原样留证
     if (dir === ROOT && entry === '.ihui-agent') {
       // 扫描 .ihui-agent/tmp 但跳过 .ihui-agent/archive, .ihui-agent/memory 等
       const tmpSubdir = join(dir, entry, 'tmp');
@@ -285,6 +315,7 @@ function getStagedFiles() {
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
     const out = gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACM'], ROOT);
     return String(out).split(/\r?\n/).filter(Boolean)
+      .filter(f => !inOutOfScopeArchive(f))
       .filter(f => SCRIPT_EXTS.has(extname(f).toLowerCase()));
 
   } catch {
@@ -304,6 +335,26 @@ function getStagedFiles() {
 const FULL_FACE_GIT_ARGS = Object.freeze(['ls-files', '--cached', '-z']);
 const TMP_LANDING_DIR = join(ROOT, '.ihui-agent', 'tmp');
 
+/**
+ * `rescue/` = 外来改动快照归档(AGENTS §0.14:未进 git 的生产机改动一律快照入库留证)。
+ *
+ * 为什么移出本门射程:快照要求**原样保存**,里面必然带着生产机上原有的写法(写系统 temp、
+ * 相对路径跳出项目等)。把它们当本仓生产代码判红,唯一出路是改写快照 —— 那正是
+ * 「篡改证据」;不改则本门对任何提交恒红(§12e)。故按语义排除,与 `.ihui-agent/archive` 同类。
+ * 射程缺口如实报数:结论行打印跳过的在册件数。
+ */
+const RESCUE_ARCHIVE_DIR = 'rescue';
+const RESCUE_ARCHIVE_PREFIX = RESCUE_ARCHIVE_DIR + '/';
+
+/**
+ * `benchmarks/<域>/reports/` = 评测与探针的**运行记录**存档(json 里塞着模型回答原文、
+ * 别的机器上的绝对路径、工具返回片段)。本门射程是"本仓会执行的脚本",记录不是脚本 ——
+ * 把回答正文里的路径当"项目数据写到系统 temp"判红,是拿记录当代码判。
+ * 与 rescue 同理:改记录就等于伪造证据,不改则恒红(§12e)。
+ */
+const BENCH_REPORT_RE = /^benchmarks\/[^/]+\/reports\//;
+const inOutOfScopeArchive = (rel) => rel.startsWith(RESCUE_ARCHIVE_PREFIX) || BENCH_REPORT_RE.test(rel);
+
 function getFullFaceFiles() {
   let raw;
   try {
@@ -311,13 +362,23 @@ function getFullFaceFiles() {
   } catch (e) {
     return { ok: false, reason: `git ls-files 取不到被审面:${e?.message ?? e}` };
   }
-  const tracked = String(raw).split('\0').filter(Boolean)
+  const trackedAll = String(raw).split('\0').filter(Boolean)
     .filter(f => SCRIPT_EXTS.has(extname(f).toLowerCase()));
-  if (tracked.length === 0) {
+  const tracked = trackedAll.filter(f => !inOutOfScopeArchive(f));
+  const rescueSkipped = trackedAll.length - tracked.length;
+  if (trackedAll.length === 0) {
     // §0.3:枚举到 0 个候选判死不记绿
     return { ok: false, reason: '在册文件清单枚举结果为 0 个脚本文件(判不出"没有违规",只判"没量到")' };
   }
-  return { ok: true, faceFiles: tracked, diskFiles: scanDir(TMP_LANDING_DIR), trackedCount: tracked.length };
+  const diskFiles = scanDir(TMP_LANDING_DIR);
+  return {
+    ok: true,
+    faceFiles: tracked,
+    diskFiles,
+    trackedCount: tracked.length,
+    rescueSkipped,
+    unreadableDirs: [...UNREADABLE_DIRS],
+  };
 }
 
 function main() {
@@ -348,6 +409,11 @@ function main() {
     }
     faceFiles = got.faceFiles;
     diskFiles = got.diskFiles;
+    if (got.rescueSkipped > 0) {
+      log.info(
+        `ℹ️  workspace-hygiene: rescue/ 快照归档 ${got.rescueSkipped} 个在册脚本已按 §0.14 语义移出射程(原样留证,改写即篡改证据)`,
+      );
+    }
   }
 
 
@@ -367,6 +433,14 @@ function main() {
     diskRes.violations.push(...r.violations);
     diskRes.unreadable += r.unreadable;
   }
+  // §0.3:读不到的子树必须点名,不许静默当成"扫过且干净"。
+  if (UNREADABLE_DIRS.length > 0) {
+    log.warn(`⚠️  workspace-hygiene: ${UNREADABLE_DIRS.length} 个子树读不到(EPERM/EBUSY 等),已跳过:`);
+    for (const u of UNREADABLE_DIRS.slice(0, 5)) log.warn(`  ${u.dir}  [${u.code}]`);
+    if (UNREADABLE_DIRS.length > 5) log.warn(`  ... 还有 ${UNREADABLE_DIRS.length - 5} 个`);
+    log.warn('  这些路径不在本轮判定面内(多为临时区的浏览器配置缓存),覆盖面缺口如实报出,不记绿。');
+  }
+
   const allViolations = [...faceRes.violations, ...diskRes.violations];
   const scannedCount = faceRes.scanned + (diskFiles.length - diskRes.unreadable);
 

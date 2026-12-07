@@ -88,6 +88,7 @@ import {
   RefreshCw,
   Search,
   Share2,
+  SlidersHorizontal,
   Star,
   Trash2,
   Video,
@@ -4458,13 +4459,28 @@ export function ChatScreen() {
           >
             <View style={styles.listDialogHeader}>
               <Text style={styles.listDialogTitle}>{t('chat.selectModel')}</Text>
-              <Tappable
-                hitSlop={8}
-                onPress={() => setModelListVisible(false)}
-                style={styles.listDialogClose}
-              >
-                <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-              </Tappable>
+              <View style={styles.listDialogHeaderActions}>
+                <Tappable
+                  hitSlop={8}
+                  onPress={() => {
+                    setModelListVisible(false)
+                    // 两个 Modal 不能同帧一关一开(iOS 会报 presentation in progress)
+                    setTimeout(() => setModelConfigVisible(true), 220)
+                  }}
+                  style={styles.listDialogClose}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('chat.modelConfig')}
+                >
+                  <SlidersHorizontal size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+                </Tappable>
+                <Tappable
+                  hitSlop={8}
+                  onPress={() => setModelListVisible(false)}
+                  style={styles.listDialogClose}
+                >
+                  <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+                </Tappable>
+              </View>
             </View>
             {isAdmin ? (
               <View style={styles.modelScopeSwitch}>
@@ -5332,6 +5348,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.card,
+  },
+  listDialogHeaderActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: rpx(8),
   },
   listDialogTitle: {
     fontSize: rnType.strong.size,

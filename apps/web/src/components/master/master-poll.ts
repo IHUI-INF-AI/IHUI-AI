@@ -5,11 +5,13 @@
 /**
  * 总管 · 智能轮询（2026-12-06）。
  *
- * 为什么不是 WebSocket/SSE：派单状态写在 apps/api 的账本里、执行发生在 ai-service，
- * 要做真推送得先建一条跨服务事件总线（新表/新通道/网关白名单/三端重连），
- * 那是单独立项的架构改动；截至今日本轮只把它标成待办，不冒充已实时。
+ * 定位（2026-12-07 更新）：单条派单的「消息实况」已改真 SSE
+ * （`GET /api/subagents/:id/messages/stream`，见 `subagents-api.ts` 的
+ * `openDispatchMessagesStream`）；本 hook 保留两处职责：
+ *  1. 派单列表、队列、拓扑没有事件源，仍靠它按活跃度取数；
+ *  2. SSE 断线或终态后的**兜底**，保证实况不会停在一半。
  *
- * 这里把「8 秒一刀切」换成按活跃度自适应：
+ * 自适应口径：
  * - 有 running/pending 时 2.5 秒一拍，用户看到的进度基本跟手；
  * - 全部静止时 12 秒一拍，别让空闲页面继续烧请求；
  * - 页面隐藏时彻底不跑，切回来的瞬间立即补一拍（visibilitychange）。
@@ -72,9 +74,10 @@ export function useSmartPoll(
     }
 
     document.addEventListener('visibilitychange', onVisible)
-    // 进入活跃态时立即补一拍：别让「刚派出去的单」等到下一个空闲周期才出现。
-    if (active) void tick()
-    else schedule()
+    // 挂载/活跃度变化都立即补一拍：面板一打开就能看到列表，
+    // 刚派出去的单也不必等下一个空闲周期（曾经这里只有 active 才先跑，
+    // 静止态打开面板要空等 12 秒）。
+    void tick()
 
     return () => {
       stopped = true

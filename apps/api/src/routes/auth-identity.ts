@@ -20,9 +20,10 @@ import { validateRealNameSubmission } from '../utils/china-id-card.js'
 const submitBodySchema = z.object({
   realName: z.string().min(1, '真实姓名不能为空').max(50),
   idCard: z.string().min(1, '身份证号不能为空').max(20),
-  // 只允许客户端申报"提交渠道"，不允许自报核验方式（如 ncidas/manual），
-  // 否则用户可以把 authSource 伪造成"国家网络身份认证"。
-  authSource: z.enum(['pc', 'h5', 'miniapp', 'app']).optional(),
+  // 只允许客户端申报"提交渠道"，不允许自报核验方式（如 ncidas/ctid）。
+  // 'manual' 是旧版 RN 客户端的历史取值，仅作兼容：落库前归一为 'app'，
+  // 绝不能把它当成"人工已核验"或"公安已核验"。
+  authSource: z.enum(['pc', 'h5', 'miniapp', 'app', 'manual']).optional(),
 })
 
 const paginationQuery = {
@@ -70,7 +71,9 @@ export const authIdentityRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { realName, idCard, authSource } = parsed.data
+    const { realName, idCard } = parsed.data
+    // 旧版 RN 会把提交渠道写成 manual；这里只保留渠道语义，统一归一为 app。
+    const submitSource = parsed.data.authSource === 'manual' ? 'app' : parsed.data.authSource
     // P0 隐私修复：写时加密 idCard（AES-256-GCM，应用级密钥），杜绝身份证明文落库。
     const idCardEncrypted = encryptField(idCard)
 
@@ -94,7 +97,7 @@ export const authIdentityRoutes: FastifyPluginAsync = async (server) => {
           realName,
           idCard: idCardEncrypted,
           authStatus: 'pending',
-          authSource,
+          authSource: submitSource,
         })
         .onConflictDoUpdate({
           target: userAuthInfo.userUuid,
@@ -102,7 +105,7 @@ export const authIdentityRoutes: FastifyPluginAsync = async (server) => {
             realName,
             idCard: idCardEncrypted,
             authStatus: 'pending',
-            authSource,
+            authSource: submitSource,
             rejectReason: null,
             updatedAt: new Date(),
           },
@@ -118,7 +121,7 @@ export const authIdentityRoutes: FastifyPluginAsync = async (server) => {
         realName,
         idCard,
         authStatus: 'pending',
-        authSource,
+        authSource: submitSource,
       }),
     )
   })

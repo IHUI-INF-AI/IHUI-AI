@@ -65,7 +65,11 @@ class AuditMiddleware(BaseHTTPMiddleware):
         # 用户级 LLM 指标(2026-10-19):非流式 complete 按 HTTP 状态码收口一次。
         # 2xx=ok(含 TRIAL_QUOTA 之外的正常返回),非 2xx=failed(额度墙/未配 key/
         # 上游 502 都是用户感知失败)。流式不在此列(见 _USER_LLM_PATH 注释)。
-        if request.url.path == _USER_LLM_PATH:
+        # 2026-12-07:metadata.testOnly 的测连通请求在路由层打上 request.state.probe_call,
+        # 属内部探活,不计用户级失败率(成败只留模型健康状态)。
+        if request.url.path == _USER_LLM_PATH and not getattr(
+            request.state, "probe_call", False
+        ):
             record_user_request(
                 "complete", "ok" if response.status_code < 400 else "failed"
             )

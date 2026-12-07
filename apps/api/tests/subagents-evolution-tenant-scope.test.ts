@@ -39,7 +39,10 @@ vi.mock('../src/plugins/auth.js', () => ({
 }))
 
 vi.mock('../src/plugins/require-permission.js', () => ({
-  requireAdminRouteGuard: async (request: { userId?: string; headers: Record<string, unknown> }) => {
+  requireAdminRouteGuard: async (request: {
+    userId?: string
+    headers: Record<string, unknown>
+  }) => {
     const raw = request.headers['x-probe-user']
     request.userId = typeof raw === 'string' && raw.length > 0 ? raw : 'tenant-a'
   },
@@ -64,6 +67,7 @@ vi.mock('../src/utils/ai-service-fetch.js', () => ({
 }))
 
 import { subagentsExtendedRoutes, __test__ } from '../src/routes/subagents-extended-routes.js'
+import { createMemoryCustomRoleRepository } from './support/custom-role-memory-repository.js'
 
 const asA = { 'x-probe-user': 'tenant-a' }
 const asB = { 'x-probe-user': 'tenant-b' }
@@ -145,7 +149,8 @@ async function apply(
 }
 
 beforeEach(async () => {
-  __test__.customRoles.clear()
+  // 自定义角色已落库：默认档测试注入全新内存替身，等效于原来对 Map 的 clear()
+  __test__.setCustomRoleRepository(createMemoryCustomRoleRepository())
   __test__.evolutionHistories.clear()
   app = Fastify()
   await app.register(subagentsExtendedRoutes, { prefix: '/api' })
@@ -166,9 +171,9 @@ describe('P0-4 ① B 应用补丁后 A 的历史逐项不变', () => {
     const res = await apply(asB, 'coding', B_SECRET)
     expect(res.statusCode).toBe(200)
 
-    const after = __test__.evolutionHistories.get(__test__.evolutionKey('tenant-a', ROLE)) as unknown as
-      | EvolutionHistoryLike
-      | undefined
+    const after = __test__.evolutionHistories.get(
+      __test__.evolutionKey('tenant-a', ROLE),
+    ) as unknown as EvolutionHistoryLike | undefined
     expect(after).toBeDefined()
     expect(after).toEqual(snapshot)
     expect(after!.currentPrompt).toBe('A-PROMPT-V1')
@@ -227,13 +232,20 @@ describe('P0-4 ⑤ A 的版本号不被 B 的写入干扰', () => {
     seedAHistory()
 
     const bRes = await apply(asB, 'coding', B_SECRET)
-    expect((bRes.json() as { data: { version: { version: string } } }).data.version.version).toBe('v1')
+    expect((bRes.json() as { data: { version: { version: string } } }).data.version.version).toBe(
+      'v1',
+    )
 
     const aRes = await apply(asA, 'A-PROMPT-V1', 'A-PROMPT-V2')
-    expect((aRes.json() as { data: { version: { version: string } } }).data.version.version).toBe('v2')
+    expect((aRes.json() as { data: { version: { version: string } } }).data.version.version).toBe(
+      'v2',
+    )
     expect(
-      (__test__.evolutionHistories.get(__test__.evolutionKey('tenant-a', ROLE)) as unknown as EvolutionHistoryLike)
-        .currentPrompt,
+      (
+        __test__.evolutionHistories.get(
+          __test__.evolutionKey('tenant-a', ROLE),
+        ) as unknown as EvolutionHistoryLike
+      ).currentPrompt,
     ).toBe('A-PROMPT-V2')
   })
 })

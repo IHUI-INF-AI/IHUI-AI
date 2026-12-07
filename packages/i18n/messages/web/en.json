@@ -429,7 +429,9 @@
     "export": "Export",
     "clear": "Clear",
     "regenerate": "Regenerate",
-    "regenerateDisabledHint": "No repository folder selected or no files collected yet."
+    "regenerateDisabledHint": "No repository folder selected or no files collected yet.",
+    "loadFailed": "Failed to load",
+    "searchBtn": "Load"
   },
   "workPanel": {
     "back": "Back",
@@ -13953,7 +13955,8 @@
     "followed": "Followed",
     "follow": "Follow",
     "logout": "Log out",
-    "brandSlogan": "IHUI AI · Beyond Office"
+    "brandSlogan": "IHUI AI · Beyond Office",
+    "loginRequired": "Please sign in first"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -15751,6 +15754,7 @@
       "userInfo": "Profile"
     },
     "groups": {
+      "title": "My Groups",
       "addMember": "Add member",
       "cancel": "Cancel",
       "close": "Close",
@@ -15771,7 +15775,6 @@
       "save": "Save",
       "subtitle": "Create and manage your user groups",
       "success": "Done",
-      "title": "My Groups",
       "type": "Type",
       "userId": "User ID"
     },
@@ -27597,7 +27600,10 @@
     "anonymous": "Anonymous",
     "empty": "No ranking",
     "me": "Me",
-    "studyHours": "{count} study hours"
+    "studyHours": "{count} study hours",
+    "weekly": "Weekly",
+    "monthly": "Monthly",
+    "total": "All Time"
   },
   "rankingDetail": {
     "rank": "Rank"
@@ -28847,7 +28853,10 @@
       "deleteFailed": "Delete failed"
     },
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "updated": "Updated",
+    "created": "Created",
+    "saveFailed": "Save failed"
   },
   "atomicRollback": {
     "workspacePath": "Workspace path",
@@ -30749,31 +30758,31 @@
     "probeUnavailable": "Can't confirm network status right now."
   },
   "artifacts": {
-    "countSummary": "{loaded} of {total} loaded",
-    "loadMore": "Load More",
-    "refresh": "Refresh",
-    "navEntry": "Artifacts",
+    "title": "Artifacts",
+    "desc": "View and manage generated artifacts",
+    "empty": "No artifacts",
+    "download": "Download",
+    "preview": "Preview",
+    "viewSession": "View session",
     "justNow": "Just now",
     "secondsAgo": "{n}s ago",
     "minutesAgo": "{n}m ago",
     "hoursAgo": "{n}h ago",
     "daysAgo": "{n}d ago",
-    "loadFailed": "Failed to load",
+    "refresh": "Refresh",
+    "countSummary": "{loaded} of {total} loaded",
     "previewFailed": "Preview failed",
     "loading": "Loading",
-    "loginRequired": "Login required",
-    "title": "Artifacts",
-    "desc": "View and manage generated artifacts",
-    "empty": "No artifacts",
+    "loadFailed": "Failed to load",
+    "loadMore": "Load More",
+    "navEntry": "Artifacts",
+    "loginRequired": "Please sign in to view artifacts",
     "colName": "Name",
     "colKind": "Type",
     "colVersion": "Version",
     "colCreated": "Created",
     "colSession": "Session",
     "colActions": "Actions",
-    "viewSession": "View session",
-    "download": "Download",
-    "preview": "Preview",
     "kindHtmlReport": "HTML report",
     "kindSlides": "Slides",
     "kindSheet": "Spreadsheet",
@@ -30782,33 +30791,39 @@
     "kindUnknown": "Unknown type"
   },
   "accountPool": {
-    "checkin": "Check-in",
-    "disable": "Disable",
-    "enable": "Enable",
-    "confirmDelete": "Confirm Delete",
-    "delete": "Delete",
-    "addSuccess": "Added",
-    "actionFailed": "Action failed",
-    "checkinSuccess": "Check-in successful",
-    "add": "Add",
+    "backToCheckin": "Back to Check-in Assistant",
+    "askAi": "Ask AI",
+    "calls": "Calls",
     "title": "Account Pool",
     "subtitle": "Manage multi-account access",
-    "loginRequired": "Sign in required",
-    "provider": "Provider",
-    "name": "Name",
     "namePlaceholder": "e.g. My Trae",
     "token": "Token",
     "refreshToken": "Refresh Token",
     "optional": "Optional",
-    "cancel": "Cancel",
     "save": "Save",
-    "loading": "Loading",
     "empty": "No accounts yet",
     "emptyHint": "Add an account to get started",
     "enabled": "Enabled",
     "disabled": "Disabled",
+    "enable": "Enable",
+    "disable": "Disable",
+    "checkin": "Check-in",
+    "delete": "Delete",
     "syncPending": "Syncing",
-    "uid": "UID"
+    "uid": "UID",
+    "checkinSuccess": "Check-in successful",
+    "actionFailed": "Action failed",
+    "adding": "Adding…",
+    "deleteConfirm": "Delete {name}?",
+    "summary": "{total} accounts · {enabled} enabled",
+    "addSuccess": "Added",
+    "add": "Add",
+    "confirmDelete": "Confirm Delete",
+    "loginRequired": "Sign in required",
+    "provider": "Provider",
+    "name": "Name",
+    "cancel": "Cancel",
+    "loading": "Loading"
   },
   "apps": {
     "invalidJson": "Invalid JSON",
@@ -33173,5 +33188,26 @@
     "recentOrders": "Recent orders",
     "viewAll": "View all",
     "noOrders": "No orders yet"
+  },
+  "eduDashboard": {
+    "studyHours": "Study hours",
+    "totalCourses": "Total courses",
+    "completedCourses": "Completed",
+    "inProgressCourses": "In progress",
+    "avgProgress": "Avg progress",
+    "totalExams": "Total exams",
+    "passedExams": "Passed",
+    "totalCerts": "Certificates",
+    "title": "Learning dashboard",
+    "recentCourses": "Recently learned",
+    "noCourses": "No learning records yet",
+    "progress": "Progress"
+  },
+  "wrongQuestions": {
+    "loadMore": "Load more",
+    "empty": "No wrong questions yet",
+    "wrongCount": "Wrong {n} times",
+    "aiExplain": "Explain with AI",
+    "markAsResolved": "Mark mastered"
   }
 }

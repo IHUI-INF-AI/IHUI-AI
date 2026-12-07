@@ -25,7 +25,7 @@
   },
   "/plaza": {
     "screen": "__NESTED_MAIN_PLAZA__",
-    "reason": "Web /plaza 是广场页；RN 侧挂在 MainTabs 的 PlazaMain 子路由（RootStack 无 Plaza 顶层屏），basename 推断的 Plaza 落空。"
+    "reason": "web /plaza 是 AI 需求广场主入口，RN 实挂 MainTabs 的 PlazaMain（PlazaScreen）；basename 会误指顶层屏 Plaza，深链必须写在 linking Main.screens 下。"
   },
   "/settings": {
     "screen": "Settings",

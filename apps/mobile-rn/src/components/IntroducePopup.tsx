@@ -143,6 +143,8 @@ const LEVEL_TEXT_FONT_SIZE = rnType.label.size
 const BENEFIT_FONT_SIZE = rnType.bodySm.size
 const MORE_FONT_SIZE = rnType.label.size
 const COPYRIGHT_FONT_SIZE = rnType.badge.size
+// 版权行跟随当前年份与真实品牌，避免再出现 "2024 IKUIINE-AI" 这种过期且错误的署名。
+const COPYRIGHT_TEXT = `© ${new Date().getFullYear()} IHUI AI (智汇AI) ALL RIGHTS RESERVED.`
 
 // 对齐 Uniapp padding 8rpx(≈4px)
 const BENEFIT_ITEM_PADDING = 4
@@ -341,7 +343,7 @@ export function IntroducePopup({
           {moreBenefitsText ? <Text style={styles.moreBenefits}>{moreBenefitsText}</Text> : null}
 
           <Text style={[styles.copyright, scaleText(styles.copyright)]} allowFontScaling={false}>
-            COPYRIGHT © 2024 IKUIINE-AI ALL RIGHTS RESERVED.
+            {COPYRIGHT_TEXT}
           </Text>
 
           {renderButtons()}

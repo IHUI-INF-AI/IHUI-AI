@@ -3740,6 +3740,8 @@
     "lvMonth": "Monthly member",
     "lvQuarter": "Quarterly member",
     "lvYear": "Annual member",
+    "lvPermanent": "Lifetime",
+    "permanentOnce": "One-time purchase, lifetime access",
     "benefitsA11y": "Membership benefits",
     "traderA11y": "Trader benefits",
     "advisorA11y": "Personal advisor",
@@ -8100,7 +8102,7 @@
     "levelIndex": {
       "title": "Membership levels",
       "levelText": "Your growth points determine your level. Higher levels unlock more benefits.",
-      "btnConfirm": "Got it"
+      "btnConfirm": "Subscribe"
     }
   },
   "businessCardManage": {

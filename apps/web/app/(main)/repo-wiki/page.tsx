@@ -5,29 +5,33 @@
 'use client'
 
 /**
- * Repo Wiki 页面 (2026-09-07 新增,Repo Wiki MVP)
+ * Repo Wiki：共享屏 RepoWikiScreen 的 Web 承载器。
  *
- * 上半区:仓库名 + 选择文件夹(浏览器 FileSystemDirectoryHandle 遍历收集文本文件)
- *        → 生成按钮 → 调后端 LLM 生成"仓库总览 + 模块文档"。
- * 下半区:该仓库文档列表(标题/类型/生成时间)→ 点击查看用 MarkdownStream 渲染。
+ * 2026-12-07 收编：原 495 行 Web 独占实现里，列表 / 详情 / 删除 / 搜索整段交给共享屏，
+ * 本文件只留 **web 独有的“选文件夹 + 生成”**（File System Access API，RN 无等价能力，
+ * 屏注释里已把这条边界写死），以及四个数据编排回调。
  */
 
 import * as React from 'react'
 import { useTranslations } from 'next-intl'
-import { Eye, FolderOpen, Loader2, RefreshCw, Trash2 } from 'lucide-react'
+import { FolderOpen, Loader2, RefreshCw } from 'lucide-react'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { confirmDialog } from '@/components/feedback'
 import { Input } from '@/components/form'
 import { MarkdownStream } from '@/components/ai/markdown-stream'
 import { AiAlert } from '@/components/ai/ai-assist'
 import {
+  RepoWikiScreen,
+  type RepoWikiDocView,
+} from '@ihui/rn-app/pilot'
+import {
   generateRepoWiki,
   listRepoWiki,
   getRepoWikiDoc,
   deleteRepoWikiDoc,
-  type RepoWikiDocSummary,
   type RepoWikiFileInput,
 } from '@ihui/api-client'
+import { useTheme } from '@/hooks/use-theme'
 
 // =============================================================================
 // 本地文件收集(浏览器 File System Access API)
@@ -163,6 +167,10 @@ interface PickerWindow {
   }) => Promise<FileSystemDirectoryHandle>
 }
 
+// =============================================================================
+// 页面
+// =============================================================================
+
 function formatDate(iso: string): string {
   try {
     return new Intl.DateTimeFormat('zh-CN', {
@@ -177,49 +185,41 @@ function formatDate(iso: string): string {
   }
 }
 
-// =============================================================================
-// 页面
-// =============================================================================
-
 export default function RepoWikiPage() {
-  const t = useTranslations('repoWiki')
+  const t = useTranslations()
+  const { resolvedTheme } = useTheme()
 
   const [repoName, setRepoName] = React.useState('')
   const [folderName, setFolderName] = React.useState<string | null>(null)
   const [collectedFiles, setCollectedFiles] = React.useState<RepoWikiFileInput[]>([])
   const [collecting, setCollecting] = React.useState(false)
   const [generating, setGenerating] = React.useState(false)
+
+  const [docs, setDocs] = React.useState<RepoWikiDocView[]>([])
+  const [loadingDocs, setLoadingDocs] = React.useState(false)
   const [error, setError] = React.useState<string | null>(null)
 
-  const [docs, setDocs] = React.useState<RepoWikiDocSummary[]>([])
-  const [loadingDocs, setLoadingDocs] = React.useState(false)
-
-  const [viewingId, setViewingId] = React.useState<string | null>(null)
-  const [viewingTitle, setViewingTitle] = React.useState('')
-  const [detailContent, setDetailContent] = React.useState<string | null>(null)
-  const [loadingDetail, setLoadingDetail] = React.useState(false)
-  const [deletingId, setDeletingId] = React.useState<string | null>(null)
-
-  const loadDocs = React.useCallback(async (name: string) => {
-    if (!name.trim()) return
+  const loadDocs = React.useCallback(async () => {
+    const name = repoName.trim()
+    if (!name) return
     setLoadingDocs(true)
     setError(null)
     try {
-      const rows = await listRepoWiki(name.trim())
+      const rows = await listRepoWiki(name)
       setDocs(rows)
     } catch (e) {
       setError((e as Error).message)
     } finally {
       setLoadingDocs(false)
     }
-  }, [])
+  }, [repoName])
 
   // 选择文件夹(showDirectoryPicker),自动把文件夹名填入仓库名
   const handlePickFolder = React.useCallback(async () => {
     setError(null)
     const w = window as unknown as PickerWindow
     if (typeof w.showDirectoryPicker !== 'function') {
-      setError(t('pickerUnsupported'))
+      setError(t('repoWiki.pickerUnsupported'))
       return
     }
     setCollecting(true)
@@ -227,7 +227,7 @@ export default function RepoWikiPage() {
       const handle = await w.showDirectoryPicker({ mode: 'read' })
       const files = await collectRepoFiles(handle)
       if (files.length === 0) {
-        setError(t('noTextFiles'))
+        setError(t('repoWiki.noTextFiles'))
         setFolderName(null)
         return
       }
@@ -248,247 +248,141 @@ export default function RepoWikiPage() {
   // 生成 Wiki
   const handleGenerate = React.useCallback(async () => {
     setError(null)
-    if (!repoName.trim()) {
-      setError(t('needRepoName'))
+    const name = repoName.trim()
+    if (!name) {
+      setError(t('repoWiki.needRepoName'))
+      return
+    }
+    if (collectedFiles.length === 0) {
+      setError(t('repoWiki.needFolder'))
       return
     }
     setGenerating(true)
     try {
-      if (collectedFiles.length === 0) {
-        setError(t('needFolder'))
-        return
-      }
-      await generateRepoWiki({ repoName: repoName.trim(), files: collectedFiles })
-      await loadDocs(repoName.trim())
+      await generateRepoWiki({ repoName: name, files: collectedFiles })
+      const rows = await listRepoWiki(name)
+      setDocs(rows)
     } catch (e) {
-      setError(`${t('generateFailed')}:${(e as Error).message}`)
+      setError(`${t('repoWiki.generateFailed')}:${(e as Error).message}`)
     } finally {
       setGenerating(false)
     }
-  }, [repoName, collectedFiles, loadDocs, t])
+  }, [repoName, collectedFiles, t])
 
-  // 查看文档
-  const handleView = React.useCallback(async (doc: RepoWikiDocSummary) => {
-    setViewingId(doc.id)
-    setViewingTitle(doc.title)
-    setDetailContent(null)
-    setLoadingDetail(true)
-    try {
-      const detail = await getRepoWikiDoc(doc.id)
-      setDetailContent(detail.content)
-    } catch (e) {
-      setError((e as Error).message)
-      setViewingId(null)
-    } finally {
-      setLoadingDetail(false)
-    }
-  }, [])
+  const generator = (
+    <Card>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2 text-base">
+          <FolderOpen className="h-4 w-4" aria-hidden />
+          {t('repoWiki.generateSection')}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <label className="w-20 shrink-0 text-body font-medium" htmlFor="repo-wiki-repo-name">
+            {t('repoWiki.repoNameLabel')}
+          </label>
+          <Input
+            id="repo-wiki-repo-name"
+            value={repoName}
+            onChange={(e) => setRepoName(e.target.value)}
+            placeholder={t('repoWiki.repoNamePlaceholder')}
+            className="max-w-xs"
+            disabled={generating}
+          />
+          <Button
+            variant="outline"
+            onClick={() => void handlePickFolder()}
+            disabled={collecting || generating}
+          >
+            {collecting ? (
+              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+            ) : (
+              <FolderOpen className="h-4 w-4" aria-hidden />
+            )}
+            {collecting ? t('repoWiki.collecting') : t('repoWiki.pickFolder')}
+          </Button>
+        </div>
 
-  // 删除文档
-  const handleDelete = React.useCallback(
-    async (doc: RepoWikiDocSummary) => {
-      const ok = await confirmDialog({ title: t('deleteConfirm'), variant: 'danger' })
-      if (!ok) return
-      setDeletingId(doc.id)
-      try {
-        await deleteRepoWikiDoc(doc.id)
-        setDocs((prev) => prev.filter((d) => d.id !== doc.id))
-      } catch (e) {
-        setError((e as Error).message)
-      } finally {
-        setDeletingId(null)
-      }
-    },
-    [t],
+        {folderName && (
+          <p className="text-body text-muted-foreground">
+            {t('repoWiki.folderSelected', { name: folderName, count: collectedFiles.length })}
+          </p>
+        )}
+
+        <div>
+          <Button
+            onClick={() => void handleGenerate()}
+            disabled={generating || collecting || !folderName}
+          >
+            {generating && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+            {generating ? t('repoWiki.generating') : t('repoWiki.generate')}
+          </Button>
+        </div>
+      </CardContent>
+    </Card>
+  )
+
+  const regenerate = (
+    <Button
+      variant="outline"
+      size="sm"
+      onClick={() => void handleGenerate()}
+      disabled={generating || collecting || !folderName || collectedFiles.length === 0}
+    >
+      {generating ? (
+        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
+      ) : (
+        <RefreshCw className="h-4 w-4" aria-hidden />
+      )}
+      {generating ? t('repoWiki.generating') : t('repoWiki.regenerate')}
+    </Button>
   )
 
   return (
-    <div className="px-4 py-4 mx-auto flex w-full max-w-5xl flex-col gap-6">
-      <div>
-        <h1 className="text-display font-semibold">{t('title')}</h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('description')}</p>
+    <>
+      <div className="px-4 pt-4 mx-auto w-full max-w-5xl">
+        <h1 className="text-display font-semibold">{t('repoWiki.title')}</h1>
+        {error && (
+          <AiAlert
+            ctx={{ channel: 'list', errorCode: 'page.repo-wiki.error' }}
+            variant="danger"
+            description={error}
+            className="mt-3 items-start"
+          />
+        )}
       </div>
 
-      {error && (
-        <AiAlert
-          ctx={{ channel: 'list', errorCode: 'page.repo-wiki.error' }}
-          variant="danger"
-          description={error}
-          className="items-start"
-        />
-      )}
-
-      {/* 上半区:生成入口 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <FolderOpen className="h-4 w-4" aria-hidden />
-            {t('generateSection')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="flex flex-col gap-4">
-          <div className="flex flex-wrap items-center gap-3">
-            <label className="w-20 shrink-0 text-body font-medium" htmlFor="repo-wiki-repo-name">
-              {t('repoNameLabel')}
-            </label>
-            <Input
-              id="repo-wiki-repo-name"
-              value={repoName}
-              onChange={(e) => setRepoName(e.target.value)}
-              placeholder={t('repoNamePlaceholder')}
-              className="max-w-xs"
-              disabled={generating}
-            />
-            <Button
-              variant="outline"
-              onClick={handlePickFolder}
-              disabled={collecting || generating}
-            >
-              {collecting ? (
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              ) : (
-                <FolderOpen className="h-4 w-4" aria-hidden />
-              )}
-              {collecting ? t('collecting') : t('pickFolder')}
-            </Button>
-          </div>
-
-          {folderName && (
-            <p className="text-body text-muted-foreground">
-              {t('folderSelected', { name: folderName, count: collectedFiles.length })}
-            </p>
-          )}
-
-          <div>
-            <Button onClick={handleGenerate} disabled={generating || collecting || !folderName}>
-              {generating && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
-              {generating ? t('generating') : t('generate')}
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* 查看详情 */}
-      {viewingId && (
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center justify-between gap-2 text-base">
-              <span className="truncate">{viewingTitle}</span>
-              <div className="flex shrink-0 items-center gap-2">
-                {/* P1-8(2026-09-13 立):已生成文档支持原地重新生成,复用 handleGenerate 生成链路 */}
-                <Button
-                  variant="outline"
-                  size="sm"
-                  onClick={() => void handleGenerate()}
-                  disabled={generating || collecting || !folderName || collectedFiles.length === 0}
-                >
-                  {generating ? (
-                    <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" aria-hidden />
-                  )}
-                  {generating ? t('generating') : t('regenerate')}
-                </Button>
-                <Button
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setViewingId(null)
-                    setDetailContent(null)
-                  }}
-                >
-                  {t('backToList')}
-                </Button>
-              </div>
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {(!folderName || collectedFiles.length === 0) && (
-              <p className="mb-3 text-label text-muted-foreground">{t('regenerateDisabledHint')}</p>
-            )}
-            {loadingDetail || detailContent === null ? (
-              <div className="flex items-center gap-2 py-8 text-body text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                {t('loadingDetail')}
-              </div>
-            ) : (
-              <MarkdownStream content={detailContent} collapseLines={0} />
-            )}
-          </CardContent>
-        </Card>
-      )}
-
-      {/* 下半区:文档列表 */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center justify-between text-base">
-            <span>{t('listTitle')}</span>
-            <Button
-              variant="ghost"
-              size="sm"
-              onClick={() => void loadDocs(repoName)}
-              disabled={loadingDocs || !repoName.trim()}
-            >
-              <RefreshCw className="h-4 w-4" aria-hidden />
-              {t('refresh')}
-            </Button>
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          {loadingDocs ? (
-            <div className="flex items-center gap-2 py-6 text-body text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-              {t('loadingDocs')}
-            </div>
-          ) : docs.length === 0 ? (
-            <p className="py-6 text-body text-muted-foreground">{t('emptyList')}</p>
-          ) : (
-            <ul className="flex flex-col gap-3">
-              {docs.map((doc) => (
-                <li
-                  key={doc.id}
-                  className="flex flex-wrap items-center gap-3 rounded-lg border p-3"
-                >
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2">
-                      <span className="truncate font-medium">{doc.title}</span>
-                      <span className="shrink-0 rounded bg-muted px-1.5 py-0.5 text-size-badge uppercase text-muted-foreground">
-                        {doc.kind === 'module' ? t('kindModule') : t('kindOverview')}
-                      </span>
-                    </div>
-                    <p className="mt-1 text-label text-muted-foreground">
-                      {t('generatedAt', { time: formatDate(doc.generatedAt) })}
-                      {' · '}
-                      {t('fileCount', { count: doc.fileCount })}
-                      {doc.model ? ` · ${doc.model}` : ''}
-                    </p>
-                  </div>
-                  <div className="flex shrink-0 items-center gap-2">
-                    <Button variant="outline" size="sm" onClick={() => void handleView(doc)}>
-                      <Eye className="h-4 w-4" aria-hidden />
-                      {t('view')}
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => void handleDelete(doc)}
-                      disabled={deletingId === doc.id}
-                    >
-                      {deletingId === doc.id ? (
-                        <Loader2 className="h-4 w-4 animate-spin" aria-hidden />
-                      ) : (
-                        <Trash2 className="h-4 w-4" aria-hidden />
-                      )}
-                      {t('delete')}
-                    </Button>
-                  </div>
-                </li>
-              ))}
-            </ul>
-          )}
-        </CardContent>
-      </Card>
-    </div>
+      <RepoWikiScreen
+        t={t}
+        repoName={repoName}
+        onChangeRepoName={setRepoName}
+        docs={docs}
+        loading={loadingDocs}
+        error={error}
+        formatDate={formatDate}
+        onLoad={loadDocs}
+        onLoadDoc={async (id) => {
+          const detail: { content: string } = await getRepoWikiDoc(id)
+          return detail.content
+        }}
+        onDelete={async (id) => {
+          await deleteRepoWikiDoc(id)
+          setDocs((prev) => prev.filter((d) => d.id !== id))
+        }}
+        onConfirm={async (options) =>
+          confirmDialog({
+            title: options.title,
+            content: options.message,
+            variant: options.destructive ? 'danger' : 'default',
+          })
+        }
+        renderDetail={(content) => <MarkdownStream content={content} collapseLines={0} />}
+        renderGenerator={() => generator}
+        renderDetailActions={() => regenerate}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      />
+    </>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

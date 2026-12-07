@@ -70,6 +70,44 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
     return unsub
   }, [])
 
+  /**
+   * 2026-12-07 标签标题收敛:本布局是客户端组件,不能导出 metadata,353 个后台页原先
+   * 全部继承 (main) 默认标题「工作区 — AI 对话 / Agent / RAG / 内容创作」—— 后台不是对话
+   * 工作区,多标签页并开时也分不清。这里按路由落一个准确的后台标题(后台不进 sitemap、
+   * 不被索引,故不走 generateMetadata,避免为拆 server/client 动鉴权时序)。
+   */
+  React.useEffect(() => {
+    if (pathname === null) return
+    // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(全后台仅 /admin/ai-skills 一页属此列)。
+    if (!document.title.startsWith('工作区')) return
+    const seg = pathname.replace(/^\/admin\/?/, '').split('/')[0]
+    const MODULE_LABELS: Record<string, string> = {
+      agents: '智能体管理',
+      users: '用户管理',
+      models: '模型管理',
+      finance: '财务管理',
+      'fin-accounting': '财务核算',
+      edu: '教务管理',
+      hr: '人事管理',
+      relay: '中转站运营',
+      gen: '生成器',
+      'gen-apps': '生成应用',
+      'gen-ui': '界面生成',
+      monitor: '监控',
+      logs: '日志',
+      settings: '系统设置',
+      theme: '主题设置',
+      workflows: '工作流',
+      'sensitive-word': '敏感词',
+      'sensitive-words': '敏感词',
+      tags: '标签',
+      skills: '技能',
+      skill: '技能',
+    }
+    const label = MODULE_LABELS[seg]
+    document.title = label ? `${label} · 管理后台 | IHUI AI` : '管理后台 | IHUI AI'
+  }, [pathname])
+
   React.useEffect(() => {
     if (!hydrated) return // 等 hydration 完成后再判断,避免 SSR 初始值导致的误重定向
     if (!authReady) return // 等 bootstrap 落定(见上方 authReady 那条),否则宽限计时会被慢刷新顶穿

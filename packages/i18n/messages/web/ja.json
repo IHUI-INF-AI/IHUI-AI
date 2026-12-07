@@ -429,7 +429,9 @@
     "export": "エクスポート",
     "clear": "クリア",
     "regenerate": "再生成",
-    "regenerateDisabledHint": "リポジトリフォルダが未選択か、ファイルが未収集のため生成できません。"
+    "regenerateDisabledHint": "リポジトリフォルダが未選択か、ファイルが未収集のため生成できません。",
+    "loadFailed": "読み込みに失敗しました",
+    "searchBtn": "読み込む"
   },
   "workPanel": {
     "back": "戻る",
@@ -13983,7 +13985,8 @@
     "followed": "フォロー中",
     "follow": "フォロー",
     "logout": "ログアウト",
-    "brandSlogan": "IHUI AI · オフィスの枠を超えて"
+    "brandSlogan": "IHUI AI · オフィスの枠を超えて",
+    "loginRequired": "先にログインしてください"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -15781,6 +15784,7 @@
       "userInfo": "プロフィール"
     },
     "groups": {
+      "title": "マイグループ",
       "addMember": "メンバー追加",
       "cancel": "キャンセル",
       "close": "閉じる",
@@ -15801,7 +15805,6 @@
       "save": "保存",
       "subtitle": "ユーザーグループの作成・管理",
       "success": "成功",
-      "title": "マイグループ",
       "type": "タイプ",
       "userId": "ユーザーID"
     },
@@ -27417,7 +27420,10 @@
     "anonymous": "匿名ユーザー",
     "empty": "ランキングはありません",
     "me": "私",
-    "studyHours": "{count} 学習時間"
+    "studyHours": "{count} 学習時間",
+    "weekly": "週間",
+    "monthly": "月間",
+    "total": "累計"
   },
   "rankingDetail": {
     "rank": "順位"
@@ -28667,7 +28673,10 @@
       "deleteFailed": "削除に失敗しました"
     },
     "cancel": "キャンセル",
-    "save": "保存"
+    "save": "保存",
+    "updated": "更新しました",
+    "created": "作成しました",
+    "saveFailed": "保存失敗"
   },
   "atomicRollback": {
     "workspacePath": "ワークスペースパス",
@@ -30569,31 +30578,31 @@
     "probeUnavailable": "現在ネットワーク状態を確認できません。"
   },
   "artifacts": {
-    "countSummary": "読み込み {loaded}/{total}",
-    "loadMore": "もっと表示",
-    "refresh": "更新",
-    "navEntry": "成果物",
+    "title": "成果物センター",
+    "desc": "生成された成果物を表示・管理",
+    "empty": "成果物はありません",
+    "download": "ダウンロード",
+    "preview": "プレビュー",
+    "viewSession": "セッションを表示",
     "justNow": "たった今",
     "secondsAgo": "{n}秒前",
     "minutesAgo": "{n}分前",
     "hoursAgo": "{n}時間前",
     "daysAgo": "{n}日前",
-    "loadFailed": "読み込みに失敗しました",
+    "refresh": "更新",
+    "countSummary": "読み込み {loaded}/{total}",
     "previewFailed": "プレビューに失敗しました",
     "loading": "読み込み中",
-    "loginRequired": "ログインが必要です",
-    "title": "成果物センター",
-    "desc": "生成された成果物を表示・管理",
-    "empty": "成果物はありません",
+    "loadFailed": "読み込みに失敗しました",
+    "loadMore": "もっと表示",
+    "navEntry": "成果物",
+    "loginRequired": "ログインしてから閲覧してください",
     "colName": "名前",
     "colKind": "種別",
     "colVersion": "バージョン",
     "colCreated": "作成日時",
     "colSession": "セッション",
     "colActions": "操作",
-    "viewSession": "セッションを表示",
-    "download": "ダウンロード",
-    "preview": "プレビュー",
     "kindHtmlReport": "HTMLレポート",
     "kindSlides": "スライド",
     "kindSheet": "スプレッドシート",
@@ -30602,33 +30611,39 @@
     "kindUnknown": "不明な種類"
   },
   "accountPool": {
-    "checkin": "チェックイン",
-    "disable": "無効化",
-    "enable": "有効化",
-    "confirmDelete": "削除確認",
-    "delete": "削除",
-    "addSuccess": "追加しました",
-    "actionFailed": "操作に失敗しました",
-    "checkinSuccess": "チェックイン成功",
-    "add": "追加",
+    "backToCheckin": "チェックインアシスタントへ戻る",
+    "askAi": "AI に聞く",
+    "calls": "呼び出し回数",
     "title": "アカウントプール",
     "subtitle": "マルチアカウント接続の管理",
-    "loginRequired": "ログインが必要です",
-    "provider": "プロバイダー",
-    "name": "名前",
     "namePlaceholder": "例: My Trae",
     "token": "トークン",
     "refreshToken": "リフレッシュトークン",
     "optional": "任意",
-    "cancel": "キャンセル",
     "save": "保存",
-    "loading": "読み込み中",
     "empty": "アカウントはありません",
     "emptyHint": "アカウントを追加して利用を開始",
     "enabled": "有効",
     "disabled": "無効",
+    "enable": "有効化",
+    "disable": "無効化",
+    "checkin": "チェックイン",
+    "delete": "削除",
     "syncPending": "同期中",
-    "uid": "UID"
+    "uid": "UID",
+    "checkinSuccess": "チェックイン成功",
+    "actionFailed": "操作に失敗しました",
+    "adding": "追加中…",
+    "deleteConfirm": "{name} を削除しますか？",
+    "summary": "アカウント {total} 件 · 有効 {enabled}",
+    "addSuccess": "追加しました",
+    "add": "追加",
+    "confirmDelete": "削除確認",
+    "loginRequired": "ログインが必要です",
+    "provider": "プロバイダー",
+    "name": "名前",
+    "cancel": "キャンセル",
+    "loading": "読み込み中"
   },
   "apps": {
     "invalidJson": "無効な JSON",
@@ -33173,5 +33188,26 @@
     "recentOrders": "最近の注文",
     "viewAll": "すべて見る",
     "noOrders": "注文はありません"
+  },
+  "eduDashboard": {
+    "studyHours": "学習時間",
+    "totalCourses": "コース数",
+    "completedCourses": "完了",
+    "inProgressCourses": "学習中",
+    "avgProgress": "平均進捗",
+    "totalExams": "試験数",
+    "passedExams": "合格",
+    "totalCerts": "証明書",
+    "title": "学習ダッシュボード",
+    "recentCourses": "最近の学習",
+    "noCourses": "学習記録はまだありません",
+    "progress": "進捗"
+  },
+  "wrongQuestions": {
+    "loadMore": "さらに読み込む",
+    "empty": "誤答はまだありません",
+    "wrongCount": "{n} 回間違い",
+    "aiExplain": "AI 解説",
+    "markAsResolved": "習得済みにする"
   }
 }
