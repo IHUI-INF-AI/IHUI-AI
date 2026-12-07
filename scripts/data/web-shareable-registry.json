@@ -3,11 +3,11 @@
   "generatedAt": "2026-12-07T16:32:52.959Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "redirect": 27,
+    "redirect": 29,
     "desktop-only": 485,
     "adopted": 73,
     "detail": 66,
-    "needs-review": 205,
+    "needs-review": 203,
     "not-a-screen": 46,
     "marketing": 54,
     "missing": 14,
@@ -1892,7 +1892,7 @@
     {
       "route": "agents/categories",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 617 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "agents/create",
@@ -1917,7 +1917,7 @@
     {
       "route": "agents",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 2724 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "agents/stats",
@@ -1945,17 +1945,17 @@
     {
       "route": "ai-generation",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 944 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "ai-generation/video-tasks",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 349 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "ai-news",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 4979 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "ai-skills/[id]",
@@ -1965,7 +1965,7 @@
     {
       "route": "ai-skills",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 288 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "ai-world/[id]",
@@ -2063,7 +2063,7 @@
     {
       "route": "apps",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 506 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "article",
@@ -2088,7 +2088,7 @@
     {
       "route": "articles",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 578 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "artifacts",
@@ -2118,7 +2118,7 @@
     {
       "route": "asks",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 892 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "assets",
@@ -2263,7 +2263,7 @@
     {
       "route": "checkin",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 5642 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "circles/[id]",
@@ -2273,7 +2273,7 @@
     {
       "route": "circles",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 1380 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "circles/post",
@@ -2295,7 +2295,7 @@
     {
       "route": "comments",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 598 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "commission/plan",
@@ -2681,7 +2681,7 @@
     {
       "route": "distribution/commission",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 267 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "distribution/company",
@@ -2691,7 +2691,7 @@
     {
       "route": "distribution/orders",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 313 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "distribution",
@@ -2716,7 +2716,7 @@
     {
       "route": "distribution/token",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 267 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "distribution/withdraw",
@@ -2726,7 +2726,7 @@
     {
       "route": "distribution/withdraw/records",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 238 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "docs/[slug]",
@@ -2926,7 +2926,7 @@
     {
       "route": "edu-ai/map",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 630 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu-ai/marking",
@@ -2936,7 +2936,7 @@
     {
       "route": "edu-ai/outbound",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 369 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "edu-ai",
@@ -2971,7 +2971,7 @@
     {
       "route": "edu/attendance",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 685 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/certificates/[id]",
@@ -2980,8 +2980,8 @@
     },
     {
       "route": "edu/certificates",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "纯跳转壳：页面只有 router.replace('/certificate')，旧路由保留只为书签不失效"
     },
     {
       "route": "edu/courses/[id]/learn",
@@ -2995,8 +2995,8 @@
     },
     {
       "route": "edu/courses",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "纯跳转壳：页面只有 router.replace('/learn')，旧路由保留只为书签不失效"
     },
     {
       "route": "edu/dashboard",
@@ -3006,22 +3006,22 @@
     {
       "route": "edu/edu-management/attendance",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 2659 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/edu-management/enrollment",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1640 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/edu-management/finance",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 2537 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/edu-management/grades",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1371 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/edu-management/grades/trend/[studentId]",
@@ -3043,22 +3043,22 @@
     {
       "route": "edu/edu-management/meal",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1620 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/edu-management/procurement",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 2348 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "edu/edu-management/schedule",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1262 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/edu-management/scheduling",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1283 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/edu-management/study-plan",
@@ -3123,7 +3123,7 @@
     {
       "route": "edu/parent",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 2565 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "edu/progress",
@@ -3223,7 +3223,7 @@
     {
       "route": "feature-center/documents",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1107 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "feature-center/models",
@@ -3233,7 +3233,7 @@
     {
       "route": "feature-center",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1811 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "feature-center/sdks",
@@ -3273,7 +3273,7 @@
     {
       "route": "free-ai",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1530 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "fund-data",
@@ -3355,7 +3355,7 @@
     {
       "route": "image-gen",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 863 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "image-gen/templates",
@@ -3373,7 +3373,7 @@
     {
       "route": "invoices",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 260 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "ja/use-cases/ai-design",
@@ -3437,7 +3437,7 @@
     {
       "route": "knowledge-cards",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 624 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "knowledge-graph",
@@ -3644,7 +3644,7 @@
     {
       "route": "media-tasks",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 622 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "member/addresses",
@@ -3717,7 +3717,7 @@
     {
       "route": "members",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 430 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "memory-manager",
@@ -3930,7 +3930,7 @@
     {
       "route": "orders",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 313 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "p/[artifactId]",
@@ -4030,7 +4030,7 @@
     {
       "route": "products",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 645 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "publish/account-pool",
@@ -4040,7 +4040,7 @@
     {
       "route": "publish/accounts",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 3721 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "publish/ai-draft",
@@ -4065,12 +4065,12 @@
     {
       "route": "publish/monitor",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 711 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "publish/new",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 847 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "publish",
@@ -4080,12 +4080,12 @@
     {
       "route": "publish/workspace",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1143 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "purchase",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 609 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "qoder-reset",
@@ -4120,7 +4120,7 @@
     {
       "route": "refund",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1280 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "registry",
@@ -4155,12 +4155,12 @@
     {
       "route": "resources",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 2459 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "rules",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 252 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "s/[code]/[[...pagePath]]",
@@ -4200,7 +4200,7 @@
     {
       "route": "self-media/automation",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 705 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "self-media/koubo",
@@ -4245,12 +4245,12 @@
     {
       "route": "settings/authorizations",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 339 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "settings/billing",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 1170 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "settings/connected-accounts",
@@ -4270,7 +4270,7 @@
     {
       "route": "settings/data-rights",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 721 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "settings/devices",
@@ -4280,7 +4280,7 @@
     {
       "route": "settings/gateway",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1993 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "settings/icp-record",
@@ -4290,17 +4290,17 @@
     {
       "route": "settings/import",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1466 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "settings/llm",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 4525 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "settings/login-security",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 1014 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "settings/model-record",
@@ -4313,7 +4313,7 @@
     {
       "route": "settings/notifications",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 697 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "settings",
@@ -4333,7 +4333,7 @@
     {
       "route": "settings/security-log",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 242 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "settings/tenant-apps",
@@ -4378,7 +4378,7 @@
     {
       "route": "skills/market",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 714 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "skills",
@@ -4511,7 +4511,7 @@
     {
       "route": "super-agent",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 834 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "support",
@@ -4578,7 +4578,7 @@
     {
       "route": "tools/pdf",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "Web 独有厚页（页目录合计 738 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
     },
     {
       "route": "tools/pdf/split",
@@ -4598,7 +4598,7 @@
     {
       "route": "topics",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 653 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "traders",
@@ -4828,7 +4828,7 @@
     {
       "route": "wallet/withdraw/records",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "桌面表格形态（页目录合计 305 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
     },
     {
       "route": "web-tools",
