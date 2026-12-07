@@ -240,11 +240,16 @@ const lockFallback = new Map<string, { token: string; expiresAt: number }>()
 
 /**
  * 尝试获取锁(SET NX PX)。拿不到返回 null(调用方跳过本轮,不排队等待)。
- * Redis 命令失败 ⇒ 内存锁兜底(同进程互斥;跨进程不等价,但与改造前无锁行为一致)。
+ * Redis 命令失败 ⇒ 默认内存锁兜底(同进程互斥;跨进程不等价,但与改造前无锁行为一致)。
+ *
+ * `failClosed`:凭据类临界区(换票/巡检)必须置 true。轮换制下跨进程重放会把号刷死
+ * (2026-12-04 六号批量吊销事故),所以这类调用点**宁可本轮不刷**也不许降级到
+ * 进程内锁 —— Redis 不可用时直接返回 null,由调用方按「锁被持有」处理。
  */
 export async function tryAcquireSharedLock(
   name: string,
   ttlMs: number,
+  opts?: { failClosed?: boolean },
 ): Promise<SharedLockHandle | null> {
   const token = randomBytes(16).toString('hex')
   const redis = getRedis()
@@ -274,6 +279,7 @@ export async function tryAcquireSharedLock(
       logRedisError('tryAcquireSharedLock', e)
     }
   }
+  if (opts?.failClosed) return null
   const now = Date.now()
   const cur = lockFallback.get(name)
   if (cur && cur.expiresAt > now) return null
