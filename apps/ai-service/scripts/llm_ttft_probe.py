@@ -16,12 +16,17 @@ from __future__ import annotations
 
 import asyncio
 import json
+import os
 import sys
 import time
 
 import httpx
+from pathlib import Path
 
-KEY_FILE = r"D:\IHUI-AI-cache\voice-e2e.key"
+# 凭据路径一律由仓库根推导，可用环境变量覆盖；禁止写死盘符（AGENTS.md §17 ⑤）。
+KEY_FILE = os.environ.get("VOICE_E2E_KEY_FILE") or str(
+    Path(__file__).resolve().parents[3] / ".ihui-agent" / "tmp" / "voice-e2e.key"
+)
 BASE = "http://127.0.0.1:8812/v1"
 QUESTION = "用一句话说明什么是大模型。"
 

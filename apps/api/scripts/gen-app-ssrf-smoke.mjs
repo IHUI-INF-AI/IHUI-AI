@@ -5,6 +5,11 @@
 // 外网请求 SSRF 防线冒烟：字面量内网、IPv6、DNS 解析到内网、非法协议都必须 400。
 // 用法：node scripts/gen-app-ssrf-smoke.mjs
 import fs from 'node:fs'
+import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+// 仓库根一律由脚本自身位置推导，禁止写死盘符（AGENTS.md §17 ⑤）。
+const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
 
 const API = process.env.GEN_APP_API ?? 'http://127.0.0.1:8900'
 const APP = process.env.GEN_APP_APP_ID ?? '1b1ed8e7-ffec-455b-965d-6cda7ad7db43'
@@ -53,6 +58,6 @@ if (controlId) {
   results.push({ name: 'cleanup control request', status: reject.status, ok: reject.ok })
 }
 const report = { api: API, app: APP, ok: results.every((item) => item.ok), results }
-fs.writeFileSync('D:/IHUI-AI/.gen-app-ssrf-smoke-20261129.json', JSON.stringify(report, null, 2))
+fs.writeFileSync(resolve(REPO_ROOT, '.gen-app-ssrf-smoke-20261129.json'), JSON.stringify(report, null, 2))
 console.log(JSON.stringify(report, null, 2))
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

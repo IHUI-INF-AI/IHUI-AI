@@ -37,8 +37,9 @@ function Set-FailCount([int]$n) {
 # 健康探针:必须先 /health 200,再真打一条 8 token 对话
 $healthy = $false
 try {
-  $h = Invoke-WebRequest -Uri "$gatewayUrl/health" -TimeoutSec 8 -ErrorAction Stop
+  $h = Invoke-WebRequest -Uri "$gatewayUrl/health" -TimeoutSec 8 -NoProxy -ErrorAction Stop
   if ($h.StatusCode -ne 200) { throw "health=$($h.StatusCode)" }
+  $healthy = $true
 } catch {
   Write-Log "health 失败: $($_.Exception.Message)"
   $healthy = $false
@@ -50,7 +51,7 @@ if (-not $healthy) {
   $cred = 'ihui_f0ab016d09fa379a44777912.sk_ed1d62b8e50e4a5db8fa1e3737d506fb'
   $body = '{"model":"Doubao-Seed-Code","messages":[{"role":"user","content":"hi"}],"max_tokens":4}'
   try {
-    $r = Invoke-WebRequest -Uri "$gatewayUrl/v1/chat/completions" -Method POST -Body $body `
+    $r = Invoke-WebRequest -Uri "$gatewayUrl/v1/chat/completions" -Method POST -Body $body -NoProxy `
       -ContentType 'application/json' -Headers @{ Authorization = "Bearer $cred" } `
       -TimeoutSec 60 -SkipHttpErrorCheck -ErrorAction Stop
     if ($r.StatusCode -eq 200) { $healthy = $true }
@@ -96,7 +97,7 @@ $ok = $false
 for ($i = 0; $i -lt 45; $i++) {
   Start-Sleep -Seconds 2
   try {
-    $h = Invoke-WebRequest -Uri "$gatewayUrl/health" -TimeoutSec 3 -ErrorAction Stop
+    $h = Invoke-WebRequest -Uri "$gatewayUrl/health" -TimeoutSec 3 -NoProxy -ErrorAction Stop
     if ($h.StatusCode -eq 200) { $ok = $true; break }
   } catch { }
 }

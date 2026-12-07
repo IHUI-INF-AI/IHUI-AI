@@ -1674,6 +1674,41 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             pipeline.stop()
 
 
+FIREWALL_RULE = "IHUI-Remote-P2P-UDP"
+
+
+def ensure_p2p_firewall() -> None:
+    """Windows 默认拦入站 UDP：没有放行规则时 P2P 打洞必败（对端回包被丢弃）。
+
+    只检测与提示，不自动提权修改（改防火墙属系统动作，交给管理员/安装器更可控）。
+    """
+    if sys.platform != "win32" or os.environ.get("IHUI_SKIP_FIREWALL_CHECK"):
+        return
+    try:
+        # 绝对路径：被控端可能由 PATH 被裁剪的宿主进程拉起，裸 "netsh" 会 NotFound
+        netsh = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "netsh.exe")
+        out = subprocess.run(
+            [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            creationflags=0x08000000,  # CREATE_NO_WINDOW：后台静默，不弹控制台
+        )
+        if FIREWALL_RULE in (out.stdout or ""):
+            return
+    except (OSError, subprocess.SubprocessError):
+        return
+    print(
+        "[host] 未检测到防火墙放行规则 "
+        + FIREWALL_RULE
+        + "，Windows 会丢弃打洞回包（P2P 必失败，只能走中继）。\n"
+        "       管理员 PowerShell 执行一次即可：\n"
+        f'       netsh advfirewall firewall add rule name="{FIREWALL_RULE}" dir=in action=allow '
+        f'program="{sys.executable}" protocol=udp enable=yes profile=any',
+        flush=True,
+    )
+
+
 def main() -> int:
     enable_dpi_awareness()
     _vw, _vh, _vx, _vy = virtual_desktop()
@@ -1697,6 +1732,7 @@ def main() -> int:
     parser.add_argument("--name", default="Windows 桌面")
     parser.add_argument("--device-id", default="windows-desktop")
     args = parser.parse_args()
+    ensure_p2p_firewall()
 
     account = os.environ.get("IHUI_REMOTE_ACCOUNT", "")
     password = os.environ.get("IHUI_REMOTE_PASSWORD", "")
