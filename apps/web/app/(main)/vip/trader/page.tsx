@@ -24,6 +24,7 @@ interface VipLevel {
   benefits: string[]
   status: number
   sortOrder: number
+  aiBudgetDefaults?: { includedPoints?: number } | null
 }
 
 interface PayInfo {
@@ -48,6 +49,12 @@ interface PayStatusResult {
 }
 
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
+
+function includedPointsOf(level: VipLevel): number {
+  const raw = level.aiBudgetDefaults?.includedPoints
+  const value = typeof raw === 'number' ? Math.floor(raw) : Number(raw)
+  return Number.isFinite(value) && value > 0 ? value : 0
+}
 
 export default function VipTraderPage() {
   const t = useTranslations('vip')
@@ -179,6 +186,7 @@ export default function VipTraderPage() {
   }
 
   const benefits = Array.isArray(level.benefits) ? level.benefits : []
+  const includedPoints = includedPointsOf(level)
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
@@ -212,6 +220,14 @@ export default function VipTraderPage() {
             </span>
           </div>
 
+          {includedPoints > 0 && (
+            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
+              {t('includedPoints', {
+                points: new Intl.NumberFormat(undefined).format(includedPoints),
+              })}
+            </div>
+          )}
+
           <div>
             <p className="mb-2 text-body font-medium text-muted-foreground">{t('benefits')}</p>
             {benefits.length > 0 ? (
@@ -219,7 +235,7 @@ export default function VipTraderPage() {
                 {benefits.map((b, i) => (
                   <li key={`benefit-${i}`} className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    <span>{b}</span>
+                    <span>{t(`benefitList.${b}`)}</span>
                   </li>
                 ))}
               </ul>

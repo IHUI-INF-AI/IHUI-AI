@@ -14,6 +14,7 @@ export * from './skills/market'
 export * from './tasks/dispatch'
 export * from './design/element'
 export * from './subagents'
+export * from './monetization'
 // 2026-11-27（F0/P0-03/V2-08）：总管智能体注册表契约单一源（角色/模式/状态/错误码/作用域 + 名称规则）。
 // 新代码只从这里取枚举；旧 subagents 域只保留 @deprecated 适配层。
 export {

@@ -131,6 +131,8 @@ export const AUTH_PUBLIC_PREFIX_PATHS: readonly string[] = [
   '/api/ai-feed/',
   '/api/live/',
   '/api/vip/levels',
+  // 公开价目表:未登录用户也要能看价格、权益与赠点;只读、无用户数据、不含成本字段。
+  '/api/monetization/catalog',
   '/api/circles',
   '/api/relay/models/public',
   '/api/relay/monitor/',
@@ -399,6 +401,8 @@ export const TENANT_BYPASS_PREFIX_PATHS: readonly string[] = [
   '/api/ai-pricing',
   '/api/vip/levels',
   '/api/vip/products',
+  // 同上:公开价目表免登录、免租户,价格页冷启动即可读。
+  '/api/monetization/catalog',
   '/docs',
   '/openapi.json',
   /**

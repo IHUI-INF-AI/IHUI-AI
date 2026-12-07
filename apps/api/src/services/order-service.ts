@@ -695,6 +695,22 @@ export async function activateOrderSubscription(order: Order): Promise<void> {
       // 配额应用失败不阻塞订阅激活(降级:用户保留旧配额或免费档默认值)
       logger.warn('plan entitlement apply failed', { err: e, orderNo: order.orderNo })
     }
+    // 2026-12-07 盈利模式 v2：按 vip_levels.ai_budget_defaults.includedPoints 发点。
+    // 失败必须抛出，让支付回调把 sideEffectFailed 标出来并重试；不能静默吞掉“付了钱没点数”。
+    const { grantVipIncludedPoints } = await import('./vip-points-service.js')
+    const grant = await grantVipIncludedPoints({
+      userId: order.userId,
+      vipLevelId: order.productId,
+      orderId: order.id,
+      orderNo: order.orderNo,
+    })
+    if (grant.granted > 0) {
+      logger.info('vip points granted', {
+        orderNo: order.orderNo,
+        vipLevelId: order.productId,
+        points: grant.granted,
+      })
+    }
   } else if (order.orderType === 5) {
     const { findDeveloperPricingById, activateDeveloperSubscription } =
       await import('../db/developer-queries.js')

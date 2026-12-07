@@ -23,6 +23,8 @@ import {
   VIP_MAX_QUANTITY,
 } from '../db/vip-queries.js'
 import { createOrder, findOrderByNo, updateOrderStatus } from '../db/payment-queries.js'
+import { activateOrderSubscription } from '../services/order-service.js'
+import { grantVipIncludedPoints } from '../services/vip-points-service.js'
 import {
   isWechatPayConfigured,
   jsapiPrepay,
@@ -286,7 +288,19 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     // 2026-09-18 收紧:须显式设置 PAYMENT_DEV_AUTO_ACTIVATE=1,防止环境标识误配导致未付款直发 VIP
     // 档位判定走 config 出口;PAYMENT_DEV_AUTO_ACTIVATE 第二把钥匙保留(防环境标识误配直发 VIP)
     if (isDevelopmentRuntime && process.env.PAYMENT_DEV_AUTO_ACTIVATE === '1') {
-      await purchaseVip({ userId: request.userId!, vipLevelId: level.id, orderId: order.id })
+      const activated = await purchaseVip({
+        userId: request.userId!,
+        vipLevelId: level.id,
+        orderId: order.id,
+      })
+      if (activated) {
+        await grantVipIncludedPoints({
+          userId: request.userId!,
+          vipLevelId: level.id,
+          orderId: order.id,
+          orderNo: order.orderNo,
+        })
+      }
     }
     return reply.send(
       success({
@@ -407,16 +421,11 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
           // 发卡(如果还没发过;同一订单由 order_id 唯一约束兜底)
           if (paidOrder && order.orderType === 2 && order.productId) {
             try {
-              await purchaseVip({
-                userId: order.userId!,
-                vipLevelId: order.productId,
-                orderId: order.id,
-                paidAt: paidOrder.paidAt ?? new Date(),
-                // F-148:履约期数来自订单,缺省 1(历史订单 quantity 默认 1)。
-                quantity: order.quantity ?? 1,
-              })
+              // 订阅激活统一走同一出口：发卡 + 配额 + 赠点；重复查单由 order_id 唯一约束和
+              // vip-points-service 的订单级 advisory lock 双重幂等。
+              await activateOrderSubscription(paidOrder)
             } catch {
-              // 已发过卡会唯一约束冲突,忽略
+              // 已发过卡会唯一约束冲突，忽略；真正的发点失败由支付回调/对账重试
             }
           }
           return reply.send(success({ status: 'paid' }))
@@ -436,16 +445,11 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
           const paidOrder = await updateOrderStatus(order.orderNo, 'paid', 'pending', null)
           if (paidOrder && order.orderType === 2 && order.productId) {
             try {
-              await purchaseVip({
-                userId: order.userId!,
-                vipLevelId: order.productId,
-                orderId: order.id,
-                paidAt: paidOrder.paidAt ?? new Date(),
-                // F-148:履约期数来自订单,缺省 1(历史订单 quantity 默认 1)。
-                quantity: order.quantity ?? 1,
-              })
+              // 订阅激活统一走同一出口：发卡 + 配额 + 赠点；重复查单由 order_id 唯一约束和
+              // vip-points-service 的订单级 advisory lock 双重幂等。
+              await activateOrderSubscription(paidOrder)
             } catch {
-              // 已发过卡会唯一约束冲突,忽略
+              // 已发过卡会唯一约束冲突，忽略；真正的发点失败由支付回调/对账重试
             }
           }
           return reply.send(success({ status: 'paid' }))

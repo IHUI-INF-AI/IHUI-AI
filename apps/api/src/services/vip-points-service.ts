@@ -1,0 +1,177 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { and, eq, sql } from 'drizzle-orm'
+import { pointTransactions, userPoints, vipLevels } from '@ihui/database'
+import { db } from '../db/index.js'
+import type { DbTx } from '../db/payment-queries.js'
+import { earnPoints, spendPoints } from './points-service.js'
+
+export interface VipPointsGrantInput {
+  userId: string
+  vipLevelId: string
+  orderId: string
+  orderNo: string
+}
+
+export interface VipPointsGrantResult {
+  granted: number
+  alreadyGranted: boolean
+  pointsIncluded: number
+  transactionId?: string
+}
+
+/**
+ * 会员购买成功后按档位赠送点数。
+ *
+ * 幂等键 = `vip:<orderId>`，并在事务内取 `pg_advisory_xact_lock`：
+ * 支付回调重放、主动查单、余额支付三条路径同时到达时，只有第一条会真正发点，
+ * 后到者看到同一 referenceId 的 earn 流水后直接返回。不能只靠“先查再发”——
+ * 两个回调都可能查到空集，随后各发一次，用户白拿双倍点数。
+ */
+export async function grantVipIncludedPoints(
+  input: VipPointsGrantInput,
+): Promise<VipPointsGrantResult> {
+  const [level] = await db
+    .select({
+      levelName: vipLevels.levelName,
+      pointsIncluded: sql<number>`COALESCE((${vipLevels.aiBudgetDefaults}->>'includedPoints')::int, 0)`,
+    })
+    .from(vipLevels)
+    .where(eq(vipLevels.id, input.vipLevelId))
+    .limit(1)
+
+  const pointsIncluded = Math.max(0, Math.floor(Number(level?.pointsIncluded ?? 0)))
+  if (!level || pointsIncluded <= 0) {
+    return { granted: 0, alreadyGranted: false, pointsIncluded: 0 }
+  }
+
+  const referenceId = `vip:${input.orderId}`
+
+  return db.transaction(async (tx) => {
+    // 同一订单的发放串行化；hash 碰撞只会多等一会儿，不会多发。
+    await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${referenceId}, 0))`)
+
+    const [existing] = await tx
+      .select({ id: pointTransactions.id })
+      .from(pointTransactions)
+      .where(
+        and(
+          eq(pointTransactions.userId, input.userId),
+          eq(pointTransactions.type, 'earn'),
+          eq(pointTransactions.source, 'vip_grant'),
+          eq(pointTransactions.referenceId, referenceId),
+        ),
+      )
+      .limit(1)
+
+    if (existing) {
+      return {
+        granted: 0,
+        alreadyGranted: true,
+        pointsIncluded,
+      }
+    }
+
+    const result = await earnPoints(
+      input.userId,
+      pointsIncluded,
+      'vip_grant',
+      `${level.levelName} 赠送点数（订单 ${input.orderNo}）`,
+      referenceId,
+      tx,
+    )
+
+    return {
+      granted: pointsIncluded,
+      alreadyGranted: false,
+      pointsIncluded,
+      transactionId: result.transaction.id,
+    }
+  })
+}
+
+/**
+ * 退款时扣回该订单赠送的点数。
+ *
+ * 口径：只扣回「还能追回的部分」——用户已经消耗掉的点数不追讨、不把余额打成负数；
+ * 可追回量 = min(原赠送量, 当前可用余额)。幂等键 = `vip-revoke:<orderId>`。
+ * 调用方必须传入退款事务，保证「退卡 + 扣点 + 订单置 refunded」同生共死。
+ */
+export async function revokeVipIncludedPoints(
+  input: { userId: string; orderId: string; orderNo: string },
+  tx: DbTx,
+): Promise<{ revoked: number; alreadyRevoked: boolean; grantAmount: number }> {
+  const revokeReference = `vip-revoke:${input.orderId}`
+  // 同一订单的退款扣点串行化；否则两个并发退款都可能在“查重”时看到空集，各扣一次。
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${revokeReference}, 0))`)
+
+  const [grant] = await tx
+    .select({ amount: pointTransactions.amount })
+    .from(pointTransactions)
+    .where(
+      and(
+        eq(pointTransactions.userId, input.userId),
+        eq(pointTransactions.type, 'earn'),
+        eq(pointTransactions.source, 'vip_grant'),
+        eq(pointTransactions.referenceId, `vip:${input.orderId}`),
+      ),
+    )
+    .limit(1)
+  const grantAmount = Math.max(0, Math.floor(Number(grant?.amount ?? 0)))
+  if (grantAmount <= 0) {
+    return { revoked: 0, alreadyRevoked: false, grantAmount: 0 }
+  }
+
+  const [existing] = await tx
+    .select({ id: pointTransactions.id })
+    .from(pointTransactions)
+    .where(
+      and(
+        eq(pointTransactions.userId, input.userId),
+        eq(pointTransactions.type, 'spend'),
+        eq(pointTransactions.source, 'vip_grant_revoke'),
+        eq(pointTransactions.referenceId, revokeReference),
+      ),
+    )
+    .limit(1)
+  if (existing) {
+    return { revoked: 0, alreadyRevoked: true, grantAmount }
+  }
+
+  // 行锁后再读可用余额，避免「退款扣点」与用户同时消费时扣到不存在的钱。
+  const [balance] = await tx
+    .select({
+      points: userPoints.points,
+      dailyPoints: userPoints.dailyPoints,
+      reservedPoints: userPoints.reservedPoints,
+    })
+    .from(userPoints)
+    .where(eq(userPoints.userId, input.userId))
+    .for('update')
+    .limit(1)
+  const available = balance
+    ? Math.max(
+        0,
+        Math.floor(
+          Number(balance.points) + Number(balance.dailyPoints) - Number(balance.reservedPoints),
+        ),
+      )
+    : 0
+  const amount = Math.min(grantAmount, available)
+  if (amount <= 0) {
+    return { revoked: 0, alreadyRevoked: false, grantAmount }
+  }
+
+  await spendPoints(
+    input.userId,
+    amount,
+    'vip_grant_revoke',
+    `退款扣回赠送点数（订单 ${input.orderNo}）`,
+    revokeReference,
+    tx,
+  )
+  return { revoked: amount, alreadyRevoked: false, grantAmount }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
