@@ -28848,7 +28848,10 @@
       "deleteFailed": "Delete failed"
     },
     "cancel": "Cancel",
-    "save": "Save"
+    "save": "Save",
+    "updated": "Updated",
+    "created": "Created",
+    "saveFailed": "Save failed"
   },
   "atomicRollback": {
     "workspacePath": "Workspace path",

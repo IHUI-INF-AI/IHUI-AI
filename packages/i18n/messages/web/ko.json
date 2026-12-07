@@ -28668,7 +28668,10 @@
       "deleteFailed": "삭제에 실패했습니다"
     },
     "cancel": "취소",
-    "save": "저장"
+    "save": "저장",
+    "updated": "수정됨",
+    "created": "생성됨",
+    "saveFailed": "저장 실패"
   },
   "atomicRollback": {
     "workspacePath": "작업 공간 경로",

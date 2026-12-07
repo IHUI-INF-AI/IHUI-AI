@@ -28999,7 +28999,10 @@
       "deleteFailed": "刪除失敗"
     },
     "cancel": "取消",
-    "save": "儲存"
+    "save": "儲存",
+    "updated": "已更新",
+    "created": "已建立",
+    "saveFailed": "儲存失敗"
   },
   "atomicRollback": {
     "workspacePath": "工作區路徑",

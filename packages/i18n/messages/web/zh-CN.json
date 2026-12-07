@@ -29009,7 +29009,10 @@
       "deleteFailed": "删除失败"
     },
     "cancel": "取消",
-    "save": "保存"
+    "save": "保存",
+    "updated": "已更新",
+    "created": "已创建",
+    "saveFailed": "保存失败"
   },
   "atomicRollback": {
     "workspacePath": "工作区路径",

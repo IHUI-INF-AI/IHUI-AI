@@ -339,3 +339,14 @@ export type {
   WrongQuestionExplanation,
   WrongQuestionsScreenProps,
 } from './features/wrong-questions/WrongQuestionsScreen'
+
+export { PatrolScreen } from './features/patrol/PatrolScreen'
+export type {
+  PatrolTaskView,
+  PatrolRunView,
+  PatrolFormValues,
+  PatrolConfirmOptions,
+  PatrolScreenProps,
+  PatrolType,
+  PatrolStatus,
+} from './features/patrol/PatrolScreen'

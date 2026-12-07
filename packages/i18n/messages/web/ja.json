@@ -28668,7 +28668,10 @@
       "deleteFailed": "削除に失敗しました"
     },
     "cancel": "キャンセル",
-    "save": "保存"
+    "save": "保存",
+    "updated": "更新しました",
+    "created": "作成しました",
+    "saveFailed": "保存失敗"
   },
   "atomicRollback": {
     "workspacePath": "ワークスペースパス",
