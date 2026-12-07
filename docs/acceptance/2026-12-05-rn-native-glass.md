@@ -195,7 +195,7 @@
 - **支付弹层整段消失**：`BottomPopup` 的 `levelsScroll` 原为 `flex: 1`，父容器只有 `maxHeight: '70%'` 没有确定高度，ScrollView 被压成 0 高，真机只看到标题、副标题和“立即开通”按钮，四个档位全部不可见。现改为 `flexGrow: 0` + `flexShrink: 1`，弹层按内容高度展开；四档在 1080×2400 屏幕上同屏可见。
 - **支付弹层价格与周期**：`BottomPopup` 的档位价格原样打印 `level.price`（分），会显示 `¥3990`；现统一 `¥{(price / 100).toFixed(2)}`。永久档的副文案由“36500 天 · Lv.1”改为“一次购买，永久有效”，不再出现 36500 天。
 - **操盘手档位重名**：`buildPricePlans` 此前给 `levelValue >= 2` 的操盘手也生成“连续包月”卡，导致套餐列表出现两张同名的“月度会员”（30 天档 ¥39.90 与操盘手档 ¥324.00）。现操盘手只生成一条一次性卡，周期直接取 `levelName`“操盘手”，不再生成自动续费卡。
-- **版权行**：`IntroducePopup.tsx` 与 `miniapp-taro/src/components/VipBenefitsPopup.tsx` 统一为模块级常量 `COPYRIGHT_TEXT`，值为 `© ${new Date().getFullYear()} IHUI AI (智汇AI) ALL RIGHTS RESERVED.`；本轮 x86 冒烟显示“© 2026 IHUI AI (智汇AI) ALL RIGHTS RESERVED.”，`IKUIINE` 已从 bundle 中消失，真机待复验。
+- **版权行**：`IntroducePopup.tsx` 与 `miniapp-taro/src/components/VipBenefitsPopup.tsx` 统一为模块级常量 `COPYRIGHT_TEXT`，值为 `© ${new Date().getFullYear()} IHUI AI (智汇AI) ALL RIGHTS RESERVED.`；本轮 x86 冒烟显示“© 2026 IHUI AI (智汇AI) ALL RIGHTS RESERVED.”，`IKUIINE` 已从 bundle 中消失，真机复验见第十五刀。
 - **测试套餐真实下架**：上一段“补刀”所述后台接口调用未落库，2026-12-07 08:18 现读公开接口仍返回 Lv.99 `status=1`；同日 08:18:44 直接核库把 `vip_levels.status` 改为 0，`/api/vip/levels` 现只返回月度、年度、永久、操盘手 4 档，等级弹层与支付弹层均不再出现 Lv.99。
 - **验证（2026-12-07 08:3x 现跑）**：`@ihui/mobile-rn` `tsc --noEmit` 0 错误；i18n 8 文件 **128 tests passed**；3 个源码文件与报告 water mark verify 4/4 完整、0 残迹/0 损坏；Prettier 通过。
 - **x86 冒烟（仅冒烟，不作验收）**：`x86-final-monthly4.png` 显示“按月购买”四张卡为月度 ¥39.90、年度 ¥299.00、永久 ¥990.00（一次购买，永久有效）、操盘手 ¥324.00，永久卡无 36500 天；`x86-fix-pay1.png` 显示支付弹层四个档位全部可见，`x86-fix-pay-selected.png` 显示选中永久档后“立即开通”由禁用变可用。模拟器只证明布局与文案，不替代真机。
@@ -212,5 +212,15 @@
 - **登录方式**：真机安装后为登录页，使用 `apps/web/e2e/.env.e2e.local` 的测试账号登录；没有使用模拟器、没有把登录页当业务屏。
 - **真机侧副作用**：安装前为 1.29.1，覆盖安装 1.29.3；安装后停在登录页，执行了 `adb shell pm clear zh.ai.sq` 清该应用本地数据后用测试账号登录。只影响 `zh.ai.sq`，不影响手机其他应用；当前真机登录的是测试账号，不是李总的主账号。
 - **与 x86 冒烟的关系**：`x86-final-monthly4.png`、`x86-fix-pay1.png`、`x86-fix-pay-selected.png` 仅保留为构建期冒烟；本节真机截图是最终验收证据。
+
+## 2026-12-07 第十六刀：Web Vip 永久档同语义收口
+
+- **发现**：RN 收口后继续跨端审计，Web `/vip` 与 `/vip/details` 仍直接渲染 `durationDays`，永久档会显示“36500 天”；详情页权益区还把 `unlimitedChat` 等机器键原样透出。小程序会员页已改为 RN 壳（`apps/miniapp-taro/src/pages/member/index.tsx` 直接承载 `@rn-shells/VipScreen`），继承 RN 修复；旧 `vip-levels.tsx` / `levels-section.tsx` 已无页面引用。
+- **共享判据**：`packages/shared/src/utils/vip-utils.ts` 新增 `PERMANENT_VIP_MIN_DAYS = 3650` 与 `isPermanentVipDuration(durationDays)`，Web 两处统一调用，不再各写 `durationDays >= 3650`；配套 `packages/shared/src/utils/__tests__/vip-utils.test.ts` 4 例覆盖 36500、3650、30、365、31、空值、NaN、Infinity。
+- **Web 列表页**：`apps/web/app/(main)/vip/page.tsx` 永久档显示 `vip.permanentOnce`（“一次购买，永久有效”），不再显示 36500 天；永久档同时隐藏“连续包月”徽章与“前 N 天试用”。五份 Web 语言包（zh-CN / zh-TW / en / ja / ko）新增 `vip.permanentOnce`。
+- **Web 详情页**：`apps/web/app/(main)/vip/details/PageClient.tsx` 永久档同样显示“一次购买，永久有效”；权益名改走 `t('benefitList.${b}')`，真实浏览器复验由 `unlimitedChat / exclusiveModel / prioritySupport / referral / lifetime` 变为“无限对话 / 专属模型 / 优先支持 / 推荐奖励 / 终身权益”。
+- **真实浏览器证据**：用 Playwright 真实 Chromium（非预览图、非合成图）打开 `http://127.0.0.1:8880/vip` 与 `/vip/details?levelId=f97a856c-a8fe-4ed3-be7d-d744d6c07811`，数据来自本机可用 API 实例 `127.0.0.1:8818` 的真实四档；证据 `docs/engineering/evidence/2026-12-07-web-vip/web-vip-cards.png`、`web-vip-details-permanent.png`。页面正文硬核对：`36500=False`、`一次购买，永久有效=True`、`IKUIINE=False`；详情页权益已全部中文。
+- **验证**：`@ihui/shared` build / typecheck 通过，`vip-utils.test.ts` 4/4 通过；五语 i18n parity 5058 keys 对齐；改动文件 Prettier、ESLint 通过。`@ihui/web` 全量 typecheck 仍有 4 条并行会话遗留错误（`admin/layout.tsx`、`settings/layout.tsx`、`user/layout.tsx`、`repo-wiki/__tests__/page.test.tsx`），均不在本批文件；本批 Vip 两个页面未出现在错误清单。
+- **边界**：本批只改 Web 展示层，不改 RN 源码，1.29.3 真机包的 Vip 证据不受影响；Web 未重新构建部署，线上仍是旧包，部署后才会看到本批 Web 文案。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

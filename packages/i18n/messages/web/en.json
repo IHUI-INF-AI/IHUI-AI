@@ -25685,6 +25685,7 @@
     "currentLevel": "Current Level",
     "details": "VIP Details",
     "durationDays": "{days} days",
+    "permanentOnce": "One-time purchase, lifetime access",
     "empty": "No plans available",
     "expireAt": "Expires",
     "expired": "Expired",

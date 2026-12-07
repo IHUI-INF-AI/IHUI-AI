@@ -25505,6 +25505,7 @@
     "currentLevel": "のレベル",
     "details": "VIP 詳細",
     "durationDays": "{days}",
+    "permanentOnce": "一度の購入で永久に有効",
     "empty": "コンテンツはまだありません。おしみに",
     "expireAt": "有効期限",
     "expired": "期限切れ",
