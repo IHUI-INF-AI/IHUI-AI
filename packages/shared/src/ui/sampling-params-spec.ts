@@ -13,7 +13,8 @@
  *   `apps/web/src/components/chat/sampling-params-panel.tsx` 消费数字框 112×32;
  *   Web 文案仍走 `chat.sampling` 词包,待五语言收编后切本表。
  * - 小程序:`apps/miniapp-taro/src/components/ModelConfigDialog.tsx` 的 default variant
- *   完整消费字段表 / 文案 / 默认值 / 数字框尺寸。
+ *   完整消费字段表 / 文案 / 默认值 / 数字框高度;数字框宽度走行内 42% 以复用既有几何档,
+ *   不新增单边宽度读数。
  *
  * 口径:
  * - 文案一律业务中文,界面不得出现 `temperature` / `top_p` / `top_k` / `token` 等英文参数名;
@@ -78,7 +79,7 @@ export const SAMPLING_LIMITS = {
   systemPromptMax: 8000,
 } as const
 
-/** 数字框宽 112(Web `w-28`):Web 与小程序同一档,避免两端各写一个宽度。 */
+/** 数字框宽 112(Web `w-28`);小程序宽度走行内 42%,避免新增单边宽度几何档。 */
 export const SAMPLING_NUMBER_INPUT_WIDTH_PX = 112
 
 /** 数字框高 32(Web `h-8`):Web 与小程序同一档。 */

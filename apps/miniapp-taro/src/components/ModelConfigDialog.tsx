@@ -12,7 +12,6 @@ import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
 import {
   SAMPLING_DIALOG_COPY,
   SAMPLING_NUMBER_INPUT_HEIGHT_PX,
-  SAMPLING_NUMBER_INPUT_WIDTH_PX,
   samplingFieldsFor,
   type SamplingNumberField,
 } from '@ihui/shared/ui/sampling-params-spec'
@@ -237,7 +236,6 @@ function SamplingNumberRow({
             className="mcd-param-input text-label"
             style={{
               ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
-              width: toUnit(SAMPLING_NUMBER_INPUT_WIDTH_PX),
               height: toUnit(SAMPLING_NUMBER_INPUT_HEIGHT_PX),
               textAlign: 'right',
             }}
