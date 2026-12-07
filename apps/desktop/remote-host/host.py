@@ -1685,8 +1685,10 @@ def ensure_p2p_firewall() -> None:
     if sys.platform != "win32" or os.environ.get("IHUI_SKIP_FIREWALL_CHECK"):
         return
     try:
+        # 绝对路径：被控端可能由 PATH 被裁剪的宿主进程拉起，裸 "netsh" 会 NotFound
+        netsh = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "netsh.exe")
         out = subprocess.run(
-            ["netsh", "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
+            [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
             capture_output=True,
             text=True,
             timeout=10,

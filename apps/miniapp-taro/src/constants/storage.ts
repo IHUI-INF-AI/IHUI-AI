@@ -59,6 +59,8 @@ export const AI_CHAT_HISTORY_KEY = 'ai_chat_history' as const
 export const AI_FAVORITE_MESSAGES_KEY = 'ai_favorite_messages' as const
 export const AI_AGENT_TIP_SHOWN_KEY = 'ai_agent_tip_shown' as const
 export const AGENT_DIALOGUE_DATA_KEY = 'ihui-agent-dialogue-data' as const
+// 模型采样参数(按会话持久化):键名/载荷格式与 RN 端 `ihui-model-config-v1` 同口径
+export const MODEL_CONFIG_STORAGE_KEY = 'ihui-model-config-v1' as const
 
 /**
  * **属于某个账号的本地内容缓存**(登出必须整体失效的唯一清单)。

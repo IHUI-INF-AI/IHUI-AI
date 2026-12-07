@@ -35,7 +35,7 @@
   `office_identity` 是**个人版身份标记**（字面量 `personal`），**不是** owner_id——
   业务侧 `owner_id`（数字）由 balance 接口返回（2026-11-11 实测纠正：先前推断
   "office_identity=owner_id" 为误判，两值现读不同）。
-- **auth.json 无 refresh_token，且 IAM 令牌协议层不提供续期**（2026-12-07 客户端 v1.2.7 源码实证）：
+- **桌面 auth.json 无 refresh_token；桌面 IAM 令牌自身不能刷新，但网页登录会发网页 RT，可永久轮换**（2026-12-07 二次取证）：
   - 客户端 `build/electron/main/client/account/accountRequests.js` 的 `refresh()` 构造为
     `POST /api/web/auth/v1/refresh`，body `{ refresh_token }` + `Authorization: Bearer <access_token>`；
     但函数首行硬判 `isIamToken(accessToken)` 即抛 `unauthorized`，注释原文
@@ -43,11 +43,18 @@
   - `isIamToken` = JWT `iss.endsWith('/iam')`（`build/shared/client/iamToken.js`），本号全部命中。
   - 登录链 `desktopLogin.js` → `login_with_authorization_code` 只回 IAM access_token；
     `boxAgentAuthFile.js` 落盘时对 IAM 令牌**主动跳过 refresh_token**（读、写两侧都丢）。
-  - IAM 面端点全集仅 `/api/iam/v1/account`、`/api/iam/v1/auth/authorization_code`、
-    `/api/iam/v1/auth/logout`，**无刷新端点**。
-  - 本机实测：`Bearer + {"refresh_token": ...}` → `400 param token invalid format`
-    （服务端把 Bearer 按 legacy token 面校验，IAM 形态不被接受）。
-  - ⇒ 适配器 `refreshTokenSupported: false` 是协议事实，不是待办；30 天到期只能重新走网页授权
+  - 这解释了「桌面客户端拿不到 RT」，但**不等于平台没有 RT**：网页端前端 chunk
+    `6947-9a78a35d7d7cb18b.js` 实证，网页登录会把 `raccoon_token` 与
+    `raccoon_refresh_token` 写入 Cookie（`Max-Age=31536000`，1 年）；access_token 临期时调
+    `POST /api/web/auth/v1/refresh`，body `{refresh_token}` + Bearer 当前票，响应
+    `data.access_token` / `data.refresh_token`（未轮换则沿用旧 RT），前端随即回写两枚 Cookie。
+  - 实测边界：拿**桌面 IAM access_token 冒充 RT** → `401 AUTH_AUTHORIZATION_VERIFY_FAILED`
+    （`rt=<access_token>` 与空 Bearer 两态同码）；空体或伪 RT → `400 param token invalid format`。
+    说明端点真实存在，但只认网页登录签发的真 RT。
+  - ⇒ 正确姿势：**一次性网页登录种入 `raccoon_refresh_token`**（脚本
+    `scripts/raccoon-web-login.mjs`），此后适配器走标准保活腿每 6h 轮换，30 天到期不再需要重登；
+    没有 RT 的行 `refreshToken()` 返回 null，调度器不计失败、不误摘除。
+  - 仅当网页 RT 也被吊销/过期时，才需重走一次网页授权
     （`/authorize?login_source=desktop&appname=办公小浣熊客户端` → 深链
     `office-raccoon://auth/callback?code=` → `login_with_authorization_code`）。
 - 设备心跳：`/api/web/auth/v1/devices_current_heartbeat`（存在性实证；IAM 下与续期无关）。
@@ -188,7 +195,7 @@ body: {}
 `/api/web/mobile/v1/desktops`、`/api/web/relay-ws/v1/{desktop/connect,mobile/subscribe}`、
 `/api/web/data-analysis/v1`、`/api/desktop/memory/v2`、`/api/web/client/v1/version_policy`、
 `/api/client/v1/{skill-categories,metrics}`、`/api/team-service/auth/officev3/exchange`、
-`/api/web/auth/v1/refresh`（仅 legacy 令牌面；IAM 令牌已在客户端硬拒，见 §2）、
+`/api/web/auth/v1/refresh`（只认网页 RT，桌面 IAM token 冒充 RT 会 401；见 §2）、
 `/api/web/auth/v1/devices_current_heartbeat`。
 
 ## 5. 号池对接映射（本仓既有体系）

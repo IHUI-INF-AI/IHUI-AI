@@ -65,7 +65,7 @@
     {
       "name": "IHUI-Firewall-Watchdog",
       "application": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0\\powershell.exe",
-      "parameters": "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File D:\\IHUI-AI\\deploy\\win\\ihui-firewall-watchdog.ps1",
+      "parameters": "-NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -File C:\\IHUI-AI\\deploy\\win\\ihui-firewall-watchdog.ps1",
       "appDirectory": "C:\\Windows\\System32\\WindowsPowerShell\\v1.0",
       "startType": "AUTOMATIC",
       "source": "nssm"
@@ -73,8 +73,8 @@
     {
       "name": "IHUI-GIT-GUARD",
       "application": "D:\\DevEnv\\runtimes\\node22-lts\\node.exe",
-      "parameters": "D:/IHUI-AI/scripts/git-guardian.mjs --daemon",
-      "appDirectory": "D:/IHUI-AI",
+      "parameters": "C:/IHUI-AI/scripts/git-guardian.mjs --daemon",
+      "appDirectory": "C:/IHUI-AI",
       "startType": "AUTOMATIC",
       "source": "nssm"
     },
