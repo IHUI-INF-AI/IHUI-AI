@@ -5,6 +5,7 @@
 import { useState, useMemo, useEffect, useRef, type CSSProperties } from 'react'
 import Taro from '@tarojs/taro'
 import { useI18n, useTt, type TtFn } from '@/i18n'
+import EmptyState from '@/components/EmptyState'
 import { View, Text, Image } from '@tarojs/components'
 import { FONT_WEIGHTS, cn, rnRadius, TARO_RPX_PER_PX, taroSpacing, taroType } from '@ihui/design-tokens'
 import {
@@ -16,7 +17,6 @@ import {
   MODEL_LIST_CHECK_BOX_PX,
   MODEL_LIST_CHECK_GLYPH_PX,
   MODEL_LIST_CONTENT_BOTTOM_PADDING_PX,
-  MODEL_LIST_EMPTY_FONT_PX,
   MODEL_LIST_EMPTY_PADDING_Y_PX,
   MODEL_LIST_NAME_FONT_PX,
   MODEL_LIST_PRICE_BADGE_FONT_PX,
@@ -278,12 +278,10 @@ export default function ModelList({
           }}
         >
           {/* 空态字号与纵向留白取共享源(与 RN emptyText / empty 容器同档) */}
-          <Text
-            className="text-muted-foreground"
-            style={{ fontSize: toUnit(MODEL_LIST_EMPTY_FONT_PX) }}
-          >
-            {tt('model.empty', '暂无模型')}
-          </Text>
+          <EmptyState
+            text={tt('model.empty', '暂无模型')}
+            aiPrompt="没有找到模型，帮我按用途推荐一个合适的模型"
+          />
         </View>
       )
     }
@@ -724,12 +722,10 @@ export default function ModelList({
         }}
       >
         {/* 空态字号与 popup 变体、RN 端同档 —— 同一组件的两枚空态不该有两种字号 */}
-        <Text
-          className="text-muted-foreground"
-          style={{ fontSize: toUnit(MODEL_LIST_EMPTY_FONT_PX) }}
-        >
-          {tt('model.empty', '暂无模型')}
-        </Text>
+        <EmptyState
+          text={tt('model.empty', '暂无模型')}
+          aiPrompt="没有找到模型，帮我按用途推荐一个合适的模型"
+        />
       </View>
     )
   }

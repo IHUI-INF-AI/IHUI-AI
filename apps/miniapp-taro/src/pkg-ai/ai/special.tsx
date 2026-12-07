@@ -11,6 +11,7 @@ import { logger } from '@/utils/logger'
 import { getAgentList } from '@/api'
 import { REMOTE_ICONS } from '@/constants/remote-icons'
 import ThemeRoot from '@/components/ThemeRoot'
+import EmptyState from '@/components/EmptyState'
 import CategoryBar from '@/components/CategoryBar'
 import { onToast } from '@/host/on-toast'
 
@@ -326,12 +327,10 @@ export default function SpecialModelsPage() {
 
       {/* 状态 */}
       {!loading && filtered.length === 0 && !error ? (
-        <View className="flex flex-col items-center py-[80rpx] text-body-sm leading-[normal] text-muted-foreground">
-          <Image src={ICONS.empty} className="w-[80rpx] h-[80rpx] mb-[16rpx]" mode="aspectFit" />
-          <Text className="text-body-sm leading-[normal] text-muted-foreground">
-            {tt('ai.special.empty', '暂无内容')}
-          </Text>
-        </View>
+        <EmptyState
+          text={tt('ai.special.empty', '暂无内容')}
+          aiPrompt="AI 专区暂时没有内容，帮我推荐一些适合我的 AI 工具或玩法"
+        />
       ) : null}
 
       {error && !loading ? (

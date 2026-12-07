@@ -4,6 +4,7 @@
 
 import { View, Text } from '@tarojs/components'
 import { t, useTt } from '@/i18n'
+import EmptyState from '@/components/EmptyState'
 import { formatPrice } from '@ihui/shared/utils/format'
 import type { VipLevel } from '@/api'
 
@@ -66,9 +67,10 @@ export default function VipLevels({ levels, error, onRetry }: VipLevelsProps) {
           </View>
         </View>
       ) : levels.length === 0 ? (
-        <Text className="block text-label text-muted-foreground">
-          {tt('vip.empty', '暂无会员等级信息')}
-        </Text>
+        <EmptyState
+          text={tt('vip.empty', '暂无会员等级信息')}
+          aiPrompt="没有会员等级信息，帮我看看会员等级怎么划分、怎么升级"
+        />
       ) : (
         levels.map((level) => {
           const benefitsCount = level.benefits ? Object.keys(level.benefits).length : 0
