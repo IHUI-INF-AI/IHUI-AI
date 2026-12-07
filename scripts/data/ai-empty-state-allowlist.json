@@ -16,11 +16,6 @@
       "reviewBy": "2027-06-06"
     },
     {
-      "path": "apps/web/app/(main)/models/AiNewsStrip.tsx",
-      "reason": "AI 资讯条兜底卡自带替代内容(6 条真实模型发布卡),非死胡同空态",
-      "reviewBy": "2027-06-06"
-    },
-    {
       "path": "apps/web/app/(main)/boot-status/page.tsx",
       "reason": "「暂无问题,全部检查项正常」是正向健康状态文案,非空态",
       "reviewBy": "2027-06-06"
