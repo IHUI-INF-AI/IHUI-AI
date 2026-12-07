@@ -1,9 +1,9 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-07T13:32:52.018Z",
+  "sealedAt": "2026-12-07T13:42:43.348Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核 81739f58d 的 git-guardian 刷新所有权改动(生产机唯一刷新者,本机只读),按 HEAD 面重封",
+  "reason": "复核 81739f58dd 带入的刷新所有权改动(生产机为唯一刷新者,防两端轮换 refresh token 双死号)属实质改进;按 HEAD 面重新封存",
   "targets": [
     {
       "id": "guardian-runner",
