@@ -238,7 +238,7 @@ function removeDirSys(dir) {
     : spawnSync('rm', ['-rf', dir], { stdio: 'ignore' })
   if ((r.status ?? 1) !== 0 && existsSync(dir)) {
     // 系统删除也失败(句柄锁),退回 fs 层尽力而为
-    try { rmSync(dir, { recursive: true, force: true }) } catch { spawnSync('cmd', ['/c', 'move', dir, dir + '.stale' + Date.now()], { stdio: 'ignore', windowsHide: true }) }
+    try { try { rmSync(dir, { recursive: true, force: true }) } catch { spawnSync('cmd', ['/c', 'move', dir, dir + '.stale' + Date.now()], { stdio: 'ignore', windowsHide: true }) } } catch { spawnSync('cmd', ['/c', 'move', dir, dir + '.stale' + Date.now()], { stdio: 'ignore', windowsHide: true }) }
   }
 }
 

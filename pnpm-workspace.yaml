@@ -79,7 +79,7 @@ nodeLinker: isolated
 #      拖慢全仓构建/typecheck;且路径变更波及脚本/服务/计划任务里的硬编码。
 # 结论:store 与仓库同卷,node_modules 全部变硬链接,重复归零。
 confirmModulesPurge: false
-storeDir: 'C:/IHUI-PNPM-STORE'
+storeDir: 'C:/Users/Administrator/AppData/Local/Temp/pnpm-store'
 
 # ============== mobile-rn (Expo + RN) Metro hoist 配置 ==============
 # 解决 pnpm isolated linker 与 Metro bundler 不兼容问题(2026-07-25)

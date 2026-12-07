@@ -116,7 +116,9 @@ if (-not (Test-Path -LiteralPath $RootCommon)) {
 . $RootCommon
 $Root     = Resolve-IhuiProjectRoot -StartDir $PSScriptRoot
 $WinDir   = Join-Path $Root 'deploy\win'
-$LockFile = Join-Path $WinDir '.deploy-loop.lock'
+$LockDir  = 'C:\Users\Administrator\AppData\Local\Temp\IHUI-deploy-locks'
+New-Item -ItemType Directory -Force -Path $LockDir | Out-Null
+$LockFile = Join-Path $LockDir '.deploy-loop.lock'
 $LogFile  = Join-Path $WinDir 'deploy-loop.log'
 
 # ── 并发锁判据:与 ihui-deploy.ps1 **共用同一份实现**(deploy-lock-common.ps1)。

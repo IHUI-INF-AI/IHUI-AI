@@ -1873,6 +1873,27 @@ async def apply_pool_state(
                 row["id"],
                 json.dumps(dm, ensure_ascii=False),
             )
+        elif state == "enabled":
+            # 2026-12-07:重新启用必须清掉 pool_deleted_at，否则号池已恢复、
+            # 签到侧仍带“已删除”墓碑，列表/对账会持续误判。
+            dm = row["device_map"]
+            if isinstance(dm, str):
+                try:
+                    dm = json.loads(dm or "{}")
+                except (json.JSONDecodeError, ValueError):
+                    dm = {}
+            elif not isinstance(dm, dict):
+                dm = {}
+            dm.pop("pool_deleted_at", None)
+            await conn.execute(
+                """
+                UPDATE checkin_accounts
+                SET enabled = true, device_map = $2::jsonb, updated_at = now()
+                WHERE id = $1
+                """,
+                row["id"],
+                json.dumps(dm, ensure_ascii=False),
+            )
         else:
             await conn.execute(
                 """

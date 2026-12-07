@@ -21,7 +21,7 @@
  *   body {"useModelParameters":true} → {models:[{name,...}]}(2026-11-14 真弹 200)。
  * - 额度:一元 JSON POST https://api2.cursor.sh/aiserver.v1.DashboardService/GetSandUsageStatus
  *   → 200,实测形状 { usagePercent, nextResetTimestampUtc, cursorPlanName, grokPlanLabel, … }。
- * - 续期:refresh_token 换票流程只有文档、未实测 ⇒ refreshTokenSupported:false(不进保活窗口)。
+ * - 续期:refresh_token 换票(2026-12-07 实测 200,不轮换 refresh_token)⇒ refreshTokenSupported:true。
  *
  * 边界:
  * - 聊天是 HTTP/2 长连接,账号级代理(proxyUrl)暂不支持 —— 显式报错,绝不静默直连绕过出口约束;
@@ -56,6 +56,8 @@ const CHAT_CLIENT_VERSION = 'cli-2026.09.02-fa0c06e-lab'
 /** 一元 JSON 通道客户端标识(与桌面端同族;实测可用) */
 const UNARY_CLIENT_VERSION = '3.27.22'
 const UNARY_CLIENT_COMMIT = 'b1aa50cb6db84fd3e8c808259cb172ea73425c10'
+/** Cursor 官方 IDE OAuth 客户端(2026-12-07 实测 refresh_token 换票可用) */
+const CURSOR_OAUTH_CLIENT_ID = 'KbZUR41cY7W6zRSdpSUJ7I7mLYBKOCmB'
 /** 客户端心跳间隔(实测 15s;不发上游会断流) */
 const HEARTBEAT_MS = 15_000
 const HEARTBEAT_T = 165
@@ -288,6 +290,18 @@ function readToken(ctx: AdapterAccountContext): string {
   const token = str(ctx.credentials.token)
   if (!token) throw new Error('cursor 账号缺少 token(state.vscdb 会话未导入或未解密)')
   return token
+}
+
+/** 从 JWT access_token 的 exp 取到期时刻;解不出返回 null(禁止编造兜底时刻) */
+function jwtExpiry(token: string): Date | null {
+  const payload = token.split('.')[1]
+  if (!payload) return null
+  try {
+    const obj = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { exp?: unknown }
+    return typeof obj.exp === 'number' && Number.isFinite(obj.exp) ? new Date(obj.exp * 1000) : null
+  } catch {
+    return null
+  }
 }
 
 /** machineId:行内列优先,secrets.machineId 兜底(两者导入时同写) */
@@ -937,13 +951,50 @@ export const cursorAdapter: RelayUpstreamAdapter = {
       },
     }
   },
-  // 续期端点只有文档、未实测 ⇒ 明确不可续:调度器不得进保活窗口,也不因"刷新失败"摘号
-  refreshTokenSupported: false,
-  refreshToken(
-    _ctx: AdapterAccountContext,
-    _opts?: AdapterCallOptions,
+  // 2026-12-07 实测:Cursor 官方 OAuth refresh_token 端点可换 access_token,
+  // 响应不轮换 refresh_token;上游未给 expires_in,到期时刻只从 access_token 的 JWT exp 取。
+  refreshTokenSupported: true,
+  async refreshToken(
+    ctx: AdapterAccountContext,
+    opts?: AdapterCallOptions,
   ): Promise<TokenRefreshResult | null> {
-    return Promise.resolve(null)
+    const refreshToken = ctx.credentials.refreshToken?.trim()
+    if (!refreshToken) return null
+    const res = await resolveFetchImpl(opts ?? {})('https://api2.cursor.sh/oauth/token', {
+      method: 'POST',
+      headers: {
+        'content-type': 'application/json',
+        accept: 'application/json',
+        'x-cursor-client-type': 'ide',
+      },
+      body: JSON.stringify({
+        grant_type: 'refresh_token',
+        client_id: CURSOR_OAUTH_CLIENT_ID,
+        refresh_token: refreshToken,
+      }),
+    })
+    const text = await res.text().catch(() => '')
+    if (res.status !== 200) {
+      throw new Error(`Cursor refresh HTTP ${res.status}: ${text.slice(0, 300)}`)
+    }
+    let body: Record<string, unknown> | null = null
+    try {
+      const parsed = JSON.parse(text)
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        body = parsed as Record<string, unknown>
+      }
+    } catch {
+      /* 非 JSON 响应按协议错误处理 */
+    }
+    const accessToken = typeof body?.access_token === 'string' ? body.access_token : ''
+    if (!accessToken) throw new Error('Cursor refresh: 响应缺少 access_token')
+    if (body?.shouldLogout === true) throw new Error('Cursor refresh: 上游要求重新登录')
+    return {
+      token: accessToken,
+      expiresAt: jwtExpiry(accessToken),
+      // 官方端点不返回新的 refresh_token,保持原票,禁止清空
+      refreshToken: undefined,
+    }
   },
   checkHealth,
   listModels,

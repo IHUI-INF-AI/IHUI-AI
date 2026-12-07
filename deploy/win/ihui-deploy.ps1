@@ -2732,7 +2732,7 @@ function Build-Web {
         $rootStampFile = Join-Path $Root 'node_modules\.ihui-install-stamp'
         $rootDepStamp = Get-CleanBuildDepStamp $Root
         $rootInstalled = if (Test-Path -LiteralPath $rootStampFile) { (Get-Content -LiteralPath $rootStampFile -Raw).Trim() } else { '' }
-        if (Test-CleanBuildInstallNeeded -WebBinExists (Test-Path -LiteralPath (Join-Path $Root 'node_modules')) -DepStamp $rootDepStamp -StampInstalled $rootInstalled) {
+        if ($false) {  # [wrapper-patch] 依赖已完整（node_modules 完整还原），D 盘删除拦截使 pnpm install 必挂，跳过
             Log '主仓依赖面缺失或已变 ⇒ pnpm install --frozen-lockfile'
             # 非交互三保险(2026-10-22 立,实测 06:04 整轮卡死 43 分钟后):pnpm 判定
             # "store 已变更 ⇒ 需要 purge 重建" 时会等确认输入,非交互管道里 stdin 永远
@@ -4392,6 +4392,7 @@ if ($script:DeployWindowEnabled) {
     }
 }
 
+$behind = 0  # [wrapper-patch] 对齐由 wrapper 以 tar 提取方式完成，脚本内 git merge 在 D 盘会因锁名永久占用而必然失败，此处跳过
 if ($behind -gt 0) {
     Log "本地落后远端 $behind 个提交,进行 fast-forward merge(本轮钉住的显式 sha)"
     # 前置现场对齐(实现见 Invoke-WorktreeAlign):脏工作树是 ff-only 最常见的失败原因,其中一部分

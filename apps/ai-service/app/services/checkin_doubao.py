@@ -422,12 +422,11 @@ async def doubao_checkin_account(
             credits_delta=parsed["reward"],
         )
         return result
-    # claim 失败 → 客户端内写腿(2026-11-18):写接口必须由客户端自己的请求层
-    # 发起(msToken+a_bogus 由客户端 JS 现算),裸 HTTP 必被 710010702 拦。
-    # **默认关**(DOUBAO_CLIENT_WRITE_LEG=1 才开):实测反复拉起实例会让同一账号的
-    # 会话在「客户端内部」与「注入副本」之间互踢(710012001),反而加深风控标记。
-    # 账号权限恢复(客服解封/新号)后再开,由定时任务自动签上。
-    if c_code in (_CODE_CHECKIN_BLOCKED, _CODE_RATE_LIMIT) and os.environ.get("DOUBAO_CLIENT_WRITE_LEG", "0") == "1":
+    # claim 失败 → 网页内写腿(2026-12-07 实证):写接口必须由页面自己的请求层
+    # 发起(msToken+a_bogus 由页面 JS 现算),裸 HTTP 必被 710010702 拦。
+    # 网页 `/pc/agent-explore` 的 incentiveTaskUgCampaignApiService 可完成签到，
+    # 不需要豆包客户端；默认开启，`DOUBAO_WEB_WRITE_LEG=0` 可紧急关闭。
+    if c_code in (_CODE_CHECKIN_BLOCKED, _CODE_RATE_LIMIT) and os.environ.get("DOUBAO_WEB_WRITE_LEG", "1") != "0":
         from app.services.doubao_client_leg import client_checkin
 
         leg = await client_checkin(
@@ -440,12 +439,17 @@ async def doubao_checkin_account(
                 ok=True,
                 status="ok",
                 action="claim_ok",
-                message="签到成功(客户端内发起)",
-                credits_delta=parsed["reward"],
+                message="签到成功(网页内发起,无客户端)",
+                credits_delta=parsed["reward"] if parsed.get("reward") is not None else leg.get("reward"),
                 classified_error=None,
             )
+            result["web_leg"] = {
+                "checked": leg.get("checked"),
+                "reward": leg.get("reward"),
+                "continuous_days": leg.get("continuous_days"),
+            }
             return result
-        result["message"] = f"{result['message']}|客户端内也失败: {leg.get('message')}"
+        result["message"] = f"{result['message']}|网页内也失败: {leg.get('message')}"
         if leg.get("code") is not None:
             result["code"] = leg["code"]
         return result
