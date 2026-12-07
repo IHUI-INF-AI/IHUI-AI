@@ -232,8 +232,25 @@ function runOnce(localMerge = false) {
         if (!localMerge) {
           actions.push({ action: 'local-diverged-skip', note: '默认只守远端镜像；本地合并走 --local-merge' })
         } else {
+          // 2026-12-08 实测事故: 本地 main 有一枚未推提交时收敛器把 main 直接挪到 origin,
+          // 那枚提交只留在 reflog 里(01:55:24 提交 de11fb3286 → 01:55:36 被挪回 471109910b)。
+          // 这正是"提交白干"的现场,所以收敛后必须校验:本地旧 tip 若不在新 tip 的祖先链上,
+          // 就先给它钉一条 rescue 分支(仓库禁止历史 tag,改用分支保住对象),再记账告警。
+          const mainBefore = local
           const conv = sh(process.execPath, ['scripts/git-sync-converge.mjs', '--branch', BRANCH, '--rounds', '1'], 300_000)
           actions.push({ action: 'converge-local-origin', rc: conv.status, tail: out(conv).slice(-800) })
+          const mainAfter = rev(`refs/heads/${BRANCH}`)
+          if (mainBefore && mainAfter && mainBefore !== mainAfter && !isAncestor(mainBefore, mainAfter)) {
+            const rescueRef = `refs/heads/rescue/main-dropped-${mainBefore.slice(0, 12)}`
+            const r = git(['update-ref', rescueRef, mainBefore], 30_000)
+            actions.push({
+              action: 'converge-dropped-local-main',
+              from: mainBefore,
+              to: mainAfter,
+              rescued: r.status === 0 ? rescueRef : '',
+              note: '收敛把本地 main 的未推提交丢在 reflog 外;已用 rescue 分支保住,须人工挑回主线',
+            })
+          }
           if (conv.status !== 0) {
             const res = { ...payload, actions, status: 'converge-failed' }
             commit(res)
