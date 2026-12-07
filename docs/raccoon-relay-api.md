@@ -35,9 +35,22 @@
   `office_identity` 是**个人版身份标记**（字面量 `personal`），**不是** owner_id——
   业务侧 `owner_id`（数字）由 balance 接口返回（2026-11-11 实测纠正：先前推断
   "office_identity=owner_id" 为误判，两值现读不同）。
-- **auth.json 无 refresh_token**。`/api/web/auth/v1/refresh` 端点存在（asar 字面量），
-  但请求形状未实证 ⇒ 适配器 `refreshTokenSupported: false`，续期腿待取证（勿冒充可续）。
-- 设备心跳：`/api/web/auth/v1/devices_current_heartbeat`（asar 字面量，形状未实证）。
+- **auth.json 无 refresh_token，且 IAM 令牌协议层不提供续期**（2026-12-07 客户端 v1.2.7 源码实证）：
+  - 客户端 `build/electron/main/client/account/accountRequests.js` 的 `refresh()` 构造为
+    `POST /api/web/auth/v1/refresh`，body `{ refresh_token }` + `Authorization: Bearer <access_token>`；
+    但函数首行硬判 `isIamToken(accessToken)` 即抛 `unauthorized`，注释原文
+    `IAM has no legacy refresh grant, even if a stale refresh token remains on disk.`
+  - `isIamToken` = JWT `iss.endsWith('/iam')`（`build/shared/client/iamToken.js`），本号全部命中。
+  - 登录链 `desktopLogin.js` → `login_with_authorization_code` 只回 IAM access_token；
+    `boxAgentAuthFile.js` 落盘时对 IAM 令牌**主动跳过 refresh_token**（读、写两侧都丢）。
+  - IAM 面端点全集仅 `/api/iam/v1/account`、`/api/iam/v1/auth/authorization_code`、
+    `/api/iam/v1/auth/logout`，**无刷新端点**。
+  - 本机实测：`Bearer + {"refresh_token": ...}` → `400 param token invalid format`
+    （服务端把 Bearer 按 legacy token 面校验，IAM 形态不被接受）。
+  - ⇒ 适配器 `refreshTokenSupported: false` 是协议事实，不是待办；30 天到期只能重新走网页授权
+    （`/authorize?login_source=desktop&appname=办公小浣熊客户端` → 深链
+    `office-raccoon://auth/callback?code=` → `login_with_authorization_code`）。
+- 设备心跳：`/api/web/auth/v1/devices_current_heartbeat`（存在性实证；IAM 下与续期无关）。
 
 ## 3. 已实证端点（真弹 200）
 
@@ -175,7 +188,8 @@ body: {}
 `/api/web/mobile/v1/desktops`、`/api/web/relay-ws/v1/{desktop/connect,mobile/subscribe}`、
 `/api/web/data-analysis/v1`、`/api/desktop/memory/v2`、`/api/web/client/v1/version_policy`、
 `/api/client/v1/{skill-categories,metrics}`、`/api/team-service/auth/officev3/exchange`、
-`/api/web/auth/v1/refresh`、`/api/web/auth/v1/devices_current_heartbeat`。
+`/api/web/auth/v1/refresh`（仅 legacy 令牌面；IAM 令牌已在客户端硬拒，见 §2）、
+`/api/web/auth/v1/devices_current_heartbeat`。
 
 ## 5. 号池对接映射（本仓既有体系）
 

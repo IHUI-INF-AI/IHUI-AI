@@ -12,8 +12,11 @@
  * - 对话:POST /api/web/llm/v2/chat/completions —— 端点与 origin 实证(asar 字面量 +
  *   桌面启动日志),**逐帧响应形状未实弹** ⇒ translate 按 OpenAI 兼容透传,
  *   业务错误形状 {code,message} 按 IAM 实证面识别;首呼由 forwarder 真弹定形。
- * - 续期:auth.json **无 refresh_token**,/api/web/auth/v1/refresh 请求形状未实证
- *   ⇒ refreshTokenSupported:false(不进保活窗口、不因"刷新失败"被自动摘除,§0.3)。
+ * - 续期:auth.json 无 refresh_token;客户端 v1.2.7 源码实证 IAM 令牌(其 iss 以 /iam 结尾)
+ *   在 `refresh()` 首行即被硬拒:"IAM has no legacy refresh grant" —— 刷新腿仅服务
+ *   旧版 legacy 令牌,`{"refresh_token"}` + Bearer 实测 400 `param token invalid format`。
+ *   ⇒ refreshTokenSupported:false 是协议事实(不进保活窗口、不因"刷新失败"被自动摘除,§0.3);
+ *   30 天到期只能重走网页授权登录(见 docs/raccoon-relay-api.md §2)。
  */
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
@@ -438,7 +441,8 @@ export const raccoonAdapter: RelayUpstreamAdapter = {
   classifyUpstreamFailure,
   // balance/tasks 真弹实证 ⇒ 余额能力为真
   quotaSupported: true,
-  // 无 refresh_token 且续期请求形状未实证 ⇒ 明确不可续,调度器不得进保活窗口
+  // IAM 令牌协议层无 refresh grant(客户端 v1.2.7 refresh() 首行硬拒,2026-12-07 实证)
+  // ⇒ 明确不可续,调度器不得进保活窗口;到期走网页授权重登,不做假装可续的刷新腿。
   refreshTokenSupported: false,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
