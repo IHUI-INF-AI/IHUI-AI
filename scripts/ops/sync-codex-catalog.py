@@ -190,6 +190,36 @@ def probe_responses(model: str, key: str) -> tuple[int, str]:
         return 0, f"{type(e).__name__}: {e}"
 
 
+def probe_stream(model: str, key: str) -> tuple[int, str]:
+    """流式探测:Codex 走的就是流式,非流式 200 不等于能用。
+
+    2026-12-07 实测 glm-5.2:非流式一次 200 进了目录,用户 `codex exec` 却
+    连挂三次 "stream disconnected before completion: Upstream service
+    temporarily unavailable" —— 上游在流到一半时断流(免费代理常见),
+    非流式探测完全看不见。判据:HTTP 200 且首包里有 `data:` 增量或 `delta`;
+    200 但首包就是 error / 空流,一律按不通处理,不许进目录。
+    """
+    body = json.dumps({"model": model, "messages": [{"role": "user", "content": "hi"}],
+                       "max_tokens": 16, "stream": True}).encode()
+    req = urllib.request.Request(
+        f"{GATEWAY}/v1/chat/completions", data=body, method="POST",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            head = r.read(2048).decode("utf-8", "ignore")
+            if r.status != 200:
+                return r.status, head
+            if '"error"' in head.lower() and "data:" not in head:
+                return 502, head
+            if not head.strip():
+                return 0, "empty stream"
+            return 200, head
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(300).decode("utf-8", "ignore")
+    except Exception as e:
+        return 0, f"{type(e).__name__}: {e}"
+
+
 def slug_candidates(name: str) -> list[str]:
     """原名优先:精确匹配最稳。裸名只作兜底 —— 网关的裸名模糊匹配会串到
     没权限的渠道(实测 glm-5.3-flash 裸名 403,GLM-5.3-Flash 原名 200)。"""
@@ -233,7 +263,13 @@ def verify_one(name: str, key: str) -> dict:
             continue
         confirm, cbody = probe(cand, key, retries=0)
         if classify(confirm) == "ok":
-            return {"model": name, "ok": True, "slug": bare_or(cand, name, key), "last_status": 200, "kind": "ok"}
+            # 第三道闸:流式。Codex 只用流式,非流式 200 但首包断流等于进目录就报错。
+            sstatus, sbody = probe_stream(cand, key)
+            if classify(sstatus) == "ok":
+                return {"model": name, "ok": True, "slug": bare_or(cand, name, key), "last_status": 200, "kind": "ok"}
+            last = {"model": name, "ok": False, "slug": None, "last_status": sstatus,
+                    "kind": "timeout" if sstatus == 0 else "upstream", "error": "stream: " + sbody[:160]}
+            continue
         last = {"model": name, "ok": False, "slug": None, "last_status": confirm, "kind": classify(confirm), "error": cbody[:180]}
     return last
 
