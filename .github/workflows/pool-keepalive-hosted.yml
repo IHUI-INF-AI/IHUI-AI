@@ -212,7 +212,15 @@ jobs:
           Write-Output ('REMOTE-ROOT=' + $root)
           Write-Output ('REMOTE-HEAD=' + (git rev-parse HEAD 2>$null))
           & node scripts\relay-account-keepalive.mjs --once --json
-          exit $LASTEXITCODE
+          $keepaliveRc = $LASTEXITCODE
+          # 2026-12-08 v3:暂停号额度复检(quota/credit)。独立腿,失败只告警不掩盖巡检结论。
+          if (Test-Path 'apps\api\scripts\paused-account-recheck.ts') {
+            & node apps\api\node_modules\tsx\dist\cli.mjs apps\api\scripts\paused-account-recheck.ts --apply
+            if ($LASTEXITCODE -ne 0) { Write-Output '::warning::暂停号额度复检失败(不影响本轮巡检结论)' }
+          } else {
+            Write-Output '::warning::暂停号额度复检脚本缺失,本次跳过'
+          }
+          exit $keepaliveRc
           PS
           )"
           fi

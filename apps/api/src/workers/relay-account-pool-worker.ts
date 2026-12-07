@@ -24,6 +24,7 @@
  */
 import type { FastifyInstance } from 'fastify'
 import { spawn } from 'node:child_process'
+import { readFileSync } from 'node:fs'
 import { Queue, Worker } from 'bullmq'
 import postgres from 'postgres'
 import { dirname, resolve as resolvePath } from 'node:path'
@@ -379,7 +380,33 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
   // 锁随连接断开自动释放(崩溃也无需人工清理),另设 60s 重试以便接替崩溃的主控。
   // 生产档必须显式 RELAY_POOL_WORKER_PRIMARY=true(run-api-prod.ps1 已设);测试端口、
   // 历史看门狗、任何未声明实例从此不可能悄悄刷号池。
-  if (process.env.RELAY_POOL_WORKER_PRIMARY !== 'true') {
+  // 2026-12-08 蓝绿自愈:蓝/绿实例脚本未必都记得写这枚变量(实测 green 曾补写、blue 没有)。
+  // 若进程带了 IHUI_API_COLOR + IHUI_API_BG_STATE,直接读当前 active 颜色:
+  // 自己就是 active ⇒ 自动升级为主控;不是 active ⇒ 保持 standby。这样切蓝切绿都不再靠手工补 env。
+  let declaredPrimary = process.env.RELAY_POOL_WORKER_PRIMARY === 'true'
+  if (!declaredPrimary) {
+    const color = (process.env.IHUI_API_COLOR || '').trim()
+    const stateFile = (process.env.IHUI_API_BG_STATE || '').trim()
+    if (color && stateFile) {
+      try {
+        const state = JSON.parse(readFileSync(stateFile, 'utf8')) as { active?: unknown }
+        if (String(state.active || '').trim() === color) {
+          process.env.RELAY_POOL_WORKER_PRIMARY = 'true'
+          declaredPrimary = true
+          server.log.info(
+            `relay-account-pool-worker: 蓝绿状态 active=${color},本实例自动接管号池巡检`,
+          )
+        }
+      } catch (e) {
+        server.log.warn(
+          `relay-account-pool-worker: 读取蓝绿状态失败(${stateFile}),按未声明处理: ${
+            e instanceof Error ? e.message : String(e)
+          }`,
+        )
+      }
+    }
+  }
+  if (!declaredPrimary) {
     server.log.info(
       'relay-account-pool-worker: 未声明 RELAY_POOL_WORKER_PRIMARY=true,本实例不承担号池巡检(standby)',
     )
