@@ -353,6 +353,81 @@ def meta_for(name: str) -> dict:
     return best_val or {}
 
 
+CAP_WORDS = {"gpt": "GPT", "glm": "GLM", "qwen": "Qwen", "vl": "VL", "ai": "AI", "hy": "HY"}
+
+# 展示名人工校准(2026-12-07 用户实报"模型列表没问题吗"后定):
+# 自动 humanize 会把版本号拆错(hy4flash→Hy4flash、kimi-k3-1→Kimi K3 1),
+# 这批是当前真实在册模型,给确定的人读名;新模型仍走 humanize 兜底。
+DISPLAY_OVERRIDES = {
+    "Doubao-Seed-Code": "Doubao Seed Code",
+    "DeepSeek-V4-Pro-Official": "DeepSeek V4 Pro",
+    "Doubao-Seed-2.1-Pro": "Doubao Seed 2.1 Pro",
+    "Doubao-Seed-2.1-Turbo": "Doubao Seed 2.1 Turbo",
+    "Doubao-Seed-Evolving": "Doubao Seed Evolving",
+    "Qwen/qwen3.8-27b": "Qwen3.8 27B",
+    "agnes-2.5-flash": "Agnes 2.5 Flash",
+    "agnes-3.0-flash": "Agnes 3.0 Flash",
+    "deepseek-v3-2-volc": "DeepSeek V3.2 (Volcengine)",
+    "gemini-3.5-flash-lite": "Gemini 3.5 Flash Lite",
+    "gemini-flash-lite-latest": "Gemini Flash Lite Latest",
+    "glm-5.2-sft-harmony": "GLM-5.2 SFT Harmony",
+    "grok-4.20-0309-non-reasoning": "Grok 4.20 Non-Reasoning",
+    "grok-4.20-0309-reasoning": "Grok 4.20 Reasoning",
+    "grok-4.7": "Grok 4.7",
+    "hunyuan-chat": "Hunyuan Chat",
+    "hy4flash": "Hunyuan 4 Flash",
+    "hy4flash-free": "Hunyuan 4 Flash（免费）",
+    "hy4std": "Hunyuan 4 Standard",
+    "kimi-k2.8-preview": "Kimi K2.8 Preview",
+    "kimi-k3-1": "Kimi K3.1",
+    "kimi-k3.1-pro": "Kimi K3.1 Pro",
+    "minimax-m4": "MiniMax M4",
+    "mistralai/mistral-large-4-1t-a52b": "Mistral Large 4 (1T A52B)",
+    "nvidia/nemotron-3-nano-omni-30b-a3b-reasoning": "Nemotron 3 Nano Omni 30B",
+    "nvidia/nemotron-3.5-bolt-e4b": "Nemotron 3.5 Bolt E4B",
+    "nvidia/nemotron-3.5-lightning-30b-a3b": "Nemotron 3.5 Lightning 30B",
+    "nvidia/nemotron-3.5-super-vl-120b-a12b": "Nemotron 3.5 Super VL 120B",
+    "openai-fast": "OpenAI Fast（免费）",
+    "openpangu-2.1-pro": "OpenPangu 2.1 Pro",
+    "step-5": "Step 5",
+}
+
+VENDOR_LABEL = {"qwen": "Qwen", "google": "Google", "x-ai": "xAI", "nvidia": "NVIDIA",
+                "mistralai": "Mistral AI", "meta": "Meta", "openai": "OpenAI"}
+
+
+def fmt_ctx(ctx: int) -> str:
+    if ctx >= 1000000:
+        return f"{ctx / 1048576:.0f}M"
+    return f"{ctx // 1000}K"
+
+
+def humanize_slug(slug: str) -> str:
+    """把裸 slug 变成人能读的名字(只用于 DB 没给 display_name 的兜底)。
+
+    2026-12-07 用户实报"模型列表没问题吗":目录里全是 nvidia/ising-calibration 这类
+    原始标识,选模型像看日志。展示名必须是厂商可读名,slug 仍保留做路由键。
+    """
+    bare = slug.split("/")[-1]
+    words = []
+    for w in re.split(r"[-_.\s]+", bare):
+        if not w:
+            continue
+        words.append(CAP_WORDS.get(w.lower(), w[:1].upper() + w[1:]))
+    return " ".join(words) or slug
+
+
+def clean_display_name(raw: str, slug: str) -> str:
+    """清洗库里抓来的展示名:去掉 "Google: " 厂商前缀与 "(原: xxx)" 尾巴。"""
+    s = (raw or "").strip()
+    if not s or s.lower() == slug.lower():
+        return humanize_slug(slug)
+    if ": " in s:
+        s = s.split(": ", 1)[1].strip()
+    s = re.sub(r"\s*\(原[:：].*?\)\s*$", "", s).strip()
+    return s or humanize_slug(slug)
+
+
 def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_name: str = "") -> dict:
     """按平台判据组装一条目录项。能力字段不再硬编码。"""
     caps = set(spec.get("capabilities") or [])
@@ -383,10 +458,20 @@ def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_nam
     # truncation_policy 是 Codex 发请求前切分文本的字节上限,跟着上下文联动,
     # 但不超过 100000(Codex 默认 10000 对 1M 上下文的模型太碎)。
     trunc = min(max(int(ctx * 0.05), 10000), 100000)
+    display = DISPLAY_OVERRIDES.get(slug) or clean_display_name(str(db_row.get("display") or ""), slug)
+    vendor = VENDOR_LABEL.get(str(db_row.get("vendor") or "").strip().lower(),
+                              str(db_row.get("vendor") or "").strip())
+    bits = []
+    if vendor and vendor.lower() not in display.lower():
+        bits.append(vendor)
+    bits.append(f"{fmt_ctx(int(ctx))} 上下文")
+    if vision:
+        bits.append("支持图片")
+    bits.append("实测可调通")
     return {
         "slug": slug,
-        "display_name": slug,
-        "description": "IHUI AI 平台 · 实测可调通",
+        "display_name": display,
+        "description": " · ".join(bits),
         "default_reasoning_level": default_level,
         "supported_reasoning_levels": supported_levels,
         "context_window": int(ctx),
@@ -523,6 +608,44 @@ def main() -> None:
         db_rows.update(db_all)
     else:
         names = [n for n in db_rows if is_chat_candidate(n)]
+
+    # 展示元数据与"不是模型"的判据(2026-12-07 用户实报模型列表异常后补):
+    # 号池里混着平台内部路由名(default/fast-model/speed/balanced-model/deep-model/
+    # space-bunny)与专用非对话模型(riva-translate 翻译、ising-calibration 量子校准),
+    # 还有已退役的 legacy 行(deepseek-v3-2-volc→deepseek-v4-flash)。它们能"调通",
+    # 但不是用户能选的模型,进目录只会把菜单变成日志。展示名取库里最长的可读名。
+    ALIAS_NOT_MODEL = {"default", "fast-model", "speed", "balanced-model", "deep-model",
+                       "space-bunny"}
+    NON_CHAT_HINTS = ("riva-translate", "ising-calibration")
+    if names:
+        inlist = ",".join("'" + n.replace("'", "''") + "'" for n in names)
+        meta_out = psql(
+            "select model_id||E'\\t'||coalesce((array_agg(display_name order by length(display_name) desc)"
+            " filter (where display_name is not null and display_name<>''))[1],'')||E'\\t'||"
+            "coalesce(max(vendor),'')||E'\\t'||"
+            "bool_or(coalesce(metadata->>'legacy_retired','false')='true')||E'\\t'||"
+            "bool_or(coalesce(metadata->>'placeholderDelisted','false')='true') "
+            "from ai_model_config_models where model_id in (" + inlist + ") group by model_id",
+            user, password, host)
+        for line in meta_out.splitlines():
+            parts = line.split("\t")
+            if len(parts) < 5:
+                continue
+            nm, disp, vendor, retired, placeholder = parts[:5]
+            row = db_rows.setdefault(nm, {})
+            # bool_or 与文本拼接后 PostgreSQL 输出 "true"/"false"(不是 t/f),两种都认
+            row.update({"display": disp, "vendor": vendor,
+                        "retired": retired in ("t", "true"),
+                        "placeholder": placeholder in ("t", "true")})
+
+    # 退役标记只做记录,不做准入:平台把"有后继代"的模型标 legacy,但它们仍是
+    # 真实上游模型且实测能答(gemini-3.5-flash-lite / grok-4.20 都被标过)。
+    # 目录只剔除"不是模型"的名字,不替用户决定历史代要不要用 —— 那由代际过滤管。
+    dropped_not_model = [n for n in names
+                         if n in ALIAS_NOT_MODEL
+                         or any(h in n.lower() for h in NON_CHAT_HINTS)]
+    if dropped_not_model:
+        names = [n for n in names if n not in dropped_not_model]
     if not names:
         print(json.dumps({"ok": False, "reason": "no candidates"}, ensure_ascii=False))
         return
@@ -645,6 +768,7 @@ def main() -> None:
     new_sig = [_entry_sig(r) for r in rows]
     if old_sig == new_sig:
         print(json.dumps({"ok": True, "changed": False, "count": len(rows),
+                          "dropped_not_model": dropped_not_model,
                           "legacy_dropped": legacy_drop,
                           "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                          ensure_ascii=False))
@@ -664,7 +788,8 @@ def main() -> None:
         subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "scripts" / "ops" / "catalog-guard.py"),
                         "--promote"], capture_output=True, text=True, timeout=30)
     print(json.dumps({"ok": True, "changed": True, "before": len(old_models), "after": len(rows),
-                      "candidates": len(names), "legacy_dropped": legacy_drop,
+                      "candidates": len(names), "dropped_not_model": dropped_not_model,
+                      "legacy_dropped": legacy_drop,
                       "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
                      ensure_ascii=False))
 
