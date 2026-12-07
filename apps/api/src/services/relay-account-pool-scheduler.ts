@@ -55,19 +55,15 @@ import { encryptField } from '../utils/crypto.js'
 import { logger } from '../utils/logger.js'
 import {
   getRelayAdapter,
+  hasVerifiedQuotaEndpoint,
   isRefreshableProviderCode,
   type AdapterAccountContext,
+  type RelayQuotaResult,
 } from './relay-upstream-adapters.js'
 import { purgeAccountUsage } from './relay-account-usage.js'
 import { pickProxyForAccount } from './relay-proxy-pool.js'
 import { reconcileCheckinSync, fetchPoolAccounts } from './relay-account-pool-reconcile.js'
 import { dedupeCrossPoolDuplicates } from './relay-account-pool-dedupe.js'
-import {
-  commitRotation,
-  markApplied,
-  pendingRotationEntries,
-  rotationGate,
-} from './relay-token-rotation-journal.js'
 import {
   CHECKIN_RECONCILE_MAX_PER_ROUND,
   checkinReconcileIntervalMs,
@@ -89,6 +85,12 @@ import {
   shouldReviveTerminal,
   type RevivalEvidenceRow,
 } from './relay-credential-revival.js'
+import {
+  commitRotation,
+  markApplied,
+  pendingRotationEntries,
+  rotationGate,
+} from './relay-token-rotation-journal.js'
 
 /** 临期刷新窗口:距过期 15 分钟内触发(上游 token 寿命 ~14 天,窗口足够宽) */
 const REFRESH_AHEAD_MS = 15 * 60 * 1000
@@ -860,6 +862,102 @@ export function healthStatusOf(outcome: {
   return outcome.indeterminate === true ? 'unknown' : 'down'
 }
 
+/**
+ * 非故障性停机分类(2026-12-08 立,永久保活 v3)。
+ *
+ * 号池里有一类行不是「凭据坏了」,而是「上游还有效,但这一轮没额度了」:
+ * - quota:WorkBuddy 360/360 credits used;
+ * - credit:Loomy 402 积分余额不足 / MiniMax 402 insufficient balance;
+ * - credential:MiniMax OAuth 票型不被公开 API 接受(必须换 API key,重试不会自愈)。
+ *
+ * 这些行如果按 down 处理,会制造两类错误:①面板永远显示死号;②每轮复核都去撞同一个
+ * 402/401,白烧上游配额与日志。正确语义是 paused:对调度不可见,但保留自动复核,
+ * 额度回补/换票后由 paused 复检腿自动放回 unknown,再走正常定级。
+ */
+export type PausedKind = 'quota' | 'credit' | 'credential'
+
+const PAUSED_RECHECK_MS = 30 * 60 * 1000
+const PAUSED_RECHECK_MAX_PER_ROUND = 5
+
+export function pausedKindOf(
+  providerCode: string,
+  token: string | null | undefined,
+  reason: string,
+): PausedKind | null {
+  const text = (reason || '').toLowerCase()
+  if (!text) return null
+  // 票型不兼容:只有 MiniMax 的 OAuth 票会稳定命中这条;它不会因等待而自愈,
+  // 必须等新凭据(API key)进来,故单独一档,复核间隔 6h。
+  // 反例必须继续落 down:其它平台的 401(票过期/RT 被吊销)是可修的,归成 paused
+  // 等于把该修的号从面板上抹掉,也不再重试 —— 那是掩埋故障,不是分类。
+  if (
+    providerCode === 'minimax' &&
+    (text.includes('please carry the api secret key') ||
+      text.includes('invalid access token') ||
+      text.includes('票型') ||
+      (String(token || '').startsWith('mmoat_') && text.includes('authorized_error')))
+  ) {
+    return 'credential'
+  }
+  if (
+    text.includes('quota exhausted') ||
+    text.includes('credits used') ||
+    text.includes('insufficient_quota') ||
+    text.includes('quota exceeded') ||
+    text.includes('额度已用完') ||
+    text.includes('额度不足') ||
+    /\b360\/360\b/.test(text)
+  ) {
+    return 'quota'
+  }
+  if (
+    text.includes('insufficient balance') ||
+    text.includes('insufficient_balance') ||
+    text.includes('积分余额不足') ||
+    text.includes('积分不足') ||
+    text.includes('余额不足') ||
+    text.includes('402')
+  ) {
+    return 'credit'
+  }
+  // 复检腿自己写回的错误文案(「paused 复检:额度仍为 0」):同属额度耗尽。
+  if (text.includes('额度仍为 0') || text.includes('额度为 0') || text.includes('remaining=0')) {
+    return 'quota'
+  }
+  return null
+}
+
+/** paused 行被自动放回时,原子摘掉暂停来源与暂停台账;manual 摘除不在此列。 */
+function pausedRemovalPatch() {
+  return sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) - 'unschedulableSource' - 'paused'`
+}
+
+function pausedExtraPatch(kind: PausedKind, at: Date, reason: string): SQL {
+  return sql`jsonb_build_object(
+    'unschedulableSource', ${kind}::text,
+    'paused', coalesce(${aiRelayAccountPool.extraMetadata}->'paused', '{}'::jsonb) || jsonb_build_object(
+      'kind', ${kind}::text,
+      'at', ${at.toISOString()}::text,
+      'lastError', ${reason.slice(0, 200)}::text
+    )
+  )`
+}
+
+/**
+ * 额度结果 → 可调度余量。只认明确数字,读不到返回 null(不得把未知当 0)。
+ * 优先 remaining;其次 total-used;最后按 packs 求和。
+ */
+export function quotaBalanceOf(quota: RelayQuotaResult): number | null {
+  if (!quota.ok || !quota.quota) return null
+  const q = quota.quota
+  if (typeof q.remaining === 'number') return q.remaining
+  if (typeof q.total === 'number' && typeof q.used === 'number') return q.total - q.used
+  if (Array.isArray(q.packs) && q.packs.length > 0) {
+    return q.packs.reduce((sum, p) => sum + (typeof p.remaining === 'number' ? p.remaining : 0), 0)
+  }
+  return null
+}
+
 export interface AccountPoolSweepResult {
   refreshed: number
   refreshFailed: number
@@ -1340,7 +1438,10 @@ async function refreshOneLocked(
   // 单写者铁律(2026-12-08):MiniMax 的 refreshToken 是一次性轮换票,唯一轮换者是签到侧
   // broker。号池若也参与,两消费者各换一次 ⇒ 上游按重放吊销整族(本轮掉号实证)。
   // 需要临时让号池接管时置 RELAY_MINIMAX_POOL_REFRESH=1,并先停 broker。
-  if (row.providerCode.toLowerCase() === 'minimax' && process.env.RELAY_MINIMAX_POOL_REFRESH !== '1') {
+  if (
+    row.providerCode.toLowerCase() === 'minimax' &&
+    process.env.RELAY_MINIMAX_POOL_REFRESH !== '1'
+  ) {
     logger.info('[relay-account-pool] 换票让位:MiniMax 由签到侧 broker 单写,号池不参与', {
       accountId: row.id,
       providerCode: row.providerCode,
@@ -1364,11 +1465,6 @@ async function refreshOneLocked(
     })
     return false
   }
-  // 轮换日志键(2026-12-08 WAL):同一枚号的全部换票入口(Python broker / 本函数 /
-  // 未来任何自愈腿)共用一把文件锁 + 一份先落盘的 intent/result,确保「先落盘后写库」,
-  // 进程崩在中间也能在下一轮把已换出的新票补写回库 —— 绝不让已轮换掉的新票只活在内存里。
-  const journalKey = `pool-refresh-${row.id}`
-  let journalPrevToken = credentials.refreshToken ?? null
   // 镜像仲裁 · 刷前 pull(2026-11-11 根治"双消费者轮换竞态"①):
   // 采自本机客户端的 OAuth 票(minimax/qoder/workbuddy),客户端副本若在池上次刷新
   // 之后自己轮换过 rt,池里这份就是上游已见过的旧票 —— 拿它刷新 = rt 重放,会被
@@ -1402,10 +1498,11 @@ async function refreshOneLocked(
   } catch {
     /* pull 自身已兜日志;这里兜底绝不阻塞刷新主流程 */
   }
+  const journalKey = `pool-refresh-${row.id}`
   try {
     const proxyUrl = await resolveEgressProxy(row, tally)
     // 闸门指纹以**真正要打上游的那枚票**为准(镜像 pull 之后可能已采纳客户端新票)。
-    journalPrevToken = credentials.refreshToken ?? null
+    const journalPrevToken = credentials.refreshToken ?? null
     // 闸门(2026-12-08 WAL):先落盘 intent,再打上游。另一个消费端正在换这枚号(未 applied 的
     // intent)或上一轮换出的 result 还没写库 ⇒ 本次绝不再打上游,避免旧票重放把整族刷死。
     const gate = rotationGate({
@@ -1416,11 +1513,10 @@ async function refreshOneLocked(
       snapshotCredVersion: row.credVersion,
     })
     if (!gate.ok) {
-      const reason = gate.reason
       logger.info('[relay-account-pool] 换票闸门:该号已有未完成轮换,本次不打上游', {
         accountId: row.id,
         providerCode: row.providerCode,
-        gate: reason,
+        gate: gate.reason,
       })
       return false
     }
@@ -1434,15 +1530,14 @@ async function refreshOneLocked(
     commitRotation(
       journalKey,
       {
-        accountId: row.id,
-        providerCode: row.providerCode,
-        snapshotCredVersion: row.credVersion,
         token: result.token,
         refreshToken: result.refreshToken ?? null,
         expiresAt: result.expiresAt ? result.expiresAt.toISOString() : null,
-        refreshExpiresIn:
-          typeof result.refreshExpiresIn === 'number' ? result.refreshExpiresIn : null,
+        refreshExpiresIn: typeof result.refreshExpiresIn === 'number' ? result.refreshExpiresIn : null,
         secrets: (result.secrets ?? null) as Record<string, unknown> | null,
+        snapshotCredVersion: row.credVersion,
+        providerCode: row.providerCode,
+        accountId: row.id,
       },
       gate.prev,
     )
@@ -1515,14 +1610,13 @@ async function refreshOneLocked(
     if (applied.length === 0) {
       // CAS 未命中 = 快照之后已有别的路径换票成功。本次结果整笔作废:不写库(旧票绝不
       // 覆盖新票),也不 push —— 否则会把客户端手里的新票顶回旧票。这不是错误。
+      // 日志同步消费掉:留着会被恢复腿当成「待补写」,反而把过期结果写进库。
+      markApplied(journalKey)
       logger.info('[relay-account-pool] 换票回写 CAS 未命中,按「已被他人刷新」处理', {
         accountId: row.id,
         providerCode: row.providerCode,
         snapshotCredVersion: row.credVersion,
       })
-      // 结果已被别的路径的更新取代:这份 result 永不写库,日志标 applied 免得下轮恢复腿
-      // 拿过期票回写。
-      markApplied(journalKey)
       return true
     }
     // 镜像仲裁 · 刷后 push(2026-11-11 根治"双消费者轮换竞态"②):
@@ -1553,6 +1647,7 @@ async function refreshOneLocked(
     // rt 轮换型平台上旧 rt 已被本次刷新作废,不同步 = 对端下次续期必然 invalid_grant
     // 直到被摘除。写法同导入腿:失败静默,不阻断刷新主流程。
     markPoolSyncDirty()
+    // 新票已确认入账 ⇒ 才消费轮换日志(顺序:落盘 → 写库 → 销账)
     markApplied(journalKey)
     return true
   } catch (e) {
@@ -1569,9 +1664,11 @@ async function refreshOneLocked(
     // 上游**明确拒收**凭据时才收敛到期列(结构化判定,不匹配错误文案);
     // 网络/5xx 等未判定失败绝不改写到期时刻。与失败计数、健康降级同一次写。
     const authRejected = adapter.isAuthError?.(e) === true
-    // 上游明确拒收 = 旧票确定已死、这次没有换出任何新票 ⇒ 清掉 intent,别让它挡后续轮换。
-    // 网络/5xx 等未判定失败保留 intent(gate 会判 inflight 到超时),避免「可能已受理」被重放。
-    if (authRejected) markApplied(journalKey)
+    if (authRejected) {
+      // 上游明确指出旧票/旧凭据无效 ⇒ 不存在「已换出新票但没落盘」的可能,
+      // 日志销账,交给正常失败/重新授权路径;否则这条 intent 会永久挡住后续轮换。
+      markApplied(journalKey)
+    }
     const failedAt = new Date()
     // 2026-12-07 永久保活 v2:先看「访问票本身还活不活」,再决定 RT 失败要不要摘号。
     // JWT exp 是票面事实,优先于会被 authRejected 改写成失败时刻的 token_expires_at;
@@ -1589,29 +1686,41 @@ async function refreshOneLocked(
     const accessAliveUntilIso = accessAliveUntil?.toISOString() ?? ''
     // RT 死了但访问票仍活:不摘号、不写判死、不把到期列收敛成失败时刻;
     // 这枚号继续以 degraded 服务到票面 exp,期间由救援通道换新票。
-    const shouldRemove = failures >= REFRESH_FAILURE_LIMIT && !accessTokenAlive
+    // v3(2026-12-08):额度/票型类失败不是「号坏了」,写 paused 而不是 down ——
+    // 对调度不可见,但保留 30min/6h 复检,额度回补或换票后自动放回。
+    const pauseKind = accessTokenAlive
+      ? null
+      : pausedKindOf(row.providerCode, credentials.token, reason)
+    const shouldPause = pauseKind !== null
+    const shouldRemove = failures >= REFRESH_FAILURE_LIMIT && !accessTokenAlive && !shouldPause
     const note = accessTokenAlive
       ? `refresh token 已失效,但 access token 仍有效至 ${accessAliveUntilIso}:${reason}`
-      : `token 刷新失败(第 ${failures}/${REFRESH_FAILURE_LIMIT} 次):${reason}${
-          shouldRemove ? ' ⇒ 连续超限,已自动摘除' : ''
-        }`
+      : shouldPause
+        ? `已暂停(${pauseKind}):${reason}`
+        : `token 刷新失败(第 ${failures}/${REFRESH_FAILURE_LIMIT} 次):${reason}${
+            shouldRemove ? ' ⇒ 连续超限,已自动摘除' : ''
+          }`
     // 跃迁留痕(2026-11-03 立):只有 false→true 这一下才算「新摘除」。
     // 摘除后该号对四档候选全部不可见,若不留台账+喊一次,就会像 checkin:24 那样
     // 连续 108 次 expired 也无人知道(§0.3:没判不写成判过,静默不写成健康)。
     const enteringRemove = shouldRemove && row.tempUnschedulable !== true
+    const enteringPause = shouldPause && row.healthStatus !== 'paused'
     // 判死留痕(2026-11-15 补,§0.6 单源):本次失败原因命中判死码 ∧ 该行尚无留痕 ⇒
     // 把「判死那一刻的 credVersion」记进 extraMetadata.terminalVerdict,作为日后解摘闸门
     // 判断「新票是否已进池」的唯一基线。row.credVersion 取不到(快照返回 null)⇒ fail-closed,
     // 不写假证据;已有留痕不重复写(不覆盖原版本/时刻)。
     const verdictId = irreversibleVerdictOf({ lastErrorMessage: note })
     const snap =
-      !accessTokenAlive && verdictId !== null && terminalVerdictOf(row) === null
+      !accessTokenAlive && !shouldPause && verdictId !== null && terminalVerdictOf(row) === null
         ? terminalVerdictSnapshotOf(row, verdictId)
         : null
     // 失败落账的 extra_metadata 叠加层:既有 enteringRemove 的 keepalive 留痕(F-647 来源
-    // 标记同层)+ 判死留痕,都走 coalesce(...) || jsonb_build_object(...) 原子叠加,绝不整
-    // 对象覆盖(并发会丢别的键)。
+    // 标记同层)+ 判死留痕 + v3 暂停台账,都走 coalesce(...) || jsonb_build_object(...)
+    // 原子叠加,绝不整对象覆盖(并发会丢别的键)。
     const extraLayers: SQL[] = []
+    if (enteringPause && pauseKind) {
+      extraLayers.push(pausedExtraPatch(pauseKind, failedAt, reason))
+    }
     if (enteringRemove) {
       extraLayers.push(
         sql`jsonb_build_object(
@@ -1659,16 +1768,29 @@ async function refreshOneLocked(
       .set({
         // 访问票仍活时不累计失败:否则下一轮会用同一个已死的 RT 再撞满阈值,
         // 把「票还活着」的号重新推回摘除态。失败事实已写进 keepalive 台账。
-        refreshFailureCount: accessTokenAlive ? 0 : failures,
-        tempUnschedulable: accessTokenAlive ? false : shouldRemove ? true : row.tempUnschedulable,
-        healthStatus: accessTokenAlive ? 'degraded' : shouldRemove ? 'down' : row.healthStatus,
+        // v3:额度/票型暂停同样不累计失败(重试不会改变结果),等复检腿放回。
+        refreshFailureCount: shouldPause || accessTokenAlive ? 0 : failures,
+        tempUnschedulable: shouldPause
+          ? true
+          : accessTokenAlive
+            ? false
+            : shouldRemove
+              ? true
+              : row.tempUnschedulable,
+        healthStatus: shouldPause
+          ? 'paused'
+          : accessTokenAlive
+            ? 'degraded'
+            : shouldRemove
+              ? 'down'
+              : row.healthStatus,
         lastErrorMessage: note.slice(0, 500),
         updatedAt: failedAt,
         // 访问票还活着 ⇒ 到期列回到票面真实 exp,绝不写成失败时刻。
         ...(accessTokenAlive && accessAliveUntil
           ? { tokenExpiresAt: accessAliveUntil, lastRefreshAt: failedAt }
           : {}),
-        ...(authRejected && !accessTokenAlive ? { tokenExpiresAt: failedAt } : {}),
+        ...(authRejected && !accessTokenAlive && !shouldPause ? { tokenExpiresAt: failedAt } : {}),
         ...(extraMetadataPatch ? { extraMetadata: extraMetadataPatch } : {}),
       })
       // 失败计数同样走 CAS(SDB-32):快照之后已被别的路径换票成功的号,旧快照的
@@ -1686,6 +1808,14 @@ async function refreshOneLocked(
         snapshotCredVersion: row.credVersion,
       })
       return false
+    }
+    if (enteringPause) {
+      logger.info('[relay-account-pool] 账号进入暂停态(非死号,自动复核)', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+        pauseKind,
+        reason: reason.slice(0, 200),
+      })
     }
     if (enteringRemove) {
       /*
@@ -1836,6 +1966,14 @@ async function runSweepOnce(
   // 点名单轮(管理面 body.ids):只处理点名的行;未点名 ⇒ 整池单轮(旧行为)。
   // 点名时四档候选全部加 id 条件,全局对账/清理腿跳过 —— 局部巡检不得顺带全池动作。
   const scope = ids && ids.length > 0 ? [...new Set(ids)] : null
+  if (scope === null) {
+    // 全池巡检前先补写上一轮没落库的换票结果(点名轮不碰全局,避免局部巡检带全局写)
+    await recoverPendingRotations().catch((e) => {
+      logger.warn('[relay-account-pool] 轮换日志恢复腿异常(不阻断巡检)', {
+        reason: e instanceof Error ? e.message.slice(0, 160) : String(e).slice(0, 160),
+      })
+    })
+  }
   const out: AccountPoolSweepResult = {
     refreshed: 0,
     refreshFailed: 0,
@@ -1887,20 +2025,6 @@ async function runSweepOnce(
           : defer
             ? 'client-first-token-not-expired'
             : 'token-expired-client-not-running',
-    }
-  }
-
-  // ── 0c. 换票恢复腿(2026-12-08):先补写上一轮「已换出未写库」的新票,再巡检 ──
-  // 必须在任何换票之前跑:否则本轮会拿已作废的旧 rt 打上游,重放即整族吊销。
-  // 锁外已跑过一遍(见 sweepAccountPool);这里在持锁上下文里再收一次,覆盖「等锁期间
-  // 发生的换票」。两次都是幂等 CAS,重复无害。
-  if (!scope) {
-    try {
-      await recoverPendingRotations()
-    } catch (e) {
-      logger.warn('[relay-account-pool] 换票恢复腿异常,本轮继续巡检', {
-        reason: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
-      })
     }
   }
 
@@ -2094,9 +2218,14 @@ async function runSweepOnce(
     }
     try {
       const proxyUrl = await resolveEgressProxy(row, egress)
-      const outcome = await adapter.checkHealth(ctxOf(row, decryptAccountCredentials(row)), {
+      const credentials = decryptAccountCredentials(row)
+      const outcome = await adapter.checkHealth(ctxOf(row, credentials), {
         proxyUrl,
       })
+      // v3:额度/票型类失败不进 down —— 健康端点仍能连上,不代表这一轮有额度。
+      const pauseKind = outcome.ok
+        ? null
+        : pausedKindOf(row.providerCode, credentials.token, outcome.error ?? '')
       const now = new Date()
       // 健康回写同样走 credVersion CAS(SDB-32):checkHealth 是数秒的 HTTP,期间转发层
       // 401 自愈 / 管理面自愈可能已换票并 credVersion+1;旧快照回写会把新票判 down,
@@ -2105,16 +2234,22 @@ async function runSweepOnce(
         .update(aiRelayAccountPool)
         .set({
           // 未判定保留 unknown,不写 down(§0.3:取不到 ≠ 失效)
-          healthStatus: healthStatusOf(outcome),
+          healthStatus: pauseKind ? 'paused' : healthStatusOf(outcome),
           healthCheckedAt: now,
           // 健康检查通过 = 链路已恢复,转发熔断计数必须同笔归零;否则号会卡在
           // consecutiveFailures>=3 的冷却里,检查是绿的却永远选不中。
           ...(outcome.ok ? { consecutiveFailures: 0 } : {}),
+          ...(pauseKind ? { tempUnschedulable: true } : {}),
           lastErrorMessage: outcome.ok ? null : (outcome.error ?? '健康检查失败').slice(0, 500),
           updatedAt: now,
+          ...(pauseKind
+            ? { extraMetadata: pausedExtraPatch(pauseKind, now, outcome.error ?? '') }
+            : {}),
           // 上游明确拒收 → 到期列收敛到当下(与健康降级同一次写)。
           // 未来到期时刻从此不能再被当成「票仍可用」的证据;5xx 未判定不碰该列。
-          ...(outcome.ok === false && outcome.authFailed === true ? { tokenExpiresAt: now } : {}),
+          ...(outcome.ok === false && outcome.authFailed === true && !pauseKind
+            ? { tokenExpiresAt: now }
+            : {}),
         })
         .where(
           and(
@@ -2145,6 +2280,95 @@ async function runSweepOnce(
       })
     }
   })
+
+  // ── 2.5 paused 复检(2026-12-08 v3):额度/积分回补后自动放回调度池 ──
+  // 只复核 quota/credit 两档;credential(MiniMax OAuth 票型)等新凭据进来,不在自动复核列。
+  // 复核间隔 30 分钟,与 unknown 定级同节拍;manual 摘除永不在此列被碰。
+  const pausedRecheckBefore = new Date(Date.now() - PAUSED_RECHECK_MS)
+  const pausedRows = await dbRead
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        eq(aiRelayAccountPool.isEnabled, true),
+        eq(aiRelayAccountPool.healthStatus, 'paused'),
+        sql`${aiRelayAccountPool.extraMetadata}->>'unschedulableSource' in ('quota', 'credit')`,
+        or(
+          isNull(aiRelayAccountPool.healthCheckedAt),
+          lt(aiRelayAccountPool.healthCheckedAt, pausedRecheckBefore),
+        ),
+        ...(scope ? [inArray(aiRelayAccountPool.id, scope)] : []),
+      ),
+    )
+    .limit(PAUSED_RECHECK_MAX_PER_ROUND)
+  for (const row of pausedRows) {
+    const adapter = getRelayAdapter(row.providerCode)
+    if (!hasVerifiedQuotaEndpoint(adapter)) {
+      await db
+        .update(aiRelayAccountPool)
+        .set({ healthCheckedAt: new Date(), updatedAt: new Date() })
+        .where(eq(aiRelayAccountPool.id, row.id))
+      continue
+    }
+    try {
+      const proxyUrl = await resolveEgressProxy(row, egress)
+      const quota = await adapter.getQuota(ctxOf(row, decryptAccountCredentials(row)), {
+        proxyUrl,
+      })
+      const now = new Date()
+      const remaining = quotaBalanceOf(quota)
+      if (quota.ok && remaining !== null && remaining > 0) {
+        const applied = await db
+          .update(aiRelayAccountPool)
+          .set({
+            healthStatus: 'unknown',
+            tempUnschedulable: false,
+            consecutiveFailures: 0,
+            lastErrorMessage: null,
+            healthCheckedAt: now,
+            updatedAt: now,
+            extraMetadata: pausedRemovalPatch(),
+          })
+          .where(
+            and(
+              eq(aiRelayAccountPool.id, row.id),
+              eq(aiRelayAccountPool.credVersion, row.credVersion),
+            ),
+          )
+          .returning({ id: aiRelayAccountPool.id })
+        if (applied.length > 0) {
+          out.healthRecovered++
+          logger.info('[relay-account-pool] 暂停号额度回补,已放回调度池', {
+            accountId: row.id,
+            providerCode: row.providerCode,
+            remaining,
+          })
+        }
+        continue
+      }
+      // 仍无额度(或读不到):只推进复核时间,保留 paused,不制造 down 噪音。
+      await db
+        .update(aiRelayAccountPool)
+        .set({
+          healthCheckedAt: now,
+          updatedAt: now,
+          lastErrorMessage: quota.ok
+            ? `paused 复检:额度仍为 ${remaining ?? '未知'}`
+            : (quota.error ?? 'paused 复检失败').slice(0, 500),
+        })
+        .where(eq(aiRelayAccountPool.id, row.id))
+    } catch (err) {
+      logger.warn('[relay-account-pool] paused 复检异常(保留暂停态)', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+        error: err instanceof Error ? err.message.slice(0, 200) : String(err).slice(0, 200),
+      })
+      await db
+        .update(aiRelayAccountPool)
+        .set({ healthCheckedAt: new Date(), updatedAt: new Date() })
+        .where(eq(aiRelayAccountPool.id, row.id))
+    }
+  }
 
   // ── 3. down 账号恢复尝试(可按 cookie 或 refreshToken 再取凭据,且未超失败阈值) ──
   const downWhere = downRecoveryWhere()
