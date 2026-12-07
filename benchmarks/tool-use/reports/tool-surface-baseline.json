@@ -1,7 +1,7 @@
 {
   "tool_count": 175,
-  "schema_chars": 160677,
-  "schema_tokens": 67173,
+  "schema_chars": 160719,
+  "schema_tokens": 67198,
   "tokenizer": "cl100k_base",
   "strict_compatible": 175,
   "strict_ratio": 1.0,
@@ -13,11 +13,11 @@
   "description_median_chars": 148,
   "description_max_chars": 2156,
   "description_le_120": 69,
-  "tools_with_output_schema": 109,
+  "tools_with_output_schema": 112,
   "tools_with_examples": 15,
   "duplicate_pairs": [],
-  "full_tokens": 67173,
-  "deferral_tokens": 54077,
+  "full_tokens": 67198,
+  "deferral_tokens": 54088,
   "truncated": 0,
-  "deferral_saved_ratio": 0.195
+  "deferral_saved_ratio": 0.1951
 }

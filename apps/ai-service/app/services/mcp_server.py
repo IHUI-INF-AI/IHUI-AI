@@ -22558,4 +22558,32 @@ def _install_media_skills() -> None:
 
 
 _install_media_skills()
+
+
+def _close_late_registered_tools() -> None:
+    """后注册工具补跑收口链(2026-12-07)。
+
+    `_TOOLS = _close_input_schemas(...)` / `_apply_auto_output_schemas(...)` /
+    `_strictify_input_schemas(...)` 这一串在 L21815-21821 就跑完了,而媒体三件套
+    (image_batch / video_edit / subtitle_add)在模块末尾才 append ⇒ 它们绕过了整条链。
+    实测后果:生成表 `tool_output_schemas.py` 里明明有这三枚的 schema,运行期却一个都没套上
+    (工具面读数因此卡在 109,而不是 112 —— 差的这 3 枚不是"没证据",是"装不上")。
+
+    这里只对**本段新装入**的名字补跑同一条链,并原地替换列表元素:`_TOOLS` 的列表身份不变,
+    `mcp_server` 实例、清单面、反查面才不会拿回旧对象;其余 170+ 枚一颗不动(重建它们会
+    让 deferred 注册表与 handler 表漂移)。
+    """
+    late = {"image_batch", "video_edit", "subtitle_add"}
+    picked = [t for t in _TOOLS if t.name in late]
+    if not picked:
+        return
+    fixed = _strictify_input_schemas(_apply_auto_output_schemas(_close_input_schemas(picked)))
+    by_name = {t.name: t for t in fixed}
+    for i, t in enumerate(_TOOLS):
+        if t.name in by_name:
+            _TOOLS[i] = by_name[t.name]
+            _register_deferred_schema(by_name[t.name])
+
+
+_close_late_registered_tools()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
