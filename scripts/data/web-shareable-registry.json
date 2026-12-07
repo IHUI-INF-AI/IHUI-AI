@@ -38,7 +38,7 @@
     {
       "route": "ai-world",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "可收编候选（未核实）：屏 ai-world/AiWorldScreen.tsx（863 行，该目录 4 个屏文件）实测带写回调 onToggleFavorite / onSubmit；web 侧目录最大文件 AuthoritativeBenchmark.tsx（1145 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "ai-world/history",
@@ -68,7 +68,7 @@
     {
       "route": "business-card",
       "verdict": "desktop-only",
-      "reason": "Web 名片桌面布局"
+      "reason": "可收编候选（未核实）：屏 business-card/BusinessCardScreen.tsx（256 行，该目录 2 个屏文件）实测带写回调 onCreate / onEdit / onDelete；web 侧目录最大文件 page.tsx（257 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "business-card/share",
@@ -113,22 +113,22 @@
     {
       "route": "commission/plan",
       "verdict": "desktop-only",
-      "reason": "Web 佣金计划桌面布局"
+      "reason": "可收编候选（未核实）：屏 plan/PlanDetailScreen.tsx（708 行，该目录 3 个屏文件）实测带写回调 onRemoveStep / onAddStep / onEditSubmit / onDelete / onSubmit / onCreate；web 侧目录最大文件 page.tsx（238 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "community",
       "verdict": "desktop-only",
-      "reason": "Web 社区 18KB 桌面布局"
+      "reason": "可收编候选（未核实）：屏 community/InvitationsScreen.tsx（403 行，该目录 6 个屏文件）实测带写回调 onRemoveImage / onSubmit / onDelete；web 侧目录最大文件 PageClient.tsx（427 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "connectors",
       "verdict": "desktop-only",
-      "reason": "Web 连接器桌面布局"
+      "reason": "可收编候选（未核实）：屏 connectors/ConnectorsScreen.tsx（381 行，该目录 1 个屏文件）实测带写回调 onToggle / onDelete；web 侧目录最大文件 PageClient.tsx（247 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "context",
       "verdict": "desktop-only",
-      "reason": "Web 上下文管理桌面布局"
+      "reason": "待核：屏 context/ContextScreen.tsx（383 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（182 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "dashboard",
@@ -138,7 +138,7 @@
     {
       "route": "developer",
       "verdict": "desktop-only",
-      "reason": "Web 开发者中心桌面布局"
+      "reason": "待核：屏 developer/DeveloperScreen.tsx（248 行）Props 表实测零写操作回调；web 侧目录最大文件 PageClient.tsx（445 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "developer/relay/subscriptions",
@@ -148,12 +148,12 @@
     {
       "route": "developer/relay/usage",
       "verdict": "desktop-only",
-      "reason": "Web 用量桌面图表"
+      "reason": "待核：屏 usage/UsageScreen.tsx（331 行）Props 表实测零写操作回调；web 侧目录最大文件 PageClient.tsx（705 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "developer/settings",
       "verdict": "desktop-only",
-      "reason": "桌面开发者设置"
+      "reason": "待核：屏 settings/SettingsScreen.tsx（649 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（269 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "developer/team",
@@ -163,7 +163,7 @@
     {
       "route": "distribution",
       "verdict": "desktop-only",
-      "reason": "Web 分销桌面布局"
+      "reason": "待核：屏 distribution/DistributionScreen.tsx（822 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（221 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "distribution/referrer",
@@ -173,7 +173,7 @@
     {
       "route": "distribution/team",
       "verdict": "desktop-only",
-      "reason": "Web 分销团队桌面布局"
+      "reason": "待核：屏 team/TeamScreen.tsx（978 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（260 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "distribution/withdraw",
@@ -228,12 +228,12 @@
     {
       "route": "edu/edu-management/history",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "待核：屏 history/HistoryScreen.tsx（251 行）Props 表实测零写操作回调；web 侧目录最大文件 PageClient.tsx（1177 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "edu/edu-management/study-plan",
       "verdict": "desktop-only",
-      "reason": "98KB 桌面学习计划"
+      "reason": "待核：屏 study-plan/StudyPlanScreen.tsx（225 行）Props 表实测零写操作回调；web 侧目录最大文件 StudyPlanPage.tsx（742 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "edu/exam",
@@ -248,7 +248,7 @@
     {
       "route": "exam",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "待核：屏 exam/ExamScreen.tsx（266 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（156 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "exam/wrong-questions",
@@ -263,7 +263,7 @@
     {
       "route": "finance-ai",
       "verdict": "desktop-only",
-      "reason": "Web 财务 AI 桌面布局"
+      "reason": "待核：屏 finance-ai/FinanceAiHubScreen.tsx（435 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（370 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "groups",
@@ -339,7 +339,7 @@
     {
       "route": "mcp-store",
       "verdict": "desktop-only",
-      "reason": "Web MCP 商店桌面布局"
+      "reason": "可收编候选（未核实）：屏 mcp-store/McpStoreScreen.tsx（346 行，该目录 1 个屏文件）实测带写回调 onToggle；web 侧目录最大文件 PageClient.tsx（695 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "member/dashboard",
@@ -407,12 +407,12 @@
     {
       "route": "plan",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "可收编候选（未核实）：屏 plan/PlanDetailScreen.tsx（708 行，该目录 3 个屏文件）实测带写回调 onRemoveStep / onAddStep / onEditSubmit / onDelete / onSubmit / onCreate；web 侧目录最大文件 page.tsx（126 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "plaza",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "待核：屏 plaza/PlazaScreen.tsx（611 行）Props 表实测零写操作回调；web 侧目录最大文件 AsksPanel.tsx（107 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "points",
@@ -442,7 +442,7 @@
     {
       "route": "recruitment",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "待核：屏 recruitment/RecruitmentScreen.tsx（255 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（192 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "repo-wiki",
@@ -452,12 +452,12 @@
     {
       "route": "sag2",
       "verdict": "desktop-only",
-      "reason": "Web 检索增强 61KB 桌面布局"
+      "reason": "待核：屏 sag2/Sag2Screen.tsx（564 行）Props 表实测零写操作回调；web 侧目录最大文件 PageClient.tsx（608 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "search",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "待核：屏 search/SearchScreen.tsx（314 行）Props 表实测零写操作回调；web 侧目录最大文件 SearchResultGroups.tsx（219 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "search/history",
@@ -472,7 +472,7 @@
     {
       "route": "settings",
       "verdict": "desktop-only",
-      "reason": "Web 设置页 49KB 桌面卡片群(桌面偏好/托盘/主题/语言),SettingsScreen 为移动设置"
+      "reason": "待核：屏 settings/SettingsScreen.tsx（649 行）Props 表实测零写操作回调；web 侧目录最大文件 DesktopSettingsCard.tsx（298 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "settings/activity",
@@ -482,7 +482,7 @@
     {
       "route": "settings/api-keys",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "待核：屏 api-keys/ApiKeysScreen.tsx（673 行）Props 表实测零写操作回调；web 侧目录最大文件 ApiKeyListCard.tsx（264 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "settings/connected-accounts",
@@ -530,12 +530,12 @@
     {
       "route": "skills-market",
       "verdict": "desktop-only",
-      "reason": "Web 技能市场桌面布局"
+      "reason": "待核：屏 skills-market/SkillMarketListScreen.tsx（493 行）Props 表实测零写操作回调；web 侧目录最大文件 PageClient.tsx（769 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "spec",
       "verdict": "desktop-only",
-      "reason": "Web 规格页桌面布局"
+      "reason": "待核：屏 spec/SpecScreen.tsx（294 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（162 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "sso/login",
@@ -555,12 +555,12 @@
     {
       "route": "student",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "可收编候选（未核实）：屏 student/OfflineRecordsScreen.tsx（311 行，该目录 5 个屏文件）实测带写回调 onDelete / onCreate / onEdit / onSave；web 侧目录最大文件 page.tsx（271 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "student/notes",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "可收编候选（未核实）：屏 notes/QuickNotesScreen.tsx（224 行，该目录 1 个屏文件）实测带写回调 onToggleShowArchived / onSaveDraft / onDelete / onToggleArchive；web 侧目录最大文件 page.tsx（173 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "subscriptions",
@@ -570,7 +570,7 @@
     {
       "route": "support",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "可收编候选（未核实）：屏 support/SupportScreen.tsx（642 行，该目录 1 个屏文件）实测带写回调 onCreate / onAddComment；web 侧目录最大文件 TicketDetailDialog.tsx（263 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "tags",
@@ -586,17 +586,17 @@
     {
       "route": "teams",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "可收编候选（未核实）：屏 teams/TeamWorkspaceScreen.tsx（622 行，该目录 2 个屏文件）实测带写回调 onCreateOpenChange / onCreate / onRemoveMember / onSaveSettings / onDeleteTeam；web 侧目录最大文件 TeamDialog.tsx（128 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
     },
     {
       "route": "token-value",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "待核：屏 token-value/TokenValueScreen.tsx（340 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（155 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "tools",
       "verdict": "desktop-only",
-      "reason": "Web 工具集桌面布局"
+      "reason": "待核：屏 tools/ToolsScreen.tsx（175 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（100 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "use-cases/knowledge-base",
@@ -616,7 +616,7 @@
     {
       "route": "user/profile",
       "verdict": "desktop-only",
-      "reason": "Web 个人主页 48KB 桌面布局"
+      "reason": "待核：屏 profile/ProfileScreen.tsx（480 行）Props 表实测零写操作回调；web 侧目录最大文件 AvatarCropper.tsx（306 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "user/qr-code",
@@ -631,7 +631,7 @@
     {
       "route": "vip",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "待核：屏 vip/VipScreen.tsx（610 行）Props 表实测零写操作回调；web 侧目录最大文件 page.tsx（258 行）。两者是否同一件事、屏能否承载 web 的写操作，尚未逐项比对——不臆测结论。"
     },
     {
       "route": "wallet",
