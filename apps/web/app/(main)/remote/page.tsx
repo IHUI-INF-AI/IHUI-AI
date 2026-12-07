@@ -1729,81 +1729,85 @@ export default function RemotePage() {
         )}
       </div>
 
-      {/* 手机上没有鼠标，操作方式必须显式告诉人；手感与 UU 远程一致 */}
-      <div
-        className={
-          immersive
-            ? 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85 max-md:hidden'
-            : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
-        }
-      >
-        <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
-          {(
-            [
-              ['direct', '屏幕触控'],
-              ['trackpad', '鼠标指针'],
-              ['vpointer', '虚拟鼠标'],
-            ] as const
-          ).map(([mode, label]) => (
+      {/* 手机上没有鼠标，操作方式必须显式告诉人；手感与 UU 远程一致。
+          没画面时（idle/error）这条操作条是纯噪音，还会让人误以为"控制页跟以前一样"，
+          所以只在已连上（streaming）或正在等画面（waiting）时才出现。 */}
+      {(phase === 'streaming' || phase === 'waiting') && (
+        <div
+          className={
+            immersive
+              ? 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85 max-md:hidden'
+              : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
+          }
+        >
+          <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
+            {(
+              [
+                ['direct', '屏幕触控'],
+                ['trackpad', '鼠标指针'],
+                ['vpointer', '虚拟鼠标'],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setTouchMode(mode)}
+                className={
+                  'rounded-md px-2 py-1 transition-colors ' +
+                  (touchMode === mode
+                    ? 'bg-cta text-cta-foreground'
+                    : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
             <button
-              key={mode}
               type="button"
-              onClick={() => setTouchMode(mode)}
+              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              缩小
+            </button>
+            <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
+              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              放大
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(1)
+                setPan({ x: 0, y: 0 })
+              }}
+              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              复位
+            </button>
+            <button
+              type="button"
+              onClick={() => setKeyboardOpen((v) => !v)}
               className={
-                'rounded-md px-2 py-1 transition-colors ' +
-                (touchMode === mode
-                  ? 'bg-cta text-cta-foreground'
-                  : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+                'rounded-md border px-2 py-1 transition-colors ' +
+                (keyboardOpen
+                  ? 'border-transparent bg-cta text-cta-foreground'
+                  : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
               }
             >
-              {label}
+              键盘
             </button>
-          ))}
+          </div>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-          >
-            缩小
-          </button>
-          <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
-            {Math.round(zoom * 100)}%
-          </span>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-          >
-            放大
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setZoom(1)
-              setPan({ x: 0, y: 0 })
-            }}
-            className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-          >
-            复位
-          </button>
-          <button
-            type="button"
-            onClick={() => setKeyboardOpen((v) => !v)}
-            className={
-              'rounded-md border px-2 py-1 transition-colors ' +
-              (keyboardOpen
-                ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
-            }
-          >
-            键盘
-          </button>
-        </div>
-      </div>
+      )}
 
-      {keyboardOpen && (
+      {(phase === 'streaming' || phase === 'waiting') && keyboardOpen && (
         <div
           className={
             'flex flex-col gap-2 rounded-md border border-stroke-default p-2 ' +
