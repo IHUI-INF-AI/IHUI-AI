@@ -2621,6 +2621,10 @@
     "20261201180000_free_token_claim_resume|column|free_token_claim_runs|resume_requested_at",
     "20261202120000_business_card_contact_fields|column|business_cards|address",
     "20261202120000_business_card_contact_fields|column|business_cards|template",
-    "20261202120000_business_card_contact_fields|column|business_cards|wechat"
+    "20261202120000_business_card_contact_fields|column|business_cards|wechat",
+    "20261205120000_douyin_workspace_snapshot|index|-|ix_douyin_workspace_snapshot_date",
+    "20261205120000_douyin_workspace_snapshot|index|-|ux_douyin_workspace_snapshot_open_date",
+    "20261207013000_subagent_custom_roles|index|-|ix_subagent_custom_roles_owner",
+    "20261207013000_subagent_custom_roles|index|-|ux_subagent_custom_roles_owner_role"
   ]
 }
