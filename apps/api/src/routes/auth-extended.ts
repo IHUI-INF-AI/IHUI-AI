@@ -1454,7 +1454,18 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
         'ALIPAY_APP_ID',
         'ALIPAY_PRIVATE_KEY(或 ALIPAY_PRIVATE_KEY_PATH 指向的私钥文件必须真读得到)',
       ])
-    const token = await exchangeAlipayCode(code)
+    // 2026-12-07:授权码无效/过期是扫码登录的常规事件(支付宝 40002 isv.code-invalid),
+    // 不许冒成 500「服务器错误」;给用户可恢复的 401,让其刷新二维码重扫。
+    let token: Awaited<ReturnType<typeof exchangeAlipayCode>>
+    try {
+      token = await exchangeAlipayCode(code)
+    } catch (e) {
+      request.log.warn(
+        { err: e instanceof Error ? e.message.slice(0, 200) : String(e) },
+        '支付宝 PC 授权码兑换失败',
+      )
+      return reply.status(401).send(error(401, '支付宝授权已失效,请刷新二维码重新扫码'))
+    }
     let info: { nick: string; avatar: string } = { nick: '', avatar: '' }
     try {
       const user = await getAlipayUserInfo(token.accessToken)
