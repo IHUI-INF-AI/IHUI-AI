@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 28ad881ea7f6db74250441282edbbe76e336a5ab
-// inputsSha256: 23ac5abe36556933229c5ea5ce83957cbbceb74b8665f5a113c978235168b5f1
+// sourceCommit: 1022d457ca6e2f1c69d73cba4c3810c216f16d3e
+// inputsSha256: 4418cf1b97b157bc7fbff000ec870c742c78bd6fcec74e705243a00c234732d7
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -543,7 +543,7 @@
 // input: apps/api/src/routes/user/withdrawal-routes.ts 414d3db919873c478e058a0adaec476dae7bd7256abb19cbdf9c61d4ffb7eb23
 // input: apps/api/src/routes/usercenter.ts f7178928305d39c09bcd65cfcb7e3cd8f97974cbf2c258357c48a4b71656f728
 // input: apps/api/src/routes/users.ts aec1e41b42a829c17442a3a5d1396eafeb336a4be698a0acfc2476655314f152
-// input: apps/api/src/routes/v1-ai-core.ts e86601f63f07ae07762f11bf59699dc86f9d386dd1f468d72cde186bc1a80dc1
+// input: apps/api/src/routes/v1-ai-core.ts f0a8b66a59266782a51fbc59c33869a3f5d2d64eee961e65fd8a27e7c226fd3f
 // input: apps/api/src/routes/v1-apply-diff.ts 5ed140ae07c604412ae4357a36d1da75c0924a54fa582416db71e66a777e6589
 // input: apps/api/src/routes/v1-assistants.ts 7d052050e1a02cb17a1b9544d2484cf22be7abb8af352897f983be36e1046629
 // input: apps/api/src/routes/v1-batches.ts ec4227ae914e5d71814d122f27eedac1c724bff42f22e3e73838f064d2064006
@@ -555,7 +555,7 @@
 // input: apps/api/src/routes/v1-midjourney.ts de3544809ff0b3303e8a3057dc3ba8210e806f1fd7f51be251d8caa5beb7e398
 // input: apps/api/src/routes/v1-multimodal.ts d88ed12e4060de7aa7421ad28bdb44c83094d70928321a4dfc36eda1d589bb85
 // input: apps/api/src/routes/v1-protocol-completeness.ts ab481fcaf7b6923e47840f766dc56e3b73caf9bfb5a95fefcaf5e079fb87d78a
-// input: apps/api/src/routes/v1-public.ts b7e1931f5beb26f128e61e9fbc9519f8d56812d8dd78516fb3c85712d36ccfe0
+// input: apps/api/src/routes/v1-public.ts 5441e4e74a24d8fd79b2c8241db3e3ad4b091e0c38c8f64d2d5bc5e6dfc36d46
 // input: apps/api/src/routes/v1-realtime.ts 244f7b8b1dd833dc45edb73e3df15fc99b0fd42ff33c7b8e1a02507a570d5738
 // input: apps/api/src/routes/v1-rerank-moderations.ts 6f3c8f04aaeea9d983d5473d05057778584666b0b9ede91cd7838206b891942d
 // input: apps/api/src/routes/v1-responses.ts 0bed71aa461b1e390346b0cd5de215d1eb0ca76d691a32f9f8c36148a93617fe
@@ -584,7 +584,7 @@
 // input: packages/design-tokens/src/index.ts fd4cbeeb3ab455bdde1b5346000f70dd64c7c77421982231b055f67046c3ca86
 // files: 572
 // endpoints: 6111
-// generatedAt: 2026-12-07T06:31:33.078Z
+// generatedAt: 2026-12-07T07:11:14.929Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -6698,5 +6698,5 @@ GET	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	
 POST	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	exact
 GET	/ws/live-chat	ws	apps/api/src/routes/ws/live-chat.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-07T06:31:33.078Z'
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-07T07:11:14.929Z'
 export const API_ENDPOINT_LINE_COUNT = 6111
