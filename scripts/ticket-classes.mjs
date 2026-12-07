@@ -296,7 +296,61 @@ function cmdSelfTest() {
     assertSelf(lastWins(readLedger(join(dir, 'nope.jsonl'))).size === 0, '不存在的台账应折叠为空')
     passed++
 
-    console.log(`✅ self-test 通过:${passed} 组断言(正常/拒绝/幂等/失败退出码)`)
+    // 用例11(拒绝/失败退出码):档位外类词必须被 gates.ticketWhitelist 拦下,退出码非 0。
+    // 用 16 位票键(而不是 O9999):resolveKey 对 16 位键短路、不读 PROJECT_PLAN,
+    // 这样测的就是 assertClassesAllowed 这条路径本身,不会撞成「找不到未完成票」而假绿。
+    // 实测校验顺序为 classes 先于 resolveKey、更先于 appendFileSync ⇒ 真台账零污染。
+    const badClass = spawnSync(
+      process.execPath,
+      [selfPath, '--set', '61789875cdb0f92e', '--classes=__NOT_A_CLASS__'],
+      { encoding: 'utf8', env: { ...process.env, NO_COLOR: '1', FORCE_COLOR: '0' }, windowsHide: true },
+    )
+    assertSelf(badClass.status !== 0, `--set 档位外类词退出码应非 0,实际 ${badClass.status}`)
+    assertSelf(
+      /ticketWhitelist|档位/.test(String(badClass.stdout || '') + String(badClass.stderr || '')),
+      '档位外类词的报错应点名 ticketWhitelist/档位,而不是折成其它错误',
+    )
+    passed++
+
+    // 用例12(边界):readLedger 跳过注释行(#)与空行,只解析有效记录
+    const mixedLedger = join(dir, 'mixed.jsonl')
+    writeFileSync(
+      mixedLedger,
+      '# 注释行应被跳过\n\n{"key":"k00000000000000a","id":"O9","classes":["文档"]}\n',
+      'utf8',
+    )
+    const mixedRows = readLedger(mixedLedger)
+    assertSelf(mixedRows.length === 1, 'readLedger 应跳过注释行与空行,只读到 1 条')
+    assertSelf(mixedRows[0].key === 'k00000000000000a', '注释行/空行后首条记录应被正确解析')
+    passed++
+
+    // 用例13(正常):allowedClasses 读临时 gates 文件,原样返回 ticketWhitelist 档位词
+    const okGates = join(dir, 'gates-ok.json')
+    writeFileSync(okGates, JSON.stringify({ ticketWhitelist: ['文档', '测试', '修复'] }), 'utf8')
+    assertSelf(
+      JSON.stringify(allowedClasses(okGates)) === JSON.stringify(['文档', '测试', '修复']),
+      'allowedClasses 应原样返回 ticketWhitelist 档位词',
+    )
+    passed++
+
+    // 用例14(拒绝):parseClasses 空串/纯空白项得到空数组,assertClassesAllowed 应拒绝
+    assertSelf(parseClasses('').length === 0, 'parseClasses 空串应返回空数组')
+    let blankParsedRejected = false
+    try {
+      assertClassesAllowed(parseClasses('  ,  , '), allowed)
+    } catch {
+      blankParsedRejected = true
+    }
+    assertSelf(blankParsedRejected, 'parseClasses 全空白项应被 assertClassesAllowed 拒绝')
+    passed++
+
+    // 用例15(幂等):lastWins 保留不同 key 各自最新值,重复折叠同一输入结果稳定
+    const stable = lastWins(rows)
+    assertSelf(stable.get('k000000000000002').classes[0] === '修复', 'lastWins 应保留不同 key 各自最新值')
+    assertSelf(stable.size === lastWins(rows).size, 'lastWins 对同一输入重复折叠结果稳定(幂等)')
+    passed++
+
+    console.log(`✅ self-test 通过:${passed} 组断言(正常/拒绝/幂等/边界/票键/失败退出码)`)
     return 0
   } finally {
     rmSync(dir, { recursive: true, force: true })
