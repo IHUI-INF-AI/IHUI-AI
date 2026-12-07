@@ -51,6 +51,9 @@ export function AgentChatScreen() {
   const [streaming, setStreaming] = useState(false)
   /** 发送/流式失败文案:与 error 分居,有历史消息时也要显式可见(不许静默失败) */
   const [sendError, setSendError] = useState('')
+  /** Android 键盘完整高度(px,0=收起):与 ChatScreen/AI 助手页同一口径,
+   *  edge-to-edge 下只靠 adjustResize 会让工具条落进键盘后面。 */
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
   const activeStreamRef = useRef<AgentChatStreamHandle | null>(null)
   /** 流内已收到的全文:用户主动停止时把已到账的部分固化成一条本地消息 */
   const partialRef = useRef('')
@@ -216,7 +219,10 @@ export function AgentChatScreen() {
 
   return (
     <KeyboardAvoidingView
-      style={styles.container}
+      style={[
+        styles.container,
+        Platform.OS === 'android' ? { paddingBottom: keyboardHeight } : null,
+      ]}
       behavior={Platform.OS === 'ios' ? 'padding' : undefined}
     >
       <SharedAgentChatScreen
@@ -249,6 +255,7 @@ export function AgentChatScreen() {
               onStop={onStopStreaming}
               stopLabel={t('agentChat.stop')}
               sendLabel={t('agentChat.send')}
+              onKeyboardHeightChange={setKeyboardHeight}
               showVoiceMic
               transparentBackground
               voiceRecording={voiceRecorder.recording}

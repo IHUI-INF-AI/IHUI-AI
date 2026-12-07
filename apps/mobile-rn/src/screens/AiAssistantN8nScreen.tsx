@@ -988,6 +988,9 @@ export default function AiAssistantN8nScreen() {
   const [terminalWaiting, setTerminalWaiting] = useState<TerminalWaitingMap>({})
   const [input, setInput] = useState('')
   const [sending, setSending] = useState(false)
+  /** Android 键盘完整高度(px,0=收起):adjustResize 在 edge-to-edge 下只让出键区,
+   *  候选词条仍会盖住工具条;与 ChatScreen 同一口径,用键盘事件上报值补 padding。 */
+  const [keyboardHeight, setKeyboardHeight] = useState(0)
 
   // ── 输入区「+」添加面板(统一 AddPanel:相机/相册/本地文件/微信文件;
   //    上传链路与 HomeScreen/ChatScreen 同源:选择 → uploadFileMultipart → 拼入 prompt) ──
@@ -2032,7 +2035,12 @@ export default function AiAssistantN8nScreen() {
           渲染与取词已抽到 ChatDisclosure.PermissionTierRow,与 ChatScreen 同一实现。 */}
       <PermissionTierRow mode={stampedTier ?? workspaceTier} />
       <KeyboardAvoidingView
-        style={styles.body}
+        style={[
+          styles.body,
+          // Android edge-to-edge 下 adjustResize 不保证让出候选词条高度:
+          // 用 InputArea 上报的完整键盘高度补 padding,工具条与发送键才不会被盖住。
+          Platform.OS === 'android' ? { paddingBottom: keyboardHeight } : null,
+        ]}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
         {/* 滚动淡出包装容器:与消息视口同界,遮罩绝对覆盖上下沿(仅溢出方向显示) */}
@@ -2110,6 +2118,7 @@ export default function AiAssistantN8nScreen() {
             onStop={onStop}
             stopLabel={t('chat.stop')}
             sendLabel={t('aiAssistantN8n.send')}
+            onKeyboardHeightChange={setKeyboardHeight}
             // 模型:与首页同一颗框内触发钮(ghost 样式),不再单占一行
             selectedModelName={selectedModelLabel}
             onOpenModelSelect={() => setShowModelPicker(true)}
