@@ -10,6 +10,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 
 import { apiOrThrow } from '@/lib/api'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useTheme } from '@/hooks/use-theme'
 import { AiWorldCollectionScreen } from '@ihui/rn-app/pilot'
@@ -31,7 +32,7 @@ const messageOf = (e: unknown) => (e instanceof Error ? e.message : e ? String(e
  * AI 世界「我的收藏」承载器:登录门 + 取数 + 导航注入,渲染体走共享屏
  * AiWorldCollectionScreen(variant=favorites)。
  * 文案沿用旧页的中文字面量(该页从未走 i18n,收编不新增 i18n 债务);
- * 空态里的 AiAssistButton(问 AI 为什么空)未保留 —— 屏的空态无自定义槽,属已定档形态降级。
+ * 空态里的 AiAssistButton(问 AI 为什么空)经共享屏 renderEmptyExtra 槽恢复(2026-12-07 补槽)。
  */
 export default function AiWorldFavoritesPage() {
   const router = useRouter()
@@ -70,6 +71,11 @@ export default function AiWorldFavoritesPage() {
       title="收藏的项目"
       subtitle="你收藏的 AI 世界项目"
       emptyText="暂无收藏"
+      renderEmptyExtra={() => (
+        <div style={{ marginTop: 12, display: 'flex', justifyContent: 'center' }}>
+          <AiAssistButton ctx={{ channel: 'list' }} />
+        </div>
+      )}
       loginRequiredText={allow ? '' : '请先登录后查看收藏的项目'}
       loginLabel="去登录"
       onLogin={onLogin}

@@ -59,6 +59,9 @@ export interface OrderScreenProps {
   onBack: () => void
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
+  /** 空态 AI 出口(可选;接则空态渲染「问 AI」按钮,跳转由宿主注入) */
+  askAiLabel?: string | false
+  onAskAi?: () => void
 }
 
 /** 钱包余额信息(平台注入,字段对齐 @ihui/api-client WalletBalance) */

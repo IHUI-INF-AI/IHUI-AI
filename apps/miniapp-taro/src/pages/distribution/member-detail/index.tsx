@@ -4,6 +4,7 @@
 
 // 镜像 packages/app/src/features/team/TeamScreen.tsx(团队**成员列表**共享屏)
 
+// ai-entry-exempt: AI 出口在共享屏 TeamScreen 的 EmptyState askAiLabel 槽,本页只负责传参(2026-12-07)
 import { useTt, useI18n } from '@/i18n'
 import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
 import { useState, useRef } from 'react'
@@ -159,6 +160,14 @@ export default function MemberDetail() {
         footerLoadingText={tt('distribution.memberDetail.loading', '加载中…')}
         footerNoMoreText={tt('distribution.memberDetail.noMore', '没有更多了')}
         emptyText={tt('distribution.memberDetail.empty', '暂无成员')}
+        askAiLabel="问 AI：怎么发展团队成员"
+        onAskAi={() =>
+          Taro.navigateTo({
+            url:
+              '/pkg-ai/ai/chat?prompt=' +
+              encodeURIComponent('我的团队还没有成员，帮我看看怎么邀请和裂变'),
+          })
+        }
       />
     </ThemeRoot>
   )

@@ -215,6 +215,13 @@ export function ConversationHistoryScreen() {
         void load(true)
       }}
       onStartNew={() => navigation.navigate('Chat', {} as never)}
+      askAiLabel="问 AI：怎么找回历史对话"
+      onAskAi={() =>
+        navigation.navigate(
+          'Chat',
+          { autoSendPrompt: '我找不到以前的对话了，帮我看看怎么按时间或者关键词找回来' } as never,
+        )
+      }
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
     />
   )

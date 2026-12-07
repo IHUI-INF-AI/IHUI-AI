@@ -4,6 +4,7 @@
 
 // 镜像 packages/app/src/features/ranking/RankingScreen.tsx(佣金榜 = 排行榜共享屏的金额变体)
 
+// ai-entry-exempt: AI 出口在共享屏 RankingScreen 的 EmptyState askAiLabel 槽,本页只负责传参(2026-12-07)
 import { useTt, useI18n } from '@/i18n'
 import Taro, { useDidShow } from '@tarojs/taro'
 import { useState, useCallback } from 'react'
@@ -90,6 +91,14 @@ export default function DistributionRank() {
         showRanges={false}
         showStudyHours={false}
         emptyText={tt('distribution.rankEmpty', '暂无排行数据')}
+        askAiLabel="问 AI：怎么提升排名"
+        onAskAi={() =>
+          Taro.navigateTo({
+            url:
+              '/pkg-ai/ai/chat?prompt=' +
+              encodeURIComponent('排行榜还没有数据，帮我看看怎么上榜和提升排名'),
+          })
+        }
       />
     </ThemeRoot>
   )

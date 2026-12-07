@@ -42,6 +42,8 @@ export function OrderScreen({
   onPressItem,
   onBack,
   colorScheme = 'light',
+  askAiLabel,
+  onAskAi,
   // 上拉分页(可选注入,对齐 Uniapp onReachBottom → loadMore;未注入则列表不分页)
   onLoadMore,
   loadingMore = false,
@@ -207,7 +209,14 @@ export function OrderScreen({
           }}
           contentContainerStyle={styles.listBody}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-          ListEmptyComponent={<EmptyState title={t('order.empty')} colorScheme={colorScheme} />}
+          ListEmptyComponent={
+            <EmptyState
+              title={t('order.empty')}
+              colorScheme={colorScheme}
+              askAiLabel={askAiLabel}
+              onAskAi={onAskAi}
+            />
+          }
           onEndReachedThreshold={0.2}
           onEndReached={onLoadMore ? () => onLoadMore() : undefined}
           ListFooterComponent={

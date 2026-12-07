@@ -10,6 +10,7 @@
 //   ③ 交互 —— 取消关注确认弹窗、去发现更多。
 // 顶部「统计 + 搜索」走共享屏 renderListHeader,空态主操作走 emptyAction,
 // 收敛前这 272 行把手写卡片/tab/三态各写一份。
+// ai-entry-exempt: AI 出口在共享屏 FollowScreen 的 EmptyState askAiLabel 槽,本页只负责传参(2026-12-07)
 import { useI18n } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import Taro, { useDidShow, useReachBottom, usePullDownRefresh } from '@tarojs/taro'
@@ -173,6 +174,14 @@ export default function FollowingPage() {
             : tt('follow.empty', '暂无数据')
         }
         emptyAction={{ label: tt('following.goDiscover', '去发现更多'), onPress: goDiscover }}
+        askAiLabel="问 AI：怎么找到想关注的人"
+        onAskAi={() =>
+          Taro.navigateTo({
+            url:
+              '/pkg-ai/ai/chat?prompt=' +
+              encodeURIComponent('我还没有关注任何人，帮我看看怎么找到感兴趣的人并关注'),
+          })
+        }
         showNoMore={!hasMore && displayList.length > 0}
         // 顶部「当前 tab 统计 + 搜索」是页面级控件,共享屏无此槽位
         renderListHeader={() => (
