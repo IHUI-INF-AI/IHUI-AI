@@ -374,7 +374,8 @@ function Close-IhuiDeployWindow {
     }
     $w = Write-IhuiDeployWindowState -Path $Path -State $s
     # 窗口收口即解除 Alertmanager 静默:致命档从未被静默,真实故障照发
-    $sil = Close-IhuiDeployAlertSilence -WindowPath $Path
+    $silSettle = if ($Result -eq 'success') { $SettleMinutes } else { 0 }
+    $sil = Close-IhuiDeployAlertSilence -WindowPath $Path -SettleMinutes $silSettle
     if (-not $sil.Ok) {
         Write-Output ('[WINDOW] WARN Alertmanager 静默解除失败(将按 endsAt 自动过期): ' + $sil.Error)
     }
@@ -445,7 +446,10 @@ function Open-IhuiDeployAlertSilence {
 }
 
 function Close-IhuiDeployAlertSilence {
-    param([Parameter(Mandatory = $true)][string]$WindowPath)
+    param(
+        [Parameter(Mandatory = $true)][string]$WindowPath,
+        [int]$SettleMinutes = 0
+    )
     $sf = Get-IhuiDeploySilenceFile -WindowPath $WindowPath
     $id = ''
     try {
@@ -458,6 +462,15 @@ function Close-IhuiDeployAlertSilence {
         if (Test-Path -LiteralPath $sf) { Remove-Item -LiteralPath $sf -Force -ErrorAction Stop }
     } catch {
         try { [System.IO.File]::WriteAllText($sf, '', (New-Object System.Text.UTF8Encoding($false))) } catch { }
+    }
+    if ($SettleMinutes -gt 0) {
+        # 部署成功后保留 settle 期静默:构建余温(内存/CPU 回落)仍可能触达性能类阈值
+        $r2 = Set-IhuiAlertSilence -Action 'create' -Minutes ($SettleMinutes + 2) -Comment ('部署成功 settle ' + $SettleMinutes + 'm')
+        if ($r2.Ok -and $r2.Id) {
+            try { [System.IO.File]::WriteAllText($sf, $r2.Id, (New-Object System.Text.UTF8Encoding($false))) } catch { }
+        } else {
+            return @{ Ok = $false; Id = ''; Error = ('settle 静默创建失败: ' + $r2.Error) }
+        }
     }
     return $r
 }
