@@ -20,7 +20,14 @@ import { and, desc, eq, sql, type SQL } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
-import { finFilingReturn, finFilingTask, type FinFilingReturn } from '@ihui/database'
+import { finFilingReturn, finFilingTask, finTaxProfile, type FinFilingReturn } from '@ihui/database'
+
+import {
+  assertReconcilePassed,
+  recordReconcile,
+  type PrefillInput,
+} from './filing-reconcile-service.js'
+import { materializeLines, templateFor } from './filing-form-templates.js'
 
 export type FilingReturnStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'filed'
 
@@ -41,14 +48,22 @@ const DEFAULT_FORM: Record<string, { code: string; name: string }> = {
 
 export interface ReturnLine {
   code: string
+  /** 表样行次;最小两行口径时为空 */
+  lineNo?: string
   name: string
   /** 金额(元,两位小数);null = 该行不适用/未取到 */
   amount: number | null
+  /** task=系统取数;manual=待人工补录 */
+  source?: 'task' | 'manual'
 }
 
 interface ReturnPayload {
   lines: ReturnLine[]
   totals: { taxableBase: number | null; taxAmount: number | null }
+  /** 表样信息(有表样时才有) */
+  template?: { code: string; name: string; version: string; source: string }
+  /** 是否有待人工补录的行(复核人必须看) */
+  needsReview?: boolean
   note: string
 }
 
@@ -58,14 +73,33 @@ function num(v: string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-function buildPayload(task: {
-  taxableBase: string | null
-  taxAmount: string | null
-  taxType: string
-  period: string
-}): ReturnPayload {
+function buildPayload(
+  task: {
+    taxableBase: string | null
+    taxAmount: string | null
+    taxType: string
+    period: string
+  },
+  formCode?: string | undefined,
+): ReturnPayload {
   const base = num(task.taxableBase)
   const tax = num(task.taxAmount)
+  const template = formCode ? templateFor(formCode) : null
+  if (template) {
+    const lines = materializeLines(template, { base, tax })
+    return {
+      lines,
+      totals: { taxableBase: base, taxAmount: tax },
+      template: {
+        code: template.code,
+        name: template.name,
+        version: template.version,
+        source: template.source,
+      },
+      needsReview: lines.some((l) => l.source === 'manual'),
+      note: `按 ${template.name}(${template.version})生成;系统只填语义确定的锚点行,其余行待人工补录。${template.note ?? ''}`,
+    }
+  }
   const lines: ReturnLine[] = [
     { code: 'taxable_base', name: '计税依据(元)', amount: base },
     { code: 'tax_amount', name: '应纳税额(元)', amount: tax },
@@ -73,7 +107,7 @@ function buildPayload(task: {
   return {
     lines,
     totals: { taxableBase: base, taxAmount: tax },
-    note: `由申报任务 ${task.taxType} / ${task.period} 生成;行次与明细口径请在复核时补充。`,
+    note: `由申报任务 ${task.taxType} / ${task.period} 生成;该表未登记表样,行次与明细口径请在复核时补充。`,
   }
 }
 
@@ -91,11 +125,22 @@ export async function generateReturn(params: {
     code: `${task.taxType.toLowerCase()}_main`,
     name: `${task.taxType} 申报表`,
   }
-  const formCode = (params.formCode ?? def.code).trim()
-  const formName = (params.formName ?? def.name).trim()
+  let formCode = (params.formCode ?? def.code).trim()
+  let formName = (params.formName ?? def.name).trim()
+  // 增值税未点名表型时,按税种核定的纳税人类型自动选主表(小规模纳税人另表)
+  if (!params.formCode && task.taxType === 'VAT' && task.taxProfileId) {
+    const [profile] = await db
+      .select({ taxpayerType: finTaxProfile.taxpayerType })
+      .from(finTaxProfile)
+      .where(eq(finTaxProfile.id, task.taxProfileId))
+    if (profile?.taxpayerType === 'small') {
+      formCode = 'vat_small'
+      formName = templateFor('vat_small')?.name ?? def.name
+    }
+  }
   if (!formCode || !formName) throw new AppError('表代号/表名不能为空', 400, 'FILING_FORM_BAD')
 
-  const payload = buildPayload(task)
+  const payload = buildPayload(task, formCode)
   const now = new Date()
   const [existing] = await db
     .select()
@@ -276,12 +321,13 @@ export async function submitReturn(params: {
   return updated as FinFilingReturn
 }
 
-/** 复核决策:submitted → approved / rejected */
+/** 复核决策:submitted → approved / rejected。通过前必须有 ok 的税局预填比对 */
 export async function reviewReturn(params: {
   id: string
   approve: boolean
   remark?: string | undefined
   userId?: string | undefined
+  prefill?: PrefillInput | undefined
 }): Promise<FinFilingReturn> {
   const row = await getReturn(params.id)
   if (row.status !== 'submitted') {
@@ -289,6 +335,17 @@ export async function reviewReturn(params: {
   }
   if (!params.approve && !params.remark?.trim()) {
     throw new AppError('驳回必须写理由', 400, 'FILING_RETURN_REMARK_REQUIRED')
+  }
+  if (params.approve) {
+    if (params.prefill) {
+      await recordReconcile({
+        returnId: params.id,
+        prefill: params.prefill,
+        userId: params.userId ?? null,
+      })
+    }
+    const fresh = params.prefill ? await getReturn(params.id) : row
+    assertReconcilePassed(fresh.payload)
   }
   const now = new Date()
   const [updated] = await db

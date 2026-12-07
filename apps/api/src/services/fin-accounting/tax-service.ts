@@ -16,8 +16,9 @@
  *   annual    period=YYYY,截止日=次年 1 月 due_day
  *   due_day 超过当月天数时回退月末(与 rrule BYMONTHDAY 的月末语义一致)。
  *
- * 不做节假日顺延:中国申报期遇法定节假日会顺延,但顺延规则每年由税务总局公告,
- * 没有权威数据源就不能"猜"。到期待办到点由人确认改期(updateFilingTask 可改 dueDate)。
+ * 节假日顺延:遇周末或法定节假日顺延到下一个工作日。放假/调休数据见
+ * filing-holidays.ts(2026、2027 已按国务院办公厅通知登记);未登记年度只做
+ * 周末顺延,并把 holidayTableRegistered=false 交给调用方,不冒充"已按节假日顺延"。
  */
 
 import { and, asc, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm'
@@ -25,11 +26,18 @@ import { and, asc, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
 import { finClient, finFilingTask, finLedger, finTaxProfile } from '@ihui/database'
-import { FILING_CYCLES, dueDateOf, periodsBetween, type FilingCycle } from './tax-period.js'
+
+import { taskApprovalProgress } from './filing-return-service.js'
+import {
+  FILING_CYCLES,
+  dueDateOfPostponed,
+  periodsBetween,
+  type FilingCycle,
+} from './tax-period.js'
 import { getClient } from './ledger-service.js'
 import { fromCents, toCents } from './money.js'
 
-export { dueDateOf, periodsBetween } from './tax-period.js'
+export { dueDateOf, dueDateOfPostponed, periodsBetween } from './tax-period.js'
 
 export type TaxType =
   | 'VAT'
@@ -265,7 +273,7 @@ export async function ensureFilingCalendar(
       range.toMonth,
     )
     for (const period of periods) {
-      const dueDate = dueDateOf(period, profile.dueDay, profile.dueMonthOffset)
+      const dueDate = dueDateOfPostponed(period, profile.dueDay, profile.dueMonthOffset).date
       const existing = await db
         .select({ id: finFilingTask.id, dueDate: finFilingTask.dueDate })
         .from(finFilingTask)
@@ -377,8 +385,33 @@ export async function updateFilingTask(
       )
     }
     values['status'] = patch.status
-    if (patch.status === 'submitted') values['submittedAt'] = new Date()
+    if (patch.status === 'submitted') {
+      // 表级复核闸:一次申报下的表只要存在,就必须全部 approved 才能算"已提交"
+      const progress = await taskApprovalProgress(id)
+      if (progress.total > 0 && !progress.allApproved) {
+        throw new AppError(
+          `还有 ${progress.pending + progress.rejected} 张表未通过复核(共 ${progress.total} 张:已批 ${progress.approved}),不能标记为已提交`,
+          409,
+          'FIN_FILING_RETURNS_NOT_APPROVED',
+        )
+      }
+      values['submittedAt'] = new Date()
+    }
     if (patch.status === 'accepted') {
+      // 回执闸:没有回执号/受理号,也没有回执影像,就不叫"已受理"
+      const receiptNo = (patch.receiptNo ?? task.receiptNo ?? '').trim()
+      const payload = patch.receiptPayload ?? task.receiptPayload ?? null
+      const fileKeys = ['fileRef', 'screenshotRef', 'imageRef', 'receiptImage', 'fileUrl', 'evidenceRef']
+      const hasFile =
+        payload !== null &&
+        fileKeys.some((k) => typeof payload[k] === 'string' && (payload[k] as string).trim() !== '')
+      if (receiptNo === '' && !hasFile) {
+        throw new AppError(
+          '标记"已受理"前必须登记回执:回执号/受理号,或回执截图/受理凭证的存档引用',
+          409,
+          'FIN_FILING_RECEIPT_REQUIRED',
+        )
+      }
       values['acceptedAt'] = new Date()
       if (!task.submittedAt) values['submittedAt'] = new Date()
     }
