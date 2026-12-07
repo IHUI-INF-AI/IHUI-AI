@@ -358,7 +358,16 @@ export function inferMethodAtLine(lines, idx) {
                * (区间由 ⑥ 的同一套 span 机器求,不另写一份)。
                */
               const spanForScope = callExprSpanWithMasked(lines, idx, maskedLinesFor(lines))
-              const scopeFrom = Math.max(funcStartLine, spanForScope.start)
+              // 但**不能无差别收窄**:⑤ 的设计本意是「调用点住在 wrapper 块外,借 wrapper 的 method」
+              // (self-media/wechat/page.tsx 的 run(...) 就是这一型 —— :311/:331/:344 三处
+              // 被无差别收窄后掉成 GET,门 8 当场报三条 404 风险)。故按本调用是否住在
+              // 「那个函数块内」分两支:块内⇒只认本调用表达式;块外(wrapper 场景)⇒照旧从函数开头借。
+              const funcBlockEndForScope = findBraceBlockEnd(lines, funcStartLine)
+              const callInsideFunc =
+                funcBlockEndForScope > funcStartLine && funcBlockEndForScope >= idx
+              const scopeFrom = callInsideFunc
+                ? Math.max(funcStartLine, spanForScope.start)
+                : funcStartLine
               for (let i = scopeFrom; i <= idx; i++) {
                 const raw = lines[i] || ''
                 // 别的 hook 对象块 ⇒ **整块跳过**(块内的 method 不属于本调用)。
