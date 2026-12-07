@@ -183,7 +183,7 @@ jobs:
           if [ "${MODE}" = "diagnose" ]; then
             PS_SCRIPT="$(cat <<'PS'
           $ErrorActionPreference = 'Stop'
-          $candidates = @('D:\IHUI-AI', 'D:\DevEnv\ihui-prod')
+          $candidates = @('D:\DevEnv\ihui-prod', 'D:\IHUI-AI')
           $root = $candidates | Where-Object { Test-Path (Join-Path $_ 'package.json') } | Select-Object -First 1
           if (-not $root) { throw '生产仓库未找到（D:\IHUI-AI 与 D:\DevEnv\ihui-prod 都没有 package.json）' }
           Set-Location $root
@@ -200,7 +200,7 @@ jobs:
           else
             PS_SCRIPT="$(cat <<'PS'
           $ErrorActionPreference = 'Stop'
-          $candidates = @('D:\IHUI-AI', 'D:\DevEnv\ihui-prod')
+          $candidates = @('D:\DevEnv\ihui-prod', 'D:\IHUI-AI')
           $root = $candidates | Where-Object { Test-Path (Join-Path $_ 'package.json') } | Select-Object -First 1
           if (-not $root) { throw '生产仓库未找到（D:\IHUI-AI 与 D:\DevEnv\ihui-prod 都没有 package.json）' }
           Set-Location $root
