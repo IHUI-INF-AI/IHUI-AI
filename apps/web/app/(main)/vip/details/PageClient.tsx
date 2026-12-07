@@ -86,6 +86,7 @@ function DetailsContent() {
 
   const levels = data?.items ?? []
   const level = levels.find((l) => l.id === levelId)
+  const isPermanent = level ? isPermanentVipDuration(level.durationDays) : false
 
   const orderMut = useMutation({
     mutationFn: (vipLevelId: string) =>
@@ -270,7 +271,7 @@ function DetailsContent() {
                   {formatCNY(level.price)}
                 </span>
                 <span className="text-body text-muted-foreground">
-                  {isPermanentVipDuration(level.durationDays)
+                  {isPermanent
                     ? t('permanentOnce')
                     : t('durationDays', { days: level.durationDays })}
                 </span>
@@ -340,7 +341,7 @@ function DetailsContent() {
                 onClick={() => orderMut.mutate(level.id)}
               >
                 {orderMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {t('subscribe')}
+                {isPermanent ? t('purchaseOnce') : t('subscribe')}
               </Button>
             </CardContent>
           </Card>
