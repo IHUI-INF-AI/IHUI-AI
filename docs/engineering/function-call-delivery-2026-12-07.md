@@ -292,6 +292,50 @@ agnes 连接重置、hf_qwen 400、ihui_relay 指向本机 8813 未启动。只�
 - 云端强模型的 Top-1 是否过 90%，**没有读数**，任何「已超过 90%」的说法都不成立。
 - 别名修复的收益只在本仓 175 枚工具面上验证过，不外推到别家工具集。
 
+## 第三轮：多工具请求的零工具收尾归因与复测(2026-12-08)
+
+### 失败形态不是"不会第三跳"
+
+把基线 `task-suite-20261207-215505.jsonl` 里 20 条多工具用例的调用链逐条导出,失败分三种:
+一类是**第一轮零工具直接文字收尾**(9 条,`iters=1`、`steps=[]`);另一类是用一次
+`run_tool_plan` 就完成(若干条,说明批量路径本身有效);还有一类是**反复调同一工具 3-4 次**
+(3 条:`task-publish-accounts-tasks`、`task-fin-tax-social`、`task-code-search-read`)。
+上一轮"第三跳要靠执行层多轮"的粗判不成立。
+
+### 零工具族已被守卫修复
+
+基线跑于 21:55,证据守卫接入业务动作判据(`has_action_intent`)在它之后。用当前代码加
+`nvidia/nvidia/nemotron-3-ultra-550b-a55b` 复测 9 条零工具用例,全部转绿:
+
+| 用例 | 基线 | 复测 |
+| --- | --- | --- |
+| task-hr-leave-insurance | iters=1 零工具 | pass,iters=2 |
+| task-edu-publish | iters=1 零工具 | pass,iters=2 |
+| task-code-readme-list | iters=1 零工具 | pass,iters=2 |
+| task-publish-memory | iters=1 零工具 | pass,iters=2 |
+| task-hr-attendance-leave | iters=1 零工具 | pass,iters=2 |
+| task-fin-sheet-formula | iters=1 零工具 | pass,iters=2 |
+| task-edu-students-arrears | iters=1 零工具 | pass,iters=2 |
+| task-edu-tuition-payment | iters=1 零工具 | pass,iters=2 |
+| task-edu-refunds-records | iters=1 零工具 | pass,iters=5(440 秒) |
+
+重复调用族里 `task-publish-accounts-tasks` 从 4 轮降到 **iters=2 pass**。
+
+### 残余两条是模型规划上限,不是框架缺陷
+
+`task-code-search-read` 与 `task-fin-tax-social` 在 300 秒超时前跑了 4-6 轮仍缺工具。用
+`search_plan` 直接查候选:`file_search` 在第一条 goal 上排 **第 1**(1.0),
+`social_insurance_calc` 在第二条 goal 上排 **第 8**(0.943)。检索层已经把正确工具递到模型
+面前,模型仍反复调同一个,这是免费池弱模型的规划上限。`run_tool_plan` 的 `steps[].tool`
+已经是可见面 enum,名字写不歪;再往下就是换更强模型的事,框架层不再加码。
+
+### 评测口径修两处
+
+`run_task_suite.py` 的超时从硬编码 300 秒改为 `IHUI_E2E_TIMEOUT` 可配(默认不变,与旧读数
+同口径);进度行补打 `transport=`,超时不再看起来像模型失败。另加两条回归测试
+(`test_evidence_gap_guard.py`)用真实失败 goal 原文钉住多工具判据,防止以后收窄成只在单
+动作任务上生效。
+
 ## 复现命令
 
 ```powershell

@@ -29,6 +29,9 @@ DEFAULT_BASE = os.environ.get("IHUI_E2E_BASE", "http://127.0.0.1:8010")
 DEFAULT_TOKEN_FILE = os.environ.get(
     "IHUI_E2E_TOKEN_FILE", r"C:\IHUI-AI\tmp_e2e_stub\token.txt"
 )
+# 免费池单条请求可能远超 5 分钟（nvidia 免费档 + 429 降级链实测 300s 仍超时）。
+# 默认保持 300 与旧读数同口径，慢模型复测用 IHUI_E2E_TIMEOUT=900 单独放开。
+REQUEST_TIMEOUT = int(os.environ.get("IHUI_E2E_TIMEOUT", "300"))
 
 BUDGET_HARD_STOP_MARKERS = (
     "已达硬停止阈值",
@@ -149,7 +152,7 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
     started = time.time()
     text = ""
     try:
-        with urllib.request.urlopen(req, timeout=300) as resp:
+        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
             text = resp.read().decode("utf-8")
             out["http_status"] = resp.status
     except Exception as exc:  # noqa: BLE001
@@ -276,6 +279,7 @@ def main() -> None:
                 f"pass={result['task_pass']} status={result['status']} "
                 f"iters={result['iterations']} elapsed={result['elapsed_s']}s "
                 f"attempts={attempts} infra={result.get('infra_error', False)} "
+                f"transport={result.get('transport_error', False)} "
                 f"missing={result['missing']}",
                 flush=True,
             )

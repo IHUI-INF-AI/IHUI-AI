@@ -104,4 +104,25 @@ def test_evidence_gap_fires_on_business_goal(monkeypatch):
     # 模型带到错误方向（实测会去调 read_file，拿不到任何业务数据）。
     assert "list_files" not in nudge
     assert "tool_search" in nudge
+
+
+# 多工具族回归（2026-12-08 补）：执行层基线 60 条里 9 条多工具请求第一轮
+# 零工具直接文字收尾（task-hr-leave-insurance / task-publish-memory 等）。
+# 用真实 goal 原文钉住判据，防止以后收窄成"只在单动作任务上生效"。
+def test_evidence_gap_fires_on_multitool_memory_goal(monkeypatch):
+    monkeypatch.delenv("AGENT_EVIDENCE_GAP_GUARD", raising=False)
+    loop = _light_loop("翻我以前关于发布的会话，再查我的发布任务。", [])
+    nudge = loop._maybe_evidence_gap_nudge(2, _BIZ_SCHEMA)  # noqa: SLF001
+    assert nudge, "多工具请求零工具收尾必须补步"
+    assert "list_files" not in nudge
+
+
+def test_evidence_gap_fires_on_multitool_calc_goal(monkeypatch):
+    monkeypatch.delenv("AGENT_EVIDENCE_GAP_GUARD", raising=False)
+    loop = _light_loop(
+        "按月薪 12000、长春、有一个 3 岁孩子，先算专项附加扣除，再算社保和公积金合计。",
+        [],
+    )
+    nudge = loop._maybe_evidence_gap_nudge(2, _BIZ_SCHEMA)  # noqa: SLF001
+    assert nudge, "双计算步骤请求零工具收尾必须补步"
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
