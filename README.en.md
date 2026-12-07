@@ -99,6 +99,7 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🔧 Chore/Other:主仓在飞开发并入 main —— 629 修改 + 367 新增(源自 wip/local-dirty-20261207-225357,无删除项,关键文件完好) (928cf7e9a4)
 - 🚀 Feature/Improvement:新增 promote-head-to-main.mjs —— 索引层建树把 HEAD 推进 main,不碰工作区/冲突fail-closed(自测5/5) (6c7415a0ce)
 - 🐞 Fix:push-dual 判据基准从 HEAD 改为 refs/heads/main —— 根治自治环「每轮成功却零推送」 (5bdd7f85f7)
 - 🐞 Fix:API 双色常驻热备 + 上游守护环 + ticket-classes 自测补齐 (d6da972b3f)
