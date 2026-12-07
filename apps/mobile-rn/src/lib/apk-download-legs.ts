@@ -43,7 +43,7 @@ export interface ApkLeg {
 export const APK_CN_LEG_TAG = 'mobile-apk-latest'
 export const APK_CN_LEG_ASSET = 'ihui-ai-latest.apk'
 /** 固定 tag 下所有附件共用的直链前缀(单文件腿与多分片清单都挂在它下面)。 */
-const APK_CN_LEG_BASE = `https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/${APK_CN_LEG_TAG}`
+const APK_CN_LEG_BASE = `https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/${APK_CN_LEG_TAG}`
 export const APK_CN_LEG_URL = `${APK_CN_LEG_BASE}/${APK_CN_LEG_ASSET}`
 /**
  * 多分片清单的固定附件名(2026-11-05 立)。
