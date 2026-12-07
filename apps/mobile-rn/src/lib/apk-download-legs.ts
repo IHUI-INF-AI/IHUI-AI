@@ -82,15 +82,14 @@ export function isAllowedLegUrl(raw: string): boolean {
   }
 }
 
-/** 候选腿:服务端主腿恒在第一位(失败方向),国内腿只在主腿合法且不是它自己时追加。 */
+/**
+ * 候选腿：只有服务端下发的那一条（apk.aizhs.top）。
+ * 2026-12-07 收敛：国内分片腿、站点腿全部退役 —— 对外只保留一个下载地址，
+ * 速度靠同一条地址上的多连接并行拉满，不再让客户端做多腿探测与竞速。
+ */
 export function buildLegCandidates(primaryUrl: string): ApkLeg[] {
   if (!isAllowedLegUrl(primaryUrl)) return []
-  if (String(primaryUrl) === APK_CN_LEG_URL) return [{ id: 'cn', url: APK_CN_LEG_URL }]
-  const legs: ApkLeg[] = [{ id: 'site', url: primaryUrl }]
-  if (isAllowedLegUrl(APK_CN_LEG_URL)) {
-    legs.push({ id: 'cn', url: APK_CN_LEG_URL })
-  }
-  return legs
+  return [{ id: 'site', url: primaryUrl }]
 }
 
 /**

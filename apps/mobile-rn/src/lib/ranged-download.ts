@@ -37,10 +37,14 @@
 
 import { File, FileMode } from '@/platform/fs'
 
-/** 4 条是干净 A/B 里聚合最快的可用档(1 条 10.5 KB/s、4 条 94 KB/s、8 条 × 2MB 集体饿死)。 */
-export const DEFAULT_CONCURRENCY = 4
-/** 512KB 片:跨境 TTFB 5.9~14s,片再大就会让"首片到货"拖到几分钟,进度条恒 0%。 */
-export const DEFAULT_CHUNK_BYTES = 512 * 1024
+/**
+ * 2026-12-07 收敛到单腿后重新定档：同一条地址（apk.aizhs.top，R2 边缘）上多连接线性叠加，
+ * 本机实测 1 路 2.6MB/s、8 路 5.4MB/s、16 路 10.1MB/s、32 路 22.7MB/s ⇒ 取 16 路。
+ * 首片看门狗仍在（45s 零字节即降级单流），手机端链路差时不会卡死。
+ */
+export const DEFAULT_CONCURRENCY = 16
+/** 1MB 片：比 512KB 少一半往返，又不会让首片到货拖太久。 */
+export const DEFAULT_CHUNK_BYTES = 1024 * 1024
 /** 单片重试上限(含首次)。3 次约覆盖跨境链路的偶发断流,再多就只是拖着用户。 */
 const MAX_ATTEMPTS = 3
 const RETRY_BASE_MS = 600
