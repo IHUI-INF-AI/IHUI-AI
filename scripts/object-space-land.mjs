@@ -373,9 +373,19 @@ function defaultRefHeadValue(root) {
 /** 读 env 并判用法;不合法 ⇒ {error, code:2}。 */
 export function parseArgs(env = process.env) {
   const root = env.LAND_ROOT ? resolve(env.LAND_ROOT) : REPO_ROOT
+  /**
+   * 声明路径一律先归一成正斜杠(2026-12-07 实测事故:调用方在 PowerShell 里把
+   * `benchmarks\tool-use\reports\x.md` 原样塞进 LAND_PATHS,本器没归一就交给 commit-tree,
+   * 于是在树里留下一条**名字里带反斜杠**的幻影条目 —— 同一个文件在树里有两个名字。
+   * 后果不是"多一个文件"那么轻:收敛器的零损失判据按路径面比较,"本侧有、合并树没有"
+   * 会把真产物判成"被吞",整仓同步直接停摆(实测就是这条)。Windows 盘上反斜杠路径
+   * 还能被 fs 解析到同一个文件,所以内容读得到、错得更隐蔽。
+   * 归一后再加两道闸:不得是绝对路径、不得出仓。
+   */
+  const norm = (p) => String(p).trim().replace(/\\/g, '/').replace(/\/{2,}/g, '/').replace(/^\.\//, '')
   const paths = String(env.LAND_PATHS ?? '')
     .split(';')
-    .map((s) => s.trim())
+    .map(norm)
     .filter(Boolean)
   const msg = env.LAND_MSG ?? ''
   const baseRef = env.LAND_BASE_REF || 'HEAD'
@@ -392,8 +402,19 @@ export function parseArgs(env = process.env) {
    */
   const removePaths = String(env.LAND_REMOVE_PATHS ?? '')
     .split(';')
-    .map((s) => s.trim())
+    .map(norm)
     .filter(Boolean)
+  // 归一后的两道硬闸:绝对路径 / 逃出仓顶,一律用法错(不让它们变成树里另一个名字)
+  const absLike = [...paths, ...removePaths].filter(
+    (p) => /^[A-Za-z]:\//.test(p) || p.startsWith('/'),
+  )
+  if (absLike.length > 0)
+    return {
+      error: `LAND_PATHS/LAND_REMOVE_PATHS 里有绝对路径(本器只收仓库相对路径)⇒ 拒绝执行:\n  ${absLike.join('\n  ')}`,
+    }
+  const escapers = [...paths, ...removePaths].filter((p) => p.split('/').includes('..'))
+  if (escapers.length > 0)
+    return { error: `LAND_PATHS/LAND_REMOVE_PATHS 里有出仓路径(含 ..)⇒ 拒绝执行:\n  ${escapers.join('\n  ')}` }
   /**
    * `LAND_BLOBS` = 内容清单(JSON:`{files:[{path,blob}]}`)。为什么要有这条通道:
    * 共享工作树里**别人的在飞改动**与本票的改动常常落在同一个文件的不同行上,而"交工作树字节"
