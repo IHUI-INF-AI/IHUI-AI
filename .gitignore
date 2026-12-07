@@ -144,6 +144,11 @@ __pycache__/
 # 另外两族:dist 旧产物 `dist.old-*`、部署环轮转日志 `deploy-loop.log.<N>`(单份 21MB)。
 .next.bak-*/
 dist.old-*/
+# 2026-12-07 补漏(与上面 dist.old-* 同族):**双下划线**变体 `dist.__old__/`。
+# 实测 packages/design-tokens(93)/ptc-runtime(56)/i18n(16) 三处共 165 个旧构建产物,
+# 零规则命中 ⇒ 常驻未跟踪,并占掉 knip「未引用文件」150 条中的 87 条(全是 dist.__old__ 内 .d.ts/.js)。
+# 与上面几条同理:危险不在占盘而在入库。
+dist.__old__/
 deploy/win/deploy-loop.log.*
 # 2026-10-28 api 蓝绿入库同批补:蓝绿活跃色的**运行时状态文件**落点(router 与
 # ihui-api-bluegreen.ps1 共用同一份物理文件,fs.watchFile 1s 热切读它)。
