@@ -267,6 +267,23 @@ export default function RemotePage() {
   // 重复发会让被控端重建一次会话，画面上看就是闪一下。
   const startSentAt = React.useRef(0)
 
+  // ── P2P 打洞（2026-12-07）──
+  // 浏览器原生 WebRTC：信令走现有 WS 通道，视频帧与控制事件走 DataChannel（UDP 直连）。
+  // 打洞失败或断开自动回落 WS 中继；只有真连通才把画面/输入的通道切过去。
+  const p2pRef = React.useRef<{
+    pc: RTCPeerConnection
+    video: RTCDataChannel
+    input: RTCDataChannel
+    nonce: string
+    segs: Map<number, { parts: Array<Uint8Array | null>; got: number; at: number }>
+  } | null>(null)
+  const linkRef = React.useRef<'relay' | 'trying' | 'p2p'>('relay')
+  const [link, setLink] = React.useState<'relay' | 'trying' | 'p2p'>('relay')
+  const setLinkState = React.useCallback((next: 'relay' | 'trying' | 'p2p') => {
+    linkRef.current = next
+    setLink(next)
+  }, [])
+
   React.useEffect(() => {
     phaseRef.current = phase
   }, [phase])
@@ -285,6 +302,18 @@ export default function RemotePage() {
   }, [])
 
   const teardown = React.useCallback(() => {
+    const p2p = p2pRef.current
+    p2pRef.current = null
+    if (p2p) {
+      try {
+        p2p.video.close()
+        p2p.input.close()
+        p2p.pc.close()
+      } catch {
+        // 通道已经关掉就忽略
+      }
+    }
+    setLinkState('relay')
     if (wsRef.current) {
       wsRef.current.onclose = null
       wsRef.current.close()
@@ -307,7 +336,7 @@ export default function RemotePage() {
       sbCodecRef.current = ''
       mseQueueRef.current = []
     }
-  }, [])
+  }, [setLinkState])
 
   React.useEffect(() => () => teardown(), [teardown])
 
@@ -443,6 +472,147 @@ export default function RemotePage() {
     framesRef.current += 1
   }, [])
 
+  /** 一帧/一分片进解码面：AVCC 喂 WebCodecs，fMP4 进 MSE 队列（WS 与 P2P 共用）。 */
+  const handleVideoBinary = React.useCallback(
+    (buffer: ArrayBuffer) => {
+      if (transportRef.current === 'fmp4') {
+        // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
+        bytesRef.current += buffer.byteLength
+        mseQueueRef.current.push(buffer)
+        // 最多压 120 片（约 2 秒），再多丢最旧的，防止内存被拖爆
+        if (mseQueueRef.current.length > 120)
+          mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
+        flushMse()
+        framesRef.current += 1
+        return
+      }
+      if (buffer.byteLength < 9) return
+      bytesRef.current += buffer.byteLength
+      const decoder = decoderRef.current
+      if (!decoder || decoder.state !== 'configured') return
+      const view = new DataView(buffer)
+      const flags = view.getUint8(0)
+      const ptsMs = Number(view.getBigUint64(1, true))
+      const data = new Uint8Array(buffer, 9)
+      try {
+        decoder.decode(
+          new EncodedVideoChunk({
+            type: (flags & 1) !== 0 ? 'key' : 'delta',
+            timestamp: ptsMs * 1000,
+            duration: 16_666,
+            data,
+          }),
+        )
+      } catch {
+        // 个别坏帧不打断整条流，等下一个关键帧
+      }
+    },
+    [flushMse],
+  )
+
+  /**
+   * P2P 视频段重组：被控端把一帧切成多段（frameId + segIndex/segCount），
+   * 收齐后拼回完整单元再交给解码面。只保留最近 8 帧，丢段不拖内存。
+   */
+  const onDcUnit = React.useCallback(
+    (buffer: ArrayBuffer) => {
+      const cur = p2pRef.current
+      if (!cur || buffer.byteLength < 8) return
+      const view = new DataView(buffer)
+      const fid = view.getUint32(0, true)
+      const idx = view.getUint16(4, true)
+      const cnt = view.getUint16(6, true)
+      if (cnt <= 0 || idx >= cnt) return
+      let entry = cur.segs.get(fid)
+      if (!entry) {
+        entry = { parts: new Array(cnt).fill(null), got: 0, at: Date.now() }
+        cur.segs.set(fid, entry)
+        if (cur.segs.size > 8) {
+          const oldest = [...cur.segs.keys()].sort((a, b) => a - b)[0]
+          if (oldest !== undefined && oldest !== fid) cur.segs.delete(oldest)
+        }
+      }
+      if (entry.parts[idx]) return
+      entry.parts[idx] = new Uint8Array(buffer.slice(8))
+      entry.got += 1
+      if (entry.got < cnt) return
+      cur.segs.delete(fid)
+      let total = 0
+      for (const part of entry.parts) total += part?.byteLength ?? 0
+      const out = new Uint8Array(total)
+      let offset = 0
+      for (const part of entry.parts) {
+        if (!part) return
+        out.set(part, offset)
+        offset += part.byteLength
+      }
+      handleVideoBinary(out.buffer as ArrayBuffer)
+    },
+    [handleVideoBinary],
+  )
+
+  /**
+   * 发起 P2P 打洞：两条 DataChannel（video 收帧、input 发事件），offer 走 WS 信令，
+   * 公共免费 STUN 拿公网映射。非 trickle：等候选收集完成（最多 3 秒）再一次性发 SDP。
+   * 任何一步失败都静默回落中继，绝不劣化原路径。
+   */
+  const startP2P = React.useCallback(() => {
+    const ws = wsRef.current
+    if (!ws || ws.readyState !== WebSocket.OPEN) return
+    if (linkRef.current !== 'relay') return
+    if (typeof RTCPeerConnection === 'undefined') return
+    setLinkState('trying')
+    const nonce = Math.random().toString(36).slice(2) + String(Date.now())
+    let pc: RTCPeerConnection
+    try {
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }],
+      })
+    } catch {
+      setLinkState('relay')
+      return
+    }
+    const video = pc.createDataChannel('video', { ordered: true })
+    video.binaryType = 'arraybuffer'
+    video.onmessage = (ev: MessageEvent) => {
+      if (typeof ev.data !== 'string') onDcUnit(ev.data as ArrayBuffer)
+    }
+    const input = pc.createDataChannel('input', { ordered: true })
+    p2pRef.current = { pc, video, input, nonce, segs: new Map() }
+    const fallback = () => {
+      if (p2pRef.current?.pc !== pc) return
+      p2pRef.current = null
+      setLinkState('relay')
+      try {
+        pc.close()
+      } catch {
+        // 已经关了
+      }
+    }
+    pc.onconnectionstatechange = () => {
+      const st = pc.connectionState
+      if (st === 'connected') setLinkState('p2p')
+      else if (st === 'failed' || st === 'closed') fallback()
+    }
+    pc.onicecandidate = (ev) => {
+      if (!ev.candidate || ws.readyState !== WebSocket.OPEN) return
+      ws.send(JSON.stringify({ type: 'p2p_ice', nonce, candidate: ev.candidate.toJSON() }))
+    }
+    void (async () => {
+      try {
+        await pc.setLocalDescription(await pc.createOffer())
+        const deadline = Date.now() + 3000
+        while (pc.iceGatheringState !== 'complete' && Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 100))
+        }
+        if (ws.readyState !== WebSocket.OPEN) return
+        ws.send(JSON.stringify({ type: 'p2p_offer', nonce, sdp: pc.localDescription?.sdp ?? '' }))
+      } catch {
+        fallback()
+      }
+    })()
+  }, [onDcUnit, setLinkState])
+
   /**
    * 发 start。force=false 时 1.5 秒内只发一次（paired 与 host_online 相邻到达会重复）；
    * force=true 用于"确认被控端已在房间里"的时机，必须真正发出去——
@@ -513,10 +683,28 @@ export default function RemotePage() {
         return
       }
       if (kind === 'host_online') {
-        // 被控端上线：立刻补发 start，让它开始推流
+        // 被控端上线：立刻补发 start，让它开始推流；同时发起 P2P 打洞
         setMessage('')
         setPhase('waiting')
         sendStart(true)
+        startP2P()
+        return
+      }
+      if (kind === 'p2p_answer') {
+        const cur = p2pRef.current
+        if (!cur || String(msg.nonce ?? '') !== cur.nonce) return
+        void cur.pc
+          .setRemoteDescription({ type: 'answer', sdp: String(msg.sdp ?? '') })
+          .catch(() => {
+            if (p2pRef.current?.pc === cur.pc) {
+              p2pRef.current = null
+              setLinkState('relay')
+            }
+          })
+        return
+      }
+      if (kind === 'p2p_ice') {
+        // 非 trickle 模式（SDP 一次带全候选）用不到；收到直接忽略，向前兼容
         return
       }
       if (kind === 'host_offline') {
@@ -528,7 +716,7 @@ export default function RemotePage() {
         setMessage(String(msg.message ?? '被控端报错'))
       }
     },
-    [onFrame, sendStart, setupMse],
+    [onFrame, sendStart, setupMse, setLinkState, startP2P],
   )
 
   const onMessage = React.useCallback(
@@ -542,39 +730,11 @@ export default function RemotePage() {
         return
       }
       const buffer = ev.data as ArrayBuffer
-      if (transportRef.current === 'fmp4') {
-        // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
-        bytesRef.current += buffer.byteLength
-        mseQueueRef.current.push(buffer)
-        // 最多压 120 片（约 2 秒），再多丢最旧的，防止内存被拖爆
-        if (mseQueueRef.current.length > 120)
-          mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
-        flushMse()
-        framesRef.current += 1
-        return
-      }
-      if (buffer.byteLength < 9) return
-      bytesRef.current += buffer.byteLength
-      const decoder = decoderRef.current
-      if (!decoder || decoder.state !== 'configured') return
-      const view = new DataView(buffer)
-      const flags = view.getUint8(0)
-      const ptsMs = Number(view.getBigUint64(1, true))
-      const data = new Uint8Array(buffer, 9)
-      try {
-        decoder.decode(
-          new EncodedVideoChunk({
-            type: (flags & 1) !== 0 ? 'key' : 'delta',
-            timestamp: ptsMs * 1000,
-            duration: 16_666,
-            data,
-          }),
-        )
-      } catch {
-        // 个别坏帧不打断整条流，等下一个关键帧
-      }
+      // P2P 在线时帧只认 DataChannel（WS 上的兜底帧丢掉，避免双解码）
+      if (linkRef.current === 'p2p') return
+      handleVideoBinary(buffer)
     },
-    [handleControl, flushMse],
+    [handleControl, handleVideoBinary],
   )
 
   const connect = React.useCallback(
@@ -628,6 +788,16 @@ export default function RemotePage() {
   }, [teardown])
 
   const sendInput = React.useCallback((event: unknown) => {
+    // P2P 通了输入走 UDP 直连（延迟从几百毫秒降到几十毫秒），断了自动回落中继
+    const p2p = p2pRef.current
+    if (p2p && p2p.input.readyState === 'open') {
+      try {
+        p2p.input.send(JSON.stringify(event))
+        return
+      } catch {
+        // 发送失败照旧走中继
+      }
+    }
     const ws = wsRef.current
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'input', event }))
@@ -1298,7 +1468,8 @@ export default function RemotePage() {
           {phase === 'idle' && '未连接'}
           {phase === 'connecting' && '正在连接…'}
           {phase === 'waiting' && '等待被控端'}
-          {phase === 'streaming' && '画面传输中'}
+          {phase === 'streaming' && link === 'p2p' && '直连传输中'}
+          {phase === 'streaming' && link !== 'p2p' && '画面传输中'}
           {phase === 'error' && '连接异常'}
         </span>
         {stats.width > 0 && (
@@ -1309,6 +1480,8 @@ export default function RemotePage() {
             }
           >
             {stats.width}×{stats.height} · {stats.fps} 帧/秒 · {stats.kbps} kbps
+            {' · '}
+            {link === 'p2p' ? 'P2P 直连' : '中继'}
           </span>
         )}
       </div>
@@ -1635,7 +1808,11 @@ export default function RemotePage() {
       )}
 
       <p
-        className={immersive ? 'hidden' : 'font-[weight:inherit] text-label text-black/50 dark:text-white/50 max-md:hidden'}
+        className={
+          immersive
+            ? 'hidden'
+            : 'font-[weight:inherit] text-label text-black/50 dark:text-white/50 max-md:hidden'
+        }
       >
         手势和 UU 远程一致：单指轻点=左键、长按=按住左键拖拽、双指轻点=右键、双指上下滑=滚动、
         双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；
