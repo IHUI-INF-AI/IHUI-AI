@@ -332,15 +332,25 @@ export async function exchangeAuthCode(
   const body = new URLSearchParams(paramsObj).toString()
   const resp = await postGateway(body, 'alipay.system.oauth.token')
   const data = (await resp.json()) as {
-    alipay_system_oauth_token_response: {
+    alipay_system_oauth_token_response?: {
       access_token?: string
       user_id?: string
       open_id?: string
       code: string
       msg: string
     }
+    // 2026-12-07 实测:授权码无效/过期时支付宝返回 error_response(40002 isv.code-invalid),
+    // 旧实现直接读 alipay_system_oauth_token_response.code ⇒ TypeError ⇒ 对外 500「服务器错误」。
+    error_response?: { code?: string; msg?: string; sub_code?: string; sub_msg?: string }
+  }
+  if (data.error_response) {
+    const e = data.error_response
+    throw new Error(
+      `alipay.system.oauth.token failed: ${e.code ?? ''} ${e.sub_code ?? ''} ${e.sub_msg ?? e.msg ?? ''}`.trim(),
+    )
   }
   const tok = data.alipay_system_oauth_token_response
+  if (!tok) throw new Error('alipay.system.oauth.token failed: empty response')
   if (tok.code !== '10000') {
     throw new Error(`alipay.system.oauth.token failed: ${tok.code} ${tok.msg}`)
   }
