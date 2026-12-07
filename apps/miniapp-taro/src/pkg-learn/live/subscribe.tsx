@@ -4,6 +4,7 @@
 
 // 薄壳:渲染交给共享屏 packages/app/src/features/subscriptions/SubscriptionsScreen.tsx
 // 语义变化:本页由「全部即将开播」改为「我订阅的频道」(GET /live/subscriptions)。
+// ai-entry-exempt: AI 出口在共享屏 SubscriptionsScreen 的 EmptyState askAiLabel 槽,本页只负责传参(2026-12-07)
 import { useTt } from '@/i18n'
 import { logger } from '@/utils/logger'
 import Taro, { useDidShow, usePullDownRefresh } from '@tarojs/taro'
@@ -139,6 +140,14 @@ export default function LiveSubscribe() {
         onPressItem={goDetail}
         onGoDiscover={goDiscover}
         colorScheme={resolved}
+        askAiLabel="问 AI：怎么发现想看的直播"
+        onAskAi={() =>
+          Taro.navigateTo({
+            url:
+              '/pkg-ai/ai/chat?prompt=' +
+              encodeURIComponent('我还没有订阅任何直播，帮我看看怎么发现感兴趣的主播和直播'),
+          })
+        }
       />
     </ThemeRoot>
   )

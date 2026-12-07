@@ -77,4 +77,7 @@ export interface ConversationHistoryScreenProps {
   onRefresh: () => void
   onStartNew: () => void
   colorScheme?: 'light' | 'dark'
+  /** 空态 AI 出口(可选;接则空态渲染「问 AI」按钮,跳转由宿主注入) */
+  askAiLabel?: string | false
+  onAskAi?: () => void
 }

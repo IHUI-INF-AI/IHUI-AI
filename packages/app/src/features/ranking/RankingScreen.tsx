@@ -52,6 +52,8 @@ export function RankingScreen({
   title,
   subtitle,
   emptyText,
+  askAiLabel,
+  onAskAi,
   showRanges = true,
   showStudyHours = true,
   amountFormatter,
@@ -138,7 +140,12 @@ export function RankingScreen({
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={
-          <EmptyState title={emptyText ?? t('ranking.empty')} colorScheme={colorScheme} />
+          <EmptyState
+            title={emptyText ?? t('ranking.empty')}
+            colorScheme={colorScheme}
+            askAiLabel={askAiLabel}
+            onAskAi={onAskAi}
+          />
         }
         renderItem={({ item }) => (
           <View style={[styles.card, item.isMe && styles.cardMe]}>

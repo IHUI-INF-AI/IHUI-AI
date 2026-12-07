@@ -5,6 +5,7 @@
 // 薄壳(web-单端 parity:web + 小程序,不含 RN):原 275 行页面渲染型 JSX 全部收敛到
 // features/exam-intro/ExamIntroScreen;RN 无「试卷介绍」屏(RootNavigator.tsx:1241 的 ExamDetail
 // 复用 ExamResultScreen),因此本页不算 RN parity。取数/门控/导航/toast 仍留在端内。
+// ai-entry-exempt: AI 出口在共享屏 ExamIntroScreen 的 history EmptyState askAiLabel 槽,本页只负责传参(2026-12-07)
 import { useTt } from '@/i18n'
 import { logger } from '@/utils/logger'
 import Taro, { useRouter, useDidShow } from '@tarojs/taro'
@@ -164,6 +165,13 @@ export default function ExamDetail() {
         history={{
           title: tt('exam.detail.historyTitle', '历史成绩'),
           emptyText: tt('exam.detail.historyEmpty', '暂无历史成绩'),
+          askAiLabel: '问 AI：考完怎么复盘',
+          onAskAi: () =>
+            Taro.navigateTo({
+              url:
+                '/pkg-ai/ai/chat?prompt=' +
+                encodeURIComponent('我还没有考试历史成绩，帮我看看怎么参加考试和复盘提升'),
+            }),
           items: history.map((h, i) => ({
             key: h.id || String(i),
             statusText: h.isPassed

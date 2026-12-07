@@ -58,6 +58,8 @@ export function FollowScreen({
   onToast,
   renderListHeader,
   emptyAction,
+  askAiLabel,
+  onAskAi,
   emptyLabel,
   showNoMore = false,
   showTabs = true,
@@ -126,7 +128,12 @@ export function FollowScreen({
             <ScreenSkeleton variant="list" count={4} colorScheme={colorScheme} />
           ) : (
             <View style={styles.emptyWrap}>
-              <EmptyState title={emptyLabel ?? t('follow.empty')} colorScheme={colorScheme} />
+              <EmptyState
+                title={emptyLabel ?? t('follow.empty')}
+                colorScheme={colorScheme}
+                askAiLabel={askAiLabel}
+                onAskAi={onAskAi}
+              />
               {emptyAction ? (
                 <TouchableOpacity
                   style={styles.emptyAction}

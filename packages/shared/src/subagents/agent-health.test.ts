@@ -2,36 +2,116 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { apiOrThrow as api } from '@/lib/api'
-import type { TicketStatus, TicketPriority } from './types'
+/**
+ * 智能体体检判据钉（2026-12-07 跨端单源）。
+ * 边界逐条钉住：样本不足不判病、刚好达阈值才判、从未派单不评价。
+ */
+import { describe, expect, it } from 'vitest'
 
-export const STATUS_LABEL: Record<TicketStatus, string> = {
-  pending: '待处理',
-  open: '处理中',
-  resolved: '已解决',
-  closed: '已关闭',
-  rejected: '已驳回',
+import { DORMANT_MIN_DAYS, WATCH_MIN_RUNS_7D, judgeAgentHealth } from './agent-health'
+
+const NOW = Date.parse('2026-12-07T12:00:00.000Z')
+const DAY = 86_400_000
+
+function isoDaysAgo(days: number): string {
+  return new Date(NOW - days * DAY).toISOString()
 }
 
-export const STATUS_BADGE: Record<TicketStatus, string> = {
-  pending: 'bg-muted text-muted-foreground',
-  open: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
-  resolved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
-  closed: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
-  rejected: 'bg-red-500/10 text-red-600 dark:text-red-400',
-}
+describe('judgeAgentHealth', () => {
+  it('从未派过单：返回 null，不硬塞标签', () => {
+    expect(
+      judgeAgentHealth({
+        runsTotal: 0,
+        runs7d: 0,
+        successRate: null,
+        lastRunAt: null,
+        now: NOW,
+      }),
+    ).toBeNull()
+  })
 
-export const PRIORITY_LABEL: Record<TicketPriority, string> = {
-  low: '低',
-  medium: '中',
-  high: '高',
-  urgent: '紧急',
-}
+  it('样本不足（近 7 天 2 次全败）不判病', () => {
+    expect(
+      judgeAgentHealth({
+        runsTotal: 2,
+        runs7d: WATCH_MIN_RUNS_7D - 1,
+        successRate: 0,
+        lastRunAt: isoDaysAgo(0),
+        now: NOW,
+      }),
+    ).toBeNull()
+  })
 
-export const PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent']
+  it('刚好达样本门槛且成功率不足一半：判需关注并带百分比', () => {
+    const health = judgeAgentHealth({
+      runsTotal: 5,
+      runs7d: WATCH_MIN_RUNS_7D,
+      successRate: 0.33,
+      lastRunAt: isoDaysAgo(0),
+      now: NOW,
+    })
+    expect(health?.level).toBe('watch')
+    expect(health?.label).toContain('33%')
+    expect(health?.successPct).toBe(33)
+    expect(health?.runs7d).toBe(WATCH_MIN_RUNS_7D)
+  })
 
-export const textareaClass =
-  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
+  it('成功率为一半不判病（严格小于阈值）', () => {
+    expect(
+      judgeAgentHealth({
+        runsTotal: 8,
+        runs7d: 6,
+        successRate: 0.5,
+        lastRunAt: isoDaysAgo(1),
+        now: NOW,
+      }),
+    ).toBeNull()
+  })
 
-export { api }
+  it('需关注优先于沉睡（两条都命中时报更急的）', () => {
+    const health = judgeAgentHealth({
+      runsTotal: 10,
+      runs7d: 4,
+      successRate: 0.2,
+      lastRunAt: isoDaysAgo(DORMANT_MIN_DAYS + 5),
+      now: NOW,
+    })
+    expect(health?.level).toBe('watch')
+  })
+
+  it('刚好达沉睡门槛算沉睡，差一天不算', () => {
+    const dormant = judgeAgentHealth({
+      runsTotal: 3,
+      runs7d: 0,
+      successRate: 1,
+      lastRunAt: isoDaysAgo(DORMANT_MIN_DAYS),
+      now: NOW,
+    })
+    expect(dormant?.level).toBe('dormant')
+    expect(dormant?.label).toContain(String(DORMANT_MIN_DAYS))
+    expect(dormant?.dormantDays).toBe(DORMANT_MIN_DAYS)
+
+    expect(
+      judgeAgentHealth({
+        runsTotal: 3,
+        runs7d: 0,
+        successRate: 1,
+        lastRunAt: isoDaysAgo(DORMANT_MIN_DAYS - 1),
+        now: NOW,
+      }),
+    ).toBeNull()
+  })
+
+  it('最近派单时间非法：当作未判定，不判沉睡', () => {
+    expect(
+      judgeAgentHealth({
+        runsTotal: 3,
+        runs7d: 0,
+        successRate: 1,
+        lastRunAt: 'broken-date',
+        now: NOW,
+      }),
+    ).toBeNull()
+  })
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

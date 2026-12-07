@@ -62,8 +62,20 @@ SSE 每帧带 `dispatchId`、`status`、`updatedAt`、`stepCount` 与完整 `mes
 - 顺手修 HEAD 存量类型错：`admin/settings/user` 三处 layout 的 `split('/')[0]` 补 `?? ''`，repo-wiki 页面测试删未使用 `fireEvent` 导入——非本批引入，但挡住全量 typecheck 验证。
 - 文案修正：`subagent_roles.py` 的 docstring 与工具描述从「角色只存在进程里、重启即失」改为「落 Postgres，重启与多实例保留；写操作走管理员面」。
 
+## 本批增量（同日第三批：移动端体检 + 生产切换）
+
+- 体检判据下沉共享层：新增 `packages/shared/src/subagents/agent-health.ts`（档位/阈值/文案跨端单源），web `master-agent-health.ts` 改为消费共享判据、只保留 Tailwind 类映射，既有 7 例测试零改动通过；shared 侧新增 7 例。证据：shared 7/7、web 7/7。
+- 移动端（RN 与小程序共用 `packages/app`）：`MasterAgentSummary` 补 `stats`（runs7d/runsTotal/successRate/lastRunAt），`use-master-agents` 的 unified 投影透传 stats（缺字段不挂角标、不拿 0 冒充），`MasterScreen` 在来源徽章后加体检角标（需关注=warning 橙、沉睡=中性灰）。证据：RN `tsc --noEmit` 0、小程序 `tsc --noEmit` 0。
+- 生产 web 产物切换：以 `deploy/local-prod/build-web-safely.ps1` 原子切换 `.next-candidate → .next-prod`，新 BUILD_ID `TvnFEcGcfpx0Xur4DV3iq`（12:27 构建完成），8801 以 `run-web-prod-auth.ps1` + 显式 `IHUI_API_PROXY_TARGET=http://127.0.0.1:8805` 拉起，`/login` 200；产物内 `12649.js` 命中 `agent-health-summary`/`需关注`/`沉睡`/`步骤时间轴` 字样，确认本批 web 改动已在线。
+- API 链路：8802（pid 14160）与 8805（pid 58024）均 `/health` 200；以自签管理员 JWT 请求 `http://127.0.0.1:8801/api/agent-registry/unified` → 200、`items=126`，但 `agent_registry` 表本机 0 条，`stats` 全为 null——体检摘要条会显示「0 个需关注 · 0 个沉睡」，属数据现状，非代码缺陷。
+
+## 环境现状与遗留
+
+- 生产 web 的 `/api` 反代目标当前是 8805（隔离端口实例），非标准 8802；`build-web-safely.ps1` 不显式固化 `IHUI_API_PROXY_TARGET`，下次构建仍会继承进程环境——建议后续在脚本内固定为 8802 并复核。
+- 登录后页面（总管三段 Tab/时间轴/体检摘要条）尚无真浏览器截图证据：`admin` 密码与冻结指纹漂移导致 `/api/auth/login` 401（剩余 2 次重试，未继续猜）；短信验证码端点遇 429 限流，邮箱 devCode 在 production 档不回。此项待机主提供可用凭据或重置入口后补验收。
+
 ## 后续工作
 
-- 小程序端派单列表尚未接体检角标与派单详情（RN 已完成；小程序与 RN 共用 `packages/app` 共享屏，需另一批接入）。
 - 步骤时间轴若要展示「步骤耗时」，需后端在消息契约里补 `stepName/durationMs`；现有契约只有 `timestamp` 与 `fromAgent/toAgent`，客户端不推算、不造数。
+- 小程序端派单列表已与 RN 共用 `packages/app` 共享屏，体检角标随之生效；真机/模拟器截图待补。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

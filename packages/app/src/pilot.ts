@@ -140,7 +140,12 @@ export type { TagCloudItem, TagsScreenLabels, TagsScreenProps } from './features
 // web 收编第十六批(2026-12-06):我的报名 —— 屏注释本就写着「承载 web /user/sign-up」,
 // 行模型逐字段对应;只补 labels 覆盖槽(Web 在 user.sign-up.*, 移动端在 signUpPage.*)。
 export { SignUpScreen } from './features/sign-up/SignUpScreen'
-export type { SignUpRowView, SignUpStatusView, SignUpScreenLabels, SignUpScreenProps } from './features/sign-up/SignUpScreen'
+export type {
+  SignUpRowView,
+  SignUpStatusView,
+  SignUpScreenLabels,
+  SignUpScreenProps,
+} from './features/sign-up/SignUpScreen'
 // web 收编第十七批(2026-12-06):教育域考试列表 —— 卡片指标本就同源,补 titleText / subtitleText
 // 与三枚渲染槽(renderBadge 成绩徽章 / renderExtra 最佳成绩 / renderAction 详情链接),
 // 并把次数字段的 undefined 判为「不限次数」(Web 数据面没有 attemptCount/maxAttempts)。
@@ -150,7 +155,10 @@ export type { ExamItem, ExamScreenProps, ExamStatus } from './features/exam/Exam
 // 补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;
 // 后端没有 title 字段,标题由承载器退回 paperId 前 8 位。
 export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
-export type { ExamHistoryItem, ExamHistoryScreenProps } from './features/exam-history/ExamHistoryScreen'
+export type {
+  ExamHistoryItem,
+  ExamHistoryScreenProps,
+} from './features/exam-history/ExamHistoryScreen'
 // web 收编第二十二批(2026-12-06):我的反馈页 — 列表段 + 提交段两屏拼一页。补 titleText / hideHeader /
 // topSlot 三槽(承载器自画 tab 条插页头下方)、列表的 labels / replyLabel / emptyText / title / reply 字段、
 // 提交段的 showTitleField + 标题词条(payload 带 title);此类 web 工单字段移动端简版表单不启用。
@@ -273,7 +281,10 @@ export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduN
 
 // web 收编第三十六批(2026-12-07):会员通知/隐私偏好 —— 切换即保存的开关组。
 export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
-export type { MemberPrefs, MemberSettingsScreenProps } from './features/member-settings/MemberSettingsScreen'
+export type {
+  MemberPrefs,
+  MemberSettingsScreenProps,
+} from './features/member-settings/MemberSettingsScreen'
 
 // web 收编第三十五批(2026-12-07):工作台首页 —— 问候/公告/学习进度三段屏内渲染,
 // banner 会员卡与模块网格走 hero/modules 槽由端侧回填。
@@ -323,10 +334,17 @@ export type {
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 export { EduDashboardScreen } from './features/edu-dashboard/EduDashboardScreen'
-export type { EduDashboardData, EduDashboardScreenProps } from './features/edu-dashboard/EduDashboardScreen'
+export type {
+  EduDashboardData,
+  EduDashboardScreenProps,
+} from './features/edu-dashboard/EduDashboardScreen'
 
 export { AccountPoolScreen } from './features/account-pool/AccountPoolScreen'
-export type { AccountPoolRow, AccountPoolDraft, AccountPoolScreenProps } from './features/account-pool/AccountPoolScreen'
+export type {
+  AccountPoolRow,
+  AccountPoolDraft,
+  AccountPoolScreenProps,
+} from './features/account-pool/AccountPoolScreen'
 
 export { ArtifactsScreen } from './features/artifacts/ArtifactsScreen'
 export type { ArtifactItem, ArtifactsScreenProps } from './features/artifacts/ArtifactsScreen'
@@ -386,3 +404,23 @@ export type {
   TeamKnowledgeConfirmOptions,
   TeamKnowledgeScreenProps,
 } from './features/team-knowledge/TeamKnowledgeScreen'
+
+export { CommunityHomeScreen } from './features/community-home/CommunityHomeScreen'
+export type {
+  CommunityHomeLabels,
+  CommunityHomeBanner,
+  CommunityHomeCategory,
+  CommunityHomeAgent,
+  CommunityHomeScreenProps,
+} from './features/community-home/CommunityHomeScreen'
+
+export { SupportScreen } from './features/support/SupportScreen'
+export type {
+  SupportTicketRow,
+  SupportCategoryRow,
+  SupportTicketCreateInput,
+  SupportTicketDetailData,
+  SupportTicketCommentRow,
+  SupportTicketRatingRow,
+  SupportScreenProps,
+} from './features/support/SupportScreen'

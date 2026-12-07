@@ -4,49 +4,103 @@
 
 'use client'
 
-import * as React from 'react'
-import { cn } from '@/lib/utils'
-import { BackButton } from '@/components/common'
-import { TicketList } from './TicketList'
-import { NewTicketForm } from './NewTicketForm'
+/**
+ * 客服中心 —— 共享屏 SupportScreen 的 Web 承载器。
+ *
+ * 2026-12-08 收编：屏本来就带 list/new 两个 tab、工单详情、补充回复与服务评价，
+ * 数据形状注释写明「对齐 @ihui/api-client SupportTicket」，与 Web 的 Ticket 一一对应。
+ * Web 侧只保留五个端点调用与错误反馈。
+ */
+
+import { useRouter } from 'next/navigation'
+import { useQuery } from '@tanstack/react-query'
+import { useTranslations } from 'next-intl'
+
+import {
+  SupportScreen,
+  type SupportCategoryRow,
+  type SupportTicketRow,
+  type SupportTicketDetailData,
+} from '@ihui/rn-app/pilot'
+
+import { apiOrThrow as api } from '@/lib/api'
+import { useTheme } from '@/hooks/use-theme'
 
 export default function SupportPage() {
-  const [tab, setTab] = React.useState<'list' | 'new'>('list')
+  const t = useTranslations('supportPage')
+  const router = useRouter()
+  const { resolvedTheme } = useTheme()
+
+  const ticketsQuery = useQuery({
+    queryKey: ['cs-tickets'],
+    queryFn: () =>
+      api<{ list: SupportTicketRow[]; total: number }>('/api/customer-service/tickets'),
+  })
+
+  const categoriesQuery = useQuery({
+    queryKey: ['cs-categories'],
+    queryFn: () => api<{ list: SupportCategoryRow[] }>('/api/customer-service/categories'),
+  })
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
-      <BackButton />
-      <div>
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">客服中心</h1>
-        <p className="mt-1 text-body text-muted-foreground">提交工单、查看进度与服务评价</p>
-      </div>
-
-      <div className="flex flex-wrap items-center gap-1 rounded-lg border bg-muted/30 p-1">
-        {(['list', 'new'] as const).map((v) => (
-          <button
-            key={v}
-            type="button"
-            onClick={() => setTab(v)}
-            className={cn(
-              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
-              tab === v
-                ? 'bg-background text-foreground shadow-elevation-sm'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            {v === 'list' ? '我的工单' : '提交工单'}
-          </button>
-        ))}
-      </div>
-
-      <div key={tab} className="animate-in fade-in-0 duration-(--duration-unified) ease-unified">
-        {tab === 'list' ? (
-          <TicketList onSwitchToNew={() => setTab('new')} />
-        ) : (
-          <NewTicketForm onDone={() => setTab('list')} />
-        )}
-      </div>
-    </div>
+    <SupportScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      onBack={() => router.back()}
+      loading={ticketsQuery.isLoading}
+      error={ticketsQuery.error ? (ticketsQuery.error as Error).message : null}
+      tickets={ticketsQuery.data?.list ?? []}
+      categories={categoriesQuery.data?.list ?? []}
+      onRefresh={() => {
+        void ticketsQuery.refetch()
+      }}
+      onCreate={async (input) => {
+        try {
+          await api('/api/customer-service/tickets', {
+            method: 'POST',
+            body: JSON.stringify({
+              title: input.title.trim(),
+              description: input.description.trim(),
+              categoryId: input.categoryId || null,
+              priority: input.priority,
+            }),
+          })
+          await ticketsQuery.refetch()
+          return true
+        } catch {
+          return false
+        }
+      }}
+      onOpenDetail={async (id) => {
+        try {
+          return await api<SupportTicketDetailData>(`/api/customer-service/tickets/${id}`)
+        } catch {
+          return null
+        }
+      }}
+      onAddComment={async (id, content) => {
+        try {
+          await api(`/api/customer-service/tickets/${id}/comments`, {
+            method: 'POST',
+            body: JSON.stringify({ content: content.trim() }),
+          })
+          return true
+        } catch {
+          return false
+        }
+      }}
+      onRate={async (id, rating, comment) => {
+        try {
+          await api(`/api/customer-service/tickets/${id}/rating`, {
+            method: 'POST',
+            body: JSON.stringify({ rating, comment: comment?.trim() || null }),
+          })
+          return true
+        } catch {
+          return false
+        }
+      }}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

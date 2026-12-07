@@ -117,8 +117,9 @@
     },
     {
       "route": "community",
-      "verdict": "desktop-only",
-      "reason": "Web 社区 18KB 桌面布局"
+      "verdict": "adopted",
+      "reason": "Web 承载器只留四个查询、分类筛选与路由跳转，渲染交给共享屏 CommunityHomeScreen。该屏本来就有 isWide 判断（700px 以上卡片走 32% 三列），Web 的多列排布装得下，不需要给屏加列数能力；只补了一个 onPressMoreMyAgents 槽（Web 的「我的智能体」更多跳 /agents/my，而屏原有 onPressMore 同时给最近使用与推荐用，两处都跳 /agents，本来就一致）。承载器 426 → 220 行，新增 2 例测试。",
+      "screen": "CommunityHomeScreen"
     },
     {
       "route": "connectors",
@@ -569,8 +570,9 @@
     },
     {
       "route": "support",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "adopted",
+      "reason": "Web 承载器只留五个 customer-service 端点与错误反馈，渲染交给共享屏 SupportScreen。该屏本就带 list/new 两 tab、工单详情、补充回复与服务评价，数据形状注释写明「对齐 @ihui/api-client SupportTicket」，与 Web 的 Ticket 一一对应。Web 词包 supportPage 原本 0 键，从移动端词包搬入 46 键 × 5 语言（屏需 36 键，零缺失）。页面壳 53 → 103 行（含端点接线），新增 2 例测试。",
+      "screen": "SupportScreen"
     },
     {
       "route": "tags",

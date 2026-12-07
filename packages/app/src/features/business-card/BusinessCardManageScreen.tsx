@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -35,6 +35,9 @@ export interface BusinessCardManageScreenProps {
   onRetry?: () => void
   formatDate?: (iso: string) => string
   colorScheme?: 'light' | 'dark'
+  /** 空态 AI 出口(可选;接则空态渲染「问 AI」按钮,跳转由宿主注入) */
+  askAiLabel?: string | false
+  onAskAi?: () => void
 }
 
 /**
@@ -58,6 +61,8 @@ export function BusinessCardManageScreen({
   onRetry,
   formatDate,
   colorScheme = 'light',
+  askAiLabel,
+  onAskAi,
 }: BusinessCardManageScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -89,7 +94,12 @@ export function BusinessCardManageScreen({
             </TouchableOpacity>
           </View>
           {cards.length === 0 ? (
-            <Text style={styles.empty}>{t('businessCardManage.emptyMine') || '还没有名片'}</Text>
+            <EmptyState
+              title={t('businessCardManage.emptyMine') || '还没有名片'}
+              colorScheme={colorScheme}
+              askAiLabel={askAiLabel}
+              onAskAi={onAskAi}
+            />
           ) : (
             cards.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -132,9 +142,12 @@ export function BusinessCardManageScreen({
             {t('businessCardManage.favorites') || '收藏的名片'}
           </Text>
           {favorites.length === 0 ? (
-            <Text style={styles.empty}>
-              {t('businessCardManage.emptyFavorites') || '还没有收藏的名片'}
-            </Text>
+            <EmptyState
+              title={t('businessCardManage.emptyFavorites') || '还没有收藏的名片'}
+              colorScheme={colorScheme}
+              askAiLabel={askAiLabel}
+              onAskAi={onAskAi}
+            />
           ) : (
             favorites.map((card) => (
               <View key={card.id} style={styles.cardRow}>
