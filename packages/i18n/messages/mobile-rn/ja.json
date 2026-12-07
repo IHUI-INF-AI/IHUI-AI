@@ -5204,6 +5204,10 @@
     "priorityLow": "低",
     "priorityNormal": "普通",
     "pausedLabel": "一時停止",
+    "queuedLabel": "待機中",
+    "interruptedLabel": "中断",
+    "preemptedLabel": "横取り",
+    "quotaExceededLabel": "クォータ超過",
     "cancelTitle": "ディスパッチキャンセル",
     "cancelBody": "「{goal}」をキャンセルしますか？",
     "cancelFail": "キャンセルに失敗しました",
@@ -5221,7 +5225,13 @@
     "topologyTitle": "Swarm トポロジー",
     "emptyTopology": "トポロジーデータなし",
     "depsLabel": "依存関係",
-    "title": "サブエージェント"
+    "title": "サブエージェント",
+    "detailTitle": "配信詳細",
+    "detailId": "配信 ID",
+    "detailMessages": "リアルタイムメッセージ",
+    "detailNoMessages": "メッセージはまだありません",
+    "detailNotFound": "配信が見つかりません（期限切れの可能性）",
+    "detailCancel": "配信をキャンセル"
   },
   "developerInfo": {
     "descLabel": "紹介",

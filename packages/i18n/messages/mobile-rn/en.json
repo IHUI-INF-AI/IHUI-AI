@@ -5204,6 +5204,10 @@
     "priorityLow": "Low",
     "priorityNormal": "Normal",
     "pausedLabel": "Paused",
+    "queuedLabel": "Queued",
+    "interruptedLabel": "Interrupted",
+    "preemptedLabel": "Preempted",
+    "quotaExceededLabel": "Quota exceeded",
     "cancelTitle": "Cancel dispatch",
     "cancelBody": "Cancel “{goal}”?",
     "cancelFail": "Cancel failed",
@@ -5221,7 +5225,13 @@
     "topologyTitle": "Swarm topology",
     "emptyTopology": "No topology data",
     "depsLabel": "Dependencies",
-    "title": "Subagents"
+    "title": "Subagents",
+    "detailTitle": "Dispatch detail",
+    "detailId": "Dispatch ID",
+    "detailMessages": "Live messages",
+    "detailNoMessages": "No messages yet",
+    "detailNotFound": "Dispatch not found (may have expired)",
+    "detailCancel": "Cancel dispatch"
   },
   "developerInfo": {
     "descLabel": "Intro",

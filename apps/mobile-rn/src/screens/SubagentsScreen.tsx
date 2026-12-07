@@ -32,17 +32,13 @@ import {
   type SwarmTopology,
   type SwarmTopologyNode,
 } from '@ihui/api-client/endpoints/subagents'
-import {
-  ELEMENT_PACK_NAMESPACE,
-  backgroundTaskView,
-  isBackgroundTaskState,
-} from '@ihui/shared/chat/element-pack'
 import NavBar from '../components/NavBar'
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { NavChrome } from '../components/NavChrome'
 import { toFriendlyOr } from '@ihui/shared/utils'
+import { statusBadgeClass, statusLabel } from './subagents-status'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
@@ -60,42 +56,6 @@ interface StatItem {
   value: number
   /** 数字后缀,如 % */
   suffix?: string
-}
-
-/**
- * 状态徽章样式(D64④ 接线 2026-09-25)。
- * 八态一律取 element-pack 的 tone —— 端内不再自写第二份状态表;
- * 非八态(后端 DispatchStatus 的 paused 不在八态内)不猜语义,保留端内中性兜底。
- * 暗色由调用方用 Tailwind dark: 变体处理。
- */
-function statusBadgeClass(status: string): string {
-  const neutral = 'bg-gray-200 text-gray-500 dark:bg-neutral-700 dark:text-neutral-400'
-  if (!isBackgroundTaskState(status)) return neutral
-  switch (backgroundTaskView(status).tone) {
-    case 'info':
-      return 'bg-orange-100 text-orange-600 dark:bg-orange-900 dark:text-orange-300'
-    case 'warning':
-      return 'bg-amber-100 text-amber-600 dark:bg-amber-900 dark:text-amber-300'
-    case 'success':
-      return 'bg-emerald-100 text-emerald-700 dark:bg-emerald-900 dark:text-emerald-300'
-    case 'danger':
-      return 'bg-red-100 text-red-600 dark:bg-red-900 dark:text-red-300'
-    case 'neutral':
-      return neutral
-  }
-  return neutral
-}
-
-/** 非八态的端内兜底文案 i18n 键(不并入真相源:该态在八态之外,判据层刻意不认识它) */
-const OFF_SOURCE_LABELS: Readonly<Record<string, string>> = { paused: 'subagents.pausedLabel' }
-
-/** 状态文案:八态 → ai.pane.elementPack.backgroundTask.state.*(shared 词包,RN i18n 已 merge) */
-function statusLabel(status: string, t: (key: string) => string): string {
-  if (isBackgroundTaskState(status)) {
-    return t(`${ELEMENT_PACK_NAMESPACE}.backgroundTask.${backgroundTaskView(status).titleKey}`)
-  }
-  const fallback = OFF_SOURCE_LABELS[status]
-  return fallback ? t(fallback) : status
 }
 
 function priorityLabelKey(priority: string): string {
@@ -352,7 +312,12 @@ export function SubagentsScreen() {
                 </View>
               ) : (
                 dispatches.map((d) => (
-                  <View key={d.id} className={`mb-3 rounded-lg border p-4 ${cardClass}`}>
+                  <TouchableOpacity
+                    key={d.id}
+                    activeOpacity={0.7}
+                    className={`mb-3 rounded-lg border p-4 ${cardClass}`}
+                    onPress={() => navigation.navigate('SubagentDispatchDetail', { id: d.id })}
+                  >
                     <View className="flex-row items-center justify-between">
                       <Text
                         className={`flex-1 text-base font-medium ${textPrimary}`}
@@ -389,7 +354,7 @@ export function SubagentsScreen() {
                         </Text>
                       </TouchableOpacity>
                     </View>
-                  </View>
+                  </TouchableOpacity>
                 ))
               )}
             </>

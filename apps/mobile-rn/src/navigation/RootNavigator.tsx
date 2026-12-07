@@ -830,6 +830,7 @@ export type RootStackParamList = {
   // SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐)
   Sag2: undefined
   Subagents: undefined
+  /** 派单详情(2026-12-07 立,补移动端只看到列表点不进去的断层) */
   SubagentDispatchDetail: { id: string }
   McpStore: undefined
   Connectors: undefined

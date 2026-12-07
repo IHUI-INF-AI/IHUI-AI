@@ -63,7 +63,7 @@
     {
       "route": "automations",
       "verdict": "desktop-only",
-      "reason": "Web 自动化桌面布局"
+      "reason": "RN 侧 app/mobile-rn/src/screens/AutomationsScreen.tsx 源码注释写明「全程无写入 / 无编辑器」，共享屏只做只读列表 + 下钻，连 onRun/onPause/onEdit/onDelete/onCreate 五个 props 都不存在；Web 的立即运行、暂停恢复、编辑、删除、新建弹窗无处安放，收编即丢功能"
     },
     {
       "route": "business-card",
@@ -646,7 +646,7 @@
     {
       "route": "workflows",
       "verdict": "desktop-only",
-      "reason": "Web 工作流详情桌面布局"
+      "reason": "Web 是 n8n 风格可视化节点画布（PageClient 2500+ 行，拖拽编排 + 触发器 + 条件分支），RN 的 WorkflowsScreen 实为自动化定时任务列表（数据源同为 listAutomations），名字相同但语义不同，不是同一件事"
     },
     {
       "route": "student/my-resources",

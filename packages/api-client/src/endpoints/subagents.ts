@@ -282,7 +282,11 @@ export function getSubagentDispatchStats(id: string): Promise<SubagentDispatchSt
   return api<SubagentDispatchStats>(`/api/subagents/${encodeURIComponent(id)}/stats`)
 }
 
-/** 派单实况消息(GET /api/subagents/:id/messages) */
+/**
+ * 单派单实况消息(GET /api/subagents/:id/messages,2026-12-07 补:RN 派单详情用)。
+ * 返回体形状与 web `fetchDispatchMessages` 同源({ messages: AgentMessage[] }),
+ * 多端共读同一契约;`messages` 允许为缺省(老版本后端)由调用方 `?? []` 兜底。
+ */
 export interface SubagentDispatchMessage {
   id: string
   fromAgent: string
@@ -294,8 +298,8 @@ export interface SubagentDispatchMessage {
 
 export function getSubagentDispatchMessages(
   id: string,
-): Promise<{ messages: SubagentDispatchMessage[] }> {
-  return api<{ messages: SubagentDispatchMessage[] }>(
+): Promise<{ messages?: SubagentDispatchMessage[] }> {
+  return api<{ messages?: SubagentDispatchMessage[] }>(
     `/api/subagents/${encodeURIComponent(id)}/messages`,
   )
 }

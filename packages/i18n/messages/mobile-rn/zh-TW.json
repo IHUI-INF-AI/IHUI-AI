@@ -5204,6 +5204,10 @@
     "priorityLow": "低",
     "priorityNormal": "普通",
     "pausedLabel": "已暫停",
+    "queuedLabel": "排隊中",
+    "interruptedLabel": "已中斷",
+    "preemptedLabel": "被搶佔",
+    "quotaExceededLabel": "配額超限",
     "cancelTitle": "取消派單",
     "cancelBody": "確認取消「{goal}」？",
     "cancelFail": "取消失敗",
@@ -5221,7 +5225,13 @@
     "topologyTitle": "Swarm 拓撲",
     "emptyTopology": "暫無拓撲數據",
     "depsLabel": "依賴關係",
-    "title": "子智能體"
+    "title": "子智能體",
+    "detailTitle": "派單詳情",
+    "detailId": "派單編號",
+    "detailMessages": "實況訊息",
+    "detailNoMessages": "尚無訊息",
+    "detailNotFound": "找不到此派單（可能已過期）",
+    "detailCancel": "取消派單"
   },
   "developerInfo": {
     "descLabel": "簡介",

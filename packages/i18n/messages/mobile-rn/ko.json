@@ -5204,6 +5204,10 @@
     "priorityLow": "낮음",
     "priorityNormal": "보통",
     "pausedLabel": "일시정지",
+    "queuedLabel": "대기 중",
+    "interruptedLabel": "중단됨",
+    "preemptedLabel": "선점됨",
+    "quotaExceededLabel": "할당량 초과",
     "cancelTitle": "디스패치 취소",
     "cancelBody": "“{goal}” 을(를) 취소할까요?",
     "cancelFail": "취소 실패",
@@ -5221,7 +5225,13 @@
     "topologyTitle": "Swarm 토폴로지",
     "emptyTopology": "토폴로지 데이터 없음",
     "depsLabel": "의존 관계",
-    "title": "서브 에이전트"
+    "title": "서브 에이전트",
+    "detailTitle": "디스패치 상세",
+    "detailId": "디스패치 ID",
+    "detailMessages": "실시간 메시지",
+    "detailNoMessages": "아직 메시지가 없습니다",
+    "detailNotFound": "디스패치를 찾을 수 없습니다(만료되었을 수 있음)",
+    "detailCancel": "디스패치 취소"
   },
   "developerInfo": {
     "descLabel": "소개",

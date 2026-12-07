@@ -21,6 +21,7 @@ import { DagGraph } from '@/components/subagents/DagGraph'
 import { AgentMessageList } from '@/components/subagents/AgentMessageList'
 import { QuotaBar as QuotaBarShared } from '@/components/subagents/QuotaBar'
 import type { AgentRole, DispatchPriority } from '@ihui/shared/subagents/index'
+import { dispatchStatusLabel } from '@ihui/shared/subagents/index'
 
 // /subagents/all 会带扩展状态(queued/interrupted/preempted/quota_exceeded),
 // 用 string 键兜住,查到不认识的扩展态按原字面量直显,不落成 "undefined"(2026-11-08 P2)。
@@ -35,18 +36,6 @@ const STATUS_BADGE: Record<string, string> = {
   interrupted: 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300',
   preempted: 'bg-amber-100 text-amber-700 dark:bg-amber-950 dark:text-amber-300',
   quota_exceeded: 'bg-rose-100 text-rose-700 dark:bg-rose-950 dark:text-rose-300',
-}
-const STATUS_LABEL: Record<string, string> = {
-  pending: '等待',
-  running: '运行中',
-  completed: '已完成',
-  failed: '失败',
-  cancelled: '已取消',
-  paused: '已暂停',
-  queued: '排队中',
-  interrupted: '已中断',
-  preempted: '被抢占',
-  quota_exceeded: '配额超限',
 }
 const STATUS_BADGE_FALLBACK = 'bg-slate-100 text-slate-700 dark:bg-slate-900 dark:text-slate-300'
 const ROLE_LABEL: Record<AgentRole, string> = {
@@ -203,7 +192,7 @@ export default function SubagentDetailClient() {
                 <span
                   className={`mt-1 inline-block rounded px-1.5 py-0.5 text-label font-medium ${STATUS_BADGE[dispatch.status] ?? STATUS_BADGE_FALLBACK}`}
                 >
-                  {STATUS_LABEL[dispatch.status] ?? dispatch.status}
+                  {dispatchStatusLabel(dispatch.status)}
                 </span>
               </div>
               {dispatch.metrics && (

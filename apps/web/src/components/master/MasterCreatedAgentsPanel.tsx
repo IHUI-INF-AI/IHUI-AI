@@ -15,6 +15,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent } from 'react'
 import Link from 'next/link'
 import {
+  Activity,
   Bot,
   Copy,
   Loader2,
@@ -40,6 +41,7 @@ import { MasterAgentChatDrawer } from './MasterAgentChatDrawer'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterAgentEditor } from './MasterAgentEditor'
 import { MasterOrgChart } from './MasterOrgChart'
+import { judgeAgentHealth } from './master-agent-health'
 import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
 
 interface AgentDefinitionView {
@@ -388,6 +390,26 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   // 内置定义不属于任何个人，既不批量停，也不批量恢复。
   const selectableDefinitions = visibleDefinitions.filter((item) => !item.isBuiltin)
   const selectedCount = selectableDefinitions.filter((item) => selected.has(item.id)).length
+
+  // 体检摘要(2026-12-07):与卡片角标同一判据,列表顶部先给「有没有病号」的结论。
+  // 回收站视图不算体检(已删的不该占关注度)。
+  const healthSummary = useMemo(() => {
+    let watch = 0
+    let dormant = 0
+    if (view !== 'deleted') {
+      for (const item of visibleDefinitions) {
+        const level = judgeAgentHealth({
+          runsTotal: item.stats?.runsTotal ?? 0,
+          runs7d: item.stats?.runs7d ?? 0,
+          successRate: item.stats?.successRate ?? null,
+          lastRunAt: item.stats?.lastRunAt ?? null,
+        })?.level
+        if (level === 'watch') watch++
+        else if (level === 'dormant') dormant++
+      }
+    }
+    return { watch, dormant }
+  }, [visibleDefinitions, view])
 
   function toggleSelect(id: string) {
     setSelected((prev) => {
@@ -927,6 +949,28 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     按创建者归属，不按某一次对话裁剪
                   </span>
                 </div>
+                {(healthSummary.watch > 0 || healthSummary.dormant > 0) && (
+                  <div
+                    data-testid="agent-health-summary"
+                    className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 rounded-lg border border-master-line bg-master-soft px-3 py-2 text-size-caption"
+                  >
+                    <Activity
+                      className="h-3.5 w-3.5 shrink-0 text-master-gold"
+                      aria-hidden="true"
+                    />
+                    <span className="text-master-ink-muted">体检：</span>
+                    {healthSummary.watch > 0 && (
+                      <span className="font-medium text-master-orange">
+                        {healthSummary.watch} 个需关注（成功率不足一半）
+                      </span>
+                    )}
+                    {healthSummary.dormant > 0 && (
+                      <span className="text-master-ink-subtle">
+                        {healthSummary.dormant} 个沉睡（两周没接派单）
+                      </span>
+                    )}
+                  </div>
+                )}
                 <ul className="grid gap-2.5 md:grid-cols-2">
                   {visibleDefinitions.map((item) => (
                     <AgentDefinitionCard
@@ -1230,10 +1274,21 @@ function AgentDefinitionCard({
   const lastRunAt = item.stats?.lastRunAt ?? ''
   const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
   const name = item.displayName?.trim() || '未命名智能体'
+  // 体检(2026-12-07):低成功率高亮 / 沉睡标记,判据单源在 master-agent-health.ts
+  const health = judgeAgentHealth({
+    runsTotal,
+    runs7d,
+    successRate: item.stats?.successRate ?? null,
+    lastRunAt: lastRunAt || null,
+  })
   return (
     <li
       className={`rounded-lg border bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
-        selected ? 'border-master-gold-soft' : 'border-master-soft-4 hover:border-master-line-2'
+        selected
+          ? 'border-master-gold-soft'
+          : health
+            ? `${health.borderClass} hover:border-master-line-2`
+            : 'border-master-soft-4 hover:border-master-line-2'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -1259,6 +1314,14 @@ function AgentDefinitionCard({
             >
               {item.status === 'active' ? '可用' : item.status === 'disabled' ? '已停用' : '不可用'}
             </span>
+            {health && (
+              <span
+                title={health.hint}
+                className={`rounded-md px-2 py-0.5 text-size-caption ${health.badgeClass}`}
+              >
+                {health.label}
+              </span>
+            )}
           </div>
           {item.description && (
             <p className="mt-1.5 line-clamp-2 text-size-label leading-5 text-master-ink-muted">
