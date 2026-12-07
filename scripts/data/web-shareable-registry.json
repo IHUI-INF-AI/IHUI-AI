@@ -1,17 +1,17 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-07T13:16:14.003Z",
+  "generatedAt": "2026-12-07T16:32:52.959Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "redirect": 19,
+    "redirect": 27,
     "desktop-only": 485,
-    "adopted": 67,
+    "adopted": 72,
     "detail": 66,
-    "needs-review": 222,
-    "not-a-screen": 45,
+    "needs-review": 206,
+    "not-a-screen": 46,
     "marketing": 54,
-    "missing": 13,
-    "mirror": 25
+    "missing": 14,
+    "mirror": 26
   },
   "entries": [
     {
@@ -2032,8 +2032,8 @@
     },
     {
       "route": "app-permissions",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "adopted",
+      "reason": "2026-12-07 登记纠偏:页面早已收编——page.tsx 为服务端薄壳,PageClient 直接渲染共享屏 AppPermissionScreen,原判待核系登记表漏标。"
     },
     {
       "route": "app-square/authors/[userId]",
@@ -2067,8 +2067,8 @@
     },
     {
       "route": "article",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /articles"
     },
     {
       "route": "articles/[id]",
@@ -2097,8 +2097,8 @@
     },
     {
       "route": "ask",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /asks"
     },
     {
       "route": "asks/[id]",
@@ -2217,8 +2217,8 @@
     },
     {
       "route": "certificate/verify",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "adopted",
+      "reason": "2026-12-07 登记纠偏:页面早已收编——page.tsx 为服务端薄壳,PageClient 直接渲染共享屏 CertVerifyScreen,原判待核系登记表漏标。"
     },
     {
       "route": "channel-status",
@@ -2875,8 +2875,8 @@
     },
     {
       "route": "download",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /download/desktop"
     },
     {
       "route": "drama",
@@ -3678,8 +3678,8 @@
     },
     {
       "route": "member/favorites",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "mirror",
+      "reason": "re-export 同实现到 /favorites(第二份实现已删)"
     },
     {
       "route": "member/feedback",
@@ -3701,8 +3701,8 @@
     },
     {
       "route": "member",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /member/dashboard"
     },
     {
       "route": "member/settings",
@@ -3751,8 +3751,8 @@
     },
     {
       "route": "messages",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /messages/notice"
     },
     {
       "route": "mobile-dashboard",
@@ -4004,8 +4004,8 @@
     },
     {
       "route": "points/mall",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:page.tsx 换为共享屏 PointsMallScreen 薄承载器(鉴权门 + /points/redeem 取数与兑换端点 + 词表),移动端同屏;商品数据面 description/stock 按空值占位。"
     },
     {
       "route": "points",
@@ -4382,8 +4382,8 @@
     },
     {
       "route": "skills",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /skills/market"
     },
     {
       "route": "spec/[id]",
@@ -4412,8 +4412,8 @@
     },
     {
       "route": "start",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /ai-butler(总管工作区)"
     },
     {
       "route": "stock",
@@ -4567,8 +4567,8 @@
     },
     {
       "route": "tools/pdf/convert",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "not-a-screen",
+      "reason": "功能未开放占位页:仅 ToolHeader + NotAvailableAlert,无真实处理面(merge/split/watermark 三个兄弟页有真实实现,仍按待收编处理)"
     },
     {
       "route": "tools/pdf/merge",
@@ -4732,8 +4732,8 @@
     },
     {
       "route": "user",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /user/profile"
     },
     {
       "route": "user/profile",
@@ -4797,8 +4797,8 @@
     },
     {
       "route": "wallet/bank-cards",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "adopted",
+      "reason": "2026-12-08 登记纠偏:页面早已收编——page.tsx 直接渲染共享屏 BankCardScreen(react-native-web),web 侧只保留鉴权门与列表/写端点接线,原判待核系登记表漏标。"
     },
     {
       "route": "wallet",
@@ -4807,8 +4807,8 @@
     },
     {
       "route": "wallet/recharge/fail",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:PageClient 换为共享屏 TopupFailScreen 薄承载器(仅保留订单号拼 reason 与路由跳转),移动端同屏。"
     },
     {
       "route": "wallet/recharge",
@@ -4897,8 +4897,8 @@
     },
     {
       "route": "",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "missing",
+      "reason": "根路由无 page.tsx(app/page.tsx 不存在),由 (main) 分组默认页承接"
     },
     {
       "route": "shared-pilot",
@@ -5046,5 +5046,5 @@
       "reason": "路由目录不存在"
     }
   ],
-  "updatedAt": "2026-12-07"
+  "updatedAt": "2026-12-07T16:32:52.959Z"
 }
