@@ -26,6 +26,7 @@ import { useTheme } from '@/hooks/use-theme'
 import { formatDate } from '@/lib/date-utils'
 
 import { createTeam, fetchTeams } from './helpers'
+import { TeamDialog } from './TeamDialog'
 
 const EMPTY_FORM: TeamCreateForm = { name: '', slug: '', description: '' }
 
@@ -103,11 +104,29 @@ export default function TeamsPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
-      <header className="space-y-1">
-        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
-          {t('teamsPage.title')}
-        </h1>
-        <p className="mt-1 text-body text-muted-foreground">{t('teamsPage.subtitle')}</p>
+      <header className="flex items-center justify-between">
+        <div>
+          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            {t('teamsPage.title')}
+          </h1>
+          <p className="mt-1 text-body text-muted-foreground">{t('teamsPage.subtitle')}</p>
+        </div>
+        <TeamDialog
+          open={createOpen}
+          onOpenChange={handleOpenChange}
+          name={form.name}
+          setName={(v) => setForm((prev) => ({ ...prev, name: v }))}
+          slug={form.slug}
+          setSlug={(v) => setForm((prev) => ({ ...prev, slug: v }))}
+          description={form.description}
+          setDescription={(v) => setForm((prev) => ({ ...prev, description: v }))}
+          formError={formError}
+          onSubmit={(e) => {
+            e.preventDefault()
+            handleCreate()
+          }}
+          isPending={createMutation.isPending}
+        />
       </header>
       <TeamsScreen
       t={t}
@@ -129,6 +148,8 @@ export default function TeamsPage() {
       onCreate={handleCreate}
       numColumns={3}
         hideHeader
+        hideBackground
+        hideActionRow
       />
     </div>
   )

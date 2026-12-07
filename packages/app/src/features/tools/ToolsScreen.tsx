@@ -40,6 +40,8 @@ export interface ToolsScreenProps {
   numColumns?: number
   /** Web 承载器自带页头时置真,屏不画返回键与标题(2026-12-07 收编)。 */
   hideHeader?: boolean
+  /** Web 承载器自带页面底色与内衬时置真:屏不铺 surface.bg、滚动内衬归零(2026-12-07 逐像素收尾)。 */
+  hideBackground?: boolean
 }
 
 /** 按每行 n 个切行,供 flex 行布局使用(n<=1 时每项独占一行)。 */
@@ -79,6 +81,7 @@ export function ToolsScreen({
   onOpenTool,
   numColumns = 1,
   hideHeader = false,
+  hideBackground = false,
 }: ToolsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createToolsStyles(tk), [tk])
@@ -92,7 +95,7 @@ export function ToolsScreen({
 
   if (error && !loading) {
     return (
-      <GlassPage style={styles.container} header={hideHeader ? null : header}>
+      <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.danger.DEFAULT} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
@@ -114,8 +117,8 @@ export function ToolsScreen({
 
   if (loading && !tools) {
     return (
-      <GlassPage style={styles.container} header={hideHeader ? null : header}>
-        <ScrollView contentContainerStyle={styles.scroll}>
+      <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
+        <ScrollView contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.skeletonRow} />
           <View style={styles.skeletonRow} />
@@ -128,9 +131,9 @@ export function ToolsScreen({
   const list = tools ?? []
 
   return (
-    <GlassPage style={styles.container} header={hideHeader ? null : header}>
+    <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
       <ScrollView
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
         refreshControl={
           onRefresh ? (
             <RefreshControl
@@ -153,7 +156,7 @@ export function ToolsScreen({
           return (
             <View key={key} style={styles.section}>
               <View style={styles.sectionHead}>
-                <Icon size={18} color={tk.brandAccent.deep} strokeWidth={2} />
+                <Icon size={20} color={tk.brandAccent.deep} strokeWidth={2} />
                 <Text style={styles.sectionTitle}>{t(labelKey)}</Text>
               </View>
               {items.length === 0 ? (
