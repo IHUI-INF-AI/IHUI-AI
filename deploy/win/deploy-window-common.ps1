@@ -409,7 +409,7 @@ function Set-IhuiAlertSilence {
             Invoke-RestMethod -Uri ($base + '/api/v2/silence/' + $SilenceId) -Method DELETE -TimeoutSec 8 | Out-Null
             return @{ Ok = $true; Id = ''; Error = '' }
         }
-        $now = [datetimeoffset]::Now
+        $now = [datetimeoffset]::UtcNow
         $pattern = 'MemoryLow|MemoryCritical|ApiSlowResponse|ApiHighErrorRate|AiLlmHighFailureRate|AiLlmLatencyP95High|AiLlmTtftP95High|LlmProviderErrorBurst|LlmProviderUnhealthy|PgSlowQuery|PgVerySlowQuery|RsshubServiceDown|WindowsDiskSpaceLow'
         $payload = [ordered]@{
             matchers  = @([ordered]@{ name = 'alertname'; value = $pattern; isRegex = $true })
