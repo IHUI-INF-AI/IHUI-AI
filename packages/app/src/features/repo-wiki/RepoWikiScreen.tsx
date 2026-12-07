@@ -69,6 +69,16 @@ export interface RepoWikiScreenProps {
   onConfirm: (options: RepoWikiConfirmOptions) => Promise<boolean>
   /** 详情正文渲染器(web MarkdownStream / RN 纯文本);不传则按纯文本渲染 */
   renderDetail?: (content: string) => ReactNode
+  /**
+   * 宿主专有生成区(web: showDirectoryPicker 选文件夹 + 生成;RN 无该能力,不传则不渲染)。
+   * 位置在说明文字之后、仓库名输入之前 —— 与 web 原页版式一致。
+   */
+  renderGenerator?: () => ReactNode
+  /**
+   * 详情页头右侧的宿主动作(web: 用当前仓库重新生成;RN 不传则不渲染)。
+   * 不传时该位置只有返回列表按钮,行为与原屏一致。
+   */
+  renderDetailActions?: () => ReactNode
 }
 
 function errorMessage(err: unknown, fallback: string): string {
@@ -91,6 +101,8 @@ export function RepoWikiScreen({
   onDelete,
   onConfirm,
   renderDetail,
+  renderGenerator,
+  renderDetailActions,
 }: RepoWikiScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -199,14 +211,17 @@ export function RepoWikiScreen({
               <Text style={styles.detailTitle} numberOfLines={2}>
                 {truncatedName}
               </Text>
-              <TouchableOpacity
-                accessibilityRole="button"
-                style={styles.outlineBtn}
-                onPress={handleBack}
-                activeOpacity={0.7}
-              >
-                <Text style={styles.outlineBtnText}>{t('repoWiki.backToList')}</Text>
-              </TouchableOpacity>
+              <View style={styles.detailActions}>
+                {renderDetailActions ? renderDetailActions() : null}
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  style={styles.outlineBtn}
+                  onPress={handleBack}
+                  activeOpacity={0.7}
+                >
+                  <Text style={styles.outlineBtnText}>{t('repoWiki.backToList')}</Text>
+                </TouchableOpacity>
+              </View>
             </View>
             {loadingDetail ? (
               <View style={styles.stateBox}>
@@ -222,6 +237,8 @@ export function RepoWikiScreen({
         ) : (
           <>
             <Text style={styles.muted}>{t('repoWiki.description')}</Text>
+
+            {renderGenerator ? <View style={styles.generatorSlot}>{renderGenerator()}</View> : null}
 
             <View style={styles.searchRow}>
               <TextField
@@ -347,6 +364,8 @@ function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { flex: 1 },
+    generatorSlot: { marginTop: rnSpacing.md },
+    detailActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },

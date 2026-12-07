@@ -429,7 +429,9 @@
     "export": "匯出",
     "clear": "清空",
     "regenerate": "重新產生",
-    "regenerateDisabledHint": "未選擇倉庫目錄或尚未收集到檔案,無法產生。"
+    "regenerateDisabledHint": "未選擇倉庫目錄或尚未收集到檔案,無法產生。",
+    "loadFailed": "載入失敗",
+    "searchBtn": "載入"
   },
   "workPanel": {
     "back": "後退",

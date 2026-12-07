@@ -429,7 +429,9 @@
     "export": "エクスポート",
     "clear": "クリア",
     "regenerate": "再生成",
-    "regenerateDisabledHint": "リポジトリフォルダが未選択か、ファイルが未収集のため生成できません。"
+    "regenerateDisabledHint": "リポジトリフォルダが未選択か、ファイルが未収集のため生成できません。",
+    "loadFailed": "読み込みに失敗しました",
+    "searchBtn": "読み込む"
   },
   "workPanel": {
     "back": "戻る",

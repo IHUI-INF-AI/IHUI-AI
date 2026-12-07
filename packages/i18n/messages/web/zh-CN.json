@@ -429,7 +429,9 @@
     "export": "导出",
     "clear": "清空",
     "regenerate": "重新生成",
-    "regenerateDisabledHint": "未选择仓库目录或尚未收集到文件,无法生成。"
+    "regenerateDisabledHint": "未选择仓库目录或尚未收集到文件,无法生成。",
+    "loadFailed": "加载失败",
+    "searchBtn": "加载"
   },
   "workPanel": {
     "back": "后退",

@@ -3,10 +3,10 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 56,
-    "desktop-only": 51,
+    "adopted": 57,
+    "desktop-only": 48,
     "missing": 12,
-    "not-a-screen": 13,
+    "not-a-screen": 15,
     "redirect": 6,
     "needs-review": 1,
     "marketing": 2
@@ -187,8 +187,8 @@
     },
     {
       "route": "docs/team",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "not-a-screen",
+      "reason": "静态文档页（无 use client，服务端直出 SEO 长文 + JSON-LD），不是可交互屏；收编会破坏 SSR 与结构化数据。2026-12-07 核实。"
     },
     {
       "route": "domains/developer",
@@ -334,7 +334,7 @@
     {
       "route": "master",
       "verdict": "desktop-only",
-      "reason": "Web /master 是 MasterRegistryConsole(1305 行)桌面双栏控制台:左对话、右产物注册表,以 embedded + initialView=\"artifacts\" 嵌入;共享屏 MasterScreen(706 行)是移动端总管对话单列,不含产物注册表"
+      "reason": "Web 用专有组件 MasterRegistryConsole（AI 总管对话产物注册表，embedded + initialView=\"artifacts\"）；共享屏 MasterScreen 是聊天形态，语义不同，不能替换。2026-12-07 核实。"
     },
     {
       "route": "mcp-store",
@@ -402,7 +402,7 @@
     {
       "route": "payment",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "SSR 定价页：服务端组件用 getTranslations 直出文案、seedServerCurrency 按 cookie 播汇率快照，首帧必须带价（SEO 与防闪烁）。改客户端承载会丢首帧价与结构化数据。2026-12-07 核实。"
     },
     {
       "route": "plan",
@@ -421,8 +421,8 @@
     },
     {
       "route": "publish",
-      "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "verdict": "not-a-screen",
+      "reason": "纯转发：page.tsx 只写 export { default } from \"./history/page\"，等同 /publish/history，无独立界面。2026-12-07 核实。"
     },
     {
       "route": "publish/account-pool",
@@ -446,8 +446,8 @@
     },
     {
       "route": "repo-wiki",
-      "verdict": "desktop-only",
-      "reason": "Web 仓库 wiki 桌面布局"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编：列表/详情/删除/搜索交给共享屏 RepoWikiScreen；web 独有的“选文件夹+生成”（File System Access API）保留为宿主块，经 renderGenerator / renderDetailActions 两槽注入（屏注释原就把这条边界写死）。"
     },
     {
       "route": "sag2",

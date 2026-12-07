@@ -429,7 +429,9 @@
     "export": "Export",
     "clear": "Clear",
     "regenerate": "Regenerate",
-    "regenerateDisabledHint": "No repository folder selected or no files collected yet."
+    "regenerateDisabledHint": "No repository folder selected or no files collected yet.",
+    "loadFailed": "Failed to load",
+    "searchBtn": "Load"
   },
   "workPanel": {
     "back": "Back",
