@@ -14,7 +14,6 @@ import {
 } from 'react-native'
 import { History, LoaderCircle, Pencil, Plus, Send, Sparkles, Trash2, X } from 'lucide-react-native'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
-import { judgeAgentHealth } from '@ihui/shared/subagents'
 import { BackChevron } from '../../components/BackChevron'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
@@ -43,22 +42,7 @@ export interface MasterSessionSummary {
 /**
  * 智能体抽屉里的一行(2026-12-06)。字段与后端 /api/agent-registry/unified
  * 的投影对齐,宿主只负责取数和删除,屏内不做二次改名。
- *
- * 2026-12-07:补 `stats`(注册表项才有)。移动端此前只能看来源与状态,
- * 「这个智能体到底靠谱吗」要回 web 才看得到;体检角标靠这份数据判,
- * 与 web 面板同一套判据(`@ihui/shared/subagents` 的 judgeAgentHealth)。
  */
-export interface MasterAgentStats {
-  /** 近 7 天派单次数 */
-  runs7d: number
-  /** 累计派单次数(0 = 从没跑过,不评价) */
-  runsTotal: number
-  /** 近 7 天成功率 0..1;runs7d=0 时无意义 */
-  successRate: number
-  /** 最近一次派单时刻(ISO);空 = 从未派过 */
-  lastRunAt: string | null
-}
-
 export interface MasterAgentSummary {
   id: string
   /** registry / workspace / subagent-role —— 与 Web 面板同一套来源标签 */
@@ -74,8 +58,6 @@ export interface MasterAgentSummary {
   definitionId?: string | null
   /** 该来源允许的动作,含 'delete' 才显示删除按钮 */
   actions: string[]
-  /** 运行战绩(注册表项才有;工作台/角色条目后端不给) */
-  stats?: MasterAgentStats
 }
 
 /**
@@ -377,15 +359,6 @@ export function MasterScreen({
     const busy = canDeleteWorkspace
       ? item.id === agentDeleteBusyId
       : item.id === definitionDeleteBusyId
-    // 体检角标：与 web 面板同一份判据，只在有战绩的条目上出现
-    const health = item.stats
-      ? judgeAgentHealth({
-          runsTotal: item.stats.runsTotal,
-          runs7d: item.stats.runs7d,
-          successRate: item.stats.successRate,
-          lastRunAt: item.stats.lastRunAt,
-        })
-      : null
     return (
       <View style={styles.agentRow}>
         <View style={styles.sessionBody}>
@@ -397,23 +370,6 @@ export function MasterScreen({
             {item.dispatchable ? (
               <View style={styles.agentBadge}>
                 <Text style={styles.agentBadgeText}>已接调度</Text>
-              </View>
-            ) : null}
-            {health ? (
-              <View
-                style={[
-                  styles.agentBadge,
-                  health.level === 'watch' ? styles.agentHealthWatch : null,
-                ]}
-              >
-                <Text
-                  style={[
-                    styles.agentBadgeText,
-                    health.level === 'watch' ? styles.agentHealthWatchText : null,
-                  ]}
-                >
-                  {health.label}
-                </Text>
               </View>
             ) : null}
             {item.status !== 'active' ? (

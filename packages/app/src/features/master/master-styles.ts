@@ -263,9 +263,6 @@ export function createMasterStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.muted,
     },
     agentBadgeText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    // 体检角标：watch 档（成功率不足一半）用警告色，沉睡档沿用中性灰底
-    agentHealthWatch: { backgroundColor: tk.warning.orangeLight },
-    agentHealthWatchText: { color: tk.warning.amberText },
     agentActionRow: {
       marginTop: rnSpacing['2xs'],
       flexDirection: 'row',

@@ -53,11 +53,6 @@ export interface TeamsScreenProps {
   formError?: string | null
   creating?: boolean
   onCreate: () => void
-  /**
-   * 卡片列数。移动端不传（1 列单排）；
-   * Web 端传 3 对齐原页面的 sm:2 / lg:3 网格。
-   */
-  numColumns?: number
 }
 
 /**
@@ -83,7 +78,6 @@ export function TeamsScreen({
   formError = null,
   creating = false,
   onCreate,
-  numColumns = 1,
   colorScheme = 'light',
 }: TeamsScreenProps) {
   const tk = getTokens(colorScheme)
@@ -182,10 +176,7 @@ export function TeamsScreen({
         </View>
       ) : (
         <FlatList<TeamCardItem>
-          key={`teams-cols-${numColumns}`}
           data={teams}
-          numColumns={numColumns}
-          columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
           keyExtractor={(item) => item.id}
           contentContainerStyle={styles.listBody}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
@@ -204,7 +195,7 @@ export function TeamsScreen({
             ) : null
           }
           renderItem={({ item }) => (
-            <View style={[styles.card, numColumns > 1 ? styles.cardInRow : null]}>
+            <View style={styles.card}>
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {item.name}
               </Text>
@@ -333,8 +324,6 @@ function createStyles(tk: AppThemeTokens) {
       paddingBottom: rnSpacing['3xl'],
     },
     separator: { height: 8 },
-    columnWrapper: { gap: rnSpacing.md },
-    cardInRow: { flex: 1 },
     card: {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['xs-loose'],

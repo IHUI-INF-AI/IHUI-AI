@@ -111,16 +111,6 @@ import { type ModelItem, type AgentItem, type MaterialTab, type InputFileItem } 
 import { useUserStore } from '@/stores/user'
 import { AI_AGENT_TIP_SHOWN_KEY } from '@/constants/storage'
 import { logger } from '@/utils/logger'
-// 模型采样参数(2026-12-07 接活):纯数据/落盘适配在 @/lib/model-config,与 RN 同口径
-import {
-  applyModelConfigParam,
-  changedModelConfigKeys,
-  loadModelConfigState,
-  resolveModelConfig,
-  saveModelConfigState,
-  type ModelConfig,
-  type ModelConfigOverrides,
-} from '@/lib/model-config'
 // 块 2:消息列表宿主与气泡单源在共享层(packages/app/src/features/chat/ChatMessageList.tsx)。
 // 最终壳:共享屏在共享层,端内节点注入到 ./chat-shell-extras。
 import { ChatScreen as SharedChatScreen } from '@ihui/rn-app/features/chat/ChatScreen'
@@ -245,15 +235,6 @@ export default function ChatPage() {
   const [thinking, setThinking] = useState(false)
   const [scrollTop, setScrollTop] = useState(0)
   const [sessionId, setSessionId] = useState('')
-  // 模型采样参数(按会话持久化):defaults = 全局默认覆盖;byConversation = 会话级覆盖。
-  // 初值从本地存储一次载入;后续每次写盘都经 persistModelConfig 同步落 Taro 存储。
-  const [modelConfigDefaults, setModelConfigDefaults] = useState<ModelConfigOverrides>(
-    () => loadModelConfigState().defaults,
-  )
-  const [modelConfigByConversation, setModelConfigByConversation] = useState<
-    Record<string, ModelConfigOverrides>
-  >(() => loadModelConfigState().byConversation)
-  const [modelConfigVisible, setModelConfigVisible] = useState(false)
   // 票59 小程序腿:版本切换态(rootId → 激活版本消息 id),与 web stores/chat.ts 的
   // activeVersionByRoot 同语义;失效指针由投影层回落最新版本(判族唯一源在共享层)。
   // 纯本地读投影态:切换不写库、不发请求(与 web 同一口径)。
@@ -1127,86 +1108,6 @@ export default function ChatPage() {
     }
   })
 
-  // ── 模型采样参数(2026-12-07 接活,对齐 RN ChatScreen 同一套状态/落盘口径)──
-  const modelConfigConversationKey = conversationId
-  const modelConfig = useMemo<ModelConfig>(
-    () =>
-      resolveModelConfig(
-        modelConfigDefaults,
-        modelConfigConversationKey
-          ? modelConfigByConversation[modelConfigConversationKey]
-          : undefined,
-      ),
-    [modelConfigDefaults, modelConfigByConversation, modelConfigConversationKey],
-  )
-
-  const persistModelConfig = useCallback(
-    (defaults: ModelConfigOverrides, byConversation: Record<string, ModelConfigOverrides>) => {
-      setModelConfigDefaults(defaults)
-      setModelConfigByConversation(byConversation)
-      saveModelConfigState({ defaults, byConversation })
-    },
-    [],
-  )
-
-  /**
-   * 弹窗编辑回调:整表单 diff 成「这次实际改动的键」逐键写覆盖;未碰过的默认值不落盘。
-   * 会话 id 为空(纯本地新聊)时写全局 defaults,与 RN/Web 同语义。
-   */
-  const handleModelConfigEdited = useCallback(
-    (next: ModelConfig) => {
-      const current = resolveModelConfig(
-        modelConfigDefaults,
-        modelConfigConversationKey
-          ? modelConfigByConversation[modelConfigConversationKey]
-          : undefined,
-      )
-      const changed = changedModelConfigKeys(current, next)
-      if (changed.length === 0) return
-      if (!modelConfigConversationKey) {
-        let nextDefaults = modelConfigDefaults
-        for (const key of changed) {
-          nextDefaults = applyModelConfigParam(nextDefaults, key, next[key])
-        }
-        persistModelConfig(nextDefaults, modelConfigByConversation)
-        return
-      }
-      let nextScoped = modelConfigByConversation[modelConfigConversationKey] ?? {}
-      for (const key of changed) {
-        nextScoped = applyModelConfigParam(nextScoped, key, next[key])
-      }
-      const nextByConversation = { ...modelConfigByConversation }
-      if (Object.keys(nextScoped).length === 0) {
-        delete nextByConversation[modelConfigConversationKey]
-      } else {
-        nextByConversation[modelConfigConversationKey] = nextScoped
-      }
-      persistModelConfig(modelConfigDefaults, nextByConversation)
-    },
-    [
-      modelConfigDefaults,
-      modelConfigByConversation,
-      modelConfigConversationKey,
-      persistModelConfig,
-    ],
-  )
-
-  /** 把当前会话的覆盖提升为全局默认,并清掉该会话覆盖(对齐 RN promoteToDefaults) */
-  const promoteModelConfigDefaults = useCallback(() => {
-    if (!modelConfigConversationKey) return
-    const scoped = modelConfigByConversation[modelConfigConversationKey]
-    if (!scoped) return
-    const merged: ModelConfigOverrides = { ...modelConfigDefaults, ...scoped }
-    const nextByConversation = { ...modelConfigByConversation }
-    delete nextByConversation[modelConfigConversationKey]
-    persistModelConfig(merged, nextByConversation)
-  }, [
-    modelConfigConversationKey,
-    modelConfigDefaults,
-    modelConfigByConversation,
-    persistModelConfig,
-  ])
-
   /**
    * 语义匹配:识别用户是否在请求「图片 / 语音 / 视频」类任务,命中后引导跳转对应 AIGC 页面。
    * 注意:下方三个正则中的中文属于「用户输入语义匹配」逻辑,并非 UI 展示文案,
@@ -1370,13 +1271,6 @@ export default function ChatPage() {
       // (端内不造第二源),服务端凭它回显准入回执并判定 duplicate。
       // 一次 `sendMessage` 调用只生成一次 ⇒ 重连重发沿用同值(不重造,否则服务端会把它当成新的一条)。
       const roundInputId = createInputId()
-      // 模型采样参数(2026-12-07):只发当前会话真正显式覆盖的键;没改过的参数缺席,
-      // 沿用模型默认。范围守门同 RN:非法值宁可不发,也不能让整轮请求 400。
-      const roundConfigScoped = sessionId ? modelConfigByConversation[sessionId] : undefined
-      const roundOverrides: ModelConfigOverrides = {
-        ...modelConfigDefaults,
-        ...(roundConfigScoped ?? {}),
-      }
       try {
         await chatStream(
           history,
@@ -1399,25 +1293,6 @@ export default function ChatPage() {
             // 账号级回复风格(2026-12-05):"界面已切英文、没设过回答语言"时,让回答也说英文。
             // 只在 aiLanguage=auto 且未勾"跟随提问"时起作用(编译在 @ihui/shared/chat)。
             aiFallbackLocale: locale,
-            // 采样参数:越过范围守门的值不发键;系统提示词与账号级风格在 api 层合并。
-            ...(typeof roundOverrides.temperature === 'number' &&
-            roundOverrides.temperature >= 0 &&
-            roundOverrides.temperature <= 2
-              ? { temperature: roundOverrides.temperature }
-              : {}),
-            ...(typeof roundOverrides.topP === 'number' &&
-            roundOverrides.topP >= 0 &&
-            roundOverrides.topP <= 1
-              ? { topP: roundOverrides.topP }
-              : {}),
-            ...(typeof roundOverrides.maxTokens === 'number' &&
-            Number.isInteger(roundOverrides.maxTokens) &&
-            roundOverrides.maxTokens >= 1
-              ? { maxTokens: roundOverrides.maxTokens }
-              : {}),
-            ...(roundOverrides.systemPrompt
-              ? { systemPrompt: roundOverrides.systemPrompt }
-              : {}),
           },
           (delta) => {
             // [能力安置@255fa96933] 正文媒资抽取(承接被摘端内页逐 delta extractImageUrls 口径,
@@ -1951,15 +1826,12 @@ export default function ChatPage() {
       selectedMaterial,
       t,
       tt,
-      locale,
       checkSpecialModel,
       pushStreamActivity,
       upsertStreamActivity,
       dropStreamActivity,
       upsertCard,
       models,
-      modelConfigDefaults,
-      modelConfigByConversation,
     ],
   )
 
@@ -2622,11 +2494,6 @@ export default function ChatPage() {
     materialsLoading,
     messageRows,
     messages,
-    modelConfig,
-    modelConfigVisible,
-    handleModelConfigEdited,
-    promoteModelConfigDefaults,
-    conversationId,
     modelDrawerVisible,
     models,
     modelsLoading,
@@ -2659,7 +2526,6 @@ export default function ChatPage() {
     setMaterialDrawerVisible,
     setMaterialTab,
     setModelDrawerVisible,
-    setModelConfigVisible,
     setPendingQuestion,
     setReasoningPopupContent,
     setReasoningPopupVisible,

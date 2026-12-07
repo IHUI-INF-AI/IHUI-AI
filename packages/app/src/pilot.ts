@@ -413,24 +413,3 @@ export type {
   CommunityHomeAgent,
   CommunityHomeScreenProps,
 } from './features/community-home/CommunityHomeScreen'
-
-export { SupportScreen } from './features/support/SupportScreen'
-export type {
-  SupportTicketRow,
-  SupportCategoryRow,
-  SupportTicketCreateInput,
-  SupportTicketDetailData,
-  SupportTicketCommentRow,
-  SupportTicketRatingRow,
-  SupportScreenProps,
-} from './features/support/SupportScreen'
-
-export { TeamsScreen } from './features/teams/TeamsScreen'
-export type {
-  TeamCreateForm,
-  TeamCardItem,
-  TeamsScreenProps,
-} from './features/teams/TeamsScreen'
-
-export { ToolsScreen } from './features/tools/ToolsScreen'
-export type { ToolRow, ToolCategory, ToolsScreenProps } from './features/tools/ToolsScreen'

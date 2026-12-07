@@ -5,10 +5,11 @@
 import { useTt, t } from '@/i18n'
 import { useState } from 'react'
 import { useUiField } from '@/lib/ui-field-registry'
-import { View, Text, Input, Textarea } from '@tarojs/components'
+import { View, Text, Input, Textarea, Switch } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { ModelConfigType } from '@ihui/types'
-import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { getRnTokens, TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import { useAppTheme } from '@/lib/theme'
 import {
   MODEL_CONFIG_BLOCK_GLYPH_PX,
   MODEL_CONFIG_CHIP_GAP_PX,
@@ -82,8 +83,6 @@ export interface ModelConfigDialogProps {
   /** 配置变化(必填,对齐 RN 端契约) */
   onChange: (config: ModelConfig | Record<string, unknown>) => void
   onClose?: () => void
-  /** 把当前会话参数提升为全局默认(对齐 RN `onPromoteToDefaults`);不传则不显示该出口 */
-  onPromoteToDefaults?: () => void
   // ===== aigc variant 专用 =====
   /** aigc variant:动态配置项(来自后端 modelInfo.variables) */
   variables?: AigcVariable[]
@@ -163,12 +162,16 @@ export default function ModelConfigDialog({
   config = {},
   onChange,
   onClose,
-  onPromoteToDefaults,
   variables = [],
   modelName = '',
   systemVoices = SYSTEM_VOICES,
 }: ModelConfigDialogProps) {
   const tt = useTt()
+  /* 原生 <switch color> 的值进的是微信原生属性位(产物 base.wxml 的 color="{{i.p1}}"),
+     不经 CSS 变量解析 ⇒ 必须给 JS 派生 hex。墨档 brand.DEFAULT(亮 #000000 / 暗 #FFFFFF,
+     源 = tokens.css --color-primary),与 RN 端本弹窗的 trackColor.true 同档。 */
+  const { resolved: appTheme } = useAppTheme()
+  const switchInk = getRnTokens(appTheme).brand.DEFAULT
   // aigc variant 内部状态
   const [configParamsObj, setConfigParamsObj] = useState<Record<string, unknown>>({})
   const [setVariables, setSetVariables] = useState<
@@ -205,7 +208,7 @@ export default function ModelConfigDialog({
     aiParamVisible
       ? {
           kind: 'number',
-          label: '候选词范围（0-1）',
+          label: 'Top P (0-1)',
           placeholder: '0.9',
           inputType: 'digit',
           constraint: '0-1,超出由 parseFloat 归零',
@@ -219,7 +222,7 @@ export default function ModelConfigDialog({
       ? {
           kind: 'input',
           label: tt('model.systemPrompt', '系统提示词'),
-          placeholder: '例如：你是一位耐心的数学老师',
+          placeholder: 'You are a helpful assistant',
           readValue: () => config.systemPrompt || '',
           setValue: (next) => onChange?.({ ...config, systemPrompt: next }),
         }
@@ -237,39 +240,13 @@ export default function ModelConfigDialog({
     const showVideo = modelType === 'video' || modelType === 'multimodal'
     const showAudio = modelType === 'audio'
     return (
-      <View
-        className="fixed z-[2000] flex items-center justify-center"
-        style={{ position: 'fixed', top: 0, right: 0, bottom: 0, left: 0, zIndex: 2000, display: 'flex', alignItems: 'center', justifyContent: 'center' }}
-        onClick={onClose}
-      >
+      <View className="fixed inset-none z-[2000] flex items-center justify-center" onClick={onClose}>
+        <View className="absolute inset-none bg-[var(--color-black-40)]" />
         <View
-          className="absolute"
-          style={{ position: 'absolute', top: 0, right: 0, bottom: 0, left: 0, background: 'var(--color-black-40)' }}
-        />
-        <View
-          className="relative bg-card ui-panel rounded-xl max-h-[80vh] overflow-y-auto"
-          style={{
-            position: 'relative',
-            width: '100%',
-            maxWidth: '28rem',
-            margin: '0 var(--spacing-md-loose)',
-            maxHeight: '80vh',
-            overflowY: 'auto',
-            backgroundColor: 'var(--color-card)',
-            boxSizing: 'border-box',
-          }}
+          className="relative bg-card ui-panel rounded-xl mx-2xl w-full max-w-sm max-h-[80vh] overflow-y-auto"
           onClick={(e) => e.stopPropagation()}
         >
-          <View
-            className="flex items-center justify-between"
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              padding: 'var(--spacing-md) var(--spacing-lg)',
-              marginBottom: 'var(--spacing-sm)',
-            }}
-          >
+          <View className="flex items-center justify-between px-lg py-md mb-sm">
             <Text className="text-body font-medium text-foreground">
               {tt('model.configTitle', '模型配置')}
             </Text>
@@ -281,8 +258,8 @@ export default function ModelConfigDialog({
               <Text>{tt('common.close', '关闭')}</Text>
             </View>
           </View>
-          <View style={{ padding: '0 var(--spacing-lg) var(--spacing-lg)' }}>
-            <View style={{ marginBottom: 'var(--spacing-md)' }}>
+          <View className="px-lg py-md">
+            <View className="mb-md">
               <Text
                 className="block text-label text-muted-foreground"
                 style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -298,7 +275,7 @@ export default function ModelConfigDialog({
                 onInput={(e) => update({ temperature: parseFloat(e.detail.value) || 0 })}
               />
             </View>
-            <View style={{ marginBottom: 'var(--spacing-md)' }}>
+            <View className="mb-md">
               <Text
                 className="block text-label text-muted-foreground"
                 style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -314,12 +291,12 @@ export default function ModelConfigDialog({
                 onInput={(e) => update({ maxTokens: parseInt(e.detail.value) || 0 })}
               />
             </View>
-            <View style={{ marginBottom: 'var(--spacing-md)' }}>
+            <View className="mb-md">
               <Text
                 className="block text-label text-muted-foreground"
                 style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
               >
-                候选词范围（0-1）
+                Top P (0-1)
               </Text>
               <Input
                 type="digit"
@@ -330,7 +307,7 @@ export default function ModelConfigDialog({
                 onInput={(e) => update({ topP: parseFloat(e.detail.value) || 0 })}
               />
             </View>
-            <View style={{ marginBottom: 'var(--spacing-md)' }}>
+            <View className="mb-md">
               <Text
                 className="block text-label text-muted-foreground"
                 style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -348,9 +325,17 @@ export default function ModelConfigDialog({
                   // 在被审文件里显式重挂一次才进读数面;值同源,不是第二份真相。
                   minHeight: toUnit(MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX),
                 }}
-                placeholder="例如：你是一位耐心的数学老师"
+                placeholder="You are a helpful assistant"
                 value={config.systemPrompt || ''}
                 onInput={(e) => update({ systemPrompt: e.detail.value })}
+              />
+            </View>
+            <View className="flex items-center justify-between py-sm mb-sm">
+              <Text className="text-body text-foreground">{tt('model.streaming', '流式输出')}</Text>
+              <Switch
+                checked={config.streamEnabled ?? true}
+                color={switchInk}
+                onChange={(e) => update({ streamEnabled: e.detail.value })}
               />
             </View>
             {showImage && (
@@ -358,7 +343,7 @@ export default function ModelConfigDialog({
                 <Text className="block text-label text-muted-foreground mb-sm">
                   {tt('ModelConfigDialog.settings1', '图片设置')}
                 </Text>
-                <View style={{ marginBottom: 'var(--spacing-md)' }}>
+                <View className="mb-md">
                   <Text
                     className="block text-label text-muted-foreground"
                     style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -390,7 +375,7 @@ export default function ModelConfigDialog({
                     ))}
                   </View>
                 </View>
-                <View style={{ marginBottom: 'var(--spacing-md)' }}>
+                <View className="mb-md">
                   <Text
                     className="block text-label text-muted-foreground"
                     style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -429,7 +414,7 @@ export default function ModelConfigDialog({
                 <Text className="block text-label text-muted-foreground mb-sm">
                   {tt('ModelConfigDialog.settings4', '视频设置')}
                 </Text>
-                <View style={{ marginBottom: 'var(--spacing-md)' }}>
+                <View className="mb-md">
                   <Text
                     className="block text-label text-muted-foreground"
                     style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -468,7 +453,7 @@ export default function ModelConfigDialog({
                 <Text className="block text-label text-muted-foreground mb-sm">
                   {tt('ModelConfigDialog.settings6', '音频设置')}
                 </Text>
-                <View style={{ marginBottom: 'var(--spacing-md)' }}>
+                <View className="mb-md">
                   <Text
                     className="block text-label text-muted-foreground"
                     style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -502,44 +487,6 @@ export default function ModelConfigDialog({
                 </View>
               </View>
             )}
-            <View
-              style={{
-                display: 'flex',
-                flexDirection: 'row',
-                alignItems: 'center',
-                marginTop: 'var(--spacing-sm)',
-                paddingTop: 'var(--spacing-sm)',
-              }}
-            >
-              {onPromoteToDefaults ? (
-                <View
-                  style={{ padding: 'var(--spacing-sm) var(--spacing-sm)' }}
-                  hoverClass="opacity-60"
-                  onClick={onPromoteToDefaults}
-                >
-                  <Text className="text-label text-muted-foreground">
-                    {tt('profile.cfgPromoteDefaults', '提升为默认')}
-                  </Text>
-                </View>
-              ) : null}
-              <View
-                style={{
-                  flex: 1,
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  padding: 'var(--spacing-sm)',
-                  borderRadius: 'var(--radius-md)',
-                  backgroundColor: 'var(--color-muted)',
-                }}
-                hoverClass="opacity-60"
-                onClick={onClose}
-              >
-                <Text className="text-body text-foreground">
-                  {tt('common.close', '关闭')}
-                </Text>
-              </View>
-            </View>
           </View>
         </View>
       </View>
@@ -761,7 +708,7 @@ export default function ModelConfigDialog({
                   </View>
                 </View>
                 {/* 系统音色选择 - Selecter type='voice' */}
-                <View style={{ marginBottom: 'var(--spacing-md)' }}>
+                <View className="mb-md">
                   <Text className="block text-label text-muted-foreground mb-sm">
                     {selectedVoiceIndex >= 0
                       ? t('ModelConfigDialog.y1', {
@@ -901,7 +848,7 @@ export default function ModelConfigDialog({
               <Text className="block text-label text-muted-foreground mb-sm">
                 {tt('ModelConfigDialog.settings4', '视频设置')}
               </Text>
-              <View style={{ marginBottom: 'var(--spacing-md)' }}>
+              <View className="mb-md">
                 <Text
                   className="block text-label text-muted-foreground"
                   style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -914,7 +861,7 @@ export default function ModelConfigDialog({
                   onChange={(val) => setConfigValue('aspect_ratio', val)}
                 />
               </View>
-              <View style={{ marginBottom: 'var(--spacing-md)' }}>
+              <View className="mb-md">
                 <Text
                   className="block text-label text-muted-foreground"
                   style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}

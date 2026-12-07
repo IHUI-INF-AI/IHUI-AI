@@ -23,13 +23,7 @@ import { getModelContextCapacity } from '@ihui/api-client'
 import { onToast } from '@/host/on-toast'
 import { getToken } from '@/utils/auth'
 import LineIcon from '@/components/LineIcon'
-import {
-  InputArea,
-  SkillsPopup,
-  MaterialPopup,
-  ModelConfigDialog,
-  type ModelConfig,
-} from '@/components'
+import { InputArea, SkillsPopup, MaterialPopup } from '@/components'
 import ScrollEdgeFades from '@/components/ScrollEdgeFades'
 import ChatMessageItem from './ChatMessageItem'
 import { NoticeLog } from './notice-log'
@@ -170,12 +164,6 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     handleSwitchMessageVersion,
     floderInputIcon,
     fileIcon,
-    modelConfig,
-    modelConfigVisible,
-    setModelConfigVisible,
-    handleModelConfigEdited,
-    promoteModelConfigDefaults,
-    conversationId,
   } = ctx
 
   const renderMessage = (_item: ChatScreenMessage, index: number): ReactNode => {
@@ -528,20 +516,6 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
             openSkillsPopup()
           }}
         />
-        {/* 模型参数入口(2026-12-07 接活):与上方工具图标同族,矢量 LineIcon,字色 muted-foreground。
-            点开挂载 ModelConfigDialog(default 变体);不 stopPropagation 会穿透输入区聚焦。 */}
-        <LineIcon
-          ariaRole="button"
-          ariaLabel={tt('model.configTitle', '模型配置')}
-          name="sliders-horizontal"
-          size={40}
-          color="var(--color-muted-foreground)"
-          className="tool-icon w-[40rpx] h-[40rpx]"
-          onClick={(e) => {
-            e.stopPropagation()
-            setModelConfigVisible(true)
-          }}
-        />
       </View>
       <InputArea
         variant="ai-home"
@@ -645,19 +619,6 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         selectedId={activeAgentId}
         onSelect={selectSkill}
         onClose={() => setSkillsPopupVisible(false)}
-      />
-      {/* 模型参数面板(2026-12-07 接活):default 变体,文本模型;会话 id 在位才挂
-          「提升为默认」出口(与 RN 同一判据 —— 纯本地新聊没有会话可提升)。 */}
-      <ModelConfigDialog
-        visible={modelConfigVisible}
-        variant="default"
-        modelType="text"
-        config={modelConfig}
-        onChange={(next: ModelConfig | Record<string, unknown>) =>
-          handleModelConfigEdited(next as ModelConfig)
-        }
-        onClose={() => setModelConfigVisible(false)}
-        onPromoteToDefaults={conversationId ? promoteModelConfigDefaults : undefined}
       />
       <AgentDrawer
         visible={agentDrawerVisible}

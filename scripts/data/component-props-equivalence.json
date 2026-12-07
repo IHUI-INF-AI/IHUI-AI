@@ -86,6 +86,78 @@
       "rationale": "同一项点击槽位(参数均为 item + index):RN 按 Pressable 惯例命名 onItemPress,小程序按 Taro/Web 惯例命名 onItemClick,触发时机与载荷同形。"
     },
     {
+      "pair": "BottomActionBar",
+      "ours": "onAddFile",
+      "theirs": "onAttach",
+      "kind": "event",
+      "owner": "cross-end-props-parity",
+      "rationale": "同一语义槽位:附件/文件选取入口回调,两端均无参数;仅命名不同(onAddFile ↔ onAttach),建议进等价映射表。",
+      "evidence": {
+        "rn": "apps/mobile-rn/src/components/BottomActionBar.tsx:157",
+        "mini": "apps/miniapp-taro/src/components/BottomActionBar.tsx:78"
+      }
+    },
+    {
+      "pair": "BottomActionBar",
+      "ours": "onIconClick",
+      "theirs": "onIconButtonClick",
+      "kind": "event",
+      "owner": "cross-end-props-parity",
+      "rationale": "同一图标组点击槽位:小程序回调参数 item.key 就是 RN 的 BottomActionBarIconType(camera/album/file/wxfile),仅载荷类型不同;建议进等价映射表。",
+      "evidence": {
+        "rn": "apps/mobile-rn/src/components/BottomActionBar.tsx:15",
+        "mini": "apps/miniapp-taro/src/components/BottomActionBar.tsx:93"
+      }
+    },
+    {
+      "pair": "BottomActionBar",
+      "ours": "onPromptChange",
+      "theirs": "onInput",
+      "kind": "event",
+      "owner": "cross-end-props-parity",
+      "rationale": "同一受控输入文本变更槽位(参数均为 string);仅命名不同(onPromptChange ↔ onInput),建议进等价映射表。",
+      "evidence": {
+        "rn": "apps/mobile-rn/src/components/BottomActionBar.tsx:13",
+        "mini": "apps/miniapp-taro/src/components/BottomActionBar.tsx:76"
+      }
+    },
+    {
+      "pair": "BottomActionBar",
+      "ours": "onToggleVoiceInput",
+      "theirs": "onVoiceInputToggle",
+      "kind": "event",
+      "owner": "cross-end-props-parity",
+      "rationale": "同一语音模式切换槽位(无参数);仅命名不同(onToggleVoiceInput ↔ onVoiceInputToggle),建议进等价映射表。",
+      "evidence": {
+        "rn": "apps/mobile-rn/src/components/BottomActionBar.tsx:141",
+        "mini": "apps/miniapp-taro/src/components/BottomActionBar.tsx:99"
+      }
+    },
+    {
+      "pair": "BottomActionBar",
+      "ours": "prompt",
+      "theirs": "value",
+      "kind": "content",
+      "owner": "cross-end-props-parity",
+      "rationale": "同一受控输入文本值槽位(string);仅命名不同(prompt ↔ value),建议进等价映射表。",
+      "evidence": {
+        "rn": "apps/mobile-rn/src/components/BottomActionBar.tsx:10",
+        "mini": "apps/miniapp-taro/src/components/BottomActionBar.tsx:48"
+      }
+    },
+    {
+      "pair": "BottomActionBar",
+      "ours": "voiceInputEnabled",
+      "theirs": "isVoiceInput",
+      "kind": "content",
+      "owner": "cross-end-props-parity",
+      "rationale": "同一语音输入模式激活态(boolean);仅命名不同(voiceInputEnabled ↔ isVoiceInput),建议进等价映射表。",
+      "evidence": {
+        "rn": "apps/mobile-rn/src/components/BottomActionBar.tsx:177",
+        "mini": "apps/miniapp-taro/src/components/BottomActionBar.tsx:97"
+      }
+    },
+    {
       "pair": "InputArea",
       "ours": "images",
       "theirs": "imgsList",

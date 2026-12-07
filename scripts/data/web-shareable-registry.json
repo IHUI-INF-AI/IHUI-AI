@@ -92,8 +92,8 @@
     },
     {
       "route": "chat",
-      "verdict": "not-a-screen",
-      "reason": "路由编排层,不是界面:Web /chat 的实际承载组件是全局 docked 的 AISidePanel(useAiPanelStore.open),本页只做四件事——登录门(未登录弹 LoginDialog)、turn 深链解析(parseTurnParam/setTurnDeepLink)、多窗格分屏定位(usePaneSplitStore + collectPaneLeaves 找非根叶)、会话交接兑换(redeemChatSessionHandoff),已登录时直接复用 /home 内容。共享屏 ChatScreen 是对话 UI 本体(消息列表 + 输入 + 模型选择),本页从不渲染它,两者不是一物;收编等于把入口编排换成聊天框。2026-12-09 核实。"
+      "verdict": "needs-review",
+      "reason": "待逐项核对"
     },
     {
       "route": "chat/history",
@@ -407,13 +407,13 @@
     },
     {
       "route": "plan",
-      "verdict": "not-a-screen",
-      "reason": "同名不同物:Web /plan 是「计划文档」列表(usePlanStore + PlanCard,按 全部/草稿/进行中/已完成 筛选,新建跳 /plan/new,数据是 @ihui/shared/plan 的 PlanDocument);共享屏 PlanScreen/PlanDetailScreen 是套餐/订阅计划(价格档位与权益详情)。业务域不同,不能互相顶替。2026-12-09 核实。"
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "plaza",
-      "verdict": "not-a-screen",
-      "reason": "同名不同物:Web /plaza 是社区广场(圈子 Circles + 问答 Asks 两个 tab,各取 /api/circles 与 getAsks 前 N 条预览,带「发布」入口跳 /plaza/new);共享屏 PlazaScreen 是任务广场(待接单/开发中/已完成/我的任务状态 chip + 双列瀑布流 + 搜索 + 分类下拉 + 报价/周期/截止日期)。两套数据模型与交互都不同,收编等于换页。2026-12-09 核实。"
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "points",
@@ -570,9 +570,8 @@
     },
     {
       "route": "support",
-      "verdict": "adopted",
-      "reason": "Web 承载器只留五个 customer-service 端点与错误反馈，渲染交给共享屏 SupportScreen。该屏本就带 list/new 两 tab、工单详情、补充回复与服务评价，数据形状注释写明「对齐 @ihui/api-client SupportTicket」，与 Web 的 Ticket 一一对应。Web 词包 supportPage 原本 0 键，从移动端词包搬入 46 键 × 5 语言（屏需 36 键，零缺失）。页面壳 53 → 103 行（含端点接线），新增 2 例测试。",
-      "screen": "SupportScreen"
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "tags",
@@ -587,8 +586,8 @@
     },
     {
       "route": "teams",
-      "verdict": "adopted",
-      "reason": "共享屏 TeamsScreen：TeamCardItem 与 Web TeamItem 字段逐项一致（id/name/slug/description/memberCount/createdAt），新建表单三字段一致；屏新增可选 numColumns，Web 传 3 对齐原 min-[640px]:2 / min-[1024px]:3 网格，移动端不传保持单列。Web 侧只保留登录门（AuthGatePrompt）、/api/teams 取数与 POST、路由跳转、日期格式化；原 TeamDialog / TeamList 删除（grep 确认无其他引用）。"
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "token-value",
@@ -597,8 +596,8 @@
     },
     {
       "route": "tools",
-      "verdict": "adopted",
-      "reason": "共享屏 ToolsScreen 本就对齐本页:三类(ai/dev/efficiency)同图标、ToolRow 与 ToolItem 字段一致、空态文案同源;唯一差异是列数,屏新增 numColumns 后 Web 传 3 对齐 min-[640px]:2 / min-[1024px]:3。Web 侧只留 /api/tools 取数、加载态、站内 router.push / 站外新窗。2026-12-09 收编。"
+      "verdict": "desktop-only",
+      "reason": "Web 工具集桌面布局"
     },
     {
       "route": "use-cases/knowledge-base",

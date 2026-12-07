@@ -15,7 +15,7 @@
  * - getQuota:available_points→remaining、daily/reward→packs;字段缺失 ⇒ 未判定不冒绿
  * - listModels:三种容器形状都认;认不出 ⇒ 抛错点名键
  * - isAuthFailure / isAuthError / classifyUpstreamFailure 分级
- * - 能力位:quotaSupported=true(余额端点实证)、refreshTokenSupported=true(网页 RT 换票)
+ * - 能力位:quotaSupported=true(余额端点实证)、refreshTokenSupported=false(无 refresh_token)
  *
  * fetch 全部打桩,**不发真实网络请求**;令牌值全用占位串。
  */
@@ -473,64 +473,10 @@ describe('raccoon 认证判定与错误分级', () => {
     })
   })
 
-  it('能力位:余额实证为真、网页 RT 可续期', () => {
+  it('能力位:余额实证为真、续期明确不可用(无 refresh_token)', () => {
     expect(raccoonAdapter.providerCode).toBe('raccoon')
     expect(raccoonAdapter.quotaSupported).toBe(true)
-    expect(raccoonAdapter.refreshTokenSupported).toBe(true)
-  })
-
-  it('refreshToken:无网页 RT ⇒ 返回 null,不发请求', async () => {
-    mockFetch.mockReset()
-    const ctx = makeCtx()
-    await expect(
-      raccoonAdapter.refreshToken?.(ctx, { fetchImpl: mockFetch as unknown as typeof fetch }),
-    ).resolves.toBeNull()
-    expect(mockFetch).not.toHaveBeenCalled()
-  })
-
-  it('refreshToken:用网页 RT 换票,轮换 access_token/refresh_token 并解出 exp', async () => {
-    mockFetch.mockReset()
-    const nextToken = makeJwt({
-      sub: 'pu-01a1c8f5-37ee',
-      iss: 'xiaohuanxiong.com/iam',
-      aud: 'xiaohuanxiong.com',
-      exp: 1797000000,
-    })
-    mockFetch.mockResolvedValue({
-      ok: true,
-      status: 200,
-      text: async () =>
-        JSON.stringify({
-          code: 0,
-          data: { access_token: nextToken, refresh_token: 'rt-next' },
-        }),
-    })
-    const ctx = makeCtx()
-    ctx.credentials.refreshToken = 'rt-current'
-    const result = await raccoonAdapter.refreshToken?.(ctx, {
-      fetchImpl: mockFetch as unknown as typeof fetch,
-    })
-    expect(mockFetch).toHaveBeenCalledTimes(1)
-    const [url, init] = mockFetch.mock.calls[0] as [string, RequestInit]
-    expect(url).toBe('https://xiaohuanxiong.com/api/web/auth/v1/refresh')
-    expect(JSON.parse(String(init.body))).toEqual({ refresh_token: 'rt-current' })
-    expect((init.headers as Record<string, string>)['Authorization']).toBe(`Bearer ${TOKEN}`)
-    expect(result).toMatchObject({ token: nextToken, refreshToken: 'rt-next' })
-    expect(result?.expiresAt?.toISOString()).toBe(new Date(1797000000 * 1000).toISOString())
-  })
-
-  it('refreshToken:上游 401 ⇒ 抛错(调度器按真实失败计数)', async () => {
-    mockFetch.mockReset()
-    mockFetch.mockResolvedValue({
-      ok: false,
-      status: 401,
-      text: async () => '{"code":200003}',
-    })
-    const ctx = makeCtx()
-    ctx.credentials.refreshToken = 'rt-dead'
-    await expect(
-      raccoonAdapter.refreshToken?.(ctx, { fetchImpl: mockFetch as unknown as typeof fetch }),
-    ).rejects.toThrow(/HTTP 401/)
+    expect(raccoonAdapter.refreshTokenSupported).toBe(false)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

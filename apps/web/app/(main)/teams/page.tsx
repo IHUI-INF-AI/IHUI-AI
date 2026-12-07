@@ -4,124 +4,109 @@
 
 'use client'
 
-/**
- * 协作团队列表 —— 共享屏 TeamsScreen 的 Web 承载器。
- *
- * 屏的 TeamCardItem 与 Web 的 TeamItem 字段逐项一致（id/name/slug/description/
- * memberCount/createdAt），新建表单三字段也一致；唯一差异是列数，屏新增
- * numColumns 可选参数后由这里传 3，对齐原页面的 min-[640px]:2 / min-[1024px]:3。
- * Web 侧只保留登录门、取数与 create 请求、路由跳转、日期格式化。
- */
-
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-
-import { TeamsScreen, type TeamCreateForm } from '@ihui/rn-app/pilot'
-
-import { AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { useTheme } from '@/hooks/use-theme'
-import { formatDate } from '@/lib/date-utils'
+import { AuthGatePrompt } from '@/components/common'
 
-import { createTeam, fetchTeams } from './helpers'
-
-const EMPTY_FORM: TeamCreateForm = { name: '', slug: '', description: '' }
+import { BackButton } from '@/components/common'
+import { TeamDialog } from './TeamDialog'
+import { TeamList } from './TeamList'
+import { fetchTeams, createTeam } from './helpers'
 
 export default function TeamsPage() {
-  const t = useTranslations()
+  const t = useTranslations('teams')
+  // 2026-10-15 登录态门(与 settings/notifications 同型):/api/teams = 当前用户的团队列表,
+  // 未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
-  const router = useRouter()
-  const queryClient = useQueryClient()
   const { allow } = useAuthGate()
-  const { resolvedTheme } = useTheme()
+  const queryClient = useQueryClient()
 
-  const { data, isLoading, error, refetch } = useQuery({
+  const { data, isLoading, error } = useQuery({
     queryKey: ['teams'],
     queryFn: fetchTeams,
     enabled: allow,
   })
 
-  const [createOpen, setCreateOpen] = React.useState(false)
-  const [form, setForm] = React.useState<TeamCreateForm>(EMPTY_FORM)
+  const [dialogOpen, setDialogOpen] = React.useState(false)
+  const [name, setName] = React.useState('')
+  const [slug, setSlug] = React.useState('')
+  const [description, setDescription] = React.useState('')
   const [formError, setFormError] = React.useState<string | null>(null)
+
+  const resetForm = () => {
+    setName('')
+    setSlug('')
+    setDescription('')
+    setFormError(null)
+  }
 
   const createMutation = useMutation({
     mutationFn: createTeam,
     onSuccess: () => {
-      void queryClient.invalidateQueries({ queryKey: ['teams'] })
-      setCreateOpen(false)
-      setForm(EMPTY_FORM)
-      setFormError(null)
+      queryClient.invalidateQueries({ queryKey: ['teams'] })
+      setDialogOpen(false)
+      resetForm()
     },
     onError: (e: Error) => setFormError(e.message),
   })
 
-  const handleOpenChange = (open: boolean) => {
-    if (!open && createMutation.isPending) return
-    setCreateOpen(open)
-    if (!open) {
-      setForm(EMPTY_FORM)
-      setFormError(null)
-    }
-  }
-
-  const handleCreate = () => {
+  const handleSubmit = (e: React.FormEvent) => {
+    e.preventDefault()
     setFormError(null)
-    if (!form.name.trim()) {
-      setFormError(t('teams.nameRequired'))
+    if (!name.trim()) {
+      setFormError(t('nameRequired'))
       return
     }
-    if (!form.slug.trim()) {
-      setFormError(t('teams.slugRequired'))
+    if (!slug.trim()) {
+      setFormError(t('slugRequired'))
       return
     }
     createMutation.mutate({
-      name: form.name.trim(),
-      slug: form.slug.trim(),
-      description: form.description.trim() || undefined,
+      name: name.trim(),
+      slug: slug.trim(),
+      description: description.trim() || undefined,
     })
   }
 
-  const teams = React.useMemo(
-    () =>
-      (data ?? []).map((team) => ({
-        ...team,
-        createdAt: formatDate(team.createdAt) || '-',
-      })),
-    [data],
-  )
-
-  if (!allow) {
-    return (
-      <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
-        <AuthGatePrompt message={tGate('loginRequired')} />
-      </div>
-    )
+  const handleOpenChange = (open: boolean) => {
+    if (!open && createMutation.isPending) return
+    setDialogOpen(open)
+    if (!open) resetForm()
   }
 
   return (
-    <TeamsScreen
-      t={t}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      onBack={() => router.back()}
-      loading={isLoading}
-      error={error ? (error as Error).message : null}
-      teams={teams}
-      onRefresh={() => {
-        void refetch()
-      }}
-      onEnterTeam={(teamId) => router.push(`/teams/${teamId}`)}
-      createOpen={createOpen}
-      onCreateOpenChange={handleOpenChange}
-      form={form}
-      onFormChange={(patch) => setForm((prev) => ({ ...prev, ...patch }))}
-      formError={formError}
-      creating={createMutation.isPending}
-      onCreate={handleCreate}
-      numColumns={3}
-    />
+    <div className="py-4 mx-auto w-full max-w-6xl space-y-4 px-4">
+      <BackButton />
+      <div className="flex items-center justify-between">
+        <div>
+          <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+            {t('title')}
+          </h1>
+          <p className="mt-1 text-body text-muted-foreground">{t('subtitle')}</p>
+        </div>
+        <TeamDialog
+          open={dialogOpen}
+          onOpenChange={handleOpenChange}
+          name={name}
+          setName={setName}
+          slug={slug}
+          setSlug={setSlug}
+          description={description}
+          setDescription={setDescription}
+          formError={formError}
+          onSubmit={handleSubmit}
+          isPending={createMutation.isPending}
+        />
+      </div>
+
+      {!allow ? (
+        <AuthGatePrompt message={tGate('loginRequired')} />
+      ) : (
+        <TeamList data={data} isLoading={isLoading} error={error} />
+      )}
+    </div>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
