@@ -78,6 +78,15 @@ function defaultRun(args, { env = {}, timeoutMs = 120_000 } = {}) {
 }
 
 function readLocal(run) {
+  // 2026-12-08 修:判据基准恒为「推送目标」refs/heads/main,不再读 HEAD。
+  // 立因(现读实测):本机工作区自 2026-12-07 22:53 起停在 wip/local-dirty-20261207-225357
+  // 隔离分支,而 push-dual 的推送目标恒为 main ⇒ HEAD(wip) ≠ main ⇒ judgeDual 每一轮
+  // 都判 origin-behind,autonomy-cycle 便一路"整环成功",实际上一个提交都没推上去 ——
+  // 这就是 12-08 多轮空转、改动永远到不了线上的物理原因。
+  // main 尚未建立(全新仓库首次推送)时才回落 HEAD,避免把首次推送判成 local-unknown。
+  const ref = run(['rev-parse', '--verify', 'refs/heads/main'])
+  const shaRef = String(ref.stdout).trim()
+  if (ref.status === 0 && /^[0-9a-f]{40}$/.test(shaRef)) return shaRef
   const r = run(['rev-parse', 'HEAD'])
   const sha = String(r.stdout).trim()
   return r.status === 0 && /^[0-9a-f]{40}$/.test(sha) ? sha : null
