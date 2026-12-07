@@ -234,6 +234,11 @@ export default function StudyPublishScreen() {
     onVideoClear: () => setVideoUri(''),
     onVideoSubmit: handleVideoSubmit,
     submitting,
+    askAiLabel: '问 AI',
+    onAskAi: () =>
+      navigation.navigate('Chat', {
+        autoSendPrompt: '发布页没有可选赛道，帮我看看怎么创建赛道或者推荐一个赛道。',
+      }),
   }
 
   return (

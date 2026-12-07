@@ -79,7 +79,9 @@ export default function EduLeaveScreen() {
         return
       }
       setItems((prev) =>
-        filter === 'pending' ? prev.filter((it) => it.id !== id) : prev.map((it) => (it.id === id ? { ...it, status } : it)),
+        filter === 'pending'
+          ? prev.filter((it) => it.id !== id)
+          : prev.map((it) => (it.id === id ? { ...it, status } : it)),
       )
     },
     [filter, t],
@@ -121,6 +123,12 @@ export default function EduLeaveScreen() {
         onDelete={onDelete}
         onBack={() => navigation.goBack()}
         onRetry={() => void load()}
+        askAiLabel="问 AI"
+        onAskAi={() =>
+          navigation.navigate('Chat', {
+            autoSendPrompt: '请假审批列表里没有记录，帮我看看怎么发起请假或怎么审批。',
+          })
+        }
         colorScheme={resolvedTheme}
       />
     </View>

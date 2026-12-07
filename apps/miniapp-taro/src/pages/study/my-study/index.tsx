@@ -13,6 +13,7 @@ import type { StudyRecord } from '@/api'
 import { formatRelativeTime } from '@ihui/shared'
 import { clampPercent } from '@ihui/shared/utils/clamp-percent'
 import ThemeRoot from '@/components/ThemeRoot'
+import EmptyState from '@/components/EmptyState'
 type TabKey = 'inProgress' | 'completed' | 'favorited'
 
 const TABS = (tt: TtFn): Array<{ key: TabKey; labelKey: string; fallback: string }> => [
@@ -164,10 +165,7 @@ export default function MyStudy() {
           <View className="p-[28rpx] pb-[64rpx] flex flex-col gap-[16rpx]">
             {displayList.length > 0 ? (
               displayList.map((item) => (
-                <View
-                  key={item.id}
-                  className="flex p-[24rpx] rounded-lg bg-card"
-                >
+                <View key={item.id} className="flex p-[24rpx] rounded-lg bg-card">
                   <View className="w-[160rpx] h-[100rpx] rounded-lg flex-shrink-0 bg-muted flex items-center justify-center">
                     <LineIcon name="book-open" size={40} color="var(--color-muted-foreground)" />
                   </View>
@@ -204,17 +202,16 @@ export default function MyStudy() {
                 </View>
               ))
             ) : (
-              <View className="flex flex-col items-center py-[96rpx]">
-                <LineIcon
-                  name="book-open"
-                  size={80}
-                  color="var(--color-text-tertiary)"
-                  style={{ marginBottom: 'var(--spacing-sm)' }}
-                />
-                <Text className="block text-center text-body text-muted-foreground">
-                  {getEmptyText(activeTab)}
-                </Text>
-              </View>
+              <EmptyState
+                text={getEmptyText(activeTab)}
+                aiPrompt={
+                  activeTab === 'inProgress'
+                    ? '我在「我的学习-进行中」里没有课程，帮我推荐适合我的课程或者告诉我怎么开始学习'
+                    : activeTab === 'completed'
+                      ? '我在「我的学习-已完成」里没有课程，帮我看看怎么完成一门课程'
+                      : '我的课程收藏是空的，帮我推荐值得收藏的课程'
+                }
+              />
             )}
           </View>
         </ScrollView>

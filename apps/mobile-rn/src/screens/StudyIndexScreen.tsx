@@ -182,6 +182,12 @@ export function StudyIndexScreen() {
       </NavChrome>
       <SharedStudyIndexScreen
         colorScheme={resolvedTheme}
+        askAiLabel="问 AI"
+        onAskAi={() =>
+          navigation.navigate('Chat', {
+            autoSendPrompt: '学习视频列表是空的，帮我推荐适合我的学习视频或者告诉我怎么上传视频。',
+          })
+        }
         items={items}
         refreshing={refreshing}
         loadingMore={loadingMore}
