@@ -1384,6 +1384,51 @@ async def list_accounts_by_platform(platform: str) -> list[dict[str, Any]]:
     return out
 
 
+def decrypt_stored_jwt(jwt_enc: bytes) -> str:
+    """进程内解密薄包装(供保活 job 用;不对外暴露、不写日志明文)。"""
+    return _decrypt_jwt(jwt_enc)
+
+
+async def list_platform_secrets(platform: str) -> list[dict[str, Any]]:
+    """跨 owner 取某平台账号**含密文 jwt**(仅内部保活 job;绝不经 API 外传)。
+
+    与 :func:`list_accounts_by_platform` 的差别:多回 ``jwt_enc``/``enabled``,
+    调用方负责解密与最小化使用。用于「无客户端也能续期」的服务端心跳。
+    """
+    pool = await get_shared_pool()
+    async with pool.acquire() as conn:
+        rows = await conn.fetch(
+            """
+            SELECT id, owner_user_id, name, jwt_enc, device_map, enabled
+            FROM checkin_accounts
+            WHERE platform = $1
+            ORDER BY id
+            """,
+            platform,
+        )
+    out: list[dict[str, Any]] = []
+    for r in rows:
+        dm = r["device_map"]
+        if isinstance(dm, str):
+            try:
+                dm = json.loads(dm or "{}")
+            except (json.JSONDecodeError, ValueError):
+                dm = {}
+        elif not isinstance(dm, dict):
+            dm = {}
+        out.append(
+            {
+                "id": r["id"],
+                "owner_user_id": r["owner_user_id"],
+                "name": r["name"],
+                "jwt_enc": bytes(r["jwt_enc"]) if r["jwt_enc"] is not None else b"",
+                "device_map": dict(dm),
+                "enabled": bool(r["enabled"]),
+            }
+        )
+    return out
+
+
 async def clear_open_cooldowns(account_id: int) -> int:
     """清该账号未到期冷却(换票后调用)。返回清除行数;解析不了按 0。"""
     pool = await get_shared_pool()
@@ -1854,6 +1899,19 @@ async def apply_pool_state(
         )
         if row is None:
             return {"found": False, "accountId": None}
+        # 签到专用/手工行(2026-12-08):凭据不属于号池(pool_account_id 只是导入期留痕,
+        # 号池那行早被删),号池状态不得反过来关掉它 —— 否则 MiniMax 这种「号池行已删、
+        # 签到票仍活着」的独立授权会被 pool_deleted 每轮重新禁用。
+        dm_guard = row["device_map"]
+        if isinstance(dm_guard, str):
+            try:
+                dm_guard = json.loads(dm_guard or "{}")
+            except (json.JSONDecodeError, ValueError):
+                dm_guard = {}
+        elif not isinstance(dm_guard, dict):
+            dm_guard = {}
+        if dm_guard.get("checkin_only") or dm_guard.get("manual"):
+            return {"found": True, "accountId": row["id"], "skipped": "checkin_only"}
         if state == "pool_deleted":
             dm = row["device_map"]
             if isinstance(dm, str):
@@ -2129,6 +2187,56 @@ async def list_records(
                 limit,
             )
     return [_record_row(r) for r in rows]
+
+
+async def has_success_today(account_id: int) -> bool:
+    """今天(Asia/Shanghai)是否已有成功记录。
+
+    2026-12-08:豆包网页写腿成功后再调一次 `DailyCheckIn` 会返回 710010702
+    (上游不是幂等)，启动补偿/手动重跑会把“已成功”写成失败。调度入口据此
+    先判今日成功，避免把已签号打回失败。
+    """
+    pool = await get_shared_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """
+            SELECT 1
+            FROM checkin_records
+            WHERE account_id = $1
+              AND ok = true
+              AND created_at >= (
+                date_trunc('day', now() AT TIME ZONE 'Asia/Shanghai')
+                AT TIME ZONE 'Asia/Shanghai'
+              )
+            LIMIT 1
+            """,
+            account_id,
+        )
+    return row is not None
+
+
+async def last_success_at(account_id: int) -> datetime | None:
+    """最近一次真实签到成功时间（不限今天，排除 task-run 留痕）。
+
+    2026-12-08:豆包存在 24 小时滚动口径——23:39 成功的号，次日 00:05 仍
+    返回 710010702，直到满 24 小时才重新可签；调度入口据此避免每天零点
+    对着同一个号重复撞上游风控。
+    """
+    pool = await get_shared_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            """
+            SELECT created_at
+            FROM checkin_records
+            WHERE account_id = $1
+              AND ok = true
+              AND (action IS NULL OR (action NOT LIKE 'task-run%' AND action NOT LIKE 'skip%'))
+            ORDER BY created_at DESC
+            LIMIT 1
+            """,
+            account_id,
+        )
+    return row["created_at"] if row is not None else None
 
 
 async def list_records_since(since: datetime) -> list[dict[str, Any]]:

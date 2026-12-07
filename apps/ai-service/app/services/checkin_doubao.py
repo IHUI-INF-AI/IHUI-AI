@@ -93,6 +93,16 @@ _COMMON_QUERY: Final[dict[str, str]] = {
     "sys_region": "",
 }
 
+# 会话保活(2026-12-08 从官方 @bytedance/doubao-cli 2.39.2 二进制取证):
+# POST /passport/doubao/security_token_beat/ 是字节 passport 的会话心跳端点,
+# CLI 常驻时周期调用。实测带 cookie + x-tt-passport-csrf-token(可为空)返回
+# 200 success,裸 sessionid 号同样通过;响应不重发 sid_guard,属服务端会话续命。
+_BEAT_URL: Final = "https://accounts.doubao.com/passport/doubao/security_token_beat/"
+_BEAT_UA: Final = (
+    "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 "
+    "(KHTML, like Gecko) SamanthaDoubao/2.39.2 Chrome/147.0.7727.149 Safari/537.36"
+)
+
 # 业务码 → classified_error(-1=永久冷却, >0=冷却秒数;契约见 checkin_engine)
 _CODE_SESSION_DEAD: Final = 710012001  # login-invalid:会话失效,永久冷却
 _CODE_CHECKIN_BLOCKED: Final = 710010702  # 系统错误:写接口缺字节前端签名 a_bogus
@@ -244,6 +254,72 @@ def normalize_cookie_header(token: str) -> str:
     if tok.startswith("1%7C") or tok.startswith("1|"):
         return f"ttwid={tok}"
     return f"sessionid_ss={tok}; sessionid={tok}"
+
+
+def _beat_device_params(device_map: dict[str, Any] | None) -> dict[str, str]:
+    """构造 security_token_beat 的 query(全部取自 CLI 二进制里的固定契约)。"""
+    dm = device_map or {}
+    did = doubao_client_device_id(dm) or ""
+    uid_seed = str(dm.get("uid") or dm.get("web_uid") or "anon")
+    iid = "".join(str(b % 10) for b in hashlib.sha256(("iid:" + uid_seed).encode()).digest()[:10])
+    return {
+        "aid": "582478",
+        "device_id": did,
+        "iid": iid,
+        "version_code": "2.39.2",
+        "device_platform": "web",
+        "account_sdk_source": "web",
+        "sdk_version": "2.2.11-doubao.0",
+        "os_type": "windows",
+        "terminal_type": "pc",
+    }
+
+
+async def doubao_security_token_beat(
+    token: str,
+    device_map: dict[str, Any] | None = None,
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> dict[str, Any]:
+    """向 passport 发一次会话心跳,零写侧、零积分副作用。
+
+    返回 ``{"ok": bool, "message": str, "http_status": int}``;网络异常不抛。
+    幂等:同一账号重复调用安全,服务端仅刷新会话活跃时间。
+    """
+    cookie = normalize_cookie_header(token)
+    if not cookie:
+        return {"ok": False, "message": "empty token", "http_status": 0}
+    csrf = ""
+    for part in cookie.split(";"):
+        name, _, value = part.strip().partition("=")
+        if name == "passport_csrf_token":
+            csrf = value
+            break
+    headers = {
+        "cookie": cookie,
+        "user-agent": _BEAT_UA,
+        "x-tt-passport-csrf-token": csrf,
+        "content-type": "application/json",
+    }
+    params = _beat_device_params(device_map)
+    try:
+        if client is None:
+            async with httpx.AsyncClient(timeout=timeout) as local:
+                resp = await local.post(_BEAT_URL, params=params, content=b"{}", headers=headers)
+        else:
+            resp = await client.post(_BEAT_URL, params=params, content=b"{}", headers=headers)
+    except Exception as e:  # noqa: BLE001 - 心跳失败不拖垮调度
+        return {"ok": False, "message": f"{type(e).__name__}: {str(e)[:100]}", "http_status": 0}
+    message = ""
+    try:
+        body = resp.json()
+        if isinstance(body, dict):
+            message = str(body.get("message") or body.get("msg") or "")
+    except ValueError:
+        message = resp.text[:80]
+    ok = resp.status_code == 200 and message == "success"
+    return {"ok": ok, "message": message or resp.text[:80], "http_status": resp.status_code}
 
 
 def _validate_token(token: str) -> str | None:
@@ -439,6 +515,8 @@ async def doubao_checkin_account(
                 ok=True,
                 status="ok",
                 action="claim_ok",
+                code=0,
+                http_status=200,
                 message="签到成功(网页内发起,无客户端)",
                 credits_delta=parsed["reward"] if parsed.get("reward") is not None else leg.get("reward"),
                 classified_error=None,
