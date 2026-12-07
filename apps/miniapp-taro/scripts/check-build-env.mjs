@@ -19,14 +19,12 @@ import { existsSync, readFileSync } from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-// 机主 2026-12-07 强制:小程序端只做同步开发,不编译、不跑产物验证。
+// 机主 2026-12-07 强制:小程序端只做同步开发,彻底拦截一切编译,不跑产物验证。
 // 本文件是 `build` / `build:weapp` 的第一个环节,放在最前面先拦,连 i18n/路由生成都不跑。
-// 直接 `taro build` 的绕行由 config/index.ts 同款闸门兜住;发布构建须显式设 IHUI_MINAPP_BUILD_ALLOW=release。
-if ((process.env.IHUI_MINAPP_BUILD_ALLOW || '').trim() !== 'release') {
-  console.error('[mini-build-policy] 小程序端只做同步开发，不编译、不产物验证。')
-  console.error('[mini-build-policy] 已阻断本次构建；确需发布构建请显式设置 IHUI_MINAPP_BUILD_ALLOW=release。')
-  process.exit(1)
-}
+// 直接 `taro build` 的绕行由 config/index.ts 同款闸门兜住;本仓库不提供任何编译放行开关。
+console.error('[mini-build-policy] 小程序端只做同步开发，彻底拦截编译与产物验证。')
+console.error('[mini-build-policy] 本仓库不提供编译放行开关；小程序端只同步改代码。')
+process.exit(1)
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), '..')
 const KEY = 'TARO_APP_API_BASE_URL'
