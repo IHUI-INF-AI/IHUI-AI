@@ -28,6 +28,11 @@ import {
 import type { Worker } from 'bullmq'
 import type { FastifyInstance, InjectOptions } from 'fastify'
 import { buildServer } from './server.js'
+// 2026-12-08: relay 上游适配器(工具集 trae/workbuddy/cursor/codearts... 的反代实现)
+// 是进程内单例注册表,key 池转发路径 forwardToChannel 每次请求都查它。
+// 此前唯一稳定注册点是 pool worker:纯 API 实例(ENABLE_WORKER=false)一开跑,
+// 任何"适配器型"渠道都会返回「平台 trae 适配器未注册」并回退 ai-service(422)。
+import { registerAllRelayAdapters } from './services/upstream-adapters/index.js'
 import { assertInternalAuthModeAtStartup } from './plugins/internal-service-token.js'
 import { assertInternalSecretAuthModeAtStartup } from './plugins/internal-secret-auth.js'
 import { createShutdownSignalHandler } from './lib/shutdown-signals.js'
@@ -485,6 +490,10 @@ async function start() {
   // 中继出网代理分流:必须早于任何出站 fetch(健康巡检/上游转发都吃全局 dispatcher)。
   // 未配置 RELAY_PROXY_URL 时为 no-op,行为与从前逐字节一致。
   installRelayOutboundProxy()
+
+  // 上游适配器注册:与出网代理同属"上游转发前置件",必须早于任何请求。
+  // 幂等;worker 侧重复注册无害。
+  registerAllRelayAdapters()
 
   // 内部服务鉴权档位守卫(生产 + legacy ⇒ 退出;dual ⇒ 显著告警)
   checkInternalAuthMode()
