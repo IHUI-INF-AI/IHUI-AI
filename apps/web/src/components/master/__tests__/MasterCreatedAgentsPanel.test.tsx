@@ -6,6 +6,8 @@ import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-li
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { MasterCreatedAgentsPanel } from '../MasterCreatedAgentsPanel'
+import { MASTER_CHAT_PANE_ID } from '../master-utils'
+import { getChatStoreForPane, resetChatPaneStores } from '@/stores/chat-panes'
 
 interface FetchCall {
   url: string
@@ -147,6 +149,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup()
   vi.unstubAllGlobals()
+  resetChatPaneStores()
 })
 
 describe('MasterCreatedAgentsPanel', () => {
@@ -172,6 +175,32 @@ describe('MasterCreatedAgentsPanel', () => {
     expect(screen.getByRole('button', { name: /停用/ })).toBeTruthy()
     expect(screen.getByRole('button', { name: /启用/ })).toBeTruthy()
     expect(screen.getAllByRole('button', { name: /删除/ }).length).toBe(2)
+  })
+
+  it('按名字搜智能体，搜不到给匹配空态', async () => {
+    render(<MasterCreatedAgentsPanel />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.change(screen.getByLabelText('搜索智能体'), { target: { value: '数据复盘' } })
+
+    expect(screen.getByText('数据复盘助手')).toBeTruthy()
+    expect(screen.queryByText('内容策划助手')).toBeNull()
+
+    fireEvent.change(screen.getByLabelText('搜索智能体'), { target: { value: '不存在的角色' } })
+    expect(screen.getByText('没有匹配的智能体')).toBeTruthy()
+  })
+
+  it('卡片上的派活只预填草稿、不自动发送，并收起宿主抽屉', async () => {
+    const onDispatched = vi.fn()
+    render(<MasterCreatedAgentsPanel onDispatched={onDispatched} />)
+
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByTestId('agent-card-dispatch-d-active'))
+
+    expect(onDispatched).toHaveBeenCalledTimes(1)
+    const state = getChatStoreForPane(MASTER_CHAT_PANE_ID).getState()
+    expect(state.draftInput).toContain('内容策划助手')
+    expect(state.draftAutoSend).toBe(false)
   })
 
   it('删除只需要屏中确认一次，不再要求用户输入英文标识', async () => {

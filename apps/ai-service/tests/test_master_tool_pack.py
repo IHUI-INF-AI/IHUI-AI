@@ -30,7 +30,12 @@ async def test_schema_returns_target_tool_schema() -> None:
         {"action": "schema", "tool": "run_command"}, user_id="u-1", user_role=1
     )
     assert result["ok"] is True
-    assert result["tool"]["input_schema"]["required"] == ["command"]
+    schema = result["tool"]["input_schema"]
+    # B04 strict 面：required 补齐到全部属性，可选参数以可空类型 + null 表达「不传」；
+    # 这里断言的是 strict 后的完整形状，不再要求旧的单元素 required。
+    assert schema["required"] == list(schema["properties"].keys())
+    assert "command" in schema["required"]
+    assert schema["additionalProperties"] is False
 
 
 @pytest.mark.asyncio

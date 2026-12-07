@@ -17937,8 +17937,13 @@ _TOOLS: list[MCPTool] = [
                 "chart_type": {"type": "string", "description": "图表类型:line/bar/pie/scatter"},
                 "title": {"type": "string", "description": "图表标题"},
                 "data": {
-                    "type": "string",
-                    "description": "JSON 字符串。line/bar:{\"x\":[...],\"series\":[{\"name\":\"..\",\"values\":[...]}]};pie:[{\"name\":\"..\",\"value\":n}];scatter:{\"points\":[[x,y],...]} 或 {\"series\":[{\"name\":\"s1\",\"points\":[[x,y],...]}]}",
+                    # 2026-12-08:handler 已当场序列化真数组/对象,声明同步放宽。
+                    "anyOf": [
+                        {"type": "string"},
+                        {"type": "array"},
+                        {"type": "object"},
+                    ],
+                    "description": "图表数据(JSON 字符串或直接数组/对象)。line/bar:{\"x\":[...],\"series\":[{\"name\":\"..\",\"values\":[...]}]};pie:[{\"name\":\"..\",\"value\":n}];scatter:{\"points\":[[x,y],...]} 或 {\"series\":[{\"name\":\"s1\",\"points\":[[x,y],...]}]}",
                 },
                 "output_dir": {"type": "string", "description": "输出目录(相对项目根,默认 tmp/charts)", "default": "tmp/charts"},
             },
@@ -17959,9 +17964,10 @@ _TOOLS: list[MCPTool] = [
             "properties": {
                 "title": {"type": "string", "description": "报表标题(必填,如'2026-W39 运营周报')"},
                 "sections": {
-                    "type": "string",
+                    # 2026-12-08:同 generate_chart.data,handler 已兼容真数组。
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object"}}],
                     "description": (
-                        'JSON 字符串(必填):[{"heading":"本周进展","items":["条目1","条目2"]},'
+                        '分节内容(JSON 字符串或数组):[{"heading":"本周进展","items":["条目1","条目2"]},'
                         '{"heading":"下周计划","items":["..."]}],1-30 节,每节 1-50 条'
                     ),
                 },
@@ -18508,8 +18514,10 @@ _TOOLS: list[MCPTool] = [
                 },
                 "title": {"type": "string", "description": "产物标题(非空)"},
                 "content": {
-                    "type": "string",
-                    "description": "payload 正文:html_report/doc 为文本原样,slides/sheet/video_ref 为对应 JSON 字符串",
+                    # 2026-12-08:slides/sheet/video_ref 的正文本就是 JSON —— handler 当场
+                    # 序列化真数组/对象,声明同步放宽(html/doc 仍按文本原样)。
+                    "anyOf": [{"type": "string"}, {"type": "array"}, {"type": "object"}],
+                    "description": "payload 正文:html_report/doc 为文本原样,slides/sheet/video_ref 为对应 JSON 对象或字符串",
                 },
                 "message_id": {"type": "string", "description": "源转录锚点:所属消息 id(必填)"},
                 "anchor_index": {"type": "integer", "minimum": 0, "description": "锚点序号(可选,同消息多产物时区分)"},
@@ -18591,12 +18599,14 @@ _TOOLS: list[MCPTool] = [
                 },
                 "period": {"type": "string", "description": "会计期间,如 2026-11(新任务必填)"},
                 "targets": {
-                    "type": "string",
-                    "description": "automation 目标集 JSON 数组(etax_invoice_ledger/bank_statement/social_insurance/medical_insurance/etax_vat_declaration/etax_cit_quarterly/etax_iit_declaration;缺省用代账默认集)",
+                    # 2026-12-08 修:同型契约病 —— `_resolve_targets` 本来就吃 JSON 字符串
+                    # 与真数组两种形态,声明只写 string 会让模型直传数组时被校验层挡下。
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
+                    "description": "automation 目标集(JSON 数组或其字符串):etax_invoice_ledger/bank_statement/social_insurance/medical_insurance/etax_vat_declaration/etax_cit_quarterly/etax_iit_declaration;缺省用代账默认集",
                 },
                 "portal": {
-                    "type": "string",
-                    "description": "各平台入口地址 JSON(etax_portal/bank_portal/social_portal/medical_portal/province 均可)",
+                    "anyOf": [{"type": "string"}, {"type": "object"}],
+                    "description": "各平台入口地址 JSON(etax_portal/bank_portal/social_portal/medical_portal/province 均可),可传对象或 JSON 字符串",
                 },
                 "submit_mode": {
                     "type": "string",
@@ -18604,13 +18614,16 @@ _TOOLS: list[MCPTool] = [
                     "description": "提交闸档位,缺省 manual_gate=停在提交前一步由人点击;user_confirmed 须复述获明示确认后执行;不存在 auto",
                 },
                 "transactions": {
-                    "type": "string",
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object"}}],
                     "description": (
-                        "业务流水 JSON:每笔 {date,type,amount,method,tax_rate,invoice,counterparty,summary[,social,income_tax]}. "
+                        "业务流水(JSON 数组或其字符串):每笔 {date,type,amount,method,tax_rate,invoice,counterparty,summary[,social,income_tax]}. "
                         "type 常用:sales/purchase/cost/salary/rent/expense/tax_payment/receipt/payment;金额一律字符串防精度漂移"
                     ),
                 },
-                "state": {"type": "string", "description": "上一阶段返回的 state JSON(续跑用)"},
+                "state": {
+                    "anyOf": [{"type": "string"}, {"type": "object"}],
+                    "description": "上一阶段返回的 state(续跑用),可传对象或 JSON 字符串",
+                },
                 "output_dir": {
                     "type": "string",
                     "description": "报表输出目录(默认 tmp/artifacts,必须位于项目根)",
@@ -18633,12 +18646,12 @@ _TOOLS: list[MCPTool] = [
                 },
                 "period": {"type": "string", "description": "申报期间,如 2026-11(必填;新任务必带,续跑可由 state 提供)"},
                 "targets": {
-                    "type": "string",
-                    "description": "automation 目标集 JSON 数组(etax_vat_declaration/etax_cit_quarterly/etax_iit_declaration/social_insurance/medical_insurance/etax_invoice_ledger;缺省用报税默认集)",
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "string"}}],
+                    "description": "automation 目标集(JSON 数组或其字符串):etax_vat_declaration/etax_cit_quarterly/etax_iit_declaration/social_insurance/medical_insurance/etax_invoice_ledger;缺省用报税默认集",
                 },
                 "portal": {
-                    "type": "string",
-                    "description": "各平台入口 JSON(etax_portal/bank_portal/social_portal/medical_portal;province 简写自动展开电子税务局域名)",
+                    "anyOf": [{"type": "string"}, {"type": "object"}],
+                    "description": "各平台入口(JSON 对象或其字符串):etax_portal/bank_portal/social_portal/medical_portal;province 简写自动展开电子税务局域名",
                 },
                 "submit_mode": {
                     "type": "string",
@@ -18671,10 +18684,13 @@ _TOOLS: list[MCPTool] = [
                     "description": "小规模免征起征点(按月,万元销售额换算后字符串),默认 100000",
                 },
                 "wages": {
-                    "type": "string",
-                    "description": "工资表 JSON:[{name,gross,social,special_deduction}] 个税累计预扣法",
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object"}}],
+                    "description": "工资表(JSON 数组或其字符串):[{name,gross,social,special_deduction}] 个税累计预扣法",
                 },
-                "state": {"type": "string", "description": "上一阶段返回的 state JSON(续跑用)"},
+                "state": {
+                    "anyOf": [{"type": "string"}, {"type": "object"}],
+                    "description": "上一阶段返回的 state(续跑用),可传对象或 JSON 字符串",
+                },
                 "output_dir": {"type": "string", "description": "草案输出目录(默认 tmp/artifacts)"},
             },
             "additionalProperties": False,
@@ -18996,9 +19012,10 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "reimbursements": {
-                    "type": "string",
+                    # 2026-12-08:handler `_normalize_reimbursements` 吃数组与 JSON 字符串两形态。
+                    "anyOf": [{"type": "string"}, {"type": "array", "items": {"type": "object"}}],
                     "description": (
-                        "报销明细 JSON 数组:每条 {employee,category(travel_transport/travel_lodging/"
+                        "报销明细(JSON 数组或其字符串):每条 {employee,category(travel_transport/travel_lodging/"
                         "travel_meal/entertainment/education/welfare/office/other),amount(字符串金额),"
                         "date,invoice_type(special/general/e_general/none),description,"
                         "vat_rate(缺省 0.06),city_tier(一线/新一线/二线),nights(住宿晚数),"
@@ -19012,7 +19029,10 @@ _TOOLS: list[MCPTool] = [
                     "description": "城市档(一线/新一线/二线,定住宿限额缺省)",
                 },
                 "period": {"type": "string", "description": "所属期间,如 2026-11(跨期费用 warning 用)"},
-                "state": {"type": "string", "description": "上一阶段返回的 state JSON(续跑用)"},
+                "state": {
+                    "anyOf": [{"type": "string"}, {"type": "object"}],
+                    "description": "上一阶段返回的 state(续跑用),可传对象或 JSON 字符串",
+                },
                 "output_dir": {
                     "type": "string",
                     "description": "报销单草案输出目录(默认 tmp/artifacts,必须位于项目根)",
@@ -19031,17 +19051,34 @@ _TOOLS: list[MCPTool] = [
             "properties": {
                 "period": {"type": "string", "description": "缴费期间,如 2026-11(必填)"},
                 "employees": {
-                    "type": "string",
+                    # 2026-12-08 修:同 special_deduction_calc —— `_normalize_employees`
+                    # 本来就吃数组/JSON 字符串/handler 侧两种形态,声明却只写 string。
+                    # 模型传数组时被校验层挡在 handler 之外。
+                    "anyOf": [
+                        {"type": "string"},
+                        {"type": "array", "items": {"type": "object"}},
+                        {"type": "object"},
+                    ],
                     "description": (
-                        "参保人员 JSON 数组:每条 {name, gross(应发), base(缴费基数,缺省=gross),"
-                        "injury_class(1~8 工伤行业费率档,可选)};兼容 JSON 字符串"
+                        "参保人员:可传 JSON 数组或单个对象(每条 {name, gross(应发),"
+                        " base(缴费基数,缺省=gross), injury_class(1~8 工伤行业费率档,可选)}),"
+                        "也兼容 JSON 字符串"
                     ),
                 },
-                "social_avg_wage": {"type": "string", "description": "社平工资(定基数上下限锚,缺省 8000)"},
+                "social_avg_wage": {
+                    "anyOf": [{"type": "string"}, {"type": "number"}],
+                    "description": "社平工资(定基数上下限锚,缺省 8000)",
+                },
                 "city": {"type": "string", "description": "参保城市(提示口径差异)"},
                 "province": {"type": "string", "description": "参保省份(提示口径差异)"},
-                "base_floor_ratio": {"type": "string", "description": "基数下限比例(缺省 0.60)"},
-                "base_cap_ratio": {"type": "string", "description": "基数上限比例(缺省 3.0)"},
+                "base_floor_ratio": {
+                    "anyOf": [{"type": "string"}, {"type": "number"}],
+                    "description": "基数下限比例(缺省 0.60)",
+                },
+                "base_cap_ratio": {
+                    "anyOf": [{"type": "string"}, {"type": "number"}],
+                    "description": "基数上限比例(缺省 3.0)",
+                },
                 "output_dir": {
                     "type": "string",
                     "description": "精算明细输出目录(默认 tmp/artifacts,必须位于项目根)",
@@ -19058,22 +19095,47 @@ _TOOLS: list[MCPTool] = [
         input_schema={
             "type": "object",
             "properties": {
+                # 2026-12-08 修:此处旧声明只有 "type": "string",而 handler 与业务语义
+                # 都接受数组/单对象(`_parse_employees` 三形态兼容)。模型按直觉传
+                # `employees: [{...}]` 时,参数校验在 handler 之前就以
+                # "is not of type 'string'" 否掉,连试三次全同一签名,doom loop 直接
+                # 中断 —— 执行层实测 task-fin-tax-social 的 special_deduction_calc
+                # 记 missing 就是这个。schema 必须与 handler 的真实接受面一致。
                 "employees": {
-                    "type": "string",
+                    "anyOf": [
+                        {"type": "string"},
+                        {"type": "array", "items": {"type": "object"}},
+                        {"type": "object"},
+                    ],
                     "description": (
-                        "员工及扣除信息 JSON 数组(简化形态只给若干字段其余按单项标准缺省);"
-                        "兼容 JSON 字符串;合计直接喂 ai_tax_filing 工资表 special_deduction 字段"
+                        "员工及扣除信息:可传 JSON 数组或单个对象(简化形态只给若干字段"
+                        "其余按单项标准缺省),也兼容 JSON 字符串;合计直接喂 "
+                        "ai_tax_filing 工资表 special_deduction 字段"
                     ),
                 },
                 "period": {"type": "string", "description": "扣除期间,如 2026-11(缺省当月)"},
-                "child_edu_monthly": {"type": "string", "description": "子女教育每孩每月覆盖(缺省 2000)"},
-                "infant_monthly": {"type": "string", "description": "婴幼儿照护每孩每月覆盖(缺省 2000)"},
-                "housing_loan_monthly": {"type": "string", "description": "房贷利息每月覆盖(缺省 1000)"},
+                # 金额档同病:模型会把 2000 写成数字而不是字符串,`_money()` 本来就
+                # 两种都吃,声明必须跟着放宽,否则"传数字"这一种最自然的写法先被挡。
+                "child_edu_monthly": {
+                    "anyOf": [{"type": "string"}, {"type": "number"}],
+                    "description": "子女教育每孩每月覆盖(缺省 2000)",
+                },
+                "infant_monthly": {
+                    "anyOf": [{"type": "string"}, {"type": "number"}],
+                    "description": "婴幼儿照护每孩每月覆盖(缺省 2000)",
+                },
+                "housing_loan_monthly": {
+                    "anyOf": [{"type": "string"}, {"type": "number"}],
+                    "description": "房贷利息每月覆盖(缺省 1000)",
+                },
                 "rent_tier": {
                     "type": "string",
                     "description": "住房租金城市档覆盖(top/city_pop_gt_1m/city_pop_le_1m)",
                 },
-                "elderly_only_monthly": {"type": "string", "description": "赡养老人独生子女每月覆盖(缺省 3000)"},
+                "elderly_only_monthly": {
+                    "anyOf": [{"type": "string"}, {"type": "number"}],
+                    "description": "赡养老人独生子女每月覆盖(缺省 3000)",
+                },
                 "output_dir": {
                     "type": "string",
                     "description": "扣除明细输出目录(默认 tmp/artifacts,必须位于项目根)",
@@ -19291,7 +19353,11 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "url": {"type": "string", "description": "目标 URL(http/https, 必填)"},
-                "fields": {"type": "string", "description": "JSON 对象: 字段名->类型, 如 {\"price\":\"number\"}(必填)"},
+                "fields": {
+                    # 2026-12-08:handler 吃 JSON 字符串也吃真对象(`isinstance(str)` 分支)。
+                    "anyOf": [{"type": "string"}, {"type": "object"}],
+                    "description": "字段映射(JSON 对象或其字符串):字段名->类型, 如 {\"price\":\"number\"}(必填)",
+                },
                 "max_chars": {"type": "integer", "description": "正文上限, 默认 8000(500-50000)", "default": 8000},
             },
             "required": ["url", "fields"],
@@ -22048,7 +22114,7 @@ sampling_handler = SamplingHandler()
 
 
 # ===== 总管四工具接线(P0 打磨,2026-12-03)=====
-# 事实:agent_registry / agent_ops / master_memory / tool_pack 四个工具类早已实现
+# 事实:agent_registry / agent_ops / master_memory / tool_pack 等总管工具类早已实现
 # (app/services/master_tools/),但只被 master_remote.py / master_runs.py 以 HTTP 旁路
 # 直接 import 调用,**从未进入本注册表**。后果是总管对话里 _filter_tools 只能匹配到
 # create_artifact 一件工具,LLM 根本看不见注册表/记忆/调度能力 —— 对外宣称的
@@ -22084,15 +22150,6 @@ def _install_master_tools() -> None:
     from .master_tools.registry import (
         agent_registry_tool,
     )
-    from .master_tools.tool_pack import (
-        DESCRIPTION as _pack_desc,
-    )
-    from .master_tools.tool_pack import (
-        INPUT_SCHEMA as _pack_schema,
-    )
-    from .master_tools.tool_pack import (
-        master_tool_pack,
-    )
     from .master_tools.subagent_pack import (
         DESCRIPTION as _subagent_desc,
     )
@@ -22102,15 +22159,6 @@ def _install_master_tools() -> None:
     from .master_tools.subagent_pack import (
         subagent_tool_pack,
     )
-    from .master_tools.workspace_agents import (
-        DESCRIPTION as _workspace_desc,
-    )
-    from .master_tools.workspace_agents import (
-        INPUT_SCHEMA as _workspace_schema,
-    )
-    from .master_tools.workspace_agents import (
-        workspace_agents_tool,
-    )
     from .master_tools.subagent_roles import (
         DESCRIPTION as _subagent_roles_desc,
     )
@@ -22119,6 +22167,33 @@ def _install_master_tools() -> None:
     )
     from .master_tools.subagent_roles import (
         subagent_roles_tool,
+    )
+    from .master_tools.teams import (
+        DESCRIPTION as _teams_desc,
+    )
+    from .master_tools.teams import (
+        INPUT_SCHEMA as _teams_schema,
+    )
+    from .master_tools.teams import (
+        agent_teams_tool,
+    )
+    from .master_tools.tool_pack import (
+        DESCRIPTION as _pack_desc,
+    )
+    from .master_tools.tool_pack import (
+        INPUT_SCHEMA as _pack_schema,
+    )
+    from .master_tools.tool_pack import (
+        master_tool_pack,
+    )
+    from .master_tools.workspace_agents import (
+        DESCRIPTION as _workspace_desc,
+    )
+    from .master_tools.workspace_agents import (
+        INPUT_SCHEMA as _workspace_schema,
+    )
+    from .master_tools.workspace_agents import (
+        workspace_agents_tool,
     )
 
     def _identity(arguments: dict[str, Any]) -> str:
@@ -22217,6 +22292,17 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "subagent_roles",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_agent_teams(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "agent_teams",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await agent_teams_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "agent_teams",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
         ("agent_ops", _ops_desc, _ops_schema, _tool_agent_ops),
@@ -22225,12 +22311,13 @@ def _install_master_tools() -> None:
         ("subagent_tools", _subagent_desc, _subagent_schema, _tool_subagent_tools),
         ("workspace_agents", _workspace_desc, _workspace_schema, _tool_workspace_agents),
         ("subagent_roles", _subagent_roles_desc, _subagent_roles_schema, _tool_subagent_roles),
+        ("agent_teams", _teams_desc, _teams_schema, _tool_agent_teams),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:
             continue
         # B04(2026-12-07):与内置工具同尺 —— 这条增量注入路径同样要 strict 化,
-        # 否则总管七枚永远停在 required 不全的形态(全量 171 枚里剩的那一批就是这里来的)。
+        # 否则总管八枚永远停在 required 不全的形态(全量 171 枚里剩的那一批就是这里来的)。
         tool = _strictify_input_schemas(
             [MCPTool(name=name, description=desc, input_schema=schema)]
         )[0]

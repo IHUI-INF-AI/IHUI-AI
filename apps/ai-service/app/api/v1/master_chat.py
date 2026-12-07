@@ -6,7 +6,7 @@
 
 与通用对话的区别只有两处，且都在服务端固定，不由客户端传：
 - system prompt 读 `app/agents/master.md`（唯一真源，不在本文件复制第二份）；
-- 工具面固定为 `master_profile.MASTER_TOOL_NAMES` 四件套（含 create_artifact 交付物）。
+- 工具面固定为 `master_profile.MASTER_TOOL_NAMES` 全集（含 create_artifact 交付物）。
 
 普通对话仍走 `/api/v1/ai/chat`，本端点不替换、不改变它。
 """
@@ -72,7 +72,11 @@ async def _agent_catalog_section(user_id: str | None) -> str:
         return cached[1]
     try:
         result = await asyncio.wait_for(
-            AgentRegistryTool().handle({"action": "list", "limit": 30}, user_id=user_id),
+            # 目录要靠描述与工具/技能标签认人；普通 list 仍走精简摘要面。
+            AgentRegistryTool().handle(
+                {"action": "list", "limit": 30, "_include_capabilities": True},
+                user_id=user_id,
+            ),
             timeout=_CATALOG_FETCH_TIMEOUT,
         )
         items: list[dict[str, object]] = []
@@ -200,10 +204,7 @@ def _enforce_browser_fallback_notice(data: dict[str, Any]) -> dict[str, Any]:
     )
     for old, new in replacements:
         text = text.replace(old, new)
-    notice = (
-        "浏览器扩展未连接，本次浏览器操作已使用本地 BrowserHub 回退"
-        "（fallback=browser_hub）。"
-    )
+    notice = "浏览器扩展未连接，本次浏览器操作已使用本地 BrowserHub 回退（fallback=browser_hub）。"
     if "BrowserHub" not in text and "browser_hub" not in text:
         text = f"{notice}\n\n{text}" if text else notice
     data["final_response"] = text
@@ -245,7 +246,7 @@ def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
     text = str(data.get("final_response") or "")
     if not text.startswith(_LLM_FAILURE_PREFIX):
         return data
-    raw = text[len(_LLM_FAILURE_PREFIX):].strip()
+    raw = text[len(_LLM_FAILURE_PREFIX) :].strip()
     low = raw.lower()
     if "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw:
         kind = "rate_limit"
@@ -338,7 +339,7 @@ async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any
             user_id=user_id,
             user_role=resolve_request_role_id(request),
             system_prompt=await _master_system_prompt(display_name, user_id),
-            # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
+            # 总管工具面固定为 MASTER_TOOL_NAMES，意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
             # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
             skip_intent=True,
         )
@@ -472,7 +473,9 @@ async def master_chat_sessions(
             status_code=500, detail=f"总管会话列表读取失败: {type(exc).__name__}"
         ) from exc
 
-    candidates = sorted(sid for sid in session_ids if isinstance(sid, str) and sid.startswith(MASTER_SESSION_PREFIX))
+    candidates = sorted(
+        sid for sid in session_ids if isinstance(sid, str) and sid.startswith(MASTER_SESSION_PREFIX)
+    )
 
     sessions: list[dict[str, Any]] = []
     for sid in candidates:
@@ -579,4 +582,6 @@ async def master_chat_history(
         "message": "ok",
         "data": {"session_id": session_id, "messages": messages},
     }
+
+
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

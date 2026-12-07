@@ -23,7 +23,7 @@ import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
 import { MasterSessionTasks } from './MasterSessionTasks'
-import { masterStageText } from './master-utils'
+import { masterStageText, MASTER_CHAT_PANE_ID } from './master-utils'
 
 interface MasterToolCallRecord {
   tool?: string
@@ -104,9 +104,6 @@ interface MasterChatPanelProps {
     alert?: string | null
   } | null
 }
-
-/** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
-const MASTER_CHAT_PANE_ID = 'master-chat-panel'
 
 /**
  * 把页面坐标拼成一段纯文本(2026-12-05 立)。
@@ -701,7 +698,9 @@ export function MasterChatPanel({
         {historyOpen ? (
           <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
             {sessionsQuery.isPending ? (
-              <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">正在读取…</p>
+              <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
+                正在读取…
+              </p>
             ) : sessionsQuery.isError ? (
               <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
                 会话列表读取失败，稍后再试。

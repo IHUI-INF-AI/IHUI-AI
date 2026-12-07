@@ -25,8 +25,10 @@ import { users } from './users.js'
  * 因此本域独立建表;旧表保持原样不动。
  *
  * 三条硬约束的来源:
- * - 成员同一时刻只属于一个 active team → 部分唯一索引 (member_kind, member_id) WHERE left_at IS NULL。
- *   解散/移除成员时写 left_at,索引自然放行,不靠应用层"先查后写"的竞态窗口。
+ * - 同一团队内同一主体只留一行 → 唯一索引 (team_id, member_kind, member_id)；重新加入复活旧行。
+ *   2026-12-08 解除旧约束“成员同一时刻只属于一个 active team”：它让用户建了第一个团队后再也建不了
+ *   第二个（owner 自己是 lead，既不能退出也不能新建），与总管“同时管多条生产线”的产品目标冲突。
+ *   跨团队允许后，团队级鉴权仍是唯一防线：每次读写只认 team_id + 本团队成员身份。
  * - 收件箱重试幂等 → (team_id, idempotency_key) 唯一索引 + ON CONFLICT DO NOTHING。
  * - 团队归属判定(跨租户不可见)→ 每次读写先按 team_id + 成员身份过闸,拒绝时按 404/403 返回,
  *   绝不用"过滤掉"代替鉴权。
@@ -91,16 +93,12 @@ export const agentTeamMembers = pgTable(
     leftAt: timestamp('left_at', { withTimezone: true }),
   },
   (t) => ({
-    /** 同一团队内同一主体只留一行,重试加入幂等 */
+    /** 同一团队内同一主体只留一行，重复加入走复活旧行（幂等） */
     teamMemberUq: uniqueIndex('agent_team_members_team_member_uq').on(
       t.teamId,
       t.memberKind,
       t.memberId,
     ),
-    /** 成员同一时刻只属于一个 active team(硬约束,不靠应用层事务) */
-    activeMemberUq: uniqueIndex('agent_team_members_active_uq')
-      .on(t.memberKind, t.memberId)
-      .where(sql`${t.leftAt} IS NULL`),
     teamIdx: index('agent_team_members_team_idx').on(t.teamId),
     kindCheck: check('agent_team_members_kind_check', sql`${t.memberKind} in ('agent', 'human')`),
     roleCheck: check('agent_team_members_role_check', sql`${t.role} in ('lead', 'member')`),

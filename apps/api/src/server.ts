@@ -30,6 +30,7 @@ import { workspaceAgentsInternalRoutes } from './routes/workspace-agents-interna
 // 'subagent-roles' 与 'fleet-overview',且 master_tools/subagent_roles.py:171 已在调
 // /api/internal/subagent-roles/ops;API 侧此前漏注册 ⇒ 工具恒 404。
 import { subagentRolesInternalRoutes } from './routes/subagent-roles-internal.js'
+import { agentTeamsInternalRoutes } from './routes/agent-teams-internal.js'
 import { fleetInternalRoutes } from './routes/fleet-internal.js'
 import { livenessRoutes } from './routes/liveness.js'
 import { relayDiagnosticsRoutes } from './routes/admin/relay-diagnostics.js'
@@ -448,24 +449,6 @@ export async function buildServer(): Promise<FastifyInstance> {
 
     const INTERNAL_ONLY_PREFIXES = ['/api/internal/']
 
-    // 小浣熊云主机滚动续期写回(2026-12-07 立):这是 /api/internal/ 里唯一需要公网可达的
-    // 机器回调。云主机不在本机内网,只能经 Cloudflare → 8802 进来;若沿用下方
-    // allowExternal:false + denyProxied:true,请求在 handler 的独立密钥校验之前就被 403。
-    // 安全边界不靠网络位置:路由自身校验 X-Raccoon-Keepalive-Secret(未配置 503、错误 401),
-    // 且只写 raccoon 单行 token/exp,不接受管理员 JWT。只放这一条精确路径。
-    if (url === '/api/internal/relay/account-pool/raccoon-token') {
-      routeOptions.config = {
-        ...existingConfig,
-        network: {
-          ...toNetworkConfig(existingConfig.network),
-          allowExternal: true,
-          allowInternal: true,
-          denyProxied: false,
-        },
-      }
-      return
-    }
-
     // 内部服务路由:强制内网(公网不可达)+ 拒绝经代理转发,不追加 mTLS(见上方立据)
     if (INTERNAL_ONLY_PREFIXES.some((p) => url.startsWith(p))) {
       routeOptions.config = {
@@ -502,6 +485,7 @@ export async function buildServer(): Promise<FastifyInstance> {
   // 2026-12-07 补挂载:subagent-roles 有真实消费方(master_tools/subagent_roles.py:171),
   // fleet-overview 的 scope 已预登记、随同批接上。两者均走 checkInternalServiceToken 鉴权。
   server.register(subagentRolesInternalRoutes, { prefix: '/api/internal/subagent-roles' })
+  server.register(agentTeamsInternalRoutes, { prefix: '/api/internal/agent-teams' })
   server.register(fleetInternalRoutes, { prefix: '/api/internal/fleet' })
 
   // 根路径健康检查(兼容 CI e2e.yml 的 curl localhost:8802/health 与 k8s/dns 存活探针)

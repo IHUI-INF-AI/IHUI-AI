@@ -27,6 +27,8 @@ import {
   RefreshCw,
   RotateCcw,
   ScrollText,
+  Search,
+  Send,
   Sparkles,
   Trash2,
 } from 'lucide-react'
@@ -34,8 +36,10 @@ import {
 import {
   isTestDefinition,
   masterAgentSlug,
+  masterFirstJobDraft,
   masterLastRunLabel,
   masterRoleLabel,
+  MASTER_CHAT_PANE_ID,
   readableAgentName,
 } from './master-utils'
 import { masterApi as api } from './master-api'
@@ -46,6 +50,8 @@ import { MasterAgentEditor } from './MasterAgentEditor'
 import { MasterOrgChart } from './MasterOrgChart'
 import { judgeAgentHealth } from './master-agent-health'
 import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
+import { useAiPanelStore } from '@/stores/ai-panel'
+import { getChatStoreForPane } from '@/stores/chat-panes'
 
 interface AgentDefinitionView {
   id: string
@@ -121,9 +127,20 @@ function dateText(iso: string): string {
 
 interface MasterCreatedAgentsPanelProps {
   className?: string
+  /** 派活后收起宿主抽屉（AI 面板里的工作区需要，独立页不传）。 */
+  onDispatched?: () => void
+  /**
+   * 派活后是否打开桌面 AI 面板。手机页签内自己切回「对话」，
+   * 传 false 免得回桌面时面板被这条移动端操作顺带打开。
+   */
+  openMasterOnDispatch?: boolean
 }
 
-export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgentsPanelProps) {
+export function MasterCreatedAgentsPanel({
+  className = '',
+  onDispatched,
+  openMasterOnDispatch = true,
+}: MasterCreatedAgentsPanelProps) {
   const [definitions, setDefinitions] = useState<AgentDefinitionView[]>([])
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
@@ -135,6 +152,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [deleteError, setDeleteError] = useState('')
   /** 视图：日常列表 / 30 天回收站。删除是软删，恢复不该只在接口里存在。 */
   const [view, setView] = useState<'active' | 'deleted' | 'all'>('active')
+  /** 智能体一多就找不到人；搜索按名称/机器名/描述过滤，不新增接口。 */
+  const [query, setQuery] = useState('')
   /** 批量只做停用/恢复；删除永远逐个走审批，不开放批量。 */
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [bulkBusy, setBulkBusy] = useState(false)
@@ -164,6 +183,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
   const [createOpen, setCreateOpen] = useState(false)
   const [creating, setCreating] = useState(false)
   const [createError, setCreateError] = useState('')
+  /** 刚建成的智能体：给一条“直接派活”的出口，不再让用户回对话里重述一遍。 */
+  const [createdAgent, setCreatedAgent] = useState<{ displayName: string } | null>(null)
   /** 两种看法：清单用来操作，组织用来看编制（2026-12-06）。 */
   const [layout, setLayout] = useState<'list' | 'org'>('list')
 
@@ -227,6 +248,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       setCreating(true)
       setCreateError('')
       setNotice('')
+      setCreatedAgent(null)
       try {
         const displayName = draft.displayName.trim()
         await api('/api/agent-registry/definitions', {
@@ -244,7 +266,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
             teamId: draft.scope === 'team' && draft.teamId ? draft.teamId : null,
           }),
         })
-        setNotice(`「${displayName}」建好了，总管现在就能派活`)
+        setCreatedAgent({ displayName })
         setCreateOpen(false)
         await load(true)
         await loadUnified(true)
@@ -256,6 +278,30 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     },
     [creating, load, loadUnified],
   )
+
+  /**
+   * 派活（2026-12-07）。
+   *
+   * 新建成功条与列表卡片共用：走现成的全局草稿通道（chat store 的 draftInput，
+   * MessageInput 会消费），只预填、不自动发送，派什么活由用户补完并亲自按发送。
+   * onDispatched 用于收起 AI 面板里的工作区抽屉，让用户直接看到预填好的输入框。
+   */
+  function dispatchJobTo(displayName: string) {
+    // 总管输入框挂在自己的 pane store 上（MasterChatPanel 的 ChatPaneProvider），
+    // 写全局 useChatStore 的草稿它读不到；这里必须写同一个 pane。
+    getChatStoreForPane(MASTER_CHAT_PANE_ID).setState({
+      draftInput: masterFirstJobDraft(displayName),
+      draftAutoSend: false,
+    })
+    if (openMasterOnDispatch) useAiPanelStore.getState().openMaster()
+    onDispatched?.()
+  }
+
+  function dispatchFirstJob() {
+    if (!createdAgent) return
+    dispatchJobTo(createdAgent.displayName)
+    setCreatedAgent(null)
+  }
 
   useEffect(() => {
     // 页面在后台时不再空转轮询，回到前台由下一拍自然补齐；避免挂着标签页也反复打接口。
@@ -386,12 +432,29 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
     }
   }
 
-  const visibleDefinitions = definitions.filter((item) => !isTestDefinition(item.name))
+  const keyword = query.trim().toLowerCase()
+  const allVisibleDefinitions = definitions.filter((item) => !isTestDefinition(item.name))
+  const visibleDefinitions = keyword
+    ? allVisibleDefinitions.filter((item) =>
+        [item.displayName, item.name, item.description].some((value) =>
+          (value ?? '').toLowerCase().includes(keyword),
+        ),
+      )
+    : allVisibleDefinitions
   // 两个编辑器弹层共用同一份工具集：选项只认当前可见定义的并集，不另造清单。
   const knownToolOptions = Array.from(
-    new Set(visibleDefinitions.flatMap((item) => item.tools)),
+    new Set(allVisibleDefinitions.flatMap((item) => item.tools)),
   ).sort()
-  const hasDefinitions = visibleDefinitions.length > 0
+  const hasDefinitions = allVisibleDefinitions.length > 0
+  const visibleUnifiedItems = unified
+    ? keyword
+      ? unified.items.filter((item) =>
+          [item.displayName, item.name, item.description].some((value) =>
+            (value ?? '').toLowerCase().includes(keyword),
+          ),
+        )
+      : unified.items
+    : []
   // 内置定义不属于任何个人，既不批量停，也不批量恢复。
   const selectableDefinitions = visibleDefinitions.filter((item) => !item.isBuiltin)
   const selectedCount = selectableDefinitions.filter((item) => selected.has(item.id)).length
@@ -509,7 +572,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
 
   return (
     <section className={`flex h-full min-h-0 flex-col bg-transparent ${className}`}>
-      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-7 py-6">
+      <header className="flex shrink-0 flex-wrap items-start justify-between gap-3 px-4 py-4 sm:px-7 sm:py-6">
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2.5">
             <h2 className="text-size-headline font-semibold leading-8 text-master-ink">
@@ -562,6 +625,16 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                 全部（三套）
               </button>
             </div>
+            <label className="relative inline-flex items-center">
+              <Search className="pointer-events-none absolute left-2 h-3.5 w-3.5 text-master-ink-faint" />
+              <input
+                value={query}
+                onChange={(event) => setQuery(event.target.value)}
+                placeholder="搜智能体"
+                aria-label="搜索智能体"
+                className="h-8 w-40 rounded-md border border-master-line bg-master-surface pl-7 pr-2 text-size-caption text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-stroke-focus"
+              />
+            </label>
           </div>
           <p className="mt-1 max-w-[680px] text-size-label leading-5 text-master-ink-subtle">
             {view === 'deleted'
@@ -599,7 +672,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       </header>
 
       {createOpen && view === 'active' && (
-        <div className="shrink-0 px-7 pt-4">
+        <div className="shrink-0 px-4 sm:px-7 pt-4">
           <MasterAgentCreateForm
             knownTools={knownTools}
             knownSkills={knownSkills}
@@ -612,7 +685,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
       )}
 
       {selectedCount > 0 && (
-        <div className="shrink-0 px-7 pt-4">
+        <div className="shrink-0 px-4 sm:px-7 pt-4">
           <div className="flex flex-wrap items-center gap-2 rounded-md border border-master-line-2 bg-master-soft-2 px-3 py-2 text-size-label text-master-ink-muted">
             <span>已选 {selectedCount} 个</span>
             {bulkBusy ? (
@@ -645,8 +718,28 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
         </div>
       )}
 
-      {(notice || error) && (
-        <div className="shrink-0 px-7 pt-4">
+      {(notice || error || createdAgent) && (
+        <div className="shrink-0 px-4 sm:px-7 pt-4">
+          {createdAgent && (
+            <div className="mb-2 flex flex-wrap items-center gap-2 rounded-md border border-master-green-soft bg-master-green-soft px-4 py-2.5 text-size-label text-master-green">
+              <span>「{createdAgent.displayName}」建好了，下一步直接派活。</span>
+              <button
+                type="button"
+                onClick={dispatchFirstJob}
+                className="inline-flex items-center gap-1 rounded-md bg-master-ink px-2.5 py-1 text-size-caption font-medium text-master-surface transition hover:opacity-90"
+              >
+                <MessageCircle className="h-3 w-3" />
+                让总管派第一个活
+              </button>
+              <button
+                type="button"
+                onClick={() => setCreatedAgent(null)}
+                className="rounded-md px-1.5 py-1 text-size-caption text-master-green underline underline-offset-2 transition hover:opacity-80"
+              >
+                稍后
+              </button>
+            </div>
+          )}
           {notice && (
             <div className="rounded-md border border-master-soft-4 bg-master-canvas px-4 py-2.5 text-size-label text-master-ink-muted">
               {notice}
@@ -667,7 +760,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
         </div>
       )}
 
-      <div className="min-h-0 flex-1 overflow-y-auto px-7 pb-8">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-7 pb-8">
         {view === 'all' ? (
           <div className="pt-5">
             {unifiedLoading && !unified ? (
@@ -730,16 +823,20 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     暂时读不到，下面只显示读到的部分。
                   </p>
                 )}
-                {unified.items.length === 0 ? (
+                {visibleUnifiedItems.length === 0 ? (
                   <EmptyState
-                    title="三套体系里都还没有智能体"
-                    body="跟总管说一句“帮我建一个…”，或者去工作台上架一个；建好后这里会一次列全。"
+                    title={keyword ? '没有匹配的智能体' : '三套体系里都还没有智能体'}
+                    body={
+                      keyword
+                        ? `换个关键词试试；当前搜的是「${query.trim()}」。`
+                        : '跟总管说一句“帮我建一个…”，或者去工作台上架一个；建好后这里会一次列全。'
+                    }
                   />
                 ) : layout === 'org' ? (
-                  <MasterOrgChart items={unified.items} />
+                  <MasterOrgChart items={visibleUnifiedItems} />
                 ) : (
                   UNIFIED_SOURCE_ORDER.map((source) => {
-                    const group = unified.items.filter((item) => item.source === source)
+                    const group = visibleUnifiedItems.filter((item) => item.source === source)
                     if (group.length === 0) return null
                     return (
                       <section key={source} className="mb-6">
@@ -802,6 +899,16 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                     </button>
                                     <button
                                       type="button"
+                                      onClick={() => dispatchJobTo(reg.displayName)}
+                                      disabled={reg.status !== 'active'}
+                                      data-testid={`agent-dispatch-${reg.id}`}
+                                      className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
+                                    >
+                                      <Send className="h-3.5 w-3.5" />
+                                      派活
+                                    </button>
+                                    <button
+                                      type="button"
                                       onClick={() => setEditingId(reg.id)}
                                       className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2"
                                     >
@@ -852,7 +959,8 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                             data-testid={`workspace-dispatchable-${item.id}`}
                                           >
                                             <Sparkles className="h-3 w-3" />
-                                            已接调度 {readableAgentName(item.definitionName, '待命名智能体')}
+                                            已接调度{' '}
+                                            {readableAgentName(item.definitionName, '待命名智能体')}
                                           </span>
                                         ) : (
                                           <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption text-master-ink-subtle">
@@ -985,26 +1093,34 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                     )}
                   </div>
                 )}
-                <ul className="grid gap-2.5 md:grid-cols-2">
-                  {visibleDefinitions.map((item) => (
-                    <AgentDefinitionCard
-                      key={item.id}
-                      item={item}
-                      busy={busyId === item.id}
-                      copying={copyingId === item.id}
-                      deleted={view === 'deleted'}
-                      selected={selected.has(item.id)}
-                      onToggleSelect={() => toggleSelect(item.id)}
-                      onToggle={() => void toggleDefinition(item)}
-                      onDelete={() => openDelete(item)}
-                      onRestore={() => void restoreDefinition(item)}
-                      onEdit={() => setEditingId(item.id)}
-                      onCopy={() => void copyDefinition(item)}
-                      onChat={() => setChatTarget(item)}
-                      onRuns={() => setRunsTarget(item)}
-                    />
-                  ))}
-                </ul>
+                {visibleDefinitions.length === 0 ? (
+                  <EmptyState
+                    title="没有匹配的智能体"
+                    body={`换个关键词试试；当前搜的是「${query.trim()}」。`}
+                  />
+                ) : (
+                  <ul className="grid gap-2.5 md:grid-cols-2">
+                    {visibleDefinitions.map((item) => (
+                      <AgentDefinitionCard
+                        key={item.id}
+                        item={item}
+                        busy={busyId === item.id}
+                        copying={copyingId === item.id}
+                        deleted={view === 'deleted'}
+                        selected={selected.has(item.id)}
+                        onToggleSelect={() => toggleSelect(item.id)}
+                        onToggle={() => void toggleDefinition(item)}
+                        onDelete={() => openDelete(item)}
+                        onRestore={() => void restoreDefinition(item)}
+                        onEdit={() => setEditingId(item.id)}
+                        onCopy={() => void copyDefinition(item)}
+                        onChat={() => setChatTarget(item)}
+                        onRuns={() => setRunsTarget(item)}
+                        onDispatch={() => dispatchJobTo(item.displayName)}
+                      />
+                    ))}
+                  </ul>
+                )}
               </section>
             )}
           </>
@@ -1281,6 +1397,7 @@ function AgentDefinitionCard({
   onCopy,
   onChat,
   onRuns,
+  onDispatch,
 }: {
   item: AgentDefinitionView
   busy: boolean
@@ -1295,6 +1412,7 @@ function AgentDefinitionCard({
   onCopy: () => void
   onChat: () => void
   onRuns: () => void
+  onDispatch: () => void
 }) {
   const active = item.status === 'active'
   const runsTotal = item.stats?.runsTotal ?? 0
@@ -1399,6 +1517,16 @@ function AgentDefinitionCard({
                 >
                   <MessageCircle className="h-3.5 w-3.5" />
                   对话
+                </button>
+                <button
+                  type="button"
+                  onClick={onDispatch}
+                  disabled={!active}
+                  data-testid={`agent-card-dispatch-${item.id}`}
+                  className="inline-flex items-center gap-1 rounded-md border border-master-line bg-master-surface px-2.5 py-1.5 text-size-caption text-master-ink-muted transition hover:bg-master-soft-2 disabled:cursor-not-allowed disabled:opacity-40"
+                >
+                  <Send className="h-3.5 w-3.5" />
+                  派活
                 </button>
                 <button
                   type="button"

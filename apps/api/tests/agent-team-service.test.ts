@@ -18,7 +18,7 @@ import type {
   InsertInboxInput,
   InsertMemberInput,
 } from '../src/db/agent-team-queries.js'
-import { AgentTeamError, createAgentTeamService } from '../src/services/agent-team-service.js'
+import { createAgentTeamService } from '../src/services/agent-team-service.js'
 
 /**
  * 服务层行为测试(内存仓库版)。
@@ -72,6 +72,32 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
     return this.teams.get(teamId) ?? null
   }
 
+  async listTeamsForUser(
+    userId: string,
+    options: { limit?: number; includeDissolved?: boolean } = {},
+  ) {
+    const limit = Math.min(Math.max(options.limit ?? 20, 1), 50)
+    return [...this.teams.values()]
+      .filter((team) => options.includeDissolved || team.status === 'active')
+      .filter(
+        (team) =>
+          team.ownerId === userId ||
+          this.members.some(
+            (m) =>
+              m.teamId === team.id &&
+              m.memberKind === 'human' &&
+              m.memberId === userId &&
+              m.leftAt === null,
+          ),
+      )
+      .sort((a, b) => b.createdAt.getTime() - a.createdAt.getTime())
+      .slice(0, limit)
+      .map((team) => ({
+        team,
+        memberCount: this.members.filter((m) => m.teamId === team.id && m.leftAt === null).length,
+      }))
+  }
+
   async findActiveTeamByMember(ref: {
     memberKind: AgentTeamMember['memberKind']
     memberId: string
@@ -115,11 +141,15 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
   }
 
   async insertMember(input: InsertMemberInput) {
+    // 唯一性只在同一团队内成立（2026-12-08 解除跨团队 active_uq）
     const existingActive = this.members.find(
       (m) =>
-        m.memberKind === input.memberKind && m.memberId === input.memberId && m.leftAt === null,
+        m.teamId === input.teamId &&
+        m.memberKind === input.memberKind &&
+        m.memberId === input.memberId &&
+        m.leftAt === null,
     )
-    if (existingActive) throw uniqueViolation('agent_team_members_active_uq')
+    if (existingActive) throw uniqueViolation('agent_team_members_team_member_uq')
     const previous = this.members.find(
       (m) =>
         m.teamId === input.teamId &&
@@ -257,6 +287,42 @@ async function createTeamWithAgents() {
   return { repo, service, team }
 }
 
+describe('我的团队列表', () => {
+  it('只列自己的团队，并给出仍在队里的成员数', async () => {
+    const { service } = setup()
+    const { team: mine } = await service.createTeam(owner, 'Mine')
+    await service.addMember(owner, mine.id, { ...agentA, role: 'member' })
+    await service.createTeam(outsider, 'Not Mine')
+
+    const rows = await service.listTeams(owner)
+    expect(rows.map((row) => row.team.id)).toEqual([mine.id])
+    expect(rows[0]?.memberCount).toBe(2)
+    expect(await service.listTeams(outsider)).toHaveLength(1)
+    expect((await service.listTeams('user-nobody')).length).toBe(0)
+  })
+
+  it('默认不列已解散，includeDissolved 才回看历史', async () => {
+    const { service } = setup()
+    const { team } = await service.createTeam(owner, 'Will Dissolve')
+    await service.dissolveTeam(owner, team.id)
+
+    expect(await service.listTeams(owner)).toHaveLength(0)
+    const history = await service.listTeams(owner, { includeDissolved: true })
+    expect(history).toHaveLength(1)
+    expect(history[0]?.team.status).toBe('dissolved')
+    expect(history[0]?.memberCount).toBe(0)
+  })
+
+  it('limit 生效，且不会把别人的团队混进来', async () => {
+    const { service } = setup()
+    const { team } = await service.createTeam(owner, 'Only')
+    await service.createTeam(outsider, 'Other')
+    const rows = await service.listTeams(owner, { limit: 1 })
+    expect(rows).toHaveLength(1)
+    expect(rows[0]?.team.id).toBe(team.id)
+  })
+})
+
 describe('团队实体与成员权限', () => {
   it('建队后 owner 自动成为 lead 成员', async () => {
     const { service } = setup()
@@ -266,27 +332,25 @@ describe('团队实体与成员权限', () => {
     expect(members[0]).toMatchObject({ memberKind: 'human', memberId: owner, role: 'lead' })
   })
 
-  it('同一 owner 再次建队被拒绝(MEMBER_ALREADY_IN_ACTIVE_TEAM)', async () => {
+  it('同一 owner 可以再建第二个团队（多团队并存，2026-12-08 解除旧约束）', async () => {
     const { service } = setup()
-    await service.createTeam(owner, 'First')
-    await expect(service.createTeam(owner, 'Second')).rejects.toMatchObject({
-      statusCode: 409,
-      code: 'MEMBER_ALREADY_IN_ACTIVE_TEAM',
-    })
+    const first = await service.createTeam(owner, 'First')
+    const second = await service.createTeam(owner, 'Second')
+    expect(first.team.id).not.toBe(second.team.id)
+    expect(second.team.status).toBe('active')
+    expect(second.members.map((m) => `${m.memberKind}:${m.memberId}`)).toEqual([`human:${owner}`])
   })
 
-  it('反向例①:member 尝试建队被拒绝,拒绝码与原文可读', async () => {
+  it('已在别的团队的人也能建自己的团队（团队各自独立鉴权）', async () => {
     const { service, team } = await createTeamWithAgents()
     await service.addMember(owner, team.id, {
       memberKind: 'human',
       memberId: memberUser,
       role: 'member',
     })
-    const error = await service.createTeam(memberUser, 'Member Team').catch((e) => e)
-    expect(error).toBeInstanceOf(AgentTeamError)
-    expect(error).toMatchObject({ statusCode: 409, code: 'MEMBER_ALREADY_IN_ACTIVE_TEAM' })
-    expect(error.message).toContain('已属于一个 active 团队')
-    expect(error.details).toMatchObject({ teamId: team.id })
+    const { team: ownTeam } = await service.createTeam(memberUser, 'Member Team')
+    expect(ownTeam.ownerId).toBe(memberUser)
+    expect(ownTeam.id).not.toBe(team.id)
   })
 
   it('反向例①:member 尝试加成员被 403 NOT_TEAM_LEAD', async () => {
@@ -333,13 +397,14 @@ describe('团队实体与成员权限', () => {
     ).rejects.toMatchObject({ statusCode: 409, code: 'MEMBER_ALREADY_IN_TEAM' })
   })
 
-  it('成员唯一性:同一 agent 不能同时加入第二个 active 团队', async () => {
+  it('同一 agent 可以同时加入两个 active 团队（2026-12-08 解除旧约束）', async () => {
     const { service, team: firstTeam } = await createTeamWithAgents()
-    const { team: otherTeam } = await service.createTeam(outsider, 'Other Team')
-    await expect(
-      service.addMember(outsider, otherTeam.id, { ...agentA, role: 'member' }),
-    ).rejects.toMatchObject({ statusCode: 409, code: 'MEMBER_ALREADY_IN_ACTIVE_TEAM' })
-    expect(firstTeam.id).not.toBe(otherTeam.id)
+    const { team: secondTeam } = await service.createTeam(outsider, 'Other Team')
+    await service.addMember(outsider, secondTeam.id, { ...agentA, role: 'member' })
+    const inFirst = await service.getTeam(owner, firstTeam.id)
+    const inSecond = await service.getTeam(outsider, secondTeam.id)
+    expect(inFirst.members.some((m) => m.memberId === agentA.memberId)).toBe(true)
+    expect(inSecond.members.some((m) => m.memberId === agentA.memberId)).toBe(true)
   })
 
   it('移除最后一名 lead 被拒绝(LAST_LEAD_REQUIRED)', async () => {

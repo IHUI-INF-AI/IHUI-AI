@@ -13,6 +13,7 @@ import {
   ChevronDown,
   FileText,
   Folder,
+  Handshake,
   LayoutTemplate,
   Menu,
   MessageSquare,
@@ -23,6 +24,7 @@ import {
   Search,
   ShieldCheck,
   Sparkles,
+  UsersRound,
 } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
@@ -31,6 +33,8 @@ import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
+import { MasterTeamsPanel } from './MasterTeamsPanel'
+import { MasterTeamRunsPanel } from './MasterTeamRunsPanel'
 import { masterApi as api } from './master-api'
 import {
   hasHan,
@@ -291,11 +295,14 @@ function ApprovalConfirmDialog({
   )
 }
 
-type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals'
+export type ConsoleView =
+  'artifacts' | 'chat' | 'tasks' | 'teams' | 'collab' | 'registry' | 'approvals'
 
 export function MasterRegistryConsole({
   initialView = 'registry',
   embedded = false,
+  keepPanelOpen = false,
+  onCloseWorkspace,
 }: {
   initialView?: ConsoleView
   /**
@@ -305,6 +312,14 @@ export function MasterRegistryConsole({
    * 对话在 AI 面板里(`MasterAssistantPanel`),不在工作区。
    */
   embedded?: boolean
+  /**
+   * 2026-12-07:在 AI 面板的右侧抽屉里复用时必须保持面板打开。
+   * `/master` 独立页要整宽，所以 embedded 默认仍会关掉 AI 面板；抽屉不该把用户
+   * 正在聊的对话一起关掉。
+   */
+  keepPanelOpen?: boolean
+  /** 在 AI 面板抽屉里派活后收起抽屉；独立页不传。 */
+  onCloseWorkspace?: () => void
 } = {}) {
   const [items, setItems] = useState<DefinitionView[]>([])
   const [approvals, setApprovals] = useState<ApprovalView[]>([])
@@ -429,10 +444,15 @@ export function MasterRegistryConsole({
 
   useEffect(() => {
     // 审批、智能体库和任务页优先让出整宽；聊天入口仍在左侧，需要时再打开。
-    if (embedded && (view === 'approvals' || view === 'registry' || view === 'tasks')) {
+    // 抽屉复用(keepPanelOpen)时例外：用户正在聊天，不能被抽走的操作打断。
+    if (
+      !keepPanelOpen &&
+      embedded &&
+      (view === 'approvals' || view === 'registry' || view === 'tasks')
+    ) {
       useAiPanelStore.getState().closePanel()
     }
-  }, [embedded, view])
+  }, [embedded, keepPanelOpen, view])
 
   useEffect(() => {
     let alive = true
@@ -459,7 +479,11 @@ export function MasterRegistryConsole({
           ? '待你确认'
           : view === 'tasks'
             ? '我的任务'
-            : '当前对话产物'
+            : view === 'teams'
+              ? '团队运行'
+              : view === 'collab'
+                ? '协作团队'
+                : '当前对话产物'
     document.title = `${masterName} · ${label}`
   }, [masterName, view])
 
@@ -638,6 +662,8 @@ export function MasterRegistryConsole({
     { key: 'chat', label: masterName, icon: MessageSquare },
     { key: 'registry', label: '智能体库', icon: LayoutTemplate },
     { key: 'tasks', label: '我的任务', icon: Activity },
+    { key: 'teams', label: '团队运行', icon: UsersRound },
+    { key: 'collab', label: '协作团队', icon: Handshake },
     {
       key: 'approvals',
       label: '待你确认',
@@ -826,6 +852,8 @@ export function MasterRegistryConsole({
                     { key: 'artifacts' as const, label: '当前对话产物' },
                     { key: 'registry' as const, label: '我的智能体' },
                     { key: 'tasks' as const, label: '我的任务' },
+                    { key: 'teams' as const, label: '团队运行' },
+                    { key: 'collab' as const, label: '协作团队' },
                     { key: 'approvals' as const, label: '待你确认' },
                   ] satisfies Array<{ key: ConsoleView; label: string }>
                 ).map((item) => {
@@ -892,7 +920,12 @@ export function MasterRegistryConsole({
 
             {view === 'tasks' && <MasterMyTasksPanel masterName={masterName} />}
 
-            {view === 'registry' && embedded && <MasterCreatedAgentsPanel />}
+            {view === 'teams' && <MasterTeamRunsPanel />}
+            {view === 'collab' && <MasterTeamsPanel />}
+
+            {view === 'registry' && embedded && (
+              <MasterCreatedAgentsPanel onDispatched={onCloseWorkspace} />
+            )}
 
             {view === 'registry' && !embedded && (
               <div className="flex min-h-0 flex-1 flex-col">

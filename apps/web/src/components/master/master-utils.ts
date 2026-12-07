@@ -100,6 +100,9 @@ export function masterStatusStyle(status?: string | null): string {
 const MASTER_STAGE_LABELS: Record<string, string> = {
   agent_ops: '正在把这件事交给子智能体去做',
   agent_registry: '正在查智能体注册表',
+  workspace_agents: '正在看智能体市场',
+  subagent_roles: '正在管自定义角色',
+  agent_teams: '正在管协作团队',
   master_memory: '正在翻我记住的东西',
   create_artifact: '正在把内容落成文件',
   tool_pack: '正在调工具做这件事',
@@ -178,5 +181,18 @@ export function masterAgentSlug(displayName: string): string {
     hash = Math.imul(hash, 16777619) >>> 0
   }
   return `agent-${hash.toString(36)}-${Date.now().toString(36).slice(-4)}`
+}
+
+/** 总管对话专属 pane 身份；派活草稿必须写进这个 pane 的 store，输入框才看得到。 */
+export const MASTER_CHAT_PANE_ID = 'master-chat-panel'
+
+/**
+ * 新建智能体后的第一条派活草稿（2026-12-07）。
+ *
+ * 只写“交给谁 + 请用户补任务”的半句，不替用户决定任务内容。
+ */
+export function masterFirstJobDraft(displayName: string): string {
+  const name = String(displayName ?? '').trim() || '新智能体'
+  return `用「${name}」这个智能体，帮我：`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

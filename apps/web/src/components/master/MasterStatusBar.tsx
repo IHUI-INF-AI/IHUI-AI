@@ -5,9 +5,11 @@
 'use client'
 
 /**
- * 总管状态条（2026-12-05 立）。
+ * 总管状态条（2026-12-05 立，2026-12-07 扩到 AI 面板）。
  *
- * 悬浮窗标题栏专用：让用户在最小窗口里也能一眼看到「有活在跑 / 有审批卡着 / 有失败」，
+ * 两处宿主共用：悬浮窗标题栏（纯展示，不传 href）与 AI 面板总管入口行
+ * （计数带落点，点一下直接去对应工作区）。
+ * 让用户在最小窗口或聊天面板里也能一眼看到「有活在跑 / 有审批卡着 / 有失败」，
  * 不必先切回主窗口才发现有事。
  *
  * 数据源分成两路，不新开后端：
@@ -21,10 +23,11 @@
  */
 
 import * as React from 'react'
+import Link from 'next/link'
 import { Activity, AlertTriangle, ShieldAlert } from 'lucide-react'
 import { ACTIVE_RUN_STATUSES } from '@ihui/shared'
 
-import { Tooltip } from '@/components/feedback'
+import { Tooltip, TooltipProvider } from '@/components/feedback'
 import { useMasterPendingCount } from '@/hooks/use-master-pending-count'
 import { cn } from '@/lib/utils'
 
@@ -61,33 +64,65 @@ function StatusBadge({
   value,
   label,
   tone,
+  href,
+  onClick,
 }: {
   icon: typeof Activity
   value: number
   label: string
   tone: string
+  /** 有落点时才包成链接；悬浮窗等没有路由语义的宿主不传，保持纯展示。 */
+  href?: string
+  /** AI 面板里改走右侧抽屉：不换页、不丢对话；与 href 二选一，优先 onClick。 */
+  onClick?: () => void
 }) {
+  const badge = (
+    <span
+      aria-label={label}
+      className={cn(
+        'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums',
+        tone,
+      )}
+    >
+      <Icon className="h-2.5 w-2.5" aria-hidden />
+      {value}
+    </span>
+  )
+
   return (
     <Tooltip content={label}>
-      <span
-        aria-label={label}
-        className={cn(
-          'inline-flex h-4 min-w-4 items-center justify-center gap-0.5 rounded-md px-1 text-size-badge font-semibold leading-none tabular-nums',
-          tone,
-        )}
-      >
-        <Icon className="h-2.5 w-2.5" aria-hidden />
-        {value}
-      </span>
+      {onClick ? (
+        <button
+          type="button"
+          onClick={onClick}
+          className="inline-flex rounded-md transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        >
+          {badge}
+        </button>
+      ) : href ? (
+        <Link
+          href={href}
+          className="inline-flex rounded-md transition hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-stroke-focus"
+        >
+          {badge}
+        </Link>
+      ) : (
+        badge
+      )}
     </Tooltip>
   )
 }
 
 export interface MasterStatusBarProps {
   className?: string
+  /**
+   * 传了就走宿主自己的工作区（AI 面板右侧抽屉），不整页跳到 /master/tasks。
+   * 不传保持原行为（Link），悬浮窗则完全不传 href。
+   */
+  onNavigate?: (view: 'tasks' | 'approvals') => void
 }
 
-export function MasterStatusBar({ className }: MasterStatusBarProps) {
+export function MasterStatusBar({ className, onNavigate }: MasterStatusBarProps) {
   const [active, setActive] = React.useState<number | null>(null)
   const [failed, setFailed] = React.useState<number | null>(null)
   // 待确认数与侧栏、托盘共用同一轮轮询（useMasterPendingCount），不在这里再发一份。
@@ -158,47 +193,55 @@ export function MasterStatusBar({ className }: MasterStatusBarProps) {
   const failedCount = failed ?? 0
 
   return (
-    <div className={cn('flex items-center gap-1', className)}>
-      {unknown ? (
-        <Tooltip content="状态暂时取不到，稍后自动重试">
-          <span className="text-badge leading-none text-master-ink-faint">未同步</span>
-        </Tooltip>
-      ) : quiet ? (
-        <Tooltip content="现在没有在跑的任务，也没有待确认">
-          <span className="inline-flex items-center gap-1 text-badge leading-none text-master-ink-faint">
-            <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
-            空闲
-          </span>
-        </Tooltip>
-      ) : (
-        <>
-          {activeCount > 0 && (
-            <StatusBadge
-              icon={Activity}
-              value={activeCount}
-              label={`${activeCount} 个任务在跑（含排队与暂停）`}
-              tone="bg-master-blue-soft text-master-blue"
-            />
-          )}
-          {pendingCount > 0 && (
-            <StatusBadge
-              icon={ShieldAlert}
-              value={pendingCount}
-              label={`${pendingCount} 条申请等你确认，去主窗口「待你确认」处理`}
-              tone="bg-master-gold-soft text-master-gold"
-            />
-          )}
-          {failedCount > 0 && (
-            <StatusBadge
-              icon={AlertTriangle}
-              value={failedCount}
-              label={`24 小时内 ${failedCount} 个任务没跑成，去主窗口「我的任务」看原因`}
-              tone="bg-master-red-soft text-master-red"
-            />
-          )}
-        </>
-      )}
-    </div>
+    <TooltipProvider>
+      <div className={cn('flex items-center gap-1', className)}>
+        {unknown ? (
+          <Tooltip content="状态暂时取不到，稍后自动重试">
+            <span className="text-badge leading-none text-master-ink-faint">未同步</span>
+          </Tooltip>
+        ) : quiet ? (
+          <Tooltip content="现在没有在跑的任务，也没有待确认">
+            <span className="inline-flex items-center gap-1 text-badge leading-none text-master-ink-faint">
+              <span className="h-1.5 w-1.5 rounded-full bg-master-green" aria-hidden />
+              空闲
+            </span>
+          </Tooltip>
+        ) : (
+          <>
+            {activeCount > 0 && (
+              <StatusBadge
+                icon={Activity}
+                value={activeCount}
+                label={`${activeCount} 个任务在跑（含排队与暂停）`}
+                tone="bg-master-blue-soft text-master-blue"
+                href="/master/tasks"
+                onClick={onNavigate ? () => onNavigate('tasks') : undefined}
+              />
+            )}
+            {pendingCount > 0 && (
+              <StatusBadge
+                icon={ShieldAlert}
+                value={pendingCount}
+                label={`${pendingCount} 条申请等你确认，去「待你确认」处理`}
+                tone="bg-master-gold-soft text-master-gold"
+                href="/master/approvals"
+                onClick={onNavigate ? () => onNavigate('approvals') : undefined}
+              />
+            )}
+            {failedCount > 0 && (
+              <StatusBadge
+                icon={AlertTriangle}
+                value={failedCount}
+                label={`24 小时内 ${failedCount} 个任务没跑成，去「我的任务」看原因`}
+                tone="bg-master-red-soft text-master-red"
+                href="/master/tasks"
+                onClick={onNavigate ? () => onNavigate('tasks') : undefined}
+              />
+            )}
+          </>
+        )}
+      </div>
+    </TooltipProvider>
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

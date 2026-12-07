@@ -6,10 +6,24 @@ import { describe, expect, it } from 'vitest'
 
 import {
   isTestDefinition,
+  masterFirstJobDraft,
   masterStageText,
   readableAgentName,
   stripInternalIds,
 } from '../master-utils'
+
+describe('masterFirstJobDraft', () => {
+  it('把智能体名字写进草稿，任务内容留给用户补', () => {
+    const draft = masterFirstJobDraft('周报整理员')
+    expect(draft).toContain('「周报整理员」')
+    expect(draft).toContain('帮我')
+    expect(draft.endsWith('：')).toBe(true)
+  })
+
+  it('名字为空时给中性称呼，不出现空引号', () => {
+    expect(masterFirstJobDraft('   ')).toContain('「新智能体」')
+  })
+})
 
 describe('masterStageText', () => {
   it('派活说成人话，并说明要等几分钟', () => {
@@ -27,6 +41,11 @@ describe('masterStageText', () => {
 
   it('没登记的工具保留原名，不静默吞掉', () => {
     expect(masterStageText(['some_new_tool'])).toContain('some_new_tool')
+  })
+
+  it('协作团队与角色工具都说人话', () => {
+    expect(masterStageText(['agent_teams'])).toContain('协作团队')
+    expect(masterStageText(['subagent_roles'])).toContain('自定义角色')
   })
 
   it('空工具列表说正在处理，不说空话', () => {

@@ -1,0 +1,299 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// @vitest-environment jsdom
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('@/lib/agent-team', () => ({
+  listAgentTeams: vi.fn(),
+  createAgentTeam: vi.fn(),
+  getAgentTeam: vi.fn(),
+  dissolveAgentTeam: vi.fn(),
+  addAgentTeamMember: vi.fn(),
+  removeAgentTeamMember: vi.fn(),
+  listTeamInbox: vi.fn(),
+  sendTeamMessage: vi.fn(),
+  markTeamInboxRead: vi.fn(),
+}))
+
+vi.mock('@/components/master/master-api', () => ({
+  masterApi: vi.fn(),
+}))
+
+import {
+  addAgentTeamMember,
+  createAgentTeam,
+  dissolveAgentTeam,
+  getAgentTeam,
+  listAgentTeams,
+  listTeamInbox,
+  markTeamInboxRead,
+  removeAgentTeamMember,
+  sendTeamMessage,
+  type AgentTeam,
+  type AgentTeamInboxEntry,
+  type AgentTeamMember,
+  type AgentTeamView,
+} from '@/lib/agent-team'
+import { masterApi } from '@/components/master/master-api'
+import { MasterTeamsPanel } from '../MasterTeamsPanel'
+
+const activeTeam: AgentTeam = {
+  id: 't-active',
+  ownerId: 'u-owner',
+  name: '内容生产线',
+  status: 'active',
+  createdAt: '2026-12-08T02:00:00.000Z',
+  dissolvedAt: null,
+}
+
+const dissolvedTeam: AgentTeam = {
+  id: 't-old',
+  ownerId: 'u-owner',
+  name: '旧项目组',
+  status: 'dissolved',
+  createdAt: '2026-12-01T02:00:00.000Z',
+  dissolvedAt: '2026-12-05T02:00:00.000Z',
+}
+
+const members: AgentTeamMember[] = [
+  {
+    id: 'm-1',
+    teamId: activeTeam.id,
+    memberKind: 'human',
+    memberId: 'u-owner',
+    role: 'lead',
+    joinedAt: '2026-12-08T02:00:00.000Z',
+    leftAt: null,
+  },
+  {
+    id: 'm-2',
+    teamId: activeTeam.id,
+    memberKind: 'agent',
+    memberId: 'writer',
+    role: 'member',
+    joinedAt: '2026-12-08T02:10:00.000Z',
+    leftAt: null,
+  },
+]
+
+const activeView: AgentTeamView = { team: activeTeam, members }
+
+const inboxEntries: AgentTeamInboxEntry[] = [
+  {
+    id: 'e-1',
+    teamId: activeTeam.id,
+    fromMemberKind: 'human',
+    fromMemberId: 'u-owner',
+    toMemberKind: 'agent',
+    toMemberId: 'writer',
+    kind: 'message',
+    payload: { text: '把周报框架先搭出来' },
+    readAt: null,
+    createdAt: '2026-12-08T02:40:00.000Z',
+  },
+  {
+    id: 'e-2',
+    teamId: activeTeam.id,
+    fromMemberKind: 'agent',
+    fromMemberId: 'writer',
+    toMemberKind: 'human',
+    toMemberId: 'u-owner',
+    kind: 'handoff',
+    payload: { artifactPath: 'reports/weekly.md', sizeBytes: 2048 },
+    readAt: null,
+    createdAt: '2026-12-08T02:50:00.000Z',
+  },
+]
+
+beforeEach(() => {
+  vi.mocked(listAgentTeams).mockResolvedValue({
+    items: [
+      { team: activeTeam, memberCount: 2 },
+      { team: dissolvedTeam, memberCount: 0 },
+    ],
+  })
+  vi.mocked(getAgentTeam).mockResolvedValue(activeView)
+  vi.mocked(createAgentTeam).mockResolvedValue({
+    team: { ...activeTeam, name: '新团队' },
+    members: [members[0]!],
+  })
+  vi.mocked(dissolveAgentTeam).mockResolvedValue({ ...activeTeam, status: 'dissolved' })
+  vi.mocked(addAgentTeamMember).mockResolvedValue(members[1]!)
+  vi.mocked(removeAgentTeamMember).mockResolvedValue({
+    ...members[1]!,
+    leftAt: '2026-12-08T02:20:00.000Z',
+  })
+  vi.mocked(listTeamInbox).mockResolvedValue({ entries: [] })
+  vi.mocked(sendTeamMessage).mockResolvedValue({ entry: inboxEntries[0]!, duplicated: false })
+  vi.mocked(markTeamInboxRead).mockResolvedValue({
+    ...inboxEntries[1]!,
+    readAt: '2026-12-08T03:00:00.000Z',
+  })
+  vi.mocked(masterApi).mockResolvedValue({
+    items: [
+      { id: 'writer', name: 'writer', displayName: '写手' },
+      { id: 'reviewer', name: 'reviewer', displayName: '审稿人' },
+    ],
+  })
+})
+
+afterEach(() => {
+  cleanup()
+  vi.clearAllMocks()
+})
+
+describe('MasterTeamsPanel', () => {
+  it('把在用的和已解散的团队都列出来', async () => {
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    expect(screen.getByText('旧项目组')).toBeTruthy()
+    expect(screen.getByText(/2 名成员/)).toBeTruthy()
+  })
+
+  it('输入名字建队，成功后直接进详情', async () => {
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+
+    fireEvent.change(screen.getByLabelText('新团队名字'), { target: { value: '新团队' } })
+    fireEvent.click(screen.getByRole('button', { name: /建队/ }))
+
+    await waitFor(() => expect(createAgentTeam).toHaveBeenCalledWith('新团队'))
+    await waitFor(() => expect(screen.getByText('新团队')).toBeTruthy())
+  })
+
+  it('打开详情能看成员，并可在确认后解散', async () => {
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+
+    await waitFor(() => expect(getAgentTeam).toHaveBeenCalledWith('t-active'))
+    // 「写手」在成员行和收件人下拉里各出现一次，取首个即可。
+    await waitFor(() => expect(screen.getAllByText('写手').length).toBeGreaterThan(0))
+    expect(screen.getByText('我')).toBeTruthy()
+    expect(screen.getByRole('button', { name: '把写手移出团队' })).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { name: '解散团队' }))
+    expect(screen.getByText('解散这个团队？')).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: '解散' }))
+
+    await waitFor(() => expect(dissolveAgentTeam).toHaveBeenCalledWith('t-active'))
+  })
+
+  it('可以把智能体拉进团队', async () => {
+    vi.mocked(getAgentTeam)
+      .mockResolvedValueOnce(activeView)
+      .mockResolvedValueOnce({
+        team: activeTeam,
+        members: [
+          ...members,
+          {
+            id: 'm-3',
+            teamId: activeTeam.id,
+            memberKind: 'agent',
+            memberId: 'reviewer',
+            role: 'member',
+            joinedAt: '2026-12-08T02:30:00.000Z',
+            leftAt: null,
+          },
+        ],
+      })
+
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+    await waitFor(() => expect(screen.getByText('写手')).toBeTruthy())
+
+    fireEvent.change(screen.getByLabelText('选择要拉进团队的智能体'), {
+      target: { value: 'reviewer' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '加入' }))
+
+    await waitFor(() =>
+      expect(addAgentTeamMember).toHaveBeenCalledWith('t-active', {
+        memberKind: 'agent',
+        memberId: 'reviewer',
+        role: 'member',
+      }),
+    )
+    await waitFor(() => expect(screen.getAllByText('审稿人').length).toBeGreaterThan(0))
+  })
+
+  it('可以把智能体移出团队', async () => {
+    vi.mocked(getAgentTeam)
+      .mockResolvedValueOnce(activeView)
+      .mockResolvedValueOnce({ team: activeTeam, members: [members[0]!] })
+
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+    await waitFor(() => expect(screen.getByText('写手')).toBeTruthy())
+
+    fireEvent.click(screen.getByRole('button', { name: '把写手移出团队' }))
+
+    await waitFor(() =>
+      expect(removeAgentTeamMember).toHaveBeenCalledWith('t-active', 'agent', 'writer'),
+    )
+    await waitFor(() => expect(screen.queryByRole('button', { name: '把写手移出团队' })).toBeNull())
+  })
+
+  it('没有团队时给建队指引', async () => {
+    vi.mocked(listAgentTeams).mockResolvedValue({ items: [] })
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('还没有协作团队。')).toBeTruthy())
+    expect(screen.getByText(/在上面起一个名字/)).toBeTruthy()
+  })
+
+  it('详情里能看到团队通讯：消息正文、产物路径和未读', async () => {
+    vi.mocked(listTeamInbox).mockResolvedValue({ entries: inboxEntries })
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+
+    await waitFor(() => expect(listTeamInbox).toHaveBeenCalledWith('t-active'))
+    expect(screen.getByText('把周报框架先搭出来')).toBeTruthy()
+    expect(screen.getByText(/reports\/weekly\.md/)).toBeTruthy()
+    expect(screen.getAllByLabelText('未读')).toHaveLength(2)
+  })
+
+  it('给成员发一条消息，幂等键由前端生成', async () => {
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+    await waitFor(() => expect(screen.getByText('写手')).toBeTruthy())
+
+    fireEvent.change(screen.getByLabelText('选择消息收件人'), { target: { value: 'writer' } })
+    fireEvent.change(screen.getByLabelText('团队消息内容'), {
+      target: { value: '搭个框架先' },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '发送团队消息' }))
+
+    await waitFor(() => expect(sendTeamMessage).toHaveBeenCalledTimes(1))
+    const [, input] = vi.mocked(sendTeamMessage).mock.calls[0] ?? []
+    expect(input).toMatchObject({
+      toMemberKind: 'agent',
+      toMemberId: 'writer',
+      text: '搭个框架先',
+    })
+    expect(String((input as { idempotencyKey: string }).idempotencyKey)).toMatch(/^web_/)
+  })
+
+  it('本人收件箱的未读可以标记已读', async () => {
+    vi.mocked(listTeamInbox).mockResolvedValue({ entries: inboxEntries })
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+
+    await waitFor(() => expect(screen.getByText(/reports\/weekly\.md/)).toBeTruthy())
+    // 只有“写手转交给我的那条”能由我标记，发给 agent 的那条要 lead 代管，
+    // 但当前登录人正是 lead，两条都可标。
+    const buttons = screen.getAllByRole('button', { name: '标记已读' })
+    expect(buttons.length).toBe(2)
+    fireEvent.click(buttons[1]!)
+
+    await waitFor(() => expect(markTeamInboxRead).toHaveBeenCalledWith('t-active', 'e-2'))
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

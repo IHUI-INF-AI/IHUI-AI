@@ -521,5 +521,6 @@
 {"version":"7","idx":518,"when":1796578200000,"tag":"20261207013000_subagent_custom_roles","breakpoints":true},
 {"version":"7","idx":519,"when":1796637600000,"tag":"20261207180000_monetization_v2_vip_levels","breakpoints":true},
 {"version":"7","idx":520,"when":1796638200000,"tag":"20261207181000_ai_budgets_unique_scope_key","breakpoints":true},
-{"version":"7","idx":521,"when":1796641800000,"tag":"20261207191000_monetization_v2_vip_benefits","breakpoints":true}
+{"version":"7","idx":521,"when":1796641800000,"tag":"20261207191000_monetization_v2_vip_benefits","breakpoints":true},
+{"version":"7","idx":522,"when":1796691600000,"tag":"20261208090000_agent_team_multi_membership","breakpoints":true}
 ]}
