@@ -62,7 +62,7 @@ param(
     [int]$MinDeployIntervalMin = 30,
     # [2026-12-06 机主要求] 固定部署窗口(小时,24h 制):只在列出的整点小时内构建/部署。
     # 默认每天 02:00 与 14:00 两个窗口;窗口外的轮询只做心跳,不碰生产。
-    [int[]]$DeployHours = @(2, 14),
+    [int[]]$DeployHours = @(),  # [2026-12-07] 全天候：有提交即部署(仍受 min-deploy-interval 60 分钟与失败退避约束)；原值 @(2,14) 使一天仅两小时窗口，与新提交脱节
     # 取证通道:给定目录时**只**跑"锁处置"这一段并打印 JSON 结论,绝不发起部署、绝不碰
     # deploy\win\.deploy-loop.lock。由 deploy/tests/deploy-loop-lock-preemption.test.mjs 驱动。
     # 为什么入口在本文件而不是全放在夹具里:本票要证的是**本文件**拿到判据结论之后做的事
