@@ -189,6 +189,26 @@ function startService(name) {
     // "START 控制在 PENDING 上火"当失败(实测 nssm 会回
     // "Unexpected status SERVICE_START_PENDING in response to START control")。
     log('INFO', `服务 ${name} 已在启动中(START_PENDING),等它落地`)
+  } else if (/SERVICE_PAUSED/i.test(st)) {
+    // [2026-12-07] 服务被留在 PAUSED(上一次切换的 nssm stop 把它挂起,而不是停到 STOPPED):
+    // 此时 nssm start 回 "Unexpected status SERVICE_PAUSED in response to START control",
+    // 端口虽在监听却不回包(实测 8852 回 200 但 0 字节),健康门禁必然判不健康 ⇒ 目标色永远起不来,
+    // 部署环连续 swap-fail。先发 CONTINUE(SERVICE_CONTROL_CONTINUE=3) 让它落到 RUNNING;
+    // 仍 PAUSED 就停到 STOPPED 再起,保证这条路径有终态、不留死结。
+    log('INFO', `服务 ${name} 处于 PAUSED,先发 CONTINUE 解除暂停`)
+    try {
+      execFileSync('sc.exe', ['control', name, '3'], { encoding: 'utf8', windowsHide: true })
+    } catch {}
+    if (!waitService(name, 'SERVICE_RUNNING', 20000)) {
+      const st2 = nssmStatus(name)
+      if (/SERVICE_PAUSED/i.test(st2)) {
+        log('INFO', `服务 ${name} CONTINUE 后仍 PAUSED,停到 STOPPED 再起`)
+        nssmDo('stop', name)
+        waitService(name, 'SERVICE_STOPPED', 30000)
+        const r3 = nssmDo('start', name)
+        if (!r3.ok) log('WARN', `nssm start ${name} 返回非 0(${r3.why.trim()}),以服务状态为准继续等待`)
+      }
+    }
   } else {
     log('INFO', `启动服务 ${name}`)
     const r = nssmDo('start', name)
