@@ -99,7 +99,7 @@ function createStyles(tk: AppThemeTokens) {
       justifyContent: 'space-between',
       marginTop: rnSpacing['2xs'],
     },
-    metaText: { fontSize: rnType.caption.size, color: tk.text.tertiary },
+    metaText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     errorBox: {
       padding: rnSpacing.md,
       borderRadius: rnRadius.md,
@@ -151,12 +151,12 @@ export function EduNotesScreen({
     >
       <ScrollView contentContainerStyle={styles.body}>
         <View style={styles.searchBox}>
-          <Search size={15} color={tk.text.tertiary} />
+          <Search size={15} color={tk.text.secondary} />
           <TextInput
             value={query}
             onChangeText={onQueryChange}
             placeholder={t('eduNotesPage.searchPlaceholder')}
-            placeholderTextColor={tk.text.tertiary}
+            placeholderTextColor={tk.text.secondary}
             style={styles.searchInput}
           />
         </View>
@@ -187,7 +187,7 @@ export function EduNotesScreen({
                     accessibilityRole="button"
                     accessibilityLabel={t('common.delete')}
                   >
-                    <Trash2 size={14} color={tk.text.tertiary} />
+                    <Trash2 size={14} color={tk.text.secondary} />
                   </TouchableOpacity>
                 </View>
                 <Text style={styles.cardBody} numberOfLines={3}>

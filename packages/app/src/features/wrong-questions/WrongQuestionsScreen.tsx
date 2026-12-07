@@ -191,7 +191,7 @@ export function WrongQuestionsScreen({
             value={examId ?? ''}
             onChangeText={onExamIdChange}
             placeholder={t('exam.wrongQuestions.examIdPlaceholder')}
-            placeholderTextColor={tk.text.tertiary}
+            placeholderTextColor={tk.text.secondary}
             autoCapitalize="none"
             autoCorrect={false}
           />

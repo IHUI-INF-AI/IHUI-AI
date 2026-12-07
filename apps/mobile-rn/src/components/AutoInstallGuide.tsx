@@ -192,7 +192,7 @@ export function AutoInstallGuide(): React.JSX.Element | null {
           accessibilityRole="button"
           accessibilityLabel="关闭自动更新提示"
         >
-          <X size={16} color={tokens.text.tertiary} />
+          <X size={16} color={tokens.text.secondary} />
         </Tappable>
       </View>
       <View style={styles.footer}>

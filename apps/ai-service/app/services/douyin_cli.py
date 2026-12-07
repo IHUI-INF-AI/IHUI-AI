@@ -228,7 +228,7 @@ async def _run_cli(
             stdout=asyncio.subprocess.PIPE,
             stderr=asyncio.subprocess.PIPE,
             env=env,
-            creationflags=subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0) if os.name == "nt" else 0,
         )
     except OSError as exc:
         raise DouyinCliError("CLI_SPAWN_FAILED", f"无法启动 CLI：{exc}") from exc
