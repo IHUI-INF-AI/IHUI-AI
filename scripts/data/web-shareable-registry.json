@@ -38,7 +38,7 @@
     {
       "route": "ai-world",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 ai-world/AiWorldScreen.tsx（863 行，该目录 4 个屏文件）实测带写回调 onToggleFavorite / onSubmit；web 侧目录最大文件 AuthoritativeBenchmark.tsx（1145 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "屏 AiWorldScreen 863 行单列；Web 侧含 grid-cols-2/3/4 响应式多列与表格块。多列与表格是结构性形态差异，屏单列装不下，补槽也救不回来——要收编得先给屏加列数能力。"
     },
     {
       "route": "ai-world/history",
@@ -68,7 +68,7 @@
     {
       "route": "business-card",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 business-card/BusinessCardScreen.tsx（256 行，该目录 2 个屏文件）实测带写回调 onCreate / onEdit / onDelete；web 侧目录最大文件 page.tsx（257 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "两段结构在 Web 是双列大卡片网格（头像 + 职位/公司/简介 + 日期页脚 + 分享/编辑/删除），屏是单列紧凑行、且收藏项带「取消收藏」按钮而 Web 没有。整套视觉形态不同，补槽救不回来。"
     },
     {
       "route": "business-card/share",
@@ -113,17 +113,17 @@
     {
       "route": "commission/plan",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 plan/PlanDetailScreen.tsx（708 行，该目录 3 个屏文件）实测带写回调 onRemoveStep / onAddStep / onEditSubmit / onDelete / onSubmit / onCreate；web 侧目录最大文件 page.tsx（238 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web 是 grid-cols-1/3 网格（238 行），屏 plan 目录 708 行单列。且「佣金计划」与「套餐计划」是否同一件事尚未确认——名字里的 plan 不是一个意思的可能性存在。"
     },
     {
       "route": "community",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 community/InvitationsScreen.tsx（403 行，该目录 6 个屏文件）实测带写回调 onRemoveImage / onSubmit / onDelete；web 侧目录最大文件 PageClient.tsx（427 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web PageClient 427 行无多列网格，屏 FlatList 403 行同为单列，布局无结构性差异；剩下的是语义与空态核对，这一步会决定能不能换。"
     },
     {
       "route": "connectors",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 connectors/ConnectorsScreen.tsx（381 行，该目录 1 个屏文件）实测带写回调 onToggle / onDelete；web 侧目录最大文件 PageClient.tsx（247 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web 是 grid-cols-2 双列卡片 + 顶部「高级添加」按钮（openCreate），屏是单列卡片、Props 表没有 onCreate 与工具栏槽。缺的是列数与新建入口两处。"
     },
     {
       "route": "context",
@@ -339,7 +339,7 @@
     {
       "route": "mcp-store",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 mcp-store/McpStoreScreen.tsx（346 行，该目录 1 个屏文件）实测带写回调 onToggle；web 侧目录最大文件 PageClient.tsx（695 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web 是 grid-cols-1/2/3 三级响应式网格（695 行），屏 McpStoreScreen 346 行单列。列数是硬差异。"
     },
     {
       "route": "member/dashboard",
@@ -407,7 +407,7 @@
     {
       "route": "plan",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 plan/PlanDetailScreen.tsx（708 行，该目录 3 个屏文件）实测带写回调 onRemoveStep / onAddStep / onEditSubmit / onDelete / onSubmit / onCreate；web 侧目录最大文件 page.tsx（126 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web 是 grid-cols-1/2/3 响应式网格 + 新建入口（126 行），屏 plan 目录 708 行单列。列数与新建入口两处差异。"
     },
     {
       "route": "plaza",
@@ -555,12 +555,12 @@
     {
       "route": "student",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 student/OfflineRecordsScreen.tsx（311 行，该目录 5 个屏文件）实测带写回调 onDelete / onCreate / onEdit / onSave；web 侧目录最大文件 page.tsx（271 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web 是 grid-cols-1/2/3/4 四级响应式网格（271 行），屏 StudentCenterScreen 311 行单列。列数是硬差异。"
     },
     {
       "route": "student/notes",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 notes/QuickNotesScreen.tsx（224 行，该目录 1 个屏文件）实测带写回调 onToggleShowArchived / onSaveDraft / onDelete / onToggleArchive；web 侧目录最大文件 page.tsx（173 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web 173 行带新建入口（openCreate），屏 QuickNotesScreen 224 行 FlatList 单列且无新建槽。缺的是新建入口。"
     },
     {
       "route": "subscriptions",
@@ -570,7 +570,7 @@
     {
       "route": "support",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 support/SupportScreen.tsx（642 行，该目录 1 个屏文件）实测带写回调 onCreate / onAddComment；web 侧目录最大文件 TicketDetailDialog.tsx（263 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web 263 行无多列网格，屏 SupportScreen 642 行单列，布局无结构性差异；剩下的是语义与工单流程核对。"
     },
     {
       "route": "tags",
@@ -586,7 +586,7 @@
     {
       "route": "teams",
       "verdict": "desktop-only",
-      "reason": "可收编候选（未核实）：屏 teams/TeamWorkspaceScreen.tsx（622 行，该目录 2 个屏文件）实测带写回调 onCreateOpenChange / onCreate / onRemoveMember / onSaveSettings / onDeleteTeam；web 侧目录最大文件 TeamDialog.tsx（128 行）。写回调齐不等于能直接换：布局与服务范围未逐项比对。"
+      "reason": "Web 128 行无多列网格（弹窗式），屏 TeamsScreen 622 行 FlatList 单列，布局无结构性差异；剩下的是弹窗与页内表单的形态核对。"
     },
     {
       "route": "token-value",
