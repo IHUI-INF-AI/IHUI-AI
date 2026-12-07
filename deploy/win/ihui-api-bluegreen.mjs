@@ -577,22 +577,39 @@ async function main() {
     log('INFO', `状态已切换 active=${target}(router 1s 内生效)`)
   }
 
-  // ── 5. 排空 / 6. 停旧色 ────────────────────────────────────────────────────
+  // ── 5. 排空 / 6. 旧色转为待命热备(2026-12-08 修) ────────────────────────────
+  // 原实现在这里 `stopService(oldSvc)` + 旧色改手动。代价是**双色退化为单色**:
+  // 2026-12-08 04:30 那轮自治环整轮 502(session-failed,零 token),就是因为彼时
+  // blue(8842) 已被上一次切换停掉、green(8843) 正在部署重启窗口 ⇒ router 双色兜底
+  // 拿到两个死端口 ⇒ `api upstream unavailable`。蓝绿的意义就是冗余,停旧色等于自废冗余。
+  //
+  // 改为「重启旧色而非停掉它」:重启后的旧色读 api-bluegreen.json 发现自己不是 active,
+  // 走 apps/api/src/index.ts L298-322 的「蓝绿待命」分支(waitForSchedulerOwnership)
+  // ⇒ 端口照常监听、进程内定时任务不启动 ⇒ 既是热备、又不会双实例重复跑 cron。
+  // 因此**不需要改 API 代码、不需要重新部署 API**。
+  // startService 自带「在跑则先停再起」语义,失败不阻塞部署(冗余恢复优先级低于本次切换收口)。
   if (target !== oldColor) {
     if (args.drainSec > 0) {
       log('INFO', `排空 ${args.drainSec}s(旧色继续承接已建立连接)...`)
       await new Promise((r) => setTimeout(r, args.drainSec * 1000))
     }
-    stopService(oldSvc)
+    try {
+      startService(oldSvc)
+      log('INFO', `旧色 ${oldColor} 已重启为待命热备(不跑进程内定时任务)`)
+    } catch (e) {
+      // 待命位拉不起来不是本次切换的失败:线上流量已 100% 在 target 上,
+      // 但必须留明确日志,交给 api-upstream-guardian 每 2 分钟那一环去补。
+      log('ERROR', `旧色 ${oldColor} 重启为待命失败(线上无损,交由上游守护环补齐):${e && e.message ? e.message : e}`)
+    }
     setStartType(targetSvc, 'SERVICE_AUTO_START')
-    setStartType(oldSvc, 'SERVICE_DEMAND_START')
-    log('INFO', `开机自启已切到 ${target};${oldColor} 改为手动(避免双实例后台任务重复)`)
-    log('INFO', `切换完成:活跃=${target}(:${targetPort}) 旧色=${oldColor} 已停止`)
+    setStartType(oldSvc, 'SERVICE_AUTO_START')
+    log('INFO', `开机自启:${target} 与 ${oldColor} 均为自动(机器重启后双色齐起,状态文件决定谁跑 cron)`)
+    log('INFO', `切换完成:活跃=${target}(:${targetPort}) 备色=${oldColor}(:${ports[oldColor]}) 待命`)
   } else {
     setStartType(targetSvc, 'SERVICE_AUTO_START')
     const otherColor = target === 'blue' ? 'green' : 'blue'
-    setStartType(SERVICES[otherColor], 'SERVICE_DEMAND_START')
-    log('INFO', `原地重启完成:活跃=${target}(:${targetPort})`)
+    setStartType(SERVICES[otherColor], 'SERVICE_AUTO_START')
+    log('INFO', `原地重启完成:活跃=${target}(:${targetPort}) 另一色=${otherColor} 保持自动待命`)
   }
   return 0
 }
