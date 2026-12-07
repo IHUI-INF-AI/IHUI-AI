@@ -933,6 +933,7 @@ const UI_ROUTES_ARTIFACTS = [
   {
     rel: 'apps/miniapp-taro/src/constants/ui-routes.generated.ts',
     generator: 'apps/miniapp-taro/scripts/generate-ui-routes.mjs',
+    faceArgs: (face) => (face === 'staged' ? ['--face=index'] : face === 'head' ? ['--face=head'] : []),
     inputRels: taroInputRels,
     derive: deriveTaroRoutes,
     parse: parseTaroRoutes,
