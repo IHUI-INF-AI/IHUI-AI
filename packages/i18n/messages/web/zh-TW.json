@@ -25830,7 +25830,19 @@
       "testPaymentFlow": "測試支付流程",
       "unlimitedChat": "無限對話",
       "verticalAccountIncubation": "垂直賬號孵化",
-      "vipMaxDiscount": "VIP 最大折扣"
+      "vipMaxDiscount": "VIP 最大折扣",
+      "monthlyPoints2000": "每月 2,000 點數",
+      "annualPoints24000": "全年 24,000 點數（一次性到帳）",
+      "customAgents20": "20 個自訂智能體",
+      "templateLibrary": "口播/封面/標題模板庫",
+      "templateLibraryUpdates": "模板庫全年更新",
+      "watermarkFreeExport": "去水印匯出",
+      "creatorCommunity": "創作者社群",
+      "accountDiagnosisOnce": "1 次帳號診斷",
+      "founderRights3y": "3 年創作者版權益",
+      "founderBadge": "創始會員標識",
+      "founderBuildGroup": "產品共建群",
+      "renewalPriceLock": "續費同價鎖定"
     },
     "benefits": "權益",
     "buyButton": "立即開通",
@@ -25872,7 +25884,10 @@
     "currentBadge": "目前會員",
     "duration": "{days} 天",
     "benefitsCount": "{count} 項權益",
-    "purchase": "購買會員"
+    "purchase": "購買會員",
+    "creditTopUpTitle": "點數不夠用？",
+    "creditTopUpDesc": "1,000 點 ¥19.90，按量續購，不綁會員檔位，用完再買。",
+    "creditTopUpCta": "買點數"
   },
   "wallet": {
     "ledgerTitle": "帳戶流水",

@@ -25499,7 +25499,19 @@
       "testPaymentFlow": "테스트 결제 흐름",
       "unlimitedChat": "무제한 대화",
       "verticalAccountIncubation": "수직 계정 인큐베이팅",
-      "vipMaxDiscount": "VIP 최대 할인"
+      "vipMaxDiscount": "VIP 최대 할인",
+      "monthlyPoints2000": "월 2,000 포인트",
+      "annualPoints24000": "연간 24,000 포인트(일괄 지급)",
+      "customAgents20": "커스텀 에이전트 20개",
+      "templateLibrary": "대본·커버·제목 템플릿 라이브러리",
+      "templateLibraryUpdates": "템플릿 라이브러리 연간 업데이트",
+      "watermarkFreeExport": "워터마크 없는 내보내기",
+      "creatorCommunity": "크리에이터 커뮤니티",
+      "accountDiagnosisOnce": "연 1회 계정 진단",
+      "founderRights3y": "3년 크리에이터 버전 혜택",
+      "founderBadge": "창립 멤버 배지",
+      "founderBuildGroup": "제품 공동 구축 그룹",
+      "renewalPriceLock": "갱신 가격 고정"
     },
     "benefits": "혜택",
     "buyButton": "지금 가입",
@@ -25541,7 +25553,10 @@
     "currentBadge": "현재 멤버십",
     "duration": "{days}일",
     "benefitsCount": "혜택 {count}개",
-    "purchase": "멤버십 구매"
+    "purchase": "멤버십 구매",
+    "creditTopUpTitle": "크레딧이 부족한가요?",
+    "creditTopUpDesc": "1,000 크레딧 ¥19.90. 필요한 만큼 충전, 멤버십 등급과 무관.",
+    "creditTopUpCta": "크레딧 구매"
   },
   "wallet": {
     "ledgerTitle": "계정 내역",

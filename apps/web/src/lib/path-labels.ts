@@ -259,6 +259,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/student/wrong-book', spec: { ns: 'student', key: 'wrongBookTitle' } },
   { href: '/user/articles', spec: { ns: 'user', key: 'articles.title' } },
   { href: '/vip/details', spec: { ns: 'vip', key: 'details' } },
+  { href: '/vip/credits', spec: { ns: 'vip', key: 'creditTopUpTitle' } },
   { href: '/wallet/recharge', spec: { ns: 'wallet', key: 'recharge' } },
   { href: '/wallet/withdraw', spec: { ns: 'wallet', key: 'withdraw' } },
   { href: '/workspace/permissions', spec: { ns: 'workspace', key: 'permissionsPage.title' } },

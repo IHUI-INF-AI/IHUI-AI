@@ -3,7 +3,8 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { and, eq, sql } from 'drizzle-orm'
-import { pointTransactions, userPoints, vipLevels } from '@ihui/database'
+import { pointTransactions, userPoints, vipLevels, type Order } from '@ihui/database'
+import { findMonetizationProduct } from '@ihui/shared'
 import { db } from '../db/index.js'
 import type { DbTx } from '../db/payment-queries.js'
 import { earnPoints, spendPoints } from './points-service.js'
@@ -90,6 +91,131 @@ export async function grantVipIncludedPoints(
       transactionId: result.transaction.id,
     }
   })
+}
+
+export type CreditPurchaseOrder = Pick<
+  Order,
+  'id' | 'orderNo' | 'userId' | 'orderType' | 'productId'
+>
+
+/**
+ * 算力包订单（orderType=10）支付成功后发放点数。
+ *
+ * 与会员赠点分开记账：source='credit_purchase'，幂等键 `credits:<orderId>`。
+ * 调用方必须已持有该订单行锁（order-service 的 awardPointsAndEmitOutbox 内），
+ * 保证支付回调重放/主动查单/管理员补单并发时只发一次。
+ */
+export async function grantPurchasedCreditPoints(
+  order: CreditPurchaseOrder,
+  tx: DbTx,
+): Promise<{ granted: number; alreadyGranted: boolean; pointsIncluded: number }> {
+  if (order.orderType !== 10 || !order.userId || !order.productId) {
+    return { granted: 0, alreadyGranted: false, pointsIncluded: 0 }
+  }
+  const product = findMonetizationProduct(order.productId)
+  const pointsIncluded = Math.max(0, Math.floor(Number(product?.pointsIncluded ?? 0)))
+  if (!product || product.kind !== 'credits' || product.status !== 'active' || pointsIncluded <= 0) {
+    return { granted: 0, alreadyGranted: false, pointsIncluded: 0 }
+  }
+  const referenceId = `credits:${order.id}`
+  // 订单行锁之外再加一把同键 advisory lock：即使调用方忘了锁订单，重放也只会发一次。
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${referenceId}, 0))`)
+  const [existing] = await tx
+    .select({ id: pointTransactions.id })
+    .from(pointTransactions)
+    .where(
+      and(
+        eq(pointTransactions.userId, order.userId),
+        eq(pointTransactions.type, 'earn'),
+        eq(pointTransactions.source, 'credit_purchase'),
+        eq(pointTransactions.referenceId, referenceId),
+      ),
+    )
+    .limit(1)
+  if (existing) return { granted: 0, alreadyGranted: true, pointsIncluded }
+
+  await earnPoints(
+    order.userId,
+    pointsIncluded,
+    'credit_purchase',
+    `${product.name} 到账（订单 ${order.orderNo}）`,
+    referenceId,
+    tx,
+  )
+  return { granted: pointsIncluded, alreadyGranted: false, pointsIncluded }
+}
+
+/**
+ * 算力包退款时扣回未消耗点数，口径与会员赠点退款一致：
+ * 只扣当前可用余额，已消耗部分不追讨，不把余额打成负数。
+ * 幂等键 `credits-revoke:<orderId>`；调用方必须在退款事务内执行。
+ */
+export async function revokePurchasedCreditPoints(
+  input: { userId: string; orderId: string; orderNo: string },
+  tx: DbTx,
+): Promise<{ revoked: number; alreadyRevoked: boolean; grantAmount: number }> {
+  const revokeReference = `credits-revoke:${input.orderId}`
+  await tx.execute(sql`SELECT pg_advisory_xact_lock(hashtextextended(${revokeReference}, 0))`)
+
+  const [grant] = await tx
+    .select({ amount: pointTransactions.amount })
+    .from(pointTransactions)
+    .where(
+      and(
+        eq(pointTransactions.userId, input.userId),
+        eq(pointTransactions.type, 'earn'),
+        eq(pointTransactions.source, 'credit_purchase'),
+        eq(pointTransactions.referenceId, `credits:${input.orderId}`),
+      ),
+    )
+    .limit(1)
+  const grantAmount = Math.max(0, Math.floor(Number(grant?.amount ?? 0)))
+  if (grantAmount <= 0) return { revoked: 0, alreadyRevoked: false, grantAmount: 0 }
+
+  const [existing] = await tx
+    .select({ id: pointTransactions.id })
+    .from(pointTransactions)
+    .where(
+      and(
+        eq(pointTransactions.userId, input.userId),
+        eq(pointTransactions.type, 'spend'),
+        eq(pointTransactions.source, 'credit_purchase_revoke'),
+        eq(pointTransactions.referenceId, revokeReference),
+      ),
+    )
+    .limit(1)
+  if (existing) return { revoked: 0, alreadyRevoked: true, grantAmount }
+
+  const [balance] = await tx
+    .select({
+      points: userPoints.points,
+      dailyPoints: userPoints.dailyPoints,
+      reservedPoints: userPoints.reservedPoints,
+    })
+    .from(userPoints)
+    .where(eq(userPoints.userId, input.userId))
+    .for('update')
+    .limit(1)
+  const available = balance
+    ? Math.max(
+        0,
+        Math.floor(
+          Number(balance.points) + Number(balance.dailyPoints) - Number(balance.reservedPoints),
+        ),
+      )
+    : 0
+  const amount = Math.min(grantAmount, available)
+  if (amount <= 0) return { revoked: 0, alreadyRevoked: false, grantAmount }
+
+  await spendPoints(
+    input.userId,
+    amount,
+    'credit_purchase_revoke',
+    `退款扣回算力包点数（订单 ${input.orderNo}）`,
+    revokeReference,
+    tx,
+  )
+  return { revoked: amount, alreadyRevoked: false, grantAmount }
 }
 
 /**

@@ -6,6 +6,7 @@ import type { FastifyPluginAsync } from 'fastify'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
   MIN_GROSS_MARGIN_BPS,
+  MONETIZATION_PRODUCTS,
   estimateProductCostCents,
   grossMarginBps,
   passesMarginFloor,
@@ -43,7 +44,8 @@ export const adminMonetizationRoutes: FastifyPluginAsync = async (server) => {
   })
 
   server.get('/monetization/margin', async () => {
-    const products = ACTIVE_MONETIZATION_PRODUCTS.map((product) => ({
+    // 管理端要看全部商品（含暂不上架的内部档），公开面只走 ACTIVE。
+    const products = MONETIZATION_PRODUCTS.map((product) => ({
       id: product.id,
       name: product.name,
       kind: product.kind,

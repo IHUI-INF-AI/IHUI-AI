@@ -87,6 +87,12 @@ describe('盈利模式商品目录的硬约束', () => {
     }
   })
 
+  it('公开目录不暴露内部档', () => {
+    const publicIds = ACTIVE_MONETIZATION_PRODUCTS.map((product) => product.id)
+    expect(publicIds).not.toContain('pro_monthly')
+    expect(publicIds).not.toContain('pro_annual')
+  })
+
   it('公开目录不泄露成本字段', () => {
     const serialized = JSON.stringify(ACTIVE_MONETIZATION_PRODUCTS.map(toPublicProduct))
     expect(serialized).not.toContain('deliveryCostCents')

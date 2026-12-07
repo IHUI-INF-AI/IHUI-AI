@@ -290,7 +290,9 @@ export default function VipPage() {
             <CardContent className="min-[640px]:p-3 flex flex-col gap-3 p-3 pt-0">
               <p className="text-body text-muted-foreground">{t('contentPackDesc')}</p>
               <Button asChild variant="outline" className="w-full">
-                <Link href="/services?service=other">{t('contentPackCta')}</Link>
+                <Link href="/enterprise/inquiry?service=other&package=content_pack">
+                  {t('contentPackCta')}
+                </Link>
               </Button>
             </CardContent>
           </Card>
@@ -301,11 +303,23 @@ export default function VipPage() {
             <CardContent className="min-[640px]:p-3 flex flex-col gap-3 p-3 pt-0">
               <p className="text-body text-muted-foreground">{t('enterpriseDesc')}</p>
               <Button asChild variant="outline" className="w-full">
-                <Link href="/services?service=consulting">{t('enterpriseCta')}</Link>
+                <Link href="/enterprise/inquiry?service=consulting&package=enterprise_annual">
+                  {t('enterpriseCta')}
+                </Link>
               </Button>
             </CardContent>
           </Card>
         </div>
+      </section>
+
+      <section className="flex flex-col items-start justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 min-[640px]:flex-row min-[640px]:items-center">
+        <div className="space-y-1">
+          <p className="text-body font-semibold">{t('creditTopUpTitle')}</p>
+          <p className="text-label text-muted-foreground">{t('creditTopUpDesc')}</p>
+        </div>
+        <Button asChild variant="outline" className="shrink-0">
+          <Link href="/vip/credits">{t('creditTopUpCta')}</Link>
+        </Button>
       </section>
 
       <div className="rounded-lg border bg-muted/30 p-3 text-center text-label text-muted-foreground">

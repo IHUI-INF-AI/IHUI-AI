@@ -25840,7 +25840,19 @@
       "testPaymentFlow": "测试支付流程",
       "unlimitedChat": "无限对话",
       "verticalAccountIncubation": "垂直账号孵化",
-      "vipMaxDiscount": "VIP 最大折扣"
+      "vipMaxDiscount": "VIP 最大折扣",
+      "monthlyPoints2000": "每月 2,000 点数",
+      "annualPoints24000": "全年 24,000 点数（一次性到账）",
+      "customAgents20": "20 个自定义智能体",
+      "templateLibrary": "口播/封面/标题模板库",
+      "templateLibraryUpdates": "模板库全年更新",
+      "watermarkFreeExport": "去水印导出",
+      "creatorCommunity": "创作者社群",
+      "accountDiagnosisOnce": "1 次账号诊断",
+      "founderRights3y": "3 年创作者版权益",
+      "founderBadge": "创始会员标识",
+      "founderBuildGroup": "产品共建群",
+      "renewalPriceLock": "续费同价锁定"
     },
     "benefits": "权益",
     "buyButton": "立即开通",
@@ -25882,7 +25894,10 @@
     "currentBadge": "当前会员",
     "duration": "{days} 天",
     "benefitsCount": "{count} 项权益",
-    "purchase": "购买会员"
+    "purchase": "购买会员",
+    "creditTopUpTitle": "点数不够用？",
+    "creditTopUpDesc": "1,000 点 ¥19.90，按量续购，不绑会员档位，用完再买。",
+    "creditTopUpCta": "买点数"
   },
   "wallet": {
     "ledgerTitle": "账户流水",

@@ -12,6 +12,7 @@ import { CheckCircle2, Loader2, Mail, Phone } from 'lucide-react'
 import { Button, Input } from '@ihui/ui-react'
 import { Textarea, Select, Checkbox } from '@/components/form'
 import { fetchApi } from '@/lib/api'
+import { findMonetizationProduct } from '@ihui/shared'
 
 const SERVICE_KEYS = ['deployment', 'training', 'custom', 'consulting', 'other'] as const
 const BUDGET_KEYS = ['under5k', '5kTo20k', '20kTo50k', 'over50k'] as const
@@ -57,6 +58,25 @@ export function InquiryForm(): React.JSX.Element {
     if (svc && SERVICE_KEYS.includes(svc as (typeof SERVICE_KEYS)[number])) {
       setForm((f) => ({ ...f, serviceType: svc }))
     }
+  }, [searchParams])
+
+  // 从价目页带商品进来：服务类型/预算/描述一起预填，避免用户重新描述要买什么。
+  React.useEffect(() => {
+    const packageId = searchParams.get('package')
+    if (!packageId) return
+    const product = findMonetizationProduct(packageId)
+    if (!product) return
+    const priceYuan = product.priceCents / 100
+    const budget =
+      priceYuan < 5000 ? 'under5k' : priceYuan < 20000 ? '5kTo20k' : priceYuan < 50000 ? '20kTo50k' : 'over50k'
+    setForm((f) => ({
+      ...f,
+      serviceType: product.purchaseMode === 'contact' ? 'consulting' : 'other',
+      budget,
+      description:
+        f.description ||
+        `我想了解「${product.name}」（¥${priceYuan.toLocaleString()}，${product.promise}）。我的使用场景是：`,
+    }))
   }, [searchParams])
 
   const update = <K extends keyof FormState>(key: K, value: FormState[K]) => {

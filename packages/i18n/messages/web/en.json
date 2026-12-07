@@ -25679,7 +25679,19 @@
       "testPaymentFlow": "Test payment flow",
       "unlimitedChat": "Unlimited chat",
       "verticalAccountIncubation": "Vertical account incubation",
-      "vipMaxDiscount": "VIP max discount"
+      "vipMaxDiscount": "VIP max discount",
+      "monthlyPoints2000": "2,000 points per month",
+      "annualPoints24000": "24,000 points for the year (credited at once)",
+      "customAgents20": "20 custom agents",
+      "templateLibrary": "Script, cover, and title template library",
+      "templateLibraryUpdates": "Template library updated all year",
+      "watermarkFreeExport": "Watermark-free export",
+      "creatorCommunity": "Creator community",
+      "accountDiagnosisOnce": "1 account diagnosis",
+      "founderRights3y": "3 years of Creator benefits",
+      "founderBadge": "Founding member badge",
+      "founderBuildGroup": "Product co-build group",
+      "renewalPriceLock": "Renewal price lock"
     },
     "benefits": "Benefits",
     "buyButton": "Subscribe Now",
@@ -25721,7 +25733,10 @@
     "currentBadge": "Current plan",
     "duration": "{days} days",
     "benefitsCount": "{count} benefits",
-    "purchase": "Purchase membership"
+    "purchase": "Purchase membership",
+    "creditTopUpTitle": "Need more credits?",
+    "creditTopUpDesc": "1,000 credits for ¥19.90. Top up as you go, no plan required.",
+    "creditTopUpCta": "Buy credits"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",

@@ -25499,7 +25499,19 @@
       "testPaymentFlow": "テスト決済フロー",
       "unlimitedChat": "無制限チャット",
       "verticalAccountIncubation": "垂直アカウントインキュベーション",
-      "vipMaxDiscount": "VIP最大割引"
+      "vipMaxDiscount": "VIP最大割引",
+      "monthlyPoints2000": "毎月 2,000 ポイント",
+      "annualPoints24000": "年間 24,000 ポイント（一括付与）",
+      "customAgents20": "カスタムエージェント 20 個",
+      "templateLibrary": "台本・カバー・タイトルのテンプレート集",
+      "templateLibraryUpdates": "テンプレート集を年間更新",
+      "watermarkFreeExport": "透かしなし書き出し",
+      "creatorCommunity": "クリエイターコミュニティ",
+      "accountDiagnosisOnce": "年1回のアカウント診断",
+      "founderRights3y": "3 年間のクリエイター版特典",
+      "founderBadge": "創設メンバーバッジ",
+      "founderBuildGroup": "プロダクト共創グループ",
+      "renewalPriceLock": "更新時の価格固定"
     },
     "benefits": "特典",
     "buyButton": "すぐ",
@@ -25541,7 +25553,10 @@
     "currentBadge": "現在の会員",
     "duration": "{days} 日",
     "benefitsCount": "特典 {count} 件",
-    "purchase": "会員を購入"
+    "purchase": "会員を購入",
+    "creditTopUpTitle": "クレジットが足りない？",
+    "creditTopUpDesc": "1,000 クレジット ¥19.90。必要な分だけ追加購入、プラン縛りなし。",
+    "creditTopUpCta": "クレジットを購入"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",

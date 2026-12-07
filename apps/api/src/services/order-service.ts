@@ -28,6 +28,7 @@ import { bizDayKey } from '../utils/biz-day.js'
 import { writeToOutbox } from '../utils/outbox.js'
 import { rechargeToken, deductToken, refundTokenDeduct } from '../db/commission-queries.js'
 import { revokeOrderEntitlements } from './order-entitlement-revoke.js'
+import { grantPurchasedCreditPoints, revokePurchasedCreditPoints } from './vip-points-service.js'
 import { db } from '../db/index.js'
 import { recordPayment } from './edu-ledger.js'
 import { eq, and, sql } from 'drizzle-orm'
@@ -363,6 +364,9 @@ async function awardPointsAndEmitOutbox(
       )
     }
 
+    // ②b 算力包点数（orderType=10）：与消费奖励分开记账，幂等键 credits:<orderId>
+    await grantPurchasedCreditPoints(order, tx)
+
     // ③ Outbox 事件(锁内幂等:同 orderNo 的 order.paid 已存在则跳过)
     if (!(await hasOrderPaidOutbox(tx, order.orderNo))) {
       await writeToOutbox(
@@ -558,6 +562,30 @@ export async function completeOrderWithSaga(
           `订单 ${orderNo} 补偿扣回积分`,
           orderNo,
         )
+      },
+    },
+    {
+      name: 'grant-credits',
+      execute: async () => {
+        if (order.orderType !== 10) return { granted: 0 }
+        const paidOrder = await findOrderByNo(orderNo)
+        if (!paidOrder || paidOrder.status !== 'paid' || !paidOrder.userId) return { granted: 0 }
+        return db.transaction(async (tx) => {
+          await lockOrderRow(tx, orderNo)
+          return grantPurchasedCreditPoints(paidOrder, tx)
+        })
+      },
+      compensate: async (result) => {
+        const r = result as { granted: number }
+        if (r.granted <= 0) return
+        const paidOrder = await findOrderByNo(orderNo)
+        if (!paidOrder?.userId) return
+        await db.transaction(async (tx) => {
+          await revokePurchasedCreditPoints(
+            { userId: paidOrder.userId!, orderId: paidOrder.id, orderNo },
+            tx,
+          )
+        })
       },
     },
     {
