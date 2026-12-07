@@ -43,6 +43,10 @@ import {
 } from '../services/relay-billing-service.js'
 // P0-20b 参数覆盖系统转发层集成(2026-08-01 立):转发前应用 applyParamOps
 import { applyParamOpsToBody } from '../services/relay-param-ops-config.js'
+// 2026-12-07(Codex 0.174 接入修复):Codex 只认 wire_api=responses,而此前本路由此路
+// 直连 ai-service —— 号池里的模型在 ai-service 侧全部 422,表现为「Codex 里选中就 502」。
+// 渠道路由与 /v1/chat/completions 同源,拿非流式 JSON 再按 Responses SSE 分帧回放。
+import { forwardToChannel } from '../services/relay-upstream-forwarder.js'
 import {
   downgradeCustomTools,
   restoreCustomToolCalls,
@@ -402,43 +406,11 @@ async function streamResponses(
   request.raw.on('close', onClose)
 
   try {
-    const resp = await aiServiceSystemFetch('/api/llm/complete', {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Accept: 'text/event-stream',
-      },
-      body: JSON.stringify(opts.openaiBody),
-      signal: controller.signal,
-    })
-
-    upstreamHttpStatus = resp.status
-
-    if (!resp.ok || !resp.body) {
-      const errText = await resp.text().catch(() => '')
-      // F-296:上游错误只留内部留底,**不得**塞进 output_text.delta(SDK 会当回答落库,
-      // 且泄露上游 body / request-id)。这里只发 `response.failed`(status:"failed" +
-      // error.code/message),固定文案不含上游原文;也不再补 response.completed 冒充正常收尾。
-      streamError = `upstream ${resp.status}: ${errText.slice(0, 200)}`
-      writeEvent('response.failed', {
-        type: 'response.failed',
-        response: {
-          id: responseId,
-          object: 'response',
-          status: 'failed',
-          model: opts.model,
-          output: [],
-          error: {
-            code: 'upstream_error',
-            message: 'Upstream service temporarily unavailable',
-          },
-        },
-      })
-      return
-    }
-    // 2026-12-05(Codex 接入改判):ai-service 的 /api/llm/complete/stream 帧与
-    // /api/llm/complete 取全文,再按 Responses SSE 协议分帧回放给客户端。
-    const data = (await resp.json()) as {
+    // ===== 2026-12-07:渠道路由优先(与 /v1/chat/completions 同源),无候选/全失败才回落 ai-service =====
+    // 背景:Codex 0.174 已不支持 wire_api=chat,只认 responses;此前本函数直连 ai-service,
+    // 号池里的模型在 ai-service 侧全 422 ⇒ Codex 侧表现为选中就 502「Upstream service
+    // temporarily unavailable」。relay 返回 chat 形状的 JSON,这里折成下面的统一结构再分帧。
+    type ChatLikePayload = {
       content?: string
       reasoning_content?: string
       finish_reason?: string
@@ -455,6 +427,91 @@ async function streamResponses(
         type?: string
         function?: { name?: string; arguments?: string }
       }>
+    }
+    let data: ChatLikePayload | null = null
+    let relayFailureStatus: number | null = null
+    if (opts.mode !== 'byok') {
+      try {
+        const fwd = await forwardToChannel({
+          model: opts.model,
+          messages: (opts.openaiBody.messages as Array<Record<string, unknown>> | undefined) ?? [],
+          stream: false,
+          bodyOverride: { ...opts.openaiBody, model: opts.model, stream: false },
+          userId: opts.userId,
+          affinityKey: opts.apiKeyId,
+          signal: controller.signal,
+        })
+        if (fwd && fwd.ok) {
+          upstreamHttpStatus = fwd.response.status
+          const j = (await fwd.response.json()) as {
+            choices?: Array<{
+              message?: {
+                content?: string
+                reasoning_content?: string
+                tool_calls?: ChatLikePayload['tool_calls']
+              }
+              finish_reason?: string
+            }>
+            usage?: ChatLikePayload['usage']
+          }
+          const msg = j.choices?.[0]?.message
+          if (msg) {
+            data = {
+              content: msg.content ?? '',
+              reasoning_content: msg.reasoning_content,
+              finish_reason: j.choices?.[0]?.finish_reason,
+              usage: j.usage,
+              tool_calls: msg.tool_calls,
+            }
+          }
+        } else if (fwd && !fwd.ok) {
+          relayFailureStatus = fwd.lastHttpStatus ?? 0
+        }
+      } catch {
+        /* 渠道查询/转发异常 ⇒ 回落 ai-service,不改控制流 */
+      }
+    }
+    if (!data) {
+      const resp = await aiServiceSystemFetch('/api/llm/complete', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Accept: 'text/event-stream',
+        },
+        body: JSON.stringify(opts.openaiBody),
+        signal: controller.signal,
+      })
+
+      upstreamHttpStatus = resp.status
+
+      if (!resp.ok || !resp.body) {
+        const errText = await resp.text().catch(() => '')
+        // F-296:上游错误只留内部留底,**不得**塞进 output_text.delta(SDK 会当回答落库,
+        // 且泄露上游 body / request-id)。这里只发 `response.failed`(status:"failed" +
+        // error.code/message),固定文案不含上游原文;也不再补 response.completed 冒充正常收尾。
+        // 2026-12-07:渠道侧曾给出具体状态时带到内部 streamError,便于查「为什么回落」。
+        streamError =
+          `upstream ${resp.status}: ${errText.slice(0, 200)}` +
+          (relayFailureStatus !== null ? ` (relay last=${relayFailureStatus})` : '')
+        writeEvent('response.failed', {
+          type: 'response.failed',
+          response: {
+            id: responseId,
+            object: 'response',
+            status: 'failed',
+            model: opts.model,
+            output: [],
+            error: {
+              code: 'upstream_error',
+              message: 'Upstream service temporarily unavailable',
+            },
+          },
+        })
+        return
+      }
+      // 2026-12-05(Codex 接入改判):ai-service 的 /api/llm/complete/stream 帧与
+      // /api/llm/complete 取全文,再按 Responses SSE 协议分帧回放给客户端。
+      data = (await resp.json()) as ChatLikePayload
     }
     if (data.error) {
       streamError = data.error_message || 'upstream error'
@@ -901,40 +958,9 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         })
       }
 
-      // 非流式:转发到 ai-service /api/llm/complete
+      // 非流式:2026-12-07 起先走渠道路由(与 /v1/chat/completions 同源),失败回落 ai-service
       try {
-        const resp = await aiServiceSystemFetch('/api/llm/complete', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(modifiedOpenaiBody),
-        })
-
-        if (!resp.ok) {
-          if (apiKey) {
-            const latency = persistableLatency(sw.stop())
-            void recordCall({
-              apiKeyId: apiKey.id,
-              userId: apiKey.userId,
-              model,
-              prompt: promptText,
-              response: null,
-              promptTokens: 0,
-              completionTokens: 0,
-              totalTokens: 0,
-              latencyMs: latency.latencyMs,
-              status: 'error',
-              errorMessage: `AI service unavailable (${resp.status})`,
-              metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted },
-              providerCode: modelToProviderCode(model),
-              clientIp: request.ip,
-              httpStatus: resp.status,
-            }).catch(() => {})
-          }
-          // 任务约束 8:上游错误返回 502
-          return reply.status(502).send(error(502, `AI service unavailable (${resp.status})`))
-        }
-
-        const data = (await resp.json()) as {
+        type ChatLikePayload = {
           content?: string
           model?: string
           usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
@@ -946,6 +972,80 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             type?: string
             function?: { name?: string; arguments?: string }
           }>
+        }
+        let data: ChatLikePayload | null = null
+        /** 2026-12-07:最终承载方给的上游 HTTP 状态(relay 或 ai-service),供 recordCall 落库 */
+        let finalUpstreamStatus = 0
+        if (billingMode !== 'byok') {
+          try {
+            const fwd = await forwardToChannel({
+              model,
+              messages:
+                (modifiedOpenaiBody.messages as Array<Record<string, unknown>> | undefined) ?? [],
+              stream: false,
+              bodyOverride: { ...modifiedOpenaiBody, model, stream: false },
+              userId: apiKey?.userId,
+              affinityKey: apiKey?.id,
+            })
+            if (fwd && fwd.ok) {
+              finalUpstreamStatus = fwd.response.status
+              const j = (await fwd.response.json()) as {
+                model?: string
+                choices?: Array<{
+                  message?: {
+                    content?: string
+                    tool_calls?: ChatLikePayload['tool_calls']
+                  }
+                }>
+                usage?: ChatLikePayload['usage']
+              }
+              const msg = j.choices?.[0]?.message
+              if (msg) {
+                data = {
+                  content: msg.content ?? '',
+                  model: j.model,
+                  usage: j.usage,
+                  tool_calls: msg.tool_calls,
+                }
+              }
+            }
+          } catch {
+            /* 渠道异常 ⇒ 回落 ai-service */
+          }
+        }
+        if (!data) {
+          const resp = await aiServiceSystemFetch('/api/llm/complete', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(modifiedOpenaiBody),
+          })
+
+          if (!resp.ok) {
+            if (apiKey) {
+              const latency = persistableLatency(sw.stop())
+              void recordCall({
+                apiKeyId: apiKey.id,
+                userId: apiKey.userId,
+                model,
+                prompt: promptText,
+                response: null,
+                promptTokens: 0,
+                completionTokens: 0,
+                totalTokens: 0,
+                latencyMs: latency.latencyMs,
+                status: 'error',
+                errorMessage: `AI service unavailable (${resp.status})`,
+                metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted },
+                providerCode: modelToProviderCode(model),
+                clientIp: request.ip,
+                httpStatus: resp.status,
+              }).catch(() => {})
+            }
+            // 任务约束 8:上游错误返回 502
+            return reply.status(502).send(error(502, `AI service unavailable (${resp.status})`))
+          }
+          data = (await resp.json()) as ChatLikePayload
+          finalUpstreamStatus = resp.status
         }
 
         if (data.error) {
@@ -966,7 +1066,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
               metadata: { protocol: 'responses', latencyTrusted: latency.latencyTrusted },
               providerCode: modelToProviderCode(model),
               clientIp: request.ip,
-              httpStatus: resp.status,
+              httpStatus: finalUpstreamStatus || 502,
             }).catch(() => {})
           }
           return reply.status(502).send(error(502, data.error_message ?? 'AI service error'))
@@ -1069,7 +1169,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             clientIp: request.ip,
             // F-292:BYOK 只收平台费
             mode: billingMode,
-            httpStatus: resp.status,
+            httpStatus: finalUpstreamStatus || 200,
           }).catch((e) => {
             console.error('[v1/responses] recordCall FAIL', e?.message || e)
           })

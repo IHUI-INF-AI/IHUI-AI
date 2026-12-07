@@ -127,6 +127,10 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
             ) : (
               levels.map((level) => {
                 const selected = selectedId === level.id
+                const isPermanent = level.durationDays >= 3650
+                const meta = isPermanent
+                  ? t('vip.permanentOnce')
+                  : `${level.durationDays} ${tStatic('uiText.daysAndLevel')}${level.levelValue}`
                 return (
                   // 档位行带底色/圆角/描边 —— 属"整盒下移"那一档:外层裸 Pressable 只承接点击与
                   // 无障碍语义,盒子(含选中态与按压态)整体下移到子 View 的数组形态上,再用撑满档
@@ -155,15 +159,14 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
                             style={[styles.levelMeta, scaleText(styles.levelMeta)]}
                             allowFontScaling={false}
                           >
-                            {level.durationDays} {tStatic('uiText.daysAndLevel')}
-                            {level.levelValue}
+                            {meta}
                           </Text>
                         </View>
                         <Text
                           style={[styles.levelPrice, scaleText(styles.levelPrice)]}
                           allowFontScaling={false}
                         >
-                          ¥{level.price}
+                          ¥{(level.price / 100).toFixed(2)}
                         </Text>
                       </View>
                     )}
@@ -253,7 +256,8 @@ const styles = StyleSheet.create({
     color: tokens.text.secondary,
   } as TextStyle,
   levelsScroll: {
-    flex: 1,
+    flexGrow: 0,
+    flexShrink: 1,
     marginTop: rnSpacing['md-loose'],
   } as ViewStyle,
   levelsContent: {
