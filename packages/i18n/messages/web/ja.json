@@ -15782,6 +15782,7 @@
       "userInfo": "プロフィール"
     },
     "groups": {
+      "title": "マイグループ",
       "addMember": "メンバー追加",
       "cancel": "キャンセル",
       "close": "閉じる",
@@ -15802,7 +15803,6 @@
       "save": "保存",
       "subtitle": "ユーザーグループの作成・管理",
       "success": "成功",
-      "title": "マイグループ",
       "type": "タイプ",
       "userId": "ユーザーID"
     },

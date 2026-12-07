@@ -350,3 +350,12 @@ export type {
   PatrolType,
   PatrolStatus,
 } from './features/patrol/PatrolScreen'
+
+export { GroupsScreen } from './features/groups/GroupsScreen'
+export type {
+  GroupView,
+  GroupFormValues,
+  GroupConfirmOptions,
+  GroupFilter,
+  GroupsScreenProps,
+} from './features/groups/GroupsScreen'

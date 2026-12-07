@@ -15752,6 +15752,7 @@
       "userInfo": "Profile"
     },
     "groups": {
+      "title": "My Groups",
       "addMember": "Add member",
       "cancel": "Cancel",
       "close": "Close",
@@ -15772,7 +15773,6 @@
       "save": "Save",
       "subtitle": "Create and manage your user groups",
       "success": "Done",
-      "title": "My Groups",
       "type": "Type",
       "userId": "User ID"
     },

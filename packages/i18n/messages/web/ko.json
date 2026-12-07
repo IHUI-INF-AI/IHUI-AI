@@ -15782,6 +15782,7 @@
       "userInfo": "프로필"
     },
     "groups": {
+      "title": "내 그룹",
       "addMember": "멤버 추가",
       "cancel": "취소",
       "close": "닫기",
@@ -15802,7 +15803,6 @@
       "save": "저장",
       "subtitle": "사용자 그룹 생성 및 관리",
       "success": "성공",
-      "title": "내 그룹",
       "type": "유형",
       "userId": "사용자 ID"
     },

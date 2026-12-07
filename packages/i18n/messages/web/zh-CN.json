@@ -15762,6 +15762,7 @@
       "userInfo": "账户信息"
     },
     "groups": {
+      "title": "我的群组",
       "addMember": "添加成员",
       "cancel": "取消",
       "close": "关闭",
@@ -15782,7 +15783,6 @@
       "save": "保存",
       "subtitle": "创建和管理你的用户群组",
       "success": "操作成功",
-      "title": "我的群组",
       "type": "类型",
       "userId": "用户 ID"
     },
