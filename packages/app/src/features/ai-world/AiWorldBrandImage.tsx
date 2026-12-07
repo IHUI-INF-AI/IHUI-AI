@@ -6,12 +6,20 @@
 // PNG/JPG/WEBP 仍走 Image;调用方负责把相对路径解析成绝对 URL。
 
 import { Platform, Image, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native'
+import type { ComponentType } from 'react'
+
+type SvgUriComponent = ComponentType<{ width: string; height: string; uri: string }>
 
 // SvgUri 仅原生端可用: web 端浏览器原生解码 SVG, 直接走 Image; 原生端按需 require,
 // 避免 web 打包把 react-native-svg 的 web 实现(无 SvgUri 导出)静态解析成 undefined。
-let NativeSvgUri: any = null
+let NativeSvgUri: SvgUriComponent | null = null
 if (Platform.OS !== 'web') {
-  try { NativeSvgUri = require('react-native-svg').SvgUri } catch { NativeSvgUri = null }
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    NativeSvgUri = (require('react-native-svg') as { SvgUri?: SvgUriComponent }).SvgUri ?? null
+  } catch {
+    NativeSvgUri = null
+  }
 }
 
 interface AiWorldBrandImageProps {
