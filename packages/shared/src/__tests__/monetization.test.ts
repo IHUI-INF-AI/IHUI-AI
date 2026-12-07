@@ -8,6 +8,7 @@ import {
   MIN_GROSS_MARGIN_BPS,
   MONETIZATION_PRODUCTS,
   estimateProductCostCents,
+  findSeatLimitedProductByOffer,
   grossMarginBps,
   passesMarginFloor,
   toPublicProduct,
@@ -97,6 +98,16 @@ describe('盈利模式商品目录的硬约束', () => {
     const serialized = JSON.stringify(ACTIVE_MONETIZATION_PRODUCTS.map(toPublicProduct))
     expect(serialized).not.toContain('deliveryCostCents')
     expect(serialized).not.toContain('billingMonths')
+  })
+
+  it('限量档按售价与有效期唯一反查，不误伤普通会员', () => {
+    expect(findSeatLimitedProductByOffer({ priceCents: 198000, durationDays: 1095 })?.id).toBe(
+      'founder_3y',
+    )
+    // 操盘手、企业版是人工/联系购买，不走 VIP 自助下单，不能误加席位锁。
+    expect(findSeatLimitedProductByOffer({ priceCents: 398000, durationDays: 365 })).toBeUndefined()
+    expect(findSeatLimitedProductByOffer({ priceCents: 6900, durationDays: 30 })).toBeUndefined()
+    expect(findSeatLimitedProductByOffer({ priceCents: 69900, durationDays: 365 })).toBeUndefined()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

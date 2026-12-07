@@ -456,6 +456,8 @@ function Close-IhuiDeployAlertSilence {
     $r = Set-IhuiAlertSilence -Action 'delete' -SilenceId $id
     try {
         if (Test-Path -LiteralPath $sf) { Remove-Item -LiteralPath $sf -Force -ErrorAction Stop }
-    } catch { }
+    } catch {
+        try { [System.IO.File]::WriteAllText($sf, '', (New-Object System.Text.UTF8Encoding($false))) } catch { }
+    }
     return $r
 }
