@@ -5192,12 +5192,14 @@
         "sessionUsage": {
           "promptTokens": "Input Tokens",
           "completionTokens": "Output Tokens",
+          "completionWithReasoning": "Output Tokens (incl. reasoning)",
           "inputCost": "Input Cost",
           "outputCost": "Output Cost",
           "noPriceHint": "No price for this model",
           "pricingHint": "Pricing details"
         },
         "usageEstimated": "Estimated",
+        "usageCalibrated": "Calibrated",
         "messageUsage": {
           "total": "Total Cost",
           "ariaLabel": "Message usage metrics"
