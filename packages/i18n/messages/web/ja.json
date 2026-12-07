@@ -29419,7 +29419,6 @@
     "emptyScores": "成績データがありません",
     "emptyStats": "統計データがありません",
     "emptyData": "データがありません",
-    "emptySubjects": "科目データがありません",
     "percentage": "百分率",
     "date": "日付",
     "actions": "操作",
@@ -29440,17 +29439,7 @@
     "scoreWithUnit": "{score}点",
     "studentId": "学生ID",
     "csvFileName": "成績エクスポート_{date}.csv",
-    "confirmDeleteScore": "この成績記録を削除しますか？",
-    "trendTitle": "成績推移分析",
-    "trendSubtitle": "学生 {studentId} の成績推移と不得意分野",
-    "scoreTrend": "成績推移",
-    "subjectScoreDistribution": "科目別成績分布",
-    "radarSeriesName": "成績",
-    "weaknesses": "不得意分野",
-    "weakBadge": "不得意",
-    "avgScoreStat": "平均点: {score}",
-    "scoreRateStat": "得点率: {percentage}%",
-    "examCountStat": "試験回数: {count}"
+    "confirmDeleteScore": "この成績記録を削除しますか？"
   },
   "eduParent": {
     "relationshipFather": "父",
@@ -30326,13 +30315,6 @@
       "subtitle": "ナレッジベースの記事を閲覧・検索・管理",
       "allCategories": "すべての分類",
       "empty": "記事がありません"
-    },
-    "detail": {
-      "notFound": "記事が存在しません",
-      "viewCount": "{count} 回閲覧",
-      "toc": "目次",
-      "prev": "前の記事",
-      "next": "次の記事"
     },
     "search": {
       "backToKb": "ナレッジベースに戻る",

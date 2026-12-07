@@ -29760,7 +29760,6 @@
     "emptyScores": "暂无成绩数据",
     "emptyStats": "暂无统计数据",
     "emptyData": "暂无数据",
-    "emptySubjects": "暂无科目数据",
     "percentage": "百分比",
     "date": "日期",
     "actions": "操作",
@@ -29781,17 +29780,7 @@
     "scoreWithUnit": "{score}分",
     "studentId": "学生ID",
     "csvFileName": "成绩导出_{date}.csv",
-    "confirmDeleteScore": "确定删除该成绩记录？",
-    "trendTitle": "成绩趋势分析",
-    "trendSubtitle": "学生 {studentId} 的成绩趋势与薄弱环节",
-    "scoreTrend": "成绩趋势",
-    "subjectScoreDistribution": "科目成绩分布",
-    "radarSeriesName": "成绩",
-    "weaknesses": "薄弱环节",
-    "weakBadge": "薄弱",
-    "avgScoreStat": "平均分: {score}",
-    "scoreRateStat": "得分率: {percentage}%",
-    "examCountStat": "考试次数: {count}"
+    "confirmDeleteScore": "确定删除该成绩记录？"
   },
   "eduParent": {
     "relationshipFather": "父亲",
@@ -30667,13 +30656,6 @@
       "subtitle": "浏览、搜索与管理知识库文章",
       "allCategories": "全部分类",
       "empty": "暂无文章"
-    },
-    "detail": {
-      "notFound": "文章不存在",
-      "viewCount": "{count} 次浏览",
-      "toc": "目录",
-      "prev": "上一篇",
-      "next": "下一篇"
     },
     "search": {
       "backToKb": "返回知识库",

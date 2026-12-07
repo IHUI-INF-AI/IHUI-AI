@@ -29750,7 +29750,6 @@
     "emptyScores": "暫無成績數據",
     "emptyStats": "暫無統計數據",
     "emptyData": "暫無數據",
-    "emptySubjects": "暫無科目數據",
     "percentage": "百分比",
     "date": "日期",
     "actions": "操作",
@@ -29771,17 +29770,7 @@
     "scoreWithUnit": "{score}分",
     "studentId": "學生ID",
     "csvFileName": "成績匯出_{date}.csv",
-    "confirmDeleteScore": "確定刪除該成績記錄？",
-    "trendTitle": "成績趨勢分析",
-    "trendSubtitle": "學生 {studentId} 的成績趨勢與薄弱環節",
-    "scoreTrend": "成績趨勢",
-    "subjectScoreDistribution": "科目成績分佈",
-    "radarSeriesName": "成績",
-    "weaknesses": "薄弱環節",
-    "weakBadge": "薄弱",
-    "avgScoreStat": "平均分: {score}",
-    "scoreRateStat": "得分率: {percentage}%",
-    "examCountStat": "考試次數: {count}"
+    "confirmDeleteScore": "確定刪除該成績記錄？"
   },
   "eduParent": {
     "relationshipFather": "父親",
@@ -30657,13 +30646,6 @@
       "subtitle": "瀏覽、搜索與管理知識庫文章",
       "allCategories": "全部分類",
       "empty": "暫無文章"
-    },
-    "detail": {
-      "notFound": "文章不存在",
-      "viewCount": "{count} 次瀏覽",
-      "toc": "目錄",
-      "prev": "上一篇",
-      "next": "下一篇"
     },
     "search": {
       "backToKb": "返回知識庫",

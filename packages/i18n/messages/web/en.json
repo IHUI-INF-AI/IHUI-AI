@@ -29599,7 +29599,6 @@
     "emptyScores": "No score data yet",
     "emptyStats": "No statistics data yet",
     "emptyData": "No data",
-    "emptySubjects": "No subject data yet",
     "percentage": "Percentage",
     "date": "Date",
     "actions": "Actions",
@@ -29620,17 +29619,7 @@
     "scoreWithUnit": "{score} pts",
     "studentId": "Student ID",
     "csvFileName": "grades_export_{date}.csv",
-    "confirmDeleteScore": "Delete this score record?",
-    "trendTitle": "Score Trend Analysis",
-    "trendSubtitle": "Score trends and weak areas for student {studentId}",
-    "scoreTrend": "Score Trend",
-    "subjectScoreDistribution": "Subject Score Distribution",
-    "radarSeriesName": "Score",
-    "weaknesses": "Weak Areas",
-    "weakBadge": "Weak",
-    "avgScoreStat": "Average score: {score}",
-    "scoreRateStat": "Score rate: {percentage}%",
-    "examCountStat": "Exam count: {count}"
+    "confirmDeleteScore": "Delete this score record?"
   },
   "eduParent": {
     "relationshipFather": "Father",
@@ -30506,13 +30495,6 @@
       "subtitle": "Browse, search and manage knowledge base articles",
       "allCategories": "All categories",
       "empty": "No articles yet"
-    },
-    "detail": {
-      "notFound": "Article not found",
-      "viewCount": "{count} views",
-      "toc": "Contents",
-      "prev": "Previous",
-      "next": "Next"
     },
     "search": {
       "backToKb": "Back to knowledge base",

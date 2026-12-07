@@ -29419,7 +29419,6 @@
     "emptyScores": "성적 데이터가 없습니다",
     "emptyStats": "통계 데이터가 없습니다",
     "emptyData": "데이터가 없습니다",
-    "emptySubjects": "과목 데이터가 없습니다",
     "percentage": "백분율",
     "date": "날짜",
     "actions": "작업",
@@ -29440,17 +29439,7 @@
     "scoreWithUnit": "{score}점",
     "studentId": "학생 ID",
     "csvFileName": "성적_내보내기_{date}.csv",
-    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?",
-    "trendTitle": "성적 추이 분석",
-    "trendSubtitle": "학생 {studentId}의 성적 추이와 취약 부분",
-    "scoreTrend": "성적 추이",
-    "subjectScoreDistribution": "과목별 성적 분포",
-    "radarSeriesName": "성적",
-    "weaknesses": "취약 부분",
-    "weakBadge": "취약",
-    "avgScoreStat": "평균점수: {score}",
-    "scoreRateStat": "득점률: {percentage}%",
-    "examCountStat": "시험 횟수: {count}"
+    "confirmDeleteScore": "이 성적 기록을 삭제하시겠습니까?"
   },
   "eduParent": {
     "relationshipFather": "아버지",
@@ -30326,13 +30315,6 @@
       "subtitle": "지식 베이스 문서를 보고 검색하고 관리합니다",
       "allCategories": "전체 분류",
       "empty": "문서가 없습니다"
-    },
-    "detail": {
-      "notFound": "문서가 존재하지 않습니다",
-      "viewCount": "{count}회 조회",
-      "toc": "목차",
-      "prev": "이전 문서",
-      "next": "다음 문서"
     },
     "search": {
       "backToKb": "지식 베이스로 돌아가기",

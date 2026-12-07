@@ -74,11 +74,18 @@ function stripI18nPrefix(pathname: string): string {
   return pathname
 }
 
-/** 主侧边栏路由 → ns='nav',key=labelKey */
-const NAV_ENTRIES: PathLabelEntry[] = FLAT_NAV_ITEMS.map((item) => ({
-  href: item.href,
-  spec: { ns: 'nav', key: item.labelKey },
-}))
+/** 主侧边栏路由 → ns='nav',key=labelKey
+ *
+ * 2026-12-07:排除 `adminOnly` 项。统一侧栏把部分 admin 路由也塞进 FLAT_NAV_ITEMS,
+ * 它们排在 ADMIN_ENTRIES 之前会用 `dashboard` 等占位键遮蔽真正的 admin 标签
+ * (如 /admin/system/login-logs 被显示成「仪表盘」)。admin 路由统一由 ADMIN_ENTRIES 负责。
+ */
+const NAV_ENTRIES: PathLabelEntry[] = FLAT_NAV_ITEMS.filter((item) => !item.adminOnly).map(
+  (item) => ({
+    href: item.href,
+    spec: { ns: 'nav', key: item.labelKey },
+  }),
+)
 
 /**
  * AdminNav 路由 → ns='nav',key=labelKey
