@@ -933,9 +933,12 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
       if (apiKey?.userId) {
         // 2026-12-06:protocol 标记让 ai-service 跳过"交付物规约"注入(Codex 自带系统提示,
         // 再叠一层会把首轮回答写成规则复述;实测固定 432 tokens 的"已了解…present_files")
-        openaiBody.metadata = { userId: apiKey.userId, protocol: 'codex' }
+        // 2026-12-07:strictModel —— Codex 是写代码的执行体,模型被静默换成别的
+        // (gemini 请求由 DeepSeek 顶包)等于交付失真;点名哪个就必须是哪个,
+        // 拿不到就让本次失败,由目录验收把这条模型剔出去。
+        openaiBody.metadata = { userId: apiKey.userId, protocol: 'codex', strictModel: true }
       } else {
-        openaiBody.metadata = { protocol: 'codex' }
+        openaiBody.metadata = { protocol: 'codex', strictModel: true }
       }
 
       // P0-20b 参数覆盖系统转发层集成(2026-08-01):转发前应用 applyParamOps
