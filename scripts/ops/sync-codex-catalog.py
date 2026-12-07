@@ -598,7 +598,8 @@ def main() -> None:
     rows: list[dict] = []
     seen_slug: dict[str, int] = {}
     for n in ok_names:
-        slug = n if args.no_verify else results[n]["slug"]
+        # 缓存命中/旧版缓存可能没有 slug 字段;名字本身永远是合法 slug。
+        slug = n if args.no_verify else (results.get(n) or {}).get("slug") or n
         # 同名不同大小写(MiniMax-M3 / minimax-m3)在 Codex 里是两个条目。
         # 用户口径是"名字去重",所以去重键必须 lower 化;先到的胜出,
         # 而 verify 已保证每条都实测两次 200。
