@@ -48,7 +48,8 @@ vi.mock('react-native', () => {
       onPress?: () => void
     }) => createElement('button', { disabled: disabled === true, onClick: onPress }, children),
     TextInput: el('input'),
-    Image: ({ source }: { source?: { uri?: string } }) => createElement('img', { src: source?.uri }),
+    Image: ({ source }: { source?: { uri?: string } }) =>
+      createElement('img', { src: source?.uri }),
     RefreshControl: () => null,
     Pressable: ({ children, onPress }: { children?: ReactNode; onPress?: () => void }) =>
       createElement('div', { onClick: onPress }, children),
@@ -104,6 +105,16 @@ const LEVELS: VipLevelItem2[] = [
   },
 ]
 
+const PERMANENT_LEVEL: VipLevelItem2 = {
+  id: 'lv3',
+  levelName: '永久会员',
+  durationDays: 36500,
+  price: 990,
+  benefits: ['a'],
+  status: 1,
+  levelValue: 3,
+}
+
 afterEach(cleanup)
 
 describe('VipLevelsSection(从 VipScreen 抽出的单源档位段)', () => {
@@ -124,6 +135,21 @@ describe('VipLevelsSection(从 VipScreen 抽出的单源档位段)', () => {
     expect(screen.getByText('¥ 39.90')).toBeTruthy()
     expect(screen.getByText('vip.duration[days=30]')).toBeTruthy()
     expect(screen.getByText('vip.benefitsCount[count=2]')).toBeTruthy()
+  })
+
+  it('永久档显示“一次购买，永久有效”,不再显示 36500 天', () => {
+    render(
+      <VipLevelsSection
+        t={t}
+        title="vip.plans"
+        levels={[PERMANENT_LEVEL]}
+        membership={null}
+        purchasingId={null}
+        onPurchase={() => undefined}
+      />,
+    )
+    expect(screen.getByText('vip.permanentOnce')).toBeTruthy()
+    expect(screen.queryByText('vip.duration[days=36500]')).toBeNull()
   })
 
   it('空档位走共享空态,不渲染任何档位卡', () => {

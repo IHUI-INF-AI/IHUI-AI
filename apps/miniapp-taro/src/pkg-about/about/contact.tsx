@@ -15,6 +15,7 @@ const wxIcon = aizhsUrl('remote-images/wx.svg')
 const gongsiIcon = aizhsUrl('remote-images/gongsi.png')
 const sandMsgIcon = aizhsUrl('remote-images/sand_msg.png')
 import ThemeRoot from '@/components/ThemeRoot'
+import EmptyState from '@/components/EmptyState'
 import { onToast } from '@/host/on-toast'
 
 function isImagePath(s: string): boolean {
@@ -181,7 +182,12 @@ export default function ContactPage() {
               </View>
             ))}
           </View>
-        ) : null}
+        ) : (
+          <EmptyState
+            text={tt('about.contact.emptyList', '暂无联系方式')}
+            aiPrompt="联系我们页没有加载出任何联系方式，帮我看看还能通过什么渠道联系智汇AI，或者帮我起草一条留言"
+          />
+        )}
 
         {info.address ? (
           <View className="bg-card rounded-lg overflow-hidden mb-[24rpx]">

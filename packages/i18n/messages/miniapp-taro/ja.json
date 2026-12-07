@@ -2483,6 +2483,7 @@
     "empty": "会員レベル情報はありません",
     "currentBadge": "現在のレベル",
     "duration": "{days} 日",
+    "permanentOnce": "一度の購入で永久に有効",
     "benefitsCount": "{count} 個の専用権益",
     "daysRemaining": "残り {count} 日",
     "purchase": "会員になる",

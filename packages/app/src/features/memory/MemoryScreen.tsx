@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   FlatList,
   Modal,
@@ -92,6 +92,16 @@ export interface MemoryScreenProps {
   onLongTermRefresh?: () => void
   onLongTermDelete?: (memoryId: string) => void
   onLongTermImportant?: (memoryId: string) => void
+  /**
+   * 页面级横幅槽(web: 自动记忆开关卡片,含全局闸与极性判定)。
+   * 位置在页头之后、tab 之前;不传则不渲染,RN / 小程序零影响。
+   */
+  renderBanner?: () => ReactNode
+  /**
+   * 空态补充动作槽(web: 空态的 AI 协助入口)。
+   * 位置紧贴 EmptyState 下方;不传时渲染与原屏一致。
+   */
+  renderEmptyExtra?: () => ReactNode
   colorScheme?: 'light' | 'dark'
 }
 
@@ -187,6 +197,8 @@ export function MemoryScreen({
   onLongTermRefresh,
   onLongTermDelete,
   onLongTermImportant,
+  renderBanner,
+  renderEmptyExtra,
   colorScheme = 'light',
 }: MemoryScreenProps) {
   const tk = getTokens(colorScheme)
@@ -318,6 +330,8 @@ export function MemoryScreen({
         </GlassPage.Header>
       }
     >
+      {renderBanner ? <View style={styles.bannerSlot}>{renderBanner()}</View> : null}
+
       {showTabs ? (
         <View style={styles.tabBar}>
           <TouchableOpacity
@@ -437,11 +451,14 @@ export function MemoryScreen({
             </View>
           }
           ListEmptyComponent={
-            <EmptyState
-              title={t('memory.empty')}
-              desc={t('memory.emptyHint')}
-              colorScheme={colorScheme}
-            />
+            <View>
+              <EmptyState
+                title={t('memory.empty')}
+                desc={t('memory.emptyHint')}
+                colorScheme={colorScheme}
+              />
+              {renderEmptyExtra ? <View style={styles.emptyExtra}>{renderEmptyExtra()}</View> : null}
+            </View>
           }
           contentContainerStyle={styles.listContent}
           renderItem={renderEntry}
@@ -556,6 +573,8 @@ function FilterChip({
  */
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
+    bannerSlot: { paddingHorizontal: 16, paddingTop: 8 },
+    emptyExtra: { marginTop: 8, alignItems: 'center' },
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,

@@ -201,6 +201,12 @@ export function SubscriptionsScreen() {
       onToggleReminder={onToggleReminder}
       onPressItem={onPressItem}
       onGoDiscover={() => navigation.navigate('LiveList')}
+      askAiLabel="问 AI"
+      onAskAi={() =>
+        navigation.navigate('Chat', {
+          autoSendPrompt: '我的订阅列表是空的，帮我看看有哪些值得订阅的内容，或者告诉我怎么订阅。',
+        })
+      }
       colorScheme={resolvedTheme}
     />
   )

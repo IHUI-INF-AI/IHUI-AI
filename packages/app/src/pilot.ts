@@ -370,3 +370,19 @@ export type {
   RepoWikiConfirmOptions,
   RepoWikiScreenProps,
 } from './features/repo-wiki/RepoWikiScreen'
+
+export { MemoryScreen } from './features/memory/MemoryScreen'
+export type { MemoryScreenProps } from './features/memory/MemoryScreen'
+
+export { TeamKnowledgeScreen } from './features/team-knowledge/TeamKnowledgeScreen'
+export type {
+  TeamKnowledgeSpaceView,
+  TeamKnowledgeMemberView,
+  TeamKnowledgeItemView,
+  TeamKnowledgeKind,
+  TeamKnowledgeRole,
+  TeamKnowledgeCreateSpaceValues,
+  TeamKnowledgeCreateItemValues,
+  TeamKnowledgeConfirmOptions,
+  TeamKnowledgeScreenProps,
+} from './features/team-knowledge/TeamKnowledgeScreen'

@@ -21,6 +21,7 @@ import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { ChevronRight, Monitor, Power, RefreshCw, Smartphone } from 'lucide-react-native'
 import { rnType } from '@ihui/design-tokens'
+import { EmptyState } from '@ihui/rn-app'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import { useAuthStore } from '../stores/auth-store'
@@ -269,13 +270,19 @@ export function RemoteScreen() {
             <ActivityIndicator />
           </View>
         ) : devices.length === 0 ? (
-          <View className="items-center gap-2 py-10">
-            <Monitor size={32} className={faint} />
-            <Text className={`text-sm ${dim}`}>同账号下还没有待命的电脑</Text>
-            <Text className={`text-center text-xs ${faint}`}>
-              桌面端登录后自动进入待命状态，手机端每 3 秒刷新一次
-            </Text>
-          </View>
+          <EmptyState
+            icon={<Monitor size={32} color={tokens.text.secondary} />}
+            title="同账号下还没有待命的电脑"
+            desc="桌面端登录后自动进入待命状态，手机端每 3 秒刷新一次"
+            askAiLabel="问 AI：电脑为什么没出现"
+            onAskAi={() =>
+              navigation.navigate('Chat', {
+                autoSendPrompt:
+                  '远程控制页里同账号下没有待命的电脑，帮我排查可能的原因和解决办法。',
+              })
+            }
+            colorScheme={resolvedTheme}
+          />
         ) : (
           devices.map((device) => (
             <TouchableOpacity

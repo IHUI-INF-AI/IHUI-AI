@@ -27920,7 +27920,32 @@
     "autoMemorySaveFailed": "저장에 실패했습니다. 다시 시도해 주세요",
     "manager": "메모리 관리",
     "title": "기억",
-    "new": "새 메모리"
+    "new": "새 메모리",
+    "all": "전체",
+    "categoryPlaceholder": "카테고리 (예: 선호, 프로젝트)",
+    "create": "새로 만들기",
+    "createTitle": "메모리 새로 만들기",
+    "delete": "삭제",
+    "detail": "상세",
+    "empty": "아직 메모리가 없습니다",
+    "emptyHint": "메모리는 대화에서 자동으로 쌓이며 직접 추가할 수도 있습니다",
+    "loginRequired": "먼저 로그인하세요",
+    "save": "저장",
+    "scopeLabel": "범위",
+    "searchPlaceholder": "카테고리나 내용 검색...",
+    "source": "출처",
+    "textPlaceholder": "메모리 내용",
+    "typeLabel": "유형",
+    "updatedAt": "{time} 업데이트",
+    "longTerm": {
+      "empty": "아직 장기 메모리가 없습니다",
+      "emptyHint": "장기 메모리는 대화에서 자동으로 추출됩니다",
+      "upgrade": "업그레이드 후 사용 가능"
+    },
+    "tab": {
+      "interactive": "대화 메모리",
+      "longterm": "장기 메모리"
+    }
   },
   "agentPlan": {
     "title": "Agent 계획 모드",

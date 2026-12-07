@@ -29,6 +29,7 @@ import {
 } from 'react-native'
 import { tokens } from '../theme/active-tokens'
 import type { VipLevelItem2 } from '@ihui/rn-app'
+import { isPermanentVipDuration } from '@ihui/shared'
 import { useI18n, t as tStatic } from '../i18n'
 
 export interface BottomPopupProps {
@@ -127,7 +128,7 @@ export function BottomPopup({ visible, onClose, levels, onConfirm }: BottomPopup
             ) : (
               levels.map((level) => {
                 const selected = selectedId === level.id
-                const isPermanent = level.durationDays >= 3650
+                const isPermanent = isPermanentVipDuration(level.durationDays)
                 const meta = isPermanent
                   ? t('vip.permanentOnce')
                   : `${level.durationDays} ${tStatic('uiText.daysAndLevel')}${level.levelValue}`

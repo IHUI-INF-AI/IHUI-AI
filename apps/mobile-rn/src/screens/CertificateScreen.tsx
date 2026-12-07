@@ -85,6 +85,12 @@ export function CertificateScreen() {
         navigation.navigate('CertDetail', { id: item.id })
       }}
       onBack={() => navigation.goBack()}
+      askAiLabel="问 AI"
+      onAskAi={() =>
+        navigation.navigate('Chat', {
+          autoSendPrompt: '我的证书列表是空的，帮我看看怎么获得证书。',
+        })
+      }
       colorScheme={resolvedTheme}
     />
   )

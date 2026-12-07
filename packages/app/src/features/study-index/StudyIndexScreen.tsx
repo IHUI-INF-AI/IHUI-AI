@@ -90,6 +90,9 @@ export interface StudyIndexScreenProps {
   noMoreText: string
   loadingText: string
   loadingMoreText: string
+  /** 「问 AI」入口(空态用):宿主注入回调,屏内不造假按钮 */
+  askAiLabel?: string
+  onAskAi?: () => void
   /** 提供时在右下渲染发布 FAB（缺省不渲染，避免假按钮） */
   onPublish?: () => void
   /**
@@ -140,6 +143,8 @@ export function StudyIndexScreen({
   noMoreText,
   loadingText,
   loadingMoreText,
+  askAiLabel,
+  onAskAi,
   onPublish,
   onVideoClick,
 }: StudyIndexScreenProps) {
@@ -400,6 +405,8 @@ export function StudyIndexScreen({
               <EmptyState
                 icon={<Clapperboard size={26} color={tk.text.secondary} />}
                 title={emptyText}
+                askAiLabel={askAiLabel}
+                onAskAi={onAskAi}
                 colorScheme={colorScheme}
               />
             )

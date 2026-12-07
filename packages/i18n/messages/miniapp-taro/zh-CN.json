@@ -2483,6 +2483,7 @@
     "empty": "暂无会员等级信息",
     "currentBadge": "当前等级",
     "duration": "{days} 天",
+    "permanentOnce": "一次购买，永久有效",
     "benefitsCount": "{count} 项专属权益",
     "daysRemaining": "剩余 {count} 天",
     "purchase": "开通会员",

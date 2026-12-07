@@ -27920,7 +27920,32 @@
     "autoMemorySaveFailed": "保存に失敗しました。もう一度お試しください",
     "manager": "記憶管理",
     "title": "記憶",
-    "new": "記憶を新規作成"
+    "new": "記憶を新規作成",
+    "all": "すべて",
+    "categoryPlaceholder": "カテゴリ（例：好み、プロジェクト）",
+    "create": "新規",
+    "createTitle": "メモリを新規作成",
+    "delete": "削除",
+    "detail": "詳細",
+    "empty": "メモリはまだありません",
+    "emptyHint": "メモリは会話から自動で蓄積されます。手動でも追加できます",
+    "loginRequired": "ログインしてください",
+    "save": "保存",
+    "scopeLabel": "スコープ",
+    "searchPlaceholder": "カテゴリや内容を検索...",
+    "source": "ソース",
+    "textPlaceholder": "メモリの内容",
+    "typeLabel": "種類",
+    "updatedAt": "{time} に更新",
+    "longTerm": {
+      "empty": "長期メモリはまだありません",
+      "emptyHint": "長期メモリは会話から自動で抽出されます",
+      "upgrade": "アップグレード後に利用可能"
+    },
+    "tab": {
+      "interactive": "対話メモリ",
+      "longterm": "長期メモリ"
+    }
   },
   "agentPlan": {
     "title": "Agent プランモード",

@@ -220,6 +220,8 @@ function CategoryPicker({
   onSelect,
   loading,
   colorScheme,
+  askAiLabel,
+  onAskAi,
 }: {
   title: string
   options: readonly StudyCategory[]
@@ -227,6 +229,8 @@ function CategoryPicker({
   onSelect: (id: string) => void
   loading: boolean
   colorScheme: 'light' | 'dark'
+  askAiLabel?: string
+  onAskAi?: () => void
 }) {
   const tk = getTokens(colorScheme)
   const fieldStyles = useMemo(() => createFieldStyles(tk), [tk])
@@ -237,7 +241,14 @@ function CategoryPicker({
       {loading ? (
         <ActivityIndicator color={tk.brand.DEFAULT} style={chipStyles.loading} />
       ) : options.length === 0 ? (
-        <Text style={chipStyles.empty}>暂无赛道</Text>
+        <Pressable
+          onPress={onAskAi || undefined}
+          accessibilityRole={onAskAi ? 'button' : undefined}
+        >
+          <Text style={chipStyles.empty}>
+            暂无赛道{onAskAi && askAiLabel ? `，${askAiLabel}` : ''}
+          </Text>
+        </Pressable>
       ) : (
         <CategoryDropdown
           items={options.map((o) => ({ id: o.id, label: o.name }))}
@@ -333,6 +344,8 @@ function GroupForm({
   onCoverPick,
   onCoverClear,
   onSubmit,
+  askAiLabel,
+  onAskAi,
 }: {
   title: string
   content: string
@@ -350,6 +363,8 @@ function GroupForm({
   onCoverPick: () => void
   onCoverClear: () => void
   onSubmit: () => void
+  askAiLabel?: string
+  onAskAi?: () => void
 }) {
   return (
     <ScrollView style={formStyles.scroll} contentContainerStyle={formStyles.content}>
@@ -381,6 +396,8 @@ function GroupForm({
         onSelect={onCategoryChange}
         loading={loadingCategories}
         colorScheme={colorScheme}
+        askAiLabel={askAiLabel}
+        onAskAi={onAskAi}
       />
       <StagePicker selected={stage} onSelect={onStageChange} colorScheme={colorScheme} />
       <SubmitButton
@@ -526,6 +543,8 @@ export function StudyPublishScreen({
   onVideoClear,
   onVideoSubmit,
   submitting,
+  askAiLabel,
+  onAskAi,
 }: StudyPublishScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -567,6 +586,8 @@ export function StudyPublishScreen({
           onCoverPick={onGroupCoverPick}
           onCoverClear={onGroupCoverClear}
           onSubmit={onGroupSubmit}
+          askAiLabel={askAiLabel}
+          onAskAi={onAskAi}
         />
       ) : (
         <VideoForm
@@ -612,7 +633,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     tabItemActive: { backgroundColor: tk.brand.DEFAULT },
     tabText: { fontSize: rnType.title.size, color: tk.text.secondary },
-    tabTextActive: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.surface.light },
+    tabTextActive: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.surface.light,
+    },
   })
 }
 
@@ -715,7 +740,11 @@ function createSubmitStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.sm,
     },
     // 品牌实底之上的前景必须用配对档 brand.foreground(深色下 brand.DEFAULT 翻白,surface.light 会变成深灰)
-    submitText: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.foreground },
+    submitText: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.foreground,
+    },
     pressed: { opacity: 0.85 },
   })
 }
