@@ -25,7 +25,8 @@ export const dynamic = 'force-static'
 
 const SITE_URL = process.env.NEXT_PUBLIC_BASE_URL || 'https://aizhs.top'
 
-export const SUPPORTED_LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
+// 路由文件禁止导出非路由符号(Next 16 构建期类型校验),故此处不 export
+const SUPPORTED_LANGS = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
 export type Lang = (typeof SUPPORTED_LANGS)[number]
 
 const LANGUAGE_MAP: Record<Lang, string> = {
@@ -79,7 +80,7 @@ const FEED_META: Record<
 }
 
 /** 构建指定语言 JSON Feed 1.1 数据 */
-export function buildFeedForLang(lang: Lang) {
+function buildFeedForLang(lang: Lang) {
   const meta = FEED_META[lang]
   const items = getAllRoutesForFeed()
 

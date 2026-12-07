@@ -48,7 +48,7 @@ vi.mock('@/components/charts/EChart', () => ({ EChart: () => null }))
 vi.mock('@/lib/api', () => ({ fetchApi: vi.fn() }))
 
 import { fetchApi } from '@/lib/api'
-import { WallboardView } from '../page'
+import { WallboardView } from '../wallboard-view'
 
 const overview = {
   generatedAt: '2026-10-26T00:00:00.000Z',

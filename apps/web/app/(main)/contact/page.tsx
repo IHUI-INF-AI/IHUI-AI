@@ -12,7 +12,8 @@ export const metadata: Metadata = {
 }
 
 // 静态降级联系方式(API 不可用或未配置时使用)
-export const FALLBACK_CONTACTS: ContactItem[] = [
+// 页面文件禁止导出非页面符号(Next 16 构建期类型校验),故此处不 export
+const FALLBACK_CONTACTS: ContactItem[] = [
   {
     icon: 'wechat',
     label: '微信咨询',
@@ -39,7 +40,8 @@ export const FALLBACK_CONTACTS: ContactItem[] = [
   },
 ]
 
-export const FALLBACK_COMPANY = {
+// 页面文件禁止导出非页面符号(Next 16 构建期类型校验),故此处不 export
+const FALLBACK_COMPANY = {
   name: '吉林省爱智汇人工智能科技有限公司',
   merchantId: '1714645682',
   address: '',

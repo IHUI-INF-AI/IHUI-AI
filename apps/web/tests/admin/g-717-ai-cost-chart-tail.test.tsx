@@ -34,7 +34,8 @@ import { readFileSync } from 'node:fs'
 import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
-import AiCostPage, {
+import AiCostPage, { type ByModel } from '../../app/(main)/admin/ai-cost/page'
+import {
   buildModelChartData,
   formatDayLabel,
   formatFiniteNumber,
@@ -42,8 +43,7 @@ import AiCostPage, {
   MODEL_CHART_ROW_LIMIT,
   OTHER_SLICE_KEY,
   NUM_FALLBACK,
-  type ByModel,
-} from '../../app/(main)/admin/ai-cost/page'
+} from '../../app/(main)/admin/ai-cost/ai-cost-chart'
 
 const DAY_FMT = new Intl.DateTimeFormat('zh-CN', { month: 'short', day: 'numeric' })
 const PLAIN_FMT = new Intl.NumberFormat('en-US')

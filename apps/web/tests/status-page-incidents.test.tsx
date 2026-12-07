@@ -14,7 +14,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, it, expect } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { parseIncidents, IncidentsUnavailableNotice } from '../app/status/page'
+import { parseIncidents } from '../app/status/status-incidents'
+import { IncidentsUnavailableNotice } from '../app/status/incidents-unavailable-notice'
 
 // 组件自身不再持有文案:文案由 RSC 从语言包取出后传进来。夹具刻意用一个与五语言
 // 都不同的哨兵串,这样"组件里还留着硬编码中文"或"页面没把文案传下来"都会当场红。

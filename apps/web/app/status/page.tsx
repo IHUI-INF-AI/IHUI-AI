@@ -12,6 +12,11 @@ import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 // 2026-10-21 公网提速：模型列表改客户端组件（见该文件头注释），服务端只下发紧凑数组，
 // 76 张卡片的 JSX 与 lucide iconNode 不再逐条序列化进 RSC payload（原 1.97 MB → ~150 KB）。
 import { ModelsSection } from '@/components/status/models-section'
+// 2026-12-07:降级提示组件从本页抽出——页面文件导出非页面符号会触发 Next 16 构建期类型校验(TS2344)
+import { IncidentsUnavailableNotice } from './incidents-unavailable-notice'
+// 2026-12-07:解析器与事件类型抽到独立模块——页面文件不允许导出非页面符号(Next 16 TS2344),
+// 回归测试又要能直接 import parseIncidents,故两边共用 ./status-incidents。
+import { type IncidentSeverity, type IncidentsPayload, parseIncidents } from './status-incidents'
 
 export const revalidate = 60
 // 2026-12-03:状态页改为按请求渲染,不参与构建期静态生成。
@@ -27,7 +32,6 @@ export const metadata: Metadata = {
 
 // ===== 类型定义 =====
 type ServiceStatus = 'operational' | 'degraded' | 'outage'
-type IncidentSeverity = 'minor' | 'major' | 'critical'
 
 interface Overview {
   platform: string
@@ -46,41 +50,18 @@ interface ModelStatus {
   errorRate: number
   lastIncidentAt: string | null
 }
-interface Incident {
-  id: string
-  providerCode: string
-  modelId: string | null
-  startedAt: string
-  resolvedAt: string | null
-  severity: IncidentSeverity
-  description: string
-}
-
-export interface IncidentsPayload {
-  incidents: Incident[]
-  /**
-   * 后端显式区分「确实没有事件」(false)与「查询失败所以列表为空」(true)。
-   * 缺席/非布尔一律按 false 读 —— 老缓存或旧版响应不得把页面判崩。
-   */
-  degraded: boolean
-}
-
 type StatusResult =
   | { ok: true; overview: Overview; models: ModelStatus[]; incidents: IncidentsPayload }
   | { ok: false; error: string }
 
 // ===== 类型守卫 =====
 const SERVICE_STATUSES = ['operational', 'degraded', 'outage'] as const
-const SEVERITIES = ['minor', 'major', 'critical'] as const
 
 function isRecord(v: unknown): v is Record<string, unknown> {
   return typeof v === 'object' && v !== null
 }
 function isServiceStatus(v: unknown): v is ServiceStatus {
   return typeof v === 'string' && (SERVICE_STATUSES as readonly string[]).includes(v)
-}
-function isSeverity(v: unknown): v is IncidentSeverity {
-  return typeof v === 'string' && (SEVERITIES as readonly string[]).includes(v)
 }
 
 function parseOverview(d: unknown): Overview | null {
@@ -134,37 +115,6 @@ function parseModels(d: unknown): ModelStatus[] | null {
     })
   }
   return out
-}
-
-/** 导出给回归测试:降级字段的容错读取是本端不崩的关键(旧版响应/缓存里没有 degraded)。 */
-export function parseIncidents(d: unknown): IncidentsPayload | null {
-  if (!isRecord(d) || !Array.isArray(d.incidents)) return null
-  // degraded 是后端新增的降级标记:只认真正的 true,其余(缺失/非布尔)读成 false。
-  const degraded = d.degraded === true
-  const out: Incident[] = []
-  for (const i of d.incidents) {
-    if (!isRecord(i)) return null
-    if (
-      typeof i.id !== 'string' ||
-      typeof i.providerCode !== 'string' ||
-      typeof i.startedAt !== 'string' ||
-      typeof i.description !== 'string' ||
-      !isSeverity(i.severity)
-    )
-      return null
-    if (i.modelId !== null && typeof i.modelId !== 'string') return null
-    if (i.resolvedAt !== null && typeof i.resolvedAt !== 'string') return null
-    out.push({
-      id: i.id,
-      providerCode: i.providerCode,
-      modelId: i.modelId,
-      startedAt: i.startedAt,
-      resolvedAt: i.resolvedAt,
-      severity: i.severity,
-      description: i.description,
-    })
-  }
-  return { incidents: out, degraded }
 }
 
 // ===== 数据获取 =====
@@ -292,24 +242,6 @@ const SERVICE_LABELS: Record<string, string> = {
   api: 'API 服务',
   database: '数据库',
   redis: '缓存',
-}
-
-/**
- * 事件查询降级提示(与「30 天无事件」互斥)。
- *
- * 后端在查询失败时回 HTTP 200 + `degraded: true`(为了不改状态页整体可用性),
- * 若这里仍按空列表渲染"无事件记录",就是把「没判成」写成「判过了」—— 用户看到的
- * 是"一切正常",而故障列表根本没取到。降级必须可见。
- * 观感沿用本文件 degraded 徽章同一档(bg-amber-500/10 + amber-600/dark:amber-400),
- * 图标用 lucide,不用 title 属性提示、不用分割线。
- */
-export function IncidentsUnavailableNotice({ label }: { label: string }) {
-  return (
-    <div className="flex items-center gap-2 rounded-md bg-amber-500/10 px-3 py-2">
-      <AlertTriangle className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
-      <span className="text-body text-amber-600 dark:text-amber-400">{label}</span>
-    </div>
-  )
 }
 
 /**
