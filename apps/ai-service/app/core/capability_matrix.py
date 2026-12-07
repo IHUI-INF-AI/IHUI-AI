@@ -839,6 +839,15 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "混合检索默认关；开启需 LLM_PROVIDERS 里 nvidia 配置，query 向量在线算，失败自动回退 BM25；离线工具向量已固化到 tool_search_data",
     },
     {
+        "key": "tool_search_auto_plan",
+        "env": "TOOL_SEARCH_AUTO_PLAN",
+        "default": "off",
+        "category": "门控类",
+        "owner_module": "app.services.tool_search",
+        "doc_ref": "app/services/tool_search.py:279",
+        "reason_if_off": "多意图自动并集默认关：2026-12-07 实测 multitool coverage 36.67%→33.33%（并集按最佳名次排序，5 个位置装不下第 3 个工具），heldout/golden 打平；开关保留给候选位≥8 且模型会逐个调的场景",
+    },
+    {
         "key": "tool_selector",
         "env": "TOOL_SELECTOR_ENABLED",
         "default": "off",

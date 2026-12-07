@@ -70,7 +70,7 @@ _BASE_INTENT_BOOSTS: tuple[
     tuple[frozenset[str], frozenset[str], tuple[str, ...]], ...
 ] = (
     (
-        frozenset({"读", "查看", "打开", "读取", "看一下"}),
+        frozenset({"读", "查看", "打开", "读取", "看一下", "看看", "看下", "读一下"}),
         frozenset({"文件", "代码", "readme", "文档"}),
         ("read_file", "list_files"),
     ),
@@ -85,7 +85,8 @@ _BASE_INTENT_BOOSTS: tuple[
         ("file_edit", "read_file"),
     ),
     (
-        frozenset({"新建", "创建", "写"}),
+        # 裸「写」会把「写了什么」这类疑问误判成写文件，必须用双字动作词。
+        frozenset({"新建", "创建", "写入", "写文件", "写到", "保存到"}),
         frozenset({"文件"}),
         ("write_file",),
     ),
@@ -103,6 +104,14 @@ _BASE_INTENT_BOOSTS: tuple[
 
 # 表格/工作簿场景不抢 read_file：这类查询的对象是单元格，不是文件。
 _SHEET_INTENT_RE = re.compile(r"表格|单元格|工作簿|sheet|excel|a1", re.I)
+#: 路径/扩展名本身就是"文件"对象（2026-12-07）：`读一下 apps/web/src/app.tsx` 不含
+#: "文件/代码"字样，旧对象词判据不命中 ⇒ read_file 掉出 top5（golden code-001 实测）。
+#: 只认常见扩展名与盘符，不认裸斜杠 —— 后者会把 `https://` 误判成文件路径。
+_FILE_PATH_RE = re.compile(
+    r"\.(?:tsx?|jsx?|py|md|json|ya?ml|txt|docx?|xlsx?|csv|html?|css|sh|ps1|toml|ini|log|pdf)\b"
+    r"|[A-Za-z]:\\",
+    re.I,
+)
 
 # ---------------------------------------------------------------------------
 # 语义信号重排（2026-12-06 从评测器移植）
@@ -267,6 +276,27 @@ def is_tool_search_two_stage_enabled() -> bool:
     )
 
 
+def is_tool_search_auto_plan_enabled() -> bool:
+    """多意图自动并集：**默认 off**（2026-12-07 实测后定档）。
+
+    背景：`tool_search` 原本一条请求只搜一次，多工具请求（"读这个文件并在网上查
+    一下"）被压成单意图，第二轮才想起第二个工具。`plan_tools` 早就有逐子意图
+    并集（`search_plan`），但模型不会主动选它——工具选择要**透明地**做对。
+
+    实测（heldout 200 / golden 100 / multitool 30，见 reports/leaderboard-auto.json）：
+    即使加了"两段各含动作动词"的第二道闸，并集对 multitool 的 coverage 仍是
+    36.67%→33.33%（并集按最佳名次排序，子意图的 top1 各占一位，5 个位置反而
+    装不下第 3 个工具），heldout/golden 打平。**没有正收益就不进默认路径**：
+    开关保留给"候选位 ≥8 且模型会逐个调"的场景，`TOOL_SEARCH_AUTO_PLAN=on` 打开。
+    """
+    return os.environ.get("TOOL_SEARCH_AUTO_PLAN", "off").strip().lower() in (
+        "on",
+        "1",
+        "true",
+        "yes",
+    )
+
+
 def _load_json(name: str) -> Any:
     path = DATA_DIR / name
     if not path.exists():
@@ -277,12 +307,35 @@ def _load_json(name: str) -> Any:
         return []
 
 
+def _stem_en(word: str) -> str:
+    """英文轻量词干：只处理复数，避免 files/records/cells 与单数词表断裂。
+
+    不做完整 Porter 词干（会把 status→statu 这类误伤）；只按三条安全规则收敛。
+    """
+    if len(word) < 4:
+        return word
+    if word.endswith("ies") and len(word) > 4:
+        return word[:-3] + "y"
+    if word.endswith(("ses", "xes", "zes", "ches", "shes")):
+        return word[:-2]
+    if word.endswith("s") and not word.endswith(("ss", "us", "is")):
+        return word[:-1]
+    return word
+
+
+_STEM_ENABLED = os.environ.get("TOOL_SEARCH_STEM", "on").strip().lower() not in {"0", "off", "false"}
+
+
 def tokenize(text: str) -> list[str]:
     tokens: list[str] = []
     for chunk in TOKEN_RE.findall((text or "").lower()):
         if chunk.isascii():
             if len(chunk) >= 2:
                 tokens.append(chunk)
+                if _STEM_ENABLED:
+                    stemmed = _stem_en(chunk)
+                    if stemmed != chunk and len(stemmed) >= 2:
+                        tokens.append(stemmed)
             continue
         tokens.extend(chunk)
         tokens.extend(chunk[i : i + 2] for i in range(len(chunk) - 1))
@@ -398,6 +451,36 @@ def split_subqueries(query: str) -> list[str]:
     """把一条多工具请求切成 2–4 个子意图；切不出时退回原句。"""
     parts = [part.strip() for part in SPLIT_RE.split(str(query or "")) if len(part.strip()) >= 2]
     return parts or [str(query or "").strip()]
+
+
+# 动作动词表（2026-12-07）：判"真多意图"的第二道闸。切分只按标点/连接词做，
+# 单意图请求常被逗号切开（"家长要求退三个月餐费，帮我发起退款单"），只有两段
+# 各自都带动作才算两件事。表刻意收窄到"会变成一次工具调用"的动词；"看/给/要"
+# 这类泛词不入表，否则任何一句话都能凑出两段。
+_MULTI_ACTION_RE = re.compile(
+    r"查|算|生成|导出|导入|发送|发给|通知|记录|更新|创建|新建|写|读|打开|提取|"
+    r"分析|汇总|整理|批|驳回|发起|提交|上传|下载|预约|安排|调用|执行|跑|删|改|"
+    r"记到|记入|申报|报销|催|审|核|导入"
+)
+
+
+def has_action_intent(text: str) -> bool:
+    """请求里是否含"会变成一次工具调用"的动作动词。
+
+    与 `_multi_intent` 共用同一张动作动词表（单一真相源）：检索层用它判多意图，
+    主循环用它判"零工具收尾是否需要补步"。两处各写一张表必然漂移——改这里就对。
+    """
+    return bool(_MULTI_ACTION_RE.search(str(text or "")))
+
+
+def _multi_intent(query: str) -> bool:
+    """至少两段各含一个动作动词，才算"这条请求要两个以上工具"。"""
+    if not is_tool_search_auto_plan_enabled():
+        return False
+    segments = split_subqueries(query)
+    if len(segments) < 2:
+        return False
+    return sum(1 for segment in segments if _MULTI_ACTION_RE.search(segment)) >= 2
 
 
 def _load_embeddings() -> tuple[dict[str, Any], float] | None:
@@ -571,32 +654,37 @@ class ToolSearchIndex:
         order = sorted(zip(names, combined, strict=False), key=lambda item: (-item[1], item[0]))
         return [self._hit(name, score) for name, score in order[: max(1, min(limit, 32))]]
 
-    def _boost_base_tools(
-        self, query: str, hits: list[ToolSearchHit], limit: int, cap: int = 8
-    ) -> list[ToolSearchHit]:
-        """明确意图的基础工具前置：只排序，不新增不存在的工具。"""
-        boosted: list[ToolSearchHit] = []
-        seen: set[str] = set()
+    def _base_intent_bonus(self, query: str) -> dict[str, float]:
+        """明确意图的基础工具加分（不硬前置）。
+
+        2026-12-07 修：原实现把基础工具插到列表头部再截断，导致同一 query 在
+        limit=5 与 limit=12 下 top1 不同（"看这个文件第 80 行" 的 write_file 抢走
+        read_file）。改为加分参与统一排序，顺序与返回条数无关。
+        """
+        bonus: dict[str, float] = {}
         lowered = query.lower()
         is_sheet = _SHEET_INTENT_RE.search(query) is not None
+        has_file_path = _FILE_PATH_RE.search(query) is not None
         for actions, objects, names in _BASE_INTENT_BOOSTS:
             if is_sheet and names[0] == "read_file":
                 continue
             if actions and not any(action in query for action in actions):
                 continue
             if objects and not any(obj in lowered for obj in objects):
-                continue
-            for name in names:
-                if name in self.tools and name not in seen:
-                    boosted.append(self._hit(name, 1.0))
-                    seen.add(name)
-        for hit in hits:
-            if hit.name not in seen:
-                boosted.append(hit)
-                seen.add(hit.name)
-        return boosted[: max(1, min(limit, cap))]
+                # 路径只补"读类"两条：`保存到 C:\x.docx` 不该因此给 read_file 加分。
+                if not (has_file_path and names[0] in ("read_file", "list_files")):
+                    continue
+            for rank, name in enumerate(names):
+                if name in self.tools:
+                    bonus[name] = max(bonus.get(name, 0.0), 0.18 - 0.02 * rank)
+        return bonus
 
-    def _rerank_signals(self, query: str, hits: list[ToolSearchHit]) -> list[ToolSearchHit]:
+    def _rerank_signals(
+        self,
+        query: str,
+        hits: list[ToolSearchHit],
+        bonus: dict[str, float] | None = None,
+    ) -> list[ToolSearchHit]:
         """语义信号重排：在较宽的候选集上做，不新增工具、不改变候选来源。"""
         if len(hits) < 2:
             return hits
@@ -608,27 +696,27 @@ class ToolSearchIndex:
         for index, hit in enumerate(hits):
             base = (hit.score - lo) / span
             feature = signal_boost(query, hit.name, signals)
+            extra = (bonus or {}).get(hit.name, 0.0)
             prior = 0.03 * (len(hits) - index) / len(hits)
-            ordered.append((hit, 0.5 * base + 0.5 * feature + prior, index))
+            ordered.append((hit, 0.45 * base + 0.45 * feature + extra + prior, index))
         ordered.sort(key=lambda item: (-item[1], item[2]))
         return [hit for hit, _score, _index in ordered]
 
     def search(self, query: str, limit: int = 5, *, cap: int = 8) -> list[ToolSearchHit]:
+        # 查询侧只扩同义词，不扩中英词表：2026-12-07 实测后者会把「文件」扩成
+        # file/document 等一大片英文 token，噪声压过 BM25，heldout top1 掉 6.5 点。
         expanded = expand_query(query, self.synonyms)
         # 语料面取宽（至少 12 条）再重排：只在前 8 条里重排，被 BM25 压到第 19 位的
         # 正确工具永远翻不上来——这正是扩集后 30% 请求 top5 全空的形态。
         # `cap` 只放开返回条数上限（评测拿深排名用），不改变生产默认 8 条。
         wide = max(12, min(limit, 32))
+        bonus = self._base_intent_bonus(query)
         hybrid = self._hybrid_search(expanded, query, wide)
         if hybrid is not None:
-            return self._boost_base_tools(
-                query, self._rerank_signals(query, hybrid), limit, cap=cap
-            )
+            return self._rerank_signals(query, hybrid, bonus)[: max(1, min(limit, cap))]
         ranked = self.bm25.rank(expanded)[:wide]
         hits = [self._hit(name, score) for name, score in ranked]
-        return self._boost_base_tools(
-            query, self._rerank_signals(query, hits), limit, cap=cap
-        )
+        return self._rerank_signals(query, hits, bonus)[: max(1, min(limit, cap))]
 
     def search_plan(
         self,
@@ -654,6 +742,20 @@ class ToolSearchIndex:
                     best[hit.name] = (rank, hit.score)
         ordered = sorted(best.items(), key=lambda item: (item[1][0], -item[1][1]))
         return [self._hit(name, score) for name, (_, score) in ordered[: max(1, min(limit, 20))]]
+
+    def search_auto(self, query: str, limit: int = 5, *, per_query: int = 8, cap: int = 8) -> list[ToolSearchHit]:
+        """生产入口：多意图自动并集，单意图走普通检索。
+
+        切分判据与 `plan_tools` 同一实现（`split_subqueries`），所以两个入口
+        对同一条请求给的候选一致——不会出现"模型用 search 和用 plan_tools
+        拿到两套结果"的分叉。但并集只对**真多意图**生效：`split_subqueries`
+        按逗号/顿号切，单意图请求（"家长要求退三个月餐费，帮我发起退款单"）
+        会被切成两段，直接并集会把正确工具挤出前 5（2026-12-07 实测 heldout
+        R@5 掉 1 点）。所以这里再要求至少两段各含一个动作动词。
+        """
+        if _multi_intent(query):
+            return self.search_plan(query, per_query, 4, max(limit, cap))
+        return self.search(query, limit, cap=cap)
 
 
 _INDEX_LOCK = threading.Lock()

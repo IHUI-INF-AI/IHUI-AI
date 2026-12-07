@@ -65,6 +65,7 @@ import { streamKindForTool } from './progress-sections/tool-category'
 // AISidePanel → chat-pane-body → MessageList → MessageItem → 本文件),而工具卡只需要
 // FilePreview 一个符号(FilePreview.tsx 自己按需引 OfficePreview / PDFViewer / ThreeDViewer)。
 import { FilePreview, type ImagePreviewItem } from '@/components/media/FilePreview'
+import { McpAppFrame, useMcpAppTools } from './mcp-app-frame'
 import type { InlineDiffInfo } from './types'
 import type { DiffApplyStatus } from '@/stores/chat'
 
@@ -1609,6 +1610,9 @@ export const ToolCallCard = React.memo(function ToolCallCard({
   rollbackState,
 }: ToolCallCardProps) {
   const [expanded, setExpanded] = React.useState(false)
+  // MCP Apps(2026-12-07):可渲染工具名单由后端单一映射表给出;未加载完时为空集,
+  // 卡片仍按原样渲染 JSON,不会因 iframe 能力拖慢消息首屏。
+  const mcpAppTools = useMcpAppTools()
   const t = useTranslations('ai.toolCall')
   const tDiff = useTranslations('chat.sessionDiff')
   // 取不到文件路径时的占位由文案层给出(组件不产硬编码文案)
@@ -1813,6 +1817,11 @@ export const ToolCallCard = React.memo(function ToolCallCard({
       ) : null}
       {expanded && (
         <StreamDetail className="animate-in fade-in-0 slide-in-from-top-1 duration-150">
+          {/* MCP Apps(2026-12-07):工具在 `_meta.ui.resourceUri` 声明了 UI 资源时，
+              在隔离 iframe 里渲染结构化结果；与下方原始 JSON 并存，iframe 失败不影响可读性 */}
+          {status === 'success' && result !== undefined && mcpAppTools.has(toolName) && (
+            <McpAppFrame toolName={toolName} result={result} />
+          )}
           {/* G-68 回退预判三态徽章:diff 卡顶部一行交代回退影响面 */}
           {rollbackPreview && (
             <div className="flex items-center gap-1.5">

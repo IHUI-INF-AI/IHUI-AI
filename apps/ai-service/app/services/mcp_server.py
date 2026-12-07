@@ -1352,6 +1352,9 @@ class MCPTool:
     #: 成功返回结构（B02,2026-12-06）：按 MCP outputSchema 语义描述 structuredContent。
     #: 只写成功形态，失败走 isError + error 信封；只给运行时探针实测过形状的工具填。
     output_schema: dict[str, Any] | None = None
+    #: MCP Apps 声明（2026-12-07）：`{"ui": {"resourceUri": "ui://...", "mimeType": ...}}`。
+    #: 由 `ui_apps.ui_resource_meta` 统一派生，不在各工具定义点手写，避免 URI 漂移。
+    meta: dict[str, Any] | None = None
 
 
 @dataclass
@@ -20431,9 +20434,28 @@ def _apply_auto_output_schemas(tools: list[MCPTool]) -> list[MCPTool]:
     from .tool_output_schemas import AUTO_OUTPUT_SCHEMAS
     from .tool_search import DEFAULT_CORE_TOOLS
 
+    #: required 收窄表（2026-12-07，B02 收口）。
+    #: 生成器按"分支交集"推 required，但真实 handler 常用 `return {**base, **branch}` ——
+    #: 只在某一分支出现的键被并进 required 后，模型会把"合法分支缺字段"读成"返回损坏"。
+    #: 这里只收窄静态校验（verify_output_schemas.py）实测过宽的 5 枚，其余 114 枚不动；
+    #: 生成器重建后仍以本表为准，未列出的键继续留在 properties 里供模型参考。
+    required_override: dict[str, tuple[str, ...]] = {
+        "search_codebase": ("ok", "tool", "query", "matches"),
+        "knowledge_lookup": ("ok", "tool", "query"),
+        "search_web": ("ok", "tool", "query", "results"),
+        "configure_automation_task": ("ok", "tool", "action"),
+        "summarize_artifacts": ("ok", "tool"),
+    }
+
     filled: list[MCPTool] = []
     for tool in tools:
         schema = tool.output_schema or AUTO_OUTPUT_SCHEMAS.get(tool.name)
+        override = required_override.get(tool.name)
+        if schema and override:
+            properties = schema.get("properties") or {}
+            narrowed = [key for key in override if key in properties]
+            if narrowed:
+                schema = {**schema, "required": narrowed}
         description = tool.description
         if (
             tool.name in DEFAULT_CORE_TOOLS
@@ -21379,6 +21401,24 @@ _RESOURCES: list[MCPResource] = [
     ),
 ]
 
+# MCP Apps(2026-12-07):`ui://` 资源是静态 HTML 壳,数据由工具结果注入。
+# 在既有 resources 清单之后追加,不改动上面三条历史资源的顺序与内容。
+def _ui_mcp_resources() -> list[MCPResource]:
+    from .ui_apps import UI_APP_MIME, ui_resources
+
+    return [
+        MCPResource(
+            uri=app.uri,
+            name=app.name,
+            description=app.description,
+            mime_type=UI_APP_MIME,
+        )
+        for app in ui_resources()
+    ]
+
+
+_RESOURCES.extend(_ui_mcp_resources())
+
 
 # ---------------------------------------------------------------------------
 # 提示词(3 个)
@@ -21519,6 +21559,11 @@ class MCPServer:
         # B03:核心工具的调用示例追加到描述尾部,并写进 input_examples(审计可数)。
         normalized: list[MCPTool] = []
         for tool in gated:
+            # MCP Apps(2026-12-07):`_meta.ui.resourceUri` 在这里统一派生 —— 清单面、
+            # 反查面、服务端三面同源;定义点不手写 URI,避免改名后资源悬空。
+            from .ui_apps import ui_resource_meta
+
+            meta = tool.meta or ui_resource_meta(tool.name)
             # 定义期与出口表两处来源取并集:出口表是主入口,定义期填的值不能因重建被吞掉。
             examples = _CORE_TOOL_EXAMPLES.get(tool.name) or tool.input_examples
             output_schema = _CORE_OUTPUT_SCHEMAS.get(tool.name) or tool.output_schema
@@ -21526,7 +21571,19 @@ class MCPServer:
                 len((tool.description or "").split("\n", 1)[0]) > _DESCRIPTION_FIRST_LINE_LIMIT
             )
             if not needs_break and not examples and not output_schema:
-                normalized.append(tool)
+                if meta is not None and meta is not tool.meta:
+                    normalized.append(
+                        MCPTool(
+                            name=tool.name,
+                            description=tool.description,
+                            input_schema=tool.input_schema,
+                            input_examples=tool.input_examples,
+                            output_schema=tool.output_schema,
+                            meta=meta,
+                        )
+                    )
+                else:
+                    normalized.append(tool)
                 continue
             description = _normalize_description_first_line(tool.description)
             if examples:
@@ -21542,6 +21599,7 @@ class MCPServer:
                     input_schema=tool.input_schema,
                     input_examples=examples,
                     output_schema=output_schema,
+                    meta=meta,
                 )
             )
         # 缺口表 ⑤(2026-11-05,工具面惰性装载):能力门**在前**,预算**在后** ⇒ 被能力
@@ -21758,6 +21816,24 @@ class MCPServer:
                     "max_agent_iterations": settings.max_agent_iterations,
                     "debug": settings.debug,
                 },
+                "ok": True,
+            }
+        if uri.startswith("ui://"):
+            # MCP Apps(2026-12-07):静态 HTML 壳,数据由宿主注入;不含任何敏感内容。
+            from .ui_apps import UI_APP_MIME, render_ui
+
+            html = render_ui(uri)
+            if html is None:
+                return {
+                    "uri": uri,
+                    "content": None,
+                    "ok": False,
+                    "error": f"未知 UI 资源 URI: {uri}",
+                }
+            return {
+                "uri": uri,
+                "content": html,
+                "mimeType": UI_APP_MIME,
                 "ok": True,
             }
         if uri == "sampling://handler":

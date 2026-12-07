@@ -1,0 +1,2150 @@
+{
+  "provider": "ollama",
+  "model": "qwen2.5:7b-local",
+  "cases": "heldout",
+  "retrieval": "production",
+  "alpha": 0.4,
+  "total": 200,
+  "correct": 166,
+  "top1": 0.83,
+  "valid": 195,
+  "top1_valid": 0.8513,
+  "invalid": 5,
+  "retrieval_hit": 183,
+  "top1_on_retrieval_hit": 0.9071,
+  "usage": {
+    "prompt_tokens": 64470,
+    "completion_tokens": 1583,
+    "total_tokens": 66053
+  },
+  "misses": [
+    {
+      "id": "held-edu-008",
+      "expected": ["edu_list_fee_reminders"],
+      "candidates": ["edu_list_fee_reminders", "edu_my_bills", "edu_send_fee_reminder_batch"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.29,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-fin-001",
+      "expected": ["ai_reimbursement"],
+      "candidates": ["ai_reimbursement", "ai_bookkeeping", "finance_tax_ops"],
+      "chosen": "ai_bookkeeping",
+      "correct": false,
+      "latency_s": 0.32,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-004",
+      "expected": ["ai_payroll_handoff", "hr_payout_ops"],
+      "candidates": ["ai_payroll_handoff", "ai_reimbursement", "ai_bookkeeping"],
+      "chosen": "ai_bookkeeping",
+      "correct": false,
+      "latency_s": 0.36,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-007",
+      "expected": ["hr_insurance_readiness", "social_insurance_calc"],
+      "candidates": ["hr_insurance_readiness", "hr_my_payroll", "hr_payroll_calc"],
+      "chosen": "hr_payroll_calc",
+      "correct": false,
+      "latency_s": 0.39,
+      "raw": "{\"tool\":\"hr_payroll_calc\"}"
+    },
+    {
+      "id": "held-fin-010",
+      "expected": ["hr_lifecycle_ops"],
+      "candidates": ["workflow_instance_status", "hr_lifecycle_ops", "hr_org_ops"],
+      "chosen": "workflow_instance_status",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"workflow_instance_status\"}"
+    },
+    {
+      "id": "held-web-004",
+      "expected": ["browser_type_text"],
+      "candidates": ["image_search", "browser_type_text", "search_codebase"],
+      "chosen": "image_search",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"image_search\"}"
+    },
+    {
+      "id": "held-web-005",
+      "expected": ["browser_click_element", "browser_wait_for_element"],
+      "candidates": ["browser_click_element", "desktop_browser", "browser_selfcheck"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"wait_for_element\"}"
+    },
+    {
+      "id": "held-office-004",
+      "expected": ["document_tables"],
+      "candidates": ["document_tables", "parse_document", "extract_document_assets"],
+      "chosen": "parse_document",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-office-008",
+      "expected": ["generate_content"],
+      "candidates": ["hr_lifecycle_ops", "workbook_write_cells", "hr_org_ops"],
+      "chosen": "hr_lifecycle_ops",
+      "correct": false,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"hr_lifecycle_ops\"}"
+    },
+    {
+      "id": "held-office-009",
+      "expected": ["generate_content", "todo_write"],
+      "candidates": ["todo_read", "generate_report", "get_publish_task"],
+      "chosen": "generate_report",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"generate_report\"}"
+    },
+    {
+      "id": "held-kb-009",
+      "expected": ["analyze_code", "investigate_codebase"],
+      "candidates": ["find_import_edges", "list_symbol_definitions", "git_operations"],
+      "chosen": "list_symbol_definitions",
+      "correct": false,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"list_symbol_definitions\"}"
+    },
+    {
+      "id": "held-sheet-001",
+      "expected": ["workbook_open"],
+      "candidates": ["read_file", "invoke_tools_batch", "tool_pack"],
+      "chosen": "read_file",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"read_file\"}"
+    },
+    {
+      "id": "held-tool-003",
+      "expected": ["bg_task_status", "read_tool_output"],
+      "candidates": ["bg_command_output", "run_in_background", "run_command_background"],
+      "chosen": "bg_command_output",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"bg_command_output\"}"
+    },
+    {
+      "id": "held-adv-001",
+      "expected": ["advisor_consult", "finance_tax_ops"],
+      "candidates": ["advisor_consult", "ai_tax_filing", "hr_my_payroll"],
+      "chosen": "ai_tax_filing",
+      "correct": false,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-auto-003",
+      "expected": ["cancel_scheduled_task"],
+      "candidates": ["schedule_task", "get_publish_stats", "configure_automation_task"],
+      "chosen": "schedule_task",
+      "correct": false,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"schedule_task\"}"
+    },
+    {
+      "id": "held-auto-005",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": ["schedule_task", "configure_automation_task", "agent_ops"],
+      "chosen": "schedule_task",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"schedule_task\"}"
+    },
+    {
+      "id": "held-auto-015",
+      "expected": ["sandbox_session"],
+      "candidates": ["run_command", "sandbox_session", "terminal"],
+      "chosen": "run_command",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"run_command\"}"
+    },
+    {
+      "id": "held-auto-016",
+      "expected": ["terminal"],
+      "candidates": ["terminal", "run_command_background", "run_in_background"],
+      "chosen": "run_command_background",
+      "correct": false,
+      "latency_s": 0.3,
+      "raw": "{\"tool\":\"run_command_background\"}"
+    },
+    {
+      "id": "held-auto-018",
+      "expected": ["cancel_scheduled_task", "schedule_task"],
+      "candidates": ["schedule_wakeup", "edu_send_fee_reminder_batch", "edu_send_fee_reminder"],
+      "chosen": "schedule_wakeup",
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"schedule_wakeup\"}"
+    },
+    {
+      "id": "held-auto-021",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": ["sandbox_session", "configure_automation_task", "create_automation"],
+      "chosen": "sandbox_session",
+      "correct": false,
+      "latency_s": 0.23,
+      "raw": "{\"tool\":\"sandbox_session\"}"
+    },
+    {
+      "id": "held-auto-022",
+      "expected": ["workflow_instance_status"],
+      "candidates": ["workflow_resume", "session_search", "tool_pack"],
+      "chosen": "tool_pack",
+      "correct": false,
+      "latency_s": 0.26,
+      "raw": "{\"tool\":\"tool_pack\"}"
+    },
+    {
+      "id": "held-team-005",
+      "expected": ["agent_registry", "workspace_agents"],
+      "candidates": ["subagent_job", "subagent_tools", "list_symbol_definitions"],
+      "chosen": "subagent_tools",
+      "correct": false,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"subagent_tools\"}"
+    },
+    {
+      "id": "held-team-011",
+      "expected": ["read_team_inbox", "session_search"],
+      "candidates": ["team_task", "workbook_read_range", "read_team_inbox"],
+      "chosen": "team_task",
+      "correct": false,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-013",
+      "expected": ["agent_ops", "send_to_session"],
+      "candidates": ["send_team_message", "agent_ops", "team_task"],
+      "chosen": "send_team_message",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-015",
+      "expected": ["agent_ops", "bg_task_status"],
+      "candidates": ["get_publish_stats", "read_file", "review_pr"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"无合适工具\"}"
+    },
+    {
+      "id": "held-team-016",
+      "expected": ["subagent_job"],
+      "candidates": ["generate_report", "send_team_message", "create_artifact"],
+      "chosen": "send_team_message",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-media-102",
+      "expected": ["image_edit"],
+      "candidates": ["vision_analyze", "image_generation", "image_search"],
+      "chosen": "image_generation",
+      "correct": false,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"image_generation\"}"
+    },
+    {
+      "id": "held-media-103",
+      "expected": ["image_batch"],
+      "candidates": ["invoke_tools_batch", "image_batch", "context_recall"],
+      "chosen": "invoke_tools_batch",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"invoke_tools_batch\"}"
+    },
+    {
+      "id": "held-browser-103",
+      "expected": ["browser_hover"],
+      "candidates": ["computer_mouse_move", "computer_mouse_scroll", "computer_mouse_click"],
+      "chosen": "computer_mouse_move",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"computer_mouse_move\"}"
+    },
+    {
+      "id": "held-desktop-101",
+      "expected": ["computer_keyboard_hotkey"],
+      "candidates": ["todo_write", "workbook_open", "workbook_close"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"none\"}"
+    },
+    {
+      "id": "held-hr-101",
+      "expected": ["hr_payroll_calc"],
+      "candidates": ["hr_my_payroll", "social_insurance_calc", "hr_insurance_readiness"],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-hr-104",
+      "expected": ["hr_import_ops", "hr_lifecycle_ops"],
+      "candidates": ["hr_my_payroll", "hr_gap_ops", "hr_my_attendance"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.24,
+      "raw": "{\"tool\":\"None\"}"
+    },
+    {
+      "id": "held-hr-106",
+      "expected": ["hr_payroll_calc", "hr_settle_ops"],
+      "candidates": ["hr_my_payroll", "ai_payroll_handoff", "hr_payroll_calc"],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-edu-105",
+      "expected": ["edu_create_payment_record"],
+      "candidates": ["edu_list_payment_records", "edu_my_bills", "edu_list_fee_reminders"],
+      "chosen": "edu_list_payment_records",
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"edu_list_payment_records\"}"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": ["edu_my_bills"],
+      "candidates": ["edu_my_bills", "edu_list_students", "edu_list_arrears"],
+      "chosen": "edu_my_bills",
+      "correct": true,
+      "latency_s": 0.62,
+      "raw": "{\"tool\":\"edu_my_bills\"}"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "candidates": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch", "edu_create_refund"],
+      "chosen": "edu_send_fee_reminder_batch",
+      "correct": true,
+      "latency_s": 0.38,
+      "raw": "{\"tool\":\"edu_send_fee_reminder_batch\"}"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": ["edu_list_payment_records"],
+      "candidates": ["edu_list_payment_records", "edu_my_bills", "edu_list_refunds"],
+      "chosen": "edu_list_payment_records",
+      "correct": true,
+      "latency_s": 0.26,
+      "raw": "{\"tool\":\"edu_list_payment_records\"}"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": ["edu_create_refund"],
+      "candidates": ["edu_create_refund", "edu_approve_refund", "edu_reject_refund"],
+      "chosen": "edu_create_refund",
+      "correct": true,
+      "latency_s": 0.31,
+      "raw": "{\"tool\":\"edu_create_refund\"}"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": ["edu_approve_refund"],
+      "candidates": ["edu_create_refund", "edu_approve_refund", "edu_reject_refund"],
+      "chosen": "edu_approve_refund",
+      "correct": true,
+      "latency_s": 0.35,
+      "raw": "{\"tool\":\"edu_approve_refund\"}"
+    },
+    {
+      "id": "held-edu-006",
+      "expected": ["edu_list_tuition_fees"],
+      "candidates": ["edu_list_tuition_fees", "edu_list_students", "edu_my_bills"],
+      "chosen": "edu_list_tuition_fees",
+      "correct": true,
+      "latency_s": 0.37,
+      "raw": "{\"tool\":\"edu_list_tuition_fees\"}"
+    },
+    {
+      "id": "held-edu-007",
+      "expected": ["edu_payment_summary"],
+      "candidates": ["edu_payment_summary", "get_publish_stats", "edu_list_payment_records"],
+      "chosen": "edu_payment_summary",
+      "correct": true,
+      "latency_s": 0.28,
+      "raw": "{\"tool\":\"edu_payment_summary\"}"
+    },
+    {
+      "id": "held-edu-008",
+      "expected": ["edu_list_fee_reminders"],
+      "candidates": ["edu_list_fee_reminders", "edu_my_bills", "edu_send_fee_reminder_batch"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.29,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-edu-009",
+      "expected": ["edu_list_refunds"],
+      "candidates": ["edu_list_refunds", "edu_approve_refund", "edu_reject_refund"],
+      "chosen": "edu_list_refunds",
+      "correct": true,
+      "latency_s": 0.26,
+      "raw": "{\"tool\":\"edu_list_refunds\"}"
+    },
+    {
+      "id": "held-edu-010",
+      "expected": ["edu_reject_refund"],
+      "candidates": ["edu_reject_refund", "edu_approve_refund", "edu_create_refund"],
+      "chosen": "edu_reject_refund",
+      "correct": true,
+      "latency_s": 0.32,
+      "raw": "{\"tool\":\"edu_reject_refund\"}"
+    },
+    {
+      "id": "held-fin-001",
+      "expected": ["ai_reimbursement"],
+      "candidates": ["ai_reimbursement", "ai_bookkeeping", "finance_tax_ops"],
+      "chosen": "ai_bookkeeping",
+      "correct": false,
+      "latency_s": 0.32,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-002",
+      "expected": ["ai_bookkeeping"],
+      "candidates": ["ai_bookkeeping", "hr_my_payroll", "hr_payroll_calc"],
+      "chosen": "ai_bookkeeping",
+      "correct": true,
+      "latency_s": 0.37,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-003",
+      "expected": ["ai_tax_filing", "finance_tax_ops"],
+      "candidates": ["ai_tax_filing", "finance_tax_ops", "orchestrate_agents"],
+      "chosen": "ai_tax_filing",
+      "correct": true,
+      "latency_s": 0.39,
+      "raw": "{\"tool\":\"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-fin-004",
+      "expected": ["ai_payroll_handoff", "hr_payout_ops"],
+      "candidates": ["ai_payroll_handoff", "ai_reimbursement", "ai_bookkeeping"],
+      "chosen": "ai_bookkeeping",
+      "correct": false,
+      "latency_s": 0.36,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-005",
+      "expected": ["hr_my_attendance"],
+      "candidates": ["hr_my_attendance", "hr_my_payroll", "hr_import_ops"],
+      "chosen": "hr_my_attendance",
+      "correct": true,
+      "latency_s": 0.39,
+      "raw": "{\"tool\":\"hr_my_attendance\"}"
+    },
+    {
+      "id": "held-fin-006",
+      "expected": ["hr_my_leaves"],
+      "candidates": ["hr_my_leaves", "list_scheduled_tasks", "hr_insurance_readiness"],
+      "chosen": "hr_my_leaves",
+      "correct": true,
+      "latency_s": 0.35,
+      "raw": "{\"tool\":\"hr_my_leaves\"}"
+    },
+    {
+      "id": "held-fin-007",
+      "expected": ["hr_insurance_readiness", "social_insurance_calc"],
+      "candidates": ["hr_insurance_readiness", "hr_my_payroll", "hr_payroll_calc"],
+      "chosen": "hr_payroll_calc",
+      "correct": false,
+      "latency_s": 0.39,
+      "raw": "{\"tool\":\"hr_payroll_calc\"}"
+    },
+    {
+      "id": "held-fin-008",
+      "expected": ["social_insurance_calc"],
+      "candidates": ["social_insurance_calc", "hr_my_payroll", "ai_payroll_handoff"],
+      "chosen": "social_insurance_calc",
+      "correct": true,
+      "latency_s": 0.41,
+      "raw": "{\"tool\":\"social_insurance_calc\"}"
+    },
+    {
+      "id": "held-fin-009",
+      "expected": ["special_deduction_calc"],
+      "candidates": ["special_deduction_calc", "list_publish_tasks", "hr_my_leaves"],
+      "chosen": "special_deduction_calc",
+      "correct": true,
+      "latency_s": 0.58,
+      "raw": "{\"tool\":\"special_deduction_calc\"}"
+    },
+    {
+      "id": "held-fin-010",
+      "expected": ["hr_lifecycle_ops"],
+      "candidates": ["workflow_instance_status", "hr_lifecycle_ops", "hr_org_ops"],
+      "chosen": "workflow_instance_status",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"workflow_instance_status\"}"
+    },
+    {
+      "id": "held-code-001",
+      "expected": ["read_file"],
+      "candidates": ["read_file", "read_image", "workbook_read_range"],
+      "chosen": "read_file",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"read_file\"}"
+    },
+    {
+      "id": "held-code-002",
+      "expected": ["list_symbol_definitions", "search_codebase"],
+      "candidates": ["list_symbol_definitions", "analyze_code", "search_codebase"],
+      "chosen": "list_symbol_definitions",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"list_symbol_definitions\"}"
+    },
+    {
+      "id": "held-code-003",
+      "expected": ["analyze_code"],
+      "candidates": ["analyze_code", "review_pr", "search_codebase"],
+      "chosen": "analyze_code",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"analyze_code\"}"
+    },
+    {
+      "id": "held-code-004",
+      "expected": ["generate_test"],
+      "candidates": ["generate_test", "run_command_background", "proactive_suggestion"],
+      "chosen": "generate_test",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"generate_test\"}"
+    },
+    {
+      "id": "held-code-005",
+      "expected": ["get_diagnostics"],
+      "candidates": ["get_diagnostics", "browser_selfcheck", "browser_console_messages"],
+      "chosen": "get_diagnostics",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"get_diagnostics\"}"
+    },
+    {
+      "id": "held-code-006",
+      "expected": ["auto_rebuild_codebase", "index_codebase"],
+      "candidates": ["list_symbol_definitions", "index_codebase", "find_import_edges"],
+      "chosen": "index_codebase",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"index_codebase\"}"
+    },
+    {
+      "id": "held-code-007",
+      "expected": ["review_pr"],
+      "candidates": ["review_pr", "analyze_code", "search_codebase"],
+      "chosen": "review_pr",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"review_pr\"}"
+    },
+    {
+      "id": "held-code-008",
+      "expected": ["list_files"],
+      "candidates": ["list_files", "list_project_rules", "present_files"],
+      "chosen": "list_files",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"list_files\"}"
+    },
+    {
+      "id": "held-code-009",
+      "expected": ["run_command", "terminal"],
+      "candidates": ["terminal", "computer_active_window", "read_file"],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.15,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-code-010",
+      "expected": ["run_command", "run_in_background"],
+      "candidates": ["run_in_background", "run_command_background", "run_workflow"],
+      "chosen": "run_in_background",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"run_in_background\"}"
+    },
+    {
+      "id": "held-web-001",
+      "expected": ["browser_scroll"],
+      "candidates": ["browser_scroll", "computer_mouse_scroll", "desktop_browser"],
+      "chosen": "browser_scroll",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"browser_scroll\"}"
+    },
+    {
+      "id": "held-web-002",
+      "expected": ["browser_select_option"],
+      "candidates": ["browser_select_option", "db_query", "browser_type_text"],
+      "chosen": "browser_select_option",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"browser_select_option\"}"
+    },
+    {
+      "id": "held-web-003",
+      "expected": ["browser_switch_tab"],
+      "candidates": ["browser_switch_tab", "browser_close_tab", "browser_screenshot"],
+      "chosen": "browser_switch_tab",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"browser_switch_tab\"}"
+    },
+    {
+      "id": "held-web-004",
+      "expected": ["browser_type_text"],
+      "candidates": ["image_search", "browser_type_text", "search_codebase"],
+      "chosen": "image_search",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"image_search\"}"
+    },
+    {
+      "id": "held-web-005",
+      "expected": ["browser_click_element", "browser_wait_for_element"],
+      "candidates": ["browser_click_element", "desktop_browser", "browser_selfcheck"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"wait_for_element\"}"
+    },
+    {
+      "id": "held-web-006",
+      "expected": ["crawl_site", "map_site"],
+      "candidates": ["map_site", "screenshot_url", "crawl_site"],
+      "chosen": "crawl_site",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"crawl_site\"}"
+    },
+    {
+      "id": "held-web-007",
+      "expected": ["fetch_readable"],
+      "candidates": ["fetch_readable", "audio_transcription", "voice_tts"],
+      "chosen": "fetch_readable",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"fetch_readable\"}"
+    },
+    {
+      "id": "held-web-008",
+      "expected": ["crawl_site", "map_site"],
+      "candidates": ["browser_navigate", "map_site", "audio_transcription"],
+      "chosen": "map_site",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"map_site\"}"
+    },
+    {
+      "id": "held-web-009",
+      "expected": ["browser_navigate"],
+      "candidates": ["browser_navigate", "run_in_background", "run_command_background"],
+      "chosen": "browser_navigate",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"browser_navigate\"}"
+    },
+    {
+      "id": "held-web-010",
+      "expected": ["browser_screenshot", "screenshot_url"],
+      "candidates": ["browser_screenshot", "screenshot_url", "browser_selfcheck_screenshot"],
+      "chosen": "browser_screenshot",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"browser_screenshot\"}"
+    },
+    {
+      "id": "held-desk-001",
+      "expected": ["computer_active_window"],
+      "candidates": ["computer_active_window", "computer_mouse_scroll", "desktop_browser"],
+      "chosen": "computer_active_window",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"computer_active_window\"}"
+    },
+    {
+      "id": "held-desk-002",
+      "expected": ["computer_clipboard_get"],
+      "candidates": ["computer_clipboard_get", "computer_clipboard_set", "computer_mouse_scroll"],
+      "chosen": "computer_clipboard_get",
+      "correct": true,
+      "latency_s": 0.28,
+      "raw": "{\"tool\":\"computer_clipboard_get\"}"
+    },
+    {
+      "id": "held-desk-003",
+      "expected": ["computer_clipboard_set"],
+      "candidates": ["computer_clipboard_get", "computer_clipboard_set", "audio_transcription"],
+      "chosen": "computer_clipboard_set",
+      "correct": true,
+      "latency_s": 0.31,
+      "raw": "{\"tool\":\"computer_clipboard_set\"}"
+    },
+    {
+      "id": "held-desk-004",
+      "expected": ["computer_keyboard_type"],
+      "candidates": [
+        "computer_keyboard_type",
+        "computer_keyboard_press",
+        "computer_keyboard_hotkey"
+      ],
+      "chosen": "computer_keyboard_type",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"computer_keyboard_type\"}"
+    },
+    {
+      "id": "held-desk-005",
+      "expected": ["computer_mouse_scroll"],
+      "candidates": ["computer_mouse_scroll", "browser_scroll", "computer_mouse_move"],
+      "chosen": "computer_mouse_scroll",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"computer_mouse_scroll\"}"
+    },
+    {
+      "id": "held-desk-006",
+      "expected": ["computer_mouse_move"],
+      "candidates": ["computer_mouse_move", "subagent_roles", "computer_mouse_click"],
+      "chosen": "computer_mouse_move",
+      "correct": true,
+      "latency_s": 0.25,
+      "raw": "{\"tool\":\"computer_mouse_move\"}"
+    },
+    {
+      "id": "held-desk-007",
+      "expected": ["computer_mouse_click"],
+      "candidates": ["computer_mouse_click", "browser_click_element", "desktop_browser"],
+      "chosen": "computer_mouse_click",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"computer_mouse_click\"}"
+    },
+    {
+      "id": "held-desk-008",
+      "expected": ["computer_screenshot_screen"],
+      "candidates": [
+        "computer_screenshot_screen",
+        "screenshot_url",
+        "browser_selfcheck_screenshot"
+      ],
+      "chosen": "computer_screenshot_screen",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"computer_screenshot_screen\"}"
+    },
+    {
+      "id": "held-desk-009",
+      "expected": ["computer_keyboard_hotkey"],
+      "candidates": ["computer_keyboard_hotkey", "orchestrate_agents", "workbook_read_range"],
+      "chosen": "computer_keyboard_hotkey",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"computer_keyboard_hotkey\"}"
+    },
+    {
+      "id": "held-desk-010",
+      "expected": ["computer_keyboard_press"],
+      "candidates": [
+        "computer_keyboard_press",
+        "computer_keyboard_type",
+        "computer_keyboard_hotkey"
+      ],
+      "chosen": "computer_keyboard_press",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"computer_keyboard_press\"}"
+    },
+    {
+      "id": "held-media-001",
+      "expected": ["audio_transcription"],
+      "candidates": ["audio_transcription", "voice_tts", "generate_report"],
+      "chosen": "audio_transcription",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"audio_transcription\"}"
+    },
+    {
+      "id": "held-media-002",
+      "expected": ["generate_chart"],
+      "candidates": ["generate_chart", "tool_pack", "subagent_tools"],
+      "chosen": "generate_chart",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"generate_chart\"}"
+    },
+    {
+      "id": "held-media-003",
+      "expected": ["generate_chart", "generate_report"],
+      "candidates": ["generate_report", "generate_chart", "hr_settle_ops"],
+      "chosen": "generate_report",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"generate_report\"}"
+    },
+    {
+      "id": "held-media-004",
+      "expected": ["image_search"],
+      "candidates": ["image_search", "vision_analyze", "image_generation"],
+      "chosen": "image_search",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"image_search\"}"
+    },
+    {
+      "id": "held-media-005",
+      "expected": ["orchestrate_agents"],
+      "candidates": ["search_knowledge", "orchestrate_agents", "subagent_tools"],
+      "chosen": "orchestrate_agents",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-media-006",
+      "expected": ["create_artifact", "present_files"],
+      "candidates": ["create_artifact", "present_files", "hr_payout_ops"],
+      "chosen": "create_artifact",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"create_artifact\"}"
+    },
+    {
+      "id": "held-media-007",
+      "expected": ["session_search"],
+      "candidates": ["session_search", "context_recall", "ask_user_question"],
+      "chosen": "session_search",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"session_search\"}"
+    },
+    {
+      "id": "held-media-008",
+      "expected": ["todo_read"],
+      "candidates": ["todo_read", "list_scheduled_tasks", "list_publish_tasks"],
+      "chosen": "todo_read",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"todo_read\"}"
+    },
+    {
+      "id": "held-media-009",
+      "expected": ["read_image", "vision_analyze"],
+      "candidates": ["vision_analyze", "browser_selfcheck_screenshot", "analyze_code"],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-media-010",
+      "expected": ["document_tables", "parse_document"],
+      "candidates": ["parse_document", "extract_document_assets", "document_tables"],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-media-011",
+      "expected": ["parse_document"],
+      "candidates": ["parse_document", "vision_analyze", "subagent_tools"],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.16,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-media-012",
+      "expected": ["voice_tts"],
+      "candidates": ["voice_tts", "audio_transcription", "tool_pack"],
+      "chosen": "voice_tts",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"voice_tts\"}"
+    },
+    {
+      "id": "held-office-001",
+      "expected": ["generate_report"],
+      "candidates": ["generate_report", "create_publish_draft", "send_team_message"],
+      "chosen": "generate_report",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"generate_report\"}"
+    },
+    {
+      "id": "held-office-002",
+      "expected": ["generate_content"],
+      "candidates": ["generate_content", "configure_automation_task", "prepare_publish_draft"],
+      "chosen": "generate_content",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"generate_content\"}"
+    },
+    {
+      "id": "held-office-003",
+      "expected": ["parse_document", "summarize_artifacts"],
+      "candidates": ["summarize_artifacts", "social_insurance_calc", "desktop_browser"],
+      "chosen": "summarize_artifacts",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"summarize_artifacts\"}"
+    },
+    {
+      "id": "held-office-004",
+      "expected": ["document_tables"],
+      "candidates": ["document_tables", "parse_document", "extract_document_assets"],
+      "chosen": "parse_document",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-office-005",
+      "expected": ["extract_document_assets"],
+      "candidates": ["extract_document_assets", "sheet_formula_eval", "desktop_browser"],
+      "chosen": "extract_document_assets",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"extract_document_assets\"}"
+    },
+    {
+      "id": "held-office-006",
+      "expected": ["extract_document_assets"],
+      "candidates": ["extract_document_assets", "vision_analyze", "tool_pack"],
+      "chosen": "extract_document_assets",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"extract_document_assets\"}"
+    },
+    {
+      "id": "held-office-007",
+      "expected": ["generate_chart"],
+      "candidates": ["generate_chart", "tool_pack", "workbook_write_cells"],
+      "chosen": "generate_chart",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"generate_chart\"}"
+    },
+    {
+      "id": "held-office-008",
+      "expected": ["generate_content"],
+      "candidates": ["hr_lifecycle_ops", "workbook_write_cells", "hr_org_ops"],
+      "chosen": "hr_lifecycle_ops",
+      "correct": false,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"hr_lifecycle_ops\"}"
+    },
+    {
+      "id": "held-office-009",
+      "expected": ["generate_content", "todo_write"],
+      "candidates": ["todo_read", "generate_report", "get_publish_task"],
+      "chosen": "generate_report",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"generate_report\"}"
+    },
+    {
+      "id": "held-office-010",
+      "expected": ["precheck_content"],
+      "candidates": ["prepare_publish_draft", "precheck_content", "list_symbol_definitions"],
+      "chosen": "precheck_content",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"precheck_content\"}"
+    },
+    {
+      "id": "held-publish-001",
+      "expected": ["create_publish_draft", "prepare_publish_draft"],
+      "candidates": ["create_publish_draft", "configure_automation_task", "generate_content"],
+      "chosen": "create_publish_draft",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"create_publish_draft\"}"
+    },
+    {
+      "id": "held-publish-002",
+      "expected": ["create_publish_draft", "schedule_task"],
+      "candidates": ["generate_content", "schedule_task", "update_publish_draft"],
+      "chosen": "schedule_task",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"schedule_task\"}"
+    },
+    {
+      "id": "held-publish-003",
+      "expected": ["get_publish_stats"],
+      "candidates": ["get_publish_stats", "todo_read", "fetch_readable"],
+      "chosen": "get_publish_stats",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"get_publish_stats\"}"
+    },
+    {
+      "id": "held-publish-004",
+      "expected": ["get_publish_acceptance", "get_publish_task"],
+      "candidates": ["get_publish_acceptance", "video_generation", "video_edit"],
+      "chosen": "get_publish_acceptance",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"get_publish_acceptance\"}"
+    },
+    {
+      "id": "held-publish-005",
+      "expected": ["list_publish_accounts"],
+      "candidates": ["list_publish_accounts", "list_publish_tasks", "list_symbol_definitions"],
+      "chosen": "list_publish_accounts",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"list_publish_accounts\"}"
+    },
+    {
+      "id": "held-publish-006",
+      "expected": ["list_publish_tasks"],
+      "candidates": ["list_publish_tasks", "get_publish_task", "list_publish_accounts"],
+      "chosen": "list_publish_tasks",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"list_publish_tasks\"}"
+    },
+    {
+      "id": "held-publish-007",
+      "expected": ["update_publish_draft"],
+      "candidates": ["update_publish_draft", "generate_content", "create_artifact"],
+      "chosen": "update_publish_draft",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"update_publish_draft\"}"
+    },
+    {
+      "id": "held-publish-008",
+      "expected": ["precheck_content", "publish_preflight"],
+      "candidates": ["precheck_content", "list_publish_accounts", "publish_preflight"],
+      "chosen": "publish_preflight",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"publish_preflight\"}"
+    },
+    {
+      "id": "held-kb-001",
+      "expected": ["knowledge_lookup", "search_knowledge"],
+      "candidates": ["ai_reimbursement", "search_knowledge", "finance_tax_ops"],
+      "chosen": "search_knowledge",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"search_knowledge\"}"
+    },
+    {
+      "id": "held-kb-002",
+      "expected": ["knowledge_lookup", "search_knowledge"],
+      "candidates": ["search_knowledge", "knowledge_lookup", "hr_my_leaves"],
+      "chosen": "search_knowledge",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"search_knowledge\"}"
+    },
+    {
+      "id": "held-kb-003",
+      "expected": ["list_files", "render_repo_tree"],
+      "candidates": ["render_repo_tree", "find_import_edges", "init_agents_md"],
+      "chosen": "render_repo_tree",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"render_repo_tree\"}"
+    },
+    {
+      "id": "held-kb-004",
+      "expected": ["list_project_rules"],
+      "candidates": ["list_project_rules", "list_symbol_definitions", "list_files"],
+      "chosen": "list_project_rules",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"list_project_rules\"}"
+    },
+    {
+      "id": "held-kb-005",
+      "expected": ["read_file", "read_project_rule"],
+      "candidates": ["read_project_rule", "list_project_rules", "render_repo_tree"],
+      "chosen": "read_project_rule",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"read_project_rule\"}"
+    },
+    {
+      "id": "held-kb-006",
+      "expected": ["init_agents_md"],
+      "candidates": ["init_agents_md", "render_repo_tree", "find_import_edges"],
+      "chosen": "init_agents_md",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"init_agents_md\"}"
+    },
+    {
+      "id": "held-kb-007",
+      "expected": ["find_import_edges"],
+      "candidates": ["find_import_edges", "list_files", "list_symbol_definitions"],
+      "chosen": "find_import_edges",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"find_import_edges\"}"
+    },
+    {
+      "id": "held-kb-008",
+      "expected": ["auto_rebuild_codebase", "index_codebase"],
+      "candidates": ["index_codebase", "auto_rebuild_codebase", "list_symbol_definitions"],
+      "chosen": "index_codebase",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"index_codebase\"}"
+    },
+    {
+      "id": "held-kb-009",
+      "expected": ["analyze_code", "investigate_codebase"],
+      "candidates": ["find_import_edges", "list_symbol_definitions", "git_operations"],
+      "chosen": "list_symbol_definitions",
+      "correct": false,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"list_symbol_definitions\"}"
+    },
+    {
+      "id": "held-kb-010",
+      "expected": ["auto_rebuild_codebase", "index_codebase"],
+      "candidates": ["index_codebase", "auto_rebuild_codebase", "search_codebase"],
+      "chosen": "index_codebase",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"index_codebase\"}"
+    },
+    {
+      "id": "held-sheet-001",
+      "expected": ["workbook_open"],
+      "candidates": ["read_file", "invoke_tools_batch", "tool_pack"],
+      "chosen": "read_file",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"read_file\"}"
+    },
+    {
+      "id": "held-sheet-002",
+      "expected": ["workbook_read_range"],
+      "candidates": ["sheet_formula_eval", "voice_tts", "workbook_read_range"],
+      "chosen": "workbook_read_range",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"workbook_read_range\"}"
+    },
+    {
+      "id": "held-sheet-003",
+      "expected": ["workbook_write_cells"],
+      "candidates": ["workbook_write_cells", "subagent_roles", "read_file"],
+      "chosen": "workbook_write_cells",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"workbook_write_cells\"}"
+    },
+    {
+      "id": "held-sheet-004",
+      "expected": ["sheet_formula_eval"],
+      "candidates": ["sheet_formula_eval", "workbook_write_cells", "hr_my_payroll"],
+      "chosen": "sheet_formula_eval",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"sheet_formula_eval\"}"
+    },
+    {
+      "id": "held-sheet-005",
+      "expected": ["sheet_formula_validate"],
+      "candidates": ["sheet_formula_eval", "sheet_formula_validate", "get_publish_acceptance"],
+      "chosen": "sheet_formula_validate",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"sheet_formula_validate\"}"
+    },
+    {
+      "id": "held-sheet-006",
+      "expected": ["workbook_close"],
+      "candidates": ["present_files", "subagent_roles", "workbook_close"],
+      "chosen": "workbook_close",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"workbook_close\"}"
+    },
+    {
+      "id": "held-sheet-007",
+      "expected": ["sheet_formula_eval", "workbook_read_range"],
+      "candidates": ["workbook_read_range", "ai_tax_filing", "ai_bookkeeping"],
+      "chosen": "workbook_read_range",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"workbook_read_range\"}"
+    },
+    {
+      "id": "held-sheet-008",
+      "expected": ["workbook_write_cells"],
+      "candidates": ["workbook_write_cells", "workbook_read_range", "hr_settle_ops"],
+      "chosen": "workbook_write_cells",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"workbook_write_cells\"}"
+    },
+    {
+      "id": "held-doc-001",
+      "expected": ["parse_document"],
+      "candidates": ["parse_document", "vision_analyze", "audio_transcription"],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-doc-002",
+      "expected": ["parse_document"],
+      "candidates": ["parse_document", "extract_document_assets", "ai_tutor"],
+      "chosen": "parse_document",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"parse_document\"}"
+    },
+    {
+      "id": "held-doc-003",
+      "expected": ["notebook_edit"],
+      "candidates": ["workbook_read_range", "notebook_edit", "workbook_write_cells"],
+      "chosen": "notebook_edit",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"notebook_edit\"}"
+    },
+    {
+      "id": "held-doc-004",
+      "expected": ["parse_document", "vision_analyze"],
+      "candidates": ["extract_document_assets", "vision_analyze", "audio_transcription"],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-tool-001",
+      "expected": ["tool_pack"],
+      "candidates": ["tool_pack", "present_files", "create_artifact"],
+      "chosen": "tool_pack",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"tool_pack\"}"
+    },
+    {
+      "id": "held-tool-002",
+      "expected": ["get_tool_schema"],
+      "candidates": ["tool_pack", "subagent_tools", "get_tool_schema"],
+      "chosen": "get_tool_schema",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"get_tool_schema\"}"
+    },
+    {
+      "id": "held-tool-003",
+      "expected": ["bg_task_status", "read_tool_output"],
+      "candidates": ["bg_command_output", "run_in_background", "run_command_background"],
+      "chosen": "bg_command_output",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"bg_command_output\"}"
+    },
+    {
+      "id": "held-tool-004",
+      "expected": ["master_memory"],
+      "candidates": ["master_memory", "hr_my_payroll", "ai_reimbursement"],
+      "chosen": "master_memory",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"master_memory\"}"
+    },
+    {
+      "id": "held-tool-005",
+      "expected": ["context_recall", "session_search"],
+      "candidates": ["session_search", "context_recall", "list_publish_tasks"],
+      "chosen": "session_search",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"session_search\"}"
+    },
+    {
+      "id": "held-tool-006",
+      "expected": ["proactive_suggestion"],
+      "candidates": ["proactive_suggestion", "create_automation", "configure_automation_task"],
+      "chosen": "proactive_suggestion",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"proactive_suggestion\"}"
+    },
+    {
+      "id": "held-adv-001",
+      "expected": ["advisor_consult", "finance_tax_ops"],
+      "candidates": ["advisor_consult", "ai_tax_filing", "hr_my_payroll"],
+      "chosen": "ai_tax_filing",
+      "correct": false,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-adv-002",
+      "expected": ["request_business_form"],
+      "candidates": ["edu_create_refund", "request_business_form", "hr_gap_ops"],
+      "chosen": "request_business_form",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"request_business_form\"}"
+    },
+    {
+      "id": "held-auto-001",
+      "expected": ["schedule_task", "schedule_wakeup"],
+      "candidates": ["schedule_wakeup", "edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "chosen": "schedule_wakeup",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"schedule_wakeup\"}"
+    },
+    {
+      "id": "held-auto-002",
+      "expected": ["list_scheduled_tasks"],
+      "candidates": ["list_scheduled_tasks", "list_publish_tasks", "configure_automation_task"],
+      "chosen": "list_scheduled_tasks",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"list_scheduled_tasks\"}"
+    },
+    {
+      "id": "held-auto-003",
+      "expected": ["cancel_scheduled_task"],
+      "candidates": ["schedule_task", "get_publish_stats", "configure_automation_task"],
+      "chosen": "schedule_task",
+      "correct": false,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"schedule_task\"}"
+    },
+    {
+      "id": "held-auto-004",
+      "expected": ["schedule_task", "schedule_wakeup"],
+      "candidates": ["schedule_wakeup", "run_command_background", "ai_tutor"],
+      "chosen": "schedule_wakeup",
+      "correct": true,
+      "latency_s": 0.24,
+      "raw": "{\"tool\":\"schedule_wakeup\"}"
+    },
+    {
+      "id": "held-auto-005",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": ["schedule_task", "configure_automation_task", "agent_ops"],
+      "chosen": "schedule_task",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"schedule_task\"}"
+    },
+    {
+      "id": "held-auto-006",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": ["configure_automation_task", "create_automation", "request_business_form"],
+      "chosen": "create_automation",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"create_automation\"}"
+    },
+    {
+      "id": "held-auto-007",
+      "expected": ["run_workflow", "workflow_trigger"],
+      "candidates": ["workflow_resume", "tool_pack", "workflow_trigger"],
+      "chosen": "workflow_trigger",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"workflow_trigger\"}"
+    },
+    {
+      "id": "held-auto-008",
+      "expected": ["run_workflow", "workflow_trigger"],
+      "candidates": ["list_scheduled_tasks", "workflow_trigger", "get_publish_stats"],
+      "chosen": "workflow_trigger",
+      "correct": true,
+      "latency_s": 0.3,
+      "raw": "{\"tool\":\"workflow_trigger\"}"
+    },
+    {
+      "id": "held-auto-009",
+      "expected": ["workflow_resume"],
+      "candidates": ["workflow_resume", "run_workflow", "invoke_tools_batch"],
+      "chosen": "workflow_resume",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"workflow_resume\"}"
+    },
+    {
+      "id": "held-auto-010",
+      "expected": ["workflow_instance_status"],
+      "candidates": ["workflow_instance_status", "workflow_resume", "workflow_trigger"],
+      "chosen": "workflow_instance_status",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"workflow_instance_status\"}"
+    },
+    {
+      "id": "held-auto-011",
+      "expected": ["run_in_background", "terminal"],
+      "candidates": ["bg_command_output", "run_in_background", "run_command_background"],
+      "chosen": "run_in_background",
+      "correct": true,
+      "latency_s": 0.32,
+      "raw": "{\"tool\":\"run_in_background\"}"
+    },
+    {
+      "id": "held-auto-012",
+      "expected": ["bg_task_status"],
+      "candidates": ["bg_task_status", "run_in_background", "bg_command_output"],
+      "chosen": "bg_task_status",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"bg_task_status\"}"
+    },
+    {
+      "id": "held-auto-013",
+      "expected": ["terminal"],
+      "candidates": ["terminal", "proactive_suggestion", "bg_task_status"],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-014",
+      "expected": ["terminal"],
+      "candidates": ["terminal", "present_files", "hr_my_payroll"],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-015",
+      "expected": ["sandbox_session"],
+      "candidates": ["run_command", "sandbox_session", "terminal"],
+      "chosen": "run_command",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"run_command\"}"
+    },
+    {
+      "id": "held-auto-016",
+      "expected": ["terminal"],
+      "candidates": ["terminal", "run_command_background", "run_in_background"],
+      "chosen": "run_command_background",
+      "correct": false,
+      "latency_s": 0.3,
+      "raw": "{\"tool\":\"run_command_background\"}"
+    },
+    {
+      "id": "held-auto-017",
+      "expected": ["configure_automation_task", "schedule_task"],
+      "candidates": ["schedule_task", "generate_report", "create_automation"],
+      "chosen": "schedule_task",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"schedule_task\"}"
+    },
+    {
+      "id": "held-auto-018",
+      "expected": ["cancel_scheduled_task", "schedule_task"],
+      "candidates": ["schedule_wakeup", "edu_send_fee_reminder_batch", "edu_send_fee_reminder"],
+      "chosen": "schedule_wakeup",
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"schedule_wakeup\"}"
+    },
+    {
+      "id": "held-auto-019",
+      "expected": ["list_scheduled_tasks"],
+      "candidates": ["list_scheduled_tasks", "list_publish_tasks", "hr_my_leaves"],
+      "chosen": "list_scheduled_tasks",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"list_scheduled_tasks\"}"
+    },
+    {
+      "id": "held-auto-020",
+      "expected": ["schedule_task", "schedule_wakeup"],
+      "candidates": ["schedule_wakeup", "run_command_background", "hr_gap_ops"],
+      "chosen": "schedule_wakeup",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"schedule_wakeup\"}"
+    },
+    {
+      "id": "held-auto-021",
+      "expected": ["configure_automation_task", "create_automation"],
+      "candidates": ["sandbox_session", "configure_automation_task", "create_automation"],
+      "chosen": "sandbox_session",
+      "correct": false,
+      "latency_s": 0.23,
+      "raw": "{\"tool\":\"sandbox_session\"}"
+    },
+    {
+      "id": "held-auto-022",
+      "expected": ["workflow_instance_status"],
+      "candidates": ["workflow_resume", "session_search", "tool_pack"],
+      "chosen": "tool_pack",
+      "correct": false,
+      "latency_s": 0.26,
+      "raw": "{\"tool\":\"tool_pack\"}"
+    },
+    {
+      "id": "held-auto-023",
+      "expected": ["terminal"],
+      "candidates": ["terminal", "read_project_rule", "list_project_rules"],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-024",
+      "expected": ["read_tool_output", "terminal"],
+      "candidates": ["terminal", "bg_command_output", "present_files"],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-025",
+      "expected": ["terminal"],
+      "candidates": ["terminal", "computer_keyboard_press", "desktop_browser"],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-026",
+      "expected": ["terminal"],
+      "candidates": ["terminal", "find_import_edges", "auto_rebuild_codebase"],
+      "chosen": "terminal",
+      "correct": true,
+      "latency_s": 0.15,
+      "raw": "{\"tool\":\"terminal\"}"
+    },
+    {
+      "id": "held-auto-027",
+      "expected": ["sandbox_session"],
+      "candidates": ["sandbox_session", "run_python", "session_search"],
+      "chosen": "sandbox_session",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"sandbox_session\"}"
+    },
+    {
+      "id": "held-auto-028",
+      "expected": ["master_memory", "search_knowledge"],
+      "candidates": ["generate_report", "search_knowledge", "knowledge_lookup"],
+      "chosen": "search_knowledge",
+      "correct": true,
+      "latency_s": 0.24,
+      "raw": "{\"tool\":\"search_knowledge\"}"
+    },
+    {
+      "id": "held-team-001",
+      "expected": ["subagent_job", "team_task"],
+      "candidates": ["team_task", "search_knowledge", "ai_bookkeeping"],
+      "chosen": "team_task",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-002",
+      "expected": ["send_team_message"],
+      "candidates": ["send_to_session", "send_team_message", "list_scheduled_tasks"],
+      "chosen": "send_team_message",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-003",
+      "expected": ["read_team_inbox"],
+      "candidates": ["read_team_inbox", "team_task", "subagent_job"],
+      "chosen": "read_team_inbox",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"read_team_inbox\"}"
+    },
+    {
+      "id": "held-team-004",
+      "expected": ["send_team_message", "send_to_session"],
+      "candidates": ["send_to_session", "advisor_consult", "send_team_message"],
+      "chosen": "send_to_session",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"send_to_session\"}"
+    },
+    {
+      "id": "held-team-005",
+      "expected": ["agent_registry", "workspace_agents"],
+      "candidates": ["subagent_job", "subagent_tools", "list_symbol_definitions"],
+      "chosen": "subagent_tools",
+      "correct": false,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"subagent_tools\"}"
+    },
+    {
+      "id": "held-team-006",
+      "expected": ["agent_registry", "workspace_agents"],
+      "candidates": ["agent_registry", "list_scheduled_tasks", "subagent_tools"],
+      "chosen": "agent_registry",
+      "correct": true,
+      "latency_s": 0.25,
+      "raw": "{\"tool\":\"agent_registry\"}"
+    },
+    {
+      "id": "held-team-007",
+      "expected": ["agent_ops"],
+      "candidates": ["agent_ops", "subagent_roles", "edu_create_payment_record"],
+      "chosen": "agent_ops",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"agent_ops\"}"
+    },
+    {
+      "id": "held-team-008",
+      "expected": ["orchestrate_agents", "subagent_job"],
+      "candidates": ["search_knowledge", "orchestrate_agents", "ai_reimbursement"],
+      "chosen": "orchestrate_agents",
+      "correct": true,
+      "latency_s": 0.25,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-team-009",
+      "expected": ["subagent_tools"],
+      "candidates": ["subagent_tools", "review_pr", "orchestrate_agents"],
+      "chosen": "subagent_tools",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"subagent_tools\"}"
+    },
+    {
+      "id": "held-team-010",
+      "expected": ["orchestrate_agents", "subagent_job"],
+      "candidates": ["orchestrate_agents", "sheet_formula_eval", "send_team_message"],
+      "chosen": "orchestrate_agents",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"orchestrate_agents\"}"
+    },
+    {
+      "id": "held-team-011",
+      "expected": ["read_team_inbox", "session_search"],
+      "candidates": ["team_task", "workbook_read_range", "read_team_inbox"],
+      "chosen": "team_task",
+      "correct": false,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-012",
+      "expected": ["team_task"],
+      "candidates": ["team_task", "todo_write", "send_team_message"],
+      "chosen": "team_task",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-013",
+      "expected": ["agent_ops", "send_to_session"],
+      "candidates": ["send_team_message", "agent_ops", "team_task"],
+      "chosen": "send_team_message",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-014",
+      "expected": ["agent_ops"],
+      "candidates": ["agent_ops", "workspace_agents", "send_team_message"],
+      "chosen": "agent_ops",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"agent_ops\"}"
+    },
+    {
+      "id": "held-team-015",
+      "expected": ["agent_ops", "bg_task_status"],
+      "candidates": ["get_publish_stats", "read_file", "review_pr"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"无合适工具\"}"
+    },
+    {
+      "id": "held-team-016",
+      "expected": ["subagent_job"],
+      "candidates": ["generate_report", "send_team_message", "create_artifact"],
+      "chosen": "send_team_message",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-017",
+      "expected": ["bg_task_status", "subagent_job"],
+      "candidates": ["orchestrate_agents", "subagent_job", "agent_ops"],
+      "chosen": "subagent_job",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"subagent_job\"}"
+    },
+    {
+      "id": "held-team-018",
+      "expected": ["team_task"],
+      "candidates": ["team_task", "subagent_job", "todo_read"],
+      "chosen": "team_task",
+      "correct": true,
+      "latency_s": 0.16,
+      "raw": "{\"tool\":\"team_task\"}"
+    },
+    {
+      "id": "held-team-019",
+      "expected": ["send_team_message"],
+      "candidates": ["run_workflow", "send_team_message", "edu_send_fee_reminder_batch"],
+      "chosen": "send_team_message",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"send_team_message\"}"
+    },
+    {
+      "id": "held-team-020",
+      "expected": ["master_memory"],
+      "candidates": ["master_memory", "investigate_codebase", "send_team_message"],
+      "chosen": "master_memory",
+      "correct": true,
+      "latency_s": 0.16,
+      "raw": "{\"tool\":\"master_memory\"}"
+    },
+    {
+      "id": "held-media-101",
+      "expected": ["image_generation"],
+      "candidates": ["image_generation", "generate_report", "generate_content"],
+      "chosen": "image_generation",
+      "correct": true,
+      "latency_s": 0.16,
+      "raw": "{\"tool\":\"image_generation\"}"
+    },
+    {
+      "id": "held-media-102",
+      "expected": ["image_edit"],
+      "candidates": ["vision_analyze", "image_generation", "image_search"],
+      "chosen": "image_generation",
+      "correct": false,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"image_generation\"}"
+    },
+    {
+      "id": "held-media-103",
+      "expected": ["image_batch"],
+      "candidates": ["invoke_tools_batch", "image_batch", "context_recall"],
+      "chosen": "invoke_tools_batch",
+      "correct": false,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"invoke_tools_batch\"}"
+    },
+    {
+      "id": "held-media-104",
+      "expected": ["video_generation"],
+      "candidates": ["video_generation", "video_edit", "subtitle_add"],
+      "chosen": "video_generation",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"video_generation\"}"
+    },
+    {
+      "id": "held-media-105",
+      "expected": ["video_edit"],
+      "candidates": ["image_batch", "video_generation", "video_edit"],
+      "chosen": "video_edit",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"video_edit\"}"
+    },
+    {
+      "id": "held-media-106",
+      "expected": ["music_generation"],
+      "candidates": ["audio_transcription", "music_generation", "subagent_tools"],
+      "chosen": "music_generation",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"music_generation\"}"
+    },
+    {
+      "id": "held-media-107",
+      "expected": ["subtitle_add"],
+      "candidates": ["subtitle_add", "video_edit", "audio_transcription"],
+      "chosen": "subtitle_add",
+      "correct": true,
+      "latency_s": 0.16,
+      "raw": "{\"tool\":\"subtitle_add\"}"
+    },
+    {
+      "id": "held-media-108",
+      "expected": ["vision_analyze"],
+      "candidates": ["vision_analyze", "read_image", "image_search"],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-media-109",
+      "expected": ["browser_screenshot", "screenshot_url"],
+      "candidates": ["browser_screenshot", "screenshot_url", "browser_navigate"],
+      "chosen": "browser_screenshot",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"browser_screenshot\"}"
+    },
+    {
+      "id": "held-media-110",
+      "expected": ["read_image", "vision_analyze"],
+      "candidates": ["vision_analyze", "image_generation", "image_search"],
+      "chosen": "vision_analyze",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"vision_analyze\"}"
+    },
+    {
+      "id": "held-browser-101",
+      "expected": ["browser_navigate", "fetch_url"],
+      "candidates": ["map_site", "fetch_url", "computer_clipboard_get"],
+      "chosen": "fetch_url",
+      "correct": true,
+      "latency_s": 0.16,
+      "raw": "{\"tool\":\"fetch_url\"}"
+    },
+    {
+      "id": "held-browser-102",
+      "expected": ["browser_click_element"],
+      "candidates": ["browser_click_element", "browser_selfcheck", "desktop_browser"],
+      "chosen": "browser_click_element",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"browser_click_element\"}"
+    },
+    {
+      "id": "held-browser-103",
+      "expected": ["browser_hover"],
+      "candidates": ["computer_mouse_move", "computer_mouse_scroll", "computer_mouse_click"],
+      "chosen": "computer_mouse_move",
+      "correct": false,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"computer_mouse_move\"}"
+    },
+    {
+      "id": "held-browser-104",
+      "expected": ["browser_extract_dom"],
+      "candidates": ["browser_extract_dom", "workbook_write_cells", "fetch_url"],
+      "chosen": "browser_extract_dom",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"browser_extract_dom\"}"
+    },
+    {
+      "id": "held-browser-105",
+      "expected": ["browser_console_messages"],
+      "candidates": ["browser_console_messages", "browser_selfcheck", "get_publish_acceptance"],
+      "chosen": "browser_console_messages",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"browser_console_messages\"}"
+    },
+    {
+      "id": "held-browser-106",
+      "expected": ["browser_network_requests"],
+      "candidates": ["browser_network_requests", "browser_selfcheck_screenshot", "fetch_readable"],
+      "chosen": "browser_network_requests",
+      "correct": true,
+      "latency_s": 0.2,
+      "raw": "{\"tool\":\"browser_network_requests\"}"
+    },
+    {
+      "id": "held-browser-107",
+      "expected": ["browser_close_tab"],
+      "candidates": ["browser_close_tab", "browser_switch_tab", "browser_screenshot"],
+      "chosen": "browser_close_tab",
+      "correct": true,
+      "latency_s": 0.31,
+      "raw": "{\"tool\":\"browser_close_tab\"}"
+    },
+    {
+      "id": "held-browser-108",
+      "expected": ["browser_selfcheck"],
+      "candidates": [
+        "browser_selfcheck",
+        "browser_selfcheck_screenshot",
+        "browser_console_messages"
+      ],
+      "chosen": "browser_selfcheck",
+      "correct": true,
+      "latency_s": 0.3,
+      "raw": "{\"tool\":\"browser_selfcheck\"}"
+    },
+    {
+      "id": "held-browser-109",
+      "expected": ["browser_screenshot", "browser_selfcheck_screenshot"],
+      "candidates": ["browser_selfcheck_screenshot", "browser_selfcheck", "browser_close_tab"],
+      "chosen": "browser_selfcheck_screenshot",
+      "correct": true,
+      "latency_s": 0.26,
+      "raw": "{\"tool\":\"browser_selfcheck_screenshot\"}"
+    },
+    {
+      "id": "held-browser-110",
+      "expected": ["browser_scroll"],
+      "candidates": ["browser_select_option", "browser_scroll", "browser_hover"],
+      "chosen": "browser_scroll",
+      "correct": true,
+      "latency_s": 0.28,
+      "raw": "{\"tool\":\"browser_scroll\"}"
+    },
+    {
+      "id": "held-desktop-101",
+      "expected": ["computer_keyboard_hotkey"],
+      "candidates": ["todo_write", "workbook_open", "workbook_close"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"none\"}"
+    },
+    {
+      "id": "held-desktop-102",
+      "expected": ["computer_keyboard_type"],
+      "candidates": ["computer_keyboard_type", "browser_type_text", "desktop_browser"],
+      "chosen": "computer_keyboard_type",
+      "correct": true,
+      "latency_s": 0.38,
+      "raw": "{\"tool\":\"computer_keyboard_type\"}"
+    },
+    {
+      "id": "held-desktop-103",
+      "expected": ["computer_mouse_move"],
+      "candidates": ["computer_mouse_move", "computer_screenshot_screen", "computer_mouse_click"],
+      "chosen": "computer_mouse_move",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"computer_mouse_move\"}"
+    },
+    {
+      "id": "held-desktop-104",
+      "expected": ["computer_mouse_click"],
+      "candidates": ["computer_mouse_click", "desktop_browser", "computer_mouse_scroll"],
+      "chosen": "computer_mouse_click",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"computer_mouse_click\"}"
+    },
+    {
+      "id": "held-code-101",
+      "expected": ["apply_patch_set", "file_edit"],
+      "candidates": ["apply_patch_set", "run_python", "generate_test"],
+      "chosen": "apply_patch_set",
+      "correct": true,
+      "latency_s": 0.27,
+      "raw": "{\"tool\":\"apply_patch_set\"}"
+    },
+    {
+      "id": "held-code-102",
+      "expected": ["resolve_conflict"],
+      "candidates": ["resolve_conflict", "review_pr", "read_file"],
+      "chosen": "resolve_conflict",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"resolve_conflict\"}"
+    },
+    {
+      "id": "held-code-103",
+      "expected": ["git_operations"],
+      "candidates": ["git_operations", "workbook_write_cells", "write_file"],
+      "chosen": "git_operations",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"git_operations\"}"
+    },
+    {
+      "id": "held-code-104",
+      "expected": ["git_operations"],
+      "candidates": ["git_operations", "list_symbol_definitions", "list_publish_accounts"],
+      "chosen": "git_operations",
+      "correct": true,
+      "latency_s": 0.17,
+      "raw": "{\"tool\":\"git_operations\"}"
+    },
+    {
+      "id": "held-hr-101",
+      "expected": ["hr_payroll_calc"],
+      "candidates": ["hr_my_payroll", "social_insurance_calc", "hr_insurance_readiness"],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-hr-102",
+      "expected": ["hr_my_payroll", "hr_my_payroll_periods"],
+      "candidates": ["hr_my_payroll", "hr_insurance_readiness", "hr_my_payroll_periods"],
+      "chosen": "hr_my_payroll",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-hr-103",
+      "expected": ["hr_my_payroll", "hr_my_payroll_periods"],
+      "candidates": ["hr_my_payroll", "ai_payroll_handoff", "workbook_read_range"],
+      "chosen": "hr_my_payroll",
+      "correct": true,
+      "latency_s": 0.21,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-hr-104",
+      "expected": ["hr_import_ops", "hr_lifecycle_ops"],
+      "candidates": ["hr_my_payroll", "hr_gap_ops", "hr_my_attendance"],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 0.24,
+      "raw": "{\"tool\":\"None\"}"
+    },
+    {
+      "id": "held-hr-105",
+      "expected": ["hr_insurance_readiness", "social_insurance_calc"],
+      "candidates": ["hr_insurance_readiness", "social_insurance_calc", "hr_my_payroll"],
+      "chosen": "social_insurance_calc",
+      "correct": true,
+      "latency_s": 0.24,
+      "raw": "{\"tool\":\"social_insurance_calc\"}"
+    },
+    {
+      "id": "held-edu-101",
+      "expected": ["edu_list_arrears", "edu_list_students"],
+      "candidates": ["edu_list_tuition_fees", "edu_list_arrears", "edu_my_bills"],
+      "chosen": "edu_list_arrears",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-edu-102",
+      "expected": ["edu_list_arrears", "edu_list_students"],
+      "candidates": ["edu_my_bills", "edu_list_arrears", "edu_send_fee_reminder_batch"],
+      "chosen": "edu_list_arrears",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-edu-103",
+      "expected": ["edu_send_fee_reminder", "edu_send_fee_reminder_batch"],
+      "candidates": [
+        "edu_send_fee_reminder",
+        "edu_send_fee_reminder_batch",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": "edu_send_fee_reminder",
+      "correct": true,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"edu_send_fee_reminder\"}"
+    },
+    {
+      "id": "held-edu-104",
+      "expected": ["edu_list_tuition_fees", "edu_payment_summary"],
+      "candidates": ["edu_payment_summary", "edu_list_students", "edu_create_payment_record"],
+      "chosen": "edu_payment_summary",
+      "correct": true,
+      "latency_s": 0.19,
+      "raw": "{\"tool\":\"edu_payment_summary\"}"
+    },
+    {
+      "id": "held-desktop-105",
+      "expected": ["computer_screenshot_screen"],
+      "candidates": ["computer_screenshot_screen", "vision_analyze", "image_generation"],
+      "chosen": "computer_screenshot_screen",
+      "correct": true,
+      "latency_s": 0.23,
+      "raw": "{\"tool\":\"computer_screenshot_screen\"}"
+    },
+    {
+      "id": "held-desktop-106",
+      "expected": ["computer_clipboard_get"],
+      "candidates": ["computer_clipboard_get", "computer_clipboard_set", "voice_tts"],
+      "chosen": "computer_clipboard_get",
+      "correct": true,
+      "latency_s": 0.33,
+      "raw": "{\"tool\":\"computer_clipboard_get\"}"
+    },
+    {
+      "id": "held-code-105",
+      "expected": ["analyze_code"],
+      "candidates": ["analyze_code", "get_publish_acceptance", "search_codebase"],
+      "chosen": "analyze_code",
+      "correct": true,
+      "latency_s": 0.18,
+      "raw": "{\"tool\":\"analyze_code\"}"
+    },
+    {
+      "id": "held-hr-106",
+      "expected": ["hr_payroll_calc", "hr_settle_ops"],
+      "candidates": ["hr_my_payroll", "ai_payroll_handoff", "hr_payroll_calc"],
+      "chosen": "hr_my_payroll",
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"hr_my_payroll\"}"
+    },
+    {
+      "id": "held-edu-105",
+      "expected": ["edu_create_payment_record"],
+      "candidates": ["edu_list_payment_records", "edu_my_bills", "edu_list_fee_reminders"],
+      "chosen": "edu_list_payment_records",
+      "correct": false,
+      "latency_s": 0.22,
+      "raw": "{\"tool\":\"edu_list_payment_records\"}"
+    }
+  ]
+}

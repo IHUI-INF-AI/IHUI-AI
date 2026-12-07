@@ -73,4 +73,35 @@ def test_write_intent_goal_covers_corrective_wording():
         "load_settings 读不到配置文件里的重试次数：请对照 config.json 与 "
         "settings.py 修正读取逻辑，让 service、retries、timeout 三个字段都正确返回。"
     )
+
+
+# ── 业务动作维度（2026-12-07 补） ──
+# 病例：执行层 60 条实测 task-edu-reminders-arrears / task-edu-bills-summary
+# 等 iters=1 status=failed(missing=[...]) —— 模型第一轮直接文字收尾，旧
+# task_like 只认"文件/代码/项目"这类开发词，业务动作一条都不匹配，守卫沉默。
+_BIZ_SCHEMA = [
+    {"type": "function", "function": {"name": "edu_list_fee_reminders"}},
+    {"type": "function", "function": {"name": "edu_list_arrears"}},
+]
+
+
+def test_action_intent_covers_business_verbs():
+    from app.services.tool_search import has_action_intent
+
+    assert has_action_intent("查一下三年级二班的欠费名单")
+    assert has_action_intent("算这个月的工资")
+    assert has_action_intent("给家长发催缴通知")
+    assert not has_action_intent("你好，介绍一下你自己")
+    assert not has_action_intent("什么是函数式编程")
+
+
+def test_evidence_gap_fires_on_business_goal(monkeypatch):
+    monkeypatch.delenv("AGENT_EVIDENCE_GAP_GUARD", raising=False)
+    loop = _light_loop("查一下三年级二班的欠费名单，然后给家长发催缴", [])
+    nudge = loop._maybe_evidence_gap_nudge(2, _BIZ_SCHEMA)  # noqa: SLF001
+    assert nudge, "业务动作目标零工具收尾必须补步"
+    # 业务版提示不得再指 list_files：工具面里没有文件工具时，那句提示会把
+    # 模型带到错误方向（实测会去调 read_file，拿不到任何业务数据）。
+    assert "list_files" not in nudge
+    assert "tool_search" in nudge
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

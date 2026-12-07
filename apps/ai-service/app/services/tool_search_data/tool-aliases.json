@@ -1,214 +1,75 @@
 {
-  "advisor_consult": [
-    "顾问咨询",
-    "找顾问",
-    "专业咨询"
-  ],
+  "advisor_consult": ["顾问咨询", "找顾问", "专业咨询"],
   "agent_ops": [
     "智能体操作",
     "创建智能体",
     "管理 agent",
-    "配置智能体"
+    "配置智能体",
+    "代理运维",
+    "重启代理",
+    "代理状态",
+    "运维操作"
   ],
-  "agent_registry": [
-    "智能体注册表",
-    "agent 清单",
-    "有哪些智能体"
-  ],
-  "ai_bookkeeping": [
-    "记账",
-    "记一笔",
-    "流水账"
-  ],
-  "ai_payroll_handoff": [
-    "工资 薪资"
-  ],
-  "ai_reimbursement": [
-    "报销",
-    "报销单",
-    "报账",
-    "差旅报销"
-  ],
-  "ai_tax_filing": [
-    "税务 报税"
-  ],
-  "ai_tutor": [
-    "辅导",
-    "讲题",
-    "教我",
-    "学习辅导"
-  ],
-  "analyze_code": [
-    "分析代码",
-    "代码审阅",
-    "检查代码质量",
-    "看看这段代码"
-  ],
-  "apply_patch_set": [
-    "批量修改",
-    "多文件",
-    "import",
-    "补丁",
-    "patch"
-  ],
-  "ask_user_question": [
-    "问你一下",
-    "让用户选",
-    "确认一下"
-  ],
-  "audio_transcription": [
-    "音频转写",
-    "录音转文字",
-    "把音频变文字",
-    "听写"
-  ],
-  "auto_rebuild_codebase": [
-    "代码库 代码"
-  ],
-  "bg_task_status": [
-    "任务 状态"
-  ],
-  "browser_click_element": [
-    "点击",
-    "按钮",
-    "登录按钮"
-  ],
-  "browser_close_tab": [
-    "浏览器 网页 关闭 标签页"
-  ],
-  "browser_console_messages": [
-    "控制台",
-    "报错",
-    "console"
-  ],
+  "agent_registry": ["智能体注册表", "agent 清单", "有哪些智能体"],
+  "ai_bookkeeping": ["记账", "记一笔", "流水账"],
+  "ai_payroll_handoff": ["工资 薪资"],
+  "ai_reimbursement": ["报销", "报销单", "报账", "差旅报销"],
+  "ai_tax_filing": ["税务 报税"],
+  "ai_tutor": ["辅导", "讲题", "教我", "学习辅导"],
+  "analyze_code": ["分析代码", "代码审阅", "检查代码质量", "看看这段代码"],
+  "apply_patch_set": ["批量修改", "多文件", "import", "补丁", "patch"],
+  "ask_user_question": ["问你一下", "让用户选", "确认一下"],
+  "audio_transcription": ["音频转写", "录音转文字", "把音频变文字", "听写"],
+  "auto_rebuild_codebase": ["代码库 代码"],
+  "bg_task_status": ["任务 状态"],
+  "browser_click_element": ["点击", "按钮", "登录按钮"],
+  "browser_close_tab": ["浏览器 网页 关闭 标签页"],
+  "browser_console_messages": ["控制台", "报错", "console"],
   "browser_extract_dom": [
     "提取网页内容",
     "抓 dom",
     "扒页面",
-    "网页正文"
+    "网页正文",
+    "抓成 JSON",
+    "表格数据抓",
+    "页面表格"
   ],
-  "browser_get_attribute": [
-    "浏览器 网页 获取 查询"
-  ],
-  "browser_hover": [
-    "浏览器 网页"
-  ],
-  "browser_navigate": [
-    "打开网页",
-    "访问网址",
-    "导航",
-    "url",
-    "https"
-  ],
-  "browser_network_requests": [
-    "网络请求",
-    "失败的请求"
-  ],
-  "browser_screenshot": [
-    "浏览器截图",
-    "网页截图",
-    "标签页截图"
-  ],
-  "browser_scroll": [
-    "网页滚动",
-    "向下翻页",
-    "滚动页面",
-    "往下翻"
-  ],
-  "browser_select_option": [
-    "浏览器 网页"
-  ],
-  "browser_selfcheck": [
-    "浏览器 网页 自检"
-  ],
-  "browser_selfcheck_screenshot": [
-    "浏览器 网页 自检 截图"
-  ],
-  "browser_switch_tab": [
-    "浏览器 网页 标签页"
-  ],
-  "browser_type_text": [
-    "浏览器 网页 输入 打字"
-  ],
-  "browser_wait_for_element": [
-    "浏览器 网页 元素"
-  ],
-  "cancel_scheduled_task": [
-    "定时 任务"
-  ],
-  "computer_active_window": [
-    "电脑 桌面"
-  ],
+  "browser_get_attribute": ["浏览器 网页 获取 查询"],
+  "browser_hover": ["浏览器 网页"],
+  "browser_navigate": ["打开网页", "访问网址", "导航", "url", "https"],
+  "browser_network_requests": ["网络请求", "失败的请求"],
+  "browser_screenshot": ["浏览器截图", "网页截图", "标签页截图"],
+  "browser_scroll": ["网页滚动", "向下翻页", "滚动页面", "往下翻"],
+  "browser_select_option": ["浏览器 网页"],
+  "browser_selfcheck": ["浏览器 网页 自检"],
+  "browser_selfcheck_screenshot": ["浏览器 网页 自检 截图"],
+  "browser_switch_tab": ["浏览器 网页 标签页"],
+  "browser_type_text": ["浏览器 网页 输入 打字"],
+  "browser_wait_for_element": ["浏览器 网页 元素"],
+  "cancel_scheduled_task": ["定时 任务"],
+  "computer_active_window": ["电脑 桌面"],
   "computer_clipboard_get": [
-    "电脑 桌面 剪贴板 获取 查询"
+    "电脑 桌面 剪贴板 获取 查询",
+    "粘贴",
+    "粘出来",
+    "剪贴板内容",
+    "读剪贴板"
   ],
-  "computer_clipboard_set": [
-    "电脑 桌面 剪贴板"
-  ],
-  "computer_keyboard_hotkey": [
-    "组合键",
-    "快捷键",
-    "ctrl",
-    "shift"
-  ],
-  "computer_keyboard_press": [
-    "按键",
-    "回车",
-    "enter",
-    "单键"
-  ],
-  "computer_keyboard_type": [
-    "电脑 桌面 键盘 输入 打字"
-  ],
-  "computer_mouse_click": [
-    "点击坐标",
-    "鼠标点击",
-    "click",
-    "坐标"
-  ],
-  "computer_mouse_move": [
-    "电脑 桌面 鼠标"
-  ],
-  "computer_mouse_scroll": [
-    "电脑 桌面 鼠标 滚动"
-  ],
-  "computer_screenshot_screen": [
-    "桌面截屏",
-    "屏幕截图",
-    "全屏截图"
-  ],
-  "configure_automation_task": [
-    "自动化 任务"
-  ],
-  "context_recall": [
-    "回忆上下文",
-    "之前聊过",
-    "历史记录",
-    "上次说到哪"
-  ],
-  "crawl_site": [
-    "站点 网站"
-  ],
-  "create_artifact": [
-    "交付物",
-    "HTML 报告",
-    "存成报告",
-    "artifact"
-  ],
-  "create_automation": [
-    "创建 新建 自动化"
-  ],
-  "create_publish_draft": [
-    "创建发布草稿",
-    "写草稿",
-    "投稿草稿",
-    "先存草稿"
-  ],
-  "db_query": [
-    "查数据库",
-    "sql 查询",
-    "跑个查询"
-  ],
+  "computer_clipboard_set": ["电脑 桌面 剪贴板"],
+  "computer_keyboard_hotkey": ["组合键", "快捷键", "ctrl", "shift"],
+  "computer_keyboard_press": ["按键", "回车", "enter", "单键", "敲键", "敲一下", "按一下"],
+  "computer_keyboard_type": ["电脑 桌面 键盘 输入 打字"],
+  "computer_mouse_click": ["点击坐标", "鼠标点击", "click", "坐标", "点击", "右键", "单击"],
+  "computer_mouse_move": ["电脑 桌面 鼠标", "移动鼠标", "光标移到", "挪到", "移动到"],
+  "computer_mouse_scroll": ["电脑 桌面 鼠标 滚动"],
+  "computer_screenshot_screen": ["桌面截屏", "屏幕截图", "全屏截图"],
+  "configure_automation_task": ["自动化 任务"],
+  "context_recall": ["回忆上下文", "之前聊过", "历史记录", "上次说到哪"],
+  "crawl_site": ["站点 网站"],
+  "create_artifact": ["交付物", "HTML 报告", "存成报告", "artifact"],
+  "create_automation": ["创建 新建 自动化"],
+  "create_publish_draft": ["创建发布草稿", "写草稿", "投稿草稿", "先存草稿"],
+  "db_query": ["查数据库", "sql 查询", "跑个查询"],
   "desktop_browser": [
     "内置浏览器",
     "App 内置浏览器",
@@ -217,146 +78,71 @@
     "内置网页操作",
     "内置浏览器截图"
   ],
-  "document_tables": [
-    "表格",
-    "提取表格"
-  ],
+  "document_tables": ["表格", "提取表格"],
   "edu_approve_refund": [
-    "教育 学校 学费 审批 退款 退费"
+    "教育 学校 学费 审批 退款 退费",
+    "批退费",
+    "批准退款",
+    "同意退费",
+    "审批退款"
   ],
-  "edu_create_payment_record": [
-    "教育 学校 学费 创建 新建 支付 缴费"
-  ],
-  "edu_create_refund": [
-    "教育 学校 学费 创建 新建 退款 退费"
-  ],
-  "edu_list_arrears": [
-    "欠费",
-    "欠费名单",
-    "谁没交"
-  ],
-  "edu_list_fee_reminders": [
-    "缴费提醒",
-    "催缴",
-    "该交学费了",
-    "费用提醒"
-  ],
+  "edu_create_payment_record": ["教育 学校 学费 创建 新建 支付 缴费"],
+  "edu_create_refund": ["教育 学校 学费 创建 新建 退款 退费"],
+  "edu_list_arrears": ["欠费", "欠费名单", "谁没交"],
+  "edu_list_fee_reminders": ["缴费提醒", "催缴", "该交学费了", "费用提醒"],
   "edu_list_payment_records": [
-    "教育 学校 学费 列表 有哪些 支付 缴费"
+    "教育 学校 学费 列表 有哪些 支付 缴费",
+    "学费记录",
+    "收费记录",
+    "缴费记录",
+    "收款记录"
   ],
-  "edu_list_refunds": [
-    "退款",
-    "退费",
-    "退钱",
-    "学费退款"
-  ],
-  "edu_list_students": [
-    "学员",
-    "报名",
-    "欠多少",
-    "哪个班",
-    "名册"
-  ],
+  "edu_list_refunds": ["退款", "退费", "退钱", "学费退款"],
+  "edu_list_students": ["学员", "报名", "欠多少", "哪个班", "名册"],
   "edu_list_tuition_fees": [
-    "教育 学校 学费 列表 有哪些"
+    "教育 学校 学费 列表 有哪些",
+    "收费多少",
+    "学费多少",
+    "收费标准",
+    "学费标准"
   ],
-  "edu_my_bills": [
-    "我的学费账单",
-    "还差多少钱没交",
-    "待缴费用",
-    "我的账单",
-    "学费多少钱"
-  ],
+  "edu_my_bills": ["我的学费账单", "还差多少钱没交", "待缴费用", "我的账单", "学费多少钱"],
   "edu_payment_summary": [
-    "教育 学校 学费 支付 缴费"
+    "教育 学校 学费 支付 缴费",
+    "收缴情况",
+    "收费汇总",
+    "缴费汇总",
+    "各年级汇总"
   ],
-  "edu_reject_refund": [
-    "教育 学校 学费 退款 退费"
-  ],
-  "edu_send_fee_reminder": [
-    "教育 学校 学费 发送 发给 费用 学费"
-  ],
-  "edu_send_fee_reminder_batch": [
-    "教育 学校 学费 发送 发给 费用 学费"
-  ],
+  "edu_reject_refund": ["教育 学校 学费 退款 退费"],
+  "edu_send_fee_reminder": ["教育 学校 学费 发送 发给 费用 学费"],
+  "edu_send_fee_reminder_batch": ["教育 学校 学费 发送 发给 费用 学费"],
   "extract_document_assets": [
-    "提取 抽取 文档"
+    "提取 抽取 文档",
+    "扫描件",
+    "拆页",
+    "盖章页",
+    "签字页",
+    "单独拆出来",
+    "拆分文档"
   ],
-  "extract_web": [
-    "提取 抽取"
-  ],
-  "fetch_readable": [
-    "抓取 获取"
-  ],
-  "fetch_url": [
-    "抓取 获取 链接 网址"
-  ],
-  "file_edit": [
-    "修改文件",
-    "改成",
-    "替换",
-    "编辑",
-    "配置",
-    "config",
-    "timeout"
-  ],
-  "file_search": [
-    "文件 搜索 查找"
-  ],
-  "finance_ledger_ops": [
-    "总账",
-    "账套",
-    "ledger",
-    "会计"
-  ],
-  "finance_tax_ops": [
-    "财务 税务 报税 操作 运维"
-  ],
-  "find_import_edges": [
-    "找引用",
-    "导入关系",
-    "谁引用了",
-    "依赖关系"
-  ],
-  "generate_chart": [
-    "生成"
-  ],
-  "generate_content": [
-    "生成内容",
-    "写文章",
-    "出文案",
-    "写一段内容"
-  ],
-  "generate_report": [
-    "生成报告",
-    "出报告",
-    "周报",
-    "写总结报告"
-  ],
-  "generate_test": [
-    "生成测试",
-    "写单测",
-    "测试用例",
-    "补测试"
-  ],
-  "get_diagnostics": [
-    "获取 查询"
-  ],
-  "get_publish_acceptance": [
-    "发布验收",
-    "审核结果",
-    "过审",
-    "发布通过没"
-  ],
-  "get_publish_stats": [
-    "获取 查询 发布 发文"
-  ],
-  "get_publish_task": [
-    "获取 查询 发布 发文 任务"
-  ],
-  "get_tool_schema": [
-    "获取 查询 工具"
-  ],
+  "extract_web": ["提取 抽取"],
+  "fetch_readable": ["抓取 获取", "长文", "转成可读正文", "正文提取", "可读模式"],
+  "fetch_url": ["抓取 获取 链接 网址"],
+  "file_edit": ["修改文件", "改成", "替换", "编辑", "配置", "config", "timeout"],
+  "file_search": ["文件 搜索 查找"],
+  "finance_ledger_ops": ["总账", "账套", "ledger", "会计"],
+  "finance_tax_ops": ["财务 税务 报税 操作 运维"],
+  "find_import_edges": ["找引用", "导入关系", "谁引用了", "依赖关系"],
+  "generate_chart": ["生成"],
+  "generate_content": ["生成内容", "写文章", "出文案", "写一段内容"],
+  "generate_report": ["生成报告", "出报告", "周报", "写总结报告"],
+  "generate_test": ["生成测试", "写单测", "测试用例", "补测试"],
+  "get_diagnostics": ["编辑器报错", "红线", "类型错误", "诊断错误", "编译报错", "语法错误"],
+  "get_publish_acceptance": ["发布验收", "审核结果", "过审", "发布通过没"],
+  "get_publish_stats": ["获取 查询 发布 发文"],
+  "get_publish_task": ["获取 查询 发布 发文 任务"],
+  "get_tool_schema": ["获取 查询 工具"],
   "git_operations": [
     "git",
     "版本控制",
@@ -369,429 +155,220 @@
     "diff",
     "commit"
   ],
-  "hr_gap_ops": [
-    "奖金",
-    "绩效",
-    "补口",
-    "bonus"
-  ],
-  "hr_import_ops": [
-    "导入 引用 操作 运维"
-  ],
-  "hr_insurance_readiness": [
-    "社保 五险一金"
-  ],
-  "hr_lifecycle_ops": [
-    "操作 运维"
-  ],
-  "hr_my_attendance": [
-    "我的考勤",
-    "打卡记录",
-    "出勤",
-    "迟到早退",
-    "考勤查询"
-  ],
-  "hr_my_leaves": [
-    "我的请假",
-    "年假还剩多少",
-    "请假记录"
-  ],
-  "hr_my_payroll": [
-    "工资单",
-    "我的工资",
-    "薪资"
-  ],
-  "hr_my_payroll_periods": [
-    "工资 薪资"
-  ],
-  "hr_org_ops": [
-    "操作 运维"
-  ],
-  "hr_payout_ops": [
-    "操作 运维"
-  ],
-  "hr_payroll_calc": [
-    "算薪",
-    "工资计算",
-    "月度工资"
-  ],
-  "hr_settle_ops": [
-    "操作 运维"
-  ],
-  "image_batch": [
-    "图片 图像"
-  ],
-  "image_edit": [
-    "改图",
-    "修图",
-    "图片编辑",
-    "把图改一下"
-  ],
+  "hr_gap_ops": ["奖金", "绩效", "补口", "bonus"],
+  "hr_import_ops": ["导入 引用 操作 运维"],
+  "hr_insurance_readiness": ["社保 五险一金", "社保基数", "缴费基数", "社保按什么基数"],
+  "hr_lifecycle_ops": ["操作 运维"],
+  "hr_my_attendance": ["我的考勤", "打卡记录", "出勤", "迟到早退", "考勤查询"],
+  "hr_my_leaves": ["我的请假", "年假还剩多少", "请假记录"],
+  "hr_my_payroll": ["工资单", "我的工资", "薪资"],
+  "hr_my_payroll_periods": ["工资 薪资"],
+  "hr_org_ops": ["操作 运维"],
+  "hr_payout_ops": ["操作 运维"],
+  "hr_payroll_calc": ["算薪", "工资计算", "月度工资"],
+  "hr_settle_ops": ["操作 运维"],
+  "image_batch": ["图片 图像"],
+  "image_edit": ["改图", "修图", "图片编辑", "把图改一下"],
   "image_generation": [
     "生成图片",
     "文生图",
     "封面",
     "画图",
-    "赛博朋克"
+    "赛博朋克",
+    "海报",
+    "插画",
+    "设计图",
+    "生成一张图"
   ],
-  "image_search": [
-    "搜图片",
-    "找图",
-    "图片搜索",
-    "找张图"
-  ],
-  "index_codebase": [
-    "代码库 代码"
-  ],
-  "init_agents_md": [
-    "智能体 agent"
-  ],
-  "investigate_codebase": [
-    "调查",
-    "排查",
-    "为什么失败",
-    "链路",
-    "只读调查"
-  ],
-  "knowledge_lookup": [
-    "知识库"
-  ],
+  "image_search": ["搜图片", "找图", "图片搜索", "找张图"],
+  "index_codebase": ["代码库 代码"],
+  "init_agents_md": ["智能体 agent"],
+  "investigate_codebase": ["调查", "排查", "为什么失败", "链路", "只读调查"],
+  "knowledge_lookup": ["知识库"],
   "list_files": [
     "列目录",
     "目录",
     "文件列表",
-    "ls"
+    "ls",
+    "列出目录",
+    "目录下文件",
+    "文件夹里",
+    "列文件",
+    "有哪些文件"
   ],
-  "list_project_rules": [
-    "项目规则",
-    "规范",
-    "约定",
-    "开发规范"
-  ],
-  "list_publish_accounts": [
-    "列表 有哪些 发布 发文"
-  ],
-  "list_publish_tasks": [
-    "列表 有哪些 发布 发文 任务"
-  ],
+  "list_project_rules": ["项目规则", "规范", "约定", "开发规范"],
+  "list_publish_accounts": ["列表 有哪些 发布 发文"],
+  "list_publish_tasks": ["列表 有哪些 发布 发文 任务"],
   "list_scheduled_tasks": [
     "定时任务列表",
     "有哪些定时",
-    "查看定时"
+    "查看定时",
+    "日程",
+    "今天的安排",
+    "还剩哪些",
+    "日程安排"
   ],
-  "list_symbol_definitions": [
-    "列表 有哪些"
-  ],
-  "map_site": [
-    "站点 网站"
-  ],
-  "master_memory": [
-    "记忆"
-  ],
-  "music_generation": [
-    "音乐 生成"
-  ],
-  "notebook_edit": [
-    "修改 编辑"
-  ],
-  "orchestrate_agents": [
-    "多智能体协作",
-    "编排",
-    "调度子智能体",
-    "派给几个 agent"
-  ],
-  "parse_document": [
-    "解析文档",
-    "PDF",
-    "Word"
-  ],
-  "precheck_content": [
-    "内容预检",
-    "发布前检查",
-    "合规检查",
-    "过一遍再发"
-  ],
-  "prepare_publish_draft": [
-    "发布 发文 草稿"
-  ],
-  "present_files": [
-    "交付文件",
-    "展示文件",
-    "给你文件",
-    "把结果发我"
-  ],
-  "proactive_suggestion": [
-    "主动建议",
-    "推荐下一步",
-    "接下来做什么"
-  ],
-  "publish_preflight": [
-    "发布 发文"
-  ],
+  "list_symbol_definitions": ["列表 有哪些"],
+  "map_site": ["站点 网站"],
+  "master_memory": ["记忆"],
+  "music_generation": ["音乐 生成"],
+  "notebook_edit": ["修改 编辑"],
+  "orchestrate_agents": ["多智能体协作", "编排", "调度子智能体", "派给几个 agent"],
+  "parse_document": ["解析文档", "PDF", "Word", "PPT", "每页标题", "提炼要点", "幻灯"],
+  "precheck_content": ["内容预检", "发布前检查", "合规检查", "过一遍再发"],
+  "prepare_publish_draft": ["发布 发文 草稿"],
+  "present_files": ["交付文件", "展示文件", "给你文件", "把结果发我"],
+  "proactive_suggestion": ["主动建议", "推荐下一步", "接下来做什么"],
+  "publish_preflight": ["发布 发文"],
   "read_file": [
     "读文件",
     "打开文件",
-    "看一下这个文件"
+    "看一下这个文件",
+    "文件内容",
+    "第几行",
+    "多少行",
+    "查看文件内容",
+    "读第"
   ],
-  "read_image": [
-    "看图",
-    "图片内容",
-    "截图写了什么"
-  ],
-  "read_project_rule": [
-    "读取 查看 项目"
-  ],
-  "read_team_inbox": [
-    "读取 查看 团队"
-  ],
-  "read_tool_output": [
-    "读取 查看 工具"
-  ],
-  "render_repo_tree": [
-    "仓库树",
-    "目录结构",
-    "项目结构图"
-  ],
-  "request_business_form": [
-    "业务表单",
-    "填表申请",
-    "表单请求",
-    "提个申请"
-  ],
-  "resolve_conflict": [
-    "解决冲突",
-    "合并冲突",
-    "冲突块"
-  ],
-  "review_pr": [
-    "代码评审",
-    "审查合并请求",
-    "PR 审查",
-    "看看这个改动"
-  ],
-  "run_command": [
-    "运行命令",
-    "跑测试",
-    "执行命令",
-    "pytest",
-    "脚本"
-  ],
+  "read_image": ["看图", "图片内容", "截图写了什么"],
+  "read_project_rule": ["读取 查看 项目"],
+  "read_team_inbox": ["读取 查看 团队"],
+  "read_tool_output": ["读取 查看 工具"],
+  "render_repo_tree": ["仓库树", "目录结构", "项目结构图"],
+  "request_business_form": ["业务表单", "填表申请", "表单请求", "提个申请"],
+  "resolve_conflict": ["解决冲突", "合并冲突", "冲突块"],
+  "review_pr": ["代码评审", "审查合并请求", "PR 审查", "看看这个改动"],
+  "run_command": ["运行命令", "跑测试", "执行命令", "pytest", "脚本"],
   "run_in_background": [
     "后台任务",
     "后台运行",
     "全量测试",
-    "background"
+    "background",
+    "后台跑",
+    "后台编译",
+    "后台执行",
+    "放到后台"
   ],
-  "run_workflow": [
-    "运行 执行 工作流 流程"
-  ],
-  "sandbox_session": [
-    "会话 对话"
-  ],
+  "run_workflow": ["运行 执行 工作流 流程"],
+  "sandbox_session": ["沙箱", "隔离环境", "隔离运行", "不影响本机", "隔离沙箱"],
   "schedule_task": [
     "定时任务",
     "定时执行",
     "每天几点跑",
-    "周期任务"
+    "周期任务",
+    "每周一",
+    "每天早上",
+    "周期执行",
+    "自动生成周报"
   ],
-  "schedule_wakeup": [
-    "定时唤醒",
-    "闹钟",
-    "到点提醒",
-    "叫我起来"
-  ],
-  "screenshot_url": [
-    "URL 截图",
-    "网页截图"
-  ],
-  "search_codebase": [
-    "搜索 查找 代码库 代码"
-  ],
-  "search_knowledge": [
-    "知识库搜索",
-    "查资料",
-    "内部文档",
-    "公司资料"
-  ],
-  "search_web": [
-    "搜索 查找"
-  ],
-  "send_team_message": [
-    "发团队消息",
-    "群里通知",
-    "通知团队"
-  ],
-  "send_to_session": [
-    "发到会话",
-    "发给某个对话",
-    "推到这个会话"
-  ],
-  "session_search": [
-    "上次讨论",
-    "历史会话",
-    "之前聊过",
-    "找方案"
-  ],
-  "sheet_formula_eval": [
-    "表格 公式"
-  ],
-  "sheet_formula_validate": [
-    "表格 公式"
-  ],
-  "skill": [
-    "技能",
-    "加载技能",
-    "用某个技能"
-  ],
+  "schedule_wakeup": ["定时唤醒", "闹钟", "到点提醒", "叫我起来"],
+  "screenshot_url": ["URL 截图", "网页截图"],
+  "search_codebase": ["搜索 查找 代码库 代码"],
+  "search_knowledge": ["知识库搜索", "查资料", "内部文档", "公司资料"],
+  "search_web": ["搜索 查找"],
+  "send_team_message": ["发团队消息", "群里通知", "通知团队"],
+  "send_to_session": ["发到会话", "发给某个对话", "推到这个会话"],
+  "session_search": ["上次讨论", "历史会话", "之前聊过", "找方案"],
+  "sheet_formula_eval": ["表格 公式"],
+  "sheet_formula_validate": ["表格 公式"],
+  "skill": ["技能", "加载技能", "用某个技能"],
   "social_insurance_calc": [
-    "社保 五险一金 计算 算一下"
+    "社保 五险一金 计算 算一下",
+    "公积金合计",
+    "社保合计",
+    "五险一金合计",
+    "公积金和社保"
   ],
-  "special_deduction_calc": [
-    "计算 算一下"
-  ],
-  "subagent_job": [
-    "子智能体"
-  ],
-  "subagent_tools": [
-    "子智能体"
-  ],
-  "subtitle_add": [
-    "加字幕",
-    "生成字幕",
-    "字幕文件"
-  ],
+  "special_deduction_calc": ["计算 算一下"],
+  "subagent_job": ["子智能体"],
+  "subagent_tools": ["子智能体"],
+  "subtitle_add": ["加字幕", "生成字幕", "字幕文件"],
   "summarize_artifacts": [
     "汇总产物",
     "总结文件",
-    "把结果汇总"
+    "把结果汇总",
+    "提炼",
+    "总结",
+    "摘要",
+    "关键条款",
+    "风险点",
+    "太长"
   ],
   "team_task": [
     "团队任务",
     "派任务",
     "分配工作",
-    "给团队安排"
+    "给团队安排",
+    "派活",
+    "派给",
+    "下面的人",
+    "团队协作"
   ],
   "terminal": [
     "终端",
     "命令行",
     "shell",
     "执行命令",
-    "开个终端"
-  ],
-  "terminal_close": [
-    "终端 命令行 关闭"
-  ],
-  "terminal_list": [
-    "终端 命令行 列表 有哪些"
-  ],
-  "terminal_open": [
-    "打开终端",
-    "新开命令行",
-    "起一个 shell"
-  ],
-  "terminal_read": [
-    "终端 命令行 读取 查看"
-  ],
-  "terminal_send": [
-    "终端 命令行 发送 发给"
-  ],
-  "terminal_signal": [
-    "给终端发信号",
+    "开个终端",
     "中断进程",
-    "ctrl+c",
-    "杀掉前台进程"
+    "杀掉进程",
+    "卡住的进程",
+    "结束进程"
   ],
-  "todo_read": [
-    "待办",
-    "任务板",
-    "todo"
-  ],
-  "todo_write": [
-    "待办 任务清单 写入 保存"
-  ],
-  "tool_pack": [
-    "工具"
-  ],
-  "update_publish_draft": [
-    "发布 发文 草稿"
-  ],
-  "video_edit": [
-    "视频 修改 编辑"
-  ],
-  "video_generation": [
-    "视频 生成"
-  ],
-  "vision_analyze": [
-    "视觉分析",
-    "截图布局",
-    "看图"
-  ],
+  "terminal_close": ["终端 命令行 关闭"],
+  "terminal_list": ["终端 命令行 列表 有哪些"],
+  "terminal_open": ["打开终端", "新开命令行", "起一个 shell"],
+  "terminal_read": ["终端 命令行 读取 查看"],
+  "terminal_send": ["终端 命令行 发送 发给"],
+  "terminal_signal": ["给终端发信号", "中断进程", "ctrl+c", "杀掉前台进程"],
+  "todo_read": ["待办", "任务板", "todo"],
+  "todo_write": ["待办 任务清单 写入 保存"],
+  "tool_pack": ["工具集", "打包工具", "组合成一个工具", "工具组合"],
+  "update_publish_draft": ["发布 发文 草稿"],
+  "video_edit": ["视频 修改 编辑"],
+  "video_generation": ["视频 生成"],
+  "vision_analyze": ["视觉分析", "截图布局", "看图"],
   "voice_tts": [
     "朗读",
     "读出来",
     "配音",
     "语音合成",
-    "tts"
+    "tts",
+    "读成语音",
+    "转成语音",
+    "文字转语音",
+    "念出来"
   ],
-  "web_search": [
-    "搜索",
-    "搜一下",
-    "网页搜索"
-  ],
-  "workbook_close": [
-    "工作簿 表格 关闭"
-  ],
-  "workbook_open": [
-    "工作簿 表格"
-  ],
+  "web_search": ["搜索", "搜一下", "网页搜索"],
+  "workbook_close": ["工作簿 表格 关闭"],
+  "workbook_open": ["工作簿 表格"],
   "workbook_read_range": [
     "读单元格",
     "看表格区域",
     "读取范围",
-    "表格里写了什么"
+    "表格里写了什么",
+    "统计表",
+    "销售额总和",
+    "求和",
+    "每个月的"
   ],
   "workbook_write_cells": [
     "写单元格",
     "填表",
     "写入表格数据",
-    "把数据填进去"
+    "把数据填进去",
+    "第几行第几列",
+    "写成",
+    "改成日期格式",
+    "填数字"
   ],
-  "workflow_instance_status": [
-    "工作流状态",
-    "流程进度",
-    "跑到哪一步了"
-  ],
-  "workflow_resume": [
-    "工作流 流程"
-  ],
-  "workflow_trigger": [
-    "工作流 流程"
-  ],
-  "workspace_agents": [
-    "工作区智能体",
-    "有哪些 agent",
-    "工作区里的智能体"
-  ],
-  "write_file": [
-    "新建文件",
-    "写入文件",
-    "创建文件",
-    "README"
-  ],
-  "invoke_tools_batch": [
-    "批量调用",
-    "批量执行工具",
-    "一次调多个工具",
-    "批量工具",
-    "一次性调多个"
-  ],
-  "run_python": [
-    "跑代码",
-    "执行代码",
-    "跑python",
-    "写代码执行",
-    "代码执行"
-  ],
+  "workflow_instance_status": ["工作流状态", "流程进度", "跑到哪一步了"],
+  "workflow_resume": ["工作流 流程"],
+  "workflow_trigger": ["工作流 流程"],
+  "workspace_agents": ["工作区智能体", "有哪些 agent", "工作区里的智能体"],
+  "write_file": ["新建文件", "写入文件", "创建文件", "README"],
+  "invoke_tools_batch": ["批量调用", "批量执行工具", "一次调多个工具", "批量工具", "一次性调多个"],
+  "run_python": ["跑代码", "执行代码", "跑python", "写代码执行", "代码执行"],
   "run_command_background": [
     "后台跑命令",
     "后台执行",
@@ -799,11 +376,5 @@
     "后台跑长命令",
     "后台任务命令"
   ],
-  "bg_command_output": [
-    "看后台输出",
-    "后台日志",
-    "查后台任务输出",
-    "读后台输出",
-    "命令输出"
-  ]
+  "bg_command_output": ["看后台输出", "后台日志", "查后台任务输出", "读后台输出", "命令输出"]
 }

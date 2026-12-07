@@ -502,6 +502,7 @@ async def _build_tool_search_tools(
     from ..services.mcp_server import mcp_server
     from ..services.tool_search import (
         DEFAULT_CORE_TOOLS,
+        _multi_intent,
         build_index,
         is_tool_search_two_stage_enabled,
         resolve_tool_name,
@@ -532,7 +533,7 @@ async def _build_tool_search_tools(
             limit = max(1, min(int(args.get("limit") or 5), 8))
         except (TypeError, ValueError):
             limit = 5
-        hits = await asyncio.to_thread(index.search, query, 8)
+        hits = await asyncio.to_thread(index.search_auto, query, 8, per_query=8, cap=8)
         visible = [
             hit for hit in hits if hit.name in scope and hit.name not in _META_TOOL_NAMES
         ][:limit]
@@ -574,6 +575,16 @@ async def _build_tool_search_tools(
             "tools": _search_tool_cards(visible, two_stage, loaded_before),
             "hint": hint,
         }
+        _segments = split_subqueries(query)
+        if _multi_intent(query):
+            # 多意图自动并集（2026-12-07，默认关）：把拆出的子意图显式交给模型，
+            # 它才知道"这条请求要几个工具"，不用等第二轮自己想起来。
+            payload["subqueries"] = _segments
+            payload["hint"] = (
+                "这条请求含多个子意图（见 subqueries），候选已按子意图并集排列；"
+                "逐个子意图各挑一个工具调用，不要只办第一件。"
+                + ("高危工具必须直接调用。" if not two_stage else "")
+            )
         if not visible:
             suggestions = suggest_tool_names(
                 query, sorted(scope - _META_TOOL_NAMES), 3
@@ -780,9 +791,13 @@ async def _build_tool_search_tools(
         ToolDefinition(
             name="tool_search",
             description=(
-                "当需要的工具没有直接列在工具面里时，用自然语言检索工具。"
-                "返回最多 5 个候选工具及其参数 schema；候选难以区分时可传 select=true "
-                "让选择器先选一个；再用 invoke_tool 调用。"
+                "工具检索器。工具面只列了常用工具，另有 150+ 个业务工具（教育/学费/欠费、"
+                "人事/工资/考勤/社保、财务/记账/报销/税务、发布/账号/素材、团队/子代理、"
+                "办公文档/表格/PPT 等）不直接列出——凡用户要办的事不属于已列工具，"
+                "**必须先用本工具检索**，不要凭记忆回答业务数据。"
+                "参数 query 用一句中文描述要办的事（如“查三年级二班欠费名单”）。"
+                "返回最多 5 个候选；候选难区分可传 select=true 让选择器先选一个；"
+                "top-1 已带完整 schema 可直接 invoke_tool，其余先 get_tool_schema。"
             ),
             parameters={
                 "type": "object",
@@ -1638,7 +1653,11 @@ def _make_loop_v2_llm(model: str | None) -> Any:
         usage: dict[str, Any] | None = None
         model_used = ""
         async for evt in llm_gateway.astream(
-            messages, model=model, **tools_kwargs, **model_kwargs
+            messages,
+            model=model,
+            tool_call_args_stream=True,
+            **tools_kwargs,
+            **model_kwargs,
         ):
             evt_type = evt.get("type")
             if evt_type == "chunk":
@@ -1646,6 +1665,20 @@ def _make_loop_v2_llm(model: str | None) -> Any:
                 if text:
                     content_parts.append(text)
                     await on_chunk(text)
+            elif evt_type == "tool-call-args-delta":
+                # 2026-12-07 流式预执行：参数完整的只读工具在流未结束时就先跑，
+                # 回调挂在 on_chunk 上（鸭子类型）；包装器失败不影响主链路。
+                if evt.get("argsComplete"):
+                    _ready = getattr(on_chunk, "on_tool_args_ready", None)
+                    if _ready is not None:
+                        try:
+                            await _ready(
+                                str(evt.get("name") or ""),
+                                evt.get("args"),
+                                str(evt.get("id") or ""),
+                            )
+                        except Exception:  # noqa: BLE001 - 预执行失败降级为不预取
+                            logger.debug("流式预执行回调失败(降级跳过)")
             elif evt_type == "tool_calls":
                 raw_tool_calls = evt.get("tool_calls") or []
             elif evt_type == "done":
