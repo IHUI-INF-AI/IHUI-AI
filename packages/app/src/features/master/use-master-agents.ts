@@ -94,11 +94,13 @@ export interface UseMasterAgentsResult {
 
 /** 把后端可能缺字段的行折成屏能直接渲染的形状,缺省值只在这一处定。 */
 function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): MasterAgentSummary {
+  // 2026-12-07：中文界面不显示英文机器名 —— 与 web 的 readableAgentName 同一口径。
+  const candidate = String(raw.displayName ?? raw.name ?? '').trim()
   return {
     id: String(raw.id ?? ''),
     source: String(raw.source ?? 'workspace'),
     sourceLabel: String(raw.sourceLabel ?? '智能体'),
-    name: String(raw.displayName ?? raw.name ?? '未命名智能体'),
+    name: /[\u3400-\u9fff]/u.test(candidate) ? candidate : '未命名智能体',
     description: String(raw.description ?? ''),
     status: String(raw.status ?? 'active'),
     dispatchable: raw.dispatchable ?? null,
