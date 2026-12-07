@@ -2827,7 +2827,16 @@ function Build-Web {
         for ($try = 1; $try -le $MaxTries; $try++) {
             Log "构建尝试 $try/$MaxTries -> .next-$DistDir (源码面=$(if ($SrcWebDir) { '净面:' + $CleanBuildWt } else { '共享工作树' }))"
             Update-DeployLockHeartbeat      # 每次 try 开头续心跳(单次 try 墙钟 30 分钟 < 45 分钟上限)
-            Remove-Item "$bwd\.next-$DistDir" -Recurse -Force -ErrorAction SilentlyContinue
+            # [2026-12-07] D 盘 unlink 被 Sysdiag 文件过滤拦截：旧 dist 不删，改名让位；
+            # 真目录 + webpack(--webpack) 已在本机实测可完整构建（1034 页 / 15 分钟全绿）。
+            # webpack 走 Node fs，不触发 Turbopack 的 not-a-file；真目录避免 junction 的 ELOOP。
+            $__stage = "$bwd\.next-$DistDir"
+            if (Test-Path -LiteralPath $__stage) {
+                $__staleName = "__nextstale-$DistDir-" + (Get-Date -Format 'HHmmssfff')
+                try { Rename-Item -LiteralPath $__stage -NewName $__staleName -ErrorAction Stop } catch {
+                    Log "[BUILD] WARN 旧 dist 改名失败(继续让 next 新建): $($_.Exception.Message)"
+                }
+            }
             # ── 缓存复用(2026-11-22 提速):try1 把**当前在服务那一色**的 Next 构建缓存灌进本次
             #    dist,让本轮从"全量冷构建"变成"增量"。为什么只在 try1:上面那段冷构建的策略
             #    是因 lightningcss 偶发假性解析失败(2026-09-14 实测)而立的,缓存不能当成
