@@ -36,4 +36,182 @@
   overflow: hidden;
   box-shadow: var(--shadow-elevation-lg);
 }
+
+/* ── 采样参数面板(2026-12-07):与 Web SamplingParamsPanel 同构 ─────────────
+   只承担布局/颜色/字号;高度、横向内衬、开关轨道、系统提示词最小高仍由
+   @ihui/shared/ui/model-config-dialog-spec 的具名档投影,避免端内再造几何数字。 */
+.mcd-panel {
+  display: flex;
+  flex-direction: column;
+}
+
+.mcd-panel-header {
+  padding: var(--spacing-lg) var(--spacing-lg) var(--spacing-sm);
+}
+
+.mcd-panel-title-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.mcd-panel-title {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-sm);
+  min-width: 0;
+}
+
+.mcd-panel-close {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-lg);
+  height: var(--spacing-lg);
+  border-radius: var(--radius-md);
+  flex-shrink: 0;
+}
+
+.mcd-panel-desc {
+  display: block;
+  margin-top: var(--spacing-xs);
+}
+
+.mcd-scope-bar {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin: 0 var(--spacing-lg) var(--spacing-sm);
+  padding: var(--spacing-sm);
+  border-radius: var(--radius-md);
+  background: var(--color-muted);
+}
+
+.mcd-scope-action {
+  flex-shrink: 0;
+  color: var(--color-primary);
+  font-weight: 500;
+}
+
+.mcd-panel-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 0 var(--spacing-lg) var(--spacing-md);
+}
+
+.mcd-param-row,
+.mcd-system-prompt {
+  margin-bottom: var(--spacing-md);
+}
+
+.mcd-param-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+}
+
+.mcd-param-control {
+  display: flex;
+  align-items: center;
+  gap: var(--spacing-xs);
+  flex-shrink: 0;
+}
+
+.mcd-param-clear {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: var(--spacing-lg);
+  height: var(--spacing-lg);
+  border-radius: var(--radius-md);
+}
+
+.mcd-param-input {
+  box-sizing: border-box;
+  border: 1px solid var(--color-input);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+}
+
+.mcd-param-hint {
+  display: block;
+  margin-top: var(--spacing-xs);
+  line-height: 1.45;
+}
+
+.mcd-knowledge-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  margin-bottom: var(--spacing-md);
+}
+
+.mcd-knowledge-copy {
+  flex: 1;
+  min-width: 0;
+}
+
+.mcd-switch {
+  display: flex;
+  align-items: center;
+  flex-shrink: 0;
+  box-sizing: border-box;
+  border-radius: 999px;
+  background: var(--color-muted);
+  transition: background-color 0.2s ease;
+}
+
+.mcd-switch.is-on {
+  background: var(--color-primary);
+}
+
+.mcd-switch-thumb {
+  display: block;
+  border-radius: 50%;
+  background: var(--color-card);
+  box-shadow: var(--shadow-elevation-sm);
+  transition: transform 0.2s ease;
+}
+
+.mcd-textarea {
+  display: block;
+  width: 100%;
+  margin-top: var(--spacing-xs);
+  box-sizing: border-box;
+  border: 1px solid var(--color-input);
+  border-radius: var(--radius-md);
+  background: var(--color-background);
+  line-height: 1.5;
+}
+
+.mcd-panel-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--spacing-sm);
+  padding: var(--spacing-sm) var(--spacing-lg) var(--spacing-lg);
+  border-top: 1px solid var(--color-border);
+}
+
+.mcd-btn-ghost,
+.mcd-btn-primary {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--spacing-xs);
+  border-radius: var(--radius-md);
+  padding: var(--spacing-xs) var(--spacing-sm);
+}
+
+.mcd-btn-primary {
+  background: var(--color-primary);
+  padding-left: var(--spacing-md);
+  padding-right: var(--spacing-md);
+}
+
 /* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

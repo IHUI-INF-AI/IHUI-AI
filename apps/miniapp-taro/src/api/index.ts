@@ -450,9 +450,12 @@ export interface MiniappStreamOptions extends ChatOptions {
    *  由服务端沿用模型默认值。范围守门在调用方,本层只透传。 */
   temperature?: number
   topP?: number
+  topK?: number
   maxTokens?: number
   /** 用户在模型配置弹窗里填的自定义系统提示词;与账号级回复风格在 body 层合并 */
   systemPrompt?: string
+  /** false = 显式关闭知识库注入;undefined/true = 默认开 */
+  knowledgeContext?: boolean
 }
 
 /**
@@ -914,7 +917,10 @@ export const chatStream = async (
     // 采样参数:调用方未传 ⇒ 键缺席(JSON.stringify 省略),后端沿用模型默认;不发裸 0 遮蔽。
     temperature: options.temperature,
     topP: options.topP,
+    topK: options.topK,
     maxTokens: options.maxTokens,
+    // false = 显式关闭知识库注入;true/undefined 不写键 ⇒ 后端默认开。
+    knowledgeContext: options.knowledgeContext === false ? false : undefined,
     // 2026-11-13:ChatMode 5 态(ask/build/plan/review/spec)的会话模式。
     // 与 web 的 extraBody.mode 同一个键(ai-service `_resolve_chat_mode` 读它);
     // `plan_mode` 是 2026-07-28 已废弃的旧字段,语义已合并到 mode,这里不复活它。

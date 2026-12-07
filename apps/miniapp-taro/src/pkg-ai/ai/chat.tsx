@@ -54,6 +54,7 @@ import { formatTokenCount } from '@ihui/shared/utils'
 import { createSmoothDeltaBatcher } from '@ihui/shared/utils/smooth-delta-batcher'
 // 差距①第 ① 腿:准入回执配对的稳定输入 ID —— 生成的唯一实现在共享层,端内不造第二源。
 import { createInputId } from '@ihui/shared/chat/send-admission'
+import { SAMPLING_LIMITS } from '@ihui/shared/ui/sampling-params-spec'
 import {
   HOOK_FAILURES_NAMESPACE,
   hookFailureView,
@@ -1208,6 +1209,25 @@ export default function ChatPage() {
   ])
 
   /**
+   * 面板「全部重置」:会话态清掉该会话覆盖(回落到全局默认);无会话清空全局默认。
+   * 与 Web 面板 resetAll 同语义,不与逐键清除走两条判据。
+   */
+  const resetModelConfig = useCallback(() => {
+    if (modelConfigConversationKey) {
+      const nextByConversation = { ...modelConfigByConversation }
+      delete nextByConversation[modelConfigConversationKey]
+      persistModelConfig(modelConfigDefaults, nextByConversation)
+      return
+    }
+    persistModelConfig({}, modelConfigByConversation)
+  }, [
+    modelConfigConversationKey,
+    modelConfigDefaults,
+    modelConfigByConversation,
+    persistModelConfig,
+  ])
+
+  /**
    * 语义匹配:识别用户是否在请求「图片 / 语音 / 视频」类任务,命中后引导跳转对应 AIGC 页面。
    * 注意:下方三个正则中的中文属于「用户输入语义匹配」逻辑,并非 UI 展示文案,
    * 因此刻意不做 i18n;若替换为翻译文本会导致中文提问匹配失效。
@@ -1401,20 +1421,28 @@ export default function ChatPage() {
             aiFallbackLocale: locale,
             // 采样参数:越过范围守门的值不发键;系统提示词与账号级风格在 api 层合并。
             ...(typeof roundOverrides.temperature === 'number' &&
-            roundOverrides.temperature >= 0 &&
-            roundOverrides.temperature <= 2
+            roundOverrides.temperature >= SAMPLING_LIMITS.temperature.min &&
+            roundOverrides.temperature <= SAMPLING_LIMITS.temperature.max
               ? { temperature: roundOverrides.temperature }
               : {}),
             ...(typeof roundOverrides.topP === 'number' &&
-            roundOverrides.topP >= 0 &&
-            roundOverrides.topP <= 1
+            roundOverrides.topP >= SAMPLING_LIMITS.topP.min &&
+            roundOverrides.topP <= SAMPLING_LIMITS.topP.max
               ? { topP: roundOverrides.topP }
+              : {}),
+            ...(typeof roundOverrides.topK === 'number' &&
+            Number.isInteger(roundOverrides.topK) &&
+            roundOverrides.topK >= SAMPLING_LIMITS.topK.min &&
+            roundOverrides.topK <= SAMPLING_LIMITS.topK.max
+              ? { topK: roundOverrides.topK }
               : {}),
             ...(typeof roundOverrides.maxTokens === 'number' &&
             Number.isInteger(roundOverrides.maxTokens) &&
-            roundOverrides.maxTokens >= 1
+            roundOverrides.maxTokens >= SAMPLING_LIMITS.maxTokens.min &&
+            roundOverrides.maxTokens <= SAMPLING_LIMITS.maxTokens.max
               ? { maxTokens: roundOverrides.maxTokens }
               : {}),
+            ...(roundOverrides.knowledgeContext === false ? { knowledgeContext: false } : {}),
             ...(roundOverrides.systemPrompt
               ? { systemPrompt: roundOverrides.systemPrompt }
               : {}),
@@ -2626,6 +2654,7 @@ export default function ChatPage() {
     modelConfigVisible,
     handleModelConfigEdited,
     promoteModelConfigDefaults,
+    resetModelConfig,
     conversationId,
     modelDrawerVisible,
     models,

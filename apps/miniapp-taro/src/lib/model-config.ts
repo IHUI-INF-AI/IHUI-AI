@@ -16,12 +16,16 @@
  */
 import Taro from '@tarojs/taro'
 import { MODEL_CONFIG_STORAGE_KEY } from '@/constants/storage'
+import { SAMPLING_FALLBACK_VALUES } from '@ihui/shared/ui/sampling-params-spec'
 
 export interface ModelConfig {
   temperature: number
   maxTokens: number
   topP: number
+  topK: number
   systemPrompt: string
+  /** 知识库增强:true = 默认开(不落盘),false = 显式关闭 */
+  knowledgeContext: boolean
   /** 历史字段:发送链恒为流式,弹窗已不渲染该开关;保留兼容旧持久化 */
   streamEnabled: boolean
   /** 媒体模型参数(仅 aigc 弹窗使用,不随文本采样参数上行) */
@@ -32,16 +36,24 @@ export interface ModelConfig {
 }
 
 /** 可被用户覆盖、随请求上行的字段(streamEnabled 是端内开关,不发给上游) */
-export type ModelConfigOverrideKey = 'temperature' | 'maxTokens' | 'topP' | 'systemPrompt'
+export type ModelConfigOverrideKey =
+  | 'temperature'
+  | 'maxTokens'
+  | 'topP'
+  | 'topK'
+  | 'systemPrompt'
+  | 'knowledgeContext'
 
 /** 只保存用户显式改过的键;未出现的键回落到模型默认 */
 export type ModelConfigOverrides = Partial<Pick<ModelConfig, ModelConfigOverrideKey>>
 
 export const DEFAULT_MODEL_CONFIG: ModelConfig = {
-  temperature: 0.7,
-  maxTokens: 2048,
-  topP: 0.9,
+  temperature: SAMPLING_FALLBACK_VALUES.temperature,
+  maxTokens: SAMPLING_FALLBACK_VALUES.maxTokens,
+  topP: SAMPLING_FALLBACK_VALUES.topP,
+  topK: SAMPLING_FALLBACK_VALUES.topK,
   systemPrompt: '',
+  knowledgeContext: SAMPLING_FALLBACK_VALUES.knowledgeContext,
   streamEnabled: true,
 }
 
@@ -49,7 +61,9 @@ export const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
   'temperature',
   'maxTokens',
   'topP',
+  'topK',
   'systemPrompt',
+  'knowledgeContext',
 ]
 
 /** 把全局默认 + 会话覆盖叠成弹窗要展示的完整配置 */
@@ -73,11 +87,15 @@ interface PersistedModelConfigState {
   byConversation: Record<string, ModelConfigOverrides>
 }
 
-type ParamValue = number | string | undefined
+type ParamValue = number | string | boolean | undefined
 
-/** undefined / 空串 / NaN 一律视为「未设置」,从覆盖里删除 */
+/** undefined / 空串 / NaN / true 开关一律视为「未设置」,从覆盖里删除 */
 function normalizeValue(key: ModelConfigOverrideKey, value: ParamValue): ParamValue {
   if (value === undefined || value === null) return undefined
+  if (key === 'knowledgeContext') {
+    if (typeof value !== 'boolean') return undefined
+    return value ? undefined : false
+  }
   if (key === 'systemPrompt') {
     if (typeof value !== 'string') return undefined
     const trimmed = value.trim()
@@ -98,7 +116,7 @@ function applyParam(
     delete next[key]
   } else {
     // key 与 value 的联合类型在这里无法被 TS 收窄到同一字段,按已知键表写入。
-    ;(next as Record<string, number | string>)[key] = normalized
+    ;(next as Record<string, number | string | boolean>)[key] = normalized
   }
   return next
 }

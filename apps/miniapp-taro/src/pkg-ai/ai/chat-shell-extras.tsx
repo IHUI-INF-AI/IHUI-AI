@@ -175,6 +175,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
     setModelConfigVisible,
     handleModelConfigEdited,
     promoteModelConfigDefaults,
+    resetModelConfig,
     conversationId,
   } = ctx
 
@@ -658,6 +659,7 @@ export function buildChatShellProps(ctx: ChatShellCtx): ChatScreenProps {
         }
         onClose={() => setModelConfigVisible(false)}
         onPromoteToDefaults={conversationId ? promoteModelConfigDefaults : undefined}
+        onResetAll={resetModelConfig}
       />
       <AgentDrawer
         visible={agentDrawerVisible}
