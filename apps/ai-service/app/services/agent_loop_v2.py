@@ -4590,6 +4590,14 @@ class AgentLoopV2:
     ) -> bool:
         """CAS 写一条回执;True 仅代表耐久后端真的落盘。"""
         if not self._resume_receipts_active or self._resume_round is None:
+            # 2026-12-08:这条早退路径此前是静默的 —— 一旦"active=True 但 round
+            # 已被清空"的状态残留发生,上层只看到工具被拒、日志里一个字都没有。
+            logger.warning(
+                "续跑:回执状态不一致(active=%s round=%s tool_call=%s) ⇒ 有副作用工具将被拒绝执行",
+                self._resume_receipts_active,
+                self._resume_round is not None,
+                tool_call_id,
+            )
             return False
         async with self._resume_receipt_lock:
             checkpoint_id = str(self._resume_round.get("checkpoint_id") or "")
@@ -4602,6 +4610,15 @@ class AgentLoopV2:
                 logger.warning("续跑:回执写入异常(tool_call=%s): %s", tool_call_id, e)
                 applied = False
             if not applied:
+                # 2026-12-08:此前这里静默返回 False —— 上层据此 fail-closed 拒绝执行
+                # 有副作用工具,但日志里既没有"拒绝了"也没有"为什么拒绝",线上只看到
+                # "所有工具突然都不执行"。把 checkpoint 与期望 rev 一起留痕。
+                logger.warning(
+                    "续跑:回执未落盘(tool_call=%s checkpoint=%s expected_rev=%s) ⇒ 有副作用工具将被拒绝执行",
+                    tool_call_id,
+                    checkpoint_id,
+                    expected,
+                )
                 return False
             self._resume_receipt_rev = expected + 1
             receipts = self._tool_state.get("resume_receipts")
@@ -4622,6 +4639,12 @@ class AgentLoopV2:
         只读工具不写意图:崩溃后重跑是安全的,没必要为它制造一条 UNCERTAIN 回执。
         """
         if not self._resume_receipts_active:
+            # 2026-12-08:这条路径放过工具却没有任何痕迹,排障时分不清"没开回执"
+            # 与"开了但写失败";只在有副作用的调用上留一行,量可控。
+            if describe_tool_scope(tc.name).mutating:
+                logger.warning(
+                    "续跑:回执未开启,有副作用工具直接执行(tool=%s)", tc.name
+                )
             return True
         scope = describe_tool_scope(tc.name)
         if not scope.mutating:
@@ -7325,6 +7348,11 @@ class AgentLoopV2:
                     metadata=self._resume_round_done_metadata(i),
                 )
                 self._resume_round = None
+                # 2026-12-08:清 round 必须同时关 active —— 只清一半会留下
+                # "active=True 但 round=None" 的残态,下一批工具走到
+                # _write_resume_receipt 的早退分支被静默拒绝(实测第 2 轮起
+                # 全部工具报 AGENT_RESUME_RECEIPT_UNAVAILABLE 且零日志)。
+                self._resume_receipts_active = False
 
             except _LoopInterrupted as e:
                 # P0-B(2026-09-18):循环内中断——长 LLM 调用/工具执行期间命中
@@ -7369,7 +7397,17 @@ class AgentLoopV2:
                 )
             except Exception as e:
                 error_type = self._classify_error(e)
-                logger.error("Agent 循环第 %d 轮异常[%s]: %s", i, error_type, e)
+                # 2026-12-08:分类成 unknown 的异常必须带栈 —— 循环级错误此前只落
+                # 一行 message,`sequence item 0: expected str instance, NoneType found`
+                # 这种 TypeError 在日志里定位不到发生点,只能靠猜。已知类型不打印,
+                # 避免正常重试路径刷栈。
+                logger.error(
+                    "Agent 循环第 %d 轮异常[%s]: %s",
+                    i,
+                    error_type,
+                    e,
+                    exc_info=(error_type == "unknown"),
+                )
                 # L5-12(2026-08-12):错误指标埋点(按 error_type 六分类)
                 try:
                     from ..middleware.agent_metrics import agent_loop_errors_total
@@ -7684,6 +7722,8 @@ class AgentLoopV2:
             metadata=self._resume_round_done_metadata(iteration),
         )
         self._resume_round = None
+        # 2026-12-08:与主循环同一口径 —— 清 round 必须同时关 active。
+        self._resume_receipts_active = False
         return iteration + 1
 
     async def resume_from_checkpoint(

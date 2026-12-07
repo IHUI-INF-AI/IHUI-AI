@@ -321,13 +321,16 @@ agnes 连接重置、hf_qwen 400、ihui_relay 指向本机 8813 未启动。只�
 
 重复调用族里 `task-publish-accounts-tasks` 从 4 轮降到 **iters=2 pass**。
 
-### 残余两条是模型规划上限,不是框架缺陷
+### 残余两条当时的归因，以及它在第四轮被推翻
 
 `task-code-search-read` 与 `task-fin-tax-social` 在 300 秒超时前跑了 4-6 轮仍缺工具。用
 `search_plan` 直接查候选:`file_search` 在第一条 goal 上排 **第 1**(1.0),
 `social_insurance_calc` 在第二条 goal 上排 **第 8**(0.943)。检索层已经把正确工具递到模型
-面前,模型仍反复调同一个,这是免费池弱模型的规划上限。`run_tool_plan` 的 `steps[].tool`
-已经是可见面 enum,名字写不歪;再往下就是换更强模型的事,框架层不再加码。
+面前,模型仍反复调同一个,当时据此判为"免费池弱模型的规划上限"。
+
+这个结论只在检索层成立，执行层没查到底：第四轮把两条拆开逐跳取证后发现，`task-fin-tax-social`
+反复打转的主因是**同一工具在两条审批路径上被判成两种档位**（契约说 write 要人批、计划器说
+只读免审），不是模型选择能力。归因错误已在此更正，正文见下一节。
 
 ### 评测口径修两处
 
@@ -336,11 +339,154 @@ agnes 连接重置、hf_qwen 400、ihui_relay 指向本机 8813 未启动。只�
 (`test_evidence_gap_guard.py`)用真实失败 goal 原文钉住多工具判据,防止以后收窄成只在单
 动作任务上生效。
 
+## 第四轮:把"模型规划上限"这个结论查穿(2026-12-08)
+
+第三轮的结论只查了检索层就下了判决。第四轮改用两步取证——直接 POST `/api/agents/execute`
+抓逐步回执,再直打 `mcp_server.call_tool` 摸 handler 真实接受面——把两条残余用例拆到每一跳,
+结论反转:**主体是框架缺陷,不是模型能力**。
+
+### 同一工具在两套审批口径里被判成两种档位
+
+`special_deduction_calc` 在 ITCP 契约里被声明为 `riskLevel=write / effectScope=workspace /
+requiresApproval=true`,而 `tool_plan_policy.PLAN_READ_ONLY_EXACT` 又把它登记为只读、整份计划
+免审。实测表现:同一份纯算数经 `run_tool_plan` 一次跑通(`success_count=2`),单独调用同一工具
+却进人工审批门,评测服无人点 ⇒ 60 秒 `Approval timeout` ⇒ 模型连试三次 ⇒ doom loop。
+
+`human_approval_mandated` 的判序决定了 `requiresApproval=true` 基本等于"必须问人"(除纯协议
+两档外 `touches_external_world` 恒真)。修法按事实对齐:该工具只读入参、产明细到 `tmp/artifacts`,
+不写服务端账务,与同族 `social_insurance_calc`(read/none/false)同档。改 `contracts.py` 后重跑
+`scripts/itcp-export.mjs` 生成新 registry,并用对撞脚本(契约要求人批 ∧ 计划器判只读)复核:
+**conflicts=0**。
+
+### 声明面与 handler 接受面不一致,共十处字段
+
+`_strictify_input_schemas` 按 OpenAI strict 档生成声明,而 handler 普遍做"数组/对象/JSON 字符串
+三形态兼容"。声明只写 `string` 时,模型按直觉传数组会在校验层被挡在 handler 之外。逐处核实
+handler 真的吃得下之后统一放宽(不做"只改声明不改 handler"的假修):
+
+| 工具 | 字段 | 修前 | 修后 |
+| --- | --- | --- | --- |
+| special_deduction_calc | employees | string | anyOf string/array/object |
+| social_insurance_calc | employees / 三个金额档 | string | anyOf string/array/object、string/number |
+| ai_bookkeeping | targets/portal/transactions/state | string | anyOf string/array/object |
+| ai_tax_filing | targets/portal/wages/state | string | anyOf string/array/object |
+| ai_reimbursement | reimbursements/state | string | anyOf string/array |
+| generate_chart | data | string | anyOf string/array/object（handler 当场序列化） |
+| generate_report | sections | string | anyOf string/array（同上） |
+| create_artifact | content | string | anyOf string/array/object（同上） |
+| extract_web | fields | string | anyOf string/object |
+
+同一轮还修了两处"最小形态"缺口:handler 侧 `_ensure_list` 把人数写法(`children:1`、`"1"`、
+`infant:1`)按人展开并接受 `child`/`infant` 单数别名;社保侧 `_gross_of` 让"月薪 12000"这类
+`salary`/`monthly_salary`/`工资`/`应发` 别名回退到 `gross`,不再只认一个键名。
+
+### strict 面把可选参数变成"必填"
+
+`_nullable_property` 把原可选参数包成 nullable 并全部写进 `required`。模型少传可选键就被
+required 挡下——该工具六个可选字段一个没传,三轮全红。`_validate_tool_arguments` 现在从校验
+副本里剔除非必填的 nullable 键,原必填项绝不放宽;`tool_schema._is_nullable` 补认
+`type:["string","null"]` 这一种由本项目自己生成的形态(旧实现只认 `type=="null"` 与 anyOf/oneOf)。
+
+### 循环级崩溃:unknown 异常此前不带栈
+
+一次复测里 `status=failed`、`error=sequence item 0: expected str instance, NoneType found`,
+日志只有一行 message,定位不到发生点。现在分类为 `unknown` 的循环级异常一律带 `exc_info`,
+已知类型不打印以免重试路径刷栈。
+
+### 评测口径再修两处(第四轮)
+
+`--case a,b` 一次传多值是无效用法(会跑出 `total=0`),必须一条一条跑。`expected_tools` 写死单名
+时,模型用能力等价的工具完成同一件事会被记成失败:实测 `task-code-search-read` 的
+`status=completed`、`search_codebase` + `read_file` 都成功,却因期望里写的是 `file_search`
+而判 missing。现在登记 `EQUIVALENT_TOOL_FAMILIES`(`file_search` ↔ `search_codebase`,
+两者都能按文件名 glob + 内容关键词在真实文件系统里检索),只放宽期望判定,`forbidden` 仍按
+精确名判。
+
+### 第六条:续跑回执的静默拒绝(已定位)
+
+最新读数里第一轮两个工具都 `completed`,从第二轮起所有有副作用工具被同一条拦下:
+`AGENT_RESUME_RECEIPT_UNAVAILABLE`。用探针直连后端验证过后端本身是好的——PG 与 Redis
+都正常、`save_checkpoint` 与 `record_tool_receipt` 都返回 True,所以不是"没有耐久后端"。
+
+查下去发现两层问题叠在一起:
+
+主循环每轮结束 `self._resume_round = None`,但**没有把 `_resume_receipts_active` 一起关**。
+留下 `active=True 但 round=None` 的残态后,`_write_resume_receipt` 在入口静默 `return False`,
+上层只看到"工具被拒",日志里一个字都没有。两处清 round 的地方(主循环与续跑重建)都补上了
+`active=False`,并把这三条早退路径全部改成带 tool_call 的 warning。
+
+另一层是**诊断失明**,比前者更贵:服务用 `pythonw` 起,而 `pythonw` 的 `sys.stdout` 是空句柄,
+`logging.basicConfig(stream=sys.stdout)` 装好的 handler 写进去等于丢弃;即便换成 `python.exe`,
+`basicConfig` 仍会因为第三方库先给 root 装了 handler 而**静默变成空操作**。两处都修了:
+启动改用 `python.exe -u`(隐藏窗口,不弹窗),并在 main.py 显式确保 root 有一个指向本进程
+stdout 的 handler(已存在同流 handler 时跳过)。修完第一轮就看到了
+`续跑:回执未开启,有副作用工具直接执行`——这才是此前"所有工具突然都不执行"的现场。
+
+顺带把执行接口的 `steps[].tool_args` 从恒 `null` 改成回传模型真实入参:此前要判断"月薪
+12000 被模型写成了哪个键"只能靠复现猜,现在一次响应就能看到。
+
+### 评测账:小时额度打满会被记成 infra
+
+执行层用例跑一条长链路,LLM 侧每小时就要吃掉二十万级 token,而 `BudgetConfig` 的
+`hourly_token_limit` 默认 200000 ⇒ 同一条用例跑到第三、四轮就撞
+`已达硬停止阈值(101.3% ≥ 100%)`,脚本按 `_is_budget_hard_stop` 归为 infra,读数是
+`infra_failures=1` 而不是能力失败——屏幕上看起来又是"没通过"。给三个预算档位加了 env
+覆盖(`LLM_BUDGET_DAILY_TOKEN_LIMIT` / `LLM_BUDGET_HOURLY_TOKEN_LIMIT` /
+`LLM_BUDGET_DAILY_COST_LIMIT_USD`),生产默认一个不变,只在评测进程里抬高。
+
+### 复测纪律(本轮踩到)
+
+预算护栏按进程累计,并发跑多条会互相吃掉额度:一次两条并发复测都以
+`已达硬停止阈值(103.3% ≥ 100%)` 收尾,看着像能力失败。规矩:每条用例前重启 8819、
+等健康探针回 401(401 是正常鉴权,说明路由活着),再单条串行跑。
+
+### 第四轮读数
+
+两条残余用例逐条串行跑,都是在修完上述缺陷之后(`IHUI_E2E_TIMEOUT=900`,
+模型 `nvidia/nvidia/nemotron-3-ultra-550b-a55b`,执行层真实工具调用):
+
+| 用例 | 结果 | 轮数 | 耗时 | missing |
+| --- | --- | --- | --- | --- |
+| task-fin-tax-social | **pass=True** | 4 | 90.7s | 空 |
+| task-code-search-read | **pass=True** | 5 | 184.0s | 空 |
+
+财务用例的通过过程本身也说明框架确实卡过地方:第 1 轮两个工具都成功(专项扣除 1000 元/月、
+社保按长春口径 4800 起缴基数),第 2 轮模型自己补上了"月薪 12000"与"3 岁孩子"两个字段,
+第 3-4 轮把结果汇总成回答。代码检索用例 5 轮完成,`search_codebase` 按文件名/内容两侧检索后
+`read_file` 读前 40 行,等价族判据按 `file_search` 的期望命中。
+
+单测同批复核:`test_agent_checkpoint_receipts` + `test_repeat_failure_guard` +
+`test_tool_search` + `test_tool_schema_matches_handler` 四文件 **59 passed**。
+
+### 按域回归:12 条里 10 过,2 条判据不成立
+
+`finance_hr` + `code` + `hr` 三个域全跑(12 条,`--domains` 一次性跑完):**10 条 pass=True**,
+两条 `pass=False` 查下去都不是框架缺陷,是**用例判据与真实能力面不匹配**:
+
+`task-hr-payroll-latest` 的 `hr_my_payroll_periods` 返回 `periods=[] count=0`
+(评测库没有工资单种子数据),模型据此如实说"暂无工资单"——这是正确回答,却因为
+`expected_tools` 里还写了一个 `hr_my_payroll`(没有期间可查,再调只会空转)被判 missing。
+
+`task-hr-insurance-status` 的 goal 是"查我的社保参保情况、有没有断缴风险",而工具面里
+根本没有能查**个人参保历史**的工具(`hr_insurance_readiness` 查的是费率配置就绪度、
+`social_insurance_calc` 算的是月度缴费),模型绕了一圈后明确说明"这两个工具都不具备查询
+个人历史参保记录的能力"——同样是正确行为,却因 expected 写死两名工具而被判失败。
+
+两条都按事实修正:payroll 的 goal 补"没有记录就如实说",明细工具降为 optional;
+insurance 的 goal 改成工具真正能答的问题(费率就绪 + 月薪 12000 精算)。改判据而不是放松
+判据——原来那两条即使模型全对也永远不会绿,这才是"判据必须在真跑它的那一刻才成立"。
+
 ## 复现命令
 
 ```powershell
 # 检索层 + 执行层用例
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\leaderboard.py' --cases heldout golden multitool
+
+# 执行层按域回归(2026-12-08 加;--case 不支持逗号多值,按域筛最实用)
+& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --domains finance_hr,code,hr
+
+# 执行层单条(每条前重启 8819,避免小时额度与进程内预算互相踩)
+& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --case task-fin-tax-social
 
 # 模型选择层（需本地 ollama + qwen2.5:7b-local）
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\model_selector_eval.py' --provider ollama --model qwen2.5:7b-local --cases heldout --sleep 0 --topk 8

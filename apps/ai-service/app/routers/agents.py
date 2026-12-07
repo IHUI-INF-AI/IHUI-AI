@@ -968,11 +968,30 @@ def _validate_tool_arguments(
         if isinstance(arguments, dict)
         else arguments
     )
+    # strict 面把"原可选"参数包成 nullable 并一并写进 required(OpenAI strict 档的
+    # 硬要求)。模型少传这些键时,旧校验按 required 直接判红 —— 而它们的语义就是
+    # "不传 = 用默认值",handler 本来也这么读。2026-12-08 实测:special_deduction_calc
+    # 有 6 个可选字段,弱模型一个都没传,三轮全被 required 挡下,doom loop 中断。
+    # 判据与 strictify 同源:该属性是 nullable ⇔ 它原本可选;原必填项 strictify
+    # 不动它,所以这里也绝不放宽。只改校验用的 required 副本,不改入参。
+    schema_for_check = schema
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    req = schema.get("required") if isinstance(schema, dict) else None
+    if isinstance(props, dict) and isinstance(req, list):
+        from ..services.tool_schema import _is_nullable
+
+        relaxed = [
+            key
+            for key in req
+            if key in check_args or not _is_nullable(props.get(key))
+        ]
+        if len(relaxed) != len(req):
+            schema_for_check = {**schema, "required": relaxed}
     try:
         from jsonschema import Draft202012Validator
         from jsonschema.exceptions import ValidationError
 
-        validator = Draft202012Validator(schema)
+        validator = Draft202012Validator(schema_for_check)
         errors = sorted(
             validator.iter_errors(check_args),
             key=lambda err: (list(err.absolute_path), err.message),
@@ -1079,11 +1098,25 @@ def _build_run_tool_plan_tool(
                     "error": f"step[{index}].arguments 必须是对象",
                 }
             if name not in scope:
+                # 计划器名字写歪时给候选(2026-12-08 补)。旧回执只说"不在可见面",
+                # 模型拿不到任何线索,只能换一个猜的名字再来一次 —— 执行层实测
+                # task-code-search-read 连调 4 次 run_tool_plan 都在这一步打转。
+                # 复用 tool_search 的同一条 suggest_tool_names(只做名字相似、
+                # 只在当前可见面里取),不自作主张替换,让模型自己决定。
+                from ..services.tool_search import suggest_tool_names  # noqa: PLC0415
+
+                candidates = suggest_tool_names(
+                    name, sorted(scope - _META_TOOL_NAMES), 3
+                )
+                hint = (
+                    f"；最接近的可见工具：{'、'.join(candidates)}" if candidates else ""
+                )
                 return {
                     "ok": False,
                     "errorCode": "TOOL_NOT_VISIBLE",
-                    "error": f"step[{index}] 工具不在当前会话可见面: {name}",
+                    "error": f"step[{index}] 工具不在当前会话可见面: {name}{hint}",
                     "step": index,
+                    "suggestions": candidates,
                 }
             if name in _META_TOOL_NAMES or _matches_high_risk_name(name):
                 return {
@@ -1853,6 +1886,10 @@ def _v2_result_to_execute_payload(session_id: str, result: Any) -> dict[str, Any
                     "status": "completed",
                 }
             )
+        args_by_id = {
+            str(getattr(tc, "id", "")): getattr(tc, "args", None)
+            for tc in (getattr(it, "tool_calls", None) or [])
+        }
         for tr in getattr(it, "tool_results", []) or []:
             err = getattr(tr, "error", None)
             steps.append(
@@ -1860,7 +1897,10 @@ def _v2_result_to_execute_payload(session_id: str, result: Any) -> dict[str, Any
                     "iteration": idx,
                     "type": "tool",
                     "tool_name": getattr(tr, "name", ""),
-                    "tool_args": None,
+                    # 2026-12-08:此前恒为 None,排障时拿不到模型真实入参,只能靠
+                    # 复现猜字段名(实测"月薪 12000 被写成哪个键"整轮查不到)。
+                    # 键集不变,只是把留白字段填上真值。
+                    "tool_args": args_by_id.get(str(getattr(tr, "tool_call_id", ""))),
                     "content": err if err else getattr(tr, "result", ""),
                     "status": "failed" if err else "completed",
                 }

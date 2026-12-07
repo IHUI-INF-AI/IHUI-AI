@@ -181,6 +181,26 @@ logging.basicConfig(
     format="%(asctime)s [%(levelname)s] %(name)s: %(message)s",
     datefmt="%Y-%m-%dT%H:%M:%S",
 )
+# 2026-12-08 修:basicConfig 只在 root 无 handler 时才装 handler,而 litellm 等第三方
+# 库在 import 期就给 root 装了 handler ⇒ 上面这段变成**静默空操作**,业务 logger
+# (logging.getLogger("app.services.*"))全部被第三方 handler 吞掉:排除"续跑回执为什么
+# 被拒"时连续几轮在 logs 里搜不到任何一条 warning,只能靠猜。这里显式确保 root 有一个
+# 指向本进程 stdout 的 handler(已存在同流 handler 则跳过,幂等;不影响第三方 handler)。
+_ROOT_LOGGER = logging.getLogger()
+_OUR_FORMATTER = logging.Formatter(
+    "%(asctime)s [%(levelname)s] %(name)s: %(message)s", datefmt="%Y-%m-%dT%H:%M:%S"
+)
+if not any(
+    isinstance(handler, logging.StreamHandler)
+    and getattr(handler, "stream", None) is sys.stdout
+    for handler in _ROOT_LOGGER.handlers
+):
+    _stdout_handler = logging.StreamHandler(sys.stdout)
+    _stdout_handler.setFormatter(_OUR_FORMATTER)
+    _ROOT_LOGGER.addHandler(_stdout_handler)
+if _ROOT_LOGGER.level == logging.WARNING:
+    # 第三方把 root 压到 WARNING 时,INFO 级业务日志不可见;按本项目口径放回 INFO。
+    _ROOT_LOGGER.setLevel(logging.INFO)
 
 # 2026-11-01 安全强化:凭据进日志的收口闸(判据单源 = output_cleaning.redact_secrets)。
 # 逐调用点堵不成立:仓里若干外网点的凭据**协议上只能**放在 URL 查询串(Etherscan
