@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { eq, and, ne, gt, gte, desc, sql } from 'drizzle-orm'
+import { eq, and, ne, not, like, gt, gte, desc, sql } from 'drizzle-orm'
 import { db, dbRead } from './index.js'
 import { vipLevels, userVips, users } from '@ihui/database'
 
@@ -10,8 +10,26 @@ import { vipLevels, userVips, users } from '@ihui/database'
 // VIP Levels
 // ============================================================================
 
+/**
+ * 2026-12-07 李总定案：0.01 元测试套餐永久不得出现在任何公开档位面。
+ * 该档只存在于历史测试数据（levelValue=99 / 名称含“0.01元测试”）；
+ * 数据库 status 被改回 1 时也必须由代码兜底，不能依赖一次性的 UPDATE。
+ */
+export const VIP_TEST_LEVEL_VALUE = 99
+
+export function isTestVipLevel(level: { levelValue: number; levelName: string }): boolean {
+  return level.levelValue === VIP_TEST_LEVEL_VALUE || level.levelName.includes('0.01元测试')
+}
+
+/** 公开档位判据：上架 ∧ 非测试档。管理端 listVipLevels(false) 仍可见全量。 */
+const publicVipLevelWhere = and(
+  eq(vipLevels.status, 1),
+  ne(vipLevels.levelValue, VIP_TEST_LEVEL_VALUE),
+  not(like(vipLevels.levelName, '%0.01元测试%')),
+)
+
 export async function listVipLevels(activeOnly = false) {
-  const where = activeOnly ? eq(vipLevels.status, 1) : undefined
+  const where = activeOnly ? publicVipLevelWhere : undefined
   const query = db.select().from(vipLevels).orderBy(vipLevels.sortOrder)
   return where ? query.where(where) : query
 }
@@ -115,7 +133,7 @@ export async function purchaseVip(input: {
   quantity?: number
 }): Promise<boolean> {
   const level = await findVipLevel(input.vipLevelId)
-  if (!level) throw new Error('VIP 等级不存在')
+  if (!level || isTestVipLevel(level)) throw new Error('VIP 等级不存在')
   const quantity = input.quantity ?? 1
   if (!Number.isInteger(quantity) || quantity < 1 || quantity > VIP_MAX_QUANTITY) {
     throw new Error('VIP 购买数量非法')
