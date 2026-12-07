@@ -100,11 +100,36 @@ export const MODEL_FAMILY_RULES: readonly FamilyRule[] = [
   },
   { match: 'gpt-', mode: 'prefix', capabilities: ['tools', 'vision'] },
   { match: 'claude-', mode: 'prefix', capabilities: ['tools', 'vision'] },
-  { match: 'gemini-', mode: 'prefix', capabilities: ['tools', 'vision', 'audio'] },
   {
-    // 阶跃星辰 Step 系:step-5 公开元数据 1048576 上下文 + 视觉 + 工具
+    // Google Gemini 3.x / 4.x:官方模型卡 1,048,576 输入上下文(2026-12-07 按官方公开值登记)。
+    // 此前该族无上下文规则 ⇒ 全退回 DB 抓取时写的 32000 假默认,目录里 1M 的模型被当成 32K。
+    match: 'gemini-',
+    mode: 'prefix',
+    capabilities: ['tools', 'vision', 'audio'],
+    contextWindow: 1024 * 1024,
+  },
+  {
+    // xAI Grok 4 系:官方宣告 256K 上下文(2026-12-07 实测 /v1/models 有
+    // grok-4.20-0309-non-reasoning|reasoning、grok-4.3/4.5/4.6/4.7 共 6 个对话模型)。
+    // reasoning 档位按名字区分:-reasoning 支持、-non-reasoning 不支持(见下 THINKING 词表)。
+    match: 'grok-',
+    mode: 'prefix',
+    capabilities: ['tools', 'vision'],
+    contextWindow: 256 * 1024,
+  },
+  {
+    // NVIDIA Nemotron 3 系:官方 NIM 模型卡 128K 上下文;nemotron-3.5-super-vl 为视觉语言模型。
+    match: 'nemotron',
+    mode: 'prefix',
+    capabilities: ['tools', 'vision', 'reasoning'],
+    contextWindow: 128 * 1024,
+  },
+  {
+    // Step 系:step-5 公开元数据 1048576 上下文 + 视觉 + 工具
     // (openrouter stepfun/step-5)。更多后端档位由 nameCapabilities 与上游元数据补。
-    match: 'step-',
+    // 2026-12-07:前缀从 'step-' 放宽到 'step' —— 裸名 `step-5` 命中,`stepfun-ai/step-5-preview`
+    // 剥前缀后是 `step-5-preview` 也命中;原来漏了不带连字符的写法。
+    match: 'step',
     mode: 'prefix',
     capabilities: ['tools', 'vision'],
     contextWindow: 1024 * 1024,
@@ -140,8 +165,15 @@ export const MODEL_FAMILY_RULES: readonly FamilyRule[] = [
   { match: 'kimi-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'minimax-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'ernie-', mode: 'prefix', capabilities: ['tools'] },
-  { match: 'grok-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'llama-', mode: 'prefix', capabilities: ['tools'] },
+  {
+    // Mistral Large 4:官方 128K 上下文。此前族规则只给 tools、无上下文,
+    // DB 里的 32000 假默认把 128K 的模型写成 32K。
+    match: 'mistral-large',
+    mode: 'prefix',
+    capabilities: ['tools'],
+    contextWindow: 128 * 1024,
+  },
   { match: 'mistral-', mode: 'prefix', capabilities: ['tools'] },
 ]
 
@@ -155,9 +187,23 @@ const CAPABILITY_NAME_HINTS: ReadonlyArray<{ capability: string; needles: string
     // 2026-12-07 补:step-5 / glm-5 / minimax-m4 / kimi-k3 是有公开推理档位的
     // 新一代旗舰(阶跃、智谱、MiniMax、月之暗面官方均宣告 reasoning effort),
     // 名称不含 thinking 却全被当成"无思考档",目录里只能给一档兜底 = 没按真实能力区分。
-    needles: ['thinking', 'reasoner', '-r1', 'o1', 'o3', 'step-5', 'glm-5', 'minimax-m4', 'kimi-k3'],
+    // 2026-12-07 再补:gemini-3/4(Gemini 3 起 thinking budget 为模型级能力)、
+    // grok-4(Grok 4 全系默认带 reasoning;同族里名字明写 non-reasoning 的变体由
+    // isExplicitNonReasoning 排除,不会误标)、nemotron-3(NVIDIA 官方 reasoning 模型族)。
+    needles: ['thinking', 'reasoner', '-r1', 'o1', 'o3', 'step-5', 'glm-5', 'minimax-m4', 'kimi-k3',
+              'gemini-3', 'gemini-4', 'grok-4', 'nemotron'],
   },
 ]
+
+/**
+ * 名字里明确写 non-reasoning 的变体(实测 xAI:grok-4.20-0309-non-reasoning 与
+ * grok-4.20-0309-reasoning 同代并存,档位差异写在名字上)。
+ * 它必须把同族规则给的 reasoning 摘掉 —— 否则目录会给一个不支持思考档的模型
+ * 挂上 low/medium/high 三档,用户选了就报参数不合法。
+ */
+function isExplicitNonReasoning(modelId: string): boolean {
+  return modelId.toLowerCase().includes('non-reasoning')
+}
 
 /** 思考型模型名判别(与 CAPABILITY_NAME_HINTS 的 reasoning 同源词表,单独导出供测试锁) */
 const THINKING_NAME_NEEDLES = [
@@ -172,6 +218,10 @@ const THINKING_NAME_NEEDLES = [
   'glm-5',
   'minimax-m4',
   'kimi-k3',
+  'gemini-3',
+  'gemini-4',
+  'grok-4',
+  'nemotron',
 ] as const
 
 // =============================================================================
@@ -206,6 +256,7 @@ function hitOverride(
 }
 
 export function isThinkingModel(modelId: string): boolean {
+  if (isExplicitNonReasoning(modelId)) return false
   const id = modelId.toLowerCase()
   return THINKING_NAME_NEEDLES.some((n) => id.includes(n))
 }
@@ -276,8 +327,10 @@ function normalizeWindows(list: number[] | undefined, single: number | undefined
 
 function nameCapabilities(modelId: string): string[] {
   const id = modelId.toLowerCase()
+  const skipReasoning = isExplicitNonReasoning(modelId)
   const out: string[] = []
   for (const { capability, needles } of CAPABILITY_NAME_HINTS) {
+    if (capability === 'reasoning' && skipReasoning) continue
     if (needles.some((n) => id.includes(n))) out.push(capability)
   }
   return out

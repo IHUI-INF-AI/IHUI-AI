@@ -4115,12 +4115,22 @@ async def llm_complete(
                 err_code = "PROVIDER_NOT_IMPLEMENTED"
             else:
                 err_code = "LLM_ERROR"
+        # 2026-12-07:上游**额度用尽**必须回 429,不能一律压成 502。
+        # 压成 502 的三个后果全是真伤:① 目录同步脚本把 429 判成"上游坏死"标 FAIL,
+        # 一个当天配额用完、次日自动恢复的模型被永久踢出目录(用户:"上游没获取全");
+        # ② 前端/监控把"等一会儿就好"和"服务坏了"当成同一件事;
+        # ③ 号池熔断器拿不到可退避的信号,只能当硬失败切走。
+        # 归一化必须在这里就做,否则 status_map 拿到的是归一化之前的原始码。
+        normalized_code = _normalize_provider_budget_error_code(err_code, err_msg)
         status_map = {
             "MODEL_NOT_CONFIGURED": 422,
             "PROVIDER_NOT_IMPLEMENTED": 501,
+            "PROVIDER_QUOTA_EXHAUSTED": 429,
+            "provider_budget_exhausted": 429,
+            "provider_rate_limited": 429,
             "LLM_ERROR": 502,
         }
-        status_code = status_map.get(err_code, 502)
+        status_code = status_map.get(normalized_code, status_map.get(err_code, 502))
         logger.warning(
             "llm_complete failed: model=%s code=%s status=%d msg=%s",
             req.model, err_code, status_code, err_msg,
@@ -4130,7 +4140,7 @@ async def llm_complete(
             content={
                 # 批次 3:仅响应里的 errorCode 归一(provider 配额 → provider_budget_exhausted),
                 # status_code/文案/控制流保持原样。
-                "errorCode": _normalize_provider_budget_error_code(err_code, err_msg),
+                "errorCode": normalized_code,
                 "message": err_msg,
                 "model": req.model,
             },
