@@ -2,88 +2,36 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, waitFor } from '@testing-library/react'
+import { apiOrThrow as api } from '@/lib/api'
+import type { TicketStatus, TicketPriority } from './types'
 
-const captured: { props?: Record<string, unknown> } = {}
+export const STATUS_LABEL: Record<TicketStatus, string> = {
+  pending: '待处理',
+  open: '处理中',
+  resolved: '已解决',
+  closed: '已关闭',
+  rejected: '已驳回',
+}
 
-vi.mock('@ihui/rn-app/pilot', () => ({
-  ToolsScreen: (props: Record<string, unknown>) => {
-    captured.props = props
-    return <div data-testid="tools-screen">screen</div>
-  },
-}))
+export const STATUS_BADGE: Record<TicketStatus, string> = {
+  pending: 'bg-muted text-muted-foreground',
+  open: 'bg-amber-500/10 text-amber-600 dark:text-amber-400',
+  resolved: 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400',
+  closed: 'bg-orange-500/10 text-orange-600 dark:text-orange-400',
+  rejected: 'bg-red-500/10 text-red-600 dark:text-red-400',
+}
 
-const push = vi.fn()
-vi.mock('next/navigation', () => ({ useRouter: () => ({ back: vi.fn(), push }) }))
-vi.mock('next-intl', () => ({ useTranslations: () => (k: string) => k }))
-vi.mock('@/hooks/use-theme', () => ({ useTheme: () => ({ resolvedTheme: 'dark' }) }))
+export const PRIORITY_LABEL: Record<TicketPriority, string> = {
+  low: '低',
+  medium: '中',
+  high: '高',
+  urgent: '紧急',
+}
 
-const fetchApi = vi.fn()
-vi.mock('@/lib/api', () => ({ fetchApi: (...a: unknown[]) => fetchApi(...a) }))
+export const PRIORITIES: TicketPriority[] = ['low', 'medium', 'high', 'urgent']
 
-const refetch = vi.fn(async () => undefined)
-vi.mock('@tanstack/react-query', async () => {
-  const actual = await vi.importActual<typeof import('@tanstack/react-query')>('@tanstack/react-query')
-  return {
-    ...actual,
-    useQuery: () => ({
-      data: [
-        { id: 't1', name: 'AI 助手', description: '对话工具', category: 'ai', url: '/chat' },
-        { id: 't2', name: '外部站', description: '外链', category: 'dev', url: 'https://x.test' },
-      ],
-      isLoading: false,
-      error: null,
-      refetch,
-    }),
-  }
-})
+export const textareaClass =
+  'flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-elevation-sm focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-0 focus-visible:outline-stroke-focus'
 
-import ToolsPage from '../page'
-
-describe('工具中心（共享屏承载器）', () => {
-  beforeEach(() => {
-    captured.props = undefined
-    push.mockReset()
-    refetch.mockClear()
-  })
-
-  it('工具按屏契约传下去，列数交给屏，暗色透传', async () => {
-    render(<ToolsPage />)
-    await waitFor(() => expect(captured.props).toBeDefined())
-    const props = captured.props as {
-      tools: unknown[]
-      numColumns: number
-      colorScheme: string
-      loading: boolean
-    }
-    expect(props.tools).toHaveLength(2)
-    expect(props.tools[0]).toEqual({
-      id: 't1',
-      name: 'AI 助手',
-      description: '对话工具',
-      category: 'ai',
-      url: '/chat',
-    })
-    expect(props.numColumns).toBe(3)
-    expect(props.colorScheme).toBe('dark')
-    expect(props.loading).toBe(false)
-  })
-
-  it('站内链接走路由，站外链接开新窗', async () => {
-    const open = vi.fn()
-    vi.stubGlobal('open', open)
-
-    render(<ToolsPage />)
-    await waitFor(() => expect(captured.props).toBeDefined())
-    const props = captured.props as { onOpenTool: (t: { url: string }) => void }
-
-    props.onOpenTool({ url: '/chat' })
-    expect(push).toHaveBeenCalledWith('/chat')
-
-    props.onOpenTool({ url: 'https://x.test' })
-    expect(open).toHaveBeenCalledWith('https://x.test', '_blank', 'noopener,noreferrer')
-    vi.unstubAllGlobals()
-  })
-})
+export { api }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

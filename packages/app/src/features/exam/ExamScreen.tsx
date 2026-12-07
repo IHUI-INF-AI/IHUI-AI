@@ -41,17 +41,7 @@ export function ExamScreen({
   renderExtra,
   renderAction,
   hideAttempts = false,
-  pagination,
-}: ExamScreenProps & {
-  onRetry?: () => void
-  /** 分页槽（Web 端 20 条/页时需要）；不传则与移动端原行为一致。 */
-  pagination?: {
-    page: number
-    totalPages: number
-    onChange: (page: number) => void
-    label?: string
-  }
-}) {
+}: ExamScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
@@ -111,34 +101,6 @@ export function ExamScreen({
         ItemSeparatorComponent={() => <View style={styles.separator} />}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
         ListEmptyComponent={<EmptyState title={t('exam.empty')} colorScheme={colorScheme} />}
-        ListFooterComponent={
-          pagination && pagination.totalPages > 1 ? (
-            <View style={styles.pager}>
-              <TouchableOpacity
-                style={[styles.pagerBtn, pagination.page <= 1 ? styles.pagerBtnDisabled : null]}
-                disabled={pagination.page <= 1}
-                accessibilityRole="button"
-                onPress={() => pagination.onChange(pagination.page - 1)}
-              >
-                <Text style={styles.pagerBtnText}>{t('common.prevPage')}</Text>
-              </TouchableOpacity>
-              <Text style={styles.pagerLabel}>
-                {pagination.label ?? `${pagination.page} / ${pagination.totalPages}`}
-              </Text>
-              <TouchableOpacity
-                style={[
-                  styles.pagerBtn,
-                  pagination.page >= pagination.totalPages ? styles.pagerBtnDisabled : null,
-                ]}
-                disabled={pagination.page >= pagination.totalPages}
-                accessibilityRole="button"
-                onPress={() => pagination.onChange(pagination.page + 1)}
-              >
-                <Text style={styles.pagerBtnText}>{t('common.nextPage')}</Text>
-              </TouchableOpacity>
-            </View>
-          ) : null
-        }
         renderItem={({ item }) => {
           const status = getStatus(item)
           const sc = statusStyle(status)
@@ -247,24 +209,6 @@ function createStyles(tk: AppThemeTokens) {
     },
     listBody: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
     separator: { height: 10 },
-    pager: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing['sm-loose'],
-      paddingVertical: rnSpacing['md-loose'],
-    },
-    pagerBtn: {
-      paddingVertical: rnSpacing.sm,
-      paddingHorizontal: rnSpacing['md-loose'],
-      borderRadius: rnRadius.md,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
-    },
-    pagerBtnDisabled: { opacity: 0.45 },
-    pagerBtnText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
-    pagerLabel: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,

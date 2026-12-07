@@ -25,6 +25,8 @@ export type { AgentInfo } from './AgentListPanel'
 export { default as ModelConfigDialog } from './ModelConfigDialog'
 export type { ModelConfig } from './ModelConfigDialog'
 
+export { default as BottomActionBar } from './BottomActionBar'
+
 export { default as VideoPlayer } from './VideoPlayer'
 
 export { default as VideoInfo } from './VideoInfo'

@@ -17,6 +17,45 @@
       ],
       "driftTotal": 0
     },
+    "BottomActionBar": {
+      "state": "ok",
+      "onlyRn": ["onStop"],
+      "onlyMini": [],
+      "reqDrift": [],
+      "mapped": [
+        {
+          "ours": "onAddFile",
+          "theirs": "onAttach",
+          "kind": "event"
+        },
+        {
+          "ours": "onIconClick",
+          "theirs": "onIconButtonClick",
+          "kind": "event"
+        },
+        {
+          "ours": "onPromptChange",
+          "theirs": "onInput",
+          "kind": "event"
+        },
+        {
+          "ours": "onToggleVoiceInput",
+          "theirs": "onVoiceInputToggle",
+          "kind": "event"
+        },
+        {
+          "ours": "prompt",
+          "theirs": "value",
+          "kind": "content"
+        },
+        {
+          "ours": "voiceInputEnabled",
+          "theirs": "isVoiceInput",
+          "kind": "content"
+        }
+      ],
+      "driftTotal": 1
+    },
     "BottomFadeMask": {
       "state": "not-applicable",
       "owner": "cross-end-props-parity",
@@ -77,10 +116,7 @@
     },
     "InputArea": {
       "state": "ok",
-      "onlyRn": [
-        "micActive",
-        "onMicPress"
-      ],
+      "onlyRn": ["micActive", "onMicPress"],
       "onlyMini": [],
       "reqDrift": [],
       "mapped": [
@@ -266,17 +302,17 @@
     }
   },
   "counts": {
-    "pairs": 16,
-    "drifted": 1,
-    "aligned": 10,
+    "pairs": 17,
+    "drifted": 2,
+    "aligned": 11,
     "undetermined": 0,
-    "notApplicable": 5,
+    "notApplicable": 4,
     "maxKeyDrift": 2,
-    "driftKeysTotal": 2,
+    "driftKeysTotal": 3,
     "judgedKeysTotal": 0,
-    "rawDriftKeysTotal": 2,
+    "rawDriftKeysTotal": 3,
     "adjudicatedDriftKeys": 44,
-    "mappedKeysTotal": 18,
-    "equivalenceEntries": 18
+    "mappedKeysTotal": 43,
+    "equivalenceEntries": 24
   }
 }

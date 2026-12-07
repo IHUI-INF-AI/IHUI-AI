@@ -4,22 +4,13 @@
   "face": "head",
   "gate": "scripts/check-cross-end-ui-parity.mjs --json",
   "waiversSource": "scripts/cross-end-ui-parity-baseline.json",
-  "dimensions": [
-    "diffCount",
-    "radiusCount",
-    "elementRadiusCount",
-    "langMismatch"
-  ],
-  "uncoveredFindingKeys": [
-    "geometry",
-    "geoUnreadable",
-    "cssVar"
-  ],
-  "pairCount": 19,
+  "dimensions": ["diffCount", "radiusCount", "elementRadiusCount", "langMismatch"],
+  "uncoveredFindingKeys": ["geometry", "geoUnreadable", "cssVar"],
+  "pairCount": 20,
   "onlyMiniappNames": 74,
   "onlyRnNames": 422,
-  "total": 104,
-  "waivedTotal": 104,
+  "total": 121,
+  "waivedTotal": 121,
   "openTotal": 0,
   "families": [
     {
@@ -36,6 +27,23 @@
       "radiusOnlyRn": 2,
       "elementOnlyMiniapp": 0,
       "elementOnlyRn": 8,
+      "lang": "className vs stylesheet",
+      "langMismatch": 1
+    },
+    {
+      "name": "BottomActionBar",
+      "debt": 17,
+      "waived": true,
+      "waiverUntil": "2027-03-27",
+      "waiverExpired": false,
+      "waiverMissingExpiry": false,
+      "geometry": 13,
+      "radiusFile": 3,
+      "radiusElement": 0,
+      "radiusOnlyMiniapp": 1,
+      "radiusOnlyRn": 2,
+      "elementOnlyMiniapp": 0,
+      "elementOnlyRn": 13,
       "lang": "className vs stylesheet",
       "langMismatch": 1
     },
@@ -264,13 +272,7 @@
   "webRn": {
     "recordedAt": "2026-11-13T11:29:49.359Z",
     "state": "judged",
-    "dimensions": [
-      "widthHeight",
-      "padding",
-      "spacing",
-      "radius",
-      "fontSize"
-    ],
+    "dimensions": ["widthHeight", "padding", "spacing", "radius", "fontSize"],
     "uncoveredKeys": [],
     "pairCount": 279,
     "judgedPairs": 121,

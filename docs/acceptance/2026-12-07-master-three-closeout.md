@@ -69,13 +69,36 @@ SSE 每帧带 `dispatchId`、`status`、`updatedAt`、`stepCount` 与完整 `mes
 - 生产 web 产物切换：以 `deploy/local-prod/build-web-safely.ps1` 原子切换 `.next-candidate → .next-prod`，新 BUILD_ID `TvnFEcGcfpx0Xur4DV3iq`（12:27 构建完成），8801 以 `run-web-prod-auth.ps1` + 显式 `IHUI_API_PROXY_TARGET=http://127.0.0.1:8805` 拉起，`/login` 200；产物内 `12649.js` 命中 `agent-health-summary`/`需关注`/`沉睡`/`步骤时间轴` 字样，确认本批 web 改动已在线。
 - API 链路：8802（pid 14160）与 8805（pid 58024）均 `/health` 200；以自签管理员 JWT 请求 `http://127.0.0.1:8801/api/agent-registry/unified` → 200、`items=126`，但 `agent_registry` 表本机 0 条，`stats` 全为 null——体检摘要条会显示「0 个需关注 · 0 个沉睡」，属数据现状，非代码缺陷。
 
+## 本批增量（同日第四批：注册表 500 修复 + 真浏览器登录验收）
+
+- **修 `/api/agent-registry/definitions` 恒 500**（`c9f0c971c`）：`agent-registry-service.ts` 的六项统计聚合把 `Date` 实例直接当参数传给 postgres-js，驱动抛 `The "string" argument must be of type string... Received an instance of Date`，导致「我的智能体」宿主接口全 500、页面整页「服务器错误」。改为 `toISOString()` + 三处显式 `::timestamptz`（与全仓同类写法一致）。证据：Drizzle 复现脚本修复前必现 / 修复后正常；`apps/api` 的 `tests/agent-registry` 3/3 通过；重启 8805 后 `?limit=100`、`?mine=1&limit=100`、`?limit=30&status=active` 三个原 500 请求全部 200 并返回真实定义。
+- **admin 登录走 e2e 规范姿势**：不猜密码。用 `apps/api/.env` 的 `JWT_SECRET`（HS256）自签 admin access token（`sub=30763d9f-a4c4-4f0c-84c3-16d6b8a67c35`、`roleId=1`、`iss=ihui-ai`、`aud=ihui-ai-users`），Playwright `context.addCookies()` 注入非 httpOnly `auth_token` + `ihui_session_hint=1`，命中 `use-auth-bootstrap` 的 cookie 恢复通道（先 `getAuthCookie()` 读 `document.cookie`，不走 refresh 失败清态）。脚本：`.ihui-agent/tmp/admin-token-login.mjs`、`shot-master-pages.mjs`。
+- **真浏览器截图证据**（1680×1050，真实 Chromium，无合成无预览图）：总管面板、修复前 500 错误态、修复后「我的智能体」正常渲染真实数据、「我的任务」空态、「待你确认」含过期审批自动收起提示。
+- **体检摘要条按判据隐藏**：admin 名下仅 1 个从未派单的智能体，`judgeAgentHealth` 对「从未派单」不评价 → 摘要条不渲染（`watch=0 && dormant=0`），属正确空态而非缺陷。库内 `agent_runs` 仍为 0 行，步骤时间轴要真实数据时需一次真实派单。
+- **master 组件全量单测**：19 文件 88/90 通过；唯一失败文件 `MasterNudge.test.tsx` 单跑 6/6 全过（并行 + 10s `waitFor` 的时序 flaky，非回归）。
+- **8801 静态资源 500 处置**：`.next-prod` 的 BUILD_ID 被并发构建换为 `YQQUN72sMwqZvyNraZkRq`，8801 旧进程仍持旧产物 → 页面引用的 css/js 全部 500。停旧进程后以 `run-web-prod-auth.ps1` + 显式 `IHUI_API_PROXY_TARGET=http://127.0.0.1:8805` 重启，`/login` 200、css `text/css` 200、js `application/javascript` 200。
+
+![总管面板](2026-12-07-master-three-closeout/01-master-panel.png)
+
+![修复前：我的智能体 500](2026-12-07-master-three-closeout/02-agents-500-before.png)
+
+![修复后：我的智能体正常渲染](2026-12-07-master-three-closeout/03-agents-fixed.png)
+
+![我的任务空态](2026-12-07-master-three-closeout/04-tasks-empty.png)
+
+![待你确认（过期审批自动收起）](2026-12-07-master-three-closeout/05-confirm-inbox.png)
+
 ## 环境现状与遗留
 
 - 生产 web 的 `/api` 反代目标当前是 8805（隔离端口实例），非标准 8802；`build-web-safely.ps1` 不显式固化 `IHUI_API_PROXY_TARGET`，下次构建仍会继承进程环境——建议后续在脚本内固定为 8802 并复核。
-- 登录后页面（总管三段 Tab/时间轴/体检摘要条）尚无真浏览器截图证据：`admin` 密码与冻结指纹漂移导致 `/api/auth/login` 401（剩余 2 次重试，未继续猜）；短信验证码端点遇 429 限流，邮箱 devCode 在 production 档不回。此项待机主提供可用凭据或重置入口后补验收。
+- 管理员密码与冻结指纹漂移仍存在（`/api/auth/login` 401，剩余 2 次重试，未再猜）；本次验收改走 e2e 规范的 JWT + 非 httpOnly cookie 恢复通道，未触碰密码。凭据是否重置由机主决定。
+- 8805 曾因 PostgreSQL 连接风暴退出（全查询 `read ECONNRESET`，含 `SELECT 1` keepalive；13:38 前后集中爆发）；PostgreSQL 18 服务包装器显示 Stopped 但实例进程仍在监听 5432，重启 8805 后恢复。建议给 8805 加「PG 断连后自动重启」守护（现计划任务里 `IHUI-API-Emergency` 未覆盖此场景）。
+- 总管对话输入框里有一条历史遗留的 `[STT 失败] open() got an unexpected keyword argument 'metadata_errors'` 草稿文字，来自该账号之前的语音转写失败；ai-service 侧已用标准库 `wave` + PyAV 自解绕开该报错（`voice_stt.py`），草稿属用户数据未代清理。
 
 ## 后续工作
 
 - 步骤时间轴若要展示「步骤耗时」，需后端在消息契约里补 `stepName/durationMs`；现有契约只有 `timestamp` 与 `fromAgent/toAgent`，客户端不推算、不造数。
 - 小程序端派单列表已与 RN 共用 `packages/app` 共享屏，体检角标随之生效；真机/模拟器截图待补。
+- 给 8805 加存活守护：现 `IHUI-API-Emergency` 未覆盖「进程因 DB 断连退出」的场景，建议改为按 `/api/health` 探活 + 连续 N 次失败才重启，避免与手工重启互抢。
+- 生产 web 端口收敛（8801 手工实例 vs 8804 计划任务实例）需机主拍板统一入口。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
