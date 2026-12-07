@@ -37,7 +37,7 @@ import {
 const SkillIcon = semanticIconComponent('skill')
 
 /** 评分星渲染:满星按 score 取整,支持半读(仅展示,不做输入) */
-export function RatingStars({ score }: { score: number }) {
+function RatingStars({ score }: { score: number }) {
   return (
     <span className="inline-flex items-center gap-0.5" aria-hidden="true">
       {[1, 2, 3, 4, 5].map((i) => (
