@@ -29,6 +29,7 @@ from __future__ import annotations
 import base64
 import datetime
 import json
+import os
 import platform as _platform
 import time
 from typing import Any, Final
@@ -325,7 +326,15 @@ async def qoder_refresh_token(
     timeout: float = DEFAULT_TIMEOUT,
     client: httpx.AsyncClient | None = None,
 ) -> dict[str, Any] | None:
-    """用 refreshToken 换新 token;成功返回 {"access_token","refresh_token","expires_at"},失败 None。"""
+    """用 refreshToken 换新 token;成功返回 {"access_token","refresh_token","expires_at"},失败 None。
+
+    单写者铁律(2026-12-08):Qoder 的 refreshToken 与号池共用,同一枚票被两个消费者各换一次
+    ⇒ 上游按重放吊销整族。默认**签到侧不再自刷新**,一切换票只由号池 scheduler(WAL+CAS)承担;
+    签到侧只消费号池同步下来的票。需要临时排障可置 CHECKIN_QODER_SELF_REFRESH=1。
+    """
+    if os.environ.get("CHECKIN_QODER_SELF_REFRESH", "0") != "1":
+        logger.info("Qoder 自刷新已让位:换票由号池单写(WAL),签到侧只消费同步票")
+        return None
     if not refresh_token:
         return None
     status, data = await _api_call(
