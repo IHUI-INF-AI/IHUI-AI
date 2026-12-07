@@ -3,13 +3,18 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useTt, t } from '@/i18n'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { useUiField } from '@/lib/ui-field-registry'
-import { View, Text, Input, Textarea, Switch } from '@tarojs/components'
+import { View, Text, Input, Textarea } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import type { ModelConfigType } from '@ihui/types'
-import { getRnTokens, TARO_RPX_PER_PX } from '@ihui/design-tokens'
-import { useAppTheme } from '@/lib/theme'
+import { TARO_RPX_PER_PX } from '@ihui/design-tokens'
+import {
+  SAMPLING_DIALOG_COPY,
+  SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+  samplingFieldsFor,
+  type SamplingNumberField,
+} from '@ihui/shared/ui/sampling-params-spec'
 import {
   MODEL_CONFIG_BLOCK_GLYPH_PX,
   MODEL_CONFIG_CHIP_GAP_PX,
@@ -62,7 +67,10 @@ export interface ModelConfig {
   temperature?: number
   maxTokens?: number
   topP?: number
+  topK?: number
   systemPrompt?: string
+  /** 知识库增强:true = 默认开,false = 显式关闭 */
+  knowledgeContext?: boolean
   streamEnabled?: boolean
   aspectRatio?: string
   resolution?: string
@@ -83,6 +91,10 @@ export interface ModelConfigDialogProps {
   /** 配置变化(必填,对齐 RN 端契约) */
   onChange: (config: ModelConfig | Record<string, unknown>) => void
   onClose?: () => void
+  /** 把当前会话参数提升为全局默认(对齐 RN `onPromoteToDefaults`);不传则不显示该出口 */
+  onPromoteToDefaults?: () => void
+  /** 「全部重置」:会话态清本会话覆盖,无会话清全局默认;不传则逐键回退 */
+  onResetAll?: () => void
   // ===== aigc variant 专用 =====
   /** aigc variant:动态配置项(来自后端 modelInfo.variables) */
   variables?: AigcVariable[]
@@ -155,6 +167,92 @@ interface UploadItem {
   name: string
 }
 
+/**
+ * 采样参数数字行 —— 与 Web `NumberField` 同构:
+ * 标签在左、清除按钮 + 数字框在右、说明在下一行;输入过程不夹紧,失焦/回车时夹紧到
+ * [min,max] 并按 step 取整。空串 = 清除,回落到模型默认。
+ */
+function SamplingNumberRow({
+  field,
+  value,
+  onChange,
+  onClear,
+}: {
+  field: SamplingNumberField
+  value: number | undefined
+  onChange: (value: number) => void
+  onClear: () => void
+}) {
+  const [draft, setDraft] = useState(value === undefined ? '' : String(value))
+
+  // 外部值变化(重置 / 提升为默认 / AI 操控)时同步草稿
+  useEffect(() => {
+    setDraft(value === undefined ? '' : String(value))
+  }, [value])
+
+  const commit = () => {
+    const raw = draft.trim()
+    if (raw === '') {
+      onClear()
+      return
+    }
+    const parsed = Number(raw)
+    if (!Number.isFinite(parsed)) {
+      setDraft(value === undefined ? '' : String(value))
+      return
+    }
+    const clamped = Math.min(field.max, Math.max(field.min, parsed))
+    const stepped =
+      field.step >= 1 ? Math.round(clamped) : Math.round(clamped / field.step) * field.step
+    const next = Number(stepped.toFixed(field.step < 1 ? 2 : 0))
+    setDraft(String(next))
+    if (next !== value) onChange(next)
+  }
+
+  return (
+    <View className="mcd-param-row">
+      <View className="mcd-param-head">
+        <Text className="text-label font-medium text-foreground">{field.label}</Text>
+        <View className="mcd-param-control">
+          {draft !== '' ? (
+            <View
+              className="mcd-param-clear"
+              hoverClass="opacity-60"
+              ariaRole="button"
+              ariaLabel={SAMPLING_DIALOG_COPY.clearParam(field.label)}
+              onClick={() => {
+                setDraft('')
+                onClear()
+              }}
+            >
+              <LineIcon
+                name="x"
+                size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
+                color="var(--color-muted-foreground)"
+              />
+            </View>
+          ) : null}
+          <Input
+            className="mcd-param-input text-label"
+            style={{
+              ...modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
+              height: toUnit(SAMPLING_NUMBER_INPUT_HEIGHT_PX),
+              textAlign: 'right',
+            }}
+            type={field.step < 1 ? 'digit' : 'number'}
+            value={draft}
+            placeholder={SAMPLING_DIALOG_COPY.useModelDefault}
+            onInput={(e) => setDraft(e.detail.value)}
+            onBlur={commit}
+            onConfirm={commit}
+          />
+        </View>
+      </View>
+      <Text className="mcd-param-hint text-caption text-muted-foreground">{field.hint}</Text>
+    </View>
+  )
+}
+
 export default function ModelConfigDialog({
   visible = false,
   variant = 'default',
@@ -162,16 +260,13 @@ export default function ModelConfigDialog({
   config = {},
   onChange,
   onClose,
+  onPromoteToDefaults,
+  onResetAll,
   variables = [],
   modelName = '',
   systemVoices = SYSTEM_VOICES,
 }: ModelConfigDialogProps) {
   const tt = useTt()
-  /* 原生 <switch color> 的值进的是微信原生属性位(产物 base.wxml 的 color="{{i.p1}}"),
-     不经 CSS 变量解析 ⇒ 必须给 JS 派生 hex。墨档 brand.DEFAULT(亮 #000000 / 暗 #FFFFFF,
-     源 = tokens.css --color-primary),与 RN 端本弹窗的 trackColor.true 同档。 */
-  const { resolved: appTheme } = useAppTheme()
-  const switchInk = getRnTokens(appTheme).brand.DEFAULT
   // aigc variant 内部状态
   const [configParamsObj, setConfigParamsObj] = useState<Record<string, unknown>>({})
   const [setVariables, setSetVariables] = useState<
@@ -208,7 +303,7 @@ export default function ModelConfigDialog({
     aiParamVisible
       ? {
           kind: 'number',
-          label: 'Top P (0-1)',
+          label: '候选词范围（0-1）',
           placeholder: '0.9',
           inputType: 'digit',
           constraint: '0-1,超出由 parseFloat 归零',
@@ -220,9 +315,22 @@ export default function ModelConfigDialog({
   useUiField(
     aiParamVisible
       ? {
+          kind: 'number',
+          label: tt('model.topK', '候选词数量'),
+          placeholder: '40',
+          inputType: 'number',
+          constraint: '1-1000,整数',
+          readValue: () => config.topK?.toString() || '',
+          setValue: (next) => onChange?.({ ...config, topK: parseInt(next, 10) || 0 }),
+        }
+      : null,
+  )
+  useUiField(
+    aiParamVisible
+      ? {
           kind: 'input',
           label: tt('model.systemPrompt', '系统提示词'),
-          placeholder: 'You are a helpful assistant',
+          placeholder: '例如：你是一位耐心的数学老师',
           readValue: () => config.systemPrompt || '',
           setValue: (next) => onChange?.({ ...config, systemPrompt: next }),
         }
@@ -231,7 +339,7 @@ export default function ModelConfigDialog({
 
   if (!visible) return null
 
-  // ===== default variant:简化版(原有逻辑) =====
+  // ===== default variant:采样参数面板(与 Web SamplingParamsPanel 同构) =====
   if (variant === 'default') {
     const update = (patch: Partial<ModelConfig>) => {
       onChange?.({ ...config, ...patch })
@@ -239,111 +347,189 @@ export default function ModelConfigDialog({
     const showImage = modelType === 'image' || modelType === 'multimodal'
     const showVideo = modelType === 'video' || modelType === 'multimodal'
     const showAudio = modelType === 'audio'
+    const fields = samplingFieldsFor('miniapp')
+    const knowledgeEnabled = config.knowledgeContext !== false
+    const systemPrompt = config.systemPrompt ?? ''
+
+    const resetAll = () => {
+      if (onResetAll) {
+        onResetAll()
+        return
+      }
+      update({
+        temperature: undefined,
+        topP: undefined,
+        topK: undefined,
+        maxTokens: undefined,
+        systemPrompt: '',
+        knowledgeContext: undefined,
+      })
+    }
+
     return (
-      <View className="fixed inset-none z-[2000] flex items-center justify-center" onClick={onClose}>
-        <View className="absolute inset-none bg-[var(--color-black-40)]" />
+      <View
+        className="fixed z-[2000] flex items-center justify-center"
+        style={{
+          position: 'fixed',
+          top: 0,
+          right: 0,
+          bottom: 0,
+          left: 0,
+          zIndex: 2000,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+        }}
+        onClick={onClose}
+      >
         <View
-          className="relative bg-card ui-panel rounded-xl mx-2xl w-full max-w-sm max-h-[80vh] overflow-y-auto"
+          style={{
+            position: 'absolute',
+            top: 0,
+            right: 0,
+            bottom: 0,
+            left: 0,
+            background: 'var(--color-black-40)',
+          }}
+        />
+        <View
+          className="mcd-panel ui-panel bg-card"
+          style={{
+            position: 'relative',
+            display: 'flex',
+            flexDirection: 'column',
+            width: '100%',
+            maxWidth: '32rem',
+            margin: '0 var(--spacing-md-loose)',
+            maxHeight: '88vh',
+            overflow: 'hidden',
+            backgroundColor: 'var(--color-card)',
+            border: '1px solid var(--color-border)',
+            borderRadius: 'var(--radius-lg)',
+            boxShadow: 'var(--shadow-elevation-lg)',
+            boxSizing: 'border-box',
+          }}
           onClick={(e) => e.stopPropagation()}
         >
-          <View className="flex items-center justify-between px-lg py-md mb-sm">
-            <Text className="text-body font-medium text-foreground">
-              {tt('model.configTitle', '模型配置')}
+          <View className="mcd-panel-header">
+            <View className="mcd-panel-title-row">
+              <View className="mcd-panel-title">
+                <LineIcon
+                  name="sliders-horizontal"
+                  size={MODEL_CONFIG_BLOCK_GLYPH_PX * TARO_RPX_PER_PX}
+                  color="var(--color-foreground)"
+                />
+                <Text className="text-title text-foreground">{SAMPLING_DIALOG_COPY.title}</Text>
+              </View>
+              <View
+                className="mcd-panel-close"
+                hoverClass="opacity-60"
+                ariaRole="button"
+                ariaLabel={tt('common.close', '关闭')}
+                onClick={onClose}
+              >
+                <LineIcon
+                  name="x"
+                  size={MODEL_CONFIG_BLOCK_GLYPH_PX * TARO_RPX_PER_PX}
+                  color="var(--color-muted-foreground)"
+                />
+              </View>
+            </View>
+            <Text className="mcd-panel-desc text-caption text-muted-foreground">
+              {SAMPLING_DIALOG_COPY.desc}
             </Text>
-            <View
-              className="text-body text-muted-foreground"
-              hoverClass="opacity-60"
-              onClick={onClose}
-            >
-              <Text>{tt('common.close', '关闭')}</Text>
-            </View>
           </View>
-          <View className="px-lg py-md">
-            <View className="mb-md">
-              <Text
-                className="block text-label text-muted-foreground"
-                style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
-              >
-                {tt('model.temperature', '温度 (0-2)')}
+
+          <View className="mcd-scope-bar">
+            <Text className="text-caption text-muted-foreground">
+              {onPromoteToDefaults
+                ? SAMPLING_DIALOG_COPY.scopeSession
+                : SAMPLING_DIALOG_COPY.scopeDefault}
+            </Text>
+            {onPromoteToDefaults ? (
+              <Text className="mcd-scope-action text-caption" onClick={onPromoteToDefaults}>
+                {SAMPLING_DIALOG_COPY.promoteToDefaults}
               </Text>
-              <Input
-                type="digit"
-                className="w-full py-sm text-body bg-muted rounded-md"
-                style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
-                placeholder="0.7"
-                value={config.temperature?.toString() || ''}
-                onInput={(e) => update({ temperature: parseFloat(e.detail.value) || 0 })}
-              />
-            </View>
-            <View className="mb-md">
-              <Text
-                className="block text-label text-muted-foreground"
-                style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
-              >
-                {tt('model.maxToken', '最大 Token')}
-              </Text>
-              <Input
-                type="number"
-                className="w-full py-sm text-body bg-muted rounded-md"
-                style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
-                placeholder="2048"
-                value={config.maxTokens?.toString() || ''}
-                onInput={(e) => update({ maxTokens: parseInt(e.detail.value) || 0 })}
-              />
-            </View>
-            <View className="mb-md">
-              <Text
-                className="block text-label text-muted-foreground"
-                style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
-              >
-                Top P (0-1)
-              </Text>
-              <Input
-                type="digit"
-                className="w-full py-sm text-body bg-muted rounded-md"
-                style={modelConfigInputBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit)}
-                placeholder="0.9"
-                value={config.topP?.toString() || ''}
-                onInput={(e) => update({ topP: parseFloat(e.detail.value) || 0 })}
-              />
-            </View>
-            <View className="mb-md">
-              <Text
-                className="block text-label text-muted-foreground"
-                style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
-              >
-                {tt('model.systemPrompt', '系统提示词')}
-              </Text>
-              {/* 系统提示词是长文本:原为单行 <Input>(连换行都打不进去),RN 端一直是多行。
-                  2026-11-23 补齐为 <Textarea> 并两端同挂 MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX,
-                  样式走 modelConfigSysPromptBoxStyle(只给 minHeight,不给 height)。 */}
-              <Textarea
-                className="w-full py-sm text-body bg-muted rounded-md"
-                style={{
-                  ...modelConfigSysPromptBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
-                  // 工厂内的 minHeight 对门 128 的 readGeometry 不可见(它不解析跨文件函数体),
-                  // 在被审文件里显式重挂一次才进读数面;值同源,不是第二份真相。
-                  minHeight: toUnit(MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX),
-                }}
-                placeholder="You are a helpful assistant"
-                value={config.systemPrompt || ''}
-                onInput={(e) => update({ systemPrompt: e.detail.value })}
-              />
-            </View>
-            <View className="flex items-center justify-between py-sm mb-sm">
-              <Text className="text-body text-foreground">{tt('model.streaming', '流式输出')}</Text>
-              <Switch
-                checked={config.streamEnabled ?? true}
-                color={switchInk}
-                onChange={(e) => update({ streamEnabled: e.detail.value })}
-              />
-            </View>
+            ) : null}
+          </View>
+
+          <View className="mcd-panel-body">
+            {fields.map((field) => {
+              if (field.control === 'number') {
+                return (
+                  <SamplingNumberRow
+                    key={field.key}
+                    field={field}
+                    value={config[field.key]}
+                    onChange={(next) => update({ [field.key]: next } as Partial<ModelConfig>)}
+                    onClear={() => update({ [field.key]: undefined } as Partial<ModelConfig>)}
+                  />
+                )
+              }
+              if (field.control === 'switch') {
+                return (
+                  <View key={field.key} className="mcd-knowledge-row">
+                    <View className="mcd-knowledge-copy">
+                      <Text className="block text-label font-medium text-foreground">
+                        {field.label}
+                      </Text>
+                      <Text className="mcd-param-hint text-caption text-muted-foreground">
+                        {field.hint}
+                      </Text>
+                    </View>
+                    <View
+                      className={`mcd-switch${knowledgeEnabled ? ' is-on' : ''}`}
+                      style={modelConfigSwitchTrackStyle(toUnit)}
+                      hoverClass="opacity-80"
+                      ariaRole="switch"
+                      ariaLabel={field.label}
+                      onClick={() => update({ knowledgeContext: !knowledgeEnabled })}
+                    >
+                      <View
+                        className="mcd-switch-thumb"
+                        style={{
+                          ...modelConfigSquareStyle(MODEL_CONFIG_SWITCH_THUMB_PX, toUnit),
+                          transform: knowledgeEnabled
+                            ? `translateX(${toUnit(MODEL_CONFIG_SWITCH_THUMB_TRAVEL_PX)})`
+                            : 'translateX(0)',
+                        }}
+                      />
+                    </View>
+                  </View>
+                )
+              }
+              return (
+                <View key={field.key} className="mcd-system-prompt">
+                  <View className="mcd-param-head">
+                    <Text className="text-label font-medium text-foreground">{field.label}</Text>
+                    <Text className="text-caption text-muted-foreground">
+                      {systemPrompt.length}/{field.maxLength}
+                    </Text>
+                  </View>
+                  <Textarea
+                    className="mcd-textarea text-label"
+                    style={{
+                      ...modelConfigSysPromptBoxStyle(MODEL_CONFIG_INPUT_PAD_X_PX, toUnit),
+                      minHeight: toUnit(MODEL_CONFIG_SYS_PROMPT_MIN_HEIGHT_PX),
+                    }}
+                    maxlength={field.maxLength}
+                    placeholder={field.placeholder}
+                    value={systemPrompt}
+                    onInput={(e) => update({ systemPrompt: e.detail.value })}
+                  />
+                  <Text className="mcd-param-hint text-caption text-muted-foreground">
+                    {field.hint}
+                  </Text>
+                </View>
+              )
+            })}
+
             {showImage && (
               <View className="mt-lg pt-sm">
                 <Text className="block text-label text-muted-foreground mb-sm">
                   {tt('ModelConfigDialog.settings1', '图片设置')}
                 </Text>
-                <View className="mb-md">
+                <View style={{ marginBottom: 'var(--spacing-md)' }}>
                   <Text
                     className="block text-label text-muted-foreground"
                     style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -375,7 +561,7 @@ export default function ModelConfigDialog({
                     ))}
                   </View>
                 </View>
-                <View className="mb-md">
+                <View style={{ marginBottom: 'var(--spacing-md)' }}>
                   <Text
                     className="block text-label text-muted-foreground"
                     style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -414,7 +600,7 @@ export default function ModelConfigDialog({
                 <Text className="block text-label text-muted-foreground mb-sm">
                   {tt('ModelConfigDialog.settings4', '视频设置')}
                 </Text>
-                <View className="mb-md">
+                <View style={{ marginBottom: 'var(--spacing-md)' }}>
                   <Text
                     className="block text-label text-muted-foreground"
                     style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -453,7 +639,7 @@ export default function ModelConfigDialog({
                 <Text className="block text-label text-muted-foreground mb-sm">
                   {tt('ModelConfigDialog.settings6', '音频设置')}
                 </Text>
-                <View className="mb-md">
+                <View style={{ marginBottom: 'var(--spacing-md)' }}>
                   <Text
                     className="block text-label text-muted-foreground"
                     style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -487,6 +673,27 @@ export default function ModelConfigDialog({
                 </View>
               </View>
             )}
+          </View>
+
+          <View className="mcd-panel-footer">
+            <View className="mcd-btn-ghost" hoverClass="opacity-60" onClick={resetAll}>
+              <LineIcon
+                name="rotate-ccw"
+                size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
+                color="var(--color-muted-foreground)"
+              />
+              <Text className="text-label text-foreground">{SAMPLING_DIALOG_COPY.resetAll}</Text>
+            </View>
+            <View className="mcd-btn-primary" hoverClass="opacity-80" onClick={onClose}>
+              <LineIcon
+                name="check"
+                size={MODEL_CONFIG_INLINE_GLYPH_PX * TARO_RPX_PER_PX}
+                color="var(--color-primary-foreground)"
+              />
+              <Text className="text-label" style={{ color: 'var(--color-primary-foreground)' }}>
+                {SAMPLING_DIALOG_COPY.done}
+              </Text>
+            </View>
           </View>
         </View>
       </View>
@@ -708,7 +915,7 @@ export default function ModelConfigDialog({
                   </View>
                 </View>
                 {/* 系统音色选择 - Selecter type='voice' */}
-                <View className="mb-md">
+                <View style={{ marginBottom: 'var(--spacing-md)' }}>
                   <Text className="block text-label text-muted-foreground mb-sm">
                     {selectedVoiceIndex >= 0
                       ? t('ModelConfigDialog.y1', {
@@ -848,7 +1055,7 @@ export default function ModelConfigDialog({
               <Text className="block text-label text-muted-foreground mb-sm">
                 {tt('ModelConfigDialog.settings4', '视频设置')}
               </Text>
-              <View className="mb-md">
+              <View style={{ marginBottom: 'var(--spacing-md)' }}>
                 <Text
                   className="block text-label text-muted-foreground"
                   style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}
@@ -861,7 +1068,7 @@ export default function ModelConfigDialog({
                   onChange={(val) => setConfigValue('aspect_ratio', val)}
                 />
               </View>
-              <View className="mb-md">
+              <View style={{ marginBottom: 'var(--spacing-md)' }}>
                 <Text
                   className="block text-label text-muted-foreground"
                   style={modelConfigLabelGapStyle(MODEL_CONFIG_LABEL_GAP_PX, toUnit)}

@@ -253,12 +253,12 @@ def self_test():
     cfg = {
         "cnLegTag": "mobile-apk-latest",
         "cnLegOwner": "JLSLSSZWHYXGS_0",
-        "cnLegRepo": "IHUI-AI",
+        "cnLegRepo": "ihui-apk-leg",
         "latestKey": "ihui-ai-latest.apk",
         "minApkBytes": 52428800,
     }
     expected = (
-        "https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/"
+        "https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/"
         "mobile-apk-latest/ihui-ai-latest.apk"
     )
     assert cn_leg_url(cfg) == expected, "直链构造与固定 URL 不等"

@@ -15,14 +15,15 @@
  * - 续期(2026-12-07 三次取证,含内置浏览器真机):
  *   ① 桌面链路签发的 IAM access_token 在**客户端**没有 refresh grant(refresh() 首行
  *      对 iss=/iam 硬拒),auth.json 也不落 RT;
- *   ② 但刷新端点 `POST /api/web/auth/v1/refresh` 对桌面 IAM token 与网页 `xhx_token`
+ *   ② 刷新端点 `POST /api/web/auth/v1/refresh` 对桌面 IAM token 与网页 `xhx_token`
  *      **都回 200**;当前票未临期时同票返回、不延长,属于校验/回显而非 grant。
- *      网页端设计另有 1 年 `raccoon_refresh_token` Cookie,本机内置浏览器 SSO 会话
- *      只落了 30 天 `xhx_token`,未拿到该 RT;
- *   ③ 现行落地:把 `xhx_token`(或同账号桌面 token)同时作为 access_token 与
- *      refresh_token 入池;适配器在 7 天窗口内按 6h 冷却重试,最后 10 分钟逐轮尝试。
- *      没有 RT 的行 refreshToken() 返回 null,不计失败、不误摘除。
- *   详见 docs/raccoon-relay-api.md §2。
+ *      平台不发 1 年 `raccoon_refresh_token`;网页/桌面票据都是 30 天 IAM。
+ *   ③ 永久保活不靠 refresh,靠滚动授权:任意有效 `xhx_token` 走
+ *      `/authorize?login_source=desktop&desktop_callback=loopback` → 一次性 code →
+ *      `POST /api/web/auth/v1/login_with_authorization_code`,换一张新的 30 天票。
+ *      落地 `scripts/raccoon-keepalive/`,计划任务每天检查、到期前 8 天自动换票并写回号池。
+ *      适配器仍保留 refresh 腿,只作到期前校验/告警;同票未延长会显式拒绝,不把回显当续期。
+ *   详见 docs/raccoon-relay-api.md §2 与 §2.1。
  */
 import { ProxyAgent, fetch as undiciFetch } from 'undici'
 import type {
@@ -549,11 +550,11 @@ export const raccoonAdapter: RelayUpstreamAdapter = {
   isAuthFailure,
   isAuthError,
   classifyUpstreamFailure,
-  // 网页 RT 换票(种入一次 raccoon_refresh_token 后永久轮换;无 RT 行返回 null 不误伤)
+  // 刷新腿只作到期前校验/告警；永久保活由 scripts/raccoon-keepalive 滚动授权完成
   refreshToken,
   // balance/tasks 真弹实证 ⇒ 余额能力为真
   quotaSupported: true,
-  // 有网页 RT 即可续;无 RT 的行由 refreshToken() 返回 null,调度器不计失败
+  // 刷新端点只回同票；保活任务每 25 天左右换新 30 天票
   refreshTokenSupported: true,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
