@@ -440,3 +440,10 @@ export type {
   SkillMarketEntryView,
   SkillMarketListScreenProps,
 } from './features/skills-market/SkillMarketListScreen'
+
+export { GenericListScreen } from './components/GenericListScreen'
+export type {
+  GenericListScreenProps,
+  GenericListColumn,
+  GenericListAction,
+} from './components/GenericListScreen'
