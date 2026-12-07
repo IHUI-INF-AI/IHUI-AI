@@ -35,6 +35,13 @@ interface UnifiedResponse {
     definitionName?: string | null
     definitionId?: string | null
     actions?: string[]
+    /** 战绩（注册表项才有）——与 web 面板同一份后端聚合，前端不二次计算 */
+    stats?: {
+      runs7d?: number
+      runsTotal?: number
+      successRate?: number
+      lastRunAt?: string | null
+    }
   }>
 }
 
@@ -85,11 +92,7 @@ export interface UseMasterAgentsResult {
   saving: boolean
   draftError: string
   loadDraft: (definitionId: string) => Promise<MasterAgentDraftSnapshot | null>
-  saveDraft: (
-    definitionId: string,
-    version: number,
-    draft: MasterAgentDraft,
-  ) => Promise<boolean>
+  saveDraft: (definitionId: string, version: number, draft: MasterAgentDraft) => Promise<boolean>
 }
 
 /** 把后端可能缺字段的行折成屏能直接渲染的形状,缺省值只在这一处定。 */
@@ -105,6 +108,16 @@ function normalize(raw: NonNullable<UnifiedResponse['items']>[number]): MasterAg
     definitionName: raw.definitionName ?? null,
     definitionId: raw.definitionId ?? null,
     actions: Array.isArray(raw.actions) ? raw.actions : [],
+    // 只在后端真给了数字时才挂 stats —— 缺字段就不画体检角标,不拿 0 冒充「没跑过」
+    stats:
+      raw.stats && typeof raw.stats.runsTotal === 'number'
+        ? {
+            runs7d: typeof raw.stats.runs7d === 'number' ? raw.stats.runs7d : 0,
+            runsTotal: raw.stats.runsTotal,
+            successRate: typeof raw.stats.successRate === 'number' ? raw.stats.successRate : 0,
+            lastRunAt: raw.stats.lastRunAt ?? null,
+          }
+        : undefined,
   }
 }
 
@@ -229,11 +242,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
    * 但只带这六项（PATCH 是部分更新，工具/技能/角色/并发保持原值）。
    */
   const saveDraft = useCallback(
-    async (
-      definitionId: string,
-      version: number,
-      draft: MasterAgentDraft,
-    ): Promise<boolean> => {
+    async (definitionId: string, version: number, draft: MasterAgentDraft): Promise<boolean> => {
       if (!draft.displayName.trim()) {
         setDraftError('显示名不能为空。')
         return false
@@ -250,9 +259,7 @@ export function useMasterAgents(options: UseMasterAgentsOptions): UseMasterAgent
               displayName: draft.displayName.trim(),
               description: draft.description.trim(),
               model: draft.model.trim() ? draft.model.trim() : null,
-              ...(draft.temperature.trim()
-                ? { temperature: Number(draft.temperature) }
-                : {}),
+              ...(draft.temperature.trim() ? { temperature: Number(draft.temperature) } : {}),
               isDispatchable: draft.isDispatchable,
               systemPrompt: draft.systemPrompt,
               changeSummary: '在总管里编辑提示词',
