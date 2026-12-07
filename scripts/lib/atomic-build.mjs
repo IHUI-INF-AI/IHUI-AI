@@ -24,7 +24,7 @@
 //      最后删 dist.__old__。dist 缺失窗口只有两次 rename 之间（毫秒级）。
 //   5. 任一步失败：删暂存目录；若 dist 已被挪走则回滚恢复，退出码 1，旧 dist 完好。
 
-import { existsSync, cpSync, readdirSync, renameSync, rmSync, writeFileSync, readFileSync, openSync, closeSync, unlinkSync } from 'node:fs'
+import { existsSync, cpSync, readdirSync, renameSync, rmSync, writeFileSync, readFileSync, openSync, closeSync, unlinkSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
 import { dirname, join, resolve } from 'node:path'
@@ -48,7 +48,7 @@ function main(argv) {
   // 实测两个并发构建在 rename 序列中互相把对方的 DIST 挪走(ENOENT)。唯一正确解:
   // 同包构建串行化。pid 锁 + 探活偷锁(持有者死亡才可抢占),全程持有,退出时释放。
   if (!acquireBuildLock(LOCK)) {
-    console.error('[atomic-build] 等锁超时(150s):另一构建仍在进行,放弃本次(旧 dist 未动)')
+    console.error('[atomic-build] 等锁超时(另一构建仍在进行):放弃本次(旧 dist 未动)')
     process.exit(1)
   }
   process.on('exit', () => {
@@ -212,9 +212,11 @@ function removeDirSys(dir) {
 
 // —— 构建互斥锁(2026-09-30 第三轮)——
 // 独占创建(wx)成功 = 拿到锁;已存在则探活持有者:死了偷走重试,活着等。
-// 等待上限 150s(覆盖一次完整 tsc 增量编译),超时放弃而非硬闯 —— 宁可本次构建失败,
-// 也不能两个构建同时进入换入段(那才是 dist 损坏的根源)。
-function acquireBuildLock(lockPath, waitMs = 150_000) {
+// 等待上限 600s(覆盖一次完整 tsc 增量编译;2026-12-07 由 150s 上调 ——
+// 并发构建 pnpm --filter 拓扑里 design-tokens/types/i18n 三臂同抢一把锁,
+// 150s 会让"先到者"被自己的全量首编挤爆,误伤后来者。宁可多等,不能两个构建同时换入)。
+// 超时放弃而非硬闯 —— 宁可本次构建失败,也不能两个构建同时进入换入段(那才是 dist 损坏的根源)。
+function acquireBuildLock(lockPath, waitMs = 600_000) {
   const deadline = Date.now() + waitMs
   const delay = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400)
   for (;;) {
@@ -240,6 +242,15 @@ function acquireBuildLock(lockPath, waitMs = 150_000) {
         }
       } catch {
         holderAlive = false // 锁文件读不到/损坏 ⇒ 视为死锁残留
+      }
+      // Windows 上 process.kill(pid, 0) 不复核 PID 是否存在(实测总是成功),
+      // 死进程留下的锁会被误判"仍存活"而永久卡住后来者(2026-12-07 实测:
+      // design-tokens/types/i18n 三把锁的持有 PID 全已消失,探活却判定存活)。
+      // 锁龄兜底:超过 10 分钟一律视为死锁残留 —— 一次 tsc 全量首编远小于此。
+      if (holderAlive) {
+        try {
+          if (Date.now() - statSync(lockPath).mtimeMs > 600_000) holderAlive = false
+        } catch { /* 锁刚被释放 ⇒ 继续重试 */ }
       }
       if (!holderAlive) {
         try { unlinkSync(lockPath) } catch { /* 被别人偷了,重试 */ }
