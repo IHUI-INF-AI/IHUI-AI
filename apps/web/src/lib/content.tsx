@@ -18,7 +18,8 @@ export interface Announcement {
   id: string
   type: AnnouncementType
   title: string
-  summary: string
+  /** 列表接口不返回该字段（回的是完整 content），保留可选以兼容旧的摘要投影 */
+  summary?: string
   content: string
   publishedAt: string
   isPinned?: boolean

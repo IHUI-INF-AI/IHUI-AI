@@ -472,10 +472,12 @@ export function SupportScreen({
           />
         }
       >
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{t('supportPage.title')}</Text>
-          <Text style={styles.heroSubtitle}>{t('supportPage.subtitle')}</Text>
-        </View>
+        {hideHeader ? null : (
+          <View style={styles.hero}>
+            <Text style={styles.heroTitle}>{t('supportPage.title')}</Text>
+            <Text style={styles.heroSubtitle}>{t('supportPage.subtitle')}</Text>
+          </View>
+        )}
 
         <View style={styles.tabRow}>
           <TouchableOpacity

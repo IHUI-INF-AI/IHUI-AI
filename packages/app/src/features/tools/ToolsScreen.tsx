@@ -141,10 +141,12 @@ export function ToolsScreen({
           ) : undefined
         }
       >
-        <View style={styles.hero}>
-          <Text style={styles.heroTitle}>{t('toolsPage.title')}</Text>
-          <Text style={styles.heroSubtitle}>{t('toolsPage.subtitle')}</Text>
-        </View>
+        {hideHeader ? null : (
+          <View style={styles.hero}>
+            <Text style={styles.heroTitle}>{t('toolsPage.title')}</Text>
+            <Text style={styles.heroSubtitle}>{t('toolsPage.subtitle')}</Text>
+          </View>
+        )}
 
         {CATEGORIES.map(({ key, labelKey, Icon }) => {
           const items = list.filter((item) => item.category === key)

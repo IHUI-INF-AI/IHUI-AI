@@ -104,8 +104,10 @@ export default function TeamsPage() {
   return (
     <div className="mx-auto w-full max-w-6xl space-y-4 px-4 py-4">
       <header className="space-y-1">
-        <h1 className="text-display font-bold tracking-tight">{t('teamsPage.title')}</h1>
-        <p className="text-label text-muted-foreground">{t('teamsPage.subtitle')}</p>
+        <h1 className="text-heading font-bold tracking-tight min-[768px]:text-display">
+          {t('teamsPage.title')}
+        </h1>
+        <p className="mt-1 text-body text-muted-foreground">{t('teamsPage.subtitle')}</p>
       </header>
       <TeamsScreen
       t={t}

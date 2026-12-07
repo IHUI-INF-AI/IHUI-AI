@@ -119,6 +119,11 @@ export interface AnnouncementItem {
   publishTime: string
   /** 是否置顶 */
   pinned: boolean
+  /**
+   * 公告类型(info/warning/maintenance/update)。
+   * Web 传入后按类型取图标与徽章配色;不传则图标盒固定喇叭、徽章沿用单色,RN 端零变化。
+   */
+  type?: string
 }
 
 /** Announcement 屏 props */
@@ -141,6 +146,11 @@ export interface AnnouncementScreenProps {
   formatDate?: (v?: string) => string
   /** 是否渲染前置图标盒(Web 版有,RN 版没有);默认 false */
   showIcon?: boolean
+  /**
+   * 发布时间是否内联在标题行右端(Web 版布局)。
+   * 不传则保持原样:时间独立一行放在卡片底部,RN 端零变化。
+   */
+  publishTimeInline?: boolean
 }
 
 // ============ 详情屏(批次 7,2026-07-29) ============

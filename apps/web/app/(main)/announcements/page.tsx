@@ -63,9 +63,12 @@ export default function AnnouncementsPage() {
       list.map((a) => ({
         id: a.id,
         title: a.title,
-        content: a.summary ?? '',
+        // 列表接口回的是完整 content（无 summary 字段），截前 120 字做摘要，
+        // 与 CLI 端点 left(content, 100) 同思路，避免整段正文塞进列表行。
+        content: (a.content ?? a.summary ?? '').slice(0, 120),
         publishTime: a.publishedAt,
         pinned: !!a.isPinned,
+        type: a.type,
       })),
     [list],
   )
@@ -94,6 +97,7 @@ export default function AnnouncementsPage() {
         badgeLabels={badgeLabels}
         formatDate={fmt}
         showIcon
+        publishTimeInline
       />
     </FeaturePageShell>
   )

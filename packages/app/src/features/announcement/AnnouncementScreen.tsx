@@ -6,11 +6,25 @@ import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 
 import { useMemo } from 'react'
 import { View, Text, FlatList, RefreshControl, StyleSheet } from 'react-native'
-import { Megaphone } from 'lucide-react-native'
+import { AlertTriangle, Info, Megaphone, RefreshCw, Wrench } from 'lucide-react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { AnnouncementItem, AnnouncementScreenProps } from '../../types'
 import { EmptyState, PressableCard, ScreenSkeleton } from '../../components/ScreenStates'
 import { GlassPage } from '../../components/GlassPage'
+
+/** 公告类型图标:对齐 Web 端 ANN_TYPE_ICON(info/warning/maintenance/update) */
+const TYPE_ICON = {
+  info: Info,
+  warning: AlertTriangle,
+  maintenance: Wrench,
+  update: RefreshCw,
+} as const
+
+type AnnType = keyof typeof TYPE_ICON
+
+function iconOf(type?: string) {
+  return (type && TYPE_ICON[type as AnnType]) || Megaphone
+}
 
 /** 公告/Props 类型 re-export(单一来源 @ihui/types) */
 export type { AnnouncementItem, AnnouncementScreenProps }
@@ -37,9 +51,20 @@ export function AnnouncementScreen({
   badgeLabels,
   formatDate,
   showIcon = false,
+  publishTimeInline = false,
 }: AnnouncementScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  /** 类型 → 徽章底色/字色,对齐 Web 四色(info 主色 / warning 琥珀 / maintenance 橙 / update 翠绿) */
+  const typeTone = useMemo(
+    () => ({
+      info: { backgroundColor: tk.brandAccent.light, color: tk.brandAccent.deep },
+      warning: { backgroundColor: tk.warning.amberLight, color: tk.warning.amberText },
+      maintenance: { backgroundColor: tk.warning.orangeLight, color: tk.warning.amber },
+      update: { backgroundColor: tk.success.light, color: tk.success.deepText },
+    }),
+    [tk],
+  )
 
   return (
     <GlassPage
@@ -66,6 +91,13 @@ export function AnnouncementScreen({
           renderItem={({ item }) => {
             const badge = badgeLabels?.[item.id]
             const dateText = formatDate ? formatDate(item.publishTime) : item.publishTime
+            const Icon = iconOf(item.type)
+            const tone = item.type
+              ? typeTone[item.type as AnnType] ?? null
+              : null
+            const dateLabel = formatDate
+              ? dateText
+              : `${t('announcement.publishTime')}: ${dateText}`
             return (
               <PressableCard
                 style={styles.card}
@@ -75,14 +107,16 @@ export function AnnouncementScreen({
                 <View style={showIcon ? styles.cardRow : null}>
                   {showIcon ? (
                     <View style={styles.iconBox}>
-                      <Megaphone size={16} color={tk.brand.DEFAULT} />
+                      <Icon size={16} color={tone?.color ?? tk.brand.DEFAULT} />
                     </View>
                   ) : null}
                   <View style={showIcon ? styles.cardBody : null}>
                     <View style={styles.titleRow}>
                       {badge ? (
-                        <View style={styles.typeBadge}>
-                          <Text style={styles.typeBadgeText}>{badge}</Text>
+                        <View style={[styles.typeBadge, tone]}>
+                          <Text style={[styles.typeBadgeText, tone ? { color: tone.color } : null]}>
+                            {badge}
+                          </Text>
                         </View>
                       ) : null}
                       {item.pinned ? (
@@ -90,16 +124,21 @@ export function AnnouncementScreen({
                           <Text style={styles.pinnedText}>{t('announcement.pinned')}</Text>
                         </View>
                       ) : null}
-                      <Text style={styles.cardTitle} numberOfLines={2}>
-                        {item.title}
-                      </Text>
+                      {publishTimeInline ? (
+                        <Text style={styles.inlineDate} numberOfLines={1}>
+                          {dateLabel}
+                        </Text>
+                      ) : null}
                     </View>
+                    <Text style={styles.cardTitle} numberOfLines={2}>
+                      {item.title}
+                    </Text>
                     <Text style={styles.cardContent} numberOfLines={3}>
                       {item.content}
                     </Text>
-                    <Text style={styles.publishTime}>
-                      {formatDate ? dateText : `${t('announcement.publishTime')}: ${dateText}`}
-                    </Text>
+                    {publishTimeInline ? null : (
+                      <Text style={styles.publishTime}>{dateLabel}</Text>
+                    )}
                   </View>
                 </View>
               </PressableCard>
@@ -174,6 +213,11 @@ function createStyles(tk: AppThemeTokens) {
     },
     publishTime: {
       marginTop: rnSpacing.sm,
+      fontSize: rnType.caption.size,
+      color: tk.text.medium,
+    },
+    inlineDate: {
+      marginLeft: 'auto',
       fontSize: rnType.caption.size,
       color: tk.text.medium,
     },
