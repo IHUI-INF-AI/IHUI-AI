@@ -112,14 +112,14 @@
       //   · src/services/attendance-sync/index.ts / sync-cursor.ts:同目录的 feishu/dingtalk
       //     provider 与 sync-status **在役**(被 attendance-sync-job.ts 与 routes/hr-attendance.ts
       //     引用),但这两个文件自身零引用 ⇒ index.ts 是没接的 barrel、sync-cursor 是没接的游标模块。
-      //   · src/routes/__tests__/helpers/drizzle-sql-strings.ts:测试辅助函数,全仓零 import,
+      //   · src/routes/__tests__/helpers/drizzle-sql-strings.ts 已于 2026-12-07 删除(验收:全仓零 import);
+//     原文保留备查:测试辅助函数,全仓零 import,
       //     即测试根本没用到它 ⇒ 真残留,到期未接即删(不要继续挂在白名单里)。
       // 到期复核 2027-01-31:路由两个要么挂进 server.ts(并删本条)、要么按产品定档删除;
       // attendance-sync 两个若确认并入 job 流程则删本条;helpers 一件到期直接删文件。
       "ignore": [
         "src/routes/agent-combos.ts",
         "src/routes/hr-salary-config.ts",
-        "src/routes/__tests__/helpers/drizzle-sql-strings.ts",
         "src/services/attendance-sync/index.ts",
         "src/services/attendance-sync/sync-cursor.ts",
       ],
@@ -239,6 +239,9 @@
         "src/platform/**",
         "src/lib/web-stubs/**",
         // 2026-11-20(同批归因,8 件):"先落组件、消费屏幕未接"族 + 1 件历史残留。
+        // 2026-12-07 清理:CommissionFloatingIcon/EarningsStatisticsCard/FloatingActionButton/
+        //   PersonalInformationCard/agent-runtime-panel-labels/NewsCategoryPagedScreen 六件已随文件删除摘除;
+        //   余 use-biometrics/use-push 两件保留(后者被 App.tsx 与 platform/push.ts 引用)。
         // 取证同上(逐文件 0 命中)。逐件 ——
         //   · 组件 4 件:CommissionFloatingIcon / EarningsStatisticsCard / PersonalInformationCard、
         //     agent-runtime-panel-labels(标签字典)
@@ -248,14 +251,8 @@
         //   · 残留 1 件:FloatingActionButton —— 2026-11-04 曾按真死代码删过,现又回到树里,
         //     属回潮件;本条只免 files 维,不改变"该删"的判断(下次清理优先处理它)。
         // 到期复核 2027-01-31:接入导航/屏幕后删本条;FloatingActionButton 到期即删文件。
-        "src/components/CommissionFloatingIcon.tsx",
-        "src/components/EarningsStatisticsCard.tsx",
-        "src/components/FloatingActionButton.tsx",
-        "src/components/PersonalInformationCard.tsx",
-        "src/components/agent-runtime-panel-labels.ts",
         "src/hooks/use-biometrics.ts",
         "src/hooks/use-push.ts",
-        "src/screens/NewsCategoryPagedScreen.tsx",
       ],
       // @lobehub/icons 由 brand-icon.web.tsx 以深路径 default 导入(react-native-web 平台扩展 .web.tsx),
       // knip 静态面不解析 .web.tsx 平台变体,会把这条真实依赖误报为未用;2026-10-17 厂商矢量图标接入(f72e53becd)。

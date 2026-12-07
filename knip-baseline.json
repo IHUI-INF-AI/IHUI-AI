@@ -156,7 +156,6 @@
       ],
       "apps/mobile-rn/src/lib/agent-protocol.ts": ["apps/mobile-rn/src/lib/agent-protocol.ts"],
       "apps/web/scripts/gen-ui-preview.ts": ["apps/web/scripts/gen-ui-preview.ts"],
-      "apps/web/src/gen-app/result-card.tsx": ["apps/web/src/gen-app/result-card.tsx"],
       "apps/web/src/hooks/use-agent-task-attention.ts": [
         "apps/web/src/hooks/use-agent-task-attention.ts"
       ],
@@ -193,7 +192,6 @@
       "apps/web/app/(main)/ai-news/components/TrendNotificationBanner.tsx": [
         "apps/web/app/(main)/ai-news/components/TrendNotificationBanner.tsx"
       ],
-      "apps/api/src/db/seed-agent-definitions.ts": ["apps/api/src/db/seed-agent-definitions.ts"],
       "apps/api/src/routes/agent-oauth.ts": ["apps/api/src/routes/agent-oauth.ts"],
       "apps/api/src/routes/gen-apps-code.ts": ["apps/api/src/routes/gen-apps-code.ts"],
       "apps/api/src/services/agent-oauth-apps.ts": ["apps/api/src/services/agent-oauth-apps.ts"],
