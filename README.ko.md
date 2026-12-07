@@ -2227,6 +2227,9 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-07**
+- 🚀 기능/개선:上游模型能力元数据落库 + 目录候选池收紧为「6 小时内实测通过」 (fe2ba3bcf)
+- 🚀 기능/개선:空态 AI 入口第三批 10 条(小程序) | DrawerComponent/Introduction/PrivateMessageList/SystemNotice/个人页四类内容/ranking detail/developer income/topic list/live calendar/contracts 全部改 EmptyState 并带 aiPrompt | 证据: 空态未覆盖 27->17(worktree 面), miniapp typecheck 全绿 (88c61eb3b)
+- 📚 문서:补跨网实测结论——移动CGNAT与电信家宽组合打洞失败 (1a34c29e6)
 - 📚 문서:补 1.29.4 主页面永久档真机证据与 8805 恢复记录 (d63b698b4)
 - 🚀 기능/개선:派单状态跨端单源 + 移动端派单详情 + 步骤时间轴 + 智能体体检 (2bf3bdc0a)
 - 🐞 수정:重做 P2P 假死看门狗与打洞验收报告(被 e70585f4f 整份回退) (7c9ed8aa3)

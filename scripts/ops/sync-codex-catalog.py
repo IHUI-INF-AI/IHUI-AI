@@ -339,7 +339,7 @@ def main() -> None:
         "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
         "where m.enabled and c.enabled and c.owner_uuid is null "
         "and m.last_test_status = 'PASS' "
-        "and m.last_tested_at > now() - interval '6 hours' "
+        "and m.last_tested_at::timestamptz > now() - interval '6 hours' "
         "group by model_id order by 1;",
         user, password, host)
     db_rows: dict[str, dict] = {}
