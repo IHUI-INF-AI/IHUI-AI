@@ -1101,6 +1101,7 @@ export async function refreshOne(
   const lock = await tryAcquireSharedLock(
     accountRefreshLockName(row.id),
     ACCOUNT_REFRESH_LOCK_TTL_MS,
+    { failClosed: true },
   )
   if (!lock) {
     logger.info('[relay-account-pool] 换票锁被其他路径持有,本次不重复换票', {
@@ -1120,9 +1121,37 @@ export async function refreshOne(
 }
 
 async function refreshOneLocked(
-  row: AiRelayAccountPool,
+  snapshot: AiRelayAccountPool,
   tally?: EgressProxyTally,
 ): Promise<boolean> {
+  // 刷新前回读最新快照(2026-12-07):锁只保证同一时刻一个刷新者,但队列里的快照可能是
+  // 排队前取的;别的路径(401 自愈/本机重登/管理面)若已换过票,这里必须改用库里的新 rt
+  // —— 拿已被轮换掉的旧 rt 重放会被上游判 "refresh token is invalid" 并吊销整条 grant。
+  let row = snapshot
+  try {
+    const fresh = await db
+      .select()
+      .from(aiRelayAccountPool)
+      .where(eq(aiRelayAccountPool.id, snapshot.id))
+      .limit(1)
+    const candidate = fresh[0]
+    if (candidate) {
+      row = candidate
+      if (row.credVersion !== snapshot.credVersion) {
+        logger.info('[relay-account-pool] 刷新前发现凭据已前进,采用库内最新快照', {
+          accountId: row.id,
+          providerCode: row.providerCode,
+          snapshotCredVersion: snapshot.credVersion,
+          currentCredVersion: row.credVersion,
+        })
+      }
+    }
+  } catch (e) {
+    logger.warn('[relay-account-pool] 刷新前回读失败,沿用队列快照', {
+      accountId: snapshot.id,
+      reason: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
+    })
+  }
   const adapter = getRelayAdapter(row.providerCode)
   if (!adapter?.refreshToken) return false
   // 存量凭据可能用旧密钥加密(AES-256-GCM 认证失败)。解密失败既不是上游拒收、也不是
@@ -1403,7 +1432,9 @@ export async function sweepAccountPool(
   clientRunningProbe?: ClientRunningProbe,
   options?: { ids?: string[] },
 ): Promise<AccountPoolSweepResult> {
-  const lock = await tryAcquireSharedLock(SWEEP_LOCK_NAME, SWEEP_LOCK_TTL_MS)
+  const lock = await tryAcquireSharedLock(SWEEP_LOCK_NAME, SWEEP_LOCK_TTL_MS, {
+    failClosed: true,
+  })
   if (!lock) {
     logger.info('[relay-account-pool] 巡检分布式锁被其他实例持有,本轮跳过')
     return {
