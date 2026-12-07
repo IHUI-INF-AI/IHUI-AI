@@ -63,12 +63,12 @@
     {
       "route": "automations",
       "verdict": "desktop-only",
-      "reason": "Web 自动化桌面布局"
+      "reason": "Web 336 行单文件，带 automation-form-dialog（触发器/动作/条件的表单编辑）与 feedback 弹层；屏 AutomationsScreen 327 行是列表 + 开关，没有表单编辑器。差异是「编辑能力」不是列数，补槽位等于把编辑器搬进屏。"
     },
     {
       "route": "business-card",
       "verdict": "desktop-only",
-      "reason": "Web 名片桌面布局"
+      "reason": "Web 257 行，grid-cols-2 双列大卡片（头像 + 职位/公司/简介 + 日期页脚 + 分享/编辑/删除），收藏区 slice(0,4) + 查看全部；屏 BusinessCardManageScreen 243 行是单列紧凑行、收藏项带「取消收藏」。整套视觉与交互相反，补参数解决不了。"
     },
     {
       "route": "business-card/share",
@@ -113,7 +113,7 @@
     {
       "route": "commission/plan",
       "verdict": "desktop-only",
-      "reason": "Web 佣金计划桌面布局"
+      "reason": "Web 238 行，grid-cols-3，取 getOverview/getInviteInfo/getCommissionRates：佣金概览 + 邀请信息 + 分佣比例 + 三条规则；屏 plan/PlanDetailScreen 708 行是套餐/订阅计划（价格档位与权益详情）。业务域不同，同名不同物。"
     },
     {
       "route": "community",
@@ -124,12 +124,12 @@
     {
       "route": "connectors",
       "verdict": "desktop-only",
-      "reason": "Web 连接器桌面布局"
+      "reason": "Web 目录 12 个专有组件：4 个业务区块（ManagedQuickSection 一键接入、WecomRobotSection 企微机器人、WechatClawbotSection、WechatHubSection）+ CoveragePanel（平台 API 目录覆盖探测）+ ConnectorConfigDialog + ConnectorInvokeDialog + ConnectorCard + useConnectorActions。屏只有 items/managedCandidates/toggle/sync/delete，缺 invoke（调用连接器）、edit（编辑配置）与整个覆盖探测面板。"
     },
     {
       "route": "context",
       "verdict": "desktop-only",
-      "reason": "Web 上下文管理桌面布局"
+      "reason": "Web 199 行，引 context/SourceList + context/TokenPieChart（token 占比饼图）+ grid-cols-3 统计卡；屏 ContextScreen 383 行是上下文条目列表与清理，没有饼图与比例可视化。"
     },
     {
       "route": "dashboard",
@@ -139,7 +139,7 @@
     {
       "route": "developer",
       "verdict": "desktop-only",
-      "reason": "Web 开发者中心桌面布局"
+      "reason": "Web 3 文件 536 行，grid-cols-5 五列统计 + 2 处图表（recharts/echarts）+ ai-assist；屏 DeveloperScreen 248 行是入口卡片列表。一个是数据看板一个是导航页，不是一物。"
     },
     {
       "route": "developer/relay/subscriptions",
@@ -149,12 +149,12 @@
     {
       "route": "developer/relay/usage",
       "verdict": "desktop-only",
-      "reason": "Web 用量桌面图表"
+      "reason": "Web 716 行，grid-cols-6 六列指标 + 用量明细；屏 UsageScreen 331 行是单列用量卡。六列指标在移动端无法成立，且 Web 的 relay 维度（中继账号/倍率）屏没有对应字段。"
     },
     {
       "route": "developer/settings",
       "verdict": "desktop-only",
-      "reason": "桌面开发者设置"
+      "reason": "Web 269 行，grid-cols-2 两列设置卡 + ai-assist；屏 SettingsScreen 649 行是移动设置总览（含主题/通知/账号），与「开发者设置」（回调地址/密钥/限流）不是同一组开关，共用会混进无关项。"
     },
     {
       "route": "developer/team",
@@ -164,7 +164,7 @@
     {
       "route": "distribution",
       "verdict": "desktop-only",
-      "reason": "Web 分销桌面布局"
+      "reason": "Web 238 行，grid-cols-5 五列分销指标 + data 统计组件；屏 DistributionScreen 822 行是分销中心（含团队/佣金/提现入口）。五列指标压不成移动单列，且 Web 的佣金比例与提现规则屏没有。"
     },
     {
       "route": "distribution/referrer",
@@ -174,7 +174,7 @@
     {
       "route": "distribution/team",
       "verdict": "desktop-only",
-      "reason": "Web 分销团队桌面布局"
+      "reason": "Web 260 行，含 Table 表格 + grid-cols-4，成员按列对齐（层级/业绩/加入时间/操作）；屏 TeamScreen 978 行是树状关系 + 业绩统计的卡片视图。表格与树是两种数据表达，不是列数问题。"
     },
     {
       "route": "distribution/withdraw",
@@ -229,12 +229,12 @@
     {
       "route": "edu/edu-management/history",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 2 文件 1190 行，grid-cols-5 五列筛选 + 明细；屏 HistoryScreen 251 行是浏览历史（课程/文章/帖子）的时间流。一个是教务管理台账，一个是个人浏览记录，同名不同物。"
     },
     {
       "route": "edu/edu-management/study-plan",
       "verdict": "desktop-only",
-      "reason": "98KB 桌面学习计划"
+      "reason": "Web 12 文件 2722 行，grid-cols-7 周计划表 + 2 处图表；屏 StudyPlanScreen 225 行是学习计划卡片。周课表（7 列 × 时段）在移动端无法成立，且 Web 带排课编辑。"
     },
     {
       "route": "edu/exam",
@@ -264,7 +264,7 @@
     {
       "route": "finance-ai",
       "verdict": "desktop-only",
-      "reason": "Web 财务 AI 桌面布局"
+      "reason": "Web 2 文件 545 行，引 ai/progress-sections/plan-steps-card（财务方案分步卡）；屏 FinanceAiHubScreen 435 行是财务 AI 功能入口。一个是方案执行页一个是入口页。"
     },
     {
       "route": "groups",
@@ -279,12 +279,12 @@
     {
       "route": "help",
       "verdict": "desktop-only",
-      "reason": "桌面两栏:200px 分类侧栏(每类文章计数,1024px 以上生效)+ 内容区;共享屏 HelpScreen 是手机单列手风琴。1280 宽下保留分类导航是有意设计,降级成手机列表会丢掉分类直接跳转能力"
+      "reason": "Web 196 行是桌面两栏：200px 分类侧栏（每类文章计数，1024px 以上生效）+ 内容区；屏 HelpScreen 487 行是手机单列手风琴。1280 宽下保留分类导航是有意设计，降级成手机列表会丢掉分类直达能力。"
     },
     {
       "route": "home",
       "verdict": "desktop-only",
-      "reason": "Web 首页是 1240px 双栏首页,HomeScreen 为移动单列"
+      "reason": "Web 2 文件 102 行，装配 marketing/HomeSections + home-schema + PageIndicator + PreviewBanner 四个营销区块；屏 HomeScreen 490 行是移动工作台（任务/推荐/快捷入口）。营销首页与工作台是两套信息架构。"
     },
     {
       "route": "image-gen/history",
@@ -335,12 +335,12 @@
     {
       "route": "master",
       "verdict": "desktop-only",
-      "reason": "Web 用专有组件 MasterRegistryConsole（AI 总管对话产物注册表，embedded + initialView=\"artifacts\"）；共享屏 MasterScreen 是聊天形态，语义不同，不能替换。2026-12-07 核实。"
+      "reason": "Web 18 行薄壳，真身是 MasterRegistryConsole（AI 总管对话产物注册表，embedded + initialView=artifacts）；屏 MasterScreen 781 行是聊天形态。语义不同。"
     },
     {
       "route": "mcp-store",
       "verdict": "desktop-only",
-      "reason": "Web MCP 商店桌面布局"
+      "reason": "Web 719 行，grid-cols-3 三级网格 + mcp-quality-dashboard（质量看板）+ mcp-scoring-badges（评分徽章）；屏 McpStoreScreen 346 行是单列商店列表。看板与徽章体系屏没有。"
     },
     {
       "route": "member/dashboard",
@@ -388,7 +388,7 @@
     {
       "route": "models/usage",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 500 行，6 处图表（recharts）+ grid-cols-4 指标；屏 UsageScreen 331 行是单列用量卡。图表是这一页的主体，移动端没有对应可视化能力。"
     },
     {
       "route": "news",
@@ -403,7 +403,7 @@
     {
       "route": "payment",
       "verdict": "desktop-only",
-      "reason": "SSR 定价页：服务端组件用 getTranslations 直出文案、seedServerCurrency 按 cookie 播汇率快照，首帧必须带价（SEO 与防闪烁）。改客户端承载会丢首帧价与结构化数据。2026-12-07 核实。"
+      "reason": "SSR 定价页：服务端组件用 getTranslations 直出文案、seedServerCurrency 按 cookie 播汇率快照，首帧必须带价（SEO 与防闪烁）。改客户端承载会丢首帧价与结构化数据。"
     },
     {
       "route": "plan",
@@ -428,12 +428,12 @@
     {
       "route": "publish/account-pool",
       "verdict": "desktop-only",
-      "reason": "Web 发布账号池桌面表格"
+      "reason": "Web 503 行，grid-cols-3 + platform-icon + ai-assist：账号池按平台分组的表格化台账；屏 AccountPoolScreen 204 行是账号卡列表。台账的批量选择与平台分组屏没有。"
     },
     {
       "route": "publish/history",
       "verdict": "desktop-only",
-      "reason": "桌面发布任务运维台:232 行,4 张统计卡 + 调度横幅 + 平台/状态筛选 + 任务卡展开(删除/重试/去确认)+ 20 秒静默轮询 + URL 深链聚焦;共享包 features/publish 只有发布表单屏(PublishScreen),没有发布历史屏,移动端也没有发布任务队列这个场景"
+      "reason": "桌面发布任务运维台：7 文件 1359 行，4 张统计卡 + SchedulerBanner 调度横幅 + 平台/状态筛选 + TaskProgressBar + 任务卡展开（删除/重试/去确认）+ 20 秒静默轮询 + URL 深链聚焦；共享包 features/publish 只有发布表单屏。运维台能力屏完全没有。"
     },
     {
       "route": "ranking",
@@ -453,12 +453,12 @@
     {
       "route": "sag2",
       "verdict": "desktop-only",
-      "reason": "Web 检索增强 61KB 桌面布局"
+      "reason": "Web 5 文件 1663 行，检索增强工作台（含 search/highlighted 高亮渲染与多段结果编排）；屏 Sag2Screen 564 行是单轮检索界面。工作台的编排能力屏没有。"
     },
     {
       "route": "search",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 6 文件 629 行，先把侧栏 NAV_GROUPS + DOMAIN_HUB_GROUPS 按可见性过滤后做本地功能匹配（顶栏搜索「钱包」能出入口），再分 用户/项目/文件 三类结果 + tab/排序 + 搜索历史；屏 SearchScreen 314 行是单一结果列表，没有 nav 功能匹配也没有四类 tab。"
     },
     {
       "route": "search/history",
@@ -473,17 +473,17 @@
     {
       "route": "settings",
       "verdict": "desktop-only",
-      "reason": "Web 设置页 49KB 桌面卡片群(桌面偏好/托盘/主题/语言),SettingsScreen 为移动设置"
+      "reason": "Web 11 文件 1277 行，Tabs（外观/安全中心）+ settings/* 七个组件（DeviceManager/IpWhitelist/LoginHistory/SecurityScore/SessionManager/TwoFactorAuth/ThemeBackupSync）+ LanguageCard/SidebarCard/MiniappQrCard/DesktopSettingsCard。屏 SettingsScreen 649 行是移动设置。桌面专有卡（托盘/小程序码/侧栏偏好）屏没有。"
     },
     {
       "route": "settings/activity",
       "verdict": "desktop-only",
-      "reason": "Web 是表格+分页(Table/TableRow),移动端是活动卡片列表"
+      "reason": "Web 189 行是 Table 表格（列对齐 + 分页）；屏 ActivityScreen 210 行是活动卡片列表。同一份数据两种表达，表格的列对齐在移动端无法保留。"
     },
     {
       "route": "settings/api-keys",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 7 文件 855 行（含 layout 壳与多对话框：新建/编辑/复制/删除密钥）；屏 ApiKeysScreen 673 行是密钥列表 + 启停。密钥的创建表单与作用域选择屏没有。"
     },
     {
       "route": "settings/connected-accounts",
@@ -498,7 +498,7 @@
     {
       "route": "settings/devices",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 1075 行，2 处 Table + 轮询 + device-executor-card + rich-anchor-text：设备台账（在线态/执行器/最后活跃）；屏 DevicesScreen 837 行是设备卡列表 + 输入。台账的批量操作与执行器绑定屏没有。"
     },
     {
       "route": "settings/icp-record",
@@ -531,12 +531,12 @@
     {
       "route": "skills-market",
       "verdict": "desktop-only",
-      "reason": "Web 技能市场桌面布局"
+      "reason": "Web 2 文件 793 行，grid-cols-3 三级网格 + data 评分组件；屏 SkillMarketDetailScreen 356 行是单个技能详情。市场列表与详情不是一物。"
     },
     {
       "route": "spec",
       "verdict": "desktop-only",
-      "reason": "Web 规格页桌面布局"
+      "reason": "Web 3 文件 212 行，grid-cols-1 单列规格说明 + ai-assist；屏 SpecScreen 294 行是规格条目渲染。两者内容口径不同（Web 是产品规格页，屏是技术规格清单），且 ai-assist 是 Web 专有浮层。"
     },
     {
       "route": "sso/login",
@@ -556,12 +556,12 @@
     {
       "route": "student",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 271 行，grid-cols-4 四级网格 + 7 处图表（学习统计）；屏 MyCommentsScreen 203 行是评论列表。同名不同物：Web 是学员看板，屏是「我的评论」。"
     },
     {
       "route": "student/notes",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 5 文件 429 行，含 form/AttachmentsUpload（附件上传）+ NoteDialog 弹窗 + isPublic 公开开关 + lessonId 课程关联；屏 QuickNotesScreen 224 行是快捷笔记（草稿/归档/插入对话），没有附件、没有公开态、没有课程关联。数据模型不同。"
     },
     {
       "route": "subscriptions",
@@ -593,7 +593,7 @@
     {
       "route": "token-value",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 6 文件 447 行，TokenValueTable 表格 + 时间范围筛选（7d/custom range）+ 服务端分页；屏 TokenValueScreen 340 行是余额 + 记录列表 + 充值套餐，只有 全部/消费/充值 三个 tab。缺时间范围筛选、缺表格、缺分页，三项都要新增能力而非槽位回填。"
     },
     {
       "route": "tools",
@@ -618,7 +618,7 @@
     {
       "route": "user/profile",
       "verdict": "desktop-only",
-      "reason": "Web 个人主页 48KB 桌面布局"
+      "reason": "Web 9 文件 1238 行，8 个专有组件（token-usage-panel/routines-panel/voice-record/DescriptionList/Modal 等）+ 2 处图表；屏 ProfileScreen 480 行是移动个人资料卡。桌面仪表盘与移动资料卡不是一物。"
     },
     {
       "route": "user/qr-code",
@@ -633,7 +633,7 @@
     {
       "route": "vip",
       "verdict": "desktop-only",
-      "reason": "宽屏/表格布局"
+      "reason": "Web 296 行，三列等级卡 + 顶栏促销条（跳外部 /landing 支付宝）+ 我的会员卡 + FAQ 提示 + 返回首页；购买动作是跳 /vip/details?levelId= 下单，不在本页完成。屏 VipScreen 610 行是完整会员中心（下单/套餐/续费弹层）。两者的购买链路与页面职责相反，强行互换会打断支付流程。"
     },
     {
       "route": "wallet",
@@ -648,7 +648,7 @@
     {
       "route": "workflows",
       "verdict": "desktop-only",
-      "reason": "Web 工作流详情桌面布局"
+      "reason": "Web 7 文件 539 行，grid-cols-3 + 工作流详情（节点/连线/运行记录）；屏 WorkflowDetailScreen 854 行是详情只读渲染。Web 侧的工作流编排（拖拽/连线）屏没有。"
     },
     {
       "route": "student/my-resources",
@@ -740,7 +740,7 @@
     {
       "route": "workspace/[id]",
       "verdict": "desktop-only",
-      "reason": "Web 侧是多文件装配:PageClient 242 行 + FilesSection 148 + MarkdownResultDialog 235 + PreviewDialog 69 + ProjectHeader 53 + helpers 110 + AIWorkspaceTabs 59(≈940 行);共享屏只吃 project/members/tasks/files 数据 + 抽象回调,Web 特有的文件预览弹窗与 Markdown 结果弹窗在屏上无对应槽位,复刻等于另建一套"
+      "reason": "Web 9 文件 962 行，11 个专有组件（diff-preview/inline-diff-viewer/task-list-panel/routines-panel/workspace-folder-selector/upload-zone 等）：项目工作台的多文件装配；屏 AiWorkspaceProjectScreen 576 行是项目概览。代码 diff 与文件上传是这一页的主体能力，屏没有。"
     },
     {
       "route": "circles/post",
@@ -759,7 +759,7 @@
     {
       "route": "letters",
       "verdict": "desktop-only",
-      "reason": "Web 是桌面左右双栏(LettersScreen 列表 + LetterChatScreen 会话同屏)+ ai-assist + 实时轮询;共享屏是分页两屏,布局语义不同"
+      "reason": "Web 4 文件 499 行，桌面左右双栏（LettersScreen 列表 + LetterChatScreen 会话同屏）+ ai-assist + 实时轮询；屏是分页两屏（列表页 → 会话页）。同屏与分页是两种交互模型，不是列数问题。"
     },
     {
       "route": "help/[slug]",
