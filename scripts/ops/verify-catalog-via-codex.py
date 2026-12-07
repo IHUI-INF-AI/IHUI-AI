@@ -105,6 +105,25 @@ def mark_cache_ok(slug: str) -> None:
     VERIFY_CACHE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
 
 
+def mark_cache_bad(slug: str) -> None:
+    """Codex 本体这次没通过 ⇒ 把缓存里的 ok 摘掉。
+
+    2026-12-07:此前只写 ok、从不撤销,一条模型只要历史上被 fallback 顶包过一次
+    就永远带着 ok;sync 随后会把它重新写进目录,严格模式验出的失败等于白验。
+    撤销而不是写一条 ok=False,是为了让四闸下次重新实测而不是直接判死。
+    """
+    try:
+        data = json.loads(VERIFY_CACHE.read_text(encoding="utf-8")) if VERIFY_CACHE.exists() else {}
+    except Exception:
+        data = {}
+    if not isinstance(data, dict) or slug not in data:
+        return
+    hit = data.get(slug)
+    if isinstance(hit, dict) and hit.get("source") == "codex-exec":
+        data.pop(slug, None)
+        VERIFY_CACHE.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
+
+
 def main() -> int:
     ap = argparse.ArgumentParser()
     ap.add_argument("--timeout", type=int, default=70)
@@ -143,6 +162,8 @@ def main() -> int:
         print(f"{i}/{len(models)} {'OK ' if r['ok'] else 'BAD'} {r['slug']} {r['sec']}s", flush=True)
         if r["ok"]:
             mark_cache_ok(r["slug"])
+        else:
+            mark_cache_bad(r["slug"])
         Path(args.json_out).write_text(json.dumps(results, ensure_ascii=False, indent=1), encoding="utf-8")
     bad = [r["slug"] for r in results if not r["ok"]]
     print(json.dumps({"total": len(results), "ok": len(results) - len(bad), "bad": bad}, ensure_ascii=False))
