@@ -80,19 +80,38 @@ jobs:
           printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key
           chmod 600 ~/.ssh/deploy_key
 
-          KEYSCAN_PROXY_OPTS=()
+          SSH_PROXY_OPTS=()
           if [ -n "${CF_SSH_HOSTNAME:-}" ]; then
             echo "使用 Cloudflare Access 隧道: ${CF_SSH_HOSTNAME}"
-            KEYSCAN_PROXY_OPTS=(-O "ProxyCommand=${HOME}/.ssh/cf-proxy.sh %h")
+            SSH_PROXY_OPTS=(-o "ProxyCommand=${HOME}/.ssh/cf-proxy.sh %h")
           fi
 
-          ssh-keyscan -T 20 -p "${PORT}" "${KEYSCAN_PROXY_OPTS[@]}" "${HOST}" > /tmp/ihui-hostkeys.pub 2>/tmp/ihui-hostkeys.err || true
-          if [ ! -s /tmp/ihui-hostkeys.pub ]; then
-            echo "::error::ssh-keyscan 未取得主机公钥；生产 SSH 入口不可达"
-            sed -n '1,20p' /tmp/ihui-hostkeys.err || true
+          # GitHub runner 的 ssh-keyscan 不支持 -O；改用一次“不发凭据”的 SSH 探测，
+          # 只取主机键，再按固定指纹校验，避免 TOFU 直接放行。
+          : > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
+          set +e
+          ssh "${SSH_PROXY_OPTS[@]}" \
+            -o StrictHostKeyChecking=accept-new \
+            -o UserKnownHostsFile="$HOME/.ssh/known_hosts" \
+            -o BatchMode=yes \
+            -o PreferredAuthentications=none \
+            -o PubkeyAuthentication=no \
+            -o ConnectTimeout=25 \
+            -p "${PORT}" "${DEPLOY_USER}@${HOST}" "echo CONNECTED" \
+            > /tmp/ihui-hostkeys.probe 2>&1
+          PROBE_RC=$?
+          set -e
+          echo "主机键探测退出码: ${PROBE_RC}（预期为 publickey 拒绝）"
+
+          KEY_LINES="$(ssh-keygen -F "${HOST}" -f ~/.ssh/known_hosts || true)"
+          if [ -z "${KEY_LINES}" ]; then KEY_LINES="$(ssh-keygen -F "[${HOST}]:${PORT}" -f ~/.ssh/known_hosts || true)"; fi
+          if [ -z "${KEY_LINES}" ]; then
+            echo "::error::探测后 known_hosts 仍没有 ${HOST} 的主机键；生产 SSH 入口不可达"
+            sed -n '1,30p' /tmp/ihui-hostkeys.probe || true
             exit 1
           fi
-          FINGERPRINTS="$(ssh-keygen -lf /tmp/ihui-hostkeys.pub | awk '{print $2}' | sort -u | tr '\n' ' ')"
+          FINGERPRINTS="$(printf '%s\n' "${KEY_LINES}" | ssh-keygen -lf - | awk '{print $2}' | sort -u | tr '\n' ' ')"
           echo "实测主机指纹: ${FINGERPRINTS}"
 
           # 没有 secret 时只对已知生产入口钉死指纹；其他主机名要求显式配置，避免 TOFU 被中间人利用。
@@ -100,16 +119,13 @@ jobs:
             EXPECTED_FINGERPRINT="SHA256:0f977g7/MdRbflXH27hBTY48hwfVd+4vZxt7lhGU22c"
           fi
           if [ -n "${EXPECTED_FINGERPRINT:-}" ]; then
-            if ! grep -Fxq "${EXPECTED_FINGERPRINT}" <(ssh-keygen -lf /tmp/ihui-hostkeys.pub | awk '{print $2}'); then
+            if ! printf '%s\n' "${FINGERPRINTS}" | tr ' ' '\n' | grep -Fxq "${EXPECTED_FINGERPRINT}"; then
               echo "::error::主机公钥指纹不符（疑似密钥轮换或中间人），拒绝连接"
               exit 1
             fi
           else
             echo "::warning::未配置 DEPLOY_HOST_FINGERPRINT，且主机名不是已知生产入口；本轮按 TOFU 记录主机键"
           fi
-
-          ssh-keyscan -T 20 -H -p "${PORT}" "${KEYSCAN_PROXY_OPTS[@]}" "${HOST}" > ~/.ssh/known_hosts 2>/dev/null
-          chmod 600 ~/.ssh/known_hosts
 
       - name: 生产环境诊断 / 执行托管巡检
         shell: bash
