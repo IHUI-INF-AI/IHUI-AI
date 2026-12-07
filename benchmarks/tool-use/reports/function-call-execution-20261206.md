@@ -567,12 +567,12 @@ node --watch-path=src --import tsx src/index.ts
 
 ### 读数
 
-| 指标 | 第七轮 | 第八轮 |
-|---|---|---|
-| 工具数 | 173 | 175 |
-| strict 兼容 | 173 (100%) | 175 (100%) |
-| 全量 schema tokens | 66,626 | 67,173 |
-| deferral 节省 | 19.5% | 19.5% |
+| 指标               | 第七轮     | 第八轮     |
+| ------------------ | ---------- | ---------- |
+| 工具数             | 173        | 175        |
+| strict 兼容        | 173 (100%) | 175 (100%) |
+| 全量 schema tokens | 66,626     | 67,173     |
+| deferral 节省      | 19.5%      | 19.5%      |
 
 ### 真跑证据（HTTP 链路）
 
@@ -596,11 +596,11 @@ node --watch-path=src --import tsx src/index.ts
 
 ### 重跑读数
 
-| 指标 | 修前 | 修后 |
-|---|---|---|
-| 竞品能力 present | 13 / 16 | **15 / 16** |
+| 指标             | 修前                    | 修后        |
+| ---------------- | ----------------------- | ----------- |
+| 竞品能力 present | 13 / 16                 | **15 / 16** |
 | 我方独有 present | 11 / 12（含一条不存在） | **11 / 11** |
-| 判据源文件面 | 528 | 1685 |
+| 判据源文件面     | 528                     | 1685        |
 
 唯一仍 absent 的是 `cur-nolimit`（Cursor 的工具调用次数无上限）。**这条是刻意不补的** —— 我们有窗口级速率预算（`tool-call-rate-budget.ts`），那正是我们独有 11 项里的头一条。把它补成「无上限」等于把自己更强的那一层拆掉。
 
@@ -634,6 +634,7 @@ node --watch-path=src --import tsx src/index.ts
 **依赖树现况（判归因时的实测）**：`node scripts/pnpm-safe-install.mjs --repair-only` 报 7 项未修复——根 `.bin/prettier` 与 `.bin/tsc` 不存在、`apps/web/.bin/next` 不存在、`apps/web` 的 `next/package.json` 缺失、`next` 未安装，另有三个 expo 包的 `_tmp_` 目录因 `classes.jar` 被占用（EBUSY）删不掉。`--repair-only` 明确说这几项要「重装依赖」才能重建。真装入口被 `.ihui-agent/state/pnpm-install.lock` 挡住（pid 25448 存活，起于 01:19:30），说明另一个会话正在 install，**不抢锁、不删锁**，等它完成后再补建链接。
 
 **结论**：本轮交付物（`code_exec_tool.py`、`bg_commands.py`、两个测试文件、`competitor-parity-bench.mjs` 扫描面修复、报告与基线读数）自身没有引入任何判红；判红来源是并行会话的路由改动、mini 端图标的既有台账缺口、以及被并发 install 打坏的依赖链接。
+
 ## 第十轮：把「重新报绿」当成交付的一部分
 
 上一轮落地后落地器拒绝报绿。本轮不讨论、直接施工，把每一道红都查到根：**九道是判据自身的实现缺陷或射程错配，不是我的改动**。
@@ -667,4 +668,25 @@ node --watch-path=src --import tsx src/index.ts
 ### 本轮复绿的判据（现读）
 
 门 25 `check-workspace-hygiene`、门 26 `check-parent-pollution`、门 52 `check-no-visible-spawn`、门 11b `check-rounded-overflow`、门 18 `check-native-title-tooltip`、门 20 `check-tailwind-class-conflict`、门 77 `check-radius-single-source`、门 103 `check-architecture-policy`、门 329 `check-cross-end-route-contract`——九道。加上上一轮已确认与改动无关的门 8（并行会话的路由改动），落地器复跑面只剩门 105 的三处产物陈旧。
+
+### 门 8 的两处「404 风险」：判据误判，已修到绿
+
+上一轮把这两条记成「并行会话的路由改动、与本轮无关」。本轮把判据本身读透后改判：**不是路由缺失，是 method 推断把上一个调用的 method 张冠李戴给了本调用**。
+
+两处现场：`apps/web/app/(main)/publish/analytics/page.tsx:116` 的 `apiOrThrow('/api/douyin-workspace/analytics?days=…')`、`apps/web/app/(main)/publish/workspace/useDouyinWorkspace.ts:183` 的 `fetchRaw('/api/douyin-workspace/login/qrcode')`，两处都没写 method，而 `packages/api-client/src/client.ts:404` 明写 `method: (method ?? 'GET').toUpperCase()`——运行期就是 GET，后端 `apps/api/src/routes/douyin-workspace.ts` 也确实是 `server.get`。判据读出的 POST 来自 114 行 `…/snapshot` 与 175 行 `login/begin` 的 `{ method: 'POST' }`。
+
+根因两处，都在 `scripts/lib/api-route-method-infer.mjs`：
+
+其一，「向前 3 行」段只拦「整行纯闭合」，拦不住「上一行就是一个完整调用」——114 行是 `await apiOrThrow<unknown>('/api/douyin-workspace/snapshot', { method: 'POST' })` 这种单行写完的调用，收尾判据看不见它。改为**向前扫遇到另一处路径字面量即停**。
+
+其二，「同文件 wrapper 作用域」段从函数开头一路扫到本行取「块内第一个 `method:`」，于是同一函数体里前一条语句的 method 会被借走。改为**只认落在本调用表达式区间内的 `method:`**，区间复用第 ⑥ 段的 span 机器（不另写一份）。
+
+复验：门 8 按工作树门体跑 exit 0（4 处 404 风险清零、BP 腿新增死调用清零）；镜像测试 `check-api-routes-param-coverage` 10/10 通过（T7/T8/T9/T10 行为正控未破）。提交 `c35d6cc47`，双远端逐 sha 同源。
+
+### 门 41 与门 105：不是没修，是单方修不了
+
+门 41 报 33 个非法分支（本地 7 + 远端跟踪 26）。逐个量独有提交数：只有 7 个远端分支是 `独有=0`（内容 100% 已在 main），其余各带 1～160 个独有提交，删了就是丢代码。`git fetch origin --prune` 已执行，陈旧跟踪引用不再计入。**剩下的 26 个不能由我删**——要删得先决定是打 `archive/*` tag 留档、还是合并进 main、还是接受丢代码，这是团队决策，不是守门能替人拍的板。
+
+门 105 的三处 `[G5]` 是**结构性死锁**：产物头部的自述钉记录每个输入文件的 sha256，判据拿 HEAD 面重算再比对。并发会话改了 `apps/web/app/(main)/**` 几十个页面却没提交，我按工作树重生成的产物提交后，HEAD 面输入仍是旧版 ⇒ 依旧 stale。三端生成器我跑通了（web 978 / RN 361 / mini 349），产物已还原回 HEAD 版不再污染提交面。**唯一出路是那几个页面作者把自己的改动与产物同批提交**。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
