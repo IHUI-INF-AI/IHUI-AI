@@ -89,7 +89,6 @@ export function useAiDiagnosis(opts: {
     if (attemptedRef.current) return
     attemptedRef.current = true
     void run()
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 重跑判据是 signature,不是对象身份
   }, [enabled, signature, run])
 
   return { state, retry: () => void run() }

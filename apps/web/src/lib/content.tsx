@@ -4,8 +4,6 @@
 
 import * as React from 'react'
 import type ReactMarkdown from 'react-markdown'
-import type { ComponentType } from 'react'
-import { Info, AlertTriangle, Wrench, RefreshCw } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 
@@ -27,13 +25,6 @@ export interface Announcement {
 
 export interface AnnouncementDetail {
   announcement: Announcement
-}
-
-export const ANN_TYPE_ICON: Record<AnnouncementType, ComponentType<{ className?: string }>> = {
-  info: Info,
-  warning: AlertTriangle,
-  maintenance: Wrench,
-  update: RefreshCw,
 }
 
 export const ANN_TYPE_BADGE: Record<AnnouncementType, string> = {
@@ -157,3 +148,5 @@ export const markdownComponents: React.ComponentProps<typeof ReactMarkdown>['com
   },
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+
