@@ -284,6 +284,21 @@ export interface RelayModelEntry {
   id?: string
   /** id 非完整值(CLI 显示上限截断等)时恒 true,消费方不得当完整 id 用 */
   idTruncated?: boolean
+  /**
+   * 上下文窗口(token)。2026-12-07 立:此前类型只有 name/id,上游返回的能力元数据
+   * 在适配器出口就被丢弃,导致模型目录只能靠手写常量猜上下文长度。
+   * 纪律:**只在适配器能从上游响应里读到该值时才填**,读不到就缺省(消费方按未知处理,
+   * 不得用缺省值冒充真值)。
+   */
+  contextLength?: number
+  /** 最大输出 token;同上,仅上游明示时填 */
+  maxOutputTokens?: number
+  /** 上游明示支持图片输入(模态列表含 image/vision/visual 之一) */
+  supportsVision?: boolean
+  /** 上游明示支持工具调用(function/tool 字段存在或被声明) */
+  supportsToolCall?: boolean
+  /** 上游原始元数据(排障与二次解析用;结构由各平台自定,原样存档不加工) */
+  rawMetadata?: Record<string, unknown>
 }
 
 /**

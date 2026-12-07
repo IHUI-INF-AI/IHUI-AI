@@ -88,6 +88,10 @@ export interface ModelListItem {
   isNew?: boolean
   /** 置顶标记(对齐 Uniapp is_top,组内排序置顶) */
   isTop?: boolean
+  /** 不画 TOP1(虚拟行如「自动」用;它不是一个可比较的模型档) */
+  hideRank?: boolean
+  /** 不画价格角标(虚拟行如「自动」用;自动路由可能落到付费档,标免费/付费都不真) */
+  hidePrice?: boolean
   /** 模型类型(0 其他/1 对话/2 图片/3 视频/4 音频/5 数字人) */
   type?: number
   /** 用途分类(后端 model_catalog 产出,可选;缺失按 chat 处理) */
@@ -209,7 +213,7 @@ function Row({
     ]).start()
   }, [animate, index, total, translateY, opacity])
 
-  const rankOne = index === 0
+  const rankOne = index === 0 && item.hideRank !== true
 
   return (
     <Animated.View style={{ opacity, transform: [{ translateY }] }}>
@@ -252,7 +256,7 @@ function Row({
             </Text>
           ) : null}
         </View>
-        {item.isFree ? (
+        {item.hidePrice === true ? null : item.isFree ? (
           <View style={styles.freeBadge}>
             <Text style={styles.freeBadgeText}>{t('common.free')}</Text>
           </View>

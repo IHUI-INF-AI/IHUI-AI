@@ -434,7 +434,9 @@ async function streamResponses(
       try {
         const fwd = await forwardToChannel({
           model: opts.model,
-          messages: (opts.openaiBody.messages as Array<Record<string, unknown>> | undefined) ?? [],
+          messages: (opts.openaiBody.messages as
+            | Array<{ role: string; content?: unknown; [key: string]: unknown }>
+            | undefined) ?? [],
           stream: false,
           bodyOverride: { ...opts.openaiBody, model: opts.model, stream: false },
           userId: opts.userId,
@@ -981,7 +983,9 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             const fwd = await forwardToChannel({
               model,
               messages:
-                (modifiedOpenaiBody.messages as Array<Record<string, unknown>> | undefined) ?? [],
+                (modifiedOpenaiBody.messages as
+                  | Array<{ role: string; content?: unknown; [key: string]: unknown }>
+                  | undefined) ?? [],
               stream: false,
               bodyOverride: { ...modifiedOpenaiBody, model, stream: false },
               userId: apiKey?.userId,

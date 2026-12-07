@@ -2643,6 +2643,93 @@ export async function fetchUpstreamModelIdsForProvider(
   return fetchUpstreamModelIdsAcrossAccounts(providerCode, rows)
 }
 
+/** 上游模型富条目(带能力元数据;2026-12-07 立,补「类型层丢能力」根因) */
+export interface UpstreamModelDetail {
+  id: string
+  contextLength?: number
+  maxOutputTokens?: number
+  supportsVision?: boolean
+  supportsToolCall?: boolean
+  rawMetadata?: Record<string, unknown>
+}
+
+/**
+ * 按平台拉上游模型富清单(2026-12-07 立)。
+ *
+ * 与 fetchUpstreamModelIdsForProvider 同一份候选号选择判据(schedulable + 健康度排序 +
+ * 最多试 POOL_MODEL_PROBE_MAX_ACCOUNTS 枚),区别只在于**保留适配器 detailed 返回的
+ * 能力字段**,不再只取 id。平台无 listModelsDetailed 时降级为纯 id(能力字段缺省,
+ * 消费方按未知处理,不编造)。
+ *
+ * 永不抛;ok=false 语义同 fetchUpstreamModelIds(取不到 ≠ 没模型)。
+ */
+export async function fetchUpstreamModelsDetailedForProvider(
+  providerCode: RelayProviderCode,
+): Promise<{ ok: boolean; models: UpstreamModelDetail[] }> {
+  const { accountSchedulableCondition } = await import('./relay-account-pool-scheduler.js')
+  const rows = await dbRead
+    .select()
+    .from(aiRelayAccountPool)
+    .where(and(eq(aiRelayAccountPool.providerCode, providerCode), accountSchedulableCondition()))
+  if (rows.length === 0) return { ok: false, models: [] }
+
+  const [{ getRelayAdapter }, { registerAllRelayAdapters }] = await Promise.all([
+    import('./relay-upstream-adapters.js'),
+    import('./upstream-adapters/index.js'),
+  ])
+  registerAllRelayAdapters()
+  const adapter = getRelayAdapter(providerCode)
+  if (!adapter) return { ok: false, models: [] }
+
+  const timeoutMs =
+    providerCode === 'qoder' ? POOL_MODEL_QODER_TIMEOUT_MS : POOL_MODEL_UPSTREAM_TIMEOUT_MS
+
+  for (const row of sortModelProbeAccounts(rows).slice(0, POOL_MODEL_PROBE_MAX_ACCOUNTS)) {
+    const ctx = { row, credentials: decryptAccountCredentials(row) }
+    const opts = { proxyUrl: row.proxyUrl ? resolveAccountProxyUrl(row.proxyUrl) : null }
+    const task = async (): Promise<{ ok: boolean; models: UpstreamModelDetail[] } | null> => {
+      if (adapter.listModelsDetailed) {
+        const detailed = await adapter.listModelsDetailed(ctx, opts)
+        if (detailed.ok === false) return { ok: false, models: [] }
+        if (detailed.ok && Array.isArray(detailed.models)) {
+          const mapped: UpstreamModelDetail[] = detailed.models
+            .map((m) => {
+              const id = (m.id ?? m.name ?? '').trim()
+              if (!id) return null
+              const out: UpstreamModelDetail = { id }
+              if (typeof m.contextLength === 'number' && m.contextLength > 0) out.contextLength = m.contextLength
+              if (typeof m.maxOutputTokens === 'number' && m.maxOutputTokens > 0) out.maxOutputTokens = m.maxOutputTokens
+              if (typeof m.supportsVision === 'boolean') out.supportsVision = m.supportsVision
+              if (typeof m.supportsToolCall === 'boolean') out.supportsToolCall = m.supportsToolCall
+              if (m.rawMetadata && typeof m.rawMetadata === 'object') out.rawMetadata = m.rawMetadata
+              return out
+            })
+            .filter((x): x is UpstreamModelDetail => x !== null)
+          if (mapped.length > 0) return { ok: true, models: mapped }
+          if (detailed.models.length === 0) return { ok: true, models: [] }
+        }
+      }
+      if (adapter.listModels) {
+        const list = await adapter.listModels(ctx, opts)
+        const models = list.map((s) => s.trim()).filter((s) => s !== '').map((id) => ({ id }))
+        return { ok: true, models }
+      }
+      return null
+    }
+    const timeout = new Promise<null>((resolve) => {
+      const timer = setTimeout(() => resolve(null), timeoutMs)
+      timer.unref?.()
+    })
+    try {
+      const raced = await Promise.race([task().catch(() => null), timeout])
+      if (raced && raced.ok) return raced
+    } catch {
+      // 单枚失败继续下一枚
+    }
+  }
+  return { ok: false, models: [] }
+}
+
 /**
  * 选择器过滤判定(纯函数,可单测):返回模型的隐藏原因,null = 可显示。
  * - upstreamSet=null:该平台本轮没拿到上游清单(ok=false)——「取不到 ≠ 没模型」,不做交集;

@@ -329,18 +329,17 @@ def main() -> None:
     catalog: Path = args.catalog
 
     user, password, host = db_conn()
-    # 候选池 = 平台上架(is_relay_public=true)的号池全量名 **加上任何实测 PASS 的名字**。
-    # 2026-12-06 改:不再只看 PASS —— 618 条上架名里有 403 条从未被探测过,
-    # 它们里的能调通,漏掉就是”获取不全”;退役(is_relay_public=false)的仍排除,
-    # 那是 legacy-model-retire 判过”历史代”的,不能因为能调通就回流。
-    # 2026-12-07 补:实测 PASS 的名字即使 is_relay_public 被回退成 false,也必须进候选 ——
-    # 用户口径是”百分百能调通才能进来”,能调通就是事实,公开位是展示开关不是可用性开关。
+    # 候选池(2026-12-07 收紧,用户口径「百分百能调通才能进来」):
+    # 只认「最近 6 小时内实测 PASS」的名字,不分 is_relay_public —— 公开位是展示开关,
+    # 可用性事实只由网关实测给出。没测过/测挂/超过 6 小时窗口的一律不进候选:
+    # 宁可少给,也绝不把调不通的塞进 Codex 菜单。窗口与 VERIFY_TTL_HOURS 同源。
     out = psql(
         "select model_id, coalesce(max(context_length),0), coalesce(max(max_output_tokens),0), "
         "bool_or(coalesce(supports_vision,false)), bool_or(coalesce(supports_tool_call,false)) "
         "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
         "where m.enabled and c.enabled and c.owner_uuid is null "
-        "and (m.is_relay_public = true or m.last_test_status = 'PASS') "
+        "and m.last_test_status = 'PASS' "
+        "and m.last_tested_at > now() - interval '6 hours' "
         "group by model_id order by 1;",
         user, password, host)
     db_rows: dict[str, dict] = {}
