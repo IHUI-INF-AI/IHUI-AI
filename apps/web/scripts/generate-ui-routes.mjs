@@ -117,6 +117,7 @@ function gitOut(args) {
   return execFileSync('git', ['-C', repoRoot, ...args], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
+    windowsHide: true,
   })
 }
 
@@ -156,6 +157,7 @@ function readInputsBatch(rels) {
   const buf = execFileSync('git', ['-C', repoRoot, 'cat-file', '--batch'], {
     input: rels.map((r) => `${prefix}${r}`).join('\n') + '\n',
     maxBuffer: 256 * 1024 * 1024,
+    windowsHide: true,
   })
   const map = new Map()
   let pos = 0

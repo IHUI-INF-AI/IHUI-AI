@@ -221,10 +221,18 @@ const FACE = (process.argv.find((a) => a.startsWith('--face=')) ?? '').split('='
 
 function readInput(rel) {
   if (FACE === 'head') {
-    return execFileSync('git', ['-C', repoRoot, 'show', `HEAD:${rel}`], { encoding: 'utf8', maxBuffer: 64 << 20 })
+    return execFileSync('git', ['-C', repoRoot, 'show', `HEAD:${rel}`], {
+      encoding: 'utf8',
+      maxBuffer: 64 << 20,
+      windowsHide: true,
+    })
   }
   if (FACE === 'index') {
-    return execFileSync('git', ['-C', repoRoot, 'show', `:${rel}`], { encoding: 'utf8', maxBuffer: 64 << 20 })
+    return execFileSync('git', ['-C', repoRoot, 'show', `:${rel}`], {
+      encoding: 'utf8',
+      maxBuffer: 64 << 20,
+      windowsHide: true,
+    })
   }
   return readFileSync(join(repoRoot, rel), 'utf8')
 }
