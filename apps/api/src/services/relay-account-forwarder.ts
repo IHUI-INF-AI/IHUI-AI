@@ -800,6 +800,17 @@ function recordFailure(
   } else if (kind === 'credit') {
     set.tempUnschedulable = true
     set.healthStatus = 'degraded'
+    // 额度耗尽只该冷却 12h，不该变成「人工摘除」永久钉子户。摘除来源必须与巡检
+    // 自动摘除同形写 'auto'，否则 refresh_failure_count=0 + 无来源会被
+    // isManuallyUnschedulable 反推成人工，reviveKeepAliveForeverAccounts 永远不碰它。
+    // 合并且不覆盖已有键；原本是 manual 的号保持 manual，额度失败不得替人解旗。
+    set.extraMetadata = sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object(
+      'unschedulableSource',
+      case
+        when coalesce(${aiRelayAccountPool.extraMetadata}->>'unschedulableSource', '') = 'manual' then 'manual'
+        else 'auto'
+      end
+    )`
   } else if (kind === 'risk') {
     // 风控命中不永久摘除(冷却到期自动恢复),但健康度降级,让 admin 面板可见
     set.healthStatus = 'degraded'

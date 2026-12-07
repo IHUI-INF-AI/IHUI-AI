@@ -83,6 +83,7 @@ import {
   REFRESH_EXPIRY_WARN_MS,
   __test__,
   healthStatusOf,
+  isManuallyUnschedulable,
   refreshExpiresAtOf,
   refreshExpiryWarningOf,
   renewalPolicyOf,
@@ -745,6 +746,25 @@ describe('refreshOne 成功必须涨 credVersion', () => {
     expect(ok).toBe(false)
     const written = updateCalls[updateCalls.length - 1] as Record<string, unknown>
     expect(written.credVersion).toBeUndefined()
+  })
+})
+
+describe('摘除来源判据(额度冷却不能变人工永久摘除)', () => {
+  it('source=auto 的临时摘除允许自动解摘；无来源且失败计数为 0 才按人工处理', () => {
+    expect(
+      isManuallyUnschedulable({
+        tempUnschedulable: true,
+        refreshFailureCount: 0,
+        extraMetadata: { unschedulableSource: 'auto' },
+      }),
+    ).toBe(false)
+    expect(
+      isManuallyUnschedulable({
+        tempUnschedulable: true,
+        refreshFailureCount: 0,
+        extraMetadata: {},
+      }),
+    ).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
