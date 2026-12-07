@@ -367,6 +367,8 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
       clearInterval(standbyTimer)
       standbyTimer = null
     }
+    clearPoolPrimaryHeartbeat()
+    await stopActivePoolWorker()
     await releasePoolPrimary()
   })
 
@@ -384,28 +386,7 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
     return {} as Worker
   }
 
-  void (async () => {
-    if (await tryBecomePoolPrimary(server)) {
-      server.log.info('relay-account-pool-worker: 主控锁已取得,本实例承担号池巡检')
-      startPoolWorkerInner(server)
-      return
-    }
-    server.log.info('relay-account-pool-worker: 主控锁被其他实例持有,standby(60s 后重试接替)')
-    standbyTimer = setInterval(() => {
-      void (async () => {
-        if (poolShuttingDown || activePoolWorker) return
-        if (await tryBecomePoolPrimary(server)) {
-          if (standbyTimer) {
-            clearInterval(standbyTimer)
-            standbyTimer = null
-          }
-          server.log.info('relay-account-pool-worker: 主控锁接替成功,开始号池巡检')
-          startPoolWorkerInner(server)
-        }
-      })()
-    }, 60_000)
-    standbyTimer.unref?.()
-  })()
+  void becomePrimaryOrStandby(server)
 
   return {} as Worker
 }
@@ -420,9 +401,124 @@ const POOL_PRIMARY_LOCK_OBJID = 1
 
 let primarySql: ReturnType<typeof postgres> | null = null
 let poolPrimaryHeld = false
+/** 主控锁会话的后端 pid:换连接后 pid 变了,必须重新确认锁还在自己手里 */
+let poolPrimaryBackendPid: number | null = null
+let poolPrimaryHeartbeat: NodeJS.Timeout | null = null
 let activePoolWorker: Worker | null = null
+let activePoolQueue: Queue | null = null
 let standbyTimer: NodeJS.Timeout | null = null
 let poolShuttingDown = false
+
+/** 主控锁健康探针间隔:远小于 60s 的 standby 接替节拍,丢锁后先自停,避免双主控。 */
+const POOL_PRIMARY_HEARTBEAT_MS = 20_000
+
+async function becomePrimaryOrStandby(server: FastifyInstance): Promise<void> {
+  if (poolShuttingDown) return
+  if (await tryBecomePoolPrimary(server)) {
+    server.log.info('relay-account-pool-worker: 主控锁已取得,本实例承担号池巡检')
+    startPoolWorkerInner(server)
+    return
+  }
+  server.log.info('relay-account-pool-worker: 主控锁被其他实例持有,standby(60s 后重试接替)')
+  if (standbyTimer) return
+  standbyTimer = setInterval(() => {
+    void (async () => {
+      if (poolShuttingDown || activePoolWorker || poolPrimaryHeld) return
+      if (await tryBecomePoolPrimary(server)) {
+        if (standbyTimer) {
+          clearInterval(standbyTimer)
+          standbyTimer = null
+        }
+        server.log.info('relay-account-pool-worker: 主控锁接替成功,开始号池巡检')
+        startPoolWorkerInner(server)
+      }
+    })()
+  }, 60_000)
+  standbyTimer.unref?.()
+}
+
+function clearPoolPrimaryHeartbeat(): void {
+  if (poolPrimaryHeartbeat) {
+    clearInterval(poolPrimaryHeartbeat)
+    poolPrimaryHeartbeat = null
+  }
+}
+
+function startPoolPrimaryHeartbeat(server: FastifyInstance): void {
+  clearPoolPrimaryHeartbeat()
+  poolPrimaryHeartbeat = setInterval(() => {
+    void verifyPoolPrimary(server)
+  }, POOL_PRIMARY_HEARTBEAT_MS)
+  poolPrimaryHeartbeat.unref?.()
+}
+
+/**
+ * 主控锁续存探针(2026-12-07 彻底版)。
+ *
+ * 会话级 advisory lock 随连接断开自动释放,但进程里的 poolPrimaryHeld 不会自己变 false。
+ * 若只靠启动时拿一次锁,数据库抖动/连接重建后旧主控会继续跑、standby 又拿到新锁 ⇒
+ * 两个 sweep 同时刷同一枚一次性 refreshToken。这里每 20s 用同一个连接再问一次:
+ * - 同一 pid 且 ok=true ⇒ 锁仍在本会话(重复调用只是把锁计数 +1,连接结束统一释放);
+ * - pid 变了且 ok=true ⇒ 旧连接已断、本连接重新拿到锁,仍是唯一主控;
+ * - ok=false ⇒ 别的实例拿到了锁,本实例立即停巡检并转 standby。
+ */
+async function verifyPoolPrimary(server: FastifyInstance): Promise<void> {
+  if (!poolPrimaryHeld || !primarySql || poolShuttingDown) return
+  try {
+    const rows = await primarySql`
+      select pg_backend_pid()::int as pid,
+             pg_try_advisory_lock(${POOL_PRIMARY_LOCK_CLASSID}, ${POOL_PRIMARY_LOCK_OBJID}) as ok
+    `
+    const pid = Number(rows[0]?.pid)
+    if (rows[0]?.ok !== true) {
+      await demotePoolPrimary(server, '主控锁已被别的实例取得')
+      return
+    }
+    if (Number.isFinite(pid) && pid !== poolPrimaryBackendPid) {
+      server.log.warn(
+        { previousPid: poolPrimaryBackendPid, currentPid: pid },
+        'relay-account-pool-worker: 主控锁连接已重建,已在新会话重新确认唯一主控',
+      )
+      poolPrimaryBackendPid = pid
+    }
+  } catch (e) {
+    await demotePoolPrimary(
+      server,
+      `主控锁续存探针失败: ${e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200)}`,
+    )
+  }
+}
+
+async function demotePoolPrimary(server: FastifyInstance, reason: string): Promise<void> {
+  if (!poolPrimaryHeld) return
+  poolPrimaryHeld = false
+  clearPoolPrimaryHeartbeat()
+  server.log.warn({ reason }, 'relay-account-pool-worker: 主控身份失效,停止本实例巡检并转 standby')
+  await stopActivePoolWorker()
+  await releasePoolPrimary()
+  if (!poolShuttingDown) void becomePrimaryOrStandby(server)
+}
+
+async function stopActivePoolWorker(): Promise<void> {
+  const worker = activePoolWorker
+  activePoolWorker = null
+  if (worker) {
+    try {
+      await worker.close()
+    } catch {
+      /* ignore */
+    }
+  }
+  const queue = activePoolQueue
+  activePoolQueue = null
+  if (queue) {
+    try {
+      await queue.close()
+    } catch {
+      /* ignore */
+    }
+  }
+}
 
 async function tryBecomePoolPrimary(server: FastifyInstance): Promise<boolean> {
   if (poolPrimaryHeld) return true
@@ -441,10 +537,13 @@ async function tryBecomePoolPrimary(server: FastifyInstance): Promise<boolean> {
   }
   try {
     const rows = await primarySql`
-      select pg_try_advisory_lock(${POOL_PRIMARY_LOCK_CLASSID}, ${POOL_PRIMARY_LOCK_OBJID}) as ok
+      select pg_backend_pid()::int as pid,
+             pg_try_advisory_lock(${POOL_PRIMARY_LOCK_CLASSID}, ${POOL_PRIMARY_LOCK_OBJID}) as ok
     `
     if (rows[0]?.ok === true) {
       poolPrimaryHeld = true
+      poolPrimaryBackendPid = Number(rows[0]?.pid) || null
+      startPoolPrimaryHeartbeat(server)
       return true
     }
     return false
@@ -458,6 +557,7 @@ async function tryBecomePoolPrimary(server: FastifyInstance): Promise<boolean> {
 }
 
 async function releasePoolPrimary(): Promise<void> {
+  clearPoolPrimaryHeartbeat()
   if (primarySql && poolPrimaryHeld) {
     try {
       await primarySql`
@@ -468,6 +568,7 @@ async function releasePoolPrimary(): Promise<void> {
     }
   }
   poolPrimaryHeld = false
+  poolPrimaryBackendPid = null
   if (primarySql) {
     try {
       await primarySql.end({ timeout: 3 })
@@ -492,7 +593,11 @@ function startRelayAccountPoolWorkerInner(server: FastifyInstance): Worker {
   server.log.info(describeQueueIsolation(), 'relay-account-pool queue resolved')
 
   const queue = new Queue(queueName, { connection })
-  server.addHook('onReady', async () => {
+  activePoolQueue = queue
+  // Fastify 的 addHook 只允许在 listen 之前调用。standby 60s 后接替时实例早已 listen,
+  // 原实现此时 addHook('onReady') 会抛 FST_ERR_INSTANCE_ALREADY_LISTENING,主控永远起不来。
+  // 所以先把调度逻辑收成一个函数:未 listen 走 onReady,已 listen 立即执行。
+  const schedule = async (): Promise<void> => {
     try {
       await queue.upsertJobScheduler(
         'relay-account-pool-cron',
@@ -635,7 +740,13 @@ function startRelayAccountPoolWorkerInner(server: FastifyInstance): Worker {
     } catch (err) {
       server.log.error({ err }, 'failed to schedule relay-account-pool sweep')
     }
-  })
+  }
+
+  if (server.server.listening) {
+    void schedule()
+  } else {
+    server.addHook('onReady', schedule)
+  }
 
   const worker = new Worker(
     queueName,
@@ -781,19 +892,6 @@ function startRelayAccountPoolWorkerInner(server: FastifyInstance): Worker {
 
   worker.on('failed', (job, err) => {
     server.log.error({ jobId: job?.id, err: err.message }, 'relay-account-pool job failed')
-  })
-
-  server.addHook('onClose', async () => {
-    try {
-      await worker.close()
-    } catch {
-      /* ignore */
-    }
-    try {
-      await queue.close()
-    } catch {
-      /* ignore */
-    }
   })
 
   server.log.info({ queue: queueName }, 'relay-account-pool worker started')

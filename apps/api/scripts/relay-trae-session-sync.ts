@@ -517,7 +517,7 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Syn
               ...(machineId ? { machineId } : {}),
             }
           : secretsUpdate
-      await db
+      const applied = await db
         .update(aiRelayAccountPool)
         .set({
           tokenEnc: encryptField(final.next.token),
@@ -531,8 +531,26 @@ export async function runSync(payloadText: string, dryRun: boolean): Promise<Syn
           credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
           updatedAt: new Date(),
         })
-        // 按主键 id:目标行可能是个人池唯一行(2026-11-01)
-        .where(eq(aiRelayAccountPool.id, row.id))
+        // 按主键 id + 读取时的 cred_version 做 CAS:同步脚本是 10 分钟一轮,
+        // 读到 row 之后巡检/401 自愈可能已经换过票;无条件按 id 覆盖会把客户端旧票
+        // 写回池,下一轮再拿旧票换 = 一次性 RT 重放,整条 grant 被判死。
+        .where(
+          and(
+            eq(aiRelayAccountPool.id, row.id),
+            eq(aiRelayAccountPool.credVersion, row.credVersion),
+          ),
+        )
+        .returning({ id: aiRelayAccountPool.id })
+      if (applied.length === 0) {
+        summary.skipped++
+        summary.rows.push({
+          uid,
+          decision: final.reason,
+          applied: false,
+          error: 'credential-version-race: 号池刚被其他路径换票,客户端旧票不覆盖新票(下轮再同步)',
+        })
+        continue
+      }
       summary.applied++
       summary.rows.push({ uid, decision: final.reason, applied: true })
     } catch (e) {

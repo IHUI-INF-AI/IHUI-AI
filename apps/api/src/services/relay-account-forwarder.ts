@@ -79,6 +79,7 @@ import {
   ACCOUNT_REFRESH_LOCK_TTL_MS,
   accountRefreshLockName,
   accountSchedulableCondition,
+  allowRequestPathRefreshOf,
   readAccountForRefresh,
 } from './relay-account-pool-scheduler.js'
 import { isRelayProviderCode, type RelayProviderCode } from './relay-account-format.js'
@@ -961,6 +962,36 @@ async function doRefreshRowInPlace(
     return readAccountForRefresh(row.id)
   }
   try {
+    // 拿锁后必须回读:排队期间巡检/本机重登/客户端回灌可能已经换过票。此时手里的
+    // row 是旧快照,再拿它的旧 rt 打一次上游就是重放 —— CAS 只能拦住回写,拦不住
+    // 上游已经吊销整条 grant。版本已前进 ⇒ 直接返回库内新票给调用方重试。
+    const fresh = await readAccountForRefresh(row.id)
+    if (!fresh) {
+      logger.warn('[relay-account-forwarder] 换票锁内回读不到账号,放弃本次刷新(fail-closed)', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+      })
+      return null
+    }
+    if (fresh.credVersion !== row.credVersion) {
+      logger.info('[relay-account-forwarder] 排队期间凭据已被别的路径换过,本次不再重复换票', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+        snapshotCredVersion: row.credVersion,
+        currentCredVersion: fresh.credVersion,
+      })
+      return fresh
+    }
+    row = fresh
+    // client-first 平台的票与本机客户端共用,请求链路不抢续期权;401 本次失败即可,
+    // 由巡检腿在「客户端明确没在跑」时接管,避免把客户端顶下线/把一次性票用废。
+    if (!allowRequestPathRefreshOf(row.providerCode)) {
+      logger.info('[relay-account-forwarder] client-first 平台遇 401,请求链路让位客户端续期', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+      })
+      return null
+    }
     return await doRefreshRowInPlaceLocked(row, adapter, startedAt)
   } finally {
     await lock.release().catch(() => {})
@@ -985,6 +1016,11 @@ async function doRefreshRowInPlaceLocked(
         // 旧票,会和并发路径(巡检/本机重登/管理面自愈)刚写入的新票互相覆盖。
         ...(result.refreshToken !== undefined && result.refreshToken !== null
           ? { refreshTokenEnc: encryptField(result.refreshToken) }
+          : {}),
+        // cookie 换票型平台(Trae)上游若轮换了 Set-Cookie,必须和 token 同笔回写,
+        // 否则下一轮仍拿旧 cookie,独立续命通道会静默消失。
+        ...(result.cookies && result.cookies.length > 0
+          ? { cookiesEnc: encryptField(JSON.stringify(result.cookies)) }
           : {}),
         tokenExpiresAt: result.expiresAt,
         lastRefreshAt: startedAt,

@@ -60,7 +60,7 @@ $argList = @(
   $HostPy,
   '--api', 'https://api.aizhs.top',
   '--ws', 'wss://api.aizhs.top',
-  '--fps', '30', '--bitrate', '8', '--lanes', '3',
+  '--fps', '30', '--bitrate', '8', '--lanes', '1',
   '--name', ('"' + $name + '"'), '--device-id', $deviceId
 )
 Start-Process -FilePath $VenvPy -ArgumentList $argList -WindowStyle Hidden -RedirectStandardOutput $LogFile -RedirectStandardError $ErrFile

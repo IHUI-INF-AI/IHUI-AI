@@ -27,6 +27,7 @@ vi.hoisted(() => {
 
 const updateSets: Array<Record<string, unknown>> = []
 const updateWheres: unknown[] = []
+const selectRows: unknown[] = []
 
 vi.mock('../../db/index.js', () => {
   const withSettlers = (step: Record<string, unknown>, resolver: () => unknown[]) => {
@@ -34,6 +35,12 @@ vi.mock('../../db/index.js', () => {
       Promise.resolve(resolver()).then(resolve, reject)
     step.catch = (reject?: (e: unknown) => void) => Promise.resolve(resolver()).catch(reject)
     step.finally = (fn?: () => void) => Promise.resolve(resolver()).finally(fn)
+    return step
+  }
+  const chainRead = () => {
+    const step: Record<string, unknown> = {}
+    for (const m of ['from', 'limit']) step[m] = vi.fn(() => step)
+    step.where = vi.fn(() => withSettlers(step, () => selectRows))
     return step
   }
   const chainWrite = () => {
@@ -51,8 +58,8 @@ vi.mock('../../db/index.js', () => {
     return step
   }
   return {
-    db: { update: chainWrite, insert: chainWrite, delete: chainWrite },
-    dbRead: { select: chainWrite },
+    db: { select: chainRead, update: chainWrite, insert: chainWrite, delete: chainWrite },
+    dbRead: { select: chainRead },
   }
 })
 
@@ -84,7 +91,11 @@ vi.mock('../relay-client-session-mirror.js', async (importOriginal) => ({
   pushClientSession: vi.fn(async () => false),
 }))
 
-import { refreshOne } from '../relay-account-pool-scheduler.js'
+import {
+  allowRequestPathRefreshOf,
+  refreshOne,
+  refreshSnapshotSuperseded,
+} from '../relay-account-pool-scheduler.js'
 import { registerRelayAdapter } from '../relay-upstream-adapters.js'
 
 const FUTURE = new Date(Date.now() + 7 * 24 * 3600_000)
@@ -135,6 +146,11 @@ function registerRefreshToken(refreshToken: () => Promise<unknown>): void {
   } as never)
 }
 
+/** 给「拿锁后回读」喂当前库行;不喂 = 回读不到,刷新按 fail-closed 放弃。 */
+function primeSelect(overrides: Record<string, unknown> = {}): void {
+  selectRows.push(poolRow(overrides))
+}
+
 function renderedWhere(where: unknown): { text: string; version: number } {
   const q = new PgDialect().sqlToQuery(where as never)
   const params = (q.params as unknown[]).map(String)
@@ -158,11 +174,13 @@ function applyIfVersionMatches(
 beforeEach(() => {
   updateSets.length = 0
   updateWheres.length = 0
+  selectRows.length = 0
 })
 
 describe('SDB-32 换票回写:只写真实返回字段 + cred_version CAS', () => {
   it('上游未回传 refreshToken ⇒ SET 中不存在 refreshTokenEnc(不回写快照旧票)', async () => {
     registerRefreshToken(async () => ({ token: 'tok-new', expiresAt: FUTURE }))
+    primeSelect({ credVersion: 7 })
 
     expect(await refreshOne(poolRow({ credVersion: 7 }))).toBe(true)
 
@@ -177,6 +195,7 @@ describe('SDB-32 换票回写:只写真实返回字段 + cred_version CAS', () =
     registerRefreshToken(async () => {
       throw new Error('upstream 500')
     })
+    primeSelect({ credVersion: 9 })
 
     expect(await refreshOne(poolRow({ credVersion: 9 }))).toBe(false)
 
@@ -197,6 +216,8 @@ describe('SDB-32 换票回写:只写真实返回字段 + cred_version CAS', () =
     })
 
     // 两路都在版本 3 时读快照(真正的并发场景),各自换票后先后回写。
+    primeSelect({ credVersion: 3 })
+    primeSelect({ credVersion: 3 })
     expect(await refreshOne(poolRow({ credVersion: 3 }))).toBe(true)
     expect(await refreshOne(poolRow({ credVersion: 3 }))).toBe(true)
 
@@ -208,6 +229,42 @@ describe('SDB-32 换票回写:只写真实返回字段 + cred_version CAS', () =
     expect(applyIfVersionMatches(store, updateSets[1]!, updateWheres[1])).toBe(false)
     expect(store.refreshTokenEnc).toBe('enc:rt-1')
     expect(store.credVersion).toBe(4)
+  })
+})
+
+describe('轮换票单写者:拿锁后先判快照是否已被换掉', () => {
+  it('版本前进 ⇒ 视为已被刷新,禁止再次打上游', () => {
+    expect(
+      refreshSnapshotSuperseded(
+        { credVersion: 7, tokenEnc: 'enc:tok-old', refreshTokenEnc: 'enc:rt-old' },
+        { credVersion: 8, tokenEnc: 'enc:tok-new', refreshTokenEnc: 'enc:rt-new' },
+      ),
+    ).toBe(true)
+  })
+
+  it('版本相同但票据变了(异常写者)⇒ 同样放弃,不盲刷', () => {
+    expect(
+      refreshSnapshotSuperseded(
+        { credVersion: 7, tokenEnc: 'enc:tok-old', refreshTokenEnc: 'enc:rt-old' },
+        { credVersion: 7, tokenEnc: 'enc:tok-other', refreshTokenEnc: 'enc:rt-old' },
+      ),
+    ).toBe(true)
+  })
+
+  it('版本与票据都相同 ⇒ 才允许本次换票', () => {
+    expect(
+      refreshSnapshotSuperseded(
+        { credVersion: 7, tokenEnc: 'enc:tok-old', refreshTokenEnc: 'enc:rt-old' },
+        { credVersion: 7, tokenEnc: 'enc:tok-old', refreshTokenEnc: 'enc:rt-old' },
+      ),
+    ).toBe(false)
+  })
+
+  it('client-first 平台(Trae/Qoder/MiniMax)请求链路不抢续期权', () => {
+    expect(allowRequestPathRefreshOf('trae')).toBe(false)
+    expect(allowRequestPathRefreshOf('qoder')).toBe(false)
+    expect(allowRequestPathRefreshOf('minimax')).toBe(false)
+    expect(allowRequestPathRefreshOf('workbuddy')).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

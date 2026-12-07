@@ -330,6 +330,11 @@ export function shouldDeferRefresh(
     return keepAliveForeverVerdictOf(row, now, clientRunning).defer
   }
   if (renewalPolicyOf(row.providerCode, env) !== 'client-first') return false
+  // 2026-12-07 根治轮换自毁:client-first 平台只要本机客户端明确在跑,就绝不能由池抢刷,
+  // 哪怕池内 token_expires_at 已经过期 —— 客户端手里握着同一枚一次性 rt,池刷成功会
+  // 把客户端顶下线,池刷失败(20101)则整条 grant 被标死。票面过期只说明「池该兜底」,
+  // 不说明「可以无视正在运行的客户端」;真兜底要等客户端进程退出。
+  if (clientRunning === true) return true
   return row.tokenExpiresAt !== null && row.tokenExpiresAt.getTime() > now.getTime()
 }
 /** 单轮最多处理的账号数(防刷新风暴打爆上游) */
@@ -1715,13 +1720,23 @@ async function runSweepOnce(
     return value
   }
 
-  /** 本轮对一枚号的让位判定:永久保活走 C 档三态判据,普通 client-first 走原票面语义。 */
+  /** 本轮对一枚号的让位判定:永久保活走 C 档三态判据,普通 client-first 也吃同一套三态。 */
   async function deferOfRow(row: AiRelayAccountPool): Promise<{ defer: boolean; reason: string }> {
+    const running = await clientRunningFor(row.providerCode)
     if (keepAliveForeverOf(row)) {
-      const verdict = keepAliveForeverVerdictOf(row, now, await clientRunningFor(row.providerCode))
+      const verdict = keepAliveForeverVerdictOf(row, now, running)
       return { defer: verdict.defer, reason: verdict.reason }
     }
-    return { defer: shouldDeferRefresh(row, now), reason: 'client-first-token-not-expired' }
+    const defer = shouldDeferRefresh(row, now, process.env, running)
+    return {
+      defer,
+      reason:
+        running === true
+          ? 'client-running'
+          : defer
+            ? 'client-first-token-not-expired'
+            : 'token-expired-client-not-running',
+    }
   }
 
   // ── 0. 台账保留期清理(24h 节流;每 5 分钟一轮 sweep 但不会每轮 delete) ──
