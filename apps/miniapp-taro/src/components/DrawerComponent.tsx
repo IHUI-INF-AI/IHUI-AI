@@ -11,6 +11,7 @@ import { DEFAULT_CONVERSATION_TITLE, drawerActionKey, plainTitleText } from '@ih
 import { listConversations } from '@ihui/api-client'
 import { useEffect, useRef, useState, type CSSProperties } from 'react'
 import LineIcon from '@/components/LineIcon'
+import EmptyState from '@/components/EmptyState'
 import { ICONS } from '@/components/LineIcon/icons'
 import ScrollEdgeFades from '@/components/ScrollEdgeFades'
 import { useAppTheme } from '@/lib/theme'
@@ -392,16 +393,10 @@ export default function DrawerComponent(props: DrawerComponentProps) {
           {/* 历史对话列表:scroll-y,按模型 + 日期分组 */}
           <ScrollView scrollY className="drawer-history-scroll flex-1" onScroll={bumpDrawerScroll}>
             {groupedData.length === 0 ? (
-              <View style={{ padding: 'var(--spacing-xl) 23rpx' }} className="text-center">
-                <Text
-                  style={{
-                    fontSize: rpx(taroGeometry.textLabel),
-                    color: 'var(--color-muted-foreground)',
-                  }}
-                >
-                  {tt('DrawerComponent.empty1', '暂无历史对话')}
-                </Text>
-              </View>
+              <EmptyState
+                text={tt('DrawerComponent.empty1', '暂无历史对话')}
+                aiPrompt="还没有历史对话，帮我看看能问 AI 哪些问题或者怎么开始一段对话"
+              />
             ) : (
               groupedData.map((modelGroup) => (
                 <View key={modelGroup.modelName}>

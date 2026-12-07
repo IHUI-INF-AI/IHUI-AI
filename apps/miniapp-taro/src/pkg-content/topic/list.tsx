@@ -11,6 +11,7 @@ import { getTopicList } from '@/api'
 import { TOPIC_EVENT } from '@/constants/events'
 import { NavBar, SearchBar } from '@/components'
 import ThemeRoot from '@/components/ThemeRoot'
+import EmptyState from '@/components/EmptyState'
 import LineIcon from '@/components/LineIcon'
 
 interface TopicItem {
@@ -219,9 +220,10 @@ export default function TopicListPage() {
 
             {/* 状态提示对齐 RN center:py 120rpx / gap 16;字 13dp→26rpx text.tertiary */}
             {list.length === 0 && !loading && !error ? (
-              <View className="flex flex-col items-center py-[120rpx] text-[var(--color-text-tertiary)] text-body-sm leading-[normal]">
-                <Text>{tt('topic.list.empty', '暂无话题')}</Text>
-              </View>
+              <EmptyState
+                text={tt('topic.list.empty', '暂无话题')}
+                aiPrompt="还没有话题，帮我发起一个话题或者推荐一些值得聊的话题"
+              />
             ) : null}
 
             {error && !loading ? (

@@ -15,6 +15,7 @@ import { getBuyInfo, getBuyList, getDeveloperWithdrawalList, post } from '@/api'
 import { useAuthReadyGate } from '@/hooks/use-auth-ready-gate'
 import { getUserInfo } from '@/utils/auth'
 import ThemeRoot from '@/components/ThemeRoot'
+import EmptyState from '@/components/EmptyState'
 import { useTheme } from '@/rn-compat/theme'
 import './income.css'
 import LineIcon from '@/components/LineIcon'
@@ -364,9 +365,10 @@ export default function DeveloperIncome() {
                 </View>
               ))
             ) : (
-              <Text className="income-empty">
-                {tt('developer.income.cashEmpty', '暂无提现明细')}
-              </Text>
+              <EmptyState
+                text={tt('developer.income.cashEmpty', '暂无提现明细')}
+                aiPrompt="还没有提现明细，帮我看看收益怎么结算、怎么提现"
+              />
             )}
           </View>
         </View>
