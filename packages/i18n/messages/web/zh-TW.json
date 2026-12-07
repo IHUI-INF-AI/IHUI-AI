@@ -28251,7 +28251,32 @@
     "autoMemorySaveFailed": "儲存失敗，請重試",
     "manager": "記憶管理",
     "title": "記憶",
-    "new": "新建記憶"
+    "new": "新建記憶",
+    "all": "全部",
+    "categoryPlaceholder": "分類（如 偏好、專案）",
+    "create": "新增",
+    "createTitle": "新增記憶",
+    "delete": "刪除",
+    "detail": "詳情",
+    "empty": "還沒有記憶條目",
+    "emptyHint": "記憶會在對話中自動累積，也可以手動新增",
+    "loginRequired": "請先登入",
+    "save": "儲存",
+    "scopeLabel": "作用域",
+    "searchPlaceholder": "搜尋分類或內容...",
+    "source": "來源",
+    "textPlaceholder": "記憶內容",
+    "typeLabel": "類型",
+    "updatedAt": "更新於 {time}",
+    "longTerm": {
+      "empty": "還沒有長期記憶",
+      "emptyHint": "長期記憶由系統從對話中自動抽取",
+      "upgrade": "升級後可用"
+    },
+    "tab": {
+      "interactive": "互動記憶",
+      "longterm": "長期記憶"
+    }
   },
   "agentPlan": {
     "title": "Agent 計畫模式",

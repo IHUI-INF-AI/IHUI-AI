@@ -28261,7 +28261,32 @@
     "autoMemorySaveFailed": "保存失败，请重试",
     "manager": "记忆管理",
     "title": "记忆",
-    "new": "新建记忆"
+    "new": "新建记忆",
+    "all": "全部",
+    "categoryPlaceholder": "分类（如 偏好、项目）",
+    "create": "新建",
+    "createTitle": "新建记忆",
+    "delete": "删除",
+    "detail": "详情",
+    "empty": "还没有记忆条目",
+    "emptyHint": "记忆会在对话中自动积累，也可以手动添加",
+    "loginRequired": "请先登录",
+    "save": "保存",
+    "scopeLabel": "作用域",
+    "searchPlaceholder": "搜索分类或内容...",
+    "source": "来源",
+    "textPlaceholder": "记忆内容",
+    "typeLabel": "类型",
+    "updatedAt": "更新于 {time}",
+    "longTerm": {
+      "empty": "还没有长期记忆",
+      "emptyHint": "长期记忆由系统从对话中自动抽取",
+      "upgrade": "升级后可用"
+    },
+    "tab": {
+      "interactive": "交互记忆",
+      "longterm": "长期记忆"
+    }
   },
   "agentPlan": {
     "title": "Agent 计划模式",

@@ -28100,7 +28100,32 @@
     "autoMemorySaveFailed": "Failed to save, please retry",
     "manager": "Memory Manager",
     "title": "Memory",
-    "new": "New Memory"
+    "new": "New Memory",
+    "all": "All",
+    "categoryPlaceholder": "Category (e.g. preference, project)",
+    "create": "New",
+    "createTitle": "New memory",
+    "delete": "Delete",
+    "detail": "Details",
+    "empty": "No memories yet",
+    "emptyHint": "Memories accumulate automatically in chats, or add one manually",
+    "loginRequired": "Please sign in",
+    "save": "Save",
+    "scopeLabel": "Scope",
+    "searchPlaceholder": "Search category or content...",
+    "source": "Source",
+    "textPlaceholder": "Memory content",
+    "typeLabel": "Type",
+    "updatedAt": "Updated {time}",
+    "longTerm": {
+      "empty": "No long-term memories yet",
+      "emptyHint": "Long-term memories are extracted automatically from chats",
+      "upgrade": "Available after upgrade"
+    },
+    "tab": {
+      "interactive": "Interactive",
+      "longterm": "Long-term"
+    }
   },
   "agentPlan": {
     "title": "Agent Plan Mode",

@@ -3,8 +3,8 @@
   "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "adopted": 57,
-    "desktop-only": 48,
+    "adopted": 58,
+    "desktop-only": 47,
     "missing": 12,
     "not-a-screen": 15,
     "redirect": 6,
@@ -376,8 +376,8 @@
     },
     {
       "route": "memory",
-      "verdict": "desktop-only",
-      "reason": "Web 记忆管理桌面布局"
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编：列表/搜索/作用域与类型筛选/删除/详情跳转交给共享屏 MemoryScreen；web 独有的「自动记忆」开关（含全局闸与新旧键极性判定）经 renderBanner 槽注入，空态 AI 协助经 renderEmptyExtra 槽注入；判定纯函数拆到 src/lib/auto-memory.ts，避免测试经页面文件拉进 RN 运行时。"
     },
     {
       "route": "models/groups",

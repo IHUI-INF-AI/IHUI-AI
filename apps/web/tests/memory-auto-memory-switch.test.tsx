@@ -118,9 +118,14 @@ vi.mock('@/components/memory/MemoryTypeFilter', () => ({
 vi.mock('@/components/common', () => ({
   BackButton: () => null,
 }))
+// 2026-12-07 收编：页面渲染体改为共享屏，测试只需它把横幅槽渲染出来
+vi.mock('@ihui/rn-app/pilot', () => ({
+  MemoryScreen: (props: { renderBanner?: () => React.ReactNode }) =>
+    props.renderBanner ? props.renderBanner() : null,
+}))
 
-const { default: MemoryListPage, resolveAutoMemoryEnabled } =
-  await import('../app/(main)/memory/page')
+const { default: MemoryListPage } = await import('../app/(main)/memory/page')
+const { resolveAutoMemoryEnabled } = await import('../src/lib/auto-memory')
 
 /** 让 /settings/privacy 的 GET 返回给定 settings(成功形态) */
 function privacyOk(settings: Record<string, string>) {

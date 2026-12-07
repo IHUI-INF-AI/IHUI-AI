@@ -370,3 +370,6 @@ export type {
   RepoWikiConfirmOptions,
   RepoWikiScreenProps,
 } from './features/repo-wiki/RepoWikiScreen'
+
+export { MemoryScreen } from './features/memory/MemoryScreen'
+export type { MemoryScreenProps } from './features/memory/MemoryScreen'
