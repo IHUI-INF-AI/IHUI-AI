@@ -43,6 +43,7 @@ import {
 } from '@ihui/database'
 import { isNull } from 'drizzle-orm'
 import { calculateTopupBonus } from './topup-discount-service.js'
+import { findSeatLimitedProductByOffer } from '@ihui/shared'
 import { config } from '../config/index.js'
 // ihui_payment_* 与 business_orders_total / business_payments_total 指标:
 // service 层不持有 fastify 实例,走模块级桥接函数打点(与 recordPaymentAttempt 同范式)
@@ -89,6 +90,49 @@ export async function placeOrder(
   recordOrderSample(String(order.orderType), 'pending')
   recordPaymentSample(payChannel, 'attempt')
   return order
+}
+
+/** VIP 席位已满：路由层转 409，不落订单。 */
+export class VipSeatFullError extends Error {
+  readonly code = 'VIP_SEAT_FULL'
+  constructor(readonly seats: number) {
+    super(`该档位限量 ${seats} 席，当前名额已满`)
+    this.name = 'VipSeatFullError'
+  }
+}
+
+/**
+ * 限量 VIP 下单：同一档位用 PostgreSQL 事务级咨询锁串行化“数席位 + 建单”。
+ * 只把已支付且订单类型为 2 的订单计入席位，同一用户多笔续费只占一席；
+ * 待支付订单不占席，避免有人反复下单把名额长期锁死。
+ * 普通会员（目录里没有 seats）直接走原下单路径，不增加任何锁。
+ */
+export async function placeSeatGuardedVipOrder(
+  input: CreateOrderInput,
+  operatorId: string | null,
+  offer: { priceCents: number; durationDays?: number },
+): Promise<Order> {
+  const seatProduct = findSeatLimitedProductByOffer(offer)
+  const seats = seatProduct?.limits?.seats
+  if (!seatProduct || typeof seats !== 'number' || !Number.isInteger(seats) || seats <= 0) {
+    return placeOrder(input, operatorId)
+  }
+  if (!input.productId) return placeOrder(input, operatorId)
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`vip-seat:${seatProduct.id}`}))`)
+    const [row] = await tx
+      .select({ count: sql<number>`count(distinct ${orders.userId})::int` })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.productId, input.productId!),
+          eq(orders.orderType, 2),
+          eq(orders.status, 'paid'),
+        ),
+      )
+    if (Number(row?.count ?? 0) >= seats) throw new VipSeatFullError(seats)
+    return placeOrder(input, operatorId, tx)
+  })
 }
 
 /** 查询订单详情。 */

@@ -23,7 +23,12 @@ import {
   VIP_MAX_QUANTITY,
 } from '../db/vip-queries.js'
 import { createOrder, findOrderByNo, updateOrderStatus } from '../db/payment-queries.js'
-import { activateOrderSubscription, completeOrder } from '../services/order-service.js'
+import {
+  activateOrderSubscription,
+  completeOrder,
+  placeSeatGuardedVipOrder,
+  VipSeatFullError,
+} from '../services/order-service.js'
 import { grantVipIncludedPoints } from '../services/vip-points-service.js'
 import { findMonetizationProduct } from '@ihui/shared'
 import {
@@ -275,16 +280,23 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     const level = await findVipLevel(vipLevelId)
     if (!level || level.status !== 1) return reply.status(404).send(error(404, 'VIP 等级不存在'))
     // 创建订单
-    const order = await createOrder(
-      {
-        userId: request.userId!,
-        amount: level.price,
-        orderType: 2,
-        productId: level.id,
-        payType: paymentMethod,
-      },
-      request.userId ?? null,
-    )
+    let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
+    try {
+      order = await placeSeatGuardedVipOrder(
+        {
+          userId: request.userId!,
+          amount: level.price,
+          orderType: 2,
+          productId: level.id,
+          payType: paymentMethod,
+        },
+        request.userId ?? null,
+        { priceCents: level.price, durationDays: level.durationDays },
+      )
+    } catch (e) {
+      if (e instanceof VipSeatFullError) return reply.status(409).send(error(409, e.message))
+      throw e
+    }
     // 开发环境直接激活方便测试，生产环境应等支付回调后激活。
     // 2026-09-18 收紧:须显式设置 PAYMENT_DEV_AUTO_ACTIVATE=1,防止环境标识误配导致未付款直发 VIP
     // 档位判定走 config 出口;PAYMENT_DEV_AUTO_ACTIVATE 第二把钥匙保留(防环境标识误配直发 VIP)
@@ -347,18 +359,25 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     if (!level || level.status !== 1) {
       return reply.status(404).send(error(404, 'VIP 等级不存在'))
     }
-    const order = await createOrder(
-      {
-        userId: request.userId!,
-        amount: level.price * quantity,
-        orderType: 2,
-        productId: level.id,
-        payType: paymentMethod,
-        // F-148:quantity 必须落库 —— 支付回调按 orders.quantity 履约(延长对应期数)。
-        quantity,
-      },
-      request.userId ?? null,
-    )
+    let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
+    try {
+      order = await placeSeatGuardedVipOrder(
+        {
+          userId: request.userId!,
+          amount: level.price * quantity,
+          orderType: 2,
+          productId: level.id,
+          payType: paymentMethod,
+          // F-148:quantity 必须落库 —— 支付回调按 orders.quantity 履约(延长对应期数)。
+          quantity,
+        },
+        request.userId ?? null,
+        { priceCents: level.price, durationDays: level.durationDays },
+      )
+    } catch (e) {
+      if (e instanceof VipSeatFullError) return reply.status(409).send(error(409, e.message))
+      throw e
+    }
     // 余额支付不经过微信/支付宝预下单：订单已在 orders 表，客户端拿 orderNo 调
     // POST /api/pay/balance 由同一事务扣款并发货（activateOrderSubscription 覆盖 VIP）。
     if (paymentMethod === 'balance') {
