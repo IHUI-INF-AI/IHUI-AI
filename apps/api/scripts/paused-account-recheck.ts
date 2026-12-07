@@ -45,6 +45,20 @@ function releaseLock() {
   }
 }
 
+function quotaBalanceOf(quota: any): number | null {
+  if (!quota?.ok || !quota.quota) return null
+  const q = quota.quota
+  if (typeof q.remaining === 'number') return q.remaining
+  if (typeof q.total === 'number' && typeof q.used === 'number') return q.total - q.used
+  if (Array.isArray(q.packs) && q.packs.length > 0) {
+    return q.packs.reduce(
+      (sum: number, p: any) => sum + (typeof p.remaining === 'number' ? p.remaining : 0),
+      0,
+    )
+  }
+  return null
+}
+
 async function main() {
   const apply = process.argv.includes('--apply')
   if (!acquireLock()) {
@@ -76,56 +90,7 @@ async function main() {
       pathToFileURL(path.join(process.cwd(), 'apps/api/src/services/upstream-adapters/index.ts'))
         .href
     )
-    // 判据单源:分类与额度读数一律取调度器导出的那一份,脚本不另写第二份(§0.6)。
-    const { pausedKindOf, quotaBalanceOf } = await import(
-      pathToFileURL(
-        path.join(process.cwd(), 'apps/api/src/services/relay-account-pool-scheduler.ts'),
-      ).href
-    )
     registerAllRelayAdapters()
-
-    // 先分类:把「额度/票型耗尽」的 down 行迁到 paused,再对 paused 行做额度复检。
-    let classifiedDown = 0
-    if (process.argv.includes('--classify-down')) {
-      const downRows = await db
-        .select()
-        .from(aiRelayAccountPool)
-        .where(
-          and(
-            eq(aiRelayAccountPool.isEnabled, true),
-            eq(aiRelayAccountPool.healthStatus, 'down'),
-          ),
-        )
-        .limit(50)
-      for (const row of downRows) {
-        const source = pausedKindOf(row.providerCode, null, row.lastErrorMessage ?? '')
-        if (!source) continue
-        if (apply) {
-          const now = new Date()
-          await db
-            .update(aiRelayAccountPool)
-            .set({
-              healthStatus: 'paused',
-              tempUnschedulable: true,
-              refreshFailureCount: 0,
-              consecutiveFailures: 0,
-              healthCheckedAt: null,
-              updatedAt: now,
-              extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object('unschedulableSource', ${source}::text, 'paused', true)`,
-            })
-            .where(
-              and(
-                eq(aiRelayAccountPool.id, row.id),
-                eq(aiRelayAccountPool.healthStatus, 'down'),
-              ),
-            )
-        }
-        classifiedDown++
-        console.log(
-          `CLASSIFIED-DOWN ${row.providerCode} ${row.uid} source=${source} reason=${String(row.lastErrorMessage ?? '').slice(0, 120)} ${apply ? 'APPLIED' : 'DRY'}`,
-        )
-      }
-    }
 
     const before = new Date(Date.now() - RECHECK_MS)
     const rows = await db
@@ -213,7 +178,6 @@ async function main() {
     const line = JSON.stringify({
       at: new Date().toISOString(),
       apply,
-      classifiedDown,
       candidates: rows.length,
       recovered,
       stillPaused,
@@ -228,14 +192,9 @@ async function main() {
   }
 }
 
-// 只在被直接执行时跑主流程:被测试 import 时不得连库、不得抢锁。
-const invokedDirectly =
-  typeof process.argv[1] === 'string' && process.argv[1].replace(/\\/g, '/').endsWith('paused-account-recheck.ts')
-if (invokedDirectly) {
-  main().catch((e) => {
-    releaseLock()
-    console.error(e)
-    process.exit(1)
-  })
-}
+main().catch((e) => {
+  releaseLock()
+  console.error(e)
+  process.exit(1)
+})
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
