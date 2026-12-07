@@ -266,7 +266,16 @@ def verify_one(name: str, key: str) -> dict:
             # 第三道闸:流式。Codex 只用流式,非流式 200 但首包断流等于进目录就报错。
             sstatus, sbody = probe_stream(cand, key)
             if classify(sstatus) == "ok":
-                return {"model": name, "ok": True, "slug": bare_or(cand, name, key), "last_status": 200, "kind": "ok"}
+                # 第四道闸:Codex 自己的 wire_api 是 responses。chat 通不代表
+                # responses 转换通(2026-12-07 实测:两个模型 chat+stream 都过,
+                # codex exec 却 502)。这里直接打 /v1/responses,与用户实际调用同面。
+                rstatus, rbody = probe_responses(cand, key)
+                if classify(rstatus) == "ok":
+                    return {"model": name, "ok": True, "slug": bare_or(cand, name, key), "last_status": 200, "kind": "ok"}
+                last = {"model": name, "ok": False, "slug": None, "last_status": rstatus,
+                        "kind": "timeout" if rstatus == 0 else "upstream",
+                        "error": "responses: " + rbody[:160]}
+                continue
             last = {"model": name, "ok": False, "slug": None, "last_status": sstatus,
                     "kind": "timeout" if sstatus == 0 else "upstream", "error": "stream: " + sbody[:160]}
             continue
