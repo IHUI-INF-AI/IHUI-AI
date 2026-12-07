@@ -194,14 +194,12 @@
     },
     "apps/mobile-rn": {
       "project": ["src/**/*.{ts,tsx}"],
-      // 2026-10-20:功能切片半成品(先落组件、屏幕未接)的静态不可达豁免:
+      // 2026-10-20:功能切片半成品(先落组件、屏幕未接)的静态不可达豁免(2026-12-07 清理:AutomationCard/MetricCard 按"若屏幕确认不做,组件应删除"口径已删,条目同笔摘除):
       // automation/AutomationCard.tsx(automations 屏幕卡片)与
       // dashboard/MetricCard.tsx(看板分区指标卡)均为只读展示组件,
       // 消费屏幕(automations / dashboard)尚在途,knip import 图不可达 ⇒ 误报未引用文件。
       // 到期复核:对应屏幕接入后删本白名单;若屏幕确认不做,组件应删除而非续挂。
       "ignore": [
-        "src/components/automation/AutomationCard.tsx",
-        "src/components/dashboard/MetricCard.tsx",
         // 2026-11-04:Metro 平台后缀(.web.ts/.web.tsx)变体。配对的无后缀文件被真实 import
         // (ModelList.tsx→./brand-icon、App.tsx→./src/lib/wechat 与 ./src/lib/web-shell),
         // web 平台由 metro.config.cjs 的 resolveRequest(经 Expo upstream :186/:459)选中这些变体;
