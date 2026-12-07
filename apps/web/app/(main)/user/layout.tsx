@@ -52,7 +52,7 @@ export default function UserLayout({ children }: { children: React.ReactNode }) 
   useEffect(() => {
     // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(个人中心当前 0 页,留作护栏)。
     if (!document.title.startsWith('工作区')) return
-    const seg = pathname.replace(/^\/user\/?/, '').split('/')[0]
+    const seg = pathname.replace(/^\/user\/?/, '').split('/')[0] ?? ''
     const label = USER_PAGE_LABELS[seg]
     const isMemberPage = !label && /^\/user\/[^/]+\/?$/.test(pathname)
     document.title = isMemberPage
