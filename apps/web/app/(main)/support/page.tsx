@@ -56,6 +56,7 @@ export default function SupportPage() {
       </div>
       <SupportScreen
       hideHeader
+      hideBackground
       emptyAssistLabel={tAi('assistAction')}
       onEmptyAssist={() => {
         const prompt = buildAiAssistPrompt(

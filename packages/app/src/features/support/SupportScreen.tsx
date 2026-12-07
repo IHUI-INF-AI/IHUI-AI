@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { Star, Ticket, Sparkles } from 'lucide-react-native'
+import { Star, Ticket, Sparkles, ArrowRight } from 'lucide-react-native'
 import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -93,6 +93,8 @@ export interface SupportScreenProps {
   onRate: (id: string, rating: number, comment: string | null) => Promise<boolean>
   /** Web 承载器自带页头时置真,屏不画返回键与标题(2026-12-07 收编)。 */
   hideHeader?: boolean
+  /** Web 承载器自带页面底色时置真:屏不铺 surface.bg,让宿主白底透出来(2026-12-07 逐像素收尾)。 */
+  hideBackground?: boolean
   /**
    * 空态「交给 AI 排查」入口(2026-12-07 收编):
    * Web 有 AiAssistButton 这一层能力,移动端没有 → 只在传了回调时多画一个按钮,
@@ -159,6 +161,7 @@ export function SupportScreen({
   onAddComment,
   onRate,
   hideHeader = false,
+  hideBackground = false,
   emptyAssistLabel,
   onEmptyAssist,
 }: SupportScreenProps) {
@@ -326,8 +329,8 @@ export function SupportScreen({
       (detail!.ticket.status === 'resolved' || detail!.ticket.status === 'closed') &&
       !detail!.rating
     return (
-      <GlassPage style={styles.container} header={hideHeader ? null : header}>
-        <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
+      <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
+        <ScrollView contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll} keyboardShouldPersistTaps="handled">
           <TouchableOpacity
             style={styles.secondaryBtn}
             activeOpacity={0.85}
@@ -460,10 +463,10 @@ export function SupportScreen({
 
   /* ===== 列表 / 新建 双页签视图(对齐 web SupportPage) ===== */
   return (
-    <GlassPage style={styles.container} header={hideHeader ? null : header}>
+    <GlassPage style={[styles.container, hideBackground && styles.bgTransparent]} header={hideHeader ? null : header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
-        contentContainerStyle={styles.scroll}
+        contentContainerStyle={hideBackground ? styles.scrollFlush : styles.scroll}
         refreshControl={
           <RefreshControl
             refreshing={loading && !error}
@@ -613,7 +616,8 @@ export function SupportScreen({
           </View>
         ) : tickets.length === 0 ? (
           <View style={styles.emptyBox}>
-            <Ticket size={32} color={tk.text.secondary} strokeWidth={1.6} />
+            {/* 图标对齐 web 原版 h-8 w-8 text-muted-foreground/40(32px·40% 淡灰·线宽 2) */}
+            <Ticket size={32} color={tk.text.secondary} strokeWidth={2} opacity={0.4} />
             <Text style={styles.emptyText}>{t('supportPage.empty')}</Text>
             {emptyAssistLabel && onEmptyAssist ? (
               <TouchableOpacity
@@ -624,10 +628,11 @@ export function SupportScreen({
               >
                 <Sparkles size={14} color={tk.text.medium} strokeWidth={2} />
                 <Text style={styles.secondaryBtnText}>{emptyAssistLabel}</Text>
+                <ArrowRight size={14} color={tk.text.medium} strokeWidth={2} />
               </TouchableOpacity>
             ) : null}
             <TouchableOpacity
-              style={[styles.secondaryBtn, styles.emptyBtn]}
+              style={[styles.secondaryBtn, styles.emptyBtn, styles.submitBtnGap]}
               activeOpacity={0.85}
               accessibilityRole="button"
               onPress={() => setTab('new')}
