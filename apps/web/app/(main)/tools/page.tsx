@@ -61,7 +61,7 @@ export default function ToolsPage() {
   )
 
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 py-4">
+    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-4 pt-5">
       {/* 页头由 Web 画:口径对齐回滚前版本(text-display 标题 + text-label 副标题) */}
       <div>
         <h1 className="text-display font-bold tracking-tight">{t('toolsPage.title')}</h1>
@@ -83,6 +83,7 @@ export default function ToolsPage() {
       }}
       numColumns={3}
         hideHeader
+        hideBackground
       />
     </div>
   )
