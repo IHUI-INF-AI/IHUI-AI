@@ -104,18 +104,47 @@ function sourceCommit() {
 
 assertConsumerContract()
 
+/**
+ * 判定面:`--face=head` 时按 **HEAD blob** 生成 —— 脏工作树下(并发会话改了页面还没提交)
+ * 也能产出与「将提交的那一面」一致的产物,门 105 的自述钉才不会凭空 stale。
+ * 不带该参数时按工作树(默认口径,与历史行为逐字同形)。
+ */
+const FACE = (process.argv.find((a) => a.startsWith('--face=')) ?? '').split('=')[1] || 'worktree'
+
+function gitOut(args) {
+  return execFileSync('git', ['-C', repoRoot, ...args], {
+    encoding: 'utf8',
+    maxBuffer: 64 * 1024 * 1024,
+  })
+}
+
+/** 本面全部 page.tsx 的 repo 相对路径 */
+function listPageRels() {
+  if (FACE === 'head') {
+    return gitOut(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'apps/web/app'])
+      .split('\n')
+      .map((s) => s.trim())
+      .filter((s) => s.endsWith('/page.tsx'))
+      .sort()
+  }
+  return collectPageFiles(appDir).map((abs) => path.relative(repoRoot, abs).split(path.sep).join('/'))
+}
+
+/** 读一条输入的正文(head=git blob,否则磁盘) */
+function readInput(rel) {
+  if (FACE === 'head') return gitOut(['show', `HEAD:${rel}`])
+  return readFileSync(path.join(repoRoot, rel), 'utf8')
+}
+
 // 收集并按 path 去重(同一 URL 出现多个 page 属于 Next 不允许的配置,保留先扫描到的)。
 // 排除与重复计数进钉的 skipped 自述行:「哪些没搬进来」由产物自述,不靠人记。
-const pageFiles = collectPageFiles(appDir)
-const inputs = pageFiles.map((abs) => ({
-  rel: path.relative(repoRoot, abs).split(path.sep).join('/'),
-  text: readFileSync(abs, 'utf8'),
-}))
+const pageRels = listPageRels()
+const inputs = pageRels.map((rel) => ({ rel, text: readInput(rel) }))
 let excludedTop = 0
 let duplicatePaths = 0
 const routeMap = new Map()
-for (const file of pageFiles) {
-  const route = toRoute(path.relative(appDir, file))
+for (const rel of pageRels) {
+  const route = toRoute(rel.replace(/^apps\/web\/app\//, ''))
   if (!route) {
     excludedTop += 1
     continue
