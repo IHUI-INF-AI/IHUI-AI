@@ -12517,18 +12517,18 @@
       "setDefaultHint": "未設定のワークスペースではこのモードを使用",
       "setDefaultDone": "グローバル既定に設定しました",
       "setDefaultFailed": "保存に失敗しました。再試行してください",
-      "ctxEduParentNotice": "Write a parent notice",
-      "ctxEduParentNoticeContent": "Draft a class notice to send to parents:",
-      "ctxEduExercises": "Create practice questions",
-      "ctxEduExercisesContent": "Create a set of practice questions for the current topic:",
-      "ctxEduCourseware": "Outline a lesson",
-      "ctxEduCoursewareContent": "Design a lesson outline for the current topic:",
-      "ctxNewsSummary": "Summarize this news",
-      "ctxNewsSummaryContent": "Summarize this news in 100 characters:",
-      "ctxNewsTitle": "Suggest titles",
-      "ctxNewsTitleContent": "Suggest 5 titles for this content:",
-      "ctxNewsPost": "Turn into an article",
-      "ctxNewsPostContent": "Rewrite this content as a WeChat article:"
+      "ctxEduParentNotice": "保護者向けのお知らせを作成",
+      "ctxEduParentNoticeContent": "保護者に送るお知らせの下書きを作成します。内容は以下のとおりです：",
+      "ctxEduExercises": "練習問題を出題",
+      "ctxEduExercisesContent": "現在の学習内容に合わせて練習問題を出題します：",
+      "ctxEduCourseware": "授業の枠組みを組み立てる",
+      "ctxEduCoursewareContent": "現在の学習内容に合わせて1回分の授業指導案の枠組みを設計します：",
+      "ctxNewsSummary": "このニュースを要約",
+      "ctxNewsSummaryContent": "100文字以内でこのニュースを要約します：",
+      "ctxNewsTitle": "タイトルをいくつか提案",
+      "ctxNewsTitleContent": "この内容に5つのタイトルを提案します：",
+      "ctxNewsPost": "記事に書き換え",
+      "ctxNewsPostContent": "この内容をWeChat公式アカウントの記事に書き換えます："
     },
     "permissionAlreadyActive": "現在は {mode} モードです",
     "permissionLabelAsk": "承認を求める",
@@ -13986,7 +13986,10 @@
     "follow": "フォロー",
     "logout": "ログアウト",
     "brandSlogan": "IHUI AI · オフィスの枠を超えて",
-    "loginRequired": "先にログインしてください"
+    "loginRequired": "先にログインしてください",
+    "prevPage": "前へ",
+    "nextPage": "次へ",
+    "pageOf": "{page} / {total} ページ"
   },
   "contactPage": {
     "addressTitle": "会社住所",
@@ -14623,8 +14626,8 @@
       "rechargeInvalid": "正の金額を入力してください",
       "rechargeConfirm": "チャージ確認",
       "needLogin": "ログイン後、APIキーを管理してください",
-      "oneClickSetupLabel": "Codex にワンクリック接続（非技術者向け）",
-      "oneClickSetupHint": "インストーラーは不要です。上の認証情報をコピーし、マニュアルの手順どおり「接続先 URL と認証情報」の 2 項目を入力してください。",
+      "oneClickSetupLabel": "Codex ワンクリック接続（非技術者向け）",
+      "oneClickSetupHint": "下のボタンからワンクリックインストールパッケージをダウンロードし、ダブルクリックで実行すると Codex のインストールと設定が自動で行われます。キーはローカルファイルにのみ書き込まれます。",
       "delete": "削除",
       "deleteConfirm": "「{name}」を完全に削除しますか？削除後は復元できません（無効化とは異なり、無効化は再度有効にできます）。",
       "deletedToast": "完全に削除しました",
@@ -14641,7 +14644,8 @@
       "probeError": "テスト失敗：{message}",
       "regenerateConfirm": "「{name}」の新しい接続情報を生成しますか？古い情報は直ちに無効になります。既存クライアントは新しい情報に切り替えてください。",
       "zeroBalanceHint": "このキーの残高は 0 です。そのまま呼び出すと「残高不足」になります。ウォレットからチャージしてから使用してください。",
-      "manualSetupLink": "接続ガイドを開く →",
+      "downloadSetupPackage": "ワンクリックインストールパッケージをダウンロード（キー同梱、ダブルクリックでインストール）",
+      "manualSetupLink": "他の OS または手動設定をご希望ですか？接続ガイドを開く →",
       "testOk": "接続正常。利用可能なモデルは {count} 個です",
       "testInsufficientBalance": "キーは有効ですが、残高が不足しています。「チャージ」をクリックしてから使用してください。",
       "testHttpFailed": "接続失敗（HTTP {status}）。リセット後に再試行するか、サポートにお問い合わせください。",
@@ -19745,6 +19749,71 @@
       "viewAll": "すべて表示"
     },
     "all": "て",
+    "apiDocs": {
+      "auth": {
+        "desc": "すべての API リクエストは Header に Bearer Token を含める必要があります。Token は API キーページで作成できます。",
+        "title": "認証方式",
+        "headerFormat": "# Header 形式"
+      },
+      "endpoints": {
+        "audio": "音声合成",
+        "chat": "チャット補完",
+        "complete": "テキスト補完",
+        "desc": "説明",
+        "embed": "ベクトル埋め込み",
+        "image": "画像生成",
+        "list": "モデルリスト",
+        "method": "メソッド",
+        "path": "パス",
+        "title": "エンドポイント一覧"
+      },
+      "example": {
+        "curl": "ｃＵＲＬ",
+        "python": "パイソン",
+        "title": "呼び出し例"
+      },
+      "subtitle": "完全な API 統合ドキュメントと例",
+      "title": "API ドキュメント"
+    },
+    "billing": {
+      "currentBalance": "現在の残高",
+      "monthConsume": "今月の消費",
+      "packages": {
+        "cta": "今すぐチャージ",
+        "enterprise": "エンタープライズ",
+        "enterpriseBonus": "30% ボーナス",
+        "once": "一回限り",
+        "pro": "プロ",
+        "proBonus": "20% ボーナス",
+        "recommended": "おすすめ",
+        "starter": "スターター",
+        "starterBonus": "10% ボーナス",
+        "title": "チャージプラン"
+      },
+      "recharge": "今すぐチャージ",
+      "subtitle": "チャージ、帳簿、プランを管理",
+      "title": "財務帳簿",
+      "totalRecharge": "累計チャージ",
+      "transactions": {
+        "amount": "金額",
+        "balance": "残高",
+        "id": "注文番号",
+        "status": "ステータス",
+        "statusLabels": {
+          "failed": "失敗",
+          "pending": "保留中",
+          "success": "成功"
+        },
+        "time": "時間",
+        "title": "取引記録",
+        "type": "タイプ",
+        "types": {
+          "consume": "消費",
+          "recharge": "チャージ",
+          "withdraw": "引き出し"
+        }
+      }
+    },
     "channels": {
       "create": "新規チャネル",
       "listTitle": "チャネル一覧",
@@ -19766,6 +19835,21 @@
         "weight": "重み"
       },
       "title": "チャネル管理"
+    },
+    "chats": {
+      "listTitle": "チャット一覧",
+      "searchPlaceholder": "チャット ID/ユーザー/タイトルを検索...",
+      "subtitle": "すべてのユーザーのチャット記録を表示",
+      "table": {
+        "createdAt": "作成日時",
+        "id": "チャット ID",
+        "messages": "メッセージ数",
+        "model": "モデル",
+        "title": "タイトル",
+        "tokens": "トークン",
+        "user": "ユーザー"
+      },
+      "title": "チャット管理"
     },
     "contact": {
       "channels": {
@@ -19910,6 +19994,15 @@
       "title": "評価"
     },
     "free": "無料",
+    "groupsMgmt": {
+      "create": "新規グループ",
+      "members": "メンバー数",
+      "models": "利用可能モデル",
+      "ratio": "レート倍率",
+      "subtitle": "ユーザーグループ、クォータ、モデル権限を管理",
+      "title": "グループ管理",
+      "todayCalls": "本日の呼び出し"
+    },
     "header": {
       "stats": {
         "free": "無料モデル",
@@ -19917,6 +20010,45 @@
         "providers": "プロバイダー数",
         "total": "モデル総数"
       }
+    },
+    "keys": {
+      "copy": "コピー",
+      "create": "キー作成",
+      "delete": "削除",
+      "listTitle": "キーリスト",
+      "statusLabels": {
+        "active": "有効",
+        "disabled": "無効",
+        "expired": "期限切れ"
+      },
+      "subtitle": "API 呼び出しに使用するアクセスキーを管理",
+      "table": {
+        "actions": "操作",
+        "createdAt": "作成日時",
+        "key": "キー",
+        "name": "名前",
+        "status": "ステータス",
+        "usage": "使用量 / 総量"
+      },
+      "title": "API キー"
+    },
+    "logs": {
+      "listTitle": "ログリスト",
+      "statusLabels": {
+        "failed": "失敗",
+        "success": "成功"
+      },
+      "subtitle": "すべての API 呼び出し記録を確認",
+      "table": {
+        "cost": "消費",
+        "duration": "所要時間",
+        "key": "API キー",
+        "model": "モデル",
+        "status": "ステータス",
+        "time": "時間",
+        "tokens": "トークン"
+      },
+      "title": "呼び出しログ"
     },
     "market": {
       "allCapabilities": "すべての能力",
@@ -19953,19 +20085,92 @@
       "updateKey": "キーを更新",
       "viewRanking": "ランキングを見る"
     },
-    "navApiDocs": "API リファレンス",
-    "navAvailableChannels": "利用可能なチャネル",
-    "navChannels": "チャネル管理",
-    "navTrajectory": "呼び出しトレース",
     "navApiKeys": "APIキー",
     "navAriaLabel": "プロバイダーでフィルター",
+    "navChats": "チャット",
     "navEval": "評価",
+    "navGroups": "モデルグループ",
     "navKey": "キー",
+    "navLogs": "ログ",
     "navModel": "モデル",
     "navOverview": "概要",
     "navPrompts": "プロンプト管理",
+    "navRedeem": "引換コード",
+    "navSkills": "スキル",
     "navUsage": "使用",
     "navUsageStats": "使用量",
+    "navUser": "ユーザー",
+    "navUserMgmt": "ユーザー管理",
+    "openclaw": {
+      "cli": {
+        "title": "コマンドライン例"
+      },
+      "features": {
+        "cache": "キャッシュ",
+        "loadBalance": "ロードバランシング",
+        "monitor": "モニタリング",
+        "multiModel": "マルチモデル",
+        "oneClick": "ワンクリック デプロイ",
+        "scale": "オートスケーリング"
+      },
+      "featuresTitle": "コア機能",
+      "hero": {
+        "deploy": "今すぐデプロイ",
+        "desc": "OpenClaw はオープンソースの AI ゲートウェイで、マルチモデルルーティング、ロードバランシング、キャッシュ加速、監視アラートなどのエンタープライズ級機能を提供します",
+        "docs": "ドキュメントを見る",
+        "title": "OpenClaw - AI デプロイをよりシンプルに"
+      },
+      "steps": [
+        {
+          "desc": "1 行のコマンドで OpenClaw CLI ツールをインストール",
+          "title": "CLI インストール"
+        },
+        {
+          "desc": "API キーで OpenClaw にログイン",
+          "title": "ログイン認証"
+        },
+        {
+          "desc": "デプロイするモデルとリージョンを選択",
+          "title": "モデル設定"
+        },
+        {
+          "desc": "デプロイコマンドを実行し、サービスの準備完了を待機",
+          "title": "ワンクリック起動"
+        }
+      ],
+      "stepsTitle": "デプロイ手順",
+      "subtitle": "オープンソース AI ゲートウェイ、マルチモデルルーティング、ロードバランシング、キャッシュ加速をサポート",
+      "title": "OpenClaw ワンクリックデプロイ"
+    },
+    "overview": {
+      "quickActions": {
+        "browseModels": "モデル閲覧",
+        "createKey": "キー作成",
+        "recharge": "今すぐチャージ",
+        "title": "クイック操作",
+        "viewUsage": "使用量確認"
+      },
+      "recentCalls": {
+        "cost": "消費",
+        "model": "モデル",
+        "status": "ステータス",
+        "statusLabels": {
+          "failed": "失敗",
+          "success": "成功"
+        },
+        "time": "時間",
+        "title": "最近の呼び出し",
+        "tokens": "トークン"
+      },
+      "stats": {
+        "activeModels": "アクティブモデル",
+        "balance": "アカウント残高",
+        "todayCalls": "本日の呼び出し",
+        "todayCost": "本日の消費"
+      },
+      "subtitle": "アカウント、呼び出し、消費状況を確認",
+      "title": "コンソール概覧"
+    },
     "perMillion": "/トークン",
     "price": "価格",
     "prompts": {
@@ -20068,9 +20273,88 @@
       "title": "API Key ワンクリック設定",
       "updateBtn": "更新"
     },
+    "redeem": {
+      "form": {
+        "placeholder": "引換コードを入力してください",
+        "submit": "今すぐ引き換え",
+        "tip": "引換コードは大文字小文字を区別します。提出前に慎重にご確認ください。",
+        "title": "引換コード"
+      },
+      "history": {
+        "amount": "金額",
+        "code": "コード",
+        "status": "ステータス",
+        "statusLabels": {
+          "failed": "失敗",
+          "success": "成功"
+        },
+        "time": "引換時間",
+        "title": "引換履歴"
+      },
+      "subtitle": "引換コードでアカウント残高をチャージ",
+      "title": "引換コード"
+    },
     "retry": "再試行",
     "shellSubtitle": "モデル管理と使用量統計",
     "shellTitle": "モデルセンター",
+    "skills": {
+      "allTitle": "すべての Skills",
+      "categories": {
+        "code": "コード",
+        "communication": "コミュニケーション",
+        "data": "データ",
+        "media": "メディア",
+        "productivity": "生産性",
+        "search": "検索",
+        "system": "システム",
+        "weather": "天気"
+      },
+      "featured": "注目",
+      "featuredTitle": "注目の Skills",
+      "install": "インストール",
+      "installs": "{count} インストール",
+      "items": {
+        "audioTranscribe": {
+          "desc": "音声をテキストに書き起こし"
+        },
+        "calendar": {
+          "desc": "スケジュールとリマインダーを管理"
+        },
+        "codeRunner": {
+          "desc": "コードをオンラインで実行して結果を表示"
+        },
+        "dataViz": {
+          "desc": "データをグラフとして可視化"
+        },
+        "databaseQuery": {
+          "desc": "データベースにクエリを実行して結果を返す"
+        },
+        "emailSender": {
+          "desc": "メールの送信と管理"
+        },
+        "healthcheck": {
+          "desc": "サービスのヘルスステータスを確認"
+        },
+        "imageGen": {
+          "desc": "説明から画像を生成"
+        },
+        "nodeConnect": {
+          "desc": "ノードの接続と管理"
+        },
+        "pdfToolkit": {
+          "desc": "PDFファイルの処理と変換"
+        },
+        "weather": {
+          "desc": "天気予報情報を照会"
+        },
+        "webSearch": {
+          "desc": "ウェブを検索して最新情報を取得"
+        }
+      },
+      "searchPlaceholder": "Skills を検索...",
+      "subtitle": "Skills を閲覧・インストールして機能を拡張",
+      "title": "Skills 市場"
+    },
     "sort": {
       "contextDesc": "コンテキスト長",
       "nameAsc": "名前 A-Z",
@@ -20132,11 +20416,145 @@
       },
       "title": "使用量統計"
     },
+    "users": {
+      "create": "新規ユーザー",
+      "listTitle": "ユーザー一覧",
+      "roleLabels": {
+        "admin": "管理者",
+        "user": "ユーザー",
+        "vip": "VIP"
+      },
+      "searchPlaceholder": "メール/名前を検索...",
+      "statusLabels": {
+        "active": "アクティブ",
+        "disabled": "無効"
+      },
+      "subtitle": "プラットフォームユーザー、ロール、グループを管理",
+      "table": {
+        "balance": "残高",
+        "createdAt": "作成日時",
+        "email": "メール",
+        "group": "グループ",
+        "role": "ロール",
+        "status": "ステータス",
+        "totalCalls": "総呼び出し"
+      },
+      "title": "ユーザー管理"
+    },
     "view": {
       "grid": "グリッド表示",
       "list": "リスト表示"
     },
     "pricing": "モデル料金"
+  },
+  "modelsBillingPage": {
+    "consumeTrend": "+{n}% vs 先月",
+    "packages": {
+      "enterprise": {
+        "features": [
+          "200Mトークン枠",
+          "専用モデルチャネル",
+          "無制限APIトークン",
+          "専任アカウントマネージャー",
+          "永続的な呼び出しログ",
+          "SLA 99.95%"
+        ]
+      },
+      "pro": {
+        "features": [
+          "15Mトークン枠",
+          "全モデル利用可能",
+          "20個のAPIトークン",
+          "優先サポート",
+          "90日間の呼び出しログ"
+        ]
+      },
+      "starter": {
+        "features": [
+          "1Mトークン枠",
+          "基本モデル利用可能",
+          "5個のAPIトークン",
+          "コミュニティサポート"
+        ]
+      }
+    },
+    "productSchema": {
+      "brand": "IHUI AI",
+      "category": "Software > AI Development Platform > API Credits",
+      "currency": "JPY",
+      "description": "IHUI AI フルスタック AI OS の API チャージパッケージ。個人開発者/小規模チーム/エンタープライズに対応し、従量課金と月額プランをサポート。",
+      "name": "IHUI AI チャージパッケージ",
+      "offers": {
+        "enterprise": {
+          "description": "200M トークン枠、専用モデルチャネル、無制限 API トークン、専任アカウントマネージャー、永久ログ、SLA 99.95%。",
+          "name": "エンタープライズ",
+          "price": "999"
+        },
+        "pro": {
+          "description": "15M トークン枠、全モデル、20 個の API トークン、優先サポート、90 日間の呼び出しログ。",
+          "name": "プロ",
+          "price": "99"
+        },
+        "starter": {
+          "description": "1M トークン枠、基本モデル、5 個の API トークン、コミュニティサポート。",
+          "name": "スターター",
+          "price": "9.9"
+        }
+      }
+    },
+    "rechargeCount": "合計 {n} 回チャージ"
+  },
+  "modelsGroupsPage": {
+    "description": "シナリオ/能力別に分類したモデル一覧",
+    "group": {
+      "1": {
+        "desc": "汎用シナリオ向けの会話モデル",
+        "name": "汎用会話"
+      },
+      "2": {
+        "desc": "コード補完 / リファクタ / レビュー",
+        "name": "コード生成"
+      },
+      "3": {
+        "desc": "画像とテキストの理解 / 生成",
+        "name": "マルチモーダル"
+      },
+      "4": {
+        "desc": "数学 / 論理 / 分析",
+        "name": "推論分析"
+      },
+      "5": {
+        "desc": "長文コンテキストの要約 / 分析",
+        "name": "長文コンテキスト"
+      }
+    },
+    "title": "モデルグループ"
+  },
+  "modelsReferralPage": {
+    "link": {
+      "copy": "リンクをコピー",
+      "reward": "友人が登録し ¥10 以上消費すると、{amount} の報酬を獲得できます",
+      "tip": "専用の招待リンクを友人に共有",
+      "title": "私の招待リンク"
+    },
+    "list": {
+      "joined": "登録時間",
+      "reward": "報酬",
+      "status": "ステータス",
+      "statusLabels": {
+        "activated": "有効化済み",
+        "pending": "有効化待ち"
+      },
+      "title": "招待記録",
+      "user": "ユーザー"
+    },
+    "stats": {
+      "activated": "有効化済み",
+      "invited": "招待済み",
+      "reward": "累計報酬"
+    },
+    "subtitle": "友人を招待して登録すると、双方に報酬が付与されます",
+    "title": "招待報酬"
   },
   "musicGenerator": {
     "download": "ダウンロード",
@@ -20509,6 +20927,7 @@
     },
     "adminGroupLabel": "管理",
     "adminLogs": "操作ログ",
+    "adminMonetization": "粗利ボード",
     "adminProvidersHealth": "Provider 残高・健康状態",
     "adminRelayDiscovery": "動的発見",
     "adminRelayKeyPool": "Keyプール",
@@ -20760,11 +21179,13 @@
     "minimize": "最小化",
     "mobileDashboard": "モバイル",
     "models": "モデル市場",
+    "modelsApiDocs": "APIドキュメント",
     "modelsBilling": "請求",
     "modelsChannels": "チャネル",
     "modelsChats": "チャット",
     "modelsEval": "評価",
     "modelsGroups": "グループ",
+    "modelsKeys": "キー",
     "modelsLogs": "ログ",
     "modelsOpenclaw": "OpenClaw",
     "modelsOverview": "概要",
@@ -20943,6 +21364,7 @@
     "authRole": "認証ロール",
     "authUserVip": "認証 VIP ユーザー",
     "authVeriCodes": "認証コード",
+    "loginLogs": "ログインログ",
     "eduOrganization": "教育機関",
     "eduPlatform": "教育プラットフォーム",
     "eduUserPlatform": "教育ユーザープラットフォーム",
@@ -25078,7 +25500,19 @@
       "testPaymentFlow": "テスト決済フロー",
       "unlimitedChat": "無制限チャット",
       "verticalAccountIncubation": "垂直アカウントインキュベーション",
-      "vipMaxDiscount": "VIP最大割引"
+      "vipMaxDiscount": "VIP最大割引",
+      "monthlyPoints2000": "毎月 2,000 ポイント",
+      "annualPoints24000": "年間 24,000 ポイント（一括付与）",
+      "customAgents20": "カスタムエージェント 20 個",
+      "templateLibrary": "台本・カバー・タイトルのテンプレート集",
+      "templateLibraryUpdates": "テンプレート集を年間更新",
+      "watermarkFreeExport": "透かしなし書き出し",
+      "creatorCommunity": "クリエイターコミュニティ",
+      "accountDiagnosisOnce": "年1回のアカウント診断",
+      "founderRights3y": "3 年間のクリエイター版特典",
+      "founderBadge": "創設メンバーバッジ",
+      "founderBuildGroup": "プロダクト共創グループ",
+      "renewalPriceLock": "更新時の価格固定"
     },
     "benefits": "特典",
     "buyButton": "すぐ",
@@ -25087,7 +25521,19 @@
     "currentLevel": "のレベル",
     "details": "VIP 詳細",
     "durationDays": "{days}",
+    "durationYears": "{years} 年",
+    "includedPoints": "{points} ポイント付き",
+    "servicePackTitle": "成果サービス",
+    "servicePackHint": "無制限販売はしません。範囲を決めて成果で納品します。",
+    "contentPackName": "コンテンツ制作パック",
+    "contentPackDesc": "月30本の台本、50枚のカバー、10本のクリップ、2回修正。5枠限定。",
+    "contentPackPrice": "¥299/月",
+    "contentPackCta": "枠を申し込む",
+    "enterpriseName": "企業向けカスタム",
+    "enterpriseDesc": "企業ナレッジ、プライベート導入、チーム研修。範囲ごとに見積。",
+    "enterpriseCta": "顾问に相談",
     "permanentOnce": "一度の購入で永久に有効",
+    "purchaseOnce": "今すぐ購入",
     "empty": "コンテンツはまだありません。おしみに",
     "expireAt": "有効期限",
     "expired": "期限切れ",
@@ -25108,7 +25554,10 @@
     "currentBadge": "現在の会員",
     "duration": "{days} 日",
     "benefitsCount": "特典 {count} 件",
-    "purchase": "会員を購入"
+    "purchase": "会員を購入",
+    "creditTopUpTitle": "クレジットが足りない？",
+    "creditTopUpDesc": "1,000 クレジット ¥19.90。必要な分だけ追加購入、プラン縛りなし。",
+    "creditTopUpCta": "クレジットを購入"
   },
   "wallet": {
     "ledgerTitle": "アカウント明細",
@@ -27037,7 +27486,7 @@
     "title": "VIP トレーダー",
     "subtitle": "高度な取引ツール",
     "badge": "VIP 限定",
-    "heroDesc": "期間限定価格 ¥{price} · 算力 {power}",
+    "heroDesc": "¥{price} · {points} ポイント付与",
     "entryTeam": "チーム",
     "entryStats": "データ",
     "entryWithdraw": "出金",
@@ -31992,7 +32441,18 @@
     "colTaxAmount": "税額",
     "colStatus": "状態",
     "colActions": "操作",
-    "filingApprove": "承認"
+    "filingApprove": "承認",
+    "filingPrefillAmount": "税務局の事前入力税額",
+    "filingPrefillManual": "事前入力なし・目視確認済み",
+    "filingPrefillNote": "確認メモ（目視確認時は必須）",
+    "filingPrefillConfirm": "承認する",
+    "filingPrefillRequired": "事前入力税額を記入するか、目視確認済みにチェックしてください",
+    "filingPrefillNoteHint": "目視確認メモは 4 文字以上で記入してください",
+    "filingReceiptNo": "受付番号 / 受理番号",
+    "filingReceiptFile": "受付画面の保存参照（任意）",
+    "filingReceiptRequired": "受付番号か受付画面の参照を少なくとも一つ記入してください",
+    "filingReceiptConfirm": "受付を登記して受理",
+    "iitExport": "源泉徴収明細をエクスポート"
   },
   "hrLifecycle": {
     "title": "人事ライフサイクル",
@@ -32817,5 +33277,140 @@
     "wrongCount": "{n} 回間違い",
     "aiExplain": "AI 解説",
     "markAsResolved": "習得済みにする"
+  },
+  "supportPage": {
+    "title": "サポートセンター",
+    "subtitle": "チケット送信、進捗確認、サービス評価",
+    "tabList": "マイチケット",
+    "tabNew": "チケット送信",
+    "fetchFailed": "チケットの読み込みに失敗しました。後でもう一度お試しください",
+    "empty": "チケットがありません",
+    "createFirst": "最初のチケットを送信",
+    "statusPending": "保留中",
+    "statusOpen": "処理中",
+    "statusResolved": "解決済み",
+    "statusClosed": "クローズ",
+    "statusRejected": "却下",
+    "priorityLow": "低",
+    "priorityMedium": "中",
+    "priorityHigh": "高",
+    "priorityUrgent": "緊急",
+    "titleLabel": "タイトル",
+    "titlePlaceholder": "問題を簡潔に説明してください",
+    "categoryLabel": "カテゴリ",
+    "categoryNone": "指定なし",
+    "priorityLabel": "優先度",
+    "descLabel": "問題の説明",
+    "descPlaceholder": "問題を詳しく説明してください（10 文字以上）",
+    "errTitleMin": "タイトルは 2 文字以上で入力してください",
+    "errDescMin": "説明は 10 文字以上で入力してください",
+    "submit": "チケットを送信",
+    "cancel": "キャンセル",
+    "createFailed": "チケットの送信に失敗しました",
+    "backToList": "チケット一覧に戻る",
+    "detailFetchFailed": "チケット詳細の読み込みに失敗しました",
+    "statusPrefix": "ステータス: ",
+    "priorityPrefix": "優先度: ",
+    "descriptionLabel": "問題の説明",
+    "commentsLabel": "コミュニケーション記録",
+    "noComments": "返信なし",
+    "adminRole": "サポート",
+    "userRole": "自分",
+    "replyLabel": "追加返信",
+    "replyPlaceholder": "追加内容を入力...",
+    "send": "送信",
+    "replyFailed": "返信の送信に失敗しました",
+    "myRating": "私の評価",
+    "serviceRating": "サービス評価",
+    "ratingCommentPlaceholder": "評価コメント（任意）",
+    "submitRating": "評価を送信",
+    "ratingFailed": "評価の送信に失敗しました"
+  },
+  "teamsPage": {
+    "title": "チーム",
+    "subtitle": "コラボレーションチームを管理",
+    "loading": "読み込み中...",
+    "empty": "チームがありません。右上から作成してください",
+    "newTeam": "新規チーム",
+    "create": "作成",
+    "creating": "作成中...",
+    "cancel": "キャンセル",
+    "name": "チーム名",
+    "namePlaceholder": "チーム名を入力してください",
+    "nameRequired": "チーム名は必須です",
+    "slug": "チームスラッグ",
+    "slugPlaceholder": "例: my-team",
+    "slugRequired": "チームスラッグは必須です",
+    "description": "チーム説明",
+    "descriptionPlaceholder": "チーム説明を入力（任意）",
+    "createTeamDesc": "チームを作成してコラボレーションを始めましょう",
+    "memberCount": "メンバー {count} 名",
+    "enter": "開く",
+    "createdAt": "作成日",
+    "owner": "所有者",
+    "backToList": "チームリストに戻る",
+    "tabMembers": "メンバー",
+    "tabInvitations": "招待",
+    "tabSettings": "設定",
+    "noMembers": "メンバーがいません",
+    "noInvitations": "招待がありません",
+    "joinedAt": "参加日",
+    "makeAdmin": "管理者に設定",
+    "makeMember": "メンバーに設定",
+    "removeMember": "メンバーを削除",
+    "inviteMemberDesc": "電話番号またはメールで新しいメンバーをチームに招待",
+    "inviteePlaceholder": "電話番号またはメールを入力してください",
+    "inviteeRequired": "招待対象者を入力してください",
+    "sendInvite": "招待を送信",
+    "cancelInvite": "招待を取り消す",
+    "expiresAt": "有効期限",
+    "statusPending": "承認待ち",
+    "statusAccepted": "承認済み",
+    "statusExpired": "期限切れ",
+    "roleOwner": "所有者",
+    "roleAdmin": "管理者",
+    "roleMember": "メンバー",
+    "editTeamDesc": "チーム名と説明を変更",
+    "save": "保存",
+    "dangerZone": "危険な操作",
+    "deleteTeam": "チームを削除",
+    "deleteTeamDesc": "チームを削除するとすべてのメンバーとデータが削除されます。この操作は元に戻せません。",
+    "deleteConfirm": "このチームを削除してもよろしいですか？この操作は元に戻せません。",
+    "notFound": "チームが存在しないか、アクセス権がありません",
+    "loadFailed": "チームの読み込みに失敗しました",
+    "createFailed": "チームの作成に失敗しました",
+    "inviteFailed": "招待の送信に失敗しました",
+    "cancelInviteFailed": "招待の取り消しに失敗しました",
+    "roleChangeFailed": "メンバーロールの変更に失敗しました",
+    "removeFailed": "メンバーの削除に失敗しました",
+    "saveFailed": "保存に失敗しました",
+    "deleteFailed": "チームの削除に失敗しました"
+  },
+  "toolsPage": {
+    "title": "ツールセンター",
+    "subtitle": "プラットフォームが提供する各種ツールを利用できます",
+    "empty": "ツールはまだありません",
+    "categoryAi": "AI ツール",
+    "categoryDev": "開発ツール",
+    "categoryEfficiency": "効率化ツール",
+    "fetchFailed": "ツール一覧の読み込みに失敗しました。後でもう一度お試しください",
+    "refresh": "更新",
+    "openFailed": "このリンクを開けません"
+  },
+  "skillsMarket": {
+    "title": "スキルマーケット",
+    "subtitle": "コミュニティスキルを探索・インストール",
+    "count": "全 {count} 件のスキル",
+    "searchPlaceholder": "スキルを検索...",
+    "allTags": "すべてのタグ",
+    "empty": "スキルはありません",
+    "emptyHint": "別のキーワードやタグでお試しください",
+    "ratingCount": "{count} 件の評価",
+    "noRatings": "評価はまだありません",
+    "installs": "{count} 回インストール",
+    "prevPage": "前へ",
+    "nextPage": "次へ",
+    "pageIndicator": "{page}/{total} ページ",
+    "myPurchases": "購入履歴"
   }
 }

@@ -12577,18 +12577,18 @@
       "setDefaultHint": "未明確配置的工作區將沿用此模式",
       "setDefaultDone": "已設為全域預設",
       "setDefaultFailed": "設定失敗,請重試",
-      "ctxEduParentNotice": "Write a parent notice",
-      "ctxEduParentNoticeContent": "Draft a class notice to send to parents:",
-      "ctxEduExercises": "Create practice questions",
-      "ctxEduExercisesContent": "Create a set of practice questions for the current topic:",
-      "ctxEduCourseware": "Outline a lesson",
-      "ctxEduCoursewareContent": "Design a lesson outline for the current topic:",
-      "ctxNewsSummary": "Summarize this news",
-      "ctxNewsSummaryContent": "Summarize this news in 100 characters:",
-      "ctxNewsTitle": "Suggest titles",
-      "ctxNewsTitleContent": "Suggest 5 titles for this content:",
-      "ctxNewsPost": "Turn into an article",
-      "ctxNewsPostContent": "Rewrite this content as a WeChat article:"
+      "ctxEduParentNotice": "寫一份家長通知",
+      "ctxEduParentNoticeContent": "起草一份發給家長的通知，內容如下：",
+      "ctxEduExercises": "出幾道練習題",
+      "ctxEduExercisesContent": "針對當前知識點出一組練習題：",
+      "ctxEduCourseware": "搭一節課的框架",
+      "ctxEduCoursewareContent": "為當前知識點設計一節課的教案框架：",
+      "ctxNewsSummary": "總結這條新聞",
+      "ctxNewsSummaryContent": "用一百字以內總結這條新聞：",
+      "ctxNewsTitle": "想幾個標題",
+      "ctxNewsTitleContent": "為這篇內容擬 5 個標題：",
+      "ctxNewsPost": "改寫成文章",
+      "ctxNewsPostContent": "把這段內容改寫成一篇公眾號文章："
     },
     "permissionAlreadyActive": "目前已是 {mode} 模式",
     "permissionLabelAsk": "請求批准",
@@ -13956,7 +13956,10 @@
     "follow": "關注",
     "logout": "登出",
     "brandSlogan": "智匯AI · 不止於辦公",
-    "loginRequired": "請先登入後查看"
+    "loginRequired": "請先登入後查看",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁",
+    "pageOf": "{page} / {total}"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -14593,8 +14596,8 @@
       "gatewayHintB": "(完整接入憑證即 Bearer 值;Secret 請妥善保管,勿洩露給他人)。",
       "savedClose": "我已保存,關閉",
       "needLogin": "請先登入後管理 API Key",
-      "oneClickSetupLabel": "一鍵接入 Codex（非技術用戶用這個）",
-      "oneClickSetupHint": "不需要下載安裝包：複製上面的完整接入憑證，照手冊裡的客戶端步驟填兩項（介面位址 + 憑證）即可。",
+      "oneClickSetupLabel": "一鍵接入 Codex（非技術使用者用這個）",
+      "oneClickSetupHint": "點擊下方按鈕下載一鍵安裝包，雙擊執行即可自動安裝並設定 Codex；金鑰只寫入本機檔案。",
       "delete": "刪除",
       "deleteConfirm": "徹底刪除「{name}」？刪除後不可恢復（與撤銷不同，撤銷還能重新啟用）",
       "deletedToast": "已徹底刪除",
@@ -14611,7 +14614,8 @@
       "probeError": "測試失敗：{message}",
       "regenerateConfirm": "為「{name}」生成新的接入憑證？舊憑證會立即失效；若已有用戶端在使用，需要改用新憑證。",
       "zeroBalanceHint": "該金鑰目前餘額為 0：直接呼叫會提示「餘額不足」。請先充值，從錢包劃入額度後再使用。",
-      "manualSetupLink": "開啟接入指引 →",
+      "downloadSetupPackage": "下載一鍵安裝包（已含金鑰，雙擊即裝）",
+      "manualSetupLink": "其他系統或想手動設定？開啟接入向導 →",
       "testOk": "連接正常，平台可用模型 {count} 個",
       "testInsufficientBalance": "金鑰有效，但餘額不足：請先點「充值」再使用",
       "testHttpFailed": "連接失敗（HTTP {status}），請重設後重試或聯絡客服",
@@ -19234,7 +19238,7 @@
     "scenarios": {
       "costReduction": {
         "benefit": "省 ¥18-30 萬/年",
-        "description": "100+ 模型智能路由 · 替代多項訂閱",
+        "description": "100+ 模型自動調度 · 替代多項訂閱",
         "painPoint": "年費數萬",
         "title": "智能降本"
       },
@@ -19715,6 +19719,71 @@
       "viewAll": "查看全部"
     },
     "all": "全部",
+    "apiDocs": {
+      "auth": {
+        "desc": "所有 API 請求需在 Header 中攜帶 Bearer Token,Token 可在 API 令牌頁面創建",
+        "title": "鑑權方式",
+        "headerFormat": "# Header 格式"
+      },
+      "endpoints": {
+        "audio": "語音合成",
+        "chat": "對話補全",
+        "complete": "文本補全",
+        "desc": "說明",
+        "embed": "向量嵌入",
+        "image": "圖像生成",
+        "list": "模型列表",
+        "method": "方法",
+        "path": "路徑",
+        "title": "接口列表"
+      },
+      "example": {
+        "curl": "cURL",
+        "python": "Python",
+        "title": "調用示例"
+      },
+      "subtitle": "完整的 API 接入文檔和示例",
+      "title": "API 文檔"
+    },
+    "billing": {
+      "currentBalance": "當前餘額",
+      "monthConsume": "本月消費",
+      "packages": {
+        "cta": "立即充值",
+        "enterprise": "企業包",
+        "enterpriseBonus": "送 30% 額度",
+        "once": "一次性",
+        "pro": "專業包",
+        "proBonus": "送 20% 額度",
+        "recommended": "推薦",
+        "starter": "入門包",
+        "starterBonus": "送 10% 額度",
+        "title": "充值套餐"
+      },
+      "recharge": "立即充值",
+      "subtitle": "管理充值、賬單和套餐",
+      "title": "財務賬單",
+      "totalRecharge": "累計充值",
+      "transactions": {
+        "amount": "金額",
+        "balance": "餘額",
+        "id": "訂單號",
+        "status": "狀態",
+        "statusLabels": {
+          "failed": "失敗",
+          "pending": "待處理",
+          "success": "成功"
+        },
+        "time": "時間",
+        "title": "交易記錄",
+        "type": "類型",
+        "types": {
+          "consume": "消費",
+          "recharge": "充值",
+          "withdraw": "提現"
+        }
+      }
+    },
     "channels": {
       "create": "新建渠道",
       "listTitle": "渠道列表",
@@ -19736,6 +19805,21 @@
         "weight": "權重"
       },
       "title": "渠道管理"
+    },
+    "chats": {
+      "listTitle": "對話列表",
+      "searchPlaceholder": "搜索對話 ID/用戶/標題...",
+      "subtitle": "查看所有用戶的對話記錄",
+      "table": {
+        "createdAt": "創建時間",
+        "id": "對話 ID",
+        "messages": "消息數",
+        "model": "模型",
+        "title": "標題",
+        "tokens": "Tokens",
+        "user": "用戶"
+      },
+      "title": "對話管理"
     },
     "contact": {
       "channels": {
@@ -19880,6 +19964,15 @@
       "title": "評估評測"
     },
     "free": "免費",
+    "groupsMgmt": {
+      "create": "新建分組",
+      "members": "成員數",
+      "models": "可用模型",
+      "ratio": "費率倍數",
+      "subtitle": "管理用戶分組、配額和模型權限",
+      "title": "分組管理",
+      "todayCalls": "今日調用"
+    },
     "header": {
       "stats": {
         "free": "免費模型",
@@ -19887,6 +19980,45 @@
         "providers": "廠商數量",
         "total": "模型總數"
       }
+    },
+    "keys": {
+      "copy": "復制",
+      "create": "創建令牌",
+      "delete": "刪除",
+      "listTitle": "令牌列表",
+      "statusLabels": {
+        "active": "啟用",
+        "disabled": "禁用",
+        "expired": "過期"
+      },
+      "subtitle": "管理用於調用 API 的訪問令牌",
+      "table": {
+        "actions": "操作",
+        "createdAt": "創建時間",
+        "key": "Key",
+        "name": "名稱",
+        "status": "狀態",
+        "usage": "已用 / 總額"
+      },
+      "title": "API 令牌"
+    },
+    "logs": {
+      "listTitle": "日誌列表",
+      "statusLabels": {
+        "failed": "失敗",
+        "success": "成功"
+      },
+      "subtitle": "查看所有 API 調用記錄",
+      "table": {
+        "cost": "消費",
+        "duration": "耗時",
+        "key": "API Key",
+        "model": "模型",
+        "status": "狀態",
+        "time": "時間",
+        "tokens": "Tokens"
+      },
+      "title": "調用日誌"
     },
     "market": {
       "allCapabilities": "全部能力",
@@ -19923,19 +20055,92 @@
       "updateKey": "更新 Key",
       "viewRanking": "查看排名"
     },
-    "navApiDocs": "介面文件",
-    "navAvailableChannels": "可用渠道",
-    "navChannels": "渠道管理",
-    "navTrajectory": "呼叫軌跡",
     "navApiKeys": "API 密鑰",
     "navAriaLabel": "按廠商篩選",
+    "navChats": "對話",
     "navEval": "評測",
+    "navGroups": "模型分組",
     "navKey": "密鑰",
+    "navLogs": "日誌",
     "navModel": "模型",
     "navOverview": "概覽",
     "navPrompts": "Prompt 管理",
+    "navRedeem": "兌換碼",
+    "navSkills": "技能",
     "navUsage": "使用",
     "navUsageStats": "用量",
+    "navUser": "用戶",
+    "navUserMgmt": "用戶管理",
+    "openclaw": {
+      "cli": {
+        "title": "命令行示例"
+      },
+      "features": {
+        "cache": "緩存",
+        "loadBalance": "負載均衡",
+        "monitor": "監控",
+        "multiModel": "多模型",
+        "oneClick": "一鍵部署",
+        "scale": "彈性擴容"
+      },
+      "featuresTitle": "核心特性",
+      "hero": {
+        "deploy": "立即部署",
+        "desc": "OpenClaw 是一款開源的 AI 網關,提供多模型路由、負載均衡、緩存加速、監控告警等企業級特性",
+        "docs": "查看文檔",
+        "title": "OpenClaw - 讓 AI 部署更簡單"
+      },
+      "steps": [
+        {
+          "desc": "通過一行命令安裝 OpenClaw CLI 工具",
+          "title": "安裝 CLI"
+        },
+        {
+          "desc": "使用您的 API 令牌登錄 OpenClaw",
+          "title": "登錄認證"
+        },
+        {
+          "desc": "選擇需要部署的模型和區域",
+          "title": "配置模型"
+        },
+        {
+          "desc": "執行部署命令,等待服務就緒",
+          "title": "一鍵啟動"
+        }
+      ],
+      "stepsTitle": "部署步驟",
+      "subtitle": "開源 AI 網關,支持多模型路由、負載均衡和緩存加速",
+      "title": "OpenClaw 一鍵部署"
+    },
+    "overview": {
+      "quickActions": {
+        "browseModels": "瀏覽模型",
+        "createKey": "創建令牌",
+        "recharge": "立即充值",
+        "title": "快速操作",
+        "viewUsage": "查看用量"
+      },
+      "recentCalls": {
+        "cost": "消費",
+        "model": "模型",
+        "status": "狀態",
+        "statusLabels": {
+          "failed": "失敗",
+          "success": "成功"
+        },
+        "time": "時間",
+        "title": "最近調用",
+        "tokens": "Tokens"
+      },
+      "stats": {
+        "activeModels": "活躍模型",
+        "balance": "賬戶餘額",
+        "todayCalls": "今日調用",
+        "todayCost": "今日消費"
+      },
+      "subtitle": "查看您的賬戶、調用和消費情況",
+      "title": "控制台概覽"
+    },
     "perMillion": "/百萬 tokens",
     "price": "價格",
     "prompts": {
@@ -20038,9 +20243,88 @@
       "title": "一鍵配置 API Key",
       "updateBtn": "更新配置"
     },
+    "redeem": {
+      "form": {
+        "placeholder": "請輸入兌換碼",
+        "submit": "立即兌換",
+        "tip": "兌換碼區分大小寫,請仔細核對後再提交",
+        "title": "兌換碼"
+      },
+      "history": {
+        "amount": "金額",
+        "code": "兌換碼",
+        "status": "狀態",
+        "statusLabels": {
+          "failed": "失敗",
+          "success": "成功"
+        },
+        "time": "兌換時間",
+        "title": "兌換記錄"
+      },
+      "subtitle": "使用兌換碼充值賬戶餘額",
+      "title": "兌換碼"
+    },
     "retry": "重試",
     "shellSubtitle": "模型管理與用量統計",
     "shellTitle": "模型中心",
+    "skills": {
+      "allTitle": "全部 Skills",
+      "categories": {
+        "code": "代碼",
+        "communication": "溝通",
+        "data": "數據",
+        "media": "媒體",
+        "productivity": "效率",
+        "search": "搜索",
+        "system": "系統",
+        "weather": "天氣"
+      },
+      "featured": "精選",
+      "featuredTitle": "精選 Skills",
+      "install": "安裝",
+      "installs": "{count} 安裝",
+      "items": {
+        "audioTranscribe": {
+          "desc": "將音頻轉錄為文字"
+        },
+        "calendar": {
+          "desc": "管理日程和提醒"
+        },
+        "codeRunner": {
+          "desc": "在線運行代碼並查看結果"
+        },
+        "dataViz": {
+          "desc": "將數據可視化為圖表"
+        },
+        "databaseQuery": {
+          "desc": "查詢數據庫並返回結果"
+        },
+        "emailSender": {
+          "desc": "發送和管理郵件"
+        },
+        "healthcheck": {
+          "desc": "檢查服務健康狀態"
+        },
+        "imageGen": {
+          "desc": "根據描述生成圖片"
+        },
+        "nodeConnect": {
+          "desc": "連接和管理節點"
+        },
+        "pdfToolkit": {
+          "desc": "處理和轉換 PDF 文件"
+        },
+        "weather": {
+          "desc": "查詢天氣預報信息"
+        },
+        "webSearch": {
+          "desc": "搜索網絡獲取最新信息"
+        }
+      },
+      "searchPlaceholder": "搜索 Skills...",
+      "subtitle": "瀏覽和安裝 Skills 擴展能力",
+      "title": "Skills 市場"
+    },
     "sort": {
       "contextDesc": "上下文長度",
       "nameAsc": "名稱 A-Z",
@@ -20102,11 +20386,145 @@
       },
       "title": "用量統計"
     },
+    "users": {
+      "create": "新建用戶",
+      "listTitle": "用戶列表",
+      "roleLabels": {
+        "admin": "管理員",
+        "user": "用戶",
+        "vip": "VIP"
+      },
+      "searchPlaceholder": "搜索郵箱/姓名...",
+      "statusLabels": {
+        "active": "活躍",
+        "disabled": "已禁用"
+      },
+      "subtitle": "管理平臺用戶、角色和分組",
+      "table": {
+        "balance": "餘額",
+        "createdAt": "創建時間",
+        "email": "郵箱",
+        "group": "分組",
+        "role": "角色",
+        "status": "狀態",
+        "totalCalls": "總調用"
+      },
+      "title": "用戶管理"
+    },
     "view": {
       "grid": "網格視圖",
       "list": "列表視圖"
     },
     "pricing": "模型定價"
+  },
+  "modelsBillingPage": {
+    "consumeTrend": "+{n}% vs 上月",
+    "packages": {
+      "enterprise": {
+        "features": [
+          "200M tokens 額度",
+          "專屬模型通道",
+          "無限 API 令牌",
+          "專屬客戶經理",
+          "調用日誌永久",
+          "SLA 99.95%"
+        ]
+      },
+      "pro": {
+        "features": [
+          "15M tokens 額度",
+          "全部模型可用",
+          "20 個 API 令牌",
+          "優先技術支持",
+          "調用日誌 90 天"
+        ]
+      },
+      "starter": {
+        "features": [
+          "1M tokens 額度",
+          "基礎模型可用",
+          "5 個 API 令牌",
+          "社區支持"
+        ]
+      }
+    },
+    "productSchema": {
+      "brand": "智匯 AI",
+      "category": "Software > AI Development Platform > API Credits",
+      "currency": "CNY",
+      "description": "智匯 AI 全棧 AI 操作系統的 API 充值套餐,覆蓋個人開發者/小團隊/企業級需求,支持按量計費與包月套餐。",
+      "name": "智匯 AI 充值套餐",
+      "offers": {
+        "enterprise": {
+          "description": "200M tokens 額度,專屬模型通道,無限 API 令牌,專屬客戶經理,調用日誌永久,SLA 99.95%。",
+          "name": "企業包",
+          "price": "999"
+        },
+        "pro": {
+          "description": "15M tokens 額度,全部模型可用,20 個 API 令牌,優先技術支持,調用日誌 90 天。",
+          "name": "專業包",
+          "price": "99"
+        },
+        "starter": {
+          "description": "1M tokens 額度,基礎模型可用,5 個 API 令牌,社區支持。",
+          "name": "入門包",
+          "price": "9.9"
+        }
+      }
+    },
+    "rechargeCount": "累計 {n} 次充值"
+  },
+  "modelsGroupsPage": {
+    "description": "按場景/能力分組的模型清單",
+    "group": {
+      "1": {
+        "desc": "通用場景對話模型",
+        "name": "通用對話"
+      },
+      "2": {
+        "desc": "代碼補全/重構/審查",
+        "name": "代碼生成"
+      },
+      "3": {
+        "desc": "圖文理解/生成",
+        "name": "多模態"
+      },
+      "4": {
+        "desc": "數學/邏輯/分析",
+        "name": "推理分析"
+      },
+      "5": {
+        "desc": "長上下文摘要/分析",
+        "name": "長文本"
+      }
+    },
+    "title": "模型分組"
+  },
+  "modelsReferralPage": {
+    "link": {
+      "copy": "復制鏈接",
+      "reward": "好友注冊並消費滿 ¥10 後,您將獲得 {amount} 獎勵",
+      "tip": "分享您的專屬邀請鏈接給好友",
+      "title": "我的邀請鏈接"
+    },
+    "list": {
+      "joined": "注冊時間",
+      "reward": "獎勵",
+      "status": "狀態",
+      "statusLabels": {
+        "activated": "已激活",
+        "pending": "待激活"
+      },
+      "title": "邀請記錄",
+      "user": "用戶"
+    },
+    "stats": {
+      "activated": "已激活",
+      "invited": "已邀請",
+      "reward": "累計獎勵"
+    },
+    "subtitle": "邀請好友注冊,雙方均可獲得獎勵",
+    "title": "邀請獎勵"
   },
   "musicGenerator": {
     "download": "下載",
@@ -20842,6 +21260,7 @@
     },
     "adminGroupLabel": "管理",
     "adminLogs": "操作日誌",
+    "adminMonetization": "毛利看板",
     "adminProvidersHealth": "Provider 餘額健康",
     "adminRelayDiscovery": "動態發現",
     "adminRelayKeyPool": "Key 池",
@@ -21100,11 +21519,13 @@
     "minimize": "最小化",
     "mobileDashboard": "移動面板",
     "models": "模型市場",
+    "modelsApiDocs": "API 文檔",
     "modelsBilling": "賬單",
     "modelsChannels": "渠道管理",
     "modelsChats": "對話",
     "modelsEval": "評測",
     "modelsGroups": "分組",
+    "modelsKeys": "密鑰管理",
     "modelsLogs": "調用日誌",
     "modelsOpenclaw": "OpenClaw",
     "modelsOverview": "模型總覽",
@@ -21293,6 +21714,7 @@
     "authRole": "認證角色",
     "authUserVip": "認證 VIP 使用者",
     "authVeriCodes": "驗證碼",
+    "loginLogs": "登入日誌",
     "eduOrganization": "教育機構",
     "eduPlatform": "教育平臺",
     "eduUserPlatform": "教育使用者平臺",
@@ -25409,7 +25831,19 @@
       "testPaymentFlow": "測試支付流程",
       "unlimitedChat": "無限對話",
       "verticalAccountIncubation": "垂直賬號孵化",
-      "vipMaxDiscount": "VIP 最大折扣"
+      "vipMaxDiscount": "VIP 最大折扣",
+      "monthlyPoints2000": "每月 2,000 點數",
+      "annualPoints24000": "全年 24,000 點數（一次性到帳）",
+      "customAgents20": "20 個自訂智能體",
+      "templateLibrary": "口播/封面/標題模板庫",
+      "templateLibraryUpdates": "模板庫全年更新",
+      "watermarkFreeExport": "去水印匯出",
+      "creatorCommunity": "創作者社群",
+      "accountDiagnosisOnce": "1 次帳號診斷",
+      "founderRights3y": "3 年創作者版權益",
+      "founderBadge": "創始會員標識",
+      "founderBuildGroup": "產品共建群",
+      "renewalPriceLock": "續費同價鎖定"
     },
     "benefits": "權益",
     "buyButton": "立即開通",
@@ -25418,7 +25852,19 @@
     "currentLevel": "當前等級",
     "details": "VIP 詳情",
     "durationDays": "{days} 天",
+    "durationYears": "{years} 年",
+    "includedPoints": "含 {points} 點",
+    "servicePackTitle": "結果服務",
+    "servicePackHint": "不賣無限用量；先定範圍，再按結果交付。",
+    "contentPackName": "內容代做包",
+    "contentPackDesc": "每月 30 條口播腳本、50 張封面、10 條切片、2 次修改；限 5 個名額。",
+    "contentPackPrice": "¥299/月",
+    "contentPackCta": "申請名額",
+    "enterpriseName": "企業定製",
+    "enterpriseDesc": "企業知識庫、私有部署、團隊培訓；按範圍報價。",
+    "enterpriseCta": "聯繫顧問",
     "permanentOnce": "一次購買，永久有效",
+    "purchaseOnce": "立即購買",
     "empty": "暫無可訂閱方案",
     "expireAt": "到期時間",
     "expired": "已過期",
@@ -25439,7 +25885,10 @@
     "currentBadge": "目前會員",
     "duration": "{days} 天",
     "benefitsCount": "{count} 項權益",
-    "purchase": "購買會員"
+    "purchase": "購買會員",
+    "creditTopUpTitle": "點數不夠用？",
+    "creditTopUpDesc": "1,000 點 ¥19.90，按量續購，不綁會員檔位，用完再買。",
+    "creditTopUpCta": "買點數"
   },
   "wallet": {
     "ledgerTitle": "帳戶流水",
@@ -27368,7 +27817,7 @@
     "title": "VIP 操盤手",
     "subtitle": "進階交易工具",
     "badge": "VIP 專屬",
-    "heroDesc": "限時價格 ¥{price} · 算力 {power}",
+    "heroDesc": "¥{price} · 贈送 {points} 點算力",
     "entryTeam": "團隊",
     "entryStats": "資料",
     "entryWithdraw": "提現",
@@ -31992,7 +32441,18 @@
     "colPeriod": "期間",
     "colTaxAmount": "稅額",
     "colStatus": "狀態",
-    "colActions": "操作"
+    "colActions": "操作",
+    "filingPrefillAmount": "稅局預填應納稅額",
+    "filingPrefillManual": "平台無預填，已人工核對",
+    "filingPrefillNote": "核對說明（人工核對時必填）",
+    "filingPrefillConfirm": "確認通過",
+    "filingPrefillRequired": "請填稅局預填的應納稅額，或勾選已人工核對",
+    "filingPrefillNoteHint": "人工核對說明至少寫 4 個字",
+    "filingReceiptNo": "回執號 / 受理號",
+    "filingReceiptFile": "回執截圖存檔引用（可選）",
+    "filingReceiptRequired": "回執號與回執影像至少填一項",
+    "filingReceiptConfirm": "登記回執並受理",
+    "iitExport": "匯出扣繳明細"
   },
   "hrLifecycle": {
     "title": "人事生命週期",
@@ -32817,5 +33277,140 @@
     "wrongCount": "錯 {n} 次",
     "aiExplain": "AI 講解",
     "markAsResolved": "標記已掌握"
+  },
+  "supportPage": {
+    "title": "客服中心",
+    "subtitle": "提交工單、查看進度與服務評價",
+    "tabList": "我的工單",
+    "tabNew": "提交工單",
+    "fetchFailed": "工單載入失敗,請稍後重試",
+    "empty": "尚無工單",
+    "createFirst": "提交第一個工單",
+    "statusPending": "待處理",
+    "statusOpen": "處理中",
+    "statusResolved": "已解決",
+    "statusClosed": "已關閉",
+    "statusRejected": "已駁回",
+    "priorityLow": "低",
+    "priorityMedium": "中",
+    "priorityHigh": "高",
+    "priorityUrgent": "緊急",
+    "titleLabel": "標題",
+    "titlePlaceholder": "簡述您的問題",
+    "categoryLabel": "分類",
+    "categoryNone": "不選分類",
+    "priorityLabel": "優先級",
+    "descLabel": "問題描述",
+    "descPlaceholder": "請詳細描述您遇到的問題（至少 10 個字符）",
+    "errTitleMin": "標題至少 2 個字符",
+    "errDescMin": "描述至少 10 個字符",
+    "submit": "提交工單",
+    "cancel": "取消",
+    "createFailed": "工單提交失敗",
+    "backToList": "返回工單列表",
+    "detailFetchFailed": "工單詳情載入失敗",
+    "statusPrefix": "狀態：",
+    "priorityPrefix": "優先級：",
+    "descriptionLabel": "問題描述",
+    "commentsLabel": "溝通記錄",
+    "noComments": "暫無回復",
+    "adminRole": "客服",
+    "userRole": "我",
+    "replyLabel": "補充回復",
+    "replyPlaceholder": "輸入補充內容...",
+    "send": "發送",
+    "replyFailed": "回復發送失敗",
+    "myRating": "我的評價",
+    "serviceRating": "服務評價",
+    "ratingCommentPlaceholder": "評價備注（可選）",
+    "submitRating": "提交評價",
+    "ratingFailed": "評價提交失敗"
+  },
+  "teamsPage": {
+    "title": "團隊",
+    "subtitle": "管理你的協作團隊",
+    "loading": "加載中...",
+    "empty": "暫無團隊，點擊右上角創建一個吧",
+    "newTeam": "新建團隊",
+    "create": "創建",
+    "creating": "創建中...",
+    "cancel": "取消",
+    "name": "團隊名稱",
+    "namePlaceholder": "請輸入團隊名稱",
+    "nameRequired": "團隊名稱不能為空",
+    "slug": "團隊標識",
+    "slugPlaceholder": "如 my-team",
+    "slugRequired": "團隊標識不能為空",
+    "description": "團隊描述",
+    "descriptionPlaceholder": "請輸入團隊描述（可選）",
+    "createTeamDesc": "創建一個團隊以開始協作",
+    "memberCount": "{count} 名成員",
+    "enter": "進入",
+    "createdAt": "創建於",
+    "owner": "擁有者",
+    "backToList": "返回團隊列表",
+    "tabMembers": "成員",
+    "tabInvitations": "邀請",
+    "tabSettings": "設置",
+    "noMembers": "暫無成員",
+    "noInvitations": "暫無邀請",
+    "joinedAt": "加入於",
+    "makeAdmin": "設為管理員",
+    "makeMember": "設為成員",
+    "removeMember": "移除成員",
+    "inviteMemberDesc": "通過手機號或郵箱邀請新成員加入團隊",
+    "inviteePlaceholder": "請輸入手機號或郵箱",
+    "inviteeRequired": "請輸入被邀請人",
+    "sendInvite": "發送邀請",
+    "cancelInvite": "取消邀請",
+    "expiresAt": "過期於",
+    "statusPending": "待接受",
+    "statusAccepted": "已接受",
+    "statusExpired": "已過期",
+    "roleOwner": "擁有者",
+    "roleAdmin": "管理員",
+    "roleMember": "成員",
+    "editTeamDesc": "修改團隊名稱與描述",
+    "save": "保存",
+    "dangerZone": "危險操作",
+    "deleteTeam": "刪除團隊",
+    "deleteTeamDesc": "刪除團隊將移除所有成員與數據，此操作不可恢復。",
+    "deleteConfirm": "確定要刪除該團隊嗎？此操作不可恢復。",
+    "notFound": "團隊不存在或無權訪問",
+    "loadFailed": "團隊加載失敗",
+    "createFailed": "團隊創建失敗",
+    "inviteFailed": "邀請發送失敗",
+    "cancelInviteFailed": "邀請撤銷失敗",
+    "roleChangeFailed": "成員角色修改失敗",
+    "removeFailed": "成員移除失敗",
+    "saveFailed": "保存失敗",
+    "deleteFailed": "團隊刪除失敗"
+  },
+  "toolsPage": {
+    "title": "工具中心",
+    "subtitle": "瀏覽並使用平臺提供的各類工具",
+    "empty": "暫無工具",
+    "categoryAi": "AI 工具",
+    "categoryDev": "開發工具",
+    "categoryEfficiency": "效率工具",
+    "fetchFailed": "工具列表載入失敗,請稍後重試",
+    "refresh": "重新整理",
+    "openFailed": "無法開啟此連結"
+  },
+  "skillsMarket": {
+    "title": "自進化技能市場",
+    "subtitle": "瀏覽與安裝社區技能",
+    "count": "共 {count} 個技能",
+    "searchPlaceholder": "搜尋技能...",
+    "allTags": "全部標籤",
+    "empty": "暫無技能",
+    "emptyHint": "換個關鍵詞或標籤試試",
+    "ratingCount": "{count} 則評價",
+    "noRatings": "暫無評分",
+    "installs": "{count} 次安裝",
+    "prevPage": "上一頁",
+    "nextPage": "下一頁",
+    "pageIndicator": "第 {page}/{total} 頁",
+    "myPurchases": "我的購買"
   }
 }

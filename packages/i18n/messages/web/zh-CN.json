@@ -12587,18 +12587,18 @@
       "setDefaultHint": "未显式配置的工作区将沿用此模式",
       "setDefaultDone": "已设为全局默认",
       "setDefaultFailed": "设置失败,请重试",
-      "ctxEduParentNotice": "Write a parent notice",
-      "ctxEduParentNoticeContent": "Draft a class notice to send to parents:",
-      "ctxEduExercises": "Create practice questions",
-      "ctxEduExercisesContent": "Create a set of practice questions for the current topic:",
-      "ctxEduCourseware": "Outline a lesson",
-      "ctxEduCoursewareContent": "Design a lesson outline for the current topic:",
-      "ctxNewsSummary": "Summarize this news",
-      "ctxNewsSummaryContent": "Summarize this news in 100 characters:",
-      "ctxNewsTitle": "Suggest titles",
-      "ctxNewsTitleContent": "Suggest 5 titles for this content:",
-      "ctxNewsPost": "Turn into an article",
-      "ctxNewsPostContent": "Rewrite this content as a WeChat article:"
+      "ctxEduParentNotice": "写一份家长通知",
+      "ctxEduParentNoticeContent": "起草一份发给家长的通知，内容如下：",
+      "ctxEduExercises": "出几道练习题",
+      "ctxEduExercisesContent": "针对当前知识点出一组练习题：",
+      "ctxEduCourseware": "搭一节课的框架",
+      "ctxEduCoursewareContent": "为当前知识点设计一节课的教案框架：",
+      "ctxNewsSummary": "总结这条新闻",
+      "ctxNewsSummaryContent": "用一百字以内总结这条新闻：",
+      "ctxNewsTitle": "想几个标题",
+      "ctxNewsTitleContent": "为这篇内容拟 5 个标题：",
+      "ctxNewsPost": "改写成文章",
+      "ctxNewsPostContent": "把这段内容改写成一篇公众号文章："
     },
     "permissionAlreadyActive": "当前已是 {mode} 模式",
     "permissionLabelAsk": "请求批准",
@@ -13966,7 +13966,10 @@
     "follow": "关注",
     "logout": "退出登录",
     "brandSlogan": "智汇AI · 不止于办公",
-    "loginRequired": "请先登录后查看"
+    "loginRequired": "请先登录后查看",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "pageOf": "{page} / {total}"
   },
   "contactPage": {
     "addressTitle": "公司地址",
@@ -14604,7 +14607,7 @@
       "savedClose": "我已保存,关闭",
       "needLogin": "请先登录后管理 API Key",
       "oneClickSetupLabel": "一键接入 Codex（非技术用户用这个）",
-      "oneClickSetupHint": "不需要下载安装包：复制上面的完整接入凭证，按手册里的客户端步骤填两项（接口地址 + 凭证）即可。",
+      "oneClickSetupHint": "点击下方按钮下载一键安装包，双击运行即可自动安装并配置 Codex；密钥只写入本机文件。",
       "delete": "删除",
       "deleteConfirm": "彻底删除「{name}」？删除后不可恢复（与吊销不同，吊销还能重新启用）",
       "deletedToast": "已彻底删除",
@@ -14621,7 +14624,8 @@
       "probeError": "测试失败：{message}",
       "regenerateConfirm": "为「{name}」生成新的接入凭证？旧凭证会立即失效；若已有客户端在用，需要改用新凭证。",
       "zeroBalanceHint": "该密钥当前余额为 0：直接调用会提示「余额不足」。请先充值，从钱包划入额度后再使用。",
-      "manualSetupLink": "打开接入指引 →",
+      "downloadSetupPackage": "下载一键安装包（已含密钥，双击即装）",
+      "manualSetupLink": "其他系统或想手动配置？打开接入向导 →",
       "testOk": "连接正常，平台可用模型 {count} 个",
       "testInsufficientBalance": "密钥有效，但余额不足：请先点「充值」再使用",
       "testHttpFailed": "连接失败（HTTP {status}），请重置后重试或联系客服",
@@ -19244,7 +19248,7 @@
     "scenarios": {
       "costReduction": {
         "benefit": "省 ¥18-30 万/年",
-        "description": "100+ 模型智能路由 · 替代多项订阅",
+        "description": "100+ 模型自动调度 · 替代多项订阅",
         "painPoint": "年费数万",
         "title": "智能降本"
       },
@@ -19725,6 +19729,71 @@
       "viewAll": "查看全部"
     },
     "all": "全部",
+    "apiDocs": {
+      "auth": {
+        "desc": "所有 API 请求需在 Header 中携带 Bearer Token,Token 可在 API 令牌页面创建",
+        "title": "鉴权方式",
+        "headerFormat": "# Header 格式"
+      },
+      "endpoints": {
+        "audio": "语音合成",
+        "chat": "对话补全",
+        "complete": "文本补全",
+        "desc": "说明",
+        "embed": "向量嵌入",
+        "image": "图像生成",
+        "list": "模型列表",
+        "method": "方法",
+        "path": "路径",
+        "title": "接口列表"
+      },
+      "example": {
+        "curl": "cURL",
+        "python": "Python",
+        "title": "调用示例"
+      },
+      "subtitle": "完整的 API 接入文档和示例",
+      "title": "API 文档"
+    },
+    "billing": {
+      "currentBalance": "当前余额",
+      "monthConsume": "本月消费",
+      "packages": {
+        "cta": "立即充值",
+        "enterprise": "企业包",
+        "enterpriseBonus": "送 30% 额度",
+        "once": "一次性",
+        "pro": "专业包",
+        "proBonus": "送 20% 额度",
+        "recommended": "推荐",
+        "starter": "入门包",
+        "starterBonus": "送 10% 额度",
+        "title": "充值套餐"
+      },
+      "recharge": "立即充值",
+      "subtitle": "管理充值、账单和套餐",
+      "title": "财务账单",
+      "totalRecharge": "累计充值",
+      "transactions": {
+        "amount": "金额",
+        "balance": "余额",
+        "id": "订单号",
+        "status": "状态",
+        "statusLabels": {
+          "failed": "失败",
+          "pending": "待处理",
+          "success": "成功"
+        },
+        "time": "时间",
+        "title": "交易记录",
+        "type": "类型",
+        "types": {
+          "consume": "消费",
+          "recharge": "充值",
+          "withdraw": "提现"
+        }
+      }
+    },
     "channels": {
       "create": "新建渠道",
       "listTitle": "渠道列表",
@@ -19746,6 +19815,21 @@
         "weight": "权重"
       },
       "title": "渠道管理"
+    },
+    "chats": {
+      "listTitle": "对话列表",
+      "searchPlaceholder": "搜索对话 ID/用户/标题...",
+      "subtitle": "查看所有用户的对话记录",
+      "table": {
+        "createdAt": "创建时间",
+        "id": "对话 ID",
+        "messages": "消息数",
+        "model": "模型",
+        "title": "标题",
+        "tokens": "Tokens",
+        "user": "用户"
+      },
+      "title": "对话管理"
     },
     "contact": {
       "channels": {
@@ -19890,6 +19974,15 @@
       "title": "评估评测"
     },
     "free": "免费",
+    "groupsMgmt": {
+      "create": "新建分组",
+      "members": "成员数",
+      "models": "可用模型",
+      "ratio": "费率倍数",
+      "subtitle": "管理用户分组、配额和模型权限",
+      "title": "分组管理",
+      "todayCalls": "今日调用"
+    },
     "header": {
       "stats": {
         "free": "免费模型",
@@ -19897,6 +19990,45 @@
         "providers": "厂商数量",
         "total": "模型总数"
       }
+    },
+    "keys": {
+      "copy": "复制",
+      "create": "创建令牌",
+      "delete": "删除",
+      "listTitle": "令牌列表",
+      "statusLabels": {
+        "active": "启用",
+        "disabled": "禁用",
+        "expired": "过期"
+      },
+      "subtitle": "管理用于调用 API 的访问令牌",
+      "table": {
+        "actions": "操作",
+        "createdAt": "创建时间",
+        "key": "Key",
+        "name": "名称",
+        "status": "状态",
+        "usage": "已用 / 总额"
+      },
+      "title": "API 令牌"
+    },
+    "logs": {
+      "listTitle": "日志列表",
+      "statusLabels": {
+        "failed": "失败",
+        "success": "成功"
+      },
+      "subtitle": "查看所有 API 调用记录",
+      "table": {
+        "cost": "消费",
+        "duration": "耗时",
+        "key": "API Key",
+        "model": "模型",
+        "status": "状态",
+        "time": "时间",
+        "tokens": "Tokens"
+      },
+      "title": "调用日志"
     },
     "market": {
       "allCapabilities": "全部能力",
@@ -19933,19 +20065,92 @@
       "updateKey": "更新 Key",
       "viewRanking": "查看排名"
     },
-    "navApiDocs": "接口文档",
-    "navAvailableChannels": "可用渠道",
-    "navChannels": "渠道管理",
-    "navTrajectory": "调用轨迹",
     "navApiKeys": "API 密钥",
     "navAriaLabel": "按厂商筛选",
+    "navChats": "对话",
     "navEval": "评测",
+    "navGroups": "模型分组",
     "navKey": "密钥",
+    "navLogs": "日志",
     "navModel": "模型",
     "navOverview": "概览",
     "navPrompts": "Prompt 管理",
+    "navRedeem": "兑换码",
+    "navSkills": "技能",
     "navUsage": "使用",
     "navUsageStats": "用量",
+    "navUser": "用户",
+    "navUserMgmt": "用户管理",
+    "openclaw": {
+      "cli": {
+        "title": "命令行示例"
+      },
+      "features": {
+        "cache": "缓存",
+        "loadBalance": "负载均衡",
+        "monitor": "监控",
+        "multiModel": "多模型",
+        "oneClick": "一键部署",
+        "scale": "弹性扩容"
+      },
+      "featuresTitle": "核心特性",
+      "hero": {
+        "deploy": "立即部署",
+        "desc": "OpenClaw 是一款开源的 AI 网关,提供多模型路由、负载均衡、缓存加速、监控告警等企业级特性",
+        "docs": "查看文档",
+        "title": "OpenClaw - 让 AI 部署更简单"
+      },
+      "steps": [
+        {
+          "desc": "通过一行命令安装 OpenClaw CLI 工具",
+          "title": "安装 CLI"
+        },
+        {
+          "desc": "使用您的 API 令牌登录 OpenClaw",
+          "title": "登录认证"
+        },
+        {
+          "desc": "选择需要部署的模型和区域",
+          "title": "配置模型"
+        },
+        {
+          "desc": "执行部署命令,等待服务就绪",
+          "title": "一键启动"
+        }
+      ],
+      "stepsTitle": "部署步骤",
+      "subtitle": "开源 AI 网关,支持多模型路由、负载均衡和缓存加速",
+      "title": "OpenClaw 一键部署"
+    },
+    "overview": {
+      "quickActions": {
+        "browseModels": "浏览模型",
+        "createKey": "创建令牌",
+        "recharge": "立即充值",
+        "title": "快速操作",
+        "viewUsage": "查看用量"
+      },
+      "recentCalls": {
+        "cost": "消费",
+        "model": "模型",
+        "status": "状态",
+        "statusLabels": {
+          "failed": "失败",
+          "success": "成功"
+        },
+        "time": "时间",
+        "title": "最近调用",
+        "tokens": "Tokens"
+      },
+      "stats": {
+        "activeModels": "活跃模型",
+        "balance": "账户余额",
+        "todayCalls": "今日调用",
+        "todayCost": "今日消费"
+      },
+      "subtitle": "查看您的账户、调用和消费情况",
+      "title": "控制台概览"
+    },
     "perMillion": "/百万 tokens",
     "price": "价格",
     "prompts": {
@@ -20048,9 +20253,88 @@
       "title": "一键配置 API Key",
       "updateBtn": "更新配置"
     },
+    "redeem": {
+      "form": {
+        "placeholder": "请输入兑换码",
+        "submit": "立即兑换",
+        "tip": "兑换码区分大小写,请仔细核对后再提交",
+        "title": "兑换码"
+      },
+      "history": {
+        "amount": "金额",
+        "code": "兑换码",
+        "status": "状态",
+        "statusLabels": {
+          "failed": "失败",
+          "success": "成功"
+        },
+        "time": "兑换时间",
+        "title": "兑换记录"
+      },
+      "subtitle": "使用兑换码充值账户余额",
+      "title": "兑换码"
+    },
     "retry": "重试",
     "shellSubtitle": "模型管理与用量统计",
     "shellTitle": "模型中心",
+    "skills": {
+      "allTitle": "全部 Skills",
+      "categories": {
+        "code": "代码",
+        "communication": "沟通",
+        "data": "数据",
+        "media": "媒体",
+        "productivity": "效率",
+        "search": "搜索",
+        "system": "系统",
+        "weather": "天气"
+      },
+      "featured": "精选",
+      "featuredTitle": "精选 Skills",
+      "install": "安装",
+      "installs": "{count} 安装",
+      "items": {
+        "audioTranscribe": {
+          "desc": "将音频转录为文字"
+        },
+        "calendar": {
+          "desc": "管理日程和提醒"
+        },
+        "codeRunner": {
+          "desc": "在线运行代码并查看结果"
+        },
+        "dataViz": {
+          "desc": "将数据可视化为图表"
+        },
+        "databaseQuery": {
+          "desc": "查询数据库并返回结果"
+        },
+        "emailSender": {
+          "desc": "发送和管理邮件"
+        },
+        "healthcheck": {
+          "desc": "检查服务健康状态"
+        },
+        "imageGen": {
+          "desc": "根据描述生成图片"
+        },
+        "nodeConnect": {
+          "desc": "连接和管理节点"
+        },
+        "pdfToolkit": {
+          "desc": "处理和转换 PDF 文件"
+        },
+        "weather": {
+          "desc": "查询天气预报信息"
+        },
+        "webSearch": {
+          "desc": "搜索网络获取最新信息"
+        }
+      },
+      "searchPlaceholder": "搜索 Skills...",
+      "subtitle": "浏览和安装 Skills 扩展能力",
+      "title": "Skills 市场"
+    },
     "sort": {
       "contextDesc": "上下文长度",
       "nameAsc": "名称 A-Z",
@@ -20112,11 +20396,145 @@
       },
       "title": "用量统计"
     },
+    "users": {
+      "create": "新建用户",
+      "listTitle": "用户列表",
+      "roleLabels": {
+        "admin": "管理员",
+        "user": "用户",
+        "vip": "VIP"
+      },
+      "searchPlaceholder": "搜索邮箱/姓名...",
+      "statusLabels": {
+        "active": "活跃",
+        "disabled": "已禁用"
+      },
+      "subtitle": "管理平台用户、角色和分组",
+      "table": {
+        "balance": "余额",
+        "createdAt": "创建时间",
+        "email": "邮箱",
+        "group": "分组",
+        "role": "角色",
+        "status": "状态",
+        "totalCalls": "总调用"
+      },
+      "title": "用户管理"
+    },
     "view": {
       "grid": "网格视图",
       "list": "列表视图"
     },
     "pricing": "模型定价"
+  },
+  "modelsBillingPage": {
+    "consumeTrend": "+{n}% vs 上月",
+    "packages": {
+      "enterprise": {
+        "features": [
+          "200M tokens 额度",
+          "专属模型通道",
+          "无限 API 令牌",
+          "专属客户经理",
+          "调用日志永久",
+          "SLA 99.95%"
+        ]
+      },
+      "pro": {
+        "features": [
+          "15M tokens 额度",
+          "全部模型可用",
+          "20 个 API 令牌",
+          "优先技术支持",
+          "调用日志 90 天"
+        ]
+      },
+      "starter": {
+        "features": [
+          "1M tokens 额度",
+          "基础模型可用",
+          "5 个 API 令牌",
+          "社区支持"
+        ]
+      }
+    },
+    "productSchema": {
+      "brand": "智汇 AI",
+      "category": "Software > AI Development Platform > API Credits",
+      "currency": "CNY",
+      "description": "智汇 AI 全栈 AI 操作系统的 API 充值套餐,覆盖个人开发者/小团队/企业级需求,支持按量计费与包月套餐。",
+      "name": "智汇 AI 充值套餐",
+      "offers": {
+        "enterprise": {
+          "description": "200M tokens 额度,专属模型通道,无限 API 令牌,专属客户经理,调用日志永久,SLA 99.95%。",
+          "name": "企业包",
+          "price": "999"
+        },
+        "pro": {
+          "description": "15M tokens 额度,全部模型可用,20 个 API 令牌,优先技术支持,调用日志 90 天。",
+          "name": "专业包",
+          "price": "99"
+        },
+        "starter": {
+          "description": "1M tokens 额度,基础模型可用,5 个 API 令牌,社区支持。",
+          "name": "入门包",
+          "price": "9.9"
+        }
+      }
+    },
+    "rechargeCount": "累计 {n} 次充值"
+  },
+  "modelsGroupsPage": {
+    "description": "按场景/能力分组的模型清单",
+    "group": {
+      "1": {
+        "desc": "通用场景对话模型",
+        "name": "通用对话"
+      },
+      "2": {
+        "desc": "代码补全/重构/审查",
+        "name": "代码生成"
+      },
+      "3": {
+        "desc": "图文理解/生成",
+        "name": "多模态"
+      },
+      "4": {
+        "desc": "数学/逻辑/分析",
+        "name": "推理分析"
+      },
+      "5": {
+        "desc": "长上下文摘要/分析",
+        "name": "长文本"
+      }
+    },
+    "title": "模型分组"
+  },
+  "modelsReferralPage": {
+    "link": {
+      "copy": "复制链接",
+      "reward": "好友注册并消费满 ¥10 后,您将获得 {amount} 奖励",
+      "tip": "分享您的专属邀请链接给好友",
+      "title": "我的邀请链接"
+    },
+    "list": {
+      "joined": "注册时间",
+      "reward": "奖励",
+      "status": "状态",
+      "statusLabels": {
+        "activated": "已激活",
+        "pending": "待激活"
+      },
+      "title": "邀请记录",
+      "user": "用户"
+    },
+    "stats": {
+      "activated": "已激活",
+      "invited": "已邀请",
+      "reward": "累计奖励"
+    },
+    "subtitle": "邀请好友注册,双方均可获得奖励",
+    "title": "邀请奖励"
   },
   "musicGenerator": {
     "download": "下载",
@@ -20852,6 +21270,7 @@
     },
     "adminGroupLabel": "管理",
     "adminLogs": "操作日志",
+    "adminMonetization": "毛利看板",
     "adminProvidersHealth": "Provider 余额健康",
     "adminRelayDiscovery": "动态发现",
     "adminRelayKeyPool": "Key 池",
@@ -21110,11 +21529,13 @@
     "minimize": "最小化",
     "mobileDashboard": "移动面板",
     "models": "模型市场",
+    "modelsApiDocs": "API 文档",
     "modelsBilling": "账单",
     "modelsChannels": "渠道管理",
     "modelsChats": "对话",
     "modelsEval": "评测",
     "modelsGroups": "分组",
+    "modelsKeys": "密钥管理",
     "modelsLogs": "调用日志",
     "modelsOpenclaw": "OpenClaw",
     "modelsOverview": "模型总览",
@@ -21303,6 +21724,7 @@
     "authRole": "认证角色",
     "authUserVip": "认证 VIP 用户",
     "authVeriCodes": "验证码",
+    "loginLogs": "登录日志",
     "eduOrganization": "教育机构",
     "eduPlatform": "教育平台",
     "eduUserPlatform": "教育用户平台",
@@ -25419,7 +25841,19 @@
       "testPaymentFlow": "测试支付流程",
       "unlimitedChat": "无限对话",
       "verticalAccountIncubation": "垂直账号孵化",
-      "vipMaxDiscount": "VIP 最大折扣"
+      "vipMaxDiscount": "VIP 最大折扣",
+      "monthlyPoints2000": "每月 2,000 点数",
+      "annualPoints24000": "全年 24,000 点数（一次性到账）",
+      "customAgents20": "20 个自定义智能体",
+      "templateLibrary": "口播/封面/标题模板库",
+      "templateLibraryUpdates": "模板库全年更新",
+      "watermarkFreeExport": "去水印导出",
+      "creatorCommunity": "创作者社群",
+      "accountDiagnosisOnce": "1 次账号诊断",
+      "founderRights3y": "3 年创作者版权益",
+      "founderBadge": "创始会员标识",
+      "founderBuildGroup": "产品共建群",
+      "renewalPriceLock": "续费同价锁定"
     },
     "benefits": "权益",
     "buyButton": "立即开通",
@@ -25428,7 +25862,19 @@
     "currentLevel": "当前等级",
     "details": "VIP 详情",
     "durationDays": "{days} 天",
+    "durationYears": "{years} 年",
+    "includedPoints": "含 {points} 点",
+    "servicePackTitle": "结果服务",
+    "servicePackHint": "不卖无限用量；先定范围，再按结果交付。",
+    "contentPackName": "内容代做包",
+    "contentPackDesc": "每月 30 条口播脚本、50 张封面、10 条切片、2 次修改；限 5 个名额。",
+    "contentPackPrice": "¥299/月",
+    "contentPackCta": "申请名额",
+    "enterpriseName": "企业定制",
+    "enterpriseDesc": "企业知识库、私有部署、团队培训；按范围报价。",
+    "enterpriseCta": "联系顾问",
     "permanentOnce": "一次购买，永久有效",
+    "purchaseOnce": "立即购买",
     "empty": "暂无可订阅方案",
     "expireAt": "到期时间",
     "expired": "已过期",
@@ -25449,7 +25895,10 @@
     "currentBadge": "当前会员",
     "duration": "{days} 天",
     "benefitsCount": "{count} 项权益",
-    "purchase": "购买会员"
+    "purchase": "购买会员",
+    "creditTopUpTitle": "点数不够用？",
+    "creditTopUpDesc": "1,000 点 ¥19.90，按量续购，不绑会员档位，用完再买。",
+    "creditTopUpCta": "买点数"
   },
   "wallet": {
     "ledgerTitle": "账户流水",
@@ -27378,7 +27827,7 @@
     "title": "VIP 操盘手",
     "subtitle": "进阶交易工具",
     "badge": "VIP 专属",
-    "heroDesc": "限时价格 ¥{price} · 算力 {power}",
+    "heroDesc": "¥{price} · 赠送 {points} 点算力",
     "entryTeam": "团队",
     "entryStats": "数据",
     "entryWithdraw": "提现",
@@ -31992,7 +32441,18 @@
     "colPeriod": "期间",
     "colTaxAmount": "税额",
     "colStatus": "状态",
-    "colActions": "操作"
+    "colActions": "操作",
+    "filingPrefillAmount": "税局预填应纳税额",
+    "filingPrefillManual": "平台无预填，已人工核对",
+    "filingPrefillNote": "核对说明（人工核对时必填）",
+    "filingPrefillConfirm": "确认通过",
+    "filingPrefillRequired": "请填税局预填的应纳税额，或勾选已人工核对",
+    "filingPrefillNoteHint": "人工核对说明至少写 4 个字",
+    "filingReceiptNo": "回执号 / 受理号",
+    "filingReceiptFile": "回执截图存档引用（可选）",
+    "filingReceiptRequired": "回执号与回执影像至少填一项",
+    "filingReceiptConfirm": "登记回执并受理",
+    "iitExport": "导出扣缴明细"
   },
   "hrLifecycle": {
     "title": "人事生命周期",
@@ -32817,5 +33277,140 @@
     "wrongCount": "错 {n} 次",
     "aiExplain": "AI 讲解",
     "markAsResolved": "标记已掌握"
+  },
+  "supportPage": {
+    "title": "客服中心",
+    "subtitle": "提交工单、查看进度与服务评价",
+    "tabList": "我的工单",
+    "tabNew": "提交工单",
+    "fetchFailed": "工单加载失败,请稍后重试",
+    "empty": "暂无工单",
+    "createFirst": "提交第一个工单",
+    "statusPending": "待处理",
+    "statusOpen": "处理中",
+    "statusResolved": "已解决",
+    "statusClosed": "已关闭",
+    "statusRejected": "已驳回",
+    "priorityLow": "低",
+    "priorityMedium": "中",
+    "priorityHigh": "高",
+    "priorityUrgent": "紧急",
+    "titleLabel": "标题",
+    "titlePlaceholder": "简述您的问题",
+    "categoryLabel": "分类",
+    "categoryNone": "不选分类",
+    "priorityLabel": "优先级",
+    "descLabel": "问题描述",
+    "descPlaceholder": "请详细描述您遇到的问题（至少 10 个字符）",
+    "errTitleMin": "标题至少 2 个字符",
+    "errDescMin": "描述至少 10 个字符",
+    "submit": "提交工单",
+    "cancel": "取消",
+    "createFailed": "工单提交失败",
+    "backToList": "返回工单列表",
+    "detailFetchFailed": "工单详情加载失败",
+    "statusPrefix": "状态：",
+    "priorityPrefix": "优先级：",
+    "descriptionLabel": "问题描述",
+    "commentsLabel": "沟通记录",
+    "noComments": "暂无回复",
+    "adminRole": "客服",
+    "userRole": "我",
+    "replyLabel": "补充回复",
+    "replyPlaceholder": "输入补充内容...",
+    "send": "发送",
+    "replyFailed": "回复发送失败",
+    "myRating": "我的评价",
+    "serviceRating": "服务评价",
+    "ratingCommentPlaceholder": "评价备注（可选）",
+    "submitRating": "提交评价",
+    "ratingFailed": "评价提交失败"
+  },
+  "teamsPage": {
+    "title": "团队",
+    "subtitle": "管理你的协作团队",
+    "loading": "加载中...",
+    "empty": "暂无团队，点击右上角创建一个吧",
+    "newTeam": "新建团队",
+    "create": "创建",
+    "creating": "创建中...",
+    "cancel": "取消",
+    "name": "团队名称",
+    "namePlaceholder": "请输入团队名称",
+    "nameRequired": "团队名称不能为空",
+    "slug": "团队标识",
+    "slugPlaceholder": "如 my-team",
+    "slugRequired": "团队标识不能为空",
+    "description": "团队描述",
+    "descriptionPlaceholder": "请输入团队描述（可选）",
+    "createTeamDesc": "创建一个团队以开始协作",
+    "memberCount": "{count} 名成员",
+    "enter": "进入",
+    "createdAt": "创建于",
+    "owner": "拥有者",
+    "backToList": "返回团队列表",
+    "tabMembers": "成员",
+    "tabInvitations": "邀请",
+    "tabSettings": "设置",
+    "noMembers": "暂无成员",
+    "noInvitations": "暂无邀请",
+    "joinedAt": "加入于",
+    "makeAdmin": "设为管理员",
+    "makeMember": "设为成员",
+    "removeMember": "移除成员",
+    "inviteMemberDesc": "通过手机号或邮箱邀请新成员加入团队",
+    "inviteePlaceholder": "请输入手机号或邮箱",
+    "inviteeRequired": "请输入被邀请人",
+    "sendInvite": "发送邀请",
+    "cancelInvite": "取消邀请",
+    "expiresAt": "过期于",
+    "statusPending": "待接受",
+    "statusAccepted": "已接受",
+    "statusExpired": "已过期",
+    "roleOwner": "拥有者",
+    "roleAdmin": "管理员",
+    "roleMember": "成员",
+    "editTeamDesc": "修改团队名称与描述",
+    "save": "保存",
+    "dangerZone": "危险操作",
+    "deleteTeam": "删除团队",
+    "deleteTeamDesc": "删除团队将移除所有成员与数据，此操作不可恢复。",
+    "deleteConfirm": "确定要删除该团队吗？此操作不可恢复。",
+    "notFound": "团队不存在或无权访问",
+    "loadFailed": "团队加载失败",
+    "createFailed": "团队创建失败",
+    "inviteFailed": "邀请发送失败",
+    "cancelInviteFailed": "邀请撤销失败",
+    "roleChangeFailed": "成员角色修改失败",
+    "removeFailed": "成员移除失败",
+    "saveFailed": "保存失败",
+    "deleteFailed": "团队删除失败"
+  },
+  "toolsPage": {
+    "title": "工具中心",
+    "subtitle": "浏览并使用平台提供的各类工具",
+    "empty": "暂无工具",
+    "categoryAi": "AI 工具",
+    "categoryDev": "开发工具",
+    "categoryEfficiency": "效率工具",
+    "fetchFailed": "工具列表加载失败,请稍后重试",
+    "refresh": "刷新",
+    "openFailed": "无法打开该链接"
+  },
+  "skillsMarket": {
+    "title": "自进化技能市场",
+    "subtitle": "浏览与安装社区技能",
+    "count": "共 {count} 个技能",
+    "searchPlaceholder": "搜索技能...",
+    "allTags": "全部标签",
+    "empty": "暂无技能",
+    "emptyHint": "换个关键词或标签试试",
+    "ratingCount": "{count} 条评价",
+    "noRatings": "暂无评分",
+    "installs": "{count} 次安装",
+    "prevPage": "上一页",
+    "nextPage": "下一页",
+    "pageIndicator": "第 {page}/{total} 页",
+    "myPurchases": "我的购买"
   }
 }

@@ -530,6 +530,12 @@
   "error": {
     "network": "網路錯誤"
   },
+  "network": {
+    "offline": "網路已斷開,部分功能無法使用",
+    "slow": "網路較慢,回應可能延遲",
+    "serverUnreachable": "暫時連不上伺服器,您的網路正常",
+    "probeUnavailable": "暫時無法確認網路狀態"
+  },
   "success": {
     "deleted": "刪除成功",
     "copied": "已複製"
@@ -2357,7 +2363,7 @@
     "title": "VIP 操盤手",
     "subtitle": "尊享操盤手專屬權益",
     "badge": "操盤手專屬",
-    "heroDesc": "限時 ¥{price} 開通,贈送 {power} 算力,尊享大額分銷與專屬客製權益",
+    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定制權益",
     "entryTeam": "我的團隊",
     "entryStats": "收益統計",
     "entryWithdraw": "去提現",
@@ -2477,6 +2483,7 @@
     "empty": "暫無會員等級資訊",
     "currentBadge": "目前等級",
     "duration": "{days} 天",
+    "permanentOnce": "一次購買，永久有效",
     "benefitsCount": "{count} 項專屬權益",
     "daysRemaining": "剩餘 {count} 天",
     "purchase": "開通會員",
@@ -4556,8 +4563,8 @@
     "requirementSections": "共 {count} 個章節",
     "requirementAdopt": "採用為目前 Spec",
     "requirementAdopted": "已採用，可繼續評審或產生補丁",
-    "historyTitle": "歷史版本",
-    "historyEmpty": "暫無歷史版本",
+    "historyTitle": "匯入記錄",
+    "historyEmpty": "暫無匯入記錄",
     "historyLoaded": "已載入版本 {version}",
     "diffAction": "對比目前",
     "diffTitle": "版本對比",
@@ -5296,7 +5303,22 @@
     "convertResult": "轉換結果",
     "convertEmpty": "暫無內容",
     "fileCount": "{count} 個檔案",
-    "memberCount": "{count} 位成員"
+    "memberCount": "{count} 位成員",
+    "plan": {
+      "title": "上傳失敗修復計劃",
+      "stepReload": "重載檔案列表",
+      "stepReupload": "重新上傳「{name}」",
+      "stepRefresh": "重新整理檔案列表",
+      "run": "執行修復計劃",
+      "running": "執行中...",
+      "stepRead": "唯讀",
+      "stepWrite": "寫入",
+      "done": "修復完成",
+      "rolledBack": "已回滾，未留下半截檔案",
+      "rollbackFailed": "回滾失敗，請手動檢查剛上傳的檔案",
+      "confirmTitle": "執行修復計劃？",
+      "confirmDesc": "將依次執行 {count} 個寫入步驟，失敗會自動回滾；確認繼續？"
+    }
   },
   "eduGradeTrend": {
     "allSubjects": "全部科目",
@@ -5534,8 +5556,8 @@
     "searchPlaceholder": "輸入關鍵詞搜索...",
     "empty": "開始新的任務",
     "searchNoResult": "無匹配結果",
-    "openWebWorkbench": "開啟桌面工作台",
-    "retry": "重試"
+    "retry": "重試",
+    "openWebWorkbench": "開啟桌面工作台"
   },
   "activityDetail": {
     "title": "活動詳情",
@@ -6288,7 +6310,7 @@
     "channelApi": "介面"
   },
   "studyIndex": {
-    "catDouyin": "抖音運營",
+    "catDouyin": "抖音實戰",
     "catPrivate": "私域運營",
     "catContent": "內容創作",
     "catData": "數據分析"

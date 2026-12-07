@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI Master",
+    "masterHint": "Say it once — it plans and dispatches to agents",
     "profile": "Profile",
     "agents": "Agents",
     "courses": "Courses"
@@ -284,7 +285,11 @@
     "pubVideo": "Publish Video",
     "pubGroup": "Publish Collection",
     "closePreview": "Close preview",
-    "recentUsed": "Recently used"
+    "recentUsed": "Recently used",
+    "announcement": {
+      "close": "Dismiss announcement",
+      "welcomeMessage": "Welcome to IHUI AI — ask the assistant anytime"
+    }
   },
   "plaza": {
     "index": {
@@ -726,6 +731,7 @@
     "menuWebLink": "Web link",
     "menuFileUpload": "Upload file",
     "menuHistory": "History",
+    "menuRemoteControl": "Remote Control",
     "modelSwitchStopped": "Switched to {model}. This response was stopped.",
     "meta": {
       "pullOnly": "This conversation syncs the next time you open the list"
@@ -1291,6 +1297,7 @@
     "network": "Network error, please retry"
   },
   "common": {
+    "askAi": "Ask AI",
     "free": "Free",
     "backToTop": "Jump to top",
     "ok": "OK",
@@ -3581,7 +3588,7 @@
     "promoTitle": "Enjoy benefits",
     "openNow": "Activate now",
     "expirePrefix": "Expires:",
-    "limitedTime": "Limited-time ¥{price}/",
+    "limitedTime": "from ¥{price}/",
     "yuanUnit": "¥{price}"
   },
   "devEnter": {
@@ -3733,6 +3740,8 @@
     "lvMonth": "Monthly member",
     "lvQuarter": "Quarterly member",
     "lvYear": "Annual member",
+    "lvPermanent": "Lifetime",
+    "permanentOnce": "One-time purchase, lifetime access",
     "benefitsA11y": "Membership benefits",
     "traderA11y": "Trader benefits",
     "advisorA11y": "Personal advisor",
@@ -3752,7 +3761,7 @@
     "openTrader": "Open trader membership",
     "subtitle": "Exclusive trader benefits",
     "badge": "Trader Exclusive",
-    "heroDesc": "Open for ¥{price} and get {power} computing power, plus exclusive distribution and customization benefits",
+    "heroDesc": "Open annual for ¥{price}, get {points} credits, plus distribution and custom benefits",
     "entryTeam": "My Team",
     "entryStats": "Earnings Stats",
     "entryWithdraw": "Withdraw",
@@ -3774,7 +3783,12 @@
     "myInviteCode": "My invite code",
     "invitedTrend": "Invited {n}",
     "distLevel": "Commission tier",
-    "rateTrend": "Rate {n}%"
+    "rateTrend": "Rate {n}%",
+    "pointsIncluded": "{points} credits included",
+    "termHint": "Valid for {days} days",
+    "loginRequired": "Please sign in before purchasing",
+    "payNotConfigured": "WeChat Pay is not configured yet, please contact support",
+    "payConfirming": "Payment is being confirmed, check \"My Orders\" shortly"
   },
   "wallet": {
     "points": "Points",
@@ -4713,15 +4727,15 @@
     "historyEmpty": "No saved versions yet",
     "historyLoaded": "Loaded version {version}",
     "diffAction": "Compare current",
-    "diffTitle": "Version diff",
+    "diffTitle": "Review changes",
     "diffRunning": "Generating diff…",
     "diffFailed": "Diff failed",
     "diffSummary": "+{added} lines / -{removed} lines",
     "diffEmpty": "No differences",
     "tasksAction": "Split tasks",
-    "tasksTitle": "Task breakdown",
-    "tasksEmpty": "No tasks yet",
-    "tasksFailed": "Task split failed",
+    "tasksTitle": "Delegated tasks",
+    "tasksEmpty": "No task records",
+    "tasksFailed": "Failed to load tasks",
     "tasksFallback": "Fallback mode: split by section",
     "enhanceAction": "AI enhance",
     "enhanceTitle": "AI analysis",
@@ -4747,7 +4761,7 @@
     "riskMedium": "Medium",
     "riskHigh": "High",
     "applyAction": "Code patch",
-    "applyTitle": "Code patch",
+    "applyTitle": "New invoice application",
     "applyGenerate": "Generate patch",
     "applyGenerating": "Generating…",
     "applyNoSpec": "Generate or load a spec first",
@@ -4763,7 +4777,7 @@
     "applyApplying": "Applying…",
     "applyApplied": "Applied {applied}, failed {failed}, backup: {backup}",
     "reviewAction": "Review",
-    "reviewTitle": "Spec review",
+    "reviewTitle": "Answer review",
     "reviewStatus": "Current status: {status}",
     "reviewSubmit": "Submit for review",
     "reviewSubmitting": "Submitting…",
@@ -5195,6 +5209,10 @@
     "priorityLow": "Low",
     "priorityNormal": "Normal",
     "pausedLabel": "Paused",
+    "queuedLabel": "Queued",
+    "interruptedLabel": "Interrupted",
+    "preemptedLabel": "Preempted",
+    "quotaExceededLabel": "Quota exceeded",
     "cancelTitle": "Cancel dispatch",
     "cancelBody": "Cancel “{goal}”?",
     "cancelFail": "Cancel failed",
@@ -5212,7 +5230,13 @@
     "topologyTitle": "Swarm topology",
     "emptyTopology": "No topology data",
     "depsLabel": "Dependencies",
-    "title": "Subagents"
+    "title": "Subagents",
+    "detailTitle": "Dispatch detail",
+    "detailId": "Dispatch ID",
+    "detailMessages": "Live messages",
+    "detailNoMessages": "No messages yet",
+    "detailNotFound": "Dispatch not found (may have expired)",
+    "detailCancel": "Cancel dispatch"
   },
   "developerInfo": {
     "descLabel": "Intro",
@@ -6012,6 +6036,7 @@
   },
   "accountPool": {
     "backToCheckin": "Back to Check-in Assistant",
+    "askAi": "Ask AI",
     "calls": "Calls",
     "title": "My Account Pool",
     "subtitle": "Your own third-party AI account pool — the same accounts as Check-in Assistant, signed in daily, and used first for your own relay requests.",
@@ -6511,7 +6536,9 @@
     "categoryPublishedAt": "Published {date}",
     "categoryViewCount": "{count} views",
     "publishedAt": "Published {date}",
-    "viewCount": "{count} views"
+    "viewCount": "{count} views",
+    "prev": "Previous",
+    "next": "Next"
   },
   "iaa": {
     "removeAttach": "Remove attachment",
@@ -7428,7 +7455,22 @@
     "loadFailed": "Failed to load",
     "removeConfirm": "Delete \"{name}\"?",
     "fileCount": "{count} files",
-    "memberCount": "{count} members"
+    "memberCount": "{count} members",
+    "plan": {
+      "title": "Repair failed upload",
+      "stepReload": "Reload file list",
+      "stepReupload": "Re-upload “{name}”",
+      "stepRefresh": "Refresh file list",
+      "run": "Run repair plan",
+      "running": "Running...",
+      "stepRead": "Read-only",
+      "stepWrite": "Write",
+      "done": "Repair complete",
+      "rolledBack": "Rolled back, no partial file left",
+      "rollbackFailed": "Rollback failed, check the uploaded file manually",
+      "confirmTitle": "Run repair plan?",
+      "confirmDesc": "This runs {count} write step(s) and rolls back on failure. Continue?"
+    }
   },
   "eduGradeTrend": {
     "title": "Grade Trends",
@@ -7760,8 +7802,8 @@
     "searchPlaceholder": "Type to search...",
     "empty": "Start a conversation",
     "searchNoResult": "No results",
-    "openWebWorkbench": "Open desktop workbench",
-    "retry": "Retry"
+    "retry": "Retry",
+    "openWebWorkbench": "Open desktop workbench"
   },
   "learnMapPage": {
     "completed": "Completed",
@@ -8071,7 +8113,12 @@
     "daysSuffix": "days"
   },
   "introducePopup": {
-    "closeA11y": "Close introduction popup"
+    "closeA11y": "Close introduction popup",
+    "levelIndex": {
+      "title": "Membership levels",
+      "levelText": "Your growth points determine your level. Higher levels unlock more benefits.",
+      "btnConfirm": "Subscribe"
+    }
   },
   "businessCardManage": {
     "title": "My Business Card",
@@ -8153,5 +8200,8 @@
       "failed": "Failed"
     },
     "securityHint": "API keys are encrypted server-side only and never kept on the device"
+  },
+  "settingsHub": {
+    "title": "Settings"
   }
 }

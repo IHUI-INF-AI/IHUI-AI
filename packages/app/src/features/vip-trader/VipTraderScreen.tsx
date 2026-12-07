@@ -46,13 +46,6 @@ export interface VipTraderStat {
   trend: string
 }
 
-/** VIP 操盘手权益特性(静态产品展示) */
-export interface VipTraderFeature {
-  id: string
-  icon: AppIcon | string
-  title: string
-}
-
 /** VipTraderScreen props(平台无关,wrapper 注入数据+回调) */
 export interface VipTraderScreenProps {
   t: TFunction
@@ -76,31 +69,47 @@ export interface VipTraderScreenProps {
   onPressTeam?: () => void
   onPressStats?: () => void
   onPressWithdraw?: () => void
+  /**
+   * 价格(分)。必须来自共享目录或后端 vip_levels —— 页面不得写死。
+   * 2026-12-08:旧常量 ¥9,980 与生产真值 ¥3,980 不一致,价格文案一律走此 prop。
+   */
+  priceCents: number
+  /** 该档赠送算力点数(生产真值 144,000) */
+  pointsIncluded: number
+  /** 有效期天数(生产真值 365) */
+  termDays: number
+  /** 权益条目(宿主从 vip_levels.benefits 映射中文后注入;赠点条由本层自动追加) */
+  benefits: readonly VipTraderBenefit[]
 }
 
-const TRADER_PRICE = 9980
-const TRADER_POWER = '1600W'
+/** 单条操盘手权益(由宿主动态注入;id = 后端 vip_levels.benefits 的原始键,仅用于选图标) */
+export interface VipTraderBenefit {
+  id: string
+  title: string
+}
 
-// 权益特性是产品展示,非业务数据,保留前端静态
-const FEATURES: VipTraderFeature[] = [
-  { id: 'distribution', icon: Award, title: '享受大额分销资格，入驻社区服务商名列' },
-  {
-    id: 'ai_courses',
-    icon: GraduationCap,
-    title: 'AI 深度认知课/深度商业课/流量全链路打法免费观看',
-  },
-  { id: 'founder_qa', icon: Handshake, title: '创始人一对一随时答疑陪跑' },
-  { id: 'agent_beta', icon: FlaskConical, title: '最新研发 Agent 内测资格一年' },
-  { id: 'vip_max_discount', icon: Gem, title: '会员等级拉满，享受全部最高折扣' },
-  { id: 'custom_agent', icon: Zap, title: '插队定制独家 Agent 功能 8 折优惠' },
-  { id: 'all_rights', icon: Gift, title: '会员享受的全部权益' },
-  { id: 'incubation', icon: Rocket, title: 'AI+垂类账号孵化优先陪跑机会' },
-  { id: 'secondary', icon: Globe, title: '二级分销权益，快速扩张团队及收益' },
-  { id: 'offline', icon: Building2, title: '公司总部入驻及线下学习实操机会' },
-  { id: 'computing', icon: Lightbulb, title: `操盘手赠送 ${TRADER_POWER} 算力` },
-  { id: 'knowledge', icon: FolderOpen, title: '开通个人知识库超大 20G 空间' },
-  { id: 'ai_custom', icon: Bot, title: '插队 AI 分身/AI 客服定制开通' },
-]
+/**
+ * 权益键 → 图标。未知键统一 Lightbulb,不给空图标占位。
+ *
+ * 2026-12-08 起:价格/权益文案一律由宿主从 `vip_levels`(或共享目录)注入,与 Web 端同源;
+ * 本层不再写死 `TRADER_PRICE`/`1600W`/13 条中文权益 —— 那是 ¥9,980 错价与"加密算力"过时
+ * 话术的根因(生产真值 ¥3,980 + 144,000 点)。
+ */
+const FEATURE_ICONS: Record<string, AppIcon | string> = {
+  distribution: Award,
+  ai_courses: GraduationCap,
+  founder_qa: Handshake,
+  agent_beta: FlaskConical,
+  vip_max_discount: Gem,
+  custom_agent: Zap,
+  all_rights: Gift,
+  incubation: Rocket,
+  secondary: Globe,
+  offline: Building2,
+  computing: Lightbulb,
+  knowledge: FolderOpen,
+  ai_custom: Bot,
+}
 
 /**
  * VIP 操盘手共享屏 — props 注入式跨端组件
@@ -125,24 +134,43 @@ export function VipTraderScreen({
   onPressTeam,
   onPressStats,
   onPressWithdraw,
+  priceCents,
+  pointsIncluded,
+  termDays,
+  benefits,
 }: VipTraderScreenProps & { onRetry?: () => void }) {
   assertRequiredPort('onToast', onToast)
 
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
-  const renderItem = ({ item }: { item: VipTraderFeature }) => (
-    <View style={styles.featureItem}>
-      <View style={styles.featureIcon}>
-        {typeof item.icon === 'string' ? (
-          <Text style={styles.featureIconText}>{item.icon}</Text>
-        ) : (
-          <item.icon size={18} color={tk.text.primary} />
-        )}
-      </View>
-      <Text style={styles.featureTitle}>{item.title}</Text>
-    </View>
+  const price = (priceCents / 100).toLocaleString()
+  const points = pointsIncluded.toLocaleString()
+
+  /** 权益列表 = 注入条目 + 赠点条(赠点紧随权益,不在宿主里重复拼) */
+  const displayBenefits = useMemo<VipTraderBenefit[]>(
+    () => [
+      ...benefits,
+      { id: 'computing', title: t('vipTrader.pointsIncluded', { points }) },
+    ],
+    [benefits, points, t],
   )
+
+  const renderItem = ({ item }: { item: VipTraderBenefit }) => {
+    const Icon = FEATURE_ICONS[item.id] ?? Lightbulb
+    return (
+      <View style={styles.featureItem}>
+        <View style={styles.featureIcon}>
+          {typeof Icon === 'string' ? (
+            <Text style={styles.featureIconText}>{Icon}</Text>
+          ) : (
+            <Icon size={18} color={tk.text.primary} />
+          )}
+        </View>
+        <Text style={styles.featureTitle}>{item.title}</Text>
+      </View>
+    )
+  }
 
   return (
     <GlassPage
@@ -161,11 +189,9 @@ export function VipTraderScreen({
             <View style={styles.heroBadge}>
               <Text style={styles.heroBadgeText}>{t('vipTrader.badge')}</Text>
             </View>
-            <Text style={styles.heroPrice}>¥{TRADER_PRICE.toLocaleString()}</Text>
+            <Text style={styles.heroPrice}>¥{price}</Text>
           </View>
-          <Text style={styles.heroDesc}>
-            {t('vipTrader.heroDesc', { price: TRADER_PRICE.toLocaleString(), power: TRADER_POWER })}
-          </Text>
+          <Text style={styles.heroDesc}>{t('vipTrader.heroDesc', { price, points })}</Text>
         </View>
 
         {loading ? (
@@ -232,14 +258,14 @@ export function VipTraderScreen({
         <View style={styles.sectionHead}>
           <Text style={styles.sectionTitle}>{t('vipTrader.benefits')}</Text>
           <Text style={styles.sectionCount}>
-            {t('vipTrader.benefitCount', { count: FEATURES.length })}
+            {t('vipTrader.benefitCount', { count: displayBenefits.length })}
           </Text>
         </View>
 
         {/* 外层是纵向 ScrollView:同向 FlatList(即使 scrollEnabled={false})会告警且无法虚拟化 ⇒
           这套固定条目随页面一起滚,直接摊平;分隔线按"除首项外每项前一条"复刻 ItemSeparatorComponent。 */}
         <View style={styles.featureList}>
-          {FEATURES.map((item, index) => (
+          {displayBenefits.map((item, index) => (
             <Fragment key={item.id}>
               {index > 0 ? <View style={styles.featureGap} /> : null}
               {renderItem({ item })}
@@ -252,8 +278,8 @@ export function VipTraderScreen({
         <View style={styles.footer}>
           <View style={styles.footLeft}>
             <Text style={styles.footSymbol}>¥</Text>
-            <Text style={styles.footPrice}>{TRADER_PRICE.toLocaleString()}</Text>
-            <Text style={styles.footHint}> {t('vipTrader.lifetime')}</Text>
+            <Text style={styles.footPrice}>{price}</Text>
+            <Text style={styles.footHint}> {t('vipTrader.termHint', { days: String(termDays) })}</Text>
           </View>
           <TouchableOpacity
             accessibilityRole="button"

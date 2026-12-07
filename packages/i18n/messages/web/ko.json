@@ -12517,18 +12517,18 @@
       "setDefaultHint": "명시적 설정 없는 작업 공간에 적용",
       "setDefaultDone": "전역 기본값으로 설정됨",
       "setDefaultFailed": "저장 실패, 다시 시도하세요",
-      "ctxEduParentNotice": "Write a parent notice",
-      "ctxEduParentNoticeContent": "Draft a class notice to send to parents:",
-      "ctxEduExercises": "Create practice questions",
-      "ctxEduExercisesContent": "Create a set of practice questions for the current topic:",
-      "ctxEduCourseware": "Outline a lesson",
-      "ctxEduCoursewareContent": "Design a lesson outline for the current topic:",
-      "ctxNewsSummary": "Summarize this news",
-      "ctxNewsSummaryContent": "Summarize this news in 100 characters:",
-      "ctxNewsTitle": "Suggest titles",
-      "ctxNewsTitleContent": "Suggest 5 titles for this content:",
-      "ctxNewsPost": "Turn into an article",
-      "ctxNewsPostContent": "Rewrite this content as a WeChat article:"
+      "ctxEduParentNotice": "학부모 안내문 작성",
+      "ctxEduParentNoticeContent": "학부모에게 보낼 안내문 초안을 작성합니다. 내용은 다음과 같습니다:",
+      "ctxEduExercises": "연습 문제 출제",
+      "ctxEduExercisesContent": "현재 학습 내용에 맞춰 연습 문제를 출제합니다:",
+      "ctxEduCourseware": "수업 틀 짜기",
+      "ctxEduCoursewareContent": "현재 학습 내용에 맞춰 1차시 수업 지도안의 틀을 설계합니다:",
+      "ctxNewsSummary": "이 뉴스 요약",
+      "ctxNewsSummaryContent": "100자 이내로 이 뉴스를 요약합니다:",
+      "ctxNewsTitle": "제목 몇 개 제안",
+      "ctxNewsTitleContent": "이 콘텐츠에 제목 5개를 제안합니다:",
+      "ctxNewsPost": "기사로 바꾸기",
+      "ctxNewsPostContent": "이 내용을 위챗 공식 계정 기사로 다시 씁니다:"
     },
     "permissionAlreadyActive": "이미 {mode} 모드입니다",
     "permissionLabelAsk": "승인 요청",
@@ -13986,7 +13986,10 @@
     "follow": "팔로우",
     "logout": "로그아웃",
     "brandSlogan": "IHUI AI · 사무의 경계를 넘어",
-    "loginRequired": "먼저 로그인해 주세요"
+    "loginRequired": "먼저 로그인해 주세요",
+    "prevPage": "이전",
+    "nextPage": "다음",
+    "pageOf": "{page} / {total} 페이지"
   },
   "contactPage": {
     "addressTitle": "회사 주소",
@@ -14623,8 +14626,8 @@
       "rechargeInvalid": "양수 금액을 입력하세요",
       "rechargeConfirm": "충전 확인",
       "needLogin": "로그인 후 API 키 관리",
-      "oneClickSetupLabel": "Codex 원클릭 연결 (비전문가용)",
-      "oneClickSetupHint": "설치 패키지를 받을 필요 없습니다. 위의 인증 정보를 복사하고 매뉴얼의 클라이언트 단계에서 \"API 주소 + 인증 정보\" 두 항목만 입력하세요.",
+      "oneClickSetupLabel": "Codex 원클릭 연결(비기술 사용자용)",
+      "oneClickSetupHint": "아래 버튼에서 원클릭 설치 패키지를 다운로드한 뒤 더블클릭하면 Codex 설치와 설정이 자동으로 진행됩니다. 키는 로컬 파일에만 기록됩니다.",
       "delete": "삭제",
       "deleteConfirm": "\"{name}\"을(를) 완전히 삭제하시겠습니까? 삭제 후에는 복구할 수 없습니다(비활성화와 달리 다시 활성화할 수 없습니다).",
       "deletedToast": "완전히 삭제되었습니다",
@@ -14641,7 +14644,8 @@
       "probeError": "테스트 실패: {message}",
       "regenerateConfirm": "\"{name}\"의 새 접속 정보를 생성하시겠습니까? 기존 정보는 즉시 무효화되며, 기존 클라이언트는 새 정보로 전환해야 합니다.",
       "zeroBalanceHint": "이 키의 잔액은 0입니다. 그대로 호출하면 '잔액 부족'이 표시됩니다. 지갑에서 충전한 후 사용하세요.",
-      "manualSetupLink": "연결 가이드 열기 →",
+      "downloadSetupPackage": "원클릭 설치 패키지 다운로드(키 포함, 더블클릭으로 설치)",
+      "manualSetupLink": "다른 OS 또는 수동 설정이 필요하신가요? 연결 가이드 열기 →",
       "testOk": "연결 정상. 사용 가능한 모델 {count}개",
       "testInsufficientBalance": "키는 유효하지만 잔액이 부족합니다. '충전'을 클릭한 후 사용하세요.",
       "testHttpFailed": "연결 실패(HTTP {status}). 재설정 후 다시 시도하거나 고객 지원에 문의하세요.",
@@ -19745,6 +19749,71 @@
       "viewAll": "전체 보기"
     },
     "all": "모든",
+    "apiDocs": {
+      "auth": {
+        "desc": "모든 API 요청은 Header에 Bearer Token을 포함해야 합니다. Token은 API 키 페이지에서 생성할 수 있습니다.",
+        "title": "인증 방식",
+        "headerFormat": "# Header 형식"
+      },
+      "endpoints": {
+        "audio": "오디오 합성",
+        "chat": "채팅 완성",
+        "complete": "텍스트 완성",
+        "desc": "설명",
+        "embed": "벡터 임베딩",
+        "image": "이미지 생성",
+        "list": "모델 목록",
+        "method": "메서드",
+        "path": "경로",
+        "title": "엔드포인트 목록"
+      },
+      "example": {
+        "curl": "ｃＵＲＬ",
+        "python": "파이썬",
+        "title": "호출 예시"
+      },
+      "subtitle": "완전한 API 통합 문서와 예시",
+      "title": "API 문서"
+    },
+    "billing": {
+      "currentBalance": "현재 잔액",
+      "monthConsume": "이번 달 소비",
+      "packages": {
+        "cta": "즉시 충전",
+        "enterprise": "엔터프라이즈",
+        "enterpriseBonus": "30% 보너스",
+        "once": "1회성",
+        "pro": "프로",
+        "proBonus": "20% 보너스",
+        "recommended": "추천",
+        "starter": "스타터",
+        "starterBonus": "10% 보너스",
+        "title": "충전 패키지"
+      },
+      "recharge": "즉시 충전",
+      "subtitle": "충전, 청구서 및 패키지를 관리하세요",
+      "title": "재무 청구서",
+      "totalRecharge": "누적 충전",
+      "transactions": {
+        "amount": "금액",
+        "balance": "잔액",
+        "id": "주문 번호",
+        "status": "상태",
+        "statusLabels": {
+          "failed": "실패",
+          "pending": "대기 중",
+          "success": "성공"
+        },
+        "time": "시간",
+        "title": "거래 기록",
+        "type": "유형",
+        "types": {
+          "consume": "소비",
+          "recharge": "충전",
+          "withdraw": "출금"
+        }
+      }
+    },
     "channels": {
       "create": "새 채널",
       "listTitle": "채널 목록",
@@ -19766,6 +19835,21 @@
         "weight": "가중치"
       },
       "title": "채널 관리"
+    },
+    "chats": {
+      "listTitle": "채팅 목록",
+      "searchPlaceholder": "채팅 ID/사용자/제목 검색...",
+      "subtitle": "모든 사용자의 대화 기록 보기",
+      "table": {
+        "createdAt": "생성 시간",
+        "id": "채팅 ID",
+        "messages": "메시지 수",
+        "model": "모델",
+        "title": "제목",
+        "tokens": "토큰",
+        "user": "사용자"
+      },
+      "title": "채팅 관리"
     },
     "contact": {
       "channels": {
@@ -19910,6 +19994,15 @@
       "title": "평가"
     },
     "free": "무료",
+    "groupsMgmt": {
+      "create": "새 그룹",
+      "members": "멤버 수",
+      "models": "사용 가능 모델",
+      "ratio": "요금 배수",
+      "subtitle": "사용자 그룹, 할당량, 모델 권한 관리",
+      "title": "그룹 관리",
+      "todayCalls": "오늘 호출"
+    },
     "header": {
       "stats": {
         "free": "무료 모델",
@@ -19917,6 +20010,45 @@
         "providers": "공급자 수",
         "total": "모델 총수"
       }
+    },
+    "keys": {
+      "copy": "복사",
+      "create": "키 생성",
+      "delete": "삭제",
+      "listTitle": "키 목록",
+      "statusLabels": {
+        "active": "활성화",
+        "disabled": "비활성화",
+        "expired": "만료"
+      },
+      "subtitle": "API 호출에 사용되는 액세스 키 관리",
+      "table": {
+        "actions": "작업",
+        "createdAt": "생성 시간",
+        "key": "키",
+        "name": "이름",
+        "status": "상태",
+        "usage": "사용량 / 총량"
+      },
+      "title": "API 키"
+    },
+    "logs": {
+      "listTitle": "로그 목록",
+      "statusLabels": {
+        "failed": "실패",
+        "success": "성공"
+      },
+      "subtitle": "모든 API 호출 기록을 확인하세요",
+      "table": {
+        "cost": "소비",
+        "duration": "소요 시간",
+        "key": "API 키",
+        "model": "모델",
+        "status": "상태",
+        "time": "시간",
+        "tokens": "토큰"
+      },
+      "title": "호출 로그"
     },
     "market": {
       "allCapabilities": "모든 기능",
@@ -19953,19 +20085,92 @@
       "updateKey": "Key 업데이트",
       "viewRanking": "순위 보기"
     },
-    "navApiDocs": "API 레퍼런스",
-    "navAvailableChannels": "사용 가능한 채널",
-    "navChannels": "채널 관리",
-    "navTrajectory": "호출 추적",
     "navApiKeys": "API 키",
     "navAriaLabel": "공급사별 필터",
+    "navChats": "채팅",
     "navEval": "평가",
+    "navGroups": "모델 그룹",
     "navKey": "키",
+    "navLogs": "로그",
     "navModel": "모델",
     "navOverview": "개요",
     "navPrompts": "프롬프트 관리",
+    "navRedeem": "교환 코드",
+    "navSkills": "스킬",
     "navUsage": "사용",
     "navUsageStats": "사용량",
+    "navUser": "사용자",
+    "navUserMgmt": "사용자 관리",
+    "openclaw": {
+      "cli": {
+        "title": "명령줄 예시"
+      },
+      "features": {
+        "cache": "캐싱",
+        "loadBalance": "로드 밸런싱",
+        "monitor": "모니터링",
+        "multiModel": "멀티 모델",
+        "oneClick": "원클릭 배포",
+        "scale": "오토 스케일링"
+      },
+      "featuresTitle": "핵심 기능",
+      "hero": {
+        "deploy": "즉시 배포",
+        "desc": "OpenClaw는 오픈소스 AI 게이트웨이로, 다중 모델 라우팅, 로드 밸런싱, 캐시 가속, 모니터링 알림 등 엔터프라이즈급 기능을 제공합니다",
+        "docs": "문서 보기",
+        "title": "OpenClaw - AI 배포를 더 간편하게"
+      },
+      "steps": [
+        {
+          "desc": "한 줄 명령으로 OpenClaw CLI 도구 설치",
+          "title": "CLI 설치"
+        },
+        {
+          "desc": "API 키로 OpenClaw에 로그인",
+          "title": "로그인 인증"
+        },
+        {
+          "desc": "배포할 모델과 리전 선택",
+          "title": "모델 설정"
+        },
+        {
+          "desc": "배포 명령을 실행하고 서비스 준비를 대기",
+          "title": "원클릭 시작"
+        }
+      ],
+      "stepsTitle": "배포 단계",
+      "subtitle": "오픈소스 AI 게이트웨이, 다중 모델 라우팅, 로드 밸런싱 및 캐시 가속 지원",
+      "title": "OpenClaw 원클릭 배포"
+    },
+    "overview": {
+      "quickActions": {
+        "browseModels": "모델 탐색",
+        "createKey": "키 생성",
+        "recharge": "즉시 충전",
+        "title": "빠른 작업",
+        "viewUsage": "사용량 보기"
+      },
+      "recentCalls": {
+        "cost": "소비",
+        "model": "모델",
+        "status": "상태",
+        "statusLabels": {
+          "failed": "실패",
+          "success": "성공"
+        },
+        "time": "시간",
+        "title": "최근 호출",
+        "tokens": "토큰"
+      },
+      "stats": {
+        "activeModels": "활성 모델",
+        "balance": "계정 잔액",
+        "todayCalls": "오늘 호출",
+        "todayCost": "오늘 소비"
+      },
+      "subtitle": "계정, 호출 및 소비 현황을 확인하세요",
+      "title": "콘솔 개요"
+    },
     "perMillion": "/백만 토큰",
     "price": "가격",
     "prompts": {
@@ -20068,9 +20273,88 @@
       "title": "API Key 원클릭 설정",
       "updateBtn": "업데이트"
     },
+    "redeem": {
+      "form": {
+        "placeholder": "상품권 코드를 입력하세요",
+        "submit": "즉시 교환",
+        "tip": "상품권 코드는 대소문자를 구분합니다. 제출 전에 신중하게 확인하세요.",
+        "title": "상품권 코드"
+      },
+      "history": {
+        "amount": "금액",
+        "code": "코드",
+        "status": "상태",
+        "statusLabels": {
+          "failed": "실패",
+          "success": "성공"
+        },
+        "time": "교환 시간",
+        "title": "교환 기록"
+      },
+      "subtitle": "상품권 코드로 계정 잔액을 충전하세요",
+      "title": "상품권 코드"
+    },
     "retry": "재시도",
     "shellSubtitle": "모델 관리 및 사용량 통계",
     "shellTitle": "모델 센터",
+    "skills": {
+      "allTitle": "전체 Skills",
+      "categories": {
+        "code": "코드",
+        "communication": "커뮤니케이션",
+        "data": "데이터",
+        "media": "미디어",
+        "productivity": "생산성",
+        "search": "검색",
+        "system": "시스템",
+        "weather": "날씨"
+      },
+      "featured": "추천",
+      "featuredTitle": "추천 Skills",
+      "install": "설치",
+      "installs": "{count} 설치",
+      "items": {
+        "audioTranscribe": {
+          "desc": "오디오를 텍스트로 변환"
+        },
+        "calendar": {
+          "desc": "일정 및 알림 관리"
+        },
+        "codeRunner": {
+          "desc": "온라인에서 코드 실행 및 결과 확인"
+        },
+        "dataViz": {
+          "desc": "데이터를 차트로 시각화"
+        },
+        "databaseQuery": {
+          "desc": "데이터베이스 쿼리 및 결과 반환"
+        },
+        "emailSender": {
+          "desc": "이메일 발송 및 관리"
+        },
+        "healthcheck": {
+          "desc": "서비스 상태 확인"
+        },
+        "imageGen": {
+          "desc": "설명으로 이미지 생성"
+        },
+        "nodeConnect": {
+          "desc": "노드 연결 및 관리"
+        },
+        "pdfToolkit": {
+          "desc": "PDF 파일 처리 및 변환"
+        },
+        "weather": {
+          "desc": "날씨 예보 정보 조회"
+        },
+        "webSearch": {
+          "desc": "웹 검색으로 최신 정보 획득"
+        }
+      },
+      "searchPlaceholder": "Skills 검색...",
+      "subtitle": "Skills를 탐색하고 설치하여 기능을 확장하세요",
+      "title": "Skills 마켓"
+    },
     "sort": {
       "contextDesc": "컨텍스트 길이",
       "nameAsc": "이름 A-Z",
@@ -20132,11 +20416,145 @@
       },
       "title": "사용량 통계"
     },
+    "users": {
+      "create": "새 사용자",
+      "listTitle": "사용자 목록",
+      "roleLabels": {
+        "admin": "관리자",
+        "user": "사용자",
+        "vip": "VIP"
+      },
+      "searchPlaceholder": "이메일/이름 검색...",
+      "statusLabels": {
+        "active": "활성",
+        "disabled": "비활성화"
+      },
+      "subtitle": "플랫폼 사용자, 역할 및 그룹 관리",
+      "table": {
+        "balance": "잔액",
+        "createdAt": "생성 시간",
+        "email": "이메일",
+        "group": "그룹",
+        "role": "역할",
+        "status": "상태",
+        "totalCalls": "총 호출"
+      },
+      "title": "사용자 관리"
+    },
     "view": {
       "grid": "그리드 보기",
       "list": "리스트 보기"
     },
     "pricing": "모델 가격 책정"
+  },
+  "modelsBillingPage": {
+    "consumeTrend": "+{n}% vs 지난달",
+    "packages": {
+      "enterprise": {
+        "features": [
+          "200M 토큰 한도",
+          "전용 모델 채널",
+          "무제한 API 토큰",
+          "전담 계정 매니저",
+          "영구 호출 로그",
+          "SLA 99.95%"
+        ]
+      },
+      "pro": {
+        "features": [
+          "15M 토큰 한도",
+          "모든 모델 사용 가능",
+          "20개 API 토큰",
+          "우선 기술 지원",
+          "90일 호출 로그"
+        ]
+      },
+      "starter": {
+        "features": [
+          "1M 토큰 한도",
+          "기본 모델 사용 가능",
+          "5개 API 토큰",
+          "커뮤니티 지원"
+        ]
+      }
+    },
+    "productSchema": {
+      "brand": "IHUI AI",
+      "category": "Software > AI Development Platform > API Credits",
+      "currency": "KRW",
+      "description": "IHUI AI 풀스택 AI OS의 API 충전 패키지. 개인 개발자/소규모 팀/기업급 요구를 커버하며, 사용량 기반 과금과 월간 구독을 모두 지원합니다.",
+      "name": "IHUI AI 충전 패키지",
+      "offers": {
+        "enterprise": {
+          "description": "200M 토큰 한도, 전용 모델 채널, 무제한 API 토큰, 전담 계정 매니저, 영구 호출 로그, SLA 99.95%.",
+          "name": "엔터프라이즈",
+          "price": "999"
+        },
+        "pro": {
+          "description": "15M 토큰 한도, 모든 모델, 20개 API 토큰, 우선 기술 지원, 90일 호출 로그.",
+          "name": "프로",
+          "price": "99"
+        },
+        "starter": {
+          "description": "1M 토큰 한도, 기본 모델, 5개 API 토큰, 커뮤니티 지원.",
+          "name": "스타터",
+          "price": "9.9"
+        }
+      }
+    },
+    "rechargeCount": "총 {n}회 충전"
+  },
+  "modelsGroupsPage": {
+    "description": "시나리오/능력별로 그룹화된 모델 목록",
+    "group": {
+      "1": {
+        "desc": "범용 시나리오 대화 모델",
+        "name": "일반 대화"
+      },
+      "2": {
+        "desc": "코드 자동완성 / 리팩터 / 리뷰",
+        "name": "코드 생성"
+      },
+      "3": {
+        "desc": "이미지·텍스트 이해 / 생성",
+        "name": "멀티모달"
+      },
+      "4": {
+        "desc": "수학 / 논리 / 분석",
+        "name": "추론 분석"
+      },
+      "5": {
+        "desc": "장문 컨텍스트 요약 / 분석",
+        "name": "장문 컨텍스트"
+      }
+    },
+    "title": "모델 그룹"
+  },
+  "modelsReferralPage": {
+    "link": {
+      "copy": "링크 복사",
+      "reward": "친구가 가입하고 ¥10 이상 소비하면 {amount} 보상을 받습니다",
+      "tip": "전용 초대 링크를 친구에게 공유하세요",
+      "title": "내 초대 링크"
+    },
+    "list": {
+      "joined": "가입 시간",
+      "reward": "보상",
+      "status": "상태",
+      "statusLabels": {
+        "activated": "활성화됨",
+        "pending": "활성화 대기"
+      },
+      "title": "초대 기록",
+      "user": "사용자"
+    },
+    "stats": {
+      "activated": "활성화됨",
+      "invited": "초대됨",
+      "reward": "누적 보상"
+    },
+    "subtitle": "친구를 초대하면 양쪽 모두 보상을 받을 수 있습니다",
+    "title": "초대 보상"
   },
   "musicGenerator": {
     "download": "다운로드",
@@ -20509,6 +20927,7 @@
     },
     "adminGroupLabel": "관리",
     "adminLogs": "작업 로그",
+    "adminMonetization": "마진 대시보드",
     "adminProvidersHealth": "Provider 잔액 및 상태",
     "adminRelayDiscovery": "동적 발견",
     "adminRelayKeyPool": "Key 풀",
@@ -20760,11 +21179,13 @@
     "minimize": "최소화",
     "mobileDashboard": "모바일",
     "models": "모델 마켓",
+    "modelsApiDocs": "API 문서",
     "modelsBilling": "청구",
     "modelsChannels": "채널",
     "modelsChats": "채팅",
     "modelsEval": "평가",
     "modelsGroups": "그룹",
+    "modelsKeys": "키",
     "modelsLogs": "로그",
     "modelsOpenclaw": "OpenClaw",
     "modelsOverview": "개요",
@@ -20943,6 +21364,7 @@
     "authRole": "인증 역할",
     "authUserVip": "인증 VIP 사용자",
     "authVeriCodes": "인증 코드",
+    "loginLogs": "로그인 로그",
     "eduOrganization": "교육 기관",
     "eduPlatform": "교육 플랫폼",
     "eduUserPlatform": "교육 사용자 플랫폼",
@@ -25078,7 +25500,19 @@
       "testPaymentFlow": "테스트 결제 흐름",
       "unlimitedChat": "무제한 대화",
       "verticalAccountIncubation": "수직 계정 인큐베이팅",
-      "vipMaxDiscount": "VIP 최대 할인"
+      "vipMaxDiscount": "VIP 최대 할인",
+      "monthlyPoints2000": "월 2,000 포인트",
+      "annualPoints24000": "연간 24,000 포인트(일괄 지급)",
+      "customAgents20": "커스텀 에이전트 20개",
+      "templateLibrary": "대본·커버·제목 템플릿 라이브러리",
+      "templateLibraryUpdates": "템플릿 라이브러리 연간 업데이트",
+      "watermarkFreeExport": "워터마크 없는 내보내기",
+      "creatorCommunity": "크리에이터 커뮤니티",
+      "accountDiagnosisOnce": "연 1회 계정 진단",
+      "founderRights3y": "3년 크리에이터 버전 혜택",
+      "founderBadge": "창립 멤버 배지",
+      "founderBuildGroup": "제품 공동 구축 그룹",
+      "renewalPriceLock": "갱신 가격 고정"
     },
     "benefits": "혜택",
     "buyButton": "지금 가입",
@@ -25087,7 +25521,19 @@
     "currentLevel": "현재 등급",
     "details": "상세세부정보",
     "durationDays": "{days}일",
+    "durationYears": "{years}년",
+    "includedPoints": "{points} 포인트 포함",
+    "servicePackTitle": "결과 서비스",
+    "servicePackHint": "무제한 판매가 아닙니다. 범위를 정하고 결과로 납품합니다.",
+    "contentPackName": "콘텐츠 제작 패키지",
+    "contentPackDesc": "월 30개 스크립트, 50개 커버, 10개 클립, 2회 수정. 5자리 한정.",
+    "contentPackPrice": "¥299/월",
+    "contentPackCta": "자리 신청",
+    "enterpriseName": "기업 맞춤",
+    "enterpriseDesc": "기업 지식베이스, 프라이빗 배포, 팀 교육. 범위별 견적.",
+    "enterpriseCta": "상담 신청",
     "permanentOnce": "1회 구매로 영구 이용",
+    "purchaseOnce": "지금 구매",
     "empty": "콘텐츠가 없습니다",
     "expireAt": "만료일",
     "expired": "만료됨",
@@ -25108,7 +25554,10 @@
     "currentBadge": "현재 멤버십",
     "duration": "{days}일",
     "benefitsCount": "혜택 {count}개",
-    "purchase": "멤버십 구매"
+    "purchase": "멤버십 구매",
+    "creditTopUpTitle": "크레딧이 부족한가요?",
+    "creditTopUpDesc": "1,000 크레딧 ¥19.90. 필요한 만큼 충전, 멤버십 등급과 무관.",
+    "creditTopUpCta": "크레딧 구매"
   },
   "wallet": {
     "ledgerTitle": "계정 내역",
@@ -27037,7 +27486,7 @@
     "title": "VIP 트레이더",
     "subtitle": "고급 거래 도구",
     "badge": "VIP 전용",
-    "heroDesc": "한정 가격 ¥{price} · 연산력 {power}",
+    "heroDesc": "¥{price} · {points} 포인트 증정",
     "entryTeam": "팀",
     "entryStats": "데이터",
     "entryWithdraw": "출금",
@@ -31992,7 +32441,18 @@
     "colTaxAmount": "세액",
     "colStatus": "상태",
     "colActions": "작업",
-    "filingApprove": "승인"
+    "filingApprove": "승인",
+    "filingPrefillAmount": "세무서 사전 입력 세액",
+    "filingPrefillManual": "사전 입력 없음, 수동 확인 완료",
+    "filingPrefillNote": "확인 메모(수동 확인 시 필수)",
+    "filingPrefillConfirm": "승인 확정",
+    "filingPrefillRequired": "세무서 사전 입력 세액을 입력하거나 수동 확인을 선택하세요",
+    "filingPrefillNoteHint": "수동 확인 메모는 4자 이상 입력하세요",
+    "filingReceiptNo": "접수 번호 / 수리 번호",
+    "filingReceiptFile": "접수 화면 저장 참조(선택)",
+    "filingReceiptRequired": "접수 번호 또는 접수 이미지 참조를 하나 이상 입력하세요",
+    "filingReceiptConfirm": "접수 등록 후 수리",
+    "iitExport": "원천징수 명세 내보내기"
   },
   "hrLifecycle": {
     "title": "인사 라이프사이클",
@@ -32817,5 +33277,140 @@
     "wrongCount": "{n}회 오답",
     "aiExplain": "AI 해설",
     "markAsResolved": "습득 표시"
+  },
+  "supportPage": {
+    "title": "고객센터",
+    "subtitle": "티켓 제출, 진행 상황 확인, 서비스 평가",
+    "tabList": "내 티켓",
+    "tabNew": "티켓 제출",
+    "fetchFailed": "티켓을 불러오지 못했습니다. 나중에 다시 시도해 주세요",
+    "empty": "티켓이 없습니다",
+    "createFirst": "첫 티켓 제출하기",
+    "statusPending": "대기 중",
+    "statusOpen": "처리 중",
+    "statusResolved": "해결됨",
+    "statusClosed": "종료됨",
+    "statusRejected": "반려됨",
+    "priorityLow": "낮음",
+    "priorityMedium": "보통",
+    "priorityHigh": "높음",
+    "priorityUrgent": "긴급",
+    "titleLabel": "제목",
+    "titlePlaceholder": "문제를 간단히 설명해 주세요",
+    "categoryLabel": "카테고리",
+    "categoryNone": "선택 안 함",
+    "priorityLabel": "우선순위",
+    "descLabel": "문제 설명",
+    "descPlaceholder": "문제를 자세히 설명해 주세요 (최소 10자)",
+    "errTitleMin": "제목은 최소 2자 이상이어야 합니다",
+    "errDescMin": "설명은 최소 10자 이상이어야 합니다",
+    "submit": "티켓 제출",
+    "cancel": "취소",
+    "createFailed": "티켓 제출에 실패했습니다",
+    "backToList": "티켓 목록으로 돌아가기",
+    "detailFetchFailed": "티켓 상세를 불러오지 못했습니다",
+    "statusPrefix": "상태: ",
+    "priorityPrefix": "우선순위: ",
+    "descriptionLabel": "문제 설명",
+    "commentsLabel": "소통 기록",
+    "noComments": "답변이 없습니다",
+    "adminRole": "지원",
+    "userRole": "나",
+    "replyLabel": "추가 답변",
+    "replyPlaceholder": "추가 내용을 입력하세요...",
+    "send": "전송",
+    "replyFailed": "답변 전송에 실패했습니다",
+    "myRating": "내 평가",
+    "serviceRating": "서비스 평가",
+    "ratingCommentPlaceholder": "평가 메모(선택)",
+    "submitRating": "평가 제출",
+    "ratingFailed": "평가 제출에 실패했습니다"
+  },
+  "teamsPage": {
+    "title": "팀",
+    "subtitle": "협업 팀을 관리하세요",
+    "loading": "로딩 중...",
+    "empty": "아직 팀이 없습니다. 우측 상단에서 만들어 보세요",
+    "newTeam": "새 팀",
+    "create": "생성",
+    "creating": "생성 중...",
+    "cancel": "취소",
+    "name": "팀 이름",
+    "namePlaceholder": "팀 이름을 입력하세요",
+    "nameRequired": "팀 이름은 필수입니다",
+    "slug": "팀 슬러그",
+    "slugPlaceholder": "예: my-team",
+    "slugRequired": "팀 슬러그는 필수입니다",
+    "description": "팀 설명",
+    "descriptionPlaceholder": "팀 설명을 입력하세요 (선택)",
+    "createTeamDesc": "팀을 만들어 협업을 시작하세요",
+    "memberCount": "멤버 {count}명",
+    "enter": "열기",
+    "createdAt": "생성일",
+    "owner": "소유자",
+    "backToList": "팀 목록으로 돌아가기",
+    "tabMembers": "멤버",
+    "tabInvitations": "초대",
+    "tabSettings": "설정",
+    "noMembers": "멤버가 없습니다",
+    "noInvitations": "초대가 없습니다",
+    "joinedAt": "가입일",
+    "makeAdmin": "관리자로 설정",
+    "makeMember": "멤버로 설정",
+    "removeMember": "멤버 제거",
+    "inviteMemberDesc": "전화번호 또는 이메일로 새 멤버를 팀에 초대",
+    "inviteePlaceholder": "전화번호 또는 이메일을 입력하세요",
+    "inviteeRequired": "초대 대상을 입력하세요",
+    "sendInvite": "초대 보내기",
+    "cancelInvite": "초대 취소",
+    "expiresAt": "만료일",
+    "statusPending": "대기 중",
+    "statusAccepted": "수락됨",
+    "statusExpired": "만료됨",
+    "roleOwner": "소유자",
+    "roleAdmin": "관리자",
+    "roleMember": "멤버",
+    "editTeamDesc": "팀 이름과 설명을 수정",
+    "save": "저장",
+    "dangerZone": "위험 구역",
+    "deleteTeam": "팀 삭제",
+    "deleteTeamDesc": "팀을 삭제하면 모든 멤버와 데이터가 제거되며, 이 작업은 복구할 수 없습니다.",
+    "deleteConfirm": "이 팀을 삭제하시겠습니까? 이 작업은 복구할 수 없습니다.",
+    "notFound": "팀이 존재하지 않거나 접근 권한이 없습니다",
+    "loadFailed": "팀 불러오기에 실패했습니다",
+    "createFailed": "팀 생성에 실패했습니다",
+    "inviteFailed": "초대 전송에 실패했습니다",
+    "cancelInviteFailed": "초대 취소에 실패했습니다",
+    "roleChangeFailed": "멤버 역할 변경에 실패했습니다",
+    "removeFailed": "멤버 제거에 실패했습니다",
+    "saveFailed": "저장에 실패했습니다",
+    "deleteFailed": "팀 삭제에 실패했습니다"
+  },
+  "toolsPage": {
+    "title": "도구 센터",
+    "subtitle": "플랫폼이 제공하는 다양한 도구를 이용해 보세요",
+    "empty": "도구가 없습니다",
+    "categoryAi": "AI 도구",
+    "categoryDev": "개발 도구",
+    "categoryEfficiency": "효율 도구",
+    "fetchFailed": "도구 목록을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요",
+    "refresh": "새로고침",
+    "openFailed": "이 링크를 열 수 없습니다"
+  },
+  "skillsMarket": {
+    "title": "스킬 마켓",
+    "subtitle": "커뮤니티 스킬 탐색 및 설치",
+    "count": "총 {count}개 스킬",
+    "searchPlaceholder": "스킬 검색...",
+    "allTags": "전체 태그",
+    "empty": "스킬이 없습니다",
+    "emptyHint": "다른 키워드나 태그로 시도해 보세요",
+    "ratingCount": "{count}개 평가",
+    "noRatings": "평점이 없습니다",
+    "installs": "{count}회 설치",
+    "prevPage": "이전",
+    "nextPage": "다음",
+    "pageIndicator": "{page}/{total} 페이지",
+    "myPurchases": "내 구매"
   }
 }

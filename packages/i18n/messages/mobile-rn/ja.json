@@ -116,6 +116,7 @@
   },
   "nav": {
     "master": "AI 総管",
+    "masterHint": "ひとことで伝えるだけ。自分で分解して各エージェントに割り振ります",
     "profile": "マイページ",
     "agents": "エージェント",
     "courses": "コース"
@@ -284,7 +285,11 @@
     "pubVideo": "動画を公開",
     "pubGroup": "コレクションを公開",
     "closePreview": "プレビューを閉じる",
-    "recentUsed": "最近使ったもの"
+    "recentUsed": "最近使ったもの",
+    "announcement": {
+      "close": "お知らせを閉じる",
+      "welcomeMessage": "IHUI AI へようこそ。お気軽に AI アシスタントへ"
+    }
   },
   "plaza": {
     "index": {
@@ -726,6 +731,7 @@
     "menuWebLink": "Webリンク",
     "menuFileUpload": "ファイルアップロード",
     "menuHistory": "会話履歴",
+    "menuRemoteControl": "リモートコントロール",
     "modelSwitchStopped": "{model} に切り替えたため、この回答を終了しました",
     "meta": {
       "pullOnly": "この会話は次回一覧を開いたときに同期されます"
@@ -1291,6 +1297,7 @@
     "network": "ネットワークエラー"
   },
   "common": {
+    "askAi": "AI に聞く",
     "free": "無料",
     "backToTop": "一番上へ",
     "ok": "OK",
@@ -3581,7 +3588,7 @@
     "promoTitle": "特典を享受",
     "openNow": "今すぐ有効化",
     "expirePrefix": "期限:",
-    "limitedTime": "期間限定¥{price}/",
+    "limitedTime": "¥{price} から/",
     "yuanUnit": "¥{price}"
   },
   "devEnter": {
@@ -3733,6 +3740,8 @@
     "lvMonth": "月額会員",
     "lvQuarter": "四半期会員",
     "lvYear": "年額会員",
+    "lvPermanent": "永久会員",
+    "permanentOnce": "一度の購入で永久に有効",
     "benefitsA11y": "会員特典紹介",
     "traderA11y": "トレーダー特典",
     "advisorA11y": "アドバイザー紹介",
@@ -3752,7 +3761,7 @@
     "openTrader": "トレーダー会員を登録",
     "subtitle": "トレーダー専用権益をご利用いただけます",
     "badge": "トレーダー専用",
-    "heroDesc": "期間限定 ¥{price} で開通、{power} の計算力を贈呈、大量売上と専用カスタマイズ権益を楽しめます",
+    "heroDesc": "¥{price} で年間プラン開始、{points} ポイント付与、大型分銷と専用カスタム特典付き",
     "entryTeam": "マイチーム",
     "entryStats": "収益統計",
     "entryWithdraw": "出金する",
@@ -3774,7 +3783,12 @@
     "myInviteCode": "招待コード",
     "invitedTrend": "招待済み {n} 名",
     "distLevel": "代理店ランク",
-    "rateTrend": "歩合 {n}%"
+    "rateTrend": "歩合 {n}%",
+    "pointsIncluded": "{points} ポイント付与",
+    "termHint": "有効期間 {days} 日",
+    "loginRequired": "先にログインしてください",
+    "payNotConfigured": "WeChat Pay が未設定です。サポートまでご連絡ください",
+    "payConfirming": "支払い結果を確認中です。「注文」でご確認ください"
   },
   "wallet": {
     "points": "トークン",
@@ -4713,15 +4727,15 @@
     "historyEmpty": "保存済みバージョンはありません",
     "historyLoaded": "バージョン {version} を読み込みました",
     "diffAction": "現在と比較",
-    "diffTitle": "バージョン比較",
+    "diffTitle": "変更レビュー",
     "diffRunning": "差分を生成中…",
     "diffFailed": "差分の生成に失敗しました",
     "diffSummary": "+{added} 行 / -{removed} 行",
     "diffEmpty": "差分はありません",
     "tasksAction": "タスク分割",
-    "tasksTitle": "タスク分解",
-    "tasksEmpty": "タスクはありません",
-    "tasksFailed": "タスク分割に失敗しました",
+    "tasksTitle": "委任タスク",
+    "tasksEmpty": "タスク記録はありません",
+    "tasksFailed": "タスクの読み込みに失敗しました",
     "tasksFallback": "フォールバック分割（章ごとの機械分割）",
     "enhanceAction": "AI 強化",
     "enhanceTitle": "AI 分析",
@@ -4747,7 +4761,7 @@
     "riskMedium": "中",
     "riskHigh": "高",
     "applyAction": "コードパッチ",
-    "applyTitle": "コードパッチ",
+    "applyTitle": "請求書の新規申請",
     "applyGenerate": "パッチ生成",
     "applyGenerating": "生成中…",
     "applyNoSpec": "先に Spec を生成または読み込んでください",
@@ -4763,7 +4777,7 @@
     "applyApplying": "適用中…",
     "applyApplied": "{applied} 件適用、{failed} 件失敗、バックアップ：{backup}",
     "reviewAction": "レビュー",
-    "reviewTitle": "Spec レビュー",
+    "reviewTitle": "解答の振り返り",
     "reviewStatus": "現在の状態：{status}",
     "reviewSubmit": "レビューを提出",
     "reviewSubmitting": "提出中…",
@@ -4779,7 +4793,7 @@
     "statusDraft": "下書き",
     "statusPendingReview": "レビュー待ち",
     "statusApproved": "承認済み",
-    "statusRejected": "却下済み",
+    "statusRejected": "却下",
     "branchAction": "ブランチ",
     "branchTitle": "バージョンブランチ",
     "branchEmpty": "ブランチはありません",
@@ -5195,6 +5209,10 @@
     "priorityLow": "低",
     "priorityNormal": "普通",
     "pausedLabel": "一時停止",
+    "queuedLabel": "待機中",
+    "interruptedLabel": "中断",
+    "preemptedLabel": "横取り",
+    "quotaExceededLabel": "クォータ超過",
     "cancelTitle": "ディスパッチキャンセル",
     "cancelBody": "「{goal}」をキャンセルしますか？",
     "cancelFail": "キャンセルに失敗しました",
@@ -5212,7 +5230,13 @@
     "topologyTitle": "Swarm トポロジー",
     "emptyTopology": "トポロジーデータなし",
     "depsLabel": "依存関係",
-    "title": "サブエージェント"
+    "title": "サブエージェント",
+    "detailTitle": "配信詳細",
+    "detailId": "配信 ID",
+    "detailMessages": "リアルタイムメッセージ",
+    "detailNoMessages": "メッセージはまだありません",
+    "detailNotFound": "配信が見つかりません（期限切れの可能性）",
+    "detailCancel": "配信をキャンセル"
   },
   "developerInfo": {
     "descLabel": "紹介",
@@ -6012,6 +6036,7 @@
   },
   "accountPool": {
     "backToCheckin": "チェックインアシスタントへ戻る",
+    "askAi": "AI に聞く",
     "calls": "呼び出し回数",
     "title": "マイアカウントプール",
     "subtitle": "あなた専用のサードパーティ AI アカウントプール。チェックインアシスタントと同じアカウントで毎日自動チェックインし、自分のリレーリクエストで優先的に使用されます。",
@@ -6511,7 +6536,9 @@
     "categoryPublishedAt": "{date} 公開",
     "categoryViewCount": "{count} 回閲覧",
     "publishedAt": "{date} 公開",
-    "viewCount": "{count} 回閲覧"
+    "viewCount": "{count} 回閲覧",
+    "prev": "前のページ",
+    "next": "次のページ"
   },
   "iaa": {
     "removeAttach": "添付削除",
@@ -7428,7 +7455,22 @@
     "loadFailed": "読み込みに失敗しました",
     "removeConfirm": "「{name}」を削除しますか?",
     "fileCount": "{count} 件のファイル",
-    "memberCount": "{count} 人のメンバー"
+    "memberCount": "{count} 人のメンバー",
+    "plan": {
+      "title": "アップロード失敗の修復",
+      "stepReload": "ファイル一覧を再読み込み",
+      "stepReupload": "「{name}」を再アップロード",
+      "stepRefresh": "ファイル一覧を更新",
+      "run": "修復プランを実行",
+      "running": "実行中...",
+      "stepRead": "読み取り",
+      "stepWrite": "書き込み",
+      "done": "修復完了",
+      "rolledBack": "ロールバック済み（途中のファイルは残りません）",
+      "rollbackFailed": "ロールバック失敗。アップロードされたファイルを確認してください",
+      "confirmTitle": "修復プランを実行しますか？",
+      "confirmDesc": "{count} 件の書き込み手順を実行し、失敗時は自動でロールバックします。続行しますか？"
+    }
   },
   "eduGradeTrend": {
     "title": "成績トレンド",
@@ -7760,8 +7802,8 @@
     "searchPlaceholder": "キーワードを入力...",
     "empty": "コンテンツはまだありません。おしみに",
     "searchNoResult": "結果なし",
-    "openWebWorkbench": "デスクトップワークベンチを開く",
-    "retry": "再試行"
+    "retry": "再試行",
+    "openWebWorkbench": "デスクトップワークベンチを開く"
   },
   "learnMapPage": {
     "completed": "完了",
@@ -8071,7 +8113,12 @@
     "daysSuffix": "日"
   },
   "introducePopup": {
-    "closeA11y": "紹介ポップアップを閉じる"
+    "closeA11y": "紹介ポップアップを閉じる",
+    "levelIndex": {
+      "title": "会員レベル",
+      "levelText": "成長値で会員レベルが決まり、レベルが高いほど特典が増えます",
+      "btnConfirm": "加入する"
+    }
   },
   "businessCardManage": {
     "title": "マイ名刺",
@@ -8153,5 +8200,8 @@
       "failed": "失敗"
     },
     "securityHint": "API キーはサーバー側で暗号化保存され、端末には残りません"
+  },
+  "settingsHub": {
+    "title": "設定"
   }
 }

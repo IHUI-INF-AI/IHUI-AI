@@ -33,6 +33,19 @@ export const VIP_BENEFIT_LABELS: Readonly<Record<string, string>> = {
   secondaryDistribution: '二级分销',
   offlineLearning: '线下学习',
   testPaymentFlow: '支付流程测试',
+  // 2026-12-08 补齐盈利模式 v2 的权益键:此前只有 16 键,v2 档位返回的 10 个新键
+  // 在 RN/小程序会把裸键直接印到页面上(实测"专属权益 共 N 项"里出现英文 key)。
+  // 文案与 Web 端 i18n 官方文案逐字对齐,三端同说一套话。
+  customAgents20: '20 个自定义智能体',
+  templateLibrary: '口播/封面/标题模板库',
+  templateLibraryUpdates: '模板库全年更新',
+  watermarkFreeExport: '去水印导出',
+  creatorCommunity: '创作者社群',
+  accountDiagnosisOnce: '1 次账号诊断',
+  founderRights3y: '3 年创作者版权益',
+  founderBadge: '创始会员标识',
+  founderBuildGroup: '产品共建群',
+  renewalPriceLock: '续费同价锁定',
 }
 
 /**
