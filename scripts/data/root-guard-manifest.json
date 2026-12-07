@@ -1,15 +1,15 @@
 {
   "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
   "version": 1,
-  "sealedAt": "2026-12-06T15:49:55.521Z",
+  "sealedAt": "2026-12-07T07:50:59.978Z",
   "sealedBy": "root-guard --seal",
-  "reason": "复核 8e593ff 合并带入的 guardian-runner/git-guardian 规则更新(自治健康巡检与自愈增强,+90/-14,均为对侧合法演进),清单与远端 HEAD 同面重封",
+  "reason": "门11d/47 参数接线修正:--staged 取代 --ci/空参",
   "targets": [
     {
       "id": "guardian-runner",
       "path": "scripts/guardian-runner.mjs",
       "mode": "file",
-      "sha256": "add321df8bcd205e6177cc58480f2b7add38483300a741c1acb4dfa7fca9d7d5"
+      "sha256": "87ef4b9028a92e588e1b464b336dbd2ee536c56b3726ba530971305e3957bf99"
     },
     {
       "id": "judgement-libs",
@@ -22,7 +22,7 @@
       "path": "AGENTS.md",
       "mode": "section",
       "start": "## 0. 全局铁律",
-      "sha256": "3114641946804a0e1e98bae7ffd8881bb18281a824295813a8c3634fc8e98002"
+      "sha256": "da10fc319c0e53abb985699ae910ba7ec995ab01834afc87c5457132679a6ba4"
     },
     {
       "id": "git-guardian",
