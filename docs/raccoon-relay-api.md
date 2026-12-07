@@ -43,29 +43,31 @@
   - `isIamToken` = JWT `iss.endsWith('/iam')`（`build/shared/client/iamToken.js`），本号全部命中。
   - 登录链 `desktopLogin.js` → `login_with_authorization_code` 只回 IAM access_token；
     `boxAgentAuthFile.js` 落盘时对 IAM 令牌**主动跳过 refresh_token**（读、写两侧都丢）。
-  - 网页前端 chunk `6947-9a78a35d7d7cb18b.js` 的设计确实是：网页登录把
-    `xhx_token`（主票）与 `raccoon_refresh_token`（RT，`Max-Age=31536000`）写入 Cookie；
+  - 网页前端 chunk `6947-9a78a35d7d7cb18b.js` 的设计是：`saveTokens()` 写
+    `xhx_token`（主票）与 `raccoon_refresh_token`（RT，`Max-Age=31536000`）两枚 Cookie；
     access_token 临期（`exp - now <= 60s`）才调 `POST /api/web/auth/v1/refresh`，
     body `{refresh_token}` + Bearer 当前票，响应 `data.access_token` / `data.refresh_token`。
-  - **但真机复核推翻了“桌面 IAM token 冒充 RT 必 401”这条旧结论**：
-    2026-12-07 用 `19944895160` 的桌面 IAM token 作 Bearer + `refresh_token`，端点回
-    `200 {"biz_code":"OK","code":0,...}`，返回的 `data.access_token` / `data.refresh_token`
-    与入参**同值同 exp**；用内置浏览器 Profile 3 里的网页 `xhx_token`（李总）同样回 200、同票。
-    也就是说：端点对“格式合法的 IAM token”一律放行，当前票未临近到期时**不做延长**，
-    这是一次校验/回显，不是 grant。空体或伪 RT 仍是 `400 param token invalid format`。
-  - 内置浏览器（豆包 AI 浏览器，Profile 3）经桌面 SSO 打开 `xiaohuanxiong.com` 后，只落了
-    `xhx_token`（30 天，`sub=pu-01a13651...` 李总），**没有** `raccoon_refresh_token`；
-    该 `xhx_token` 已实测可调 `user_info` 与 `model_catalog`（均 200）。
-  - ⇒ 当前可落地的正确姿势：把 `xhx_token`（或同账号桌面 IAM token）同时作为
+    **但登录路径不走 `saveTokens()`**：它只在 refresh 响应后执行，所以首登不会产生 RT。
+  - **真机复核推翻了两个旧结论**（2026-12-07，Chrome 手机号登录 + 桌面/内置浏览器三次对照）：
+    1. “桌面 IAM token 冒充 RT 必 401”不成立：用 `19944895160` 的桌面 IAM token 作
+       Bearer + `refresh_token`，端点回 `200 {"biz_code":"OK","code":0,...}`；
+    2. 返回的 `data.access_token` / `data.refresh_token` 与入参**同值同 exp**；
+       用内置浏览器 Profile 3 的 `xhx_token`（李总）与 Chrome 手机号登录后的
+       `xhx_token` 同样回 200、同票。
+    也就是说：端点对“格式合法的 IAM token”一律放行，当前票未临期时**只校验/回显，
+    不延长**，不是 grant；空体或伪 RT 仍是 `400 param token invalid format`。
+  - Chrome 手机号+短信登录实测（2026-12-07）：只落
+    `xhx_token`（30 天，`sub=pu-01a13651...` 李总）、`user_id`、`user_name`、
+    `website-session-present`，**没有** `raccoon_refresh_token` / `raccoon_token`；
+    内置浏览器经桌面 SSO 登录同样只有 `xhx_token`。
+  - ⇒ **平台实际不发 1 年 RT**，`raccoon_refresh_token` 只是前端按 1 年 Cookie 寿命
+    保存同票的容器，票本身仍是 30 天。当前可落地的正确姿势：把 `xhx_token` 同时作为
     access_token 与 `refresh_token` 入池；适配器 `refreshTokenSupported:true`，在 7 天
-    窗口内按 6h 冷却重试、最后 10 分钟逐轮尝试，避免每轮空撞。这样 30 天内不会因“无 RT”
-    被保活腿判死，到期前也会真实走一次刷新端点。
-  - 真正的 1 年 `raccoon_refresh_token` 仍只可能由网页登录的 `saveTokens()` 写入；本机
-    现有内置浏览器会话没有这枚 Cookie。若后续拿到，直接替换 `refresh_token_enc` 即可，
-    适配器无需再改。
-  - 仅当网页 RT/`xhx_token` 被吊销或过期时，才需重走一次网页授权
-    （`/authorize?login_source=desktop&appname=办公小浣熊客户端` → 深链
-    `office-raccoon://auth/callback?code=` → `login_with_authorization_code`）。
+    窗口内按 6h 冷却重试、最后 10 分钟逐轮尝试。**若上游回票未比旧票多 60 秒，适配器
+    显式抛“未延长”**，不把同票记成刷新成功，保证到期前健康度/告警反映真实状态。
+  - 仅当 `xhx_token` 被吊销或过期时，才需重走一次网页登录
+    （手机号+验证码，或 `/authorize?login_source=desktop&appname=办公小浣熊客户端`
+    → 深链 `office-raccoon://auth/callback?code=` → `login_with_authorization_code`）。
 - 设备心跳：`/api/web/auth/v1/devices_current_heartbeat`（存在性实证；IAM 下与续期无关）。
 
 ## 3. 已实证端点（真弹 200）

@@ -513,10 +513,16 @@ describe('raccoon 认证判定与错误分级', () => {
       aud: 'xiaohuanxiong.com',
       exp: Math.floor(Date.now() / 1000) + 86400,
     })
+    const nextToken = makeJwt({
+      sub: 'pu-01a1c8f5-37ee',
+      iss: 'xiaohuanxiong.com/iam',
+      aud: 'xiaohuanxiong.com',
+      exp: Math.floor(Date.now() / 1000) + 2 * 86400,
+    })
     mockFetch.mockResolvedValue({
       ok: true,
       status: 200,
-      text: async () => JSON.stringify({ code: 0, data: { access_token: farToken } }),
+      text: async () => JSON.stringify({ code: 0, data: { access_token: nextToken } }),
     })
     const ctx = makeCtx(farToken)
     ctx.credentials.refreshToken = 'rt-current'
@@ -527,7 +533,31 @@ describe('raccoon 认证判定与错误分级', () => {
       fetchImpl: mockFetch as unknown as typeof fetch,
     })
     expect(mockFetch).toHaveBeenCalledTimes(1)
-    expect(result?.token).toBe(farToken)
+    expect(result?.token).toBe(nextToken)
+  })
+
+  it('refreshToken:上游只回同票 ⇒ 抛「未延长」,不把同票当成功', async () => {
+    mockFetch.mockReset()
+    const sameToken = makeJwt({
+      sub: 'pu-01a1c8f5-37ee',
+      iss: 'xiaohuanxiong.com/iam',
+      aud: 'xiaohuanxiong.com',
+      exp: Math.floor(Date.now() / 1000) + 600,
+    })
+    mockFetch.mockResolvedValue({
+      ok: true,
+      status: 200,
+      text: async () =>
+        JSON.stringify({ code: 0, data: { access_token: sameToken, refresh_token: 'rt-current' } }),
+    })
+    const ctx = makeCtx(sameToken)
+    ctx.credentials.refreshToken = 'rt-current'
+    ;(ctx.row as unknown as { lastRefreshAt: Date }).lastRefreshAt = new Date(
+      Date.now() - 7 * 60 * 60 * 1000,
+    )
+    await expect(
+      raccoonAdapter.refreshToken?.(ctx, { fetchImpl: mockFetch as unknown as typeof fetch }),
+    ).rejects.toThrow(/未延长/)
   })
 
   it('refreshToken:用网页 RT 换票,轮换 access_token/refresh_token 并解出 exp', async () => {

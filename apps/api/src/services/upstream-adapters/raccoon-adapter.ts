@@ -47,9 +47,10 @@ const BALANCE_PATH = '/api/web/points/v1/balance'
  * 网页登录态刷新腿。
  *
  * 2026-12-07 真机复核:`POST /api/web/auth/v1/refresh` 对网页 `xhx_token` 与桌面 IAM
- * access_token **都返回 200**,返回体里的 `refresh_token` 可以与入参同值;服务端在当前
- * 票未临近到期时不做延长。本适配器在 7 天窗口内按 6h 冷却重试、最后 10 分钟逐轮尝试,
- * 避免每轮空撞。真正的 1 年 `raccoon_refresh_token` 只有网页登录 Cookie 会持有。
+ * access_token **都返回 200**,返回体里的 `access_token`/`refresh_token` 与入参同值;
+ * Chrome 手机号/短信登录同样只写 30 天 `xhx_token`,**不写** `raccoon_refresh_token`。
+ * 即:平台实际不发 1 年 RT,刷新端点只是校验/回显,不是 grant。本适配器在 7 天窗口内
+ * 按 6h 冷却重试、最后 10 分钟逐轮尝试;若回票未延长有效期则显式报错,不把同票当成功。
  */
 const REFRESH_PATH = '/api/web/auth/v1/refresh'
 
@@ -160,12 +161,24 @@ async function refreshToken(
   }
   const nextToken = str(data?.access_token)
   if (!nextToken) throw new Error('raccoon 刷新响应无 access_token')
+  const nextExpiresAt = jwtExpiresAt(nextToken)
+  // 真机判据:上游对同票原样回显。若只校验"新票还没过期",同票在临期窗口仍会被
+  // 当成功(10 分钟后才到期 > now+60s),号到期后既不重试也不告警。这里以旧票 exp
+  // 为基线:新 exp 必须比旧 exp 至少多 60 秒,否则判"未延长"。
+  const extended =
+    nextExpiresAt !== null &&
+    (currentExpiresAt
+      ? nextExpiresAt.getTime() > currentExpiresAt.getTime() + 60_000
+      : nextExpiresAt.getTime() > Date.now() + 60_000)
+  if (!extended) {
+    throw new Error('raccoon 刷新未延长有效期(服务端只回同票,平台无 1 年 RT)')
+  }
   const nextRt = str(data?.refresh_token)
   return {
     token: nextToken,
     // 上游未轮换时返回 undefined,调度器保留原 RT;给了新 RT 才覆盖
     ...(nextRt ? { refreshToken: nextRt } : {}),
-    expiresAt: jwtExpiresAt(nextToken),
+    expiresAt: nextExpiresAt,
   }
 }
 
