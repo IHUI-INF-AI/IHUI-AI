@@ -156,12 +156,38 @@ def probe(model: str, key: str, retries: int = 1) -> tuple[int, str]:
         except urllib.error.HTTPError as e:
             last = (e.code, e.read(200).decode("utf-8", "ignore"))
             if e.code not in (429, 500, 502, 503, 504):
-                return last
+                break
         except Exception as e:  # 超时/连接失败
             last = (0, f"{type(e).__name__}: {e}")
         if attempt < retries:
             time.sleep(1)
+    # 2026-12-07 实测:xAI grok-4.7 这类"只吃 Responses API"的模型,chat/completions
+    # 一律 402(错误文案还是 "upstream 402 client error"),但 Codex 自己的 wire_api
+    # 就是 responses —— 实测 codex exec -m grok-4.7 200。只按 chat 探测会把
+    # 用户点开就能用的模型判死,必须补 responses 探测这一面。
+    if last[0] in (400, 402, 404, 422):
+        rstatus, rbody = probe_responses(model, key)
+        if rstatus == 200:
+            return 200, rbody
+        if last[0] in (402, 404) or rstatus in (402, 404):
+            # 两面都不通时保留信息量更大的那个(优先 quota 语义,避免把额度问题写成坏模型)
+            if classify(rstatus) == "quota" and classify(last[0]) != "quota":
+                return rstatus, rbody
     return last
+
+
+def probe_responses(model: str, key: str) -> tuple[int, str]:
+    body = json.dumps({"model": model, "input": "hi", "max_output_tokens": 16}).encode()
+    req = urllib.request.Request(
+        f"{GATEWAY}/v1/responses", data=body, method="POST",
+        headers={"Authorization": f"Bearer {key}", "Content-Type": "application/json"})
+    try:
+        with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
+            return r.status, r.read(200).decode("utf-8", "ignore")
+    except urllib.error.HTTPError as e:
+        return e.code, e.read(200).decode("utf-8", "ignore")
+    except Exception as e:
+        return 0, f"{type(e).__name__}: {e}"
 
 
 def slug_candidates(name: str) -> list[str]:
