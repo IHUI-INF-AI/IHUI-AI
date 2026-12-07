@@ -200,7 +200,12 @@ function main() {
       const kpi = run(KPI, ['--json'], 60_000)
       rec.kpi = { rc: kpi.rc, ms: kpi.ms, json: kpi.json }
       console.log(`⑦ KPI: 日均落账=${kpi.json?.artifactCommittedPerDay ?? '未判定'} 首过率=${kpi.json?.firstPassYield ?? '未判定'}`)
-      rec.ok = rec.ok !== false && dual.rc === 0 && dual.json?.ok === true
+      // 2026-12-08: origin-behind/gitee-behind 是"本地与远端分叉待收敛"的环境态,
+      // 不是自治环自身失败。判成失败会让 Last Result 恒 2,哨兵把正常空转当故障。
+      const BEHIND_CODES = new Set(['origin-behind', 'gitee-behind'])
+      const behind = !!dual.json && BEHIND_CODES.has(dual.json.code)
+      if (behind) rec.pushBehind = dual.json?.code
+      rec.ok = rec.ok !== false && (dual.rc === 0 && dual.json?.ok === true || behind)
     } else {
       rec.pushGuard = { rc: null, skipped: 'auto-evolve-failed' }
       rec.pushDual = { rc: null, skipped: 'auto-evolve-failed' }
