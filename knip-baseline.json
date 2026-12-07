@@ -1,12 +1,12 @@
 {
   "note": "Knip 棘轮基线(差值棘轮形态):counts 只作报数;判定看 items——当前面里凡是基线 items 没有的符号一律判红(只拦新增,存量不判)。",
   "recordedFrom": "recordedFrom: clean face (工作树 == HEAD 或 CI 干净检出)",
-  "generatedAt": "2026-12-07T03:23:37.012Z",
-  "total": 4676,
+  "generatedAt": "2026-12-07T03:34:48.718Z",
+  "total": 4680,
   "counts": {
-    "files": 92,
-    "exports": 2334,
-    "types": 1836,
+    "files": 93,
+    "exports": 2336,
+    "types": 1837,
     "duplicates": 298,
     "enumMembers": 5,
     "namespaceMembers": 0,
@@ -246,6 +246,9 @@
       ],
       "apps/web/src/components/ai/agent-tasks-panel.tsx": [
         "apps/web/src/components/ai/agent-tasks-panel.tsx"
+      ],
+      "apps/web/src/components/memory/MemoryScopeTabs.tsx": [
+        "apps/web/src/components/memory/MemoryScopeTabs.tsx"
       ],
       "apps/web/src/components/patrol/patrol-form-dialog.tsx": [
         "apps/web/src/components/patrol/patrol-form-dialog.tsx"
@@ -1686,6 +1689,12 @@
       ],
       "apps/web/src/components/layout/TagsView.tsx": [
         "default"
+      ],
+      "apps/web/src/components/master/master-agent-health.ts": [
+        "WATCH_MAX_SUCCESS_RATE"
+      ],
+      "apps/web/src/components/master/MasterDispatchTimeline.tsx": [
+        "DispatchTimeline"
       ],
       "apps/web/src/components/master/master-utils.ts": [
         "MASTER_LAST_RUN_LABELS",
@@ -3637,10 +3646,10 @@
       "apps/mobile-rn/src/components/PayButton.tsx": [
         "default"
       ],
-      "apps/mobile-rn/src/components/BottomActionBar.tsx": [
+      "apps/mobile-rn/src/components/VoiceInput.tsx": [
         "default"
       ],
-      "apps/mobile-rn/src/components/VoiceInput.tsx": [
+      "apps/mobile-rn/src/components/BottomActionBar.tsx": [
         "default"
       ],
       "apps/mobile-rn/src/api/agent-platform.ts": [
@@ -5250,6 +5259,9 @@
       ],
       "apps/web/src/components/ide/file-explorer/index.ts": [
         "FileContextMenuProps"
+      ],
+      "apps/web/src/components/master/master-agent-health.ts": [
+        "AgentHealthLevel"
       ],
       "apps/web/src/components/media/preview-view-switch.tsx": [
         "PreviewSourceTextProps",
@@ -8710,11 +8722,11 @@
       "apps/mobile-rn/src/components/PayButton.tsx": [
         "PayButton|default"
       ],
-      "apps/mobile-rn/src/components/BottomActionBar.tsx": [
-        "BottomActionBar|default"
-      ],
       "apps/mobile-rn/src/components/VoiceInput.tsx": [
         "VoiceInput|default"
+      ],
+      "apps/mobile-rn/src/components/BottomActionBar.tsx": [
+        "BottomActionBar|default"
       ],
       "apps/mobile-rn/src/screens/FinanceAiHubScreen.tsx": [
         "FinanceAiHubScreen|default"
@@ -9052,11 +9064,11 @@
       "apps/mobile-rn/src/screens/AiWorldEditScreen.tsx": [
         "AiWorldEditScreen|default"
       ],
-      "apps/mobile-rn/src/screens/EduAiVideoComposeScreen.tsx": [
-        "EduAiVideoComposeScreen|default"
-      ],
       "apps/mobile-rn/src/screens/EduAiHubScreen.tsx": [
         "EduAiHubScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/EduAiVideoComposeScreen.tsx": [
+        "EduAiVideoComposeScreen|default"
       ],
       "apps/mobile-rn/src/screens/MyCommentsScreen.tsx": [
         "MyCommentsScreen|default"
@@ -9082,11 +9094,11 @@
       "apps/mobile-rn/src/screens/WorkflowInstanceDetailScreen.tsx": [
         "WorkflowInstanceDetailScreen|default"
       ],
-      "apps/mobile-rn/src/screens/CartScreen.tsx": [
-        "CartScreen|default"
-      ],
       "apps/mobile-rn/src/screens/WorkflowListScreen.tsx": [
         "WorkflowListScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/CartScreen.tsx": [
+        "CartScreen|default"
       ],
       "apps/mobile-rn/src/screens/AiWorldFavoritesScreen.tsx": [
         "AiWorldFavoritesScreen|default"
@@ -9097,11 +9109,11 @@
       "apps/mobile-rn/src/screens/EduGradeTrendScreen.tsx": [
         "EduGradeTrendScreen|default"
       ],
-      "apps/mobile-rn/src/screens/UserFansScreen.tsx": [
-        "UserFansScreen|default"
-      ],
       "apps/mobile-rn/src/screens/EduTeacherStudyPlanScreen.tsx": [
         "EduTeacherStudyPlanScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/UserFansScreen.tsx": [
+        "UserFansScreen|default"
       ],
       "apps/mobile-rn/src/screens/LegalDocScreen.tsx": [
         "LegalDocScreen|default"
@@ -9112,14 +9124,14 @@
       "apps/mobile-rn/src/screens/SupportScreen.tsx": [
         "SupportScreen|default"
       ],
-      "apps/mobile-rn/src/screens/TagDetailScreen.tsx": [
-        "TagDetailScreen|default"
-      ],
       "apps/mobile-rn/src/screens/TagsScreen.tsx": [
         "TagsScreen|default"
       ],
       "apps/mobile-rn/src/screens/TeamWorkspaceScreen.tsx": [
         "TeamWorkspaceScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/TagDetailScreen.tsx": [
+        "TagDetailScreen|default"
       ],
       "apps/mobile-rn/src/screens/TeamsScreen.tsx": [
         "TeamsScreen|default"
