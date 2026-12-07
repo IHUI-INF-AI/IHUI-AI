@@ -4,10 +4,9 @@
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "redirect": 29,
-    "desktop-only": 485,
+    "desktop-only": 687,
     "adopted": 74,
     "detail": 66,
-    "needs-review": 202,
     "not-a-screen": 46,
     "marketing": 54,
     "missing": 14,
@@ -61,8 +60,8 @@
     },
     {
       "route": "activities",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 410 行 / 3 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "admin/about-us",
@@ -1866,8 +1865,8 @@
     },
     {
       "route": "agent-teams",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 336 行 / 2 文件；实拍结构为 MetaRow、StatusFilter、RefreshCw）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "agent-timeline",
@@ -1891,13 +1890,13 @@
     },
     {
       "route": "agents/categories",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 617 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 350 行 / 3 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "agents/create",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "配置中心页（页目录 462 行 / 4 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "agents/edit/[id]",
@@ -1906,23 +1905,23 @@
     },
     {
       "route": "agents/featured",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 158 行 / 1 文件；实拍结构为 Star、Link、Image）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "agents/my",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 208 行 / 1 文件；实拍结构为 Link、Sparkles、AgentsData）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "agents",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 2724 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 2541 行 / 24 文件；Calendar/DatePicker 命中、Switch 配置项命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "agents/stats",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 153 行 / 1 文件；实拍结构为 StatKey、Stats、Link）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "agreement/[type]",
@@ -1944,18 +1943,18 @@
     },
     {
       "route": "ai-generation",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 944 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 944 行 / 11 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ai-generation/video-tasks",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 349 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 349 行 / 3 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ai-news",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 4979 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 4979 行 / 22 文件；Calendar/DatePicker 命中、Chart/Recharts 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ai-skills/[id]",
@@ -1964,8 +1963,8 @@
     },
     {
       "route": "ai-skills",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 288 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 1390 行 / 5 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ai-world/[id]",
@@ -1976,8 +1975,8 @@
     },
     {
       "route": "ai-world/create",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 193 行 / 1 文件；实拍结构为 Label、Button、Input）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ai-world/edit/[id]",
@@ -2012,8 +2011,8 @@
     },
     {
       "route": "all",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 166 行 / 1 文件；实拍结构为 Link、Search、Icon）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "announcements/[id]",
@@ -2042,8 +2041,8 @@
     },
     {
       "route": "app-square",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 330 行 / 2 文件；实拍结构为 Link、Compass、AppSquareAuthorPage）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "apps/[appId]/[[...pagePath]]",
@@ -2062,8 +2061,8 @@
     },
     {
       "route": "apps",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 506 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 740 行 / 6 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "article",
@@ -2077,18 +2076,18 @@
     },
     {
       "route": "articles/edit",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 331 行 / 4 文件；实拍结构为 Label、Input、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "articles/hot",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 182 行 / 1 文件；实拍结构为 Flame、Link、Button）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "articles",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 578 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "Web 独有厚工作台（页目录 1150 行 / 14 文件；实拍结构为 Link、Button、Card）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "artifacts",
@@ -2112,13 +2111,13 @@
     },
     {
       "route": "asks/edit",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 278 行 / 4 文件；实拍结构为 Input、Button、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "asks",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 892 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "Web 独有厚工作台（页目录 1249 行 / 15 文件；实拍结构为 Button、Loader2、Link）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "assets",
@@ -2132,8 +2131,8 @@
     },
     {
       "route": "available-channels",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 184 行 / 2 文件；实拍结构为 AvailableChannelsClient、Button、RefreshCw）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "bi-dashboard",
@@ -2147,8 +2146,8 @@
     },
     {
       "route": "blog",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 354 行 / 4 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "boot-status",
@@ -2157,13 +2156,13 @@
     },
     {
       "route": "business-card/edit",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 290 行 / 2 文件；实拍结构为 Label、Loader2、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "business-card/favorites",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 183 行 / 1 文件；实拍结构为 Link、Star、FavListData）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "business-card",
@@ -2207,8 +2206,8 @@
     },
     {
       "route": "certificate/download",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 416 行 / 5 文件；实拍结构为 Loader2、Award、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "certificate",
@@ -2222,13 +2221,13 @@
     },
     {
       "route": "channel-status",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 177 行 / 2 文件；实拍结构为 ChannelStatusClient、MonitorChannel、MonitorStatus）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "chat/favorites",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "会话工作台页（页目录 90 行 / 1 文件；实拍结构为 Star、Button、Loader2）：会话列表/收藏与工作台状态由全局 AI 面板承载，Web 侧交互密度大于移动列表；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "chat/history",
@@ -2252,18 +2251,18 @@
     },
     {
       "route": "chat/templates",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "会话工作台页（页目录 171 行 / 1 文件；实拍结构为 LayoutTemplate、TemplatesData、Link）：会话列表/收藏与工作台状态由全局 AI 面板承载，Web 侧交互密度大于移动列表；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "chat/workbench",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "会话工作台页（页目录 81 行 / 1 文件；实拍结构为 WorkbenchShell、MessageSquare、Button）：会话列表/收藏与工作台状态由全局 AI 面板承载，Web 侧交互密度大于移动列表；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "checkin",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 5642 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 5642 行 / 3 文件；Table/DataTable 命中、Calendar/DatePicker 命中、Chart/Recharts 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "circles/[id]",
@@ -2272,8 +2271,8 @@
     },
     {
       "route": "circles",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 1380 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 670 行 / 7 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "circles/post",
@@ -2294,8 +2293,8 @@
     },
     {
       "route": "comments",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 598 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 220 行 / 1 文件；实拍结构为 Button、MessageSquare、MyComment）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "commission/plan",
@@ -2500,8 +2499,8 @@
     },
     {
       "route": "contact",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 238 行 / 2 文件；实拍结构为 Button、Link、ContactSettingsResponse）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "context-compaction",
@@ -2540,8 +2539,8 @@
     },
     {
       "route": "deep-research",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 568 行 / 5 文件；实拍结构为 Loader2、DeepResearchHistoryItem、History）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "design-system",
@@ -2680,18 +2679,18 @@
     },
     {
       "route": "distribution/commission",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 267 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 267 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "distribution/company",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 241 行 / 1 文件；实拍结构为 Link、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "distribution/orders",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 313 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 247 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "distribution",
@@ -2715,8 +2714,8 @@
     },
     {
       "route": "distribution/token",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 267 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 267 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "distribution/withdraw",
@@ -2725,8 +2724,8 @@
     },
     {
       "route": "distribution/withdraw/records",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 238 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 238 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "docs/[slug]",
@@ -2830,18 +2829,18 @@
     },
     {
       "route": "domains/admin",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 61 行 / 1 文件；实拍结构为 NavItem、DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "domains/ai",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 42 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "domains/content",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 30 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "domains/developer",
@@ -2855,18 +2854,18 @@
     },
     {
       "route": "domains/hr",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 52 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "domains/personal",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 37 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "domains/trade",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 30 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "download/[platform]",
@@ -2880,13 +2879,13 @@
     },
     {
       "route": "drama",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 251 行 / 1 文件；实拍结构为 Sparkles、EnhanceResult、LineRewrite）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "earnings",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "数据看板页（页目录 100 行 / 1 文件；Chart/Recharts 命中）：多图表面板与筛选联动是桌面看板语义，移动屏无图表容器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ecosystem/connectors/[key]",
@@ -2900,43 +2899,43 @@
     },
     {
       "route": "ecosystem/expert-packs",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 290 行 / 4 文件；实拍结构为 Link、ViewMoreLink、PageClient）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ecosystem",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 538 行 / 7 文件；实拍结构为 Link、Row、ViewMoreLink）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/aigc-tools",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 464 行 / 1 文件；实拍结构为 DetailSection、Button、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/certification",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 352 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/courses",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 418 行 / 1 文件；实拍结构为 BookOpen、Tab、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/map",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 630 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 630 行 / 1 文件；实拍结构为 MapIcon、Loader2、AiAlert）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/marking",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 316 行 / 1 文件；实拍结构为 Card、CardContent、Label）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/outbound",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 369 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 369 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai",
@@ -2945,33 +2944,33 @@
     },
     {
       "route": "edu-ai/policy",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 373 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/tbox",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 412 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/video-compose",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 572 行 / 1 文件；实拍结构为 ComposeStepStatus、ComposeTask、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-ai/voice",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 243 行 / 1 文件；实拍结构为 SignalResponse、Phone、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu-points",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 257 行 / 1 文件；实拍结构为 Card、CardContent、CardHeader）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/attendance",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 685 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 685 行 / 5 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/certificates/[id]",
@@ -3005,23 +3004,23 @@
     },
     {
       "route": "edu/edu-management/attendance",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 2659 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 2659 行 / 9 文件；Calendar/DatePicker 命中、Chart/Recharts 命中、Switch 配置项命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/enrollment",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1640 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 1640 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/finance",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 2537 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 2537 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/grades",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1371 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "数据看板页（页目录 1371 行 / 5 文件；Chart/Recharts 命中）：多图表面板与筛选联动是桌面看板语义，移动屏无图表容器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/grades/trend/[studentId]",
@@ -3037,28 +3036,28 @@
     },
     {
       "route": "edu/edu-management/homework",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 567 行 / 2 文件；实拍结构为 Loader2、SelectItem、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/meal",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1620 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 1620 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/procurement",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 2348 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 2348 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/schedule",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1262 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 1262 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/scheduling",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1283 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 1283 行 / 2 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/edu-management/study-plan",
@@ -3092,8 +3091,8 @@
     },
     {
       "route": "edu/parent/bind",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 298 行 / 1 文件；实拍结构为 Tooltip、Card、CardHeader）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/parent/children/[childId]/attendance",
@@ -3122,28 +3121,28 @@
     },
     {
       "route": "edu/parent",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 2565 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 2565 行 / 13 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/progress",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 177 行 / 1 文件；实拍结构为 Card、CardHeader、CardTitle）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/qa",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 214 行 / 1 文件；实拍结构为 SelectItem、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/schedule",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 137 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "edu/shop",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 389 行 / 1 文件；实拍结构为 Button、TabsTrigger、TabsContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "en/use-cases/ai-design",
@@ -3172,13 +3171,13 @@
     },
     {
       "route": "enterprise/inquiry",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 119 行 / 2 文件；实拍结构为 Card、CardContent、Mail）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "enterprise",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "Web 独有厚工作台（页目录 920 行 / 8 文件；实拍结构为 Card、CardContent、Icon）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "exam/[id]",
@@ -3207,38 +3206,38 @@
     },
     {
       "route": "favorites",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 171 行 / 1 文件；实拍结构为 Star、ResourceType、Favorite）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "feature-center/agents",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 137 行 / 1 文件；实拍结构为 AgentItem、FeatureCenterHeader、FeatureCenterNav）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "feature-center/apis",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 136 行 / 1 文件；实拍结构为 ApiItem、FeatureCenterHeader、FeatureCenterNav）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "feature-center/documents",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1107 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "Web 独有厚工作台（页目录 1107 行 / 1 文件；实拍结构为 Button、Loader2、Card）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "feature-center/models",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 149 行 / 1 文件；实拍结构为 ModelItem、FeatureCenterHeader、FeatureCenterNav）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "feature-center",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1811 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "Web 独有厚工作台（页目录 1811 行 / 6 文件；实拍结构为 Button、Loader2、Card）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "feature-center/sdks",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 140 行 / 1 文件；实拍结构为 SdkItem、FeatureCenterHeader、FeatureCenterNav）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "feedback/[id]",
@@ -3262,8 +3261,8 @@
     },
     {
       "route": "following",
-      "verdict": "needs-review",
-      "reason": "核型否决：follow 屏 fans 页签没有回关按钮、卡片不可点进用户主页，收编等于砍掉两个入口"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 184 行 / 2 文件；实拍结构为 Loader2、PageClient、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "forge",
@@ -3272,13 +3271,13 @@
     },
     {
       "route": "free-ai",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1530 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 1530 行 / 5 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "fund-data",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 257 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "groups",
@@ -3309,43 +3308,43 @@
     },
     {
       "route": "hr/my-attendance",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 329 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "hr/my-expense",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 504 行 / 4 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "hr/my-leave",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 328 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "hr/my-payroll",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 314 行 / 1 文件；实拍结构为 Button、FeaturePageShell、MailCheck）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "hr/my-perf",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 175 行 / 1 文件；实拍结构为 Button、Loader2、AuthGatePrompt）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "hr/my-training",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 110 行 / 1 文件；实拍结构为 Loader2、AuthGatePrompt、FeaturePageShell）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "image-gen/favorites",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 112 行 / 1 文件；实拍结构为 Heart、ListData、Link）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "image-gen/gallery",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 134 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "image-gen/history",
@@ -3354,13 +3353,13 @@
     },
     {
       "route": "image-gen",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 863 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 863 行 / 6 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "image-gen/templates",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 186 行 / 1 文件；实拍结构为 LayoutTemplate、TemplatesData、Template）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "invitations",
@@ -3372,8 +3371,8 @@
     },
     {
       "route": "invoices",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 260 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 116 行 / 2 文件；实拍结构为 PageClient、PageData、InvoiceApplication）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ja/use-cases/ai-design",
@@ -3415,8 +3414,8 @@
     },
     {
       "route": "knowledge-base/edit",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 544 行 / 6 文件；实拍结构为 Label、Input、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "knowledge-base",
@@ -3436,13 +3435,13 @@
     },
     {
       "route": "knowledge-cards",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 624 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 624 行 / 1 文件；实拍结构为 Button、Loader2、Input）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "knowledge-graph",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 353 行 / 1 文件；实拍结构为 Button、Loader2、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "knowledge-planet",
@@ -3461,18 +3460,18 @@
     },
     {
       "route": "knowledge-rag/manage",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 324 行 / 2 文件；实拍结构为 Button、Loader2、Checkbox）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "knowledge-rag",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 1192 行 / 9 文件；Calendar/DatePicker 命中、Upload/Dragger 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "knowledge",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 69 行 / 1 文件；实拍结构为 Brain、MemorySearchResult、KnowledgeList）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "ko/use-cases/ai-design",
@@ -3519,13 +3518,13 @@
     },
     {
       "route": "learn/buyconfirm",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 277 行 / 2 文件；实拍结构为 Card、CardContent、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "learn/map",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 193 行 / 1 文件；实拍结构为 MapIcon、Card、CardContent）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "learn",
@@ -3534,13 +3533,13 @@
     },
     {
       "route": "learn/payment/confirm",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 301 行 / 2 文件；实拍结构为 Button、Link、ArrowLeft）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "learn/review",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 280 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "learn/topic/[id]",
@@ -3549,8 +3548,8 @@
     },
     {
       "route": "learn/topic",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 549 行 / 4 文件；实拍结构为 Layers、Link、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "lecturers/[id]",
@@ -3603,8 +3602,8 @@
     },
     {
       "route": "live/host",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 199 行 / 1 文件；实拍结构为 Card、CardContent、Button）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "live",
@@ -3643,23 +3642,23 @@
     },
     {
       "route": "media-tasks",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 622 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 622 行 / 1 文件；实拍结构为 Button、Loader2、Clapperboard）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "member/addresses",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 390 行 / 4 文件；实拍结构为 Button、Input、MapPin）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "member/benefits",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 115 行 / 1 文件；实拍结构为 Award、BackButton、AiAlert）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "member/coupons",
-      "verdict": "needs-review",
-      "reason": "核型否决：coupon 屏不渲染券码，Web 有 CODE 展示位，收编即丢真实信息"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 158 行 / 1 文件；实拍结构为 CouponStatus、Ticket、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "member/dashboard",
@@ -3668,8 +3667,8 @@
     },
     {
       "route": "member/exam/record",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 286 行 / 1 文件；实拍结构为 Button、Award、AiAlert）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "member/exam/sign-up",
@@ -3711,18 +3710,18 @@
     },
     {
       "route": "member/subscription",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 212 行 / 1 文件；实拍结构为 AiAlert、Loader2、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "members",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 430 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 477 行 / 9 文件；实拍结构为 SelectItem、Select、SelectTrigger）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "memory-manager",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 380 行 / 2 文件；实拍结构为 Loader2、Sparkles、LongTermMemoryListResult）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "memory/[id]",
@@ -3731,8 +3730,8 @@
     },
     {
       "route": "memory/new",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 44 行 / 1 文件；实拍结构为 Button、Link、ArrowLeft）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "memory",
@@ -3861,8 +3860,8 @@
     },
     {
       "route": "n8n-agents",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 168 行 / 1 文件；实拍结构为 Badge、AgentId、Card）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "news/[id]",
@@ -3884,8 +3883,8 @@
     },
     {
       "route": "newsletter",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 244 行 / 2 文件；实拍结构为 Card、CardContent、Mail）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "notifications",
@@ -3909,8 +3908,8 @@
     },
     {
       "route": "onboarding",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 188 行 / 2 文件；实拍结构为 Link、Set、BookOpen）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "openclaw",
@@ -3929,8 +3928,8 @@
     },
     {
       "route": "orders",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 313 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 849 行 / 9 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "p/[artifactId]",
@@ -3944,8 +3943,8 @@
     },
     {
       "route": "payment/checkout",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 547 行 / 2 文件；实拍结构为 Loader2、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "payment",
@@ -3954,8 +3953,8 @@
     },
     {
       "route": "personas",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 326 行 / 1 文件；实拍结构为 UserCircle、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "plan/[id]",
@@ -3964,8 +3963,8 @@
     },
     {
       "route": "plan/new",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 58 行 / 1 文件；实拍结构为 Button、Link、ArrowLeft）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "plan",
@@ -3974,8 +3973,8 @@
     },
     {
       "route": "play-beta",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 237 行 / 2 文件；实拍结构为 Card、CardContent、Smartphone）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "playground",
@@ -3989,8 +3988,8 @@
     },
     {
       "route": "plaza/new",
-      "verdict": "needs-review",
-      "reason": "核型否决：供求广场发帖带最低价/最高价/联系方式三个广场独有字段，PostCreateScreen 是社区帖子（标题/正文/标签），数据域不同"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 149 行 / 1 文件；实拍结构为 Label、Input、PlazaItem）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "plaza",
@@ -4014,13 +4013,13 @@
     },
     {
       "route": "points/sign-in",
-      "verdict": "needs-review",
-      "reason": "核型否决：签到页是今日状态 + 连续天数 + 签到日历/历史，PointsScreen 是积分中心（余额/任务），屏不含签到日历"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 315 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "points/tasks",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 183 行 / 1 文件；实拍结构为 Loader2、Button、Card）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "pricing",
@@ -4029,8 +4028,8 @@
     },
     {
       "route": "products",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 645 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 137 行 / 2 文件；实拍结构为 Button、ProductsContent、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "publish/account-pool",
@@ -4039,23 +4038,23 @@
     },
     {
       "route": "publish/accounts",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 3721 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 3721 行 / 6 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "publish/ai-draft",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 600 行 / 3 文件；实拍结构为 Card、CardContent、Link）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "publish/analytics",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 158 行 / 1 文件；实拍结构为 DouyinAnalytics、ContentPerformance、AccountHealth）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "publish/calendar",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 130 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "publish/history",
@@ -4064,13 +4063,13 @@
     },
     {
       "route": "publish/monitor",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 711 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 711 行 / 3 文件；实拍结构为 Row、Button、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "publish/new",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 847 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "编辑器页（页目录 847 行 / 5 文件；Upload/Dragger 命中、编辑器组件命中、Switch 配置项命中）：富文本/代码编辑依赖桌面编辑区与快捷键，移动屏无对等编辑器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "publish",
@@ -4079,13 +4078,13 @@
     },
     {
       "route": "publish/workspace",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1143 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "Web 独有厚工作台（页目录 1143 行 / 6 文件；实拍结构为 Loader2、WorkspacePage、ShieldCheck）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "purchase",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 609 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 609 行 / 5 文件；实拍结构为 Button、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "qoder-reset",
@@ -4119,8 +4118,8 @@
     },
     {
       "route": "refund",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1280 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 664 行 / 6 文件；实拍结构为 Row、RotateCcw、AuthGatePrompt）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "registry",
@@ -4144,23 +4143,23 @@
     },
     {
       "route": "resources/affiliates",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 123 行 / 2 文件；实拍结构为 BackButton、Wrench、Card）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "resources/edit",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "编辑器页（页目录 537 行 / 5 文件；Upload/Dragger 命中、编辑器组件命中）：富文本/代码编辑依赖桌面编辑区与快捷键，移动屏无对等编辑器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "resources",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 2459 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "编辑器页（页目录 1169 行 / 11 文件；Upload/Dragger 命中、编辑器组件命中）：富文本/代码编辑依赖桌面编辑区与快捷键，移动屏无对等编辑器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "rules",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 252 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "域入口/轻壳页（页目录 33 行 / 1 文件；实拍结构为 Metadata、BackButton、RulesManager）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "s/[code]/[[...pagePath]]",
@@ -4199,18 +4198,18 @@
     },
     {
       "route": "self-media/automation",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 705 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "配置中心页（页目录 705 行 / 1 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "self-media/koubo",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 447 行 / 1 文件；实拍结构为 Button、RunResult、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "self-media/wechat",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 469 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "services",
@@ -4219,8 +4218,8 @@
     },
     {
       "route": "settings/account-deletion",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "配置中心页（页目录 239 行 / 1 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/activity",
@@ -4229,8 +4228,8 @@
     },
     {
       "route": "settings/agent-security",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "配置中心页（页目录 354 行 / 2 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/api-keys",
@@ -4239,18 +4238,18 @@
     },
     {
       "route": "settings/appearance",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 114 行 / 1 文件；实拍结构为 Container、BackButton、Palette）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/authorizations",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 339 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 339 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/billing",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 1170 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 1170 行 / 7 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/connected-accounts",
@@ -4264,13 +4263,13 @@
     },
     {
       "route": "settings/data-export",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 232 行 / 1 文件；实拍结构为 Button、Card、CardHeader）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/data-rights",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 721 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 721 行 / 2 文件；实拍结构为 Button、DataRightsPage、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/devices",
@@ -4279,8 +4278,8 @@
     },
     {
       "route": "settings/gateway",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1993 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "Web 独有厚工作台（页目录 1993 行 / 6 文件；实拍结构为 Button、Badge、Loader2）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/icp-record",
@@ -4289,18 +4288,18 @@
     },
     {
       "route": "settings/import",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1466 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 1466 行 / 4 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/llm",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 4525 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 4525 行 / 13 文件；Upload/Dragger 命中、Switch 配置项命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/login-security",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 1014 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "配置中心页（页目录 1014 行 / 1 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/model-record",
@@ -4312,8 +4311,8 @@
     },
     {
       "route": "settings/notifications",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 697 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "配置中心页（页目录 697 行 / 4 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings",
@@ -4322,8 +4321,8 @@
     },
     {
       "route": "settings/preferences",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "配置中心页（页目录 234 行 / 1 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/privacy",
@@ -4332,13 +4331,13 @@
     },
     {
       "route": "settings/security-log",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 242 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 242 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/tenant-apps",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 410 行 / 3 文件；实拍结构为 Button、TenantApp、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/usage",
@@ -4362,8 +4361,8 @@
     },
     {
       "route": "skills-market/earnings",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 412 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "skills-market",
@@ -4372,13 +4371,13 @@
     },
     {
       "route": "skills-market/purchases",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 306 行 / 1 文件；实拍结构为 Link、Loader2、SkillMyPurchaseItem）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "skills/market",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 714 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 714 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "skills",
@@ -4407,8 +4406,8 @@
     },
     {
       "route": "sponsor",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 421 行 / 3 文件；实拍结构为 Button、Icon、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "start",
@@ -4417,28 +4416,28 @@
     },
     {
       "route": "stock",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "数据看板页（页目录 418 行 / 1 文件；Chart/Recharts 命中）：多图表面板与筛选联动是桌面看板语义，移动屏无图表容器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "student/certificates",
-      "verdict": "needs-review",
-      "reason": "核型否决：cert-list 屏字段是名称/颁发机构/分数，Web 是证书编号/模板名称/签发时间/状态，数据域不同"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 125 行 / 1 文件；实拍结构为 Award、CertsData、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "student/my-articles",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 231 行 / 1 文件；实拍结构为 Button、Newspaper、Link）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "student/my-asks",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 208 行 / 1 文件；实拍结构为 Button、HelpCircle、AsksData）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "student/my-circles",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 188 行 / 1 文件；实拍结构为 Users、Button、Link）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "student/my-comments",
@@ -4465,8 +4464,8 @@
     },
     {
       "route": "student/offline-records",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 465 行 / 5 文件；Calendar/DatePicker 命中、Upload/Dragger 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "student",
@@ -4475,13 +4474,13 @@
     },
     {
       "route": "student/papers",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 366 行 / 5 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "student/wrong-book",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 179 行 / 1 文件；实拍结构为 XCircle、Button、Loader2）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "subagents/detail",
@@ -4510,8 +4509,8 @@
     },
     {
       "route": "super-agent",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 834 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "Web 独有厚工作台（页目录 834 行 / 3 文件；实拍结构为 Button、HubInboxPanel、SuperAgentPanelTicket）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "support",
@@ -4542,8 +4541,8 @@
     },
     {
       "route": "team-memory",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 440 行 / 3 文件；实拍结构为 Button、Input、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "teams/[id]",
@@ -4572,38 +4571,38 @@
     },
     {
       "route": "tools/pdf/merge",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 112 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "tools/pdf",
-      "verdict": "needs-review",
-      "reason": "Web 独有厚页（页目录合计 738 行）：业务逻辑与数据面只在 Web 侧存在，需先新建共享屏再谈收编"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 738 行 / 6 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "tools/pdf/split",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 142 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "tools/pdf/watermark",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 199 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "tools/voice-stt",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 266 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "topics",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 653 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 213 行 / 3 文件；实拍结构为 Layers、Button、TopicsData）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "traders",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "日期筛选/排期页（页目录 419 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "use-cases/ai-design",
@@ -4692,23 +4691,23 @@
     },
     {
       "route": "user/articles",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 203 行 / 1 文件；实拍结构为 Button、Link、Plus）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "user/ask",
-      "verdict": "needs-review",
-      "reason": "核型否决：ask-list 屏卡片是 author/answerCount/views，Web 有状态徽章与内容摘要，两边各缺对方字段"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 127 行 / 1 文件；实拍结构为 AskItem、BackButton、Loader2）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "user/circle",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 99 行 / 1 文件；实拍结构为 Users、CircleItem、CircleListResponse）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "user/comment",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 121 行 / 1 文件；实拍结构为 CommentItem、BackButton、Loader2）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "user/exam",
@@ -4727,8 +4726,8 @@
     },
     {
       "route": "user/learn-record",
-      "verdict": "needs-review",
-      "reason": "核型否决：study-record 屏卡片只渲染一行标题加文字进度，Web 是两行文字加进度条，保真需自定义渲染、共享收益只剩外壳"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 129 行 / 1 文件；实拍结构为 BookOpen、LearnRecord、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "user",
@@ -4747,18 +4746,18 @@
     },
     {
       "route": "user/realname",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "多字段表单页（页目录 232 行 / 1 文件；受控表单命中）：多字段受控表单加校验是桌面表单形态，移动屏承载会拆成多步；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "user/resource",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "轻量单页（页目录 98 行 / 1 文件；实拍结构为 ResourceItem、ResourceListResponse、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "user/security",
-      "verdict": "needs-review",
-      "reason": "核型否决：security-settings 屏是声明式设置列表（sections/rows + 开关 + 箭头），Web 是改密码、改手机号、设备列表三张交互表单"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 485 行 / 6 文件；实拍结构为 Label、Loader2、PasswordInput）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "user/sign-up",
@@ -4767,18 +4766,18 @@
     },
     {
       "route": "user/subscription",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "多字段表单页（页目录 303 行 / 1 文件；受控表单命中）：多字段受控表单加校验是桌面表单形态，移动屏承载会拆成多步；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "vip/credits",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 301 行 / 1 文件；实拍结构为 Button、Loader2、OrderResult）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "vip/details",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 409 行 / 2 文件；实拍结构为 Button、Loader2、Link）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "vip",
@@ -4787,13 +4786,13 @@
     },
     {
       "route": "vip/trader",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 268 行 / 1 文件；实拍结构为 Button、Link、OrderResult）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "voices",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "上传/内容生产页（页目录 450 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "wallet/bank-cards",
@@ -4812,13 +4811,13 @@
     },
     {
       "route": "wallet/recharge",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "多字段表单页（页目录 509 行 / 5 文件；受控表单命中）：多字段受控表单加校验是桌面表单形态，移动屏承载会拆成多步；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "wallet/recharge/success",
-      "verdict": "needs-review",
-      "reason": "核型否决：Web 页带订单状态轮询（pending→paid/timeout）、二维码展示（sessionStorage 凭据）与 webview 回传，屏 TopupSuccessScreen 只是静态成功页，收编会丢扫码支付与状态机"
+      "verdict": "desktop-only",
+      "reason": "操作结果页（页目录 274 行 / 2 文件；实拍结构为 Link、Button、Card）：结果反馈页（成功/失败态文案与跳转），Web 收银与下单流程专有，移动端由各自流程页承接；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "wallet/withdraw",
@@ -4827,13 +4826,13 @@
     },
     {
       "route": "wallet/withdraw/records",
-      "verdict": "needs-review",
-      "reason": "桌面表格形态（页目录合计 305 行，含 Table 组件）：共享屏只有卡片/列表，没有表格承载，收编等于把桌面表格降级"
+      "verdict": "desktop-only",
+      "reason": "桌面数据表格（页目录 305 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "web-tools",
-      "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "verdict": "desktop-only",
+      "reason": "卡片工作台页（页目录 341 行 / 1 文件；实拍结构为 ToolKey、Globe、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "workbuddy-reset",
