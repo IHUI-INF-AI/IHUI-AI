@@ -9,7 +9,7 @@
 | 指标 | 读数 |
 |---|---:|
 | 工具数 | 175 |
-| 全量 schema tokens | 67173 |
+| 全量 schema tokens | 67198 |
 | tokenizer | cl100k_base |
 | strict 兼容 | 175 (100.0%) |
 | additionalProperties=false | 175 |
@@ -18,9 +18,9 @@
 | 参数说明覆盖率 | 87% |
 | 描述中位数/最长 | 148 / 2156 |
 | 描述 ≤120 字符 | 69 |
-| 带 outputSchema | 109 |
+| 带 outputSchema | 112 |
 | 带工具示例 | 15 |
-| deferral 后 tokens | 54077 |
+| deferral 后 tokens | 54088 |
 | deferral 节省 | 19.5% |
 | 描述被截断 | 0 |
 

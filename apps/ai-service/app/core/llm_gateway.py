@@ -925,7 +925,7 @@ async def _query_provider_ownership(model: str) -> str:
         pool = await _get_pool()
         async with pool.acquire() as conn:
             rows = await conn.fetch(
-                """SELECT c.provider_code, m.model_id
+                """SELECT c.provider_code, m.model_id, m.last_test_status, m.last_tested_at
                    FROM ai_model_config_models m
                    JOIN ai_model_config c ON m.config_id = c.id
                    WHERE m.enabled = true AND c.enabled = true AND c.owner_uuid IS NULL
@@ -939,17 +939,37 @@ async def _query_provider_ownership(model: str) -> str:
         return ""
 
     # 排序键:① 整串精确匹配优先于"去厂商路径后的末段匹配"(用户给的就是整串时不该被别家抢走)
-    #       ② 可用性(欠费/DOWN 的厂商排后面,同一 model_id 常同时挂在多家名下)
-    #       ③ SQL 已给的 (c.sort_order, m.relay_sort_order) —— 与 /llm/models 同序
-    ranked: list[tuple[int, int, int, str]] = []
+    #       ② 近期实测 PASS 的渠道优先(2026-12-07 立:同一 model_id 常挂在 7-9 家名下,
+    #          其中若干家密钥是占位符/号池已死。旧排序只看 sort_order,结果"目录里点得开、
+    #          一调就 401/422"——实测 kimi-k3.1-pro 被排到 llm7 死通道,而 moonshot 的
+    #          真 key 明明在库。PASS 是这个渠道"最近真调通过"的唯一库内事实,必须参与排序)
+    #       ③ 可用性(欠费/DOWN 的厂商排后面)
+    #       ④ SQL 已给的 (c.sort_order, m.relay_sort_order) —— 与 /llm/models 同序
+    ranked: list[tuple[int, int, int, int, str]] = []
     lowered = model.lower()
+    now_ts = time.time()
     for idx, row in enumerate(rows):
         code = str(row["provider_code"] or "")
         if not code:
             continue
         exact = 0 if str(row["model_id"] or "").lower() == lowered else 1
-        ranked.append((exact, 1 if _provider_looks_unavailable(code) else 0, idx, code))
-    return min(ranked)[3] if ranked else ""
+        # PASS 且 24 小时内才算"近期实证";NULL/FAIL 一律排到 PASS 之后
+        fresh_pass = 0
+        try:
+            status = str(row["last_test_status"] or "")
+            tested = row["last_tested_at"]
+            if status == "PASS" and tested is not None:
+                ts = tested.timestamp() if hasattr(tested, "timestamp") else 0
+                if ts and now_ts - ts < 24 * 3600:
+                    fresh_pass = 0
+                else:
+                    fresh_pass = 1
+            else:
+                fresh_pass = 1
+        except Exception:
+            fresh_pass = 1
+        ranked.append((exact, fresh_pass, 1 if _provider_looks_unavailable(code) else 0, idx, code))
+    return min(ranked)[4] if ranked else ""
 
 
 def _cache_provider_ownership(model: str, code: str, now: float) -> None:
