@@ -37,7 +37,7 @@ export type ModelConfigOverrideKey = 'temperature' | 'maxTokens' | 'topP' | 'sys
 /** 只保存用户显式改过的键;未出现的键回落到模型默认 */
 export type ModelConfigOverrides = Partial<Pick<ModelConfig, ModelConfigOverrideKey>>
 
-export const DEFAULT_MODEL_CONFIG: ModelConfig = {
+const DEFAULT_MODEL_CONFIG: ModelConfig = {
   temperature: 0.7,
   maxTokens: 2048,
   topP: 0.9,
@@ -45,7 +45,7 @@ export const DEFAULT_MODEL_CONFIG: ModelConfig = {
   streamEnabled: true,
 }
 
-export const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
+const MODEL_CONFIG_OVERRIDE_KEYS: readonly ModelConfigOverrideKey[] = [
   'temperature',
   'maxTokens',
   'topP',
