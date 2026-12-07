@@ -2483,6 +2483,7 @@
     "empty": "멤버십 등급 정보가 없습니다",
     "currentBadge": "현재 등급",
     "duration": "{days}일",
+    "permanentOnce": "1회 구매로 영구 이용",
     "benefitsCount": "{count}개 전용 혜택",
     "daysRemaining": "{count}일 남음",
     "purchase": "회원 가입",

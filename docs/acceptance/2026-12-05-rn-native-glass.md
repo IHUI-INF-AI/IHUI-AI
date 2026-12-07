@@ -223,4 +223,12 @@
 - **验证**：`@ihui/shared` build / typecheck 通过，`vip-utils.test.ts` 4/4 通过；五语 i18n parity 5058 keys 对齐；改动文件 Prettier、ESLint 通过。`@ihui/web` 全量 typecheck 仍有 4 条并行会话遗留错误（`admin/layout.tsx`、`settings/layout.tsx`、`user/layout.tsx`、`repo-wiki/__tests__/page.test.tsx`），均不在本批文件；本批 Vip 两个页面未出现在错误清单。
 - **边界**：本批只改 Web 展示层，不改 RN 源码，1.29.3 真机包的 Vip 证据不受影响；Web 未重新构建部署，线上仍是旧包，部署后才会看到本批 Web 文案。
 
+## 2026-12-07 第十七刀：Vip 主页面永久档 36500 收口（1.29.4 测试包）
+
+- **漏点**：1.29.3 真机验收覆盖了等级弹层与支付弹层，但主页面档位段来自 `packages/app/src/features/vip/VipLevelsSection.tsx`，仍直接渲染 `vip.duration`；永久档在主页面会显示“36500 天”。RN 本端 `VipScreen.tsx` / `BottomPopup.tsx` 还保留 4 处 `durationDays >= 3650` 手工判据。
+- **修复**：`VipLevelsSection` 改用共享 `isPermanentVipDuration`，永久档渲染 `vip.permanentOnce`（“一次购买，永久有效”）；RN `VipScreen.tsx` 与 `BottomPopup.tsx` 的 3650 判据全部收编到同一函数，不再出现第三份阈值。小程序五语补 `vip.permanentOnce`，`pkg-shop/vip/upgrade` 共享屏不再回显键名。
+- **验证**：`@ihui/rn-app` 新增“永久档显示一次购买，不再显示 36500 天”用例，`vip-levels-section.test.tsx` 7/7 通过；`@ihui/rn-app` / `@ihui/mobile-rn` typecheck 0 错误；RN Vip 两个既有单测 6/6 通过；改动文件 ESLint/Prettier 通过。
+- **构建与安装**：arm64 release `1.29.4 (26160111)` 构建成功，180,817,506 bytes，已安装到真机 `2411DRN47C`；APK 为 `dist/android/IHUI-AI-1.29.4-arm64-vip-mainfix.apk`。bundle 硬核对：`36500=False`、`一次购买，永久有效=True`、`IKUIINE=False`、`连续包年=False`、`7天试用=False`。
+- **真机可见性边界**：公网 `https://api.aizhs.top` 本次复核返回 502，Cloudflare 隧道日志显示 `api.aizhs.top` 的源站 `127.0.0.1:8804` 连接被拒（`dial tcp 127.0.0.1:8804: connectex: ... actively refused`）；真机是 release 包，固定指向公网域名，因此主页面档位数据无法加载，**本刀暂未取得“主页面永久档”真机截图**。本机 `127.0.0.1:8818/api/vip/levels` 仍返回真实四档，APK bundle 与单测已证明文案路径；待 8804 源站恢复后补真机主页面截图，不把弹层截图冒充主页面证据。真机 502 现场见 `docs/engineering/evidence/1.29.4-vip-mainfix/api-502-real-device.png`。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

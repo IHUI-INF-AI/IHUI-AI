@@ -2483,6 +2483,7 @@
     "empty": "No membership levels available",
     "currentBadge": "Current",
     "duration": "{days} days",
+    "permanentOnce": "One-time purchase, lifetime access",
     "benefitsCount": "{count} exclusive benefits",
     "daysRemaining": "{count} days remaining",
     "purchase": "Become VIP",

@@ -26,7 +26,7 @@ import {
   scaleText,
 } from '@ihui/rn-app'
 import { resolveVipIndexFeatures } from '@ihui/rn-app/features/vip/view-model'
-import { apiFailureToText } from '@ihui/shared/utils'
+import { apiFailureToText, isPermanentVipDuration } from '@ihui/shared/utils'
 import { vipBenefitLabel } from '@ihui/shared/constants'
 import { formatDateOnly } from '@ihui/shared/utils/date-utils'
 import { BottomPopup } from '../components/BottomPopup'
@@ -142,7 +142,7 @@ const CONTINUOUS_DISCOUNT_RATE = 0.8
  * 根据 durationDays 生成周期标签(对齐 Uniapp 周期命名)。
  */
 function cycleLabel(days: number, t: (k: string) => string): string {
-  if (days >= 3650) return t('vip.lvPermanent')
+  if (isPermanentVipDuration(days)) return t('vip.lvPermanent')
   if (days <= 31) return t('vip.month')
   if (days <= 93) return t('vip.quarter')
   if (days <= 186) return t('vip.halfYear')
@@ -162,7 +162,7 @@ function detailText(
   tr: (k: string, v?: Record<string, string | number>) => string,
 ): string {
   // 永久档不是"36500 天有效"，也不是按年续费：一次购买，永久有效。
-  if (days >= 3650) return tr('vip.permanentOnce')
+  if (isPermanentVipDuration(days)) return tr('vip.permanentOnce')
   if (continuous) {
     if (days <= 31) return tr('vip.renewM')
     if (days <= 93) return tr('vip.renewQ')
@@ -188,7 +188,7 @@ function buildPricePlans(
     const contAmount = Math.round(baseAmount * CONTINUOUS_DISCOUNT_RATE)
     // 永久档没有"连续续费"语义：只生成一条一次性购买档，避免出现
     // "连续包年 / 每年自动续费 / 36500 天 / 7 天试用"这种自相矛盾的卡片。
-    const isPermanent = lv.durationDays >= 3650
+    const isPermanent = isPermanentVipDuration(lv.durationDays)
     // 操盘手是独立等级的一次性档位，不生成「连续包月」自动续费卡；
     // 否则套餐列表会出现两张同名「月度会员」（30 天档与操盘手档）。
     const isOperator = lv.levelValue >= 2
@@ -680,7 +680,7 @@ export function VipScreen() {
                       ¥{(plan.defAmount / 100).toFixed(2)}
                     </Text>
                   ) : null}
-                  {plan.durationDays >= 3650 ? null : (
+                  {isPermanentVipDuration(plan.durationDays) ? null : (
                     <Text style={styles.planDuration}>
                       {plan.durationDays} {tStatic('uiText.daysSuffix')}
                     </Text>
