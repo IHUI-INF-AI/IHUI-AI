@@ -279,10 +279,32 @@ export default function RemotePage() {
   } | null>(null)
   const linkRef = React.useRef<'relay' | 'trying' | 'p2p'>('relay')
   const [link, setLink] = React.useState<'relay' | 'trying' | 'p2p'>('relay')
+  // 最近一次从 DataChannel 收到帧的时刻，供假死看门狗判断
+  const lastDcAtRef = React.useRef(0)
   const setLinkState = React.useCallback((next: 'relay' | 'trying' | 'p2p') => {
     linkRef.current = next
     setLink(next)
   }, [])
+
+  // P2P 假死看门狗：链路显示连着却 3.5 秒收不到一帧（编码器在持续出帧），
+  // 判定直连已死并回落中继——否则会出现「状态 connected、画面永久冻住」。
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (linkRef.current !== 'p2p') return
+      if (Date.now() - lastDcAtRef.current < 3500) return
+      const p2p = p2pRef.current
+      p2pRef.current = null
+      setLinkState('relay')
+      try {
+        p2p?.video.close()
+        p2p?.input.close()
+        p2p?.pc.close()
+      } catch {
+        // 已经关了
+      }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [setLinkState])
 
   React.useEffect(() => {
     phaseRef.current = phase
@@ -518,6 +540,7 @@ export default function RemotePage() {
     (buffer: ArrayBuffer) => {
       const cur = p2pRef.current
       if (!cur || buffer.byteLength < 8) return
+      lastDcAtRef.current = Date.now()
       const view = new DataView(buffer)
       const fid = view.getUint32(0, true)
       const idx = view.getUint16(4, true)
@@ -591,8 +614,11 @@ export default function RemotePage() {
     }
     pc.onconnectionstatechange = () => {
       const st = pc.connectionState
-      if (st === 'connected') setLinkState('p2p')
-      else if (st === 'failed' || st === 'closed') fallback()
+      if (st === 'connected') {
+        // 从连上这一刻重新计时：第一帧还在等关键帧，别让看门狗一上来就判死
+        lastDcAtRef.current = Date.now()
+        setLinkState('p2p')
+      } else if (st === 'failed' || st === 'closed') fallback()
     }
     pc.onicecandidate = (ev) => {
       if (!ev.candidate || ws.readyState !== WebSocket.OPEN) return
