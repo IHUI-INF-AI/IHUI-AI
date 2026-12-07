@@ -33344,5 +33344,16 @@
     "removeFailed": "成员移除失败",
     "saveFailed": "保存失败",
     "deleteFailed": "团队删除失败"
+  },
+  "toolsPage": {
+    "title": "工具中心",
+    "subtitle": "浏览并使用平台提供的各类工具",
+    "empty": "暂无工具",
+    "categoryAi": "AI 工具",
+    "categoryDev": "开发工具",
+    "categoryEfficiency": "效率工具",
+    "fetchFailed": "工具列表加载失败,请稍后重试",
+    "refresh": "刷新",
+    "openFailed": "无法打开该链接"
   }
 }

@@ -33344,5 +33344,16 @@
     "removeFailed": "メンバーの削除に失敗しました",
     "saveFailed": "保存に失敗しました",
     "deleteFailed": "チームの削除に失敗しました"
+  },
+  "toolsPage": {
+    "title": "ツールセンター",
+    "subtitle": "プラットフォームが提供する各種ツールを利用できます",
+    "empty": "ツールはまだありません",
+    "categoryAi": "AI ツール",
+    "categoryDev": "開発ツール",
+    "categoryEfficiency": "効率化ツール",
+    "fetchFailed": "ツール一覧の読み込みに失敗しました。後でもう一度お試しください",
+    "refresh": "更新",
+    "openFailed": "このリンクを開けません"
   }
 }
