@@ -102,7 +102,7 @@ Test-Path 'D:\caches\gradle\gradle.properties'
 用户级变量:`ANDROID_HOME` / `ANDROID_USER_HOME` / `ANDROID_AVD_HOME` 三者全部指 C 盘;`ANDROID_SDK_ROOT` 与 `ANDROID_SDK_HOME` 已删除(有值时会与前者抢口径,导致工具各自解析到不同目录)。
 
 - AVD `ihui-rn` 是历史遗留:pixel_7 / x86_64 / 4 核 / 2GB RAM / 1080x2400 420dpi / Play Store 关闭。**机主已定案绝不再用模拟器调试**;真机通过 USB 或无线 ADB 连接,`adb devices -l` 能看到 `device` 状态即可。
-- **跑 Gradle 必须用实体路径 `C:\IHUI-AI`**:经 `subst G:` 的盘符会报 `.gradle\9.3.1\fileChanges\last-build.bin` 找不到。
+- **跑 Gradle 及一切构建必须用实体路径 `C:\IHUI-AI`**:任何 `subst` 虚拟盘符(历史 `G:`、这次的 `S:`)都会让 Gradle 报 `.gradle\9.3.1\fileChanges\last-build.bin` 找不到;2026-12-07 起 `subst` 虚拟盘符已被 AGENTS.md §17 ⑤ 禁止,守门 `check-host-integrity.ps1` 发现即红。
 - 仓库内取 adb 一律走单一源 `scripts/lib/android-toolchain.mjs` 的 `resolveAdb()`,不要在脚本里各自拼 `$env:ANDROID_HOME` 路径。
 
 校验(以下命令均实跑通):
