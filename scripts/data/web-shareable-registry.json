@@ -3990,7 +3990,7 @@
     {
       "route": "plaza/new",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：供求广场发帖带最低价/最高价/联系方式三个广场独有字段，PostCreateScreen 是社区帖子（标题/正文/标签），数据域不同"
     },
     {
       "route": "plaza",
@@ -4015,7 +4015,7 @@
     {
       "route": "points/sign-in",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：签到页是今日状态 + 连续天数 + 签到日历/历史，PointsScreen 是积分中心（余额/任务），屏不含签到日历"
     },
     {
       "route": "points/tasks",
@@ -4818,7 +4818,7 @@
     {
       "route": "wallet/recharge/success",
       "verdict": "needs-review",
-      "reason": "三端业务候选页,待收编批次(按域优先级推进,未收编前 Web 自有实现继续服务)"
+      "reason": "核型否决：Web 页带订单状态轮询（pending→paid/timeout）、二维码展示（sessionStorage 凭据）与 webview 回传，屏 TopupSuccessScreen 只是静态成功页，收编会丢扫码支付与状态机"
     },
     {
       "route": "wallet/withdraw",
