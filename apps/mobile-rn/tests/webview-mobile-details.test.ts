@@ -43,7 +43,10 @@ describe('WebView 手机承载细节', () => {
   })
 
   it('页头标题用主题墨色,暗色模式不再深底黑字', () => {
-    expect(src).toContain('style={{ color: tokens.text.primary }}')
+    // 2026-12-07:页头收口到共享 GlassPage,标题/墨色由 GlassPage + colorScheme 统一承载,
+    // 端内不再自绘 <Text style={{ color: tokens.text.primary }}>;锁住主题透传即可。
+    expect(src).toContain('title={headerTitle}')
+    expect(src).toContain('colorScheme={resolvedTheme}')
   })
 
   it('失败页重试按钮有可访问语义', () => {

@@ -195,6 +195,13 @@ vi.mock('@ihui/ui-native', () => ({
  */
 vi.mock('@ihui/rn-app', () => ({
   BackChevron: () => null,
+  GlassPage: Object.assign(
+    ({ children, header }: { children?: ReactNode; header?: ReactNode }) =>
+      createElement('div', null, header, children),
+    {
+      Header: ({ children }: { children?: ReactNode }) => createElement('div', null, children),
+    },
+  ),
   GlassHeader: ({ children }: { children?: ReactNode }) => createElement('div', null, children),
   getTokens: () => ({
     surface: { bg: '#ffffff', card: '#fafafa' },

@@ -51,6 +51,8 @@ vi.mock('../src/i18n', () => ({
 
 vi.mock('@react-navigation/native', () => ({
   useNavigation: () => ({ navigate: vi.fn(), goBack: vi.fn() }),
+  // 余额屏经 useRefreshOnFocus 走 useScreenReappear;套件只验首屏加载,不模拟回屏重取。
+  useFocusEffect: () => {},
 }))
 
 vi.mock('../src/context/AuthContext', () => ({
