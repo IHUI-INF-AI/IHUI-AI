@@ -32,6 +32,7 @@ import type { ArtifactStatus, DeliverableKind } from '@ihui/shared/artifact'
 import { fetchAiServiceJson } from '@ihui/api-client'
 
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { readableAgentName } from './master-utils'
 
 interface ConversationArtifact {
   id: string
@@ -329,9 +330,9 @@ function ArtifactCard({ item, onPreview }: { item: ConversationArtifact; onPrevi
           </div>
           <p
             className="mt-2 truncate text-size-caption text-master-ink-subtle"
-            title={item.agent_name}
+            title={readableAgentName(item.agent_name, '未命名智能体')}
           >
-            由 {item.agent_name} 产出
+            由 {readableAgentName(item.agent_name, '未命名智能体')} 产出
             {item.parent_run_id ? ' · 对话任务' : ''}
           </p>
         </div>

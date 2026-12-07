@@ -852,7 +852,7 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                                             data-testid={`workspace-dispatchable-${item.id}`}
                                           >
                                             <Sparkles className="h-3 w-3" />
-                                            已接调度 {item.definitionName}
+                                            已接调度 {readableAgentName(item.definitionName, '待命名智能体')}
                                           </span>
                                         ) : (
                                           <span className="rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-caption text-master-ink-subtle">
