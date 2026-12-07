@@ -50,12 +50,28 @@ def note(rec: dict) -> None:
         f.write(json.dumps(rec, ensure_ascii=False) + "\n")
 
 
+def _lock_owner_alive(p: Path) -> bool:
+    try:
+        info = json.loads(p.read_text(encoding="utf-8") or "{}")
+    except Exception:
+        return False
+    try:
+        import _proc_alive  # 同目录小模块
+        return _proc_alive.pid_alive(int(info.get("pid") or 0))
+    except Exception:
+        return False
+
+
 def writer_busy() -> bool:
     # sync 的写锁是 `<catalog>.lock`(见 sync-codex-catalog.py 的 acquire_write_lock),
-    # 本守护自己的写者锁是 `.catalog-writer.lock`;两者任一新鲜都让路。
+    # 本守护自己的写者锁是 `.catalog-writer.lock`;两者任一"持有者进程还活着"都让路。
     for p in (LOCK, CATALOG.with_suffix(CATALOG.suffix + ".lock")):
         try:
-            if p.exists() and time.time() - p.stat().st_mtime < 120:
+            if not p.exists():
+                continue
+            if _lock_owner_alive(p):
+                return True
+            if time.time() - p.stat().st_mtime < 120:  # 无 pid 的短锁仍按新旧让路
                 return True
         except OSError:
             continue

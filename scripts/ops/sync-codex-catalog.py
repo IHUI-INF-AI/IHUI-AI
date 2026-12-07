@@ -424,9 +424,24 @@ def acquire_write_lock(catalog: Path, stale_minutes: int = 90):
                 age_min = (time.time() - lock.stat().st_mtime) / 60
             except OSError:
                 age_min = 0
-            if attempt == 2 or age_min < stale_minutes:
+            # 2026-12-07:进程被杀留下的锁不该等 90 分钟。锁里记了 pid,持有者不在了
+            # 就当场接管(与 catalog-guard 同一判据 _proc_alive);活着才是真并发。
+            try:
+                info = json.loads(lock.read_text(encoding="utf-8") or "{}")
+            except Exception:
+                info = {}
+            try:
+                from _proc_alive import pid_alive
+            except Exception:
+                pid_alive = lambda _p: True  # 取不到判据 ⇒ 保守当还活着
+            if pid_alive(int(info.get("pid") or 0)):
                 raise SystemExit(f"另一个 sync 正在写目录(锁文件 {lock},已存在 {age_min:.0f} 分钟)")
-            print(json.dumps({"warn": "接管僵尸锁", "lock": str(lock), "age_min": round(age_min)}, ensure_ascii=False))
+            if age_min < stale_minutes:
+                print(json.dumps({"warn": "接管死进程留下的锁", "lock": str(lock), "pid": info.get("pid")},
+                                 ensure_ascii=False))
+            else:
+                print(json.dumps({"warn": "接管僵尸锁", "lock": str(lock), "age_min": round(age_min)},
+                                 ensure_ascii=False))
             lock.unlink(missing_ok=True)
     raise SystemExit("锁获取失败")
 
