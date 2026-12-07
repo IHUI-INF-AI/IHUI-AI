@@ -727,7 +727,21 @@ def main() -> None:
     # 用户口径"最新代与前一代可保留、历史更早代过滤",而"最新"必须按现在还能用的算:
     # 一条 3.8-live 只要实测失败就不该占代际位,否则 3.6-flash / 4-hydrogen 这些
     # 真能用的反而被挤掉(2026-12-07 实测:目录里只剩 flash-lite-latest 和 robotics)。
-    ok_names, legacy_drop = filter_latest_two(ok_names, list(ok_names))
+    # 发布时间一并带上:grok-4.20(3 月)比 4.6(8 月)/4.7(9 月)老,只按数字排会把
+    # 4.20 当成"最新",真正的前一代 4.6 被误杀。
+    release_dates: dict[str, str] = {}
+    if ok_names:
+        sql_rel = ",".join("'" + n.replace("'", "''") + "'" for n in ok_names)
+        rel_out = psql(
+            "select model_id||E'\\t'||coalesce(max(release_date),'') "
+            "from ai_model_config_models where model_id in (" + sql_rel + ") group by model_id",
+            user, password, host)
+        for line in rel_out.splitlines():
+            if "\t" in line:
+                nm, dt = line.split("\t", 1)
+                if dt.strip():
+                    release_dates[nm] = dt.strip()
+    ok_names, legacy_drop = filter_latest_two(ok_names, list(ok_names), release_dates=release_dates)
     if not ok_names:
         print(json.dumps({"ok": False, "reason": "all candidates filtered by generation rule"}, ensure_ascii=False))
         return

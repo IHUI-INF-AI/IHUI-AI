@@ -96,31 +96,49 @@ def variant_sig(name: str) -> str:
     return re.sub(r"\d+(?:[.-]\d+)*", "", norm(name).lower()).strip("-.")
 
 
-def top2_by_family(all_names) -> dict:
+def top2_by_family(all_names, release_dates=None) -> dict:
     """全库存 → 每族最新两个版本号(降序)。
 
     2026-12-07:必须只算**对话候选**(is_chat_candidate)——否则 `gpt-6.2-astra:batch`
     这类批处理/非实时接口会把 gpt 族的最新代推到 6.2,实测能通的最新对话模型
     `gpt-5.4-mini` 反被判成"历史代"丢弃,这正是"上游模型获取不全"的一个真因。
+
+    2026-12-07 二次修正:版本号大小不等于代际先后。xAI 的 `grok-4.20` 发布于
+    2026-03,比 `grok-4.6`(2026-08)/`grok-4.7`(2026-09)都老,但按数字排
+    4.20 会永远压过 4.7,把"最新代+前一代"算成 4.20+4.7,漏掉真正的上一代 4.6。
+    传 release_dates(model_id→ISO 时间)时按发布日期排序,拿不到日期才回退版本号。
     """
     groups = defaultdict(set)
+    dates: dict[tuple, str] = {}
     for n in all_names:
         if not is_chat_candidate(n):
             continue
         fam, nums = fam_info(n)
         if nums:
             groups[fam].add(nums)
-    return {fam: sorted(v, reverse=True)[:2] for fam, v in groups.items()}
+            d = (release_dates or {}).get(n) or ""
+            if d and d > dates.get((fam, nums), ""):
+                dates[(fam, nums)] = d
+    out = {}
+    for fam, vers in groups.items():
+        if release_dates:
+            ordered = sorted(vers, key=lambda v: (dates.get((fam, v), ""), v), reverse=True)
+        else:
+            ordered = sorted(vers, reverse=True)
+        out[fam] = ordered[:2]
+    return out
 
 
-def filter_latest_two(candidates, all_names, force_keep=frozenset(FORCE_KEEP)) -> tuple[list, list]:
+def filter_latest_two(candidates, all_names, force_keep=frozenset(FORCE_KEEP),
+                      release_dates=None) -> tuple[list, list]:
     """候选名里只留每族最新两代;同版本同档位多别名只留最短的。
 
     candidates: 待筛选的名字(如实测能通的名单)
     all_names:  平台全量库存名(判代际基准用,不限实测状态)
+    release_dates: 可选 model_id→ISO 发布时间;有日期时按发布时间判代际先后
     返回 (keep, drop),两者都保持稳定顺序。
     """
-    top2 = top2_by_family(all_names)
+    top2 = top2_by_family(all_names, release_dates)
     groups = defaultdict(list)
     for n in candidates:
         fam, nums = fam_info(n)
