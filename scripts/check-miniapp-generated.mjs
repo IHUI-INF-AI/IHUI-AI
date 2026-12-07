@@ -909,6 +909,9 @@ const UI_ROUTES_ARTIFACTS = [
   {
     rel: 'apps/web/src/lib/ui-routes.generated.ts',
     generator: 'apps/web/scripts/generate-ui-routes.mjs',
+    // 生成器支持显式面(2026-12-07):写回腿判哪一面,就让生成器从哪一面读输入。
+    // 否则别人有未提交的页面改动时,磁盘钉必然 ≠ 索引面现算,写回被拒、产物永远追不平。
+    faceArgs: (face) => (face === 'staged' ? ['--face=index'] : face === 'head' ? ['--face=head'] : []),
     inputRels(reader) {
       const pages = reader.list([WEB_APP_PREFIX]).filter((p) => p.endsWith('/page.tsx'))
       if (pages.length === 0) {
@@ -1199,10 +1202,41 @@ function runCheck({ face, root, strict, group }) {
       TARO_APP_CONFIG,
     ])
     const uiInputRels = new Set()
+    // 逐产物记下自己的直接输入:提交链上"谁改的输入谁负责"要按产物分别算(见下方 uiOwns)。
+    const uiInputsByArtifact = new Map()
     for (const art of UI_ROUTES_ARTIFACTS) {
-      for (const rel of art.inputRels(reader)) uiInputRels.add(rel)
+      const rels = art.inputRels(reader)
+      uiInputsByArtifact.set(art.rel, rels)
+      for (const rel of rels) uiInputRels.add(rel)
     }
     reader.prefetch([...uiInputRels])
+
+    /* 在册问责(与 packAccountability 同型,§12e;2026-12-07 立):
+     * 实测后果——页面作者只提交 page.tsx、不重生成产物,产物在 HEAD 面即陈旧;而本门此前在
+     * `--staged` 面**恒 blocking** ⇒ 红挂在下一个毫不相干的提交上,而那枚提交无论做什么都修不好
+     * (产物必须由改输入的人同批重生成),结局只能是 --no-verify 连带废掉全链。
+     * 定级改为按"谁改的输入谁负责":全量/CI/守护恒 blocking;`--staged` 只在本次暂存碰过该产物
+     * 自身或它任一直接输入时 blocking(并在明细里给出生成器整改命令),否则只报数、由守护腿收敛。
+     * 判据本身一字未改(同一把钉、同一套输入清单),只改**为谁亮红**。 */
+    let uiStagedSet = null // null=未读;undefined=读不到(保守照拦)
+    const uiOwns = (art) => {
+      if (face !== 'staged') return true
+      if (uiStagedSet === null) {
+        try {
+          uiStagedSet = new Set(
+            gitRaw(['diff', '--cached', '--name-only', '--diff-filter=ACMRD'], root)
+              .split('\n')
+              .map((s) => s.trim())
+              .filter(Boolean),
+          )
+        } catch {
+          uiStagedSet = undefined
+        }
+      }
+      if (uiStagedSet === undefined) return true
+      const inputs = uiInputsByArtifact.get(art.rel) ?? []
+      return uiStagedSet.has(art.rel) || inputs.some((r) => uiStagedSet.has(r))
+    }
 
     for (const art of UI_ROUTES_ARTIFACTS) {
       const state = { rel: art.rel, state: 'matched', detail: '' }
@@ -1236,9 +1270,12 @@ function runCheck({ face, root, strict, group }) {
         push(
           'G5',
           'missing',
-          true,
+          uiOwns(art),
           art.rel,
-          `产物自述钉的 inputsSha256=${pin.digest.slice(0, 12)}… 与 ${face}面现算=${computed.digest.slice(0, 12)}… 不等 ⇒ 产物陈旧(生成器:${art.generator})。不一致的输入:${named}`,
+          `产物自述钉的 inputsSha256=${pin.digest.slice(0, 12)}… 与 ${face}面现算=${computed.digest.slice(0, 12)}… 不等 ⇒ 产物陈旧(生成器:${art.generator})。不一致的输入:${named}` +
+            (uiOwns(art)
+              ? `。整改:node ${art.generator} 重生成后与输入同批 git add`
+              : '。本次提交未碰该产物的输入或产物 ⇒ 只报数不拦(§12e),陈旧由守护腿收敛'),
         )
         continue
       }
@@ -1406,7 +1443,7 @@ function healUiRoutes({ face, root, log = (s) => console.log(s) }) {
       refused += 1
       continue
     }
-    const ran = spawnSync(process.execPath, [genAbs], {
+    const ran = spawnSync(process.execPath, [genAbs, ...(art.faceArgs ? art.faceArgs(face) : [])], {
       cwd: root,
       encoding: 'utf8',
       windowsHide: true,
