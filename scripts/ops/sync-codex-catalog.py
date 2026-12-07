@@ -454,8 +454,15 @@ def main() -> None:
 
     old = json.loads(catalog.read_text(encoding="utf-8")) if catalog.exists() else {"models": []}
     old_models = old.get("models", [])
-    old_sig = [(m.get("slug"), m.get("context_window"), tuple(m.get("input_modalities") or [])) for m in old_models]
-    new_sig = [(r["slug"], r["context_window"], tuple(r["input_modalities"])) for r in rows]
+    # 2026-12-07:变更判据必须是**整条内容**,不能只比 slug/ctx/模态。
+    # 实测事故:DB 里把 space-bunny 的 supports_tool_call 改成 true 后重跑,
+    # 三元组没变 ⇒ changed=false ⇒ 文件不重写 ⇒ 目录里工具能力永远停在上一次。
+    # priority 随排序位置变动、不承载能力信息,比较时排除。
+    def _entry_sig(m: dict) -> str:
+        return json.dumps({k: v for k, v in m.items() if k != "priority"}, ensure_ascii=False, sort_keys=True)
+
+    old_sig = [_entry_sig(m) for m in old_models]
+    new_sig = [_entry_sig(r) for r in rows]
     if old_sig == new_sig:
         print(json.dumps({"ok": True, "changed": False, "count": len(rows),
                           "legacy_dropped": legacy_drop,
