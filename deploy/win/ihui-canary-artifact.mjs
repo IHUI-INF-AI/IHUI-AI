@@ -84,7 +84,11 @@ export function artifactGaps({ deployText = null, grayText = null } = {}) {
     "目标目录必须与 gray 侧的 $GrayDist 同名同值:`$grayCanaryDist = Join-Path $WebDir '.next-canary'`",
   )
 
-  const mirrorAt = dCode.search(/& robocopy\.exe/)
+  // [2026-12-07] 镜像调用必须按"行内带 canary 的 robocopy"精确定位:
+  // deploy.ps1 里有多处 robocopy(通用镜像/净面复制),全文件取第一处会拿到无关调用,
+  // 把 A3 判成"退出码没分档"(生产日志实测有这一条误报)。取不到再回退到第一处。
+  const MIRROR_CALL_RE = /& robocopy\.exe[^\n]*[Cc]anary/
+  const mirrorAt = dCode.search(MIRROR_CALL_RE) >= 0 ? dCode.search(MIRROR_CALL_RE) : dCode.search(/& robocopy\.exe/)
   const moveAt = dCode.search(/Move-Item\s+"\$WebDir\\\.next-staging"/)
   if (mirrorAt < 0 || moveAt < 0) {
     gaps.push({
@@ -101,7 +105,8 @@ export function artifactGaps({ deployText = null, grayText = null } = {}) {
   }
 
   // A3 只在镜像调用那一段里判:整文件搜 "-ge 8" 会被 deploy 里别的退出码分流糊过去(实测会)。
-  const mirrorBlock = blockAfter(dCode, /& robocopy\.exe/, 12)
+  // [2026-12-07] 段起点同样按 MIRROR_CALL_RE 定位(行内带 canary),取不到再回退第一处 robocopy。
+  const mirrorBlock = blockAfter(dCode, MIRROR_CALL_RE, 12) ?? blockAfter(dCode, /& robocopy\.exe/, 12)
   if (!mirrorBlock) {
     gaps.push({
       id: 'A3',
