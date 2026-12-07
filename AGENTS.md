@@ -284,43 +284,9 @@ React 事件对象的 `e.currentTarget` 在 handler 返回后置 null:异步回�
 | `docs/UI_GUIDELINES.md`   | UI 规范(§3.1 圆角角色、§4.6 图标对齐算式)                                                    |
 | `docs/learning-assets.md` | 学习资产登记(新增/删除工作流必须同步)                                                        |
 ## 守门脚本速查(压缩索引)
-- **不迁的三条硬约束**:① 门 89 R4 —— 已接线门必须在 AGENTS.md 或 README.md **可见(去后缀同名)**,改名/下线前先补下面这行门名;② `mode/blocking/skipEnv/编号` 一律以 `scripts/guardian-runner.mjs` 现值为准(§0.1),文档面不另写第二份;③ 改判据面(`scripts/check-*.mjs` / `scripts/lib/**` / runner / AGENTS.md)或门体,提交必须带 `immutable-exempt: <≥10 字理由>` trailer。
-<!-- 区丙 14 行移入 .ihui-agent/archive/AGENTS_trim-2026-11-20.md -->
-- **逐门判据说明已外迁(2026-12-03)**:288/290/291/302r/298/Y-71/品牌 Logo 等逐门说明逐字迁入 `docs/GATEKEEPERS.md`「速查索引(自 AGENTS.md 迁入)」;门名全量清单见 `README.md`「守门门名全量清单」。
-- **AI Super App 验收清单由门 334 判**(`check-ai-super-app-acceptance.mjs`):射程 = `docs/acceptance/**/*.md`(目录即约定,存量 0 份不恒红),报告必须带 `<!-- ai-super-app-acceptance:v1 -->` 并逐条回答五问(它让 AI 多做了什么 / 入口 / 空态错误态 / 可被智能体调用 / 上下文贯通),缺子节或字数不足逐条点名;「不适用」须附 ≥24 字理由;判据数据单源 `scripts/data/ai-super-app-acceptance.json`;应急 `HUSKY_SKIP_AI_SUPER_APP_ACCEPTANCE=1`;自查 `node scripts/check-ai-super-app-acceptance.mjs --file <报告>`。
-- **语义图标单一真相源由门 336 判**(`scripts/check-semantic-icons.mjs`):生成物漂移或 UI 层硬编码 Wand2/wand-sparkles 即红;改法见门体头注,应急 `HUSKY_SKIP_SEMANTIC_ICONS=1`;自查 `node scripts/check-semantic-icons.mjs --self-test`。
-- **worktree 运行面由 `check-worktree-runtime.mjs` 判**(2026-12-03 立):存量 worktree 只许收尾,新增路径不得过 commit/push;`--reap-clean` 只回收无未提交/未跟踪文件的新树,脏树不碰;档位与 runner 现值同形。
-- **空态 AI 入口覆盖由门 337 判**(`scripts/check-ai-empty-state-coverage.mjs`):web `(main)`、RN(`apps/mobile-rn` + `packages/app`)与小程序(`apps/miniapp-taro`)的空态文案必须带对应端 AI 出口,显式关闭须写 `ai-entry-exempt: <≥8 字原因>` 或走白名单,未覆盖即红;白名单与判据在门体内单源,应急 `HUSKY_SKIP_AI_EMPTY_STATE_GUARD=1`;自查 `node scripts/check-ai-empty-state-coverage.mjs --self-test`。
-<!-- 2026-12-03 体积清偿:门名全量清单(原 299-337 行,294 枚)逐字迁入 README.md「守门门名全量清单」,门名一枚未减。 -->
-<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
-- **防膨胀器物存活由门判**(`scripts/check-bloat-guards-alive.mjs`):按终态符号存在性判,不判 diff;git-guardian/prune-tmp-scratch 关键机制被整份退回即红;自查 `node scripts/check-bloat-guards-alive.mjs --self-test`,无应急跳过变量,档位以 runner 现值为准。
-- **横向边线单一源由门判**(`scripts/check-horizontal-gutter.mjs`):首页关键 padding/margin 必须走 `home-layout-spec`,新页面自造横向值即红;存量在 `scripts/data/horizontal-gutter-baseline.json` 差值棘轮;自查 `node scripts/check-horizontal-gutter.mjs`,无应急跳过变量。
-- check-compaction-denominator check-config-table-existence check-crash-report-redaction check-credential-health check-credential-leak-in-message check-credential-presence-bypass check-cross-end-route-contract check-cross-end-screen-coverage check-cross-end-spec-coverage
-- check-sanitizer-bypass check-selftest-registrant-evaluates check-sequence-lag check-shared-nonde-node-purity check-shared-type-not-redeclared check-sheet-flex-contract check-shrinkable-text-button check-sidebar-width-consistency
-## 23. 桌面零窗口铁律:部署只准投递 marker(强制,2026-11-27 立)
-- **任何 agent/自动化会话都不得直跑 `deploy\win\ihui-deploy.ps1`**(含 `-dryrun` / `-diagnose` / `-deployLatest`)。`pwsh -File` 起进程时会在会话 1 新开一个**可见控制台**,而一轮部署要跑 10~30 分钟 ⇒ 桌面长时间挂着 `Administrator: …pwsh.exe`。2026-11-27 安全日志 4688 已锁定创建者是 agent 沙箱的 pwsh(`-File …\ihui-deploy.ps1 -deployLatest`),**不是** `IHUI-DEPLOYLOOP`、**不是**计划任务。
-- 唯一入口:`node scripts/prod-deploy-now.mjs --no-wait`(只新建 `deploy\win\.deploy-now.request`;由 Session 0 的 `IHUI-DEPLOYLOOP` 无窗口执行,`--no-wait` 秒回、不占会话超时)。进度看 `deploy\win\deploy-loop.log`,不要靠新开窗口看输出。
-- 人工在自己已打开的终端里排障可以直跑(**窗口是用户主动开的**);机器派生、脚本派生、agent 派生一律走上面唯一入口。Node 派生侧的 `windowsHide` 由 §5f 的机器级钩子兜底;PowerShell 派生同受本条约束。
-- **项目愿景(2026-11-27 机主定案)**:做 AI 时代第一 AI Super App、做这个时代最前沿的项目——以「以人为本、重交付结果」为总纲,把 AI 能力收束为用户真正能用、能验收、能付费的结果;交付至上,只卖已交付的价值,不卖过程、不卖概念、不卖未落地功能;用户只为结果付费,不为预期预付。交付价值是唯一增长飞轮。
-- **双远端逐 sha 同源(强制,2026-11-27 机主令)**:本仓 `main` 同时写 `origin`(GitHub) 与 `gitee`(Gitee),两者是同一生产分支的两个写远端,**不是主备关系**。任何“推送 / 收尾 / 完成”的硬判据只有一个:`local HEAD == origin/main == gitee/main`(逐 sha 相等);任一边 behind / ahead / diverged / 分支缺失 / remote 未配置都不得报完成。唯一收尾出口 = `node scripts/git-push-converge.mjs --branch main`(默认自动纳入已配置的 origin+gitee,并在推送后强制跑 `check-remote-parity`);只读复核 = `node scripts/check-remote-parity.mjs --branch main`。**禁止**只跑 `git push origin` 或 `git push gitee` 单腿后宣称完成;并发远端推进时先 `fetch` + `git merge-tree --write-tree` + `git commit-tree` 对象层合并,再双推;分叉/失败先收敛,禁止强推。推送前先对全部远端做只读预检,任一边 UNREACHABLE/BEHIND/DIVERGED 则本轮**一枚远端都不推**;推送中途失败立即停止,不推剩余远端,禁止留下“一边已推、一边没推”的单腿现场。完整口径见 `docs/git-remote-parity.md`。
-> 2026-11-28 门 207 体积清偿：本区原 56 条逐门说明（17,372 字节）已整区逐字移入 `.ihui-agent/archive/AGENTS_guardian-index-2026-11-28.md`；下方只保留门名与脚本入口，判据/档位/豁免以 `scripts/guardian-runner.mjs` 与 `docs/GATEKEEPERS.md` 现值为准。
-- **两端同名组件 props 对账由门 288 判**；判据与档位见 `docs/GATEKEEPERS.md`。
-- **小程序交互卫生由门 290 判**；判据与档位见 `docs/GATEKEEPERS.md`。
-- **web↔RN 措辞一致性由门 291 判**；判据与档位见 `docs/GATEKEEPERS.md`。
-- **API 端点扫描(生成器,非门,2026-11-09)** — `scripts/scan-api-routes.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
-- **A8 黑腿探测器(2026-11-04)** — `scripts/lib/autonomy-leg-liveness.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
-- **读准防线元门点名(R4,2026-11-07)**；判据与档位见 `docs/GATEKEEPERS.md`。
-- **门名点名(R4 去后缀同名命中面;2026-11-18 由 7 条历史重复行合并为一枚并集,门名一枚未减,并补登 320/守夜人两门)**；判据与档位见 `docs/GATEKEEPERS.md`。
-- **临时派生检出寿命由 Y-71 判** — `scripts/check-temp-worktree-lifetime.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
-- **屏/路由/小程序页登记同步由门 302r 判**；判据与档位见 `docs/GATEKEEPERS.md`。
-- **12i 旧 blob 回写由门 298 判** — `scripts/check-staged-downgrade.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
-- **207 体积对账**；判据与档位见 `docs/GATEKEEPERS.md`。
-- **门名点名(R4)全量补登(2026-11-22,共 294 枚)** — `scripts/guardian-runner.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
-- **防膨胀器物存活由门判** — `scripts/check-bloat-guards-alive.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
-- **横向边线单一源由门判** — `scripts/check-horizontal-gutter.mjs`；判据与档位见 `docs/GATEKEEPERS.md`。
-## 守门脚本速查(压缩索引,2026-12-03 移入归档)
-原 18KB 逐条索引已整区移入 `docs/AGENTS_guard-index-archive-2026-12-03.md`,避免逐字注入面超预算。
-查询与执行唯一入口:`node scripts/guardian-runner.mjs --only=<id|script>`;档位与应急跳过变量以 runner 及各门脚本现值为准。
-- 品牌 Logo 统一由门 333 判(`check-brand-logo.mjs`):品牌 SVG 必须内嵌官方 `logo.png` 且不得含纯文字标;自查 `node scripts/check-brand-logo.mjs`,应急 `HUSKY_SKIP_BRAND_LOGO=1`。
-- **禁止分割线**:`<hr>`/`divide-*`/单边 `border-t/b/l/r` 当纯分隔线一律禁止,用 `space-y-*`/背景对比替代;凡用 `height/width:1-4px`(含 `h-px`/`h-0.5`/CSS 盒子线)画出的纯分隔条,无论中性色还是彩色高光条,同属禁止;Markdown 的 `---` 经 `react-markdown`/`remark-gfm` 会生成 `<hr>`,同样禁止,所有渲染面必须覆盖 `hr: () => null`;Tiptap `StarterKit` 必须 `horizontalRule:false`;并由 `apps/web/app/globals.css` 的 `hr{display:none!important}` 兜底;结构性边框(容器边框收口、引用块左边框、IDE diff)、进度条、时间线/步骤轨道、tab 选中下划线、拖拽手柄允许;低透明度单边边框存量由 `check-no-divider.mjs` WARN,新增同一行按 BLOCKING 拦提交;菜单内分隔组件(Radix Separator / DropdownMenuSeparator / ContextMenuSeparator / divider:true)同属禁止,用 DropdownMenu.Label 分组 + 间距替代;带 aria-orientation/指针交互的 role=separator 拖拽手柄为结构性允许项。
-- **空态 AI 入口覆盖由门 337 判**(`scripts/check-ai-empty-state-coverage.mjs`):web `(main)` 路由空态必须带「交给 AI」入口或显式白名单,未覆盖即红;白名单与判据在门体内单源,应急 `HUSKY_SKIP_AI_EMPTY_STATE_GUARD=1`;自查 `node scripts/check-ai-empty-state-coverage.mjs --self-test`。
+- 逐门判据/档位/应急跳过变量**单源**:`scripts/guardian-runner.mjs` 与 `docs/GATEKEEPERS.md`;门名全量清单见 `README.md`「守门门名全量清单」。
+- 历次体积清偿的逐门原文(2026-11-28 十七千字节、2026-12-03 十八千字节、2026-12-07 一万一千字节)在 `.ihui-agent/archive/AGENTS_*.md`,只读。
+- **零文件哨兵由门 338 判**(`scripts/check-zeroed-files.mjs`):跟踪文件「长度 ≥512 且前 4KB 全 0x00」即报(进程被杀/半写留下的预分配零文件);`--self-test` 五例;`HUSKY_SKIP_ZEROED_FILES=1` 应急。
+- 改判据面(`scripts/check-*.mjs` / `scripts/lib/**` / runner / `AGENTS.md`)或门体,提交必须带 `immutable-exempt: <≥10 字理由>` trailer。
+- 品牌 Logo 由门 333 判(`check-brand-logo.mjs`),应急 `HUSKY_SKIP_BRAND_LOGO=1`。
+- 禁止分割线:`<hr>`/`divide-*`/单边 `border-t/b/l/r` 当纯分隔线一律禁止,`globals.css` 的 `hr{display:none!important}` 兜底,存量由 `check-no-divider.mjs` WARN。
