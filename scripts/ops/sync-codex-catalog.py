@@ -31,6 +31,7 @@
 """
 
 import argparse
+import atexit
 import concurrent.futures as futures
 import json
 import os
@@ -405,6 +406,31 @@ def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_nam
     }
 
 
+def acquire_write_lock(catalog: Path, stale_minutes: int = 90):
+    """目录单写者锁:并发 sync 会互相覆盖(2026-12-07 实测三次被别的会话写坏)。
+
+    O_CREAT|O_EXCL 原子建锁;锁内记 pid+时刻。超过 stale_minutes 视为僵尸锁可接管
+    (进程被杀不会留永久死锁),接管时打印点名,不静默。
+    """
+    lock = catalog.with_suffix(catalog.suffix + ".lock")
+    for attempt in (1, 2):
+        try:
+            fd = os.open(str(lock), os.O_CREAT | os.O_EXCL | os.O_WRONLY)
+            with os.fdopen(fd, "w", encoding="utf-8") as fh:
+                fh.write(json.dumps({"pid": os.getpid(), "at": time.time()}))
+            return lock
+        except FileExistsError:
+            try:
+                age_min = (time.time() - lock.stat().st_mtime) / 60
+            except OSError:
+                age_min = 0
+            if attempt == 2 or age_min < stale_minutes:
+                raise SystemExit(f"另一个 sync 正在写目录(锁文件 {lock},已存在 {age_min:.0f} 分钟)")
+            print(json.dumps({"warn": "接管僵尸锁", "lock": str(lock), "age_min": round(age_min)}, ensure_ascii=False))
+            lock.unlink(missing_ok=True)
+    raise SystemExit("锁获取失败")
+
+
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--catalog", type=Path, default=DEFAULT_CATALOG)
@@ -416,6 +442,11 @@ def main() -> None:
                     help="JSON: [{'model':...}] 或 ['名'] —— 限定候选池")
     args = ap.parse_args()
     catalog: Path = args.catalog
+    # 单写者 + 快照:并发会话会把别人的目录整份覆盖(2026-12-07 实测三次),
+    # 锁拦住同时写,快照拦住"我算的这十几分钟里别人已经更新过"。
+    snapshot = catalog.read_bytes() if catalog.exists() else b""
+    lock = acquire_write_lock(catalog)
+    atexit.register(lambda: lock.unlink(missing_ok=True))
 
     user, password, host = db_conn()
     # 候选池(2026-12-07 收紧,用户口径「百分百能调通才能进来」):
@@ -601,7 +632,12 @@ def main() -> None:
                          ensure_ascii=False))
         return
 
-    catalog.write_text(json.dumps({"models": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+    now_bytes = catalog.read_bytes() if catalog.exists() else b""
+    if now_bytes != snapshot:
+        raise SystemExit("目录在本次 sync 期间被其他写入者改过,拒绝覆盖(避免抹掉别人的实测结果);请重跑")
+    tmp = catalog.with_name(catalog.name + f".tmp{os.getpid()}")
+    tmp.write_text(json.dumps({"models": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
+    os.replace(tmp, catalog)
     print(json.dumps({"ok": True, "changed": True, "before": len(old_models), "after": len(rows),
                       "candidates": len(names), "legacy_dropped": legacy_drop,
                       "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
