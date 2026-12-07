@@ -757,8 +757,25 @@ node --watch-path=src --import tsx src/index.ts
 📌 四端 ui-routes 自述钉 apps/extension/lib/ext-ui-routes.generated.ts: matched —— 10a14bebdaef…
 ```
 
-**还剩的两处，做法已经写死，不是"再看"。** taro 与 RN 的生成器还没有面参数，两处都按 web 这一套补：加 `--face=head|index`、输入清单改由面读、写回腿的 `faceArgs` 里各加一行。taro 比 web 重一点——它的输入集要先把 `app.config.ts` 求值出来才知道有哪些页面 config 与扫描集，所以面读要穿透到 `evalConfigText` 那一层，不能只换读文件那一处。RN 那枚在 HEAD 上 stale 的成因也已定位：索引里的导航输入与 HEAD 不同（有人在飞改动），按索引面生成会复活 HEAD 已删的屏，所以它必须等面参数到位才能修，硬按磁盘生成会被落地器的"复活"判据当场拦下——这一条是落地器挡对了，不是它错。
+**四端已全绿。** 补完 web 之后，taro 与 RN 按同一套加到面参数，两处的做法不一样，记在这里。
 
-**双远端状态**：`f3e59f3b8` 已在 `origin/main` 链上，本机、GitHub、Gitee 三头同为 `6e4fb3071`（含本枚）。核验方式是云主机上只读 `git fetch` + `merge-base --is-ancestor`，不凭"我推过了"这句话。
+RN 最轻——它只有两份输入（`RootNavigator.tsx` / `linking.ts`），加个 `--face` 由 `git show` 读就完了。它此前在 HEAD 上 stale 的成因也清楚了：索引里的导航输入与 HEAD 不同（别人有在飞改动），按索引面生成会复活 HEAD 已删的屏，落地器的"复活"判据当场拦下——**落地器挡对了**，不是它错。
+
+taro 最重——它的输入不是几份文件，而是「`app.config.ts` 求值 + 各页 `*.config.ts` + 全 `src` 扫描集」。换掉"读文件那一处"会把目录遍历语义改出漂移，所以改用另一条路：**把被判面的 `apps/miniapp-taro/src` 整棵子树落到临时目录**（清单走 `git ls-tree`/`git ls-files`，正文走一次 `cat-file --batch`），然后让原有代码按原路径规则照跑，遍历、求值、参数探测全部复用，产物仍写回真实路径，跑完即毁临时树。零语义漂移，代价是几秒钟的临时落盘。
+
+顺带修了一个本机才会踩的坑：在 node 子进程里裸调 `git` 会随机 `ENOENT`（PATH 在会话之间会变），改成先认 PATH、再退到两个已知安装位，都找不到就显式失败——**绝不静默回落到工作树**，那会算出一枚假钉。
+
+改完 HEAD 面复跑，四端同一次全 matched：
+
+```text
+📌 apps/web/src/lib/ui-routes.generated.ts: matched —— a125451a9d2a…
+📌 apps/mobile-rn/src/constants/ui-routes.generated.ts: matched —— 7731cea4fb82…
+📌 apps/miniapp-taro/src/constants/ui-routes.generated.ts: matched —— 6d67ff559343…(commit d9d052beed7543ef80e0685a0665acf2819b634b)
+📌 apps/extension/lib/ext-ui-routes.generated.ts: matched —— 10a14bebdaef…
+```
+
+**这一节要留的边界**：全绿是"此刻"的读数，不是能长期保持的状态。本机同时十几个会话在改页面，任何人提交页面而钩子被 `--no-verify` 跳过，下一轮就再 stale 一次。现在能做的是让"正常提交"这条路自愈（写回腿按面生成 + 140 秒内跑完），而不是保证"所有提交"都自愈——后者要靠禁止跳门，那是纪律不是代码。
+
+**双远端状态**：本机、GitHub、Gitee 三头同源，核验方式是只读 `git fetch` + `merge-base --is-ancestor`，不凭"我推过了"这句话。中途还遇到一次 `.git/index` 损坏（`bad signature 0x00000000`，并发写在锁被抢时打断的典型形态），已备份原索引到 `.ihui-agent/tmp/index.corrupt-20261207-2` 后 `read-tree HEAD` 重建，工作树未动。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
