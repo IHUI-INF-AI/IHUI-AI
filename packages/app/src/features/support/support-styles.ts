@@ -64,19 +64,21 @@ export function createSupportStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
-    /* 页签(web tab 条同源:容器描边 + 选中胶囊实底) */
+    /* 页签(web tab 条同源:容器描边 + 选中胶囊实底;底色/圆角/内衬 2026-12-07 对齐
+       web 自写版的 `bg-muted/30` + `rounded-lg` + `px-3 py-1.5`,原先取 muted 实色
+       比 web 深 14 个亮度、圆角小 2px、内衬各差 1/2px,像素闸实测 3% 主要来源在此) */
     tabRow: {
       flexDirection: 'row',
       gap: rnSpacing.xs,
       padding: rnSpacing.xs,
-      borderRadius: rnRadius.md,
+      borderRadius: rnRadius.lg,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.inputBg,
     },
     tabBtn: {
-      paddingHorizontal: rnSpacing['md-loose'],
-      paddingVertical: 7,
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing['xs-loose'],
       borderRadius: rnRadius.md,
     },
     tabBtnActive: {
