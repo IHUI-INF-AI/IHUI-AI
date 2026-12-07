@@ -806,7 +806,7 @@ export function ProfileScreen() {
                           <TouchableOpacity
                             style={[styles.accountAction, styles.accountActionPrimary]}
                             activeOpacity={0.7}
-                            onPress={() => rootNav?.navigate('Vip')}
+                            onPress={() => rootNav?.navigate('VipTrader')}
                             accessibilityRole="button"
                             accessibilityLabel={t('vipTrader.openTitle')}
                           >
@@ -891,7 +891,7 @@ export function ProfileScreen() {
                         </View>
                         <TouchableOpacity
                           style={styles.membershipUpgradeLink}
-                          onPress={() => rootNav?.navigate('Vip')}
+                          onPress={() => rootNav?.navigate('VipTrader')}
                           activeOpacity={0.7}
                           accessibilityRole="button"
                           accessibilityLabel={t(

@@ -24,11 +24,10 @@
 //      最后删 dist.__old__。dist 缺失窗口只有两次 rename 之间（毫秒级）。
 //   5. 任一步失败：删暂存目录；若 dist 已被挪走则回滚恢复，退出码 1，旧 dist 完好。
 
-import { existsSync, cpSync, readdirSync, renameSync, rmSync, writeFileSync, readFileSync, openSync, closeSync, unlinkSync, mkdirSync, statSync } from 'node:fs'
-import { tmpdir } from 'node:os'
+import { existsSync, cpSync, readdirSync, renameSync, rmSync, writeFileSync, readFileSync, openSync, closeSync, unlinkSync, statSync } from 'node:fs'
 import { spawnSync } from 'node:child_process'
 import { createRequire } from 'node:module'
-import { dirname, join, resolve, basename } from 'node:path'
+import { dirname, join, resolve } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { describeFlagToken, flagValue } from './flag-value.mjs'
 
@@ -41,13 +40,9 @@ function main(argv) {
   // 生产部署循环因此整类失败进 30 分钟冷却(2026-09-30 实证,i18n 首当其冲)。
   const tmpRel = `dist.__building__.${process.pid}`
   const TMP = join(pkgRoot, tmpRel)
-  // [2026-12-07] D 盘 unlink 被安全软件拦截：旧名带 pid 唯一化，避免 rename 目标被残留占住
-  const OLD = join(pkgRoot, `dist.__old__.${process.pid}`)
+  const OLD = join(pkgRoot, 'dist.__old__')
   const DIST = join(pkgRoot, 'dist')
-  // [2026-12-07] 锁文件移出 D 盘：D 盘 unlink 被拦截时锁文件删不掉，会让该包此后每轮构建都等锁超时
-  const lockRoot = process.env.IHUI_DIST_LOCK_DIR || join(tmpdir(), 'ihui-dist-locks')
-  mkdirSync(lockRoot, { recursive: true })
-  const LOCK = join(lockRoot, `${basename(pkgRoot)}.lock`)
+  const LOCK = join(pkgRoot, 'dist.__lock')
 
   // 并发互斥(2026-09-30 第三轮):TMP 私有化后,DIST/OLD 两个换入目标仍是共享名 ——
   // 实测两个并发构建在 rename 序列中互相把对方的 DIST 挪走(ENOENT)。唯一正确解:
@@ -57,7 +52,7 @@ function main(argv) {
     process.exit(1)
   }
   process.on('exit', () => {
-    try { unlinkSync(LOCK) } catch { try { renameSync(LOCK, LOCK + '.stale' + Date.now()) } catch { /* 已被偷走或不存在 */ } }
+    try { unlinkSync(LOCK) } catch { /* 已被偷走或不存在 */ }
   })
 
   const sep = argv.indexOf('--copy-assets')
@@ -81,14 +76,7 @@ function main(argv) {
   // (批量>50 需交互确认,非交互必死 → pre-push 门重建失败)。改走系统 rmdir,
   // 只删本脚本自己创建的 dist.__building__.* / dist.__old__ 构建残渣,不涉任何用户数据。
   for (const dir of [...existsSync(dirname(TMP)) ? listStaleTmp(pkgRoot) : [], OLD]) {
-    if (existsSync(dir)) {
-      try {
-        removeDirSys(dir)
-      } catch (e) {
-        // [2026-12-07] 残留是构建产物，删不掉只是磁盘占用，绝不能因此判构建失败
-        console.warn(`[atomic-build] 预清理残留失败(继续构建): ${dir} — ${e?.code ?? e?.message}`)
-      }
-    }
+    if (existsSync(dir)) removeDirSys(dir)
   }
   const tsbuildinfo = join(pkgRoot, 'tsconfig.tsbuildinfo')
   if (existsSync(tsbuildinfo)) rmSync(tsbuildinfo, { force: true })
@@ -147,8 +135,7 @@ function main(argv) {
     if (retryFs(() => renameSync(DIST, OLD))) {
       if (retryFs(() => renameSync(TMP, DIST))) {
         swapped = true
-        // [2026-12-07] 换入已成功，旧目录删不掉只占磁盘，不得因此判构建失败
-        try { removeDirSys(OLD) } catch (e) { console.warn(`[atomic-build] 旧目录清理失败(不影响产物): ${OLD}`) }
+        removeDirSys(OLD)
       } else {
         // TMP 换入失败：把旧 dist 挪回来
         retryFs(() => renameSync(OLD, DIST), 10)
@@ -165,26 +152,7 @@ function main(argv) {
       console.error('[atomic-build] 原地覆盖也失败(dist 被长期锁定),暂存目录保留在 ' + TMP)
       process.exit(1)
     }
-    // [2026-12-07] 覆盖后清掉旧版独有文件：否则 D 盘 rename 永久失败时，陈旧 .d.ts 会被类型检查读到，
-    // 造出"源码有新字段、编译却报不存在"的假故障（本轮 skills-market / announcement 两例）。
-    try {
-      const walk = (root, base = '') => {
-        const out = []
-        for (const e of readdirSync(root, { withFileTypes: true })) {
-          const rel = base ? `${base}/${e.name}` : e.name
-          if (e.isDirectory()) out.push(...walk(join(root, e.name), rel))
-          else out.push(rel)
-        }
-        return out
-      }
-      const keep = new Set(walk(TMP))
-      for (const rel of walk(DIST)) {
-        if (!keep.has(rel)) {
-          try { unlinkSync(join(DIST, rel)) } catch { /* 删除被拦，遗留无害 */ }
-        }
-      }
-    } catch { /* 清单比对失败不阻断构建 */ }
-    try { removeDirSys(TMP) } catch { /* 暂存目录残留无害 */ }
+    removeDirSys(TMP)
     // 2026-10-28 消歧:这句原先无条件说"dist 被占用",而净面(一次性导出面)里 packages/*/dist
     // 不入库 ⇒ hadOldDist=false,压根没有"旧 dist"可换,cp TMP→DIST 是**首次落位**的正常路径。
     // 每轮 5 条"被占用"实为假警报(取证:干净面 git ls-files packages/*/dist = 0 行、进程表零
@@ -238,7 +206,7 @@ function removeDirSys(dir) {
     : spawnSync('rm', ['-rf', dir], { stdio: 'ignore' })
   if ((r.status ?? 1) !== 0 && existsSync(dir)) {
     // 系统删除也失败(句柄锁),退回 fs 层尽力而为
-    try { try { rmSync(dir, { recursive: true, force: true }) } catch { spawnSync('cmd', ['/c', 'move', dir, dir + '.stale' + Date.now()], { stdio: 'ignore', windowsHide: true }) } } catch { spawnSync('cmd', ['/c', 'move', dir, dir + '.stale' + Date.now()], { stdio: 'ignore', windowsHide: true }) }
+    rmSync(dir, { recursive: true, force: true })
   }
 }
 
@@ -285,7 +253,7 @@ function acquireBuildLock(lockPath, waitMs = 600_000) {
         } catch { /* 锁刚被释放 ⇒ 继续重试 */ }
       }
       if (!holderAlive) {
-        try { unlinkSync(lockPath) } catch { try { renameSync(lockPath, lockPath + '.stale' + Date.now()) } catch { /* 被别人偷了,重试 */ } }
+        try { unlinkSync(lockPath) } catch { /* 被别人偷了,重试 */ }
       }
       delay()
     }

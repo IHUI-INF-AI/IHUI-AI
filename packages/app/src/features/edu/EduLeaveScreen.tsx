@@ -7,7 +7,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
-import { ErrorState, EmptyState, ScreenSkeleton } from '../../components/ScreenStates'
+import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -34,9 +34,6 @@ export interface EduLeaveScreenProps {
   onDelete: (id: string) => void
   onBack: () => void
   onRetry?: () => void
-  /** 「问 AI」入口(空态用):宿主注入回调,屏内不造假按钮 */
-  askAiLabel?: string
-  onAskAi?: () => void
   colorScheme?: 'light' | 'dark'
 }
 
@@ -52,8 +49,6 @@ export function EduLeaveScreen({
   onDelete,
   onBack,
   onRetry,
-  askAiLabel,
-  onAskAi,
   colorScheme = 'light',
 }: EduLeaveScreenProps) {
   const tk = getTokens(colorScheme)
@@ -89,12 +84,7 @@ export function EduLeaveScreen({
       ) : error ? (
         <ErrorState message={error} onRetry={onRetry} colorScheme={colorScheme} />
       ) : items.length === 0 ? (
-        <EmptyState
-          title={t('eduAttendance.leaveEmpty') || '暂无请假记录'}
-          askAiLabel={askAiLabel}
-          onAskAi={onAskAi}
-          colorScheme={colorScheme}
-        />
+        <Text style={styles.empty}>{t('eduAttendance.leaveEmpty') || '暂无请假记录'}</Text>
       ) : (
         <ScrollView contentContainerStyle={styles.body}>
           {items.map((item) => (

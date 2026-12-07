@@ -5,22 +5,21 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Activity, Trash2, Eraser, Download, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Activity, Trash2, Eraser, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { exportFromApi } from '@/lib/export-utils'
-import { useBatchMutation } from '@/hooks/use-batch-mutation'
 import { OperationLogsFilter } from './OperationLogsFilter'
 import { OperationLogsTable } from './OperationLogsTable'
 import { OperationLogsDetailDialog } from './OperationLogsDetailDialog'
 import { RESOURCE, BIZ_TYPE, STATUS_LABEL, api } from './helpers'
-import type { OperLog, ListResp } from './types'
-import { BackButton } from '@/components/common'
+import type { OperLog } from './types'
+import { BackButton, LogPager } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
+import { useLogList } from '@/hooks/use-log-list'
 
 const PAGE_SIZE = 15
 const EMPTY_SEARCH = { title: '', operName: '', businessType: '' }
@@ -28,101 +27,53 @@ const EMPTY_SEARCH = { title: '', operName: '', businessType: '' }
 export default function OperationLogsPage() {
   const t = useTranslations('admin.system')
   const { confirm, ConfirmDialogRenderer } = useConfirm()
-  const qc = useQueryClient()
   const [search, setSearch] = React.useState(EMPTY_SEARCH)
   const [applied, setApplied] = React.useState(EMPTY_SEARCH)
-  const [page, setPage] = React.useState(1)
-  const [sort, setSort] = React.useState<{ col: string; dir: 'asc' | 'desc' }>({
-    col: 'operTime',
-    dir: 'desc',
-  })
-  const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [detail, setDetail] = React.useState<OperLog | null>(null)
 
-  const params = React.useMemo(() => {
-    const qs = new URLSearchParams()
-    qs.set('page', String(page))
-    qs.set('pageSize', String(PAGE_SIZE))
-    if (applied.title) qs.set('title', applied.title)
-    if (applied.operName) qs.set('operName', applied.operName)
-    if (applied.businessType) qs.set('businessType', applied.businessType)
-    qs.set('orderByColumn', sort.col)
-    qs.set('isAsc', sort.dir)
-    return qs.toString()
-  }, [page, applied, sort])
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'operation-logs', params],
-    queryFn: () => api<ListResp>(`${RESOURCE}?${params}`),
-  })
-  const list = data?.list ?? []
-  const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
-  const delMut = useBatchMutation({
-    endpoint: RESOURCE,
-    method: 'DELETE',
+  // 2026-12-07 P2:容器骨架收敛到 useLogList(与登录日志/任务日志同一份实现)。
+  const log = useLogList<OperLog>({
+    resource: RESOURCE,
     queryKey: ['admin', 'operation-logs'],
-    ids: [...selected],
-    successMessage: t('common.deleteSuccess'),
-    onSuccess: () => setSelected(new Set()),
-  })
-  const cleanMut = useMutation({
-    mutationFn: () => api(`${RESOURCE}/clean`, { method: 'DELETE' }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'operation-logs'] })
-      toast.success(t('common.cleanSuccess'))
-    },
-    onError: (e: Error) => toast.error(e.message),
+    pageSize: PAGE_SIZE,
+    initialSort: { col: 'operTime', dir: 'desc' },
+    applied,
+    fields: ['title', 'operName', 'businessType'],
+    request: api,
+    getId: (row) => (row as OperLog).id,
+    messages: { deleteSuccess: t('common.deleteSuccess'), cleanSuccess: t('common.cleanSuccess') },
   })
 
   const handleSearch = () => {
-    setPage(1)
+    log.setPage(1)
     setApplied(search)
   }
   const handleReset = () => {
     setSearch(EMPTY_SEARCH)
     setApplied(EMPTY_SEARCH)
-    setPage(1)
+    log.setPage(1)
   }
-  const toggleAll = () =>
-    setSelected(selected.size === list.length ? new Set() : new Set(list.map((l) => l.id)))
-  const toggleOne = (id: string) => {
-    const next = new Set(selected)
-    if (next.has(id)) {
-      next.delete(id)
-    } else {
-      next.add(id)
-    }
-    setSelected(next)
-  }
-  const handleSort = (col: string) =>
-    setSort((s) => ({ col, dir: s.col === col && s.dir === 'desc' ? 'asc' : 'desc' }))
   const handleExport = () =>
-    exportFromApi(
-      `${RESOURCE}?pageSize=9999&${new URLSearchParams(applied as Record<string, string>)}`,
-      'operation-logs',
-      [
-        { key: 'id', title: t('operationLogs.table.id') },
-        { key: 'title', title: t('operationLogs.table.module') },
-        {
-          key: 'businessType',
-          title: t('operationLogs.table.type'),
-          formatter: (v) => t(BIZ_TYPE[Number(v)] ?? ''),
-        },
-        { key: 'operName', title: t('operationLogs.table.operName') },
-        { key: 'operIp', title: t('operationLogs.table.ip') },
-        { key: 'operUrl', title: t('operationLogs.export.operUrl') },
-        { key: 'requestMethod', title: t('operationLogs.export.requestMethod') },
-        {
-          key: 'status',
-          title: t('operationLogs.table.status'),
-          formatter: (v) => t(STATUS_LABEL[Number(v)]?.label ?? ''),
-        },
-        { key: 'costTime', title: t('operationLogs.export.costTime') },
-        { key: 'operTime', title: t('operationLogs.table.operTime') },
-      ],
-    ).then((ok) =>
+    exportFromApi(log.buildExportUrl(), 'operation-logs', [
+      { key: 'id', title: t('operationLogs.table.id') },
+      { key: 'title', title: t('operationLogs.table.module') },
+      {
+        key: 'businessType',
+        title: t('operationLogs.table.type'),
+        formatter: (v) => t(BIZ_TYPE[Number(v)] ?? ''),
+      },
+      { key: 'operName', title: t('operationLogs.table.operName') },
+      { key: 'operIp', title: t('operationLogs.table.ip') },
+      { key: 'operUrl', title: t('operationLogs.export.operUrl') },
+      { key: 'requestMethod', title: t('operationLogs.export.requestMethod') },
+      {
+        key: 'status',
+        title: t('operationLogs.table.status'),
+        formatter: (v) => t(STATUS_LABEL[Number(v)]?.label ?? ''),
+      },
+      { key: 'costTime', title: t('operationLogs.export.costTime') },
+      { key: 'operTime', title: t('operationLogs.table.operTime') },
+    ]).then((ok) =>
       ok ? toast.success(t('common.exportSuccess')) : toast.error(t('common.exportFailed')),
     )
 
@@ -146,13 +97,13 @@ export default function OperationLogsPage() {
           <Button
             size="sm"
             variant="outline"
-            disabled={selected.size === 0 || delMut.isPending}
+            disabled={log.selected.size === 0 || log.delMut.isPending}
             onClick={() => {
               void confirm({
-                title: t('common.confirmDelete', { count: selected.size }),
+                title: t('common.confirmDelete', { count: log.selected.size }),
                 variant: 'destructive',
               }).then((ok) => {
-                if (ok) delMut.mutate()
+                if (ok) log.delMut.mutate()
               })
             }}
           >
@@ -162,13 +113,13 @@ export default function OperationLogsPage() {
           <Button
             size="sm"
             variant="outline"
-            disabled={cleanMut.isPending}
+            disabled={log.cleanMut.isPending}
             onClick={() => {
               void confirm({
                 title: t('operationLogs.confirmClean'),
                 variant: 'destructive',
               }).then((ok) => {
-                if (ok) cleanMut.mutate()
+                if (ok) log.cleanMut.mutate()
               })
             }}
           >
@@ -185,40 +136,28 @@ export default function OperationLogsPage() {
       </div>
 
       <OperationLogsTable
-        list={list}
-        isLoading={isLoading}
-        selected={selected}
-        onToggleAll={toggleAll}
-        onToggleOne={toggleOne}
-        sort={sort}
-        onSort={handleSort}
+        list={log.list}
+        isLoading={log.isLoading}
+        selected={log.selected}
+        onToggleAll={log.toggleAll}
+        onToggleOne={log.toggleOne}
+        sort={log.sort}
+        onSort={log.handleSort}
         onDetail={setDetail}
       />
 
-      {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">
-            {t('common.total', { total, page, totalPages })}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+      {log.total > 0 && (
+        <LogPager
+          summary={t('common.total', {
+            total: log.total,
+            page: log.page,
+            totalPages: log.totalPages,
+          })}
+          page={log.page}
+          totalPages={log.totalPages}
+          onPrev={() => log.setPage((p) => p - 1)}
+          onNext={() => log.setPage((p) => p + 1)}
+        />
       )}
 
       <OperationLogsDetailDialog detail={detail} onClose={() => setDetail(null)} />

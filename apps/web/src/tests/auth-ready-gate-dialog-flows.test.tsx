@@ -50,8 +50,8 @@ vi.mock('@/stores/login-dialog', () => {
   Object.assign(store as Record<string, unknown>, { getState: () => h.dialog })
   return { useLoginDialogStore: store }
 })
-// /chat 已登录分支复用 home 首页(重型组件),与本判定无关 ⇒ 桩掉
-vi.mock('../../app/(main)/home/page', () => ({ default: () => <div>工作台内容</div> }))
+// /chat 已登录分支复用 /dashboard 工作台(重型组件),与本判定无关 ⇒ 桩掉
+vi.mock('../../app/(main)/dashboard/page', () => ({ default: () => <div>工作台内容</div> }))
 
 import AuthorizePage from '../../app/(main)/oauth/authorize/PageClient'
 import ChatPage from '../../app/(main)/chat/page'

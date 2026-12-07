@@ -86,9 +86,6 @@
   缺省 = apps/mobile-rn/package.json 的 version(手工构建的旧行为)。
   自动发版传 `<base>.<UTC yyyyMMddHH>` 形态(4 段,compareVersions 认),每次构建都严格大于上一版,
   否则 App 端 `latestVersion > currentVersion` 不成立 ⇒ 包发了但没人收到更新提示。
-.PARAMETER SshConfig
-远程发布腿使用的 SSH 配置路径。出包机 `~/.ssh` 被沙箱 ACL 挡住时,传临时目录里的 config
-(与 publish-mobile-apk-remote.ps1 的 -SshConfig 同义);缺省读环境变量 IHUI_SSH_CONFIG。
 .PARAMETER NoPublish
   只出包、不发布到公网固定地址(2026-10-29 立的第 5 步默认开启)。
   默认动作:构建+回读+验签全过后,调 `node scripts/publish-mobile-apk.mjs` 发到站点 CDN 腿
@@ -113,9 +110,6 @@ param(
   [string]$WsBaseUrl = '',
   [switch]$AllowLocalBackend,
   [string]$VersionName = '',
-  # 远程发布腿的 SSH 配置(出包机 ~/.ssh 被沙箱 ACL 挡住时传临时 config)。
-  # 缺省读环境变量 IHUI_SSH_CONFIG;两者都没有则让 publish-mobile-apk-remote.ps1 走默认 ~/.ssh/config。
-  [string]$SshConfig = '',
   [string]$SelfTestApk = '',
   [string]$ClientSignSecretFile = '',
   # 仅限「门链红因与本包无关、且已在交付记录里点名」的抢修出包;正常出包禁止带此开关。
@@ -866,16 +860,8 @@ Write-Host "  已注入 EXPO_PUBLIC_IHUI_CLIENT_SIGN_SECRET(来源:$ClientSignSr
 # 发版是低频动作,每次清一次缓存换取「回读即真相」,比赌缓存命中可靠。
 $MetroCache = Join-Path $env:TEMP 'metro-cache'
 if (Test-Path -LiteralPath $MetroCache) {
-  # 直接 Remove-Item -Recurse 在缓存正被别的会话 dev server 占用时会报「目录不是空的」并中止发版;
-  # 改为先原子改名隔离,改名失败只告警不挡构建(包内字面量仍由 [3.5] 回读臂兜底)。
-  $staleMetroCache = "$MetroCache.stale-$(Get-Date -Format 'yyyyMMddHHmmss')-$PID"
-  try {
-    Move-Item -LiteralPath $MetroCache -Destination $staleMetroCache -ErrorAction Stop
-    Write-Host "  已隔离旧 Metro transform 缓存: $MetroCache → $staleMetroCache" -ForegroundColor Gray
-    Remove-Item -LiteralPath $staleMetroCache -Recurse -Force -ErrorAction SilentlyContinue
-  } catch {
-    Write-Warning "  Metro 缓存被占用,未能隔离($($_.Exception.Message));继续构建,[3.5] 回读臂会核对包内值"
-  }
+  Remove-Item -LiteralPath $MetroCache -Recurse -Force -ErrorAction Stop
+  Write-Host "  已清 Metro transform 缓存: $MetroCache" -ForegroundColor Gray
 }
 
 Write-Host "`n===== [3/5] gradlew assembleRelease + bundleRelease (versionName=$VersionName versionCode=$VersionCode) =====" -ForegroundColor Cyan
@@ -920,14 +906,6 @@ try {
   # ORG_GRADLE_PROJECT_* 不走命令行解析,A 与 :app 两侧同取一份。
   $prevAbiEnv = $env:ORG_GRADLE_PROJECT_reactNativeArchitectures
   $env:ORG_GRADLE_PROJECT_reactNativeArchitectures = ($abiArg -replace '^-PreactNativeArchitectures=', '')
-  # llama.rn 默认把 6 份 CPU 变体全打进每个 ABI,arm64 光这一项就 75MB(6×12.5MB),
-  # 是「159MB 的 arm64 包」里最大的一块。只留通用 rnllama + dotprod 优化档:
-  #   rnllama             : 所有 arm64 设备都能跑(兜底)
-  #   rnllama_v8_2_dotprod: 近年的 arm64 真机(含本机测试机)走这档
-  # x86_64 ABI 由 CMake 自动只映射 rnllama_x86_64,不受该列表影响。
-  # 实测:6 档 → 2 档后 arm64 APK 再降约 50MB(159.5MB → 约 109MB)。
-  $prevRnllamaVariants = $env:ORG_GRADLE_PROJECT_rnllamaVariants
-  $env:ORG_GRADLE_PROJECT_rnllamaVariants = 'rnllama,rnllama_v8_2_dotprod'
   try {
     # 2026-11-18 立:JS bundle 任务按**源码内容哈希**判 up-to-date,而 `EXPO_PUBLIC_*` 是构建期
     # 环境变量、不参与任务输入哈希 ⇒ 上一轮用别的 env(或没注入)打出的 bundle 会被原样复用。
@@ -949,7 +927,6 @@ try {
     if ($LASTEXITCODE -ne 0) { throw "gradle assembleRelease/bundleRelease 失败 (exit=$LASTEXITCODE)" }
   } finally {
     $env:ORG_GRADLE_PROJECT_reactNativeArchitectures = $prevAbiEnv
-    $env:ORG_GRADLE_PROJECT_rnllamaVariants = $prevRnllamaVariants
   }
 } finally { Pop-Location }
 
@@ -1150,13 +1127,8 @@ if ($NoPublish) {
     }
     # 站点腿 + latest 登记只认生产 checkout 的落点。出包机没有那份落点时(2026-11-05 实测),
     # 走远程腿把包送进生产 checkout 由同一支发布链执行;两条路都以"公网 latest 切到本次版本"收尾。
-    # 2026-12-07:判据从"仓内有没有 deploy/server-root/downloads/mobile 目录"改为
-    # "prodCheckoutRoot() 指到的生产 checkout 真的存在"。旧判据在主仓里也命中影子目录,
-    # 于是出包机误走本地发布,必然 exit 2「站点 CDN 落点不存在」。
-    $ProdRootFromLib = (& node --input-type=module -e "import('./scripts/lib/prod-checkout-root.mjs').then(m=>console.log(m.prodCheckoutRoot()))" 2>$null)
-    if ($ProdRootFromLib) { $ProdRootFromLib = $ProdRootFromLib.Trim() }
-    $LocalProdDownload = if ($ProdRootFromLib) { Join-Path $ProdRootFromLib 'deploy/server-root/downloads/mobile' } else { '' }
-    if ($ProdRootFromLib -and (Test-Path $LocalProdDownload)) {
+    $LocalProdDownload = Join-Path $RepoRoot 'deploy/server-root/downloads/mobile'
+    if (Test-Path $LocalProdDownload) {
       $pubArgs = @('scripts/publish-mobile-apk.mjs', '--apk', $Apk, '--version', $VersionName, '--version-code', [string]$VersionCode)
       if ($FastUrl) { $pubArgs += @('--download-url', $FastUrl) }
       node @pubArgs
@@ -1165,9 +1137,6 @@ if ($NoPublish) {
       Write-Host "[publish] 本机无生产 checkout,改走远程发布腿 (ssh aizhs.top)" -ForegroundColor Yellow
       $remoteArgs = @{ Apk = $Apk; Version = $VersionName; VersionCode = $VersionCode }
       if ($FastUrl) { $remoteArgs.DownloadUrl = $FastUrl }
-      # 出包机 ~/.ssh 被沙箱 ACL 挡住时,显式配置必须透传,否则 scp/ssh 退化成直连 22 端口超时。
-      $SshConfigEffective = if ($SshConfig) { $SshConfig } elseif ($env:IHUI_SSH_CONFIG) { $env:IHUI_SSH_CONFIG } else { '' }
-      if ($SshConfigEffective) { $remoteArgs.SshConfig = $SshConfigEffective }
       & (Join-Path $RepoRoot 'scripts/publish-mobile-apk-remote.ps1') @remoteArgs
       if ($LASTEXITCODE -ne 0) { throw "远程发布腿失败 (exit=$LASTEXITCODE) —— 站点腿或版本登记未完成" }
     }

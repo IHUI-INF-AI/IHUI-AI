@@ -15,7 +15,7 @@ import { AiGcTable } from './AiGcTable'
 import { AiGcDialog } from './AiGcDialog'
 import { PAGE_SIZE, api, EMPTY } from './helpers'
 import type { AiGcItem, AiGcList } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AiGcPage() {
   const t = useTranslations('admin.aiGc')
@@ -111,25 +111,15 @@ export default function AiGcPage() {
       />
 
       {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total })}</span>
-          <div className="flex gap-1">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-              className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
-            >
-              {t('prev')}
-            </button>
-            <button
-              disabled={page * PAGE_SIZE >= total}
-              onClick={() => setPage(page + 1)}
-              className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
-            >
-              {t('next')}
-            </button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total })}
+          page={page}
+          totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <AiGcDialog

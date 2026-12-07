@@ -18,7 +18,7 @@ import { GradesTable } from './GradesTable'
 import { GradesDialog } from './GradesDialog'
 import { PAGE_SIZE } from './helpers'
 import type { MarkRecord, PageData, RecordDetail } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function EduExamGradesPage() {
   const t = useTranslations('admin.edu.exam.grades')
@@ -107,30 +107,16 @@ export default function EduExamGradesPage() {
 
       <GradesTable records={records} isLoading={isLoading} error={error} onGrade={setGradeId} />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('totalItems', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('pageOf', { page, totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('totalItems', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('pageOf', { page, totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <GradesDialog
         open={!!gradeId}

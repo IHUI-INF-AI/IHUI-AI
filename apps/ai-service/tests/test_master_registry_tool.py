@@ -72,56 +72,6 @@ async def test_list_builds_payload_and_unwraps_result() -> None:
 
 
 @pytest.mark.asyncio
-async def test_catalog_list_returns_description_and_capabilities() -> None:
-    captured: dict[str, Any] = {}
-
-    def handler(request: httpx.Request) -> httpx.Response:
-        captured.update(json.loads(request.content))
-        return httpx.Response(
-            200,
-            json={
-                "code": 0,
-                "message": "success",
-                "data": {
-                    "action": "list",
-                    "result": {
-                        "items": [
-                            {
-                                "id": "def-1",
-                                "name": "reviewer",
-                                "displayName": "评审",
-                                "description": "审代码",
-                                "scope": "personal",
-                                "status": "active",
-                                "role": "reviewer",
-                                "isDispatchable": True,
-                                "version": 3,
-                                "updatedAt": "2026-12-07T00:00:00.000Z",
-                                "tools": [f"t{i}" for i in range(10)],
-                                "skills": ["审代码", "查漏洞"],
-                            }
-                        ],
-                        "total": 1,
-                        "nextCursor": None,
-                    },
-                },
-            },
-        )
-
-    envelope = await _tool(handler).handle(
-        {"action": "list", "_include_capabilities": True},
-        user_id="user-1",
-    )
-
-    item = envelope["data"]["items"][0]
-    assert item["description"] == "审代码"
-    assert item["skills"] == ["审代码", "查漏洞"]
-    assert item["tools"] == [f"t{i}" for i in range(8)]
-    # 私有开关只影响本地摘要，不能泄漏到发给 API 的 payload。
-    assert captured == {"action": "list"}
-
-
-@pytest.mark.asyncio
 async def test_delete_returns_approval_required_not_success() -> None:
     def handler(_request: httpx.Request) -> httpx.Response:
         return httpx.Response(
@@ -187,6 +137,4 @@ async def test_unknown_action_is_rejected_before_http() -> None:
 
     assert calls == 0
     assert envelope["error"]["code"] == "AGENT_ACTION_INVALID"
-
-
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -46,11 +46,9 @@ import type {
 import {
   buildExchangeTokenBody,
   buildExchangeTokenProofBody,
-  buildGetRefreshTokenBody,
   deviceMaterialFromSecrets,
   TRAE_EXCHANGE_TOKEN_COMBOS,
   TRAE_EXCHANGE_TOKEN_PROOF_URL as TRAE_EXCHANGE_TOKEN_PROOF_URL_DEFAULT,
-  TRAE_GET_REFRESH_TOKEN_URL,
   buildQueryBlocks,
   buildTraeCustomModel,
   createStopSequenceFilter,
@@ -78,45 +76,6 @@ import {
   type TraeParsedToolCall,
 } from './trae-tool-protocol.js'
 import { buildCookieHeader } from '../relay-account-format.js'
-
-/**
- * 把上游 `Set-Cookie` 合并进池内 cookie 列表(2026-12-07 永久保活 v2)。
- *
- * Trae 的 GetUserToken 是「cookie 换票」独立通道:上游可能在响应里轮换会话 cookie。
- * 不回写就会一直拿旧 cookie 换票,直到某天 401 —— 这正是「只靠 RT 会死号」的另一面。
- * 只接受 name=value 形态;同名新值覆盖旧值,其余字段(domain/path/expires)原样保留。
- */
-function mergeSetCookieHeaders(
-  existing: Array<Record<string, unknown>> | undefined,
-  setCookieHeaders: string[],
-): Array<Record<string, unknown>> {
-  const map = new Map<string, Record<string, unknown>>()
-  for (const c of Array.isArray(existing) ? existing : []) {
-    if (typeof c['name'] === 'string' && typeof c['value'] === 'string') {
-      map.set(c['name'], c)
-    }
-  }
-  for (const raw of setCookieHeaders) {
-    const parts = String(raw ?? '').split(';')
-    const pair = parts.shift() ?? ''
-    const eq = pair.indexOf('=')
-    if (eq <= 0) continue
-    const name = pair.slice(0, eq).trim()
-    const value = pair.slice(eq + 1).trim()
-    if (!name) continue
-    const next: Record<string, unknown> = { ...(map.get(name) ?? {}), name, value }
-    for (const attr of parts) {
-      const i = attr.indexOf('=')
-      const k = (i >= 0 ? attr.slice(0, i) : attr).trim().toLowerCase()
-      const v = i >= 0 ? attr.slice(i + 1).trim() : ''
-      if (k === 'domain' && v) next['domain'] = v
-      else if (k === 'path' && v) next['path'] = v
-      else if (k === 'expires' && v) next['expires'] = v
-    }
-    map.set(name, next)
-  }
-  return [...map.values()]
-}
 
 // =============================================================================
 // 上游端点与 web 渠道指纹常量
@@ -149,15 +108,6 @@ const TRAE_EXCHANGE_TOKEN_PROOF_URL = endpoint(
   'TRAE_EXCHANGE_TOKEN_PROOF_URL',
   TRAE_EXCHANGE_TOKEN_PROOF_URL_DEFAULT,
 )
-
-/** GetRefreshToken 响应只取新 rt(该端点不返回可解析的 access token) */
-function extractRefreshTokenOnly(body: unknown): string | null {
-  if (!body || typeof body !== 'object') return null
-  const root = body as Record<string, unknown>
-  const result = (root.Result ?? root.result ?? root) as Record<string, unknown>
-  const value = result.RefreshToken ?? result.refresh_token
-  return typeof value === 'string' && value !== '' ? value : null
-}
 /** web 官网 cookie 换票端点(线上实证:credentials:'include' 纯靠 HttpOnly cookie,
  * 返回 Result{Token,ExpiredAt};web 号无 refreshToken 时的自动续票唯一通道) */
 const TRAE_GET_USER_TOKEN_URL = endpoint(
@@ -1030,20 +980,11 @@ export const traeAdapter: RelayUpstreamAdapter = {
         const body: unknown = await res.json().catch(() => null)
         const payload = extractGetUserTokenPayload(body)
         if (!payload) throw new Error('Trae GetUserToken 响应无 Token')
-        // 上游可能在换票响应里轮换会话 cookie:把它并回池内 cookie,下一轮
-        // RT 已死也能继续走这条「cookie 换票」独立通道(永久保活 v2)。
-        const getSetCookie = (res.headers as { getSetCookie?: () => string[] }).getSetCookie
-        const setCookies = typeof getSetCookie === 'function' ? getSetCookie.call(res.headers) : []
-        const mergedCookies = mergeSetCookieHeaders(
-          ctx.credentials.cookies as Array<Record<string, unknown>> | undefined,
-          setCookies,
-        )
         return {
           token: payload.token,
           // undefined = 调度器保留原 refreshTokenEnc(web 号本无 rt,IDE 号不丢 rt)
           refreshToken: undefined,
           expiresAt: payload.expiresAt,
-          ...(setCookies.length > 0 && mergedCookies.length > 0 ? { cookies: mergedCookies } : {}),
         }
       } catch (e) {
         if (!rt) throw e
@@ -1096,51 +1037,17 @@ export const traeAdapter: RelayUpstreamAdapter = {
       // 全部组合都被"票/设备不匹配"拒 ⇒ 落回旧通道,让错误以原口径暴露
       void lastProof
     }
-    let res = await doFetch(TRAE_EXCHANGE_TOKEN_URL, {
+    const res = await doFetch(TRAE_EXCHANGE_TOKEN_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify(buildExchangeTokenBody(rt)),
     })
     if (!res.ok) {
       const text = await res.text().catch(() => '')
-      let recoveryError = ''
-      // 2026-12-07 实证:旧 rt 被多实例先后消费会回 20101,但 access token 仍在有效期时,
-      // 可用它重新签发一枚 web rt;这是「rt 已死、token 未死」唯一不依赖短信的自动复活路径。
-      if (/20101/.test(text) && ctx.credentials.token && ctx.row.deviceId) {
-        try {
-          const freshRes = await doFetch(TRAE_GET_REFRESH_TOKEN_URL, {
-            method: 'POST',
-            headers: {
-              'Content-Type': 'application/json',
-              'x-cloudide-token': ctx.credentials.token,
-            },
-            body: JSON.stringify(buildGetRefreshTokenBody(ctx.row.deviceId)),
-          })
-          if (freshRes.ok) {
-            const freshBody: unknown = await freshRes.json().catch(() => null)
-            const freshRt = extractRefreshTokenOnly(freshBody)
-            if (freshRt) {
-              res = await doFetch(TRAE_EXCHANGE_TOKEN_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(buildExchangeTokenBody(freshRt)),
-              })
-              if (!res.ok) recoveryError = await res.text().catch(() => '')
-            }
-          } else {
-            recoveryError = await freshRes.text().catch(() => '')
-          }
-        } catch {
-          // 恢复支路失败时保留原始 20101 口径,不让网络异常盖住真实死因
-        }
-      }
-      if (!res.ok) {
-        const detail = recoveryError || text
-        throw new TraeUpstreamError(
-          res.status,
-          `Trae ExchangeToken 失败(HTTP ${res.status})${detail ? `: ${detail.slice(0, 300)}` : ''}`,
-        )
-      }
+      throw new TraeUpstreamError(
+        res.status,
+        `Trae ExchangeToken 失败(HTTP ${res.status})${text ? `: ${text.slice(0, 300)}` : ''}`,
+      )
     }
     const body: unknown = await res.json().catch(() => null)
     const payload = extractTokenPayload(body)
@@ -1186,25 +1093,33 @@ export const traeAdapter: RelayUpstreamAdapter = {
         if (!res.ok) {
           const text = await res.text().catch(() => '')
           const rejected = res.status === 401 || res.status === 403
-          return {
-            ok: false,
-            indeterminate: !rejected,
-            authFailed: rejected,
-            error: `GetUserToken HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}${
-              rejected ? '' : '(未判定)'
-            }`,
+          // 2026-12-07：cookie 已死但 access token 仍活时，不能直接判死。
+          // 先让下面的 IDE model_list / ent_usage 用 access token 自证；
+          // 没有 access token 才保留原来的 cookie 判死结论。
+          if (!ctx.credentials.token) {
+            return {
+              ok: false,
+              indeterminate: !rejected,
+              authFailed: rejected,
+              error: `GetUserToken HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}${
+                rejected ? '' : '(未判定)'
+              }`,
+            }
+          }
+        } else {
+          const payload = extractGetUserTokenPayload(await res.json().catch(() => null))
+          if (payload) return { ok: true }
+          if (!ctx.credentials.token) {
+            return { ok: false, indeterminate: true, error: 'GetUserToken 响应无 Token(未判定)' }
           }
         }
-        const payload = extractGetUserTokenPayload(await res.json().catch(() => null))
-        if (!payload) {
-          return { ok: false, indeterminate: true, error: 'GetUserToken 响应无 Token(未判定)' }
-        }
-        return { ok: true }
       } catch (e) {
-        return {
-          ok: false,
-          indeterminate: true,
-          error: `GetUserToken ${e instanceof Error ? e.message : String(e)}(未判定)`,
+        if (!ctx.credentials.token) {
+          return {
+            ok: false,
+            indeterminate: true,
+            error: `GetUserToken ${e instanceof Error ? e.message : String(e)}(未判定)`,
+          }
         }
       }
     }
@@ -1504,9 +1419,6 @@ function hitsAny(lowerText: string, hints: readonly string[]): boolean {
 export function classifyUpstreamFailure(status: number, bodyText: string): FailureKind {
   const lower = bodyText.toLowerCase()
   const code = extractUpstreamCode(bodyText)
-  // 991210 / operation_in_progress 是同一账号+模型的上一回合还没收尾，属于临时忙，
-  // 不是账号失效，更不该按 client 累计熔断。按 rate 短冷却并让转发层换号重试。
-  if (code === 991210 || lower.includes('operation_in_progress')) return 'rate'
   if (code !== null) {
     if (RISK_CODES.has(code)) return 'risk'
     if (RATE_CODES.has(code)) return 'rate'

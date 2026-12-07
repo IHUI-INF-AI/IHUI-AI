@@ -7,16 +7,7 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import {
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  ScrollText,
-  Trash2,
-  BarChart3,
-  Activity,
-  Timer,
-} from 'lucide-react'
+import { Loader2, ScrollText, Trash2, BarChart3, Activity, Timer } from 'lucide-react'
 import {
   Button,
   Label,
@@ -43,7 +34,7 @@ import {
 import { apiOrThrow } from '@/lib/api'
 import type { ApiLog, LogsData, LogStats } from './types'
 import { formatNumber } from '@/lib/date-utils'
-import { BackButton } from '@/components/common'
+import { BackButton, LogPager } from '@/components/common'
 
 export default function AdminLogsPage() {
   const t = useTranslations('admin.logs')
@@ -256,32 +247,16 @@ export default function AdminLogsPage() {
         onSelect={setSelected}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('page', { page, total: totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <LogPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <LogDetailDialog selected={selected} dateFmt={dateFmt} onClose={() => setSelected(null)} />
 

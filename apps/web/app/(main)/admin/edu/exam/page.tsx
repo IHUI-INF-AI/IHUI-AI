@@ -9,17 +9,17 @@ import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useTranslations } from 'next-intl'
-import { ChevronLeft, ChevronRight, FileText, ListChecks, Settings2 } from 'lucide-react'
+import { FileText, ListChecks, Settings2 } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { cn } from '@/lib/utils'
-import { Card, CardContent, Button } from '@ihui/ui-react'
+import { Card, CardContent } from '@ihui/ui-react'
 
 import { EMPTY, PAGE_SIZE, API } from './helpers'
 import type { Paper, PaperForm } from './types'
 import { ExamFilter } from './ExamFilter'
 import { ExamTable } from './ExamTable'
 import { ExamDialog } from './ExamDialog'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 function StatCard({
   icon: Icon,
@@ -212,32 +212,16 @@ export default function EduExamPage() {
         deletePending={deleteMut.isPending}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('totalItems', { count: total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('prevPage')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('pageInfo', { page, totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('nextPage')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('totalItems', { count: total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('pageInfo', { page, totalPages })}
+        prevLabel={t('prevPage')}
+        nextLabel={t('nextPage')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <ExamDialog
         open={open}

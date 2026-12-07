@@ -304,10 +304,6 @@ export function WebViewScreen() {
           domStorageEnabled
           startInLoadingState={false}
           setSupportMultipleWindows={false}
-          // 远程控制沉浸页（immersive）必须每次从网络取最新构建：WebView 默认缓存会把旧版控制页
-          // 一直留在手机上，服务端已经换成新 UI 也看不到（用户会以为控制页没改）。
-          cacheEnabled={immersive ? false : undefined}
-          cacheMode={immersive ? 'LOAD_NO_CACHE' : undefined}
         />
         {loading ? (
           <View className="absolute inset-0 items-center justify-center bg-white dark:bg-neutral-900">

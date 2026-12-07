@@ -3,11 +3,11 @@
   "source": {
     "generatedBy": "scripts/itcp-export.mjs",
     "toolFiles": 151,
-    "registeredTools": 184,
+    "registeredTools": 183,
     "declaredTools": 183,
     "skippedNonLiteral": 5,
-    "pythonToolFiles": 30,
-    "pythonTools": 55,
+    "pythonToolFiles": 29,
+    "pythonTools": 54,
     "pythonDeclaredTools": 54,
     "pythonOrphanContracts": []
   },
@@ -227,17 +227,6 @@
         "providerVisibleLimitBytes": 32768,
         "previewBytes": 4096
       }
-    },
-    {
-      "name": "read_douyin_account",
-      "file": "apps/ai-service/app/tools/douyin_cli_tools.py",
-      "line": 55,
-      "declared": false,
-      "contractForm": null,
-      "dangerLevel": null,
-      "permission": null,
-      "shape": null,
-      "resultBudget": null
     },
     {
       "name": "finance_ledger_ops",
@@ -1130,7 +1119,7 @@
     {
       "name": "social_insurance_calc",
       "file": "apps/ai-service/app/tools/social_insurance_tools.py",
-      "line": 1324,
+      "line": 1317,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1154,15 +1143,15 @@
     {
       "name": "special_deduction_calc",
       "file": "apps/ai-service/app/tools/special_deduction_tools.py",
-      "line": 542,
+      "line": 508,
       "declared": true,
       "contractForm": "python-declared",
-      "dangerLevel": "read",
+      "dangerLevel": "write",
       "permission": {
-        "permissionKey": "finance.special_deduction.read",
-        "riskLevel": "read",
-        "effectScope": "none",
-        "requiresApproval": false,
+        "permissionKey": "finance.special_deduction.write",
+        "riskLevel": "write",
+        "effectScope": "workspace",
+        "requiresApproval": true,
         "alwaysAsk": null
       },
       "shape": {
@@ -1178,7 +1167,7 @@
     {
       "name": "sheet_formula_eval",
       "file": "apps/ai-service/app/tools/spreadsheet_formula.py",
-      "line": 1404,
+      "line": 1399,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1202,7 +1191,7 @@
     {
       "name": "sheet_formula_validate",
       "file": "apps/ai-service/app/tools/spreadsheet_formula.py",
-      "line": 1477,
+      "line": 1472,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1226,7 +1215,7 @@
     {
       "name": "fetch_readable",
       "file": "apps/ai-service/app/tools/web_crawl_tools.py",
-      "line": 504,
+      "line": 497,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1250,7 +1239,7 @@
     {
       "name": "map_site",
       "file": "apps/ai-service/app/tools/web_crawl_tools.py",
-      "line": 570,
+      "line": 561,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1274,7 +1263,7 @@
     {
       "name": "crawl_site",
       "file": "apps/ai-service/app/tools/web_crawl_tools.py",
-      "line": 633,
+      "line": 622,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1298,7 +1287,7 @@
     {
       "name": "extract_web",
       "file": "apps/ai-service/app/tools/web_crawl_tools.py",
-      "line": 933,
+      "line": 920,
       "declared": true,
       "contractForm": "python-declared",
       "dangerLevel": "read",
@@ -1610,7 +1599,7 @@
     {
       "name": "ask_user_question",
       "file": "apps/cli/src/tools/ask-user.ts",
-      "line": 102,
+      "line": 101,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1898,7 +1887,7 @@
     {
       "name": "browser_snapshot",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 834,
+      "line": 816,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -1922,7 +1911,7 @@
     {
       "name": "browser_screenshot",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 872,
+      "line": 854,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1946,7 +1935,7 @@
     {
       "name": "browser_click",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 974,
+      "line": 916,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1970,7 +1959,7 @@
     {
       "name": "browser_type",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1085,
+      "line": 1027,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -1994,7 +1983,7 @@
     {
       "name": "browser_press_key",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1210,
+      "line": 1152,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2018,7 +2007,7 @@
     {
       "name": "browser_evaluate",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1282,
+      "line": 1224,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2042,7 +2031,7 @@
     {
       "name": "browser_get_bounding_box",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1354,
+      "line": 1296,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2066,7 +2055,7 @@
     {
       "name": "browser_get_state",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1422,
+      "line": 1364,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2090,7 +2079,7 @@
     {
       "name": "browser_get_attribute",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1502,
+      "line": 1444,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2114,7 +2103,7 @@
     {
       "name": "browser_close",
       "file": "apps/cli/src/tools/browser.ts",
-      "line": 1566,
+      "line": 1508,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -2138,7 +2127,7 @@
     {
       "name": "read_file",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 680,
+      "line": 670,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2162,7 +2151,7 @@
     {
       "name": "list_dir",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 995,
+      "line": 985,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2186,7 +2175,7 @@
     {
       "name": "grep",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1140,
+      "line": 1125,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2210,7 +2199,7 @@
     {
       "name": "glob",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1251,
+      "line": 1236,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2234,7 +2223,7 @@
     {
       "name": "run_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1523,
+      "line": 1501,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -2258,7 +2247,7 @@
     {
       "name": "list_background_tasks",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1799,
+      "line": 1748,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2282,7 +2271,7 @@
     {
       "name": "get_command_output",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1836,
+      "line": 1785,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2306,7 +2295,7 @@
     {
       "name": "wait_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1894,
+      "line": 1843,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -2330,7 +2319,7 @@
     {
       "name": "kill_command",
       "file": "apps/cli/src/tools/builtins.ts",
-      "line": 1977,
+      "line": 1926,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -2810,7 +2799,7 @@
     {
       "name": "fetch_url",
       "file": "apps/cli/src/tools/fetch-url.ts",
-      "line": 132,
+      "line": 111,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4154,7 +4143,7 @@
     {
       "name": "terminal_open",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 279,
+      "line": 247,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",
@@ -4178,7 +4167,7 @@
     {
       "name": "terminal_send",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 426,
+      "line": 366,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -4202,7 +4191,7 @@
     {
       "name": "terminal_read",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 507,
+      "line": 445,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4226,7 +4215,7 @@
     {
       "name": "terminal_resize",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 584,
+      "line": 500,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "read",
@@ -4250,7 +4239,7 @@
     {
       "name": "terminal_close",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 639,
+      "line": 554,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "write",
@@ -4274,7 +4263,7 @@
     {
       "name": "terminal_exec_sandboxed",
       "file": "apps/cli/src/tools/terminal.ts",
-      "line": 684,
+      "line": 598,
       "declared": true,
       "contractForm": "literal",
       "dangerLevel": "dangerous",

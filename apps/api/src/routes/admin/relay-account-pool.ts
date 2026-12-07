@@ -69,7 +69,7 @@ import {
 } from 'drizzle-orm'
 import { db, dbRead } from '../../db/index.js'
 import { aiRelayAccountPool, aiRelayCheckinHistory } from '@ihui/database'
-import { RELAY_POOL_ACCOUNT_HEALTH_STATUSES } from '@ihui/types'
+import { PROVIDER_HEALTH_STATUSES } from '@ihui/types'
 import { success, error, emptyToUndefined } from '../../utils/response.js'
 import {
   installDesktopShortcut,
@@ -301,9 +301,7 @@ const listQuerySchema = paginationSchema.extend({
    */
   category: z.enum(['relay', 'store', 'all']).optional().default('relay'),
   enabled: z.transform(emptyToUndefined).pipe(z.enum(['true', 'false']).optional()),
-  health: z
-    .transform(emptyToUndefined)
-    .pipe(z.enum(RELAY_POOL_ACCOUNT_HEALTH_STATUSES).optional()),
+  health: z.transform(emptyToUndefined).pipe(z.enum(PROVIDER_HEALTH_STATUSES).optional()),
   /** 账号代理管理页筛选用:true = 已配置账号级 proxyUrl,false = 直连(未配置) */
   hasProxy: z.transform(emptyToUndefined).pipe(z.enum(['true', 'false']).optional()),
   /**

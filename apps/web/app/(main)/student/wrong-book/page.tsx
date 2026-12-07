@@ -7,13 +7,13 @@
 import * as React from 'react'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { XCircle, Loader2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
+import { XCircle, Loader2, Sparkles } from 'lucide-react'
 
 import { explainWrongQuestion } from '@ihui/api-client'
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
 import { Button, Card, CardContent } from '@ihui/ui-react'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, BackButton, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface WrongRecord {
@@ -146,29 +146,15 @@ export default function WrongBookPage() {
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                {t('prev')}
-              </Button>
-              <span className="text-body text-muted-foreground">
-                {t('page', { page, total: totalPages })}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                {t('next')}
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+            <ListPager
+              summary={t('page', { page, total: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              prevLabel={t('prev')}
+              nextLabel={t('next')}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
           )}
         </>
       )}

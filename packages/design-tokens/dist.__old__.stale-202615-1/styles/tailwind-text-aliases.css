@@ -1,0 +1,86 @@
+/*
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+*/
+
+/**
+ * Web / 扩展端专用字号桥(2026-11-28 全站收口)。
+ *
+ * 为什么不放进 tokens.css:
+ * tokens.css 的 `@theme` 会被 `scripts/sync-miniapp-tokens.mjs` 整块复制进小程序 app.css;
+ * Tailwind 内置 `--text-sm` 在小程序是 28rpx(body 14px),若套这里的 `--text-body` 会变成
+ * 24rpx(label 12px),整端缩水。因此这 10 条别名只允许 v4 的 Web/扩展端 import。
+ *
+ * 别名只改 font-size 变量指向令牌,保留 Tailwind 自带 line-height / 字重口径,
+ * 逐档数值与令牌同值(12/14/16/18/20/24/30/36/48/60),视觉零跳变且跟随界面缩放。
+ */
+@theme {
+  --text-xs: var(--text-label);
+  --text-sm: var(--text-body);
+  --text-base: var(--text-title);
+  --text-lg: var(--text-subtitle);
+  --text-xl: var(--text-heading);
+  --text-2xl: var(--text-display);
+  --text-3xl: var(--text-display-lg);
+  --text-4xl: var(--text-hero-sm);
+  --text-5xl: var(--text-hero);
+  --text-6xl: var(--text-hero-lg);
+}
+
+/* 只落字号的工具类:Web / 扩展端共用,字重与行高继续由页面控制。 */
+@utility text-size-badge {
+  font-size: var(--text-badge);
+}
+@utility text-size-caption {
+  font-size: var(--text-caption);
+}
+@utility text-size-label {
+  font-size: var(--text-label);
+}
+@utility text-size-body-sm {
+  font-size: var(--text-body-sm);
+}
+@utility text-size-body {
+  font-size: var(--text-body);
+}
+@utility text-size-strong {
+  font-size: var(--text-strong);
+}
+@utility text-size-title {
+  font-size: var(--text-title);
+}
+@utility text-size-title-lg {
+  font-size: var(--text-title-lg);
+}
+@utility text-size-subtitle {
+  font-size: var(--text-subtitle);
+}
+@utility text-size-heading-sm {
+  font-size: var(--text-heading-sm);
+}
+@utility text-size-heading {
+  font-size: var(--text-heading);
+}
+@utility text-size-headline {
+  font-size: var(--text-headline);
+}
+@utility text-size-display {
+  font-size: var(--text-display);
+}
+@utility text-size-display-xl {
+  font-size: var(--text-display-xl);
+}
+@utility text-size-display-lg {
+  font-size: var(--text-display-lg);
+}
+@utility text-size-hero-sm {
+  font-size: var(--text-hero-sm);
+}
+@utility text-size-hero {
+  font-size: var(--text-hero);
+}
+@utility text-size-hero-lg {
+  font-size: var(--text-hero-lg);
+}
+/* ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ */

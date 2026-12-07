@@ -12,7 +12,7 @@ import { useTranslations } from 'next-intl'
 import { Loader2, ChevronLeft, ShieldCheck, Check, X } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { isNotFound } from '@/lib/api-error'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import {
   Table,
   TableHeader,
@@ -162,30 +162,16 @@ export default function EduTeacherReviewPage() {
           </TableBody>
         </Table>
       </div>
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('totalItems', { count: total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {t('prevPage')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('pageInfo', { page, totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('nextPage')}
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('totalItems', { count: total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('pageInfo', { page, totalPages })}
+        prevLabel={t('prevPage')}
+        nextLabel={t('nextPage')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
     </div>
   )
 }

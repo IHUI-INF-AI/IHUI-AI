@@ -11,10 +11,7 @@
  */
 import { describe, expect, it } from 'vitest'
 
-import {
-  isEmbeddablePageUrl,
-  isPlayableMediaUrl,
-} from '../live-stream-url'
+import { isEmbeddablePageUrl, isPlayableMediaUrl } from '../live-stream-url'
 
 describe('LiveStreamPlayer URL 分流', () => {
   it('HLS / 渐进媒体直链进 LivePlayer', () => {

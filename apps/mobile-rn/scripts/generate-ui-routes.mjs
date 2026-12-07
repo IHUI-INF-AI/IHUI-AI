@@ -211,34 +211,8 @@ function parseLinkingParams(linkingSrc) {
   return out
 }
 
-/**
- * 判定面(2026-12-07 补,与 web 生成器同型):`--face=head` 按 HEAD blob、`--face=index` 按索引 blob
- * 生成;不带参数按工作树。写回腿判哪一面,就必须能让生成器从那一面读输入 —— 否则别人有未提交的
- * 导航改动时,按磁盘算出的钉必然 ≠ 面现算,产物永远追不平(门 105 的实际症状)。
- * 本端只有两份输入(RootNavigator.tsx / linking.ts),面读直接走 git,不改任何派生逻辑。
- */
-const FACE = (process.argv.find((a) => a.startsWith('--face=')) ?? '').split('=')[1] || 'worktree'
-
-function readInput(rel) {
-  if (FACE === 'head') {
-    return execFileSync('git', ['-C', repoRoot, 'show', `HEAD:${rel}`], {
-      encoding: 'utf8',
-      maxBuffer: 64 << 20,
-      windowsHide: true,
-    })
-  }
-  if (FACE === 'index') {
-    return execFileSync('git', ['-C', repoRoot, 'show', `:${rel}`], {
-      encoding: 'utf8',
-      maxBuffer: 64 << 20,
-      windowsHide: true,
-    })
-  }
-  return readFileSync(join(repoRoot, rel), 'utf8')
-}
-
 function buildRoutes() {
-  const rawSrc = readInput('apps/mobile-rn/src/navigation/RootNavigator.tsx')
+  const rawSrc = readFileSync(navigatorFile, 'utf8')
   const src = stripComments(rawSrc)
   const authed = extractAuthedBranch(stripComments(rawSrc))
 
@@ -262,7 +236,7 @@ function buildRoutes() {
   const requiredByType = parseRequiredParams(
     braceBlock(src, src.indexOf('{', paramListMatch.index + paramListMatch[0].length - 1)),
   )
-  const requiredByLinking = parseLinkingParams(readInput('apps/mobile-rn/src/navigation/linking.ts'))
+  const requiredByLinking = parseLinkingParams(readFileSync(linkingFile, 'utf8'))
 
   const toEntry = (name, tab) => {
     const keys = []

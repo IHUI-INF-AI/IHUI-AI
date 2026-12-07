@@ -8,11 +8,11 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight, Package, Plus, Save, Trash2, X } from 'lucide-react'
+import { Package, Plus, Save, Trash2, X } from 'lucide-react'
 import { Button, Input, SearchInput } from '@ihui/ui-react'
 import { fetchApi } from '@/lib/api'
 import type { ResourceProduct, ResourceProductListData, ResourceProductForm } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 const PAGE_SIZE = 20
 const EMPTY: ResourceProductForm = {
@@ -309,32 +309,16 @@ export default function AdminResourceProductPage() {
         </div>
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 个产品</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            上一页
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={`共 ${total} 个产品`}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel={'上一页'}
+        nextLabel={'下一页'}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
     </div>
   )
 }

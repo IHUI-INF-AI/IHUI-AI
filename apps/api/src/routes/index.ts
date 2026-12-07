@@ -93,7 +93,6 @@ import authPasskeyRoutes from './auth-passkey.js'
 import { authSsoRoutes } from './auth-sso.js'
 import { authCarrierRoutes } from './auth-carrier.js'
 import { vipRoutes, adminVipRoutes } from './vip.js'
-import { monetizationRoutes, adminMonetizationRoutes } from './monetization.js'
 // P0-3a/b 配套:AI 模型定价公开查询(/api/ai-pricing, /api/ai-pricing/stats, /api/ai-pricing/:modelId)
 import aiPricingRoutes from './ai-pricing.js'
 import { developerPortalRoutes } from './developer-portal.js'
@@ -859,9 +858,6 @@ export function registerRoutes(server: FastifyInstance) {
   // VIP 会员：等级/购买/我的 + admin（R1 补完）
   server.register(vipRoutes, { prefix: '/api' })
   server.register(adminVipRoutes, { prefix: '/api/admin' })
-  // 盈利模式单一目录：公开价目 + 管理员毛利看板（价格只从 shared 目录取）
-  server.register(monetizationRoutes, { prefix: '/api' })
-  server.register(adminMonetizationRoutes, { prefix: '/api/admin' })
   // AI 模型定价公开查询（P0-3a/b 配套,定价页用,/api/ai-pricing）
   server.register(aiPricingRoutes, { prefix: '/api' })
   // 开发者门户公开元信息（P0-4a/b 配套,开发者门户页用）

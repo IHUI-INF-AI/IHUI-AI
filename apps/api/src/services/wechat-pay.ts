@@ -341,11 +341,7 @@ export async function nativePrepay(params: {
   description: string
   notifyUrl: string
 }): Promise<string> {
-  // 2026-12-07 实探:网站应用 appid(WX_APP_APPID=wx3c37…)未与商户号 1714645682 绑定,
-  // Native 预下单恒返回 400 APPID_MCHID_NOT_MATCH ⇒ PC 充值/购买二维码拿不到 code_url。
-  // 小程序 appid(WX_MINI_APPID=wx2702…)已绑定该商户号,预下单实测返回 code_url;
-  // Native 支付允许使用任意已绑定商户号的 appid,故此处优先取小程序 appid。
-  const appid = env.WX_MINI_APPID ?? env.WX_APP_APPID ?? ''
+  const appid = env.WX_APP_APPID ?? env.WX_MINI_APPID ?? ''
   const mchid = env.WX_SHOP_ID ?? ''
   const body = JSON.stringify({
     appid,

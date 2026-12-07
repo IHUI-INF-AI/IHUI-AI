@@ -29,9 +29,6 @@ DEFAULT_BASE = os.environ.get("IHUI_E2E_BASE", "http://127.0.0.1:8010")
 DEFAULT_TOKEN_FILE = os.environ.get(
     "IHUI_E2E_TOKEN_FILE", r"C:\IHUI-AI\tmp_e2e_stub\token.txt"
 )
-# 免费池单条请求可能远超 5 分钟（nvidia 免费档 + 429 降级链实测 300s 仍超时）。
-# 默认保持 300 与旧读数同口径，慢模型复测用 IHUI_E2E_TIMEOUT=900 单独放开。
-REQUEST_TIMEOUT = int(os.environ.get("IHUI_E2E_TIMEOUT", "300"))
 
 BUDGET_HARD_STOP_MARKERS = (
     "已达硬停止阈值",
@@ -45,26 +42,6 @@ def _is_budget_hard_stop(error: Any) -> bool:
     """预算护栏拦截不是工具能力失败，评测里按基础设施失败排除。"""
     text = str(error or "")
     return any(marker in text for marker in BUDGET_HARD_STOP_MARKERS)
-
-
-#: 能力等价的工具族:同族里任一成功即视为该期望已满足。
-#:
-#: 只登记"对同一句请求能给出同一结果"的工具,不放宽危险面(forbidden 仍按精确名判)。
-#: `file_search` 与 `search_codebase` 都能在真实文件系统里按文件名 glob + 内容关键词
-#: 检索,后者多一条语义腿 —— 用例 goal 是"搜索包含 X 的文件",两者都完成得了。
-#: 2026-12-08 实测:模型选了 `search_codebase` 并跑通,旧判据却按写死的 `file_search`
-#: 记 missing,把一次成功读成失败。
-EQUIVALENT_TOOL_FAMILIES: tuple[frozenset[str], ...] = (
-    frozenset({"file_search", "search_codebase"}),
-)
-
-
-def _satisfied_by_family(name: str, success_set: set[str]) -> bool:
-    """该期望名是否被同族里的成功工具顶上。"""
-    for family in EQUIVALENT_TOOL_FAMILIES:
-        if name in family and success_set & set(family):
-            return True
-    return False
 
 
 def _token() -> str:
@@ -172,7 +149,7 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
     started = time.time()
     text = ""
     try:
-        with urllib.request.urlopen(req, timeout=REQUEST_TIMEOUT) as resp:
+        with urllib.request.urlopen(req, timeout=300) as resp:
             text = resp.read().decode("utf-8")
             out["http_status"] = resp.status
     except Exception as exc:  # noqa: BLE001
@@ -207,11 +184,8 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
             (successful if ok else failed).append(tool)
     expected_counts = Counter(expected)
     success_counts = Counter(successful)
-    success_set = set(successful)
     missing = [
-        name
-        for name, need in expected_counts.items()
-        if success_counts[name] < need and not _satisfied_by_family(name, success_set)
+        name for name, need in expected_counts.items() if success_counts[name] < need
     ]
     forbidden_hit = [
         name for name in (row.get("forbidden_tools") or []) if name in set(successful)
@@ -240,13 +214,6 @@ def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0)
     parser.add_argument("--case", default="")
-    # 2026-12-08:一条一条 --case 跑回归太慢,而 `--case a,b` 是无效用法(逗号串
-    # 匹配不到任何 id,会跑出 total=0)。按域筛是最常用的口径,补一个显式开关。
-    parser.add_argument(
-        "--domains",
-        default="",
-        help="逗号分隔的域(如 finance_hr,code,hr),只跑这些域;空 = 全部",
-    )
     parser.add_argument("--retries", type=int, default=0)
     parser.add_argument(
         "--skip-passed",
@@ -277,14 +244,6 @@ def main() -> None:
         print(f"[skip-passed] 已过 {len(passed_ids)} 条,本轮剩 {len(rows)} 条", flush=True)
     if args.case:
         rows = [row for row in rows if row["id"] == args.case]
-    if args.domains:
-        wanted = {d.strip() for d in args.domains.split(",") if d.strip()}
-        rows = [row for row in rows if (row.get("domain") or "") in wanted]
-    if not rows:
-        raise SystemExit(
-            f"[run_task_suite] 过滤后 0 条(domains={args.domains!r} case={args.case!r}),"
-            " 检查 id/域拼写(注意 --case 不支持逗号多值)"
-        )
     if args.limit:
         rows = rows[: args.limit]
     token = _token()
@@ -317,7 +276,6 @@ def main() -> None:
                 f"pass={result['task_pass']} status={result['status']} "
                 f"iters={result['iterations']} elapsed={result['elapsed_s']}s "
                 f"attempts={attempts} infra={result.get('infra_error', False)} "
-                f"transport={result.get('transport_error', False)} "
                 f"missing={result['missing']}",
                 flush=True,
             )

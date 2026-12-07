@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { and, asc, desc, eq, inArray, isNotNull, isNull, or, sql } from 'drizzle-orm'
+import { and, asc, eq, isNull, sql } from 'drizzle-orm'
 import {
   agentTeamInbox,
   agentTeamMembers,
@@ -44,28 +44,11 @@ export interface InsertInboxInput {
   payload: AgentTeamInboxPayload
 }
 
-export interface ListTeamsOptions {
-  limit?: number
-  /** 默认只列 active；主人在解散后仍要看历史时传 true。 */
-  includeDissolved?: boolean
-}
-
-export interface AgentTeamListRow {
-  team: AgentTeam
-  /** 当前仍在队里的成员数（leftAt IS NULL）。 */
-  memberCount: number
-}
-
 export interface AgentTeamRepository {
   createTeamWithLead(
     input: CreateAgentTeamInput,
   ): Promise<{ team: AgentTeam; lead: AgentTeamMember }>
   findTeamById(teamId: string): Promise<AgentTeam | null>
-  /**
-   * 只看调用者自己的团队：owner 的团队 + 当前 human 成员在队里的团队。
-   * 不提供"全站团队列表"，跨租户可见性在 SQL 层就切断。
-   */
-  listTeamsForUser(userId: string, options?: ListTeamsOptions): Promise<AgentTeamListRow[]>
   findActiveTeamByMember(
     ref: AgentTeamMemberRef,
   ): Promise<{ team: AgentTeam; member: AgentTeamMember } | null>
@@ -129,56 +112,6 @@ export const postgresAgentTeamRepository: AgentTeamRepository = {
   async findTeamById(teamId) {
     const rows = await db.select().from(agentTeams).where(eq(agentTeams.id, teamId)).limit(1)
     return rows[0] ?? null
-  },
-
-  async listTeamsForUser(userId, options = {}) {
-    const limit = Math.min(Math.max(options.limit ?? 20, 1), 50)
-    const rows = await db
-      .selectDistinct({ team: agentTeams })
-      .from(agentTeams)
-      .leftJoin(
-        agentTeamMembers,
-        and(
-          eq(agentTeamMembers.teamId, agentTeams.id),
-          eq(agentTeamMembers.memberKind, 'human'),
-          eq(agentTeamMembers.memberId, userId),
-          isNull(agentTeamMembers.leftAt),
-        ),
-      )
-      .where(
-        and(
-          options.includeDissolved ? undefined : eq(agentTeams.status, 'active'),
-          // join 条件已锁定 userId，这里只判"owner 或仍在队里"。
-          or(eq(agentTeams.ownerId, userId), isNotNull(agentTeamMembers.id)),
-        ),
-      )
-      .orderBy(desc(agentTeams.createdAt))
-      .limit(limit)
-
-    const teams = rows.map((row) => row.team)
-    if (teams.length === 0) return []
-
-    const counts = await db
-      .select({
-        teamId: agentTeamMembers.teamId,
-        count: sql<number>`count(*)::int`,
-      })
-      .from(agentTeamMembers)
-      .where(
-        and(
-          inArray(
-            agentTeamMembers.teamId,
-            teams.map((team) => team.id),
-          ),
-          isNull(agentTeamMembers.leftAt),
-        ),
-      )
-      .groupBy(agentTeamMembers.teamId)
-    const countByTeam = new Map(counts.map((row) => [row.teamId, row.count]))
-    return teams.map((team) => ({
-      team,
-      memberCount: countByTeam.get(team.id) ?? 0,
-    }))
   },
 
   async findActiveTeamByMember(ref) {

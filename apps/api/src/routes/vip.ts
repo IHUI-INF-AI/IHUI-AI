@@ -24,22 +24,12 @@ import {
 } from '../db/vip-queries.js'
 import { createOrder, findOrderByNo, updateOrderStatus } from '../db/payment-queries.js'
 import {
-  activateOrderSubscription,
-  completeOrder,
-  placeSeatGuardedVipOrder,
-  VipSeatFullError,
-} from '../services/order-service.js'
-import { grantVipIncludedPoints } from '../services/vip-points-service.js'
-import { findMonetizationProduct } from '@ihui/shared'
-import {
   isWechatPayConfigured,
   jsapiPrepay,
   nativePrepay,
   h5Prepay,
-  appPrepay,
   buildJsapiSign,
   queryOrder,
-  type AppPaySignData,
 } from '../services/wechat-pay.js'
 import { listUserBindings } from '../db/oauth-queries.js'
 import {
@@ -98,7 +88,7 @@ async function configList(
 
 type VipPayInfo = {
   mock: boolean
-  method: 'jsapi' | 'native' | 'h5' | 'alipay' | 'balance' | 'android'
+  method: 'jsapi' | 'native' | 'h5' | 'alipay'
   timeStamp?: string
   nonceStr?: string
   package?: string
@@ -107,8 +97,6 @@ type VipPayInfo = {
   codeUrl?: string
   h5Url?: string
   payUrl?: string
-  /** APP(Android/iOS) 微信支付:RN 端 react-native-wechat-lib 直接可用的签名参数 */
-  prepayData?: AppPaySignData
   error?: string
 }
 
@@ -118,25 +106,6 @@ async function createVipPrepay(
   openId?: string,
   clientIp?: string,
 ): Promise<VipPayInfo> {
-  // 2026-12-08 修复(RN 付款不开通):APP 微信支付必须走本路由的 /vip/order,
-  // 订单带 productId ⇒ 支付回调 activateOrderSubscription 才会开通会员 + 发点。
-  // 旧路径(/payments/wechat/android/create)是客户端自报金额、订单无 productId,付款不开通。
-  if (paymentMethod === 'wechat_android') {
-    if (!isWechatPayConfigured()) return { mock: true, method: 'android' }
-    try {
-      const prepayData = await appPrepay({
-        outTradeNo: order.orderNo,
-        amount: order.amount,
-        description: 'VIP 会员购买',
-        notifyUrl: env.WX_PAY_NOTIFY_URL ?? '',
-      })
-      return { mock: false, method: 'android', prepayData }
-    } catch (e) {
-      console.error('[vip-payinfo] android prepay failed:', e instanceof Error ? e.message : e)
-      return { mock: true, method: 'android', error: '预下单失败' }
-    }
-  }
-
   // 2026-09-18 修复:支付宝走独立的支付宝预下单,不再静默降级为微信
   if (paymentMethod === 'alipay') {
     if (!isAlipayConfigured()) return { mock: true, method: 'alipay' }
@@ -303,40 +272,21 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     const level = await findVipLevel(vipLevelId)
     if (!level || level.status !== 1) return reply.status(404).send(error(404, 'VIP 等级不存在'))
     // 创建订单
-    let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
-    try {
-      order = await placeSeatGuardedVipOrder(
-        {
-          userId: request.userId!,
-          amount: level.price,
-          orderType: 2,
-          productId: level.id,
-          payType: paymentMethod,
-        },
-        request.userId ?? null,
-        { priceCents: level.price, durationDays: level.durationDays },
-      )
-    } catch (e) {
-      if (e instanceof VipSeatFullError) return reply.status(409).send(error(409, e.message))
-      throw e
-    }
+    const order = await createOrder(
+      {
+        userId: request.userId!,
+        amount: level.price,
+        orderType: 2,
+        productId: level.id,
+        payType: paymentMethod,
+      },
+      request.userId ?? null,
+    )
     // 开发环境直接激活方便测试，生产环境应等支付回调后激活。
     // 2026-09-18 收紧:须显式设置 PAYMENT_DEV_AUTO_ACTIVATE=1,防止环境标识误配导致未付款直发 VIP
     // 档位判定走 config 出口;PAYMENT_DEV_AUTO_ACTIVATE 第二把钥匙保留(防环境标识误配直发 VIP)
     if (isDevelopmentRuntime && process.env.PAYMENT_DEV_AUTO_ACTIVATE === '1') {
-      const activated = await purchaseVip({
-        userId: request.userId!,
-        vipLevelId: level.id,
-        orderId: order.id,
-      })
-      if (activated) {
-        await grantVipIncludedPoints({
-          userId: request.userId!,
-          vipLevelId: level.id,
-          orderId: order.id,
-          orderNo: order.orderNo,
-        })
-      }
+      await purchaseVip({ userId: request.userId!, vipLevelId: level.id, orderId: order.id })
     }
     return reply.send(
       success({
@@ -364,20 +314,9 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // POST /vip/order — 创建 VIP 订单 + 对接微信支付预下单
-  // 支付方式白名单:未知值直接 400,避免任意字符串落到 orders.pay_type 后
-  // 被支付回调/对账按未知通道处理(静默丢履约)。
-  const VIP_PAY_METHODS = [
-    'wechat',
-    'wechat_jsapi',
-    'wechat_native',
-    'wechat_h5',
-    'wechat_android',
-    'alipay',
-    'balance',
-  ] as const
   const vipOrderBody = z.object({
     vipLevelId: z.string().min(1),
-    paymentMethod: z.enum(VIP_PAY_METHODS).optional().default('wechat'),
+    paymentMethod: z.string().optional().default('wechat'),
     // F-148:quantity 决定实付金额,必须有服务端上限,不能只靠前端;0/负数由 min(1) 拒绝。
     quantity: z.number().int().min(1).max(VIP_MAX_QUANTITY).optional().default(1),
     openId: z.string().optional(),
@@ -393,25 +332,18 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     if (!level || level.status !== 1) {
       return reply.status(404).send(error(404, 'VIP 等级不存在'))
     }
-    let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
-    try {
-      order = await placeSeatGuardedVipOrder(
-        {
-          userId: request.userId!,
-          amount: level.price * quantity,
-          orderType: 2,
-          productId: level.id,
-          payType: paymentMethod,
-          // F-148:quantity 必须落库 —— 支付回调按 orders.quantity 履约(延长对应期数)。
-          quantity,
-        },
-        request.userId ?? null,
-        { priceCents: level.price, durationDays: level.durationDays },
-      )
-    } catch (e) {
-      if (e instanceof VipSeatFullError) return reply.status(409).send(error(409, e.message))
-      throw e
-    }
+    const order = await createOrder(
+      {
+        userId: request.userId!,
+        amount: level.price * quantity,
+        orderType: 2,
+        productId: level.id,
+        payType: paymentMethod,
+        // F-148:quantity 必须落库 —— 支付回调按 orders.quantity 履约(延长对应期数)。
+        quantity,
+      },
+      request.userId ?? null,
+    )
     // 余额支付不经过微信/支付宝预下单：订单已在 orders 表，客户端拿 orderNo 调
     // POST /api/pay/balance 由同一事务扣款并发货（activateOrderSubscription 覆盖 VIP）。
     if (paymentMethod === 'balance') {
@@ -435,58 +367,6 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
         amount: level.price * quantity,
         vipLevelId: level.id,
         quantity,
-        payInfo,
-      }),
-    )
-  })
-
-  // POST /vip/credits/order — 算力包（点数）独立购买，不改变会员档位
-  const creditOrderBody = z.object({
-    productId: z.string().min(1).default('credits_1000'),
-    paymentMethod: z
-      .enum(['wechat_native', 'wechat_jsapi', 'wechat_h5', 'alipay'])
-      .optional()
-      .default('wechat_native'),
-    openId: z.string().optional(),
-  })
-  server.post('/vip/credits/order', async (request, reply) => {
-    await authenticate(request)
-    const parsed = creditOrderBody.safeParse(request.body ?? {})
-    if (!parsed.success) {
-      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-    }
-    const { productId, paymentMethod, openId } = parsed.data
-    const product = findMonetizationProduct(productId)
-    if (
-      !product ||
-      product.kind !== 'credits' ||
-      product.status !== 'active' ||
-      product.purchaseMode !== 'self_serve' ||
-      product.priceCents <= 0
-    ) {
-      return reply.status(404).send(error(404, '算力包不存在或未上架'))
-    }
-    const order = await createOrder(
-      {
-        userId: request.userId!,
-        amount: product.priceCents,
-        // 10 = 算力包/点数购买（1 会员 2 token 3 活动 4 身份 5 开发者 6 API 订阅 9 学费）
-        orderType: 10,
-        productId: product.id,
-        payType: paymentMethod,
-      },
-      request.userId ?? null,
-    )
-    // 余额支付不在算力包开放：/api/pay/balance 的发货链只认会员/订阅，
-    // 放进来会出现“钱扣了、点数没发”的半截态。算力包只走微信/支付宝。
-    const resolvedOpenId = await resolveOpenId(request.userId!, openId)
-    const payInfo = await createVipPrepay(order, paymentMethod, resolvedOpenId, request.ip)
-    return reply.send(
-      success({
-        orderId: order.id,
-        orderNo: order.orderNo,
-        amount: product.priceCents,
-        productId: product.id,
         payInfo,
       }),
     )
@@ -527,19 +407,16 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
           // 发卡(如果还没发过;同一订单由 order_id 唯一约束兜底)
           if (paidOrder && order.orderType === 2 && order.productId) {
             try {
-              // 订阅激活统一走同一出口：发卡 + 配额 + 赠点；重复查单由 order_id 唯一约束和
-              // vip-points-service 的订单级 advisory lock 双重幂等。
-              await activateOrderSubscription(paidOrder)
+              await purchaseVip({
+                userId: order.userId!,
+                vipLevelId: order.productId,
+                orderId: order.id,
+                paidAt: paidOrder.paidAt ?? new Date(),
+                // F-148:履约期数来自订单,缺省 1(历史订单 quantity 默认 1)。
+                quantity: order.quantity ?? 1,
+              })
             } catch {
-              // 已发过卡会唯一约束冲突，忽略；真正的发点失败由支付回调/对账重试
-            }
-          }
-          if (paidOrder && order.orderType === 10) {
-            try {
-              // 算力包：completeOrder 内部走 awardPointsAndEmitOutbox，幂等发点。
-              await completeOrder(order.orderNo)
-            } catch {
-              // 已发过点/回调会重试，不阻塞本次查单结果
+              // 已发过卡会唯一约束冲突,忽略
             }
           }
           return reply.send(success({ status: 'paid' }))
@@ -559,19 +436,16 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
           const paidOrder = await updateOrderStatus(order.orderNo, 'paid', 'pending', null)
           if (paidOrder && order.orderType === 2 && order.productId) {
             try {
-              // 订阅激活统一走同一出口：发卡 + 配额 + 赠点；重复查单由 order_id 唯一约束和
-              // vip-points-service 的订单级 advisory lock 双重幂等。
-              await activateOrderSubscription(paidOrder)
+              await purchaseVip({
+                userId: order.userId!,
+                vipLevelId: order.productId,
+                orderId: order.id,
+                paidAt: paidOrder.paidAt ?? new Date(),
+                // F-148:履约期数来自订单,缺省 1(历史订单 quantity 默认 1)。
+                quantity: order.quantity ?? 1,
+              })
             } catch {
-              // 已发过卡会唯一约束冲突，忽略；真正的发点失败由支付回调/对账重试
-            }
-          }
-          if (paidOrder && order.orderType === 10) {
-            try {
-              // 算力包：completeOrder 内部走 awardPointsAndEmitOutbox，幂等发点。
-              await completeOrder(order.orderNo)
-            } catch {
-              // 已发过点/回调会重试，不阻塞本次查单结果
+              // 已发过卡会唯一约束冲突,忽略
             }
           }
           return reply.send(success({ status: 'paid' }))

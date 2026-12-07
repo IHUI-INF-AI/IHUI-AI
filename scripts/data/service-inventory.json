@@ -1,12 +1,12 @@
 {
   "$comment": "本机 Windows 服务运行配置的入库真相源(票 G-584 归口)。射程 = 注册表 HKLM:\\SYSTEM\\CurrentControlSet\\Services 下名字匹配 ^(IHUI|Keycloak)$ 的服务;四键 application/appParameters/appDirectory/appStdout 仅 nssmManaged=true 时有值。秘密只存脱敏形态(前6***后2 (len=N)),原始凭据永不入仓。services[].provisioning 是**仓内侧**读数(建服源/使用源/通道/盘符无关模板),回答\"这服务是谁建的\";repoNameRoster + reverseGaps 是**反向面**(仓里点名而本机未装)。重建方式:node scripts/check-service-inventory.mjs --snapshot 重定向覆写本文件;不得手改单条。声明性的\"缺建法\"债住 scripts/data/service-provisioning-gaps.json(带 reviewBy,会到期),不在本文件里手抄。",
-  "generatedAt": "2026-12-07T15:31:33.285Z",
-  "refreshedAt": "2026-12-07T15:31:33.285Z",
+  "generatedAt": "2026-12-07T13:32:23.770Z",
+  "refreshedAt": "2026-12-07T13:32:23.770Z",
   "host": "服务器",
   "nssmBinaryPresent": true,
   "comparisonBasis": "脱敏后逐字节等值;两侧同基准归一化",
   "repoRoot": {
-    "live": "D:\\DevEnv\\ihui-prod",
+    "live": "D:\\IHUI-AI",
     "drive": "D:",
     "note": "当次实测的仓库根(§0 现读),只作本次对账输入,不作跨机判据"
   },
@@ -172,7 +172,7 @@
       "imagePath": "C:\\windows\\system32\\nssm.exe",
       "nssmManaged": true,
       "application": "C:\\Program Files\\PowerShell\\7\\pwsh.exe",
-      "appParameters": "-NoProfile -ExecutionPolicy Bypass -File D:\\DevEnv\\ihui-deploy-wrapper.ps1 -Daemon -IntervalSeconds 60 -MinDeployIntervalMin 60 -RunBudgetMin 180",
+      "appParameters": "-NoProfile -ExecutionPolicy Bypass -File D:\\DevEnv\\ihui-deploy-wrapper.ps1 -Daemon -IntervalSeconds 60 -MinDeployIntervalMin 0 -RunBudgetMin 180",
       "appDirectory": "D:\\DevEnv\\ihui-prod",
       "appStdout": "D:\\DevEnv\\logs\\svc-deployloop-nssm.log",
       "referencedByRepoNssmScripts": true,
@@ -221,13 +221,13 @@
     {
       "name": "IHUI-GIT-GUARD",
       "displayName": "IHUI Git Guardian",
-      "start": 3,
+      "start": 2,
       "imagePath": "C:\\windows\\system32\\nssm.exe",
       "nssmManaged": true,
       "application": "D:\\DevEnv\\runtimes\\node22-lts\\node.exe",
-      "appParameters": "D:/DevEnv/ihui-prod/scripts/git-guardian.mjs --daemon",
-      "appDirectory": "D:/DevEnv/ihui-prod",
-      "appStdout": "D:/DevEnv/logs/svc-git-guard.log",
+      "appParameters": "D:/IHUI-AI/scripts/git-guardian.mjs --daemon",
+      "appDirectory": "D:/IHUI-AI",
+      "appStdout": "D:/IHUI-AI/.workbuddy/git-guardian.out.log",
       "referencedByRepoNssmScripts": true,
       "repoNssmRefFiles": [
         "deploy/win/install-deploy-loop-service.ps1",

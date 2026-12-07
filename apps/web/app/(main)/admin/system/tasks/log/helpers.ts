@@ -4,7 +4,7 @@
 
 import { apiOrThrow } from '@/lib/api'
 import { type ExportColumn } from '@/lib/export-utils'
-import type { SearchState, SortState } from './types'
+import type { SearchState } from './types'
 
 export const RESOURCE = '/api/admin/system/tasks/logs'
 export const PAGE_SIZE = 15
@@ -42,26 +42,4 @@ export function getExportColumns(t: (key: string) => string): ExportColumn[] {
 }
 
 export { apiOrThrow as api }
-
-export function buildQuery(page: number, applied: SearchState, sort: SortState): string {
-  const qs = new URLSearchParams()
-  qs.set('page', String(page))
-  qs.set('pageSize', String(PAGE_SIZE))
-  if (applied.jobName) qs.set('jobName', applied.jobName)
-  if (applied.jobGroup) qs.set('jobGroup', applied.jobGroup)
-  if (applied.status) qs.set('status', applied.status)
-  qs.set('orderByColumn', sort.col)
-  qs.set('isAsc', sort.dir)
-  return qs.toString()
-}
-
-export function buildExportUrl(applied: SearchState): string {
-  const qs = new URLSearchParams({
-    pageSize: '9999',
-    jobName: applied.jobName,
-    jobGroup: applied.jobGroup,
-    status: applied.status,
-  })
-  return `${RESOURCE}?${qs.toString()}`
-}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

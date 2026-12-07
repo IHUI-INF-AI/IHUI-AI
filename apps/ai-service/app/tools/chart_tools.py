@@ -300,14 +300,10 @@ async def generate_chart(arguments: dict[str, Any]) -> dict[str, Any]:
                 "message": "title 必填且不能为空",
             }
         # data 校验
-        # 2026-12-08:模型最自然写「数组/对象」,旧实现只收 JSON 字符串 —— 声明与
-        # 直觉不一致时反复被拒。这里把真数组/对象当场序列化,不做第二种解析器。
-        if isinstance(data, (list, dict)):
-            data = json.dumps(data, ensure_ascii=False)
         if not isinstance(data, str) or not data.strip():
             return {
                 "tool": tool_name, "ok": False, "errorCode": "MISSING_DATA",
-                "message": "data 必填且不能为空(可传数组/对象或其 JSON 字符串)",
+                "message": "data 必填且不能为空",
             }
         # output_dir 类型校验
         if output_dir is not None and not isinstance(output_dir, str):

@@ -18,7 +18,7 @@ import { AboutUsTable } from './AboutUsTable'
 import { AboutUsDialog } from './AboutUsDialog'
 import { RESOURCE, PERM, PAGE_SIZE, EMPTY, SEARCH_KEYS, FIELDS, COLS, api } from './helpers'
 import type { AboutUsItem, AboutUsList } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AboutUsPage() {
   const t = useTranslations('admin.aboutUs')
@@ -143,25 +143,15 @@ export default function AboutUsPage() {
       />
 
       {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total })}</span>
-          <div className="flex gap-1">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-              className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
-            >
-              {t('prevPage')}
-            </button>
-            <button
-              disabled={page * PAGE_SIZE >= total}
-              onClick={() => setPage(page + 1)}
-              className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
-            >
-              {t('nextPage')}
-            </button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total })}
+          page={page}
+          totalPages={Math.max(1, Math.ceil(total / PAGE_SIZE))}
+          prevLabel={t('prevPage')}
+          nextLabel={t('nextPage')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <AboutUsDialog

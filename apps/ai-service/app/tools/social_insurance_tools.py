@@ -611,49 +611,15 @@ class _EmployeeRow:
 
 
 def _normalize_employees(raw: Any) -> list[dict[str, Any]]:
-    # 2026-12-08 补:单个对象按"只有一个人"收下,与 special_deduction_calc 的
-    # `_parse_employees` 同一口径。模型常把"我月薪 12000"写成单个对象而不是数组,
-    # 旧实现直接判"必须是非空数组",同一签名连试三次就 doom loop。
-    if isinstance(raw, dict):
-        raw = [raw]
     if isinstance(raw, str) and raw.strip():
         try:
             raw = json.loads(raw)
         except (json.JSONDecodeError, TypeError) as exc:
             raise ValueError(f"employees 必须是数组或其 JSON 字符串:{exc}") from None
-    if isinstance(raw, dict):
-        raw = [raw]
     if not isinstance(raw, list) or not raw:
         raise ValueError("employees 必须是非空数组([{name, gross, base?}, ...])")
     if len(raw) > _MAX_EMPLOYEES:
         raise ValueError(f"employees 人数超过上限 {_MAX_EMPLOYEES}")
-    return raw
-
-
-def _gross_of(emp: dict[str, Any]) -> Any:
-    """取应发工资:字段名在口语里有很多写法,`gross` 缺失时按同义键回退。
-
-    2026-12-08 实测:goal 说"月薪 12000",模型写成 `{"name":"我","salary":"12000"}`
-    或直接 `{"name":"我","monthly_salary":12000}`,handler 只读 `gross` ⇒
-    "金额缺失或形态非法",同一签名连试三次被 doom loop 中断。这里只做**同一概念**
-    的别名回退,不做数值猜测(金额仍由 `_money` 校验)。
-    """
-    raw = emp.get("gross")
-    if raw is not None and not (isinstance(raw, str) and not raw.strip()):
-        return raw
-    for key in (
-        "gross_salary",
-        "salary",
-        "monthly_salary",
-        "wage",
-        "income",
-        "应发",
-        "月薪",
-        "工资",
-    ):
-        value = emp.get(key)
-        if value is not None and not (isinstance(value, str) and not value.strip()):
-            return value
     return raw
 
 
@@ -689,8 +655,8 @@ def _compute_row(
     default_base_to_gross: bool,
     findings: list[dict[str, Any]] | None = None,
 ) -> _EmployeeRow:
-    name = str(emp.get("name") or emp.get("employee_name") or f"员工{idx + 1}")[:_MAX_TEXT_LEN]
-    gross = _money(_gross_of(emp), f"employees[{idx}].gross")
+    name = str(emp.get("name") or f"员工{idx + 1}")[:_MAX_TEXT_LEN]
+    gross = _money(emp.get("gross"), f"employees[{idx}].gross")
     if gross < 0:
         raise ValueError(f"employees[{idx}].gross 不能为负:{gross}")
 

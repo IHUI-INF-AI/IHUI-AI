@@ -196,13 +196,6 @@ def _is_nullable(spec: Any) -> bool:
         return False
     if spec.get("type") == "null":
         return True
-    # 2026-12-08 补:`_nullable_property` 生成的正是 `type: ["string", "null"]`
-    # 这一形态,旧实现只认 `type == "null"` 与 anyOf/oneOf,漏了它 —— 于是
-    # "已可空"的自检把 strictify 自己的产物判成不可空(校验层也就无法据此
-    # 放宽可选字段,special_deduction_calc 的 6 个可选参数一直被 required 挡)。
-    raw_type = spec.get("type")
-    if isinstance(raw_type, list) and "null" in raw_type:
-        return True
     for key in ("anyOf", "oneOf"):
         branches = spec.get(key)
         if isinstance(branches, list) and any(

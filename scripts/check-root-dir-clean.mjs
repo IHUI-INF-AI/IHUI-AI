@@ -283,11 +283,6 @@ const ALLOWED_DIRS = new Set([
   // 归属本机工具链而非仓库内容)。框架保留扫描禁止搬/删 ⇒ 与下方其他"只登记不搬不删"
   // 的并行会话残留同一处置:登记进白名单,让守门 44 在 --staged 面不再报"无法判定"。
   'DevEnv',
-  // 2026-12-08 显式审批:benchmarks/tool-use 的固定 E2E 令牌落点
-  // (`run_eval.py`/`run_task_suite.py` 的 IHUI_E2E_TOKEN_FILE 默认就是这里,
-  // 2026-12-03 已被 rescue/tmp_e2e_stub-20261203 引用为长期约定)。
-  // 它每跑一轮评测就重建一次,不是可搬的一次性残留 —— 搬走会让评测脚本拿不到 token。
-  'tmp_e2e_stub',
 ])
 
 /** 合法隐藏文件(.env / .gitignore 等) */

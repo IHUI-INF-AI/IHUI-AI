@@ -8,17 +8,17 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, ListPager } from '@/components/common'
 
 import { MembersHeader } from './MembersHeader'
 import { MembersFilter } from './MembersFilter'
 import { MembersList } from './MembersList'
-import { MembersPagination } from './MembersPagination'
 import { PAGE_SIZE, api } from './helpers'
 import type { MembersData, LevelItem } from './types'
 
 export default function MembersPage() {
   const tGate = useTranslations('chatHistory')
+  const t = useTranslations('members')
   const { allow } = useAuthGate()
   const [search, setSearch] = React.useState('')
   const [debounced, setDebounced] = React.useState('')
@@ -90,13 +90,16 @@ export default function MembersPage() {
             error={error as Error | null}
             levelMap={levelMap}
           />
-          <MembersPagination
-            total={total}
-            page={page}
-            totalPages={totalPages}
-            pageSize={PAGE_SIZE}
-            setPage={setPage}
-          />
+          {total > PAGE_SIZE && (
+            <ListPager
+              summary={t('total', { total })}
+              page={page}
+              totalPages={totalPages}
+              pageLabel={`${page} / ${totalPages}`}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
+          )}
         </>
       )}
     </div>

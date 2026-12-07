@@ -1,0 +1,15 @@
+process.env.TOKEN_JOURNAL_DIR = "C:/Users/Administrator/.ihui/token-journal";
+const j = await import("file:///D:/DevEnv/ihui-prod/apps/api/dist/services/relay-token-rotation-journal.js");
+const key = "selftest:ts:1";
+console.log("begin1", j.beginRotation({key, providerCode:"p", accountId:"a1", refreshToken:"rt-old", snapshotCredVersion:1}));
+console.log("phase", j.readState(key)?.phase, "attempts", j.readState(key)?.attempts);
+j.commitRotation(key, {token:"tok-new", refreshToken:"rt-new", expiresAt:new Date().toISOString(), snapshotCredVersion:1, providerCode:"p", accountId:"a1"}, j.readState(key));
+console.log("pending", j.pendingRotations().length, "phase", j.readState(key)?.phase);
+j.markApplied(key);
+console.log("phase2", j.readState(key)?.phase, "pending2", j.pendingRotations().length);
+j.beginRotation({key, providerCode:"p", accountId:"a1", refreshToken:"rt-old", snapshotCredVersion:1});
+console.log("attempts_reset", j.readState(key)?.attempts);
+j.beginRotation({key, providerCode:"p", accountId:"a1", refreshToken:"rt-old", snapshotCredVersion:1});
+console.log("blocked_third", j.isUnknown(key), "attempts", j.readState(key)?.attempts);
+console.log("begin_when_unknown", j.beginRotation({key, providerCode:"p", accountId:"a1", refreshToken:"rt-old", snapshotCredVersion:1}));
+j.markApplied(key);

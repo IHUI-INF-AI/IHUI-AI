@@ -43,6 +43,7 @@ import type {
   SkillSellerAccountsResponse,
 } from '@ihui/shared/skills/market'
 import { apiOrThrow, fetchRaw } from '@/lib/api'
+import { ListPager } from '@/components/common'
 
 const PAGE_SIZE = 20
 
@@ -214,7 +215,8 @@ function SettlementPanel({
                 <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
                   应冲 {formatPrice(item.authorShareOnRefundedCents)}
                   <div className="text-label">
-                    实扣 {formatPrice(item.sellerClawbackCents)} · 平台担 {formatPrice(item.platformBorneCents)}
+                    实扣 {formatPrice(item.sellerClawbackCents)} · 平台担{' '}
+                    {formatPrice(item.platformBorneCents)}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5 font-medium">
@@ -306,7 +308,9 @@ function RefundRequestsPanel({
                     (item.sellerUserId ? shortId(item.sellerUserId) : '平台自营')}
                 </div>
               </td>
-              <td className="whitespace-nowrap px-4 py-3 font-medium">{formatPrice(item.priceCents)}</td>
+              <td className="whitespace-nowrap px-4 py-3 font-medium">
+                {formatPrice(item.priceCents)}
+              </td>
               <td className="max-w-64 px-4 py-3">
                 <div className="text-label text-muted-foreground">{item.reason}</div>
               </td>
@@ -466,7 +470,8 @@ function SellerAccountsPanel({
                 <td className="whitespace-nowrap px-4 py-2.5">
                   <div className="font-medium">{formatPrice(item.authorNetCents)}</div>
                   <div className="text-label text-muted-foreground">
-                    应得 {formatPrice(item.authorShareEarnedCents)} · 扣回 {formatPrice(item.sellerClawbackCents)}
+                    应得 {formatPrice(item.authorShareEarnedCents)} · 扣回{' '}
+                    {formatPrice(item.sellerClawbackCents)}
                   </div>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
@@ -480,7 +485,8 @@ function SellerAccountsPanel({
                 <td className="whitespace-nowrap px-4 py-2.5">
                   <div className="font-medium">余额 {formatPrice(item.walletBalanceCents)}</div>
                   <div className="text-label text-muted-foreground">
-                    可提 {formatPrice(item.withdrawableCents)} · 占用 {formatPrice(item.withdrawalOccupiedCents)}
+                    可提 {formatPrice(item.withdrawableCents)} · 占用{' '}
+                    {formatPrice(item.withdrawalOccupiedCents)}
                   </div>
                   <div className="text-label text-muted-foreground">
                     在途 {formatPrice(item.pendingWithdrawalCents)} · 已提{' '}
@@ -643,12 +649,16 @@ function PayoutManifestPanel({
                   </span>
                 </td>
                 <td className="whitespace-nowrap px-4 py-2.5">
-                  <div className="text-muted-foreground">{formatPrice(item.monthWithdrawnCents)}</div>
+                  <div className="text-muted-foreground">
+                    {formatPrice(item.monthWithdrawnCents)}
+                  </div>
                   <div className="text-label font-medium">
                     剩余 {formatPrice(item.remainingMonthNetCents)}
                   </div>
                 </td>
-                <td className="whitespace-nowrap px-4 py-2.5">{formatPrice(item.withdrawableCents)}</td>
+                <td className="whitespace-nowrap px-4 py-2.5">
+                  {formatPrice(item.withdrawableCents)}
+                </td>
                 <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
                   在途 {formatPrice(item.pendingWithdrawalCents)} · 已提{' '}
                   {formatPrice(item.completedWithdrawalCents)}
@@ -1155,7 +1165,8 @@ export default function AdminSkillMarketPage() {
                         {formatPrice(item.priceCents)}
                       </td>
                       <td className="whitespace-nowrap px-4 py-2.5 text-muted-foreground">
-                        作者 {formatPrice(item.authorShareCents)} / 平台 {formatPrice(item.platformShareCents)}
+                        作者 {formatPrice(item.authorShareCents)} / 平台{' '}
+                        {formatPrice(item.platformShareCents)}
                       </td>
                       <td className="px-4 py-2.5">
                         <div>{STATUS_LABEL[item.status] ?? item.status}</div>
@@ -1186,31 +1197,15 @@ export default function AdminSkillMarketPage() {
             </table>
           </div>
 
-          <div className="flex items-center justify-between">
-            <span className="text-body text-muted-foreground">
-              第 {page} / {totalPages} 页
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage(Math.max(1, page - 1))}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                上一页
-              </Button>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage(page + 1)}
-              >
-                下一页
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <ListPager
+            summary={`第 ${page} / ${totalPages} 页`}
+            page={page}
+            totalPages={totalPages}
+            prevLabel={'上一页'}
+            nextLabel={'下一页'}
+            onPrev={() => setPage((p) => Math.max(1, p - 1))}
+            onNext={() => setPage((p) => p + 1)}
+          />
         </>
       )}
 

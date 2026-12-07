@@ -2570,12 +2570,7 @@ const v1PublicRoutes: FastifyPluginAsync = async (server) => {
 
       if (!resp.ok) {
         // F-678:4xx 拒绝按上游状态码回(429 带上游给的 Retry-After);其余保持既有 503
-        // 2026-12-07 补:走 ai-service 这条腿同样要透传语义码。ai-service 现在会把
-        // "上游额度用尽"回成 429(判据在 llm_metrics 的 _QUOTA_MARKERS + llm_gateway 的
-        // 状态码兜底),这里再压成 503 就等于白改:目录同步读到 503 判"上游坏死"标 FAIL,
-        // 一个当天配额用完、次日自动恢复的模型被永久踢出目录。
-        const passUpstream = resp.status >= 400 && resp.status < 500
-        const failureStatus = channelRejection?.status ?? (passUpstream ? resp.status : 503)
+        const failureStatus = channelRejection?.status ?? 503
         const failureMessage = channelRejection
           ? (poolFailure ?? 'upstream rejected the request').slice(0, 200)
           : `AI service unavailable (${resp.status})`

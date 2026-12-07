@@ -530,12 +530,6 @@
   "error": {
     "network": "네트워크 오류"
   },
-  "network": {
-    "offline": "네트워크가 끊겼습니다. 일부 기능을 사용할 수 없습니다",
-    "slow": "네트워크가 느려 응답이 지연될 수 있습니다",
-    "serverUnreachable": "서버에 연결할 수 없습니다. 네트워크는 정상입니다",
-    "probeUnavailable": "네트워크 상태를 확인할 수 없습니다"
-  },
   "success": {
     "deleted": "삭제됨",
     "copied": "복사됨"
@@ -2363,7 +2357,7 @@
     "title": "VIP 트레이더",
     "subtitle": "트레이더 전용 혜택을 누리세요",
     "badge": "트레이더 전용",
-    "heroDesc": "¥{price} 연간 결제 시 {points} 포인트 증정, 대규모 분배 및 전용 커스텀 혜택 제공",
+    "heroDesc": "한정 ¥{price}에 개통하고 {power} 컴퓨팅 파워 증정, 대량 유통과 맞춤형 혜택 제공",
     "entryTeam": "내 팀",
     "entryStats": "수익 통계",
     "entryWithdraw": "출금하기",
@@ -2483,7 +2477,6 @@
     "empty": "멤버십 등급 정보가 없습니다",
     "currentBadge": "현재 등급",
     "duration": "{days}일",
-    "permanentOnce": "1회 구매로 영구 이용",
     "benefitsCount": "{count}개 전용 혜택",
     "daysRemaining": "{count}일 남음",
     "purchase": "회원 가입",
@@ -4563,8 +4556,8 @@
     "requirementSections": "총 {count}개 섹션",
     "requirementAdopt": "현재 Spec으로 채택",
     "requirementAdopted": "채택되었습니다. 리뷰 또는 패치 생성으로 이어가세요.",
-    "historyTitle": "가져오기 기록",
-    "historyEmpty": "가져온 기록이 없습니다",
+    "historyTitle": "버전 기록",
+    "historyEmpty": "저장된 버전이 없습니다",
     "historyLoaded": "버전 {version} 을(를) 불러왔습니다",
     "diffAction": "현재와 비교",
     "diffTitle": "버전 비교",
@@ -4633,7 +4626,7 @@
     "statusDraft": "초안",
     "statusPendingReview": "리뷰 대기",
     "statusApproved": "승인됨",
-    "statusRejected": "거절됨",
+    "statusRejected": "거부됨",
     "branchAction": "브랜치",
     "branchTitle": "버전 브랜치",
     "branchEmpty": "브랜치가 없습니다",
@@ -5303,22 +5296,7 @@
     "convertResult": "변환 결과",
     "convertEmpty": "표시할 내용이 없습니다",
     "fileCount": "{count}개 파일",
-    "memberCount": "{count}명의 멤버",
-    "plan": {
-      "title": "업로드 실패 복구",
-      "stepReload": "파일 목록 다시 불러오기",
-      "stepReupload": "“{name}” 다시 업로드",
-      "stepRefresh": "파일 목록 새로 고침",
-      "run": "복구 계획 실행",
-      "running": "실행 중...",
-      "stepRead": "읽기",
-      "stepWrite": "쓰기",
-      "done": "복구 완료",
-      "rolledBack": "롤백됨(중간 파일 없음)",
-      "rollbackFailed": "롤백 실패, 업로드된 파일을 확인하세요",
-      "confirmTitle": "복구 계획을 실행할까요?",
-      "confirmDesc": "쓰기 단계 {count}개를 실행하며 실패 시 자동 롤백합니다. 계속할까요?"
-    }
+    "memberCount": "{count}명의 멤버"
   },
   "eduGradeTrend": {
     "allSubjects": "전체 과목",
@@ -5556,8 +5534,8 @@
     "searchPlaceholder": "키워드 입력...",
     "empty": "콘텐츠가 없습니다",
     "searchNoResult": "결과 없음",
-    "retry": "재시도",
-    "openWebWorkbench": "데스크톱 워크벤치 열기"
+    "openWebWorkbench": "데스크톱 워크벤치 열기",
+    "retry": "재시도"
   },
   "activityDetail": {
     "title": "활동 상세",
@@ -6310,7 +6288,7 @@
     "channelApi": "API"
   },
   "studyIndex": {
-    "catDouyin": "더우인 실전",
+    "catDouyin": "더우인 운영",
     "catPrivate": "프라이빗 운영",
     "catContent": "콘텐츠 제작",
     "catData": "데이터 분석"

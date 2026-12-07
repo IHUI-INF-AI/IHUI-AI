@@ -66,7 +66,7 @@ vi.mock('@/components/charts/EChart', () => ({ EChart: () => null }))
 vi.mock('@/lib/api', () => ({ fetchApi: vi.fn() }))
 
 import { fetchApi } from '@/lib/api'
-import { WallboardView } from '../wallboard-view'
+import { WallboardView } from '../page'
 
 /** 生产 2026-10-30 读数(截屏同源):14 key / 2 异常 / 13 可调度账户 / 1 摘除号且其票已过期。 */
 const liveRelayPool = {

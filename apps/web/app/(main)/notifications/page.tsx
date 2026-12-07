@@ -1,147 +1,69 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌‌​​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
-
-/**
- * 消息通知 —— 共享屏 NotificationListScreen 的 Web 承载器（2026-12-08 收编）。
- *
- * 页头（Bell 图标 + 标题 + 未读计数 + 全部标为已读）留在 Web：那是本端特有的
- * 「一眼看到还剩几条没读」形态。页签 / 视图切换 / 分区开关 / 列表 / 时间线全部由共享屏输出，
- * 卡片图标走屏的 renderIcon 槽（Web 传 lucide，RN 不传就显示类型标签）。
- *
- * 视觉不降级的三个点：① active 分区未读单独收「需要了解」一节（groupUnread）；
- * ② 列表 / 时间线双视图都在（views + activeView）；③ 6 个类型页签都在（tabs）。
- */
 
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  AlertCircle,
-  AtSign,
-  Bell,
-  CheckCheck,
-  FolderGit,
-  Loader2,
-  MessageSquare,
-  ShoppingCart,
-  User,
-} from 'lucide-react'
-import {
-  archiveNotification,
-  getNotifications,
-  getUnreadCount,
-  markAllNotificationsRead,
-  markNotificationRead,
-  restoreNotification,
-} from '@ihui/api-client'
-import type { NotificationItem as NotificationRow, NotificationPartition } from '@ihui/types'
-import { apiFailureToError } from '@ihui/shared/utils'
+import { Archive, Bell, CheckCheck, Loader2 } from 'lucide-react'
+import { getUnreadCount, markAllNotificationsRead } from '@ihui/api-client'
+import type { NotificationPartition } from '@ihui/types'
 import { Button } from '@ihui/ui-react'
-import { NotificationListScreen } from '@ihui/rn-app/features/notification/NotificationListScreen'
-import { BackButton } from '@/components/common'
+import { cn } from '@/lib/utils'
+import { AuthGatePrompt, BackButton } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { useTheme } from '@/hooks/use-theme'
+import {
+  NotificationFeed,
+  type NotificationTabType,
+  type NotificationView,
+} from '@/components/business/NotificationFeed'
 
-const PAGE_SIZE = 10
-
-const TABS = [
+const TABS: {
+  value: 'all' | NotificationTabType
+  labelKey: 'all' | 'system' | 'order' | 'project' | 'comment' | 'follow'
+}[] = [
   { value: 'all', labelKey: 'all' },
   { value: 'follow', labelKey: 'follow' },
   { value: 'system', labelKey: 'system' },
   { value: 'order', labelKey: 'order' },
   { value: 'project', labelKey: 'project' },
   { value: 'comment', labelKey: 'comment' },
-] as const
+]
 
-const TYPE_ICON: Partial<Record<string, React.ComponentType<{ className?: string }>>> = {
-  system: Bell,
-  order: ShoppingCart,
-  project: FolderGit,
-  comment: MessageSquare,
-  mention: AtSign,
-  follow: User,
-}
-
-interface RowState {
-  text: string
-  tone: 'muted' | 'destructive'
-  pending?: boolean
+const TAB_KEY: Record<string, string> = {
+  all: 'tab.all',
+  follow: 'tab.follow',
+  system: 'tab.system',
+  order: 'tab.order',
+  project: 'tab.project',
+  comment: 'tab.comment',
 }
 
 async function unwrap<T>(p: Promise<{ success: boolean; data?: T; error?: string }>): Promise<T> {
   const r = await p
-  if (!r.success) throw apiFailureToError(r)
+  if (!r.success) throw new Error(r.error)
   return r.data as T
 }
 
 export default function NotificationsPage() {
   const t = useTranslations('user.notifications')
-  // 屏吃的是 notificationList.* 命名空间，必须传全局 t（带命名空间的 t 取不到别的命名空间，会显示裸键）。
-  const tScreen = useTranslations()
-  const { allow } = useAuthGate()
-  const { resolvedTheme } = useTheme()
   const qc = useQueryClient()
-
-  const [tab, setTab] = React.useState<string>('all')
-  const [view, setView] = React.useState<'list' | 'timeline'>('list')
+  const [tab, setTab] = React.useState<'all' | NotificationTabType>('all')
+  const [view, setView] = React.useState<NotificationView>('list')
   const [partition, setPartition] = React.useState<NotificationPartition>('active')
   const [readAllFailed, setReadAllFailed] = React.useState(false)
-  const [rowStates, setRowStates] = React.useState<Record<string, RowState | undefined>>({})
 
-  // 换分区/换类型后上一次失败的回显不再有意义(行集已换),整表清掉而不是留着串台。
-  React.useEffect(() => {
-    setRowStates({})
-  }, [tab, partition])
+  // 2026-09-30 登录态门:未登录不发注定 401 的请求
+  const { allow } = useAuthGate()
 
+  // 红点只数"未归档且未读"(与后端 countUnread 同口径):隐藏一条动态后角标必须随之退掉,
+  // 否则"隐藏"只挪走了列表里的一行,该消失的红点还亮着。
   const { data: unreadData } = useQuery({
     queryKey: ['notifications', 'unread-count'],
     queryFn: () => unwrap(getUnreadCount()),
     enabled: allow,
-  })
-
-  const listQ = useQuery({
-    queryKey: ['notifications', 'list', tab, partition],
-    queryFn: () => {
-      const query: Record<string, string | number> = { page: 1, pageSize: PAGE_SIZE, partition }
-      if (tab !== 'all') query.type = tab
-      return unwrap(getNotifications(query))
-    },
-    enabled: allow,
-  })
-
-  const readMut = useMutation({
-    mutationFn: (id: string) => unwrap(markNotificationRead(id)),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ['notifications'] }),
-  })
-
-  const statusMut = useMutation({
-    mutationFn: ({ id, to }: { id: string; to: NotificationPartition }) =>
-      unwrap(to === 'archived' ? archiveNotification(id) : restoreNotification(id)),
-    onMutate: ({ id, to }) => {
-      setRowStates((s) => ({
-        ...s,
-        [id]: { text: to === 'archived' ? t('hiding') : t('restoring'), tone: 'muted', pending: true },
-      }))
-    },
-    onSuccess: (_r, { id }) => {
-      setRowStates((s) => {
-        const { [id]: _drop, ...rest } = s
-        return rest
-      })
-      qc.invalidateQueries({ queryKey: ['notifications'] })
-    },
-    onError: (_e, { id, to }) => {
-      setRowStates((s) => ({
-        ...s,
-        [id]: {
-          text: to === 'archived' ? t('hideFailed') : t('restoreFailed'),
-          tone: 'destructive',
-        },
-      }))
-    },
   })
 
   const readAllMut = useMutation({
@@ -153,43 +75,10 @@ export default function NotificationsPage() {
     onError: () => setReadAllFailed(true),
   })
 
-  const rows = (listQ.data?.list ?? []) as unknown as NotificationRow[]
   const unread = unreadData?.count ?? 0
 
-  const viewItems = React.useMemo(
-    () =>
-      rows.map((n) => ({
-        id: n.id,
-        type: n.type ?? 'system',
-        title: n.title,
-        content: n.content ?? '',
-        read: Boolean(n.isRead),
-        createdAt: n.createdAt,
-      })),
-    [rows],
-  )
-
-  const tabs = React.useMemo(
-    () => TABS.map((item) => ({ value: item.value, label: t(`tab.${item.labelKey}`) })),
-    [t],
-  )
-
-  const views = React.useMemo(
-    () => [
-      { value: 'list' as const, label: t('viewList') },
-      { value: 'timeline' as const, label: t('viewTimeline') },
-    ],
-    [t],
-  )
-
-  const listError = listQ.error
-    ? `${t('unavailable')}：${(listQ.error as Error).message}`
-    : ''
-
-  const emptyDescription = partition === 'archived' ? t('emptyArchivedDescription') : t('emptyDescription')
-
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-3xl space-y-4">
+    <div className="px-4 py-4 mx-auto max-w-3xl space-y-4">
       <BackButton />
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div className="min-w-0">
@@ -224,43 +113,75 @@ export default function NotificationsPage() {
         )}
       </div>
 
-      <NotificationListScreen
-        t={tScreen}
-        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-        hideHeader
-        items={viewItems}
-        loading={listQ.isLoading}
-        refreshing={listQ.isFetching && !listQ.isLoading}
-        error={listError}
-        onRefresh={() => void listQ.refetch()}
-        onPressItem={(item) => {
-          if (!item.read) readMut.mutate(item.id)
-        }}
-        onBack={() => undefined}
-        partition={partition}
-        onPartitionChange={setPartition}
-        onArchive={(item) => statusMut.mutate({ id: item.id, to: 'archived' })}
-        onRestore={(item) => statusMut.mutate({ id: item.id, to: 'active' })}
-        rowStatus={rowStates}
-        tabs={tabs}
-        activeTab={tab}
-        onTabChange={setTab}
-        views={views}
-        activeView={view}
-        onViewChange={setView}
-        groupUnread
-        emptyTitle={partition === 'archived' ? t('noData') : undefined}
-        emptyDescription={emptyDescription}
-        emptyIcon={<Bell className="h-8 w-8 opacity-40" />}
-        renderIcon={(item) => {
-          const Icon = TYPE_ICON[item.type] ?? AlertCircle
-          return (
-            <Icon
-              className={item.read ? 'h-4 w-4 text-muted-foreground' : 'h-4 w-4 text-primary'}
-            />
-          )
-        }}
-      />
+      {allow && (
+        <div className="flex flex-wrap items-center gap-2">
+        {/* D195 分区开关:动态流 ↔ 已归档。归档不是删除,撤销入口必须和入口常驻在同一个门面上。 */}
+        <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
+          {(['active', 'archived'] as const).map((p) => (
+            <button
+              key={p}
+              onClick={() => setPartition(p)}
+              className={cn(
+                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                partition === p
+                  ? 'bg-background text-foreground shadow-elevation-sm'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {p === 'archived' && <Archive className="mr-1.5 h-4 w-4 shrink-0" />}
+              <span>{p === 'archived' ? t('archived') : t('viewActive')}</span>
+            </button>
+          ))}
+        </div>
+        <div className="flex flex-1 flex-nowrap gap-1 overflow-x-auto rounded-lg border bg-muted/30 p-1">
+          {TABS.map((tabItem) => (
+            <button
+              key={tabItem.value}
+              onClick={() => setTab(tabItem.value)}
+              className={cn(
+                'shrink-0 whitespace-nowrap rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+                tab === tabItem.value
+                  ? 'bg-background text-foreground shadow-elevation-sm'
+                  : 'text-muted-foreground hover:text-foreground',
+              )}
+            >
+              {t(TAB_KEY[tabItem.labelKey] ?? `tab.${tabItem.labelKey}`)}
+            </button>
+          ))}
+        </div>
+        <div className="flex shrink-0 flex-nowrap gap-1 rounded-lg border bg-muted/30 p-1">
+          <button
+            onClick={() => setView('list')}
+            className={cn(
+              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              view === 'list'
+                ? 'bg-background text-foreground shadow-elevation-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {t('viewList')}
+          </button>
+          <button
+            onClick={() => setView('timeline')}
+            className={cn(
+              'rounded-md px-3 py-1.5 text-body font-medium transition-colors',
+              view === 'timeline'
+                ? 'bg-background text-foreground shadow-elevation-sm'
+                : 'text-muted-foreground hover:text-foreground',
+            )}
+          >
+            {t('viewTimeline')}
+          </button>
+        </div>
+      </div>
+      )}
+
+      {!allow ? (
+        <AuthGatePrompt message="请先登录后查看消息通知" />
+      ) : (
+        <NotificationFeed tab={tab} partition={partition} view={view} />
+      )}
     </div>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

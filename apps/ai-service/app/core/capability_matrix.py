@@ -839,15 +839,6 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "混合检索默认关；开启需 LLM_PROVIDERS 里 nvidia 配置，query 向量在线算，失败自动回退 BM25；离线工具向量已固化到 tool_search_data",
     },
     {
-        "key": "tool_search_auto_plan",
-        "env": "TOOL_SEARCH_AUTO_PLAN",
-        "default": "off",
-        "category": "门控类",
-        "owner_module": "app.services.tool_search",
-        "doc_ref": "app/services/tool_search.py:292",
-        "reason_if_off": "自动补计划默认关；只保留给「候选位 ≥8 且模型会逐个调工具」这一型，开启后一次检索直接把候选铺成执行计划、省掉逐轮 tool_search 往返；常规单工具调用用不到",
-    },
-    {
         "key": "tool_selector",
         "env": "TOOL_SELECTOR_ENABLED",
         "default": "off",

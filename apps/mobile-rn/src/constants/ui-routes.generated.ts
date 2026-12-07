@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 811cad227a3a5fa502fe378ef86136b352ea34e2
+// sourceCommit: f9001697b1f1052312f245e8b83c71cd7b98ccdd
 // inputsSha256: 7731cea4fb8200b3a1eebeca134eccf2d9d5b1bdb0153f0c123162f5ef56b81f
 // input: apps/mobile-rn/src/navigation/RootNavigator.tsx f83e96bfe71bd499889fc29880dfc97ceb5e122647ac4642aeb7448812059f5f
 // input: apps/mobile-rn/src/navigation/linking.ts bad17db2934d177909d0a4145c67224cc39a8bf8c363d829bc7c9c4c0de1a892
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-07T06:04:58.116Z
+// generatedAt: 2026-12-07T07:04:54.369Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 356 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 355 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -361,7 +361,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'KnowledgeRag', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Sag2', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Subagents', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'SubagentDispatchDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'McpStore', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Connectors', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'RepoWiki', tab: false, requiresParams: false, requiredParams: [] },

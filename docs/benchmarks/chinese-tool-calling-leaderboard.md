@@ -35,13 +35,10 @@
 | `heldout.jsonl` | 200 | 主榜 | 覆盖 14 个业务域，含多工具可接受答案 |
 | `golden.jsonl` | 100 | 回归闸 | 每条只有一个标准答案，改动后必须不退化 |
 | `multitool.jsonl` | 30 | 多工具请求 | 一句话要连调 2-4 个工具 |
-| `coverage.jsonl` | 170 | 覆盖扩展 | 专压 14 枚长尾工具，让 175/175 全覆盖 |
 | `task-suite.jsonl` | 60 | 执行层 | 端到端真跑，含禁止工具断言 |
 
-检索/选择面合计 500 条。原本计划用"真实用户会话抽样"补最后 170 条，实测本机
-两张会话表都是 0 行（`agent_runtime_sessions`、`zhs_ai_model_chat_history`），
-没有可得语料；覆盖集因此改成"工具面覆盖驱动 + 业务口吻人工撰写"，并且是**先量出
-长尾真实水位（R@5 83.53%）再修别名**，不是先挑好写的题。
+合计 390 条。**尚未到 500 条**：剩余 110 条留给"真实用户会话抽样"，不用模板生成 ——
+模板生成的语料会让榜单看起来更漂亮，但测不出真实口语里的省略、指代和错别字。
 
 ## 指标定义
 
@@ -56,27 +53,12 @@
 
 检索层（生产检索器，175 枚模型可见工具）：
 
-| 集合 | n | R@1 | R@5 | MRR | 说明 |
+| 集合 | n | R@1 | R@5 | coverage | MRR |
 | --- | --- | --- | --- | --- | --- |
-| heldout | 200 | 74.5% | 95.5% | 0.838 | 主榜 |
-| golden | 100 | 79.0% | **100%** | 0.8815 | 回归闸 |
-| coverage | 170 | 68.2% | **98.2%** | 0.7989 | 覆盖扩展集，专门压长尾工具 |
-| **合计** | **470** | **73.19%** | **97.23%** | **0.8331** | 单工具口径 |
-
-多工具请求（30 条，按生产入口 `search_plan` 逐子意图并集）：
-
-| 口径 | 工具覆盖率 | 全部命中 |
-| --- | --- | --- |
-| `search_plan`（流式预执行同一入口） | **95.56%** | **86.67%** |
-
-> 多工具原先登记的是单检索口径（coverage 36.67%）——一次检索只能排出一个工具，
-> 拿它量「一句话连调三个工具」天然吃亏。换成 `search_plan` 后覆盖率 95.56%，
-> 剩下的 4 条缺的都是"顺序类第三跳"（发消息、记录付款、点搜索、出报告）。
-
-`coverage` 集是 2026-12-07 新增的覆盖扩展集（170 条），立因：原 330 条只覆盖
-161/175 枚工具，14 枚长尾工具一枚样本都没有，"整体 97.27%"在那批工具上是空白读数。
-新集让 175/175 全覆盖，并且第一次量出了长尾的真实水位——初测 R@5 只有 83.53%，
-按错例修完别名表后到 98.24%。
+| heldout | 200 | 72.5% | 95.5% | 79.5% | 0.8237 |
+| golden | 100 | 80.0% | **100%** | 91.0% | 0.8832 |
+| multitool | 30 | 76.67% | 100% | 36.67% | 0.8778 |
+| **合计** | **330** | **75.15%** | **97.27%** | **79.09%** | **0.8466** |
 
 选择层（qwen2.5:7b-local，提示词 current 档，heldout 200 条）：
 
@@ -123,21 +105,9 @@ topk=3 的"命中后 Top-1"最高（90.71%）但召回只有 91.5%——模型�
 ## 复现命令
 
 ```powershell
-# 检索层（零网络，逐集单跑；leaderboard.py 只认前三集）
-& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\tool_retrieval.py' `
-  --cases 'benchmarks/tool-use/cases/heldout.jsonl'
-& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\tool_retrieval.py' `
-  --cases 'benchmarks/tool-use/cases/coverage.jsonl' --json-out 'benchmarks/tool-use/reports/retrieval-coverage.json'
-
-# 多工具口径（逐子意图并集）
-& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\tool_retrieval.py' `
-  --cases 'benchmarks/tool-use/cases/multitool.jsonl' --plan `
-  --json-out 'benchmarks/tool-use/reports/retrieval-multitool-plan.json'
-
-# 用例静态校验（工具存在性 / 夹具路径 / id 唯一 / 覆盖缺口）
-& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\validate_cases.py' `
-  --cases 'benchmarks/tool-use/cases/heldout.jsonl' 'benchmarks/tool-use/cases/coverage.jsonl' `
-          'benchmarks/tool-use/cases/task-suite.jsonl'
+# 检索层（零网络）
+& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\leaderboard.py' `
+  --cases heldout golden multitool --out 'benchmarks\tool-use\reports\leaderboard.json'
 
 # 选择层（本地模型）
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\model_selector_eval.py' `
@@ -160,19 +130,18 @@ $env:IHUI_E2E_BASE='http://127.0.0.1:8819'
    `hr_payroll_calc`、`edu_list_payment_records` vs `edu_create_payment_record`）——
    两者描述区分度已足够（“查本人工资单”vs“全员工资单计算”），7B 仍选错，是模型分辨力上限。
    再往上只有换更强模型，与“本地零成本零网络”的部署约束冲突。
-2. **多工具还剩 4 条顺序类第三跳**：`search_plan` 口径覆盖率 95.56%、全命中 86.67%，
-   缺口都是"查完再发消息/再记录付款/再点搜索/再出报告"的第三跳——这类要靠执行层
-   多轮推进，不是检索层能补的。旧的"coverage 36.67%"是单检索口径的误读，已作废。
-3. **执行层 60 条旧基线 pass 率偏低**：根因已定位为"零工具收尾"（模型第一轮直接文字回答），
+2. **multitool coverage 36.67%**：多工具请求里只有三分之一能把全部工具召进 top5。
+   试过“多意图自动并集”（`search_auto` + 两段动作词闸门），实测 coverage 反而
+   36.67%→33.33%——并集按最佳名次排序，子意图 top1 各占一位，5 个位置装不下第 3 个工具。
+   渠道保留、默认关（`TOOL_SEARCH_AUTO_PLAN=on` 可开）。
+3. **执行层 60 条旧基线 pass 率偏低**：根因已定位为“零工具收尾”（模型第一轮直接文字回答），
    证据空档守卫的业务动作维度已补，复测读数见 `docs/engineering/function-call-delivery-2026-12-07.md`。
-4. **数据集已到 500 条**：330 单工具 + 170 覆盖扩展集。真实会话库实测为空
-   （`agent_runtime_sessions` 与 `zhs_ai_model_chat_history` 均 0 行），所以覆盖集是
-   "工具面覆盖驱动 + 业务口吻人工撰写"，不是真实会话抽样——这条边界必须记住。
+4. **数据集 390 条未到 500**：剩余名额留给真实会话抽样，不用模板生成。
 
 ## 与外部榜的关系
 
 - BFCL v4 量的是函数调用格式与多轮状态跟踪，工具集是通用 API；本榜量的是本仓 175 枚业务工具。
 - τ-bench 量的是多轮对话中的策略遵循；本榜不含策略维度。
-- 因此**不宣称"超过 BFCL 榜首"**；可宣称的是"在本仓工具面上，单工具检索 R@5 97.23%
-  （470 条）、多工具覆盖率 95.56%（30 条）、选择层 Top-1 84.5%（本地 7B）、契约层 0 错误"。
+- 因此**不宣称"超过 BFCL 榜首"**；可宣称的是"在本仓工具面上，检索层 R@5 97.27%、
+  选择层 Top-1 84%（本地 7B）、契约层 0 错误"。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

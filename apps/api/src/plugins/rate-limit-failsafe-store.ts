@@ -249,6 +249,15 @@ export function createFailSafeRateLimitStore(
 
     incr(ip: string, cb: StoreCallback, timeWindow: number, max: number): void {
       const fullKey = this.ns + ip
+      // 2026-12-07 立:命令级兜底超时。Redis 半开/服务端卡住时 ioredis 回调可能永不触发,
+      // @fastify/rate-limit 的回调随之悬空 ⇒ 每个请求挂死在限流闸(实测 100s+ → CF 524)。
+      // 500ms 未回即走本地兜底计数,不再等 Redis。
+      let settled = false
+      const fallback = setTimeout(() => {
+        if (settled) return
+        settled = true
+        this.local.incr(fullKey, cb, timeWindow, max)
+      }, 500)
       r.ihuiRateLimit!(
         fullKey,
         String(timeWindow),
@@ -256,6 +265,9 @@ export function createFailSafeRateLimitStore(
         String(this.continueExceeding),
         String(this.exponentialBackoff),
         (err: Error | null, res?: [number, number]) => {
+          if (settled) return
+          settled = true
+          clearTimeout(fallback)
           if (err || !res) {
             // Redis 故障 → 进程内保守兜底，绝不放行失败路径（键已含路由命名空间）
             this.local.incr(fullKey, cb, timeWindow, max)
@@ -268,7 +280,16 @@ export function createFailSafeRateLimitStore(
 
     read(ip: string, cb: StoreCallback, timeWindow: number, _max: number): void {
       const fullKey = this.ns + ip
+      let settled = false
+      const fallback = setTimeout(() => {
+        if (settled) return
+        settled = true
+        this.local.read(fullKey, cb, timeWindow)
+      }, 500)
       r.ihuiRateLimitRead!(fullKey, (err: Error | null, res?: [number, number]) => {
+        if (settled) return
+        settled = true
+        clearTimeout(fallback)
         if (err || !res) {
           this.local.read(fullKey, cb, timeWindow)
           return

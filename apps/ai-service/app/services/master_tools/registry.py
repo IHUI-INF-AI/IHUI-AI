@@ -86,43 +86,6 @@ DESCRIPTION = (
 
 _ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
 
-#: 普通 list 的摘要面：不带描述与能力数组，避免 30 条回执把工具输出撑大。
-_LIST_SUMMARY_FIELDS = (
-    "id",
-    "name",
-    "displayName",
-    "scope",
-    "status",
-    "role",
-    "isDispatchable",
-    "version",
-    "updatedAt",
-    "stats",
-)
-#: 目录注入专用：总管要靠描述与工具/技能认人，每类最多带 8 个。
-_LIST_SUMMARY_CATALOG_LIST_FIELDS = ("tools", "skills")
-_LIST_SUMMARY_CATALOG_LIST_LIMIT = 8
-
-
-def _summarize_list_item(item: dict[str, Any], *, for_catalog: bool = False) -> dict[str, Any]:
-    """list 回执的单条摘要。
-
-    2026-12-07：既有测试要求普通 list 不带 description，此前代码一直带着，
-    属既有回归；本次改为默认剥离。只有总管目录注入（for_catalog=True）才补回
-    描述与能力标签，且 tools/skills 各截前 8 个，防止 64 项上限撑爆目录。
-    """
-    row = {key: item.get(key) for key in _LIST_SUMMARY_FIELDS if key in item}
-    if not for_catalog:
-        return row
-    description = item.get("description")
-    if isinstance(description, str) and description:
-        row["description"] = description
-    for key in _LIST_SUMMARY_CATALOG_LIST_FIELDS:
-        value = item.get(key)
-        if isinstance(value, list):
-            row[key] = [str(entry) for entry in value[:_LIST_SUMMARY_CATALOG_LIST_LIMIT]]
-    return row
-
 
 def _api_base_url() -> str:
     override = os.environ.get("API_INTERNAL_BASE_URL", "").strip()
@@ -189,8 +152,6 @@ class AgentRegistryTool:
     async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
         request_id = f"req_{uuid.uuid4().hex[:12]}"
         started = time.monotonic()
-        # 目录注入专用开关：只影响 list 回执的摘要面，不进入发给 API 的 payload。
-        for_catalog = bool(arguments.get("_include_capabilities"))
 
         def envelope(data: Any = None, error: MasterToolError | None = None) -> dict[str, Any]:
             body: dict[str, Any] = {
@@ -252,7 +213,23 @@ class AgentRegistryTool:
                     "total": result.get("total", len(items)),
                     "count": len(items),
                     "items": [
-                        _summarize_list_item(item, for_catalog=for_catalog)
+                        {
+                            key: item.get(key)
+                            for key in (
+                                "id",
+                                "name",
+                                "displayName",
+                                "description",
+                                "scope",
+                                "status",
+                                "role",
+                                "isDispatchable",
+                                "version",
+                                "updatedAt",
+                                "stats",
+                            )
+                            if isinstance(item, dict) and key in item
+                        }
                         for item in items
                         if isinstance(item, dict)
                     ],

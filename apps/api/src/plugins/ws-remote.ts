@@ -15,7 +15,7 @@
  * 控制端不指定 deviceId 时落到第一台在线设备；指定了但设备还没上线就先挂起，
  * 等那台设备上线再自动配过去 —— 这样"手机先开着等电脑登录"也能连上。
  */
-import type { FastifyInstance, FastifyPluginAsync } from 'fastify'
+import type { FastifyPluginAsync } from 'fastify'
 import type { WebSocket } from '@fastify/websocket'
 import {
   WS_CLOSE,
@@ -79,58 +79,6 @@ function userDeviceMap(userId: string): Map<string, DeviceRoom> {
   return map
 }
 
-/**
- * 跨实例在线设备影子表（2026-12-07 立）。
- * 病灶：blue/green 两个 API 实例各持一份 devicesByUser 内存表，被控端 ws 落在 A 实例、
- * 控制端列表查询落到 B 实例时恒为空 —— 用户"看不到设备"。实测生产 8 连查全 0。
- * 出路：注册/下线时同步 Redis hash（字段 = deviceId），TTL 由各实例周期续期；
- * 列表接口合并「本地内存 + Redis」两路，Redis 不可用时静默降级为仅本地，不影响连接。
- */
-const ONLINE_DEVICES_KEY = (userId: string): string => `remote:online:${userId}`
-const ONLINE_DEVICES_TTL_SECONDS = 90
-
-function publishRoom(server: FastifyInstance, userId: string, room: DeviceRoom): void {
-  const payload = JSON.stringify({
-    deviceId: room.deviceId,
-    name: room.name,
-    platform: room.platform,
-    width: room.width,
-    height: room.height,
-    connectedAt: room.connectedAt,
-  })
-  const key = ONLINE_DEVICES_KEY(userId)
-  server.redis
-    .hset(key, room.deviceId, payload)
-    .then(() => server.redis.expire(key, ONLINE_DEVICES_TTL_SECONDS))
-    .catch(() => {
-      // Redis 不可用：列表退化为单实例可见，连接与转发不受影响
-    })
-}
-
-function unpublishRoom(server: FastifyInstance, userId: string, deviceId: string): void {
-  server.redis.hdel(ONLINE_DEVICES_KEY(userId), deviceId).catch(() => {
-    // 同 publishRoom：仅影响列表可见性
-  })
-}
-
-function parseOnlineDevice(raw: string): OnlineDevice | null {
-  try {
-    const v = JSON.parse(raw) as Partial<OnlineDevice>
-    if (!v || typeof v.deviceId !== 'string' || !v.deviceId) return null
-    return {
-      deviceId: v.deviceId,
-      name: typeof v.name === 'string' && v.name ? v.name : '桌面端',
-      platform: typeof v.platform === 'string' && v.platform ? v.platform : 'windows',
-      width: typeof v.width === 'number' && Number.isFinite(v.width) && v.width > 0 ? v.width : null,
-      height: typeof v.height === 'number' && Number.isFinite(v.height) && v.height > 0 ? v.height : null,
-      connectedAt: typeof v.connectedAt === 'number' && Number.isFinite(v.connectedAt) ? v.connectedAt : Date.now(),
-      viewers: 0,
-    }
-  } catch {
-    return null
-  }
-}
-
 function text(value: unknown, fallback: string): string {
   const s = typeof value === 'string' ? value.trim() : ''
   return s ? s.slice(0, 64) : fallback
@@ -151,39 +99,19 @@ function sendJson(socket: WebSocket, payload: unknown): void {
   }
 }
 
-/** 控制端列表接口用；本地内存 + 跨实例 Redis 影子合并，只读快照、不改连接状态。 */
-export async function listOnlineDevices(
-  userId: string,
-  redis?: FastifyInstance['redis'] | null,
-): Promise<OnlineDevice[]> {
-  const merged = new Map<string, OnlineDevice>()
+/** 控制端列表接口用；只读快照，不改任何连接状态。 */
+export function listOnlineDevices(userId: string): OnlineDevice[] {
   const map = devicesByUser.get(userId)
-  if (map) {
-    for (const d of map.values()) {
-      merged.set(d.deviceId, {
-        deviceId: d.deviceId,
-        name: d.name,
-        platform: d.platform,
-        width: d.width,
-        height: d.height,
-        connectedAt: d.connectedAt,
-        viewers: d.viewers.size,
-      })
-    }
-  }
-  if (redis) {
-    try {
-      const remote = await redis.hgetall(ONLINE_DEVICES_KEY(userId))
-      for (const [deviceId, raw] of Object.entries(remote ?? {})) {
-        if (merged.has(deviceId)) continue // 本实例在线优先，viewers 更准
-        const parsed = parseOnlineDevice(raw)
-        if (parsed) merged.set(deviceId, parsed)
-      }
-    } catch {
-      // Redis 不可用时只看本实例内存
-    }
-  }
-  return [...merged.values()]
+  if (!map) return []
+  return [...map.values()].map((d) => ({
+    deviceId: d.deviceId,
+    name: d.name,
+    platform: d.platform,
+    width: d.width,
+    height: d.height,
+    connectedAt: d.connectedAt,
+    viewers: d.viewers.size,
+  }))
 }
 
 /** 把控制端挂到某台设备；返回是否挂上。 */
@@ -286,18 +214,6 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
   // + 手机/电脑/平板等多个控制端各一条；纯单连接模式仍只用 2 条。
   const limiter = new WsUserConnectionLimiter(12)
 
-  // 在线设备 Redis 影子 TTL 续期：各实例只续期自己内存里真实在线的用户，
-  // 实例进程死掉后影子最多 ONLINE_DEVICES_TTL_SECONDS 秒自行消失。
-  const heartbeat = setInterval(() => {
-    for (const [userId, map] of devicesByUser) {
-      if (map.size === 0) continue
-      server.redis.expire(ONLINE_DEVICES_KEY(userId), ONLINE_DEVICES_TTL_SECONDS).catch(() => {
-        // TTL 续期失败不影响转发
-      })
-    }
-  }, 30_000)
-  ;(heartbeat as { unref?: () => void }).unref?.()
-
   server.get(
     '/ws/remote',
     { websocket: true, preValidation: wsUpgradeRequiresCredential(['token']) },
@@ -376,7 +292,6 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           room.reorderTimer = timer
         }
         map.set(deviceId, room)
-        publishRoom(server, userId, room)
         sendJson(socket, { type: 'host_ready', viewers: room.viewers.size, deviceId, lanes: lanesCount })
         // 已经在等的控制端立刻配过来（否则它们以为对面一直不在，永远不发 start）
         drainPendingViewers(userId, room)
@@ -411,7 +326,6 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
           }
           room.reorder.clear()
           forgetDevice(userId, room)
-          unpublishRoom(server, userId, deviceId)
           for (const viewer of room.viewers) {
             sendJson(viewer, { type: 'host_offline', deviceId })
           }

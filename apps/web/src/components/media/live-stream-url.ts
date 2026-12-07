@@ -18,10 +18,7 @@ export function isPlayableMediaUrl(url: string): boolean {
   if (!url) return false
   const clean = stripQueryAndHash(url)
   if (clean.startsWith('rtmp://') || clean.startsWith('rtmps://')) return false
-  return (
-    /\.(m3u8|flv|mp4|m4v|webm|ogv|ogg|mov)$/.test(clean) ||
-    clean.includes('m3u8')
-  )
+  return /\.(m3u8|flv|mp4|m4v|webm|ogv|ogg|mov)$/.test(clean) || clean.includes('m3u8')
 }
 
 /** 需要 iframe 承载的普通网页(如 B 站官方播放器)。 */

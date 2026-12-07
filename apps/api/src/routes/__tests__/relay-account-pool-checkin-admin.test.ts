@@ -116,8 +116,6 @@ vi.mock('@ihui/database', () => ({
 }))
 vi.mock('@ihui/types', () => ({
   PROVIDER_HEALTH_STATUSES: ['healthy', 'degraded', 'down', 'unknown'],
-  // 号池账号词表比 Provider 多一档 paused(路由健康筛选用它)；mock 必须补齐导出。
-  RELAY_POOL_ACCOUNT_HEALTH_STATUSES: ['unknown', 'healthy', 'degraded', 'down', 'paused'],
   // 路由顶层经 @ihui/shared → packages/shared/src/sse/contract.ts 读取本表;
   // mock 少一个导出会在 import 期抛错(整套件 collection 失败),故按真值补齐。
   CHAT_SYNC_EVENT_NAMES: {

@@ -8,7 +8,7 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, Package, Download, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, Package, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { exportToExcel } from '@/lib/export-utils'
@@ -20,7 +20,7 @@ import { ProductTable } from './ProductTable'
 import { ProductDialog } from './ProductDialog'
 import { PAGE_SIZE, api, EMPTY_FORM, getExportColumns, productToForm } from './helpers'
 import type { Product, ListData, ProductForm, ProductSearch } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AdminShopProductsPage() {
   const t = useTranslations('admin.shop')
@@ -198,32 +198,16 @@ export default function AdminShopProductsPage() {
         onDelete={handleDelete}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('products.total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('products.prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('products.next')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('products.total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel={t('products.prev')}
+        nextLabel={t('products.next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <ProductDialog
         open={open}

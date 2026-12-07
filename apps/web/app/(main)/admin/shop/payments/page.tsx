@@ -26,7 +26,7 @@ import {
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatDate } from '@/lib/date-utils'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 interface Order {
   id: string
@@ -198,30 +198,16 @@ export default function AdminShopPaymentsPage() {
         </Table>
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('payments.total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            {t('payments.prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('payments.next')}
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('payments.total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel={t('payments.prev')}
+        nextLabel={t('payments.next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
     </div>
   )
 }

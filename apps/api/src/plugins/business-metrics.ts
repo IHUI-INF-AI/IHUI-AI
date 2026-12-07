@@ -12,7 +12,7 @@ import { logger } from '../utils/logger.js'
 import { isPrivateIp } from '../services/ip-reputation.js'
 // 号池 provider 的封闭集单一真相源(不在本文件重写一份列表 —— §0.6)
 import { RELAY_PROVIDERS } from '../services/relay-account-format.js'
-import { RELAY_POOL_ACCOUNT_HEALTH_STATUSES, type RelayPoolAccountHealthStatus } from '@ihui/types'
+import { PROVIDER_HEALTH_STATUSES, type ProviderHealthStatus } from '@ihui/types'
 import {
   classifyClientFamily,
   classifyScanProbe,
@@ -671,21 +671,17 @@ export interface TrafficGaugeSample {
  * 库列是 varchar(16) ⇒ 运行期**必须**过这道闸:枚举外的历史脏值不进标签、
  * 不进数值,由调用方计入 rows_skipped(显式丢失,不悄悄少报)。
  */
-export const RELAY_POOL_HEALTH_STATES = RELAY_POOL_ACCOUNT_HEALTH_STATUSES
-export type RelayPoolHealthState = RelayPoolAccountHealthStatus
+export const RELAY_POOL_HEALTH_STATES = PROVIDER_HEALTH_STATUSES
+export type RelayPoolHealthState = ProviderHealthStatus
 
 /**
  * 健康态 → 数值(单调:越大越坏)。告警阈值因此可以直接写 `> 2`(= degraded 及以上),
  * 不需要在 PromQL 里维护字符串排序。
- *
- * paused 取 2.5:比 degraded 更"用不上"(整号不可调度),但比 down 轻(凭据没坏、等额度)。
- * 于是既有的 `> 2` 异常阈值会把 paused 计进"异常号",`> 3` 才只算真死号。
  */
 export const RELAY_POOL_HEALTH_STATE_VALUE: Record<RelayPoolHealthState, number> = {
   unknown: 0,
   healthy: 1,
   degraded: 2,
-  paused: 2.5,
   down: 3,
 }
 

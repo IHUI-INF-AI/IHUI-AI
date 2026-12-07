@@ -19,7 +19,7 @@ import { ContactDialog } from './ContactDialog'
 import { RESOURCE, PERM, EMPTY, FIELDS } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { ContactItem, ContactList } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function ContactPage() {
   const t = useTranslations('adminContact')
@@ -150,25 +150,15 @@ export default function ContactPage() {
       />
 
       {total > pageSize && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total })}</span>
-          <div className="flex gap-1">
-            <button
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-              className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
-            >
-              {t('prevPage')}
-            </button>
-            <button
-              disabled={page * pageSize >= total}
-              onClick={() => setPage(page + 1)}
-              className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
-            >
-              {t('nextPage')}
-            </button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total })}
+          page={page}
+          totalPages={Math.max(1, Math.ceil(total / pageSize))}
+          prevLabel={t('prevPage')}
+          nextLabel={t('nextPage')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <ContactDialog

@@ -89,6 +89,8 @@ async def client_checkin(
     timeout: float = _RUN_TIMEOUT,
 ) -> dict[str, Any]:
     """网页内发起签到。返回 {code, message, ok, status, action, reward, ...}。"""
+    if not cookie_header or not cookie_header.strip():
+        return {"code": None, "message": "cookie 为空，跳过网页写腿", "ok": False, "status": "fail", "action": "checkin"}
     node = _node_exe()
     if not node:
         return {"code": None, "message": "未找到 node，无法驱动网页写腿", "ok": False, "status": "fail", "action": "checkin"}
@@ -100,8 +102,23 @@ async def client_checkin(
         return {"code": None, "message": "未找到无头 Chromium（Playwright 缓存）", "ok": False, "status": "fail", "action": "checkin"}
 
     cookie_file = Path(tempfile.gettempdir()) / f".doubao-web-{os.getpid()}-{abs(hash(account_key)) % 100000}.ck"
+    output_file = Path(tempfile.gettempdir()) / f".doubao-web-{os.getpid()}-{abs(hash(account_key)) % 100000}.json"
+    output_file.unlink(missing_ok=True)
     cookie_file.write_text(cookie_header, encoding="utf-8")
-    cmd = [node, str(script), "--cookie-file", str(cookie_file), "--scene", scene, "--chrome", chrome, "--timeout-ms", str(int(timeout * 1000))]
+    cmd = [
+        node,
+        str(script),
+        "--cookie-file",
+        str(cookie_file),
+        "--scene",
+        scene,
+        "--chrome",
+        chrome,
+        "--output-file",
+        str(output_file),
+        "--timeout-ms",
+        str(int(timeout * 1000)),
+    ]
     if proxy:
         cmd.extend(["--proxy", proxy])
     try:
@@ -111,11 +128,15 @@ async def client_checkin(
                 cmd,
                 capture_output=True,
                 text=True,
+                encoding="utf-8",
+                errors="replace",
                 timeout=timeout,
                 creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
             )
         raw = (run.stdout or "").strip().splitlines()
         payload = next((ln for ln in reversed(raw) if ln.startswith("{")), "")
+        if not payload and output_file.exists():
+            payload = output_file.read_text(encoding="utf-8").strip()
         if not payload:
             return {
                 "code": None,
@@ -145,6 +166,7 @@ async def client_checkin(
         return {"code": None, "message": f"网页写腿异常: {e}", "ok": False, "status": "fail", "action": "checkin"}
     finally:
         cookie_file.unlink(missing_ok=True)
+        output_file.unlink(missing_ok=True)
 
 
 __all__ = ["client_checkin"]

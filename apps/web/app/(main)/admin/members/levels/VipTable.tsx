@@ -12,6 +12,7 @@ import { HasPermi } from '@/components/auth/HasPermi'
 import { Button, Label, SearchInput } from '@ihui/ui-react'
 import { th } from './helpers'
 import type { Item, FormState } from './types'
+import { ListPager } from '@/components/common'
 
 interface VipTableProps {
   perm: string
@@ -162,27 +163,15 @@ export function VipTable({
       </div>
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total, page, totalPages })}</span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => onPageChange(page - 1)}
-            >
-              {t('prev')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => onPageChange(page + 1)}
-            >
-              {t('next')}
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total, page, totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => onPageChange(page - 1)}
+          onNext={() => onPageChange(page + 1)}
+        />
       )}
     </>
   )

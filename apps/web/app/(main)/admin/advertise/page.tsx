@@ -9,7 +9,7 @@ import { confirmDialog } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { Plus, Download } from 'lucide-react'
 
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -20,7 +20,7 @@ import { AdvertiseTable } from './AdvertiseTable'
 import { AdvertiseDialog } from './AdvertiseDialog'
 import { PAGE_SIZE, api, EMPTY_FORM, EXPORT_COLUMNS, advertiseToForm } from './helpers'
 import type { Advertise, AdvertiseForm, ListData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AdvertisePage() {
   const t = useTranslations('admin.advertise')
@@ -148,32 +148,16 @@ export default function AdvertisePage() {
 
       <AdvertiseTable list={list} isLoading={isLoading} onEdit={openEdit} onDelete={handleDelete} />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('prevPage')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('nextPage')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel={t('prevPage')}
+        nextLabel={t('nextPage')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <AdvertiseDialog
         open={open}

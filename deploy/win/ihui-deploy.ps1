@@ -1,4 +1,4 @@
-﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -333,7 +333,9 @@ if (Test-Path $IhuiPnpmHome) {
 #    零次部署(同一型缺陷另见 scripts/deploy-lock.mjs G-193、scripts/git-lock.mjs)。
 #    现判据四条同时成立才算持有,实现**只有一份**:`deploy-lock-common.ps1`。
 #    本文件与 ihui-deploy-loop.ps1 都点源同一份,不得在这里再抄一遍 Get-Process。
-$LockDir    = 'C:\Users\Administrator\AppData\Local\Temp\IHUI-deploy-locks'
+# [2026-12-07] 锁改驻 ProgramData:火绒(hrdevmon)对 D 盘 .lock 的删除会挂起(DeletePending),
+# 使"判 stale→删旧锁→写新锁"永远失败、部署整轮停摆。锁只承载同机互斥,与工作树位置无关。
+$LockDir    = Join-Path $env:ProgramData 'IHUI\deploy-locks'
 New-Item -ItemType Directory -Force -Path $LockDir | Out-Null
 $DeployLock = Join-Path $LockDir '.deploy.lock'
 $IhuiLockCommon = Join-Path $PSScriptRoot 'deploy-lock-common.ps1'
@@ -2732,7 +2734,7 @@ function Build-Web {
         $rootStampFile = Join-Path $Root 'node_modules\.ihui-install-stamp'
         $rootDepStamp = Get-CleanBuildDepStamp $Root
         $rootInstalled = if (Test-Path -LiteralPath $rootStampFile) { (Get-Content -LiteralPath $rootStampFile -Raw).Trim() } else { '' }
-        if ($false) {  # [wrapper-patch] 依赖已完整（node_modules 完整还原），D 盘删除拦截使 pnpm install 必挂，跳过
+        if (Test-CleanBuildInstallNeeded -WebBinExists (Test-Path -LiteralPath (Join-Path $Root 'node_modules')) -DepStamp $rootDepStamp -StampInstalled $rootInstalled) {
             Log '主仓依赖面缺失或已变 ⇒ pnpm install --frozen-lockfile'
             # 非交互三保险(2026-10-22 立,实测 06:04 整轮卡死 43 分钟后):pnpm 判定
             # "store 已变更 ⇒ 需要 purge 重建" 时会等确认输入,非交互管道里 stdin 永远
@@ -2875,7 +2877,7 @@ function Build-Web {
                 $bldProc = Start-Process -FilePath (Join-Path $DevEnvRoot 'tools\npm-global\pnpm.cmd') -ArgumentList 'build' `
                     -WorkingDirectory $bwd -NoNewWindow -PassThru `
                     -RedirectStandardOutput $bldOut -RedirectStandardError $bldErr
-                if (-not $bldProc.WaitForExit($(if($env:IHUI_BUILD_TIMEOUT_MIN){[int]$env:IHUI_BUILD_TIMEOUT_MIN}else{60}) * 60 * 1000)) {
+                if (-not $bldProc.WaitForExit(30 * 60 * 1000)) {
                     Log "构建 try$try 超 30 分钟墙钟(pid=$($bldProc.Id))判挂死,taskkill /T 整树"
                     & taskkill /PID $bldProc.Id /T /F 2>&1 | Out-Null
                     $exitCode = 124
@@ -4392,7 +4394,6 @@ if ($script:DeployWindowEnabled) {
     }
 }
 
-$behind = 0  # [wrapper-patch] 对齐由 wrapper 以 tar 提取方式完成，脚本内 git merge 在 D 盘会因锁名永久占用而必然失败，此处跳过
 if ($behind -gt 0) {
     Log "本地落后远端 $behind 个提交,进行 fast-forward merge(本轮钉住的显式 sha)"
     # 前置现场对齐(实现见 Invoke-WorktreeAlign):脏工作树是 ff-only 最常见的失败原因,其中一部分
@@ -5557,4 +5558,3 @@ if ($script:DbMigrateDegraded) {
     Log "WARN  本轮收尾:DB 迁移未落地(发布按设计继续),状态见 deploy\win\.migrate-alert-state.json;-diagnose 的 [7b] 会复述落后条数"
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

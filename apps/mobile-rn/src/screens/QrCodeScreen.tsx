@@ -5,6 +5,7 @@
 import { useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { Share } from 'react-native'
+import { SvgXml } from 'react-native-svg'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { fetchApi } from '@ihui/api-client'
@@ -66,6 +67,7 @@ export function QrCodeScreen() {
       onBack={() => navigation.goBack()}
       onRetry={reload}
       colorScheme={resolvedTheme}
+      renderQrSvg={(xml) => <SvgXml xml={xml} style={{ width: 176, height: 176 }} />}
     />
   )
 }

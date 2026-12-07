@@ -6,8 +6,7 @@
 # IHUI-AI 宿主完整性守门（2026-12-01 机主定案）
 # 作用：禁止把机主的办公/生产机当实验台——虚拟硬盘、引导项、分区、系统镜像。
 # 判据：① 启动配置里有指向虚拟硬盘（vhd=）的引导项/恢复项；② 有虚拟硬盘挂载成磁盘；
-#       ③ 扫描范围内残留 *.vhd / *.vhdx；④ 启动项或计划任务里挂着虚拟硬盘；
-#       ⑤ 存在 subst 虚拟盘符；⑥ PATH/启动项/计划任务引用了不存在的盘符（只提醒，不判违规）。
+#       ③ 扫描范围内残留 *.vhd / *.vhdx；④ 启动项或计划任务里挂着虚拟硬盘。
 # 退出码：0 通过 / 1 发现违规 / 2 未判定（取不到证据，不冒绿也不冒红）
 # 用法：pwsh -File scripts/ops/check-host-integrity.ps1 [-ScanRoot 'D:\DevEnv'] [-ShowExempt]
 
@@ -124,45 +123,6 @@ if ($LASTEXITCODE -ne 0) {
     }
 }
 
-# ---------------------------------------------------------------- ⑥ 活跃配置引用不存在的盘符（只提醒）
-# 2026-12-07 立（S 盘事件后扩展）：PATH、启动项、计划任务里写死已不存在的盘符，
-# 会让工具启动或遍历 PATH 时报“找不到盘/路径”；但多数程序会静默跳过，
-# 所以本项只报数（[提醒]），不判违规、不改变退出码，避免变成恒红门（AGENTS.md §12e）。
-$warnings = New-Object System.Collections.Generic.List[string]
-$driveExists = @{}
-foreach ($scope in @('Machine', 'User')) {
-    $envPath = [Environment]::GetEnvironmentVariable('Path', $scope)
-    if ([string]::IsNullOrWhiteSpace($envPath)) { continue }
-    foreach ($entry in ($envPath -split ';')) {
-        if ($entry -notmatch '^([A-Za-z]):\\') { continue }
-        $d = $matches[1].ToUpperInvariant()
-        if (-not $driveExists.ContainsKey($d)) { $driveExists[$d] = Test-Path -LiteralPath "${d}:\" }
-        if (-not $driveExists[$d]) { $warnings.Add("$scope Path 引用了不存在的盘符 ${d}: —— $entry") }
-    }
-}
-foreach ($key in $runKeys) {
-    $props = Get-ItemProperty -Path $key -ErrorAction SilentlyContinue
-    if (-not $props) { continue }
-    foreach ($p in $props.PSObject.Properties) {
-        if ($p.Value -isnot [string]) { continue }
-        foreach ($m in [regex]::Matches($p.Value, '(?i)([A-Z]):\\')) {
-            $d = $m.Groups[1].Value.ToUpperInvariant()
-            if (-not $driveExists.ContainsKey($d)) { $driveExists[$d] = Test-Path -LiteralPath "${d}:\" }
-            if (-not $driveExists[$d]) { $warnings.Add("启动项 $key\$($p.Name) 引用了不存在的盘符 ${d}: —— $($p.Value)") }
-        }
-    }
-}
-$taskWarned = @{}
-if (-not [string]::IsNullOrWhiteSpace($taskText)) {
-    foreach ($m in [regex]::Matches($taskText, '(?i)([A-Z]):\\')) {
-        $d = $m.Groups[1].Value.ToUpperInvariant()
-        if ($taskWarned.ContainsKey($d)) { continue }
-        if (-not $driveExists.ContainsKey($d)) { $driveExists[$d] = Test-Path -LiteralPath "${d}:\" }
-        if (-not $driveExists[$d]) { $taskWarned[$d] = $true; $warnings.Add("计划任务列表里出现不存在的盘符 ${d}:（需人工核对是哪一条）") }
-    }
-}
-if ($warnings.Count -eq 0) { $passed.Add('PATH、启动项、计划任务引用的盘符都真实存在') }
-
 # ---------------------------------------------------------------- 输出
 "IHUI-AI 宿主完整性检查"
 "检查时间：$(Get-Date -Format 'yyyy-MM-dd HH:mm:ss')"
@@ -170,11 +130,10 @@ if ($warnings.Count -eq 0) { $passed.Add('PATH、启动项、计划任务引用�
 foreach ($s in $passed)       { "[通过] $s" }
 foreach ($s in $exemptions)  { "[例外] $s" }
 foreach ($s in $undetermined){ "[未判定] $s" }
-foreach ($s in $warnings)    { "[提醒] $s" }
 foreach ($s in $violations)  { "[违规] $s" }
 ""
 if ($ShowExempt -eq $false) { }
-"合计：违规 $($violations.Count) 项，例外 $($exemptions.Count) 项，未判定 $($undetermined.Count) 项，提醒 $($warnings.Count) 项。"
+"合计：违规 $($violations.Count) 项，例外 $($exemptions.Count) 项，未判定 $($undetermined.Count) 项。"
 
 if ($violations.Count -gt 0) {
     ""

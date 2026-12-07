@@ -5,17 +5,21 @@
 // 品牌图标统一渲染:SVG 走 react-native-svg 的 SvgUri(Android 原生 Image 不解码 SVG),
 // PNG/JPG/WEBP 仍走 Image;调用方负责把相对路径解析成绝对 URL。
 
-import { Platform, Image, View, type ImageStyle, type StyleProp, type ViewStyle } from 'react-native'
+import {
+  Platform,
+  Image,
+  View,
+  type ImageStyle,
+  type StyleProp,
+  type ViewStyle,
+} from 'react-native'
 
 // SvgUri 仅原生端可用: web 端浏览器原生解码 SVG, 直接走 Image; 原生端按需 require,
 // 避免 web 打包把 react-native-svg 的 web 实现(无 SvgUri 导出)静态解析成 undefined。
 let NativeSvgUri: any = null
 if (Platform.OS !== 'web') {
   try {
-    // 打包器指令(2026-12-07):web 端必须跳过静态解析 —— 裸 require 即使包在 try/catch 里,
-    // webpack/turbopack 仍会把 react-native 的 Flow 源码拖进 web 图导致整站 500。
-    // 两端注释各管一个打包器; Metro 不认识注释,原生端照常解析。
-    NativeSvgUri = require(/* webpackIgnore: true */ /* turbopackIgnore: true */ 'react-native-svg').SvgUri
+    NativeSvgUri = require('react-native-svg').SvgUri
   } catch {
     NativeSvgUri = null
   }

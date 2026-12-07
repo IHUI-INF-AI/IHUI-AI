@@ -3,8 +3,9 @@
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-# 生成式应用资产双云备份：本机私有目录 -> 腾讯云 COS + Cloudflare R2（均为免费额度内）
+# 生成式应用资产备份：本机私有目录 -> Cloudflare R2（10GB 免费层，零成本）
 # 设计：只读生产资产目录，不修改生产文件；rclone sync 保持远端镜像；日志与结果落在 D:\DevEnv\logs。
+# 2026-12-06 起彻底移除腾讯云 COS 目标：账号欠费 17 元导致 EO 被停用，COS 不再作为任何备份/存储后端。
 param(
     [string]$SourceDir = $(if ($env:GEN_APP_ASSET_DIR) { $env:GEN_APP_ASSET_DIR } else { 'D:\DevEnv\ihui-prod\apps\api\.data\gen-app-assets' }),
     [string]$LogDir = 'D:\DevEnv\logs',
@@ -53,9 +54,7 @@ if ($null -eq $totalBytes) { $totalBytes = 0 }
 Write-Log "源目录=$SourceDir 文件=$fileCount 字节=$totalBytes dryRun=$($DryRun.IsPresent)"
 
 $results = @()
-# COS：腾讯云 COS 走 virtual-host，已验证可直接同步
-$results += Invoke-RcloneSync -Name 'tencent-cos' -Remote 'cos:ihui-genapp-assets-1367022840/gen-app-assets' -ExtraArgs @()
-# R2：令牌为桶级对象读写，必须跳过桶存在性检查，否则 rclone 会尝试 CreateBucket 并收到 403
+# 唯一远端：Cloudflare R2（桶级令牌，必须跳过桶存在性检查）
 $results += Invoke-RcloneSync -Name 'cloudflare-r2' -Remote 'r2:ihui-genapp-assets/gen-app-assets' -ExtraArgs @('--s3-no-check-bucket')
 
 $summary = [pscustomobject]@{

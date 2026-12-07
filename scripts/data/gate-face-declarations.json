@@ -957,10 +957,6 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;取材面由门内 selectFace/旗自选"
     },
-    "scripts/check-zeroed-files.mjs": {
-      "face": "worktree",
-      "reason": "零文件哨兵只判工作树当前形态(文件被清成零是当下的事实,HEAD 面看不到稀疏文件),不实现 staged/head 分支;注册为 warn 且只走周期腿,提交内容无从触发"
-    },
     "scripts/check-semantic-icons.mjs": {
       "face": "worktree",
       "reason": "门头自述只做全量扫描(判工作树),不实现 staged/head 分支;补声明(2026-12-06):此前未登记 ⇒ 派发层判「未声明判面」exit 2(§0.3 未判定)"

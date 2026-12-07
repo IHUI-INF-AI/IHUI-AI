@@ -28,7 +28,6 @@ interface VipLevel {
   benefits: string[]
   status: number
   sortOrder: number
-  aiBudgetDefaults?: { includedPoints?: number } | null
 }
 
 interface MyVip {
@@ -49,18 +48,6 @@ interface BillingPlan {
 }
 
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
-
-/** 读取档位随赠点数；脏值一律按 0 处理，不在端上猜。 */
-function includedPointsOf(level: VipLevel): number {
-  const raw = level.aiBudgetDefaults?.includedPoints
-  const value = typeof raw === 'number' ? Math.floor(raw) : Number(raw)
-  return Number.isFinite(value) && value > 0 ? value : 0
-}
-
-/** 3 年创始会员：一次购买、按年计，不是永久档。 */
-function isFounderThreeYear(level: VipLevel): boolean {
-  return level.durationDays >= 1000 && level.durationDays < 36500
-}
 
 export default function VipPage() {
   const t = useTranslations('vip')
@@ -101,10 +88,7 @@ export default function VipPage() {
     month: '2-digit',
     day: '2-digit',
   })
-  // 主打档位 = 创作者版年付（365 天且价格低于操盘手），不再用“列表正中间”的几何算法。
-  const popularIdx = levels.findIndex(
-    (level) => level.durationDays === 365 && level.price <= 100000,
-  )
+  const popularIdx = levels.length > 1 ? Math.floor(levels.length / 2) : 0
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
@@ -195,9 +179,6 @@ export default function VipPage() {
           {levels.map((level, idx) => {
             const isPopular = idx === popularIdx
             const isPermanent = isPermanentVipDuration(level.durationDays)
-            const isFounder = isFounderThreeYear(level)
-            const oneTimePurchase = isPermanent || isFounder
-            const includedPoints = includedPointsOf(level)
             const benefits = Array.isArray(level.benefits) ? level.benefits : []
             return (
               <Card
@@ -224,28 +205,17 @@ export default function VipPage() {
                     <span className="text-body text-muted-foreground">
                       {isPermanent
                         ? t('permanentOnce')
-                        : isFounder
-                          ? t('durationYears', { years: Math.round(level.durationDays / 365) })
-                          : t('durationDays', { days: level.durationDays })}
+                        : t('durationDays', { days: level.durationDays })}
                     </span>
-                    {!oneTimePurchase && hasRecurring && (
+                    {!isPermanent && hasRecurring && (
                       <Badge variant="primary" className="ml-1">
                         连续包月
                       </Badge>
                     )}
-                    {!oneTimePurchase && maxTrialDays > 0 && (
+                    {!isPermanent && maxTrialDays > 0 && (
                       <span className="text-label text-primary">前 {maxTrialDays} 天试用</span>
                     )}
                   </div>
-
-                  {includedPoints > 0 && (
-                    <div className="mb-4 rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
-                      <Sparkles className="mr-1 inline h-4 w-4" />
-                      {t('includedPoints', {
-                        points: new Intl.NumberFormat(locale).format(includedPoints),
-                      })}
-                    </div>
-                  )}
 
                   {benefits.length > 0 && (
                     <ul className="mb-6 space-y-2 text-body">
@@ -260,9 +230,7 @@ export default function VipPage() {
 
                   <div className="mt-auto pt-4">
                     <Button asChild className="w-full" variant={isPopular ? 'default' : 'outline'}>
-                      <Link href={`/vip/details?levelId=${level.id}`}>
-                        {oneTimePurchase ? t('purchaseOnce') : t('subscribe')}
-                      </Link>
+                      <Link href={`/vip/details?levelId=${level.id}`}>{t('subscribe')}</Link>
                     </Button>
                   </div>
                 </CardContent>
@@ -271,56 +239,6 @@ export default function VipPage() {
           })}
         </div>
       )}
-
-      <section className="space-y-3 rounded-lg border bg-muted/20 p-4">
-        <div className="space-y-1">
-          <h2 className="text-heading font-semibold">{t('servicePackTitle')}</h2>
-          <p className="text-label text-muted-foreground">{t('servicePackHint')}</p>
-        </div>
-        <div className="grid grid-cols-1 gap-3 min-[640px]:grid-cols-2">
-          <Card>
-            <CardHeader className="p-3 pb-2">
-              <div className="flex items-baseline justify-between gap-2">
-                <CardTitle className="text-base">{t('contentPackName')}</CardTitle>
-                <span className="text-body font-semibold text-amber-700">
-                  {t('contentPackPrice')}
-                </span>
-              </div>
-            </CardHeader>
-            <CardContent className="min-[640px]:p-3 flex flex-col gap-3 p-3 pt-0">
-              <p className="text-body text-muted-foreground">{t('contentPackDesc')}</p>
-              <Button asChild variant="outline" className="w-full">
-                <Link href="/enterprise/inquiry?service=other&package=content_pack">
-                  {t('contentPackCta')}
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-          <Card>
-            <CardHeader className="p-3 pb-2">
-              <CardTitle className="text-base">{t('enterpriseName')}</CardTitle>
-            </CardHeader>
-            <CardContent className="min-[640px]:p-3 flex flex-col gap-3 p-3 pt-0">
-              <p className="text-body text-muted-foreground">{t('enterpriseDesc')}</p>
-              <Button asChild variant="outline" className="w-full">
-                <Link href="/enterprise/inquiry?service=consulting&package=enterprise_annual">
-                  {t('enterpriseCta')}
-                </Link>
-              </Button>
-            </CardContent>
-          </Card>
-        </div>
-      </section>
-
-      <section className="flex flex-col items-start justify-between gap-3 rounded-lg border border-amber-500/30 bg-amber-500/5 p-4 min-[640px]:flex-row min-[640px]:items-center">
-        <div className="space-y-1">
-          <p className="text-body font-semibold">{t('creditTopUpTitle')}</p>
-          <p className="text-label text-muted-foreground">{t('creditTopUpDesc')}</p>
-        </div>
-        <Button asChild variant="outline" className="shrink-0">
-          <Link href="/vip/credits">{t('creditTopUpCta')}</Link>
-        </Button>
-      </section>
 
       <div className="rounded-lg border bg-muted/30 p-3 text-center text-label text-muted-foreground">
         {t('faqHint')}

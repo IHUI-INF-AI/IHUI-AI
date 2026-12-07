@@ -565,6 +565,27 @@ const server = http.createServer(async (req, res) => {
     sendJson(res, 200, { ok: true, active: state.active, upstream: state[state.active] })
     return
   }
+  // 支付宝网页授权回调的参数名是 auth_code，而 /callback 页面历史上只认 code
+  // （OAuthCallbackHandler 取 params.get('code')）。扫码回来若原样进页面，一律停在
+  // 「缺少授权码」——2026-12-07 实测确认。源码已改成两个名字都接，但线上是已构建产物，
+  // 重建整站才能生效；故在入口把 auth_code 复制成 code 再 302 一次：
+  //   · 已有 code 的请求原样放过，绝不改写其它平台；
+  //   · 只多一次同源 302，不碰 body/头，参数也全部保留；
+  //   · 源码修复落地并重新构建后，这段仍是无害的幂等兜底。
+  if (req.method === 'GET' && req.url.startsWith('/callback')) {
+    try {
+      const parsed = new URL(req.url, 'http://placeholder')
+      const authCode = parsed.searchParams.get('auth_code')
+      if (authCode && !parsed.searchParams.get('code')) {
+        parsed.searchParams.set('code', authCode)
+        res.writeHead(302, { location: `${parsed.pathname}${parsed.search}` })
+        res.end()
+        return
+      }
+    } catch {
+      /* 解析失败按原请求转发，不在这里改判 */
+    }
+  }
   // 证据核验。放在回源鉴权之前(核验者拿不到边缘密钥),因此自己补一遍 WAF。
   if (req.url.startsWith(EVIDENCE_PREFIX)) {
     const wafV = inspectRequest({ method: req.method, url: req.url, headers: req.headers })

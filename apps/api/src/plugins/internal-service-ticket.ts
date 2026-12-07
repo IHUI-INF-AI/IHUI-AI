@@ -56,7 +56,6 @@ export const INTERNAL_TICKET_SCOPES = [
   'agent-registry', // 总管智能体注册表内部读写（R2 解析/运行回写）
   'workspace-agents', // 总管对话里的工作台智能体工具（list/create，2026-12-06）
   'subagent-roles', // 总管对话里的自定义子智能体角色工具（2026-12-06）
-  'agent-teams', // 总管对话里的协作团队工具（2026-12-08）
   'fleet-overview', // 总管全局只读汇总（T-FLEET-01，2026-12-06）
   'master-cloud-dispatch', // 总管把 dispatch 转发给云端执行器
   'team-memory', // 总管 master_memory 团队作用域（R3 团队长期记忆）

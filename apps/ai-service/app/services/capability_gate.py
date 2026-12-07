@@ -688,10 +688,6 @@ RESOURCE_SCOPES: Final[dict[str, str]] = {
     "memory://current": "memory:read",
     "skills://available": "skills:read",
     "config://agent": "connectors:read",
-    # MCP Apps(2026-12-07):静态 HTML 壳,不含用户数据;沿用只读连接器 scope。
-    "ui://workbook-table": "connectors:read",
-    "ui://chart-view": "connectors:read",
-    "ui://image-results": "connectors:read",
 }
 
 

@@ -202,9 +202,6 @@ export interface RankingScreenProps {
   showStudyHours?: boolean
   /** 数值格式化(默认 String);佣金榜注入 v => `¥${v}` */
   amountFormatter?: (value: number) => string
-  /** 空态 AI 出口(可选;接则空态渲染「问 AI」按钮,跳转由宿主注入) */
-  askAiLabel?: string | false
-  onAskAi?: () => void
 }
 
 /** 积分商城商品(平台注入,字段对齐 mobile-rn PointsMallScreen Product) */
@@ -511,9 +508,6 @@ export interface FollowScreenProps {
   metaOf?: (item: FollowUserItem) => string
   /** 空态下方自定义区(可选;Web 的 AiAssistButton 带诊断/计划两条腿,不是一句文案,故留渲染槽而非文案槽) */
   renderEmptyExtra?: () => ReactNode
-  /** 空态 AI 出口(可选;接则空态渲染「问 AI」按钮,跳转由宿主注入) */
-  askAiLabel?: string | false
-  onAskAi?: () => void
 }
 
 // ============ 批次 26-28(2026-07-29):分销/考试/财务/首页/实名/推广/招募/推荐/团队/视频/权益(12 屏迁移自 mobile-rn) ============
@@ -970,9 +964,6 @@ export interface TeamScreenProps {
   footerNoMoreText?: string
   /** 空态标题覆盖(可选,默认 t('team.empty')) */
   emptyText?: string
-  /** 空态 AI 出口(可选;接则空态渲染「问 AI」按钮,跳转由宿主注入) */
-  askAiLabel?: string | false
-  onAskAi?: () => void
   /** 层级树节点点击回调(可选,不传则节点不可点击) */
   onPressTreeMember?: (memberId: string) => void
   /**

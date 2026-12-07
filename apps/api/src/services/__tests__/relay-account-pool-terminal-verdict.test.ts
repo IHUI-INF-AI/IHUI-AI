@@ -153,7 +153,7 @@ const withVerdict = (snapCredVersion: number, broken = false) => ({
 function rowOf(
   id: string,
   lastErrorMessage: string | null,
-  opts: { credVersion?: number; extraMetadata?: unknown; cookiesEnc?: unknown } = {},
+  opts: { credVersion?: number; extraMetadata?: unknown } = {},
 ) {
   return {
     id,
@@ -164,7 +164,6 @@ function rowOf(
     refreshFailureCount: 3,
     credVersion: opts.credVersion ?? 17,
     extraMetadata: opts.extraMetadata ?? {},
-    cookiesEnc: opts.cookiesEnc ?? null,
   }
 }
 
@@ -282,27 +281,6 @@ describe('解摘闸门 revivableCandidatesOf', () => {
     // 这是防「退回每 6h 拿死票空撞上游」的关键牙:一个都不许进解摘候选。
     expect(revivableCandidatesOf(cases)).toEqual([])
     expect(cases).toHaveLength(4) // 合法改动仍绿:纯函数不 mutate 入参
-  })
-
-  it('判死行但 cookies_enc 仍在 ⇒ 放行(cookie 换票是独立证据链)', () => {
-    const cookieAlive = rowOf('cookie-alive', DEAD_CASES[0][1], {
-      cookiesEnc: 'enc:[{"name":"sessionid","value":"v"}]',
-    })
-    expect(revivableCandidatesOf([cookieAlive]).map((r) => r.id)).toEqual(['cookie-alive'])
-    // 反向牙:同一判死码没有 cookie ⇒ 仍排除,不能因为本用例把死票全放回来。
-    expect(revivableCandidatesOf([rowOf('no-cookie', DEAD_CASES[0][1])])).toEqual([])
-  })
-
-  it('cookieOnly 短退避档只吃 cookies_enc 非空的行(长退避档不额外限 cookie)', () => {
-    const now = new Date('2026-12-07T12:00:00.000Z')
-    const cookie = q(keepAliveReviveWhere(now, { cookieOnly: true }))
-    expect(cookie.sql).toContain('cookies_enc')
-    expect(cookie.sql).toMatch(/cookies_enc.*is not null/i)
-    const all = q(keepAliveReviveWhere(now))
-    // recredentialableCondition 本身就带一次 cookies_enc(有 rt 或 cookie 即可续);
-    // cookieOnly 必须在这之上再叠一条判空非空,而不是把整档替换成只看 cookie。
-    const cookieMentions = (s: string) => (s.match(/cookies_enc/g) || []).length
-    expect(cookieMentions(cookie.sql)).toBe(cookieMentions(all.sql) + 1)
   })
 
   it('混合批:可逆行 + 版本未变判死行 + 版本前进判死行 ⇒ 只排除中间那类', () => {

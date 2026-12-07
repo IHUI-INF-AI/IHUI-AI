@@ -9,7 +9,6 @@ import {
 } from '../src/services/upstream-adapters/failure-classify.js'
 import { codexAdapter } from '../src/services/upstream-adapters/codex-adapter.js'
 import { opencodeAdapter } from '../src/services/upstream-adapters/opencode-adapter.js'
-import { classifyUpstreamFailure as classifyTraeFailure } from '../src/services/upstream-adapters/trae-adapter.js'
 
 /**
  * 共用配额判据 + 两家补分类的适配器（2026-12-05）。
@@ -58,9 +57,9 @@ describe('共用配额判据', () => {
 
 describe('codex 补上的富分类', () => {
   it('429 + usage limit → credit(周窗耗尽不是抖动)', () => {
-    expect(codexAdapter.classifyUpstreamFailure?.(429, "You've reached your usage limit")).toEqual({
-      kind: 'credit',
-    })
+    expect(
+      codexAdapter.classifyUpstreamFailure?.(429, "You've reached your usage limit"),
+    ).toEqual({ kind: 'credit' })
   })
 
   it('429 纯限流 → rate', () => {
@@ -105,16 +104,6 @@ describe('opencode 补上的富分类', () => {
 
   it('普通 500 → server', () => {
     expect(opencodeAdapter.classifyUpstreamFailure?.(500, 'boom')).toEqual({ kind: 'server' })
-  })
-
-  it('Trae 409 operation_in_progress → rate(临时忙,不是账号失效)', () => {
-    const body = JSON.stringify({
-      code: 991210,
-      error: { reason: 'operation_in_progress', retry_after_seconds: 1 },
-      message: 'operation_in_progress',
-    })
-    expect(classifyTraeFailure(409, body)).toBe('rate')
-    expect(classifyTraeFailure(409, '{"message":"operation_in_progress"}')).toBe('rate')
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

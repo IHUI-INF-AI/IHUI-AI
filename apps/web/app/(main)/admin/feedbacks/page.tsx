@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { Plus, Download, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Plus, Download } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
@@ -20,7 +20,7 @@ import { FeedbackTable } from './FeedbackTable'
 import { FeedbackEditDialog, FeedbackCreateDialog } from './FeedbackDialog'
 import { PAGE_SIZE, EMPTY_CREATE, EMPTY_SEARCH, EMPTY_EDIT_FORM, EXPORT_COLUMNS } from './helpers'
 import type { AdminFeedbackItem, ListData, SearchState, EditForm, CreateForm } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 
 export default function AdminFeedbacksPage() {
@@ -209,31 +209,15 @@ export default function AdminFeedbacksPage() {
       />
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">
-            {t('total', { total })} · {t('pageInfo', { page, totalPages })}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t('prev')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-            >
-              {t('next')}
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`${t('total', { total })} · ${t('pageInfo', { page, totalPages })}`}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <FeedbackEditDialog

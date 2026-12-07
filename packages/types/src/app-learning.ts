@@ -1227,9 +1227,6 @@ export interface StudyPublishScreenProps {
   onVideoSubmit: () => void
   // Common
   submitting: boolean
-  /** 「问 AI」入口(空态用):宿主注入回调,屏内不造假按钮 */
-  askAiLabel?: string
-  onAskAi?: () => void
 }
 
 /** 分类项 */

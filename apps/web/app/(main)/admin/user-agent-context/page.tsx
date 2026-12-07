@@ -8,7 +8,7 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { Plus, Download } from 'lucide-react'
 
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -19,7 +19,7 @@ import { UserAgentContextTable } from './UserAgentContextTable'
 import { UserAgentContextDialog } from './UserAgentContextDialog'
 import { PAGE_SIZE, api, EMPTY_FORM, EXPORT_COLUMNS, userAgentContextToForm } from './helpers'
 import type { UserAgentContext, UserAgentContextForm, ListData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function UserAgentContextPage() {
   const qc = useQueryClient()
@@ -159,32 +159,16 @@ export default function UserAgentContextPage() {
         onDelete={handleDelete}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 条</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            上一页
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={`共 ${total} 条`}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel={'上一页'}
+        nextLabel={'下一页'}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <UserAgentContextDialog
         open={open}

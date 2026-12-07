@@ -7,8 +7,6 @@
 import { useTranslations } from 'next-intl'
 import {
   Button,
-  ChevronLeft,
-  ChevronRight,
   Label,
   Loader2,
   RotateCcw,
@@ -25,6 +23,7 @@ import { formatDate } from '@/lib/date-utils'
 
 import type { useWithdrawalConflicts } from './useWithdrawalConflicts'
 import type { WithdrawalConflictKind } from './types'
+import { ListPager } from '@/components/common'
 
 const KIND_LABEL: Record<WithdrawalConflictKind, string> = {
   wechat_payment_no: 'withdrawals.conflict.kindWechat',
@@ -97,9 +96,7 @@ export function WithdrawalConflictTable(props: Props) {
         <table className="w-full text-body">
           <thead className="bg-muted/50 text-left text-label uppercase text-muted-foreground">
             <tr>
-              <th className="px-4 py-2.5 font-medium">
-                {t('withdrawals.conflict.columns.kind')}
-              </th>
+              <th className="px-4 py-2.5 font-medium">{t('withdrawals.conflict.columns.kind')}</th>
               <th className="px-4 py-2.5 font-medium">
                 {t('withdrawals.conflict.columns.transferBillNo')}
               </th>
@@ -204,31 +201,15 @@ export function WithdrawalConflictTable(props: Props) {
       </div>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">
-            {t('withdrawals.total', { total, page, totalPages })}
-          </span>
-          <div className="flex gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              {t('withdrawals.prev')}
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-            >
-              {t('withdrawals.next')}
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('withdrawals.total', { total, page, totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('withdrawals.prev')}
+          nextLabel={t('withdrawals.next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
     </>
   )

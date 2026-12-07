@@ -7,12 +7,13 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Loader2, Search, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Loader2, Search } from 'lucide-react'
 
 import { Button, Input, Label, Checkbox, DialogFooter } from '@ihui/ui-react'
 import { apiOrThrow } from '@/lib/api'
 import { inputCls, toggleId } from './helpers'
 import type { ListResp } from './types'
+import { ListPager } from '@/components/common'
 
 const PAGE_SIZE = 10
 
@@ -151,31 +152,13 @@ export function SelectUserDialog({ roleId, onClose }: { roleId: string; onClose:
         </div>
       </div>
 
-      <div className="flex items-center justify-between gap-3">
-        <span className="shrink-0 whitespace-nowrap tabular-nums text-label text-muted-foreground">
-          共 {total} 条 · {page}/{totalPages}
-        </span>
-        <div className="flex shrink-0 gap-1">
-          <Button
-            className="shrink-0"
-            size="sm"
-            variant="outline"
-            disabled={page <= 1}
-            onClick={() => setPage(page - 1)}
-          >
-            <ChevronLeft className="h-3.5 w-3.5 shrink-0" />
-          </Button>
-          <Button
-            className="shrink-0"
-            size="sm"
-            variant="outline"
-            disabled={page >= totalPages}
-            onClick={() => setPage(page + 1)}
-          >
-            <ChevronRight className="h-3.5 w-3.5 shrink-0" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={`共 ${total} 条 · ${page}/${totalPages}`}
+        page={page}
+        totalPages={totalPages}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>

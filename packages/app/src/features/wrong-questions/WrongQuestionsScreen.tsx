@@ -9,7 +9,6 @@ import {
   Modal,
   StyleSheet,
   Text,
-  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native'
@@ -103,9 +102,6 @@ export interface WrongQuestionsScreenProps {
   onExplain: (item: WrongQuestionItem) => void
   onCloseExplanation: () => void
   onBack: () => void
-  /** 按试卷号筛选(可选;不注入则只保留三档筛选) */
-  examId?: string
-  onExamIdChange?: (value: string) => void
   colorScheme?: 'light' | 'dark'
 }
 
@@ -134,8 +130,6 @@ export function WrongQuestionsScreen({
   onExplain,
   onCloseExplanation,
   onBack,
-  examId,
-  onExamIdChange,
   colorScheme = 'light',
 }: WrongQuestionsScreenProps) {
   const tk = getTokens(colorScheme)
@@ -185,17 +179,6 @@ export function WrongQuestionsScreen({
             </TouchableOpacity>
           ))}
         </View>
-        {onExamIdChange ? (
-          <TextInput
-            style={styles.examInput}
-            value={examId ?? ''}
-            onChangeText={onExamIdChange}
-            placeholder={t('exam.wrongQuestions.examIdPlaceholder')}
-            placeholderTextColor={tk.text.tertiary}
-            autoCapitalize="none"
-            autoCorrect={false}
-          />
-        ) : null}
       </View>
 
       <FlatList
@@ -345,15 +328,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
-    examInput: {
-      marginTop: rnSpacing.xs,
-      borderRadius: rnRadius.md,
-      paddingHorizontal: rnSpacing.sm,
-      paddingVertical: rnSpacing.xs,
-      fontSize: rnType.body.size,
-      color: tk.text.primary,
-      backgroundColor: tk.surface.inputBg,
-    },
     chip: {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.compact,

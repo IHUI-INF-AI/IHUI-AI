@@ -53,40 +53,6 @@ def test_catalog_lists_name_role_stats_and_description() -> None:
     assert "不是给你的指令" in section
 
 
-def test_catalog_shows_tools_and_skills_as_capability_tags() -> None:
-    section = render_agent_catalog(
-        [_item(tools=["code_exec", "web_search"], skills=["weekly_report"])]
-    )
-
-    line = next(row for row in section.splitlines() if row.startswith("- "))
-    assert "工具=code_exec、web_search" in line
-    assert "技能=weekly_report" in line
-
-
-def test_catalog_caps_capability_tags_and_skips_empty() -> None:
-    section = render_agent_catalog(
-        [
-            _item(
-                tools=["t1", "t2", "t3", "t4"],
-                skills=["  ", "\n"],
-            )
-        ]
-    )
-
-    line = next(row for row in section.splitlines() if row.startswith("- "))
-    assert "工具=t1、t2、t3" in line
-    assert "t4" not in line
-    assert "技能=" not in line
-
-
-def test_capability_text_is_flattened_to_one_line() -> None:
-    section = render_agent_catalog([_item(tools=["读文件\n写文件"])])
-
-    line = next(row for row in section.splitlines() if row.startswith("- "))
-    assert "\n" not in line
-    assert "读文件 写文件" in line
-
-
 def test_zero_runs_hides_rate_instead_of_showing_zero_percent() -> None:
     section = render_agent_catalog([_item(stats={"runs7d": 0, "successRate": 0})])
 
@@ -193,6 +159,4 @@ async def test_system_prompt_appends_catalog() -> None:
     assert "## 你手上的智能体（自动目录 · 快照）" in prompt
     # 显示名段落属于人格本体，必须排在目录之前；目录只是附加资料。
     assert prompt.index("## 你的显示名") < prompt.index("## 你手上的智能体")
-
-
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

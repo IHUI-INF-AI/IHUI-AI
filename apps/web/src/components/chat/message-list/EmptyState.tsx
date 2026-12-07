@@ -68,19 +68,11 @@ export function EmptyState({
       ? [
           {
             id: 'news-summary',
-            name: t('permission.ctxNewsSummary'),
-            content: t('permission.ctxNewsSummaryContent'),
+            name: t('ctxNewsSummary'),
+            content: t('ctxNewsSummaryContent'),
           },
-          {
-            id: 'news-title',
-            name: t('permission.ctxNewsTitle'),
-            content: t('permission.ctxNewsTitleContent'),
-          },
-          {
-            id: 'news-post',
-            name: t('permission.ctxNewsPost'),
-            content: t('permission.ctxNewsPostContent'),
-          },
+          { id: 'news-title', name: t('ctxNewsTitle'), content: t('ctxNewsTitleContent') },
+          { id: 'news-post', name: t('ctxNewsPost'), content: t('ctxNewsPostContent') },
         ]
       : null
   const templates =

@@ -342,12 +342,7 @@ const checks = [
     id: '11d',
     label: '🚫 分割线违规(divide-y / divide-x)',
     script: 'check-no-divider.mjs',
-    // 2026-12-07:此前 args=['--ci'],而 --ci 的语义是「任何存量/告警/未判定都不放行」——
-    // 配上 stagedTriggers:**/* 就等于每一次提交都被 21 处历史存量卡死,正是 §0.2「恒红门禁令」
-    // 说的那种逼人 --no-verify 的形态(实测:门体自身 `node scripts/check-no-divider.mjs` exit 0
-    // 并明写「全量模式仅报数」,经 runner 却 exit 1)。改成 --staged:pre-commit 只拦**本次新增**
-    // (门体里就是差值棘轮 + addedLineNumbers),存量照旧在直接跑与 CI 全量面里可见。
-    args: ['--staged'],
+    args: ['--ci'],
     mode: 'blocking',
     stagedTriggers: ['**/*'],
   },
@@ -1334,30 +1329,6 @@ const checks = [
     ].join('\n'),
   },
 
-  // --- 338 (2026-12-07 新增,零文件哨兵) ---
-  // warn:判的是「这台机工作树里有没有被写成稀疏零文件的跟踪文件」,提交内容无从触发
-  //   ⇒ stagedTriggersOmitted,只由周期腿跑,不进提交链(§12e)。
-  //   来历:12-07 夜里三份源文件被写成 20KB 级全零(checkout 对齐进程被 kill,NTFS 留下
-  //   "预分配长度 + 全零内容"的稀疏文件),不报错、不失败,下次读它才以"语法错误/文档为空"
-  //   的形式出现,报错点离真因隔好几层 ⇒ 当时是靠人眼撞上的。本门把它变成一条读数。
-  {
-    id: '338',
-    label: '🕳️ 零文件哨兵(跟踪文件前 4KB 全 0x00 即报;判机器状态,§12e 只能 warn)',
-    script: 'check-zeroed-files.mjs',
-    args: [],
-    skipEnv: 'HUSKY_SKIP_ZEROED_FILES',
-    mode: 'warn',
-    stagedTriggersOmitted: '判工作树里有没有被清成零的跟踪文件,提交内容无从触发',
-    onFailHint: [
-      '',
-      '  💡 这些文件的内容已经丢了(稀疏零文件),不是"改坏了",是"没写进去"——',
-      '     修法:git checkout HEAD -- <path> 从版本库取回,取回后重跑本门;',
-      '     若同一批里还有非跟踪文件受损,回查当时有没有进程被 kill 在 checkout 中途。',
-      '     自检:node scripts/check-zeroed-files.mjs --self-test',
-      '',
-    ].join('\n'),
-  },
-
   // --- 46 (2026-09-09 新增,统一返回键防私接守门) ---
   // blocking:顶栏统一返回键(搜索右侧/加号左侧,动画拉出)是全站返回行为唯一渲染点,
   //   页面私写 router.back()/history.back() 会绕过顶栏(动画/降级/页内 onBack 优先级全部失效),
@@ -1404,10 +1375,7 @@ const checks = [
     id: '47',
     label: '💧 溯源水印覆盖守门(自愈式: 缺失/损坏自动补齐并回暂存区)',
     script: 'check-watermark-coverage.mjs',
-    // 2026-12-07:门体已废除「隐式面」(不给面旗就 exit 2 未判定),而这里 args 还是 [],
-    // 于是每次提交都读到「未判定」并把落地器顶成红(未判定≠通过,但也≠发现了违规)。
-    // 提交链上的正确面就是索引面;全量面由 fullFaceArgs 另走。
-    args: ['--staged'],
+    args: [],
     // 显式全量面档(post-commit 补跑/显式整面检查):47 的门没有"隐式面"了,
     // 由 runner --full-face 下发该面旗;不声明 fullFaceArgs 的门不受影响。
     fullFaceArgs: ['--full-face'],

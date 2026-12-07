@@ -116,7 +116,6 @@
   },
   "nav": {
     "master": "AI 총괄",
-    "masterHint": "한마디로 맡기면 스스로 나눠 각 에이전트에 배분합니다",
     "profile": "마이",
     "agents": "에이전트",
     "courses": "강좌"
@@ -285,11 +284,7 @@
     "pubVideo": "영상 공개",
     "pubGroup": "컬렉션 공개",
     "closePreview": "미리보기 닫기",
-    "recentUsed": "최근 사용",
-    "announcement": {
-      "close": "공지 닫기",
-      "welcomeMessage": "IHUI AI에 오신 것을 환영합니다. 언제든 AI 어시스턴트에게 물어보세요"
-    }
+    "recentUsed": "최근 사용"
   },
   "plaza": {
     "index": {
@@ -731,7 +726,6 @@
     "menuWebLink": "웹 링크",
     "menuFileUpload": "파일 업로드",
     "menuHistory": "대화 기록",
-    "menuRemoteControl": "원격 제어",
     "modelSwitchStopped": "{model}(으)로 전환하여 이번 응답을 중단했습니다",
     "meta": {
       "pullOnly": "이 대화는 다음에 목록을 열 때 동기화됩니다"
@@ -1297,7 +1291,6 @@
     "network": "네트워크 오류"
   },
   "common": {
-    "askAi": "AI에게 묻기",
     "free": "무료",
     "backToTop": "맨 위로",
     "ok": "확인",
@@ -3588,7 +3581,7 @@
     "promoTitle": "혜택 누리기",
     "openNow": "지금 활성화",
     "expirePrefix": "만료:",
-    "limitedTime": "¥{price}부터/",
+    "limitedTime": "한시 ¥{price}원/",
     "yuanUnit": "¥{price}원"
   },
   "devEnter": {
@@ -3740,8 +3733,6 @@
     "lvMonth": "월간 멤버",
     "lvQuarter": "분기 멤버",
     "lvYear": "연간 멤버",
-    "lvPermanent": "영구 회원",
-    "permanentOnce": "1회 구매로 영구 이용",
     "benefitsA11y": "멤버십 혜택 안내",
     "traderA11y": "트레이더 혜택 안내",
     "advisorA11y": "전담 어드바이저",
@@ -3761,7 +3752,7 @@
     "openTrader": "트레이더 회원 가입",
     "subtitle": "트레이더 전용 혜택을 누리세요",
     "badge": "트레이더 전용",
-    "heroDesc": "¥{price} 연간 결제 시 {points} 포인트 증정, 대규모 분배 및 전용 커스텀 혜택 제공",
+    "heroDesc": "한정 ¥{price}에 개통하고 {power} 컴퓨팅 파워 증정, 대량 유통과 맞춤형 혜택 제공",
     "entryTeam": "내 팀",
     "entryStats": "수익 통계",
     "entryWithdraw": "출금하기",
@@ -3783,12 +3774,7 @@
     "myInviteCode": "내 초대 코드",
     "invitedTrend": "초대 {n}명",
     "distLevel": "총판 등급",
-    "rateTrend": "수수료 {n}%",
-    "pointsIncluded": "{points} 포인트 증정",
-    "termHint": "유효 기간 {days}일",
-    "loginRequired": "먼저 로그인해 주세요",
-    "payNotConfigured": "WeChat Pay가 설정되지 않았습니다. 고객센터에 문의해 주세요",
-    "payConfirming": "결제 결과 확인 중입니다. 잠시 후 \"주문\"에서 확인하세요"
+    "rateTrend": "수수료 {n}%"
   },
   "wallet": {
     "points": "포인트",
@@ -4727,15 +4713,15 @@
     "historyEmpty": "저장된 버전이 없습니다",
     "historyLoaded": "버전 {version} 을(를) 불러왔습니다",
     "diffAction": "현재와 비교",
-    "diffTitle": "변경 검토",
+    "diffTitle": "버전 비교",
     "diffRunning": "차이를 생성하는 중…",
     "diffFailed": "차이 생성 실패",
     "diffSummary": "+{added}줄 / -{removed}줄",
     "diffEmpty": "차이가 없습니다",
     "tasksAction": "작업 분할",
-    "tasksTitle": "위임 작업",
-    "tasksEmpty": "작업 기록 없음",
-    "tasksFailed": "작업 불러오기 실패",
+    "tasksTitle": "작업 분해",
+    "tasksEmpty": "작업이 없습니다",
+    "tasksFailed": "작업 분할 실패",
     "tasksFallback": "폴백 분할(섹션별 기계적 분할)",
     "enhanceAction": "AI 강화",
     "enhanceTitle": "AI 분석",
@@ -4761,7 +4747,7 @@
     "riskMedium": "보통",
     "riskHigh": "높음",
     "applyAction": "코드 패치",
-    "applyTitle": "청구서 신규 신청",
+    "applyTitle": "코드 패치",
     "applyGenerate": "패치 생성",
     "applyGenerating": "생성 중…",
     "applyNoSpec": "먼저 Spec을 생성하거나 불러오세요",
@@ -4777,7 +4763,7 @@
     "applyApplying": "적용 중…",
     "applyApplied": "{applied}개 적용, {failed}개 실패, 백업: {backup}",
     "reviewAction": "리뷰",
-    "reviewTitle": "문제 해설",
+    "reviewTitle": "Spec 리뷰",
     "reviewStatus": "현재 상태: {status}",
     "reviewSubmit": "리뷰 제출",
     "reviewSubmitting": "제출 중…",
@@ -5209,10 +5195,6 @@
     "priorityLow": "낮음",
     "priorityNormal": "보통",
     "pausedLabel": "일시정지",
-    "queuedLabel": "대기 중",
-    "interruptedLabel": "중단됨",
-    "preemptedLabel": "선점됨",
-    "quotaExceededLabel": "할당량 초과",
     "cancelTitle": "디스패치 취소",
     "cancelBody": "“{goal}” 을(를) 취소할까요?",
     "cancelFail": "취소 실패",
@@ -5230,13 +5212,7 @@
     "topologyTitle": "Swarm 토폴로지",
     "emptyTopology": "토폴로지 데이터 없음",
     "depsLabel": "의존 관계",
-    "title": "서브 에이전트",
-    "detailTitle": "디스패치 상세",
-    "detailId": "디스패치 ID",
-    "detailMessages": "실시간 메시지",
-    "detailNoMessages": "아직 메시지가 없습니다",
-    "detailNotFound": "디스패치를 찾을 수 없습니다(만료되었을 수 있음)",
-    "detailCancel": "디스패치 취소"
+    "title": "서브 에이전트"
   },
   "developerInfo": {
     "descLabel": "소개",
@@ -6036,7 +6012,6 @@
   },
   "accountPool": {
     "backToCheckin": "체크인 도우미로 돌아가기",
-    "askAi": "AI에게 묻기",
     "calls": "호출 횟수",
     "title": "내 계정 풀",
     "subtitle": "나만의 서드파티 AI 계정 풀입니다. 체크인 도우미와 동일한 계정으로 매일 자동 체크인되며, 내 릴레이 요청에 우선 사용됩니다.",
@@ -6536,9 +6511,7 @@
     "categoryPublishedAt": "{date} 게시",
     "categoryViewCount": "{count}회 조회",
     "publishedAt": "{date} 게시",
-    "viewCount": "{count}회 조회",
-    "prev": "이전",
-    "next": "다음"
+    "viewCount": "{count}회 조회"
   },
   "iaa": {
     "removeAttach": "첨부 삭제",
@@ -7455,22 +7428,7 @@
     "loadFailed": "불러오기 실패",
     "removeConfirm": "\"{name}\"을(를) 삭제할까요?",
     "fileCount": "{count}개 파일",
-    "memberCount": "{count}명의 멤버",
-    "plan": {
-      "title": "업로드 실패 복구",
-      "stepReload": "파일 목록 다시 불러오기",
-      "stepReupload": "“{name}” 다시 업로드",
-      "stepRefresh": "파일 목록 새로 고침",
-      "run": "복구 계획 실행",
-      "running": "실행 중...",
-      "stepRead": "읽기",
-      "stepWrite": "쓰기",
-      "done": "복구 완료",
-      "rolledBack": "롤백됨(중간 파일 없음)",
-      "rollbackFailed": "롤백 실패, 업로드된 파일을 확인하세요",
-      "confirmTitle": "복구 계획을 실행할까요?",
-      "confirmDesc": "쓰기 단계 {count}개를 실행하며 실패 시 자동 롤백합니다. 계속할까요?"
-    }
+    "memberCount": "{count}명의 멤버"
   },
   "eduGradeTrend": {
     "title": "성적 추이",
@@ -7802,8 +7760,8 @@
     "searchPlaceholder": "키워드 입력...",
     "empty": "콘텐츠가 없습니다",
     "searchNoResult": "결과 없음",
-    "retry": "재시도",
-    "openWebWorkbench": "데스크톱 워크벤치 열기"
+    "openWebWorkbench": "데스크톱 워크벤치 열기",
+    "retry": "재시도"
   },
   "learnMapPage": {
     "completed": "완료됨",
@@ -8113,12 +8071,7 @@
     "daysSuffix": "일"
   },
   "introducePopup": {
-    "closeA11y": "소개 팝업 닫기",
-    "levelIndex": {
-      "title": "회원 등급",
-      "levelText": "성장 포인트로 회원 등급이 결정되며, 등급이 높을수록 더 많은 혜택을 받을 수 있습니다",
-      "btnConfirm": "가입하기"
-    }
+    "closeA11y": "소개 팝업 닫기"
   },
   "businessCardManage": {
     "title": "내 명함",
@@ -8200,8 +8153,5 @@
       "failed": "실패"
     },
     "securityHint": "API 키는 서버에서만 암호화 저장되며 단말에 남지 않습니다"
-  },
-  "settingsHub": {
-    "title": "설정"
   }
 }

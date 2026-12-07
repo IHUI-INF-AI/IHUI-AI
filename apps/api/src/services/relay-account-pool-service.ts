@@ -1073,7 +1073,6 @@ export async function importAccounts(
       const existing = await db
         .select({
           id: aiRelayAccountPool.id,
-          credVersion: aiRelayAccountPool.credVersion,
           hasRefreshToken: sql<boolean>`${aiRelayAccountPool.refreshTokenEnc} is not null`,
           secretsEnc: aiRelayAccountPool.secretsEnc,
         })
@@ -1313,29 +1312,12 @@ export async function importAccounts(
             ...overwriteValues,
             credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
           })
-          // 导入覆盖也必须 CAS:读到 existing 之后巡检/401 自愈可能已换票;无条件按 id
-          // 覆盖会把本次导入的旧票写回池,下一轮再拿旧票刷新 = 一次性 RT 重放。
-          .where(
-            and(
-              eq(aiRelayAccountPool.id, existing[0].id),
-              eq(aiRelayAccountPool.credVersion, existing[0].credVersion),
-            ),
-          )
+          .where(eq(aiRelayAccountPool.id, existing[0].id))
           .returning({
             id: aiRelayAccountPool.id,
             credVersion: aiRelayAccountPool.credVersion,
           })
-        if (!written) {
-          result.skipped++
-          pushItem(naming, {
-            index: i,
-            name: displayName,
-            uid,
-            status: 'skipped',
-            reason: '并发凭据写入:号池刚被其他路径换票,本次导入不覆盖新票(下轮再导入)',
-          })
-          continue
-        }
+        if (!written) throw new Error('覆盖凭证后未取到回写行(id/credVersion)')
         writtenId = written.id
         writtenCredVersion = written.credVersion
         result.updated++
@@ -2715,14 +2697,11 @@ export async function fetchUpstreamModelsDetailedForProvider(
               const id = (m.id ?? m.name ?? '').trim()
               if (!id) return null
               const out: UpstreamModelDetail = { id }
-              if (typeof m.contextLength === 'number' && m.contextLength > 0)
-                out.contextLength = m.contextLength
-              if (typeof m.maxOutputTokens === 'number' && m.maxOutputTokens > 0)
-                out.maxOutputTokens = m.maxOutputTokens
+              if (typeof m.contextLength === 'number' && m.contextLength > 0) out.contextLength = m.contextLength
+              if (typeof m.maxOutputTokens === 'number' && m.maxOutputTokens > 0) out.maxOutputTokens = m.maxOutputTokens
               if (typeof m.supportsVision === 'boolean') out.supportsVision = m.supportsVision
               if (typeof m.supportsToolCall === 'boolean') out.supportsToolCall = m.supportsToolCall
-              if (m.rawMetadata && typeof m.rawMetadata === 'object')
-                out.rawMetadata = m.rawMetadata
+              if (m.rawMetadata && typeof m.rawMetadata === 'object') out.rawMetadata = m.rawMetadata
               return out
             })
             .filter((x): x is UpstreamModelDetail => x !== null)
@@ -2732,10 +2711,7 @@ export async function fetchUpstreamModelsDetailedForProvider(
       }
       if (adapter.listModels) {
         const list = await adapter.listModels(ctx, opts)
-        const models = list
-          .map((s) => s.trim())
-          .filter((s) => s !== '')
-          .map((id) => ({ id }))
+        const models = list.map((s) => s.trim()).filter((s) => s !== '').map((id) => ({ id }))
         return { ok: true, models }
       }
       return null

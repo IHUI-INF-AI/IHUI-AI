@@ -9,16 +9,7 @@ import Link from 'next/link'
 import Image from 'next/image'
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import {
-  Wallet,
-  Plus,
-  ArrowDownToLine,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  ArrowRightLeft,
-  CreditCard,
-} from 'lucide-react'
+import { Wallet, Plus, ArrowDownToLine, Loader2, ArrowRightLeft, CreditCard } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import type { WalletOverview } from '@ihui/types'
@@ -35,7 +26,7 @@ import {
 import { cn } from '@/lib/utils'
 import { resolveWalletFlowMeta } from '@ihui/shared/utils/wallet-flow-meta'
 import { formatCnyCents } from '@/lib/display-currency'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, BackButton, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface BalanceData {
@@ -546,32 +537,14 @@ export default function WalletPage() {
           </div>
 
           {activeTotal > PAGE_SIZE && (
-            <div className="flex items-center justify-between">
-              <span className="text-body text-muted-foreground">
-                {activeTotal} / {totalPages}
-              </span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                </Button>
-                <span className="text-body text-muted-foreground">
-                  {page} / {totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => p + 1)}
-                >
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+            <ListPager
+              summary={`${activeTotal} / ${totalPages}`}
+              page={page}
+              totalPages={totalPages}
+              pageLabel={`${page} / ${totalPages}`}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
           )}
         </div>
       )}

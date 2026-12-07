@@ -24,7 +24,7 @@ import {
   ORDER_TAB_LABEL_KEY,
   ORDER_TYPE_KEY,
 } from './types'
-import { Pagination } from './Pagination'
+import { ListPager } from '@/components/common'
 import {
   Button,
   Input,
@@ -486,7 +486,16 @@ export function OrdersTab({
         </table>
       </div>
 
-      <Pagination page={page} totalPages={totalPages} total={total} setPage={setPage} t={t} />
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <Dialog open={open} onOpenChange={(o) => (o ? setOpen(true) : closeDialog())}>
         <DialogContent className="max-w-lg">

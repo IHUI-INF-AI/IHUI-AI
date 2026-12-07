@@ -203,7 +203,6 @@ export interface AdminNavItem {
     | 'authRole'
     | 'authUserVip'
     | 'authVeriCodes'
-    | 'loginLogs'
     | 'userCenter'
     | 'eduOrganization'
     | 'eduPlatform'
@@ -233,7 +232,6 @@ export interface AdminNavItem {
     | 'pluginsStats'
     | 'aiCost'
     | 'pricing'
-    | 'agentGovernance'
     | 'orgGovernance'
     | 'adminRelayOverview'
     | 'adminRelayModels'
@@ -264,7 +262,6 @@ export interface AdminNavItem {
     | 'deployDiagnosis'
     | 'githubApp'
     | 'smsReceive'
-    | 'financeAi'
   icon: React.ComponentType<{ className?: string }>
   dynamicLabel?: string
 }
@@ -350,9 +347,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
     icon: Workflow,
     dynamicLabel: '请假审批',
   },
-  // 财务部(RP-46,2026-11-12 立):AI 一键代账 / AI 一键报税板块;
-  // 功能以 MCP 插件形态(ai_bookkeeping/ai_tax_filing)接进对话,页面只做发起与进度落点
-  { href: '/admin/finance-ai', labelKey: 'financeAi', icon: Wallet },
+  // 2026-12-07 收敛:财务 AI 统一走主侧栏 /finance-ai(旧 /admin/finance-ai 仅保留兼容转发),
+  // 后台导航不再重复挂第二枚入口。
   { href: '/admin/tags', labelKey: 'tags', icon: Tag },
   { href: '/admin/skills', labelKey: 'adminSkills', icon: semanticIconComponent('skill') },
   {
@@ -432,7 +428,9 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/auth-role', labelKey: 'authRole', icon: Shield },
   { href: '/admin/auth-user-vip', labelKey: 'authUserVip', icon: BadgeCheck },
   { href: '/admin/auth-veri-codes', labelKey: 'authVeriCodes', icon: Hash },
-  { href: '/admin/login-logs', labelKey: 'loginLogs', icon: History },
+  // 2026-12-07 去重:/admin/login-logs 已在 redirects.config 永久 308 到
+  // /admin/system/login-logs,且本清单 System 模块下已有同一目标条目。
+  // 保留旧路径那条会让后台菜单出现一个点进去必然跳走的死按钮,故删本条。
   { href: '/admin/user-center', labelKey: 'userCenter', icon: UserCog },
   // 教育模块扩展
   { href: '/admin/edu/organization', labelKey: 'eduOrganization', icon: Building2 },
@@ -521,13 +519,15 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     items: [
       {
         href: '/admin/system/operation-logs',
-        labelKey: 'dashboard',
+        labelKey: 'systemOperationLogs',
         icon: Activity,
         dynamicLabel: '操作日志',
       },
       {
+        // 2026-12-07:两条日志项原先都挂 labelKey:'dashboard'(复制粘贴遗留),
+        // 顶栏标签因此解析成「仪表盘」——这里归到各自的真键,动态中文名不变。
         href: '/admin/system/login-logs',
-        labelKey: 'dashboard',
+        labelKey: 'systemLoginLogs',
         icon: History,
         dynamicLabel: '登录信息',
       },

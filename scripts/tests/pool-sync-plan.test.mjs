@@ -102,27 +102,6 @@ test('⑥ 时间相同 → 保留本地(不来回翻烧饼)', () => {
   assert.equal(plan.toPush[0].reason, 'tie-keep-local')
 })
 
-test('⑥b 生产优先:两侧凭证不同也绝不用本地旧票覆盖生产', () => {
-  const local = acc({ token: 'tok-OLD', updatedAt: new Date(NOW).toISOString() })
-  const prod = acc({ token: 'tok-NEW', updatedAt: new Date(NOW - 5 * DAY).toISOString() })
-  const plan = planPoolSync({ local: [local], prod: [prod], nowMs: NOW, preferProd: true })
-  assert.equal(plan.stats.toPush, 0)
-  assert.equal(plan.stats.toPull, 1)
-  assert.equal(plan.toPull[0].reason, 'prod-wins')
-  assert.equal(plan.conflicts[0].winner, 'prod')
-})
-
-test('⑥c 生产优先仍允许补「生产没有」的新号', () => {
-  const plan = planPoolSync({
-    local: [acc({ token: 'tok-LOCAL-NEW' })],
-    prod: [],
-    nowMs: NOW,
-    preferProd: true,
-  })
-  assert.equal(plan.stats.toPush, 1)
-  assert.equal(plan.toPush[0].reason, 'missing-in-prod')
-})
-
 test('⑦ 仅生产有但超拉回窗口 → 不复活,记 stale', () => {
   const plan = planPoolSync({
     local: [],

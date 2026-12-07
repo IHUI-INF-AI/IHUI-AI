@@ -6404,23 +6404,10 @@ export function sweepKeepAliveForever(opts = {}) {
     failureCooldownMs = KEEPALIVE_FOREVER_FAILURE_COOLDOWN_MS,
     alertIntervalMs = KEEPALIVE_FOREVER_ALERT_INTERVAL_MS,
     tickFile = join(dirname(LOG), 'keepalive-forever-last.json'),
-    ownerFile = join(dirname(LOG), 'pool-refresh-owner.json'),
     logger = log,
     runner = null,
     notify = notifyGuardRed,
   } = opts
-  // 刷新所有权(2026-12-07):生产机是唯一刷新者后,本机必须停手 —— 两端同时刷新
-  // 会各自轮换 refresh token,后写入的一方把对方刚换到的票顶掉,表现为「两边都活着却轮流死号」。
-  // 缺文件按 local 处理,保证换机/未登记时不会把保活整条静默停掉。
-  try {
-    const owner = JSON.parse(readFileSync(ownerFile, 'utf8'))
-    if (String(owner?.owner ?? '').trim().toLowerCase() === 'production') {
-      logger('ℹ️ 永久保活:刷新所有权在生产(云端托管)⇒ 本机只读,本轮不派发')
-      return { ran: false, why: '刷新所有权在生产' }
-    }
-  } catch {
-    /* 文件缺失/坏掉都按 local,不静默停腿 */
-  }
   const script = join(dirname(fileURLToPath(import.meta.url)), 'relay-account-keepalive.mjs')
   if (!existsSync(script)) {
     logger('ℹ️ 永久保活:腿不在位(scripts/relay-account-keepalive.mjs)⇒ 本轮跳过,不记为已探测')

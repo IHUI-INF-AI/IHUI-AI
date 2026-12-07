@@ -555,6 +555,11 @@
       "path": "apps/web/public/publish-icons/wordpress.png",
       "reason": "机主 2026-12-05 定案「不是停用,是相关代码全部删除,别遗漏」,由本侧提交 b043489c 把该路径从 HEAD 面移除(后端注册数 36、HAS_WP=False、HAS_MEDIUM=False,全仓无 import 引用);该路径在当前 HEAD 面已不存在,前两轮同族删除曾被他席并集合并当作文件丢失带回,故登记本条, 让之后任何一次合并把这一枚复活都按「已裁定的有意删除」处置而不是「新红」。",
       "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/ai-service/scripts/tests-inventory.py",
+      "reason": "本侧 8164054506 已把\"临时探测生产主机连通性、用完即删\"的测试清单脚本删除;远端在基底 e1707d16ce1 之后对同一临时脚本仍有扩展(+294 行),本次合并按\"两侧同改\"取对侧内容而短暂复活。该复活只存在于本次合并提交,落地后立即由后续提交再删除,不在生产树留残留;判据与出口同 lib/deletion-intent.mjs。",
+      "reviewBy": "2027-06-30"
     }
   ]
 }

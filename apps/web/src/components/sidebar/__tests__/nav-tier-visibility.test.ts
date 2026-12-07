@@ -55,22 +55,25 @@ describe('侧边栏简洁模式:可见项计量', () => {
     expect(simplified).toBe(14)
   })
 
-  it('AI 域清单四档全隐藏后收掉 42 项(收敛没让档位判据失效)', () => {
-    // 42 = 中转站后台 16(/models 的 relayOps 子项)+ 高级 AI 工具 16(15 子项 + 父项 /memory,含 2026-12-03 新增 /forge)
+  it('AI 域清单四档全隐藏后收掉 31 项(收敛没让档位判据失效)', () => {
+    // 31 = 中转站后台 5(/models 的 relayOps 子项:channels/trajectory/prompts/eval + available-channels;
+    //        2026-12-07 十二个假数据页 308 到真实现后,原本 14 枚 relayOps 子项只剩这 5 枚)
+    //      + 高级 AI 工具 16(15 子项 + 父项 /memory,含 2026-12-03 新增 /forge)
     //      + 实验性 10(agent-workbench/agent-canvas/web-tools/figma-import/voices/checkin
     //        + 知识库里的 repo-wiki/knowledge-cards/team-knowledge
     //        + 个人号池 /account-pool,2026-10-23 随 b23f01cf21 入本域并标 experimental)
     // 手算极易漏掉那个"+父项":「高级 AI 工具」整组对用户无价值,故连父项一起隐藏;
-    // 而 /models 恰恰相反,父项必须保留以承载 overview/usage,只能逐子项标注。
-    // 56 = AI_HUB_ITEMS flatten 全量(普通用户 role 过滤不掉任何一项,本域无权限点)。
+    // 而 /models 恰恰相反,父项必须保留以承载 usage,只能逐子项标注。
+    // 44 = AI_HUB_ITEMS flatten 全量(普通用户 role 过滤不掉任何一项,本域无权限点)。
     //      〔2026-11-08〕随 `/sag2`(SAG2 词法多跳检索工作台,c20e4a5797)入本域 +1。
     //      〔2026-11-28〕`/master` 不再作为侧栏导航项:总管入口移到顶部快捷区,故本域 -1。
+    //      〔2026-12-07〕假数据页下线 -12(54 → 44)。
     const all = itemsForNormalUser(AI_HUB_ITEMS)
     const full = flattenNavItems(all).length
     const simplified = flattenNavItems(filterNavItemsByTier(all, ALL_NAV_TIERS)).length
-    expect(full).toBe(56)
-    expect(full - simplified).toBe(42)
-    expect(simplified).toBe(14)
+    expect(full).toBe(44)
+    expect(full - simplified).toBe(31)
+    expect(simplified).toBe(13)
   })
 
   it('个人域清单不受档位影响(全是用户自己的东西,一个都没标档)', () => {
@@ -88,7 +91,7 @@ describe('侧边栏简洁模式:可见项计量', () => {
 })
 
 describe('侧边栏简洁模式:分档归属与继承', () => {
-  it('/(models) 父项保留,只看得见 overview 与 usage', () => {
+  it('/(models) 父项保留,只看得见 usage(2026-12-07 假数据总览页下线)', () => {
     // 2026-10-23:AI 域收敛后本项在域清单(AI_HUB_ITEMS)里,判据不变 ——
     // 域入口页经 useNavVisibilityFilter 走的仍是同一把尺子。
     const models = flattenNavItems(itemsForNormalUser(AI_HUB_ITEMS)).find(
@@ -96,7 +99,6 @@ describe('侧边栏简洁模式:分档归属与继承', () => {
     )
     expect(models).toBeDefined()
     expect(filterNavItemsByTier(models!.children ?? [], ALL_NAV_TIERS).map((i) => i.href)).toEqual([
-      '/models/overview',
       '/models/usage',
     ])
   })

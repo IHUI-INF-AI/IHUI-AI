@@ -44,9 +44,6 @@ interface DrawerProps {
   width?: string
   height?: string
   className?: string
-  /** 标题栏配色跟随宿主（总管暖纸色等），默认沿用全站 muted。 */
-  headerClassName?: string
-  titleClassName?: string
 }
 
 const sideMap: Record<DrawerSide, string> = {
@@ -68,8 +65,6 @@ export function Drawer({
   width = '24rem',
   height = 'auto',
   className,
-  headerClassName,
-  titleClassName,
 }: DrawerProps) {
   const t = useTranslations('a11y')
   const panelRef = React.useRef<HTMLDivElement>(null)
@@ -157,9 +152,9 @@ export function Drawer({
           height: isHorizontal ? '100%' : height,
         }}
       >
-        <div className={cn('flex items-center justify-between bg-muted/40 p-3', headerClassName)}>
+        <div className="flex items-center justify-between bg-muted/40 p-3">
           {title && (
-            <h2 id={titleId} className={cn('text-lg font-semibold', titleClassName)}>
+            <h2 id={titleId} className="text-lg font-semibold">
               {title}
             </h2>
           )}

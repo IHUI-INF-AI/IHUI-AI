@@ -485,17 +485,20 @@ describe('288 审计返工接线锁(B 组真实现/死腿删除)', () => {
     assert.ok(page.includes('agreeChecked={agreeChecked}'), '小程序宿主未持有 agreeChecked')
     assert.ok(page.includes('onAgreeChange={setAgreeChecked}'), '小程序宿主未回传 onAgreeChange')
   })
-  it('UserInfoCard onOpenVip 两端声明且 RN 宿主真接线', () => {
+  it('UserInfoCard onOpenVip 两端声明且双端宿主真接线', () => {
     const rn = read('apps/mobile-rn/src/components/UserInfoCard.tsx')
     const mini = read('apps/miniapp-taro/src/components/UserInfoCard.tsx')
-    const page = read('apps/mobile-rn/src/screens/ProfileScreen.tsx')
+    // 2026-12-07:ProfileScreen 已改为自带会员权益块、不再挂 UserInfoCard(见该文件 663 行注),
+    // 旧断言 "ProfileScreen 里 navigate('VipTrader')" 因此恒红。RN 现宿主是佣金屏,它把
+    // onOpenVip 接成"确认弹层 → navigate('Vip')";判据不变:两端都声明、两端宿主都真接线。
+    const rnHost = read('apps/mobile-rn/src/screens/EarnCommissionScreen.tsx')
+    const miniHost = read('apps/miniapp-taro/src/pages/user/index.tsx')
     assert.ok(rn.includes('onOpenVip?: () => void'), 'RN 缺 onOpenVip 声明')
     assert.ok(rn.includes('onPress={onOpenVip}'), 'RN 未消费 onOpenVip')
     assert.ok(mini.includes('onOpenVip?: () => void'), '小程序缺 onOpenVip 声明')
-    assert.ok(
-      page.includes("onOpenVip={() => rootNav?.navigate('VipTrader')}"),
-      'RN 宿主未接线 onOpenVip',
-    )
+    assert.ok(rnHost.includes('onOpenVip={onOpenVip}'), 'RN 宿主未接线 onOpenVip')
+    assert.ok(rnHost.includes("navigation.navigate('Vip'"), 'RN 宿主 onOpenVip 未跳会员页')
+    assert.ok(miniHost.includes('onOpenVip={goVipDetail}'), '小程序宿主未接线 onOpenVip')
   })
   it('VoiceInput 图片死腿已从声明与渲染删除', () => {
     const rn = read('apps/mobile-rn/src/components/VoiceInput.tsx')
@@ -513,15 +516,18 @@ describe('288 审计返工接线锁(B 组真实现/死腿删除)', () => {
 
 describe('288 审计返工接线锁(A 组真实现/死腿删除)', () => {
   const read = (p) => readFileSync(join(ROOT, p), 'utf8')
-  it('BottomActionBar 手工压缩入口已在小程序真接线', () => {
-    const mini = read('apps/miniapp-taro/src/components/BottomActionBar.tsx')
-    const page = read('apps/miniapp-taro/src/pages/index/index.tsx')
-    assert.ok(mini.includes('compactContextLoading?: boolean'), '小程序缺 compactContextLoading 声明')
-    assert.ok(mini.includes('onCompactContext?: () => void'), '小程序缺 onCompactContext 声明')
-    assert.ok(mini.includes('if (compactContextLoading) return'), '压缩按钮未消费 loading')
-    assert.ok(page.includes('onCompactContext={() => void handleCompactContext()}'), '宿主未接线 onCompactContext')
-    assert.ok(page.includes('compactContextLoading={compactingContext}'), '宿主未接线 compactContextLoading')
-    assert.ok(page.includes('compactConversation(state.sessionId)'), '未调用共享 compactConversation')
+  // 2026-12-07:原「BottomActionBar 手工压缩入口真接线」随小程序死壳删除失去对象;
+  // 同构正向锁改钉 InputArea 提交/输入事件映射(等价表在册:onChangeText↔onInput、onSubmit↔onSend)。
+  // 判据强度不变:壳声明两枚事件 props、壳内真回调出去、聊天宿主真把两枚回调接上。
+  it('InputArea 提交/输入事件映射已在小程序真接线', () => {
+    const mini = read('apps/miniapp-taro/src/components/InputArea.tsx')
+    const host = read('apps/miniapp-taro/src/pkg-ai/ai/chat-shell-extras.tsx')
+    assert.ok(mini.includes('onInput?: (text: string) => void'), '小程序 InputArea 缺 onInput 声明')
+    assert.ok(mini.includes('onSend?: (text: string) => void'), '小程序 InputArea 缺 onSend 声明')
+    assert.ok(/onInput\?\.\(/.test(mini), '输入回调未在壳内被消费')
+    assert.ok(/onSend\?\.\(/.test(mini), '发送回调未在壳内被消费')
+    assert.ok(host.includes('onInput={(text: string) => setInputValue(text)}'), '宿主未接线 onInput')
+    assert.ok(host.includes('onSend={(text: string) => sendMessage(text)}'), '宿主未接线 onSend')
   })
   it('ModelConfigDialog indexa/selecter 死变体与 onConfigChange 已从两端删除', () => {
     const rn = read('apps/mobile-rn/src/components/ModelConfigDialog.tsx')

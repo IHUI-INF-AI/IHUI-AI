@@ -143,7 +143,6 @@ import { TaskStatusBar } from '../components/ai/TaskStatusBar'
 import { useVoiceRecorder } from '../hooks/use-voice-recorder'
 import { ModelConfigDialog, type ModelConfig } from '../components/ModelConfigDialog'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
-import { AUTO_MODEL_ID, withAutoModel } from '../components/model-picker-auto'
 import ImagePreviewModal from '../components/ImagePreviewModal'
 import { type ImageTransferKind, type ImageTransferResult } from '@ihui/shared/chat/element-pack'
 import Drawer, {
@@ -1231,38 +1230,34 @@ export default function AiAssistantN8nScreen() {
   // 降级模型没有这两个字段,由共享层兜底为 latest+chat,保证降级态不会被藏起来。
   const modelListItems: ModelListItem[] = useMemo(() => {
     if (modelList && modelList.length > 0) {
-      return withAutoModel(
-        modelList.map((m) => ({
-          id: m.id,
-          name: publicModelLabel(m.name || m.id),
-          // 不再把接入平台名当作副标题；用户只看到统一模型名与用途分组。
-          description: '',
-          icon: Bot,
-          // 免费模型标记:zero_cost provider 前缀(与后端 free_provider_registry 对齐)
-          isFree: /^@cf\/|^pollinations\/|^llm7\/|^aihorde\//.test(m.id),
-          category: m.category,
-          modelTier: m.model_tier,
-          vendor:
-            resolveModelVendorAsset({
-              id: m.id,
-              name: publicModelLabel(m.name || m.id),
-              provider: m.provider,
-              bareModel: m.bare_model,
-            }) ?? 'platform',
-        })),
-      )
-    }
-    return withAutoModel(
-      FALLBACK_MODELS.map((m) => ({
-        id: m.value,
-        name: m.label,
+      return modelList.map((m) => ({
+        id: m.id,
+        name: publicModelLabel(m.name || m.id),
+        // 不再把接入平台名当作副标题；用户只看到统一模型名与用途分组。
         description: '',
         icon: Bot,
-        isFree: (m.pointsMultiplier ?? 1) === 0,
+        // 免费模型标记:zero_cost provider 前缀(与后端 free_provider_registry 对齐)
+        isFree: /^@cf\/|^pollinations\/|^llm7\/|^aihorde\//.test(m.id),
+        category: m.category,
+        modelTier: m.model_tier,
         vendor:
-          resolveModelVendorAsset({ id: m.value, name: m.label, provider: m.vendor }) ?? 'platform',
-      })),
-    )
+          resolveModelVendorAsset({
+            id: m.id,
+            name: publicModelLabel(m.name || m.id),
+            provider: m.provider,
+            bareModel: m.bare_model,
+          }) ?? 'platform',
+      }))
+    }
+    return FALLBACK_MODELS.map((m) => ({
+      id: m.value,
+      name: m.label,
+      description: '',
+      icon: Bot,
+      isFree: (m.pointsMultiplier ?? 1) === 0,
+      vendor:
+        resolveModelVendorAsset({ id: m.value, name: m.label, provider: m.vendor }) ?? 'platform',
+    }))
   }, [modelList])
 
   // 弹层高度唯一源:sheet 拿到确定 height/maxHeight 后,内部列表用 flex:1 撑满剩余空间,
@@ -2127,8 +2122,6 @@ export default function AiAssistantN8nScreen() {
             // 模型:与首页同一颗框内触发钮(ghost 样式),不再单占一行
             selectedModelName={selectedModelLabel}
             onOpenModelSelect={() => setShowModelPicker(true)}
-            // 选了具体模型后必须能一键回自动:与 web AUTO_OPTION 同一出口。
-            onClearModel={() => setSelectedModelId(AUTO_MODEL_ID)}
             onOpenModelConfig={() => setModelConfigVisible(true)}
             // 「+」:直接开下面那个统一 AddPanel(原先只有一个选图按钮)
             onPlusToggle={handleAddPanelToggle}

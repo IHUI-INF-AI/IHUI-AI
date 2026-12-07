@@ -77,7 +77,9 @@ import type { NavItem } from '../types'
 
 const DummyIcon = () => <svg data-testid="icon" />
 
-const childA: NavItem = { href: '/models/keys', labelKey: 'modelsKeys', icon: DummyIcon }
+// 2026-12-07:/models/keys 已 308 到 /developer/relay/keys 并清掉 nav.modelsKeys 词条,
+// 本测试的两枚子项改用仍在词库里、且同属模型域的两条真实入口。
+const childA: NavItem = { href: '/models/usage', labelKey: 'modelsUsage', icon: DummyIcon }
 const childB: NavItem = { href: '/models/logs', labelKey: 'modelsLogs', icon: DummyIcon }
 const modelsParent: NavItem = {
   href: '/models',
@@ -146,7 +148,7 @@ describe('CustomNavDialog', () => {
     ).toBeTruthy()
     // ② 子项缩进挂载在父项下
     expect(document.querySelectorAll('.pl-7').length).toBe(2)
-    expect(rowByLabel('nav.modelsKeys')).toBeTruthy()
+    expect(rowByLabel('nav.modelsUsage')).toBeTruthy()
     expect(rowByLabel('nav.modelsLogs')).toBeTruthy()
   })
 
@@ -168,7 +170,6 @@ describe('CustomNavDialog', () => {
   it('同一 href 跨分组只渲染一行,children 补挂不产生重复行', () => {
     renderDialog()
     // /models 出现在两个分组里,但行只能有一行(否则重复 key + 视觉上一模一样的两个按钮)
-    // 只按标签 span 判等:用 includes('nav.models') 会把 nav.modelsKeys/logs 两个子项也数进来
     const modelsRows = rows().filter((b) => b.querySelector('span')?.textContent === 'nav.models')
     expect(modelsRows.length).toBe(1)
     // 平铺版在前、父项版在后时,children 必须被补挂上(子项不丢)
@@ -176,13 +177,13 @@ describe('CustomNavDialog', () => {
   })
 
   it('未添加项点出 onAdd,已添加项点出 onRemove', () => {
-    const { onAdd, onRemove } = renderDialog({ customHrefs: ['/models/keys'] })
+    const { onAdd, onRemove } = renderDialog({ customHrefs: ['/models/usage'] })
     fireEvent.click(rowByLabel('nav.agents'))
     expect(onAdd).toHaveBeenCalledWith('/agents')
     expect(onRemove).not.toHaveBeenCalled()
 
-    fireEvent.click(rowByLabel('nav.modelsKeys'))
-    expect(onRemove).toHaveBeenCalledWith('/models/keys')
+    fireEvent.click(rowByLabel('nav.modelsUsage'))
+    expect(onRemove).toHaveBeenCalledWith('/models/usage')
   })
 
   it('收口键存在且点击关窗', () => {

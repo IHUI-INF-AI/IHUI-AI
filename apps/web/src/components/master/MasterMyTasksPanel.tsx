@@ -14,10 +14,8 @@
 'use client'
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import Link from 'next/link'
 import {
   Activity,
-  ArrowRight,
   Ban,
   CheckCircle2,
   ChevronDown,
@@ -26,7 +24,6 @@ import {
   Loader2,
   Network,
   RefreshCw,
-  ScrollText,
   Search,
   Settings2,
   XCircle,
@@ -34,8 +31,6 @@ import {
 
 import { MasterDispatchInspector } from './MasterDispatchInspector'
 import { MasterRunControlPanel } from './MasterRunControlPanel'
-/** 请求壳统一走 master-api（2026-12-07：本地副本漏了非 JSON 兜底，删掉重复实现）。 */
-import { masterApi as api } from './master-api'
 import {
   isTestDefinition,
   masterStatusLabel,
@@ -66,6 +61,13 @@ interface ChildRunView {
 interface HierarchyView {
   parent: AgentRunView
   children: ChildRunView[]
+}
+
+interface ApiBody<T> {
+  code: number
+  message: string
+  errorCode?: string
+  data?: T
 }
 
 /** 可被「暂停/继续」直接控制的状态。刻意不并进 ACTIVE_RUN_STATUSES：
@@ -236,6 +238,23 @@ function SubAgentAvatar({
   )
 }
 
+async function api<T>(path: string, init?: RequestInit): Promise<T> {
+  const response = await fetch(path, {
+    ...init,
+    credentials: 'include',
+    headers: {
+      'content-type': 'application/json',
+      'X-Requested-With': 'XMLHttpRequest',
+      ...(init?.headers ?? {}),
+    },
+  })
+  const body = (await response.json()) as ApiBody<T>
+  if (!response.ok || body.code !== 0) {
+    throw new Error(body.errorCode ? `${body.errorCode}: ${body.message}` : body.message)
+  }
+  return body.data as T
+}
+
 function latestHierarchyParent(runs: AgentRunView[]): AgentRunView | null {
   const parents = runs
     .filter(
@@ -263,23 +282,6 @@ async function loadRunSteps(runId: string): Promise<{ steps: RunStep[]; error?: 
     }
   } catch {
     return { steps: [], error: '执行明细读取失败' }
-  }
-}
-
-/**
- * 完整运行日志（2026-12-07 补）。
- *
- * `loadRunSteps` 只挑 `type='step'` 当执行明细，其余事件（状态切换、工具调用、
- * 错误、产物）在页面上一直看不到。这里按 seq 拉原始事件流，给"运行日志"折叠区用。
- */
-async function loadRunLogs(runId: string): Promise<{ items: RunLogItem[]; error?: string }> {
-  try {
-    const result = await api<{ items?: RunLogItem[] }>(
-      `/api/agent-registry/runs/${runId}/logs?limit=200`,
-    )
-    return { items: result.items ?? [] }
-  } catch {
-    return { items: [], error: '运行日志读取失败' }
   }
 }
 
@@ -674,7 +676,6 @@ export function MasterMyTasksPanel({
           <EmptyState
             title="还没有任务"
             body="在 AI 面板跟总管说一句要做什么，派单后这里会按当前账号全部列出来，不再按某一次对话裁剪。"
-            action={{ label: '去跟总管说一句', href: '/' }}
           />
         ) : (
           <>
@@ -1329,8 +1330,6 @@ function RunDetailDialog({
           )}
         </div>
 
-        <RunLogsSection runId={run.id} />
-
         <div className="mt-5 flex flex-wrap justify-end gap-2">
           <button
             type="button"
@@ -1352,127 +1351,6 @@ function RunDetailDialog({
           </button>
         </div>
       </div>
-    </div>
-  )
-}
-
-/** 事件类型的短中文标签，与 agent_run_events 的 check 约束九种对齐；未知类型原样显示。 */
-const RUN_LOG_TYPE_LABELS: Record<string, string> = {
-  status: '状态',
-  step: '步骤',
-  tool: '工具',
-  error: '错误',
-  artifact: '产物',
-  steer: '插话',
-  checkpoint: '检查点',
-  approval: '审批',
-  note: '备注',
-}
-
-/** 从任意 payload 里挑最像"人话"的一句；挑不到就截断 JSON，绝不显示 [object Object]。 */
-function logPayloadSummary(payload: Record<string, unknown> | undefined): string {
-  if (!payload) return ''
-  for (const key of ['message', 'summary', 'detail', 'text', 'error', 'goal', 'name']) {
-    const value = payload[key]
-    if (typeof value === 'string' && value.trim()) return value.trim()
-  }
-  if (typeof payload.agent === 'string') {
-    const parts = [payload.agent]
-    if (typeof payload.status === 'string') parts.push(payload.status)
-    if (typeof payload.durationMs === 'number') parts.push(`${payload.durationMs}ms`)
-    return parts.join(' · ')
-  }
-  try {
-    const text = JSON.stringify(payload)
-    return text.length > 160 ? `${text.slice(0, 160)}…` : text
-  } catch {
-    return ''
-  }
-}
-
-/**
- * 运行日志折叠区（2026-12-07 补）。
- *
- * 默认收起、展开时才拉，避免每开一次详情都多打一发请求；
- * 事件按 seq 升序展示，类型走短中文标签，payload 只留一句摘要。
- */
-function RunLogsSection({ runId }: { runId: string }) {
-  const [open, setOpen] = useState(false)
-  const [items, setItems] = useState<RunLogItem[]>([])
-  const [loading, setLoading] = useState(false)
-  const [error, setError] = useState('')
-  const loadedRef = useRef(false)
-
-  const toggle = useCallback(() => {
-    const next = !open
-    setOpen(next)
-    if (next && !loadedRef.current) {
-      loadedRef.current = true
-      setLoading(true)
-      void loadRunLogs(runId).then((result) => {
-        setItems(result.items)
-        setError(result.error ?? '')
-        setLoading(false)
-      })
-    }
-  }, [open, runId])
-
-  return (
-    <div className="mt-4">
-      <button
-        type="button"
-        onClick={toggle}
-        aria-expanded={open}
-        data-testid="run-logs-toggle"
-        className="flex w-full items-center justify-between rounded-md border border-master-soft-4 bg-master-canvas px-3 py-2 text-size-label font-medium text-master-ink-muted transition hover:bg-master-soft-2"
-      >
-        <span className="flex items-center gap-1.5">
-          <ScrollText className="h-3.5 w-3.5 text-master-gold" />
-          运行日志
-        </span>
-        <ChevronDown className={`h-3.5 w-3.5 transition ${open ? 'rotate-180' : ''}`} />
-      </button>
-      {open && (
-        <div
-          data-testid="run-logs-body"
-          className="mt-2 max-h-[260px] space-y-1 overflow-y-auto rounded-md border border-master-soft-4 bg-master-canvas px-3 py-2"
-        >
-          {loading ? (
-            <p className="flex items-center gap-1.5 py-2 text-size-caption text-master-ink-faint">
-              <Loader2 className="h-3.5 w-3.5 animate-spin" />
-              正在读取…
-            </p>
-          ) : error ? (
-            <p className="py-2 text-size-caption text-master-red">{error}</p>
-          ) : items.length === 0 ? (
-            <p className="py-2 text-size-caption text-master-ink-faint">
-              这条任务没有留下运行日志。
-            </p>
-          ) : (
-            <ul className="space-y-1">
-              {items.map((item, index) => {
-                const summary = logPayloadSummary(item.payload)
-                return (
-                  <li
-                    key={`${item.seq ?? index}-${item.type}`}
-                    className="flex items-start gap-2 text-size-caption"
-                  >
-                    <span className="shrink-0 font-mono text-size-badge text-master-ink-faint">
-                      #{item.seq ?? index + 1}
-                    </span>
-                    <span className="shrink-0 rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
-                      {RUN_LOG_TYPE_LABELS[item.type] ?? item.type}
-                    </span>
-                    <span className="min-w-0 flex-1 break-words text-master-ink-muted">
-                      {summary || '—'}
-                    </span>
-                  </li>
-                )
-              })}
-            </ul>
-          )}
-        </div>
-      )}
     </div>
   )
 }
@@ -1556,16 +1434,7 @@ function AgentRunRow({
     </li>
   )
 }
-function EmptyState({
-  title,
-  body,
-  action,
-}: {
-  title: string
-  body: string
-  /** 空态不能是死胡同：给一条能立刻动起来的出路（AGENTS.md §0b）。 */
-  action?: { label: string; href: string }
-}) {
+function EmptyState({ title, body }: { title: string; body: string }) {
   return (
     <div className="flex flex-col items-center justify-center py-20 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-lg bg-master-soft-2">
@@ -1575,15 +1444,6 @@ function EmptyState({
       <p className="mt-1.5 max-w-[420px] text-size-label leading-5 text-master-ink-subtle">
         {body}
       </p>
-      {action && (
-        <Link
-          href={action.href}
-          className="mt-4 inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:bg-master-surface hover:text-master-ink"
-        >
-          <ArrowRight className="h-3.5 w-3.5" />
-          {action.label}
-        </Link>
-      )}
     </div>
   )
 }

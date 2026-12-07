@@ -96,39 +96,12 @@ def candidate_block(tools: dict[str, Any], names: list[str]) -> str:
     return "\n".join(lines)
 
 
-_RULES = (
-    "\n选择规则：\n"
-    "- 先判断用户要做的事：查询/列表 → list_* 或 *_status；新建/提交 → create_* 或 *_ops；"
-    "发送/提醒 → send_*；计算 → *_calc；打开/关闭 → *_open / *_close；"
-    "配置自动化 → configure_*；一次性定时 → schedule_*。\n"
-    "- 同族工具按“读 vs 写”“单条 vs 批量”“我的 vs 全员”区分，不要只凭同族名词相似就选。\n"
-    "- 只能从候选里选；候选里没有能完成请求的工具时输出 {\"tool\":null}。\n"
-)
-
-_SHOTS = (
-    "\n示例：\n"
-    "用户请求：看看还有哪些家长没交费 → {\"tool\":\"edu_list_arrears\"}\n"
-    "用户请求：给没交费的家长统一发提醒 → {\"tool\":\"edu_send_fee_reminder_batch\"}\n"
-    "用户请求：查一下我这个月工资条 → {\"tool\":\"hr_my_payroll\"}\n"
-    "用户请求：算一下这个月要交多少个税 → {\"tool\":\"hr_payroll_calc\"}\n"
-)
-
-
-def prompt_for(query: str, tools: dict[str, Any], names: list[str], variant: str = "current") -> str:
-    base = (
+def prompt_for(query: str, tools: dict[str, Any], names: list[str]) -> str:
+    return (
         f"用户请求：{query}\n\n"
-        f"候选工具：\n{candidate_block(tools, names)}\n"
+        f"候选工具：\n{candidate_block(tools, names)}\n\n"
+        "只选一个最能完成用户请求的工具，输出 {\"tool\":\"工具名\"}。"
     )
-    if variant == "rules":
-        return base + _RULES + "\n只选一个最能完成用户请求的工具，输出 {\"tool\":\"工具名\"}。"
-    if variant == "rules-shot":
-        return (
-            base
-            + _RULES
-            + _SHOTS
-            + "\n只选一个最能完成用户请求的工具，输出 {\"tool\":\"工具名\"}。"
-        )
-    return base + "\n只选一个最能完成用户请求的工具，输出 {\"tool\":\"工具名\"}。"
 
 
 def main() -> int:
@@ -149,12 +122,6 @@ def main() -> int:
     parser.add_argument("--alpha", type=float, default=0.4)
     parser.add_argument("--embed-provider", default="nvidia")
     parser.add_argument("--embed-model", default="nvidia/nemotron-3.5-embed-1b")
-    parser.add_argument(
-        "--prompt-variant",
-        choices=("current", "rules", "rules-shot"),
-        default="current",
-        help="选择提示词变体：current=旧版；rules=动作/对象判定规则；rules-shot=规则+业务示例",
-    )
     args = parser.parse_args()
 
     tools = tr.load_tools_map()
@@ -192,12 +159,7 @@ def main() -> int:
         expected = set(case["expected_tools"]) | set(case.get("alternatives") or [])
         started = time.time()
         try:
-            content, usage = chat(
-                config,
-                args.model,
-                prompt_for(case["user"], tools, names, args.prompt_variant),
-                max_tokens=args.max_tokens,
-            )
+            content, usage = chat(config, args.model, prompt_for(case["user"], tools, names), max_tokens=args.max_tokens)
             chosen = parse_tool(content, names)
         except Exception as error:  # noqa: BLE001
             content, usage, chosen = f"ERROR: {error}", {}, None
@@ -246,10 +208,7 @@ def main() -> int:
     # 模型名里的 `/` 和 `:` 在 Windows 上都是非法文件名字符（`qwen3.5:4b` 曾因此
     # 写完报告时静默失败），统一折成 `_`。
     safe_model = args.model.replace("/", "_").replace(":", "_")
-    # variant/topk 必须进文件名：否则 A/B 会互相覆盖，读数当场丢一半。
-    variant_suffix = "" if args.prompt_variant == "current" else f"-{args.prompt_variant}"
-    topk_suffix = "" if args.topk == 5 else f"-top{args.topk}"
-    stem = f"model-selector-{args.retrieval}-{args.cases}-{safe_model}{topk_suffix}{variant_suffix}"
+    stem = f"model-selector-{args.retrieval}-{args.cases}-{safe_model}"
     (REPORTS / f"{stem}.json").write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(json.dumps({key: report[key] for key in ("provider", "model", "cases", "total", "correct", "top1", "invalid", "usage")}, ensure_ascii=False, indent=2))
     for row in report["misses"]:

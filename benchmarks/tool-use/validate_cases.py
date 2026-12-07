@@ -15,7 +15,6 @@ from __future__ import annotations
 import argparse
 import collections
 import json
-import re
 import sys
 from pathlib import Path
 from typing import Any
@@ -23,11 +22,6 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent
 REPO_ROOT = ROOT.parent.parent
 sys.path.insert(0, str(ROOT))
-
-# 用例里写死的 Windows 绝对路径（夹具引用）。文件不存在 = 用例不可执行，
-# 而分数看上去只是"模型没调对工具"——2026-12-07 的 task-office-docx-tables
-# 就是这样被夹具坑掉的，所以静态校验必须把它挡在跑分之前。
-WIN_PATH_RE = re.compile(r"[A-Za-z]:\\[^\s，。；、）“”]+")
 
 
 def load_tools() -> list[str]:
@@ -74,18 +68,9 @@ def validate(rows: list[dict[str, Any]], known: set[str]) -> tuple[list[str], di
             errors.append(f"{where}: id 重复 {case_id}（先出现在 {seen[case_id]}）")
         seen[case_id] = where
 
-        user = str(row.get("user") or row.get("goal") or "").strip()
-        # 短问句是真实口吻（"截个图""按回车"都是用户会说的话），空串或单字才是缺陷，
-        # 所以下限放到 3 而不是 6。
-        if len(user) < 3:
+        user = str(row.get("user") or "").strip()
+        if len(user) < 6:
             errors.append(f"{where}: user 太短（{user!r}）")
-
-        # 执行层用例的 goal 允许写死夹具路径；路径不存在时用例只会产出假的"选错工具"，
-        # 必须在跑之前点名。只读判据，不创建任何文件。
-        for raw in WIN_PATH_RE.findall(user):
-            candidate = Path(raw.rstrip("。，、）)\"'"))
-            if not candidate.exists():
-                errors.append(f"{where}: 引用的文件不存在（{raw}）")
 
         expected = row.get("expected_tools") or []
         if not expected:

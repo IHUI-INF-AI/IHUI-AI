@@ -30,7 +30,7 @@ const SCRIPT_DIR = dirname(fileURLToPath(import.meta.url))
 const API_DIR = resolvePath(SCRIPT_DIR, '..')
 dotenvConfig({ path: resolvePath(API_DIR, '.env') })
 
-const { eq, sql } = await import('drizzle-orm')
+const { and, eq, sql } = await import('drizzle-orm')
 const { aiRelayAccountPool } = await import('@ihui/database')
 const { db } = await import(pathToFileURL(join(API_DIR, 'src', 'db', 'index.js')).href)
 const { registerAllRelayAdapters } = await import(
@@ -61,12 +61,7 @@ interface BalanceRow {
   guardMarked: boolean
 }
 
-function parseArgs(argv: string[]): {
-  json: boolean
-  apply: boolean
-  threshold: number
-  concurrency: number
-} {
+function parseArgs(argv: string[]): { json: boolean; apply: boolean; threshold: number; concurrency: number } {
   let json = false
   let apply = false
   let threshold = 30
@@ -95,7 +90,9 @@ async function readBalance(row: typeof aiRelayAccountPool.$inferSelect): Promise
     remaining: null,
     ok: false,
     error: null,
-    guardMarked: Boolean((row.extraMetadata as Record<string, unknown> | null)?.[GUARD_KEY]),
+    guardMarked: Boolean(
+      (row.extraMetadata as Record<string, unknown> | null)?.[GUARD_KEY],
+    ),
   }
   const adapter = getRelayAdapter('qoder')
   if (!adapter || !hasVerifiedQuotaEndpoint(adapter)) {
@@ -180,15 +177,9 @@ async function main(): Promise<number> {
         // 低余额 → 主动摘除（写守护标记，便于日后恢复）
         patch({
           unsched: true,
-          meta: {
-            [GUARD_KEY]: { reason: 'low-balance', remaining: r.remaining, at: now.toISOString() },
-          },
+          meta: { [GUARD_KEY]: { reason: 'low-balance', remaining: r.remaining, at: now.toISOString() } },
         })
-        actions.push({
-          name: r.name,
-          action: `摘除(余额 ${r.remaining} < ${args.threshold})`,
-          remaining: r.remaining,
-        })
+        actions.push({ name: r.name, action: `摘除(余额 ${r.remaining} < ${args.threshold})`, remaining: r.remaining })
       } else if (
         r.ok &&
         r.remaining !== null &&
@@ -198,11 +189,7 @@ async function main(): Promise<number> {
       ) {
         // 余额回升且当初是本守护摘的 → 恢复（清标记）
         patch({ unsched: false, meta: { [GUARD_KEY]: null } })
-        actions.push({
-          name: r.name,
-          action: `恢复(余额 ${r.remaining} ≥ ${args.threshold})`,
-          remaining: r.remaining,
-        })
+        actions.push({ name: r.name, action: `恢复(余额 ${r.remaining} ≥ ${args.threshold})`, remaining: r.remaining })
       }
     }
   }
@@ -233,11 +220,7 @@ async function main(): Promise<number> {
     for (const r of results) {
       const tag = r.ok ? 'ok' : '未判定'
       const rem = r.remaining === null ? '-' : String(r.remaining)
-      const flags = [
-        r.enabled ? '' : 'disabled',
-        r.tempUnschedulable ? 'unsched' : '',
-        r.guardMarked ? 'guard' : '',
-      ]
+      const flags = [r.enabled ? '' : 'disabled', r.tempUnschedulable ? 'unsched' : '', r.guardMarked ? 'guard' : '']
         .filter(Boolean)
         .join(',')
       process.stdout.write(

@@ -43,8 +43,6 @@ export const RATING_AMBER = rnTokens.warning.amberText
 export function createSupportStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
-    /* 宿主自带底色时透出宿主底(Web 承载器白底/卡片底,2026-12-07 逐像素收尾) */
-    bgTransparent: { backgroundColor: 'transparent' },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -59,8 +57,6 @@ export function createSupportStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
-    /* 宿主已提供四周内衬时不叠第二层(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾);块间距取 web 的 space-y-4(16) */
-    scrollFlush: { padding: 0, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.lg },
     hero: { gap: rnSpacing.xs },
     heroTitle: {
       fontSize: rnType.heading.size,
@@ -68,32 +64,27 @@ export function createSupportStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
-    /* 页签(web tab 条同源:容器描边 + 选中胶囊实底;底色/圆角/内衬 2026-12-07 对齐
-       web 自写版的 `bg-muted/30` + `rounded-lg` + `px-3 py-1.5`,原先取 muted 实色
-       比 web 深 14 个亮度、圆角小 2px、内衬各差 1/2px,像素闸实测 3% 主要来源在此) */
+    /* 页签(web tab 条同源:容器描边 + 选中胶囊实底) */
     tabRow: {
       flexDirection: 'row',
       gap: rnSpacing.xs,
       padding: rnSpacing.xs,
-      borderRadius: rnRadius.lg,
+      borderRadius: rnRadius.md,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.light,
-      /* 对齐 web 原版 bg-muted/30(#ebebeb 30% 叠白 = #f9f9f9,2026-12-07 逐像素收尾) */
-      backgroundColor: 'rgba(235, 235, 235, 0.3)',
+      backgroundColor: tk.surface.muted,
     },
     tabBtn: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing['xs-loose'],
+      paddingHorizontal: rnSpacing['md-loose'],
+      paddingVertical: 7,
       borderRadius: rnRadius.md,
     },
     tabBtnActive: {
-      /* 对齐 web 原版 bg-background(#f5f5f5),不是纯白(2026-12-07 逐像素收尾) */
-      backgroundColor: tk.surface.bg,
+      backgroundColor: tk.selection.DEFAULT,
     },
     tabText: {
-      /* 对齐 web 原版 text-body font-medium(14px/500,2026-12-07 逐像素收尾) */
-      fontSize: rnType.body.size,
-      fontWeight: FONT_WEIGHTS.medium,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.secondary,
     },
     tabTextActive: { color: tk.selection.foreground },
@@ -141,8 +132,7 @@ export function createSupportStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing.sm,
     },
-    /* 空态正文:对齐 Web 原版 text-body(14px,2026-12-07 逐像素收尾) */
-    emptyText: { fontSize: rnType.body.size, color: tk.text.secondary },
+    emptyText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     /* 表单 */
     fieldLabel: {
       fontSize: rnType.label.size,
@@ -176,39 +166,27 @@ export function createSupportStyles(tk: AppThemeTokens) {
     chipActiveText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     formErr: { fontSize: rnType.label.size, color: tk.danger.deepText },
     formActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: rnSpacing.sm },
-    /* 按钮几何与字:对齐 Web 原版 Button size=sm —— 固定 32 高(h-8)+ px-3 + text-xs + font-medium(2026-12-07 逐像素收尾) */
     primaryBtn: {
-      height: 32,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacing.lg,
+      paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    /* Button sm 档:ui-react 实测 h-8 px-3 text-xs(12px) + rounded-md,字重 medium */
     primaryBtnText: {
-      fontSize: rnType.label.size,
-      fontWeight: FONT_WEIGHTS.medium,
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
       color: tk.brand.ctaForeground,
     },
     secondaryBtn: {
       alignSelf: 'flex-start',
-      height: 32,
-      justifyContent: 'center',
-      alignItems: 'center',
-      paddingHorizontal: rnSpacing.md,
+      paddingHorizontal: rnSpacing.lg,
+      paddingVertical: rnSpacing.sm,
       borderRadius: rnRadius.md,
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
       backgroundColor: tk.surface.inputBg,
     },
-    secondaryBtnText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.medium, color: tk.text.medium },
-    /* 空态按钮:空态整体居中,按钮不再靠左(2026-12-07 收编,与 Web 原版对齐) */
-    emptyBtn: { alignSelf: 'center' },
-    /* 对齐 web 原版提交按钮的 mt-1(4px,2026-12-07 逐像素收尾) */
-    submitBtnGap: { marginTop: rnSpacing.xs },
-    /* 空态 AI 入口横排(图标 + 文案) */
-    assistBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+    secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     btnDisabled: { opacity: 0.6 },
     /* 详情 */
     detailTitle: {

@@ -1124,22 +1124,8 @@
       "course": "コース",
       "order": "注文",
       "social": "ソーシャル",
-      "system": "システム",
-      "project": "プロジェクト",
-      "comment": "コメント",
-      "mention": "メンション",
-      "follow": "フォロー"
-    },
-    "viewActive": "アクティブ",
-    "archived": "アーカイブ",
-    "hide": "非表示",
-    "hiding": "非表示にしています…",
-    "hideFailed": "このアクティビティを非表示にできませんでした。もう一度お試しください。",
-    "restore": "復元",
-    "restoring": "復元しています…",
-    "restoreFailed": "このアクティビティを復元できませんでした。もう一度お試しください。",
-    "emptyArchived": "非表示にしたアクティビティはここに保存され、いつでも復元できます。",
-    "unreadTitle": "確認が必要"
+      "system": "システム"
+    }
   },
   "faq": {
     "categoryDeploy": "デプロイと運用",
@@ -4827,20 +4813,8 @@
       "title": "画像生成",
       "tryThese": "これらを試す",
       "vertical": "縦 1024×1792",
-      "examples": [
-        "可愛い猫",
-        "夕日の山風景",
-        "未来都市",
-        "抽象芸術"
-      ],
-      "styles": [
-        "リアル",
-        "アニメ",
-        "油絵",
-        "水彩",
-        "3D",
-        "ピクセル"
-      ]
+      "examples": ["可愛い猫", "夕日の山風景", "未来都市", "抽象芸術"],
+      "styles": ["リアル", "アニメ", "油絵", "水彩", "3D", "ピクセル"]
     },
     "inputArea": {
       "holdToSpeak": "長押しで話す",
@@ -5104,12 +5078,14 @@
         "sessionUsage": {
           "promptTokens": "入力トークン",
           "completionTokens": "出力トークン",
+          "completionWithReasoning": "出力トークン(推論込み)",
           "inputCost": "入力費用",
           "outputCost": "出力費用",
           "noPriceHint": "このモデルの価格は未提供です",
           "pricingHint": "料金詳細"
         },
         "usageEstimated": "推定値",
+        "usageCalibrated": "校正済み",
         "messageUsage": {
           "total": "総費用",
           "ariaLabel": "メッセージ使用量メトリクス"
@@ -5708,18 +5684,5 @@
     "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 回",
     "creditsHeatmapSessionsEmpty": "セッション明細なし"
-  },
-  "userFans": {
-    "title": "フォロワー",
-    "anonymous": "匿名ユーザー",
-    "empty": "フォロワーはまだいません",
-    "follow": "フォローを返す",
-    "followed": "フォロー中",
-    "followedAt": "フォロー日",
-    "followSuccess": "フォローしました",
-    "actionFailed": "操作に失敗しました。後でもう一度お試しください",
-    "loadFailed": "フォロワーの読み込みに失敗しました",
-    "total": "フォロワー {total} 人",
-    "loadMore": "さらに読み込む（{loaded}/{total}）"
   }
 }

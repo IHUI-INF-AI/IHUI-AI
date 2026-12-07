@@ -28,7 +28,7 @@ import {
   exportAuthFindInfo,
 } from './helpers'
 import type { AuthFindInfo, ListData, AuthFindInfoForm, AuthFindInfoSearch } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AuthFindInfoPage() {
   const t = useTranslations('adminAuthFindInfo')
@@ -145,27 +145,15 @@ export default function AuthFindInfoPage() {
       />
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total, page, totalPages })}</span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              {t('prev')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              {t('next')}
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total, page, totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <AuthFindInfoDialog

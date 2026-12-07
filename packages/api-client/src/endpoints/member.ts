@@ -32,7 +32,7 @@ export interface MemberInfo {
 /** VIP 支付参数(微信 JSAPI / Native / H5 支付统一定义) */
 export interface VipPayInfo {
   mock: boolean
-  method: 'jsapi' | 'native' | 'h5' | 'alipay' | 'balance' | 'android'
+  method: 'jsapi' | 'native' | 'h5'
   timeStamp?: string
   nonceStr?: string
   package?: string
@@ -40,20 +40,6 @@ export interface VipPayInfo {
   paySign?: string
   codeUrl?: string
   h5Url?: string
-  payUrl?: string
-  /**
-   * APP(Android/iOS) 微信支付签名(wechat_android 专用)。
-   * 字段名由微信 SDK 规定为小写:appid/partnerid/prepayid/package/noncestr/timestamp/sign。
-   */
-  prepayData?: {
-    appid: string
-    partnerid: string
-    prepayid: string
-    package: string
-    noncestr: string
-    timestamp: string
-    sign: string
-  }
   error?: string
 }
 

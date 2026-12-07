@@ -52,6 +52,7 @@ import {
   eduHistorySources,
   eduHistoryStudents,
 } from '@ihui/api-client'
+import { ListPager } from '@/components/common'
 
 interface Overview {
   sourceCount: number
@@ -255,22 +256,16 @@ function Pager({
 }) {
   if (totalPages <= 1) return null
   return (
-    <div className="flex items-center justify-end gap-2 pt-2">
-      <Button variant="outline" size="sm" disabled={page <= 1} onClick={() => onChange(page - 1)}>
-        上一页
-      </Button>
-      <span className="font-[weight:inherit] text-body text-muted-foreground">
-        {page} / {totalPages}
-      </span>
-      <Button
-        variant="outline"
-        size="sm"
-        disabled={page >= totalPages}
-        onClick={() => onChange(page + 1)}
-      >
-        下一页
-      </Button>
-    </div>
+    <ListPager
+      summary=""
+      page={page}
+      totalPages={totalPages}
+      pageLabel={`${page} / ${totalPages}`}
+      prevLabel="上一页"
+      nextLabel="下一页"
+      onPrev={() => onChange(page - 1)}
+      onNext={() => onChange(page + 1)}
+    />
   )
 }
 

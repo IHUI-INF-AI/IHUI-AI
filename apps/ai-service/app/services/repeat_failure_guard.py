@@ -24,28 +24,6 @@ SAME_CALL_LIMIT = 2
 SAME_TOOL_LIMIT = 3
 
 
-def _looks_failed(tool_result: Any) -> bool:
-    """这一次调用是否失败:传输层报错,或业务回执自报失败(2026-12-08 补)。
-
-    病例:执行层基线 task-code-search-read 连调 4 次 `run_tool_plan`,每次都因为
-    工具名不在可见面而 `{"ok": False, "errorCode": "TOOL_NOT_VISIBLE"}`,但
-    `tr.error` 是 None —— 守卫此前只认 `error`,四轮打转一次都没拦到。
-    业务回执的 ok/isError 是同一件事的另一面(`_result_succeeded` 早就这么判),
-    这里对齐,不新造第三套口径。
-
-    字段缺失仍按成功处理:宁可漏报,不可把成功误报成失败。
-    """
-    if getattr(tool_result, "error", None):
-        return True
-    result = getattr(tool_result, "result", None)
-    if isinstance(result, dict):
-        if result.get("ok") is False:
-            return True
-        if result.get("isError") is True:
-            return True
-    return False
-
-
 def call_fingerprint(tool_name: str, args: Any) -> str:
     """同工具同参数 → 同指纹。参数乱序不影响(排序键归一)。
 
@@ -83,9 +61,9 @@ class RepeatFailureGuard:
     def observe(self, tool_calls: list[Any], tool_results: list[Any]) -> str | None:
         """吃一批调用与结果,返回告警文本或 None(无命中)。
 
-        tool_calls 需有 .id/.name/.args;tool_results 需有 .tool_call_id/.name,失败
-        信号取 .error 或业务回执 .result 里的 ok/isError。字段缺失按"成功"处理 ——
-        宁可漏报,不可把成功误报成失败(误报会让模型放弃一条本来能走通的路)。
+        tool_calls 需有 .id/.name/.args;tool_results 需有 .tool_call_id/.name/.error。
+        字段缺失按"成功"处理 —— 宁可漏报,不可把成功误报成失败(误报会让模型
+        放弃一条本来能走通的路)。
         """
         by_id = {
             str(getattr(tr, "tool_call_id", "") or ""): tr for tr in tool_results or []
@@ -99,7 +77,7 @@ class RepeatFailureGuard:
             args = getattr(tc, "args", None)
             key = call_fingerprint(name, args)
             tr = by_id.get(str(getattr(tc, "id", "") or ""))
-            failed = tr is not None and _looks_failed(tr)
+            failed = tr is not None and bool(getattr(tr, "error", None))
             if not failed:
                 # 成功即清零:不连续的失败不是回路。
                 self._same_fail.pop(key, None)
@@ -122,15 +100,10 @@ class RepeatFailureGuard:
                 "请先读错误原文，换参数（路径/old_string/命令）或换一个工具达到同一目的。"
             )
         if worst_level == 1:
-            # 2026-12-08 修措辞:旧文案直接判"这条工具在这里走不通",把参数错误
-            # 误导成工具选错。执行层实测 task-fin-tax-social:special_deduction_calc
-            # 是**正确工具**,只是参数形状不对,模型连败三次后被这句劝退,最终该
-            # 工具记 missing。同工具连败的第一嫌疑是参数,不是工具本身。
             return (
-                f"[编排层提醒] {worst_name} 已连续 {self.same_tool_limit} 次失败（参数不同），"
-                "通常是参数没对上而不是工具选错：先按它的参数 schema 逐字段核对"
-                "（可用 get_tool_schema 取回），补齐必填项后重试一次；"
-                "若确认参数无误仍失败，再换工具或直接说明卡点。"
+                f"[编排层提醒] {worst_name} 已连续 {self.same_tool_limit} 次失败（参数不同）。"
+                "这条工具在当前任务上大概率走不通：改用其他工具或先把目标文件读清楚再动手；"
+                "若确认任务本身不可完成，直接说明卡点，不要继续试探。"
             )
         return None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

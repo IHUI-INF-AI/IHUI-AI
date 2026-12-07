@@ -116,7 +116,6 @@
   },
   "nav": {
     "master": "AI 總管",
-    "masterHint": "一句話交代，自己拆解並派給智慧體",
     "profile": "我的",
     "agents": "智慧體",
     "courses": "課程"
@@ -285,11 +284,7 @@
     "pubVideo": "發布視頻",
     "pubGroup": "發布課程合集",
     "closePreview": "關閉預覽",
-    "recentUsed": "最近使用",
-    "announcement": {
-      "close": "關閉公告",
-      "welcomeMessage": "歡迎使用智匯AI,有問題隨時找 AI 助手"
-    }
+    "recentUsed": "最近使用"
   },
   "plaza": {
     "index": {
@@ -731,7 +726,6 @@
     "menuWebLink": "網頁連結",
     "menuFileUpload": "檔案上傳",
     "menuHistory": "歷史對話",
-    "menuRemoteControl": "遠端控制電腦",
     "modelSwitchStopped": "已切換到 {model},本輪回答已終止",
     "meta": {
       "pullOnly": "該對話的改動將在下次開啟清單時同步"
@@ -1297,7 +1291,6 @@
     "network": "網路錯誤,請稍後重試"
   },
   "common": {
-    "askAi": "問 AI",
     "free": "免費",
     "backToTop": "回到頂部",
     "ok": "好的",
@@ -3588,7 +3581,7 @@
     "promoTitle": "享受權益",
     "openNow": "立即開通",
     "expirePrefix": "到期:",
-    "limitedTime": "¥{price} 起/",
+    "limitedTime": "限時{price}元/",
     "yuanUnit": "{price}元"
   },
   "devEnter": {
@@ -3740,8 +3733,6 @@
     "lvMonth": "月度會員",
     "lvQuarter": "季度會員",
     "lvYear": "年度會員",
-    "lvPermanent": "永久會員",
-    "permanentOnce": "一次購買，永久有效",
     "benefitsA11y": "會員權益介紹",
     "traderA11y": "操盤手權益介紹",
     "advisorA11y": "私人顧問介紹",
@@ -3761,7 +3752,7 @@
     "openTrader": "開通操盤手會員",
     "subtitle": "尊享操盤手專屬權益",
     "badge": "操盤手專屬",
-    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定制權益",
+    "heroDesc": "限時 ¥{price} 開通,贈送 {power} 算力,尊享大額分銷與專屬客製權益",
     "entryTeam": "我的團隊",
     "entryStats": "收益統計",
     "entryWithdraw": "去提現",
@@ -3783,12 +3774,7 @@
     "myInviteCode": "我的邀請碼",
     "invitedTrend": "已邀請 {n} 人",
     "distLevel": "分銷等級",
-    "rateTrend": "佣金比例 {n}%",
-    "pointsIncluded": "贈送 {points} 點算力",
-    "termHint": "有效期 {days} 天",
-    "loginRequired": "請先登錄後再開通",
-    "payNotConfigured": "微信支付未配置,請聯繫客服",
-    "payConfirming": "支付結果確認中,請稍後在「我的訂單」查看"
+    "rateTrend": "佣金比例 {n}%"
   },
   "wallet": {
     "points": "智匯值",
@@ -4727,15 +4713,15 @@
     "historyEmpty": "暫無歷史版本",
     "historyLoaded": "已載入版本 {version}",
     "diffAction": "對比目前",
-    "diffTitle": "改動審查",
+    "diffTitle": "版本對比",
     "diffRunning": "正在產生對比…",
     "diffFailed": "對比失敗",
     "diffSummary": "新增 {added} 行 / 刪除 {removed} 行",
     "diffEmpty": "沒有差異",
     "tasksAction": "拆分任務",
-    "tasksTitle": "委派任務",
-    "tasksEmpty": "暫無任務記錄",
-    "tasksFailed": "任務載入失敗",
+    "tasksTitle": "任務拆分",
+    "tasksEmpty": "暫無任務",
+    "tasksFailed": "任務拆分失敗",
     "tasksFallback": "目前為降級拆分（按章節機械拆分）",
     "enhanceAction": "智慧增強",
     "enhanceTitle": "智慧分析",
@@ -4761,7 +4747,7 @@
     "riskMedium": "中",
     "riskHigh": "高",
     "applyAction": "程式補丁",
-    "applyTitle": "新增發票申請",
+    "applyTitle": "程式補丁",
     "applyGenerate": "產生補丁",
     "applyGenerating": "產生中…",
     "applyNoSpec": "請先產生或載入 Spec",
@@ -4777,7 +4763,7 @@
     "applyApplying": "套用中…",
     "applyApplied": "已套用 {applied} 個，失敗 {failed} 個，備份：{backup}",
     "reviewAction": "評審",
-    "reviewTitle": "題目回顧",
+    "reviewTitle": "Spec 評審",
     "reviewStatus": "目前狀態：{status}",
     "reviewSubmit": "提交評審",
     "reviewSubmitting": "提交中…",
@@ -5209,10 +5195,6 @@
     "priorityLow": "低",
     "priorityNormal": "普通",
     "pausedLabel": "已暫停",
-    "queuedLabel": "排隊中",
-    "interruptedLabel": "已中斷",
-    "preemptedLabel": "被搶佔",
-    "quotaExceededLabel": "配額超限",
     "cancelTitle": "取消派單",
     "cancelBody": "確認取消「{goal}」？",
     "cancelFail": "取消失敗",
@@ -5230,13 +5212,7 @@
     "topologyTitle": "Swarm 拓撲",
     "emptyTopology": "暫無拓撲數據",
     "depsLabel": "依賴關係",
-    "title": "子智能體",
-    "detailTitle": "派單詳情",
-    "detailId": "派單編號",
-    "detailMessages": "實況訊息",
-    "detailNoMessages": "尚無訊息",
-    "detailNotFound": "找不到此派單（可能已過期）",
-    "detailCancel": "取消派單"
+    "title": "子智能體"
   },
   "developerInfo": {
     "descLabel": "簡介",
@@ -6036,7 +6012,6 @@
   },
   "accountPool": {
     "backToCheckin": "返回簽到助手",
-    "askAi": "問 AI",
     "calls": "呼叫次數",
     "title": "個人號池",
     "subtitle": "你自己的第三方 AI 帳號池：與簽到助手同一批帳號，支援每日自動簽到，並優先服務你自己的轉發請求。",
@@ -6536,9 +6511,7 @@
     "categoryPublishedAt": "發佈於 {date}",
     "categoryViewCount": "{count} 次瀏覽",
     "publishedAt": "發佈於 {date}",
-    "viewCount": "{count} 次瀏覽",
-    "prev": "上一頁",
-    "next": "下一頁"
+    "viewCount": "{count} 次瀏覽"
   },
   "iaa": {
     "removeAttach": "刪除附件",
@@ -7455,22 +7428,7 @@
     "loadFailed": "載入失敗",
     "removeConfirm": "確定刪除「{name}」?",
     "fileCount": "{count} 個檔案",
-    "memberCount": "{count} 位成員",
-    "plan": {
-      "title": "上傳失敗修復計劃",
-      "stepReload": "重載檔案列表",
-      "stepReupload": "重新上傳「{name}」",
-      "stepRefresh": "重新整理檔案列表",
-      "run": "執行修復計劃",
-      "running": "執行中...",
-      "stepRead": "唯讀",
-      "stepWrite": "寫入",
-      "done": "修復完成",
-      "rolledBack": "已回滾，未留下半截檔案",
-      "rollbackFailed": "回滾失敗，請手動檢查剛上傳的檔案",
-      "confirmTitle": "執行修復計劃？",
-      "confirmDesc": "將依次執行 {count} 個寫入步驟，失敗會自動回滾；確認繼續？"
-    }
+    "memberCount": "{count} 位成員"
   },
   "eduGradeTrend": {
     "title": "成績趨勢",
@@ -7802,8 +7760,8 @@
     "searchPlaceholder": "輸入關鍵詞搜索...",
     "empty": "開始新的任務",
     "searchNoResult": "無匹配結果",
-    "retry": "重試",
-    "openWebWorkbench": "開啟桌面工作台"
+    "openWebWorkbench": "開啟桌面工作台",
+    "retry": "重試"
   },
   "learnMapPage": {
     "completed": "已完成",
@@ -8113,12 +8071,7 @@
     "daysSuffix": "天"
   },
   "introducePopup": {
-    "closeA11y": "關閉介紹彈窗",
-    "levelIndex": {
-      "title": "會員等級說明",
-      "levelText": "成長值決定會員等級，等級越高，專享權益越多",
-      "btnConfirm": "去開通"
-    }
+    "closeA11y": "關閉介紹彈窗"
   },
   "businessCardManage": {
     "title": "我的名片",
@@ -8200,8 +8153,5 @@
       "failed": "失敗"
     },
     "securityHint": "API Key 只提交到伺服器加密儲存，不會留在端上"
-  },
-  "settingsHub": {
-    "title": "設定中心"
   }
 }

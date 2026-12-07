@@ -26,7 +26,7 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import type { NativeDashboard } from './dashboard-config.generated'
 import { rkey, materializeExpr, stepFor, DashboardGrid } from './panel-render'
 import type { QueryResult } from './panel-render'
-import { WallboardView } from '../wallboard/wallboard-view'
+import { WallboardView } from '../wallboard/page'
 
 // ---------- 时间窗与步长 ----------
 

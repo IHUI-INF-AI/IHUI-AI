@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Loader2, UserPlus, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Loader2, UserPlus, X } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -18,6 +18,7 @@ import { SelectUserTable } from './SelectUserTable'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE } from './helpers'
 import type { ListResp, SearchState } from './types'
+import { ListPager } from '@/components/common'
 
 export default function SelectUserPage() {
   const router = useRouter()
@@ -122,31 +123,13 @@ export default function SelectUserPage() {
       />
 
       {total > 0 && (
-        <div className="flex items-center justify-between gap-3 text-body">
-          <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-            共 {total} 条 · {page}/{totalPages}
-          </span>
-          <div className="flex shrink-0 gap-1">
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              <ChevronLeft className="h-4 w-4 shrink-0" />
-            </Button>
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              <ChevronRight className="h-4 w-4 shrink-0" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`共 ${total} 条 · ${page}/${totalPages}`}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
     </div>
   )

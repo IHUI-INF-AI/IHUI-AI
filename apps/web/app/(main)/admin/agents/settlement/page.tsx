@@ -10,13 +10,12 @@ import { useTranslations, useLocale } from 'next-intl'
 import { toast } from 'sonner'
 import { Wallet, CircleDollarSign, CheckCircle2, Hourglass } from 'lucide-react'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
 
 import { SettlementFilter } from './SettlementFilter'
 import { SettlementTable } from './SettlementTable'
 import { PAGE_SIZE, api, fetchSettlements, createMoneyFmt } from './helpers'
 import type { Settlement, SettlementSummary } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AdminSettlementPage() {
   const t = useTranslations('admin.agents.settlement')
@@ -138,30 +137,16 @@ export default function AdminSettlementPage() {
         onSettle={(id) => settleMut.mutate(id)}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('page', { page, total: totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
     </div>
   )
 }

@@ -14,7 +14,7 @@ import {
   UploadArea,
   ProgressBar,
   DownloadLink,
-  NotAvailableAlert,
+  ProcessingFailedAlert,
   useProcessApi,
 } from '../_components/shared'
 
@@ -128,7 +128,7 @@ export default function PdfSplitPage() {
         </Button>
       </div>
       {(loading || progress > 0) && <ProgressBar value={progress} />}
-      {error && <NotAvailableAlert />}
+      {error && <ProcessingFailedAlert />}
       {result && (
         <div className="space-y-1 rounded-lg border bg-card p-3">
           <p className="text-body text-muted-foreground">{t('resultHint')}</p>

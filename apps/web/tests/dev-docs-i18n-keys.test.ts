@@ -71,16 +71,9 @@ const PAGES: PageContract[] = [
     minReferenced: 60,
     headAnchor: "desc: 'OpenAI 兼容对话'",
   },
-  {
-    source: 'app/(main)/models/api-docs/page.tsx',
-    fromRoot: 'apps/web/app/(main)/models/api-docs/page.tsx',
-    nsLiteral: 'models',
-    nsPath: ['models'],
-    groups: [],
-    leafKeys: ['apiDocs.auth.headerFormat'],
-    minReferenced: 15,
-    headAnchor: '# Header 格式',
-  },
+  // 2026-12-07:原第二份契约是 app/(main)/models/api-docs/page.tsx(演示口径,
+  // 示例还用 api.aizhs.top + gpt-4o)。该页已 308 到上面这份真实现并整目录下线,
+  // 契约只保留开发者域这一份,避免守着一个不存在的文件。
 ]
 
 type Pack = Record<string, unknown>

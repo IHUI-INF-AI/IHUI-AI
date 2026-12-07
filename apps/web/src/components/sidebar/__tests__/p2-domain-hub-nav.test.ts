@@ -26,9 +26,8 @@ describe('P2 域入口:TDZ 与清单完整性', () => {
   it('条目数量与 P2 收敛前的规模相符(清单一条不能丢)', () => {
     // 收敛前实测(2026-10-19 逐条点算,非估算):
     //  edu    = 8 条顶层 + EDU_ITEMS 29 条 = 37
-    //           (2026-12-04 把 news/announcements/topics/asks/circles/resources
-    //            6 条内容域入口从教育域迁到内容域,43 → 37,总数不变)
-    //  content= 16 条顶层 + 上述迁入 6 条 = 22(/messages 带 6 个 children,children 不计入本数)
+    //           (2026-12-04 P1-25 把资讯/公告/话题/问答/圈子/资源 6 条移入内容域,故 43→37)
+    //  content= 22 条顶层(2026-12-04 P1-25 从教育域迁入 6 条后 16→22;/messages 带 6 个 children,children 不计入本数)
     //  trade  = 14 条顶层 + MEMBER_ITEMS 12 条 = 26
     // 注:三处数字均为本测试实跑读数;变更域清单时须同步更新本注释。
     expect(EDU_HUB_ITEMS.length).toBe(37)
@@ -88,7 +87,7 @@ describe('isHrefActive 根路径精确匹配', () => {
     expect(isHrefActive('/domains/trade', '/member/dashboard')).toBe(true)
     expect(isHrefActive('/domains/trade', '/wallet')).toBe(true)
     // AI:/models 与子项、/agents
-    expect(isHrefActive('/domains/ai', '/models/chats')).toBe(true)
+    expect(isHrefActive('/domains/ai', '/models/usage')).toBe(true)
     expect(isHrefActive('/domains/ai', '/agents')).toBe(true)
     // 个人:/user/* 与 /favorites
     expect(isHrefActive('/domains/personal', '/user/profile')).toBe(true)

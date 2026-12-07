@@ -15,7 +15,7 @@ import { CategoryTable } from './CategoryTable'
 import { CategoryDialog } from './CategoryDialog'
 import { PAGE_SIZE, EMPTY_FORM, api, fetchCategories, formFromCategory } from './helpers'
 import type { Category, CategoryForm } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AdminCategoriesPage() {
   const t = useTranslations('admin.agents.categories')
@@ -154,30 +154,16 @@ export default function AdminCategoriesPage() {
         onTogglePaid={(cat, enable) => togglePaidMut.mutate({ cat, enable })}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('page', { page, total: totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <CategoryDialog
         open={open}

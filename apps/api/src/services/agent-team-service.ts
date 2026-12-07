@@ -36,8 +36,6 @@ export type AgentTeamErrorCode =
   | 'INBOX_ENTRY_NOT_FOUND'
   | 'INBOX_RECIPIENT_NOT_SELF'
   | 'TEAM_NAME_INVALID'
-  | 'TEAM_NAME_TAKEN'
-  | 'TEAM_ACTION_INVALID'
 
 export class AgentTeamError extends Error {
   constructor(
@@ -114,9 +112,8 @@ function isUniqueViolation(error: unknown): error is { code: string; constraint?
  * 多 Agent 协作服务:团队 / 成员 / 持久收件箱 / 产物转交。
  *
  * 权限判据只在服务层落地(不靠 UI):
- * - 建队:任何登录用户都能建，不再限制"一人只归一个团队"(2026-12-08 解除旧约束：
- *   owner 同时是 lead，旧约束下建了第一个团队就永远建不了第二个)；
- * - 增删成员 / 解散:调用者必须是该团队的 lead,member 一律 403；
+ * - 建队:调用者已在任一 active team → 409,保证成员同一时刻只归一个团队;
+ * - 增删成员 / 解散:调用者必须是该团队的 lead,member 一律 403;
  * - 团队读写:调用者必须是该团队的 active human 成员,否则 404(不泄露团队是否存在)。
  *
  * 收件箱幂等由存储层唯一键兜底,服务层只负责把"已存在"翻译成 duplicated=true。
@@ -160,11 +157,23 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
   }
 
   return {
-    /** 创建团队并把 owner 落成 lead。同一人可以同时拥有多个团队（各团队独立鉴权）。 */
+    /** 创建团队并把 owner 落成 lead;已在任一 active team 的人/Agent 不得再建队 */
     async createTeam(actorUserId: string, name: string): Promise<TeamView> {
       const trimmed = name.trim()
       if (trimmed.length === 0 || trimmed.length > 128) {
         throw new AgentTeamError(400, 'TEAM_NAME_INVALID', '团队名称长度必须在 1-128 之间')
+      }
+      const existing = await repo.findActiveTeamByMember({
+        memberKind: 'human',
+        memberId: actorUserId,
+      })
+      if (existing) {
+        throw new AgentTeamError(
+          409,
+          'MEMBER_ALREADY_IN_ACTIVE_TEAM',
+          '当前主体已属于一个 active 团队,先退出或解散后才能新建',
+          { teamId: existing.team.id },
+        )
       }
       try {
         const { team } = await repo.createTeamWithLead({ ownerId: actorUserId, name: trimmed })
@@ -172,7 +181,11 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
         return { team, members }
       } catch (error) {
         if (isUniqueViolation(error)) {
-          throw new AgentTeamError(409, 'TEAM_NAME_TAKEN', '同名团队已存在，换一个名字再试')
+          throw new AgentTeamError(
+            409,
+            'MEMBER_ALREADY_IN_ACTIVE_TEAM',
+            '当前主体已属于一个 active 团队,先退出或解散后才能新建',
+          )
         }
         throw error
       }
@@ -182,17 +195,6 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
       return loadActiveTeam(actorUserId, teamId)
     },
 
-    /**
-     * 我的团队：只返回 owner 或当前 human 成员在队里的团队，跨租户在 SQL 层就不可见。
-     * 默认只列 active；`includeDissolved` 用于主人回看已解散的历史。
-     */
-    async listTeams(
-      actorUserId: string,
-      options: { limit?: number; includeDissolved?: boolean } = {},
-    ) {
-      return repo.listTeamsForUser(actorUserId, options)
-    },
-
     async addMember(
       actorUserId: string,
       teamId: string,
@@ -200,13 +202,17 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
     ): Promise<AgentTeamMember> {
       await requireLead(actorUserId, teamId)
       const ref: AgentTeamMemberRef = { memberKind: input.memberKind, memberId: input.memberId }
-      // 同一主体可以同时在多个团队（2026-12-08 解除跨团队唯一约束），只拦"已在当前团队"。
-      const existing = await repo.findMember(teamId, ref)
+      const existing = await repo.findActiveTeamByMember(ref)
       if (existing) {
+        const code =
+          existing.team.id === teamId ? 'MEMBER_ALREADY_IN_TEAM' : 'MEMBER_ALREADY_IN_ACTIVE_TEAM'
         throw new AgentTeamError(
           409,
-          'MEMBER_ALREADY_IN_TEAM',
-          `成员 ${memberLabel(ref)} 已在当前团队`,
+          code,
+          code === 'MEMBER_ALREADY_IN_TEAM'
+            ? `成员 ${memberLabel(ref)} 已在当前团队`
+            : `成员 ${memberLabel(ref)} 已属于另一个 active 团队`,
+          { teamId: existing.team.id },
         )
       }
       try {
@@ -215,8 +221,8 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
         if (isUniqueViolation(error)) {
           throw new AgentTeamError(
             409,
-            'MEMBER_ALREADY_IN_TEAM',
-            `成员 ${memberLabel(ref)} 已在当前团队`,
+            'MEMBER_ALREADY_IN_ACTIVE_TEAM',
+            `成员 ${memberLabel(ref)} 已属于一个 active 团队`,
           )
         }
         throw error

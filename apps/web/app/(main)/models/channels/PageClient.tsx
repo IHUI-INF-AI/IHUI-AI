@@ -8,16 +8,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import {
-  Cable,
-  Plus,
-  Pencil,
-  Trash2,
-  Activity,
-  Search,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { Cable, Plus, Pencil, Trash2, Activity, Search } from 'lucide-react'
 
 import {
   Button,
@@ -41,7 +32,7 @@ import {
 } from '@ihui/ui-react'
 import { Tooltip } from '@/components/feedback'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { AuthGatePrompt } from '@/components/common'
 import { resolveVendorDisplayName } from '@/components/chat/fallback-models'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -342,32 +333,13 @@ export default function PageClient() {
 
           {/* 分页 */}
           {!isLoading && !isError && total > 0 && (
-            <div className="flex items-center justify-between px-4 pt-1 text-label text-muted-foreground">
-              <span>共 {total} 条</span>
-              <div className="flex items-center gap-2">
-                <Button
-                  variant="outline"
-                  size="icon-xs"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                  aria-label="上一页"
-                >
-                  <ChevronLeft className="h-3.5 w-3.5" />
-                </Button>
-                <span className="tabular-nums">
-                  {page} / {totalPages}
-                </span>
-                <Button
-                  variant="outline"
-                  size="icon-xs"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                  aria-label="下一页"
-                >
-                  <ChevronRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </div>
+            <ListPager
+              summary={`${page} / ${totalPages}`}
+              page={page}
+              totalPages={totalPages}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
           )}
         </CardContent>
       </Card>

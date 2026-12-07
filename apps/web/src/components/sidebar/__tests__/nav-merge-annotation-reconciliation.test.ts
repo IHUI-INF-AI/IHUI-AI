@@ -16,7 +16,10 @@
  * `filterNavItemsByTier`/`filterNavItemsByRole` 的实跑移除集为裁决。
  *
  * HEAD 面(= 合并时 HEAD commit 的 nd-ours 快照)标注普查(脚本现读,非手抄):
- *  advancedOnly 直标 32 枚 = developer 5 + relayOps 16 + experimental 10 + advancedAi 1
+ *  advancedOnly 直标 21 枚 = developer 5 + relayOps 5 + experimental 10 + advancedAi 1
+ *  〔2026-12-07〕relayOps 由 16 降 5:`/models/keys`、`/models/api-docs` 已 308 到
+ *  `/developer/relay/keys`、`/developer/api-docs`,模型域十二个假数据页(overview/logs/chats/
+ *  users/groups/billing/redeem/referral/openclaw/skills)也整族下线 —— 不是丢档而是入口下线。
  *  adminOnly 静态 18 行(17 个唯一 href,/admin/theme 父+子各一行)
  *  permission 'edu:manage' 10 枚
  * 结果面直标 27 枚 developer→1:被剥掉自标的 4 枚(/developer/api-docs、/developer/relay、
@@ -50,21 +53,10 @@ const HEAD_ADVANCED_DIRECT: Record<NavAdvancedTier, string[]> = {
   ],
   relayOps: [
     '/available-channels',
-    '/models/api-docs',
-    '/models/billing',
     '/models/channels',
-    '/models/chats',
     '/models/eval',
-    '/models/groups',
-    '/models/keys',
-    '/models/logs',
-    '/models/openclaw',
     '/models/prompts',
-    '/models/redeem',
-    '/models/referral',
-    '/models/skills',
     '/models/trajectory',
-    '/models/users',
   ],
   advancedAi: ['/memory'],
   experimental: [
@@ -179,7 +171,7 @@ const removedByTier = (facet: NavItem[], tier: NavAdvancedTier): string[] => {
 const sidebarFacet = () => NAV_GROUPS.flatMap((g) => g.items)
 
 describe('三方合并档位对账:advancedOnly', () => {
-  it('结果面直标普查:除记档的 4 枚 developer 转继承外,HEAD 32 枚直标一枚不少一枚不多', () => {
+  it('结果面直标普查:除记档的 4 枚 developer 转继承外,HEAD 21 枚直标一枚不少一枚不多', () => {
     const census = (tier: NavAdvancedTier) =>
       RESULT_ROWS.filter((i) => i.advancedOnly === tier)
         .map((i) => i.href)

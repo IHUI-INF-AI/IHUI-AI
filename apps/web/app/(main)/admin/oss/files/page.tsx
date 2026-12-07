@@ -22,7 +22,7 @@ import { OssFileDialog } from './OssFileDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, EXPORT_COLUMNS } from './helpers'
 import type { OssFile, FileListData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AdminOssFilesPage() {
   const t = useTranslations('common')
@@ -152,27 +152,15 @@ export default function AdminOssFilesPage() {
 
       <div className="flex items-center justify-between">
         <span className="text-body text-muted-foreground">共 {total} 条</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            上一页
-          </Button>
-          <span className="text-body text-muted-foreground">
-            第 {page} / {totalPages} 页
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-          </Button>
-        </div>
+        <ListPager
+          summary={`第 ${page} / ${totalPages} 页`}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={'上一页'}
+          nextLabel={'下一页'}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       </div>
 
       <OssFileDialog file={previewFile} onClose={() => setPreviewFile(null)} />

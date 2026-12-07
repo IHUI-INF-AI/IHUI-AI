@@ -234,17 +234,6 @@ async def test_run_tool_plan_executes_sequential_and_rejects_high_risk(monkeypat
     assert unknown["errorCode"] == "TOOL_NOT_VISIBLE"
     assert calls == []
 
-    # 名字写歪要带候选(2026-12-08 补):旧回执只说"不在可见面",模型只能瞎猜
-    # 下一个名字,执行层实测连调 4 次 run_tool_plan 都卡在这一步。
-    misspelled = await plan.executor(
-        {"steps": [{"tool": "read_fil", "arguments": {}}]}
-    )
-    assert misspelled["errorCode"] == "TOOL_NOT_VISIBLE"
-    assert misspelled["suggestions"], "近似名必须回候选"
-    assert "read_file" in misspelled["suggestions"]
-    assert "read_file" in misspelled["error"]
-    assert calls == []
-
     result = await plan.executor(
         {
             "steps": [

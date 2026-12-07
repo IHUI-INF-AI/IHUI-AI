@@ -9,15 +9,15 @@ import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { Button } from '@ihui/ui-react'
 
 import { WithdrawalsFilter } from './WithdrawalsFilter'
 import { WithdrawalsTable } from './WithdrawalsTable'
 import { PAGE_SIZE, fetchWithdrawals } from './helpers'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { ListPager } from '@/components/common'
 
 export default function AdminDistributionWithdrawalsPage() {
   const locale = useLocale()
@@ -106,30 +106,14 @@ export default function AdminDistributionWithdrawalsPage() {
       />
 
       {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">共 {total} 条</span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-body text-muted-foreground">
-              {page} / {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`共 ${total} 条`}
+          page={page}
+          totalPages={totalPages}
+          pageLabel={`${page} / ${totalPages}`}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
     </div>
   )

@@ -12,10 +12,9 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { AgentsHeader } from './AgentsHeader'
 import { MarketFilters } from './MarketFilters'
 import { AgentGrid } from './AgentGrid'
-import { MarketPagination } from './MarketPagination'
 import { MyAgentsTab } from './MyAgentsTab'
 import { PAGE_SIZE, fetchAgents, fetchCategories } from './helpers'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AgentsMarketPageClient() {
   const t = useTranslations('agent')
@@ -72,10 +71,13 @@ export default function AgentsMarketPageClient() {
 
           <AgentGrid agents={agents} isLoading={isLoading} error={error} />
 
-          <MarketPagination
-            total={total}
+          <ListPager
+            summary={t('total', { total })}
             page={page}
             totalPages={totalPages}
+            pageLabel={t('page', { page, total: totalPages })}
+            prevLabel={t('prev')}
+            nextLabel={t('next')}
             onPrev={() => setPage((p) => Math.max(1, p - 1))}
             onNext={() => setPage((p) => p + 1)}
           />

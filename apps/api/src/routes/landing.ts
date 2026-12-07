@@ -18,17 +18,6 @@ import {
   DOC_TEXT_MUTED,
   DOC_TEXT_STRONG,
 } from '@ihui/design-tokens'
-import { VIP_BENEFIT_LABELS } from '@ihui/shared/constants'
-import { findMonetizationProduct } from '@ihui/shared'
-
-/**
- * 落地页两处"写死即对外谎报"的值,统一从共享目录派生(2026-12-08):
- * - JSON-LD 的 offers.price 曾写死 "9.90",SEO 结构化数据对外宣称 ¥9.90(真值 ¥69);
- * - 页内 benefitLabel 原自抄 15 键中文表,缺盈利模式 v2 的 10 个新键 ⇒ 页面出现裸英文 key。
- */
-const LANDING_CREATOR_MONTHLY = findMonetizationProduct('creator_monthly')
-const LANDING_JSON_LD_PRICE = ((LANDING_CREATOR_MONTHLY?.priceCents ?? 6900) / 100).toFixed(2)
-const LANDING_BENEFIT_LABELS = JSON.stringify(VIP_BENEFIT_LABELS).replace(/</g, '\\u003c')
 
 /**
  * 收款落地页(平台独占:API 端自包含 HTML,无需 web app)。
@@ -58,7 +47,7 @@ const LANDING_HTML = `<!DOCTYPE html>
 <meta property="og:url" content="https://api.aizhs.top/landing">
 <meta property="og:image" content="https://api.aizhs.top/landing/og.png">
 <script type="application/ld+json">
-{"@context":"https://schema.org","@type":"Product","name":"IHUI-AI VIP 订阅","description":"开源 AI 商业级基座,8 端 + 339 表 + 100 模型,完整商业闭环,支付宝安全支付","brand":{"@type":"Brand","name":"IHUI-AI"},"offers":{"@type":"Offer","priceCurrency":"CNY","price":"${LANDING_JSON_LD_PRICE}","availability":"https://schema.org/InStock","seller":{"@type":"Organization","name":"吉林省爱智汇人工智能科技有限公司"}}}
+{"@context":"https://schema.org","@type":"Product","name":"IHUI-AI VIP 订阅","description":"开源 AI 商业级基座,8 端 + 339 表 + 100 模型,完整商业闭环,支付宝安全支付","brand":{"@type":"Brand","name":"IHUI-AI"},"offers":{"@type":"Offer","priceCurrency":"CNY","price":"9.90","availability":"https://schema.org/InStock","seller":{"@type":"Organization","name":"吉林省爱智汇人工智能科技有限公司"}}}
 </script>
 <style>
   :root {
@@ -428,10 +417,24 @@ const LANDING_HTML = `<!DOCTYPE html>
     } catch (e) { document.getElementById('pricing').innerHTML = '<p style="color:var(--text-muted)">加载套餐失败,请刷新重试</p>'; }
   }
 
-  // 权益中文表由服务端编译期注入共享表(@ihui/shared/constants),与 Web/RN/小程序同源;
-  // 未命中的 key 原样返回(便于发现新键漏登记)。
   function benefitLabel(key) {
-    const map = ${LANDING_BENEFIT_LABELS};
+    const map = {
+      unlimitedChat: '无限 AI 对话',
+      exclusiveModel: '独享高级模型',
+      prioritySupport: '优先客服支持',
+      referral: '推荐返佣资格',
+      lifetime: '终身权益',
+      distributionQualification: '分销资格',
+      aiCourses: 'AI 课程访问',
+      founderQa: '创始人问答',
+      agentBeta: 'Agent 内测',
+      vipMaxDiscount: 'VIP 最大折扣',
+      customAgentDiscount: '定制 Agent 折扣',
+      allVipRights: '全部 VIP 权益',
+      verticalAccountIncubation: '垂直账号孵化',
+      secondaryDistribution: '二级分销',
+      offlineLearning: '线下学习'
+    };
     return map[key] || key;
   }
 

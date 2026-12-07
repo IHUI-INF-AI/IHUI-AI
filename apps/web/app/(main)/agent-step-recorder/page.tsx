@@ -31,6 +31,7 @@ import {
 import { useTranslations } from 'next-intl'
 
 import { fetchApi } from '@/lib/api'
+import { ListPager } from '@/components/common'
 import type {
   RunMetricsResult,
   RunReplayResult,
@@ -450,25 +451,16 @@ export default function AgentStepRecorderPage() {
             )}
 
             {steps && steps.total > PAGE_SIZE && (
-              <div className="mt-4 flex items-center justify-center gap-3 text-body">
-                <button
-                  onClick={() => void loadRun(runId, Math.max(1, page - 1))}
-                  disabled={page <= 1}
-                  className="rounded-md border border-input px-3 py-1 transition hover:bg-muted disabled:opacity-40"
-                >
-                  {t('prev')}
-                </button>
-                <span className="text-muted-foreground">
-                  {t('pageInfo', { page, totalPages, total: steps.total })}
-                </span>
-                <button
-                  onClick={() => void loadRun(runId, Math.min(totalPages, page + 1))}
-                  disabled={page >= totalPages}
-                  className="rounded-md border border-input px-3 py-1 transition hover:bg-muted disabled:opacity-40"
-                >
-                  {t('next')}
-                </button>
-              </div>
+              <ListPager
+                summary=""
+                page={page}
+                totalPages={totalPages}
+                pageLabel={t('pageInfo', { page, totalPages, total: steps.total })}
+                prevLabel={t('prev')}
+                nextLabel={t('next')}
+                onPrev={() => void loadRun(runId, Math.max(1, page - 1))}
+                onNext={() => void loadRun(runId, Math.min(totalPages, page + 1))}
+              />
             )}
           </div>
         </>

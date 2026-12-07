@@ -1,48 +1,17 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-07T16:32:52.959Z",
+  "generatedAt": "2026-12-06",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
-    "redirect": 29,
-    "desktop-only": 687,
-    "adopted": 74,
-    "detail": 66,
-    "not-a-screen": 46,
-    "marketing": 54,
-    "missing": 14,
-    "mirror": 26
+    "adopted": 58,
+    "desktop-only": 47,
+    "missing": 12,
+    "not-a-screen": 15,
+    "redirect": 6,
+    "needs-review": 1,
+    "marketing": 2
   },
   "entries": [
-    {
-      "route": "apple/callback",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "callback",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "forgot-password",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "google/callback",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "master-float",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "a2a",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
     {
       "route": "about",
       "verdict": "adopted",
@@ -52,1881 +21,6 @@
       "route": "account-pool",
       "verdict": "adopted",
       "reason": "共享屏 AccountPoolScreen（2026-12-07 收编）：列表/新增/启停/签到/删除全由屏渲染，新增 onBackToCheckin 槽；Web 承载器只做取数、mutation 与 toast"
-    },
-    {
-      "route": "activities/[slug]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "activities",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 410 行 / 3 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "admin/about-us",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/advertise",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/agent-rule",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/agent-rules",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/agent-task",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/agents/categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/agents/examine",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/agents",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/agents/settlement",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/agreements",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ai-cost",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ai-feed",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ai-gc",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ai-metrics",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ai-models",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ai-pricing",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ai-skills",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ai-world/sites",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/announcements",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/api-debug",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/api-groups",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/api-logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/api-platform/apps",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/api-platform/billing",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/api-platform/packages",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/api-platform/usage",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/api-usage",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/articles",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/asks",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/auth-accounts",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/auth-dept",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/auth-find-info",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/auth-role",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/auth-user-vip",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/auth-veri-codes",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/backend-health",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/backup-jobs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/behavior-analytics",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/behavior",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/bi-dashboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/carousel",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/certificate",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/certificate/templates",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/channel-quota",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/circles/dynamics",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/circles",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/clawdbot/analytics",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/clawdbot/bots",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/clawdbot/health",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/clawdbot/messages",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/clawdbot",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/clawdbot/permissions",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/clawdbot/sessions",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/clawdbot/tools",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/comment-logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/comments",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/configs-spec",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/configs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/contact",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/crew/[id]",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/crew",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/customer-service",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/dashboard-stat",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/database-optimization",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/demand-audit/[id]",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/demand-audit",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/demand-square/[id]",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/demand-square",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/deploy-diagnosis",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/developer-link",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/developer",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/dict",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/distribution/orders",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/distribution",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/distribution/rules",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/distribution/settlements",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/distribution/withdrawals",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/docs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/downloads",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu-settings",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/answer/card",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/answer/online",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/answer",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/answer/programming",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/certificate/issued",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/certificate",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/certificate/templates",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/class/members",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/class",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/class/schedule",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/course/audit",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/course/categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/course/chapters",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/course",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/course/pay",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/course/platform-log",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/course/trash",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/arrangements",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/grades",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/papers-manual",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/papers-random",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/papers-template",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/questions/[type]",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/questions",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/ranking",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/exam/records",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/finance/invoices",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/finance",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/finance/statistics",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/community",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/homework",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/live",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/maps",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/materials",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/plan",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/progress",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/ranking",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/recorded",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/records",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/remind",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/signup-batch",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/signup-batchlesson",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/learn/topics",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/organization",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/platform",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/reports/companystudy",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/reports/lessonstudy",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/reports/memberstudy",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/reports/signup",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/student/detail",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/student/levels",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/student",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/teacher/detail",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/teacher",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/teacher/review",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/user-platform",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/edu/zhs-identity",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/error-dashboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/event-bus-monitor",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/events",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/exam-marking",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/exam/categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/exam",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/exam/questions",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/exam/records",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/exchange-rates",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/feedbacks",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/fin-accounting",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/finance-ai",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/gen-apps/reports",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/gen-ui/ai",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/gen-ui/audit-ledger",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/gen-ui/drift",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/gen-ui",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/gen-ui/preview",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/gen/[specId]",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/github-app",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/gray-release",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/help",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/home-schema",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/hr-approval",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/hr-attendance",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/hr-data",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/hr-lifecycle",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/i18n-dashboard/compare",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/i18n-dashboard/missing",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/i18n-dashboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/identity-proportion",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/im-channels",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/integrations",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/invoices/applications",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/invoices",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/invoices/titles",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/knowledge-rag",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/learn/categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/learn/chapters",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/learn",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/learn/signups",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/learn/topic/category",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/live/categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/live/lecturers",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/live",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/login-logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/lottery",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member-groups",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/blacklist",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/companies",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/company-types",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/departments",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/permissions",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/roles",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/unaudited",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/member/users",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/members/levels",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/members",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/menu-permission",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/menu",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/message-overview",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/message-templates",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/meta-learner",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/mobile-adapter",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/model-pricing-console",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/model-pricing",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/monetization",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/monitor/alerts",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/monitor/dashboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/monitor/funnel",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/monitor/panels",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/monitor/wallboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/monitoring-dashboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/news/categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/news",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/notification-channels",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/notification-dispatch",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/notification-logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/notification-preferences",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/oauth-apps",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/oauth-audit-dashboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/oauth/apps",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/oauth/audit",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/oauth/tokens",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/online-users",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/operlog",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/orders",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/org-governance",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/oss-config",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/oss/files",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/oss",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/performance-dashboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/permissions",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/plugins-stats",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/point",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/point/records",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/point/rules",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/points-mall",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/post",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/private-letters",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/product-identity",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/projects",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/promotion-rule",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/providers-health",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/realname-audit",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/recommendation-config",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/redis-monitor",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/refund/[id]",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/refund",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay-param-ops",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/account-pool",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/account-proxy",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/alert-rules",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/auth-sessions",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/capacity",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/channels",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/data-management",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/discovery",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/enterprise",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/error-rules",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/insights",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/key-pool",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/key-scheduling",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/models",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/overview",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/peak-pricing",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/plugins",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/prompt-audit",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/tasks",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/relay/user-attributes",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/resource-product",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/resource-tag",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/resources/categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/resources",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/resources/product-categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/resources/products",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/resources/tags",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/revenue-stat",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/roles/auth-user",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/roles",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/roles/select-user",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/saas/[slug]/backups",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/saas/[slug]",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/saas/certificates",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/saas/metrics",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/saas",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/schedule/logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/schedule",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/search-hot-words",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/security/anomalies",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/security/ip-reputation",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/security/threat-dashboard",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/sensitive-word",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/sensitive-words",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/shop/funds",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/shop/payments",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/shop/products",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/shop/withdrawals",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/signin-rule",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/skill-batch",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/skill-categories",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/skill-market",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/skill-stats",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/skill-versions",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/skills",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/sms-receive",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/sms/operations",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/sms",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/statistics",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/system/login-logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/system/monitor",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/system/operation-logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/system/tasks/log",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/system/tasks",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/tags",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/task-developer",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/tax",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme/assets",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme/colors",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme/create",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme/dark-mode",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme/edit/[id]",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme/export",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme/fonts",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/theme/presets",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ticket-reply",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/ticket",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/tool/gen",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/topup-config",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/unauthorized",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/user-agent-audio",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/user-agent-context",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/user-agent-image",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/user-center",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/user-margin",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/user-stat",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/users",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/video-logs",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/visit-tracking",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/visit-trend",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/wallet",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/wechat-hub",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/withdrawal",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/workflows",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/zhs-activity",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/zhs-agent",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "admin/zhs-user",
-      "verdict": "desktop-only",
-      "reason": "规则定性[admin]:管理端仅桌面承载,移动端不提供该能力"
-    },
-    {
-      "route": "agent-canvas",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "agent-kanban",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "agent-plan",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "agent-plan/progress",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "agent-runtime",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "agent-step-recorder",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "agent-teams",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 336 行 / 2 文件；实拍结构为 MetaRow、StatusFilter、RefreshCw）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "agent-timeline",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "agent-workbench",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "agents/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "agents/categories/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "agents/categories",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 350 行 / 3 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "agents/create",
-      "verdict": "desktop-only",
-      "reason": "配置中心页（页目录 462 行 / 4 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "agents/edit/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "agents/featured",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 158 行 / 1 文件；实拍结构为 Star、Link、Image）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "agents/my",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 208 行 / 1 文件；实拍结构为 Link、Sparkles、AgentsData）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "agents",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 2541 行 / 24 文件；Calendar/DatePicker 命中、Switch 配置项命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "agents/stats",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 153 行 / 1 文件；实拍结构为 StatKey、Stats、Link）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "agreement/[type]",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[legal]:法务/条款文案页,三端共用同一份文案数据,无交互屏结构"
     },
     {
       "route": "agreement",
@@ -1942,57 +36,9 @@
       "webPage": "apps/web/app/(main)/ai-career/page.tsx"
     },
     {
-      "route": "ai-generation",
+      "route": "ai-world",
       "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 944 行 / 11 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ai-generation/video-tasks",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 349 行 / 3 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ai-news",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 4979 行 / 22 文件；Calendar/DatePicker 命中、Chart/Recharts 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ai-skills/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "ai-skills",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 1390 行 / 5 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ai-world/[id]",
-      "verdict": "adopted",
-      "reason": "屏的 AiWorldDetailScreen 补了 footer 槽后收编:相关推荐(按 kind 走 /api/ai-world/news 或 /apps 双端点)与「无正文时的 AiAssistButton」走 footer 回填,主取数(/api/ai-world/items/:id)、收藏、分类按 categoryId 解析留在承载器;屏为 web 长专有逻辑 ⇒ 推翻原 desktop-only 裁决",
-      "adoptedAt": "2026-12-06",
-      "sharedScreen": "AiWorldDetailScreen"
-    },
-    {
-      "route": "ai-world/create",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 193 行 / 1 文件；实拍结构为 Label、Button、Input）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ai-world/edit/[id]",
-      "verdict": "adopted",
-      "sharedScreen": "AiWorldEditScreen",
-      "webPage": "apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx",
-      "reason": "2026-12-06 收编:屏 props 完整覆盖(表单/分类 chips/封面/校验/保存)。Web 原页多一个 config 输入框,但后端 PUT 的 zod 无 config 字段、提交即静默 strip ⇒ 该框填了也不生效(骗人的输入),收编时去掉并如实记录;水合只做一次(不覆盖用户输入);提交成功后 toast + 跳详情。",
-      "adoptedAt": "2026-12-06"
-    },
-    {
-      "route": "ai-world/favorites",
-      "verdict": "adopted",
-      "sharedScreen": "AiWorldCollectionScreen",
-      "webPage": "apps/web/app/(main)/ai-world/favorites/page.tsx",
-      "reason": "2026-12-06 收编:屏单组件双变体(favorites/history),props 全注入式(标题/副标题/空态/登录门文案)。承载器保留登录门(未登录不发请求);列表映射 date←createdAt。空态里的 AiAssistButton 未保留(屏空态无自定义槽),属已定档形态降级。",
-      "adoptedAt": "2026-12-06"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "ai-world/history",
@@ -2000,94 +46,14 @@
       "reason": "2026-12-06 收编:HistoryScreen 补 thumbnail(封面)/meta(浏览量)/askAi 槽位后,封面+浏览量+版本徽章均可承载。"
     },
     {
-      "route": "ai-world",
-      "verdict": "not-a-screen",
-      "reason": "同名不同物：Web /ai-world 是七个 tab 的聚合台（模型榜/工具榜/应用集/资讯/论文/项目/模型排行），每个 tab 配 CategorySidebar + RankingTable + NewsFeed + AuthoritativeBenchmark，含表格与图表；共享屏 AiWorldCollectionScreen 是单类目集合列表（FlatList）。两者层级不同，不能互相顶替。2026-12-09 核实。"
+      "route": "ai-world/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
     },
     {
-      "route": "ai-world/share/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "all",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 166 行 / 1 文件；实拍结构为 Link、Search、Icon）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "announcements/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "announcements",
-      "verdict": "adopted",
-      "reason": "2026-12-07 收编:AnnouncementScreen 移动端早已在用,Web 一直自己写 Tailwind 版,属\"屏在、线没接\"。给屏补四个可选槽位(hideHeader/badgeLabels/formatDate/showIcon)承接 Web 侧的类型徽章、日期格式、前置图标盒;页头仍由 FeaturePageShell 提供。改前改后 1440 宽度像素差 0.11%。"
-    },
-    {
-      "route": "api-test",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "app-permissions",
-      "verdict": "adopted",
-      "reason": "2026-12-07 登记纠偏:页面早已收编——page.tsx 为服务端薄壳,PageClient 直接渲染共享屏 AppPermissionScreen,原判待核系登记表漏标。"
-    },
-    {
-      "route": "app-square/authors/[userId]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "app-square",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 330 行 / 2 文件；实拍结构为 Link、Compass、AppSquareAuthorPage）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "apps/[appId]/[[...pagePath]]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "apps/[appId]/data/[collectionKey]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "apps/[appId]/settings",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "apps",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 740 行 / 6 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "article",
-      "verdict": "redirect",
-      "reason": "仅 redirect 到 /articles"
-    },
-    {
-      "route": "articles/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "articles/edit",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 331 行 / 4 文件；实拍结构为 Label、Input、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "articles/hot",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 182 行 / 1 文件；实拍结构为 Flame、Link、Button）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "articles",
-      "verdict": "desktop-only",
-      "reason": "Web 独有厚工作台（页目录 1150 行 / 14 文件；实拍结构为 Link、Button、Card）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "route": "apps/settings",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
     },
     {
       "route": "artifacts",
@@ -2095,84 +61,19 @@
       "reason": "共享屏 ArtifactsScreen（2026-12-07 收编）：列表/分页/刷新/下载/预览/会话跳转全由屏渲染，Web 承载器只做三条链路注入"
     },
     {
-      "route": "ask",
-      "verdict": "redirect",
-      "reason": "仅 redirect 到 /asks"
-    },
-    {
-      "route": "asks/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "asks/edit/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "asks/edit",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 278 行 / 4 文件；实拍结构为 Input、Button、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "asks",
-      "verdict": "desktop-only",
-      "reason": "Web 独有厚工作台（页目录 1249 行 / 15 文件；实拍结构为 Button、Loader2、Link）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "assets",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
       "route": "automations",
       "verdict": "desktop-only",
-      "reason": "Web 336 行单文件，带 automation-form-dialog（触发器/动作/条件的表单编辑）与 feedback 弹层；屏 AutomationsScreen 327 行是列表 + 开关，没有表单编辑器。差异是「编辑能力」不是列数，补槽位等于把编辑器搬进屏。"
-    },
-    {
-      "route": "available-channels",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 184 行 / 2 文件；实拍结构为 AvailableChannelsClient、Button、RefreshCw）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "bi-dashboard",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "blog/[slug]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "blog",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 354 行 / 4 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "boot-status",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "business-card/edit",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 290 行 / 2 文件；实拍结构为 Label、Loader2、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "business-card/favorites",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 183 行 / 1 文件；实拍结构为 Link、Star、FavListData）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 自动化桌面布局"
     },
     {
       "route": "business-card",
       "verdict": "desktop-only",
-      "reason": "Web 257 行，grid-cols-2 双列大卡片（头像 + 职位/公司/简介 + 日期页脚 + 分享/编辑/删除），收藏区 slice(0,4) + 查看全部；屏 BusinessCardManageScreen 243 行是单列紧凑行、收藏项带「取消收藏」。整套视觉与交互相反，补参数解决不了。"
+      "reason": "Web 名片桌面布局"
     },
     {
-      "route": "business-card/share/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
+      "route": "business-card/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
     },
     {
       "route": "business-license",
@@ -2180,34 +81,9 @@
       "reason": "同名不同页:Web 是 53 行企业资质介绍卡(公司名 + 4 条事实,不展示信用代码/登记机关),共享屏 BusinessLicenseScreen 是营业执照图片 + 7 行工商信息表;收编等于把介绍页换成执照展示,属产品取舍不是渲染统一。附带修正:共享屏表里信用代码与登记机关原是广州示例值(91440101MA9X0000X1 / 广州市市场监督管理局),与吉林主体不符,已改占位「—」待按原件补录"
     },
     {
-      "route": "capabilities",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "capability-apps/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "capability-market",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
       "route": "carte",
       "verdict": "adopted",
       "reason": "第五批收编:渲染体交给 CarteScreen,只注入 {uri} 图片源与取词器"
-    },
-    {
-      "route": "certificate/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "certificate/download",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 416 行 / 5 文件；实拍结构为 Loader2、Award、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "certificate",
@@ -2215,19 +91,9 @@
       "reason": "仅 redirect 到 /certificate/verify"
     },
     {
-      "route": "certificate/verify",
-      "verdict": "adopted",
-      "reason": "2026-12-07 登记纠偏:页面早已收编——page.tsx 为服务端薄壳,PageClient 直接渲染共享屏 CertVerifyScreen,原判待核系登记表漏标。"
-    },
-    {
-      "route": "channel-status",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 177 行 / 2 文件；实拍结构为 ChannelStatusClient、MonitorChannel、MonitorStatus）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "chat/favorites",
-      "verdict": "desktop-only",
-      "reason": "会话工作台页（页目录 90 行 / 1 文件；实拍结构为 Star、Button、Loader2）：会话列表/收藏与工作台状态由全局 AI 面板承载，Web 侧交互密度大于移动列表；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "route": "chat",
+      "verdict": "needs-review",
+      "reason": "待逐项核对"
     },
     {
       "route": "chat/history",
@@ -2235,302 +101,34 @@
       "reason": "Web /chat/history 是会话列表(ConversationList:置顶/搜索/删除/新建会话),共享屏 HistoryScreen(249 行)是课程/文章/帖子的浏览历史(targetType + clear);两套数据模型不同,不是一物"
     },
     {
-      "route": "chat",
-      "verdict": "not-a-screen",
-      "reason": "路由编排层,不是界面:Web /chat 的实际承载组件是全局 docked 的 AISidePanel(useAiPanelStore.open),本页只做四件事——登录门(未登录弹 LoginDialog)、turn 深链解析(parseTurnParam/setTurnDeepLink)、多窗格分屏定位(usePaneSplitStore + collectPaneLeaves 找非根叶)、会话交接兑换(redeemChatSessionHandoff),已登录时直接复用 /home 内容。共享屏 ChatScreen 是对话 UI 本体(消息列表 + 输入 + 模型选择),本页从不渲染它,两者不是一物;收编等于把入口编排换成聊天框。2026-12-09 核实。"
-    },
-    {
       "route": "chat/settings",
       "verdict": "not-a-screen",
       "reason": "Web /chat/settings 是会话级采样参数(模型/温度/最大 token/系统提示,取 fetchProvidersV2 + FALLBACK_MODELS);共享屏 LlmSettingsScreen(405 行)是供应商配置(密钥/端点/模型清单),不是一物"
     },
     {
-      "route": "chat/share/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "chat/templates",
-      "verdict": "desktop-only",
-      "reason": "会话工作台页（页目录 171 行 / 1 文件；实拍结构为 LayoutTemplate、TemplatesData、Link）：会话列表/收藏与工作台状态由全局 AI 面板承载，Web 侧交互密度大于移动列表；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "chat/workbench",
-      "verdict": "desktop-only",
-      "reason": "会话工作台页（页目录 81 行 / 1 文件；实拍结构为 WorkbenchShell、MessageSquare、Button）：会话列表/收藏与工作台状态由全局 AI 面板承载，Web 侧交互密度大于移动列表；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "checkin",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 5642 行 / 3 文件；Table/DataTable 命中、Calendar/DatePicker 命中、Chart/Recharts 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "circles/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "circles",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 670 行 / 7 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "circles/post",
-      "verdict": "adopted",
-      "reason": "屏早就有 onPickImage/uploading/onRemoveImage 槽,承载器用隐藏 file input(multiple)+ 跨端同源 uploadFileMultipart() 接住上传链,回填 /uploads/<id>;圈列表/标题/正文/校验/提交全在屏内,旧页的 ImageUpload 一体式组件不再需要",
-      "adoptedAt": "2026-12-06",
-      "sharedScreen": "CirclePostScreen"
-    },
-    {
-      "route": "cloud-agent",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "cloud-run",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "comments",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 220 行 / 1 文件；实拍结构为 Button、MessageSquare、MyComment）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "route": "chat/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
     },
     {
       "route": "commission/plan",
       "verdict": "desktop-only",
-      "reason": "Web 238 行，grid-cols-3，取 getOverview/getInviteInfo/getCommissionRates：佣金概览 + 邀请信息 + 分佣比例 + 三条规则；屏 plan/PlanDetailScreen 708 行是套餐/订阅计划（价格档位与权益详情）。业务域不同，同名不同物。"
+      "reason": "Web 佣金计划桌面布局"
     },
     {
       "route": "community",
-      "verdict": "adopted",
-      "reason": "Web 承载器只留四个查询、分类筛选与路由跳转，渲染交给共享屏 CommunityHomeScreen。该屏本来就有 isWide 判断（700px 以上卡片走 32% 三列），Web 的多列排布装得下，不需要给屏加列数能力；只补了一个 onPressMoreMyAgents 槽（Web 的「我的智能体」更多跳 /agents/my，而屏原有 onPressMore 同时给最近使用与推荐用，两处都跳 /agents，本来就一致）。承载器 426 → 220 行，新增 2 例测试。",
-      "screen": "CommunityHomeScreen"
-    },
-    {
-      "route": "compare/ihui-vs-autogen",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-bolt-new",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-claude-code",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-copilot-studio",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-crewai",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-cursor",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-deepseek-platform",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-devin",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-dify",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-doubao",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-ernie",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-fastgpt",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-flowise",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-github-copilot",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-kimi-platform",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-langchain",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-llamaindex",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-lovable",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-make",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-manus",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-minimax",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-n8n",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-openai-agent",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-qwen-platform",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-relevance-ai",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-replit-agent",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-spark",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-stack-ai",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-typebot",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-v0-dev",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-voiceflow",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-windsurf",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-wordware",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-zapier-ai",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare/ihui-vs-zhipu",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "compare",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "computer-use",
       "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 社区 18KB 桌面布局"
     },
     {
       "route": "connectors",
       "verdict": "desktop-only",
-      "reason": "Web 目录 12 个专有组件：4 个业务区块（ManagedQuickSection 一键接入、WecomRobotSection 企微机器人、WechatClawbotSection、WechatHubSection）+ CoveragePanel（平台 API 目录覆盖探测）+ ConnectorConfigDialog + ConnectorInvokeDialog + ConnectorCard + useConnectorActions。屏只有 items/managedCandidates/toggle/sync/delete，缺 invoke（调用连接器）、edit（编辑配置）与整个覆盖探测面板。"
-    },
-    {
-      "route": "contact",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 238 行 / 2 文件；实拍结构为 Button、Link、ContactSettingsResponse）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "context-compaction",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "context/compression",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "context/mentions",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 连接器桌面布局"
     },
     {
       "route": "context",
       "verdict": "desktop-only",
-      "reason": "Web 199 行，引 context/SourceList + context/TokenPieChart（token 占比饼图）+ grid-cols-3 统计卡；屏 ContextScreen 383 行是上下文条目列表与清理，没有饼图与比例可视化。"
-    },
-    {
-      "route": "context/visualization",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "cost-dashboard",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 上下文管理桌面布局"
     },
     {
       "route": "dashboard",
@@ -2538,99 +136,9 @@
       "reason": "2026-12-07 收编:问候/公告/学习进度三段上移到共享屏 HomeDashboardScreen(时段文案、localStorage 关闭态、取数都在承载器),banner+会员卡与模块网格经 hero/modules 两槽回填,endpoint 与 RN HomeScreen 的进度段同源。"
     },
     {
-      "route": "deep-research",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 568 行 / 5 文件；实拍结构为 Loader2、DeepResearchHistoryItem、History）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "design-system",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "design",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/api-docs",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/billing",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/capabilities",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/conversations",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/enterprise",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/error-codes",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/ide",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/keys",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/limits",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/logs",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/notifications",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
       "route": "developer",
       "verdict": "desktop-only",
-      "reason": "Web 3 文件 536 行，grid-cols-5 五列统计 + 2 处图表（recharts/echarts）+ ai-assist；屏 DeveloperScreen 248 行是入口卡片列表。一个是数据看板一个是导航页，不是一物。"
-    },
-    {
-      "route": "developer/pricing",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/relay/benefits",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/relay/keys",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/relay",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 开发者中心桌面布局"
     },
     {
       "route": "developer/relay/subscriptions",
@@ -2640,22 +148,12 @@
     {
       "route": "developer/relay/usage",
       "verdict": "desktop-only",
-      "reason": "Web 716 行，grid-cols-6 六列指标 + 用量明细；屏 UsageScreen 331 行是单列用量卡。六列指标在移动端无法成立，且 Web 的 relay 维度（中继账号/倍率）屏没有对应字段。"
-    },
-    {
-      "route": "developer/sandbox",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 用量桌面图表"
     },
     {
       "route": "developer/settings",
-      "verdict": "missing",
-      "reason": "无对应屏。Web 页是 267 行三卡表单：开发者资料（名称/邮箱/公司/网站四输入，grid-cols-1→640px:grid-cols-2）+ 偏好（默认版本文本 + 沙箱自动运行开关 + 错误上报开关）+ 危险区（删账号，useConfirm 二次确认），对接 GET/PUT/DELETE /api/developer/settings。packages/app/src/features 下没有 DeveloperSettingsScreen 或同类屏；SettingsScreen 是设置菜单列表，SettingsAccountScreen 是账号安全，都不承接这三张表单。"
-    },
-    {
-      "route": "developer/subscription",
       "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "桌面开发者设置"
     },
     {
       "route": "developer/team",
@@ -2663,39 +161,9 @@
       "reason": "Web 页是开发者团队成员管理(邀请/改角色/移除),共享屏 TeamScreen 是分销团队(树状关系/业绩统计);同名不同物,共享会造出四不像"
     },
     {
-      "route": "developer/versions",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developer/webhooks",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "developers",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "distribution/commission",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 267 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "distribution/company",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 241 行 / 1 文件；实拍结构为 Link、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "distribution/orders",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 247 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "distribution",
       "verdict": "desktop-only",
-      "reason": "Web 238 行，grid-cols-5 五列分销指标 + data 统计组件；屏 DistributionScreen 822 行是分销中心（含团队/佣金/提现入口）。五列指标压不成移动单列，且 Web 的佣金比例与提现规则屏没有。"
+      "reason": "Web 分销桌面布局"
     },
     {
       "route": "distribution/referrer",
@@ -2703,19 +171,9 @@
       "reason": "ReferrerScreen 承载;2026-12-06 补 ownCode/ownCodeLabel(我的邀请码)与 onRetry/retryLabel 槽位,原页功能一一对应"
     },
     {
-      "route": "distribution/team/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
       "route": "distribution/team",
       "verdict": "desktop-only",
-      "reason": "Web 260 行，含 Table 表格 + grid-cols-4，成员按列对齐（层级/业绩/加入时间/操作）；屏 TeamScreen 978 行是树状关系 + 业绩统计的卡片视图。表格与树是两种数据表达，不是列数问题。"
-    },
-    {
-      "route": "distribution/token",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 267 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 分销团队桌面布局"
     },
     {
       "route": "distribution/withdraw",
@@ -2723,124 +181,14 @@
       "reason": "WithdrawScreen 承载;2026-12-06 补 stats/statsTitle(累计提现·处理中·已完成三卡)与 balanceText(千分位),methods/bankCards/records 槽不注入即不渲染,原页无到账方式与记录入口也不新增"
     },
     {
-      "route": "distribution/withdraw/records",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 238 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "docs/[slug]",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/agent",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/api",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/manual/account",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/manual/agent",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/manual/ai-chat",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/manual/billing",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/manual/developer-access",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/manual/faq",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/manual/getting-started",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
       "route": "docs/manual/knowledge-base",
       "verdict": "marketing",
       "reason": "文档站页,非知识库列表"
     },
     {
-      "route": "docs/manual",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/mcp",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/models",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/quickstart",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/rag",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "docs/self-host",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
       "route": "docs/team",
       "verdict": "not-a-screen",
       "reason": "静态文档页（无 use client，服务端直出 SEO 长文 + JSON-LD），不是可交互屏；收编会破坏 SSR 与结构化数据。2026-12-07 核实。"
-    },
-    {
-      "route": "docs/workflow",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "domains/admin",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 61 行 / 1 文件；实拍结构为 NavItem、DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "domains/ai",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 42 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "domains/content",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 30 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "domains/developer",
@@ -2853,89 +201,14 @@
       "reason": "Web 页实为 DomainHub 教育域入口(侧栏 eduGroup 的 11 个入口卡片),不是 EduLeaveScreen;两者不同物,收编等于换页"
     },
     {
-      "route": "domains/hr",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 52 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "route": "ecosystem/connectors",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
     },
     {
-      "route": "domains/personal",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 37 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "domains/trade",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 30 行 / 1 文件；实拍结构为 DomainHub）：只做域内导航分发与域简介，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "download/[platform]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "download",
+      "route": "edu",
       "verdict": "redirect",
-      "reason": "仅 redirect 到 /download/desktop"
-    },
-    {
-      "route": "drama",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 251 行 / 1 文件；实拍结构为 Sparkles、EnhanceResult、LineRewrite）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "earnings",
-      "verdict": "desktop-only",
-      "reason": "数据看板页（页目录 100 行 / 1 文件；Chart/Recharts 命中）：多图表面板与筛选联动是桌面看板语义，移动屏无图表容器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ecosystem/connectors/[key]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "ecosystem/expert-packs/[slug]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "ecosystem/expert-packs",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 290 行 / 4 文件；实拍结构为 Link、ViewMoreLink、PageClient）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ecosystem",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 538 行 / 7 文件；实拍结构为 Link、Row、ViewMoreLink）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/aigc-tools",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 464 行 / 1 文件；实拍结构为 DetailSection、Button、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/certification",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 352 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/courses",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 418 行 / 1 文件；实拍结构为 BookOpen、Tab、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/map",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 630 行 / 1 文件；实拍结构为 MapIcon、Loader2、AiAlert）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/marking",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 316 行 / 1 文件；实拍结构为 Card、CardContent、Label）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/outbound",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 369 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 教育域桌面布局"
     },
     {
       "route": "edu-ai",
@@ -2943,59 +216,9 @@
       "reason": "Web 教育 AI 桌面布局"
     },
     {
-      "route": "edu-ai/policy",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 373 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/tbox",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 412 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/video-compose",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 572 行 / 1 文件；实拍结构为 ComposeStepStatus、ComposeTask、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-ai/voice",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 243 行 / 1 文件；实拍结构为 SignalResponse、Phone、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu-points",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 257 行 / 1 文件；实拍结构为 Card、CardContent、CardHeader）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/attendance",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 685 行 / 5 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/certificates/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/certificates",
-      "verdict": "redirect",
-      "reason": "纯跳转壳：页面只有 router.replace('/certificate')，旧路由保留只为书签不失效"
-    },
-    {
-      "route": "edu/courses/[id]/learn",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/courses/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/courses",
-      "verdict": "redirect",
-      "reason": "纯跳转壳：页面只有 router.replace('/learn')，旧路由保留只为书签不失效"
+      "route": "edu/courses/learn",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
     },
     {
       "route": "edu/dashboard",
@@ -3003,76 +226,14 @@
       "reason": "共享屏 EduDashboardScreen（2026-12-07 收编）：9 张统计卡 + 最近课程列表，新增 onPressCourse / onPressViewAll 两个槽回填课程下钻与查看全部；Web 承载器只做取数与路由注入"
     },
     {
-      "route": "edu/edu-management/attendance",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 2659 行 / 9 文件；Calendar/DatePicker 命中、Chart/Recharts 命中、Switch 配置项命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/edu-management/enrollment",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 1640 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/edu-management/finance",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 2537 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/edu-management/grades",
-      "verdict": "desktop-only",
-      "reason": "数据看板页（页目录 1371 行 / 5 文件；Chart/Recharts 命中）：多图表面板与筛选联动是桌面看板语义，移动屏无图表容器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/edu-management/grades/trend/[studentId]",
-      "verdict": "adopted",
-      "reason": "两段取数(趋势 ?subject= 过滤 + 薄弱)后直送 EduGradeTrendScreen;同笔修三个假字段——后端回 { weaknesses } 旧页读 weakness 单数(radar 恒空)、无 percentage(得分率恒 NaN)、无 isWeak(薄弱徽章恒不亮),承载器双键认+现算+回落 weak;科目 chips 用 '' 表示全部(旧页 Select 用 \"all\" 与初始空串打架)",
-      "sharedScreen": "EduGradeTrendScreen",
-      "adoptedAt": "2026-12-06"
-    },
-    {
       "route": "edu/edu-management/history",
       "verdict": "desktop-only",
-      "reason": "Web 2 文件 1190 行，grid-cols-5 五列筛选 + 明细；屏 HistoryScreen 251 行是浏览历史（课程/文章/帖子）的时间流。一个是教务管理台账，一个是个人浏览记录，同名不同物。"
-    },
-    {
-      "route": "edu/edu-management/homework",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 567 行 / 2 文件；实拍结构为 Loader2、SelectItem、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/edu-management/meal",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 1620 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/edu-management/procurement",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 2348 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/edu-management/schedule",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 1262 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/edu-management/scheduling",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 1283 行 / 2 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "edu/edu-management/study-plan",
       "verdict": "desktop-only",
-      "reason": "Web 12 文件 2722 行，grid-cols-7 周计划表 + 2 处图表；屏 StudyPlanScreen 225 行是学习计划卡片。周课表（7 列 × 时段）在移动端无法成立，且 Web 带排课编辑。"
-    },
-    {
-      "route": "edu/exam/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/exam/[id]/result",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
+      "reason": "98KB 桌面学习计划"
     },
     {
       "route": "edu/exam",
@@ -3085,114 +246,9 @@
       "reason": "2026-12-07 收编:改由共享屏 EduNotesScreen 渲染(搜索框 + 卡片网格 1/2/3 列 + 单条删除 + 空态/错误/未登录位),Web 承载器只做 300ms 防抖、GET /api/edu/notes 取数与 DELETE;日期在端侧按 locale 格式化。"
     },
     {
-      "route": "edu",
-      "verdict": "redirect",
-      "reason": "Web 教育域桌面布局"
-    },
-    {
-      "route": "edu/parent/bind",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 298 行 / 1 文件；实拍结构为 Tooltip、Card、CardHeader）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/parent/children/[childId]/attendance",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/parent/children/[childId]/courses",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/parent/children/[childId]/grades",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/parent/children/[childId]/meals",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/parent/children/[childId]/study-plans",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "edu/parent",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 2565 行 / 13 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/progress",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 177 行 / 1 文件；实拍结构为 Card、CardHeader、CardTitle）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/qa",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 214 行 / 1 文件；实拍结构为 SelectItem、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/schedule",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 137 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "edu/shop",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 389 行 / 1 文件；实拍结构为 Button、TabsTrigger、TabsContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "en/use-cases/ai-design",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "en/use-cases/ai-edu",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "en/use-cases/ai-marketing",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "en/use-cases/ai-research",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "en/use-cases/ai-translation",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "enterprise/inquiry",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 119 行 / 2 文件；实拍结构为 Card、CardContent、Mail）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "enterprise",
-      "verdict": "desktop-only",
-      "reason": "Web 独有厚工作台（页目录 920 行 / 8 文件；实拍结构为 Card、CardContent、Icon）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "exam/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "exam/[id]/result",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
       "route": "exam",
-      "verdict": "adopted",
-      "reason": "共享屏 ExamScreen 已为 Web 预留全部差异槽位：titleText/subtitleText 覆盖页头、hideAttempts 隐藏「已考/上限」、renderBadge 替换状态徽章（Web 无时间窗概念，恒 inProgress 且不画徽章）、renderAction 换「开始考试」链接跳 /exam/[id]。本轮再补可选 pagination 槽（Web 是 20 条/页服务端分页，移动端保持下拉刷新）。ExamItem 由 Paper 映射，attemptCount/maxAttempts 填 0 占位。Web 侧只留 getExams 取数、页码状态、路由跳转。2026-12-09 收编。"
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "exam/wrong-questions",
@@ -3200,84 +256,14 @@
       "reason": "共享屏 WrongQuestionsScreen（2026-12-07 收编）：屏补 examId 输入槽后与原 366 行 Web 页功能对齐，统计/筛选/AI讲解/标记已掌握全由屏渲染"
     },
     {
-      "route": "faq",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[docs]:文档/帮助类内容页,内容驱动而非屏结构驱动"
-    },
-    {
-      "route": "favorites",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 171 行 / 1 文件；实拍结构为 Star、ResourceType、Favorite）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "feature-center/agents",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 137 行 / 1 文件；实拍结构为 AgentItem、FeatureCenterHeader、FeatureCenterNav）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "feature-center/apis",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 136 行 / 1 文件；实拍结构为 ApiItem、FeatureCenterHeader、FeatureCenterNav）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "feature-center/documents",
-      "verdict": "desktop-only",
-      "reason": "Web 独有厚工作台（页目录 1107 行 / 1 文件；实拍结构为 Button、Loader2、Card）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "feature-center/models",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 149 行 / 1 文件；实拍结构为 ModelItem、FeatureCenterHeader、FeatureCenterNav）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "feature-center",
-      "verdict": "desktop-only",
-      "reason": "Web 独有厚工作台（页目录 1811 行 / 6 文件；实拍结构为 Button、Loader2、Card）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "feature-center/sdks",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 140 行 / 1 文件；实拍结构为 SdkItem、FeatureCenterHeader、FeatureCenterNav）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "feedback/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
       "route": "feedback",
       "verdict": "not-a-screen",
       "reason": "同名两页但提交段带 Web 专属机制:registerSubmissionJob 全局作业注册表(提交瞬间冻结快照、在途可按 jobId 查询、终态真删)+ 成功回执反馈编号 + 列表段提交任务登记提示;共享屏 FeedbackScreen 是自带 submitting/success 状态的简版提交屏,没有作业注册与回执编号能力,替换会丢机制,不是渲染统一"
     },
     {
-      "route": "figma-import",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
       "route": "finance-ai",
       "verdict": "desktop-only",
-      "reason": "Web 2 文件 545 行，引 ai/progress-sections/plan-steps-card（财务方案分步卡）；屏 FinanceAiHubScreen 435 行是财务 AI 功能入口。一个是方案执行页一个是入口页。"
-    },
-    {
-      "route": "following",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 184 行 / 2 文件；实拍结构为 Loader2、PageClient、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "forge",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "free-ai",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 1530 行 / 5 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "fund-data",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 257 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 财务 AI 桌面布局"
     },
     {
       "route": "groups",
@@ -3285,137 +271,24 @@
       "reason": "共享屏 GroupsScreen（2026-12-07 收编）：列表/新建/编辑/删除/加成员/二次确认全由屏渲染，Web 承载器只做 /api/groups 四个 mutation 与日期格式化"
     },
     {
-      "route": "help/[slug]",
-      "verdict": "adopted",
-      "reason": "复用 KnowledgeEntryReadingScreen(其文案「阅读文章/上一篇/下一篇/目录/文章不存在」与帮助页语义一致,故不新建屏):正文走 renderContent 槽注入 ReactMarkdown 保住排版与 TOC,上下篇与浏览量/更新时间在屏内;形态降级——屏无「相关文章」槽,旧页右侧同分类 5 条推荐不再渲染",
-      "adoptedAt": "2026-12-06",
-      "sharedScreen": "KnowledgeEntryReadingScreen"
+      "route": "h5/share",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
     },
     {
       "route": "help",
       "verdict": "desktop-only",
-      "reason": "Web 196 行是桌面两栏：200px 分类侧栏（每类文章计数，1024px 以上生效）+ 内容区；屏 HelpScreen 487 行是手机单列手风琴。1280 宽下保留分类导航是有意设计，降级成手机列表会丢掉分类直达能力。"
+      "reason": "桌面两栏:200px 分类侧栏(每类文章计数,1024px 以上生效)+ 内容区;共享屏 HelpScreen 是手机单列手风琴。1280 宽下保留分类导航是有意设计,降级成手机列表会丢掉分类直接跳转能力"
     },
     {
       "route": "home",
       "verdict": "desktop-only",
-      "reason": "Web 2 文件 102 行，装配 marketing/HomeSections + home-schema + PageIndicator + PreviewBanner 四个营销区块；屏 HomeScreen 490 行是移动工作台（任务/推荐/快捷入口）。营销首页与工作台是两套信息架构。"
-    },
-    {
-      "route": "hooks",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "hr/my-attendance",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 329 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "hr/my-expense",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 504 行 / 4 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "hr/my-leave",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 328 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "hr/my-payroll",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 314 行 / 1 文件；实拍结构为 Button、FeaturePageShell、MailCheck）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "hr/my-perf",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 175 行 / 1 文件；实拍结构为 Button、Loader2、AuthGatePrompt）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "hr/my-training",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 110 行 / 1 文件；实拍结构为 Loader2、AuthGatePrompt、FeaturePageShell）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "image-gen/favorites",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 112 行 / 1 文件；实拍结构为 Heart、ListData、Link）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "image-gen/gallery",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 134 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 首页是 1240px 双栏首页,HomeScreen 为移动单列"
     },
     {
       "route": "image-gen/history",
       "verdict": "adopted",
       "reason": "2026-12-06 收编:HistoryScreen 补 thumbnail(生成图)/meta(尺寸)槽位后,生成图缩略图与尺寸说明均可承载。"
-    },
-    {
-      "route": "image-gen",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 863 行 / 6 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "image-gen/templates",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 186 行 / 1 文件；实拍结构为 LayoutTemplate、TemplatesData、Template）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "invitations",
-      "verdict": "adopted",
-      "sharedScreen": "InvitationsScreen",
-      "webPage": "apps/web/app/(main)/invitations/page.tsx",
-      "reason": "2026-12-06 收编:屏 props 完整覆盖(邀请码列表 / 被邀请人列表 / 生成 / 复制回填 copiedId / 登录门)。屏吃预格式化行视图(rewardText/expiresText/registeredText),承载器按原页同一套 Intl.DateTimeFormat 参数与文案模板拼好;复制走 navigator.clipboard。词块 invitationsPage(21 键)从 mobile-rn 补进 web 五语言。",
-      "adoptedAt": "2026-12-06"
-    },
-    {
-      "route": "invoices",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 116 行 / 2 文件；实拍结构为 PageClient、PageData、InvoiceApplication）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ja/use-cases/ai-design",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "ja/use-cases/ai-edu",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "ja/use-cases/ai-marketing",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "ja/use-cases/ai-research",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "ja/use-cases/ai-translation",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "knowledge-base/[id]",
-      "verdict": "adopted",
-      "sharedScreen": "KnowledgeEntryReadingScreen",
-      "webPage": "apps/web/app/(main)/knowledge-base/[id]/PageClient.tsx",
-      "reason": "2026-12-06 收编且修真相 bug:后端详情只回 {item}(裸行),旧页按 {article,prev,next} 读 ⇒ data.article 恒 undefined ⇒ 正文区运行时崩。承载器把 item 归一成 article(categoryName 用分类列表解析,authorName/tags/prev/next 后端无则留空);正文经 renderContent 槽注入 MarkdownViewer,保住 web 的 Markdown 排版(RN 不传走纯文本)。",
-      "adoptedAt": "2026-12-06"
-    },
-    {
-      "route": "knowledge-base/edit/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "knowledge-base/edit",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 544 行 / 6 文件；实拍结构为 Label、Input、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "knowledge-base",
@@ -3434,97 +307,9 @@
       "webPage": "apps/web/app/(main)/knowledge-base/search/PageClient.tsx"
     },
     {
-      "route": "knowledge-cards",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 624 行 / 1 文件；实拍结构为 Button、Loader2、Input）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "knowledge-graph",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 353 行 / 1 文件；实拍结构为 Button、Loader2、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "knowledge-planet",
       "verdict": "adopted",
       "reason": "知识星球页收编"
-    },
-    {
-      "route": "knowledge-rag/[id]/chunks",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "knowledge-rag/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "knowledge-rag/manage",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 324 行 / 2 文件；实拍结构为 Button、Loader2、Checkbox）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "knowledge-rag",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 1192 行 / 9 文件；Calendar/DatePicker 命中、Upload/Dragger 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "knowledge",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 69 行 / 1 文件；实拍结构为 Brain、MemorySearchResult、KnowledgeList）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "ko/use-cases/ai-design",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "ko/use-cases/ai-edu",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "ko/use-cases/ai-marketing",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "ko/use-cases/ai-research",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "ko/use-cases/ai-translation",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "learn/[id]/homework",
-      "verdict": "adopted",
-      "sharedScreen": "CourseHomeworkScreen",
-      "webPage": "apps/web/app/(main)/learn/[id]/homework/PageClient.tsx",
-      "reason": "2026-12-06 收编且修真相 bug:后端 POST /learn/:id/homework/:hwId/submit 的 zod 要求 {url:1..3000},旧 Web 页裸发空 POST ⇒ 恒 400「作业链接不能为空」。收编后作答链接是显式输入(屏 answerUrl 槽),提交带 {url} 才真能交上。deadline/endTime 归一成屏的 dueDate;submitted 由 status 兜底。词块 learnHomework(13 键)从 mobile-rn 补进 web 五语言。",
-      "adoptedAt": "2026-12-06"
-    },
-    {
-      "route": "learn/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "learn/[id]/rate",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "learn/buyconfirm",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 277 行 / 2 文件；实拍结构为 Card、CardContent、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "learn/map",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 193 行 / 1 文件；实拍结构为 MapIcon、Card、CardContent）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "learn",
@@ -3532,133 +317,29 @@
       "reason": "同名不同物:共享屏 LearnScreen 是学习中心首页(进度总览/学习路径/推荐课程/四个分类入口,标题硬编码「学习」,无搜索无分页);Web /learn 是课程目录(300ms 防抖搜索 + 分类下拉 + 课程卡网格 + 每页 20 条分页 + 教育课程跳转卡)。目录页需要单独的 CourseCatalogScreen,拿首页顶替会把搜索与分页整块丢掉。"
     },
     {
-      "route": "learn/payment/confirm",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 301 行 / 2 文件；实拍结构为 Button、Link、ArrowLeft）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "learn/review",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 280 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "learn/topic/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "learn/topic",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 549 行 / 4 文件；实拍结构为 Layers、Link、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "lecturers/[id]",
-      "verdict": "adopted",
-      "sharedScreen": "LecturerProfileScreen",
-      "webPage": "apps/web/app/(main)/lecturers/[id]/PageClient.tsx",
-      "reason": "2026-12-06 收编:共享屏注释本就写明承载本页(两段取数:讲师本体 / 频道课程,两套 loading/error)。Web 承载器只做取数+导航注入;404 归一成「讲师不存在」(error 留空),其余失败才可重试。词包补 lecturer.{liveNow,unknownLecturer,viewCount} 三键(五语言)。",
-      "adoptedAt": "2026-12-06"
-    },
-    {
-      "route": "lecturers",
-      "verdict": "adopted",
-      "adoptedAt": "2026-12-06",
-      "reason": "已收编(第 24 批):承载器 42 行,渲染体走共享屏 LecturerListScreen —— 该屏本就按 web `/lecturers` 同口径实现(页头 + 副标题 + 搜索框纯前端按 name/title/intro 拼串匹配 + 讲师卡 + 空态/错误态),props 零新增。取数 GET /api/live/lecturers,点卡跳 /lecturers/:id;Web 的域返回 chip 收为共享屏标准页头(形态降级已定档)。"
-    },
-    {
-      "route": "legal/service-specific-terms",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[legal]:法务/条款文案页,三端共用同一份文案数据,无交互屏结构"
-    },
-    {
-      "route": "legal/supported-regions",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[legal]:法务/条款文案页,三端共用同一份文案数据,无交互屏结构"
-    },
-    {
-      "route": "legal/terms",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[legal]:法务/条款文案页,三端共用同一份文案数据,无交互屏结构"
-    },
-    {
-      "route": "legal/usage-policy",
-      "verdict": "not-a-screen",
-      "reason": "规则定性[legal]:法务/条款文案页,三端共用同一份文案数据,无交互屏结构"
-    },
-    {
-      "route": "letters",
-      "verdict": "desktop-only",
-      "reason": "Web 4 文件 499 行，桌面左右双栏（LettersScreen 列表 + LetterChatScreen 会话同屏）+ ai-assist + 实时轮询；屏是分页两屏（列表页 → 会话页）。同屏与分页是两种交互模型，不是列数问题。"
-    },
-    {
-      "route": "live/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "live/[id]/play",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "live/host",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 199 行 / 1 文件；实拍结构为 Card、CardContent、Button）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "live",
       "verdict": "adopted",
       "reason": "直播页收编"
     },
     {
-      "route": "master/agents",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "route": "login",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
     },
     {
-      "route": "master/approvals",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "route": "m/master",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
     },
     {
       "route": "master",
       "verdict": "desktop-only",
-      "reason": "Web 18 行薄壳，真身是 MasterRegistryConsole（AI 总管对话产物注册表，embedded + initialView=artifacts）；屏 MasterScreen 781 行是聊天形态。语义不同。"
-    },
-    {
-      "route": "master/tasks",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "mcp-projects",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 用专有组件 MasterRegistryConsole（AI 总管对话产物注册表，embedded + initialView=\"artifacts\"）；共享屏 MasterScreen 是聊天形态，语义不同，不能替换。2026-12-07 核实。"
     },
     {
       "route": "mcp-store",
       "verdict": "desktop-only",
-      "reason": "Web 719 行，grid-cols-3 三级网格 + mcp-quality-dashboard（质量看板）+ mcp-scoring-badges（评分徽章）；屏 McpStoreScreen 346 行是单列商店列表。看板与徽章体系屏没有。"
-    },
-    {
-      "route": "media-tasks",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 622 行 / 1 文件；实拍结构为 Button、Loader2、Clapperboard）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "member/addresses",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 390 行 / 4 文件；实拍结构为 Button、Input、MapPin）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "member/benefits",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 115 行 / 1 文件；实拍结构为 Award、BackButton、AiAlert）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "member/coupons",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 158 行 / 1 文件；实拍结构为 CouponStatus、Ticket、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web MCP 商店桌面布局"
     },
     {
       "route": "member/dashboard",
@@ -3666,19 +347,9 @@
       "reason": "2026-12-07 收编:改由共享屏 MemberDashboardScreen 渲染(等级/积分/券/订单四卡 + 最近订单)。同时纠正取数:GET /api/members/me 不返回 points/couponCount/orderCount,旧页靠 ?? 0 静默回退,三个数字长期为 0;现按屏注释的 recon 组合取数(积分 getUserStatistics、券数 getCoupons.total、订单数 getOrders.total、最近订单 getOrders(pageSize:5)),金额走 shared formatPrice(分入参)。"
     },
     {
-      "route": "member/exam/record",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 286 行 / 1 文件；实拍结构为 Button、Award、AiAlert）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "member/exam/sign-up",
       "verdict": "not-a-screen",
       "reason": "Web 是考试报名管理页(281 行):getMySignUps 查询 + cancelSignUp 取消 + submitSignUp 提交 + confirmDialog + AiAlert;共享屏 SignUpScreen 为只读报名列表,无 mutation"
-    },
-    {
-      "route": "member/favorites",
-      "verdict": "mirror",
-      "reason": "re-export 同实现到 /favorites(第二份实现已删)"
     },
     {
       "route": "member/feedback",
@@ -3699,39 +370,9 @@
       "reason": "第六批收编:共享屏补 onClear 后,web 只做取数与时间格式化"
     },
     {
-      "route": "member",
-      "verdict": "redirect",
-      "reason": "仅 redirect 到 /member/dashboard"
-    },
-    {
       "route": "member/settings",
       "verdict": "adopted",
       "reason": "2026-12-07 收编:改由共享屏 MemberSettingsScreen 渲染(切换即保存,无独立保存按钮),Web 承载器只做取数与提交。同时纠正契约:旧页读写 /api/member/settings 与后端形状不符(开关读不到真值、保存不落库),改用权威腿 GET/PUT /api/settings/{notifications,privacy},值按字符串折布尔。"
-    },
-    {
-      "route": "member/subscription",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 212 行 / 1 文件；实拍结构为 AiAlert、Loader2、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "members",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 477 行 / 9 文件；实拍结构为 SelectItem、Select、SelectTrigger）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "memory-manager",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 380 行 / 2 文件；实拍结构为 Loader2、Sparkles、LongTermMemoryListResult）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "memory/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "memory/new",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 44 行 / 1 文件；实拍结构为 Button、Link、ArrowLeft）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "memory",
@@ -3739,142 +380,14 @@
       "reason": "2026-12-07 收编：列表/搜索/作用域与类型筛选/删除/详情跳转交给共享屏 MemoryScreen；web 独有的「自动记忆」开关（含全局闸与新旧键极性判定）经 renderBanner 槽注入，空态 AI 协助经 renderEmptyExtra 槽注入；判定纯函数拆到 src/lib/auto-memory.ts，避免测试经页面文件拉进 RN 运行时。"
     },
     {
-      "route": "memory/scope/[scope]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "messages/[type]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "messages",
-      "verdict": "redirect",
-      "reason": "仅 redirect 到 /messages/notice"
-    },
-    {
-      "route": "mobile-dashboard",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models-pricing",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/api-docs",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/billing",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/channels",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/chats",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/contact",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/eval",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
       "route": "models/groups",
       "verdict": "not-a-screen",
       "reason": "Web 页是模型分组统计的静态假数据(GROUPS 硬编码 5 条、无接口),共享屏 GroupsScreen 是「我的群组」增删改查;不同物,且该页本身要先接真数据"
     },
     {
-      "route": "models/keys",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/logs",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/openclaw",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/overview",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/prompts",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/redeem",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/referral",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/skills",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "models/trajectory",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
       "route": "models/usage",
       "verdict": "desktop-only",
-      "reason": "Web 500 行，6 处图表（recharts）+ grid-cols-4 指标；屏 UsageScreen 331 行是单列用量卡。图表是这一页的主体，移动端没有对应可视化能力。"
-    },
-    {
-      "route": "models/users",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "n8n-agents",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 168 行 / 1 文件；实拍结构为 Badge、AgentId、Card）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "news/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "news/category/[id]",
-      "verdict": "adopted",
-      "sharedScreen": "NewsCategoryScreen",
-      "webPage": "apps/web/app/(main)/news/category/[id]/PageClient.tsx",
-      "reason": "2026-12-06 收编:屏给 web 补 page/totalPages/onPageChange 三槽(web 有地址栏,保持 ?page= 翻页而非触底追加;RN 不传走原无限滚动)。词包补 news.{prev,next} 两键(五语言)。",
-      "adoptedAt": "2026-12-06"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "news",
@@ -3882,129 +395,24 @@
       "reason": "同名不同物:共享屏 NewsArticleScreen 是单篇文章详情(正文/分享/相关推荐);Web /news 是资讯列表页(PageClient + NewsHeader + NewsList + NewsSidebar 共六个文件,分类筛选 + 分页 + 置顶 + 侧栏)。列表与详情不是一物,不能互相顶替。"
     },
     {
-      "route": "newsletter",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 244 行 / 2 文件；实拍结构为 Card、CardContent、Mail）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "notifications",
-      "verdict": "adopted",
-      "reason": "2026-12-08 收编:屏补七个槽后由 NotificationListScreen 承载 —— 类型页签(tabs)、列表/时间线双视图(views,时间线由屏内绘制)、未读单独收「需要了解」一节(groupUnread)、空态标题/说明/图标(emptyTitle/emptyDescription/emptyIcon)、卡片图标(renderIcon)、hideHeader。Web 承载器保留页头(未读计数 + 全部标为已读)与数据层(分页、标已读、归档/恢复、行级状态)。此前\"核型否决:屏只有单列表\"的依据已随槽位补齐失效。"
-    },
-    {
-      "route": "oauth/authorize",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "oauth/my-authorized",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "oauth/platform",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "onboarding",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 188 行 / 2 文件；实拍结构为 Link、Set、BookOpen）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "openclaw",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "orchestration",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "orders/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "orders",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 849 行 / 9 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "p/[artifactId]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
       "route": "patrol",
       "verdict": "adopted",
       "reason": "共享屏 PatrolScreen（2026-12-07 收编）：屏自带列表+内联表单+历史展开+动作，Web 承载器只做 6 个 API 编排与 ConfirmDialog 的 Promise 桥"
     },
     {
-      "route": "payment/checkout",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 547 行 / 2 文件；实拍结构为 Loader2、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "payment",
       "verdict": "desktop-only",
-      "reason": "SSR 定价页：服务端组件用 getTranslations 直出文案、seedServerCurrency 按 cookie 播汇率快照，首帧必须带价（SEO 与防闪烁）。改客户端承载会丢首帧价与结构化数据。"
-    },
-    {
-      "route": "personas",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 326 行 / 1 文件；实拍结构为 UserCircle、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "plan/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "plan/new",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 58 行 / 1 文件；实拍结构为 Button、Link、ArrowLeft）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "SSR 定价页：服务端组件用 getTranslations 直出文案、seedServerCurrency 按 cookie 播汇率快照，首帧必须带价（SEO 与防闪烁）。改客户端承载会丢首帧价与结构化数据。2026-12-07 核实。"
     },
     {
       "route": "plan",
-      "verdict": "not-a-screen",
-      "reason": "同名不同物:Web /plan 是「计划文档」列表(usePlanStore + PlanCard,按 全部/草稿/进行中/已完成 筛选,新建跳 /plan/new,数据是 @ihui/shared/plan 的 PlanDocument);共享屏 PlanScreen/PlanDetailScreen 是套餐/订阅计划(价格档位与权益详情)。业务域不同,不能互相顶替。2026-12-09 核实。"
-    },
-    {
-      "route": "play-beta",
       "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 237 行 / 2 文件；实拍结构为 Card、CardContent、Smartphone）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "playground",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "plaza/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "plaza/new",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 149 行 / 1 文件；实拍结构为 Label、Input、PlazaItem）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "plaza",
-      "verdict": "not-a-screen",
-      "reason": "同名不同物:Web /plaza 是社区广场(圈子 Circles + 问答 Asks 两个 tab,各取 /api/circles 与 getAsks 前 N 条预览,带「发布」入口跳 /plaza/new);共享屏 PlazaScreen 是任务广场(待接单/开发中/已完成/我的任务状态 chip + 双列瀑布流 + 搜索 + 分类下拉 + 报价/周期/截止日期)。两套数据模型与交互都不同,收编等于换页。2026-12-09 核实。"
-    },
-    {
-      "route": "plugins",
       "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "points/mall",
-      "verdict": "adopted",
-      "reason": "2026-12-08 收编:page.tsx 换为共享屏 PointsMallScreen 薄承载器(鉴权门 + /points/redeem 取数与兑换端点 + 词表),移动端同屏;商品数据面 description/stock 按空值占位。"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "points",
@@ -4012,84 +420,19 @@
       "reason": "积分入口跳转"
     },
     {
-      "route": "points/sign-in",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 315 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "points/tasks",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 183 行 / 1 文件；实拍结构为 Loader2、Button、Card）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "pricing",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "products",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 137 行 / 2 文件；实拍结构为 Button、ProductsContent、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "publish/account-pool",
-      "verdict": "desktop-only",
-      "reason": "Web 503 行，grid-cols-3 + platform-icon + ai-assist：账号池按平台分组的表格化台账；屏 AccountPoolScreen 204 行是账号卡列表。台账的批量选择与平台分组屏没有。"
-    },
-    {
-      "route": "publish/accounts",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 3721 行 / 6 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "publish/ai-draft",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 600 行 / 3 文件；实拍结构为 Card、CardContent、Link）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "publish/analytics",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 158 行 / 1 文件；实拍结构为 DouyinAnalytics、ContentPerformance、AccountHealth）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "publish/calendar",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 130 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "publish/history",
-      "verdict": "desktop-only",
-      "reason": "桌面发布任务运维台：7 文件 1359 行，4 张统计卡 + SchedulerBanner 调度横幅 + 平台/状态筛选 + TaskProgressBar + 任务卡展开（删除/重试/去确认）+ 20 秒静默轮询 + URL 深链聚焦；共享包 features/publish 只有发布表单屏。运维台能力屏完全没有。"
-    },
-    {
-      "route": "publish/monitor",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 711 行 / 3 文件；实拍结构为 Row、Button、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "publish/new",
-      "verdict": "desktop-only",
-      "reason": "编辑器页（页目录 847 行 / 5 文件；Upload/Dragger 命中、编辑器组件命中、Switch 配置项命中）：富文本/代码编辑依赖桌面编辑区与快捷键，移动屏无对等编辑器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "publish",
       "verdict": "not-a-screen",
       "reason": "纯转发：page.tsx 只写 export { default } from \"./history/page\"，等同 /publish/history，无独立界面。2026-12-07 核实。"
     },
     {
-      "route": "publish/workspace",
+      "route": "publish/account-pool",
       "verdict": "desktop-only",
-      "reason": "Web 独有厚工作台（页目录 1143 行 / 6 文件；实拍结构为 Loader2、WorkspacePage、ShieldCheck）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 发布账号池桌面表格"
     },
     {
-      "route": "purchase",
+      "route": "publish/history",
       "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 609 行 / 5 文件；实拍结构为 Button、Card、CardContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "qoder-reset",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "桌面发布任务运维台:232 行,4 张统计卡 + 调度横幅 + 平台/状态筛选 + 任务卡展开(删除/重试/去确认)+ 20 秒静默轮询 + URL 深链聚焦;共享包 features/publish 只有发布表单屏(PublishScreen),没有发布历史屏,移动端也没有发布任务队列这个场景"
     },
     {
       "route": "ranking",
@@ -4097,39 +440,9 @@
       "reason": "2026-12-07 收编：PageClient 改由共享屏 RankingScreen 渲染（range 名词 week/month/total ↔ weekly/monthly/allTime 双向映射，score→points，showStudyHours=false）；只保留 /api/ranking 取数与路由回调。"
     },
     {
-      "route": "rea-capabilities",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "recruitment/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
       "route": "recruitment",
-      "verdict": "not-a-screen",
-      "reason": "同名不同物：Web /recruitment 是招聘计划页（GET /api/recruitment 单对象：requirements/benefits/stats 三段 + 招募入口）；共享屏 features/recruitment 导出的却是 TraderPlanPromoProps（交易者计划推广卡：背景图/头像/二维码/购买回调），不是招聘。2026-12-09 核实。"
-    },
-    {
-      "route": "refund/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "refund",
       "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 664 行 / 6 文件；实拍结构为 Row、RotateCcw、AuthGatePrompt）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "registry",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "remote",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "repo-wiki",
@@ -4137,44 +450,14 @@
       "reason": "2026-12-07 收编：列表/详情/删除/搜索交给共享屏 RepoWikiScreen；web 独有的“选文件夹+生成”（File System Access API）保留为宿主块，经 renderGenerator / renderDetailActions 两槽注入（屏注释原就把这条边界写死）。"
     },
     {
-      "route": "resources/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "resources/affiliates",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 123 行 / 2 文件；实拍结构为 BackButton、Wrench、Card）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "resources/edit",
-      "verdict": "desktop-only",
-      "reason": "编辑器页（页目录 537 行 / 5 文件；Upload/Dragger 命中、编辑器组件命中）：富文本/代码编辑依赖桌面编辑区与快捷键，移动屏无对等编辑器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "resources",
-      "verdict": "desktop-only",
-      "reason": "编辑器页（页目录 1169 行 / 11 文件；Upload/Dragger 命中、编辑器组件命中）：富文本/代码编辑依赖桌面编辑区与快捷键，移动屏无对等编辑器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "rules",
-      "verdict": "desktop-only",
-      "reason": "域入口/轻壳页（页目录 33 行 / 1 文件；实拍结构为 Metadata、BackButton、RulesManager）：只做域内导航分发与轻渲染，本体由各子页承载，无独立可收编内容；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "s/[code]/[[...pagePath]]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
       "route": "sag2",
       "verdict": "desktop-only",
-      "reason": "Web 5 文件 1663 行，检索增强工作台（含 search/highlighted 高亮渲染与多段结果编排）；屏 Sag2Screen 564 行是单轮检索界面。工作台的编排能力屏没有。"
+      "reason": "Web 检索增强 61KB 桌面布局"
     },
     {
-      "route": "schedule",
+      "route": "search",
       "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "search/history",
@@ -4182,74 +465,24 @@
       "reason": "2026-12-06 收编:HistoryScreen 补 subtitle/onDeleteItem/meta/askAi 槽位后,搜索历史（查询词+结果数+删除+清空+登录态门）全部可由共享屏承载。"
     },
     {
-      "route": "search",
-      "verdict": "desktop-only",
-      "reason": "Web 6 文件 629 行，先把侧栏 NAV_GROUPS + DOMAIN_HUB_GROUPS 按可见性过滤后做本地功能匹配（顶栏搜索「钱包」能出入口），再分 用户/项目/文件 三类结果 + tab/排序 + 搜索历史；屏 SearchScreen 314 行是单一结果列表，没有 nav 功能匹配也没有四类 tab。"
-    },
-    {
       "route": "security-audit",
       "verdict": "adopted",
       "reason": "安全审计屏收编"
     },
     {
-      "route": "self-healing",
+      "route": "settings",
       "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "self-media/automation",
-      "verdict": "desktop-only",
-      "reason": "配置中心页（页目录 705 行 / 1 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "self-media/koubo",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 447 行 / 1 文件；实拍结构为 Button、RunResult、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "self-media/wechat",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 469 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "services",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "settings/account-deletion",
-      "verdict": "desktop-only",
-      "reason": "配置中心页（页目录 239 行 / 1 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 设置页 49KB 桌面卡片群(桌面偏好/托盘/主题/语言),SettingsScreen 为移动设置"
     },
     {
       "route": "settings/activity",
       "verdict": "desktop-only",
-      "reason": "Web 189 行是 Table 表格（列对齐 + 分页）；屏 ActivityScreen 210 行是活动卡片列表。同一份数据两种表达，表格的列对齐在移动端无法保留。"
-    },
-    {
-      "route": "settings/agent-security",
-      "verdict": "desktop-only",
-      "reason": "配置中心页（页目录 354 行 / 2 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 是表格+分页(Table/TableRow),移动端是活动卡片列表"
     },
     {
       "route": "settings/api-keys",
       "verdict": "desktop-only",
-      "reason": "Web 7 文件 855 行（含 layout 壳与多对话框：新建/编辑/复制/删除密钥）；屏 ApiKeysScreen 673 行是密钥列表 + 启停。密钥的创建表单与作用域选择屏没有。"
-    },
-    {
-      "route": "settings/appearance",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 114 行 / 1 文件；实拍结构为 Container、BackButton、Palette）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "settings/authorizations",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 339 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "settings/billing",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 1170 行 / 7 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "settings/connected-accounts",
@@ -4262,44 +495,14 @@
       "reason": "2026-12-07 收编:6 条入口卡(个人资料/账单/关联账号/偏好/活动/安全)改由共享屏 SettingsHubScreen 渲染,Web 承载器只注入文案与目的地;屏的图标用字符串名映射 lucide-react-native,三端可共用同一份入口网格。"
     },
     {
-      "route": "settings/data-export",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 232 行 / 1 文件；实拍结构为 Button、Card、CardHeader）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "settings/data-rights",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 721 行 / 2 文件；实拍结构为 Button、DataRightsPage、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "settings/devices",
       "verdict": "desktop-only",
-      "reason": "运维台形态。Web 页 1075 行：两处 Table（设备台账 + 会话记录，各含表头/行选择/状态列）+ 15 秒轮询刷新 + device-executor-card（执行器在线状态与指令下发）+ 设备解绑确认对话框。屏侧最接近的 SettingsScreen/NotificationSettingsScreen 都只是开关列表，没有表格、没有轮询、没有执行器下发。表格的列对齐与冻结表头在移动端没有对应物。"
-    },
-    {
-      "route": "settings/gateway",
-      "verdict": "desktop-only",
-      "reason": "Web 独有厚工作台（页目录 1993 行 / 6 文件；实拍结构为 Button、Badge、Loader2）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "宽屏/表格布局"
     },
     {
       "route": "settings/icp-record",
       "verdict": "adopted",
       "reason": "ICP 备案屏收编"
-    },
-    {
-      "route": "settings/import",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 1466 行 / 4 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "settings/llm",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 4525 行 / 13 文件；Upload/Dragger 命中、Switch 配置项命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "settings/login-security",
-      "verdict": "desktop-only",
-      "reason": "配置中心页（页目录 1014 行 / 1 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/model-record",
@@ -4310,34 +513,9 @@
       "webPage": "apps/web/app/(main)/settings/model-record/page.tsx"
     },
     {
-      "route": "settings/notifications",
-      "verdict": "desktop-only",
-      "reason": "配置中心页（页目录 697 行 / 4 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "settings",
-      "verdict": "desktop-only",
-      "reason": "Web 11 文件 1277 行，Tabs（外观/安全中心）+ settings/* 七个组件（DeviceManager/IpWhitelist/LoginHistory/SecurityScore/SessionManager/TwoFactorAuth/ThemeBackupSync）+ LanguageCard/SidebarCard/MiniappQrCard/DesktopSettingsCard。屏 SettingsScreen 649 行是移动设置。桌面专有卡（托盘/小程序码/侧栏偏好）屏没有。"
-    },
-    {
-      "route": "settings/preferences",
-      "verdict": "desktop-only",
-      "reason": "配置中心页（页目录 234 行 / 1 文件；Switch 配置项命中）：多分区开关、密钥与参数配置是桌面控制台形态，不适合移动屏承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "settings/privacy",
       "verdict": "not-a-screen",
       "reason": "同名不同物:Web 这页是 6+ 个隐私开关控制台(dataVisibility/adTracking/personalizedRecommendation/llmRawRetentionOptOut/codeIndexEgressOptOut/autoMemoryOptOut,Switch + 读设置键),PrivacyScreen 是隐私政策文档(LegalDocScreen 封装三节正文)。开关页应另有共享屏,不能拿政策文档顶替。"
-    },
-    {
-      "route": "settings/security-log",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 242 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "settings/tenant-apps",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 410 行 / 3 文件；实拍结构为 Button、TenantApp、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
     },
     {
       "route": "settings/usage",
@@ -4345,99 +523,136 @@
       "reason": "Token 用量屏收编"
     },
     {
-      "route": "share/[code]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
       "route": "share",
       "verdict": "redirect",
       "reason": "仅 redirect 到 /"
     },
     {
-      "route": "skills-market/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "skills-market/earnings",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 412 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
       "route": "skills-market",
-      "verdict": "adopted",
-      "reason": "已收编 2026-12-09。列表走 SkillMarketListScreen（numColumns=3 + renderCardActions 挂安装/购买与启停两个按钮）；详情弹层是纯 Web 的评分表单/订阅/owner 上下架，共享屏无对应物，抽到 skill-detail-dialog.tsx 由页面自持。先前判 not-a-screen 是把它和 SkillMarketDetailScreen 对上了，实际 /skills-market 是列表页。"
-    },
-    {
-      "route": "skills-market/purchases",
       "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 306 行 / 1 文件；实拍结构为 Link、Loader2、SkillMyPurchaseItem）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "skills/market",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 714 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "skills",
-      "verdict": "redirect",
-      "reason": "仅 redirect 到 /skills/market"
-    },
-    {
-      "route": "spec/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "spec/generate",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 技能市场桌面布局"
     },
     {
       "route": "spec",
-      "verdict": "not-a-screen",
-      "reason": "同名不同物。Web /spec 主体是「历史版本」：fetchSpecHistory() 返回 SpecHistoryEntry[]，每行渲染 scope 类型徽章（文件/目录/工作区）+ scope.path + summary + generatedAt + 「分析 N 个文件」，点行跳 /spec/<id>；模板只是右侧 220px 侧栏里的 4 行 Link。屏 SpecScreen 主体是「规范模板库」：每张卡渲染模板名称 + id 徽章 + description + sections 章节 tags，模板之后接 footer 扩展区（RN/小程序的原生生成面板）。两边的正文与侧栏互换，不是同一件事。"
-    },
-    {
-      "route": "spec/templates",
       "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 规格页桌面布局"
     },
     {
-      "route": "sponsor",
+      "route": "sso/login",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "sso/register",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "status",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "student",
       "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 421 行 / 3 文件；实拍结构为 Button、Icon、Card）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "宽屏/表格布局"
     },
     {
-      "route": "start",
+      "route": "student/notes",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "subscriptions",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:SubscriptionsScreen 补 tabs/typeLabelOf/subtitle/askAi 槽位后,四个筛选、本地化类型名、取消订阅全部可承载。"
+    },
+    {
+      "route": "support",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "tags",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:渲染体(标签云按使用量分档 + 颜色循环 + 热门前 5)共享屏早已按 web 同口径实现,唯一阻碍是词条归属分裂(Web 在 tags.* 11 键,移动端在 tagsPage.* 16 键);共享屏补 labels 覆盖槽后 Web 传自己那套,重试按钮借 common.retry。原判“标签云 vs 列表”与实物不符。"
+    },
+    {
+      "route": "team-knowledge",
+      "verdict": "adopted",
+      "reason": "Web 承载器只留取数与回调，空间列表与整页壳交给共享屏 TeamKnowledgeScreen；web 独有的成员授权面板、条目编辑与修订历史经屏的 renderMembers / renderItems 整段注入（两槽源码注释原本就写明是 web 独有）",
+      "screen": "TeamKnowledgeScreen"
+    },
+    {
+      "route": "teams",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "token-value",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "tools",
+      "verdict": "desktop-only",
+      "reason": "Web 工具集桌面布局"
+    },
+    {
+      "route": "use-cases/knowledge-base",
+      "verdict": "marketing",
+      "reason": "SEO 营销页(JSON-LD),非知识库列表"
+    },
+    {
+      "route": "user/exam",
+      "verdict": "adopted",
+      "reason": "共享屏 ExamHistoryScreen 同物:补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;后端无 title 由承载器退回 paperId 前 8 位,numeric 分数进屏前归一成 number"
+    },
+    {
+      "route": "user/follow",
+      "verdict": "adopted",
+      "reason": "FollowScreen 承载;2026-12-06 补 showTabs(关掉 Web 不存在的粉丝页签)/metaOf(locale 日期)/renderEmptyExtra(AiAssistButton 两条腿)三槽,原页功能一一对应"
+    },
+    {
+      "route": "user/profile",
+      "verdict": "desktop-only",
+      "reason": "Web 个人主页 48KB 桌面布局"
+    },
+    {
+      "route": "user/qr-code",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:共享屏补 titleText/tipText/codeLabel/renderQr 四槽(Web 用 scanHint+inviteCode 两键,169 格自绘网格经 renderQr 注入);登录门与剪贴板分享留在承载器。原判“走图片源”不准确,屏内本就是 QR 字占位,接口 url 是邀请落地页路径不是图片地址。"
+    },
+    {
+      "route": "user/sign-up",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:SignUpScreen 的屏注释本就写着「承载 web /user/sign-up」,行模型 targetTitle/typeText/status/statusText/dateText 与 Web 逐字段对应;只补 labels 覆盖槽(Web 在 user.sign-up.* 7 键,移动端在 signUpPage.* 7 键)。原判「Web 有报名表单」属错记 —— 那是 /member/exam/sign-up 的形态,本页一直是报名记录列表。"
+    },
+    {
+      "route": "vip",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "wallet",
       "verdict": "redirect",
-      "reason": "仅 redirect 到 /ai-butler(总管工作区)"
+      "reason": "钱包入口跳转"
     },
     {
-      "route": "stock",
-      "verdict": "desktop-only",
-      "reason": "数据看板页（页目录 418 行 / 1 文件；Chart/Recharts 命中）：多图表面板与筛选联动是桌面看板语义，移动屏无图表容器；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "route": "wallet/withdraw",
+      "verdict": "adopted",
+      "reason": "提现屏收编"
     },
     {
-      "route": "student/certificates",
+      "route": "workflows",
       "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 125 行 / 1 文件；实拍结构为 Award、CertsData、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "reason": "Web 工作流详情桌面布局"
     },
     {
-      "route": "student/my-articles",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 231 行 / 1 文件；实拍结构为 Button、Newspaper、Link）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "student/my-asks",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 208 行 / 1 文件；实拍结构为 Button、HelpCircle、AsksData）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "student/my-circles",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 188 行 / 1 文件；实拍结构为 Users、Button、Link）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "route": "student/my-resources",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 92 行,渲染体走共享屏 MyResourcesScreen(与 RN / 小程序同一份):标题/副标题/空态/状态徽章(待审核·已发布·已下架·已驳回)/浏览·下载计数/文件类型·大小/日期/删除/分页。取数 GET /api/resources/mine,删除 DELETE /api/resources/:id,点行跳 /resources/:id。桌面三列卡片网格 → 单列列表(形态降级已定档);web 词包补 myResourcesPage.* 与 studentPage.* 同键词条。"
     },
     {
       "route": "student/my-comments",
@@ -4452,598 +667,105 @@
       "reason": "已收编(第 23 批):承载器 68 行,渲染体走共享屏 MyLessonsScreen:封面/占位图、标题、学习进度条、状态徽章(学习中·已完成·已退款)、分页。取数 GET /api/edu/my-lessons,点行跳 /learn/:lessonId。桌面卡片网格 → 单列列表(形态降级已定档)。"
     },
     {
-      "route": "student/my-resources",
+      "route": "lecturers",
       "verdict": "adopted",
       "adoptedAt": "2026-12-06",
-      "reason": "已收编(第 23 批):承载器 92 行,渲染体走共享屏 MyResourcesScreen(与 RN / 小程序同一份):标题/副标题/空态/状态徽章(待审核·已发布·已下架·已驳回)/浏览·下载计数/文件类型·大小/日期/删除/分页。取数 GET /api/resources/mine,删除 DELETE /api/resources/:id,点行跳 /resources/:id。桌面三列卡片网格 → 单列列表(形态降级已定档);web 词包补 myResourcesPage.* 与 studentPage.* 同键词条。"
+      "reason": "已收编(第 24 批):承载器 42 行,渲染体走共享屏 LecturerListScreen —— 该屏本就按 web `/lecturers` 同口径实现(页头 + 副标题 + 搜索框纯前端按 name/title/intro 拼串匹配 + 讲师卡 + 空态/错误态),props 零新增。取数 GET /api/live/lecturers,点卡跳 /lecturers/:id;Web 的域返回 chip 收为共享屏标准页头(形态降级已定档)。"
     },
     {
-      "route": "student/notes",
-      "verdict": "desktop-only",
-      "reason": "Web 5 文件 429 行，含 form/AttachmentsUpload（附件上传）+ NoteDialog 弹窗 + isPublic 公开开关 + lessonId 课程关联；屏 QuickNotesScreen 224 行是快捷笔记（草稿/归档/插入对话），没有附件、没有公开态、没有课程关联。数据模型不同。"
-    },
-    {
-      "route": "student/offline-records",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 465 行 / 5 文件；Calendar/DatePicker 命中、Upload/Dragger 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "student",
-      "verdict": "desktop-only",
-      "reason": "Web 271 行，grid-cols-4 四级网格 + 7 处图表（学习统计）；屏 MyCommentsScreen 203 行是评论列表。同名不同物：Web 是学员看板，屏是「我的评论」。"
-    },
-    {
-      "route": "student/papers",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 366 行 / 5 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "student/wrong-book",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 179 行 / 1 文件；实拍结构为 XCircle、Button、Loader2）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "subagents/detail",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "subagents/dispatch",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "subagents",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "subagents/topology",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "subscriptions",
+      "route": "lecturers/[id]",
       "verdict": "adopted",
-      "reason": "2026-12-06 收编:SubscriptionsScreen 补 tabs/typeLabelOf/subtitle/askAi 槽位后,四个筛选、本地化类型名、取消订阅全部可承载。"
+      "sharedScreen": "LecturerProfileScreen",
+      "webPage": "apps/web/app/(main)/lecturers/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:共享屏注释本就写明承载本页(两段取数:讲师本体 / 频道课程,两套 loading/error)。Web 承载器只做取数+导航注入;404 归一成「讲师不存在」(error 留空),其余失败才可重试。词包补 lecturer.{liveNow,unknownLecturer,viewCount} 三键(五语言)。",
+      "adoptedAt": "2026-12-06"
     },
     {
-      "route": "super-agent",
-      "verdict": "desktop-only",
-      "reason": "Web 独有厚工作台（页目录 834 行 / 3 文件；实拍结构为 Button、HubInboxPanel、SuperAgentPanelTicket）：Web 独有厚工作台（取数、状态与对话框自成体系），移动屏承载会丢桌面能力；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "support",
+      "route": "news/category/[id]",
       "verdict": "adopted",
-      "reason": "Web 承载器只留五个 customer-service 端点与错误反馈，渲染交给共享屏 SupportScreen。该屏本就带 list/new 两 tab、工单详情、补充回复与服务评价，数据形状注释写明「对齐 @ihui/api-client SupportTicket」，与 Web 的 Ticket 一一对应。Web 词包 supportPage 原本 0 键，从移动端词包搬入 46 键 × 5 语言（屏需 36 键，零缺失）。页面壳 53 → 103 行（含端点接线），新增 2 例测试。",
-      "screen": "SupportScreen"
+      "sharedScreen": "NewsCategoryScreen",
+      "webPage": "apps/web/app/(main)/news/category/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:屏给 web 补 page/totalPages/onPageChange 三槽(web 有地址栏,保持 ?page= 翻页而非触底追加;RN 不传走原无限滚动)。词包补 news.{prev,next} 两键(五语言)。",
+      "adoptedAt": "2026-12-06"
     },
     {
-      "route": "tags/[slug]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "tags",
+      "route": "knowledge-base/[id]",
       "verdict": "adopted",
-      "reason": "2026-12-06 收编:渲染体(标签云按使用量分档 + 颜色循环 + 热门前 5)共享屏早已按 web 同口径实现,唯一阻碍是词条归属分裂(Web 在 tags.* 11 键,移动端在 tagsPage.* 16 键);共享屏补 labels 覆盖槽后 Web 传自己那套,重试按钮借 common.retry。原判“标签云 vs 列表”与实物不符。"
+      "sharedScreen": "KnowledgeEntryReadingScreen",
+      "webPage": "apps/web/app/(main)/knowledge-base/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编且修真相 bug:后端详情只回 {item}(裸行),旧页按 {article,prev,next} 读 ⇒ data.article 恒 undefined ⇒ 正文区运行时崩。承载器把 item 归一成 article(categoryName 用分类列表解析,authorName/tags/prev/next 后端无则留空);正文经 renderContent 槽注入 MarkdownViewer,保住 web 的 Markdown 排版(RN 不传走纯文本)。",
+      "adoptedAt": "2026-12-06"
     },
     {
-      "route": "task-receiver",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "team-knowledge",
+      "route": "ai-world/favorites",
       "verdict": "adopted",
-      "reason": "Web 承载器只留取数与回调，空间列表与整页壳交给共享屏 TeamKnowledgeScreen；web 独有的成员授权面板、条目编辑与修订历史经屏的 renderMembers / renderItems 整段注入（两槽源码注释原本就写明是 web 独有）",
-      "screen": "TeamKnowledgeScreen"
+      "sharedScreen": "AiWorldCollectionScreen",
+      "webPage": "apps/web/app/(main)/ai-world/favorites/page.tsx",
+      "reason": "2026-12-06 收编:屏单组件双变体(favorites/history),props 全注入式(标题/副标题/空态/登录门文案)。承载器保留登录门(未登录不发请求);列表映射 date←createdAt。空态里的 AiAssistButton 未保留(屏空态无自定义槽),属已定档形态降级。",
+      "adoptedAt": "2026-12-06"
     },
     {
-      "route": "team-memory",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 440 行 / 3 文件；实拍结构为 Button、Input、Loader2）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "teams/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "teams",
+      "route": "invitations",
       "verdict": "adopted",
-      "reason": "共享屏 TeamsScreen：TeamCardItem 与 Web TeamItem 字段逐项一致（id/name/slug/description/memberCount/createdAt），新建表单三字段一致；屏新增可选 numColumns，Web 传 3 对齐原 min-[640px]:2 / min-[1024px]:3 网格，移动端不传保持单列。Web 侧只保留登录门（AuthGatePrompt）、/api/teams 取数与 POST、路由跳转、日期格式化；原 TeamDialog / TeamList 删除（grep 确认无其他引用）。"
+      "sharedScreen": "InvitationsScreen",
+      "webPage": "apps/web/app/(main)/invitations/page.tsx",
+      "reason": "2026-12-06 收编:屏 props 完整覆盖(邀请码列表 / 被邀请人列表 / 生成 / 复制回填 copiedId / 登录门)。屏吃预格式化行视图(rewardText/expiresText/registeredText),承载器按原页同一套 Intl.DateTimeFormat 参数与文案模板拼好;复制走 navigator.clipboard。词块 invitationsPage(21 键)从 mobile-rn 补进 web 五语言。",
+      "adoptedAt": "2026-12-06"
     },
     {
-      "route": "token-value",
-      "verdict": "desktop-only",
-      "reason": "Web 6 文件 447 行，TokenValueTable 表格 + 时间范围筛选（7d/custom range）+ 服务端分页；屏 TokenValueScreen 340 行是余额 + 记录列表 + 充值套餐，只有 全部/消费/充值 三个 tab。缺时间范围筛选、缺表格、缺分页，三项都要新增能力而非槽位回填。"
-    },
-    {
-      "route": "tools",
+      "route": "ai-world/edit/[id]",
       "verdict": "adopted",
-      "reason": "共享屏 ToolsScreen 本就对齐本页:三类(ai/dev/efficiency)同图标、ToolRow 与 ToolItem 字段一致、空态文案同源;唯一差异是列数,屏新增 numColumns 后 Web 传 3 对齐 min-[640px]:2 / min-[1024px]:3。Web 侧只留 /api/tools 取数、加载态、站内 router.push / 站外新窗。2026-12-09 收编。"
+      "sharedScreen": "AiWorldEditScreen",
+      "webPage": "apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:屏 props 完整覆盖(表单/分类 chips/封面/校验/保存)。Web 原页多一个 config 输入框,但后端 PUT 的 zod 无 config 字段、提交即静默 strip ⇒ 该框填了也不生效(骗人的输入),收编时去掉并如实记录;水合只做一次(不覆盖用户输入);提交成功后 toast + 跳详情。",
+      "adoptedAt": "2026-12-06"
     },
     {
-      "route": "tools/pdf/convert",
-      "verdict": "not-a-screen",
-      "reason": "功能未开放占位页:仅 ToolHeader + NotAvailableAlert,无真实处理面(merge/split/watermark 三个兄弟页有真实实现,仍按待收编处理)"
-    },
-    {
-      "route": "tools/pdf/merge",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 112 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "tools/pdf",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 738 行 / 6 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "tools/pdf/split",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 142 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "tools/pdf/watermark",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 199 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "tools/voice-stt",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 266 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "topics",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 213 行 / 3 文件；实拍结构为 Layers、Button、TopicsData）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "traders",
-      "verdict": "desktop-only",
-      "reason": "日期筛选/排期页（页目录 419 行 / 1 文件；Calendar/DatePicker 命中）：按日期维度筛选与排期是桌面日历语义，共享屏没有日历承载槽位；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "use-cases/ai-design",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/ai-edu",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/ai-marketing",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/ai-research",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/ai-translation",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/code-assistant",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/content-generation",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/customer-support",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/data-analysis",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/hr-recruiting",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/it-ops",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/knowledge-base",
-      "verdict": "marketing",
-      "reason": "SEO 营销页(JSON-LD),非知识库列表"
-    },
-    {
-      "route": "use-cases/market-analysis",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/product-analysis",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "use-cases/sales",
-      "verdict": "marketing",
-      "reason": "规则定性[marketing]:营销/对比/落地页,面向搜索引擎与转化,不进 App 内导航"
-    },
-    {
-      "route": "user/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "user/articles",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 203 行 / 1 文件；实拍结构为 Button、Link、Plus）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "user/ask",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 127 行 / 1 文件；实拍结构为 AskItem、BackButton、Loader2）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "user/circle",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 99 行 / 1 文件；实拍结构为 Users、CircleItem、CircleListResponse）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "user/comment",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 121 行 / 1 文件；实拍结构为 CommentItem、BackButton、Loader2）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "user/exam",
+      "route": "learn/[id]/homework",
       "verdict": "adopted",
-      "reason": "共享屏 ExamHistoryScreen 同物:补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;后端无 title 由承载器退回 paperId 前 8 位,numeric 分数进屏前归一成 number"
+      "sharedScreen": "CourseHomeworkScreen",
+      "webPage": "apps/web/app/(main)/learn/[id]/homework/PageClient.tsx",
+      "reason": "2026-12-06 收编且修真相 bug:后端 POST /learn/:id/homework/:hwId/submit 的 zod 要求 {url:1..3000},旧 Web 页裸发空 POST ⇒ 恒 400「作业链接不能为空」。收编后作答链接是显式输入(屏 answerUrl 槽),提交带 {url} 才真能交上。deadline/endTime 归一成屏的 dueDate;submitted 由 status 兜底。词块 learnHomework(13 键)从 mobile-rn 补进 web 五语言。",
+      "adoptedAt": "2026-12-06"
     },
     {
-      "route": "user/fans",
+      "route": "edu/edu-management/grades/trend/[studentId]",
       "verdict": "adopted",
-      "reason": "屏 UserFansScreen(packages/app/src/features/user-fans)；承载器已换共享屏，数据面 /api/follows/followers + /api/follows/{id}；词条 userFans.* 已并入 shared 五语言"
-    },
-    {
-      "route": "user/follow",
-      "verdict": "adopted",
-      "reason": "FollowScreen 承载;2026-12-06 补 showTabs(关掉 Web 不存在的粉丝页签)/metaOf(locale 日期)/renderEmptyExtra(AiAssistButton 两条腿)三槽,原页功能一一对应"
-    },
-    {
-      "route": "user/learn-record",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 129 行 / 1 文件；实拍结构为 BookOpen、LearnRecord、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "user",
-      "verdict": "redirect",
-      "reason": "仅 redirect 到 /user/profile"
-    },
-    {
-      "route": "user/profile",
-      "verdict": "desktop-only",
-      "reason": "Web 9 文件 1238 行，8 个专有组件（token-usage-panel/routines-panel/voice-record/DescriptionList/Modal 等）+ 2 处图表；屏 ProfileScreen 480 行是移动个人资料卡。桌面仪表盘与移动资料卡不是一物。"
-    },
-    {
-      "route": "user/qr-code",
-      "verdict": "adopted",
-      "reason": "2026-12-06 收编:共享屏补 titleText/tipText/codeLabel/renderQr 四槽(Web 用 scanHint+inviteCode 两键,169 格自绘网格经 renderQr 注入);登录门与剪贴板分享留在承载器。原判“走图片源”不准确,屏内本就是 QR 字占位,接口 url 是邀请落地页路径不是图片地址。"
-    },
-    {
-      "route": "user/realname",
-      "verdict": "desktop-only",
-      "reason": "多字段表单页（页目录 232 行 / 1 文件；受控表单命中）：多字段受控表单加校验是桌面表单形态，移动屏承载会拆成多步；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "user/resource",
-      "verdict": "desktop-only",
-      "reason": "轻量单页（页目录 98 行 / 1 文件；实拍结构为 ResourceItem、ResourceListResponse、BackButton）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "user/security",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 485 行 / 6 文件；实拍结构为 Label、Loader2、PasswordInput）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "user/sign-up",
-      "verdict": "adopted",
-      "reason": "2026-12-06 收编:SignUpScreen 的屏注释本就写着「承载 web /user/sign-up」,行模型 targetTitle/typeText/status/statusText/dateText 与 Web 逐字段对应;只补 labels 覆盖槽(Web 在 user.sign-up.* 7 键,移动端在 signUpPage.* 7 键)。原判「Web 有报名表单」属错记 —— 那是 /member/exam/sign-up 的形态,本页一直是报名记录列表。"
-    },
-    {
-      "route": "user/subscription",
-      "verdict": "desktop-only",
-      "reason": "多字段表单页（页目录 303 行 / 1 文件；受控表单命中）：多字段受控表单加校验是桌面表单形态，移动屏承载会拆成多步；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "vip/credits",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 301 行 / 1 文件；实拍结构为 Button、Loader2、OrderResult）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "vip/details",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 409 行 / 2 文件；实拍结构为 Button、Loader2、Link）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "vip",
-      "verdict": "desktop-only",
-      "reason": "同域不同形态。Web 296 行：三列档位卡（grid-cols-1→640:2→1024:3），每卡渲染「最热」角标 + 价格 + 时长/永久 + 「连续包月」徽章 + 「前 N 天试用」+ 逐条权益清单（t(benefitList.*)），购买按钮跳 /vip/details?levelId=，页面顶部还有一条促销条跳外部收款页（https://api.aizhs.top/landing）。屏 VipScreen 589 行：单列档位，每卡只显示「N 项特权」而不是清单，购买走 onPurchase/onBalancePurchase 两个回调（直接下单或余额扣款），没有角标/连续包月/试用位，会员卡只在 isActive 时显示且没有「立即续费」。要收编需给屏加 4 个渲染槽（角标/附加标记/权益清单/列数）+ 改购买语义，等于重写档位段。"
-    },
-    {
-      "route": "vip/trader",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 268 行 / 1 文件；实拍结构为 Button、Link、OrderResult）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "voices",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 450 行 / 1 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "wallet/bank-cards",
-      "verdict": "adopted",
-      "reason": "2026-12-08 登记纠偏:页面早已收编——page.tsx 直接渲染共享屏 BankCardScreen(react-native-web),web 侧只保留鉴权门与列表/写端点接线,原判待核系登记表漏标。"
-    },
-    {
-      "route": "wallet",
-      "verdict": "redirect",
-      "reason": "钱包入口跳转"
-    },
-    {
-      "route": "wallet/recharge/fail",
-      "verdict": "adopted",
-      "reason": "2026-12-07 收编:PageClient 换为共享屏 TopupFailScreen 薄承载器(仅保留订单号拼 reason 与路由跳转),移动端同屏。"
-    },
-    {
-      "route": "wallet/recharge",
-      "verdict": "desktop-only",
-      "reason": "多字段表单页（页目录 509 行 / 5 文件；受控表单命中）：多字段受控表单加校验是桌面表单形态，移动屏承载会拆成多步；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "wallet/recharge/success",
-      "verdict": "desktop-only",
-      "reason": "操作结果页（页目录 274 行 / 2 文件；实拍结构为 Link、Button、Card）：结果反馈页（成功/失败态文案与跳转），Web 收银与下单流程专有，移动端由各自流程页承接；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "wallet/withdraw",
-      "verdict": "adopted",
-      "reason": "提现屏收编"
-    },
-    {
-      "route": "wallet/withdraw/records",
-      "verdict": "desktop-only",
-      "reason": "桌面数据表格（页目录 305 行 / 1 文件；Table/DataTable 命中）：列头、排序、批量勾选与分页是桌面表格语义，共享屏只有卡片列表，收编等于把桌面表格降级；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "web-tools",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 341 行 / 1 文件；实拍结构为 ToolKey、Globe、Button）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "workbuddy-reset",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "workflows/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "workflows/instances/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "workflows",
-      "verdict": "desktop-only",
-      "reason": "Web 7 文件 539 行，grid-cols-3 + 工作流详情（节点/连线/运行记录）；屏 WorkflowDetailScreen 854 行是详情只读渲染。Web 侧的工作流编排（拖拽/连线）屏没有。"
+      "reason": "两段取数(趋势 ?subject= 过滤 + 薄弱)后直送 EduGradeTrendScreen;同笔修三个假字段——后端回 { weaknesses } 旧页读 weakness 单数(radar 恒空)、无 percentage(得分率恒 NaN)、无 isWeak(薄弱徽章恒不亮),承载器双键认+现算+回落 weak;科目 chips 用 '' 表示全部(旧页 Select 用 \"all\" 与初始空串打架)",
+      "sharedScreen": "EduGradeTrendScreen",
+      "adoptedAt": "2026-12-06"
     },
     {
       "route": "workspace/[id]",
       "verdict": "desktop-only",
-      "reason": "Web 9 文件 962 行，11 个专有组件（diff-preview/inline-diff-viewer/task-list-panel/routines-panel/workspace-folder-selector/upload-zone 等）：项目工作台的多文件装配；屏 AiWorkspaceProjectScreen 576 行是项目概览。代码 diff 与文件上传是这一页的主体能力，屏没有。"
+      "reason": "Web 侧是多文件装配:PageClient 242 行 + FilesSection 148 + MarkdownResultDialog 235 + PreviewDialog 69 + ProjectHeader 53 + helpers 110 + AIWorkspaceTabs 59(≈940 行);共享屏只吃 project/members/tasks/files 数据 + 抽象回调,Web 特有的文件预览弹窗与 Markdown 结果弹窗在屏上无对应槽位,复刻等于另建一套"
     },
     {
-      "route": "workspace",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "workspace/permissions",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "zh-TW/use-cases/ai-design",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "zh-TW/use-cases/ai-edu",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "zh-TW/use-cases/ai-marketing",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "zh-TW/use-cases/ai-research",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "zh-TW/use-cases/ai-translation",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "",
-      "verdict": "missing",
-      "reason": "根路由无 page.tsx(app/page.tsx 不存在),由 (main) 分组默认页承接"
-    },
-    {
-      "route": "shared-pilot",
+      "route": "circles/post",
       "verdict": "adopted",
-      "reason": "页面实际 import @ihui/rn-app/pilot,以代码为据补登记"
+      "reason": "屏早就有 onPickImage/uploading/onRemoveImage 槽,承载器用隐藏 file input(multiple)+ 跨端同源 uploadFileMultipart() 接住上传链,回填 /uploads/<id>;圈列表/标题/正文/校验/提交全在屏内,旧页的 ImageUpload 一体式组件不再需要",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "CirclePostScreen"
     },
     {
-      "route": "browser-pip",
+      "route": "ai-world/[id]",
+      "verdict": "adopted",
+      "reason": "屏的 AiWorldDetailScreen 补了 footer 槽后收编:相关推荐(按 kind 走 /api/ai-world/news 或 /apps 双端点)与「无正文时的 AiAssistButton」走 footer 回填,主取数(/api/ai-world/items/:id)、收藏、分类按 categoryId 解析留在承载器;屏为 web 长专有逻辑 ⇒ 推翻原 desktop-only 裁决",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "AiWorldDetailScreen"
+    },
+    {
+      "route": "letters",
       "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
+      "reason": "Web 是桌面左右双栏(LettersScreen 列表 + LetterChatScreen 会话同屏)+ ai-assist + 实时轮询;共享屏是分页两屏,布局语义不同"
     },
     {
-      "route": "e2e-harness/markdown-stream",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "en/agents",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "en/docs",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "en/models",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "en",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "en/pricing",
-      "verdict": "mirror",
-      "reason": "规则定性[mirror]:多语言镜像,裁决跟随其母页(同路径去掉语言前缀)"
-    },
-    {
-      "route": "forbidden",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "gen-ui-audit-verify",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
-      "route": "h5/share/[code]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
-    },
-    {
-      "route": "login",
-      "verdict": "missing",
-      "reason": "路由目录不存在"
-    },
-    {
-      "route": "m/master",
-      "verdict": "missing",
-      "reason": "路由目录不存在"
-    },
-    {
-      "route": "sso/[provider]",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "sso/auth",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "sso/dingtalk",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "sso/login",
-      "verdict": "missing",
-      "reason": "路由目录不存在"
-    },
-    {
-      "route": "sso/mobile-auth",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "sso/redirect",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "sso/register",
-      "verdict": "missing",
-      "reason": "路由目录不存在"
-    },
-    {
-      "route": "sso/wecom",
-      "verdict": "redirect",
-      "reason": "规则定性[auth]:登录/SSO 跳转与回跳页,承载的是跳转而非屏"
-    },
-    {
-      "route": "status",
-      "verdict": "missing",
-      "reason": "路由目录不存在"
-    },
-    {
-      "route": "ai-world/share",
-      "verdict": "missing",
-      "reason": "目录内无源文件"
-    },
-    {
-      "route": "apps/settings",
-      "verdict": "missing",
-      "reason": "路由目录不存在"
-    },
-    {
-      "route": "business-card/share",
-      "verdict": "missing",
-      "reason": "目录内无源文件"
-    },
-    {
-      "route": "chat/share",
-      "verdict": "missing",
-      "reason": "目录内无源文件"
-    },
-    {
-      "route": "ecosystem/connectors",
-      "verdict": "missing",
-      "reason": "目录内无源文件"
-    },
-    {
-      "route": "edu/courses/learn",
-      "verdict": "missing",
-      "reason": "路由目录不存在"
-    },
-    {
-      "route": "h5/share",
-      "verdict": "missing",
-      "reason": "路由目录不存在"
+      "route": "help/[slug]",
+      "verdict": "adopted",
+      "reason": "复用 KnowledgeEntryReadingScreen(其文案「阅读文章/上一篇/下一篇/目录/文章不存在」与帮助页语义一致,故不新建屏):正文走 renderContent 槽注入 ReactMarkdown 保住排版与 TOC,上下篇与浏览量/更新时间在屏内;形态降级——屏无「相关文章」槽,旧页右侧同分类 5 条推荐不再渲染",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "KnowledgeEntryReadingScreen"
     }
   ],
-  "updatedAt": "2026-12-07T19:45:00.406Z"
+  "updatedAt": "2026-12-06"
 }

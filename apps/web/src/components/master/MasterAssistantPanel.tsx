@@ -9,19 +9,18 @@
  * 工作台 / 智能体 / 待你确认则是它右侧工作展示区里的面板。
  * 这一层只做三件事:
  *  1. 顶部身份卡(复用 MasterIdentityHeader,名字可改);
- *  2. 四枚去工作区的入口(当前对话产物 / 我的智能体 / 我的任务 / 待你确认)，
- *     点开在右侧抽屉里展开工作区，不换页、不中断当前对话；
+ *  2. 四枚去工作区的入口(当前对话产物 / 我的智能体 / 我的任务 / 待你确认),点开走现有工作区,
+ *     不在面板里再造一套表格式后台;
  *  3. 对话主体复用 MasterChatPanel,按 400–720px 窄面板留白。
  */
 'use client'
 
 import { useEffect, useState } from 'react'
+import Link from 'next/link'
 import { ListTodo, PackageOpen, ShieldCheck, Users } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
-import { MasterStatusBar } from './MasterStatusBar'
-import { MasterWorkspaceDrawer, type MasterWorkspaceView } from './MasterWorkspaceDrawer'
 import { useAiPanelStore } from '@/stores/ai-panel'
 
 interface MasterProfileView {
@@ -38,19 +37,6 @@ interface ApiBody<T> {
 }
 
 const DEFAULT_MASTER_NAME = '总管'
-
-/** 四枚工作区入口。顺序固定：产物 → 智能体 → 任务 → 待确认。 */
-const WORKSPACE_ENTRIES: ReadonlyArray<{
-  view: MasterWorkspaceView
-  label: string
-  testId: string
-  icon: typeof PackageOpen
-}> = [
-  { view: 'artifacts', label: '当前对话产物', testId: 'master-open-artifacts', icon: PackageOpen },
-  { view: 'registry', label: '我的智能体', testId: 'master-open-agents', icon: Users },
-  { view: 'tasks', label: '我的任务', testId: 'master-open-tasks', icon: ListTodo },
-  { view: 'approvals', label: '待你确认', testId: 'master-open-approvals', icon: ShieldCheck },
-]
 
 async function api<T>(path: string, init?: RequestInit): Promise<T> {
   const response = await fetch(path, {
@@ -72,10 +58,8 @@ export function MasterAssistantPanel() {
   const setMasterSessionId = useAiPanelStore((state) => state.setMasterSessionId)
   const [masterName, setMasterName] = useState(DEFAULT_MASTER_NAME)
   const [maxLength, setMaxLength] = useState(24)
-  const [workspace, setWorkspace] = useState<{ open: boolean; view: MasterWorkspaceView }>({
-    open: false,
-    view: 'artifacts',
-  })
+  const [pending, setPending] = useState(0)
+  const [running, setRunning] = useState(0)
 
   useEffect(() => {
     let alive = true
@@ -91,6 +75,31 @@ export function MasterAssistantPanel() {
     })()
     return () => {
       alive = false
+    }
+  }, [])
+
+  useEffect(() => {
+    let alive = true
+    // 两个角标各有各的语义：待你确认 = 要我拍板；我的任务 = 正在替我干活。
+    const loadBadges = async () => {
+      const [approvals, runs] = await Promise.allSettled([
+        api<{ items?: Array<{ id: string }> }>(
+          '/api/agent-registry/approvals?status=pending&limit=20',
+        ),
+        api<{ total?: number }>('/api/agent-registry/runs?status=running&limit=1'),
+      ])
+      if (!alive) return
+      setPending(approvals.status === 'fulfilled' ? (approvals.value.items ?? []).length : 0)
+      setRunning(runs.status === 'fulfilled' ? (runs.value.total ?? 0) : 0)
+    }
+    void loadBadges()
+    const timer = window.setInterval(() => {
+      if (document.visibilityState !== 'visible') return
+      void loadBadges()
+    }, 30_000)
+    return () => {
+      alive = false
+      window.clearInterval(timer)
     }
   }, [])
 
@@ -121,25 +130,52 @@ export function MasterAssistantPanel() {
         onReset={resetMaster}
       />
 
-      <div className="flex shrink-0 items-center gap-2 px-4 pb-1 pt-3">
-        <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none]">
-          {WORKSPACE_ENTRIES.map(({ view, label, testId, icon: Icon }) => (
-            <button
-              key={view}
-              type="button"
-              onClick={() => setWorkspace({ open: true, view })}
-              data-testid={testId}
-              className="inline-flex shrink-0 items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+      <div className="flex shrink-0 flex-wrap items-center justify-center gap-2 px-4 pb-1 pt-3">
+        <Link
+          href="/master"
+          data-testid="master-open-artifacts"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+        >
+          <PackageOpen className="h-3.5 w-3.5" />
+          当前对话产物
+        </Link>
+        <Link
+          href="/master/agents"
+          data-testid="master-open-agents"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+        >
+          <Users className="h-3.5 w-3.5" />
+          我的智能体
+        </Link>
+        <Link
+          href="/master/tasks"
+          data-testid="master-open-tasks"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+        >
+          <ListTodo className="h-3.5 w-3.5" />
+          我的任务
+          {running > 0 && (
+            <span
+              data-testid="master-running-badge"
+              className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-green-soft px-1 text-size-badge tabular-nums text-master-green"
             >
-              <Icon className="h-3.5 w-3.5" />
-              {label}
-            </button>
-          ))}
-        </div>
-        <MasterStatusBar
-          className="shrink-0"
-          onNavigate={(view) => setWorkspace({ open: true, view })}
-        />
+              {running}
+            </span>
+          )}
+        </Link>
+        <Link
+          href="/master/approvals"
+          data-testid="master-open-approvals"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+        >
+          <ShieldCheck className="h-3.5 w-3.5" />
+          待你确认
+          {pending > 0 && (
+            <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-md bg-master-gold-soft px-1 text-size-badge tabular-nums text-master-gold">
+              {pending}
+            </span>
+          )}
+        </Link>
       </div>
 
       <div className="min-h-0 flex-1">
@@ -149,12 +185,6 @@ export function MasterAssistantPanel() {
           onSessionIdChange={setMasterSessionId}
         />
       </div>
-
-      <MasterWorkspaceDrawer
-        open={workspace.open}
-        view={workspace.view}
-        onClose={() => setWorkspace((prev) => ({ ...prev, open: false }))}
-      />
     </section>
   )
 }

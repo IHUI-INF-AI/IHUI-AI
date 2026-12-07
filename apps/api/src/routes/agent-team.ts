@@ -42,11 +42,6 @@ const handoffBody = z.object({
 })
 
 const idParam = z.object({ id: z.uuid() })
-const listTeamsQuery = z.object({
-  // 显式 '1'/'0'，不用 coerce.boolean —— 字符串 "false" 会被它当成 true。
-  includeDissolved: z.enum(['0', '1']).optional(),
-  limit: z.coerce.number().int().min(1).max(50).optional(),
-})
 const memberParam = z.object({
   id: z.uuid(),
   memberKind: z.enum(['agent', 'human']),
@@ -95,21 +90,6 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     try {
       const body = createTeamBody.parse(request.body)
       return reply.send(success(await service.createTeam(request.userId, body.name)))
-    } catch (e) {
-      return fail(reply, e)
-    }
-  })
-
-  server.get('/agent-teams', async (request, reply) => {
-    await requireAuth(request, reply)
-    if (!request.userId) return
-    try {
-      const query = listTeamsQuery.parse(request.query)
-      const items = await service.listTeams(request.userId, {
-        includeDissolved: query.includeDissolved === '1',
-        limit: query.limit,
-      })
-      return reply.send(success({ items }))
     } catch (e) {
       return fail(reply, e)
     }

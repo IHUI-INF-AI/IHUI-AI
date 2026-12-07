@@ -379,14 +379,6 @@ _QUOTA_MARKERS: tuple[str, ...] = (
     "insufficientbalance",   # 通用"余额不足"错误码(下划线形态一并覆盖)
     "insufficient_quota",    # OpenAI: 账单额度耗尽
     "quota exceeded",        # Google: 月度配额耗尽
-    # 2026-12-07 实测:Google 429 的真实文案是 "You exceeded your current quota,
-    # please check your plan and billing details." —— **exceeded 在前、quota 在后**,
-    # 与上面那条 "quota exceeded" 词序相反,一条都匹配不上。结果 gemini-3.5-flash /
-    # 3.6-flash 的 429 被判成普通 LLM_ERROR → 一路 502 → 目录标 FAIL 踢出。
-    # 两段都收:exceeded your current quota(原文)、check your plan and billing(尾部),
-    # 后者连 "Your quota has been exceeded" 这类改写也能覆盖。
-    "exceeded your current quota",
-    "check your plan and billing",
     # 2026-12-04 立:agnes 免费额度用完的真实文案(litellm.RateLimitError 原文
     # "You've reached the API rate limit for free users. Upgrade to an Agent Plan…")。
     # 只收这两段指向"免费额度用完要付费"的原句,不收泛化 rate limit(那是换 key 即可的真限流)。
@@ -412,24 +404,11 @@ def _error_text(exc: BaseException | str) -> str:
 
 
 def _upstream_status_code(exc: BaseException | str) -> int | None:
-    """取上游 HTTP 状态码(LiteLLM 异常带 status_code;纯字符串没有状态码)。
-
-    2026-12-07:必须吃字符串形态。实测 litellm 某些版本把 status_code 填成 "429",
-    原来的 `isinstance(raw, int)` 直接判 None ⇒ is_quota_exhaustion_error 退化成
-    "只信文案",而文案又被 litellm 吞成 "Error code: 429 LiteLLM Retried: 2 times",
-    两层判据同时落空 ⇒ Google 429 被当成普通 LLM_ERROR,上层回 502、目录标 FAIL。
-    """
+    """取上游 HTTP 状态码(LiteLLM 异常带 status_code;纯字符串没有状态码)。"""
     raw: object = getattr(exc, "status_code", None)
     if raw is None:
         raw = getattr(exc, "status", None)
-    if raw is None:
-        return None
-    if isinstance(raw, int):
-        return raw
-    try:
-        return int(str(raw).strip())
-    except (TypeError, ValueError):
-        return None
+    return raw if isinstance(raw, int) else None
 
 
 # 厂商鉴权类状态码(401/403)。它们表示"这把 key 此刻不被上游认",是**机主自主动作面**

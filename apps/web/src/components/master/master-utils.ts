@@ -11,13 +11,8 @@
 
 /** 自动化/验收专用定义名，不能进入用户列表。 */
 export function isTestDefinition(name?: string | null): boolean {
-  // 2026-12-07：__e2e_del_ / _e2e_del_ 这类下划线包裹的机器名曾漏网，列表里裸显。
-  // 前导下划线不参与判据（机器名习惯用 _ 包裹），剥掉后仍按原前缀规则判。
   return Boolean(
-    name &&
-    /^(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_]/i.test(
-      name.trim().replace(/^_+/, ''),
-    ),
+    name && /^(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_]/i.test(name.trim()),
   )
 }
 
@@ -28,17 +23,11 @@ export function hasHan(value?: string | null): boolean {
 
 /** 去掉 goal/名称里的 e2e 测试标识和裸 UUID，避免用户看到乱码。 */
 export function stripInternalIds(value: string): string {
-  return (
-    value
-      // 2026-12-07：__e2e_del_xxx 这类下划线包裹的机器名同样要洗掉，\b 对 _ 不成立，改看前导字符。
-      .replace(
-        /(?<![\w])(?:_+)?(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_][\w-]*/gi,
-        '测试任务',
-      )
-      .replace(/\b[0-9a-f]{8,}(?:-[0-9a-f]{4,}){1,4}\b/gi, '')
-      .replace(/\s+/g, ' ')
-      .trim()
-  )
+  return value
+    .replace(/\b(?:e2e|ui[-_]delete(?:[-_]?check)?|test[-_]definition)[-_][\w-]*/gi, '测试任务')
+    .replace(/\b[0-9a-f]{8,}(?:-[0-9a-f]{4,}){1,4}\b/gi, '')
+    .replace(/\s+/g, ' ')
+    .trim()
 }
 
 /** 智能体展示名：优先中文展示名，其次中文原名的回退，不显示英文 slug。 */
@@ -100,9 +89,6 @@ export function masterStatusStyle(status?: string | null): string {
 const MASTER_STAGE_LABELS: Record<string, string> = {
   agent_ops: '正在把这件事交给子智能体去做',
   agent_registry: '正在查智能体注册表',
-  workspace_agents: '正在看智能体市场',
-  subagent_roles: '正在管自定义角色',
-  agent_teams: '正在管协作团队',
   master_memory: '正在翻我记住的东西',
   create_artifact: '正在把内容落成文件',
   tool_pack: '正在调工具做这件事',
@@ -181,18 +167,5 @@ export function masterAgentSlug(displayName: string): string {
     hash = Math.imul(hash, 16777619) >>> 0
   }
   return `agent-${hash.toString(36)}-${Date.now().toString(36).slice(-4)}`
-}
-
-/** 总管对话专属 pane 身份；派活草稿必须写进这个 pane 的 store，输入框才看得到。 */
-export const MASTER_CHAT_PANE_ID = 'master-chat-panel'
-
-/**
- * 新建智能体后的第一条派活草稿（2026-12-07）。
- *
- * 只写“交给谁 + 请用户补任务”的半句，不替用户决定任务内容。
- */
-export function masterFirstJobDraft(displayName: string): string {
-  const name = String(displayName ?? '').trim() || '新智能体'
-  return `用「${name}」这个智能体，帮我：`
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

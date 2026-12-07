@@ -701,24 +701,6 @@ export function buildExchangeTokenBody(refreshToken: string): Record<string, str
   }
 }
 
-/**
- * 用仍然有效的 access token 重新签发 refresh token。
- *
- * 2026-12-07 实证:一次刷新票被两个实例先后消费后,旧 rt 会回 20101,但 access token
- * 在到期前仍能通过 `GetRefreshToken`(body 必须是小写 `clientID` + `DeviceID`)换出一枚
- * **新** web rt;再走旧版 ExchangeToken 即可恢复。它把「rt 已死但 token 未死」的号从
- * 不可救变成可自愈,不依赖短信或人工验证码。请求不带 DeviceProof(这是 web 渠道签发路径)。
- */
-export const TRAE_GET_REFRESH_TOKEN_URL =
-  'https://api.trae.cn/cloudide/api/v3/trae/oauth/GetRefreshToken'
-
-export function buildGetRefreshTokenBody(
-  deviceId: string,
-  clientId: string = TRAE_OAUTH_CLIENT_ID,
-): Record<string, string> {
-  return { clientID: clientId, DeviceID: deviceId }
-}
-
 // =============================================================================
 // ExchangeToken 设备证明(新版端点,2026-10-25 实测:缺证明回 20405/10101)
 // =============================================================================

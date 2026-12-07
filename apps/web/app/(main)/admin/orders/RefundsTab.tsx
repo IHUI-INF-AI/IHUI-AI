@@ -37,7 +37,7 @@ import {
   selectClass,
   textareaClass,
 } from './types'
-import { Pagination } from './Pagination'
+import { ListPager } from '@/components/common'
 
 const REFUND_STATUS_TABS: { value: string; labelKey: 'all' | RefundStatus }[] = [
   { value: 'all', labelKey: 'all' },
@@ -234,7 +234,16 @@ export function RefundsTab({
         </table>
       </div>
 
-      <Pagination page={page} totalPages={totalPages} total={total} setPage={setPage} t={t} />
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <Dialog open={!!action} onOpenChange={(o) => (!o && !mut.isPending ? close() : null)}>
         <DialogContent>

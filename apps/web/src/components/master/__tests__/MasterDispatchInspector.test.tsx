@@ -81,19 +81,11 @@ describe('MasterDispatchInspector', () => {
     render(<MasterDispatchInspector onClose={() => {}} />)
     fireEvent.click(await screen.findByText(dispatch.goal))
 
-    // 2026-12-07 详情拆三段 Tab:概览(DAG+配额)/ 步骤时间轴 / 消息
-    expect(screen.getByRole('tab', { name: '概览' })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: '步骤时间轴' })).toBeTruthy()
-    expect(screen.getByRole('tab', { name: '消息' })).toBeTruthy()
-
     expect(await screen.findByTestId('dag-graph')).toBeTruthy()
     expect(screen.getByText('DAG 可视化')).toBeTruthy()
     expect(screen.getByText('资源配额')).toBeTruthy()
+    expect(screen.getByText('智能体消息')).toBeTruthy()
     expect(await screen.findByText('20,000 / 120,000')).toBeTruthy()
-
-    // 消息在三块接口里照旧要拉,切到消息 Tab 才上屏
-    fireEvent.click(screen.getByRole('tab', { name: '消息' }))
-    expect(await screen.findByText('智能体消息')).toBeTruthy()
 
     await waitFor(() => {
       expect(mockDag).toHaveBeenCalledWith('disp-1')
@@ -117,9 +109,6 @@ describe('MasterDispatchInspector', () => {
     await waitFor(() => expect(mockStream).toHaveBeenCalled())
     expect(mockStream.mock.calls[0]![0]).toBe('disp-1')
     expect(streamHandlers).not.toBeNull()
-
-    // 消息块在独立 Tab(2026-12-07),先切过去再验 SSE 上屏
-    fireEvent.click(screen.getByRole('tab', { name: '消息' }))
 
     act(() => {
       streamHandlers!.onMessages([

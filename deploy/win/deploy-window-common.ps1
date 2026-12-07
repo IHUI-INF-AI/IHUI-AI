@@ -128,13 +128,7 @@ function Write-IhuiDeployWindowState {
                 Move-Item -LiteralPath $tmp -Destination $Path -Force -ErrorAction Stop
                 return @{ Ok = $true; Error = '' }
             } catch {
-                if ($i -ge 2) {
-                    # D 盘删除锁:Move-Item 覆盖目标需先删旧文件,火绒 minifilter 会拦。
-                    # 退化为直接覆盖写(非原子,但"写不进去"比"非原子"更糟)。
-                    [System.IO.File]::WriteAllText($Path, $json, (New-Object System.Text.UTF8Encoding($false)))
-                    Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue
-                    return @{ Ok = $true; Error = '' }
-                }
+                if ($i -ge 2) { throw }
                 Start-Sleep -Milliseconds 100
             }
         }
@@ -258,13 +252,6 @@ function Start-IhuiDeployWindow {
     $w = Write-IhuiDeployWindowState -Path $Path -State $state
     if ($w.Ok) {
         $script:DeployWindowLastHeartbeat = Get-Date
-        # 窗口打开的同时让 Alertmanager 对"性能/资源类"告警静默(2026-12-07 立:
-        # 此前窗口只有自研 monitor.ps1 认,Prometheus/Alertmanager 不认 ⇒ 部署期构建打满
-        # 内存与 CPU 时 MemoryLow/ApiSlowResponse 结构性误报,实测一天 4 封到人邮件)
-        $sil = Open-IhuiDeployAlertSilence -WindowPath $Path -ExpectedMinutes $ExpectedMinutes -Comment ("部署窗口静默 runId=$RunId phase=$Phase")
-        if (-not $sil.Ok) {
-            Write-Output ("[WINDOW] WARN Alertmanager 静默创建失败(不影响部署): " + $sil.Error)
-        }
     }
     return @{ Ok = $w.Ok; Error = $w.Error; State = $state; Note = $note }
 }
@@ -373,104 +360,6 @@ function Close-IhuiDeployWindow {
         $s.settleUntil = $null
     }
     $w = Write-IhuiDeployWindowState -Path $Path -State $s
-    # 窗口收口即解除 Alertmanager 静默:致命档从未被静默,真实故障照发
-    $silSettle = if ($Result -eq 'success') { $SettleMinutes } else { 0 }
-    $sil = Close-IhuiDeployAlertSilence -WindowPath $Path -SettleMinutes $silSettle
-    if (-not $sil.Ok) {
-        Write-Output ('[WINDOW] WARN Alertmanager 静默解除失败(将按 endsAt 自动过期): ' + $sil.Error)
-    }
     return @{ Ok = $w.Ok; Skipped = $false; Error = $w.Error }
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-# =============================================================================
-# 部署窗口 ↔ Alertmanager 静默桥(2026-12-07 立)
-# 立因:deploy.ps1 的部署窗口只有自研 monitor.ps1 认,Prometheus/Alertmanager 不认 ⇒
-#   部署/压缩期间构建把内存与 CPU 打满时,MemoryLow/ApiSlowResponse/AiLlm* 结构性误报,
-#   实测 2026-12-07 一天 4 封到人邮件(其中 2 封纯误报)。
-# 只静默"性能/资源类";ApiDown/AiServiceDown/PostgresDown/RedisDown 等致命档不静默。
-# 任何失败只返回 Ok=$false,由调用方写日志;静默失败不得阻断部署。
-# =============================================================================
-function Get-IhuiDeploySilenceFile {
-    param([Parameter(Mandatory = $true)][string]$WindowPath)
-    return ($WindowPath + '.silence')
-}
-
-function Set-IhuiAlertSilence {
-    param(
-        [Parameter(Mandatory = $true)][ValidateSet('create', 'delete')][string]$Action,
-        [string]$SilenceId = '',
-        [int]$Minutes = 120,
-        [string]$Comment = ''
-    )
-    $base = 'http://127.0.0.1:9093'
-    try {
-        if ($Action -eq 'delete') {
-            if (-not $SilenceId) { return @{ Ok = $true; Id = ''; Error = '' } }
-            Invoke-RestMethod -Uri ($base + '/api/v2/silence/' + $SilenceId) -Method DELETE -TimeoutSec 8 | Out-Null
-            return @{ Ok = $true; Id = ''; Error = '' }
-        }
-        $now = [datetimeoffset]::Now
-        $pattern = 'MemoryLow|MemoryCritical|ApiSlowResponse|ApiHighErrorRate|AiLlmHighFailureRate|AiLlmLatencyP95High|AiLlmTtftP95High|LlmProviderErrorBurst|LlmProviderUnhealthy|PgSlowQuery|PgVerySlowQuery|RsshubServiceDown|WindowsDiskSpaceLow'
-        $payload = [ordered]@{
-            matchers  = @([ordered]@{ name = 'alertname'; value = $pattern; isRegex = $true })
-            startsAt  = $now.ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-            endsAt    = $now.AddMinutes($Minutes).ToString('yyyy-MM-ddTHH:mm:ss.fffZ')
-            createdBy = 'ihui-deploy-window'
-            comment   = $Comment
-        }
-        if (-not $payload.comment) { $payload.comment = '部署窗口自动静默(性能/资源类)' }
-        $json = ($payload | ConvertTo-Json -Depth 5)
-        $r = Invoke-RestMethod -Uri ($base + '/api/v2/silences') -Method POST -Body $json -ContentType 'application/json' -TimeoutSec 8
-        return @{ Ok = $true; Id = [string]$r.silenceID; Error = '' }
-    } catch {
-        return @{ Ok = $false; Id = $SilenceId; Error = $_.Exception.Message }
-    }
-}
-
-function Open-IhuiDeployAlertSilence {
-    param(
-        [Parameter(Mandatory = $true)][string]$WindowPath,
-        [int]$ExpectedMinutes = 60,
-        [string]$Comment = ''
-    )
-    $minutes = [Math]::Max(120, ($ExpectedMinutes + 30))
-    $r = Set-IhuiAlertSilence -Action 'create' -Minutes $minutes -Comment $Comment
-    if ($r.Ok -and $r.Id) {
-        try {
-            $sf = Get-IhuiDeploySilenceFile -WindowPath $WindowPath
-            [System.IO.File]::WriteAllText($sf, $r.Id, (New-Object System.Text.UTF8Encoding($false)))
-        } catch { }
-    }
-    return $r
-}
-
-function Close-IhuiDeployAlertSilence {
-    param(
-        [Parameter(Mandatory = $true)][string]$WindowPath,
-        [int]$SettleMinutes = 0
-    )
-    $sf = Get-IhuiDeploySilenceFile -WindowPath $WindowPath
-    $id = ''
-    try {
-        if (Test-Path -LiteralPath $sf) {
-            $id = ([System.IO.File]::ReadAllText($sf)).Trim()
-        }
-    } catch { }
-    $r = Set-IhuiAlertSilence -Action 'delete' -SilenceId $id
-    try {
-        if (Test-Path -LiteralPath $sf) { Remove-Item -LiteralPath $sf -Force -ErrorAction Stop }
-    } catch {
-        try { [System.IO.File]::WriteAllText($sf, '', (New-Object System.Text.UTF8Encoding($false))) } catch { }
-    }
-    if ($SettleMinutes -gt 0) {
-        # 部署成功后保留 settle 期静默:构建余温(内存/CPU 回落)仍可能触达性能类阈值
-        $r2 = Set-IhuiAlertSilence -Action 'create' -Minutes ($SettleMinutes + 2) -Comment ('部署成功 settle ' + $SettleMinutes + 'm')
-        if ($r2.Ok -and $r2.Id) {
-            try { [System.IO.File]::WriteAllText($sf, $r2.Id, (New-Object System.Text.UTF8Encoding($false))) } catch { }
-        } else {
-            return @{ Ok = $false; Id = ''; Error = ('settle 静默创建失败: ' + $r2.Error) }
-        }
-    }
-    return $r
-}

@@ -88,11 +88,9 @@ async function run(): Promise<void> {
 
     await sql.begin(async (tx) => {
       for (const u of updates) {
-        // postgres 的 JSONValue 是递归联合类型;usageDetail 来自 JSONB,运行时可序列化。
-        const usageDetailJson = u.usageDetail as never
         await tx`
           UPDATE chat_messages
-          SET metadata = jsonb_set(metadata, '{usageDetail}', ${tx.json(usageDetailJson)}, false)
+          SET metadata = jsonb_set(metadata, '{usageDetail}', ${tx.json(u.usageDetail)}, false)
           WHERE id = ${u.id}
             AND (metadata->'usageDetail'->>'costCny') IS NULL
         `

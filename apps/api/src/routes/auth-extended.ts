@@ -174,6 +174,7 @@ import {
 import type { WecomAppCredentials } from '../services/oauth-providers.js'
 import { resolveRequestTenant } from '../plugins/tenant.js'
 import {
+  buildTenantPlatformStatuses,
   listTenantPlatformApps,
   resolveTenantPlatformCredentials,
   TenantPlatformAppError,
@@ -1142,6 +1143,26 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  // 登录页这两支"配置状态"查询必须**有界**:Redis / PG 连接半开时底层 await 可能无限排队,
+  // 表现就是登录框一个第三方按钮都不渲染(2026-12-07 实测挂死 20s+ ⇒ CF 524)。
+  // 这里给每个外部依赖加软超时 + 明确降级值:宁可退回进程环境凭据,也不让登录页空着。
+  const withSoftTimeout = <T>(p: Promise<T>, ms: number, fallback: T): Promise<T> =>
+    new Promise<T>((resolve) => {
+      let settled = false
+      const timer = setTimeout(() => {
+        if (settled) return
+        settled = true
+        resolve(fallback)
+      }, ms)
+      const done = (value: T) => {
+        if (settled) return
+        settled = true
+        clearTimeout(timer)
+        resolve(value)
+      }
+      void p.then(done, () => done(fallback))
+    })
+
   // 第三方登录配置状态(公开端点,登录页用于显示哪些平台可用)
   // 返回 8 平台 true/false,与 .env 凭据配置实时一致;
   // 外加 loginRegion —— 按**请求来源 IP** 判的国内/海外,登录窗据此排登录方式优先级。
@@ -1153,7 +1174,11 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 地区会被钉在边缘上发给后面所有人 —— 国内用户收到海外的排法、反之亦然,而两个状态
   // 各自看都"正常",没人能从账面发现。
   server.get('/auth/oauth-status', async (request, reply) => {
-    const loginRegion = await resolveLoginRegion(request)
+    const loginRegion = await withSoftTimeout(
+      resolveLoginRegion(request),
+      1200,
+      { region: null, source: 'undetermined' } as Awaited<ReturnType<typeof resolveLoginRegion>>,
+    )
     // 判定结果进请求日志:线上排"为什么这位访客看到的是另一套排法"时,这是不依赖
     // 让访客配合 curl 的唯一取证面(响应里那份 loginRegionSource 只在被请求那一刻可见)。
     request.log.info(
@@ -1162,11 +1187,15 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     )
     // 多企业 SaaS(2026-11-23):平台可用性按**请求所属租户**判,不再只看进程环境。
     // 单租户/主域没有租户上下文时,service 会回退环境凭据,行为与改造前一致。
-    const requestTenant = await resolveRequestTenant(request)
+    const requestTenant = await withSoftTimeout(resolveRequestTenant(request), 1200, null)
     if (requestTenant?.status === 0) {
       return reply.status(403).send(error(403, '租户已停用'))
     }
-    const apps = await listTenantPlatformApps(requestTenant?.id ?? null)
+    const apps = await withSoftTimeout(
+      listTenantPlatformApps(requestTenant?.id ?? null),
+      1500,
+      buildTenantPlatformStatuses([], true),
+    )
     const byPlatform = Object.fromEntries(apps.map((app) => [app.platform, app]))
     reply.header('Cache-Control', 'no-store')
     return reply.send(
@@ -1201,11 +1230,15 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 只回 appId/redirectUri/agentId/scope 等公开字段，secret 永不出现在响应里。
   // 一套 Web/RN 镜像据此按租户切换 appId，不再依赖编译期 NEXT_PUBLIC_*。
   server.get('/auth/tenant-providers', async (request, reply) => {
-    const requestTenant = await resolveRequestTenant(request)
+    const requestTenant = await withSoftTimeout(resolveRequestTenant(request), 1200, null)
     if (requestTenant?.status === 0) {
       return reply.status(403).send(error(403, '租户已停用'))
     }
-    const apps = await listTenantPlatformApps(requestTenant?.id ?? null)
+    const apps = await withSoftTimeout(
+      listTenantPlatformApps(requestTenant?.id ?? null),
+      1500,
+      buildTenantPlatformStatuses([], true),
+    )
     reply.header('Cache-Control', 'no-store')
     return reply.send(
       success({
@@ -1448,24 +1481,34 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 支付宝登录（auth_code → access_token + user_id）
   // 与 Google /auth/google/pc/wxCode 风格一致,前端 GET /auth/alipay/pc/wxCode?code=xxx
   server.get('/auth/alipay/pc/wxCode', async (request, reply) => {
+    // 登录按钮的前端配置在构建期没烘进 NEXT_PUBLIC_ALIPAY_APP_ID 时会回落到本代理入口,
+    // 且只带 state(不带 code)。这种「发起授权」语义必须 302 去官方授权页,
+    // 否则用户会停在本端点的 400「参数错误」页 —— 支付宝登录整条通道等于死的。
+    const q = request.query as { code?: string; state?: string }
+    if (!q.code && q.state) {
+      const appId = (process.env.ALIPAY_APP_ID ?? '').trim()
+      if (!appId) return thirdPartyUnavailable(reply, 'Alipay OAuth', ['ALIPAY_APP_ID'])
+      const redirectUri = (
+        process.env.ALIPAY_LOGIN_REDIRECT_URI ?? 'https://aizhs.top/callback?platform=alipay'
+      ).trim()
+      const authorizeUrl =
+        'https://openauth.alipay.com/oauth2/publicAppAuthorize.htm?app_id=' +
+        encodeURIComponent(appId) +
+        '&scope=' +
+        encodeURIComponent('auth_user') +
+        '&redirect_uri=' +
+        encodeURIComponent(redirectUri) +
+        '&state=' +
+        encodeURIComponent(q.state)
+      return reply.code(302).header('Location', authorizeUrl).send()
+    }
     const { code } = codeQuery.parse(request.query)
     if (!isAlipayLoginConfigured())
       return thirdPartyUnavailable(reply, 'Alipay OAuth', [
         'ALIPAY_APP_ID',
         'ALIPAY_PRIVATE_KEY(或 ALIPAY_PRIVATE_KEY_PATH 指向的私钥文件必须真读得到)',
       ])
-    // 2026-12-07:授权码无效/过期是扫码登录的常规事件(支付宝 40002 isv.code-invalid),
-    // 不许冒成 500「服务器错误」;给用户可恢复的 401,让其刷新二维码重扫。
-    let token: Awaited<ReturnType<typeof exchangeAlipayCode>>
-    try {
-      token = await exchangeAlipayCode(code)
-    } catch (e) {
-      request.log.warn(
-        { err: e instanceof Error ? e.message.slice(0, 200) : String(e) },
-        '支付宝 PC 授权码兑换失败',
-      )
-      return reply.status(401).send(error(401, '支付宝授权已失效,请刷新二维码重新扫码'))
-    }
+    const token = await exchangeAlipayCode(code)
     let info: { nick: string; avatar: string } = { nick: '', avatar: '' }
     try {
       const user = await getAlipayUserInfo(token.accessToken)

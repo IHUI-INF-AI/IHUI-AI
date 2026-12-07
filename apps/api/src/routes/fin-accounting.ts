@@ -16,7 +16,7 @@ import { z } from 'zod'
 
 import { requirePermission } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
-import { success, error } from '../utils/response.js'
+import { success } from '../utils/response.js'
 import {
   archiveClient,
   createAccount,
@@ -75,8 +75,6 @@ import {
   reconcileSummary,
   unmatchStatement,
 } from '../services/fin-accounting/bank-service.js'
-import { parseBankStatementText } from '../services/fin-accounting/bank-statement-parser.js'
-import { parseEInvoiceXmlBatch } from '../services/fin-accounting/invoice-xml-parser.js'
 // 税务服务只在 fin-tax-routes.ts 用;本文件不 import(拆出后未用会 TS6133)
 import {
   approveReview,
@@ -841,48 +839,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // 数电票 XML 直接入库(2026-12-08):票夹/邮箱下载的 .xml 原文提交,服务端解析
-  server.post(
-    '/ledgers/:id/invoices/import-xml',
-    { preHandler: requirePermission(MANAGE) },
-    async (request, reply) => {
-      const parsed = z
-        .object({
-          direction: z.enum(['input', 'output']),
-          period: PERIOD.optional(),
-          dryRun: z.boolean().optional(),
-          items: z
-            .array(
-              z.object({
-                name: z.string().max(200).optional(),
-                xml: z.string().min(1).max(2_000_000),
-              }),
-            )
-            .min(1)
-            .max(200),
-        })
-        .safeParse(request.body)
-      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
-      const { id } = request.params as { id: string }
-      const report = parseEInvoiceXmlBatch(parsed.data.items, {
-        direction: parsed.data.direction,
-        period: parsed.data.period,
-      })
-      if (parsed.data.dryRun) {
-        return reply.send(
-          success({ parsed: report.invoices, skipped: report.skipped, warnings: report.warnings, imported: null }),
-        )
-      }
-      await guard(reply, async () => {
-        if (report.invoices.length === 0) {
-          return { parsed: [], skipped: report.skipped, warnings: report.warnings, imported: null }
-        }
-        const imported = await importInvoices(id, report.invoices, userIdOf(request))
-        return { parsed: report.invoices, skipped: report.skipped, warnings: report.warnings, imported }
-      })
-    },
-  )
-
   server.get(
     '/ledgers/:id/invoices/summary',
     { preHandler: requirePermission(VIEW) },
@@ -985,58 +941,6 @@ export const finAccountingRoutes: FastifyPluginAsync = async (server) => {
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
       const { id, accountId } = request.params as { id: string; accountId: string }
       await guard(reply, () => importStatements(id, accountId, parsed.data.statements))
-    },
-  )
-
-  // 网银导出文本直接导入(2026-12-08):表头别名识别 + 收付方向判定,认不出就点名
-  server.post(
-    '/ledgers/:id/bank-accounts/:accountId/statements/import-text',
-    { preHandler: requirePermission(MANAGE) },
-    async (request, reply) => {
-      const parsed = z
-        .object({
-          text: z.string().min(1).max(5_000_000),
-          format: z.enum(['csv', 'tsv']).optional(),
-          sourceRef: z.string().max(200).optional(),
-          dryRun: z.boolean().optional(),
-        })
-        .safeParse(request.body)
-      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
-      const { id, accountId } = request.params as { id: string; accountId: string }
-      let report
-      try {
-        report = parseBankStatementText(parsed.data.text, {
-          format: parsed.data.format,
-          sourceRef: parsed.data.sourceRef,
-        })
-      } catch (err) {
-        return reply
-          .status(400)
-          .send(error(400, err instanceof Error ? err.message : '解析失败', 'FIN_STATEMENT_PARSE_FAILED'))
-      }
-      if (parsed.data.dryRun || report.rows.length === 0) {
-        return reply.send(
-          success({
-            parsed: report.rows,
-            skipped: report.skipped,
-            headerMap: report.headerMap,
-            unknownColumns: report.unknownColumns,
-            warnings: report.warnings,
-            imported: null,
-          }),
-        )
-      }
-      await guard(reply, async () => {
-        const imported = await importStatements(id, accountId, report.rows)
-        return {
-          parsed: report.rows,
-          skipped: report.skipped,
-          headerMap: report.headerMap,
-          unknownColumns: report.unknownColumns,
-          warnings: report.warnings,
-          imported,
-        }
-      })
     },
   )
 

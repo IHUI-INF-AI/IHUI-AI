@@ -5,6 +5,7 @@
 import type { FastifyPluginAsync } from 'fastify'
 import { z } from 'zod'
 import { eq, or, sql } from 'drizzle-orm'
+import QRCode from 'qrcode'
 import { users } from '@ihui/database'
 import { db } from '../db/index.js'
 import { authenticate } from '../plugins/auth.js'
@@ -12,6 +13,7 @@ import { success, error } from '../utils/response.js'
 import { asPrefixTerm } from '../utils/like-escape.js'
 import { findUserById } from '../db/queries.js'
 import { getBalance, getTokenFlowTotals } from '../db/commission-queries.js'
+import { config } from '../config/index.js'
 
 /**
  * 用户扩展接口(2026-08-26 立)
@@ -53,7 +55,22 @@ export const userExtraRoutes: FastifyPluginAsync = async (server) => {
     }
     const inviteCode = user.inviteCode ?? userId.slice(0, 8).toLowerCase()
     const url = sharePath(inviteCode)
-    return reply.send(success({ content: url, url, inviteCode }))
+    // 2026-12-07:同时下发服务端生成的 SVG。RN/小程序没有 DOM 画不了二维码,
+    // 共享屏用 SvgXml 直接渲染这串 XML(小程序 compat 会转成 Image data URI),
+    // 三端都是可扫描的真码,不再各自画占位。
+    // 反向代理后 request.protocol 可能是 http;有 x-forwarded-proto 时以它为准。
+    const xfProto = request.headers['x-forwarded-proto']
+    const proto =
+      (Array.isArray(xfProto) ? xfProto[0] : xfProto)?.split(',')[0]?.trim() || request.protocol
+    const base = config.PUBLIC_BASE_URL.replace(/\/+$/, '')
+      || `${proto}://${request.headers.host ?? 'aizhs.top'}`
+    const qrSvg = await QRCode.toString(`${base}${url}`, {
+      type: 'svg',
+      margin: 1,
+      width: 200,
+      errorCorrectionLevel: 'M',
+    })
+    return reply.send(success({ content: url, url, inviteCode, qrSvg }))
   })
 
   // GET /api/user/referrer — 我的推荐人信息 + 我的邀请码

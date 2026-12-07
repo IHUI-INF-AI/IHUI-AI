@@ -9,11 +9,6 @@ vi.mock('../MasterChatPanel', () => ({
   MasterChatPanel: () => <div data-testid="master-chat-panel-stub" />,
 }))
 
-vi.mock('../MasterWorkspaceDrawer', () => ({
-  MasterWorkspaceDrawer: ({ open, view }: { open: boolean; view: string }) =>
-    open ? <div data-testid="master-workspace-drawer">{view}</div> : null,
-}))
-
 import { MasterAssistantPanel } from '../MasterAssistantPanel'
 
 beforeEach(() => {
@@ -42,31 +37,10 @@ beforeEach(() => {
           }),
         }
       }
-      if (url.includes('/api/agent-registry/approvals')) {
-        return {
-          ok: true,
-          json: async () => ({
-            code: 0,
-            message: 'ok',
-            data: { total: 1, items: [{ id: 'ap1' }] },
-          }),
-        }
-      }
       if (url.includes('/api/agent-registry/runs')) {
-        const now = new Date().toISOString()
         return {
           ok: true,
-          json: async () => ({
-            code: 0,
-            message: 'ok',
-            data: {
-              items: [
-                { id: 'r1', status: 'running', createdAt: now },
-                { id: 'r2', status: 'queued', createdAt: now },
-              ],
-              total: 2,
-            },
-          }),
+          json: async () => ({ code: 0, message: 'ok', data: { items: [], total: 2 } }),
         }
       }
       return {
@@ -91,25 +65,11 @@ describe('MasterAssistantPanel', () => {
     expect(screen.getByTestId('master-open-agents').textContent).toContain('我的智能体')
     expect(screen.getByTestId('master-open-tasks').textContent).toContain('我的任务')
     expect(screen.getByTestId('master-open-approvals').textContent).toContain('待你确认')
-    // 角标收进活动带：在跑与待确认分开报数，且都能点回对应工作区。
-    await waitFor(() => expect(screen.getByLabelText(/2 个任务在跑（含排队与暂停）/)).toBeTruthy())
-    expect(screen.getByLabelText(/1 条申请等你确认/)).toBeTruthy()
-
-    // 状态带同样走抽屉：看到「在跑 2」点一下就地看任务，不整页跳走。
-    fireEvent.click(screen.getByLabelText(/2 个任务在跑（含排队与暂停）/))
-    expect(screen.getByTestId('master-workspace-drawer').textContent).toBe('tasks')
-  })
-
-  it('点工作区入口在右侧抽屉打开,不把当前对话整页换掉', async () => {
-    render(<MasterAssistantPanel />)
-    await waitFor(() => expect(screen.getByRole('heading', { name: '总管' })).toBeTruthy())
-
-    expect(screen.queryByTestId('master-workspace-drawer')).toBeNull()
-    fireEvent.click(screen.getByTestId('master-open-agents'))
-
-    expect(screen.getByTestId('master-workspace-drawer').textContent).toBe('registry')
-    // 对话主体仍在，入口只是叠了一层工作区。
-    expect(screen.getByTestId('master-chat-panel-stub')).toBeTruthy()
+    expect(screen.getByTestId('master-open-approvals').textContent).toContain('1')
+    // 正在干活的角标与"待你确认"分开：一个是要我拍板，一个是替我跑着。
+    await waitFor(() =>
+      expect(screen.getByTestId('master-running-badge').textContent).toContain('2'),
+    )
   })
 
   it('改名成功后,面板里的名字跟着变', async () => {

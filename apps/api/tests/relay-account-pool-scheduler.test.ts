@@ -83,7 +83,6 @@ import {
   REFRESH_EXPIRY_WARN_MS,
   __test__,
   healthStatusOf,
-  isManuallyUnschedulable,
   refreshExpiresAtOf,
   refreshExpiryWarningOf,
   renewalPolicyOf,
@@ -263,15 +262,6 @@ describe('client-first 续期策略(trae 池不与客户端抢轮换)', () => {
       ),
     ).toBe(false)
     expect(shouldDeferRefresh({ providerCode: 'trae', tokenExpiresAt: null }, now)).toBe(false)
-    // 2026-12-07 轮换自毁根治:票面已过期也不许在「客户端明确在跑」时抢刷
-    expect(
-      shouldDeferRefresh(
-        { providerCode: 'trae', tokenExpiresAt: new Date(now.getTime() - 60_000) },
-        now,
-        {},
-        true,
-      ),
-    ).toBe(true)
     expect(
       shouldDeferRefresh(
         { providerCode: 'workbuddy', tokenExpiresAt: new Date(now.getTime() + 60_000) },
@@ -678,9 +668,7 @@ describe('refreshOne 失败原因必须带出来', () => {
       }),
     } as never)
 
-    const firstRow = sweepRow({ refreshFailureCount: 0 })
-    accountRows = [firstRow]
-    await refreshOne(firstRow as never)
+    await refreshOne(sweepRow({ refreshFailureCount: 0 }) as never)
     const first = updateCalls[updateCalls.length - 1] as Record<string, unknown>
     expect(String(first.lastErrorMessage)).toContain('GetUserToken 失败(HTTP 401)')
     expect(String(first.lastErrorMessage)).toContain('第 1/')
@@ -688,9 +676,7 @@ describe('refreshOne 失败原因必须带出来', () => {
     expect(first.tempUnschedulable).not.toBe(true)
 
     updateCalls.length = 0
-    const secondRow = sweepRow({ refreshFailureCount: 99 })
-    accountRows = [secondRow]
-    await refreshOne(secondRow as never)
+    await refreshOne(sweepRow({ refreshFailureCount: 99 }) as never)
     const last = updateCalls[updateCalls.length - 1] as Record<string, unknown>
     expect(String(last.lastErrorMessage)).toContain('GetUserToken 失败(HTTP 401)')
     expect(String(last.lastErrorMessage)).toContain('已自动摘除')
@@ -718,9 +704,7 @@ describe('refreshOne 成功必须涨 credVersion', () => {
       })),
     } as never)
 
-    const row = sweepRow({ refreshTokenEnc: 'enc:rt' })
-    accountRows = [row]
-    const ok = await refreshOne(row as never)
+    const ok = await refreshOne(sweepRow({ refreshTokenEnc: 'enc:rt' }) as never)
     expect(ok).toBe(true)
     const written = updateCalls[updateCalls.length - 1] as Record<string, unknown>
     expect(String(written.tokenEnc)).toBe('enc:new-jwt')
@@ -740,31 +724,10 @@ describe('refreshOne 成功必须涨 credVersion', () => {
     } as never)
     updateCalls.length = 0
 
-    const row = sweepRow({ refreshTokenEnc: 'enc:rt' })
-    accountRows = [row]
-    const ok = await refreshOne(row as never)
+    const ok = await refreshOne(sweepRow({ refreshTokenEnc: 'enc:rt' }) as never)
     expect(ok).toBe(false)
     const written = updateCalls[updateCalls.length - 1] as Record<string, unknown>
     expect(written.credVersion).toBeUndefined()
-  })
-})
-
-describe('摘除来源判据(额度冷却不能变人工永久摘除)', () => {
-  it('source=auto 的临时摘除允许自动解摘；无来源且失败计数为 0 才按人工处理', () => {
-    expect(
-      isManuallyUnschedulable({
-        tempUnschedulable: true,
-        refreshFailureCount: 0,
-        extraMetadata: { unschedulableSource: 'auto' },
-      }),
-    ).toBe(false)
-    expect(
-      isManuallyUnschedulable({
-        tempUnschedulable: true,
-        refreshFailureCount: 0,
-        extraMetadata: {},
-      }),
-    ).toBe(true)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

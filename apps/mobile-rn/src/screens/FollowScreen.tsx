@@ -121,13 +121,6 @@ export function FollowScreen() {
       colorScheme={resolvedTheme}
       onNavigate={onNavigate}
       onToast={onToast}
-      askAiLabel="问 AI：怎么找到想关注的人"
-      onAskAi={() =>
-        navigation.navigate(
-          'Chat',
-          { autoSendPrompt: '我还没有关注任何人，帮我看看怎么找到感兴趣的人并关注' } as never,
-        )
-      }
     />
   )
 }

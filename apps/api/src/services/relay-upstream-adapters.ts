@@ -205,12 +205,6 @@ export interface TokenRefreshResult {
    * 调度器据此 encryptField(JSON.stringify(...)) 回写 secretsEnc。
    */
   secrets?: Record<string, unknown>
-  /**
-   * 上游在换票响应里 `Set-Cookie` 轮换后的**完整** cookie 列表(可选)。
-   * Trae 的 GetUserToken 是「cookie 换票」独立通道;把新 cookie 回写号池后,
-   * 即使 RT 已死,下一轮仍能靠 cookie 再换一次票 —— 永久保活 v2 的第四路证据。
-   */
-  cookies?: Array<Record<string, unknown>>
 }
 
 /** 上游流式帧翻译结果(OpenAI chunk JSON 字符串,或 null = 忽略该帧) */

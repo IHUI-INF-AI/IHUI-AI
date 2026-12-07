@@ -79,7 +79,6 @@ import {
   ACCOUNT_REFRESH_LOCK_TTL_MS,
   accountRefreshLockName,
   accountSchedulableCondition,
-  allowRequestPathRefreshOf,
   readAccountForRefresh,
 } from './relay-account-pool-scheduler.js'
 import { isRelayProviderCode, type RelayProviderCode } from './relay-account-format.js'
@@ -800,17 +799,6 @@ function recordFailure(
   } else if (kind === 'credit') {
     set.tempUnschedulable = true
     set.healthStatus = 'degraded'
-    // 额度耗尽只该冷却 12h，不该变成「人工摘除」永久钉子户。摘除来源必须与巡检
-    // 自动摘除同形写 'auto'，否则 refresh_failure_count=0 + 无来源会被
-    // isManuallyUnschedulable 反推成人工，reviveKeepAliveForeverAccounts 永远不碰它。
-    // 合并且不覆盖已有键；原本是 manual 的号保持 manual，额度失败不得替人解旗。
-    set.extraMetadata = sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) || jsonb_build_object(
-      'unschedulableSource',
-      case
-        when coalesce(${aiRelayAccountPool.extraMetadata}->>'unschedulableSource', '') = 'manual' then 'manual'
-        else 'auto'
-      end
-    )`
   } else if (kind === 'risk') {
     // 风控命中不永久摘除(冷却到期自动恢复),但健康度降级,让 admin 面板可见
     set.healthStatus = 'degraded'
@@ -962,7 +950,6 @@ async function doRefreshRowInPlace(
   const lock = await tryAcquireSharedLock(
     accountRefreshLockName(row.id),
     ACCOUNT_REFRESH_LOCK_TTL_MS,
-    { failClosed: true },
   )
   if (!lock) {
     // 别人正在换票:不重复换(轮换制下重放会把号刷死),回读当前值交给调用方重试。
@@ -973,36 +960,6 @@ async function doRefreshRowInPlace(
     return readAccountForRefresh(row.id)
   }
   try {
-    // 拿锁后必须回读:排队期间巡检/本机重登/客户端回灌可能已经换过票。此时手里的
-    // row 是旧快照,再拿它的旧 rt 打一次上游就是重放 —— CAS 只能拦住回写,拦不住
-    // 上游已经吊销整条 grant。版本已前进 ⇒ 直接返回库内新票给调用方重试。
-    const fresh = await readAccountForRefresh(row.id)
-    if (!fresh) {
-      logger.warn('[relay-account-forwarder] 换票锁内回读不到账号,放弃本次刷新(fail-closed)', {
-        accountId: row.id,
-        providerCode: row.providerCode,
-      })
-      return null
-    }
-    if (fresh.credVersion !== row.credVersion) {
-      logger.info('[relay-account-forwarder] 排队期间凭据已被别的路径换过,本次不再重复换票', {
-        accountId: row.id,
-        providerCode: row.providerCode,
-        snapshotCredVersion: row.credVersion,
-        currentCredVersion: fresh.credVersion,
-      })
-      return fresh
-    }
-    row = fresh
-    // client-first 平台的票与本机客户端共用,请求链路不抢续期权;401 本次失败即可,
-    // 由巡检腿在「客户端明确没在跑」时接管,避免把客户端顶下线/把一次性票用废。
-    if (!allowRequestPathRefreshOf(row.providerCode)) {
-      logger.info('[relay-account-forwarder] client-first 平台遇 401,请求链路让位客户端续期', {
-        accountId: row.id,
-        providerCode: row.providerCode,
-      })
-      return null
-    }
     return await doRefreshRowInPlaceLocked(row, adapter, startedAt)
   } finally {
     await lock.release().catch(() => {})
@@ -1027,11 +984,6 @@ async function doRefreshRowInPlaceLocked(
         // 旧票,会和并发路径(巡检/本机重登/管理面自愈)刚写入的新票互相覆盖。
         ...(result.refreshToken !== undefined && result.refreshToken !== null
           ? { refreshTokenEnc: encryptField(result.refreshToken) }
-          : {}),
-        // cookie 换票型平台(Trae)上游若轮换了 Set-Cookie,必须和 token 同笔回写,
-        // 否则下一轮仍拿旧 cookie,独立续命通道会静默消失。
-        ...(result.cookies && result.cookies.length > 0
-          ? { cookiesEnc: encryptField(JSON.stringify(result.cookies)) }
           : {}),
         tokenExpiresAt: result.expiresAt,
         lastRefreshAt: startedAt,

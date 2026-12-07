@@ -4,25 +4,14 @@
 
 'use client'
 
-/**
- * 工具中心 —— 共享屏 ToolsScreen 的 Web 承载器。
- *
- * 屏本来就直接对齐本页:三类(ai/dev/efficiency)同一套 Zap/Code/Wrench 图标,
- * ToolRow 与 ToolItem 字段一致(id/name/description/url/category),连空态文案都同源。
- * 唯一差异是列数,屏新增 numColumns 后由这里传 3,对齐原页面
- * min-[640px]:2 / min-[1024px]:3。
- * Web 侧只保留 /api/tools 取数、加载态、站内/站外跳转。
- */
-
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
-import { useQuery } from '@tanstack/react-query'
+import Link from 'next/link'
 import { useTranslations } from 'next-intl'
-
-import { ToolsScreen, type ToolRow } from '@ihui/rn-app/pilot'
+import { useQuery } from '@tanstack/react-query'
+import { Loader2, Zap, Code, Wrench, ArrowRight } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import { useTheme } from '@/hooks/use-theme'
+import { Card, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 
 interface ToolItem {
   id: string
@@ -32,59 +21,78 @@ interface ToolItem {
   url: string
 }
 
-async function fetchTools(): Promise<ToolItem[]> {
-  const r = await fetchApi<{ list: ToolItem[] }>('/api/tools')
-  if (r.success && r.data && Array.isArray(r.data.list)) return r.data.list
-  return []
-}
+const CATEGORIES: {
+  key: ToolItem['category']
+  label: string
+  Icon: React.ComponentType<{ className?: string }>
+}[] = [
+  { key: 'ai', label: 'categoryAi', Icon: Zap },
+  { key: 'dev', label: 'categoryDev', Icon: Code },
+  { key: 'efficiency', label: 'categoryEfficiency', Icon: Wrench },
+]
 
 export default function ToolsPage() {
-  const t = useTranslations()
-  const router = useRouter()
-  const { resolvedTheme } = useTheme()
-
-  const { data, isLoading, error, refetch } = useQuery({
+  const t = useTranslations('common.tools')
+  const { data: list = [], isLoading } = useQuery({
     queryKey: ['tools'],
-    queryFn: fetchTools,
+    queryFn: async () => {
+      const r = await fetchApi<{ list: ToolItem[] }>('/api/tools')
+      if (r.success && r.data && Array.isArray(r.data.list)) return r.data.list
+      return []
+    },
   })
 
-  const tools = React.useMemo<ToolRow[]>(
-    () =>
-      (data ?? []).map((item) => ({
-        id: item.id,
-        name: item.name,
-        description: item.description,
-        url: item.url,
-        category: item.category,
-      })),
-    [data],
-  )
-
   return (
-    <div className="mx-auto w-full max-w-5xl space-y-4 px-4 pb-4 pt-5">
-      {/* 页头由 Web 画:口径对齐回滚前版本(text-display 标题 + text-label 副标题) */}
-      <div>
-        <h1 className="text-display font-bold tracking-tight">{t('toolsPage.title')}</h1>
-        <p className="text-label text-muted-foreground">{t('toolsPage.subtitle')}</p>
-      </div>
-      <ToolsScreen
-      t={t}
-      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
-      onBack={() => router.back()}
-      loading={isLoading}
-      error={error ? (error as Error).message : null}
-      tools={tools}
-      onRefresh={() => {
-        void refetch()
-      }}
-      onOpenTool={(tool) => {
-        if (tool.url.startsWith('/')) router.push(tool.url)
-        else window.open(tool.url, '_blank', 'noopener,noreferrer')
-      }}
-      numColumns={3}
-        hideHeader
-        hideBackground
-      />
+    <div className="px-4 py-4 mx-auto w-full max-w-5xl space-y-4">
+      <header className="space-y-1">
+        <h1 className="text-display font-bold tracking-tight">{t('title')}</h1>
+        <p className="text-label text-muted-foreground">{t('subtitle')}</p>
+      </header>
+
+      {isLoading ? (
+        <div className="flex items-center justify-center py-8 text-muted-foreground">
+          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
+          {t('loading')}
+        </div>
+      ) : (
+        CATEGORIES.map(({ key, label, Icon }) => {
+          const items = list.filter((item) => item.category === key)
+          return (
+            <section key={key} className="space-y-3">
+              <h2 className="flex items-center gap-2 text-lg font-semibold">
+                <Icon className="h-5 w-5 text-primary" />
+                {t(label)}
+              </h2>
+              {items.length === 0 ? (
+                <p className="rounded-lg border border-dashed py-8 text-center text-body text-muted-foreground">
+                  {t('empty')}
+                </p>
+              ) : (
+                <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
+                  {items.map((tool) => (
+                    <Link key={tool.id} href={tool.url} className="group block">
+                      <Card className="transition-colors hover:bg-accent">
+                        <CardHeader className="flex-row items-center gap-3 space-y-0 p-3">
+                          <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                            <Icon className="h-5 w-5" />
+                          </div>
+                          <div className="min-w-0 flex-1">
+                            <CardTitle className="text-body">{tool.name}</CardTitle>
+                            <CardDescription className="text-label">
+                              {tool.description}
+                            </CardDescription>
+                          </div>
+                          <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-1" />
+                        </CardHeader>
+                      </Card>
+                    </Link>
+                  ))}
+                </div>
+              )}
+            </section>
+          )
+        })
+      )}
     </div>
   )
 }

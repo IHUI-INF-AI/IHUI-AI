@@ -104,46 +104,13 @@ def _date_from_days_ago(days: int) -> str:
     return (datetime.now(UTC) - timedelta(days=days)).strftime("%Y-%m-%d")
 
 
-def _env_int(name: str, default: int) -> int:
-    """预算档位的 env 覆盖(2026-12-08 加)。
-
-    评测服跑执行层用例时每小时光 LLM 就要二十万级 token,默认小时额度
-    (`hourly_token_limit=200_000`)一条长用例就能打满 ⇒ 后续调用全部
-    `已达硬停止阈值(x > 100%)`,读数被记成 infra 而非能力。生产默认不变,
-    只在评测进程里用 env 临时抬高。
-    """
-    raw = os.environ.get(name)
-    if raw is None or not str(raw).strip():
-        return default
-    try:
-        return int(str(raw).strip())
-    except ValueError:
-        return default
-
-
-def _env_float(name: str, default: float) -> float:
-    raw = os.environ.get(name)
-    if raw is None or not str(raw).strip():
-        return default
-    try:
-        return float(str(raw).strip())
-    except ValueError:
-        return default
-
-
 @dataclass
 class BudgetConfig:
     """预算配置。"""
 
-    daily_token_limit: int = field(
-        default_factory=lambda: _env_int("LLM_BUDGET_DAILY_TOKEN_LIMIT", 2_000_000)
-    )  # 每日 Token 上限
-    daily_cost_limit_usd: float = field(
-        default_factory=lambda: _env_float("LLM_BUDGET_DAILY_COST_LIMIT_USD", 10.0)
-    )  # 每日成本上限($)
-    hourly_token_limit: int = field(
-        default_factory=lambda: _env_int("LLM_BUDGET_HOURLY_TOKEN_LIMIT", 200_000)
-    )  # 每小时 Token 上限
+    daily_token_limit: int = 2_000_000       # 每日 Token 上限
+    daily_cost_limit_usd: float = 10.0       # 每日成本上限($)
+    hourly_token_limit: int = 200_000        # 每小时 Token 上限
     warning_threshold: float = 0.8           # 80% 预警
     critical_threshold: float = 0.95         # 95% 严重
     auto_degrade_at: float = 0.9             # 90% 自动降级(切换到更便宜模型)

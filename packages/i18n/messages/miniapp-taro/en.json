@@ -530,12 +530,6 @@
   "error": {
     "network": "Network error"
   },
-  "network": {
-    "offline": "Network offline, some features unavailable",
-    "slow": "Slow network, responses may be delayed",
-    "serverUnreachable": "Can't reach the server, your network looks fine",
-    "probeUnavailable": "Can't confirm network status right now"
-  },
   "success": {
     "deleted": "Deleted",
     "copied": "Copied"
@@ -2363,7 +2357,7 @@
     "title": "VIP Trader",
     "subtitle": "Exclusive trader benefits",
     "badge": "Trader Exclusive",
-    "heroDesc": "Open annual for ¥{price}, get {points} credits, plus distribution and custom benefits",
+    "heroDesc": "Open for ¥{price} and get {power} computing power, plus exclusive distribution and customization benefits",
     "entryTeam": "My Team",
     "entryStats": "Earnings Stats",
     "entryWithdraw": "Withdraw",
@@ -2483,7 +2477,6 @@
     "empty": "No membership levels available",
     "currentBadge": "Current",
     "duration": "{days} days",
-    "permanentOnce": "One-time purchase, lifetime access",
     "benefitsCount": "{count} exclusive benefits",
     "daysRemaining": "{count} days remaining",
     "purchase": "Become VIP",
@@ -4563,8 +4556,8 @@
     "requirementSections": "{count} sections",
     "requirementAdopt": "Use as current Spec",
     "requirementAdopted": "Adopted. Continue with review or patch generation.",
-    "historyTitle": "Import history",
-    "historyEmpty": "No import records yet",
+    "historyTitle": "Version history",
+    "historyEmpty": "No saved versions yet",
     "historyLoaded": "Loaded version {version}",
     "diffAction": "Compare current",
     "diffTitle": "Version diff",
@@ -5303,22 +5296,7 @@
     "convertResult": "Conversion result",
     "convertEmpty": "Nothing to show",
     "fileCount": "{count} files",
-    "memberCount": "{count} members",
-    "plan": {
-      "title": "Repair failed upload",
-      "stepReload": "Reload file list",
-      "stepReupload": "Re-upload “{name}”",
-      "stepRefresh": "Refresh file list",
-      "run": "Run repair plan",
-      "running": "Running...",
-      "stepRead": "Read-only",
-      "stepWrite": "Write",
-      "done": "Repair complete",
-      "rolledBack": "Rolled back, no partial file left",
-      "rollbackFailed": "Rollback failed, check the uploaded file manually",
-      "confirmTitle": "Run repair plan?",
-      "confirmDesc": "This runs {count} write step(s) and rolls back on failure. Continue?"
-    }
+    "memberCount": "{count} members"
   },
   "eduGradeTrend": {
     "allSubjects": "All subjects",
@@ -5556,8 +5534,8 @@
     "searchPlaceholder": "Type to search...",
     "empty": "Start a conversation",
     "searchNoResult": "No results",
-    "retry": "Retry",
-    "openWebWorkbench": "Open desktop workbench"
+    "openWebWorkbench": "Open desktop workbench",
+    "retry": "Retry"
   },
   "activityDetail": {
     "title": "Activity Details",
@@ -6310,7 +6288,7 @@
     "channelApi": "API"
   },
   "studyIndex": {
-    "catDouyin": "Douyin Growth",
+    "catDouyin": "Douyin operations",
     "catPrivate": "Private Traffic",
     "catContent": "Content Creation",
     "catData": "Data Analytics"

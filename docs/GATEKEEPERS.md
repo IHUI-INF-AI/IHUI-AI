@@ -806,4 +806,3 @@ if (!run('🔍 检查 xxx...', 'node scripts/check-xxx.mjs --staged')) {
 - **207 体积对账**:`check-agents-doc-size.mjs`(blocking,预算 96,000 字节,**无逃生舱**——超限只能裁剪,不得加回 skipEnv;runner 现读未设 skipEnv);阈值出处与定级以门体头注及 runner 现值为准。
 - **防膨胀器物存活由门判**(`scripts/check-bloat-guards-alive.mjs`):按终态符号存在性判,不判 diff;git-guardian/prune-tmp-scratch 关键机制被整份退回即红;自查 `node scripts/check-bloat-guards-alive.mjs --self-test`,无应急跳过变量,档位以 runner 现值为准。
 - **横向边线单一源由门判**(`scripts/check-horizontal-gutter.mjs`):首页关键 padding/margin 必须走 `home-layout-spec`,新页面自造横向值即红;存量在 `scripts/data/horizontal-gutter-baseline.json` 差值棘轮;自查 `node scripts/check-horizontal-gutter.mjs`,无应急跳过变量。
-- **零文件哨兵由门 338 判**(`scripts/check-zeroed-files.mjs`,warn):跟踪文件「长度 ≥512 且前 4KB 全 0x00」即报。这种损坏(进程被 kill 在 checkout 中途,NTFS 留下预分配长度的零文件)不报错、不失败,只在下次读它时以「语法错误/文档为空」出现,报错点离真因隔好几层;判的是工作树当下形态(HEAD 面看不见稀疏文件),故只走周期腿、不进提交链;清单走判面层 `listFaceFiles`,不自己 spawn git;自查 `node scripts/check-zeroed-files.mjs --self-test`(5 例),应急 `HUSKY_SKIP_ZEROED_FILES=1`。

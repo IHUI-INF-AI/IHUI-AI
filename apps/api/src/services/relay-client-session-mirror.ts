@@ -23,7 +23,13 @@ import { fileURLToPath } from 'node:url'
 import { logger } from '../utils/logger.js'
 
 // services → src → api → apps → 仓根(四级 dirname,少一级就指到 apps/api/scripts 找不到桥)
-const REPO_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..', '..', '..')
+const REPO_ROOT = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '..',
+  '..',
+  '..',
+  '..',
+)
 const BRIDGE = path.join(REPO_ROOT, 'scripts', 'client-session-mirror-bridge.mjs')
 const RUN_AS_USER_SCRIPT = path.join(REPO_ROOT, 'apps', 'api', 'scripts', 'run-as-user.ps1')
 const BRIDGE_TIMEOUT_MS = 60_000
@@ -34,17 +40,16 @@ export const MIRROR_PROVIDERS: ReadonlySet<string> = new Set(['minimax', 'qoder'
 
 /**
  * 明确不接入镜像的平台与理由(审计留痕;漏接比错接更危险,这里逐个说清):
- * - trae:rt 确实会轮换(桌面设备证明 ExchangeToken / 网页 ExchangeToken 都轮换,2026-12-07
- *   四个死号实锤),但本机可能没有任何可解密信封(实测 27 个落点全空),镜像 push 会每轮
- *   失败。改走更窄的三道闸:① 号池主控单写者 + 账号锁 + 刷前回读 CAS;② 10 分钟级
- *   sync-trae-client-session 回灌也走 credVersion CAS,旧信封不得覆盖新票;③ 本机客户端
- *   明确在跑时,池对所有 client-first 号一律让位(哪怕票面已过期),绝不抢刷。
+ * - trae:池刷新主通道是 cookie→GetUserToken(响应不带新 rt,`refreshToken:undefined`
+ *   保原值),不动 rt;设备证明 ExchangeToken 通道设备绑定且客户端信封有 10 分钟级
+ *   sync-trae-client-session 双向收敛,历史上零 invalid_grant。若未来 trae 刷新开始
+ *   轮转 rt,这里要重新评估接入。
  * - doubao/loomy/opencode/zcode/codearts/minimax(sk-api 票):无 refreshToken 或凭据
  *   不轮换(AK/SK 长期有效、sessionid/静态 key),不存在双消费者轮换竞态。
  * - codex/raccoon/lingma/grokbot:当前池内无票;接入后面世时按同判据评估。
  */
 export const MIRROR_EXCLUDED: Readonly<Record<string, string>> = Object.freeze({
-  trae: 'rt 会轮换,但本机无信封可安全写回;改走单写者+CAS 回灌+运行中让位,禁止镜像 push',
+  trae: 'GetUserToken 主通道不轮换 rt + 设备证明绑定 + 10 分钟级客户端回灌收敛,无竞态暴露',
   doubao: 'cookie 票无 rt,sessionid 不轮换',
   loomy: 'session 直写,无 rt',
   opencode: '池票无 rt',
@@ -75,11 +80,9 @@ export interface MirrorPullResult {
   message?: string
 }
 
-function bridgeSpawn(payload: {
-  op: 'pull' | 'push'
-  provider: string
-  payload?: unknown
-}): Promise<{ code: number | null; stdout: string; stderr: string }> {
+function bridgeSpawn(
+  payload: { op: 'pull' | 'push'; provider: string; payload?: unknown },
+): Promise<{ code: number | null; stdout: string; stderr: string }> {
   return new Promise((resolvePromise, reject) => {
     const useHelper = process.platform === 'win32' && existsSync(RUN_AS_USER_SCRIPT)
     const command = useHelper ? resolvePwsh() : process.execPath
@@ -101,11 +104,7 @@ function bridgeSpawn(payload: {
           String(Math.floor(BRIDGE_TIMEOUT_MS / 1000) - 5),
         ]
       : [BRIDGE]
-    const child = spawn(command, commandArgs, {
-      cwd: REPO_ROOT,
-      stdio: ['pipe', 'pipe', 'pipe'],
-      windowsHide: true,
-    })
+    const child = spawn(command, commandArgs, { cwd: REPO_ROOT, stdio: ['pipe', 'pipe', 'pipe'], windowsHide: true })
     const out: Buffer[] = []
     const errBuf: Buffer[] = []
     let settled = false
@@ -131,11 +130,7 @@ function bridgeSpawn(payload: {
       if (settled) return
       settled = true
       clearTimeout(timer)
-      resolvePromise({
-        code,
-        stdout: Buffer.concat(out).toString('utf8'),
-        stderr: Buffer.concat(errBuf).toString('utf8'),
-      })
+      resolvePromise({ code, stdout: Buffer.concat(out).toString('utf8'), stderr: Buffer.concat(errBuf).toString('utf8') })
     })
     child.stdin.end(JSON.stringify(payload))
   })
@@ -182,10 +177,7 @@ export function shouldAdoptClientRt(input: {
  *  "prod.cn\u0000pn7olb" vs 客户端文件 "prod.cn pn7olb"),精确比对必失配。
  *  归一 = 去空白与控制字符 + 统一小写 + 斜杠统一;键尾段足够唯一,双向包含即命中。 */
 function normalizeKey(v: string): string {
-  return v
-    .replace(/[\s\u0000-\u001f]+/g, '')
-    .replace(/[\\/]+/g, '\\')
-    .toLowerCase()
+  return v.replace(/[\s\u0000-\u001f]+/g, '').replace(/[\\/]+/g, '\\').toLowerCase()
 }
 
 function keysMatch(a: string | undefined, b: string | undefined): boolean {
@@ -205,12 +197,7 @@ export function pickMatchingSession(
 ): ClientSessionSnapshot | null {
   if (providerCode === 'minimax') {
     const records = Array.isArray(data) ? data : []
-    for (const r of records as Array<{
-      recordKey?: string
-      authPath?: string
-      mtimeMs?: number
-      rec?: Record<string, unknown>
-    }>) {
+    for (const r of records as Array<{ recordKey?: string; authPath?: string; mtimeMs?: number; rec?: Record<string, unknown> }>) {
       const keyHit = keysMatch(match.recordKey, r.recordKey)
       const pathHit = keysMatch(match.sourcePath, r.authPath)
       if (!keyHit && !pathHit) continue
@@ -231,21 +218,11 @@ export function pickMatchingSession(
   // qoder/workbuddy:采集器归一形状里找 uid 匹配的现役会话
   const sessions = Array.isArray(data) ? data : ((data as { sessions?: unknown[] })?.sessions ?? [])
   for (const s of sessions as Array<Record<string, unknown>>) {
-    const uidCandidates = [
-      s.uid,
-      s.userId,
-      s.user_id,
-      (s.account as Record<string, unknown> | undefined)?.id,
-    ]
+    const uidCandidates = [s.uid, s.userId, s.user_id, (s.account as Record<string, unknown> | undefined)?.id]
     if (!uidCandidates.map((v) => String(v ?? '')).includes(match.uid)) continue
-    const token =
-      typeof s.accessToken === 'string' ? s.accessToken : typeof s.token === 'string' ? s.token : ''
+    const token = typeof s.accessToken === 'string' ? s.accessToken : typeof s.token === 'string' ? s.token : ''
     const rt =
-      typeof s.refreshToken === 'string'
-        ? s.refreshToken
-        : typeof s.refresh_token === 'string'
-          ? s.refresh_token
-          : ''
+      typeof s.refreshToken === 'string' ? s.refreshToken : typeof s.refresh_token === 'string' ? s.refresh_token : ''
     if (!token && !rt) continue
     return {
       token,
@@ -291,15 +268,12 @@ export async function pullClientSession(row: {
     }
     const session = pickMatchingSession(row.providerCode, parsed.data, match)
     if (!session) {
-      logger.warn(
-        '[client-session-mirror] pull 成功但未匹配到该票的客户端会话(定位键归一后仍失配)',
-        {
-          providerCode: row.providerCode,
-          uidTail: row.uid.slice(-8),
-          hasRecordKey: Boolean(match.recordKey),
-          hasSourcePath: Boolean(match.sourcePath),
-        },
-      )
+      logger.warn('[client-session-mirror] pull 成功但未匹配到该票的客户端会话(定位键归一后仍失配)', {
+        providerCode: row.providerCode,
+        uidTail: row.uid.slice(-8),
+        hasRecordKey: Boolean(match.recordKey),
+        hasSourcePath: Boolean(match.sourcePath),
+      })
     }
     return session
   } catch (e) {
@@ -315,12 +289,7 @@ export async function pullClientSession(row: {
 /** 刷后 push 载荷(纯函数):形状 = local-login normalizePayload 同款;
  *  secrets 带上 sourcePath/recordKey/template,写回端就地改凭证、保客户端形状。 */
 export function buildPushPayload(input: {
-  row: {
-    providerCode: string
-    uid: string
-    name: string | null
-    secretsEncDecoded?: Record<string, unknown> | null
-  }
+  row: { providerCode: string; uid: string; name: string | null; secretsEncDecoded?: Record<string, unknown> | null }
   token: string
   refreshToken: string | null | undefined
   expiresAt: Date | string | null
@@ -340,9 +309,7 @@ export function buildPushPayload(input: {
     secrets: {
       ...(typeof s.sourcePath === 'string' ? { sourcePath: s.sourcePath } : {}),
       ...(typeof s.recordKey === 'string' ? { recordKey: s.recordKey } : {}),
-      ...(s.sessionTemplate && typeof s.sessionTemplate === 'object'
-        ? { sessionTemplate: s.sessionTemplate }
-        : {}),
+      ...(s.sessionTemplate && typeof s.sessionTemplate === 'object' ? { sessionTemplate: s.sessionTemplate } : {}),
     },
     cookies: [],
     target: '',
@@ -360,10 +327,7 @@ export async function pushClientSession(payload: Record<string, unknown>): Promi
     const text = stdout.trim()
     let parsed: { ok?: boolean; message?: string; file?: string } | null = null
     try {
-      parsed = JSON.parse(text.split(/\r?\n/).filter(Boolean).pop() ?? '') as {
-        ok?: boolean
-        message?: string
-      }
+      parsed = JSON.parse(text.split(/\r?\n/).filter(Boolean).pop() ?? '') as { ok?: boolean; message?: string }
     } catch {
       /* 非 JSON 按失败 */
     }
@@ -393,10 +357,7 @@ export async function pushClientSession(payload: Record<string, unknown>): Promi
 }
 
 /** 刷新成功后是否需要 push(纯函数):平台注册 + 拿到了新 token 才推。 */
-export function shouldPushAfterRefresh(
-  providerCode: string,
-  newToken: string | null | undefined,
-): boolean {
+export function shouldPushAfterRefresh(providerCode: string, newToken: string | null | undefined): boolean {
   return MIRROR_PROVIDERS.has(providerCode) && typeof newToken === 'string' && newToken.length > 0
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

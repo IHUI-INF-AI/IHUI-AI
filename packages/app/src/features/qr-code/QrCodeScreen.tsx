@@ -26,6 +26,7 @@ export function QrCodeScreen({
   tipText,
   codeLabel,
   renderQr,
+  renderQrSvg,
   colorScheme = 'light',
 }: QrCodeScreenProps & {
   onRetry?: () => void
@@ -35,8 +36,10 @@ export function QrCodeScreen({
   tipText?: string
   /** 邀请码前缀标签(如「邀请码」);缺省只渲染裸码 */
   codeLabel?: string
-  /** 二维码绘制由平台决定:Web 注入自绘网格,RN/小程序走默认占位 */
+  /** 二维码绘制由平台决定:Web 注入自绘 SVG,RN/小程序注入 SvgXml */
   renderQr?: () => ReactNode
+  /** 服务端下发的 SVG 串由平台渲染(RN 用 react-native-svg,小程序用 rn-compat) */
+  renderQrSvg?: (xml: string) => ReactNode
 }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -84,7 +87,15 @@ export function QrCodeScreen({
       <View style={styles.body}>
         <View style={styles.card}>
           <View style={styles.qrBox}>
-            {renderQr ? renderQr() : <Text style={styles.qrPlaceholder}>QR</Text>}
+            {renderQr ? (
+              renderQr()
+            ) : info.qrSvg && renderQrSvg ? (
+              // 2026-12-07:服务端下发的 SVG 真码,由平台渲染器落地
+              // (RN: react-native-svg;小程序: rn-compat 转 Image data URI)。
+              renderQrSvg(info.qrSvg)
+            ) : (
+              <Text style={styles.qrPlaceholder}>QR</Text>
+            )}
           </View>
           <Text style={styles.tip}>{tipText ?? t('qrCode.scanTip')}</Text>
           <Text style={styles.code}>

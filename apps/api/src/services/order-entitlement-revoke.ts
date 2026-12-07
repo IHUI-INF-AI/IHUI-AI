@@ -38,7 +38,6 @@ import {
 import { planVipCancelDowngrade } from '../db/vip-queries.js'
 import type { DbTx } from '../db/payment-queries.js'
 import { getEntitlementsByLevelValue } from './plan-entitlement-service.js'
-import { revokePurchasedCreditPoints, revokeVipIncludedPoints } from './vip-points-service.js'
 import { logger } from '../utils/logger.js'
 
 /** token_flows.op_type=6:API 订阅配额(见 schema/wallet.ts 的单位说明) */
@@ -55,10 +54,6 @@ export interface RevokeOrderEntitlementsResult {
   apiSubscription: boolean
   /** API 配额扣回量;-1 = 回收无限额度,0 = 未扣 */
   quotaRevoked: number
-  /** VIP 赠送点数扣回量(只扣当前可用余额,已消耗部分不追讨) */
-  vipPointsRevoked: number
-  /** 算力包点数扣回量(只扣当前可用余额,已消耗部分不追讨) */
-  creditsRevoked: number
 }
 
 function emptyResult(): RevokeOrderEntitlementsResult {
@@ -68,8 +63,6 @@ function emptyResult(): RevokeOrderEntitlementsResult {
     developerSubscription: false,
     apiSubscription: false,
     quotaRevoked: 0,
-    vipPointsRevoked: 0,
-    creditsRevoked: 0,
   }
 }
 
@@ -87,32 +80,17 @@ export async function revokeOrderEntitlements(
 
   if (order.orderType === 2 && order.productId) {
     await revokeVipCard(order, tx, now, result)
-    // 退款不能把「已发的赠点」留在用户账上：只扣当前可用余额，已消耗部分不追讨。
-    const revokePoints = await revokeVipIncludedPoints(
-      { userId: order.userId, orderId: order.id, orderNo: order.orderNo },
-      tx,
-    )
-    result.vipPointsRevoked = revokePoints.revoked
   } else if (order.orderType === 5) {
     await revokeDeveloperSubscription(order, tx, now, result)
   } else if (order.orderType === 6) {
     await revokeApiSubscription(order, tx, now, result)
-  } else if (order.orderType === 10 && order.productId) {
-    // 算力包：只扣回未消耗点数，已消耗部分不追讨。
-    const revokeCredits = await revokePurchasedCreditPoints(
-      { userId: order.userId, orderId: order.id, orderNo: order.orderNo },
-      tx,
-    )
-    result.creditsRevoked = revokeCredits.revoked
   }
 
   if (
     result.vip ||
     result.developerSubscription ||
     result.apiSubscription ||
-    result.quotaRevoked !== 0 ||
-    result.vipPointsRevoked !== 0 ||
-    result.creditsRevoked !== 0
+    result.quotaRevoked !== 0
   ) {
     await tx.insert(auditLogs).values({
       userId: order.userId,

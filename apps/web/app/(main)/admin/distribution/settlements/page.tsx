@@ -8,22 +8,15 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useLocale } from 'next-intl'
-import { Loader2, ChevronLeft, ChevronRight, ArrowLeft } from 'lucide-react'
+import { Loader2, ArrowLeft } from 'lucide-react'
 
 import { fetchApi } from '@/lib/api'
-import {
-  Table,
-  TableHeader,
-  TableBody,
-  TableHead,
-  TableRow,
-  TableCell,
-  Button,
-} from '@ihui/ui-react'
+import { Table, TableHeader, TableBody, TableHead, TableRow, TableCell } from '@ihui/ui-react'
 
 import { cn } from '@/lib/utils'
 import { formatPrice } from '@ihui/shared/utils/format'
 import { AiAlert } from '@/components/ai/ai-assist'
+import { ListPager } from '@/components/common'
 
 interface Settlement {
   id: string
@@ -197,30 +190,14 @@ export default function AdminDistributionSettlementsPage() {
       </div>
 
       {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">共 {total} 条</span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <span className="text-body text-muted-foreground">
-              {page} / {totalPages}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`共 ${total} 条`}
+          page={page}
+          totalPages={totalPages}
+          pageLabel={`${page} / ${totalPages}`}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
     </div>
   )

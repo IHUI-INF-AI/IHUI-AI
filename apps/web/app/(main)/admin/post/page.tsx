@@ -7,7 +7,7 @@
 import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Briefcase, Plus, Trash2, Download, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Briefcase, Plus, Trash2, Download } from 'lucide-react'
 
 import { exportFromApi } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -20,7 +20,7 @@ import { PostDialog } from './PostDialog'
 import { apiOrThrow } from '@/lib/api'
 import { RESOURCE, PAGE_SIZE, EMPTY, EXPORT_COLUMNS } from './helpers'
 import type { Post, ListResp, PostForm, PostSearch } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 const EMPTY_SEARCH: PostSearch = { postCode: '', postName: '', status: '' }
 
@@ -191,31 +191,13 @@ export default function PostPage() {
       />
 
       {total > 0 && (
-        <div className="flex items-center justify-between gap-3 text-body">
-          <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-            共 {total} 条 · {page}/{totalPages}
-          </span>
-          <div className="flex shrink-0 gap-1">
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              <ChevronLeft className="h-4 w-4 shrink-0" />
-            </Button>
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              <ChevronRight className="h-4 w-4 shrink-0" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`共 ${total} 条 · ${page}/${totalPages}`}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <PostDialog

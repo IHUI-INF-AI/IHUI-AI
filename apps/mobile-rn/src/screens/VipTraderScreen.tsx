@@ -2,26 +2,16 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useTheme } from '../context/ThemeContext'
 import { useNavigation } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import {
-  getTraderDetail,
-  getOverview,
-  getInviteInfo,
-  getVipLevels,
-  checkPaymentStatus,
-} from '@ihui/api-client'
-import type { CommissionOverview, InviteInfo, VipLevel } from '@ihui/api-client'
-import { apiFailureToText, findMonetizationProduct, vipBenefitLabel } from '@ihui/shared'
-import {
-  VipTraderScreen as SharedVipTraderScreen,
-  type VipTraderStat,
-  type VipTraderBenefit,
-} from '@ihui/rn-app'
+import { getTraderDetail, getOverview, getInviteInfo } from '@ihui/api-client'
+import type { CommissionOverview, InviteInfo } from '@ihui/api-client'
+import { apiFailureToText } from '@ihui/shared/utils'
+import { VipTraderScreen as SharedVipTraderScreen, type VipTraderStat } from '@ihui/rn-app'
 import { appAlert } from '../components/BottomPops'
-import { createVipWechatOrder, openVipWechatPayment } from '../lib/wechat-pay'
+import { useWechatPayment } from '../hooks/useWechatPayment'
 import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { useRefreshOnFocus } from '../hooks'
@@ -29,18 +19,9 @@ import { useHostPorts } from '../host/use-host-ports'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList>
 
-/**
- * 操盘手档位在 vip_levels 的 level_value(生产真值 2,¥3,980/365 天/144,000 点)。
- * 价格/权益/有效期一律从档位取,不再写死 —— 旧常量 ¥9,980 是历史错价。
- */
-const TRADER_LEVEL_VALUE = 2
-const TRADER_FALLBACK = findMonetizationProduct('operator_annual')
+/** VIP 操盘手价格(分),对齐 SharedVipTraderScreen TRADER_PRICE ¥9980 */
+const TRADER_PRICE_CENTS = 998000
 const TRADER_PRODUCT_NAME_KEY = 'vipTrader.productName'
-
-/** 取档失败时的兜底权益:用共享目录的交付清单(中文),至少不显示裸键 */
-const FALLBACK_BENEFITS: VipTraderBenefit[] = (TRADER_FALLBACK?.deliverables ?? []).map(
-  (title, i) => ({ id: `deliverable_${i}`, title }),
-)
 
 function formatYuan(n: number): string {
   return `¥${n.toLocaleString()}`
@@ -100,52 +81,15 @@ export default function VipTraderScreen() {
   const [loading, setLoading] = useState(true)
   const [refreshing, setRefreshing] = useState(false)
   const [error, setError] = useState('')
-  // 档位真值(从 /vip/levels 取;取不到时回落到共享目录)
-  const [levelId, setLevelId] = useState('')
-  const [priceCents, setPriceCents] = useState(TRADER_FALLBACK?.priceCents ?? 0)
-  const [pointsIncluded, setPointsIncluded] = useState(TRADER_FALLBACK?.pointsIncluded ?? 0)
-  const [termDays, setTermDays] = useState(TRADER_FALLBACK?.durationDays ?? 365)
-  const [benefits, setBenefits] = useState<VipTraderBenefit[]>(FALLBACK_BENEFITS)
-  // 防重复点击:一次支付流程没结束前不允许再发起第二单
-  const payingRef = useRef(false)
 
   const load = useCallback(async () => {
     setError('')
     try {
-      const [traderRes, overviewRes, inviteRes, levelsRes] = await Promise.allSettled([
+      const [traderRes, overviewRes, inviteRes] = await Promise.allSettled([
         getTraderDetail('me'),
         getOverview(),
         getInviteInfo(),
-        getVipLevels(),
       ])
-      // 档位真值:levelValue=2 且在售(status=1)。生产库另有 level_value=99 的 ¥0.01
-      // 测试档(停售),不加 status 过滤会把它当操盘手档展示。
-      if (levelsRes.status === 'fulfilled' && levelsRes.value.success) {
-        const lv = levelsRes.value.data.items.find(
-          (x) => x.levelValue === TRADER_LEVEL_VALUE && x.status === 1,
-        )
-        if (lv) {
-          setLevelId(lv.id)
-          setPriceCents(lv.price)
-          setTermDays(lv.durationDays || TRADER_FALLBACK?.durationDays || 365)
-          // aiBudgetDefaults 不在 VipLevel 公共类型里,但接口确实返回(生产实测
-          // includedPoints=144000);用交叉断言读,避免 any。
-          const budget = (lv as VipLevel & { aiBudgetDefaults?: { includedPoints?: number } })
-            .aiBudgetDefaults
-          setPointsIncluded(
-            typeof budget?.includedPoints === 'number'
-              ? budget.includedPoints
-              : (TRADER_FALLBACK?.pointsIncluded ?? 0),
-          )
-          // benefits 在公共类型里是 Record|null,生产真身是 string[];逐项映射中文,
-          // 未命中的键原样返回(与 Web 端 vipBenefitLabel 同一份判据)。
-          const raw = lv.benefits as unknown
-          const keys = Array.isArray(raw)
-            ? raw.filter((k): k is string => typeof k === 'string' && k.trim() !== '')
-            : []
-          setBenefits(keys.map((k) => ({ id: k, title: vipBenefitLabel(k) })))
-        }
-      }
       // 团队统计数据从 distribution overview 提取,邀请信息丰富统计项
       let inviteInfo: InviteInfo | undefined
       if (inviteRes.status === 'fulfilled' && inviteRes.value.success) {
@@ -200,71 +144,29 @@ export default function VipTraderScreen() {
     void load()
   }, [load])
 
-  /**
-   * 支付必须走 /vip/order + wechat_android:订单落 productId,支付回调
-   * activateOrderSubscription 才会开通会员 + 发点。旧路径(useWechatPayment →
-   * /payments/wechat/android/create)客户端自报金额、订单无 productId ⇒ 付钱不开通。
-   * 成功判据只认服务端 paid,客户端 errCode=0 仅代表调起成功。
-   */
-  const doPay = useCallback(async () => {
-    if (payingRef.current) return
-    if (!levelId || priceCents <= 0) {
-      appAlert(t('vipTrader.openTitle'), t('vipTrader.loginRequired'), [
-        { text: t('common.confirm') },
-      ])
-      return
-    }
-    payingRef.current = true
-    try {
-      const orderRes = await createVipWechatOrder({
-        levelId,
-        amount: priceCents,
-        description: t(TRADER_PRODUCT_NAME_KEY),
-      })
-      if (!orderRes.success || !orderRes.data) {
-        appAlert(t('vipTrader.openTitle'), orderRes.error || t('vipTrader.loadFailed'), [
-          { text: t('common.confirm') },
-        ])
-        return
-      }
-      const data = orderRes.data
-      if (data.mock) {
-        appAlert(t('vipTrader.openTitle'), t('vipTrader.payNotConfigured'), [
-          { text: t('common.confirm') },
-        ])
-        return
-      }
-      const paid = await openVipWechatPayment(data)
-      if (!paid) return // 用户取消:静默返回,不打扰
-      const st = await checkPaymentStatus(data.outTradeNo)
-      if (st.success && st.data?.paid) {
-        setOpened(true)
-        await load()
-      } else {
-        appAlert(t('vipTrader.openTitle'), t('vipTrader.payConfirming'), [
-          { text: t('common.confirm') },
-        ])
-      }
-    } catch (e) {
-      appAlert(t('vipTrader.openTitle'), e instanceof Error ? e.message : String(e), [
-        { text: t('common.confirm') },
-      ])
-    } finally {
-      payingRef.current = false
-    }
-  }, [levelId, priceCents, load, t])
+  // 微信 APP 支付(orderType=1 VIP 订单),对齐 VipScreen pay 流程
+  const { pay } = useWechatPayment({
+    orderType: 1,
+    onSuccess: async () => {
+      setOpened(true)
+      await load()
+    },
+  })
 
   // 立即开通 → 确认步(对齐端内 openPopup 的 Taro.showModal:同标题/同正文/取消+确认两选项)
   const onOpen = useCallback(() => {
     appAlert(
       t('vipTrader.openTitle'),
-      `${t('vipTrader.confirmPay')} ¥${(priceCents / 100).toLocaleString()} ${t('vipTrader.openTrader')}?`,
+      `${t('vipTrader.confirmPay')} ¥${(TRADER_PRICE_CENTS / 100).toLocaleString()} ${t('vipTrader.openTrader')}?`,
       [
         { text: t('common.cancel'), style: 'cancel' },
-        { text: t('common.confirm'), onPress: () => void doPay() },
+        {
+          text: t('common.confirm'),
+          onPress: () => void pay(TRADER_PRICE_CENTS, t(TRADER_PRODUCT_NAME_KEY)),
+        },
       ],
     )
-  }, [doPay, priceCents, t])
+  }, [pay, t])
 
   const { onToast } = useHostPorts()
 
@@ -289,10 +191,6 @@ export default function VipTraderScreen() {
       onPressTeam={() => navigation.navigate('Team')}
       onPressStats={() => navigation.navigate('Income')}
       onPressWithdraw={() => navigation.navigate('Withdraw')}
-      priceCents={priceCents}
-      pointsIncluded={pointsIncluded}
-      termDays={termDays}
-      benefits={benefits}
     />
   )
 }

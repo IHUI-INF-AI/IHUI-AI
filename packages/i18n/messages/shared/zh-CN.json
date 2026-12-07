@@ -1238,22 +1238,8 @@
       "course": "课程",
       "order": "订单",
       "social": "社交",
-      "system": "系统",
-      "project": "项目",
-      "comment": "评论",
-      "mention": "提及",
-      "follow": "关注"
-    },
-    "viewActive": "返回动态",
-    "archived": "已归档",
-    "hide": "隐藏",
-    "hiding": "正在隐藏…",
-    "hideFailed": "这条动态未隐藏，请重试。",
-    "restore": "恢复",
-    "restoring": "正在恢复…",
-    "restoreFailed": "这条动态未恢复，请重试。",
-    "emptyArchived": "你隐藏的动态会保留在这里，随时可以恢复。",
-    "unreadTitle": "需要了解"
+      "system": "系统"
+    }
   },
   "faq": {
     "categoryDeploy": "部署与运维",
@@ -4761,12 +4747,7 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": [
-      "帮我写一首诗",
-      "解释量子力学",
-      "写一段代码",
-      "翻译这段话"
-    ],
+    "suggestions": ["帮我写一首诗", "解释量子力学", "写一段代码", "翻译这段话"],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -4941,20 +4922,8 @@
       "title": "AI 绘图",
       "tryThese": "试试这些提示词",
       "vertical": "竖版",
-      "examples": [
-        "一只可爱的猫咪",
-        "日落山景",
-        "未来城市",
-        "抽象艺术"
-      ],
-      "styles": [
-        "写实",
-        "动漫",
-        "油画",
-        "水彩",
-        "3D",
-        "像素"
-      ]
+      "examples": ["一只可爱的猫咪", "日落山景", "未来城市", "抽象艺术"],
+      "styles": ["写实", "动漫", "油画", "水彩", "3D", "像素"]
     },
     "inputArea": {
       "holdToSpeak": "按住说话",
@@ -5218,12 +5187,14 @@
         "sessionUsage": {
           "promptTokens": "输入 Token",
           "completionTokens": "输出 Token",
+          "completionWithReasoning": "输出 Token(含推理)",
           "inputCost": "输入费用",
           "outputCost": "输出费用",
           "noPriceHint": "当前模型未提供价格",
           "pricingHint": "价格详情"
         },
         "usageEstimated": "估算值",
+        "usageCalibrated": "已校准",
         "messageUsage": {
           "total": "总费用",
           "ariaLabel": "消息使用量指标"
@@ -5708,18 +5679,5 @@
     "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 次",
     "creditsHeatmapSessionsEmpty": "暂无会话明细"
-  },
-  "userFans": {
-    "title": "我的粉丝",
-    "anonymous": "匿名用户",
-    "empty": "还没有粉丝",
-    "follow": "回关",
-    "followed": "已关注",
-    "followedAt": "关注于",
-    "followSuccess": "已回关",
-    "actionFailed": "操作失败，请稍后重试",
-    "loadFailed": "粉丝列表加载失败",
-    "total": "共 {total} 位粉丝",
-    "loadMore": "加载更多（{loaded}/{total}）"
   }
 }

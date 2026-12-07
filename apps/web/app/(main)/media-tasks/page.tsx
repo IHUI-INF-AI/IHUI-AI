@@ -14,8 +14,6 @@ import {
   XCircle,
   PlayCircle,
   Download,
-  ChevronLeft,
-  ChevronRight,
   Trash2,
   Eraser,
   Ban,
@@ -26,7 +24,7 @@ import {
 import { cn } from '@/lib/utils'
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useConfirm } from '@/hooks/use-confirm'
 // P3 #31(2026-09-16 立):类型/徽章/状态集提取到共享模块(列表与看板双视图同源,防漂移)
@@ -584,32 +582,16 @@ export default function MediaTasksPage() {
 
           {/* 分页 */}
           {!listQuery.isLoading && !listQuery.error && pages > 1 && (
-            <div className="flex items-center justify-between gap-2 text-label text-muted-foreground">
-              <span>{t('total', { total })}</span>
-              <div className="flex items-center gap-1">
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className="px-2 text-size-caption"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  <ChevronLeft className="mr-0.5 h-3 w-3" />
-                  {t('prev')}
-                </Button>
-                <span className="min-w-[5.5rem] text-center">{t('pageInfo', { page, pages })}</span>
-                <Button
-                  variant="outline"
-                  size="xs"
-                  className="px-2 text-size-caption"
-                  disabled={page >= pages}
-                  onClick={() => setPage((p) => Math.min(pages, p + 1))}
-                >
-                  {t('next')}
-                  <ChevronRight className="ml-0.5 h-3 w-3" />
-                </Button>
-              </div>
-            </div>
+            <ListPager
+              summary={t('total', { total })}
+              page={page}
+              totalPages={pages}
+              pageLabel={t('pageInfo', { page, pages })}
+              prevLabel={t('prev')}
+              nextLabel={t('next')}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(pages, p + 1))}
+            />
           )}
         </>
       )}

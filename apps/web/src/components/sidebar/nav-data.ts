@@ -39,7 +39,6 @@ import {
   History,
   Home,
   ImageIcon,
-  Key,
   KeyRound,
   Landmark,
   Layers,
@@ -51,7 +50,6 @@ import {
   MapPin,
   Megaphone,
   MessageSquare,
-  MessagesSquare,
   Mic,
   MonitorSmartphone,
   Moon,
@@ -102,7 +100,6 @@ import {
   Briefcase,
   Send,
 } from 'lucide-react'
-import { semanticIconComponent } from '@/lib/generated/semantic-icons'
 import { ADMIN_NAV_GROUPS, type AdminNavGroup } from '@/components/layout/admin-nav-groups'
 import type { Language } from '@/stores/language'
 import type { NavItem } from './types'
@@ -160,7 +157,6 @@ const ADMIN_THEME_CHILDREN: NavItem[] = [
  * 父项也因此**不能**标 relayOps —— 标了会把 overview/usage 一起带走。
  */
 const MODELS_CHILDREN: NavItem[] = [
-  { href: '/models/overview', labelKey: 'modelsOverview', icon: LayoutDashboard },
   { href: '/models/channels', labelKey: 'modelsChannels', icon: Cable, advancedOnly: 'relayOps' },
   {
     href: '/available-channels',
@@ -168,16 +164,11 @@ const MODELS_CHILDREN: NavItem[] = [
     icon: Cable,
     advancedOnly: 'relayOps',
   },
-  { href: '/models/keys', labelKey: 'modelsKeys', icon: Key, advancedOnly: 'relayOps' },
-  { href: '/models/logs', labelKey: 'modelsLogs', icon: FileText, advancedOnly: 'relayOps' },
-  {
-    href: '/models/chats',
-    labelKey: 'modelsChats',
-    icon: MessagesSquare,
-    advancedOnly: 'relayOps',
-  },
-  { href: '/models/users', labelKey: 'modelsUsers', icon: Users, advancedOnly: 'relayOps' },
-  { href: '/models/groups', labelKey: 'modelsGroups', icon: UsersRound, advancedOnly: 'relayOps' },
+  // 2026-12-07 去假功能:/models/keys、/models/api-docs、/models/overview、/models/logs、
+  // /models/chats、/models/users、/models/groups、/models/billing、/models/redeem、
+  // /models/referral、/models/openclaw、/models/skills 这 12 页全都不发请求,数字与名单写死在
+  // 页面里(总览页的 ¥128.50 余额、users 页的 alice@example.com 与 Math.random() 余额)。
+  // 每页都已 308 到同语义真实现(见 redirects.config.ts),菜单不再留假入口。
   { href: '/models/usage', labelKey: 'modelsUsage', icon: BarChart3 },
   {
     href: '/models/trajectory',
@@ -187,17 +178,6 @@ const MODELS_CHILDREN: NavItem[] = [
   },
   { href: '/models/prompts', labelKey: 'modelsPrompts', icon: FileText, advancedOnly: 'relayOps' },
   { href: '/models/eval', labelKey: 'modelsEval', icon: FlaskConical, advancedOnly: 'relayOps' },
-  { href: '/models/billing', labelKey: 'modelsBilling', icon: Wallet, advancedOnly: 'relayOps' },
-  { href: '/models/redeem', labelKey: 'modelsRedeem', icon: Ticket, advancedOnly: 'relayOps' },
-  { href: '/models/referral', labelKey: 'modelsReferral', icon: Gift, advancedOnly: 'relayOps' },
-  { href: '/models/openclaw', labelKey: 'modelsOpenclaw', icon: Rocket, advancedOnly: 'relayOps' },
-  { href: '/models/api-docs', labelKey: 'modelsApiDocs', icon: BookOpen, advancedOnly: 'relayOps' },
-  {
-    href: '/models/skills',
-    labelKey: 'modelsSkills',
-    icon: semanticIconComponent('skill'),
-    advancedOnly: 'relayOps',
-  },
 ]
 
 /** /messages 4 项作为 /messages 的三级子菜单(带未读数 badge);like/favorite 无后端数据,不占可见入口 */
@@ -240,7 +220,9 @@ const EDU_ITEMS: NavItem[] = [
   { href: '/edu/dashboard', labelKey: 'eduDashboard', icon: LayoutDashboard },
   // /learn 课程入口不再单列:eduGroup 主体已有 /learn(React key=href,重复项触发 duplicate key 警告且菜单双条目)
   { href: '/edu/exam', labelKey: 'eduExam', icon: FileCheck },
-  { href: '/certificate', labelKey: 'eduCertificates', icon: Award },
+  // 2026-12-07 直达修正:/certificate 是 10 行跳转壳(→ /certificate/verify),
+  // 入口直接指真页,用户点菜单不再先弹一层再落地。
+  { href: '/certificate/verify', labelKey: 'eduCertificates', icon: Award },
   // 课程表
   { href: '/edu/schedule', labelKey: 'eduSchedule', icon: CalendarDays },
   // 管理功能(2026-08-30 教师角色 RBAC 接入):后端 edu-ai-management 守卫已从 requireAdmin
@@ -793,7 +775,6 @@ const ADMIN_ITEMS: NavItem[] = [
   { href: '/admin/workflows', labelKey: 'adminWorkflows', icon: Workflow, adminOnly: true },
   { href: '/admin/tags', labelKey: 'adminTags', icon: Tag, adminOnly: true },
   { href: '/admin/logs', labelKey: 'adminLogs', icon: ScrollText, adminOnly: true },
-  { href: '/admin/monetization', labelKey: 'adminMonetization', icon: TrendingUp, adminOnly: true },
   // /admin/theme 9 项作为可展开子菜单(消除 /admin/theme/layout.tsx 双 aside 嵌套)
   {
     href: '/admin/theme',

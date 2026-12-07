@@ -207,7 +207,13 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliveryCostCents: 80000,
     target: '有项目、有团队、要搭建内容获客系统的操盘手',
     promise: '12 次周诊断 + 1 个定制智能体 + 分销资格',
-    deliverables: ['全年 144,000 点数', '12 次周诊断', '1 个定制智能体', '分销资格', '小班陪跑'],
+    deliverables: [
+      '全年 144,000 点数',
+      '12 次周诊断',
+      '1 个定制智能体',
+      '分销资格',
+      '小班陪跑',
+    ],
     limits: { weeklyDiagnostics: 12, customAgents: 1, seatsPerCohort: 10 },
     badge: '限量 10 席',
   },
@@ -226,7 +232,13 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliveryCostCents: 300000,
     target: '需要多人协作、私有知识库与交付保障的企业',
     promise: '5 个席位、私有知识库、专属交付群',
-    deliverables: ['全年 360,000 点数', '5 个席位', '私有知识库', '专属交付群', '季度业务复盘'],
+    deliverables: [
+      '全年 360,000 点数',
+      '5 个席位',
+      '私有知识库',
+      '专属交付群',
+      '季度业务复盘',
+    ],
     limits: { seats: 5, privateKnowledgeBases: 1, quarterlyReviews: 4 },
   },
   {
@@ -290,8 +302,7 @@ export const MIN_GROSS_MARGIN_BPS: Record<MonetizationProductKind, number> = {
 export function estimateProductCostCents(product: MonetizationProduct): number {
   const points = product.pointsIncluded ?? 0
   const months =
-    product.billingMonths ??
-    (product.durationDays ? Math.max(1, Math.round(product.durationDays / 30)) : 1)
+    product.billingMonths ?? (product.durationDays ? Math.max(1, Math.round(product.durationDays / 30)) : 1)
   const pointCost = Math.ceil((points / 3) * (product.pointsPeriod === 'month' ? months : 1))
   return pointCost + (product.deliveryCostCents ?? 0)
 }
@@ -347,24 +358,5 @@ export function toPublicProduct(product: MonetizationProduct): PublicMonetizatio
 
 export function findMonetizationProduct(id: string): MonetizationProduct | undefined {
   return MONETIZATION_PRODUCTS.find((product) => product.id === id)
-}
-
-/**
- * 按“售价 + 有效期”反查限量商品。
- * VIP 下单只带 vipLevelId，不带 catalog productId；席位上限必须在同一处目录源上判定，
- * 不能在路由里另写一份 100/10 的魔法数字。
- */
-export function findSeatLimitedProductByOffer(offer: {
-  priceCents: number
-  durationDays?: number
-}): MonetizationProduct | undefined {
-  return MONETIZATION_PRODUCTS.find((product) => {
-    if (product.status !== 'active' && product.status !== 'founding') return false
-    if (product.purchaseMode !== 'self_serve') return false
-    if (product.priceCents !== offer.priceCents) return false
-    if (product.durationDays !== offer.durationDays) return false
-    const seats = product.limits?.seats
-    return typeof seats === 'number' && Number.isInteger(seats) && seats > 0
-  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

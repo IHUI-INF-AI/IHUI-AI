@@ -7,10 +7,11 @@
 import Link from 'next/link'
 import Image from 'next/image'
 import { useTranslations } from 'next-intl'
-import { FileText, Loader2, ChevronLeft, ChevronRight, Eye, Pin, Newspaper } from 'lucide-react'
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { FileText, Loader2, Eye, Pin, Newspaper } from 'lucide-react'
+import { Card, CardContent } from '@ihui/ui-react'
 import { fmtDate, PAGE_SIZE } from './helpers'
 import type { ArticleItem } from './types'
+import { ListPager } from '@/components/common'
 
 interface Props {
   items: ArticleItem[]
@@ -104,22 +105,16 @@ export function ArticlesList({
       )}
 
       {total > PAGE_SIZE && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-          <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" disabled={page <= 1} onClick={onPrev}>
-              <ChevronLeft className="h-4 w-4" />
-              {t('prev')}
-            </Button>
-            <span className="text-body text-muted-foreground">
-              {page} / {totalPages}
-            </span>
-            <Button variant="outline" size="sm" disabled={page >= totalPages} onClick={onNext}>
-              {t('next')}
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total })}
+          page={page}
+          totalPages={totalPages}
+          pageLabel={`${page} / ${totalPages}`}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={onPrev}
+          onNext={onNext}
+        />
       )}
     </div>
   )

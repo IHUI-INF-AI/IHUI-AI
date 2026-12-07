@@ -530,12 +530,6 @@
   "error": {
     "network": "ネットワークエラー"
   },
-  "network": {
-    "offline": "ネットワークが切断されました。一部の機能は利用できません",
-    "slow": "ネットワークが遅いため、応答が遅れる場合があります",
-    "serverUnreachable": "サーバーに接続できません。ネットワークは正常です",
-    "probeUnavailable": "ネットワーク状態を確認できません"
-  },
   "success": {
     "deleted": "削除しました",
     "copied": "コピーしました"
@@ -2363,7 +2357,7 @@
     "title": "VIP トレーダー",
     "subtitle": "トレーダー専用権益をご利用いただけます",
     "badge": "トレーダー専用",
-    "heroDesc": "¥{price} で年間プラン開始、{points} ポイント付与、大型分銷と専用カスタム特典付き",
+    "heroDesc": "期間限定 ¥{price} で開通、{power} の計算力を贈呈、大量売上と専用カスタマイズ権益を楽しめます",
     "entryTeam": "マイチーム",
     "entryStats": "収益統計",
     "entryWithdraw": "出金する",
@@ -2483,7 +2477,6 @@
     "empty": "会員レベル情報はありません",
     "currentBadge": "現在のレベル",
     "duration": "{days} 日",
-    "permanentOnce": "一度の購入で永久に有効",
     "benefitsCount": "{count} 個の専用権益",
     "daysRemaining": "残り {count} 日",
     "purchase": "会員になる",
@@ -4563,8 +4556,8 @@
     "requirementSections": "全 {count} セクション",
     "requirementAdopt": "現在の Spec として採用",
     "requirementAdopted": "採用しました。レビューまたはパッチ生成へ進めます。",
-    "historyTitle": "インポート履歴",
-    "historyEmpty": "インポート履歴はまだありません",
+    "historyTitle": "履歴バージョン",
+    "historyEmpty": "保存済みバージョンはありません",
     "historyLoaded": "バージョン {version} を読み込みました",
     "diffAction": "現在と比較",
     "diffTitle": "バージョン比較",
@@ -4633,7 +4626,7 @@
     "statusDraft": "下書き",
     "statusPendingReview": "レビュー待ち",
     "statusApproved": "承認済み",
-    "statusRejected": "却下されました",
+    "statusRejected": "却下済み",
     "branchAction": "ブランチ",
     "branchTitle": "バージョンブランチ",
     "branchEmpty": "ブランチはありません",
@@ -5303,22 +5296,7 @@
     "convertResult": "変換結果",
     "convertEmpty": "表示する内容がありません",
     "fileCount": "{count} 件のファイル",
-    "memberCount": "{count} 人のメンバー",
-    "plan": {
-      "title": "アップロード失敗の修復",
-      "stepReload": "ファイル一覧を再読み込み",
-      "stepReupload": "「{name}」を再アップロード",
-      "stepRefresh": "ファイル一覧を更新",
-      "run": "修復プランを実行",
-      "running": "実行中...",
-      "stepRead": "読み取り",
-      "stepWrite": "書き込み",
-      "done": "修復完了",
-      "rolledBack": "ロールバック済み（途中のファイルは残りません）",
-      "rollbackFailed": "ロールバック失敗。アップロードされたファイルを確認してください",
-      "confirmTitle": "修復プランを実行しますか？",
-      "confirmDesc": "{count} 件の書き込み手順を実行し、失敗時は自動でロールバックします。続行しますか？"
-    }
+    "memberCount": "{count} 人のメンバー"
   },
   "eduGradeTrend": {
     "allSubjects": "全教科",
@@ -5556,8 +5534,8 @@
     "searchPlaceholder": "キーワードを入力...",
     "empty": "コンテンツはまだありません。おしみに",
     "searchNoResult": "結果なし",
-    "retry": "再試行",
-    "openWebWorkbench": "デスクトップワークベンチを開く"
+    "openWebWorkbench": "デスクトップワークベンチを開く",
+    "retry": "再試行"
   },
   "activityDetail": {
     "title": "イベント詳細",
@@ -6310,7 +6288,7 @@
     "channelApi": "API"
   },
   "studyIndex": {
-    "catDouyin": "抖音実践",
+    "catDouyin": "Douyin運用",
     "catPrivate": "プライベート運営",
     "catContent": "コンテンツ制作",
     "catData": "データ分析"

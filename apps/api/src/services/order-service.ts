@@ -28,7 +28,6 @@ import { bizDayKey } from '../utils/biz-day.js'
 import { writeToOutbox } from '../utils/outbox.js'
 import { rechargeToken, deductToken, refundTokenDeduct } from '../db/commission-queries.js'
 import { revokeOrderEntitlements } from './order-entitlement-revoke.js'
-import { grantPurchasedCreditPoints, revokePurchasedCreditPoints } from './vip-points-service.js'
 import { db } from '../db/index.js'
 import { recordPayment } from './edu-ledger.js'
 import { eq, and, sql } from 'drizzle-orm'
@@ -43,7 +42,6 @@ import {
 } from '@ihui/database'
 import { isNull } from 'drizzle-orm'
 import { calculateTopupBonus } from './topup-discount-service.js'
-import { findSeatLimitedProductByOffer } from '@ihui/shared'
 import { config } from '../config/index.js'
 // ihui_payment_* 与 business_orders_total / business_payments_total 指标:
 // service 层不持有 fastify 实例,走模块级桥接函数打点(与 recordPaymentAttempt 同范式)
@@ -90,66 +88,6 @@ export async function placeOrder(
   recordOrderSample(String(order.orderType), 'pending')
   recordPaymentSample(payChannel, 'attempt')
   return order
-}
-
-/** VIP 席位已满：路由层转 409，不落订单。 */
-export class VipSeatFullError extends Error {
-  readonly code = 'VIP_SEAT_FULL'
-  constructor(readonly seats: number) {
-    super(`该档位限量 ${seats} 席，当前名额已满`)
-    this.name = 'VipSeatFullError'
-  }
-}
-
-/**
- * 限量 VIP 下单：同一档位用 PostgreSQL 事务级咨询锁串行化“数席位 + 建单”。
- * 只把已支付且订单类型为 2 的订单计入席位，同一用户多笔续费只占一席；
- * 老会员（本人在已支付席位内）续费不受余量限制，待支付订单不占席，避免有人反复下单把名额长期锁死。
- * 普通会员（目录里没有 seats）直接走原下单路径，不增加任何锁。
- */
-export async function placeSeatGuardedVipOrder(
-  input: CreateOrderInput,
-  operatorId: string | null,
-  offer: { priceCents: number; durationDays?: number },
-): Promise<Order> {
-  const seatProduct = findSeatLimitedProductByOffer(offer)
-  const seats = seatProduct?.limits?.seats
-  if (!seatProduct || typeof seats !== 'number' || !Number.isInteger(seats) || seats <= 0) {
-    return placeOrder(input, operatorId)
-  }
-  if (!input.productId) return placeOrder(input, operatorId)
-  return db.transaction(async (tx) => {
-    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`vip-seat:${seatProduct.id}`}))`)
-    // 老会员续费放行(2026-12-08 补):本人在已支付席位集合里就不再查余量,直接下单。
-    // 否则满员后连已经买过的人续费/叠加都下不了单 —— 席位限的是"多少人",不是"多少单"。
-    if (input.userId) {
-      const [mine] = await tx
-        .select({ one: sql<number>`1` })
-        .from(orders)
-        .where(
-          and(
-            eq(orders.productId, input.productId!),
-            eq(orders.orderType, 2),
-            eq(orders.status, 'paid'),
-            eq(orders.userId, input.userId),
-          ),
-        )
-        .limit(1)
-      if (mine) return placeOrder(input, operatorId, tx)
-    }
-    const [row] = await tx
-      .select({ count: sql<number>`count(distinct ${orders.userId})::int` })
-      .from(orders)
-      .where(
-        and(
-          eq(orders.productId, input.productId!),
-          eq(orders.orderType, 2),
-          eq(orders.status, 'paid'),
-        ),
-      )
-    if (Number(row?.count ?? 0) >= seats) throw new VipSeatFullError(seats)
-    return placeOrder(input, operatorId, tx)
-  })
 }
 
 /** 查询订单详情。 */
@@ -425,9 +363,6 @@ async function awardPointsAndEmitOutbox(
       )
     }
 
-    // ②b 算力包点数（orderType=10）：与消费奖励分开记账，幂等键 credits:<orderId>
-    await grantPurchasedCreditPoints(order, tx)
-
     // ③ Outbox 事件(锁内幂等:同 orderNo 的 order.paid 已存在则跳过)
     if (!(await hasOrderPaidOutbox(tx, order.orderNo))) {
       await writeToOutbox(
@@ -626,30 +561,6 @@ export async function completeOrderWithSaga(
       },
     },
     {
-      name: 'grant-credits',
-      execute: async () => {
-        if (order.orderType !== 10) return { granted: 0 }
-        const paidOrder = await findOrderByNo(orderNo)
-        if (!paidOrder || paidOrder.status !== 'paid' || !paidOrder.userId) return { granted: 0 }
-        return db.transaction(async (tx) => {
-          await lockOrderRow(tx, orderNo)
-          return grantPurchasedCreditPoints(paidOrder, tx)
-        })
-      },
-      compensate: async (result) => {
-        const r = result as { granted: number }
-        if (r.granted <= 0) return
-        const paidOrder = await findOrderByNo(orderNo)
-        if (!paidOrder?.userId) return
-        await db.transaction(async (tx) => {
-          await revokePurchasedCreditPoints(
-            { userId: paidOrder.userId!, orderId: paidOrder.id, orderNo },
-            tx,
-          )
-        })
-      },
-    },
-    {
       name: 'write-outbox-event',
       execute: async () => {
         // F-12:同一把订单行锁内先查后写 —— 防重放方并发补写第二条 order.paid
@@ -783,22 +694,6 @@ export async function activateOrderSubscription(order: Order): Promise<void> {
     } catch (e) {
       // 配额应用失败不阻塞订阅激活(降级:用户保留旧配额或免费档默认值)
       logger.warn('plan entitlement apply failed', { err: e, orderNo: order.orderNo })
-    }
-    // 2026-12-07 盈利模式 v2：按 vip_levels.ai_budget_defaults.includedPoints 发点。
-    // 失败必须抛出，让支付回调把 sideEffectFailed 标出来并重试；不能静默吞掉“付了钱没点数”。
-    const { grantVipIncludedPoints } = await import('./vip-points-service.js')
-    const grant = await grantVipIncludedPoints({
-      userId: order.userId,
-      vipLevelId: order.productId,
-      orderId: order.id,
-      orderNo: order.orderNo,
-    })
-    if (grant.granted > 0) {
-      logger.info('vip points granted', {
-        orderNo: order.orderNo,
-        vipLevelId: order.productId,
-        points: grant.granted,
-      })
     }
   } else if (order.orderType === 5) {
     const { findDeveloperPricingById, activateDeveloperSubscription } =

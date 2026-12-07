@@ -298,7 +298,9 @@ function jwtExpiry(token: string): Date | null {
   if (!payload) return null
   try {
     const obj = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')) as { exp?: unknown }
-    return typeof obj.exp === 'number' && Number.isFinite(obj.exp) ? new Date(obj.exp * 1000) : null
+    return typeof obj.exp === 'number' && Number.isFinite(obj.exp)
+      ? new Date(obj.exp * 1000)
+      : null
   } catch {
     return null
   }

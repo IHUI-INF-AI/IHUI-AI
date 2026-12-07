@@ -64,25 +64,7 @@ const DEFAULT_LOG_FILE = path.join(ROOT, '.tmp', 'pool-sync.log')
 const TASK_NAME = 'IHUI-Pool-Sync'
 const BEGIN = '__POOL_EXPORT_BEGIN__'
 const END = '__POOL_EXPORT_END__'
-// 生产 SSH 凭据：本机 ~/.ssh 目录被 ACL 锁死时，改用 D:\DevEnv\secrets 下的稳定副本。
-// 主机键落在独立 known_hosts（accept-new 只放行首次，指纹变化仍会拒绝），不碰用户 ~/.ssh。
-const PROD_SSH_KEY = process.env.IHUI_PROD_SSH_KEY || 'D:\\DevEnv\\secrets\\prod-ihui_ssh'
-const PROD_SSH_KNOWN_HOSTS = process.env.IHUI_PROD_SSH_KNOWN_HOSTS || 'D:\\DevEnv\\secrets\\prod_known_hosts'
-const PROD_SSH_PROXY_PS1 = process.env.IHUI_PROD_SSH_PROXY_PS1 || 'D:\\DevEnv\\secrets\\cf-ssh-proxy.ps1'
-function buildSshOpts() {
-  const opts = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3']
-  if (fs.existsSync(PROD_SSH_KEY)) opts.push('-i', PROD_SSH_KEY)
-  opts.push('-o', `UserKnownHostsFile=${PROD_SSH_KNOWN_HOSTS}`, '-o', 'StrictHostKeyChecking=accept-new')
-  if (fs.existsSync(PROD_SSH_PROXY_PS1)) {
-    const ps1 = PROD_SSH_PROXY_PS1.replaceAll('\\', '/')
-    opts.push(
-      '-o',
-      `ProxyCommand=C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${ps1} %h`,
-    )
-  }
-  return opts
-}
-const SSH_OPTS = buildSshOpts()
+const SSH_OPTS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20']
 
 const HELP = `号池跨环境双向同步(本地库 ⇄ 生产库)
 
@@ -92,7 +74,6 @@ const HELP = `号池跨环境双向同步(本地库 ⇄ 生产库)
     [--owners <id,id>]         只同步这些 users.id 的个人池(缺省读 ~/.wb-switch/pool-owner)
     [--all-owners]             同步全库所有归属(含运营池);自动任务固定带,手工跑缺省关闭
     [--push-only|--pull-only]  只推 / 只拉
-    [--prod-wins]              两侧都有时无条件以生产为准(本地只补生产没有的新号)
     [--pull-window-days <n>]   「仅生产有」视为新增的时效窗口(缺省 7 天)
     [--if-dirty]               仅当脏标记存在才跑(计划任务用)
     [--dirty-file <path>]      脏标记路径(缺省 ~/.wb-switch/pool-sync-dirty)
@@ -116,7 +97,6 @@ function parseArgs(argv) {
     allOwners: false,
     pushOnly: false,
     pullOnly: false,
-    prodWins: false,
     pullWindowDays: 7,
     ifDirty: false,
     force: false,
@@ -160,7 +140,6 @@ function parseArgs(argv) {
     } else if (arg === '--all-owners') options.allOwners = true
     else if (arg === '--push-only') options.pushOnly = true
     else if (arg === '--pull-only') options.pullOnly = true
-    else if (arg === '--prod-wins') options.prodWins = true
     else if (arg === '--pull-window-days') {
       const v = Number((argv[++i] ?? '').trim())
       if (!Number.isFinite(v) || v < 0) {
@@ -926,7 +905,6 @@ async function main(argv) {
     prod,
     providers: options.providers,
     pullWindowDays: options.pullWindowDays,
-    preferProd: options.prodWins,
     ownerMaps,
   })
 

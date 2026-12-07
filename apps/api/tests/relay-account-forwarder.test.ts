@@ -352,16 +352,12 @@ describe('forwardToAccountPool', () => {
   })
 
   it('401 自愈:isAuthFailure → refreshToken → 重试一次成功', async () => {
-    // 用 server-first 的 workbuddy 验证请求链路自愈；Trae 是 client-first，401 必须让位
-    // 本机客户端续期（见 relay-account-pool-scheduler 的 allowRequestPathRefreshOf）。
-    providerRows = [{ providerCode: 'workbuddy', configId: 7 }]
-    accountRows = [
-      accountRow('acct-401', { providerCode: 'workbuddy', refreshTokenEnc: 'enc:rt-1' }),
-    ]
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    accountRows = [accountRow('acct-401', { refreshTokenEnc: 'enc:rt-1' })]
     const refreshToken = vi.fn(async () => ({ token: 'jwt-new', expiresAt: FUTURE }))
     registerRelayAdapter(
       fakeAdapter({
-        providerCode: 'workbuddy',
+        providerCode: 'trae',
         refreshToken,
         buildChatRequest: (ctx: AdapterAccountContext) => ({
           url: 'https://upstream.test/v',
@@ -511,15 +507,13 @@ describe('forwardToAccountPool', () => {
   })
 
   it('401 自愈全量回放:刷新后同号重试仍带完整 messages', async () => {
-    providerRows = [{ providerCode: 'workbuddy', configId: 7 }]
-    accountRows = [
-      accountRow('acct-rp401', { providerCode: 'workbuddy', refreshTokenEnc: 'enc:rt-9' }),
-    ]
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    accountRows = [accountRow('acct-rp401', { refreshTokenEnc: 'enc:rt-9' })]
     const full = multiTurnMessages()
     const seen: Array<Array<{ content?: unknown }>> = []
     registerRelayAdapter(
       fakeAdapter({
-        providerCode: 'workbuddy',
+        providerCode: 'trae',
         refreshToken: vi.fn(async () => ({ token: 'jwt-fresh', expiresAt: FUTURE })),
         buildChatRequest: (_c: AdapterAccountContext, norm) => {
           seen.push(norm.messages)
@@ -987,8 +981,8 @@ describe('forwardToAccountPool', () => {
   })
 
   it('并发 401 只触发一次 refresh(single-flight,防 refresh token 互相覆盖)', async () => {
-    providerRows = [{ providerCode: 'workbuddy', configId: 7 }]
-    const row = accountRow('acct-sf', { providerCode: 'workbuddy' }) as { id: string }
+    providerRows = [{ providerCode: 'trae', configId: 7 }]
+    const row = accountRow('acct-sf') as { id: string }
     accountRows = [row]
     let resolveRefresh: ((v: { token: string; expiresAt: Date }) => void) | null = null
     const refreshToken = vi.fn(
@@ -999,7 +993,7 @@ describe('forwardToAccountPool', () => {
     )
     registerRelayAdapter(
       fakeAdapter({
-        providerCode: 'workbuddy',
+        providerCode: 'trae',
         refreshToken,
         buildChatRequest: () => ({
           url: 'https://upstream.test/v',

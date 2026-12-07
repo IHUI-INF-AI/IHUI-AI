@@ -9,7 +9,7 @@ import { confirmDialog } from '@/components/feedback'
 import { useTranslations } from 'next-intl'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { Plus, Download } from 'lucide-react'
 import { eduApi, buildQs, type PageData } from '@/lib/edu'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { exportFromApi } from '@/lib/export-utils'
@@ -20,7 +20,7 @@ import { ZhsIdentityTable } from './ZhsIdentityTable'
 import { ZhsIdentityDialog } from './ZhsIdentityDialog'
 import { PAGE_SIZE, PERM, EMPTY, EMPTY_SEARCH, EXPORT_COLS, zhsIdentityToForm } from './helpers'
 import type { ZhsIdentity, CForm, Search } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function EduZhsIdentityPage() {
   const t = useTranslations('admin.eduZhsIdentity')
@@ -159,32 +159,16 @@ export default function EduZhsIdentityPage() {
         deletePending={deleteMut.isPending}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('pageOf', { page, totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('pageOf', { page, totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <ZhsIdentityDialog
         open={open}

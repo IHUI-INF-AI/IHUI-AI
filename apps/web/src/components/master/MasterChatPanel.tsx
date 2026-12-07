@@ -23,7 +23,7 @@ import { ChatPaneProvider } from '@/stores/chat-pane-context'
 import type { ChatMessage } from '@/stores/chat'
 import { MasterNudge } from './MasterNudge'
 import { MasterSessionTasks } from './MasterSessionTasks'
-import { masterStageText, MASTER_CHAT_PANE_ID } from './master-utils'
+import { masterStageText } from './master-utils'
 
 interface MasterToolCallRecord {
   tool?: string
@@ -104,6 +104,9 @@ interface MasterChatPanelProps {
     alert?: string | null
   } | null
 }
+
+/** 总管对话专属的 pane 身份:让共用 MessageInput 的草稿/附件态与主聊天互不串扰。 */
+const MASTER_CHAT_PANE_ID = 'master-chat-panel'
 
 /**
  * 把页面坐标拼成一段纯文本(2026-12-05 立)。

@@ -13956,10 +13956,7 @@
     "follow": "Follow",
     "logout": "Log out",
     "brandSlogan": "IHUI AI · Beyond Office",
-    "loginRequired": "Please sign in first",
-    "prevPage": "Previous",
-    "nextPage": "Next",
-    "pageOf": "Page {page} of {total}"
+    "loginRequired": "Please sign in first"
   },
   "contactPage": {
     "addressTitle": "Company address",
@@ -14596,8 +14593,8 @@
       "gatewayHintB": "(the full access credential is the Bearer value; keep the Secret safe and never share it).",
       "savedClose": "Saved, close",
       "needLogin": "Please sign in to manage API keys",
-      "oneClickSetupLabel": "One-click Codex setup (for non-technical users)",
-      "oneClickSetupHint": "Download the one-click package below and double-click to install and configure Codex automatically. The key is written only to a local file.",
+      "oneClickSetupLabel": "Connect Codex in one step (for non-technical users)",
+      "oneClickSetupHint": "No installer needed: copy the credential above and follow the client steps in the manual — just the base URL and the credential.",
       "delete": "Delete",
       "deleteConfirm": "Permanently delete \"{name}\"? This cannot be undone (unlike revoke, which can be re-enabled).",
       "deletedToast": "Permanently deleted",
@@ -14614,8 +14611,7 @@
       "probeError": "Test failed: {message}",
       "regenerateConfirm": "Generate new credentials for “{name}”? The old credentials will stop working immediately; existing clients must switch to the new ones.",
       "zeroBalanceHint": "This key has a zero balance. Calls will fail with “insufficient balance”. Top up from your wallet before using it.",
-      "downloadSetupPackage": "Download one-click setup package (key included; double-click to install)",
-      "manualSetupLink": "Other OS or prefer manual setup? Open the setup guide →",
+      "manualSetupLink": "Open the setup guide →",
       "testOk": "Connection OK; {count} models available",
       "testInsufficientBalance": "The key is valid, but the balance is insufficient. Top up before using it.",
       "testHttpFailed": "Connection failed (HTTP {status}). Reset the key and retry, or contact support.",
@@ -19719,71 +19715,6 @@
       "viewAll": "View All"
     },
     "all": "All",
-    "apiDocs": {
-      "auth": {
-        "desc": "All API requests must include a Bearer Token in the Header. Tokens can be created on the API Keys page.",
-        "title": "Authentication",
-        "headerFormat": "# Header format"
-      },
-      "endpoints": {
-        "audio": "Audio Synthesis",
-        "chat": "Chat Completion",
-        "complete": "Text Completion",
-        "desc": "Description",
-        "embed": "Embeddings",
-        "image": "Image Generation",
-        "list": "Model List",
-        "method": "Method",
-        "path": "Path",
-        "title": "Endpoints"
-      },
-      "example": {
-        "curl": "cURL",
-        "python": "Python",
-        "title": "Call Example"
-      },
-      "subtitle": "Complete API integration documentation and examples",
-      "title": "API Documentation"
-    },
-    "billing": {
-      "currentBalance": "Current Balance",
-      "monthConsume": "This Month's Spending",
-      "packages": {
-        "cta": "Recharge Now",
-        "enterprise": "Enterprise",
-        "enterpriseBonus": "+30% Bonus",
-        "once": "One-time",
-        "pro": "Pro",
-        "proBonus": "+20% Bonus",
-        "recommended": "Recommended",
-        "starter": "Starter",
-        "starterBonus": "+10% Bonus",
-        "title": "Recharge Packages"
-      },
-      "recharge": "Recharge Now",
-      "subtitle": "Manage recharges, bills, and packages",
-      "title": "Billing",
-      "totalRecharge": "Total Recharge",
-      "transactions": {
-        "amount": "Amount",
-        "balance": "Balance",
-        "id": "Order ID",
-        "status": "Status",
-        "statusLabels": {
-          "failed": "Failed",
-          "pending": "Pending",
-          "success": "Success"
-        },
-        "time": "Time",
-        "title": "Transactions",
-        "type": "Type",
-        "types": {
-          "consume": "Consume",
-          "recharge": "Recharge",
-          "withdraw": "Withdraw"
-        }
-      }
-    },
     "channels": {
       "create": "New Channel",
       "listTitle": "Channel List",
@@ -19805,21 +19736,6 @@
         "weight": "Weight"
       },
       "title": "Channels"
-    },
-    "chats": {
-      "listTitle": "Chat List",
-      "searchPlaceholder": "Search chat ID/user/title...",
-      "subtitle": "View all user conversation records",
-      "table": {
-        "createdAt": "Created At",
-        "id": "Chat ID",
-        "messages": "Messages",
-        "model": "Model",
-        "title": "Title",
-        "tokens": "Tokens",
-        "user": "User"
-      },
-      "title": "Chats"
     },
     "contact": {
       "channels": {
@@ -19964,15 +19880,6 @@
       "title": "Evaluation"
     },
     "free": "Free",
-    "groupsMgmt": {
-      "create": "New Group",
-      "members": "Members",
-      "models": "Available Models",
-      "ratio": "Rate Multiplier",
-      "subtitle": "Manage user groups, quotas and model permissions",
-      "title": "Groups",
-      "todayCalls": "Today's Calls"
-    },
     "header": {
       "stats": {
         "free": "Free Models",
@@ -19980,45 +19887,6 @@
         "providers": "Providers",
         "total": "Total Models"
       }
-    },
-    "keys": {
-      "copy": "Copy",
-      "create": "Create Key",
-      "delete": "Delete",
-      "listTitle": "Key List",
-      "statusLabels": {
-        "active": "Active",
-        "disabled": "Disabled",
-        "expired": "Expired"
-      },
-      "subtitle": "Manage access keys used to call the API",
-      "table": {
-        "actions": "Actions",
-        "createdAt": "Created At",
-        "key": "Key",
-        "name": "Name",
-        "status": "Status",
-        "usage": "Used / Total"
-      },
-      "title": "API Keys"
-    },
-    "logs": {
-      "listTitle": "Log List",
-      "statusLabels": {
-        "failed": "Failed",
-        "success": "Success"
-      },
-      "subtitle": "View all API call records",
-      "table": {
-        "cost": "Cost",
-        "duration": "Duration",
-        "key": "API Key",
-        "model": "Model",
-        "status": "Status",
-        "time": "Time",
-        "tokens": "Tokens"
-      },
-      "title": "Call Logs"
     },
     "market": {
       "allCapabilities": "All Capabilities",
@@ -20055,92 +19923,19 @@
       "updateKey": "Update Key",
       "viewRanking": "View Ranking"
     },
+    "navApiDocs": "API Reference",
+    "navAvailableChannels": "Available channels",
+    "navChannels": "Channels",
+    "navTrajectory": "Call traces",
     "navApiKeys": "API Keys",
     "navAriaLabel": "Filter by provider",
-    "navChats": "Chats",
     "navEval": "Evaluation",
-    "navGroups": "Model Groups",
     "navKey": "Keys",
-    "navLogs": "Logs",
     "navModel": "Models",
     "navOverview": "Overview",
     "navPrompts": "Prompt Management",
-    "navRedeem": "Redeem Codes",
-    "navSkills": "Skills",
     "navUsage": "Usage",
     "navUsageStats": "Usage Stats",
-    "navUser": "Users",
-    "navUserMgmt": "User Management",
-    "openclaw": {
-      "cli": {
-        "title": "Command Line Example"
-      },
-      "features": {
-        "cache": "Caching",
-        "loadBalance": "Load Balancing",
-        "monitor": "Monitoring",
-        "multiModel": "Multi-Model",
-        "oneClick": "One-Click Deploy",
-        "scale": "Auto Scaling"
-      },
-      "featuresTitle": "Core Features",
-      "hero": {
-        "deploy": "Deploy Now",
-        "desc": "OpenClaw is an open-source AI gateway that provides multi-model routing, load balancing, caching, monitoring and alerting, and other enterprise-grade features",
-        "docs": "View Docs",
-        "title": "OpenClaw - Making AI Deployment Easier"
-      },
-      "steps": [
-        {
-          "desc": "Install the OpenClaw CLI tool with a single command",
-          "title": "Install CLI"
-        },
-        {
-          "desc": "Log in to OpenClaw using your API token",
-          "title": "Login & Auth"
-        },
-        {
-          "desc": "Select the model and region to deploy",
-          "title": "Configure Model"
-        },
-        {
-          "desc": "Run the deployment command and wait for the service to be ready",
-          "title": "One-Click Start"
-        }
-      ],
-      "stepsTitle": "Deployment Steps",
-      "subtitle": "Open-source AI gateway, supports multi-model routing, load balancing, and caching",
-      "title": "OpenClaw One-Click Deployment"
-    },
-    "overview": {
-      "quickActions": {
-        "browseModels": "Browse Models",
-        "createKey": "Create Key",
-        "recharge": "Recharge Now",
-        "title": "Quick Actions",
-        "viewUsage": "View Usage"
-      },
-      "recentCalls": {
-        "cost": "Cost",
-        "model": "Model",
-        "status": "Status",
-        "statusLabels": {
-          "failed": "Failed",
-          "success": "Success"
-        },
-        "time": "Time",
-        "title": "Recent Calls",
-        "tokens": "Tokens"
-      },
-      "stats": {
-        "activeModels": "Active Models",
-        "balance": "Account Balance",
-        "todayCalls": "Today's Calls",
-        "todayCost": "Today's Spending"
-      },
-      "subtitle": "View your account, calls, and spending",
-      "title": "Console Overview"
-    },
     "perMillion": "/M tokens",
     "price": "Price",
     "prompts": {
@@ -20243,88 +20038,9 @@
       "title": "One-Click API Key Setup",
       "updateBtn": "Update"
     },
-    "redeem": {
-      "form": {
-        "placeholder": "Please enter the redeem code",
-        "submit": "Redeem Now",
-        "tip": "Redeem codes are case-sensitive. Please verify carefully before submitting.",
-        "title": "Redeem Code"
-      },
-      "history": {
-        "amount": "Amount",
-        "code": "Code",
-        "status": "Status",
-        "statusLabels": {
-          "failed": "Failed",
-          "success": "Success"
-        },
-        "time": "Redeem Time",
-        "title": "Redeem History"
-      },
-      "subtitle": "Use a redeem code to recharge your account balance",
-      "title": "Redeem Code"
-    },
     "retry": "Retry",
     "shellSubtitle": "Model management and usage statistics",
     "shellTitle": "Models Center",
-    "skills": {
-      "allTitle": "All Skills",
-      "categories": {
-        "code": "Code",
-        "communication": "Communication",
-        "data": "Data",
-        "media": "Media",
-        "productivity": "Productivity",
-        "search": "Search",
-        "system": "System",
-        "weather": "Weather"
-      },
-      "featured": "Featured",
-      "featuredTitle": "Featured Skills",
-      "install": "Install",
-      "installs": "{count} installs",
-      "items": {
-        "audioTranscribe": {
-          "desc": "Transcribe audio to text"
-        },
-        "calendar": {
-          "desc": "Manage schedules and reminders"
-        },
-        "codeRunner": {
-          "desc": "Run code online and view results"
-        },
-        "dataViz": {
-          "desc": "Visualize data as charts"
-        },
-        "databaseQuery": {
-          "desc": "Query databases and return results"
-        },
-        "emailSender": {
-          "desc": "Send and manage emails"
-        },
-        "healthcheck": {
-          "desc": "Check service health status"
-        },
-        "imageGen": {
-          "desc": "Generate images from descriptions"
-        },
-        "nodeConnect": {
-          "desc": "Connect and manage nodes"
-        },
-        "pdfToolkit": {
-          "desc": "Process and convert PDF files"
-        },
-        "weather": {
-          "desc": "Query weather forecast information"
-        },
-        "webSearch": {
-          "desc": "Search the web for latest info"
-        }
-      },
-      "searchPlaceholder": "Search Skills...",
-      "subtitle": "Browse and install Skills to extend capabilities",
-      "title": "Skills Market"
-    },
     "sort": {
       "contextDesc": "Context Length",
       "nameAsc": "Name A-Z",
@@ -20386,145 +20102,11 @@
       },
       "title": "Usage Statistics"
     },
-    "users": {
-      "create": "New User",
-      "listTitle": "User List",
-      "roleLabels": {
-        "admin": "Admin",
-        "user": "User",
-        "vip": "VIP"
-      },
-      "searchPlaceholder": "Search email/name...",
-      "statusLabels": {
-        "active": "Active",
-        "disabled": "Disabled"
-      },
-      "subtitle": "Manage platform users, roles and groups",
-      "table": {
-        "balance": "Balance",
-        "createdAt": "Created At",
-        "email": "Email",
-        "group": "Group",
-        "role": "Role",
-        "status": "Status",
-        "totalCalls": "Total Calls"
-      },
-      "title": "Users"
-    },
     "view": {
       "grid": "Grid View",
       "list": "List View"
     },
     "pricing": "Model Pricing"
-  },
-  "modelsBillingPage": {
-    "consumeTrend": "+{n}% vs last month",
-    "packages": {
-      "enterprise": {
-        "features": [
-          "200M token quota",
-          "Dedicated model channel",
-          "Unlimited API tokens",
-          "Dedicated account manager",
-          "Permanent call logs",
-          "99.95% SLA"
-        ]
-      },
-      "pro": {
-        "features": [
-          "15M token quota",
-          "Access to all models",
-          "20 API tokens",
-          "Priority tech support",
-          "90-day call logs"
-        ]
-      },
-      "starter": {
-        "features": [
-          "1M token quota",
-          "Access to basic models",
-          "5 API tokens",
-          "Community support"
-        ]
-      }
-    },
-    "productSchema": {
-      "brand": "IHUI AI",
-      "category": "Software > AI Development Platform > API Credits",
-      "currency": "USD",
-      "description": "API top-up packages for the IHUI AI full-stack AI OS, covering individual developers, small teams, and enterprise needs, supporting both usage-based billing and monthly subscriptions.",
-      "name": "IHUI AI Top-up Packages",
-      "offers": {
-        "enterprise": {
-          "description": "200M tokens quota, dedicated model channel, unlimited API tokens, dedicated account manager, permanent call logs, SLA 99.95%.",
-          "name": "Enterprise",
-          "price": "999"
-        },
-        "pro": {
-          "description": "15M tokens quota, all models, 20 API tokens, priority support, 90-day call logs.",
-          "name": "Pro",
-          "price": "99"
-        },
-        "starter": {
-          "description": "1M tokens quota, basic models, 5 API tokens, community support.",
-          "name": "Starter",
-          "price": "9.9"
-        }
-      }
-    },
-    "rechargeCount": "Total {n} recharges"
-  },
-  "modelsGroupsPage": {
-    "description": "Models grouped by scenario and capability",
-    "group": {
-      "1": {
-        "desc": "General-purpose conversational models",
-        "name": "General Chat"
-      },
-      "2": {
-        "desc": "Code completion / refactor / review",
-        "name": "Code Generation"
-      },
-      "3": {
-        "desc": "Image and text understanding / generation",
-        "name": "Multimodal"
-      },
-      "4": {
-        "desc": "Math / logic / analysis",
-        "name": "Reasoning & Analysis"
-      },
-      "5": {
-        "desc": "Long-context summarization / analysis",
-        "name": "Long Context"
-      }
-    },
-    "title": "Model Groups"
-  },
-  "modelsReferralPage": {
-    "link": {
-      "copy": "Copy Link",
-      "reward": "When a friend registers and spends ¥10 or more, you will receive {amount} reward",
-      "tip": "Share your exclusive referral link with friends",
-      "title": "My Referral Link"
-    },
-    "list": {
-      "joined": "Joined At",
-      "reward": "Reward",
-      "status": "Status",
-      "statusLabels": {
-        "activated": "Activated",
-        "pending": "Pending"
-      },
-      "title": "Referral Records",
-      "user": "User"
-    },
-    "stats": {
-      "activated": "Activated",
-      "invited": "Invited",
-      "reward": "Total Rewards"
-    },
-    "subtitle": "Invite friends to register, both of you will receive rewards",
-    "title": "Referral Rewards"
   },
   "musicGenerator": {
     "download": "Download",
@@ -21110,7 +20692,6 @@
     },
     "adminGroupLabel": "Admin",
     "adminLogs": "Operation Logs",
-    "adminMonetization": "Margins",
     "adminProvidersHealth": "Provider Balance & Health",
     "adminRelayDiscovery": "Discovery",
     "adminRelayKeyPool": "Key Pool",
@@ -21369,13 +20950,11 @@
     "minimize": "Minimize",
     "mobileDashboard": "Mobile Dashboard",
     "models": "Model Market",
-    "modelsApiDocs": "API Docs",
     "modelsBilling": "Billing",
     "modelsChannels": "Channels",
     "modelsChats": "Chats",
     "modelsEval": "Evaluation",
     "modelsGroups": "Groups",
-    "modelsKeys": "Keys",
     "modelsLogs": "Logs",
     "modelsOpenclaw": "OpenClaw",
     "modelsOverview": "Overview",
@@ -21556,7 +21135,6 @@
     "authRole": "Auth roles",
     "authUserVip": "Auth VIP users",
     "authVeriCodes": "Verification codes",
-    "loginLogs": "Login logs",
     "eduOrganization": "Education orgs",
     "eduPlatform": "Education platform",
     "eduUserPlatform": "Education user platform",
@@ -25680,19 +25258,7 @@
       "testPaymentFlow": "Test payment flow",
       "unlimitedChat": "Unlimited chat",
       "verticalAccountIncubation": "Vertical account incubation",
-      "vipMaxDiscount": "VIP max discount",
-      "monthlyPoints2000": "2,000 points per month",
-      "annualPoints24000": "24,000 points for the year (credited at once)",
-      "customAgents20": "20 custom agents",
-      "templateLibrary": "Script, cover, and title template library",
-      "templateLibraryUpdates": "Template library updated all year",
-      "watermarkFreeExport": "Watermark-free export",
-      "creatorCommunity": "Creator community",
-      "accountDiagnosisOnce": "1 account diagnosis",
-      "founderRights3y": "3 years of Creator benefits",
-      "founderBadge": "Founding member badge",
-      "founderBuildGroup": "Product co-build group",
-      "renewalPriceLock": "Renewal price lock"
+      "vipMaxDiscount": "VIP max discount"
     },
     "benefits": "Benefits",
     "buyButton": "Subscribe Now",
@@ -25701,19 +25267,7 @@
     "currentLevel": "Current Level",
     "details": "VIP Details",
     "durationDays": "{days} days",
-    "durationYears": "{years} years",
-    "includedPoints": "Includes {points} points",
-    "servicePackTitle": "Outcome services",
-    "servicePackHint": "No unlimited usage. Scope first, deliver against results.",
-    "contentPackName": "Content production pack",
-    "contentPackDesc": "30 scripts, 50 covers, 10 clips and 2 revisions per month; 5 slots.",
-    "contentPackPrice": "¥299/mo",
-    "contentPackCta": "Apply for a slot",
-    "enterpriseName": "Enterprise custom",
-    "enterpriseDesc": "Private knowledge base, deployment and team training; quoted by scope.",
-    "enterpriseCta": "Contact advisor",
     "permanentOnce": "One-time purchase, lifetime access",
-    "purchaseOnce": "Buy once",
     "empty": "No plans available",
     "expireAt": "Expires",
     "expired": "Expired",
@@ -25734,10 +25288,7 @@
     "currentBadge": "Current plan",
     "duration": "{days} days",
     "benefitsCount": "{count} benefits",
-    "purchase": "Purchase membership",
-    "creditTopUpTitle": "Need more credits?",
-    "creditTopUpDesc": "1,000 credits for ¥19.90. Top up as you go, no plan required.",
-    "creditTopUpCta": "Buy credits"
+    "purchase": "Purchase membership"
   },
   "wallet": {
     "ledgerTitle": "Account ledger",
@@ -27666,7 +27217,7 @@
     "title": "VIP Trader",
     "subtitle": "Advanced trading tools",
     "badge": "VIP Exclusive",
-    "heroDesc": "¥{price} · {points} credits included",
+    "heroDesc": "Limited price ¥{price} · Power {power}",
     "entryTeam": "Team",
     "entryStats": "Stats",
     "entryWithdraw": "Withdraw",
@@ -32441,18 +31992,7 @@
     "colPeriod": "Period",
     "colTaxAmount": "Tax amount",
     "colStatus": "Status",
-    "colActions": "Actions",
-    "filingPrefillAmount": "Tax bureau prefill amount",
-    "filingPrefillManual": "No prefill shown; checked manually",
-    "filingPrefillNote": "Verification note (required for manual check)",
-    "filingPrefillConfirm": "Confirm approval",
-    "filingPrefillRequired": "Enter the prefill amount, or tick manual check",
-    "filingPrefillNoteHint": "Manual check note must be at least 4 characters",
-    "filingReceiptNo": "Receipt / acceptance no.",
-    "filingReceiptFile": "Receipt screenshot reference (optional)",
-    "filingReceiptRequired": "Provide a receipt number or a receipt image reference",
-    "filingReceiptConfirm": "Save receipt and accept",
-    "iitExport": "Export withholding detail"
+    "colActions": "Actions"
   },
   "hrLifecycle": {
     "title": "HR Lifecycle",
@@ -33277,140 +32817,5 @@
     "wrongCount": "Wrong {n} times",
     "aiExplain": "Explain with AI",
     "markAsResolved": "Mark mastered"
-  },
-  "supportPage": {
-    "title": "Support Center",
-    "subtitle": "Submit tickets, track progress and rate service",
-    "tabList": "My Tickets",
-    "tabNew": "New Ticket",
-    "fetchFailed": "Failed to load tickets, please retry later",
-    "empty": "No tickets yet",
-    "createFirst": "Submit your first ticket",
-    "statusPending": "Pending",
-    "statusOpen": "In Progress",
-    "statusResolved": "Resolved",
-    "statusClosed": "Closed",
-    "statusRejected": "Rejected",
-    "priorityLow": "Low",
-    "priorityMedium": "Medium",
-    "priorityHigh": "High",
-    "priorityUrgent": "Urgent",
-    "titleLabel": "Title",
-    "titlePlaceholder": "Briefly describe your issue",
-    "categoryLabel": "Category",
-    "categoryNone": "None",
-    "priorityLabel": "Priority",
-    "descLabel": "Issue Description",
-    "descPlaceholder": "Please describe your issue in detail (at least 10 characters)",
-    "errTitleMin": "Title must be at least 2 characters",
-    "errDescMin": "Description must be at least 10 characters",
-    "submit": "Submit Ticket",
-    "cancel": "Cancel",
-    "createFailed": "Failed to submit ticket",
-    "backToList": "Back to tickets",
-    "detailFetchFailed": "Failed to load ticket detail",
-    "statusPrefix": "Status: ",
-    "priorityPrefix": "Priority: ",
-    "descriptionLabel": "Issue Description",
-    "commentsLabel": "Communication Log",
-    "noComments": "No replies yet",
-    "adminRole": "Support",
-    "userRole": "Me",
-    "replyLabel": "Additional Reply",
-    "replyPlaceholder": "Enter additional content...",
-    "send": "Send",
-    "replyFailed": "Failed to send reply",
-    "myRating": "My Rating",
-    "serviceRating": "Service Rating",
-    "ratingCommentPlaceholder": "Rating comment (optional)",
-    "submitRating": "Submit Rating",
-    "ratingFailed": "Failed to submit rating"
-  },
-  "teamsPage": {
-    "title": "Teams",
-    "subtitle": "Manage your collaboration teams",
-    "loading": "Loading...",
-    "empty": "No teams yet. Create one in the top right.",
-    "newTeam": "New Team",
-    "create": "Create",
-    "creating": "Creating...",
-    "cancel": "Cancel",
-    "name": "Team Name",
-    "namePlaceholder": "Enter team name",
-    "nameRequired": "Team name is required",
-    "slug": "Slug",
-    "slugPlaceholder": "e.g. my-team",
-    "slugRequired": "Slug is required",
-    "description": "Description",
-    "descriptionPlaceholder": "Enter team description (optional)",
-    "createTeamDesc": "Create a team to start collaborating",
-    "memberCount": "{count} members",
-    "enter": "Open",
-    "createdAt": "Created",
-    "owner": "Owner",
-    "backToList": "Back to Teams",
-    "tabMembers": "Members",
-    "tabInvitations": "Invitations",
-    "tabSettings": "Settings",
-    "noMembers": "No members",
-    "noInvitations": "No invitations",
-    "joinedAt": "Joined",
-    "makeAdmin": "Make Admin",
-    "makeMember": "Make Member",
-    "removeMember": "Remove member",
-    "inviteMemberDesc": "Invite a new member by phone or email",
-    "inviteePlaceholder": "Enter phone or email",
-    "inviteeRequired": "Invitee is required",
-    "sendInvite": "Send Invite",
-    "cancelInvite": "Cancel",
-    "expiresAt": "Expires",
-    "statusPending": "Pending",
-    "statusAccepted": "Accepted",
-    "statusExpired": "Expired",
-    "roleOwner": "Owner",
-    "roleAdmin": "Admin",
-    "roleMember": "Member",
-    "editTeamDesc": "Update team name and description",
-    "save": "Save",
-    "dangerZone": "Danger Zone",
-    "deleteTeam": "Delete Team",
-    "deleteTeamDesc": "Deleting a team removes all members and data. This cannot be undone.",
-    "deleteConfirm": "Are you sure you want to delete this team? This cannot be undone.",
-    "notFound": "Team not found or you don't have access",
-    "loadFailed": "Failed to load teams",
-    "createFailed": "Failed to create team",
-    "inviteFailed": "Failed to send invite",
-    "cancelInviteFailed": "Failed to cancel invitation",
-    "roleChangeFailed": "Failed to change member role",
-    "removeFailed": "Failed to remove member",
-    "saveFailed": "Failed to save",
-    "deleteFailed": "Failed to delete team"
-  },
-  "toolsPage": {
-    "title": "Tools Center",
-    "subtitle": "Browse and use the tools provided by the platform",
-    "empty": "No tools yet",
-    "categoryAi": "AI Tools",
-    "categoryDev": "Developer Tools",
-    "categoryEfficiency": "Efficiency Tools",
-    "fetchFailed": "Failed to load the tools list. Please try again later",
-    "refresh": "Refresh",
-    "openFailed": "Unable to open this link"
-  },
-  "skillsMarket": {
-    "title": "Skill Market",
-    "subtitle": "Browse and install community skills",
-    "count": "{count} skills",
-    "searchPlaceholder": "Search skills...",
-    "allTags": "All tags",
-    "empty": "No skills",
-    "emptyHint": "Try a different keyword or tag",
-    "ratingCount": "{count} ratings",
-    "noRatings": "No ratings",
-    "installs": "{count} installs",
-    "prevPage": "Previous",
-    "nextPage": "Next",
-    "pageIndicator": "Page {page} of {total}",
-    "myPurchases": "My purchases"
   }
 }

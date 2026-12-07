@@ -234,36 +234,6 @@ async def read_resource(uri: str) -> dict[str, Any]:
     return result
 
 
-@router.get("/mcp/ui-apps")
-async def list_ui_apps() -> dict[str, Any]:
-    """MCP Apps 登记表（2026-12-07）：前端据此判断哪些工具该尝试渲染 iframe。"""
-    from ..services.ui_apps import TOOL_UI_MAP, ui_resources
-
-    return {
-        "tools": sorted(TOOL_UI_MAP),
-        "apps": [
-            {"uri": app.uri, "name": app.name, "description": app.description, "kind": app.kind}
-            for app in ui_resources()
-        ],
-    }
-
-
-@router.get("/mcp/ui-app")
-async def read_ui_app(tool: str = Query(..., min_length=1)) -> dict[str, Any]:
-    """按工具名取 MCP Apps 的 HTML 壳（2026-12-07）。
-
-    工具名 → 资源 URI 的唯一映射在 `ui_apps.TOOL_UI_MAP`；前端只交工具名，
-    不自己维护第二份 URI 表，避免后端改名后前端静默渲染空白。
-    """
-    from ..services.ui_apps import TOOL_UI_MAP, UI_APP_MIME, render_ui
-
-    uri = TOOL_UI_MAP.get(tool)
-    html = render_ui(uri) if uri else None
-    if html is None:
-        raise HTTPException(status_code=404, detail=f"工具 {tool} 未登记 MCP Apps 资源")
-    return {"tool": tool, "uri": uri, "mimeType": UI_APP_MIME, "html": html}
-
-
 # ---------------------------------------------------------------------------
 # 提示词端点
 # ---------------------------------------------------------------------------

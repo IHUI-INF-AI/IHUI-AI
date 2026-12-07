@@ -75,7 +75,7 @@ describe('agent_team 真库约束', () => {
     expect(await postgresAgentTeamRepository.countInboxByKey(team.id, 'db-idem-1')).toBe(1)
   })
 
-  it('同一 agent 可加入第二个 active 团队；同团队重复插入仍被唯一索引拒绝', async () => {
+  it('部分唯一索引拒绝同一 agent 加入第二个 active 团队', async () => {
     const firstOwner = await makeUser()
     const secondOwner = await makeUser()
     const agent = `agent-${randomUUID()}`
@@ -87,15 +87,15 @@ describe('agent_team 真库约束', () => {
     })
     const { team: otherTeam } = await service.createTeam(secondOwner, 'Second DB Team')
 
-    // 跨团队放开（2026-12-08）：同一 agent 可以同时在两条生产线里。
-    const added = await service.addMember(secondOwner, otherTeam.id, {
-      memberKind: 'agent',
-      memberId: agent,
-      role: 'member',
-    })
-    expect(added).toMatchObject({ teamId: otherTeam.id, memberId: agent })
+    await expect(
+      service.addMember(secondOwner, otherTeam.id, {
+        memberKind: 'agent',
+        memberId: agent,
+        role: 'member',
+      }),
+    ).rejects.toMatchObject({ statusCode: 409, code: 'MEMBER_ALREADY_IN_ACTIVE_TEAM' })
 
-    // 同一团队重复插入仍由数据库唯一索引兜底（不是应用层先查后写）。
+    // 绕过服务层直插,证明约束在数据库层而不是应用层:
     const directInsertError = await db
       .execute(
         sql`

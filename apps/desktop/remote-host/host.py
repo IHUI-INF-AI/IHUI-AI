@@ -1292,159 +1292,6 @@ class TokenSource:
             return fetch_ws_ticket(self.api_base, self.token)
 
 
-# ────────────────────── P2P 打洞（WebRTC DataChannel，2026-12-07） ──────────────────────
-# 打洞优先、中继兜底：控制端经原有 WS 通道发 p2p_offer，这里建 PeerConnection，
-# 打通后视频帧和输入事件都走 DataChannel（UDP 直连），WS 只留控制消息。
-# 依赖 aiortc；装不上就整体禁用 P2P，原 WS 路径逐字节不变。
-try:
-    from aiortc import (
-        RTCConfiguration,
-        RTCIceServer,
-        RTCPeerConnection,
-        RTCSessionDescription,
-    )
-
-    _HAS_AIORTC = True
-except Exception:  # noqa: BLE001 - 缺依赖只关 P2P，不拖垮被控端
-    _HAS_AIORTC = False
-
-# 单段负载 32KB：SCTP 单条消息上限 64KB 量级，留足余量；大帧切成多段并发发。
-P2P_SEG = 32 * 1024
-
-
-class P2PSession:
-    """一路 WebRTC 会话：video 通道发视频，input 通道收控制事件。"""
-
-    def __init__(self, on_input) -> None:
-        self.on_input = on_input
-        self.pc = None
-        self.video = None
-        self.input = None
-        self.frame_id = 0
-
-    @property
-    def active(self) -> bool:
-        v = self.video
-        return v is not None and v.readyState == "open"
-
-    async def close(self) -> None:
-        v, i, pc = self.video, self.input, self.pc
-        self.video = None
-        self.input = None
-        self.pc = None
-        for ch in (v, i):
-            try:
-                if ch is not None:
-                    ch.close()
-            except Exception:  # noqa: BLE001
-                pass
-        if pc is not None:
-            try:
-                await pc.close()
-            except Exception:  # noqa: BLE001
-                pass
-
-    def _bind(self, ch) -> None:
-        if ch.label == "video":
-            self.video = ch
-            print("[host] P2P 视频通道已建立", flush=True)
-        elif ch.label == "input":
-            self.input = ch
-
-            @ch.on("message")
-            def _on_input(message):  # noqa: ANN001
-                try:
-                    event = json.loads(message)
-                except Exception:  # noqa: BLE001
-                    return
-                try:
-                    self.on_input(event)
-                except Exception as exc:  # noqa: BLE001
-                    print(f"[host] P2P 输入注入失败：{exc}", flush=True)
-
-            print("[host] P2P 控制通道已建立", flush=True)
-
-    async def handle_offer(self, event: dict, reply) -> None:
-        """收到控制端 offer：建 PC、回 answer（非 trickle，一次带全 SDP）。"""
-        if not _HAS_AIORTC:
-            return
-        sdp = str(event.get("sdp") or "")
-        nonce = str(event.get("nonce") or "")
-        if not sdp:
-            return
-        await self.close()
-        cfg = RTCConfiguration(
-            iceServers=[
-                RTCIceServer(
-                    urls=[
-                        "stun:stun.cloudflare.com:3478",
-                        "stun:stun.l.google.com:19302",
-                    ]
-                )
-            ]
-        )
-        pc = RTCPeerConnection(cfg)
-        self.pc = pc
-        pc.on("datachannel", self._bind)
-
-        @pc.on("connectionstatechange")
-        def _on_state():  # noqa: ANN202
-            state = pc.connectionState
-            print(f"[host] P2P 状态 {state}", flush=True)
-            if state in ("failed", "closed"):
-                asyncio.ensure_future(self.close())
-
-        try:
-            await pc.setRemoteDescription(RTCSessionDescription(sdp=sdp, type="offer"))
-            answer = await pc.createAnswer()
-            await pc.setLocalDescription(answer)
-            # 非 trickle：等候选收集完（最多 4 秒）再一次性回，少一半信令状态
-            for _ in range(40):
-                if pc.iceGatheringState == "complete":
-                    break
-                await asyncio.sleep(0.1)
-        except Exception as exc:  # noqa: BLE001
-            print(f"[host] P2P 协商失败：{exc}", flush=True)
-            await self.close()
-            return
-        print(f"[host] P2P answer 已生成（{pc.iceGatheringState}）", flush=True)
-        await reply(
-            {
-                "type": "p2p_answer",
-                "sdp": pc.localDescription.sdp,
-                "nonce": nonce,
-            }
-        )
-
-    def send_unit(self, data: bytes) -> bool:
-        """把一个完整单元（AVCC 帧或 fMP4 分片）切成段发到 video 通道。"""
-        ch = self.video
-        if ch is None or ch.readyState != "open":
-            return False
-        try:
-            # 拥塞背压：通道里压了超过 3MB 就丢这一帧，让下一帧追上（与 WS 队列满同策略）
-            if ch.bufferedAmount > 3 * 1024 * 1024:
-                return False
-        except Exception:  # noqa: BLE001
-            return False
-        self.frame_id = self.frame_id + 1 if self.frame_id < 0xFFFFFFFF else 1
-        fid = self.frame_id
-        total = len(data)
-        segs = max(1, (total + P2P_SEG - 1) // P2P_SEG)
-        try:
-            for idx in range(segs):
-                part = data[idx * P2P_SEG : (idx + 1) * P2P_SEG]
-                ch.send(
-                    fid.to_bytes(4, "little")
-                    + idx.to_bytes(2, "little")
-                    + segs.to_bytes(2, "little")
-                    + part
-                )
-        except Exception:  # noqa: BLE001
-            return False
-        return True
-
-
 async def serve_forever(build_urls, tokens: TokenSource, fps: int, bitrate_mbps: float, lanes: int) -> None:
     """外层重连环：WS 断开不退出进程，按退避重连（被控端必须在无人值守时自愈）。"""
     backoff = [2, 3, 5, 8, 12]
@@ -1473,10 +1320,6 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
 
     pipeline: CapturePipeline | None = None
     last_input_at = 0.0
-    # P2P 打洞会话：一条视频通道 + 一条控制通道；WS 永远是信令与兜底，
-    # 打洞通了帧和输入都切到 UDP，断了 send_unit 自然失败、回到 WS 老路。
-    p2p = P2PSession(apply_input)
-    print(f"[host] P2P 打洞 {'已启用' if _HAS_AIORTC else '不可用（未安装 aiortc）'}", flush=True)
 
     # 多连接（2026-12-06）：一条 WS 经 Cloudflare 实测只有约 600kbps（带宽时延积
     # 卡死单条 TCP），三路并发实测总吞吐 5.2 倍。这里按 --lanes 建 N 条独立连接，
@@ -1550,15 +1393,7 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 await main_ws.send(json.dumps(ready))
                 print(f"[host] 已下发解码参数 {ready['codec']}", flush=True)
             for item in frames:
-                # P2P 直连优先（2026-12-07）：打洞通了帧走 DataChannel（UDP），
-                # 只有通道拥塞/未就绪才回落到 WS 老路。
-                if p2p.active and p2p.send_unit(item):
-                    continue
                 if isinstance(pipe, Fmp4Pipeline):
-                    # fMP4 是连续字节流，P2P 在线时宁可丢片也不能回 WS ——
-                    # 一半 DC 一半 WS 会交错，MSE 解析直接坏掉。
-                    if p2p.active:
-                        continue
                     # fMP4 有初始化段顺序要求，多连接只用于 AVCC；fMP4 固定走主连接直通
                     q = send_queues[0]
                     if q.full():
@@ -1644,13 +1479,6 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     pipeline.stop()
                     pipeline = None
                 print("[host] 控制端断开，暂停推流", flush=True)
-            elif kind == "p2p_offer":
-                # 打洞协商在后台跑（等 ICE 收集最多 4 秒），不阻塞主循环收 start/input
-                if _HAS_AIORTC:
-                    async def _reply(payload, _ws=main_ws):
-                        await _ws.send(json.dumps(payload))
-
-                    asyncio.ensure_future(p2p.handle_offer(event, _reply))
             elif kind == "input":
                 payload = event.get("event") or {}
                 now = time.time()
@@ -1662,7 +1490,6 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
     finally:
         pump.cancel()
         stats_task.cancel()
-        await p2p.close()
         for w in writers:
             w.cancel()
         for ws in conns:
@@ -1672,41 +1499,6 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 pass
         if pipeline:
             pipeline.stop()
-
-
-FIREWALL_RULE = "IHUI-Remote-P2P-UDP"
-
-
-def ensure_p2p_firewall() -> None:
-    """Windows 默认拦入站 UDP：没有放行规则时 P2P 打洞必败（对端回包被丢弃）。
-
-    只检测与提示，不自动提权修改（改防火墙属系统动作，交给管理员/安装器更可控）。
-    """
-    if sys.platform != "win32" or os.environ.get("IHUI_SKIP_FIREWALL_CHECK"):
-        return
-    try:
-        # 绝对路径：被控端可能由 PATH 被裁剪的宿主进程拉起，裸 "netsh" 会 NotFound
-        netsh = os.path.join(os.environ.get("SystemRoot", r"C:\Windows"), "System32", "netsh.exe")
-        out = subprocess.run(
-            [netsh, "advfirewall", "firewall", "show", "rule", f"name={FIREWALL_RULE}"],
-            capture_output=True,
-            text=True,
-            timeout=10,
-            creationflags=0x08000000,  # CREATE_NO_WINDOW：后台静默，不弹控制台
-        )
-        if FIREWALL_RULE in (out.stdout or ""):
-            return
-    except (OSError, subprocess.SubprocessError):
-        return
-    print(
-        "[host] 未检测到防火墙放行规则 "
-        + FIREWALL_RULE
-        + "，Windows 会丢弃打洞回包（P2P 必失败，只能走中继）。\n"
-        "       管理员 PowerShell 执行一次即可：\n"
-        f'       netsh advfirewall firewall add rule name="{FIREWALL_RULE}" dir=in action=allow '
-        f'program="{sys.executable}" protocol=udp enable=yes profile=any',
-        flush=True,
-    )
 
 
 def main() -> int:
@@ -1732,7 +1524,6 @@ def main() -> int:
     parser.add_argument("--name", default="Windows 桌面")
     parser.add_argument("--device-id", default="windows-desktop")
     args = parser.parse_args()
-    ensure_p2p_firewall()
 
     account = os.environ.get("IHUI_REMOTE_ACCOUNT", "")
     password = os.environ.get("IHUI_REMOTE_PASSWORD", "")

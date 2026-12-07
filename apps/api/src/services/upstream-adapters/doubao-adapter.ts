@@ -996,11 +996,7 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
       )
       const infoText = await infoRes.text().catch(() => '')
       if (infoRes.status === 401 || infoRes.status === 403) {
-        return {
-          ok: false,
-          authFailed: true,
-          error: `account/info HTTP ${infoRes.status}(凭据被拒收)`,
-        }
+        return { ok: false, authFailed: true, error: `account/info HTTP ${infoRes.status}(凭据被拒收)` }
       }
       if (infoRes.ok && infoText) {
         try {

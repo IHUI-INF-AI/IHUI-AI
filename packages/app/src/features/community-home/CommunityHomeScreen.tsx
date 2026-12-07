@@ -138,11 +138,6 @@ export interface CommunityHomeScreenProps {
   onPressRecommended?: (agent: CommunityHomeAgent) => void
   onPressPosts?: () => void
   onPressMore?: () => void
-  /**
-   * 「我的智能体」区头的更多入口（web 跳 /agents/my；不传则区头不渲染更多，
-   * 与 RN 端现状完全一致 —— recent 与 recommended 仍共用 onPressMore）。
-   */
-  onPressMoreMyAgents?: () => void
   onVoiceHint?: () => void
   onImageHint?: () => void
   /**
@@ -455,7 +450,6 @@ export function CommunityHomeScreen({
   onPressRecommended,
   onPressPosts,
   onPressMore,
-  onPressMoreMyAgents,
   onVoiceHint,
   onImageHint,
   embedded = false,
@@ -737,16 +731,6 @@ export function CommunityHomeScreen({
         <View style={styles.section}>
           <View style={styles.sectionHead}>
             <Text style={[styles.sectionTitle, { color: txt.primary }]}>{labels.myAgents}</Text>
-            {onPressMoreMyAgents ? (
-              <TouchableOpacity
-                onPress={onPressMoreMyAgents}
-                accessibilityRole="button"
-                style={styles.moreRow}
-              >
-                <Text style={[styles.more, { color: txt.secondary }]}>{labels.more}</Text>
-                <ChevronRight size={16} color={txt.secondary} />
-              </TouchableOpacity>
-            ) : null}
           </View>
           <View style={styles.chipRow}>
             {myAgents.slice(0, 8).map((a) => (

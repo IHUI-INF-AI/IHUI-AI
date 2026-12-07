@@ -30,8 +30,6 @@ const credentialBodySchema = z.object({
   poolAccountId: z.string().min(1).max(64),
   baseVersion: z.number().int().min(0),
   refreshToken: z.string().max(8192).nullable().optional(),
-  // 2026-12-07 永久保活 v2:签到侧 access token 回流(票面 exp 可续命/清旧判死)。
-  token: z.string().max(16384).nullable().optional(),
   expiresAt: z.string().max(64).nullable().optional(),
   source: z.string().max(64).optional(),
 })

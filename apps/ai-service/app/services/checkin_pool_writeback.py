@@ -19,7 +19,6 @@ not_found(号池行已删)= 清 pending 不再重试,账号停用由对账收敛
 
 from __future__ import annotations
 
-import hashlib
 import uuid
 from datetime import UTC, datetime
 from typing import Any
@@ -74,28 +73,16 @@ def ticket_subject_of(owner_user_id: Any) -> str:
     return uid
 
 
-def cred_fingerprint(
-    device_map: dict[str, Any], access_token: Any = None
-) -> tuple[str, ...]:
-    """凭证指纹:refresh_token + expires_at + access token 摘要的稳定 repr。
+def cred_fingerprint(device_map: dict[str, Any]) -> tuple[str, str]:
+    """凭证指纹:refresh_token + expires_at 的稳定 repr。
 
     expires_at 两种形态(qoder 刷新写 float epoch 秒 / 号池推送写 ISO 串)都只是
     同一次刷新的前后态,repr 直比即可;None 与空串有意区分(无 vs 空)。
-
-    2026-12-07 永久保活 v2:access token 也必须进指纹。此前只看 RT+expires_at,
-    签到侧只换了 JWT、RT 没变时指纹不变 ⇒ 号池永远收不到新访问票,号池那张
-    旧票到期就死。token 只存 sha256 摘要,不把票面明文留在指纹里。
     """
-    token = access_token
-    if not isinstance(token, str) or not token:
-        token = device_map.get("access_token") or device_map.get("token")
-    base = (
+    return (
         repr(device_map.get("refresh_token")),
         repr(device_map.get("expires_at")),
     )
-    if isinstance(token, str) and token:
-        return (*base, hashlib.sha256(token.encode("utf-8")).hexdigest())
-    return base
 
 
 def _auth_headers(secret: str, owner_user_id: Any = None) -> dict[str, str]:
@@ -136,7 +123,6 @@ async def _post_writeback(
     refresh_token: Any,
     expires_at: Any,
     owner_user_id: Any = None,
-    access_token: Any = None,
 ) -> dict[str, Any]:
     """POST 回写请求;非 2xx 抛 RuntimeError(由 maybe_writeback 转 pending)。"""
     secret = settings.ai_callback_secret
@@ -152,8 +138,6 @@ async def _post_writeback(
         payload["refreshToken"] = refresh_token
     if isinstance(expires_at, (str, int, float)) and str(expires_at).strip():
         payload["expiresAt"] = str(expires_at)
-    if isinstance(access_token, str) and access_token:
-        payload["token"] = access_token
     async with httpx.AsyncClient(timeout=_WRITEBACK_TIMEOUT) as client:
         resp = await client.post(
             url,
@@ -172,17 +156,14 @@ def _drop_pending(device_map: dict[str, Any]) -> None:
 
 async def maybe_writeback(
     device_map: dict[str, Any],
-    before_fp: tuple[str, ...],
+    before_fp: tuple[str, str],
     *,
     owner_user_id: Any = None,
-    access_token: Any = None,
 ) -> bool:
     """凭证变化(或有pending待重试)时回写号池。返回 True = device_map 被改,调用方需再持久化。
 
     ``owner_user_id`` 是内部票的主体(调用方手上真实存在的 apps/api 用户 id)。
     不传 = 只发旧头(与改动前同行为),绝不在此编造主体。
-    ``access_token`` 是签到引擎当前手里的访问票;带上它,号池才能收到「只换了 JWT、
-    RT 没变」的更新(2026-12-07 永久保活 v2)。
 
     绝不抛异常:任何失败都转化为 device_map.pool_pending_cred(下次重试)或丢弃+清标记。
     """
@@ -190,7 +171,7 @@ async def maybe_writeback(
     if not isinstance(pool_account_id, str) or not pool_account_id.strip():
         return False  # 非号池账号(用户自建),零开销
     pending = device_map.get(_PENDING_KEY)
-    after_fp = cred_fingerprint(device_map, access_token)
+    after_fp = cred_fingerprint(device_map)
     if after_fp == before_fp and not isinstance(pending, dict):
         return False  # 凭证无变化且无待重试(代理分配/设备补齐等不改凭证)
     base_version = _pool_cred_version_of(device_map)
@@ -203,7 +184,6 @@ async def maybe_writeback(
             device_map.get("refresh_token"),
             device_map.get("expires_at"),
             owner_user_id,
-            access_token,
         )
     except Exception as e:  # noqa: BLE001 — 回写是旁路,失败转 pending 不拖垮签到
         prev = pending.get("attempts") if isinstance(pending, dict) else 0

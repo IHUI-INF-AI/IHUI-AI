@@ -12,9 +12,9 @@
  * `relay-account-pool.mjs --file` 入池。入池后标准 6h 保活腿自动轮换,不再需要登录。
  *
  * 用法:
- *   node scripts/raccoon-web-login.mjs --profile <手机号>
- *   node scripts/raccoon-web-login.mjs --profile <手机号> --import
- *   node scripts/raccoon-web-login.mjs --profile <手机号> --timeout 600 --import
+ *   node scripts/raccoon-web-login.mjs --profile 19944895160
+ *   node scripts/raccoon-web-login.mjs --profile 19944895160 --import
+ *   node scripts/raccoon-web-login.mjs --profile 19944895160 --timeout 600 --import
  *
  * 产物:%TEMP%\raccoon-web-session-<时间戳>.json(权限默认仅当前用户;不入仓、不打印令牌)
  * 退出码:0 成功 / 2 超时或未捕获 / 1 验活或入池失败。
@@ -257,4 +257,3 @@ if (isDirectRun) {
 
 export const __test__ = { maskPhone, chromeExpiry, toImportCookies, parseArgs }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

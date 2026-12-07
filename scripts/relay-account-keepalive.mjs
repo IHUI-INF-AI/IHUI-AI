@@ -57,7 +57,6 @@ const API_DIR = path.join(ROOT, 'apps', 'api')
 const KEEPALIVE_TS = path.join(API_DIR, 'scripts', 'relay-account-keepalive.ts')
 const MAIL_SCRIPT = path.join(API_DIR, 'scripts', 'notify-deploy-failure.ts')
 const TMP_DIR = path.join(ROOT, '.ihui-agent', 'tmp', 'relay-account-keepalive')
-const CHECKIN_RESCUE_SCRIPT = path.join(ROOT, 'scripts', 'trae-checkin-rescue-all.mjs')
 
 const USAGE =
   '用法: node scripts/relay-account-keepalive.mjs --status|--mark <uid> [--provider trae] [--off]|--once|--explain <uid> [--json]\n' +
@@ -385,48 +384,6 @@ function sendRevivalMail(transitions) {
   return tally
 }
 
-/**
- * 签到 JWT 批量救援(2026-12-07 永久保活 v2)。
- *
- * 只做编排:候选筛选与单号回写全在 scripts/trae-checkin-rescue-all.mjs /
- * scripts/trae-reauth-rescue.mjs,本层不复算任何判据。失败不阻断本轮巡检 ——
- * 救援是增量腿,续期/告警仍按原节奏走;但结论会进 KEEPALIVE-RESULT 的附加键。
- */
-function runCheckinRescue() {
-  if (String(process.env.IHUI_SKIP_CHECKIN_RESCUE ?? '') === '1') {
-    return { state: 'skipped', applied: 0, line: null }
-  }
-  if (!fs.existsSync(CHECKIN_RESCUE_SCRIPT)) {
-    return { state: 'absent', applied: 0, line: null }
-  }
-  const r = spawnSync(process.execPath, [CHECKIN_RESCUE_SCRIPT, '--json', '--limit', '20'], {
-    cwd: ROOT,
-    windowsHide: true,
-    stdio: ['ignore', 'pipe', 'pipe'],
-    encoding: 'utf8',
-    timeout: 10 * 60 * 1000,
-    env: process.env,
-  })
-  const text = `${r.stdout ?? ''}\n${r.stderr ?? ''}`
-  const line = text
-    .split(/\r?\n/)
-    .map((l) => l.match(/CHECKIN-RESCUE-RESULT\s+state=([A-Za-z-]+)(.*)$/) ?? null)
-    .find(Boolean)
-  const state = line ? line[1] : 'undetermined'
-  const applied = line ? Number(String(line[2]).match(/\bapplied=(\d+)/)?.[1] ?? 0) : 0
-  if (!line) {
-    process.stderr.write(
-      `⚠️ 签到救援未判定:没拿到结论行(status=${r.status ?? '?'})${String(r.stderr ?? '').slice(-200)}\n`,
-    )
-  } else {
-    process.stderr.write(
-      `签到救援: state=${state} 真回写=${applied} 枚` +
-        `${line[2].match(/\bfailed=(\d+)/)?.[1] ? ` 失败=${line[2].match(/\bfailed=(\d+)/)?.[1]} 枚` : ''}\n`,
-    )
-  }
-  return { state, applied, line: line ? line[0] : null }
-}
-
 async function main(argv) {
   const parsed = parseArgs(argv)
   if (parsed.help) {
@@ -468,9 +425,6 @@ async function main(argv) {
       }
     }
   }
-  // 永久保活 v2:巡检前先跑一次签到 JWT 批量救援。它只处理「签到票比池内票更晚到期」
-  // 的号;同票/过期票一律跳过,不制造假的新凭据。失败只记日志,不阻断续期与告警。
-  const checkinRescue = parsed.once ? runCheckinRescue() : null
   const run = runKeepaliveTs(childArgv)
   if (run.error) {
     process.stderr.write(`❌ 派发失败(未判定): ${run.error}\n`)
@@ -532,7 +486,6 @@ async function main(argv) {
       ` keepalive=${sweep?.keepalive ?? '?'} heartbeat=${run.json?.heartbeated ?? '?'}` +
       ` foreverDeferred=${sweep?.foreverDeferred ?? '?'}` +
       ` alerts=${targets.length} terminal=${terminalCount} mailed=${sent} suppressed=${suppressed}` +
-      ` checkinRescue=${checkinRescue ? `${checkinRescue.state}:${checkinRescue.applied}` : '?'}` +
       ` recovered=${transitions === null ? '?' : transitions.length} recoveryMailed=${transitions === null ? '?' : recoveryMailed}` +
       ` recoverySuppressed=${transitions === null ? '?' : recoverySuppressed}\n`,
   )

@@ -12,7 +12,6 @@ import { LayoutGrid, Hourglass, CheckCircle2, XCircle, ClipboardList } from 'luc
 
 import { exportToExcel } from '@/lib/export-utils'
 import { cn } from '@/lib/utils'
-import { Button } from '@ihui/ui-react'
 
 import { DemandSquareFilter } from './DemandSquareFilter'
 import { DemandSquareTable } from './DemandSquareTable'
@@ -20,7 +19,7 @@ import { DemandSquareDialog } from './DemandSquareDialog'
 import { PAGE_SIZE, fetchExamine, EXPORT_COLUMNS, STAT_KEY } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { Examine, ExamineStats } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AdminDemandSquarePage() {
   const t = useTranslations('admin.demandSquare')
@@ -152,30 +151,16 @@ export default function AdminDemandSquarePage() {
         rejectPending={rejectMut.isPending}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('page', { page, total: totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <DemandSquareDialog
         open={!!rejectTarget}

@@ -277,13 +277,6 @@ def tool_view_for_principal(principal: Principal | None) -> list[dict[str, Any]]
         output_schema = TOOL_OUTPUT_SCHEMAS.get(t.name)
         if output_schema is not None:
             entry["outputSchema"] = output_schema
-        # MCP Apps(2026-12-07):工具在协议面声明 UI 资源。与 list_tools() 同源派生
-        # (ui_apps.TOOL_UI_MAP 是唯一映射表),不在这里手写 URI。
-        from app.services.ui_apps import ui_resource_meta
-
-        meta = getattr(t, "meta", None) or ui_resource_meta(t.name)
-        if meta is not None:
-            entry["_meta"] = meta
         view.append(entry)
     return view
 
@@ -353,18 +346,12 @@ async def _handle_resources_read(params: dict[str, Any], *, principal: Principal
     content = read.get("content") if isinstance(read, dict) else None
     if isinstance(read, dict) and read.get("ok") is False:
         raise ValueError(str(read.get("error") or f"资源 {uri} 读取失败"))
-    # MCP Apps(2026-12-07):HTML 资源必须原样作为 text 返回。若走 json.dumps,HTML 会被
-    # 包成带引号转义的 JSON 字符串,iframe 拿到的是 `"<!doctype html>..."` 而不是文档。
-    if resource.mime_type.startswith("text/html"):
-        text = content if isinstance(content, str) else str(content or "")
-    else:
-        text = json.dumps(content, ensure_ascii=False, default=str)
     return {
         "contents": [
             {
                 "uri": uri,
                 "mimeType": resource.mime_type,
-                "text": text,
+                "text": json.dumps(content, ensure_ascii=False, default=str),
             }
         ]
     }

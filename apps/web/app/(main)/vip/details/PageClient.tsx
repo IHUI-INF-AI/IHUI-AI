@@ -33,7 +33,6 @@ interface VipLevel {
   benefits: string[]
   status: number
   sortOrder: number
-  aiBudgetDefaults?: { includedPoints?: number } | null
 }
 
 interface PayInfo {
@@ -62,16 +61,6 @@ type PaymentMethod = 'wechat' | 'alipay'
 
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
-function includedPointsOf(level: VipLevel): number {
-  const raw = level.aiBudgetDefaults?.includedPoints
-  const value = typeof raw === 'number' ? Math.floor(raw) : Number(raw)
-  return Number.isFinite(value) && value > 0 ? value : 0
-}
-
-function isFounderThreeYear(level: VipLevel): boolean {
-  return level.durationDays >= 1000 && level.durationDays < 36500
-}
-
 function DetailsContent() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
@@ -97,10 +86,6 @@ function DetailsContent() {
 
   const levels = data?.items ?? []
   const level = levels.find((l) => l.id === levelId)
-  const isPermanent = level ? isPermanentVipDuration(level.durationDays) : false
-  const isFounder = level ? isFounderThreeYear(level) : false
-  const oneTimePurchase = isPermanent || isFounder
-  const includedPoints = level ? includedPointsOf(level) : 0
 
   const orderMut = useMutation({
     mutationFn: (vipLevelId: string) =>
@@ -285,21 +270,11 @@ function DetailsContent() {
                   {formatCNY(level.price)}
                 </span>
                 <span className="text-body text-muted-foreground">
-                  {isPermanent
+                  {isPermanentVipDuration(level.durationDays)
                     ? t('permanentOnce')
-                    : isFounder
-                      ? t('durationYears', { years: Math.round(level.durationDays / 365) })
-                      : t('durationDays', { days: level.durationDays })}
+                    : t('durationDays', { days: level.durationDays })}
                 </span>
               </div>
-
-              {includedPoints > 0 && (
-                <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
-                  {t('includedPoints', {
-                    points: new Intl.NumberFormat(undefined).format(includedPoints),
-                  })}
-                </div>
-              )}
 
               <div>
                 <p className="mb-2 text-body font-medium text-muted-foreground">{t('benefits')}</p>
@@ -365,7 +340,7 @@ function DetailsContent() {
                 onClick={() => orderMut.mutate(level.id)}
               >
                 {orderMut.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}
-                {oneTimePurchase ? t('purchaseOnce') : t('subscribe')}
+                {t('subscribe')}
               </Button>
             </CardContent>
           </Card>

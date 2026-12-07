@@ -94,44 +94,6 @@ def evaluate(cases: list[dict[str, Any]], topk: int = 5, embedding: bool = False
     }
 
 
-def evaluate_plan(cases: list[dict[str, Any]], per_query: int = 8, limit: int = 20) -> dict[str, Any]:
-    """多工具请求按生产入口 `search_plan` 评测（逐子意图并集）。
-
-    单条 `search` 对「查欠费→批量催缴→记录」这类请求天然吃亏：一次检索只能
-    排出一个工具。原来 multitool 只有 36.67% 的工具覆盖率，就是拿单检索口径
-    量的。本函数按每子意图各搜一次再取并集，命中数/期望数才是多工具能力的
-    真读数。
-    """
-    index = _build_index(embedding=False)
-    results: list[dict[str, Any]] = []
-    for case in cases:
-        accepted = list(case["expected_tools"])
-        hits = index.search_plan(case["user"], per_query=per_query, limit=limit)
-        names = [hit.name for hit in hits]
-        found = [name for name in accepted if name in names]
-        results.append(
-            {
-                "id": case["id"],
-                "domain": case["domain"],
-                "user": case["user"],
-                "expected": accepted,
-                "found": found,
-                "missing": [name for name in accepted if name not in names],
-                "coverage": len(found) / len(accepted),
-                "all": len(found) == len(accepted),
-                "candidates": names[:10],
-            }
-        )
-    total = len(results)
-    return {
-        "engine": f"app.services.tool_search.ToolSearchIndex.search_plan(per_query={per_query}, limit={limit})",
-        "cases": total,
-        "coverage": round(sum(item["coverage"] for item in results) / total, 4),
-        "all_tools_hit": round(sum(1 for item in results if item["all"]) / total, 4),
-        "misses": [item for item in results if not item["all"]],
-    }
-
-
 def render(report: dict[str, Any], topk: int = 5) -> str:
     lines = [
         f"工具检索基线（生产检索器：{report.get('engine', 'unknown')}）",
@@ -173,26 +135,9 @@ def main() -> int:
         action="store_true",
         help="启用在线 query 向量（要 key、会超时重试，读数不稳定，不建议做基线）",
     )
-    parser.add_argument(
-        "--plan",
-        action="store_true",
-        help="多工具口径：走 search_plan 逐子意图并集，报告工具覆盖率而不是单条命中",
-    )
     args = parser.parse_args()
 
     cases = load_cases(REPO_ROOT / args.cases)
-    if args.plan:
-        report = evaluate_plan(cases)
-        json_path = REPO_ROOT / args.json_out
-        json_path.parent.mkdir(parents=True, exist_ok=True)
-        json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-        print(f"多工具口径（{report['engine']}）")
-        print(f"- 用例：{report['cases']}")
-        print(f"- 工具覆盖率：{report['coverage']:.2%}")
-        print(f"- 全部命中：{report['all_tools_hit']:.2%}")
-        for item in report["misses"]:
-            print(f"- {item['id']}「{item['user'][:32]}」缺 {item['missing']}")
-        return 0
     report = evaluate(cases, args.topk, embedding=args.embedding)
     json_path = REPO_ROOT / args.json_out
     md_path = REPO_ROOT / args.md_out

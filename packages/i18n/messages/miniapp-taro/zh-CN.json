@@ -530,12 +530,6 @@
   "error": {
     "network": "网络错误"
   },
-  "network": {
-    "offline": "网络已断开,部分功能不可用",
-    "slow": "网络较慢,响应可能延迟",
-    "serverUnreachable": "暂时连不上服务器,您的网络正常",
-    "probeUnavailable": "暂时无法确认网络状态"
-  },
   "success": {
     "deleted": "删除成功",
     "copied": "已复制"
@@ -2363,7 +2357,7 @@
     "title": "VIP 操盘手",
     "subtitle": "尊享操盘手专属权益",
     "badge": "操盘手专属",
-    "heroDesc": "¥{price} 开通年付,赠送 {points} 点算力,尊享大额分销与专属定制权益",
+    "heroDesc": "限时 ¥{price} 开通,赠送 {power} 算力,尊享大额分销与专属定制权益",
     "entryTeam": "我的团队",
     "entryStats": "收益统计",
     "entryWithdraw": "去提现",
@@ -2483,7 +2477,6 @@
     "empty": "暂无会员等级信息",
     "currentBadge": "当前等级",
     "duration": "{days} 天",
-    "permanentOnce": "一次购买，永久有效",
     "benefitsCount": "{count} 项专属权益",
     "daysRemaining": "剩余 {count} 天",
     "purchase": "开通会员",
@@ -4566,8 +4559,8 @@
     "requirementSections": "共 {count} 个章节",
     "requirementAdopt": "采用为当前 Spec",
     "requirementAdopted": "已采用，可继续评审或生成补丁",
-    "historyTitle": "导入历史",
-    "historyEmpty": "暂无导入记录",
+    "historyTitle": "历史版本",
+    "historyEmpty": "暂无历史版本",
     "historyLoaded": "已加载版本 {version}",
     "diffAction": "对比当前",
     "diffTitle": "版本对比",
@@ -5306,22 +5299,7 @@
     "convertResult": "转换结果",
     "convertEmpty": "暂无内容",
     "fileCount": "{count} 个文件",
-    "memberCount": "{count} 位成员",
-    "plan": {
-      "title": "上传失败修复计划",
-      "stepReload": "重载文件列表",
-      "stepReupload": "重新上传「{name}」",
-      "stepRefresh": "刷新文件列表",
-      "run": "执行修复计划",
-      "running": "执行中...",
-      "stepRead": "只读",
-      "stepWrite": "写入",
-      "done": "修复完成",
-      "rolledBack": "已回滚，未留下半截文件",
-      "rollbackFailed": "回滚失败，请手工检查刚上传的文件",
-      "confirmTitle": "执行修复计划？",
-      "confirmDesc": "将依次执行 {count} 个写入步骤，失败会自动回滚；确认继续？"
-    }
+    "memberCount": "{count} 位成员"
   },
   "eduGradeTrend": {
     "allSubjects": "全部科目",
@@ -5559,8 +5537,8 @@
     "searchPlaceholder": "输入关键词搜索...",
     "empty": "开始新的任务",
     "searchNoResult": "无匹配结果",
-    "retry": "重试",
-    "openWebWorkbench": "打开桌面工作台"
+    "openWebWorkbench": "打开桌面工作台",
+    "retry": "重试"
   },
   "activityDetail": {
     "title": "活动详情",
@@ -6310,7 +6288,7 @@
     "channelApi": "接口"
   },
   "studyIndex": {
-    "catDouyin": "抖音实战",
+    "catDouyin": "抖音运营",
     "catPrivate": "私域运营",
     "catContent": "内容创作",
     "catData": "数据分析"

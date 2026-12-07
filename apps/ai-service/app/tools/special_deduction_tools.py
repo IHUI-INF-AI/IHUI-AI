@@ -115,39 +115,15 @@ def _parse_employees(raw: Any) -> list[dict[str, Any]]:
 
 
 def _ensure_list(raw: Any, where: str) -> list[dict[str, Any]]:
-    """把"人头清单"参数收成 dict 列表。
-
-    2026-12-08 补:数字/数字字符串按**人数**展开。病例 —— 用户说"有一个 3 岁
-    孩子",模型最自然的写法是 `children: 1` 或 `"1"`,旧实现直接 ValueError
-    ("必须是数组或 dict"),同一签名连试三次后 doom loop 中断,执行层
-    task-fin-tax-social 的 special_deduction_calc 记 missing。
-    description 本来就承诺"简化形态只给若干字段",只给个人数正是最简形态;
-    展开成 N 个空对象后每项按单项标准缺省,与给 N 个 `{}` 完全等价。
-    """
     if raw is None:
         return []
     if isinstance(raw, dict):
         return [raw]
-    if isinstance(raw, bool):
-        # bool 是 int 子类,必须挡在数字分支之前:true/false 不是人数。
-        raise ValueError(f"{where}: 必须是数组或 dict")
-    if isinstance(raw, (int, float)):
-        count = int(raw)
-        if count < 0 or count > _MAX_ITEMS:
-            raise ValueError(f"{where}: 人数超限(0≤n≤{_MAX_ITEMS})")
-        return [{} for _ in range(count)]
     if isinstance(raw, list):
         if len(raw) > _MAX_ITEMS:
             raise ValueError(f"{where}: 条目数超限(≤{_MAX_ITEMS})")
         return [r for r in raw if isinstance(r, dict)]
-    if isinstance(raw, str):
-        text = raw.strip()
-        if text.isdigit():
-            count = int(text)
-            if count > _MAX_ITEMS:
-                raise ValueError(f"{where}: 人数超限(0≤n≤{_MAX_ITEMS})")
-            return [{} for _ in range(count)]
-    raise ValueError(f"{where}: 必须是数组、dict 或人数")
+    raise ValueError(f"{where}: 必须是数组或 dict")
 
 
 def _share_of(raw: Any, default: Decimal) -> Decimal:
@@ -291,12 +267,7 @@ def _validate_employee(name: str, emp: dict[str, Any], findings: list[dict[str, 
 
 def _calc_child_edu(emp: dict[str, Any], monthly: Decimal, index: int) -> tuple[Decimal, str, str]:
     """子女教育:每孩每月标准 × 该员工分摊比例,合计到本人。"""
-    # 单数别名:模型常按口语写 child/infant(2026-12-08)。只认单数,不认
-    # child_edu 这类可能表示"是否申报"的布尔键,避免把开关当成人数。
-    children = _ensure_list(
-        emp.get("children") if emp.get("children") is not None else emp.get("child"),
-        f"employees[{index}].children",
-    )
+    children = _ensure_list(emp.get("children"), f"employees[{index}].children")
     if not children:
         return Decimal("0"), "子女教育:无扣除(未申报子女)", ""
     total = Decimal("0")
@@ -319,12 +290,7 @@ def _calc_child_edu(emp: dict[str, Any], monthly: Decimal, index: int) -> tuple[
 
 def _calc_infant(emp: dict[str, Any], monthly: Decimal, index: int) -> tuple[Decimal, str, str]:
     """3 岁以下婴幼儿照护:每孩每月标准 × 分摊比例。"""
-    infants = _ensure_list(
-        emp.get("infants3")
-        or emp.get("infants")
-        or emp.get("infant"),
-        f"employees[{index}].infants3",
-    )
+    infants = _ensure_list(emp.get("infants3") or emp.get("infants"), f"employees[{index}].infants3")
     if not infants:
         return Decimal("0"), "婴幼儿照护:无扣除(未申报 3 岁以下婴幼儿)", ""
     total = Decimal("0")

@@ -6,7 +6,7 @@
 
 import * as React from 'react'
 import Link from 'next/link'
-import { FileText, GitMerge, Scissors, Stamp, FileOutput, ChevronRight } from 'lucide-react'
+import { FileText, GitMerge, Scissors, Stamp, ChevronRight } from 'lucide-react'
 import { Card, CardHeader, CardTitle, CardDescription } from '@ihui/ui-react'
 
 interface PdfTool {
@@ -35,12 +35,6 @@ const TOOLS: PdfTool[] = [
     description: '为 PDF 添加文字水印，自定义位置、颜色与角度',
     Icon: Stamp,
   },
-  {
-    href: '/tools/pdf/convert',
-    title: 'PDF 转换',
-    description: 'PDF 与 Word / Excel / 图片 互转',
-    Icon: FileOutput,
-  },
 ]
 
 export default function PdfToolsPage() {
@@ -60,7 +54,7 @@ export default function PdfToolsPage() {
         <div>
           <h1 className="text-display font-bold tracking-tight">PDF 工具</h1>
           <p className="text-label text-muted-foreground">
-            在线处理 PDF：合并、拆分、水印与格式转换
+            在线处理 PDF：合并、拆分与水印
           </p>
         </div>
       </header>

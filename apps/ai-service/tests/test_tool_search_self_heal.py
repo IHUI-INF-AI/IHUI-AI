@@ -97,7 +97,7 @@ async def test_search_empty_result_offers_suggestion(monkeypatch) -> None:
     monkeypatch.setattr(
         tool_search_module.ToolSearchIndex,
         "search",
-        lambda self, query, limit=5, **_kwargs: [],
+        lambda self, query, limit=5: [],
     )
     tools = await agents._build_tool_search_tools(_tools(), None, 0, "")
     search = next(tool for tool in tools if tool.name == "tool_search")
