@@ -23,9 +23,6 @@
 - [ ] G-71 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-05/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)
 
 - [ ] O95 测试: 为 scripts/ticket-classes.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/ticket-classes.mjs.mjs --self-test 全绿且不联网。
-- [x] ✅(2026-12-07/自治) O94 测试: 为 scripts/ticket-classes.mjs 补 --self-test 断言(正常/拒绝/幂等至少 3 条,失败退出码非 0);验收:node scripts/ticket-classes.mjs.mjs --self-test 全绿且不联网。
 - [ ] O39 （认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-2）后端能力 tool 化盘点:按「智能体怎么调用」清单化,暴露为 tool/API 并可被 agent 编排;验收:能力清单 + 至少 3 个 tool 契约与调用样例
 - [ ] O40 （认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-3）登录成功后上下文延续:回调成功把草稿/待办带进工作台,避免重复输入;验收:草稿透传单测 + 手工复验
-- [x] ✅(2026-12-07/自治) O41 （认领已释放@2026-12-03/stale-claim-strip#mx6x2lq2-4）「它让 AI 多做了什么」验收口径落地:把 AGENTS §0b 第 5 条变成检查清单,纳入交付报告模板;验收:模板文件 + 一条示例交付
 - [ ] G-26 [dep-advisory] vm2 依赖安全通告(critical×29,CWE-669)可升至 >=3.11.7(登记@2026-12-06/dep-advisory-radar;证据:pnpm audit critical=27/high=54/moderate=45/low=10)〔同题原号 G-71〕
-- [x] ✅(2026-12-07/三端一致性) 跨端一致性第三轮收尾：小程序死同名件 BottomActionBar 清零(组件族 13→12、已登记 283)、RN 深链生成物按 RootNavigator 真实指纹回正(242 屏+60 alias、0 未解析)、小程序采样参数由死代码接活(入口/请求带参/按会话持久化/设为全局默认)、InputArea 字号 18vs14 与桌面 IDE 面板裁决落表；提交 cf4657ac4e744c621c71d32510705ea8d0be49b9；2026-12-07 第四轮补记：InputArea 第19档(minWidth:84)按平台差登记，check-cross-end-ui-parity 复跑 over=0/exit 0；H5 底部导航 390×844 实测 5 项、y=794/h=50，截图 mini-shots-after/h5-tabbar-390x844.png；提交 b8f1887d5f263b25847fea5d27d0f1e0db8cf4ef
