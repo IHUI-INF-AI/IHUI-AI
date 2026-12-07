@@ -187,6 +187,10 @@ export function createSupportStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.inputBg,
     },
     secondaryBtnText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
+    /* 空态按钮:空态整体居中,按钮不再靠左(2026-12-07 收编,与 Web 原版对齐) */
+    emptyBtn: { alignSelf: 'center' },
+    /* 空态 AI 入口横排(图标 + 文案) */
+    assistBtn: { flexDirection: 'row', alignItems: 'center', gap: 6 },
     btnDisabled: { opacity: 0.6 },
     /* 详情 */
     detailTitle: {

@@ -35,6 +35,9 @@ export function createToolsStyles(tk: AppThemeTokens) {
     },
     emptyText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
     cardGrid: { gap: rnSpacing['sm-loose'] },
+    cardRow: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
+    cardInRow: { flex: 1 },
+    cardPlaceholder: { flex: 1 },
     card: {
       flexDirection: 'row',
       alignItems: 'center',

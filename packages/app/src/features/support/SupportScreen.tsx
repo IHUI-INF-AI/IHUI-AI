@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo, useState } from 'react'
-import { Star, Ticket } from 'lucide-react-native'
+import { Star, Ticket, Sparkles } from 'lucide-react-native'
 import { RefreshControl, ScrollView, Text, TouchableOpacity, View } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
@@ -91,6 +91,15 @@ export interface SupportScreenProps {
   onAddComment: (id: string, content: string) => Promise<boolean>
   /** 提交服务评价。 */
   onRate: (id: string, rating: number, comment: string | null) => Promise<boolean>
+  /** Web 承载器自带页头时置真,屏不画返回键与标题(2026-12-07 收编)。 */
+  hideHeader?: boolean
+  /**
+   * 空态「交给 AI 排查」入口(2026-12-07 收编):
+   * Web 有 AiAssistButton 这一层能力,移动端没有 → 只在传了回调时多画一个按钮,
+   * 不传即与原样完全一致。
+   */
+  emptyAssistLabel?: string
+  onEmptyAssist?: () => void
 }
 
 const STATUS_KEYS: Record<
@@ -149,6 +158,9 @@ export function SupportScreen({
   onOpenDetail,
   onAddComment,
   onRate,
+  hideHeader = false,
+  emptyAssistLabel,
+  onEmptyAssist,
 }: SupportScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createSupportStyles(tk), [tk])
@@ -314,7 +326,7 @@ export function SupportScreen({
       (detail!.ticket.status === 'resolved' || detail!.ticket.status === 'closed') &&
       !detail!.rating
     return (
-      <GlassPage style={styles.container} header={header}>
+      <GlassPage style={styles.container} header={hideHeader ? null : header}>
         <ScrollView contentContainerStyle={styles.scroll} keyboardShouldPersistTaps="handled">
           <TouchableOpacity
             style={styles.secondaryBtn}
@@ -448,7 +460,7 @@ export function SupportScreen({
 
   /* ===== 列表 / 新建 双页签视图(对齐 web SupportPage) ===== */
   return (
-    <GlassPage style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={hideHeader ? null : header}>
       <ScrollView
         keyboardShouldPersistTaps="handled"
         contentContainerStyle={styles.scroll}
@@ -601,8 +613,19 @@ export function SupportScreen({
           <View style={styles.emptyBox}>
             <Ticket size={32} color={tk.text.secondary} strokeWidth={1.6} />
             <Text style={styles.emptyText}>{t('supportPage.empty')}</Text>
+            {emptyAssistLabel && onEmptyAssist ? (
+              <TouchableOpacity
+                style={[styles.secondaryBtn, styles.emptyBtn, styles.assistBtn]}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+                onPress={onEmptyAssist}
+              >
+                <Sparkles size={14} color={tk.text.medium} strokeWidth={2} />
+                <Text style={styles.secondaryBtnText}>{emptyAssistLabel}</Text>
+              </TouchableOpacity>
+            ) : null}
             <TouchableOpacity
-              style={styles.secondaryBtn}
+              style={[styles.secondaryBtn, styles.emptyBtn]}
               activeOpacity={0.85}
               accessibilityRole="button"
               onPress={() => setTab('new')}

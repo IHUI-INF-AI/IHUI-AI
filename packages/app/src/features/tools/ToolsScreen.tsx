@@ -33,6 +33,21 @@ export interface ToolsScreenProps {
   onRefresh?: () => void
   /** 点卡片打开工具(web 端 <Link href={tool.url}>;RN 薄壳落 Linking/站内路由)。 */
   onOpenTool: (tool: ToolRow) => void
+  /**
+   * 分类内每行卡片数。移动端不传（1 列）；
+   * Web 端传 3 对齐原页面 min-[640px]:2 / min-[1024px]:3。
+   */
+  numColumns?: number
+  /** Web 承载器自带页头时置真,屏不画返回键与标题(2026-12-07 收编)。 */
+  hideHeader?: boolean
+}
+
+/** 按每行 n 个切行,供 flex 行布局使用(n<=1 时每项独占一行)。 */
+function chunkRows<T>(arr: readonly T[], n: number): T[][] {
+  if (n <= 1) return arr.map((x) => [x])
+  const out: T[][] = []
+  for (let i = 0; i < arr.length; i += n) out.push(arr.slice(i, i + n))
+  return out
 }
 
 /** 三分类渲染序与图标(按行为规格 web CATEGORIES:ai/dev/efficiency + Zap/Code/Wrench)。 */
@@ -62,6 +77,8 @@ export function ToolsScreen({
   tools,
   onRefresh,
   onOpenTool,
+  numColumns = 1,
+  hideHeader = false,
 }: ToolsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createToolsStyles(tk), [tk])
@@ -75,7 +92,7 @@ export function ToolsScreen({
 
   if (error && !loading) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <GlassPage style={styles.container} header={hideHeader ? null : header}>
         <View style={[styles.card, styles.errorBox]}>
           <AlertTriangle size={28} color={tk.danger.DEFAULT} strokeWidth={2} />
           <Text style={styles.errorText}>{error}</Text>
@@ -97,7 +114,7 @@ export function ToolsScreen({
 
   if (loading && !tools) {
     return (
-      <GlassPage style={styles.container} header={header}>
+      <GlassPage style={styles.container} header={hideHeader ? null : header}>
         <ScrollView contentContainerStyle={styles.scroll}>
           <View style={styles.skeletonTitle} />
           <View style={styles.skeletonRow} />
@@ -111,7 +128,7 @@ export function ToolsScreen({
   const list = tools ?? []
 
   return (
-    <GlassPage style={styles.container} header={header}>
+    <GlassPage style={styles.container} header={hideHeader ? null : header}>
       <ScrollView
         contentContainerStyle={styles.scroll}
         refreshControl={
@@ -143,24 +160,35 @@ export function ToolsScreen({
                 </View>
               ) : (
                 <View style={styles.cardGrid}>
-                  {items.map((tool) => (
-                    <TouchableOpacity
-                      key={tool.id}
-                      style={styles.card}
-                      activeOpacity={0.85}
-                      accessibilityRole="button"
-                      accessibilityLabel={tool.name}
-                      onPress={() => onOpenTool(tool)}
-                    >
-                      <View style={styles.iconChip}>
-                        <Icon size={18} color={tk.brandAccent.deep} strokeWidth={2} />
-                      </View>
-                      <View style={styles.cardMain}>
-                        <Text style={styles.cardTitle}>{tool.name}</Text>
-                        <Text style={styles.cardDesc}>{tool.description}</Text>
-                      </View>
-                      <ArrowRight size={16} color={tk.text.secondary} strokeWidth={2} />
-                    </TouchableOpacity>
+                  {chunkRows(items, numColumns).map((row, rowIndex) => (
+                    <View key={`${key}-row-${rowIndex}`} style={styles.cardRow}>
+                      {row.map((tool) => (
+                        <TouchableOpacity
+                          key={tool.id}
+                          style={[styles.card, numColumns > 1 ? styles.cardInRow : null]}
+                          activeOpacity={0.85}
+                          accessibilityRole="button"
+                          accessibilityLabel={tool.name}
+                          onPress={() => onOpenTool(tool)}
+                        >
+                          <View style={styles.iconChip}>
+                            <Icon size={18} color={tk.brandAccent.deep} strokeWidth={2} />
+                          </View>
+                          <View style={styles.cardMain}>
+                            <Text style={styles.cardTitle}>{tool.name}</Text>
+                            <Text style={styles.cardDesc} numberOfLines={2}>
+                              {tool.description}
+                            </Text>
+                          </View>
+                          <ArrowRight size={16} color={tk.text.secondary} strokeWidth={2} />
+                        </TouchableOpacity>
+                      ))}
+                      {row.length < numColumns
+                        ? Array.from({ length: numColumns - row.length }).map((_, i) => (
+                            <View key={`${key}-ph-${i}`} style={styles.cardPlaceholder} />
+                          ))
+                        : null}
+                    </View>
                   ))}
                 </View>
               )}
