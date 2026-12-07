@@ -39,14 +39,39 @@ def is_chat_candidate(name: str) -> bool:
 VARIANTS = (
     "ultra", "opus", "max", "pro", "plus", "turbo", "sonnet", "flash", "haiku",
     "thinking", "code", "coder", "instruct", "chat", "base", "lite", "mini",
-    "nano", "air", "large", "small", "medium", "tiny",
+    "nano", "air", "large", "small", "medium", "tiny", "free",
 )
-FAMILY_FIX = {"kimi-k-code": "kimi-k"}
+FAMILY_FIX = {
+    "kimi-k-code": "kimi-k",
+    # 同厂同族被前缀/别名拆成两个族,代际判据随即各算各的(2026-12-08)。
+    "nvidia-nemotron": "nemotron",
+    "gemini-flash": "gemini",
+    "gemini-flash-lite": "gemini",
+    "doubao-seed-evolving": "doubao-seed",
+}
+# 版本号大小与真实代际相反的族:人工核定的真序(新→旧),只给有公开证据的族。
+# nemotron-4 是 2024 年的 340B instruct,比 2026 年的 nemotron-3/3.5 老,
+# 但数字 4 会永远压过 3.5 —— 不显式给序就必然把老模型当最新代。
+FAMILY_ORDER_OVERRIDE = {
+    "nemotron": [(3, 5), (3, 0), (4, 0)],
+}
 FORCE_KEEP = {"Doubao-Seed-Code"}
+# 无版本号但人工核定属于当前代的模型(名字表达不出代际,族内多代会被规则误杀)。
+# 每加一条必须写理由,审计报告逐条点名 —— 这条通道只给"确实当前代"的模型,
+# 不是给"想留就留"开口子。
+EXPLICIT_KEEP = {
+    "Doubao-Seed-Evolving": "豆包自演化实验版,与 Doubao-Seed 2.1 同期在线,不是历史代",
+}
 
 _RE_VERSION = re.compile(r"(?<!\d)(\d{1,2}(?:[.-]\d{1,2}){0,2})(?!\d)")
 _RE_PARAM_SCALE_JOIN = re.compile(r"^\d+(?:\.\d+)?[bkmtae](?:[-_]|$)", re.I)
 _VAR_SUFFIX = re.compile(r"^(.*?)-(?:" + "|".join(VARIANTS) + r")$", re.I)
+# `xxx-latest` 是厂商"当前最新"别名,不是一个独立族;剥掉再归族,
+# 否则它永远拿不到版本号,永远逃过代际判据(2026-12-08 用户实报)。
+_LATEST_SUFFIX = re.compile(r"[-_.]latest$", re.I)
+# 早于这个日期的 release_date 是导入占位值(1993-04-26 / 2021-07-20 两型),
+# 拿它排序会把 Grok 4.20 这类"数字大但实际老"的模型顶上最新代。
+MIN_TRUSTED_DATE = "2025-01-01"
 
 
 def _extract_family_and_version(name: str):
@@ -81,7 +106,8 @@ def norm(name: str) -> str:
 
 def fam_info(name: str):
     base = norm(name)
-    fam, ver = _extract_family_and_version(base)
+    stripped = _LATEST_SUFFIX.sub("", base) or base
+    fam, ver = _extract_family_and_version(stripped)
     fam = (fam or "").lower()
     if ver is None:
         m = _VAR_SUFFIX.match(fam)
@@ -93,7 +119,18 @@ def fam_info(name: str):
 
 
 def variant_sig(name: str) -> str:
-    return re.sub(r"\d+(?:[.-]\d+)*", "", norm(name).lower()).strip("-.")
+    # `-free` 是同模型的不同计费入口(免费额度/付费 key),不是不同型号,
+    # 参与去重时等于同一条,避免菜单里出现两个一模一样的模型(2026-12-08)。
+    base = re.sub(r"[-_.]free$", "", norm(name).lower())
+    return re.sub(r"\d+(?:[.-]\d+)*", "", base).strip("-.")
+
+
+def trusted_date(value: str) -> str:
+    """只接受 2025 年以后的发布时间;占位值(1993/2021)一律当拿不到。"""
+    d = (value or "").strip()
+    if not d or d < MIN_TRUSTED_DATE:
+        return ""
+    return d
 
 
 def top2_by_family(all_names, release_dates=None) -> dict:
@@ -107,26 +144,86 @@ def top2_by_family(all_names, release_dates=None) -> dict:
     2026-03,比 `grok-4.6`(2026-08)/`grok-4.7`(2026-09)都老,但按数字排
     4.20 会永远压过 4.7,把"最新代+前一代"算成 4.20+4.7,漏掉真正的上一代 4.6。
     传 release_dates(model_id→ISO 时间)时按发布日期排序,拿不到日期才回退版本号。
+
+    2026-12-08 三次修正(用户实报"还有过时模型没过滤"):基准必须是**全平台库存**。
+    sync 此前把候选自身当基准,某族只有一个候选时它自动成为"最新",永远不会被判过时
+    —— gemini-3.5 / glm-5.2 / deepseek-3.2 / kimi-2.8 就是这么漏进来的。
     """
     groups = defaultdict(set)
     dates: dict[tuple, str] = {}
+    dated: set[tuple] = set()
     for n in all_names:
         if not is_chat_candidate(n):
             continue
         fam, nums = fam_info(n)
         if nums:
             groups[fam].add(nums)
-            d = (release_dates or {}).get(n) or ""
-            if d and d > dates.get((fam, nums), ""):
-                dates[(fam, nums)] = d
+            d = trusted_date((release_dates or {}).get(n) or "")
+            if d:
+                dated.add((fam, nums))
+                if d > dates.get((fam, nums), ""):
+                    dates[(fam, nums)] = d
     out = {}
     for fam, vers in groups.items():
-        if release_dates:
+        if fam in FAMILY_ORDER_OVERRIDE:
+            # 真序优先级最高:显式表里有的版本按表排序,表外的排最后
+            order = FAMILY_ORDER_OVERRIDE[fam]
+            ordered = sorted(vers, key=lambda v: order.index(v) if v in order else len(order))
+        elif dates and all((fam, v) in dated for v in vers):
+            # 日期只在**整族都有可信发布日期**时采用。部分缺失时按日期排等于把
+            # "未知"当"最老"—— glm-5.4 / kimi-3.1 / minimax-4 就是这么被 5.0/3.0/2.5
+            # 顶掉的(2026-12-08 实测)。缺日期时版本号序更稳。
             ordered = sorted(vers, key=lambda v: (dates.get((fam, v), ""), v), reverse=True)
         else:
             ordered = sorted(vers, reverse=True)
         out[fam] = ordered[:2]
     return out
+
+
+def filter_latest_two_detailed(candidates, all_names, force_keep=frozenset(FORCE_KEEP),
+                               release_dates=None,
+                               explicit_keep=frozenset(EXPLICIT_KEEP)) -> tuple[list, dict]:
+    """同 filter_latest_two,但每条被剔的模型带一句可审计的理由。"""
+    top2 = top2_by_family(all_names, release_dates)
+    groups = defaultdict(list)
+    for n in candidates:
+        fam, nums = fam_info(n)
+        groups[fam].append((nums, n))
+    keep: list[str] = []
+    drops: dict[str, str] = {}
+    for fam, items in groups.items():
+        allowed = set(top2.get(fam, []))
+        latest_txt = " / ".join(".".join(map(str, v)) for v in top2.get(fam, [])) or "无"
+        by_sig = defaultdict(list)
+        for v, n in items:
+            if not v:
+                # 无版本旧命名:族内只有**一个**世代时,它是这个族初代的另一种命名
+                # (thinkingmachines/inkling 与 inkling-2 是同厂两条产品线,前者就是
+                # 初代),按"最新代+前一代"应保留;族内有多代才是旧命名残留。
+                if n in explicit_keep:
+                    by_sig[("", variant_sig(n))].append((v, n))
+                elif len(allowed) <= 1:
+                    by_sig[("", variant_sig(n))].append((v, n))
+                else:
+                    drops[n] = f"无版本号,而 {fam} 族存在多代({latest_txt}),按旧命名淘汰"
+                continue
+            if v not in allowed:
+                drops[n] = f"{fam} 族第 {'.'.join(map(str, v))} 代不在最新两代({latest_txt})内"
+                continue
+            by_sig[(v, variant_sig(n))].append((v, n))
+        for _key, entries in by_sig.items():
+            entries.sort(key=lambda x: (len(x[1]), x[1]))
+            keep.append(entries[0][1])
+            for _, n in entries[1:]:
+                drops[n] = f"与同族同代同档的 {entries[0][1]} 重复,保留最短名"
+    for n in list(force_keep) + list(explicit_keep):
+        if n in candidates:
+            drops.pop(n, None)
+            if n not in keep:
+                keep.append(n)
+    keep_set = set(keep)
+    drops = {n: r for n, r in drops.items() if n not in keep_set}
+    return sorted(keep), drops
 
 
 def filter_latest_two(candidates, all_names, force_keep=frozenset(FORCE_KEEP),
@@ -138,40 +235,6 @@ def filter_latest_two(candidates, all_names, force_keep=frozenset(FORCE_KEEP),
     release_dates: 可选 model_id→ISO 发布时间;有日期时按发布时间判代际先后
     返回 (keep, drop),两者都保持稳定顺序。
     """
-    top2 = top2_by_family(all_names, release_dates)
-    groups = defaultdict(list)
-    for n in candidates:
-        fam, nums = fam_info(n)
-        groups[fam].append((nums, n))
-    keep, drop = [], []
-    for fam, items in groups.items():
-        allowed = set(top2.get(fam, []))
-        by_sig = defaultdict(list)
-        for v, n in items:
-            if not v:
-                # 无版本旧命名:2026-12-07 改 —— 族内只有**一个**世代时,它就是这个族
-                # 初代的另一种命名(thinkingmachines/inkling 与 inkling-2 是同厂两条
-                # 产品线,前者就是初代),按"最新代+前一代"应保留;族内有多代才是
-                # 典型的旧命名残留,淘汰。
-                if len(allowed) <= 1:
-                    by_sig[("", variant_sig(n))].append((v, n))
-                else:
-                    drop.append(n)
-                continue
-            if v not in allowed:
-                drop.append(n)
-                continue
-            by_sig[(v, variant_sig(n))].append((v, n))
-        for _key, entries in by_sig.items():
-            entries.sort(key=lambda x: (len(x[1]), x[1]))
-            keep.append(entries[0][1])
-            drop.extend(n for _, n in entries[1:])
-    for n in force_keep:
-        if n in drop:
-            drop.remove(n)
-        if n not in keep:
-            keep.append(n)
-    keep_set = set(keep)
-    drop = [n for n in drop if n not in keep_set]
-    return sorted(keep), sorted(drop)
+    keep, drops = filter_latest_two_detailed(candidates, all_names, force_keep, release_dates)
+    return keep, sorted(drops)
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

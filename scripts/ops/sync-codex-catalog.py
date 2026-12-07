@@ -44,7 +44,7 @@ import urllib.request
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from model_family import filter_latest_two, is_chat_candidate  # noqa: E402
+from model_family import filter_latest_two, filter_latest_two_detailed, is_chat_candidate  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PSQL = Path(r"C:\Program Files\PostgreSQL\18\bin\psql.exe")
@@ -615,7 +615,12 @@ def main() -> None:
     # 还有已退役的 legacy 行(deepseek-v3-2-volc→deepseek-v4-flash)。它们能"调通",
     # 但不是用户能选的模型,进目录只会把菜单变成日志。展示名取库里最长的可读名。
     ALIAS_NOT_MODEL = {"default", "fast-model", "speed", "balanced-model", "deep-model",
-                       "space-bunny"}
+                       "space-bunny",
+                       # 2026-12-08:openai-fast 自成一族(名字里没有可对代际的版本号),
+                       # 公开资料两说:keylessai(2026-05)称 GPT-OSS 20B,packagist(2026-11)
+                       # 称 GPT-5 Nano;gpt 族真实已到 6.2/6.1。归属不明 + 无版本号
+                       # ⇒ 不是可标注的模型,不进目录(证据不足不许进,不是"能出字就算")。
+                       "openai-fast"}
     NON_CHAT_HINTS = ("riva-translate", "ising-calibration")
     if names:
         inlist = ",".join("'" + n.replace("'", "''") + "'" for n in names)
@@ -723,28 +728,46 @@ def main() -> None:
         print(json.dumps({"ok": False, "reason": "all candidates failed live probe"}, ensure_ascii=False))
         return
 
-    # 代际过滤(实调之后版):基准 = **真正 200 的名字**,不是历史 PASS 库存。
-    # 用户口径"最新代与前一代可保留、历史更早代过滤",而"最新"必须按现在还能用的算:
-    # 一条 3.8-live 只要实测失败就不该占代际位,否则 3.6-flash / 4-hydrogen 这些
-    # 真能用的反而被挤掉(2026-12-07 实测:目录里只剩 flash-lite-latest 和 robotics)。
-    # 发布时间一并带上:grok-4.20(3 月)比 4.6(8 月)/4.7(9 月)老,只按数字排会把
-    # 4.20 当成"最新",真正的前一代 4.6 被误杀。
+    # 代际过滤(2026-12-08 定版):基准 = **平台全量库存**,不是候选自身。
+    # 2026-12-07 那版把候选当基准,某族只要一个候选它自动成为"最新",永远不会被判
+    # 过时 —— gemini-3.5 / glm-5.2 / deepseek-3.2 / kimi-2.8 就这样漏进了目录,
+    # 用户实报"还有过时模型没过滤"。现在:库存里存在更新代 ⇒ 老代必剔,与它是否
+    # 实测通过无关;实测只决定"进了最新两代的能不能留下"。
+    # 发布时间全量取一次:grok-4.20(3 月)比 4.6(8 月)/4.7(9 月)老,只按数字排
+    # 会把 4.20 当"最新";占位日期(1993/2021)由 model_family.trusted_date 丢掉。
+    inventory: list[str] = []
     release_dates: dict[str, str] = {}
-    if ok_names:
-        sql_rel = ",".join("'" + n.replace("'", "''") + "'" for n in ok_names)
-        rel_out = psql(
-            "select model_id||E'\\t'||coalesce(max(release_date),'') "
-            "from ai_model_config_models where model_id in (" + sql_rel + ") group by model_id",
-            user, password, host)
-        for line in rel_out.splitlines():
-            if "\t" in line:
-                nm, dt = line.split("\t", 1)
-                if dt.strip():
-                    release_dates[nm] = dt.strip()
-    ok_names, legacy_drop = filter_latest_two(ok_names, list(ok_names), release_dates=release_dates)
+    inv_out = psql(
+        "select m.model_id||E'\\t'||coalesce(max(m.release_date),'') "
+        "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
+        "where m.enabled and c.enabled and c.owner_uuid is null "
+        "group by m.model_id",
+        user, password, host)
+    for line in inv_out.splitlines():
+        if "\t" not in line:
+            continue
+        nm, dt = line.split("\t", 1)
+        if not is_chat_candidate(nm):
+            continue
+        inventory.append(nm)
+        if dt.strip():
+            release_dates[nm] = dt.strip()
+    ok_names, gen_drops = filter_latest_two_detailed(
+        ok_names, inventory, release_dates=release_dates)
     if not ok_names:
-        print(json.dumps({"ok": False, "reason": "all candidates filtered by generation rule"}, ensure_ascii=False))
+        print(json.dumps({"ok": False, "reason": "all candidates filtered by generation rule",
+                          "generation_drops": gen_drops}, ensure_ascii=False))
         return
+    if gen_drops:
+        print("[generation] 库存 %d 条,剔除 %d 条:" % (len(inventory), len(gen_drops)))
+        for nm in sorted(gen_drops):
+            print("  - %s: %s" % (nm, gen_drops[nm]))
+        try:
+            (Path(__file__).resolve().parents[2] / ".tmp" / "catalog-generation-report.json").write_text(
+                json.dumps({"inventory": len(inventory), "drops": gen_drops,
+                            "keep": ok_names}, ensure_ascii=False, indent=1), encoding="utf-8")
+        except OSError:
+            pass
     # 只保留最新两代的名字落进目录。
 
 

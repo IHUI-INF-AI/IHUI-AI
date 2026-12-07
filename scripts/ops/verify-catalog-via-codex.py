@@ -132,10 +132,14 @@ def main() -> int:
     ap.add_argument("--json-out", default=str(OUT))
     ap.add_argument("--resume", action="store_true", help="跳过 json-out 里已 ok 的 slug")
     ap.add_argument("--slugs-file", default="", help="JSON 数组文件,直接指定候选 slug(不依赖目录现状)")
+    # 批量分片并行验收时必须关掉:每个分片都去探活/自愈,会把网关探成 502 并互相抢重启
+    # (2026-12-08 实测:4 路并行各自 ensure,8821 被反复判定失败重启)。
+    ap.add_argument("--no-ensure", action="store_true", help="跳过 8807/8821 探活自愈,由调用方保证服务健康")
     args = ap.parse_args()
     WORK.mkdir(parents=True, exist_ok=True)
-    _stack.ensure_ai()
-    _stack.ensure_api()
+    if not args.no_ensure:
+        _stack.ensure_ai()
+        _stack.ensure_api()
     models = json.loads(CATALOG.read_text(encoding="utf-8"))["models"]
     if args.slugs_file:
         names = json.loads(Path(args.slugs_file).read_text(encoding="utf-8"))
