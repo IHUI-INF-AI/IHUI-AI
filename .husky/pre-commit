@@ -1,4 +1,23 @@
 #!/bin/sh
+# --- node 解析(2026-12-08 立,治 artifact-commit-failed 真根因)-------------
+# 计划任务以 SYSTEM 身份跑时 PATH 里没有 node,裸 `node` 会报
+# '"node.exe"' 不是内部或外部命令 => 钩子 rc=1 => 每次提交都被打回
+# (实测 2026-12-08 03:35-03:36 连续 5 次全灭,模型已写好 2 个文件却落不了仓)。
+# 解析顺序:环境变量 IHUI_NODE_BIN -> PATH -> 已知运行时绝对路径(存在且可执行)。
+IHUI_NODE="${IHUI_NODE_BIN:-}"
+if [ -z "${IHUI_NODE}" ]; then
+  IHUI_NODE=$(command -v node 2>/dev/null || true)
+fi
+if [ -z "${IHUI_NODE}" ] && [ -x /d/DevEnv/runtimes/node22-lts/node.exe ]; then
+  IHUI_NODE=/d/DevEnv/runtimes/node22-lts/node.exe
+fi
+if [ -z "${IHUI_NODE}" ] && [ -x /d/DevEnv/runtimes/node/node.exe ]; then
+  IHUI_NODE=/d/DevEnv/runtimes/node/node.exe
+fi
+if [ -z "${IHUI_NODE}" ]; then
+  echo "hook chain: node not found (refuse to pass silently)" >&2
+  exit 1
+fi
 # ─── GIT_DIR 去污(2026-10-01,5 道守门链内崩实证根治)─────────────
 # IDE(Trae)git 扩展向会话注入 GIT_DIR=D:/IHUI-AI-git-repo(worktree 之外的
 # gitdir 指针)。守门子进程以 scratch 物化目录为 cwd 跑 git init/add、或对
@@ -24,7 +43,7 @@ fi
 # 这里补上,两条路都判"合并结果是否把成批文件整份退回旧版"。
 # 判据与 007692cae 事故同源(58 个 web 文件整份退回 be66914352)。
 if [ -f .git/MERGE_HEAD ]; then
-  node scripts/lib/pre-merge-commit-hook.mjs || exit 1
+  "${IHUI_NODE}" scripts/lib/pre-merge-commit-hook.mjs || exit 1
 fi
 
 # --- sh-layer machine-readable evidence (2026-11-04) -------------------------
@@ -113,5 +132,5 @@ tail -5 .ihui-agent/state/hook-logs/pre-commit.log >&2 || true
 # 移位后先让 node 门链逐门表态,再由本闸对 worktree 面单独裁决:同样是阻断,
 # 但失败信息不再被这一道掩盖。--reap-clean 语义不变(clean 即回收,脏树点名阻断)。
 if [ -f scripts/check-worktree-runtime.mjs ]; then
-  node scripts/check-worktree-runtime.mjs --reap-clean || exit 1
+  "${IHUI_NODE}" scripts/check-worktree-runtime.mjs --reap-clean || exit 1
 fi
