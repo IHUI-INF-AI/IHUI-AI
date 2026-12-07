@@ -19,24 +19,20 @@
  *
  * 三态：0 无零文件 / 1 有零文件 / 2 未判定（取不到文件清单或读不动）
  */
-import { execFileSync } from 'node:child_process'
 import fs from 'node:fs'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+// 判面层:文件清单走仓里唯一出口,不自己 spawn git(门 312 要求新门必须 import 本模块)
+import { Undetermined, listFaceFiles } from './lib/face-reader.mjs'
 
 const REPO = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const MIN_SIZE = 512
 const HEAD_BYTES = 4096
 
 function listTracked(root) {
-  const out = execFileSync('git', ['ls-files', '-z'], {
-    cwd: root,
-    maxBuffer: 1 << 28,
-    windowsHide: true,
-    encoding: 'buffer',
-  })
-  return out.toString('utf8').split('\0').filter(Boolean)
+  return listFaceFiles(root, 'worktree', { timeout: 120000 })
 }
 
 /** 只读前 4KB 判"全零头"；读不动就返回 'unreadable'，不猜。 */
@@ -117,7 +113,9 @@ function main() {
   try {
     files = listTracked(REPO)
   } catch (err) {
-    console.error(`[check-zeroed-files] 未判定：取不到 git 跟踪清单（${err.message}）`)
+    // 判面层抛 Undetermined = 取不到清单(不是"扫过且干净"),按 §0.3 落 exit 2
+    const reason = err instanceof Undetermined ? err.message : err.message
+    console.error(`[check-zeroed-files] 未判定：取不到 git 跟踪清单（${reason}）`)
     return 2
   }
   const { checked, zeroed, unreadable } = scanPaths(REPO, files)
