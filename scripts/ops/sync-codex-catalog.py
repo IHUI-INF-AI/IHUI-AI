@@ -350,7 +350,15 @@ def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_nam
     um = meta_for(upstream_name or slug)
     # 上下文窗口优先级:族规则(有字段级出处) > 上游公开元数据 > DB 抓取值。
     # DB 那一档最不可信,只在上面两者都没有时才用。
-    ctx = spec.get("contextWindow") or um.get("ctx") or db_row.get("ctx") or 0
+    # 2026-12-07 补:DB 里大量 32000 是抓取时的占位默认值(不是厂商声明值),
+    # 直接写进目录等于向用户谎报能力。拿不到权威值时,退回平台自己的兜底口径
+    # 128000(与 apps/ai-service/app/core/model_context_window.py 的
+    # DEFAULT_CONTEXT_WINDOW、packages/api-client 的 DEFAULT_CONTEXT_CAPACITY 同值),
+    # 与"2026 主流模型 ≥128K、32K 会是假值"这一登记事实一致。
+    db_ctx = db_row.get("ctx") or 0
+    if db_ctx == 32000:
+        db_ctx = 0
+    ctx = spec.get("contextWindow") or um.get("ctx") or db_ctx or 0
     if not ctx or ctx <= 0:
         ctx = 128000
     vision = "vision" in caps or bool(um.get("vision")) or bool(db_row.get("vision"))
