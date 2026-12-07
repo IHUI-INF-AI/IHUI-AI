@@ -48,6 +48,7 @@ import {
   taskApprovalProgress,
 } from '../services/fin-accounting/filing-return-service.js'
 import { deriveFilingTask, markZeroFiling, markZeroFilingBulk } from '../services/fin-accounting/filing-derive-service.js'
+import { recordReconcile } from '../services/fin-accounting/filing-reconcile-service.js'
 import { remindFilingDeadlinesNow } from '../services/fin-filing-watch.js'
 
 export const finTaxRoutes: FastifyPluginAsync = async (server) => {
@@ -434,18 +435,58 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
+  // 税局预填数比对:复核前先落痕。差额超 1 分直接 409,把"差多少"点名
+  server.post(
+    '/filing/returns/:id/reconcile',
+    { preHandler: requirePermission(MANAGE) },
+    async (request, reply) => {
+      const parsed = z
+        .object({
+          amount: z.string().max(20).optional(),
+          manualChecked: z.boolean().optional(),
+          note: z.string().max(500).optional(),
+          source: z.string().max(100).optional(),
+        })
+        .safeParse(request.body)
+      if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
+      const { id } = request.params as { id: string }
+      const userId = userIdOf(request) ?? null
+      await guard(reply, async () => {
+        const result = await recordReconcile({ returnId: id, prefill: parsed.data, userId })
+        return result
+      })
+    },
+  )
+
   server.post(
     '/filing/returns/:id/review',
     { preHandler: requirePermission(MANAGE) },
     async (request, reply) => {
       const parsed = z
-        .object({ approve: z.boolean(), remark: z.string().max(500).optional() })
+        .object({
+          approve: z.boolean(),
+          remark: z.string().max(500).optional(),
+          prefill: z
+            .object({
+              amount: z.string().max(20).optional(),
+              manualChecked: z.boolean().optional(),
+              note: z.string().max(500).optional(),
+              source: z.string().max(100).optional(),
+            })
+            .optional(),
+        })
         .safeParse(request.body)
       if (!parsed.success) return badRequest(reply, parsed.error.issues[0]?.message ?? '参数错误')
       const { id } = request.params as { id: string }
       const userId = userIdOf(request) ?? undefined
       await guard(reply, () =>
-        reviewReturn({ id, approve: parsed.data.approve, remark: parsed.data.remark, userId }),
+        reviewReturn({
+          id,
+          approve: parsed.data.approve,
+          remark: parsed.data.remark,
+          userId,
+          prefill: parsed.data.prefill,
+        }),
       )
     },
   )

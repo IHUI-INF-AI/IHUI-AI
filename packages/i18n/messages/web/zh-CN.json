@@ -32442,7 +32442,17 @@
     "colTaxAmount": "税额",
     "colStatus": "状态",
     "colActions": "操作"
-  },
+  ,
+    "filingPrefillAmount": "税局预填应纳税额",
+    "filingPrefillManual": "平台无预填，已人工核对",
+    "filingPrefillNote": "核对说明（人工核对时必填）",
+    "filingPrefillConfirm": "确认通过",
+    "filingPrefillRequired": "请填税局预填的应纳税额，或勾选已人工核对",
+    "filingPrefillNoteHint": "人工核对说明至少写 4 个字",
+    "filingReceiptNo": "回执号 / 受理号",
+    "filingReceiptFile": "回执截图存档引用（可选）",
+    "filingReceiptRequired": "回执号与回执影像至少填一项",
+    "filingReceiptConfirm": "登记回执并受理"},
   "hrLifecycle": {
     "title": "人事生命周期",
     "desc": "招聘入职、合同与试用、离职交接、发薪代发一条链。",

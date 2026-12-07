@@ -608,6 +608,12 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
   const qc = useQueryClient()
   const [clientId, setClientId] = React.useState('')
   const [status, setStatus] = React.useState('')
+  /** 受理前必须登记回执:回执号,或回执影像的存档引用 */
+  const [accepting, setAccepting] = React.useState<{
+    id: string
+    receiptNo: string
+    fileRef: string
+  } | null>(null)
 
   const tasksQ = useQuery({
     queryKey: ['fin', 'filing', clientId, status],
@@ -622,13 +628,23 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
   const tasks = rowsOf<FinFilingTask>(tasksQ.data)
 
   const advanceMut = useMutation({
-    mutationFn: (p: { id: string; status: string }) =>
+    mutationFn: (p: {
+      id: string
+      status: string
+      receiptNo?: string
+      receiptPayload?: Record<string, unknown>
+    }) =>
       api(`${FIN_RESOURCE}/filing-tasks/${p.id}`, {
         method: 'PATCH',
-        body: JSON.stringify({ status: p.status }),
+        body: JSON.stringify({
+          status: p.status,
+          ...(p.receiptNo !== undefined ? { receiptNo: p.receiptNo } : {}),
+          ...(p.receiptPayload ? { receiptPayload: p.receiptPayload } : {}),
+        }),
       }),
     onSuccess: () => {
       toast.success(t('actionDone'))
+      setAccepting(null)
       qc.invalidateQueries({ queryKey: ['fin', 'filing'] })
     },
     onError: (e: Error) => toast.error(e.message),
@@ -692,7 +708,63 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
                     <StatusBadge status={task.status} />
                   </td>
                   <td className={td}>
-                    {nextStatus[task.status] && (
+                    {nextStatus[task.status] === 'accepted' ? (
+                      accepting?.id === task.id ? (
+                        <div className="flex min-w-56 flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2">
+                          <input
+                            className={field}
+                            value={accepting.receiptNo}
+                            onChange={(e) => setAccepting({ ...accepting, receiptNo: e.target.value })}
+                            placeholder={t('filingReceiptNo')}
+                          />
+                          <input
+                            className={field}
+                            value={accepting.fileRef}
+                            onChange={(e) => setAccepting({ ...accepting, fileRef: e.target.value })}
+                            placeholder={t('filingReceiptFile')}
+                          />
+                          <div className="flex items-center gap-2">
+                            <button
+                              className="text-primary hover:underline"
+                              disabled={advanceMut.isPending}
+                              onClick={() => {
+                                if (!accepting.receiptNo.trim() && !accepting.fileRef.trim()) {
+                                  toast.error(t('filingReceiptRequired'))
+                                  return
+                                }
+                                advanceMut.mutate({
+                                  id: accepting.id,
+                                  status: 'accepted',
+                                  ...(accepting.receiptNo.trim()
+                                    ? { receiptNo: accepting.receiptNo.trim() }
+                                    : {}),
+                                  ...(accepting.fileRef.trim()
+                                    ? { receiptPayload: { fileRef: accepting.fileRef.trim() } }
+                                    : {}),
+                                })
+                              }}
+                            >
+                              {t('filingReceiptConfirm')}
+                            </button>
+                            <button
+                              className="text-muted-foreground hover:underline"
+                              onClick={() => setAccepting(null)}
+                            >
+                              {t('cancel')}
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <button
+                          className="text-size-caption underline"
+                          onClick={() =>
+                            setAccepting({ id: task.id, receiptNo: '', fileRef: '' })
+                          }
+                        >
+                          → accepted
+                        </button>
+                      )
+                    ) : nextStatus[task.status] ? (
                       <button
                         className="text-size-caption underline"
                         onClick={() =>
@@ -701,7 +773,7 @@ export function TaxTab({ clients }: { clients: FinClient[] }) {
                       >
                         → {nextStatus[task.status]}
                       </button>
-                    )}
+                    ) : null}
                   </td>
                 </tr>
               ))}

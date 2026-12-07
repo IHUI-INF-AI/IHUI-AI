@@ -64,6 +64,13 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
   const [formCode, setFormCode] = React.useState('')
   const [rejecting, setRejecting] = React.useState<string | null>(null)
   const [remark, setRemark] = React.useState('')
+  /** 通过前的税局预填比对:金额或"平台无预填+人工核对说明",二者必居其一 */
+  const [approving, setApproving] = React.useState<{
+    id: string
+    amount: string
+    manual: boolean
+    note: string
+  } | null>(null)
 
   const tasksQ = useQuery({
     queryKey: ['fin', 'filingTasks', clientId],
@@ -127,19 +134,58 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
   })
 
   const reviewMut = useMutation({
-    mutationFn: (p: { id: string; approve: boolean; remark?: string }) =>
+    mutationFn: (p: {
+      id: string
+      approve: boolean
+      remark?: string
+      prefill?: {
+        amount?: string
+        manualChecked?: boolean
+        note?: string
+        source?: string
+      }
+    }) =>
       api(`${FIN_RESOURCE}/filing/returns/${p.id}/review`, {
         method: 'POST',
-        body: JSON.stringify({ approve: p.approve, ...(p.remark ? { remark: p.remark } : {}) }),
+        body: JSON.stringify({
+          approve: p.approve,
+          ...(p.remark ? { remark: p.remark } : {}),
+          ...(p.prefill ? { prefill: p.prefill } : {}),
+        }),
       }),
     onSuccess: (_d, v) => {
       toast.success(v.approve ? t('filingApproved') : t('filingRejected'))
       setRejecting(null)
       setRemark('')
+      setApproving(null)
       refresh()
     },
     onError: (e: Error) => toast.error(e.message),
   })
+
+  /** 确认通过:先校验预填比对必填项,再连同比对结果一起提交 */
+  const confirmApprove = () => {
+    if (!approving) return
+    if (!approving.manual && !approving.amount.trim()) {
+      toast.error(t('filingPrefillRequired'))
+      return
+    }
+    if (approving.manual && approving.note.trim().length < 4) {
+      toast.error(t('filingPrefillNoteHint'))
+      return
+    }
+    reviewMut.mutate({
+      id: approving.id,
+      approve: true,
+      prefill: approving.manual
+        ? { manualChecked: true, note: approving.note.trim(), source: 'etax' }
+        : {
+            amount: approving.amount.trim(),
+            ...(approving.note.trim() ? { note: approving.note.trim() } : {}),
+            source: 'etax',
+          },
+    })
+  }
 
   return (
     <Card
@@ -298,19 +344,69 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
                         </>
                       ) : (
                         <>
-                          <button
-                            className="text-primary hover:underline"
-                            disabled={reviewMut.isPending}
-                            onClick={() => reviewMut.mutate({ id: r.id, approve: true })}
-                          >
-                            {t('filingApprove')}
-                          </button>
+                          {approving?.id === r.id ? (
+                            <div className="flex min-w-64 flex-col gap-1.5 rounded-md border border-border bg-muted/30 p-2">
+                              <input
+                                className={field}
+                                value={approving.amount}
+                                disabled={approving.manual}
+                                onChange={(e) =>
+                                  setApproving({ ...approving, amount: e.target.value })
+                                }
+                                placeholder={t('filingPrefillAmount')}
+                                inputMode="decimal"
+                              />
+                              <label className="flex items-center gap-1.5 text-size-caption">
+                                <input
+                                  type="checkbox"
+                                  checked={approving.manual}
+                                  onChange={(e) =>
+                                    setApproving({ ...approving, manual: e.target.checked })
+                                  }
+                                />
+                                {t('filingPrefillManual')}
+                              </label>
+                              <input
+                                className={field}
+                                value={approving.note}
+                                onChange={(e) => setApproving({ ...approving, note: e.target.value })}
+                                placeholder={t('filingPrefillNote')}
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  className="text-primary hover:underline"
+                                  disabled={reviewMut.isPending}
+                                  onClick={confirmApprove}
+                                >
+                                  {t('filingPrefillConfirm')}
+                                </button>
+                                <button
+                                  className="text-muted-foreground hover:underline"
+                                  onClick={() => setApproving(null)}
+                                >
+                                  {t('cancel')}
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <button
+                              className="text-primary hover:underline"
+                              disabled={reviewMut.isPending}
+                              onClick={() => {
+                                setApproving({ id: r.id, amount: '', manual: false, note: '' })
+                                setRejecting(null)
+                              }}
+                            >
+                              {t('filingApprove')}
+                            </button>
+                          )}
                           <button
                             className="text-destructive hover:underline"
                             disabled={reviewMut.isPending}
                             onClick={() => {
                               setRejecting(r.id)
                               setRemark('')
+                              setApproving(null)
                             }}
                           >
                             {t('filingReject')}
