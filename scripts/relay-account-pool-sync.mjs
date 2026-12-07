@@ -64,7 +64,25 @@ const DEFAULT_LOG_FILE = path.join(ROOT, '.tmp', 'pool-sync.log')
 const TASK_NAME = 'IHUI-Pool-Sync'
 const BEGIN = '__POOL_EXPORT_BEGIN__'
 const END = '__POOL_EXPORT_END__'
-const SSH_OPTS = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20']
+// 生产 SSH 凭据：本机 ~/.ssh 目录被 ACL 锁死时，改用 D:\DevEnv\secrets 下的稳定副本。
+// 主机键落在独立 known_hosts（accept-new 只放行首次，指纹变化仍会拒绝），不碰用户 ~/.ssh。
+const PROD_SSH_KEY = process.env.IHUI_PROD_SSH_KEY || 'D:\\DevEnv\\secrets\\prod-ihui_ssh'
+const PROD_SSH_KNOWN_HOSTS = process.env.IHUI_PROD_SSH_KNOWN_HOSTS || 'D:\\DevEnv\\secrets\\prod_known_hosts'
+const PROD_SSH_PROXY_PS1 = process.env.IHUI_PROD_SSH_PROXY_PS1 || 'D:\\DevEnv\\secrets\\cf-ssh-proxy.ps1'
+function buildSshOpts() {
+  const opts = ['-o', 'BatchMode=yes', '-o', 'ConnectTimeout=20', '-o', 'ServerAliveInterval=15', '-o', 'ServerAliveCountMax=3']
+  if (fs.existsSync(PROD_SSH_KEY)) opts.push('-i', PROD_SSH_KEY)
+  opts.push('-o', `UserKnownHostsFile=${PROD_SSH_KNOWN_HOSTS}`, '-o', 'StrictHostKeyChecking=accept-new')
+  if (fs.existsSync(PROD_SSH_PROXY_PS1)) {
+    const ps1 = PROD_SSH_PROXY_PS1.replaceAll('\\', '/')
+    opts.push(
+      '-o',
+      `ProxyCommand=C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -File ${ps1} %h`,
+    )
+  }
+  return opts
+}
+const SSH_OPTS = buildSshOpts()
 
 const HELP = `号池跨环境双向同步(本地库 ⇄ 生产库)
 

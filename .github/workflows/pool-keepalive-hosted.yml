@@ -77,8 +77,48 @@ jobs:
           echo "目标: ${DEPLOY_USER}@${HOST}:${PORT}"
 
           mkdir -p ~/.ssh
-          printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key
-          chmod 600 ~/.ssh/deploy_key
+          printf '%s' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key.raw
+          chmod 600 ~/.ssh/deploy_key.raw
+          echo "私钥诊断: bytes=$(wc -c < ~/.ssh/deploy_key.raw) lines=$(wc -l < ~/.ssh/deploy_key.raw) begin=$(grep -c 'BEGIN .*PRIVATE KEY' ~/.ssh/deploy_key.raw || true) literal_backslash_n=$(grep -c '\\n' ~/.ssh/deploy_key.raw || true)"
+
+          # 兼容三类常见粘贴损坏：CRLF、把换行写成字面量 \n、被引号包住。
+          KEY_OK=0
+          try_key() {
+            local label="$1" src="$2"
+            if ssh-keygen -y -P '' -f "${src}" > /tmp/ihui-key.pub 2>/tmp/ihui-key.err; then
+              cp "${src}" ~/.ssh/deploy_key
+              chmod 600 ~/.ssh/deploy_key
+              echo "私钥可用: ${label}（公钥类型 $(awk '{print $1}' /tmp/ihui-key.pub)）"
+              KEY_OK=1
+              return 0
+            fi
+            echo "私钥变体不可用: ${label}: $(tr '\n' ' ' < /tmp/ihui-key.err | cut -c1-160)"
+            return 1
+          }
+          try_key "原样" ~/.ssh/deploy_key.raw || true
+          if [ "${KEY_OK}" -eq 0 ]; then
+            tr -d '\r' < ~/.ssh/deploy_key.raw > ~/.ssh/deploy_key.crlf
+            try_key "去 CRLF" ~/.ssh/deploy_key.crlf || true
+          fi
+          if [ "${KEY_OK}" -eq 0 ]; then
+            sed 's/\\n/\n/g' ~/.ssh/deploy_key.raw | tr -d '\r' > ~/.ssh/deploy_key.literal
+            try_key "字面量 \\n 还原" ~/.ssh/deploy_key.literal || true
+          fi
+          if [ "${KEY_OK}" -eq 0 ]; then
+            sed 's/^"//; s/"$//' ~/.ssh/deploy_key.raw | tr -d '\r' > ~/.ssh/deploy_key.quoted
+            try_key "去外层引号" ~/.ssh/deploy_key.quoted || true
+          fi
+          if [ "${KEY_OK}" -eq 0 ]; then
+            if ! grep -q 'BEGIN .*PRIVATE KEY' ~/.ssh/deploy_key.raw; then
+              base64 -d ~/.ssh/deploy_key.raw > ~/.ssh/deploy_key.b64 2>/dev/null || true
+              [ -s ~/.ssh/deploy_key.b64 ] && try_key "Base64 解码" ~/.ssh/deploy_key.b64 || true
+            fi
+          fi
+          if [ "${KEY_OK}" -eq 0 ]; then
+            echo "::error::DEPLOY_SSH_PRIVATE_KEY 不是可解析的 OpenSSH 私钥；请用 ssh-keygen -t ed25519 重新生成，并把公钥装到生产机"
+            exit 1
+          fi
+          rm -f ~/.ssh/deploy_key.raw ~/.ssh/deploy_key.crlf ~/.ssh/deploy_key.literal ~/.ssh/deploy_key.quoted ~/.ssh/deploy_key.b64
 
           SSH_PROXY_OPTS=()
           if [ -n "${CF_SSH_HOSTNAME:-}" ]; then
