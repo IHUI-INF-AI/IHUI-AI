@@ -16,6 +16,7 @@
  *   annual    → YYYY
  */
 
+import { postponeToWorkday, type PostponeResult } from './filing-holidays.js'
 import { assertPeriod, lastDayOf, nextPeriod } from './period.js'
 
 export type FilingCycle = 'monthly' | 'quarterly' | 'annual'
@@ -84,5 +85,27 @@ export function addMonths(month: string, n: number): string {
   const m = Number(month.slice(5, 7))
   const idx = year * 12 + (m - 1) + n
   return `${Math.floor(idx / 12)}-${String((idx % 12) + 1).padStart(2, '0')}`
+}
+
+export interface PostponedDueDate extends PostponeResult {
+  /** 未顺延的自然截止日(保留给对账/审计看"本来该是哪天") */
+  nominal: string
+}
+
+/**
+ * 申报截止日(含节假日顺延)。
+ *
+ * 先按 dueDay/dueMonthOffset 算自然截止日,再遇周末或法定节假日顺延到下一个工作日。
+ * 2026/2027 的放假与调休数据见 filing-holidays.ts;未登记年度只做周末顺延,
+ * 调用方可凭 holidayTableRegistered=false 在界面上提示"该年度节假日表未登记"。
+ */
+export function dueDateOfPostponed(
+  period: string,
+  dueDay: number,
+  dueMonthOffset = 1,
+): PostponedDueDate {
+  const nominal = dueDateOf(period, dueDay, dueMonthOffset)
+  const shifted = postponeToWorkday(nominal)
+  return { nominal, ...shifted }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
