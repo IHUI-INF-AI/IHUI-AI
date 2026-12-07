@@ -1432,9 +1432,13 @@ async function refreshOneLocked(
         lastRefreshAt: now,
         refreshFailureCount: 0,
         // 刷新成功即解除「凭证失效」型摘除(F-647:只清自动摘除;人工摘除的号保持摘除态,
-        // 由人在管理面解除 —— 否则 5 分钟内下一轮换票就把止血撤了);健康状态回 unknown 等巡检定级
+        // 由人在管理面解除 —— 否则 5 分钟内下一轮换票就把止血撤了)。
+        // 换票成功是「凭据已恢复」的实测证据:health_status 与转发熔断计数必须一起归零,
+        // 否则号会卡在 degraded / consecutiveFailures>=3,票是好的但永远选不中(假死)。
         ...(isManuallyUnschedulable(row) ? {} : { tempUnschedulable: false }),
-        healthStatus: row.healthStatus === 'down' ? 'unknown' : row.healthStatus,
+        healthStatus: 'healthy',
+        healthCheckedAt: now,
+        consecutiveFailures: 0,
         lastErrorMessage: null,
         updatedAt: now,
         // 换票成功 = 凭据代次前进 ⇒ 旧判死留痕(对应旧版本)必须原子摘掉,避免下一轮
@@ -1942,6 +1946,9 @@ async function runSweepOnce(
           // 未判定保留 unknown,不写 down(§0.3:取不到 ≠ 失效)
           healthStatus: healthStatusOf(outcome),
           healthCheckedAt: now,
+          // 健康检查通过 = 链路已恢复,转发熔断计数必须同笔归零;否则号会卡在
+          // consecutiveFailures>=3 的冷却里,检查是绿的却永远选不中。
+          ...(outcome.ok ? { consecutiveFailures: 0 } : {}),
           lastErrorMessage: outcome.ok ? null : (outcome.error ?? '健康检查失败').slice(0, 500),
           updatedAt: now,
           // 上游明确拒收 → 到期列收敛到当下(与健康降级同一次写)。

@@ -191,6 +191,24 @@ describe('SDB-32 换票回写:只写真实返回字段 + cred_version CAS', () =
     expect(renderedWhere(updateWheres[0]).version).toBe(7)
   })
 
+  it('换票成功 ⇒ 健康态与转发熔断计数一起归零(防票是好的却假死)', async () => {
+    registerRefreshToken(async () => ({ token: 'tok-new', expiresAt: FUTURE }))
+    primeSelect({ credVersion: 7, healthStatus: 'degraded', consecutiveFailures: 3 })
+
+    expect(
+      await refreshOne(
+        poolRow({ credVersion: 7, healthStatus: 'degraded', consecutiveFailures: 3 }),
+      ),
+    ).toBe(true)
+
+    expect(updateSets).toHaveLength(1)
+    const set = updateSets[0]!
+    expect(set.healthStatus).toBe('healthy')
+    expect(set.consecutiveFailures).toBe(0)
+    expect(set.refreshFailureCount).toBe(0)
+    expect(set.healthCheckedAt).toBeInstanceOf(Date)
+  })
+
   it('失败路径同样按 cred_version CAS 落账(不无条件覆盖)', async () => {
     registerRefreshToken(async () => {
       throw new Error('upstream 500')
