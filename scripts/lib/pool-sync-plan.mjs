@@ -19,6 +19,9 @@
  *      本地是机主操作现场,平局时它的意图更可信);
  *   5. **删除不传播** —— 跨环境删号是破坏性动作,收益远小于误删风险;需要清理时走人工
  *      `--prune` 显式执行,本引擎永不自动删。
+ *   5b. **生产优先(preferProd)** —— 生产是号池唯一刷新者时,两侧都有但凭证不同的行
+ *      一律以生产为准;本地只负责补「生产没有」的新号,绝不用本地旧票覆盖生产新票。
+ *      这是 2026-12-07 实测教训:本地停用的 CodeArts 死号被自动同步推回生产,删了又复活。
  *   6. **删除不复活** —— 「仅生产有、本地没有」有两种可能:另一端新加的号,或本端刚删掉的号。
  *      没有墓碑就无法区分 ⇒ 只把 `updatedAt` 落在拉回窗口(默认 7 天)内的行当"新增"拉回;
  *      更老的缺失一律记为 `staleMissingLocal` 只报告、不复活(否则删号永远删不掉)。
@@ -180,11 +183,13 @@ function parseTime(text) {
  *
  * @param {{local?: unknown[], prod?: unknown[], providers?: string[]|null,
  *          pullWindowDays?: number, nowMs?: number,
+ *          preferProd?: boolean,
  *          ownerMaps?: {local?: Record<string,string>, prod?: Record<string,string>}|null}} input
  *   local/prod = 已归一化或原始形状的账号数组(每项须自带 providerCode),
  *   providers = 限定只同步这些平台(null/空 = 全部),
  *   pullWindowDays = 「仅生产有」视为新增的时效窗口(缺省 7 天),
  *   nowMs = 当前时刻(测试注入,缺省 Date.now()),
+ *   preferProd = 两侧都有时无条件以生产为准(生产是唯一刷新者的部署用;本地只补新号),
  *   ownerMaps = 各侧 users.id→email 对照表(2026-11-12 email 身份键):同一人两端 id 不同,
  *   键改用有效归属身份(优先 ownerEmail,其次 map 翻译)⇒ 不再判"仅一侧有"反复互推。
  * @returns {{
@@ -203,6 +208,7 @@ export function planPoolSync({
   providers = null,
   pullWindowDays = DEFAULT_PULL_WINDOW_DAYS,
   nowMs = Date.now(),
+  preferProd = false,
   ownerMaps = null,
 } = {}) {
   const allow = Array.isArray(providers) && providers.length > 0 ? new Set(providers) : null
@@ -258,6 +264,20 @@ export function planPoolSync({
     // 两侧都存在:先比凭证指纹,相同即跳过(这是防止同步风暴的关键)
     if (credentialFingerprint(l) === credentialFingerprint(p)) {
       unchanged.push({ key, providerCode, uid })
+      continue
+    }
+
+    // 生产优先:生产是唯一刷新者,本地旧票/停用行绝不能覆盖生产新票。
+    // 只保留「生产没有」的新号推送(上面的 l && !p 分支),这里一律拉生产。
+    if (preferProd) {
+      toPull.push({ account: p, key, reason: 'prod-wins' })
+      conflicts.push({
+        key,
+        providerCode,
+        uid,
+        winner: 'prod',
+        deltaMs: parseTime(l.updatedAt) - parseTime(p.updatedAt),
+      })
       continue
     }
 

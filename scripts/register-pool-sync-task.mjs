@@ -168,7 +168,7 @@ export function resolveStableNode() {
 function buildTaskArgument() {
   // 2026-11-12 机主令「所有号池里的号都应该自动同步运营生产」:自动任务必须覆盖全库
   // 所有归属(含运营池 owner=NULL),不能只同步 ~/.wb-switch/pool-owner 指定的单一 owner。
-  return `"${SYNC_SCRIPT}" --if-dirty --apply --all-owners --quiet --log "${LOG_FILE}"`
+  return `"${SYNC_SCRIPT}" --if-dirty --apply --all-owners --prod-wins --quiet --log "${LOG_FILE}"`
 }
 
 /** reextract 兜底任务的命令行:--apply 真正落库+推生产,人读格式写进注册器自己的日志。 */

@@ -218,23 +218,40 @@ jobs:
           fi
 
           B64="$(printf '%s' "${PS_SCRIPT}" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
-          set +e
-          ssh -i ~/.ssh/deploy_key \
-            "${SSH_PROXY_OPTS[@]}" \
-            -o BatchMode=yes \
-            -o ConnectTimeout=25 \
-            -o ServerAliveInterval=30 \
-            -o ServerAliveCountMax=4 \
-            -p "${PORT}" \
-            "${DEPLOY_USER}@${HOST}" \
-            "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${B64}" \
-            2>&1 | tee /tmp/ihui-remote.log
-          RC=${PIPESTATUS[0]}
-          set -e
-          if [ "${RC}" -ne 0 ]; then
-            echo "::error::生产命令失败（退出码 ${RC}）；以下是最后 80 行"
-            tail -80 /tmp/ihui-remote.log || true
-            exit "${RC}"
+          LOCK_DEFERRED=0
+          for ATTEMPT in 1 2 3; do
+            set +e
+            ssh -i ~/.ssh/deploy_key \
+              "${SSH_PROXY_OPTS[@]}" \
+              -o BatchMode=yes \
+              -o ConnectTimeout=25 \
+              -o ServerAliveInterval=30 \
+              -o ServerAliveCountMax=4 \
+              -p "${PORT}" \
+              "${DEPLOY_USER}@${HOST}" \
+              "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${B64}" \
+              2>&1 | tee /tmp/ihui-remote.log
+            RC=${PIPESTATUS[0]}
+            set -e
+            if [ "${RC}" -ne 0 ]; then
+              echo "::error::生产命令失败（退出码 ${RC}，第 ${ATTEMPT}/3 次）；以下是最后 80 行"
+              tail -80 /tmp/ihui-remote.log || true
+              exit "${RC}"
+            fi
+            if grep -q '巡检分布式锁被其他实例持有' /tmp/ihui-remote.log \
+              && ! grep -q '^KEEPALIVE-RESULT ' /tmp/ihui-remote.log; then
+              echo "::warning::第 ${ATTEMPT}/3 次巡检撞上生产主实例的分布式锁，45 秒后重试"
+              LOCK_DEFERRED=1
+              sleep 45
+              continue
+            fi
+            LOCK_DEFERRED=0
+            break
+          done
+
+          if [ "${LOCK_DEFERRED}" -eq 1 ]; then
+            echo "::warning::生产主实例（API worker）连续 3 次持有巡检锁，本轮云端兜底未执行；主实例仍在按 5 分钟节拍巡检"
+            exit 0
           fi
 
           if [ "${MODE}" = "keepalive" ]; then
