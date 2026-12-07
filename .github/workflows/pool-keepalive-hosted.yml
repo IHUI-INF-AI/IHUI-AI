@@ -77,7 +77,7 @@ jobs:
           echo "目标: ${DEPLOY_USER}@${HOST}:${PORT}"
 
           mkdir -p ~/.ssh
-          printf '%s' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key.raw
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key.raw
           chmod 600 ~/.ssh/deploy_key.raw
           echo "私钥诊断: bytes=$(wc -c < ~/.ssh/deploy_key.raw) lines=$(wc -l < ~/.ssh/deploy_key.raw) begin=$(grep -c 'BEGIN .*PRIVATE KEY' ~/.ssh/deploy_key.raw || true) literal_backslash_n=$(grep -c '\\n' ~/.ssh/deploy_key.raw || true)"
 
@@ -85,6 +85,7 @@ jobs:
           KEY_OK=0
           try_key() {
             local label="$1" src="$2"
+            chmod 600 "${src}"
             if ssh-keygen -y -P '' -f "${src}" > /tmp/ihui-key.pub 2>/tmp/ihui-key.err; then
               cp "${src}" ~/.ssh/deploy_key
               chmod 600 ~/.ssh/deploy_key
