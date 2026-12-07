@@ -4062,6 +4062,11 @@ async def llm_complete(
     # 不计用户级 SLO 与上游尝试/错误指标。路由层打标:request.state 供审计中间件收口,
     # ContextVar 供网关内 complete/递归重试/流式分支自动继承。
     _probe_call = bool(isinstance(req.metadata, dict) and req.metadata.get("testOnly"))
+    # 2026-12-07:Codex 点名模型必须原样命中,禁止 FallbackRouter 换模型顶包。
+    # 此前 gemini-3.5-flash-lite 的请求由 fallback 链上的 DeepSeek-V3 回答,调用方
+    # 看到 200 却拿到另一个模型 —— 目录验收因此失真。strictModel 只影响是否允许
+    # 换模型,不跳过"同一模型换厂商通道"的合法重试。
+    _strict_model = bool(isinstance(req.metadata, dict) and req.metadata.get("strictModel"))
     _probe_token = None
     if _probe_call:
         from ..middleware.llm_metrics import mark_probe_call, reset_probe_call
@@ -4070,7 +4075,12 @@ async def llm_complete(
         _probe_token = mark_probe_call()
     try:
         result = await llm_gateway.complete(
-            messages, model=req.model, owner_uuid=owner_uuid, **_billing_kwargs, **kwargs
+            messages,
+            model=req.model,
+            owner_uuid=owner_uuid,
+            _skip_fallback=_strict_model,
+            **_billing_kwargs,
+            **kwargs,
         )
     except Exception as exc:
         # 网关直接抛异常时同样要把测试失败写进健康状态,否则该模型不会从列表消失
