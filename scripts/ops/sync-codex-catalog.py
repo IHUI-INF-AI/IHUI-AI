@@ -330,8 +330,29 @@ def main() -> None:
             nm = d.get("model") if isinstance(d, dict) else d
             if nm:
                 wanted_in.append(nm)
-        # 只保留库里真存在、且上架(is_relay_public)的 —— 目录不能出现库外名字。
-        names = [n for n in dict.fromkeys(wanted_in) if n in db_rows]
+        # 显式候选只校验"库里存在且 enabled",**不限 is_relay_public**。
+        # 2026-12-07 实测:is_relay_public 是"是否在模型广场公开展示",不是"能否路由"。
+        # gpt-5.4-mini / gpt-5.4-nano / kimi-k2.8-preview / thinkingmachines/inkling
+        # 这些最新代模型全是 public=false 但网关实测 200 —— 拿 public 当门槛正是
+        # "号池上游模型获取不全"的根因。历史代仍由 filter_latest_two 拦。
+        out_all = psql(
+            "select model_id, coalesce(max(context_length),0), coalesce(max(max_output_tokens),0), "
+            "bool_or(coalesce(supports_vision,false)), bool_or(coalesce(supports_tool_call,false)) "
+            "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
+            "where m.enabled and c.enabled and c.owner_uuid is null "
+            "group by model_id order by 1;",
+            user, password, host)
+        db_all: dict[str, dict] = {}
+        for line in out_all.splitlines():
+            if not line.strip():
+                continue
+            parts = line.split("|")
+            if len(parts) < 5:
+                continue
+            db_all[parts[0]] = {"ctx": int(parts[1] or 0), "maxout": int(parts[2] or 0),
+                                "vision": parts[3] == "t", "tool": parts[4] == "t"}
+        names = [n for n in dict.fromkeys(wanted_in) if n in db_all]
+        db_rows.update(db_all)
     else:
         names = [n for n in db_rows if is_chat_candidate(n)]
     if not names:
@@ -340,9 +361,14 @@ def main() -> None:
 
     # 代际过滤:候选池必须先过"同族只留最新两代",否则号池里能通的 M2.7 这类
     # 历史代会被测进来(用户 2026-12-06:"2.7 都是八百代前了怎么能留着")。
-    # 基准取平台全量库存(不限公开状态),判据唯一真相源 = scripts/ops/model_family.py。
+    # 基准取**实测 PASS** 的名字 —— 2026-12-07 两处实测教训:
+    #  ① 未测(NULL)的标称新型号(gpt-5.6 / gpt-6-* / inkling-2-mini 等)会把代际
+    #     基准推到从没验证过的版本,把实测能通的 gpt-5.4-mini 反判成"历史代"丢弃;
+    #  ② 明确 FAIL 的名字更不能占位(thinkingmachines/inkling 被 402 的 2 代挤掉)。
+    # "最新两代"的口径是**能用的最新两代**,不是库存表里写过的最新两代。
     inventory = [l.strip() for l in psql(
-        "select distinct model_id from ai_model_config_models order by 1;",
+        "select distinct model_id from ai_model_config_models "
+        "where last_test_status = 'PASS' order by 1;",
         user, password, host).splitlines() if l.strip()]
     names, legacy_drop = filter_latest_two(names, inventory)
     if not names:
@@ -388,9 +414,15 @@ def main() -> None:
             for i in range(0, len(ok_names), 200):
                 chunk = ok_names[i:i + 200]
                 sql_ok = ",".join("'%s'" % n.replace("'", "''") for n in chunk)
+                # 2026-12-07:实测通过的必须同时上架(is_relay_public=true)。
+                # 运行时 relay-channel-router.ts 把 is_relay_public 当路由**硬门槛**
+                # (modelRows 查不到就直接返回空候选,回落到 ai-service)。
+                # 补登记时写 false 又不在这里翻真,就是"目录里有、点开 503"那一型。
                 psql(
-                    "update ai_model_config_models set last_test_status='PASS', last_tested_at=now(), last_test_error=null "
-                    "where model_id = any(array[%s]::text[]) and last_test_status is distinct from 'PASS';" % sql_ok,
+                    "update ai_model_config_models set last_test_status='PASS', last_tested_at=now(), "
+                    "last_test_error=null, is_relay_public=true "
+                    "where model_id = any(array[%s]::text[]) "
+                    "and (last_test_status is distinct from 'PASS' or is_relay_public is distinct from true);" % sql_ok,
                     user, password, host)
 
         VERIFY_CACHE.write_text(json.dumps({**results, "_ts": time.time()}, ensure_ascii=False, indent=1), encoding="utf-8")
