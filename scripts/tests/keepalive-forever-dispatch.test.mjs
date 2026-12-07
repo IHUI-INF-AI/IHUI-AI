@@ -22,7 +22,7 @@
  */
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { readFileSync, existsSync } from 'node:fs'
+import { readFileSync, existsSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { mkScratch, rmScratch } from '../lib/scratch-dir.mjs'
 import { __test__ as guardian } from '../git-guardian.mjs'
@@ -41,6 +41,7 @@ function harness(t, out = 'KEEPALIVE-RESULT state=ok registered=1 refreshed=0 re
   const opts = {
     now: NOW,
     tickFile: join(dir, 'tick.json'),
+    ownerFile: join(dir, 'pool-refresh-owner.json'),
     logger: (m) => logs.push(String(m)),
     notify: (title, body, o) => mails.push({ title, body, dedupKey: o?.dedupKey ?? '' }),
     runner: () => {
@@ -180,6 +181,7 @@ test('T11 临期窗口跟得上节拍:6h 档必须把 ahead 放大到 ≥6h(否�
   const opts = {
     now: NOW,
     tickFile: join(dir, 'tick.json'),
+    ownerFile: join(dir, 'pool-refresh-owner.json'),
     logger: () => {},
     notify: () => {},
     runner: (ctx) => {
@@ -202,5 +204,15 @@ test('T11 临期窗口跟得上节拍:6h 档必须把 ahead 放大到 ≥6h(否�
     seen[1].refreshAheadMs >= 6 * HOUR,
     `6h 节流下窗口仍小于节拍 ⇒ 到期点落在两轮之间(${seen[1].refreshAheadMs})`,
   )
+})
+
+test('T12 刷新所有权在生产 ⇒ 本机一次都不派发(两端同刷会互相顶掉 refresh token)', (t) => {
+  const h = harness(t)
+  writeFileSync(h.opts.ownerFile, JSON.stringify({ owner: 'production' }), 'utf8')
+  const r = sweepKeepAliveForever(h.opts)
+  assert.equal(r.ran, false)
+  assert.equal(r.why, '刷新所有权在生产')
+  assert.equal(h.calls.length, 0, '本机只读时不得再向上游换票')
+  assert.ok(h.logs.some((l) => l.includes('刷新所有权在生产')), '日志要写明为什么停手')
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

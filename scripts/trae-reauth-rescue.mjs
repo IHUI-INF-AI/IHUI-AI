@@ -52,6 +52,13 @@ const arg = (n, d = null) => {
 const asJson = has('--json')
 const dryRun = has('--dry-run')
 const probeOnly = has('--probe')
+// 2026-12-07 永久保活 v2:静默重授权的 cookie 来源。
+// chrome = 本机 Chrome 默认 profile(原有行为);pool = 号池行内 cookiesEnc。
+// pool 档让没有本机 Chrome 登录态 / 多号批量救援也能走同一条无短信恢复链路。
+const cookieSource = String(arg('--cookie-source', 'chrome')).toLowerCase()
+// 2026-12-07 永久保活 v2:第三条无浏览器救援腿 —— 从签到侧 checkin_accounts.jwt_enc
+// 解出访问票写回号池。适合「RT 已死、池内 cookie 也过期,但签到侧还有有效票」的号。
+const fromCheckin = has('--from-checkin')
 const log = (obj, line) => console.log(asJson ? JSON.stringify(obj) : line)
 
 function pkce() {
@@ -162,8 +169,145 @@ function readTraeCookies(aesKey) {
   return cookies
 }
 
-function waitForCallback(port, timeoutMs) {
-  return new Promise((resolve) => {
+/**
+ * 号池行内 cookiesEnc → Playwright cookie。
+ *
+ * 号池导入面存的是 Chrome 导出形态(host_key/path/is_secure/is_httponly/expires_utc),
+ * 也兼容已经是 Playwright 形态(domain/secure/httpOnly/expires)的行。只做形态转换,
+ * 不做任何"补 cookie"猜测;过期 cookie 直接丢弃(带过期票去授权页只会得到未登录)。
+ */
+function cookiesFromPool(row, decrypt) {
+  let parsed
+  try {
+    parsed = JSON.parse(decrypt(String(row.cookiesEnc ?? '')))
+  } catch {
+    return []
+  }
+  const list = Array.isArray(parsed)
+    ? parsed
+    : parsed && Array.isArray(parsed.cookies)
+      ? parsed.cookies
+      : []
+  const nowSec = Date.now() / 1000
+  const out = []
+  for (const c of list) {
+    if (!c || typeof c !== 'object') continue
+    const name = String(c.name ?? '')
+    const value = typeof c.value === 'string' ? c.value : ''
+    if (!name || !value) continue
+    const domain = String(c.domain ?? c.host_key ?? '')
+    if (!domain) continue
+    let expires = Number(c.expires ?? -1)
+    if ((!Number.isFinite(expires) || expires <= 0) && c.expires_utc) {
+      // Chrome epoch = 1601-01-01,单位微秒;转 Unix 秒。
+      const us = Number(c.expires_utc)
+      if (Number.isFinite(us) && us > 0) expires = us / 1_000_000 - 11_644_473_600
+    }
+    if (Number.isFinite(expires) && expires > 0 && expires < nowSec) continue
+    out.push({
+      name,
+      value,
+      domain,
+      path: String(c.path || '/'),
+      secure: Boolean(c.secure ?? c.is_secure),
+      httpOnly: Boolean(c.httpOnly ?? c.is_httponly),
+      expires: Number.isFinite(expires) && expires > 0 ? expires : -1,
+    })
+  }
+  return out
+}
+
+/**
+ * 读签到侧 Fernet 主密钥:环境变量优先,否则锚定文件 apps/ai-service/data/checkin_fernet_key。
+ * 只读,不生成、不轮换(生成密钥是 ai-service 的职责,救援器不能越权造新密钥)。
+ */
+function readCheckinFernetKey() {
+  const env = String(process.env.CHECKIN_FERNET_KEY ?? '').trim()
+  if (env) return env
+  const file = path.join(ROOT, 'apps', 'ai-service', 'data', 'checkin_fernet_key')
+  try {
+    return fs.readFileSync(file, 'utf8').trim()
+  } catch {
+    return ''
+  }
+}
+
+/**
+ * Fernet 解密(与 Python cryptography.fernet 同格式):
+ * base64url(0x80 | timestamp 8B | IV 16B | AES-128-CBC 密文 | HMAC-SHA256 32B)。
+ * 只实现解密;HMAC 必须常数时间比对,失败即抛(绝不把坏密文当票用)。
+ */
+function fernetDecrypt(blob, keyText) {
+  let raw = Buffer.from(blob)
+  // checkin_accounts.jwt_enc 是 bytea,但 Python Fernet.encrypt() 返回的是
+  // base64url ASCII 字节(常见首字节 0x67 'g'),不是 0x80 开头的二进制 token。
+  // 两种形态都接受:ASCII base64url 先解码,已经是二进制则原样用。
+  if (raw.length > 0 && raw[0] === 0x67) {
+    const text = raw.toString('utf8').trim()
+    if (/^[A-Za-z0-9_-]+=*$/.test(text)) raw = Buffer.from(text, 'base64url')
+  }
+  const key = Buffer.from(keyText, 'base64url')
+  if (raw.length < 1 + 8 + 16 + 32 || key.length !== 32) {
+    throw new Error('Fernet 密文/密钥长度非法')
+  }
+  if (raw[0] !== 0x80) throw new Error('Fernet 版本字节非法')
+  const signKey = key.subarray(0, 16)
+  const encKey = key.subarray(16, 32)
+  const mac = raw.subarray(raw.length - 32)
+  const payload = raw.subarray(0, raw.length - 32)
+  const expected = crypto.createHmac('sha256', signKey).update(payload).digest()
+  if (mac.length !== expected.length || !crypto.timingSafeEqual(mac, expected)) {
+    throw new Error('Fernet HMAC 校验失败')
+  }
+  const iv = payload.subarray(9, 25)
+  const ciphertext = payload.subarray(25)
+  const decipher = crypto.createDecipheriv('aes-128-cbc', encKey, iv)
+  // Node 默认 autopadding=true 会自动剥 PKCS7,导致下面手工校验读到明文末字节。
+  // 关掉自动剥,交给本函数自己校验(坏填充必须报错,不能静默当票用)。
+  decipher.setAutoPadding(false)
+  const plain = Buffer.concat([decipher.update(ciphertext), decipher.final()])
+  const pad = plain[plain.length - 1]
+  if (process.env.TRAE_RESCUE_DEBUG === '1') {
+    console.error('[fernet]', {
+      raw: raw.length,
+      key: key.length,
+      version: raw[0],
+      ivHex: iv.toString('hex'),
+      cipher: ciphertext.length,
+      plain: plain.length,
+      pad,
+      head: plain.subarray(0, 8).toString('hex'),
+    })
+  }
+  if (!pad || pad > 16) throw new Error('Fernet PKCS7 填充非法')
+  return plain.subarray(0, plain.length - pad).toString('utf8')
+}
+
+function jwtPayloadOf(token) {
+  if (typeof token !== 'string') return null
+  const parts = token.split('.')
+  if (parts.length !== 3 || !parts[1]) return null
+  try {
+    return JSON.parse(
+      Buffer.from(parts[1].replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+    )
+  } catch {
+    return null
+  }
+}
+
+function jwtExpiryOf(token) {
+  const payload = jwtPayloadOf(token)
+  const exp = Number(payload?.exp)
+  return Number.isFinite(exp) && exp > 0 ? new Date(exp * 1000) : null
+}
+
+function jwtUidOf(token) {
+  const payload = jwtPayloadOf(token)
+  return String(payload?.data?.id ?? payload?.UserID ?? '')
+}
+
+function waitForCallback(port, timeoutMs) {  return new Promise((resolve) => {
     const server = http.createServer((req, res) => {
       const url = new URL(req.url, `http://127.0.0.1:${port}`)
       if (url.pathname !== '/authorize') return res.writeHead(404).end('not found')
@@ -229,7 +373,7 @@ async function main() {
     return 2
   }
 
-  const { eq } = await import(pathToFileURL(requireApi.resolve('drizzle-orm')).href)
+  const { and, eq, sql } = await import(pathToFileURL(requireApi.resolve('drizzle-orm')).href)
   const { aiRelayAccountPool } = await import(pathToFileURL(requireApi.resolve('@ihui/database')).href)
   const { decryptField, encryptField } = await import(
     pathToFileURL(path.join(API_DIR, 'src/utils/crypto.js')).href
@@ -277,6 +421,126 @@ async function main() {
     return 0
   }
 
+  // ── 2026-12-07:签到 JWT 回写腿(无浏览器、无客户端争抢) ──
+  // 只读 checkin_accounts.jwt_enc(Fernet),把签到侧仍有效的访问票写回号池。
+  // 这条腿救不了「签到票也已过期」的号,但它证明号池不必只靠 RT:任何一条
+  // 上游接受过的票都能成为新证据,credVersion 前进后 terminalVerdict 自动放行。
+  if (fromCheckin) {
+    const row = targets[0]
+    const uid = String(row.uid)
+    const keyText = readCheckinFernetKey()
+    if (!keyText) {
+      log({ ok: false, uid, error: '未找到签到 Fernet 主密钥' }, `❌ uid=${uid} 未找到签到 Fernet 主密钥`)
+      return 2
+    }
+    const result = await db.execute(sql`
+      select id, jwt_enc, device_map
+      from checkin_accounts
+      where platform = 'trae'
+        and enabled = true
+        and (device_map->>'pool_account_id' = ${String(row.id)} or identity_key = ${uid})
+      order by updated_at desc
+      limit 1
+    `)
+    const checkin = Array.isArray(result) ? result[0] : result?.rows?.[0]
+    if (!checkin) {
+      log({ ok: true, uid, skipped: 'no-checkin-account' }, `跳过:uid=${uid} 没有对应签到账号`)
+      return 0
+    }
+    let token = ''
+    try {
+      token = fernetDecrypt(checkin.jwt_enc, keyText)
+    } catch (e) {
+      log(
+        { ok: false, uid, error: `签到 JWT 解密失败:${e instanceof Error ? e.message : String(e)}` },
+        `❌ uid=${uid} 签到 JWT 解密失败`,
+      )
+      return 2
+    }
+    const exp = jwtExpiryOf(token)
+    const seenUid = jwtUidOf(token)
+    const now = new Date()
+    if (!exp || exp.getTime() <= now.getTime() + 10 * 60 * 1000) {
+      log(
+        { ok: true, uid, skipped: 'checkin-jwt-expired', expiresAt: exp?.toISOString() ?? null },
+        `跳过:uid=${uid} 签到 JWT 已过期/无 exp`,
+      )
+      return 0
+    }
+    if (seenUid && seenUid !== uid) {
+      log({ ok: false, uid, seenUid, error: '签到 JWT 身份不符' }, `❌ uid=${uid} 签到 JWT 身份不符(${seenUid})`)
+      return 1
+    }
+    // 2026-12-07 批量救援防抖:签到票不比池内票更晚到期时,回写只是把同一张票
+    // 再写一遍(还会 bump credVersion),对续命零收益。只在「真延长」或「池内票
+    // 已过期/为空」时回写;已判死但票面相同的行交给 access-token-first 恢复,
+    // 不在这里制造假的新凭据。
+    const currentExp =
+      row.tokenExpiresAt instanceof Date
+        ? row.tokenExpiresAt
+        : row.tokenExpiresAt
+          ? new Date(row.tokenExpiresAt)
+          : null
+    const gainsLife = !currentExp || exp.getTime() > currentExp.getTime() + 60_000
+    if (!gainsLife) {
+      log(
+        {
+          ok: true,
+          uid,
+          skipped: 'no-expiry-gain',
+          checkinExpiresAt: exp.toISOString(),
+          poolExpiresAt: currentExp?.toISOString() ?? null,
+        },
+        `跳过:uid=${uid} 签到票未比池内票更晚到期(${exp.toISOString()})`,
+      )
+      return 0
+    }
+    if (dryRun) {
+      log(
+        { ok: true, uid, dryRun: true, via: 'checkin-jwt', tokenExpiresAt: exp.toISOString() },
+        `dry-run:uid=${uid} 将从签到侧回写访问票(有效至 ${exp.toISOString()})`,
+      )
+      return 0
+    }
+    const applied = await db
+      .update(aiRelayAccountPool)
+      .set({
+        tokenEnc: encryptField(token),
+        tokenExpiresAt: exp,
+        healthStatus: 'degraded',
+        tempUnschedulable: false,
+        refreshFailureCount: 0,
+        consecutiveFailures: 0,
+        lastErrorMessage: `从签到侧回写 access token,有效至 ${exp.toISOString()};refresh token 仍失效,等待静默重授权`,
+        lastRefreshAt: now,
+        updatedAt: now,
+        credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
+        extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb)
+          - 'terminalVerdict'
+          || jsonb_build_object('rescue', jsonb_build_object(
+            'at', ${now.toISOString()}::text,
+            'via', 'checkin-jwt'::text,
+            'checkinAccountId', ${String(checkin.id)}::text
+          ))`,
+      })
+      .where(
+        and(
+          eq(aiRelayAccountPool.id, row.id),
+          eq(aiRelayAccountPool.credVersion, row.credVersion),
+        ),
+      )
+      .returning({ id: aiRelayAccountPool.id })
+    if (applied.length === 0) {
+      log({ ok: false, uid, error: '回写未命中' }, `⚠️ uid=${uid} 签到 JWT 回写未命中(CAS)`)
+      return 1
+    }
+    log(
+      { ok: true, uid, applied: true, via: 'checkin-jwt', tokenExpiresAt: exp.toISOString() },
+      `✅ uid=${uid} 已从签到侧回写访问票(有效至 ${exp.toISOString()})`,
+    )
+    return 0
+  }
+
   const running = await clientRunning()
   // --probe 只取 AuthCode 不换票,不会与运行中的客户端争 rt;其余模式必须让位。
   if (running !== false && !probeOnly) {
@@ -311,20 +575,42 @@ async function main() {
     return 2
   }
 
-  const { copied, vssId } = copyChromeProfile()
-  if (copied === 0) {
-    log({ ok: false, uid, error: 'Chrome profile 复制失败' }, '❌ Chrome profile 复制失败(未判定)')
+  if (!['chrome', 'pool'].includes(cookieSource)) {
+    log({ ok: false, uid, error: `未知 --cookie-source=${cookieSource}` }, `❌ --cookie-source 只支持 chrome|pool`)
     return 2
   }
 
-  let exitCode = 1
-  try {
+  // cookie 来源:chrome = 本机 Chrome;pool = 该行 cookiesEnc(可在无 Chrome 登录态的机器/批量跑)
+  let cookies = []
+  let vssId = ''
+  if (cookieSource === 'pool') {
+    cookies = cookiesFromPool(row, decryptField)
+    if (cookies.length === 0) {
+      log({ ok: true, uid, skipped: 'no-pool-cookie-session' }, '跳过:号池行内没有可用 cookie')
+      return 0
+    }
+  } else {
+    const copy = copyChromeProfile()
+    vssId = copy.vssId
+    if (copy.copied === 0) {
+      log({ ok: false, uid, error: 'Chrome profile 复制失败' }, '❌ Chrome profile 复制失败(未判定)')
+      return 2
+    }
     const aesKey = ex.readAesKeyFromLocalState(path.join(PROFILE_COPY, 'Local State'))
-    const cookies = readTraeCookies(aesKey)
+    cookies = readTraeCookies(aesKey)
     if (cookies.length === 0) {
       log({ ok: true, uid, skipped: 'no-chrome-trea-session' }, '跳过:Chrome 里没有 .trae.cn 会话 cookie')
       return 0
     }
+  }
+
+  let exitCode = 1
+  const debug = process.env.TRAE_RESCUE_DEBUG === '1'
+  const dbg = (...args) => {
+    if (debug) console.error('[trae-rescue]', ...args)
+  }
+  try {
+    dbg('cookies', cookies.length, 'source', cookieSource)
 
     const { verifier, challenge } = pkce()
     const port = Number(arg('--port', DEFAULT_PORT))
@@ -349,11 +635,13 @@ async function main() {
       traceId: crypto.randomUUID(),
     })
     const waiter = waitForCallback(port, 60_000)
+    dbg('authorize url ready, launching browser')
 
     const { chromium } = createRequire(
       path.join(ROOT, 'node_modules', '.pnpm', 'playwright@1.62.1', 'node_modules', 'playwright', 'package.json'),
     )('playwright-core')
     const browser = await chromium.launch({ headless: true })
+    dbg('browser launched')
     try {
       const ctx = await browser.newContext()
       for (const c of cookies) {
@@ -364,8 +652,23 @@ async function main() {
         }
       }
       const page = await ctx.newPage()
-      await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 }).catch(() => {})
-      await page.waitForTimeout(2000)
+      await page.goto(url, { waitUntil: 'commit', timeout: 25_000 }).catch((e) => {
+        dbg('goto failed', e instanceof Error ? e.message : String(e))
+      })
+      dbg('page committed', page.url())
+      await page.waitForTimeout(8000)
+      if (debug) {
+        await page
+          .screenshot({ path: path.join(ROOT, '.tmp', 'trae-auth-debug.png'), fullPage: true })
+          .catch(() => {})
+        dbg('title', await page.title().catch(() => ''))
+        dbg(
+          'body',
+          String(await page.locator('body').innerText().catch(() => ''))
+            .slice(0, 600)
+            .replace(/\s+/g, ' '),
+        )
+      }
       for (const label of ['登录并打开 TRAE', '授权', '同意授权', 'Authorize']) {
         const btn = page.getByText(label, { exact: false }).first()
         if (await btn.count().catch(() => 0)) {
@@ -374,6 +677,7 @@ async function main() {
         }
       }
       const cb = await waiter
+      dbg('callback result', cb.error ?? (cb.code ? 'got-code' : 'no-code'))
       if (cb.error || !cb.code) {
         log(
           { ok: false, uid, error: `授权回调失败:${cb.error ?? 'no-code'}` },
@@ -508,8 +812,22 @@ async function main() {
           lastErrorMessage: null,
           lastRefreshAt: new Date(),
           updatedAt: new Date(),
+          // 2026-12-07:救援写回必须让凭据版本前进,否则 shouldReviveTerminal 仍拿
+          // 旧版本比旧留痕,下一轮又回到"判死静默";同时原子摘掉旧判死留痕。
+          credVersion: sql`${aiRelayAccountPool.credVersion} + 1`,
+          extraMetadata: sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb)
+            - 'terminalVerdict'
+            || jsonb_build_object('rescue', jsonb_build_object(
+              'at', ${new Date().toISOString()}::text,
+              'via', ${`trae-reauth:${cookieSource}`}::text
+            ))`,
         })
-        .where(eq(aiRelayAccountPool.id, row.id))
+        .where(
+          and(
+            eq(aiRelayAccountPool.id, row.id),
+            eq(aiRelayAccountPool.credVersion, row.credVersion),
+          ),
+        )
         .returning({ id: aiRelayAccountPool.id })
       if (applied.length === 0) {
         log({ ok: false, uid, error: 'CAS 未命中' }, `⚠️ uid=${uid} 回写未命中(CAS)`)

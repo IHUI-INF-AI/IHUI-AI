@@ -102,7 +102,7 @@ export function refreshAheadMs(env: NodeJS.ProcessEnv = process.env): number {
   return Number.isFinite(n) && n > 0 ? n : REFRESH_AHEAD_MS
 }
 /** 连续刷新失败摘除阈值 */
-const REFRESH_FAILURE_LIMIT = 3
+export const REFRESH_FAILURE_LIMIT = 3
 /**
  * refresh token 绝对寿命提前预警:池内最早 refresh_expires_at 距今 < 7 天即告急。
  * WorkBuddy 的 refresh 绝对寿命 60 天(refreshExpiresIn≈5183999),refresh 窗口虽滑动,
@@ -167,6 +167,20 @@ export function renewalPolicyOf(
  */
 export function hasLocalRenewingClient(providerCode: string): boolean {
   return Object.prototype.hasOwnProperty.call(CLIENT_FIRST_FLAGS, providerCode)
+}
+
+/**
+ * 请求链路(401 自愈)能不能直接换票(2026-12-07 根治轮换自毁)。
+ *
+ * client-first 平台的 refreshToken 与客户端共用,客户端自己会续;请求链路再换一次
+ * = 两只消费者拿同一枚一次性票,后换的必被上游吊销。这类平台只能由巡检腿在
+ * 「客户端明确没在跑」时接管,请求链路遇 401 一律让位,宁可本次请求失败也不刷死号。
+ */
+export function allowRequestPathRefreshOf(
+  providerCode: string,
+  env: NodeJS.ProcessEnv = process.env,
+): boolean {
+  return renewalPolicyOf(providerCode, env) !== 'client-first'
 }
 
 /**
@@ -532,9 +546,19 @@ export function isTerminalFailure(
  * shouldReviveTerminal 恒 false,等于没修,故 reviveKeepAliveForeverAccounts 的 select 必带。
  */
 export function revivableCandidatesOf<
-  T extends { lastErrorMessage?: unknown; last_error_message?: unknown } & RevivalEvidenceRow,
+  T extends {
+    lastErrorMessage?: unknown
+    last_error_message?: unknown
+    cookiesEnc?: unknown
+  } & RevivalEvidenceRow,
 >(rows: readonly T[]): T[] {
-  return rows.filter((r) => !isTerminalFailure(r) || shouldReviveTerminal(r))
+  return rows.filter((r) => {
+    if (!isTerminalFailure(r)) return true
+    // 2026-12-07 永久保活 v2:cookie 换票型平台(Trae)的独立证据链还在时,
+    // 不因 RT 判死就把它永久钉死;按退避窗口放回候选,让 cookie 通道再试一次。
+    if (r.cookiesEnc !== null && r.cookiesEnc !== undefined) return true
+    return shouldReviveTerminal(r)
+  })
 }
 
 /**
@@ -592,7 +616,7 @@ function autoUnschedulableCondition() {
   )
 }
 
-export function keepAliveReviveWhere(before: Date) {
+export function keepAliveReviveWhere(before: Date, opts?: { cookieOnly?: boolean }) {
   return and(
     keepAliveForeverCondition(),
     // F-647:解摘只吃「自动摘除」;人工止血的号由人解除,自动通道不得撤旗。
@@ -605,6 +629,9 @@ export function keepAliveReviveWhere(before: Date) {
     // 反例现场:workbuddy 三枚(14f939c3-889b / auto:1421991245… / auto:cb69a7be695d…)
     // 均 refresh_token_enc IS NULL ∧ cookies_enc IS NULL,上游 401 后永久刷不动。
     recredentialableCondition(),
+    // 2026-12-07 永久保活 v2:cookie 换票型平台单独一档,不走 6h 长退避 ——
+    // cookie 还在就说明还有独立续命通道,30 分钟就可以再试一次。
+    ...(opts?.cookieOnly ? [isNotNull(aiRelayAccountPool.cookiesEnc)] : []),
     lt(aiRelayAccountPool.updatedAt, sql`${before.toISOString()}::timestamptz`),
   )
 }
@@ -619,6 +646,7 @@ export function keepAliveReviveWhere(before: Date) {
 export async function reviveKeepAliveForeverAccounts(
   now: Date = new Date(),
   backoffHours: number = KEEPALIVE_FOREVER_REVIVE_BACKOFF_HOURS,
+  opts?: { cookieOnly?: boolean },
 ): Promise<
   Array<{ id: string; uid: string; providerCode: string; lastErrorMessage: string | null }>
 > {
@@ -633,9 +661,11 @@ export async function reviveKeepAliveForeverAccounts(
       // shouldReviveTerminal 恒 false,等于没修。
       credVersion: aiRelayAccountPool.credVersion,
       extraMetadata: aiRelayAccountPool.extraMetadata,
+      // cookie 换票型平台的独立证据链:有它就不把 RT 判死钉成永久终态。
+      cookiesEnc: aiRelayAccountPool.cookiesEnc,
     })
     .from(aiRelayAccountPool)
-    .where(keepAliveReviveWhere(before))
+    .where(keepAliveReviveWhere(before, opts))
     .limit(KEEPALIVE_MAX_PER_SWEEP)
   // 叠加排除(2026-11-15 立 / 补新证据半格,§0.6 判死码单源):无新证据的判死行不再进
   // 解摘动作 —— 它们保持 tempUnschedulable=true ∧ refreshFailureCount>=LIMIT,四档候选
@@ -684,6 +714,127 @@ export async function reviveKeepAliveForeverAccounts(
     })
   }
   return revived
+}
+
+/**
+ * access token 仍可用的宽限期(2026-12-07 永久保活 v2)。
+ *
+ * 上游拒收 refresh token 只证明「续期票死了」,不证明「手里的访问票死了」。
+ * 只要 JWT exp 还在未来且超过这段宽限,这枚号现在仍能正常服务 —— 此时把
+ * tokenExpiresAt 收敛成失败时刻并 down/temp 摘除,就是把活号误杀。
+ */
+export const ACCESS_TOKEN_ALIVE_GRACE_MS = 10 * 60 * 1000
+
+/**
+ * 从访问票自身读真实到期时刻(JWT exp)。
+ *
+ * 号池的 token_expires_at 列会被 authRejected 收敛成失败时刻(弱证据),
+ * 而 JWT exp 是票面自带的事实;有 JWT 时以票面为准。非 JWT / 解析失败 ⇒ null,
+ * 由调用方回落到 token_expires_at,绝不猜一个假未来。
+ */
+export function accessTokenExpiryOf(token: string | null | undefined): Date | null {
+  if (typeof token !== 'string') return null
+  const parts = token.split('.')
+  if (parts.length !== 3) return null
+  const payloadPart = parts[1]
+  if (!payloadPart) return null
+  try {
+    const payload = JSON.parse(
+      Buffer.from(payloadPart.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+    ) as { exp?: unknown }
+    const exp = Number(payload?.exp)
+    if (!Number.isFinite(exp) || exp <= 0) return null
+    const at = new Date(exp * 1000)
+    return Number.isNaN(at.getTime()) ? null : at
+  } catch {
+    return null
+  }
+}
+
+/**
+ * 「RT 死了、访问票还活着」的号恢复可调度(2026-12-07 永久保活 v2)。
+ *
+ * 这是 access-token-first 的第二半:refreshOne 的失败分支只保证「下一次失败不误杀」,
+ * 但已经被旧逻辑摘掉的号不会自己回来(revive 要等 6h 且要 credVersion 前进)。
+ * 本函数在每轮巡检早期扫一遍「永久保活 + 自动摘除 + 健康 down」的号,从加密凭据里
+ * 解出访问票 JWT exp:只要 exp 还超过宽限期,就把它放回调度池(degraded)并把到期列
+ * 恢复成票面真实 exp。不制造新票、不 bump credVersion —— 这不是「新凭据进池」,
+ * 只是承认旧访问票还能用;真正的换票仍由 refresh/reauth 腿负责。
+ *
+ * 只吃自动摘除(autoUnschedulableCondition),人工止血的号一颗字节都不动。
+ */
+export async function restoreAccessTokenAliveAccounts(
+  now: Date = new Date(),
+): Promise<Array<{ id: string; uid: string; providerCode: string; aliveUntil: string }>> {
+  const rows = await dbRead
+    .select()
+    .from(aiRelayAccountPool)
+    .where(
+      and(
+        keepAliveForeverCondition(),
+        eq(aiRelayAccountPool.isEnabled, true),
+        autoUnschedulableCondition(),
+        inArray(aiRelayAccountPool.healthStatus, ['down', 'degraded']),
+      ),
+    )
+    .limit(KEEPALIVE_MAX_PER_SWEEP)
+  const restored: Array<{ id: string; uid: string; providerCode: string; aliveUntil: string }> = []
+  for (const row of rows) {
+    let token = ''
+    try {
+      token = decryptAccountCredentials(row).token ?? ''
+    } catch {
+      continue
+    }
+    const aliveUntil = accessTokenExpiryOf(token)
+    if (!aliveUntil || aliveUntil.getTime() <= now.getTime() + ACCESS_TOKEN_ALIVE_GRACE_MS) {
+      continue
+    }
+    try {
+      // CAS 到 credVersion:若期间别的路径已换票/重登,本次恢复结论作废,绝不覆盖新票。
+      const applied = await db
+        .update(aiRelayAccountPool)
+        .set({
+          tempUnschedulable: false,
+          healthStatus: 'degraded',
+          tokenExpiresAt: aliveUntil,
+          refreshFailureCount: 0,
+          lastErrorMessage: `存量 access token 仍有效至 ${aliveUntil.toISOString()};refresh token 已失效,等待静默重授权`,
+          updatedAt: now,
+          // 旧判死留痕必须摘掉:它记的是「RT 终局」,但本行现在按访问票继续服务;
+          // 留着会让 revivableCandidatesOf 继续把它当判死行排除在救援之外。
+          // RT 死亡事实另存 keepalive.rtDeadAt,不丢证据。
+          extraMetadata: sql`${terminalVerdictRemovalPatch()} || jsonb_build_object(
+            'keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object(
+              'rtDeadAt', ${now.toISOString()}::text,
+              'accessTokenAliveUntil', ${aliveUntil.toISOString()}::text,
+              'accessTokenRestoredAt', ${now.toISOString()}::text
+            )
+          )`,
+        })
+        .where(
+          and(
+            eq(aiRelayAccountPool.id, row.id),
+            eq(aiRelayAccountPool.credVersion, row.credVersion),
+          ),
+        )
+        .returning({ id: aiRelayAccountPool.id })
+      if (applied.length === 0) continue
+      restored.push({
+        id: row.id,
+        uid: row.uid,
+        providerCode: row.providerCode,
+        aliveUntil: aliveUntil.toISOString(),
+      })
+    } catch (e) {
+      logger.warn('[relay-account-pool] 访问票恢复可调度写库失败', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+        error: e instanceof Error ? e.message.slice(0, 200) : String(e),
+      })
+    }
+  }
+  return restored
 }
 
 /**
@@ -1086,6 +1237,17 @@ export async function readAccountForRefresh(accountId: string): Promise<AiRelayA
   }
 }
 
+/** 判断「拿锁前的快照是否已被别的写者换掉」的纯函数(判据单源,测试直接 import)。 */
+export function refreshSnapshotSuperseded(
+  snapshot: Pick<AiRelayAccountPool, 'credVersion' | 'tokenEnc' | 'refreshTokenEnc'>,
+  current: Pick<AiRelayAccountPool, 'credVersion' | 'tokenEnc' | 'refreshTokenEnc'>,
+): boolean {
+  if (current.credVersion !== snapshot.credVersion) return true
+  return (
+    current.tokenEnc !== snapshot.tokenEnc || current.refreshTokenEnc !== snapshot.refreshTokenEnc
+  )
+}
+
 /**
  * 刷新单账号;成功回写凭证,失败累计摘除。返回 true = 刷新成功。
  * 导出给管理面「按需查余额」共用同一把出口(回写/解摘/失败累计的口径只有一份)。
@@ -1125,8 +1287,9 @@ async function refreshOneLocked(
   tally?: EgressProxyTally,
 ): Promise<boolean> {
   // 刷新前回读最新快照(2026-12-07):锁只保证同一时刻一个刷新者,但队列里的快照可能是
-  // 排队前取的;别的路径(401 自愈/本机重登/管理面)若已换过票,这里必须改用库里的新 rt
-  // —— 拿已被轮换掉的旧 rt 重放会被上游判 "refresh token is invalid" 并吊销整条 grant。
+  // 排队前取的;别的路径(401 自愈/本机重登/管理面/客户端回灌)若已换过票,这里必须
+  // **直接放弃本次上游调用**,不能拿已被轮换掉的旧 rt 重放 —— 一次重放就足以让上游
+  // 吊销整条 grant,把活号刷成 20101。
   let row = snapshot
   try {
     const fresh = await db
@@ -1135,22 +1298,31 @@ async function refreshOneLocked(
       .where(eq(aiRelayAccountPool.id, snapshot.id))
       .limit(1)
     const candidate = fresh[0]
-    if (candidate) {
-      row = candidate
-      if (row.credVersion !== snapshot.credVersion) {
-        logger.info('[relay-account-pool] 刷新前发现凭据已前进,采用库内最新快照', {
-          accountId: row.id,
-          providerCode: row.providerCode,
-          snapshotCredVersion: snapshot.credVersion,
-          currentCredVersion: row.credVersion,
-        })
-      }
+    if (!candidate) {
+      logger.warn('[relay-account-pool] 刷新前回读不到账号行,放弃本次换票(fail-closed)', {
+        accountId: snapshot.id,
+        providerCode: snapshot.providerCode,
+      })
+      return false
+    }
+    row = candidate
+    if (refreshSnapshotSuperseded(snapshot, row)) {
+      logger.info('[relay-account-pool] 刷新前发现凭据已被别的路径换过,本次不再重复换票', {
+        accountId: row.id,
+        providerCode: row.providerCode,
+        snapshotCredVersion: snapshot.credVersion,
+        currentCredVersion: row.credVersion,
+      })
+      return true
     }
   } catch (e) {
-    logger.warn('[relay-account-pool] 刷新前回读失败,沿用队列快照', {
+    // 回读失败 = 拿不到权威票面;此时继续用队列快照打上游等于盲刷,直接放弃。
+    // 失效方向是少刷一轮,下一轮 sweep 再处理,绝不冒「旧票重放」的风险。
+    logger.warn('[relay-account-pool] 刷新前回读失败,放弃本次换票(fail-closed)', {
       accountId: snapshot.id,
       reason: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
     })
+    return false
   }
   const adapter = getRelayAdapter(row.providerCode)
   if (!adapter?.refreshToken) return false
@@ -1242,6 +1414,11 @@ async function refreshOneLocked(
         ...(result.secrets && Object.keys(result.secrets).length > 0
           ? { secretsEnc: encryptField(JSON.stringify(result.secrets)) }
           : {}),
+        // cookie 换票型平台(Trae GetUserToken)上游若轮换了 Set-Cookie,必须把新 cookie
+        // 一并写回;否则下一轮仍拿旧 cookie 换票,RT 死后就再无独立续命通道。
+        ...(result.cookies && result.cookies.length > 0
+          ? { cookiesEnc: encryptField(JSON.stringify(result.cookies)) }
+          : {}),
         tokenExpiresAt: result.expiresAt,
         // refresh 绝对寿命只在拿到真实秒数时前进;缺失/非法保持旧值(不猜、不清零)
         ...(refreshExpiresAt !== null ? { refreshExpiresAt } : {}),
@@ -1311,29 +1488,47 @@ async function refreshOneLocked(
     // (上游真坏)的代价只是一次空转预检。
     markPoolSyncDirty()
     const failures = row.refreshFailureCount + 1
-    const shouldRemove = failures >= REFRESH_FAILURE_LIMIT
     // 失败原因必须自己带出来:原先 catch 把异常整个吞掉,只有撞上限那一次才写一句
     // "连续 N 次刷新失败"—— 于是面板与台账上都看不出到底是 cookie 死了、票被顶掉还是代码错,
     // 机主只能盲猜(2026-10-23 实测就是这么绕了一圈)。
     const reason = e instanceof Error ? e.message : String(e)
-    const note = `token 刷新失败(第 ${failures}/${REFRESH_FAILURE_LIMIT} 次):${reason}${
-      shouldRemove ? ' ⇒ 连续超限,已自动摘除' : ''
-    }`
     // 上游**明确拒收**凭据时才收敛到期列(结构化判定,不匹配错误文案);
     // 网络/5xx 等未判定失败绝不改写到期时刻。与失败计数、健康降级同一次写。
     const authRejected = adapter.isAuthError?.(e) === true
+    const failedAt = new Date()
+    // 2026-12-07 永久保活 v2:先看「访问票本身还活不活」,再决定 RT 失败要不要摘号。
+    // JWT exp 是票面事实,优先于会被 authRejected 改写成失败时刻的 token_expires_at;
+    // 非 JWT 才回落到列值。只有「还剩超过宽限期」才算活,避免拿一张 10 分钟后到期的
+    // 票把号从摘除态放回调度池后又马上 401。
+    const accessAliveUntil = authRejected
+      ? (accessTokenExpiryOf(credentials.token) ??
+        (row.tokenExpiresAt instanceof Date && row.tokenExpiresAt.getTime() > failedAt.getTime()
+          ? row.tokenExpiresAt
+          : null))
+      : null
+    const accessTokenAlive =
+      accessAliveUntil !== null &&
+      accessAliveUntil.getTime() > failedAt.getTime() + ACCESS_TOKEN_ALIVE_GRACE_MS
+    const accessAliveUntilIso = accessAliveUntil?.toISOString() ?? ''
+    // RT 死了但访问票仍活:不摘号、不写判死、不把到期列收敛成失败时刻;
+    // 这枚号继续以 degraded 服务到票面 exp,期间由救援通道换新票。
+    const shouldRemove = failures >= REFRESH_FAILURE_LIMIT && !accessTokenAlive
+    const note = accessTokenAlive
+      ? `refresh token 已失效,但 access token 仍有效至 ${accessAliveUntilIso}:${reason}`
+      : `token 刷新失败(第 ${failures}/${REFRESH_FAILURE_LIMIT} 次):${reason}${
+          shouldRemove ? ' ⇒ 连续超限,已自动摘除' : ''
+        }`
     // 跃迁留痕(2026-11-03 立):只有 false→true 这一下才算「新摘除」。
     // 摘除后该号对四档候选全部不可见,若不留台账+喊一次,就会像 checkin:24 那样
     // 连续 108 次 expired 也无人知道(§0.3:没判不写成判过,静默不写成健康)。
     const enteringRemove = shouldRemove && row.tempUnschedulable !== true
-    const failedAt = new Date()
     // 判死留痕(2026-11-15 补,§0.6 单源):本次失败原因命中判死码 ∧ 该行尚无留痕 ⇒
     // 把「判死那一刻的 credVersion」记进 extraMetadata.terminalVerdict,作为日后解摘闸门
     // 判断「新票是否已进池」的唯一基线。row.credVersion 取不到(快照返回 null)⇒ fail-closed,
     // 不写假证据;已有留痕不重复写(不覆盖原版本/时刻)。
     const verdictId = irreversibleVerdictOf({ lastErrorMessage: note })
     const snap =
-      verdictId !== null && terminalVerdictOf(row) === null
+      !accessTokenAlive && verdictId !== null && terminalVerdictOf(row) === null
         ? terminalVerdictSnapshotOf(row, verdictId)
         : null
     // 失败落账的 extra_metadata 叠加层:既有 enteringRemove 的 keepalive 留痕(F-647 来源
@@ -1348,6 +1543,20 @@ async function refreshOneLocked(
             'lastFailureAt', ${failedAt.toISOString()}::text,
             'failureCount', ${failures}::int,
             'lastError', ${reason.slice(0, 200)}::text
+          )
+        )`,
+      )
+    }
+    if (accessTokenAlive) {
+      // RT 死而访问票活:把这段事实留进台账(不写 terminalVerdict,不摘号),
+      // 让面板能看出「这号不是健康,只是靠存量访问票撑到 exp,需要救援」。
+      extraLayers.push(
+        sql`jsonb_build_object(
+          'keepalive', coalesce(${aiRelayAccountPool.extraMetadata}->'keepalive', '{}'::jsonb) || jsonb_build_object(
+            'rtDeadAt', ${failedAt.toISOString()}::text,
+            'rtError', ${reason.slice(0, 200)}::text,
+            'accessTokenAliveUntil', ${accessAliveUntilIso}::text,
+            'rtFailureCount', ${failures}::int
           )
         )`,
       )
@@ -1371,12 +1580,18 @@ async function refreshOneLocked(
     const failedApplied = await db
       .update(aiRelayAccountPool)
       .set({
-        refreshFailureCount: failures,
-        tempUnschedulable: shouldRemove ? true : row.tempUnschedulable,
-        healthStatus: shouldRemove ? 'down' : row.healthStatus,
+        // 访问票仍活时不累计失败:否则下一轮会用同一个已死的 RT 再撞满阈值,
+        // 把「票还活着」的号重新推回摘除态。失败事实已写进 keepalive 台账。
+        refreshFailureCount: accessTokenAlive ? 0 : failures,
+        tempUnschedulable: accessTokenAlive ? false : shouldRemove ? true : row.tempUnschedulable,
+        healthStatus: accessTokenAlive ? 'degraded' : shouldRemove ? 'down' : row.healthStatus,
         lastErrorMessage: note.slice(0, 500),
         updatedAt: failedAt,
-        ...(authRejected ? { tokenExpiresAt: failedAt } : {}),
+        // 访问票还活着 ⇒ 到期列回到票面真实 exp,绝不写成失败时刻。
+        ...(accessTokenAlive && accessAliveUntil
+          ? { tokenExpiresAt: accessAliveUntil, lastRefreshAt: failedAt }
+          : {}),
+        ...(authRejected && !accessTokenAlive ? { tokenExpiresAt: failedAt } : {}),
         ...(extraMetadataPatch ? { extraMetadata: extraMetadataPatch } : {}),
       })
       // 失败计数同样走 CAS(SDB-32):快照之后已被别的路径换票成功的号,旧快照的
@@ -1577,6 +1792,20 @@ async function runSweepOnce(
   const foreverHours = keepaliveForeverIdleHours()
   // 永久保活号若已被上一轮的失败计数摘除,它此刻对四档候选全部不可见 = 静默等死。
   // 解摘排在保活轮之前:本轮解摘的号本轮就能被续,不必再等一个退避窗。
+  // 2026-12-07:先做「访问票还活着」的恢复 —— RT 死 ≠ 号死,存量 access token 仍可
+  // 服务到 exp 的号必须立刻回到调度池,不能被旧失败计数和 terminalVerdict 静默掉。
+  const accessRestored = await restoreAccessTokenAliveAccounts(now).catch((e: unknown) => {
+    logger.warn('[relay-account-pool] 访问票恢复可调度异常(不影响巡检)', {
+      error: e instanceof Error ? e.message.slice(0, 200) : '未知错误',
+    })
+    return []
+  })
+  if (accessRestored.length > 0) {
+    logger.warn('[relay-account-pool] 访问票仍有效,已恢复可调度', {
+      count: accessRestored.length,
+      accounts: accessRestored.map((r) => `${r.providerCode}/${r.uid}@${r.aliveUntil}`).join(','),
+    })
+  }
   const revived = await reviveKeepAliveForeverAccounts(now).catch((e: unknown) => {
     logger.warn('[relay-account-pool] 永久保活解摘异常(不影响巡检)', {
       error: e instanceof Error ? e.message.slice(0, 200) : '未知错误',
@@ -1587,6 +1816,22 @@ async function runSweepOnce(
     logger.warn('[relay-account-pool] 永久保活号自动解摘', {
       count: revived.length,
       accounts: revived.map((r) => `${r.providerCode}/${r.uid}`).join(','),
+    })
+  }
+  // cookie 换票型平台(Trae)短退避:30 分钟就允许再试,不必等 6h 长窗。
+  // 只在「cookies_enc 仍在」时命中;真正两条腿都死的号仍走上面的 6h 档。
+  const cookieRevived = await reviveKeepAliveForeverAccounts(now, 0.5, { cookieOnly: true }).catch(
+    (e: unknown) => {
+      logger.warn('[relay-account-pool] cookie 通道短退避解摘异常(不影响巡检)', {
+        error: e instanceof Error ? e.message.slice(0, 200) : '未知错误',
+      })
+      return []
+    },
+  )
+  if (cookieRevived.length > 0) {
+    logger.warn('[relay-account-pool] cookie 通道短退避解摘', {
+      count: cookieRevived.length,
+      accounts: cookieRevived.map((r) => `${r.providerCode}/${r.uid}`).join(','),
     })
   }
   if (keepaliveDays !== null || foreverHours !== null) {

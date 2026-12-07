@@ -26,6 +26,9 @@ vi.hoisted(() => {
 })
 
 const updateSets: Array<Record<string, unknown>> = []
+// 刷新前回读(2026-12-07)会先 db.select 取权威票面；测试用这个可变数组喂回读结果，
+// 保证被测行与回读行逐字段同一份，不另造一条影子行。
+let readRows: unknown[] = []
 
 vi.mock('../../db/index.js', () => {
   const withSettlers = (step: Record<string, unknown>, resolver: () => unknown[]) => {
@@ -35,18 +38,29 @@ vi.mock('../../db/index.js', () => {
     step.finally = (fn?: () => void) => Promise.resolve(resolver()).finally(fn)
     return step
   }
-  const chainWrite = () => {
+  const chainWrite = (kind: 'update' | 'insert' | 'delete' = 'update') => {
     const step: Record<string, unknown> = {}
     for (const m of ['from', 'where', 'returning', 'values']) step[m] = vi.fn(() => step)
     step.set = vi.fn((arg?: unknown) => {
       if (arg && typeof arg === 'object') updateSets.push(arg as Record<string, unknown>)
       return step
     })
-    return withSettlers(step, () => [])
+    // update 的 CAS 失败判据看 returning 是否为空；模拟命中一行，才测得到「写真的落下」。
+    return withSettlers(step, () => (kind === 'update' ? [{}] : []))
+  }
+  const chainRead = () => {
+    const step: Record<string, unknown> = {}
+    for (const m of ['from', 'where', 'limit']) step[m] = vi.fn(() => step)
+    return withSettlers(step, () => readRows)
   }
   return {
-    db: { update: chainWrite, insert: chainWrite, delete: chainWrite },
-    dbRead: { select: chainWrite },
+    db: {
+      update: () => chainWrite('update'),
+      insert: () => chainWrite('insert'),
+      delete: () => chainWrite('delete'),
+      select: chainRead,
+    },
+    dbRead: { select: () => chainWrite('insert') },
   }
 })
 
@@ -107,12 +121,14 @@ function poolRow(overrides: Record<string, unknown> = {}) {
     weight: 1,
     lastUsedAt: null,
     lastRefreshAt: null,
+    credVersion: 1,
     ...overrides,
   } as never
 }
 
 beforeEach(() => {
   updateSets.length = 0
+  readRows = []
 })
 
 describe('上游明确拒收 ⇒ 到期列收敛 + 健康降级(同一次写)', () => {
@@ -156,13 +172,81 @@ describe('换票成功 ⇒ 按上游 expiresAt 写库', () => {
       isAuthFailure: () => false,
     } as never)
 
-    expect(await refreshOne(poolRow())).toBe(true)
+    const row = poolRow()
+    readRows = [row]
+    expect(await refreshOne(row)).toBe(true)
 
     const write = updateSets.find((s) => 'tokenExpiresAt' in s)
     expect(write).toBeTruthy()
     expect((write!.tokenExpiresAt as Date).toISOString()).toBe(UPSTREAM_EXPIRES_AT)
     expect(write!.refreshFailureCount).toBe(0)
     expect(write!.lastErrorMessage).toBeNull()
+  })
+})
+
+describe('访问票优先(2026-12-07 永久保活 v2)', () => {
+  const jwtWithExp = (expSeconds: number) =>
+    `eyJhbGciOiJub25lIn0.${Buffer.from(JSON.stringify({ exp: expSeconds })).toString('base64url')}.sig`
+
+  it('RT 被拒但 access token JWT 仍有效 ⇒ 不摘号、不判死、失败计数归零', async () => {
+    const futureExp = Math.floor(Date.now() / 1000) + 7 * 86400
+    const jwt = jwtWithExp(futureExp)
+    registerRelayAdapter({
+      providerCode: 'qoder',
+      refreshToken: async () => {
+        throw new Error('refresh token is invalid')
+      },
+      isAuthError: () => true,
+    } as never)
+
+    const row = poolRow({
+      tokenEnc: `enc:${jwt}`,
+      tokenExpiresAt: new Date('2026-01-01T00:00:00.000Z'),
+      refreshFailureCount: 2,
+      healthStatus: 'degraded',
+      tempUnschedulable: false,
+    })
+    readRows = [row]
+    expect(await refreshOne(row)).toBe(false)
+
+    const set = updateSets.find((s) => 'healthStatus' in s && 'tokenExpiresAt' in s)
+    expect(set).toBeTruthy()
+    expect(set!.healthStatus).toBe('degraded')
+    expect(set!.tempUnschedulable).toBe(false)
+    expect(set!.refreshFailureCount).toBe(0)
+    expect((set!.tokenExpiresAt as Date).getTime()).toBe(futureExp * 1000)
+    // 判死留痕绝不能写:否则救援腿会被 terminal 闸门挡在门外
+    const extra = new PgDialect().sqlToQuery(set!.extraMetadata as never)
+    expect(extra.sql).not.toContain('terminalVerdict')
+    expect(extra.sql).toContain('accessTokenAliveUntil')
+  })
+
+  it('RT 被拒且 access token 也已过期 ⇒ 累计到阈值后 down + 自动摘除', async () => {
+    const pastExp = Math.floor(Date.now() / 1000) - 3600
+    const jwt = jwtWithExp(pastExp)
+    registerRelayAdapter({
+      providerCode: 'qoder',
+      refreshToken: async () => {
+        throw new Error('refresh token is invalid')
+      },
+      isAuthError: () => true,
+    } as never)
+
+    const row = poolRow({
+      tokenEnc: `enc:${jwt}`,
+      tokenExpiresAt: new Date('2026-01-01T00:00:00.000Z'),
+      refreshFailureCount: 2,
+      healthStatus: 'degraded',
+      tempUnschedulable: false,
+    })
+    readRows = [row]
+    expect(await refreshOne(row)).toBe(false)
+
+    const set = updateSets.find((s) => 'healthStatus' in s && 'tokenExpiresAt' in s)
+    expect(set).toBeTruthy()
+    expect(set!.healthStatus).toBe('down')
+    expect(set!.tempUnschedulable).toBe(true)
+    expect(set!.refreshFailureCount).toBe(3)
   })
 })
 

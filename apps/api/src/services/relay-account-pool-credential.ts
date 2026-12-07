@@ -13,7 +13,7 @@
  * 刷新之后又有新写入(导入覆盖/其它通路),以号池为准丢弃本次回写 —— 旧凭证永不覆盖
  * 新凭证,与推送侧防降级构成同一原则的两半。
  */
-import { and, eq } from 'drizzle-orm'
+import { and, eq, sql } from 'drizzle-orm'
 import { aiRelayAccountPool } from '@ihui/database'
 import { db } from '../db/index.js'
 import { encryptField } from '../utils/crypto.js'
@@ -27,6 +27,33 @@ export interface CredentialWritebackInput {
   refreshToken?: string | null
   /** 新到期时刻(epoch 秒/毫秒或 ISO 字符串;null 清空) */
   expiresAt?: string | null
+  /**
+   * 新 access token(2026-12-07 永久保活 v2:签到侧 JWT 更新也要回流)。
+   *
+   * 只回写 refreshToken 会出现「签到侧 JWT 已换新、号池仍是旧 access token」的
+   * 断链:RT 没变 ⇒ 指纹不变 ⇒ maybe_writeback 直接 return,号池到期列也不动。
+   * 带上 token 后,号池能按票面 exp 续命并清掉「RT 失效」的旧判死留痕。
+   */
+  token?: string | null
+}
+
+/** 从 JWT 读 exp;非 JWT/解析失败 ⇒ null(不猜)。 */
+function jwtExpiryOf(token: string): Date | null {
+  const parts = token.split('.')
+  if (parts.length !== 3) return null
+  const payloadPart = parts[1]
+  if (!payloadPart) return null
+  try {
+    const payload = JSON.parse(
+      Buffer.from(payloadPart.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'),
+    ) as { exp?: unknown }
+    const exp = Number(payload?.exp)
+    if (!Number.isFinite(exp) || exp <= 0) return null
+    const at = new Date(exp * 1000)
+    return Number.isNaN(at.getTime()) ? null : at
+  } catch {
+    return null
+  }
 }
 
 export type CredentialWritebackResult =
@@ -82,6 +109,29 @@ export async function applyPoolCredentialWriteback(
   }
   if (input.expiresAt !== undefined) {
     patch.tokenExpiresAt = parseExpiresAt(input.expiresAt)
+  }
+  if (input.token !== undefined) {
+    patch.tokenEnc = input.token ? encryptField(input.token) : null
+    // 签到侧带 access token 回流 = 这枚票刚被上游接受过,是可用的新证据:
+    // 清掉旧判死留痕、把失败计数归零、恢复可调度;但人工止血的号不撤旗
+    // (unschedulableSource=manual 时 tempUnschedulable 原值保留)。
+    if (input.token) {
+      patch.healthStatus = 'unknown'
+      patch.refreshFailureCount = 0
+      patch.consecutiveFailures = 0
+      patch.lastErrorMessage = null
+      patch.tempUnschedulable = sql`case
+        when coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb)->>'unschedulableSource' = 'manual'
+        then ${aiRelayAccountPool.tempUnschedulable}
+        else false
+      end`
+      patch.extraMetadata = sql`coalesce(${aiRelayAccountPool.extraMetadata}, '{}'::jsonb) - 'terminalVerdict'`
+      // 没显式给 expiresAt 时,用票面 exp 兜底;给了就以上游/签到侧为准。
+      if (input.expiresAt === undefined) {
+        const exp = jwtExpiryOf(input.token)
+        if (exp) patch.tokenExpiresAt = exp
+      }
+    }
   }
 
   // 条件写(读后写间隙防护):版本仍匹配才落;0 行 = 并发方刚写过,按 conflict 丢弃

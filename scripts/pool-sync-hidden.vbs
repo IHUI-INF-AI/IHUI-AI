@@ -4,4 +4,4 @@
 Option Explicit
 Dim shell
 Set shell = CreateObject("WScript.Shell")
-shell.Run """D:\caches\node-portable\node-v24.19.0-win-x64\node.exe"" ""C:\IHUI-AI\scripts\relay-account-pool-sync.mjs"" --if-dirty --apply --all-owners --quiet --log ""C:\IHUI-AI\.tmp\pool-sync.log""", 0, False
+shell.Run """C:\Program Files\nodejs\node.exe"" ""C:\IHUI-AI\scripts\relay-account-pool-sync.mjs"" --if-dirty --apply --all-owners --quiet --log ""C:\IHUI-AI\.tmp\pool-sync.log""", 0, False

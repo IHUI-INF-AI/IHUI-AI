@@ -1,0 +1,165 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+# 号池云端托管保活：不依赖开发机开机，由 GitHub Actions 定时 SSH 到生产机执行巡检。
+# 生产机仍是唯一刷新者；本工作流只负责“按时叫醒 + 判读结论 + 失败可见”。
+name: Pool Keepalive Hosted
+
+on:
+  schedule:
+    # 每 15 分钟一轮；GitHub 调度可能延迟，巡检窗口按小时级设计，15 分钟足够覆盖。
+    - cron: '*/15 * * * *'
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: 'diagnose=只诊断生产环境；keepalive=真跑一轮巡检'
+        required: true
+        default: diagnose
+        type: choice
+        options:
+          - diagnose
+          - keepalive
+
+concurrency:
+  group: pool-keepalive-hosted
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  hosted-keepalive:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+      SSH_PRIVATE_KEY: ${{ secrets.DEPLOY_SSH_PRIVATE_KEY }}
+      EXPECTED_FINGERPRINT: ${{ secrets.DEPLOY_HOST_FINGERPRINT }}
+      MODE: ${{ inputs.mode || 'keepalive' }}
+
+    steps:
+      - name: 配置 SSH（固定指纹优先，缺省时只允许已知生产主机名 TOFU）
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "${DEPLOY_HOST}" ] || [ -z "${DEPLOY_USER}" ] || [ -z "${SSH_PRIVATE_KEY}" ]; then
+            echo "::error::缺少 DEPLOY_HOST / DEPLOY_USER / DEPLOY_SSH_PRIVATE_KEY，拒绝盲连"
+            exit 1
+          fi
+          RAW_HOST="${DEPLOY_HOST}"
+          HOST="${RAW_HOST%%:*}"
+          PORT="22"
+          if [[ "${RAW_HOST}" == *:* ]]; then PORT="${RAW_HOST##*:}"; fi
+          echo "目标: ${DEPLOY_USER}@${HOST}:${PORT}"
+
+          mkdir -p ~/.ssh
+          printf '%s\n' "${SSH_PRIVATE_KEY}" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+
+          ssh-keyscan -T 20 -p "${PORT}" "${HOST}" > /tmp/ihui-hostkeys.pub 2>/tmp/ihui-hostkeys.err || true
+          if [ ! -s /tmp/ihui-hostkeys.pub ]; then
+            echo "::error::ssh-keyscan 未取得主机公钥；生产 SSH 入口不可达"
+            sed -n '1,20p' /tmp/ihui-hostkeys.err || true
+            exit 1
+          fi
+          FINGERPRINTS="$(ssh-keygen -lf /tmp/ihui-hostkeys.pub | awk '{print $2}' | sort -u | tr '\n' ' ')"
+          echo "实测主机指纹: ${FINGERPRINTS}"
+
+          # 没有 secret 时只对已知生产主机名钉死指纹；其他主机名要求显式配置，避免 TOFU 被中间人利用。
+          if [ -z "${EXPECTED_FINGERPRINT:-}" ] && [ "${HOST}" = "ssh.aizhs.top" ]; then
+            EXPECTED_FINGERPRINT="SHA256:0f977g7/MdRbflXH27hBTY48hwfVd+4vZxt7lhGU22c"
+          fi
+          if [ -n "${EXPECTED_FINGERPRINT:-}" ]; then
+            if ! grep -Fxq "${EXPECTED_FINGERPRINT}" <(ssh-keygen -lf /tmp/ihui-hostkeys.pub | awk '{print $2}'); then
+              echo "::error::主机公钥指纹不符（疑似密钥轮换或中间人），拒绝连接"
+              exit 1
+            fi
+          else
+            echo "::warning::未配置 DEPLOY_HOST_FINGERPRINT，且主机名不是 ssh.aizhs.top；本轮按 TOFU 记录主机键"
+          fi
+
+          ssh-keyscan -T 20 -H -p "${PORT}" "${HOST}" > ~/.ssh/known_hosts 2>/dev/null
+          chmod 600 ~/.ssh/known_hosts
+
+      - name: 生产环境诊断 / 执行托管巡检
+        shell: bash
+        run: |
+          set -euo pipefail
+          RAW_HOST="${DEPLOY_HOST}"
+          HOST="${RAW_HOST%%:*}"
+          PORT="22"
+          if [[ "${RAW_HOST}" == *:* ]]; then PORT="${RAW_HOST##*:}"; fi
+
+          if [ "${MODE}" = "diagnose" ]; then
+            PS_SCRIPT="$(cat <<'PS'
+          $ErrorActionPreference = 'Stop'
+          $candidates = @('D:\IHUI-AI', 'D:\DevEnv\ihui-prod')
+          $root = $candidates | Where-Object { Test-Path (Join-Path $_ 'package.json') } | Select-Object -First 1
+          if (-not $root) { throw '生产仓库未找到（D:\IHUI-AI 与 D:\DevEnv\ihui-prod 都没有 package.json）' }
+          Set-Location $root
+          Write-Output ('REMOTE-ROOT=' + $root)
+          try { Write-Output ('REMOTE-HEAD=' + (git rev-parse HEAD 2>$null)) } catch { Write-Output 'REMOTE-HEAD=unknown' }
+          Write-Output ('REMOTE-NODE=' + (node -v 2>$null))
+          Write-Output ('REMOTE-PWSH=' + $PSVersionTable.PSVersion.ToString())
+          Write-Output ('REMOTE-ENV=' + (Test-Path 'apps\api\.env'))
+          Write-Output ('REMOTE-KEEPALIVE=' + (Test-Path 'scripts\relay-account-keepalive.mjs'))
+          Write-Output ('REMOTE-CHECKIN-RESCUE=' + (Test-Path 'scripts\trae-checkin-rescue-all.mjs'))
+          Write-Output ('REMOTE-TSX=' + (Test-Path 'apps\api\node_modules\tsx\dist\cli.mjs'))
+          PS
+          )"
+          else
+            PS_SCRIPT="$(cat <<'PS'
+          $ErrorActionPreference = 'Stop'
+          $candidates = @('D:\IHUI-AI', 'D:\DevEnv\ihui-prod')
+          $root = $candidates | Where-Object { Test-Path (Join-Path $_ 'package.json') } | Select-Object -First 1
+          if (-not $root) { throw '生产仓库未找到（D:\IHUI-AI 与 D:\DevEnv\ihui-prod 都没有 package.json）' }
+          Set-Location $root
+          if (-not (Test-Path 'apps\api\.env')) { throw '生产 apps\api\.env 缺失' }
+          if (-not (Test-Path 'scripts\relay-account-keepalive.mjs')) { throw '生产 keepalive 脚本缺失，代码尚未部署' }
+          if (-not (Test-Path 'scripts\trae-checkin-rescue-all.mjs')) { throw '生产签到批量救援脚本缺失，代码尚未部署' }
+          if (-not (Test-Path 'apps\api\node_modules\tsx\dist\cli.mjs')) { throw '生产 tsx 缺失，无法执行 TypeScript 侧脚本' }
+          Write-Output ('REMOTE-ROOT=' + $root)
+          Write-Output ('REMOTE-HEAD=' + (git rev-parse HEAD 2>$null))
+          & node scripts\relay-account-keepalive.mjs --once --json
+          exit $LASTEXITCODE
+          PS
+          )"
+          fi
+
+          B64="$(printf '%s' "${PS_SCRIPT}" | iconv -f UTF-8 -t UTF-16LE | base64 -w0)"
+          set +e
+          ssh -i ~/.ssh/deploy_key \
+            -o BatchMode=yes \
+            -o ConnectTimeout=25 \
+            -o ServerAliveInterval=30 \
+            -o ServerAliveCountMax=4 \
+            -p "${PORT}" \
+            "${DEPLOY_USER}@${HOST}" \
+            "C:/Windows/System32/WindowsPowerShell/v1.0/powershell.exe -NoProfile -ExecutionPolicy Bypass -EncodedCommand ${B64}" \
+            2>&1 | tee /tmp/ihui-remote.log
+          RC=${PIPESTATUS[0]}
+          set -e
+          if [ "${RC}" -ne 0 ]; then
+            echo "::error::生产命令失败（退出码 ${RC}）；以下是最后 80 行"
+            tail -80 /tmp/ihui-remote.log || true
+            exit "${RC}"
+          fi
+
+          if [ "${MODE}" = "keepalive" ]; then
+            if ! grep -q '^KEEPALIVE-RESULT ' /tmp/ihui-remote.log; then
+              echo "::error::生产巡检没有输出 KEEPALIVE-RESULT，按未判定处理"
+              tail -80 /tmp/ihui-remote.log || true
+              exit 1
+            fi
+            if grep -q '^KEEPALIVE-RESULT state=undetermined' /tmp/ihui-remote.log; then
+              echo "::error::生产巡检返回 undetermined，按未判定处理"
+              exit 1
+            fi
+            echo "生产巡检结论已判读：$(grep '^KEEPALIVE-RESULT ' /tmp/ihui-remote.log | tail -1)"
+          else
+            echo "诊断完成；未执行巡检（mode=diagnose）"
+          fi
+
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

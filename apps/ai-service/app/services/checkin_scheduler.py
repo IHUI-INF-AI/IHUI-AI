@@ -2603,7 +2603,7 @@ class CheckinScheduler:
         device_map = dict(account.get("device_map") or {})
         # O64:凭证指纹快照(签到前)—— 引擎自刷新改写 refresh_token/expires_at
         # 时据此判定是否需要回写号池(CAS 双写不漂移的另一半)
-        cred_before = checkin_pool_writeback.cred_fingerprint(device_map)
+        cred_before = checkin_pool_writeback.cred_fingerprint(device_map, account.get("jwt"))
         platform = account.get("platform")
         # ── Qoder 凭证统一(2026-10-23):relay 池为唯一真源 ──
         # 签到前从 relay 拉最新票覆盖本地(避免用 checkin 侧过期/分叉票);
@@ -2723,6 +2723,10 @@ class CheckinScheduler:
                 # 票主体 = account 上的 owner(run_checkin_now 由入参补齐;批量调度
                 # 的 list_enabled_accounts 不 SELECT 该列 ⇒ None ⇒ 只发旧头)。
                 owner_user_id=account.get("owner_user_id"),
+                # 2026-12-07 永久保活 v2:只换 JWT、RT 没变也必须回流,否则号池
+                # 拿旧访问票到期即死。Qoder 另有 save_qoder_cred 写点,这里带上也
+                # 只是同值补写( CAS 冲突会按号池为准丢弃,不会降级)。
+                access_token=account.get("jwt"),
             )
             if dirty:
                 try:
