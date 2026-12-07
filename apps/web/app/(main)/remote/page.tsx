@@ -16,6 +16,7 @@ import {
   Minimize2,
   MonitorPlay,
   MonitorSmartphone,
+  MoreHorizontal,
   Power,
   Radio,
   RotateCw,
@@ -24,6 +25,7 @@ import {
   Volume1,
   Volume2,
   VolumeX,
+  X,
 } from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
@@ -844,6 +846,11 @@ export default function RemotePage() {
   const [pan, setPan] = React.useState({ x: 0, y: 0 })
   const [keyboardOpen, setKeyboardOpen] = React.useState(false)
   const [compose, setCompose] = React.useState('')
+  // UU 远程同款交互：远控页不常驻工具栏，功能收进可拖动的侧边悬浮球面板。
+  const [panelOpen, setPanelOpen] = React.useState(false)
+  // 悬浮球位置（相对默认右下角锚点的像素偏移），拖动后记住本次会话内位置。
+  const [fabPos, setFabPos] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 })
+  const fabDrag = React.useRef({ dragging: false, sx: 0, sy: 0, ox: 0, oy: 0, moved: 0 })
   React.useEffect(() => {
     touchModeRef.current = touchMode
   }, [touchMode])
@@ -991,6 +998,8 @@ export default function RemotePage() {
 
     const onStart = (e: TouchEvent) => {
       e.preventDefault()
+      // 手指落回画面 = 收起遥控面板，画面优先
+      setPanelOpen(false)
       if (e.touches.length >= 3) {
         window.clearTimeout(holdTimer)
         moved = true
@@ -1024,6 +1033,7 @@ export default function RemotePage() {
       startAt = Date.now()
       moved = false
       holding = false
+      scrollAccum = 0
       // 落指时只记位置、不发移动：否则三指手势的第一指会先把光标拽走
       const p = toNorm(t.clientX, t.clientY)
       if (touchModeRef.current !== 'vpointer') {
@@ -1086,11 +1096,21 @@ export default function RemotePage() {
         window.clearTimeout(holdTimer)
       }
       if (touchModeRef.current === 'direct') {
-        const p = toNorm(t.clientX, t.clientY)
-        pointer.x = p.x
-        pointer.y = p.y
-        placeCursor(pointer.x, pointer.y)
-        sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+        if (holding) {
+          // 长按已按住左键：拖动 = 拖拽（选文件/框选窗口），光标跟着手指走
+          const p = toNorm(t.clientX, t.clientY)
+          pointer.x = p.x
+          pointer.y = p.y
+          placeCursor(pointer.x, pointer.y)
+          sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+        } else {
+          // UU 触控模式手感：单指滑动 = 滚动画面，不再拖着光标走（2026-12-07 对齐）
+          scrollAccum += dy
+          if (Math.abs(scrollAccum) >= 26) {
+            sendInput({ type: 'mouse_wheel', delta: scrollAccum < 0 ? 1 : -1 })
+            scrollAccum = 0
+          }
+        }
       } else if (touchModeRef.current === 'vpointer') {
         // 虚拟鼠标：手指位移折算成相对移动，光标停在原地不跟手，适合小屏精点
         const rect = surface.getBoundingClientRect()
@@ -1365,7 +1385,9 @@ export default function RemotePage() {
       <div
         className={
           'flex flex-wrap items-center gap-3 ' +
-          (immersive ? 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2' : '')
+          (immersive
+            ? 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2 max-md:hidden'
+            : '')
         }
       >
         <div
@@ -1711,7 +1733,7 @@ export default function RemotePage() {
       <div
         className={
           immersive
-            ? 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85'
+            ? 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85 max-md:hidden'
             : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
         }
       >
@@ -1840,10 +1862,211 @@ export default function RemotePage() {
             : 'font-[weight:inherit] text-label text-black/50 dark:text-white/50 max-md:hidden'
         }
       >
-        手势和 UU 远程一致：单指轻点=左键、长按=按住左键拖拽、双指轻点=右键、双指上下滑=滚动、
-        双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；
-        浏览器需要支持 WebCodecs（Chrome 94+ / Edge 94+）。
+        手势和 UU 远程一致：触控模式下点哪打哪、单指滑动=滚动、长按=按住左键拖拽、双指轻点=右键、
+        双指上下滑=滚动、双指捏合=放大画面、三指轻点=键盘；触控板/虚拟鼠标模式下滑动=推光标。
+        画面通过硬件编码实时传输，键盘事件直接送到被控端； 浏览器需要支持 WebCodecs（Chrome 94+ /
+        Edge 94+）。
       </p>
+
+      {/* UU 远程同款：侧边悬浮球 + 功能面板。全屏远控时不再常驻工具栏，
+          画面本身占满整屏，键鼠模式、缩放、键盘、系统动作全从球里进。 */}
+      {immersive && (
+        <>
+          <button
+            type="button"
+            aria-label={panelOpen ? '收起遥控面板' : '打开遥控面板'}
+            onPointerDown={(e) => {
+              const d = fabDrag.current
+              d.dragging = true
+              d.moved = 0
+              d.sx = e.clientX
+              d.sy = e.clientY
+              d.ox = fabPos.x
+              d.oy = fabPos.y
+              ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              const d = fabDrag.current
+              if (!d.dragging) return
+              const dx = e.clientX - d.sx
+              const dy = e.clientY - d.sy
+              d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy))
+              setFabPos({ x: d.ox + dx, y: d.oy + dy })
+            }}
+            onPointerUp={() => {
+              fabDrag.current.dragging = false
+            }}
+            onClick={() => {
+              if (fabDrag.current.moved > 8) return
+              setPanelOpen((v) => !v)
+            }}
+            className="absolute z-[80] hidden h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/70 text-white shadow-[0_4px_16px_rgba(0,0,0,0.5)] backdrop-blur active:cursor-grabbing max-md:flex"
+            style={{ right: 14 - fabPos.x, bottom: 88 - fabPos.y }}
+          >
+            {panelOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
+          </button>
+
+          {panelOpen && (
+            <div
+              className="absolute z-[79] hidden w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 rounded-2xl border border-white/20 bg-black/85 p-2.5 text-label text-white shadow-2xl backdrop-blur max-md:flex"
+              style={{ right: 12 - fabPos.x, bottom: 150 - fabPos.y }}
+            >
+              <div className="flex items-center justify-between px-0.5">
+                <span className="font-[weight:inherit] text-white/60">鼠标操作</span>
+                <button
+                  type="button"
+                  onClick={() => setPanelOpen(false)}
+                  aria-label="收起面板"
+                  className="rounded-md p-1 text-white/60 hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    ['direct', '触控'],
+                    ['trackpad', '触控板'],
+                    ['vpointer', '虚拟鼠标'],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setTouchMode(mode)}
+                    className={
+                      'rounded-lg border px-2 py-1.5 transition-colors ' +
+                      (touchMode === mode
+                        ? 'border-transparent bg-cta text-cta-foreground'
+                        : 'border-white/20 text-white/85 hover:bg-white/10')
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  缩小
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoom(1)
+                    setPan({ x: 0, y: 0 })
+                  }}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 tabular-nums hover:bg-white/10"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  放大
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKeyboardOpen((v) => !v)}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (keyboardOpen
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  键盘
+                </button>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  {fullscreen ? '退出全屏' : '全屏'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendCombo('KeyD')}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  桌面
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendCombo('Tab')}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  窗口
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCssRotate((v) => !v)}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  {cssRotate ? '竖屏' : '横屏'}
+                </button>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                <button
+                  type="button"
+                  onClick={() => sendKey('AudioVolumeDown')}
+                  aria-label="音量减"
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  音量-
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendKey('AudioVolumeMute')}
+                  aria-label="静音"
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  静音
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendKey('AudioVolumeUp')}
+                  aria-label="音量加"
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  音量+
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !privacyOn
+                    setPrivacyOn(next)
+                    sendInput({ type: 'privacy', on: next })
+                  }}
+                  aria-pressed={privacyOn}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (privacyOn
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  隐私屏
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={disconnect}
+                className="mt-0.5 rounded-lg border border-red-400/40 bg-red-500/15 px-2 py-2 text-red-300 hover:bg-red-500/25"
+              >
+                断开连接
+              </button>
+            </div>
+          )}
+        </>
+      )}
 
       {/* 本地光标：手指/触控板推到哪它就出现在哪，让「点哪里」看得见。
           被控端还会再合成一次系统光标，两层叠起来位置一致，不会互相对不上。 */}
