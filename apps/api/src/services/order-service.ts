@@ -104,7 +104,7 @@ export class VipSeatFullError extends Error {
 /**
  * 限量 VIP 下单：同一档位用 PostgreSQL 事务级咨询锁串行化“数席位 + 建单”。
  * 只把已支付且订单类型为 2 的订单计入席位，同一用户多笔续费只占一席；
- * 待支付订单不占席，避免有人反复下单把名额长期锁死。
+ * 老会员（本人在已支付席位内）续费不受余量限制，待支付订单不占席，避免有人反复下单把名额长期锁死。
  * 普通会员（目录里没有 seats）直接走原下单路径，不增加任何锁。
  */
 export async function placeSeatGuardedVipOrder(
@@ -120,6 +120,23 @@ export async function placeSeatGuardedVipOrder(
   if (!input.productId) return placeOrder(input, operatorId)
   return db.transaction(async (tx) => {
     await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`vip-seat:${seatProduct.id}`}))`)
+    // 老会员续费放行(2026-12-08 补):本人在已支付席位集合里就不再查余量,直接下单。
+    // 否则满员后连已经买过的人续费/叠加都下不了单 —— 席位限的是"多少人",不是"多少单"。
+    if (input.userId) {
+      const [mine] = await tx
+        .select({ one: sql<number>`1` })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.productId, input.productId!),
+            eq(orders.orderType, 2),
+            eq(orders.status, 'paid'),
+            eq(orders.userId, input.userId),
+          ),
+        )
+        .limit(1)
+      if (mine) return placeOrder(input, operatorId, tx)
+    }
     const [row] = await tx
       .select({ count: sql<number>`count(distinct ${orders.userId})::int` })
       .from(orders)
