@@ -638,6 +638,11 @@ def main() -> None:
     tmp = catalog.with_name(catalog.name + f".tmp{os.getpid()}")
     tmp.write_text(json.dumps({"models": rows}, ensure_ascii=False, indent=2), encoding="utf-8")
     os.replace(tmp, catalog)
+    if not args.no_verify:
+        # 写完立刻登记为"验收基准":并发会话(旧版脚本/别的入口)再改出未验收条目时,
+        # catalog-guard 会按这份基准还原,不靠人盯。
+        subprocess.run([sys.executable, "-X", "utf8", str(ROOT / "scripts" / "ops" / "catalog-guard.py"),
+                        "--promote"], capture_output=True, text=True, timeout=30)
     print(json.dumps({"ok": True, "changed": True, "before": len(old_models), "after": len(rows),
                       "candidates": len(names), "legacy_dropped": legacy_drop,
                       "failed": [n for n in names if results.get(n, {}).get("kind") in ("upstream", "timeout")] if not args.no_verify else []},
