@@ -12,6 +12,7 @@
 | --------------------------- | ------------------------------------------------------------------------------------- | ------- |
 | `crates/ihui-sandbox`       | 进程沙箱内核（Job Object 限额 / 超时回收 / 输出捕获 / 受限令牌 / Low IL 写面）        | Windows |
 | `crates/ihui-sandbox-linux` | Linux 后端（Landlock 文件 ACL + rlimit + 进程组回收），二进制名 `ihui-sandboxd-linux` | Linux   |
+| `crates/ihui-docparse`      | 文档解析 worker（xlsx/docx → JSON），二进制名 `ihui-docparse`                          | 全平台  |
 
 ## 构建与测试（Windows 本机）
 
@@ -57,6 +58,23 @@ cd rust && cargo test -p ihui-sandbox-linux -- --test-threads=1
 elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
 `backend` 形如 `windows_job`、`windows_job+restricted_token`、
 `windows_job+restricted_token+low_il+path_acl`，用于审计与降级归因。
+
+## 文档解析（`ihui-docparse`）
+
+```bash
+cargo run -p ihui-docparse -- <file> [--max-cells N] [--max-text-chars N]
+```
+
+- 支持 `.xlsx/.xlsm/.xls`（calamine）与 `.docx`（解 OOXML 抽 `w:t`）；`.pdf` 尚未接入（P1-A4）。
+- stdout 只输出单行 JSON，错误走 stderr + 退出码 2：
+  - xlsx：`{"kind":"xlsx","sheets":[{"name","rows":[["值",42]]}],"truncated":false,"cells":2}`
+  - docx：`{"kind":"docx","text":"第一段\n","truncated":false}`
+- 默认上限：`--max-cells 200000`、`--max-text-chars 8000000`，超限截断并置 `truncated=true`。
+- Node 旁路：`apps/api/src/services/docparse-bridge.ts`，环境变量
+  `IHUI_DOCPARSER_BIN`（二进制绝对路径）+ `IHUI_DOCPARSER_MODE=off|shadow|on`（默认 off）。
+  `shadow` 双跑只记差异并返回基线；`on` 以 Rust 为准、失败回落基线。
+- 测试：`cargo test -p ihui-docparse -- --test-threads=1`（7 项，测试内程序化生成最小 OOXML 夹具）。
+- 内存：40,000 行 × 8 列 xlsx 实测峰值 60.0MB，Node exceljs 基线 264.8MB（22.7%）。
 
 ## 现状与边界
 
