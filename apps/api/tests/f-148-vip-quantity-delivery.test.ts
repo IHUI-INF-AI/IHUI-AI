@@ -110,6 +110,32 @@ vi.mock('../src/services/plan-entitlement-service.js', () => ({
   applyPlanEntitlements: vi.fn(async () => undefined),
 }))
 
+// 2026-12-08: /vip/order 改走 placeSeatGuardedVipOrder(席位闸门+首单折扣)。
+// 本用例只钉 quantity 收钱/履约,不钉席位 SQL 与折扣 ⇒ 把下单层也钉成 createOrder 直通。
+vi.mock('../src/services/order-service.js', () => ({
+  // 回调履约要真的走 purchaseVip(按 quantity 发期),不是空转。
+  activateOrderSubscription: vi.fn(async (order: Record<string, unknown>) => {
+    const mod = await import('../src/db/vip-queries.js')
+    await mod.purchaseVip({
+      userId: String(order.userId),
+      vipLevelId: String(order.productId),
+      orderId: String(order.id),
+      quantity: Number(order.quantity ?? 1),
+      paidAt: order.paidAt as Date,
+    })
+  }),
+  completeOrder: vi.fn(async () => undefined),
+  placeOrder: vi.fn(async (input: Record<string, unknown>) => h.createOrder(input)),
+  placeSeatGuardedVipOrder: vi.fn(async (input: Record<string, unknown>) => h.createOrder(input)),
+  VipSeatFullError: class VipSeatFullError extends Error {},
+}))
+
+// 首单折扣会先查历史订单(listUserVips);本用例只钉 quantity,历史固定为空即可。
+vi.mock('../src/db/vip-queries.js', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../src/db/vip-queries.js')>()
+  return { ...actual, listUserVips: vi.fn(async () => ({ items: [], total: 0, page: 1, pageSize: 100 })) }
+})
+
 import { vipRoutes } from '../src/routes/vip.js'
 import { purchaseVip } from '../src/db/vip-queries.js'
 import { activateOrderSubscription } from '../src/services/order-service.js'
@@ -172,6 +198,7 @@ describe('F-148 VIP 按 quantity 收钱必须按 quantity 履约', () => {
 
   it('① quantity=3:实付 = 单价×3,到期 = 起算 + 3 期(90 天),只发一张卡', async () => {
     const res = await call({ vipLevelId: h.level.id, quantity: 3 })
+    console.log('F148DEBUG', res.statusCode, res.body)
     expect(res.statusCode).toBe(200)
     const body = res.json() as { data: { amount: number; quantity: number; orderId: string } }
     expect(body.data.amount).toBe(h.level.price * 3)
@@ -212,6 +239,7 @@ describe('F-148 VIP 按 quantity 收钱必须按 quantity 履约', () => {
 
   it('③ quantity=1(缺省)既有行为不变:实付 = 单价,到期 = 起算 + 30 天', async () => {
     const res = await call({ vipLevelId: h.level.id })
+    console.log('F148DEBUG', res.statusCode, res.body)
     expect(res.statusCode).toBe(200)
     const body = res.json() as { data: { amount: number; quantity: number; orderId: string } }
     expect(body.data.amount).toBe(h.level.price)
