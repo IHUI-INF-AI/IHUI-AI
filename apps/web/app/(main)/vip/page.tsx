@@ -280,6 +280,14 @@ export default function VipPage() {
       </div>
       <div className="text-center">
         <Link
+          href="/vip/referral"
+          className="text-body text-primary transition-opacity hover:opacity-80"
+        >
+          {locale === 'zh' ? '推广赚佣金' : 'Refer & Earn'}
+        </Link>
+      </div>
+      <div className="text-center">
+        <Link
           href="/"
           className="text-body text-muted-foreground transition-colors hover:text-foreground"
         >

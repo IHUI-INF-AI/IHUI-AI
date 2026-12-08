@@ -196,6 +196,20 @@
         "degraded": "降級",
         "down": "不可用",
         "unknown": "未知"
+      },
+      "copyDialog": {
+        "title": "複製模型",
+        "sourceLabel": "來源模型",
+        "targetLabel": "複製到",
+        "noTarget": "沒有其它服務商可複製",
+        "fieldsLabel": "複製哪些欄位",
+        "confirm": "複製",
+        "fieldDisplayName": "顯示名稱",
+        "fieldContextLength": "上下文長度",
+        "fieldPrice": "價格",
+        "fieldDefaultParams": "預設參數",
+        "fieldEnabled": "啟用狀態",
+        "fieldIsDefault": "預設模型"
       }
     }
   },
