@@ -206,9 +206,13 @@ export default function RemotePage() {
   >([])
   const [termInput, setTermInput] = React.useState('')
   const termSeqRef = React.useRef(1)
-  // 小窗模式：远控画面缩成右下角一枚浮动小窗，主区域让出来干别的（对齐 UU 远程「小窗」）
+  // 小窗模式：对齐 UU 远程「小窗」；优先用文档画中画挂成系统级置顶小窗，
+  // 浏览器不支持或用户不授权时回退到页面内右下角小窗。
   const [miniOn, setMiniOn] = React.useState(false)
+  const [pipOn, setPipOn] = React.useState(false)
   const miniRef = React.useRef<HTMLCanvasElement>(null)
+  const pipWinRef = React.useRef<Window | null>(null)
+  const pipCanvasRef = React.useRef<HTMLCanvasElement | null>(null)
   // 游戏模式：手柄映射 + 游戏键位（对齐 UU 远程的游戏键位/手柄）
   const [padOn, setPadOn] = React.useState(false)
   const [padInfo, setPadInfo] = React.useState('')
@@ -1161,12 +1165,85 @@ export default function RemotePage() {
     [sendStart],
   )
 
+  // 小窗开关：优先系统级画中画（切到别的应用仍置顶可见），不支持则退回页面内小窗
+  const toggleMini = React.useCallback(async () => {
+    if (miniOn) {
+      const win = pipWinRef.current
+      pipWinRef.current = null
+      pipCanvasRef.current = null
+      if (win) {
+        try {
+          win.close()
+        } catch {
+          // 系统已关，忽略
+        }
+      }
+      setPipOn(false)
+      setMiniOn(false)
+      return
+    }
+    const dpip = (
+      window as {
+        documentPictureInPicture?: {
+          requestWindow?: (o: { width: number; height: number }) => Promise<Window>
+        }
+      }
+    ).documentPictureInPicture
+    if (dpip?.requestWindow) {
+      try {
+        const win = await dpip.requestWindow({ width: 480, height: 320 })
+        win.document.body.style.cssText = 'margin:0;background:#000;overflow:hidden'
+        win.document.title = 'IHUI 远程小窗'
+        const cv = win.document.createElement('canvas')
+        cv.width = 960
+        cv.height = 540
+        cv.style.cssText = 'display:block;width:100%;height:100%;object-fit:contain;cursor:crosshair'
+        cv.addEventListener('pointerdown', (e) => {
+          const r = cv.getBoundingClientRect()
+          sendInput({
+            type: 'mouse_move',
+            x: (e.clientX - r.left) / Math.max(1, r.width),
+            y: (e.clientY - r.top) / Math.max(1, r.height),
+          })
+          sendInput({ type: 'mouse_button', button: 'left', down: true })
+        })
+        cv.addEventListener('pointerup', () =>
+          sendInput({ type: 'mouse_button', button: 'left', down: false }),
+        )
+        cv.addEventListener('pointermove', (e) => {
+          if (e.buttons === 0) return
+          const r = cv.getBoundingClientRect()
+          sendInput({
+            type: 'mouse_move',
+            x: (e.clientX - r.left) / Math.max(1, r.width),
+            y: (e.clientY - r.top) / Math.max(1, r.height),
+          })
+        })
+        win.document.body.appendChild(cv)
+        win.addEventListener('pagehide', () => {
+          pipWinRef.current = null
+          pipCanvasRef.current = null
+          setPipOn(false)
+          setMiniOn(false)
+        })
+        pipWinRef.current = win
+        pipCanvasRef.current = cv
+        setPipOn(true)
+        setMiniOn(true)
+        return
+      } catch {
+        // 用户拒绝或浏览器没放开：退回页面内小窗
+      }
+    }
+    setMiniOn(true)
+  }, [miniOn, sendInput])
+
   // 小窗镜像：每帧把主画面（WebCodecs 的 canvas 或 MSE 的 video）画进小窗
   React.useEffect(() => {
     if (!miniOn) return
     let raf = 0
     const tick = () => {
-      const mc = miniRef.current
+      const mc = pipCanvasRef.current ?? miniRef.current
       const ctx = mc ? mc.getContext('2d') : null
       if (mc && ctx) {
         const src = canvasRef.current
@@ -2154,7 +2231,9 @@ export default function RemotePage() {
             </button>
             <button
               type="button"
-              onClick={() => setMiniOn((v) => !v)}
+              onClick={() => {
+                void toggleMini()
+              }}
               aria-label={miniOn ? '退出小窗模式' : '进入小窗模式'}
               aria-pressed={miniOn}
               className={
@@ -2915,8 +2994,9 @@ export default function RemotePage() {
           </button>
         </div>
       )}
-      {/* 小窗模式：画面缩成右下角一枚浮动小窗，主区域让出来干别的（对齐 UU 远程「小窗」） */}
-      {miniOn && immersive && phase === 'streaming' && (
+      {/* 小窗模式：对齐 UU 远程「小窗」；支持文档画中画时挂在系统级置顶窗口里，
+          浏览器不支持或用户不授权时，退成右下角一枚页面内浮动小窗 */}
+      {miniOn && !pipOn && immersive && phase === 'streaming' && (
         <div className="absolute bottom-20 right-3 z-50 overflow-hidden rounded-lg border border-white/30 bg-black shadow-2xl">
           <canvas
             ref={miniRef}
@@ -3227,7 +3307,9 @@ export default function RemotePage() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMiniOn((v) => !v)}
+                  onClick={() => {
+                    void toggleMini()
+                  }}
                   aria-pressed={miniOn}
                   className={
                     'rounded-lg border px-1 py-1.5 ' +
