@@ -12,7 +12,10 @@
 | --------------------------- | ------------------------------------------------------------------------------------- | ------- |
 | `crates/ihui-sandbox`       | 进程沙箱内核（Job Object 限额 / 超时回收 / 输出捕获 / 受限令牌 / Low IL 写面）        | Windows |
 | `crates/ihui-sandbox-linux` | Linux 后端（Landlock 文件 ACL + rlimit + 进程组回收），二进制名 `ihui-sandboxd-linux` | Linux   |
-| `crates/ihui-docparse`      | 文档解析 worker（xlsx/docx → JSON），二进制名 `ihui-docparse`                          | 全平台  |
+| `crates/ihui-docparse`      | 文档解析 worker（xlsx/docx/pdf → JSON），二进制名 `ihui-docparse`                       | 全平台  |
+| `crates/ihui-hash`          | 大文件摘要：单遍流式 SHA-256 + MD5，二进制名 `ihui-hash`                               | 全平台  |
+| `crates/ihui-index`         | 工作区全文索引：tantivy 增量索引 + 中文 ngram 检索，二进制名 `ihui-index`              | 全平台  |
+| `crates/ihui-sse`           | SSE 边车：固定上游流代理 + 心跳 + 背压 + 并发上限，二进制名 `ihui-sse`                  | 全平台  |
 
 ## 构建与测试（Windows 本机）
 
@@ -76,6 +79,73 @@ cargo run -p ihui-docparse -- <file> [--max-cells N] [--max-text-chars N]
   `shadow` 双跑只记差异并返回基线；`on` 以 Rust 为准、失败回落基线。
 - 测试：`cargo test -p ihui-docparse -- --test-threads=1`（9 项，测试内程序化生成最小 OOXML/PDF 夹具）。
 - 内存：40,000 行 × 8 列 xlsx 实测峰值 60.0MB，Node exceljs 基线 264.8MB（22.7%）。
+
+## 大文件摘要（`ihui-hash`）
+
+```bash
+cargo run -p ihui-hash -- <file> [--chunk-kb N]
+```
+
+- 单遍流式读取，同时算 SHA-256 与 MD5，内存恒定；stdout 单行 JSON
+  `{"sha256":"…","md5":"…","bytes":N}`，错误 stderr + 退出码 2。
+- Node 旁路：`apps/api/src/services/hash-bridge.ts`，`IHUI_HASH_BIN` 指定二进制、
+  `IHUI_HASH_MODE=off|shadow|on` 默认 off；影子双跑只记差异、返回 Node 基线；
+  `upload-integrity.ts::hashFile` 在 on 模式以 Rust 为准，失败自动回落。
+- 256MB 文件实测：Rust 约 0.62–0.63s，Node crypto 约 1.11–1.18s（约 1.8×）。
+- 测试：`cargo test -p ihui-hash -- --test-threads=1`（4 单元 + 3 CLI 契约）。
+
+## 工作区全文索引（`ihui-index`）
+
+```bash
+cargo run -p ihui-index -- index <root> --index <dir> [--max-file-mb N] [--max-docs N]
+cargo run -p ihui-index -- search <index-dir> <query> [--limit N]
+cargo run -p ihui-index -- stats <index-dir>
+```
+
+- tantivy 索引；中文用 1–3 元 ngram（默认空白分词对中文不可检索），代码/文档/配置文本
+  才进索引，二进制、`.env`、密钥文件不碰；`node_modules/.git/target` 等目录整棵跳过。
+- 增量口径 `mtime_ms + size`：未变文件不重读；新增/修改/删除分别按 path 字段精确增删，
+  不会产生重复文档。单文件默认 2MiB、文档默认 20 万条上限，超限计数并置 `truncated`。
+- 桌面接线：`git_channel_ipc.rs` 的 `workspace_fulltext_index` /
+  `workspace_fulltext_search`，索引目录落 `%LOCALAPPDATA%\IHUI-AI\workspace-index\<根哈希>`；
+  Tauri 三处（`invoke_handler`、`build.rs` 命令表、`capabilities/default.json`）已同步。
+  前端出口 `apps/web/src/lib/tauri-bridge.ts` 的 `workspaceFulltextIndex/Search`。
+- 10 万文件实测：首次建库 62.1s、索引体积 16.5MB；二次增量 1.0s（100,000 unchanged）；
+  检索 0.06s、返回 20 条。测试：`cargo test -p ihui-index -- --test-threads=1`
+  （4 单元 + 2 CLI 契约）。
+
+## SSE 边车（`ihui-sse`）
+
+```bash
+$env:IHUI_SSE_UPSTREAM='http://127.0.0.1:3000/api/ai/chat/stream'
+$env:IHUI_SSE_TOKEN='<token>'
+cargo run -p ihui-sse
+```
+
+- 环境：`IHUI_SSE_BIND`（默认 `127.0.0.1:8799`）、`IHUI_SSE_UPSTREAM`（必填、固定地址，
+  不做任意 URL 代理以杜绝 SSRF）、`IHUI_SSE_TOKEN`（非回环监听必填）、
+  `IHUI_SSE_MAX_CONNECTIONS`（默认 128）、`IHUI_SSE_HEARTBEAT_SECS`（默认 15）。
+- 路由：`GET /healthz` 公开；`/v1/chat/stream` 需 `Authorization: Bearer <token>`。
+  并发满直接 503，不无界排队；SSE 响应带心跳注释帧，上游结束即结束，不会把连接挂死。
+- 只做传输层，不改 `apps/api/src/routes/ai-chat-stream.ts` 内的会话/计费/重放逻辑；
+  可用独立进程选择性接入，出问题整进程摘掉。
+- 测试：`cargo test -p ihui-sse -- --test-threads=1`（6 项，含 mock 上游端到端流式、
+  鉴权、健康检查）。
+
+## 全量 Rust 化的边界（结论）
+
+**适合下沉到 Rust 的**：进程沙箱、文档解析、批量文件扫描/哈希、全文索引、SSE 传输层、
+无业务状态的 CLI/边车。这些地方要么是 CPU/IO 重活，要么是纯传输，Rust 的收益可量化。
+
+**不适合整段改写的**：Next/React 界面与交互、Fastify 路由里的鉴权/计费/会话/重放、
+Python 智能体编排与模型调用、Tauri 窗口与少量 IPC。它们的成本主要在协议、生态和人的
+操作路径，换语言只会重建一遍契约，吞吐收益接近零。
+
+**P3 网关/PyO3 的现场证据（2026-12-09）**：生产 AI 服务 python 进程运行约 5 小时累计
+CPU 492s（约 2.7% 单核），生产 API 路由 node 进程累计 43s/48s（各约 0.24% 单核）；
+两者都不是 CPU 瓶颈。`deploy/win/ihui-api-router.mjs` 还承载 WAF、限流、蓝绿切换、
+WebSocket 升级与证据账本，等价重写风险远高于收益。因此 P3 只保留评估结论，
+**不替换生产路由、不引入 PyO3 扩展**；只有将来 profiling 出现明确 CPU 热点时才重启。
 
 ## 现状与边界
 

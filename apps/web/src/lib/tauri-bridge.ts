@@ -2011,6 +2011,57 @@ export async function workspaceIndexScan(
   })
 }
 
+/** 全文索引建库回包（与 Rust `FullTextBuildReply` 对齐）。 */
+export interface WorkspaceFulltextBuildReply {
+  state: 'facts' | 'undetermined' | 'command_failed'
+  reason: string
+  root: string
+  index_dir: string
+  outcome: {
+    root: string
+    index_dir: string
+    added: number
+    updated: number
+    removed: number
+    unchanged: number
+    skipped_large: number
+    skipped_binary: number
+    skipped_unsupported: number
+    skipped_errors: number
+    total_docs: number
+    truncated: boolean
+  } | null
+}
+
+/** 全文检索回包（与 Rust `FullTextSearchReply` 对齐）。 */
+export interface WorkspaceFulltextSearchReply {
+  state: 'facts' | 'undetermined' | 'command_failed'
+  reason: string
+  root: string
+  query: string
+  limit: number
+  total_docs: number
+  hits: Array<{ path: string; title: string; score: number; preview: string }>
+}
+
+/** 给已授权工作区建/更新全文索引；派生数据落在本机应用数据目录。 */
+export async function workspaceFulltextIndex(): Promise<WorkspaceFulltextBuildReply> {
+  requireTauri()
+  return await invokeIpc<WorkspaceFulltextBuildReply>('workspace_fulltext_index', {})
+}
+
+/** 检索已授权工作区的全文索引；索引未建时宿主返回 undetermined。 */
+export async function workspaceFulltextSearch(
+  query: string,
+  limit?: number,
+): Promise<WorkspaceFulltextSearchReply> {
+  requireTauri()
+  return await invokeIpc<WorkspaceFulltextSearchReply>('workspace_fulltext_search', {
+    query,
+    limit: limit ?? null,
+  })
+}
+
 // ================== 本机工作区文件通道(2026-11-19 立) ==================
 // 与 Qoder / Trae / WorkBuddy 同构的那一半:工作区 = 本机目录,列/读/写在本机进程里
 // 完成,不再把路径发给服务端 IHUI_WORKSPACE_ROOTS 白名单。Rust 侧

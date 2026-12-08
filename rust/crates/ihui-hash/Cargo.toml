@@ -1,0 +1,23 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
+[package]
+name = "ihui-hash"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+publish.workspace = true
+rust-version.workspace = true
+description = "IHUI 大文件摘要内核：单遍流式 SHA-256 + MD5"
+
+[[bin]]
+name = "ihui-hash"
+path = "src/bin/ihui-hash.rs"
+
+[dependencies]
+md-5 = "0.10"
+serde_json = "1"
+sha2 = "0.10"
+
+[dev-dependencies]
+tempfile = "3"

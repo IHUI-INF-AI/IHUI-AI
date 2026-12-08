@@ -18,6 +18,7 @@
 //!   与 `suspicious-input`（看不清），两者都不是放行。
 
 use serde::Serialize;
+use sha2::{Digest, Sha256};
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 use std::time::Duration;
@@ -205,7 +206,7 @@ impl GitChannelState {
         }
     }
 
-    fn stored_root(&self) -> Option<String> {
+    pub(crate) fn stored_root(&self) -> Option<String> {
         self.authorized_root
             .lock()
             .unwrap_or_else(|poisoned| poisoned.into_inner())
@@ -571,6 +572,150 @@ pub async fn workspace_index_scan(
     })
     .await
     .map_err(|e| format!("索引任务异常退出: {e}"))
+}
+
+/// 工作区全文索引（P1-B）的建库出口。
+/// `state` 仍是三态纪律：`facts` / `command_failed` / `undetermined`，`outcome` 只在 facts 有值。
+#[derive(Debug, Clone, Serialize)]
+pub struct FullTextBuildReply {
+    pub state: String,
+    pub reason: String,
+    pub root: String,
+    pub index_dir: String,
+    pub outcome: Option<ihui_index::IndexOutcome>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+pub struct FullTextSearchReply {
+    pub state: String,
+    pub reason: String,
+    pub root: String,
+    pub query: String,
+    pub limit: usize,
+    pub total_docs: u64,
+    pub hits: Vec<ihui_index::SearchHit>,
+}
+
+fn fulltext_build_undetermined(reason: String) -> FullTextBuildReply {
+    FullTextBuildReply {
+        state: "undetermined".into(),
+        reason,
+        root: String::new(),
+        index_dir: String::new(),
+        outcome: None,
+    }
+}
+
+fn fulltext_search_undetermined(reason: String, query: String, limit: usize) -> FullTextSearchReply {
+    FullTextSearchReply {
+        state: "undetermined".into(),
+        reason,
+        root: String::new(),
+        query,
+        limit,
+        total_docs: 0,
+        hits: Vec::new(),
+    }
+}
+
+/// 每个工作区根一把独立索引目录（根路径哈希前 16 位），互不覆盖。
+/// 索引是派生数据：放 `%LOCALAPPDATA%\\IHUI-AI\\workspace-index`，不往仓库里写。
+fn fulltext_index_dir(root: &str) -> PathBuf {
+    let base = std::env::var_os("LOCALAPPDATA")
+        .map(PathBuf::from)
+        .or_else(|| std::env::var_os("XDG_DATA_HOME").map(PathBuf::from))
+        .unwrap_or_else(std::env::temp_dir);
+    let mut hasher = Sha256::new();
+    hasher.update(root.as_bytes());
+    let digest = format!("{:x}", hasher.finalize());
+    let short = digest.get(..16).unwrap_or(digest.as_str());
+    base.join("IHUI-AI").join("workspace-index").join(short)
+}
+
+/// 给已授权工作区建/更新全文索引。阻塞 I/O 全在 blocking 线程池，主线程不冻结。
+#[tauri::command(async)]
+pub async fn workspace_fulltext_index(
+    state: tauri::State<'_, GitChannelState>,
+) -> Result<FullTextBuildReply, String> {
+    let stored = state.stored_root();
+    let boundary = state.boundary_note();
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(root) = stored else {
+            return fulltext_build_undetermined(format!(
+                "尚未授权工作区根（先调 git_authorize_workspace）；边界：{boundary}"
+            ));
+        };
+        let index_dir = fulltext_index_dir(&root);
+        let options = ihui_index::IndexOptions::default();
+        match ihui_index::index_directory(Path::new(&root), &index_dir, &options) {
+            Ok(outcome) => FullTextBuildReply {
+                state: "facts".into(),
+                reason: String::new(),
+                root,
+                index_dir: index_dir.display().to_string(),
+                outcome: Some(outcome),
+            },
+            Err(error) => FullTextBuildReply {
+                state: "command_failed".into(),
+                reason: format!("全文索引失败: {error}"),
+                root,
+                index_dir: index_dir.display().to_string(),
+                outcome: None,
+            },
+        }
+    })
+    .await
+    .map_err(|e| format!("全文索引任务异常退出: {e}"))
+}
+
+/// 检索已授权工作区的全文索引。索引未建时必须显式 `undetermined`，不得返回空命中冒充"无结果"。
+#[tauri::command(async)]
+pub async fn workspace_fulltext_search(
+    state: tauri::State<'_, GitChannelState>,
+    query: String,
+    limit: Option<usize>,
+) -> Result<FullTextSearchReply, String> {
+    let stored = state.stored_root();
+    let limit = limit.unwrap_or(20).clamp(1, 100);
+    tauri::async_runtime::spawn_blocking(move || {
+        let Some(root) = stored else {
+            return fulltext_search_undetermined(
+                "尚未授权工作区根（先调 git_authorize_workspace）".into(),
+                query,
+                limit,
+            );
+        };
+        let index_dir = fulltext_index_dir(&root);
+        if !index_dir.join("meta.json").is_file() {
+            return fulltext_search_undetermined(
+                "该工作区尚未建立全文索引（先点「建全文索引」）".into(),
+                query,
+                limit,
+            );
+        }
+        match ihui_index::search(&index_dir, &query, limit) {
+            Ok(reply) => FullTextSearchReply {
+                state: "facts".into(),
+                reason: String::new(),
+                root,
+                query: reply.query,
+                limit: reply.limit,
+                total_docs: reply.total_docs,
+                hits: reply.hits,
+            },
+            Err(error) => FullTextSearchReply {
+                state: "command_failed".into(),
+                reason: format!("全文检索失败: {error}"),
+                root,
+                query,
+                limit,
+                total_docs: 0,
+                hits: Vec::new(),
+            },
+        }
+    })
+    .await
+    .map_err(|e| format!("全文检索任务异常退出: {e}"))
 }
 
 /// 供测试与后续对账使用：把 kind 的封闭集固定在一处，前端拼错即编译不到。

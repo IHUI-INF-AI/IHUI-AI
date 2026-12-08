@@ -4,7 +4,14 @@
 
 [workspace]
 resolver = "2"
-members = ["crates/ihui-sandbox", "crates/ihui-sandbox-linux", "crates/ihui-docparse"]
+members = [
+    "crates/ihui-sandbox",
+    "crates/ihui-sandbox-linux",
+    "crates/ihui-docparse",
+    "crates/ihui-hash",
+    "crates/ihui-index",
+    "crates/ihui-sse",
+]
 
 [workspace.package]
 version = "0.1.0"

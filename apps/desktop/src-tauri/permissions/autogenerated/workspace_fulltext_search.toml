@@ -1,0 +1,11 @@
+# Automatically generated - DO NOT EDIT!
+
+[[permission]]
+identifier = "allow-workspace-fulltext-search"
+description = "Enables the workspace_fulltext_search command without any pre-configured scope."
+commands.allow = ["workspace_fulltext_search"]
+
+[[permission]]
+identifier = "deny-workspace-fulltext-search"
+description = "Denies the workspace_fulltext_search command without any pre-configured scope."
+commands.deny = ["workspace_fulltext_search"]

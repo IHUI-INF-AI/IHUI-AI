@@ -21,6 +21,8 @@ fn main() {
             "git_workspace_status",
             "git_workspace_diff",
             "workspace_index_scan",
+            "workspace_fulltext_index",
+            "workspace_fulltext_search",
             // 2026-11-19 本机工作区文件通道(工作区=本机目录,与 Qoder/Trae 同构)。
             // 维护约定同上:本表 ∧ lib.rs 的 invoke_handler ∧ capabilities/default.json 的 allow-* 三处缺一即远程页失效。
             "workspace_pick_root",
@@ -179,7 +181,24 @@ fn main() {
             "update_v2_ready",
             "update_v2_take_rollback_notice",
             "update_v2_rollback",
-        ])),
+        ]))
+        // 2026-12-09 根治「应用程序的并行配置不正确」(SideBySide / RT_MANIFEST 畸形):
+        // registry 里 tauri-build 自带的 windows-app-manifest.xml 被水印工具注入了
+        // 注释横幅,winres 0.1.12 把 manifest 逐行内联进 .rc 后,字符串里的零宽字符
+        // 使 rc.exe 产出的 RT_MANIFEST 资源含 0xFFFF/0xFFFE 非法字节 —— mt.exe 提取直接失败,
+        // Windows 加载器判 manifest 非法 ⇒ exe 无法启动。这里用一份纯净 manifest 覆盖默认值。
+        .windows_attributes(
+            tauri_build::WindowsAttributes::new().app_manifest(
+                r#"<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+<assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
+  <dependency>
+    <dependentAssembly>
+      <assemblyIdentity type="win32" name="Microsoft.Windows.Common-Controls" version="6.0.0.0" processorArchitecture="*" publicKeyToken="6595b64144ccf1df" language="*" />
+    </dependentAssembly>
+  </dependency>
+</assembly>"#,
+            ),
+        ),
     )
     .expect("failed to run tauri-build");
 }
