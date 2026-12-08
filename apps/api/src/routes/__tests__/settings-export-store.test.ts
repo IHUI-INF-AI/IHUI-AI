@@ -104,5 +104,23 @@ describe('F-41 导出正文内存缓存必须随过期回收', () => {
     expect(second.statusCode).toBe(200)
     expect([...exportContentStore.keys()]).toEqual(['t2'])
   })
+
+  it('format=csv 生成带 BOM 的学习记录表格,并记住下载类型与文件名', async () => {
+    createExportTaskMock.mockImplementationOnce(async () => ({ id: 'tcsv', status: 'completed' }))
+    exportContentStore.clear()
+
+    const res = await app.inject({
+      method: 'POST',
+      url: '/settings/export',
+      payload: { format: 'csv' },
+    })
+    expect(res.statusCode).toBe(200)
+    expect(JSON.parse(res.body).data.format).toBe('csv')
+
+    const entry = exportContentStore.get('tcsv')!
+    expect(entry.content.startsWith('\uFEFF课程ID,课程名称,状态,进度,报名时间')).toBe(true)
+    expect(entry.contentType).toContain('text/csv')
+    expect(entry.filename.endsWith('.csv')).toBe(true)
+  })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

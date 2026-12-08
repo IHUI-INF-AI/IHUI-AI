@@ -36,13 +36,44 @@ import { parsePagination } from './_shared.js'
 import { isUuidString } from '../../utils/uuid.js'
 
 /** 内存导出内容缓存(taskId → content + 过期时间),进程重启后失效。 */
-export const exportContentStore = new Map<string, { content: string; expiresAt: Date }>()
+export const exportContentStore = new Map<
+  string,
+  { content: string; contentType: string; filename: string; expiresAt: Date }
+>()
 
 /** F-41: 清理已过期且未被下载的导出正文。 */
 function sweepExpiredExportContent(now = Date.now()): void {
   for (const [taskId, entry] of exportContentStore) {
     if (entry.expiresAt.getTime() <= now) exportContentStore.delete(taskId)
   }
+}
+
+/** CSV 单元格转义:逗号/引号/换行必须用双引号包住,内部引号翻倍。 */
+function csvCell(value: unknown): string {
+  const text = value == null ? '' : String(value)
+  return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
+}
+
+/** 学习记录 CSV:带 BOM + CRLF,Excel 双击打开不乱码。 */
+function buildStudyRecordsCsv(
+  rows: {
+    lessonId: unknown
+    title: unknown
+    status: unknown
+    progress: unknown
+    enrolledAt: unknown
+  }[],
+): string {
+  const header = ['课程ID', '课程名称', '状态', '进度', '报名时间']
+  const lines = [header.join(',')]
+  for (const row of rows) {
+    lines.push(
+      [row.lessonId, row.title, row.status, row.progress ?? '', row.enrolledAt ?? '']
+        .map(csvCell)
+        .join(','),
+    )
+  }
+  return `\uFEFF${lines.join('\r\n')}`
 }
 
 const settingsRoutes: FastifyPluginAsync = async (server) => {
@@ -327,8 +358,9 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     )
   })
 
-  server.post('/settings/export', async (request, reply) => {
+  server.post<{ Body?: { format?: string } }>('/settings/export', async (request, reply) => {
     const userId = request.userId!
+    const format = request.body?.format === 'csv' ? 'csv' : 'json'
     const task = await createExportTask(userId, 'user_data')
 
     const [userRow] = await db.select().from(users).where(eq(users.id, userId)).limit(1)
@@ -338,6 +370,14 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
       findUserPreferences(userId, USER_PREFERENCE_GROUPS.preferences),
     ])
     const signups = await findMyLessons(userId, { page: 1, pageSize: 1000 })
+
+    const studyRecords = signups.list.map((s) => ({
+      lessonId: s.id,
+      title: s.title,
+      status: s.signupStatus,
+      progress: s.progress,
+      enrolledAt: s.signupCreatedAt,
+    }))
 
     const exportData = {
       exportedAt: new Date().toISOString(),
@@ -356,20 +396,18 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
         privacy: privacyPrefs.list,
         preferences: prefPrefs.list,
       },
-      studyRecords: signups.list.map((s) => ({
-        lessonId: s.id,
-        title: s.title,
-        status: s.signupStatus,
-        progress: s.progress,
-        enrolledAt: s.signupCreatedAt,
-      })),
+      studyRecords,
     }
-    const content = JSON.stringify(exportData, null, 2)
+    const content =
+      format === 'csv' ? buildStudyRecordsCsv(studyRecords) : JSON.stringify(exportData, null, 2)
+    const contentType =
+      format === 'csv' ? 'text/csv; charset=utf-8' : 'application/json; charset=utf-8'
+    const filename = `user-data-${userId}-${Date.now()}.${format}`
     const expiresAt = new Date(Date.now() + 60 * 60 * 1000)
     // F-41: 下载端点只会删「被下载的那一条」,未下载的过期正文会一直占内存;
     // 写入前顺手清扫,避免导出正文无界驻留。
     sweepExpiredExportContent()
-    exportContentStore.set(task.id, { content, expiresAt })
+    exportContentStore.set(task.id, { content, contentType, filename, expiresAt })
 
     const downloadUrl = `/api/settings/export/${task.id}/download`
     await completeExportTask(task.id, downloadUrl)
@@ -377,7 +415,8 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(
       success({
         url: downloadUrl,
-        filename: `user-data-${userId}-${Date.now()}.json`,
+        filename,
+        format,
         expiresAt: expiresAt.toISOString(),
         taskId: task.id,
       }),
@@ -396,8 +435,8 @@ const settingsRoutes: FastifyPluginAsync = async (server) => {
     if (!task || task.userId !== request.userId!) {
       return reply.status(403).send(error(403, '无权访问'))
     }
-    reply.header('Content-Type', 'application/json')
-    reply.header('Content-Disposition', `attachment; filename="user-data.json"`)
+    reply.header('Content-Type', entry.contentType)
+    reply.header('Content-Disposition', `attachment; filename="${entry.filename}"`)
     return reply.send(entry.content)
   })
 
