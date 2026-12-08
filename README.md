@@ -87,6 +87,9 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🐞 修复:清掉未使用变量与裸 gap,解生产构建 TS6133 (06cf2a0fa)
+- 🔧 工程/其他:重新生成壳页类型声明 (49ae66389)
+- 🚀 新功能/改进:模型表单收编为共享组件,Web 独占实现下线 (980e9d0ea)
 - 🚀 新功能/改进:服务商表单 Web 侧切到共享版,删掉 Web 独占实现 (f8faedc0b)
 - 🚀 新功能/改进:注册推广中心分包页并补页面配置 (dcf668018)
 - 📚 文档:连接码免密协助章节 (129728ceb)

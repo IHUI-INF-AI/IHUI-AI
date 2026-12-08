@@ -99,6 +99,10 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🐞 Fix:清掉未使用变量与裸 gap,解生产构建 TS6133 (06cf2a0fa)
+- 🔧 Chore/Other:重新生成壳页类型声明 (49ae66389)
+- 🚀 Feature/Improvement:模型表单收编为共享组件,Web 独占实现下线 (980e9d0ea)
+- 🚀 Feature/Improvement:服务商表单 Web 侧切到共享版,删掉 Web 独占实现 (f8faedc0b)
 - 🚀 Feature/Improvement:注册推广中心分包页并补页面配置 (dcf668018)
 - 📚 Docs:连接码免密协助章节 (129728ceb)
 - 🐞 Fix:恢复被 82ec07dd8 误删的 v1-responses.ts(Codex 网关入口) (4b5538756)

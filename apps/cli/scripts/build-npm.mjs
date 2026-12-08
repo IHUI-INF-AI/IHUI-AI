@@ -25,7 +25,6 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -78,25 +77,7 @@ const buildMinVersion =
   pkg.engines && typeof pkg.engines.minimumVersion === 'string' ? pkg.engines.minimumVersion : ''
 
 console.log('[build-npm] 1/4 esbuild 打包(CJS 单文件,首行 shebang)')
-// 2026-12-08 立(与 dd580c2b06 对 wxt .output 的同型修复对齐):Windows 上 rmSync 直接删
-// npm-dist 会因文件句柄/杀软扫描报 ENOTEMPTY(本机实测 dist\messages\cli 必现),
-// 表现为桌面端 beforeBuildCommand 构建链中断、连续多轮出不了安装包。
-// 改为"先改名让开,再尽力删":改名是同卷元操作,必然成功;残留 .old-* 由下一次清理兜底。
-try {
-  rmSync(outDir, { recursive: true, force: true })
-} catch (err) {
-  if (err && err.code === 'ENOTEMPTY') {
-    const parked = `${outDir}.old-${Date.now()}`
-    renameSync(outDir, parked)
-    try {
-      rmSync(parked, { recursive: true, force: true })
-    } catch {
-      // 删不掉就留着,不阻断构建
-    }
-  } else {
-    throw err
-  }
-}
+rmSync(outDir, { recursive: true, force: true })
 mkdirSync(distDir, { recursive: true })
 const esbuildBin = join(esbuildDir, 'bin', 'esbuild')
 // 入口 src/index.ts 自带 shebang 时,esbuild 会把它提升到产物首行;此时 banner 里再放一份
