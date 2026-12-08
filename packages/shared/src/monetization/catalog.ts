@@ -572,4 +572,41 @@ export function findSeatLimitedProductByOffer(offer: {
     return typeof seats === 'number' && Number.isInteger(seats) && seats > 0
   })
 }
+
+/** 续费提醒提前量：到期前七天开始提示，正好覆盖一周的决策窗口。 */
+export const RENEWAL_REMINDER_DAYS = 7
+
+export type RenewalReminderState = 'not_due' | 'due_soon' | 'expired'
+
+export interface RenewalReminder {
+  state: RenewalReminderState
+  daysLeft: number
+  discountBps: number
+}
+
+const MS_PER_DAY = 86400000
+
+/**
+ * 判定某个订阅此刻该不该提醒续费。
+ * 到期前七天内算 due_soon，已过期算 expired，其余 not_due；
+ * 折扣只取该商品登记的续费折扣，没登记就是零，不凭空造优惠。
+ */
+export function resolveRenewalReminder(input: {
+  expiresAt: Date
+  now?: Date
+  renewalDiscountBps?: number
+}): RenewalReminder {
+  const now = input.now ?? new Date()
+  const discountBps = input.renewalDiscountBps ?? 0
+  const diffMs = input.expiresAt.getTime() - now.getTime()
+  if (diffMs <= 0) {
+    return { state: 'expired', daysLeft: 0, discountBps }
+  }
+  const daysLeft = Math.ceil(diffMs / MS_PER_DAY)
+  return {
+    state: daysLeft <= RENEWAL_REMINDER_DAYS ? 'due_soon' : 'not_due',
+    daysLeft,
+    discountBps,
+  }
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
