@@ -131,7 +131,8 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       const blob = await res.blob()
       const disposition = res.headers.get('content-disposition') ?? ''
       const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
-      const filename = utf8 ? decodeURIComponent(utf8[1]) : `iit-${selectedTask.period}.csv`
+      const encoded = utf8?.[1]
+      const filename = encoded ? decodeURIComponent(encoded) : `iit-${selectedTask.period}.csv`
       const href = URL.createObjectURL(blob)
       const a = document.createElement('a')
       a.href = href
