@@ -18011,7 +18011,16 @@
       "noWorkspace": "호스트 작업 공간이 연결되지 않았습니다",
       "refresh": "새로고침",
       "title": "호스트 Git",
-      "undetermined": "판정 불가:{reason}"
+      "undetermined": "판정 불가:{reason}",
+      "fulltextBuild": "전체 텍스트 인덱스 생성",
+      "fulltextSearch": "전체 텍스트 검색",
+      "fulltextSearchPlaceholder": "작업 공간 내용 검색…",
+      "fulltextBuildDone": "전체 텍스트 인덱스 완료: 총 {total}개, 추가 {added}, 업데이트 {updated}, 삭제 {removed}",
+      "fulltextBuildFailed": "전체 텍스트 인덱스 생성 실패: {reason}",
+      "fulltextUndetermined": "전체 텍스트 인덱스가 준비되지 않음: {reason}",
+      "fulltextHitCount": "{count}건 일치 (인덱스 {total}개)",
+      "fulltextNoHits": "일치 항목 없음 (인덱스 {total}개)",
+      "fulltextClear": "전체 텍스트 검색 결과 닫기"
     }
   },
   "imageGenPage": {

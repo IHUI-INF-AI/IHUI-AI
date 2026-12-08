@@ -11,6 +11,15 @@
 import { createHash } from 'node:crypto'
 import { readFileSync, existsSync, statSync, openSync, readSync, closeSync } from 'node:fs'
 
+import { logger } from '../utils/logger.js'
+import {
+  diffFilesWithRust,
+  getDiffBinary,
+  getDiffMode,
+  MAX_DIFF_LCS_CELLS,
+  type RustDiffSummary,
+} from './diff-bridge.js'
+
 export type DiffType = 'add' | 'delete' | 'modify' | 'equal'
 
 /**
@@ -23,7 +32,6 @@ export type DiffType = 'add' | 'delete' | 'modify' | 'equal'
  */
 export const MAX_DIFF_FILE_BYTES = 2 * 1024 * 1024
 const MAX_DIFF_LINES = 5000
-const MAX_DIFF_LCS_CELLS = 4_000_000
 
 export class DiffTooLargeError extends Error {
   constructor(reason: string) {
@@ -60,6 +68,8 @@ export interface DiffResult {
   additions: number
   deletions: number
   changes: number
+  /** LCS 命中行数 / 较大行数；两侧都空为 1，单侧空为 0。 */
+  similarity: number
   fromContent: string
   toContent: string
   changesList: DiffLine[]
@@ -159,25 +169,78 @@ export function computeTextDiff(fromText: string, toText: string): DiffLine[] {
   return result
 }
 
-/** 比较两个文本文件。 */
-export function compareTextFiles(fromPath: string, toPath: string): DiffResult {
+/** 比较两个文本文件；Rust 可用时把同步 LCS 交给独立进程，失败自动回落 Node。 */
+export async function compareTextFiles(fromPath: string, toPath: string): Promise<DiffResult> {
   assertFileSize(fromPath)
   assertFileSize(toPath)
-  const { content: fromContent } = readFileContent(fromPath)
-  const { content: toContent } = readFileContent(toPath)
+  const { lines: fromLines, content: fromContent } = readFileContent(fromPath)
+  const { lines: toLines, content: toContent } = readFileContent(toPath)
+  const mode = getDiffMode()
+  const hasRust = mode !== 'off' && getDiffBinary() !== null
 
+  // on 模式必须先走 Rust：若先算 Node 基线，同步 LCS 已经把事件循环堵住了，
+  // 再交给子进程也换不回吞吐。
+  if (mode === 'on' && hasRust) {
+    const rust = await diffFilesWithRust(fromPath, toPath)
+    if (rust) {
+      return {
+        additions: rust.additions,
+        deletions: rust.deletions,
+        changes: rust.additions + rust.deletions,
+        similarity: rust.similarity,
+        fromContent,
+        toContent,
+        changesList: rust.changesList,
+      }
+    }
+    // Rust 失败：落到下面的 Node 基线，不返回半份结果。
+  }
+
+  // off、shadow 与 on 的回落路径共用 Node 基线。
   const diffLines = computeTextDiff(fromContent, toContent)
   const additions = diffLines.filter((d) => d.diffType === 'add').length
   const deletions = diffLines.filter((d) => d.diffType === 'delete').length
+  const equalLines = diffLines.filter((d) => d.diffType === 'equal').length
+  const m = fromLines.length
+  const n = toLines.length
+  const similarity = m === 0 && n === 0 ? 1 : m === 0 || n === 0 ? 0 : equalLines / Math.max(m, n)
+
+  if (mode === 'shadow' && hasRust) {
+    const rust = await diffFilesWithRust(fromPath, toPath)
+    if (rust && !sameDiffSummary(rust, { additions, deletions, similarity, changesList: diffLines })) {
+      logger.warn('[diff-service] Rust 差异与 Node 基线不一致，保留 Node 结果', {
+        rust: { additions: rust.additions, deletions: rust.deletions },
+        node: { additions, deletions },
+      })
+    }
+  }
 
   return {
     additions,
     deletions,
     changes: additions + deletions,
+    similarity,
     fromContent,
     toContent,
     changesList: diffLines.filter((d) => d.diffType !== 'equal').slice(0, 100),
   }
+}
+
+/** shadow 对拍只看结构与计数，不比较正文（避免把文件内容写进日志）。 */
+function sameDiffSummary(rust: RustDiffSummary, node: { additions: number; deletions: number; similarity: number; changesList: DiffLine[] }): boolean {
+  if (rust.additions !== node.additions || rust.deletions !== node.deletions) return false
+  if (rust.similarity !== node.similarity) return false
+  const nodeChanges = node.changesList.filter((line) => line.diffType !== 'equal').slice(0, 100)
+  if (rust.changesList.length !== nodeChanges.length) return false
+  return rust.changesList.every((line, index) => {
+    const expected = nodeChanges[index]
+    return (
+      expected !== undefined &&
+      line.lineNumber === expected.lineNumber &&
+      line.content === expected.content &&
+      line.diffType === expected.diffType
+    )
+  })
 }
 
 /** 比较两个二进制文件（基于哈希）。 */
@@ -192,6 +255,7 @@ export function compareBinaryFiles(fromPath: string, toPath: string): DiffResult
       additions: 0,
       deletions: 0,
       changes: 0,
+      similarity: 1,
       fromContent: `Binary (hash: ${fromHash.slice(0, 16)}, size: ${fromSize})`,
       toContent: `Binary (hash: ${toHash.slice(0, 16)}, size: ${toSize})`,
       changesList: [],
@@ -203,6 +267,7 @@ export function compareBinaryFiles(fromPath: string, toPath: string): DiffResult
     additions: Math.max(0, sizeDiff),
     deletions: Math.max(0, -sizeDiff),
     changes: 1,
+    similarity: 0,
     fromContent: `Binary (hash: ${fromHash.slice(0, 16)}, size: ${fromSize})`,
     toContent: `Binary (hash: ${toHash.slice(0, 16)}, size: ${toSize})`,
     changesList: [
@@ -216,14 +281,14 @@ export function compareBinaryFiles(fromPath: string, toPath: string): DiffResult
 }
 
 /** 自动判断文件类型并比较。 */
-export function compareFiles(fromPath: string, toPath: string): DiffResult {
+export async function compareFiles(fromPath: string, toPath: string): Promise<DiffResult> {
   if (isTextFile(fromPath) && isTextFile(toPath)) {
     return compareTextFiles(fromPath, toPath)
   }
   return compareBinaryFiles(fromPath, toPath)
 }
 
-/** 计算两文件相似度（0-1）。 */
+/** 计算两文件相似度（0-1）。生产差异路由已直接用 `DiffResult.similarity`，不再二次跑 LCS。 */
 export function getSimilarity(fromPath: string, toPath: string): number {
   if (!isTextFile(fromPath) || !isTextFile(toPath)) {
     return getFileHash(fromPath) === getFileHash(toPath) ? 1.0 : 0.0

@@ -17757,7 +17757,16 @@
       "indexUndetermined": "索引未知原因: {reason}",
       "indexDelta": "{total} 个条目，变更 +{added} -{removed} ~{changed}",
       "indexFirst": "首次索引：{total} 个条目",
-      "indexSkipped": "已跳过：{symlink} 个符号链接，{nonUtf8} 个非 UTF-8"
+      "indexSkipped": "已跳过：{symlink} 个符号链接，{nonUtf8} 个非 UTF-8",
+      "fulltextBuild": "建全文索引",
+      "fulltextSearch": "全文搜索",
+      "fulltextSearchPlaceholder": "搜索工作区内容…",
+      "fulltextBuildDone": "全文索引完成：共 {total} 篇，新增 {added}，更新 {updated}，移除 {removed}",
+      "fulltextBuildFailed": "全文索引失败：{reason}",
+      "fulltextUndetermined": "全文索引未就绪：{reason}",
+      "fulltextHitCount": "命中 {count} 条（索引共 {total} 篇）",
+      "fulltextNoHits": "没有命中（索引共 {total} 篇）",
+      "fulltextClear": "收起全文检索结果"
     },
     "layout": {
       "agentView": "智能体视图",

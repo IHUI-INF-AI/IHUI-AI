@@ -26,7 +26,7 @@ import { db } from '../db/index.js'
 import { fileVersions, files, type FileVersion } from '@ihui/database'
 import { findFileById } from '../db/workspace-queries.js'
 import { canAccessFile } from '../db/file-queries.js'
-import { compareFiles, getSimilarity } from '../services/diff-service.js'
+import { compareFiles } from '../services/diff-service.js'
 import { success, error } from '../utils/response.js'
 import { privateUploadsDir } from '../utils/upload-paths.js'
 import {
@@ -399,8 +399,7 @@ export const fileVersionRoutes: FastifyPluginAsync = async (server) => {
       return reply.status(404).send(error(404, '版本文件在磁盘上不存在'))
     }
 
-    const diff = compareFiles(va.path, vb.path)
-    const similarity = getSimilarity(va.path, vb.path)
+    const diff = await compareFiles(va.path, vb.path)
     return reply.send(
       success({
         comparison: {
@@ -409,7 +408,7 @@ export const fileVersionRoutes: FastifyPluginAsync = async (server) => {
           additions: diff.additions,
           deletions: diff.deletions,
           changes: diff.changes,
-          similarity,
+          similarity: diff.similarity,
           changesList: diff.changesList,
         },
       }),

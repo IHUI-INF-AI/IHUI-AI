@@ -840,6 +840,14 @@ dependencies = [
 ]
 
 [[package]]
+name = "ihui-diff"
+version = "0.1.0"
+dependencies = [
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "ihui-docparse"
 version = "0.1.0"
 dependencies = [

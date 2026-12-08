@@ -27,6 +27,8 @@ import {
   TriangleAlert,
   FileDiff,
   FolderTree,
+  Search,
+  Database,
   X,
 } from 'lucide-react'
 
@@ -88,12 +90,18 @@ export function HostGitSection() {
     busy,
     diff,
     index,
+    fulltextBuild,
+    fulltext,
     authorize,
     refresh,
     getDiff,
     scanIndex,
+    buildFulltext,
+    searchFulltext,
     clearDiff,
+    clearFulltext,
   } = useHostGitWorkspace()
+  const [query, setQuery] = React.useState('')
 
   // 非桌面宿主 ⇒ 这条能力结构性不适用(不是"没有改动",也不是"判不了")。
   // 整块不渲染,以免浏览器里出现一个永远点不动的授权钮。
@@ -106,7 +114,7 @@ export function HostGitSection() {
 
   return (
     <div className="shrink-0 space-y-1.5 bg-card px-2 py-1.5" data-testid="host-git-section">
-      <div className="flex items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5">
         <span className="text-size-badge font-medium text-muted-foreground">
           {t('hostGit.title')}
         </span>
@@ -141,7 +149,119 @@ export function HostGitSection() {
           <FolderTree className="h-3 w-3" aria-hidden />
           <span>{t('hostGit.indexScan')}</span>
         </button>
+        <button
+          type="button"
+          onClick={() => void buildFulltext()}
+          disabled={!root || busy !== null}
+          className="inline-flex h-6 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          data-testid="host-git-fulltext-build-btn"
+        >
+          <Database className="h-3 w-3" aria-hidden />
+          <span>{t('hostGit.fulltextBuild')}</span>
+        </button>
       </div>
+
+      <form
+        className="flex items-center gap-1"
+        onSubmit={(event) => {
+          event.preventDefault()
+          void searchFulltext(query.trim())
+        }}
+      >
+        <input
+          type="search"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          disabled={!root || busy !== null}
+          placeholder={t('hostGit.fulltextSearchPlaceholder')}
+          className="h-6 min-w-0 flex-1 rounded-md border border-border bg-background px-2 text-label text-foreground placeholder:text-muted-foreground/60 disabled:cursor-not-allowed disabled:opacity-40"
+          data-testid="host-git-fulltext-input"
+        />
+        <button
+          type="submit"
+          disabled={!root || busy !== null || query.trim() === ''}
+          className="inline-flex h-6 shrink-0 items-center gap-1 rounded-md border border-border px-2 text-label text-muted-foreground transition-colors hover:bg-accent hover:text-foreground disabled:cursor-not-allowed disabled:opacity-40"
+          data-testid="host-git-fulltext-search-btn"
+        >
+          <Search className="h-3 w-3" aria-hidden />
+          <span>{t('hostGit.fulltextSearch')}</span>
+        </button>
+      </form>
+
+      {fulltextBuild && (
+        <StateLine state={fulltextBuild.state} testId="host-git-fulltext-build-line">
+          {fulltextBuild.state === 'facts' && fulltextBuild.outcome && (
+            <>
+              {t('hostGit.fulltextBuildDone', {
+                total: fulltextBuild.outcome.total_docs,
+                added: fulltextBuild.outcome.added,
+                updated: fulltextBuild.outcome.updated,
+                removed: fulltextBuild.outcome.removed,
+              })}
+            </>
+          )}
+          {fulltextBuild.state === 'undetermined' &&
+            t('hostGit.fulltextUndetermined', { reason: fulltextBuild.reason })}
+          {fulltextBuild.state === 'command_failed' &&
+            t('hostGit.fulltextBuildFailed', { reason: fulltextBuild.reason })}
+        </StateLine>
+      )}
+
+      {fulltext && (
+        <div
+          className="space-y-1 rounded-md border border-border p-1.5"
+          data-testid="host-git-fulltext-block"
+          data-state={fulltext.state}
+        >
+          <div className="flex items-center gap-1.5">
+            <span className="flex-1 truncate text-size-badge font-medium text-muted-foreground">
+              {t('hostGit.fulltextSearch')} · {fulltext.query}
+            </span>
+            <button
+              type="button"
+              onClick={clearFulltext}
+              aria-label={t('hostGit.fulltextClear')}
+              className="inline-flex h-4 w-4 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+              data-testid="host-git-fulltext-close"
+            >
+              <X className="h-3 w-3" aria-hidden />
+            </button>
+          </div>
+          {fulltext.state === 'facts' && fulltext.hits.length === 0 && (
+            <div className="text-label text-muted-foreground">
+              {t('hostGit.fulltextNoHits', { total: fulltext.total_docs })}
+            </div>
+          )}
+          {fulltext.state === 'facts' && fulltext.hits.length > 0 && (
+            <>
+              <div className="text-label text-muted-foreground">
+                {t('hostGit.fulltextHitCount', {
+                  count: fulltext.hits.length,
+                  total: fulltext.total_docs,
+                })}
+              </div>
+              <ul className="max-h-40 overflow-y-auto text-size-caption" data-testid="host-git-fulltext-hits">
+                {fulltext.hits.map((hit) => (
+                  <li key={hit.path} className="rounded-md px-1 py-0.5 hover:bg-accent">
+                    <div className="truncate font-mono text-size-badge text-foreground">{hit.path}</div>
+                    <div className="break-all text-muted-foreground">{hit.preview}</div>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+          {fulltext.state === 'undetermined' && (
+            <div className="text-label text-amber-600 dark:text-amber-500">
+              {t('hostGit.fulltextUndetermined', { reason: fulltext.reason })}
+            </div>
+          )}
+          {fulltext.state === 'command_failed' && (
+            <div className="text-label text-destructive">
+              {t('hostGit.fulltextBuildFailed', { reason: fulltext.reason })}
+            </div>
+          )}
+        </div>
+      )}
 
       {!root && (
         <StateLine state="pending" testId="host-git-line">

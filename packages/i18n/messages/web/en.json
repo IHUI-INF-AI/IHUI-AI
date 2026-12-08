@@ -17747,7 +17747,16 @@
       "indexUndetermined": "Index undetermined: {reason}",
       "indexDelta": "{total} entries, {added} added, {removed} removed, {changed} changed",
       "indexFirst": "First index: {total} entries",
-      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8"
+      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8",
+      "fulltextBuild": "Build full-text index",
+      "fulltextSearch": "Full-text search",
+      "fulltextSearchPlaceholder": "Search workspace contents…",
+      "fulltextBuildDone": "Full-text index built: {total} documents, {added} added, {updated} updated, {removed} removed",
+      "fulltextBuildFailed": "Full-text indexing failed: {reason}",
+      "fulltextUndetermined": "Full-text index not ready: {reason}",
+      "fulltextHitCount": "{count} hits ({total} documents indexed)",
+      "fulltextNoHits": "No hits ({total} documents indexed)",
+      "fulltextClear": "Hide full-text search results"
     },
     "layout": {
       "agentView": "Agent View",

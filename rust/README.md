@@ -15,6 +15,7 @@
 | `crates/ihui-docparse`      | 文档解析 worker（xlsx/docx/pdf → JSON），二进制名 `ihui-docparse`                       | 全平台  |
 | `crates/ihui-hash`          | 大文件摘要：单遍流式 SHA-256 + MD5，二进制名 `ihui-hash`                               | 全平台  |
 | `crates/ihui-index`         | 工作区全文索引：tantivy 增量索引 + 中文 ngram 检索，二进制名 `ihui-index`              | 全平台  |
+| `crates/ihui-diff`          | 行级差异 LCS + 相似度：与 Node `computeTextDiff` 同口径，二进制名 `ihui-diff`          | 全平台  |
 | `crates/ihui-sse`           | SSE 边车：固定上游流代理 + 心跳 + 背压 + 并发上限，二进制名 `ihui-sse`                  | 全平台  |
 
 ## 构建与测试（Windows 本机）
@@ -94,6 +95,29 @@ cargo run -p ihui-hash -- <file> [--chunk-kb N]
 - 256MB 文件实测：Rust 约 0.62–0.63s，Node crypto 约 1.11–1.18s（约 1.8×）。
 - 测试：`cargo test -p ihui-hash -- --test-threads=1`（4 单元 + 3 CLI 契约）。
 
+## 行级差异（`ihui-diff`）
+
+```bash
+cargo run -p ihui-diff -- <from-file> <to-file> [--max-cells N]
+```
+
+- 与 `apps/api/src/services/diff-service.ts` 的 `computeTextDiff` 逐字对齐：切行只认 `\n`、
+  每行去掉一个行尾 `\r`、保留末尾空行；回溯平局优先删除；`lineNumber` 从 0 起，
+  equal/add 自增、delete 不自增。
+- stdout 单行 JSON：
+  `{"additions":N,"deletions":N,"similarity":0.95,"changesList":[{"lineNumber":N,"content":"…","diffType":"add|delete"}]}`；
+  错误 stderr + 退出码 2。`changesList` 只回前 100 条非 equal 行，计数仍是全量。
+- `similarity` = LCS 命中行数 / 较大行数；两侧都空为 1，单侧空为 0。原路由在
+  `compareFiles` 之后还要再跑一次 `getSimilarity`，现在一次 LCS 同时产出差异与相似度，
+  不再二次阻塞事件循环。
+- 预算与 Node 一致：单侧 5000 行、LCS 4,000,000 单元格；超限显式拒绝。
+- Node 旁路：`apps/api/src/services/diff-bridge.ts`，`IHUI_DIFF_BIN` 指定二进制、
+  `IHUI_DIFF_MODE=off|shadow|on` 默认 off；`compareTextFiles` 在 on 模式以 Rust 为准，
+  失败自动回落；shadow 只比对计数、相似度与前 100 条 changesList，不把正文写日志。
+- 2,000 行（100 增/100 删）实测：Node 原来两次 LCS（差异 + 相似度）平均 293.3ms；
+  Rust CLI（含进程启动）46.8ms，三项结果逐字一致（约 6.3×，并把事件循环让出去）。
+- 测试：`cargo test -p ihui-diff -- --test-threads=1`（7 单元 + 3 CLI 契约）。
+
 ## 工作区全文索引（`ihui-index`）
 
 ```bash
@@ -110,6 +134,9 @@ cargo run -p ihui-index -- stats <index-dir>
   `workspace_fulltext_search`，索引目录落 `%LOCALAPPDATA%\IHUI-AI\workspace-index\<根哈希>`；
   Tauri 三处（`invoke_handler`、`build.rs` 命令表、`capabilities/default.json`）已同步。
   前端出口 `apps/web/src/lib/tauri-bridge.ts` 的 `workspaceFulltextIndex/Search`。
+- 宿主 Git 面板已装车：`host-git-section.tsx` 提供「建全文索引」与全文搜索框；建库回包按
+  facts/undetermined/command_failed 三态分别显示篇数、原因或失败；检索结果逐条显示路径与
+  preview，索引重建后旧命中自动作废；五语言文案已补齐，组件用例 17 项。
 - 10 万文件实测：首次建库 62.1s、索引体积 16.5MB；二次增量 1.0s（100,000 unchanged）；
   检索 0.06s、返回 20 条。测试：`cargo test -p ihui-index -- --test-threads=1`
   （4 单元 + 2 CLI 契约）。
@@ -134,8 +161,9 @@ cargo run -p ihui-sse
 
 ## 全量 Rust 化的边界（结论）
 
-**适合下沉到 Rust 的**：进程沙箱、文档解析、批量文件扫描/哈希、全文索引、SSE 传输层、
-无业务状态的 CLI/边车。这些地方要么是 CPU/IO 重活，要么是纯传输，Rust 的收益可量化。
+**适合下沉到 Rust 的**：进程沙箱、文档解析、批量文件扫描/哈希、全文索引、行级差异、
+SSE 传输层、无业务状态的 CLI/边车。这些地方要么是 CPU/IO 重活，要么是纯传输，
+Rust 的收益可量化。
 
 **不适合整段改写的**：Next/React 界面与交互、Fastify 路由里的鉴权/计费/会话/重放、
 Python 智能体编排与模型调用、Tauri 窗口与少量 IPC。它们的成本主要在协议、生态和人的
@@ -146,6 +174,22 @@ CPU 492s（约 2.7% 单核），生产 API 路由 node 进程累计 43s/48s（�
 两者都不是 CPU 瓶颈。`deploy/win/ihui-api-router.mjs` 还承载 WAF、限流、蓝绿切换、
 WebSocket 升级与证据账本，等价重写风险远高于收益。因此 P3 只保留评估结论，
 **不替换生产路由、不引入 PyO3 扩展**；只有将来 profiling 出现明确 CPU 热点时才重启。
+
+## 剩余候选收口（2026-12-09）
+
+| 候选 | 结论 | 依据 |
+| --- | --- | --- |
+| `diff-service` 行级差异 + 相似度 | 已下沉 | LCS 是同步 CPU 活；2,000 行原路由两次 LCS 约 293ms，Rust 47ms 且不占事件循环 |
+| 工作区全文索引界面 | 已装车 | 命令与 bridge 早已存在，缺的是用户可达入口；已补按钮/搜索/三态/五语言/17 项组件用例 |
+| ExcelJS 导入/导出 | 不迁 | 要保留合并单元格、公式对象、富文本、样式、列宽、公式缓存的等价语义，docparse 只覆盖读文本/矩阵，重写面远大于收益 |
+| pdfkit / pdf-lib | 不迁 | 中文字体嵌入、分页、表格布局都在 JS 侧；Rust PDF 库不是等价替换，换库会改文档外观 |
+| `process-probe.ts` | 不迁 | 全仓只命中自身，没有生产调用点，也就没有热路径可优化 |
+| cheerio / RSS / Markdown 解析 | 不迁 | 以网络 IO 或低频任务为主，CPU 占比低；搬进程只增加序列化与故障面 |
+| Web 端 WASM 化 diff/CSV/token 估算 | 不迁 | 浏览器侧已有行数/字节预算，未被 profiling 证明是瓶颈；WASM 会放大包体与调试成本 |
+| parquet / sql.js / 图片处理 / PPTX 生成 | 不迁 | 已有原生依赖或格式边界过宽；等价重写无法逐字对拍 |
+
+结论：在“有真实调用点、CPU/IO 可测、契约可逐字对拍”三条同时成立的范围里，已经全部落地；
+剩下的不是“还没做”，而是等价重写不划算或没有生产消费者。
 
 ## 现状与边界
 

@@ -18011,7 +18011,16 @@
       "noWorkspace": "ホストワークスペース未接続",
       "refresh": "更新",
       "title": "ホスト Git",
-      "undetermined": "判定不能:{reason}"
+      "undetermined": "判定不能:{reason}",
+      "fulltextBuild": "全文インデックス作成",
+      "fulltextSearch": "全文検索",
+      "fulltextSearchPlaceholder": "ワークスペース内を検索…",
+      "fulltextBuildDone": "全文インデックス完了：{total} 件、追加 {added}、更新 {updated}、削除 {removed}",
+      "fulltextBuildFailed": "全文インデックスの作成に失敗：{reason}",
+      "fulltextUndetermined": "全文インデックスは未準備：{reason}",
+      "fulltextHitCount": "{count} 件ヒット（インデックス {total} 件）",
+      "fulltextNoHits": "ヒットなし（インデックス {total} 件）",
+      "fulltextClear": "全文検索結果を閉じる"
     }
   },
   "imageGenPage": {
