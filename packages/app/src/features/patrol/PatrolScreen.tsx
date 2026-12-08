@@ -916,9 +916,9 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
-    chipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.brandAccent.light },
+    chipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     chipText: { fontSize: rnType.badge.size, color: tk.text.secondary },
-    chipTextOn: { color: tk.brandAccent.foreground, fontWeight: FONT_WEIGHTS.semibold },
+    chipTextOn: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     formActions: {
       flexDirection: 'row',
       alignItems: 'center',

@@ -13,7 +13,7 @@
  *   qrcode   社群二维码(长按即落相册的在册能力,不是装饰图)
  *   purchase 购买 CTA
  *
- * 可读性靠**显式色块卡片**(brandAccent.light 底 + 随主题翻转的墨色字)达成:不用渐变遮罩、
+ * 可读性靠**显式色块卡片**(surface.card 底 + stroke.subtle 描边 + 随主题翻转的墨色字)达成:不用渐变遮罩、
  * 不用 mask-image 边缘淡出(AGENTS §4 禁用)。标题的浅色字取不随主题翻转的 `gray[50]` ——
  * 底(照片)不翻 ⇒ 前景也不翻,与 FloatBox 那条不变量同一条判序(surface.light 在深色档案翻成
  * #262626,压在照片上就是隐形字)。
@@ -208,7 +208,7 @@ function createStyles(tk: AppThemeTokens) {
       bottom: 30,
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     segmentBlock: { marginTop: rnSpacing.md },
     founderRow: { flexDirection: 'row', alignItems: 'center' },

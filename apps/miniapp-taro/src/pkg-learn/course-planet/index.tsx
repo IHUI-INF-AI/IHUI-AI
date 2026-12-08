@@ -134,8 +134,8 @@ export default function CoursePlanet() {
   if (loading && allList.length === 0) {
     return (
       <ThemeRoot>
-        {/* 对齐 RN CoursePlanetScreen:root 底色 brandAccent.light → --color-brand-accent-light */}
-        <View className="min-h-screen bg-[var(--color-brand-accent-light)]">
+        {/* 页面底色统一取 background(浅蓝档已退役) */}
+        <View className="min-h-screen bg-background">
           {/* 对齐 RN NavBar:高 44dp→88rpx(透明底、无下描边 ⇒ 透出页面底色) */}
           <View className="h-[88rpx] flex items-center px-[24rpx]">
             <Text className="text-subtitle font-semibold text-foreground">
@@ -153,7 +153,7 @@ export default function CoursePlanet() {
   if (error && allList.length === 0) {
     return (
       <ThemeRoot>
-        <View className="min-h-screen bg-[var(--color-brand-accent-light)]">
+        <View className="min-h-screen bg-background">
           <View className="h-[88rpx] flex items-center px-[24rpx]">
             <Text className="text-subtitle font-semibold text-foreground">
               {t('coursePlanet.title')}
@@ -174,8 +174,8 @@ export default function CoursePlanet() {
 
   return (
     <ThemeRoot>
-      {/* 对齐 RN root 底色 brandAccent.light → --color-brand-accent-light;scrollContent padding rpx(20) */}
-      <View className="min-h-screen bg-[var(--color-brand-accent-light)]">
+      {/* 页面底色统一取 background;scrollContent padding rpx(20) */}
+      <View className="min-h-screen bg-background">
         {/* 对齐 RN NavBar:高 44dp→88rpx(透明底、无下描边 ⇒ 透出页面底色) */}
         <View className="h-[88rpx] flex items-center px-[24rpx]">
           <Text className="text-subtitle font-semibold text-foreground">

@@ -28,6 +28,7 @@ import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihu
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { GlassPage } from '../../components/GlassPage'
+import { ErrorToast } from '../../components/ErrorToast'
 
 export type AgentTeamsDirection = 'out' | 'in' | 'system'
 
@@ -177,11 +178,7 @@ export function AgentTeamsScreen({
       onBack={selected ? onBackToList : undefined}
       colorScheme={colorScheme}
     >
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
       {notice ? (
         <View style={styles.noticeBar}>
           <Text style={styles.noticeText}>{notice}</Text>
@@ -199,7 +196,9 @@ export function AgentTeamsScreen({
                 style={styles.ghostBtn}
                 activeOpacity={0.85}
               >
-                <Text style={styles.ghostBtnText}>{addOpen ? t('common.cancel') : t('agentTeamBoard.addMember')}</Text>
+                <Text style={styles.ghostBtnText}>
+                  {addOpen ? t('common.cancel') : t('agentTeamBoard.addMember')}
+                </Text>
               </TouchableOpacity>
               <TouchableOpacity
                 accessibilityRole="button"
@@ -275,7 +274,9 @@ export function AgentTeamsScreen({
                   activeOpacity={0.85}
                 >
                   <Text style={styles.ghostBtnText}>
-                    {readingAll ? t('agentTeamBoard.markingAll') : `${t('agentTeamBoard.markAllRead')} (${unreadOwnCount})`}
+                    {readingAll
+                      ? t('agentTeamBoard.markingAll')
+                      : `${t('agentTeamBoard.markAllRead')} (${unreadOwnCount})`}
                   </Text>
                 </TouchableOpacity>
               ) : null}
@@ -341,7 +342,9 @@ export function AgentTeamsScreen({
                         style={[styles.chip, active && styles.chipActive]}
                         activeOpacity={0.85}
                       >
-                        <Text style={[styles.chipText, active && styles.chipTextActive]}>{member.label}</Text>
+                        <Text style={[styles.chipText, active && styles.chipTextActive]}>
+                          {member.label}
+                        </Text>
                       </TouchableOpacity>
                     )
                   })}
@@ -359,12 +362,17 @@ export function AgentTeamsScreen({
                   accessibilityRole="button"
                   disabled={dispatching || !dispatchText.trim()}
                   onPress={submitDispatch}
-                  style={[styles.primaryBtn, (dispatching || !dispatchText.trim()) && styles.btnDisabled]}
+                  style={[
+                    styles.primaryBtn,
+                    (dispatching || !dispatchText.trim()) && styles.btnDisabled,
+                  ]}
                   activeOpacity={0.85}
                 >
                   <Send size={14} color={tk.brand.ctaForeground} strokeWidth={2} />
                   <Text style={styles.primaryBtnText}>
-                    {dispatching ? t('agentTeamBoard.dispatching') : t('agentTeamBoard.dispatchAction')}
+                    {dispatching
+                      ? t('agentTeamBoard.dispatching')
+                      : t('agentTeamBoard.dispatchAction')}
                   </Text>
                 </TouchableOpacity>
               </>
@@ -429,18 +437,29 @@ export function AgentTeamsScreen({
                   <Text style={styles.teamName} numberOfLines={1}>
                     {team.name}
                   </Text>
-                  <Text style={[styles.statusTag, team.status === 'active' ? styles.statusActive : styles.statusMuted]}>
+                  <Text
+                    style={[
+                      styles.statusTag,
+                      team.status === 'active' ? styles.statusActive : styles.statusMuted,
+                    ]}
+                  >
                     {STATUS_LABEL[team.status]}
                   </Text>
                 </View>
                 <Text style={styles.metaText}>
-                  {t('agentTeamBoard.memberCount', { count: team.memberCount })} · {team.createdAtText}
+                  {t('agentTeamBoard.memberCount', { count: team.memberCount })} ·{' '}
+                  {team.createdAtText}
                 </Text>
               </TouchableOpacity>
             ))
           )}
 
-          <TouchableOpacity accessibilityRole="button" onPress={onRefresh} style={styles.ghostBtn} activeOpacity={0.85}>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={onRefresh}
+            style={styles.ghostBtn}
+            activeOpacity={0.85}
+          >
             <RefreshCw size={12} color={tk.text.secondary} strokeWidth={2} />
             <Text style={styles.ghostBtnText}>{t('agentTeamBoard.refresh')}</Text>
           </TouchableOpacity>
@@ -459,10 +478,16 @@ function UserDot({ tk, agent }: { tk: AppThemeTokens; agent: boolean }) {
         borderRadius: 13,
         alignItems: 'center',
         justifyContent: 'center',
-        backgroundColor: agent ? tk.brandAccent.light : tk.surface.light,
+        backgroundColor: agent ? tk.surface.muted : tk.surface.light,
       }}
     >
-      <Text style={{ fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium }}>
+      <Text
+        style={{
+          fontSize: rnType.label.size,
+          fontWeight: FONT_WEIGHTS.semibold,
+          color: tk.text.medium,
+        }}
+      >
         {agent ? 'A' : '人'}
       </Text>
     </View>
@@ -495,9 +520,18 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     noticeText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
-    sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: rnSpacing.sm },
+    sectionRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: rnSpacing.sm,
+    },
     sectionActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    sectionTitle: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     ghostBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -541,7 +575,12 @@ function createStyles(tk: AppThemeTokens) {
     entryFailed: { backgroundColor: tk.danger.light },
     entryUnread: { borderLeftWidth: 2, borderLeftColor: tk.brandAccent.deep },
     entryHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    entryFrom: { flex: 1, fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.medium },
+    entryFrom: {
+      flex: 1,
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.medium,
+    },
     failedTag: { fontSize: rnType.label.size, color: tk.danger.DEFAULT },
     entryText: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     emptyBox: { alignItems: 'center', paddingVertical: rnSpacing.xl, gap: rnSpacing.sm },
@@ -571,7 +610,11 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.brand.cta,
       paddingHorizontal: rnSpacing.lg,
     },
-    primaryBtnText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    primaryBtnText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     btnDisabled: { opacity: 0.5 },
     teamCard: {
       padding: rnSpacing['md-loose'],
@@ -582,7 +625,12 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     teamHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    teamName: { flex: 1, fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    teamName: {
+      flex: 1,
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     statusTag: { fontSize: rnType.label.size },
     statusActive: { color: tk.brandAccent.deep },
     statusMuted: { color: tk.text.secondary },

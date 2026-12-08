@@ -1806,7 +1806,7 @@ function createStyles(tk: AppThemeTokens, colorScheme: 'light' | 'dark') {
       gap: rnSpacing.md,
     },
     nationItemActive: {
-      backgroundColor: withAlpha(tk.brandAccent.DEFAULT, 0.08),
+      backgroundColor: tk.surface.muted,
     },
     nationTitle: {
       fontSize: rnType.strong.size,

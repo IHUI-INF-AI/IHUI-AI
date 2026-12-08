@@ -3701,7 +3701,7 @@
 
 /* 持续淡光晕:一截连续弧光(不做分段),给整束彗尾做扩散底 */
 .agent-laser-ring-glow {
-  stroke: color-mix(in srgb, var(--color-brand-accent) 32%, transparent);
+  stroke: color-mix(in srgb, var(--color-brand-accent-deep) 32%, transparent);
   stroke-width: 3.2;
   stroke-dasharray: 17 83;
 }
@@ -3709,7 +3709,7 @@
 /* 彗尾段:颜色单一,宽度 2.2→1.15、不透明度 1→0.14 逐段衰减(数值由组件内联给出)。
  * 取 accent 而非 deep:deep 比青底(停止键)还暗,满不透明度时会读成一道暗影而非光。 */
 .agent-laser-ring-tail {
-  stroke: var(--color-brand-accent);
+  stroke: var(--color-brand-accent-deep);
   stroke-dasharray: 1.25 98.75;
 }
 

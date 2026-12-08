@@ -373,7 +373,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     cardTitle: {
       fontSize: rnType.title.size,

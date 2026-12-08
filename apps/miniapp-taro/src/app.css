@@ -147,41 +147,6 @@ page {
 }
 
 /**
- * 运行时间距/圆角令牌（H5 与共享屏必需）。
- *
- * `@theme` 只服务 Tailwind 构建器，浏览器不认识这个 at-rule；若 spacing/radius 只写在
- * `@theme` 里，H5 的 `var(--spacing-*)` 全为空，`padding: 3rem var(--spacing-lg) ...`
- * 这类简写会整条失效（实测聊天页 nav-bar padding=0、卡片圆角为 0）。
- *
- * 这里落一份普通 `:root, page` 副本：值仍用 rpx（与 @theme 档同源），weapp 侧原样落
- * WXSS，H5 侧由 pxtransform 在普通规则里换算成 rem。@theme 内的 rpx 不会被 pxtransform
- * 处理，这正是此前 H5 取空的原因。
- */
-:root,
-page {
-  --spacing-none: 0rpx;
-  --spacing-2xs: 4rpx;
-  --spacing-xs: 8rpx;
-  --spacing-xs-loose: 12rpx;
-  --spacing-sm: 16rpx;
-  --spacing-sm-loose: 20rpx;
-  --spacing-md: 24rpx;
-  --spacing-md-loose: 28rpx;
-  --spacing-lg: 32rpx;
-  --spacing-xl: 40rpx;
-  --spacing-2xl: 48rpx;
-  --spacing-3xl: 64rpx;
-  --spacing-4xl: 80rpx;
-  --spacing-5xl: 96rpx;
-  --spacing-6xl: 128rpx;
-  --radius-md: 12rpx;
-  --radius-lg: 16rpx;
-  --radius-xl: 24rpx;
-  --radius-2xl: 32rpx;
-  --radius-full: 9999rpx;
-}
-
-/**
  * 原生表单控件的选中色必须显式钉死。
  *
  * 立因与"输入框凭空多出一圈橙"是同一条因果律:**没设不等于没色** —— `accent-color` 的初值
@@ -324,14 +289,14 @@ progress {
   --color-rank-silver: #c0c0c0;
   --color-rank-bronze: #cd7f32;
   --color-link: #4a7a96;
-  --color-link-bg: rgba(143, 184, 204, 0.15);
+  --color-link-bg: rgba(0, 0, 0, 0.06);
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
-  --color-brand-accent: #8fb8cc;
+  --color-brand-accent: #456f88;
   --color-brand-accent-foreground: #1e3a47;
   --color-brand-accent-deep: #456f88;
-  --color-brand-accent-grad-from: #b8d4e3;
-  --color-brand-accent-grad-to: #8fb8cc;
+  --color-brand-accent-grad-from: #5b7f97;
+  --color-brand-accent-grad-to: #456f88;
   --color-brand: #000000;
   --color-notification-bg: #fff8e1;
   --color-notification-text: #7c5e1e;
@@ -354,13 +319,13 @@ progress {
   --color-pink-tint: rgba(236, 72, 153, 0.3);
   --color-gold-tint: rgba(255, 215, 0, 0.3);
   --color-vip-gold-tint: rgba(255, 215, 0, 0.18);
-  --color-brand-accent-tint: rgba(143, 184, 204, 0.18);
-  --color-brand-accent-tint-strong: rgba(143, 184, 204, 0.4);
+  --color-brand-accent-tint: rgba(0, 0, 0, 0.18);
+  --color-brand-accent-tint-strong: rgba(0, 0, 0, 0.4);
   --color-warm-bg: #fff4e6;
   --color-text-tertiary: #a3a3a3;
   --color-text-medium: #404040;
   --color-border-medium: rgba(0, 0, 0, 0.16);
-  --color-brand-accent-light: #eaf2f7;
+  --color-brand-accent-light: #ebebeb;
   --color-surface-dark: #262626;
   --color-vip-card: #262626;
   --color-success-deep-text: #065f46;
@@ -838,14 +803,14 @@ iframe#webpack-dev-server-client-overlay {
   --color-rank-silver: #c0c0c0;
   --color-rank-bronze: #cd7f32;
   --color-link: #4a7a96;
-  --color-link-bg: rgba(143, 184, 204, 0.15);
+  --color-link-bg: rgba(0, 0, 0, 0.06);
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
-  --color-brand-accent: #8fb8cc;
+  --color-brand-accent: #456f88;
   --color-brand-accent-foreground: #1e3a47;
   --color-brand-accent-deep: #456f88;
-  --color-brand-accent-grad-from: #b8d4e3;
-  --color-brand-accent-grad-to: #8fb8cc;
+  --color-brand-accent-grad-from: #5b7f97;
+  --color-brand-accent-grad-to: #456f88;
   --color-brand: #000000;
   --color-notification-bg: #fff8e1;
   --color-notification-text: #7c5e1e;
@@ -868,13 +833,13 @@ iframe#webpack-dev-server-client-overlay {
   --color-pink-tint: rgba(236, 72, 153, 0.3);
   --color-gold-tint: rgba(255, 215, 0, 0.3);
   --color-vip-gold-tint: rgba(255, 215, 0, 0.18);
-  --color-brand-accent-tint: rgba(143, 184, 204, 0.18);
-  --color-brand-accent-tint-strong: rgba(143, 184, 204, 0.4);
+  --color-brand-accent-tint: rgba(0, 0, 0, 0.18);
+  --color-brand-accent-tint-strong: rgba(0, 0, 0, 0.4);
   --color-warm-bg: #fff4e6;
   --color-text-tertiary: #a3a3a3;
   --color-text-medium: #404040;
   --color-border-medium: rgba(0, 0, 0, 0.16);
-  --color-brand-accent-light: #eaf2f7;
+  --color-brand-accent-light: #ebebeb;
   --color-surface-dark: #262626;
   --color-vip-card: #262626;
   --color-success-deep-text: #065f46;
@@ -1106,14 +1071,14 @@ iframe#webpack-dev-server-client-overlay {
   --chart-text: #64748b;
   --chart-axis: #1e293b;
   --color-link: #a3c4d6;
-  --color-link-bg: rgba(163, 196, 214, 0.14);
+  --color-link-bg: rgba(255, 255, 255, 0.1);
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #4cd964;
   --color-brand-accent: #a3c4d6;
   --color-brand-accent-foreground: #16262e;
   --color-brand-accent-deep: #a3c4d6;
   --color-brand: #ffffff;
-  --color-brand-accent-grad-from: #b8d4e3;
+  --color-brand-accent-grad-from: #a3c4d6;
   --color-brand-accent-grad-to: #a3c4d6;
   --color-notification-bg: rgba(245, 158, 11, 0.15);
   --color-notification-text: #f4c471;
@@ -1132,15 +1097,15 @@ iframe#webpack-dev-server-client-overlay {
   --color-info-tint-strong: rgba(96, 165, 250, 0.3);
   --color-pink-tint: rgba(244, 114, 182, 0.34);
   --color-gold-tint: rgba(230, 201, 134, 0.3);
-  --color-brand-accent-tint: rgba(163, 196, 214, 0.16);
-  --color-brand-accent-tint-strong: rgba(163, 196, 214, 0.32);
+  --color-brand-accent-tint: rgba(255, 255, 255, 0.16);
+  --color-brand-accent-tint-strong: rgba(255, 255, 255, 0.32);
   --color-warm-bg: rgba(250, 204, 21, 0.14);
   --color-text-tertiary: #737373;
   --color-text-medium: #d4d4d4;
   --color-border-medium: rgba(255, 255, 255, 0.2);
   --color-surface-dark: #171717;
   --color-vip-card: #262626;
-  --color-brand-accent-light: #1e2e36;
+  --color-brand-accent-light: #262626;
   --color-success-deep-text: #86efac;
   --color-success-deep: #16a34a;
   --color-success-lighter: #064e3b;

@@ -17,8 +17,8 @@
  * 代价:两端壳必须把本表的每一个导出常量都接走并真用 —— 挂了常量却没人消费就是"造好没装车"。
  *
  * 颜色(规则6:机制/取值分叉,逐条登记 —— 允许不同形,**不下沉**):
- *  - ON 底色 token 名 = `brand-accent`(SWITCH_ON_BG_TOKEN):web 走 `bg-[var(--color-brand-accent)]`,
- *    RN 走 nativewind `bg-brand-accent`,值同源 rn-tokens.brandAccent / tokens.css --color-brand-accent;
+ *  - ON 底色 token 名 = `brand-accent-deep`(SWITCH_ON_BG_TOKEN):web 走 `bg-[var(--color-brand-accent-deep)]`,
+ *    RN 走 nativewind `bg-brand-accent-deep`,值同源 tokens.css --color-brand-accent-deep;
  *  - 框色 = `foreground`、硬投影色 = `foreground`:web 走 CSS 变量,RN 走 style.shadowColor(明暗自适应);
  *  - 这些色值是 token 消费不是几何档 ⇒ 按规则6 留在端内,搬进 spec 会脱离 Tailwind / nativewind 扫描面。
  *
@@ -65,7 +65,11 @@ export const SWITCH_THUMB_RADIUS_TIER = 'sm'
  * sm 36−3−3−12=18? 取 web 实定值 15(md 19 / lg 23,web 为留 1.5px 双边视觉余量而定)。
  * 两端共用此值驱动位移(web `translate-x-[Npx]` / RN Animated translateX)。
  */
-export const SWITCH_THUMB_TRANSLATE_X_PX: Record<SwitchSizeTier, number> = { sm: 15, md: 19, lg: 23 }
+export const SWITCH_THUMB_TRANSLATE_X_PX: Record<SwitchSizeTier, number> = {
+  sm: 15,
+  md: 19,
+  lg: 23,
+}
 
 // ON 底色 token 名 = `brand-accent`(见上):该值以 Tailwind / nativewind 类名承载,
 // 端内必须写字面量类名才能进扫描面 ⇒ 端内不可能消费 TS 常量,

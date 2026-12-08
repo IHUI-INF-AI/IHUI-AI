@@ -284,10 +284,12 @@
    * 上提理由: 单一真相源,避免小程序端漂移,web/mobile-rn 端也可引用
    * 暗色覆盖见下方 .dark 块 */
   --color-link: #4a7a96;
-  --color-link-bg: rgba(143, 184, 204, 0.15);
+  --color-link-bg: rgba(0, 0, 0, 0.06);
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
-  --color-brand-accent: #8fb8cc;
+  /* 2026-12-09 用户定案:品牌浅蓝底一律退役。亮档值中性化为 deep(#456f88),
+   * 任何漏用也不会再呈现浅蓝;新代码请直接用 --color-brand-accent-deep 或 --color-cta。 */
+  --color-brand-accent: #456f88;
   /* 高级灰蓝底上的深色前景(2026-09-14 用户改选浅灰蓝 #8fb8cc,亮度高白字不可读,
    * 前景改深蓝灰 #1e3a47,对比度约 6.5:1 过 WCAG AA) */
   --color-brand-accent-foreground: #1e3a47;
@@ -295,10 +297,9 @@
    * 2026-11-30 由 #4a7a96 调深至 #456f88:旧值在 surface.muted(#EBEBEB) 只有 3.9,
    * 作正文不过 AA;新值在 #F5F5F5 / #FFF / #EBEBEB 分别 4.96 / 5.41 / 4.54。 */
   --color-brand-accent-deep: #456f88;
-  /* 品牌灰蓝渐变(2026-09-07 立,复刻旧App渐变主按钮形态,仅作CTA/头部"局部渐变点缀",
-   * 主按钮仍用纯色 --color-brand-accent。dark 覆盖见 .dark 块) */
-  --color-brand-accent-grad-from: #b8d4e3;
-  --color-brand-accent-grad-to: #8fb8cc;
+  /* 品牌灰蓝渐变(无消费者;2026-12-09 值中性化为 deep,不再保留浅蓝) */
+  --color-brand-accent-grad-from: #5b7f97;
+  --color-brand-accent-grad-to: #456f88;
   --color-brand: #000000;
   --color-notification-bg: #fff8e1;
   --color-notification-text: #7c5e1e;
@@ -348,14 +349,15 @@
   --color-gold-tint: rgba(255, 215, 0, 0.3);
   /* VIP 金浅底(2026-09-08 立,RN SharedVipTraderScreen heroBadge 'rgba(255,215,0,0.18)',明暗同值) */
   --color-vip-gold-tint: rgba(255, 215, 0, 0.18);
-  --color-brand-accent-tint: rgba(143, 184, 204, 0.18);
-  --color-brand-accent-tint-strong: rgba(143, 184, 204, 0.4);
+  /* 已退役(2026-12-09):原品牌浅蓝 tint,值中性化为中性半透明;仅为旧引用兼容保留 */
+  --color-brand-accent-tint: rgba(0, 0, 0, 0.18);
+  --color-brand-accent-tint-strong: rgba(0, 0, 0, 0.4);
   --color-warm-bg: #fff4e6;
 
   /* RN 端细分语义色补齐(2026-09-08 立,对齐 packages/design-tokens rn-tokens.ts):
    * - --color-text-tertiary:三级文字(RN text.tertiary,划线价/时间戳/占位文字)
    * - --color-border-medium:中档描边(RN border.medium)
-   * - --color-brand-accent-light:品牌灰蓝浅底(RN brandAccent.light,页面浅灰蓝底)
+   * - --color-brand-accent-light:已退役(2026-12-09 用户定案:任何界面不得出现浅蓝底);值中性化为 muted,仅为旧引用兼容
    * - --color-surface-dark:RN surface.dark(hero/深色卡片背景)
    * - --color-vip-card:RN VIP 会员卡背景(gray.800,明暗同值)+ 金底徽章/按钮深字
    * - --color-success-deep-text:RN success.deepText(成功徽章深绿文字)
@@ -366,7 +368,7 @@
   /* 2026-11-15:中档描边改为 16% 黑 alpha,作为 stroke.strong 的底层值;
      亮色在纯白卡上 ≈ #D6D6D6,与旧 #d4d4d4 观感一致。 */
   --color-border-medium: rgba(0, 0, 0, 0.16);
-  --color-brand-accent-light: #eaf2f7;
+  --color-brand-accent-light: #ebebeb;
   --color-surface-dark: #262626;
   --color-vip-card: #262626;
   --color-success-deep-text: #065f46;
@@ -905,17 +907,18 @@ select:-webkit-autofill:focus {
   /* 跨端扩展语义色暗色覆盖(2026-07-29 上提自 miniapp-taro)
    * dark 模式值提高亮度以保证暗色背景下的可读性 */
   --color-link: #a3c4d6;
-  --color-link-bg: rgba(163, 196, 214, 0.14);
+  --color-link-bg: rgba(255, 255, 255, 0.1);
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #4cd964;
+  /* 暗色强调文字档(= deep 同值,深底上可读;浅蓝底已退役) */
   --color-brand-accent: #a3c4d6;
   /* 暗色同为浅灰蓝底,前景用极深蓝灰保证对比 */
   --color-brand-accent-foreground: #16262e;
   /* 暗色下"文字/图标"变体即浅灰蓝本身(深背景上足够亮) */
   --color-brand-accent-deep: #a3c4d6;
   --color-brand: #ffffff;
-  /* 品牌灰蓝渐变暗色覆盖(与上方 @theme 亮色值成对) */
-  --color-brand-accent-grad-from: #b8d4e3;
+  /* 品牌灰蓝渐变暗色覆盖(值中性化,无消费者) */
+  --color-brand-accent-grad-from: #a3c4d6;
   --color-brand-accent-grad-to: #a3c4d6;
   --color-notification-bg: rgba(245, 158, 11, 0.15);
   --color-notification-text: #f4c471;
@@ -936,8 +939,8 @@ select:-webkit-autofill:focus {
   --color-info-tint-strong: rgba(96, 165, 250, 0.3);
   --color-pink-tint: rgba(244, 114, 182, 0.34);
   --color-gold-tint: rgba(230, 201, 134, 0.3);
-  --color-brand-accent-tint: rgba(163, 196, 214, 0.16);
-  --color-brand-accent-tint-strong: rgba(163, 196, 214, 0.32);
+  --color-brand-accent-tint: rgba(255, 255, 255, 0.16);
+  --color-brand-accent-tint-strong: rgba(255, 255, 255, 0.32);
   --color-warm-bg: rgba(250, 204, 21, 0.14);
   /* RN 对齐色暗色覆盖(与上方 @theme 亮色值成对,取自 rnDarkTokens):
    * 文字层级 text.tertiary #737373 / text.medium #D4D4D4,描边 border.medium 20% 白 alpha,
@@ -947,7 +950,7 @@ select:-webkit-autofill:focus {
   --color-border-medium: rgba(255, 255, 255, 0.2);
   --color-surface-dark: #171717;
   --color-vip-card: #262626;
-  --color-brand-accent-light: #1e2e36;
+  --color-brand-accent-light: #262626;
   --color-success-deep-text: #86efac;
   /* RN success.deep 暗色覆盖(rnDarkTokens 同值 #16a34a,与上方亮色成对) */
   --color-success-deep: #16a34a;

@@ -67,6 +67,9 @@ export const USER_PREFERENCE_GROUPS = {
   // 这些是"用户自己要反复跑的运维动作"(部署/看日志/重启服务),跟着账号走
   // 才能做到换设备也还是那几条一键按钮;内置命令不入库,由前端常量兜底。
   remoteCommands: 'remote_commands',
+  // 功能开关(2026-12-09):按账号开通的高风险能力。key=能力名(如 remote_terminal),
+  // value={enabled,grantedBy,grantedAt,reason}。默认无行=关闭,失效方向永远收紧。
+  featureFlags: 'feature_flags',
 } as const
 
 export type UserPreferenceGroup =

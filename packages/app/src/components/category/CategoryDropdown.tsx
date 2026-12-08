@@ -384,7 +384,7 @@ function createStyles(tk: AppThemeTokens) {
       opacity: 0.7,
     },
     optionActive: {
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     optionText: {
       flex: 1,

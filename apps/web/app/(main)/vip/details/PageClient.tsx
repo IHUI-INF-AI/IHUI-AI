@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Link from 'next/link'
 import { useQuery, useMutation } from '@tanstack/react-query'
@@ -23,6 +23,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/u
 import { isPermanentVipDuration } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
+import { trackFunnelStage } from '@/lib/funnel'
 
 interface VipLevel {
   id: string
@@ -69,6 +70,11 @@ function DetailsContent() {
   const tp = useTranslations('payment')
   const searchParams = useSearchParams()
   const levelId = searchParams.get('levelId') ?? ''
+
+  // 转化漏斗第二层：进到某一档的详情页即记一次详情（带档位 id，才能看出哪档被看没人买）
+  useEffect(() => {
+    trackFunnelStage('detail', levelId ? { productId: levelId } : {})
+  }, [levelId])
 
   const [method, setMethod] = React.useState<PaymentMethod>('wechat')
   const [order, setOrder] = React.useState<OrderResult | null>(null)

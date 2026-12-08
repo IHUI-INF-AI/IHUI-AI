@@ -84,7 +84,7 @@ export function SettingsAccountScreen({
           disabled={saving}
         >
           {saving ? (
-            <ActivityIndicator color={tk.brandAccent.foreground} />
+            <ActivityIndicator color={tk.brand.ctaForeground} />
           ) : (
             <Text style={styles.saveText}>{t('settingsAccount.save')}</Text>
           )}
@@ -128,12 +128,12 @@ function createStyles(tk: AppThemeTokens) {
       height: rnControlHeight.touch,
       justifyContent: 'center',
       borderRadius: rnRadius.md,
-      backgroundColor: tk.brandAccent.DEFAULT,
+      backgroundColor: tk.brand.cta,
       alignItems: 'center',
     },
     btnDisabled: { opacity: 0.6 },
     saveText: {
-      color: tk.brandAccent.foreground,
+      color: tk.brand.ctaForeground,
       fontSize: rnType.title.size,
       fontWeight: FONT_WEIGHTS.semibold,
     },

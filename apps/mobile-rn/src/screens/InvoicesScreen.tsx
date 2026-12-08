@@ -345,7 +345,11 @@ function makeStyles() {
       backgroundColor: tokens.surface.card,
       gap: rnSpacing['xs-loose'],
     },
-    cardTitle: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    cardTitle: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     label: { marginTop: rnSpacing.xs, fontSize: rnType.label.size, color: tokens.text.secondary },
     typeRow: { flexDirection: 'row', gap: rnSpacing.sm },
     typeChip: {
@@ -359,7 +363,7 @@ function makeStyles() {
     },
     typeChipActive: {
       borderColor: tokens.brandAccent.deep,
-      backgroundColor: tokens.brandAccent.light,
+      backgroundColor: tokens.surface.muted,
     },
     typeChipText: { fontSize: rnType.label.size, color: tokens.text.secondary },
     typeChipTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
@@ -394,7 +398,11 @@ function makeStyles() {
       paddingVertical: rnSpacing['5xl'],
     },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    retry: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     rowTop: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
     amount: {
@@ -409,7 +417,11 @@ function makeStyles() {
       borderRadius: rnRadius.md,
       backgroundColor: tokens.surface.muted,
     },
-    statusText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.secondary },
+    statusText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.secondary,
+    },
     rowMeta: { flexDirection: 'row', justifyContent: 'space-between', gap: rnSpacing.sm },
     metaText: { fontSize: rnType.caption.size, color: tokens.text.medium },
     pager: {

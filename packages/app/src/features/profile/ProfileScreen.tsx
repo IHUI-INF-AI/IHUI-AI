@@ -12,6 +12,7 @@ import { ScreenSkeleton } from '../../components/ScreenStates'
 import { isCapabilityOff, resolveOptionalPort } from '../../host/ports'
 
 import { FONT_WEIGHTS, rnRadius, rnRadiusFor, rnSpacing, rnType } from '@ihui/design-tokens'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /**
  * ProfileScreen — 跨端共享「个人资料」页。
@@ -65,11 +66,7 @@ export function ProfileScreen({
 
   return (
     <View style={styles.container}>
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       <View style={styles.body}>
         <View style={styles.userCard}>
@@ -242,7 +239,7 @@ function renderAvatar(
 function identityTone(tk: AppThemeTokens, tone?: 'vip' | 'admin' | 'normal') {
   if (tone === 'vip') {
     return {
-      container: { backgroundColor: tk.brandAccent.light },
+      container: { backgroundColor: tk.surface.muted },
       text: { color: tk.brandAccent.deep },
     }
   }
@@ -256,7 +253,7 @@ type RealnameStatus = NonNullable<ProfileScreenProps['realnameStatus']>
 
 /**
  * 实名徽标配色(只用既有令牌,不新增色值/不做发光):
- * - verified(后端 approved) = 品牌强调档:brandAccent.light 底 + brandAccent.deep 字
+ * - verified(后端 approved) = 品牌强调档:surface.muted 底 + brandAccent.deep 字
  * - pending = 警告档:warning.amberLight 底 + warning.amberText 字(审核中是过程态,不再与未认证同灰)
  * - rejected = 错误档:error.bg 底 + error.text 字
  * - unverified(unknown 同档)= 中性档:surface.muted 底 + text.tertiary 字
@@ -264,7 +261,7 @@ type RealnameStatus = NonNullable<ProfileScreenProps['realnameStatus']>
 function realnameBadgeTone(tk: AppThemeTokens, status: RealnameStatus) {
   if (status === 'verified') {
     return {
-      container: { backgroundColor: tk.brandAccent.light },
+      container: { backgroundColor: tk.surface.muted },
       text: { color: tk.brandAccent.deep },
     }
   }
@@ -336,7 +333,7 @@ function createStyles(tk: AppThemeTokens) {
       width: 56,
       height: 56,
       borderRadius: rnRadius['2xl'],
-      backgroundColor: tk.brandAccent.DEFAULT,
+      backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -349,7 +346,7 @@ function createStyles(tk: AppThemeTokens) {
     avatarText: {
       fontSize: rnType.displayXl.size,
       fontWeight: FONT_WEIGHTS.bold,
-      color: tk.brandAccent.foreground,
+      color: tk.text.primary,
     },
     userMeta: { flex: 1, gap: rnSpacing.xs },
     /** 用户卡内附加区(宿主注入账户动作);宽度撑满,动作行由宿主自行排版 */

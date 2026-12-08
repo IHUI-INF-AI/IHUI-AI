@@ -296,7 +296,7 @@ function createStyles(tokens: AppThemeTokens) {
     waveBar: {
       width: 4,
       borderRadius: rnRadius.md,
-      backgroundColor: tokens.brandAccent.DEFAULT,
+      backgroundColor: tokens.brandAccent.deep,
     },
     timer: {
       textAlign: 'center',

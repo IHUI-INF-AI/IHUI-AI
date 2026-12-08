@@ -111,7 +111,7 @@ export function AppUpdateBanner() {
     borderRadius: rnRadius.lg,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: 'var(--color-brand-accent-light)',
+    backgroundColor: 'var(--color-muted)',
   }
   const titleWrapStyle: CSSProperties = {
     flex: 1,
@@ -167,14 +167,25 @@ export function AppUpdateBanner() {
     <View style={wrapStyle}>
       <View style={headerStyle}>
         <View style={iconBadgeStyle}>
-          <Text style={{ fontSize: taroType.subtitle.fontSize, color: 'var(--color-brand-accent-deep)' }}>↑</Text>
+          <Text
+            style={{
+              fontSize: taroType.subtitle.fontSize,
+              color: 'var(--color-brand-accent-deep)',
+            }}
+          >
+            ↑
+          </Text>
         </View>
         <View style={titleWrapStyle}>
           <Text style={titleStyle}>{t('appUpdate.title')}</Text>
           <Text style={bodyStyle}>{t('appUpdate.readyBody')}</Text>
         </View>
         <View style={closeBtnStyle} hoverClass="opacity-60" onClick={handleClose}>
-          <Text style={{ fontSize: taroType.title.fontSize, color: 'var(--color-muted-foreground)' }}>×</Text>
+          <Text
+            style={{ fontSize: taroType.title.fontSize, color: 'var(--color-muted-foreground)' }}
+          >
+            ×
+          </Text>
         </View>
       </View>
       <View style={footerStyle}>

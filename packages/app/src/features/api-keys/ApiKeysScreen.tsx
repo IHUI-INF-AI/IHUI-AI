@@ -550,9 +550,9 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       backgroundColor: tk.surface.bg,
     },
-    permChipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.brandAccent.light },
+    permChipOn: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     permText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    permTextOn: { color: tk.brandAccent.foreground, fontWeight: FONT_WEIGHTS.semibold },
+    permTextOn: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     button: {
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,

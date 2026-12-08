@@ -199,9 +199,9 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.DEFAULT,
       backgroundColor: 'transparent',
     },
-    tabActive: { backgroundColor: tk.brandAccent.light },
+    tabActive: { backgroundColor: tk.surface.muted },
     tabText: { fontSize: rnType.caption.size, color: tk.text.secondary },
-    tabTextActive: { color: tk.brandAccent.foreground, fontWeight: FONT_WEIGHTS.semibold },
+    tabTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs },
     tile: {
       width: rnSpacing['2xl'],
@@ -210,7 +210,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tileActive: { borderWidth: 2, borderColor: tk.brandAccent.DEFAULT },
+    tileActive: { borderWidth: 2, borderColor: tk.stroke.default },
     tileText: {
       fontSize: rnType.caption.size,
       fontVariant: ['tabular-nums'],

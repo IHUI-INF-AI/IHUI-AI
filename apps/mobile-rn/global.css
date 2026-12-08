@@ -71,13 +71,13 @@
    * 值源自 packages/design-tokens/src/rn-tokens.ts(rnLightTokens)。
    * 用 --rn-* 前缀避免被 check-rn-global-css-sync.mjs 拦截(该脚本只校验 --color-*)。
    * 暗色覆盖见下方 .dark 块。 */
-  --rn-accent: #8fb8cc;
-  --rn-accent-light: #eaf2f7;
-  --rn-accent-soft: #dce9f0;
-  --rn-accent-50: #eaf2f7;
+  --rn-accent: #456f88;
+  --rn-accent-light: #ebebeb;
+  --rn-accent-soft: #e0e0e0;
+  --rn-accent-50: #ebebeb;
   /* 品牌灰蓝渐变(2026-09-07 立,值同步 rnLightTokens.brandAccent.gradFrom/gradTo) */
-  --rn-accent-grad-from: #b8d4e3;
-  --rn-accent-grad-to: #8fb8cc;
+  --rn-accent-grad-from: #5b7f97;
+  --rn-accent-grad-to: #456f88;
   --rn-tertiary: #a3a3a3;
   --rn-body: #404040;
   --rn-danger: #ff3333;
@@ -95,7 +95,7 @@
   --color-streamed-container-bg-hover: #e0e0e0;
   --color-float-indicator-bg: #ffffff;
   --color-link: #4a7a96;
-  --color-link-bg: rgba(143, 184, 204, 0.15);
+  --color-link-bg: rgba(0, 0, 0, 0.06);
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #95ec69;
   --color-brand: #000000;
@@ -306,11 +306,11 @@
 
   /* RN 扩展语义色暗色覆盖(值源自 rnDarkTokens) */
   --rn-accent: #a3c4d6;
-  --rn-accent-light: #1e2e36;
-  --rn-accent-soft: #1e2e36;
-  --rn-accent-50: #1e2e36;
+  --rn-accent-light: #262626;
+  --rn-accent-soft: #262626;
+  --rn-accent-50: #262626;
   /* 品牌灰蓝渐变暗色覆盖(值同步 rnDarkTokens.brandAccent.gradFrom/gradTo) */
-  --rn-accent-grad-from: #b8d4e3;
+  --rn-accent-grad-from: #a3c4d6;
   --rn-accent-grad-to: #a3c4d6;
   --rn-tertiary: #737373;
   --rn-body: #d4d4d4;
@@ -327,7 +327,7 @@
   --color-streamed-container-bg-hover: #383838;
   --color-float-indicator-bg: #1c1c1c;
   --color-link: #a3c4d6;
-  --color-link-bg: rgba(163, 196, 214, 0.14);
+  --color-link-bg: rgba(255, 255, 255, 0.1);
   --color-wechat-green: #4cd964;
   --color-chat-bubble-user: #4cd964;
   --color-brand: #ffffff;

@@ -19,6 +19,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { TextField } from '../../components/TextField'
 import { GlassPage } from '../../components/GlassPage'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /** 新建团队表单(对齐 web page.tsx 的 name/slug/description 三字段)。 */
 export interface TeamCreateForm {
@@ -182,11 +183,7 @@ export function TeamsScreen({
         </View>
       ) : null}
 
-      {error ? (
-        <View style={styles.errorBar}>
-          <Text style={styles.errorText}>{error}</Text>
-        </View>
-      ) : null}
+      <ErrorToast message={error} />
 
       {loading && teams.length === 0 ? (
         <View style={styles.center}>
@@ -392,7 +389,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.sm,
       paddingHorizontal: rnSpacing['md-loose'],
       borderRadius: rnRadius.md,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.brand.cta,
     },
     enterBtnText: {
       fontSize: rnType.bodySm.size,

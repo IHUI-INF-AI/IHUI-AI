@@ -47,7 +47,15 @@ import {
   userInfoCardAvatarStyle,
 } from '@ihui/shared/ui/user-info-card-spec'
 
-import { FONT_WEIGHTS, GLYPH_BOX_SIZES, rnRadius, rnRadiusFor, rnSpacing, rnType, rnCssLight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  GLYPH_BOX_SIZES,
+  rnRadius,
+  rnRadiusFor,
+  rnSpacing,
+  rnType,
+  rnCssLight,
+} from '@ihui/design-tokens'
 
 /**
  * 头像盒子结构只在 spec 出口里摆一次(方档 + overflow + 居中),端内三个头像位
@@ -464,7 +472,7 @@ const newStyles = StyleSheet.create({
     borderRadius: rnRadius['2xl'],
     backgroundColor: tokens.surface.card,
     borderWidth: 1,
-    borderColor: tokens.brandAccent.light,
+    borderColor: tokens.stroke.subtle,
   },
   avatar: {
     // ImageStyle 不吃居中/display 那几项(硬 spread 会被 tsc 判死),故这里只取边长档本身,
@@ -478,7 +486,7 @@ const newStyles = StyleSheet.create({
   avatarFallback: {
     ...AVATAR_BOX,
     borderRadius: rnRadius['2xl'],
-    backgroundColor: tokens.brandAccent.DEFAULT,
+    backgroundColor: tokens.surface.muted,
   },
   avatarFallbackText: {
     // initials 字号:小程序端这一格落的是默认位图头像、根本没有 initials 可渲染
@@ -487,7 +495,7 @@ const newStyles = StyleSheet.create({
     // 这一角色现在只有一个数,不再需要"留给组件源统一票裁"的注记。
     fontSize: GLYPH_BOX_SIZES.md,
     fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.brandAccent.foreground,
+    color: tokens.text.primary,
   },
   infoWrap: {
     flex: 1,
@@ -570,7 +578,7 @@ const newStyles = StyleSheet.create({
   },
   rechargeBtnText: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    // 次按钮的文字档:此前取 brandAccent.foreground(实底上的反白字),改描边后取中性文字档
+    // 次按钮的文字档:此前取浅蓝底反白字(已退役),改描边后取中性文字档
     color: tokens.text.medium,
     fontWeight: FONT_WEIGHTS.medium,
   },
@@ -634,7 +642,7 @@ const newStyles = StyleSheet.create({
   },
   growthBarFill: {
     height: USER_INFO_CARD_GROWTH_BAR_HEIGHT_PX,
-    backgroundColor: tokens.brandAccent.DEFAULT,
+    backgroundColor: tokens.brandAccent.deep,
     borderRadius: rnRadius.xs,
   },
   // 邀请码
@@ -665,13 +673,13 @@ const newStyles = StyleSheet.create({
   copyBtn: {
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing['2xs'],
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.brand.cta,
     borderRadius: rnRadius.md,
   },
   // 此前写着 11(低于 spec 的可读下限 12),属"该端没改成引用",不是另有属性
   copyBtnText: {
     fontSize: USER_INFO_CARD_SMALL_FONT_PX,
-    color: tokens.brandAccent.foreground,
+    color: tokens.text.primary,
     fontWeight: FONT_WEIGHTS.medium,
   },
   // 等级弹窗
@@ -720,14 +728,14 @@ const newStyles = StyleSheet.create({
   modalCloseBtn: {
     paddingHorizontal: rnSpacing['2xl'],
     paddingVertical: rnSpacing.sm,
-    backgroundColor: tokens.brandAccent.DEFAULT,
+    backgroundColor: tokens.brand.cta,
     // 角色档 control(按钮)→ sm(4):弹窗本体是 panel(xl),但弹窗里的关闭钮仍是按钮,
     // 不得随容器继承 xl —— 同文件 tokenRow / growthRow 那几档 md 是行容器,不是按钮。
     borderRadius: rnRadius.md,
   },
   modalCloseBtnText: {
     fontSize: rnType.body.size,
-    color: tokens.brandAccent.foreground,
+    color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   },
 })

@@ -20,7 +20,7 @@ interface ColorScheme {
   colors: string[]
 }
 
-const EMPTY_FORM = { name: '', colors: ['#ffffff', '#8fb8cc', '#1f2937'] }
+const EMPTY_FORM = { name: '', colors: ['#ffffff', '#456f88', '#1f2937'] }
 
 export default function ColorsPage() {
   const [list, setList] = React.useState<ColorScheme[]>([])

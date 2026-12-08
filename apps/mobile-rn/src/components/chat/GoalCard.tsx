@@ -74,7 +74,7 @@ function statusTone(status: GoalStatus): { bg: string; fg: string } {
     case 'blocked':
       return { bg: tokens.error.bg, fg: tokens.error.onBg }
     case 'done':
-      return { bg: tokens.brandAccent.light, fg: tokens.brandAccent.deep }
+      return { bg: tokens.surface.muted, fg: tokens.brandAccent.deep }
     case 'usageLimited':
     case 'budgetLimited':
       return { bg: tokens.warning.light, fg: tokens.warning.amberText }
@@ -522,7 +522,7 @@ const s = StyleSheet.create({
     paddingHorizontal: rnSpacing.sm,
     paddingVertical: rnSpacing.xs,
     borderRadius: rnRadiusFor.control,
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.brandAccent.deep,
   },
   doneText: { fontSize: rnType.caption.size, color: tokens.brandAccent.deep },
   section: { gap: rpx(6) },

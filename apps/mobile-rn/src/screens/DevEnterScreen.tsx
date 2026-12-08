@@ -49,7 +49,14 @@ import { useI18n } from '../i18n'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { rpx } from '../utils/rpx'
 
-import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, taroSpacing, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  taroSpacing,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { NavChrome } from '../components/NavChrome'
 import { Tappable } from '@ihui/ui-native'
 
@@ -586,8 +593,8 @@ const styles = StyleSheet.create({
     backgroundColor: tokens.surface.card,
   } as ViewStyle,
   promptConfirm: {
-    // 强调底色取 brandAccent.DEFAULT(同族先例 BottomPopup:DEFAULT 仅作底色,前景另用 deep)
-    backgroundColor: tokens.brandAccent.DEFAULT,
+    // 主按钮统一 CTA 底 + ctaForeground 反白字
+    backgroundColor: tokens.brand.cta,
   } as ViewStyle,
   promptCancelText: {
     fontSize: rnType.label.size,

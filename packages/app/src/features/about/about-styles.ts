@@ -21,7 +21,11 @@ export function createAboutStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.md },
     hero: { alignItems: 'center', gap: rnSpacing.sm, paddingTop: rnSpacing.sm },
     heroTitle: {
@@ -36,7 +40,11 @@ export function createAboutStyles(tk: AppThemeTokens) {
       color: tk.text.secondary,
     },
     itemLabel: { fontSize: rnType.body.size, color: tk.text.primary },
-    sectionTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     chip: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -45,9 +53,13 @@ export function createAboutStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing.xs,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
-    chipText: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.medium, color: tk.brandAccent.deep },
+    chipText: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.brandAccent.deep,
+    },
     card: {
       backgroundColor: tk.surface.light,
       borderRadius: rnRadius.lg,
@@ -65,14 +77,23 @@ export function createAboutStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       justifyContent: 'center',
       borderRadius: rnRadius.lg,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
-    cardTitle: { flex: 1, fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      flex: 1,
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardDesc: { fontSize: rnType.label.size, lineHeight: 19, color: tk.text.secondary },
     statsCard: { gap: rnSpacing.md },
     statsGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing['sm-loose'] },
     statCell: { flexGrow: 1, flexBasis: '44%', alignItems: 'center', gap: rnSpacing.xs },
-    statValue: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.brandAccent.deep },
+    statValue: {
+      fontSize: rnType.display.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.brandAccent.deep,
+    },
     ctaCard: { alignItems: 'center', paddingVertical: rnSpacing['lg'], gap: rnSpacing['sm-loose'] },
     ctaPrimary: {
       alignSelf: 'stretch',
@@ -94,7 +115,11 @@ export function createAboutStyles(tk: AppThemeTokens) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: tk.border.medium,
     },
-    ctaSecondaryText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    ctaSecondaryText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     entryRow: {
       flexDirection: 'row',
       alignItems: 'center',

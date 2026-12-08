@@ -225,8 +225,8 @@
   flex-shrink: 0;
 }
 .auto-check.checked {
-  background: var(--color-brand-accent);
-  border-color: var(--color-brand-accent);
+  background: var(--color-cta);
+  border-color: var(--color-cta);
 }
 /* .auto-mark 已删:只剩排版属性(accent 底配 foreground 字),唯一使用者是勾选位上的勾字符;
    换成 LineIcon 后尺寸/颜色由组件 size / color prop 单点给出(见 index.tsx)。 */
@@ -291,16 +291,16 @@
   color: var(--color-brand-accent-deep);
 }
 .buy-btn {
-  /* 对齐 RN subscribeButton:高 36dp→72rpx / 品牌灰蓝底前景文字 13dp→26rpx 600;圆角按角色档 control→sm */
+  /* 对齐 RN subscribeButton:高 36dp→72rpx / CTA 底 + 反白文字 13dp→26rpx 600;圆角按角色档 control→sm */
   flex: 1;
   height: 72rpx;
   line-height: 72rpx;
   padding: 0 var(--spacing-2xl);
-  background: var(--color-brand-accent);
+  background: var(--color-cta);
   border-radius: var(--radius-md);
   font-size: var(--text-body-sm);
-  /* accent 底配 foreground 文字(浅灰蓝上白字对比不足) */
-  color: var(--color-brand-accent-foreground);
+  /* CTA 底配 cta-foreground 反白字(成对档) */
+  color: var(--color-cta-foreground);
   font-weight: var(--font-weight-semibold);
   border: none;
   text-align: center;
@@ -413,9 +413,9 @@
   flex-shrink: 0;
 }
 .pp-checkbox.checked {
-  /* 对齐 RN 弹窗强调色语言:brandAccent → var(--color-brand-accent) */
-  background: var(--color-brand-accent);
-  border-color: var(--color-brand-accent);
+  /* 对齐 RN 弹窗主按钮:统一 CTA 档(浅蓝档已退役) */
+  background: var(--color-cta);
+  border-color: var(--color-cta);
 }
 /* .pp-check-mark 已删:只剩排版属性(accent 底配 foreground 字),唯一使用者是协议勾选位上的
    勾字符;换成 LineIcon 后尺寸/颜色由组件 size / color prop 单点给出(见 index.tsx)。 */
@@ -433,8 +433,8 @@
   border: 1px solid var(--color-stroke-default);
 }
 .pp-pay-item.active {
-  /* 选中态对齐 RN brandAccent.light 浅底 + brandAccent 描边(前景描边用 deep 保对比) */
-  background: var(--color-brand-accent-light);
+  /* 选中态统一中性底 muted + deep 描边(浅蓝档已退役) */
+  background: var(--color-muted);
   border-color: var(--color-brand-accent-deep);
 }
 .pp-pay-icon {

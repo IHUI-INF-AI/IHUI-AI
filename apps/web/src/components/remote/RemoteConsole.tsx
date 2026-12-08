@@ -167,6 +167,25 @@ export function RemoteConsole() {
     return () => clearInterval(timer)
   }, [checkChannel])
 
+  // 账号级开通状态(2026-12-09):普通账号默认关,管理员逐个开。未开通时本页只给提示,不发连接。
+  const [access, setAccess] = React.useState<{ enabled: boolean; admin: boolean } | null>(null)
+  React.useEffect(() => {
+    if (!userId) return
+    let cancelled = false
+    void (async () => {
+      try {
+        const result = await fetchApi<{ enabled: boolean; admin: boolean }>('/remote/access')
+        if (!cancelled && result.success)
+          setAccess({ enabled: result.data.enabled, admin: result.data.admin })
+      } catch {
+        /* 取不到就当未知,不误拦 */
+      }
+    })()
+    return () => {
+      cancelled = true
+    }
+  }, [userId])
+
   // 主机库为空时问一次本机能用的配置:目的是让第一次进来的人不用填表也能连
   React.useEffect(() => {
     if (hostsLoading || hosts.length > 0 || !userId) return
@@ -285,6 +304,10 @@ export function RemoteConsole() {
   }
 
   const connect = async (h: RemoteHost) => {
+    if (access && !access.enabled) {
+      setLocalError('当前账号未开通远程终端,请联系管理员在「用户管理」里开通')
+      return
+    }
     if (!h.host || !h.username) {
       setLocalError('主机和用户名不能为空')
       return
@@ -441,6 +464,13 @@ export function RemoteConsole() {
         onRefresh={() => void checkChannel()}
         onRepair={() => void repairChannel()}
       />
+
+      {access && !access.enabled && (
+        <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-700">
+          远程终端是生产服务器上的一条真 shell,默认只对管理员开放。当前账号还未开通:
+          请管理员在「用户管理」里为你的账号打开「远程终端」开关,开通后刷新本页即可使用。
+        </div>
+      )}
 
       <div className="flex min-h-0 flex-1 gap-3">
         <aside className="flex w-[300px] shrink-0 flex-col rounded-xl border border-stroke-subtle bg-card">

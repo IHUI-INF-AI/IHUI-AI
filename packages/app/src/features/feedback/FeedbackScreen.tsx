@@ -252,9 +252,9 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    typeBtnActive: { backgroundColor: tk.brandAccent.DEFAULT },
+    typeBtnActive: { backgroundColor: tk.brand.cta },
     typeText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    typeTextActive: { color: tk.brandAccent.foreground },
+    typeTextActive: { color: tk.brand.ctaForeground },
     textarea: {
       marginTop: rnSpacing.sm,
       minHeight: 94, // 对齐 Uniapp fankui text_area min-height 188rpx
@@ -324,7 +324,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.md,
       height: rnControlHeight.touch,
       borderRadius: rnRadius.md,
-      backgroundColor: tk.brandAccent.DEFAULT,
+      backgroundColor: tk.brand.cta,
       alignItems: 'center',
       justifyContent: 'center',
     },
@@ -332,7 +332,7 @@ function createStyles(tk: AppThemeTokens) {
     submitText: {
       fontSize: rnType.body.size,
       fontWeight: FONT_WEIGHTS.semibold,
-      color: tk.brandAccent.foreground,
+      color: tk.brand.ctaForeground,
     },
   })
 }

@@ -385,7 +385,7 @@ const styles = StyleSheet.create({
     borderColor: tokens.border.light,
   },
   chipActive: {
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
     borderColor: tokens.brandAccent.deep,
   },
   chipText: {
