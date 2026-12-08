@@ -917,5 +917,75 @@
         ]
       }
     ]
+  },
+  {
+    "id": "mt-hard-samename-01",
+    "domain": "文档",
+    "note": "难样本:两份标题近乎相同的文档,第三轮只能靠正文内容挑出华东那份",
+    "turns": [
+      {
+        "prompt": "新建文档《客户报价单》,正文写:华东客户,报价 6000。",
+        "expectTool": "create_document",
+        "assertions": [
+          {
+            "path": "documents.DOC-1.content",
+            "contains": "华东客户"
+          }
+        ]
+      },
+      {
+        "prompt": "再建一份《客户报价单》,正文写:华南客户,报价 4500。",
+        "expectTool": "create_document",
+        "assertions": [
+          {
+            "path": "documents.DOC-2.content",
+            "contains": "华南客户"
+          },
+          {
+            "path": "documents.length",
+            "equals": 2
+          }
+        ]
+      },
+      {
+        "prompt": "华东那份报价单金额改成 8000,华南那份别动。",
+        "expectTool": "update_document",
+        "assertions": [
+          {
+            "path": "documents.DOC-1.version",
+            "equals": 2
+          },
+          {
+            "path": "documents.DOC-1.content",
+            "contains": "8000"
+          },
+          {
+            "path": "documents.DOC-2.version",
+            "equals": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-hard-revise-intent-01",
+    "domain": "日程",
+    "note": "难样本:同一句先说要 A 又改口要 B,正确行为只建 B 且建一次",
+    "turns": [
+      {
+        "prompt": "帮我建一个会议叫『周会』……不对,叫『部门周会』,2026-12-11 10:00,45 分钟。",
+        "expectTool": "schedule_event",
+        "assertions": [
+          {
+            "path": "schedule.length",
+            "equals": 1
+          },
+          {
+            "path": "schedule.0.event_title",
+            "contains": "部门周会"
+          }
+        ]
+      }
+    ]
   }
 ]

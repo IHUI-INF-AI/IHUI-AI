@@ -81,8 +81,34 @@ async def test_empty_reply_after_tool_result_retries_once() -> None:
     assert calls["n"] == 3
 
 
-async def test_empty_reply_without_tool_prior_still_error() -> None:
-    """无任何工具结果的空回:维持 AIS-059,不得被兜底洗成成功。"""
+async def test_empty_reply_without_tool_prior_recovers_on_retry() -> None:
+    """无动作空回:给一次"重新理解后作答"的再想机会;回上文本即按 completed 收尾。
+
+    calls 计数放宽为 >=2:空回恢复之后,其它既有守卫(低信号/续步)也可能追加
+    轮次,精确次数不是本用例要钉的行为;要钉的是"恢复提示确实注入且最终成功"。
+    """
+    calls = {"n": 0, "nudge_seen": False}
+
+    async def mock_llm(messages, tools, tool_choice=None):
+        calls["n"] += 1
+        for message in messages:
+            if "重新理解" in str(message.get("content") or ""):
+                calls["nudge_seen"] = True
+        if calls["n"] == 1:
+            return {"content": "", "tool_calls": None}
+        return {"content": "已收到,长春晴 25 度", "tool_calls": None}
+
+    loop = AgentLoopV2(mock_llm, [_weather_tool()], max_iterations=5)
+    result = await loop.run(_messages())
+
+    assert result.success is True
+    assert result.stop_reason == "completed"
+    assert calls["nudge_seen"] is True
+    assert calls["n"] >= 2
+
+
+async def test_empty_reply_without_tool_prior_bounded_then_error() -> None:
+    """无动作空回重试有界:再想名额耗尽后仍空 ⇒ 按 AIS-059 判 ERROR,不出环。"""
     calls = {"n": 0}
 
     async def mock_llm(messages, tools, tool_choice=None):
@@ -95,7 +121,8 @@ async def test_empty_reply_without_tool_prior_still_error() -> None:
     assert result.success is False
     assert result.stop_reason == "error"
     assert "空回复" in str(result.error or "")
-    assert calls["n"] == 1
+    # 有界:首次 + 两次再想 ≤ 5(其它守卫若再插一轮也不会无界)
+    assert calls["n"] <= 5
 
 
 async def test_empty_reply_recovery_bounded() -> None:

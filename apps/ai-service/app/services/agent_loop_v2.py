@@ -7066,9 +7066,12 @@ class AgentLoopV2:
                         _recovery_allowed = os.environ.get(
                             "AGENT_EMPTY_REPLY_RECOVERY", "on"
                         ).strip().lower() not in {"off", "0", "false", "disabled"}
+                        # 2026-12-09 二档:有动作空回请"总结";无动作空回(新一轮首响应
+                        # 即空,4b 在 mt-hard-samename-01 T3 实测 2/3 复发)给一次
+                        # "重新理解后作答或调工具"的再想机会。同一预算,仍空按
+                        # AIS-059 判 ERROR —— 不把无动作空完成包装成成功。
                         if (
-                            _had_tool_prior
-                            and _recovery_allowed
+                            _recovery_allowed
                             and self._empty_reply_recoveries
                             < MAX_EMPTY_REPLY_RECOVERIES
                         ):
@@ -7080,7 +7083,14 @@ class AgentLoopV2:
                             iterations.append(iteration)
                             messages.append({
                                 "role": "user",
-                                "content": "请用一两句话回复完成情况,第一句写“已完成”。",
+                                "content": (
+                                    "请用一两句话回复完成情况,第一句写“已完成”。"
+                                    if _had_tool_prior
+                                    else (
+                                        "请重新理解上一条用户要求,直接作答或调用"
+                                        "合适的工具执行;不要返回空内容。"
+                                    )
+                                ),
                             })
                             continue
                         # AIS-059:空回复(内容过滤/空回包)不得记为成功,避免客户端
