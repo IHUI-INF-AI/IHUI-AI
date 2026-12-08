@@ -440,6 +440,17 @@ export type {
 export { ToolsScreen } from './features/tools/ToolsScreen'
 export type { ToolRow, ToolCategory, ToolsScreenProps } from './features/tools/ToolsScreen'
 
+// 智能体协作团队(第四十批,2026-12-08):总管派活面的团队/通讯/派单三合一屏。
+export { AgentTeamsScreen } from './features/agent-teams/AgentTeamsScreen'
+export type {
+  AgentTeamsCandidate,
+  AgentTeamsDirection,
+  AgentTeamsEntryRow,
+  AgentTeamsMemberRow,
+  AgentTeamsScreenProps,
+  AgentTeamsTeamRow,
+} from './features/agent-teams/AgentTeamsScreen'
+
 export { SkillMarketListScreen } from './features/skills-market/SkillMarketListScreen'
 export type {
   SkillMarketEntryView,

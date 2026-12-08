@@ -31,7 +31,7 @@ import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
-import { MasterTeamsPanel } from './MasterTeamsPanel'
+import { SharedAgentTeamsPage } from '@/components/shared-agent-teams-page'
 import { masterApi as api } from './master-api'
 import {
   hasHan,
@@ -293,13 +293,7 @@ function ApprovalConfirmDialog({
 }
 
 /** 工作区视图（2026-12-08 补 collab）：抽屉与 /m/master 页签共用这一份枚举。 */
-export type ConsoleView =
-  | 'artifacts'
-  | 'chat'
-  | 'tasks'
-  | 'registry'
-  | 'approvals'
-  | 'collab'
+export type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals' | 'collab'
 
 export function MasterRegistryConsole({
   initialView = 'registry',
@@ -888,7 +882,7 @@ export function MasterRegistryConsole({
             )}
             {view === 'artifacts' && <MasterConversationArtifactsPanel masterName={masterName} />}
 
-            {view === 'collab' && <MasterTeamsPanel />}
+            {view === 'collab' && <SharedAgentTeamsPage />}
 
             {view === 'chat' && (
               <>
