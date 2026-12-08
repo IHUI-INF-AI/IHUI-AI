@@ -304,4 +304,51 @@ export type {
   EduGradeTrendScreenProps,
 } from '@ihui/types'
 
+// web 收编第三十批(2026-12-08):巡检 / 排行榜 / 仓库 Wiki / 团队知识库 —— web 四页早已按
+// `@ihui/rn-app/pilot` 消费共享屏,但轻入口一直没登记这四屏 ⇒ web typecheck 一片
+// TS2305「has no exported member」。本批只做「登记进轻入口」,屏实现与数据面一行不动。
+export { PatrolScreen } from './features/patrol/PatrolScreen'
+export type {
+  PatrolConfirmOptions,
+  PatrolFormValues,
+  PatrolRunView,
+  PatrolTaskView,
+  PatrolScreenProps,
+} from './features/patrol/PatrolScreen'
+export { RankingScreen } from './features/ranking/RankingScreen'
+export type { RankingItem, RankingRange, RankingScreenProps } from './features/ranking/RankingScreen'
+export { RepoWikiScreen } from './features/repo-wiki/RepoWikiScreen'
+export type { RepoWikiDocView, RepoWikiScreenProps } from './features/repo-wiki/RepoWikiScreen'
+export { TeamKnowledgeScreen } from './features/team-knowledge/TeamKnowledgeScreen'
+export type {
+  TeamKnowledgeSpaceView,
+  TeamKnowledgeScreenProps,
+} from './features/team-knowledge/TeamKnowledgeScreen'
+
+// web 收编第三十一批(2026-12-08):账号池 / 产出物 / 教育看板 / 教育笔记 / 分组 / 会员中心·会员设置 /
+// 记忆 / 错题本 —— web 八个承载页都在按 `@ihui/rn-app/pilot` 取屏,轻入口缺登记 ⇒ web typecheck
+// TS2305 一片红。本批同样只补登记:屏实现、数据契约与词条一行不动。
+export { AccountPoolScreen } from './features/account-pool/AccountPoolScreen'
+export type { AccountPoolDraft, AccountPoolRow } from './features/account-pool/AccountPoolScreen'
+export { ArtifactsScreen } from './features/artifacts/ArtifactsScreen'
+export type { ArtifactItem } from './features/artifacts/ArtifactsScreen'
+export { EduDashboardScreen } from './features/edu-dashboard/EduDashboardScreen'
+export type { EduDashboardData } from './features/edu-dashboard/EduDashboardScreen'
+export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
+export type { EduNoteItem } from './features/edu-notes/EduNotesScreen'
+export { GroupsScreen } from './features/groups/GroupsScreen'
+export type { GroupFormValues, GroupView } from './features/groups/GroupsScreen'
+export { MemberDashboardScreen } from './features/member-dashboard/MemberDashboardScreen'
+export type { MemberCardKey, MemberOrderRow } from './features/member-dashboard/MemberDashboardScreen'
+export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
+export type { MemberPrefs } from './features/member-settings/MemberSettingsScreen'
+export { MemoryScreen } from './features/memory/MemoryScreen'
+export { WrongQuestionsScreen } from './features/wrong-questions/WrongQuestionsScreen'
+export type {
+  WrongQuestionExplanation,
+  WrongQuestionFilter,
+  WrongQuestionItem,
+  WrongQuestionStats,
+} from './features/wrong-questions/WrongQuestionsScreen'
+
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

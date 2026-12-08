@@ -245,6 +245,7 @@ const lockFallback = new Map<string, { token: string; expiresAt: number }>()
 export async function tryAcquireSharedLock(
   name: string,
   ttlMs: number,
+  opts?: { failClosed?: boolean },
 ): Promise<SharedLockHandle | null> {
   const token = randomBytes(16).toString('hex')
   const redis = getRedis()
@@ -272,6 +273,9 @@ export async function tryAcquireSharedLock(
       }
     } catch (e) {
       logRedisError('tryAcquireSharedLock', e)
+      // failClosed(换票/巡检锁):Redis 明明配了却出错时宁可本轮不加锁,也不能退化成本机
+      // 内存锁 —— 多实例下那样等于每个实例都能同时换同一个号的票,票型直接互相打死。
+      if (opts?.failClosed) return null
     }
   }
   const now = Date.now()

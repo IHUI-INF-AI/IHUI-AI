@@ -4,7 +4,7 @@
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
-import { FlatList, StyleSheet, Text, View } from 'react-native'
+import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -50,6 +50,14 @@ export interface EduDashboardScreenProps {
   error: string
   onRetry: () => void
   onBack: () => void
+  /**
+   * 课程下钻 / 「查看全部」两个可选槽(2026-12-08 补回):web 承载页 2026-12-07 收编时就在传,
+   * 屏侧缺声明直接 TS2322。两者缺省即保持原只读列表(移动端就是这种用法),不影响既有渲染。
+   */
+  onPressCourse?: (courseId: string) => void
+  onPressViewAll?: () => void
+  /** 「查看全部」按钮文案(承载器注入,避免屏内硬取一套词包) */
+  viewAllLabel?: string
   colorScheme?: 'light' | 'dark'
 }
 
@@ -60,6 +68,9 @@ export function EduDashboardScreen({
   error,
   onRetry,
   onBack,
+  onPressCourse,
+  onPressViewAll,
+  viewAllLabel,
   colorScheme = 'light',
 }: EduDashboardScreenProps) {
   const tk = getTokens(colorScheme)
@@ -120,23 +131,51 @@ export function EduDashboardScreen({
                 <Text style={styles.cardLabel}>{c.label}</Text>
               </View>
             ))}
-            <Text style={styles.sectionTitle}>{t('eduDashboard.recentCourses')}</Text>
+            <View style={styles.sectionRow}>
+              <Text style={styles.sectionTitle}>{t('eduDashboard.recentCourses')}</Text>
+              {onPressViewAll ? (
+                <TouchableOpacity
+                  onPress={onPressViewAll}
+                  activeOpacity={0.7}
+                  accessibilityRole="button"
+                  accessibilityLabel={viewAllLabel ?? t('eduDashboard.recentCourses')}
+                >
+                  <Text style={styles.sectionLink}>{viewAllLabel}</Text>
+                </TouchableOpacity>
+              ) : null}
+            </View>
           </View>
         }
         ListEmptyComponent={
           <EmptyState title={t('eduDashboard.noCourses')} colorScheme={colorScheme} />
         }
-        renderItem={({ item }) => (
-          <View style={styles.row}>
-            <Text style={styles.rowTitle} numberOfLines={1}>
-              {item.title}
-            </Text>
-            <Text style={styles.rowMeta}>
-              {t('eduDashboard.progress')} {Math.round(item.progress)}%
-              {item.lastLearnAt ? ` · ${formatLearnAt(item.lastLearnAt)}` : ''}
-            </Text>
-          </View>
-        )}
+        renderItem={({ item }) => {
+          const body = (
+            <>
+              <Text style={styles.rowTitle} numberOfLines={1}>
+                {item.title}
+              </Text>
+              <Text style={styles.rowMeta}>
+                {t('eduDashboard.progress')} {Math.round(item.progress)}%
+                {item.lastLearnAt ? ` · ${formatLearnAt(item.lastLearnAt)}` : ''}
+              </Text>
+            </>
+          )
+          // 有下钻槽才把行做成可点;没传就仍是纯展示行(移动端旧用法一字不变)。
+          return onPressCourse ? (
+            <TouchableOpacity
+              style={styles.row}
+              onPress={() => onPressCourse(item.id)}
+              activeOpacity={0.7}
+              accessibilityRole="button"
+              accessibilityLabel={item.title}
+            >
+              {body}
+            </TouchableOpacity>
+          ) : (
+            <View style={styles.row}>{body}</View>
+          )
+        }}
       />
     </GlassPage>
   )
@@ -172,6 +211,19 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
+    },
+    // 标题行 +「查看全部」:标题仍占满宽,链接靠右不挤标题(标题用 flex 收口)。
+    sectionRow: {
+      width: '100%',
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+    },
+    sectionLink: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.brand.cta,
     },
     row: {
       borderWidth: 1,

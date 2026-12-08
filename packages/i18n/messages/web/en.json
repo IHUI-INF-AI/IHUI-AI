@@ -33240,6 +33240,7 @@
     "noOrders": "No orders yet"
   },
   "eduDashboard": {
+    "viewAll": "View all",
     "studyHours": "Study hours",
     "totalCourses": "Total courses",
     "completedCourses": "Completed",
@@ -33254,6 +33255,7 @@
     "progress": "Progress"
   },
   "wrongQuestions": {
+    "examIdPlaceholder": "Filter by exam ID (optional)",
     "loadMore": "Load more",
     "empty": "No wrong questions yet",
     "wrongCount": "Wrong {n} times",

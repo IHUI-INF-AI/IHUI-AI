@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
 import {
   agentTeamInbox,
   agentTeamMembers,
@@ -52,6 +52,11 @@ export interface AgentTeamRepository {
   findActiveTeamByMember(
     ref: AgentTeamMemberRef,
   ): Promise<{ team: AgentTeam; member: AgentTeamMember } | null>
+  /** 某人(未退出成员)所在团队列表;includeDissolved 缺省 false。 */
+  listTeamsByMember(
+    ref: AgentTeamMemberRef,
+    options?: { includeDissolved?: boolean; limit?: number },
+  ): Promise<AgentTeam[]>
   findMember(
     teamId: string,
     ref: AgentTeamMemberRef,
@@ -112,6 +117,28 @@ export const postgresAgentTeamRepository: AgentTeamRepository = {
   async findTeamById(teamId) {
     const rows = await db.select().from(agentTeams).where(eq(agentTeams.id, teamId)).limit(1)
     return rows[0] ?? null
+  },
+
+  /**
+   * 某人作为成员所在的团队列表(2026-12-08 补:路由 list 动作要它,仓储侧此前没有)。
+   * 只认**未退出**的成员行;includeDissolved 缺省 false ⇒ 只回 status='active' 的团队。
+   * 按创建时间倒序,limit 由调用方收口(路由 schema 已限 1..50)。
+   */
+  async listTeamsByMember(ref, options) {
+    const conditions = [
+      eq(agentTeamMembers.memberKind, ref.memberKind),
+      eq(agentTeamMembers.memberId, ref.memberId),
+      isNull(agentTeamMembers.leftAt),
+    ]
+    if (!(options?.includeDissolved ?? false)) conditions.push(eq(agentTeams.status, 'active'))
+    const rows = await db
+      .select({ team: agentTeams })
+      .from(agentTeamMembers)
+      .innerJoin(agentTeams, eq(agentTeamMembers.teamId, agentTeams.id))
+      .where(and(...conditions))
+      .orderBy(desc(agentTeams.createdAt))
+      .limit(options?.limit ?? 50)
+    return rows.map((row) => row.team)
   },
 
   async findActiveTeamByMember(ref) {

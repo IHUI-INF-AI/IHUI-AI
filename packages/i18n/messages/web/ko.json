@@ -33240,6 +33240,7 @@
     "noOrders": "주문이 없습니다"
   },
   "eduDashboard": {
+    "viewAll": "전체 보기",
     "studyHours": "학습 시간",
     "totalCourses": "과정 수",
     "completedCourses": "완료",
@@ -33254,6 +33255,7 @@
     "progress": "진도"
   },
   "wrongQuestions": {
+    "examIdPlaceholder": "시험지 ID로 필터링(선택)",
     "loadMore": "더 불러오기",
     "empty": "오답이 없습니다",
     "wrongCount": "{n}회 오답",

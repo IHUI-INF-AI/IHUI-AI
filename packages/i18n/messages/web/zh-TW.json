@@ -33240,6 +33240,7 @@
     "noOrders": "暫無訂單"
   },
   "eduDashboard": {
+    "viewAll": "檢視全部",
     "studyHours": "學習時長",
     "totalCourses": "課程總數",
     "completedCourses": "已完成課程",
@@ -33254,6 +33255,7 @@
     "progress": "進度"
   },
   "wrongQuestions": {
+    "examIdPlaceholder": "依試卷 ID 篩選（可選）",
     "loadMore": "載入更多",
     "empty": "還沒有錯題",
     "wrongCount": "錯 {n} 次",

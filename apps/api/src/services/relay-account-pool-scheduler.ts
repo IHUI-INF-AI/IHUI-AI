@@ -2234,4 +2234,94 @@ async function runSweepOnce(
 
   return out
 }
+
+/**
+ * 暂停分类(2026-12-08 补:判据此前只活在 paused-account-recheck-classify.test.ts 的引用里,
+ * 调度器本身没有这个导出 ⇒ 测试与生产都编译不过)。
+ *
+ * 只收「重试也不会自愈」的三类,其余一律 null(留在 down 继续重试/重新授权):
+ * - quota:额度耗尽(remaining=0 / 额度已用完 / quota exceeded / insufficient_quota);
+ * - credit:余额或积分不足(402 insufficient balance / 积分余额不足);
+ * - credential:仅 MiniMax 的 401 —— 公开 API 不认 OAuth 票型(缺 API secret key)。
+ * 非 MiniMax 的 401 必须留在 down 走重新授权,判成 paused 等于把故障号藏起来。
+ */
+export type PausedKind = 'quota' | 'credit' | 'credential'
+
+const QUOTA_HINTS: readonly RegExp[] = [
+  /remaining\s*=\s*0/i,
+  /额度[^。；;]{0,16}(用完|为\s*0|:\s*0|0\b)/,
+  /quota\s*(exceeded|exhausted|depleted)/i,
+  /insufficient_quota/i,
+]
+
+const CREDIT_HINTS: readonly RegExp[] = [
+  /insufficient[_ ]balance/i,
+  /余额不足/,
+  /积分(余额)?不足/,
+]
+
+export function pausedKindOf(
+  providerCode: string,
+  // 票种(API key / OAuth)当前不参与判定:401 与 402 的语义已经在文案里分得开,
+  // 保留这个入参是为了调用点签名稳定(巡检与复检两条腿都按位置传)。
+  _keyType: string | null,
+  message: string | null,
+): PausedKind | null {
+  const text = (message ?? '').trim()
+  if (!text) return null
+
+  if (QUOTA_HINTS.some((re) => re.test(text))) return 'quota'
+  if (CREDIT_HINTS.some((re) => re.test(text))) return 'credit'
+
+  // 票型档:只有 MiniMax 的 401 属于「OAuth 票型不被公开 API 接受」,可 pause 等换 API key。
+  // 余额不足的 402 已在上面 credit 档拦下,不会走到这里被误判成票型。
+  if (providerCode === 'minimax' && /\b401\b/.test(text)) return 'credential'
+
+  return null
+}
+
+/**
+ * 额度读数(2026-12-08 补,同上:只在测试里被引用过)。
+ *
+ * 优先级 remaining → packs 求和 → total-used;读不出数字一律 null,
+ * **不用 0 冒充「没额度」**(0 是「额度耗尽」的有效读数,两者语义相反)。
+ */
+export function quotaBalanceOf(result: unknown): number | null {
+  const payload = result as
+    | {
+        ok?: boolean
+        quota?: {
+          remaining?: unknown
+          total?: unknown
+          used?: unknown
+          packs?: Array<{ remaining?: unknown } | null> | null
+        } | null
+      }
+    | null
+    | undefined
+  if (!payload || payload.ok !== true || !payload.quota) return null
+  const quota = payload.quota
+
+  if (typeof quota.remaining === 'number' && Number.isFinite(quota.remaining)) {
+    return quota.remaining
+  }
+
+  if (Array.isArray(quota.packs)) {
+    let sum = 0
+    let seen = false
+    for (const pack of quota.packs) {
+      if (pack && typeof pack.remaining === 'number' && Number.isFinite(pack.remaining)) {
+        sum += pack.remaining
+        seen = true
+      }
+    }
+    if (seen) return sum
+  }
+
+  if (typeof quota.total === 'number' && typeof quota.used === 'number') {
+    return quota.total - quota.used
+  }
+
+  return null
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

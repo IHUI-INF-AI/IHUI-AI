@@ -4,6 +4,12 @@
 
 import * as React from 'react'
 import type ReactMarkdown from 'react-markdown'
+import {
+  AlertTriangle as AlertTriangleIcon,
+  Info as InfoIcon,
+  Sparkles as SparklesIcon,
+  Wrench as WrenchIcon,
+} from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 
@@ -42,6 +48,18 @@ export const ANN_TYPE_KEY: Record<AnnouncementType, string> = {
   warning: 'types.warning',
   maintenance: 'types.maintenance',
   update: 'types.update',
+}
+
+/**
+ * 公告类型图标映射(2026-12-08 补):`app/(main)/announcements/page.tsx` 一直按
+ * `ANN_TYPE_ICON[a.type] ?? Megaphone` 取图标,但本文件从未导出这张表 — 该页因此 typecheck
+ * TS2305。补成与 ANN_TYPE_BADGE / ANN_TYPE_KEY 同构的四档,页面回落分支保留。
+ */
+export const ANN_TYPE_ICON: Record<AnnouncementType, React.ComponentType<{ className?: string }>> = {
+  info: InfoIcon,
+  warning: AlertTriangleIcon,
+  maintenance: WrenchIcon,
+  update: SparklesIcon,
 }
 
 // ---------------- Help ----------------

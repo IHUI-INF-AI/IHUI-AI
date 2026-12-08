@@ -71,6 +71,7 @@ export default function EduDashboardPage() {
       onBack={() => router.push('/edu')}
       onPressCourse={(id) => router.push(`/edu/courses/${id}`)}
       onPressViewAll={() => router.push('/edu/courses')}
+      viewAllLabel={t('eduDashboard.viewAll')}
       colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
     />
   )

@@ -36,6 +36,8 @@ export type AgentTeamErrorCode =
   | 'INBOX_ENTRY_NOT_FOUND'
   | 'INBOX_RECIPIENT_NOT_SELF'
   | 'TEAM_NAME_INVALID'
+  /** 动作入参缺字段 / 非法组合(路由层老早就抛这个码,联合里一直没登记 ⇒ TS2345)。 */
+  | 'TEAM_ACTION_INVALID'
 
 export class AgentTeamError extends Error {
   constructor(
@@ -193,6 +195,26 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
 
     async getTeam(actorUserId: string, teamId: string): Promise<TeamView> {
       return loadActiveTeam(actorUserId, teamId)
+    },
+
+    /**
+     * 列出 actor 作为成员所在的团队(2026-12-08 补:内部面 list 动作一直在调它,服务层却漏了
+     * 这个方法名 ⇒ 路由侧 TS2339)。memberCount 只数**未退出**的成员,与 presentTeam 同口径。
+     */
+    async listTeams(
+      actorUserId: string,
+      options: { includeDissolved?: boolean; limit?: number } = {},
+    ): Promise<Array<TeamView & { memberCount: number }>> {
+      const teams = await repo.listTeamsByMember(actorMemberRef(actorUserId), {
+        includeDissolved: options.includeDissolved,
+        limit: options.limit,
+      })
+      const items: Array<TeamView & { memberCount: number }> = []
+      for (const team of teams) {
+        const members = await repo.listMembers(team.id)
+        items.push({ team, members, memberCount: members.length })
+      }
+      return items
     },
 
     async addMember(

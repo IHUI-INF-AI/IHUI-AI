@@ -226,6 +226,22 @@ function assertPromptLength(systemPrompt: string | undefined): void {
   }
 }
 
+/**
+ * 展示名必须含中文(2026-12-07 立的判据,2026-12-08 补实现 —— 之前只有测试在引用这个导出)。
+ *
+ * 立因:中文界面里出现过 `__e2e_del_01fd4e6e` 这类机器名,用户反馈看不懂。规则是
+ * **展示位只放人话**:英文/机器名请填 `name` 字段。返回去空白后的名字,拒绝时抛错并讲清怎么办。
+ */
+export function assertDisplayNameReadable(displayName: string): string {
+  const trimmed = (displayName ?? '').trim()
+  if (!/\p{Script=Han}/u.test(trimmed)) {
+    throw new Error(
+      '展示名必须含中文(英文名/机器名请填到 name 字段),例如「周报整理员」',
+    )
+  }
+  return trimmed
+}
+
 function pgErrorCode(error: unknown): string | undefined {
   if (typeof error !== 'object' || error === null) return undefined
   const code = (error as { code?: unknown }).code
@@ -687,7 +703,7 @@ export async function createAgentDefinition(
           teamId,
           scope: input.scope,
           name,
-          displayName: input.displayName.trim(),
+          displayName: assertDisplayNameReadable(input.displayName),
           description: input.description ?? '',
           role: input.role ?? 'custom',
           systemPrompt: input.systemPrompt ?? '',
@@ -756,7 +772,9 @@ export async function updateAgentDefinition(
 
   const patch: Record<string, unknown> = {}
   if (input.name !== undefined) patch.name = assertScopedNameValid(input.name, false)
-  if (input.displayName !== undefined) patch.displayName = input.displayName.trim()
+  if (input.displayName !== undefined) {
+    patch.displayName = assertDisplayNameReadable(input.displayName)
+  }
   if (input.description !== undefined) patch.description = input.description
   if (input.role !== undefined) {
     if (!isAgentRole(input.role)) fail('AGENT_SCOPE_INVALID', '角色非法')
