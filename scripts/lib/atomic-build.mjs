@@ -52,7 +52,7 @@ function main(argv) {
     process.exit(1)
   }
   process.on('exit', () => {
-    try { unlinkSync(LOCK) } catch { /* 已被偷走或不存在 */ }
+    stealLock(LOCK) // unlink 在本机被 DeletePending 拦；rename 才真正放手
   })
 
   const sep = argv.indexOf('--copy-assets')
@@ -216,6 +216,19 @@ function removeDirSys(dir) {
 // 并发构建 pnpm --filter 拓扑里 design-tokens/types/i18n 三臂同抢一把锁,
 // 150s 会让"先到者"被自己的全量首编挤爆,误伤后来者。宁可多等,不能两个构建同时换入)。
 // 超时放弃而非硬闯 —— 宁可本次构建失败,也不能两个构建同时进入换入段(那才是 dist 损坏的根源)。
+//
+// 2026-12-08:本机 unlink 被安全软件挂成 DeletePending —— unlinkSync 既不抛错也不真删,
+// 上面的偷锁分支因此形同虚设(实测 packages/types 的锁被死 PID 持了 9 小时,
+// 构建每一轮都等满 600s 后放弃,部署连续 build-fail)。rename 始终可用,故改名绕开。
+function stealLock(lockPath) {
+  try {
+    renameSync(lockPath, `${lockPath}.stale-${Date.now()}`)
+    return true
+  } catch {
+    try { unlinkSync(lockPath); return true } catch { return false }
+  }
+}
+
 function acquireBuildLock(lockPath, waitMs = 600_000) {
   const deadline = Date.now() + waitMs
   const delay = () => Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, 400)
@@ -253,7 +266,7 @@ function acquireBuildLock(lockPath, waitMs = 600_000) {
         } catch { /* 锁刚被释放 ⇒ 继续重试 */ }
       }
       if (!holderAlive) {
-        try { unlinkSync(lockPath) } catch { /* 被别人偷了,重试 */ }
+        stealLock(lockPath) // unlink 被 DeletePending 拦，必须走 rename
       }
       delay()
     }
