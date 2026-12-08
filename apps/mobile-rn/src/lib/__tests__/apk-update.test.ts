@@ -367,11 +367,15 @@ describe('下载 + 安装', () => {
     h.checkAppVersion.mockResolvedValue(updateResponse())
     h.getContentUriAsync.mockResolvedValue('content://zh.ai.sq.FileSystemFileProvider/apk')
     h.startActivity.mockResolvedValue(undefined)
-    parts.impl = async () => ({
+    // 2026-12-08:实现已把分片调度收进 downloadRanged(apk-update.ts 不再 import
+    // multipart-download),接管点随之从 parts.impl 换到 ranged.impl;判据不变。
+    ranged.impl = async () => ({
       uri: `file:///cache/ihui-ai-${LATEST_VERSION}.apk`,
       bytes: 83310445,
       connections: 8,
     })
+    // 选腿走 cn:分片腿成功时 downloadLeg 记的是选腿结果,不是硬编码。
+    legChoice.url = 'https://example.test/ihui-ai-latest.apk'
     setNativeLauncher(true)
 
     const mod = await freshModule()

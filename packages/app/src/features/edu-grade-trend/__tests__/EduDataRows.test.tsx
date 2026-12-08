@@ -140,9 +140,9 @@ describe('EduDashboard 课程卡', () => {
       />,
     )
 
-    // 行已从 View 换成 TouchableOpacity(mock 落成 <button> 并保留 style);
-    // closest('div') 会命中无背景的外层包裹,背景判据就永远读成空。
-    const row = screen.getByText('数学思维课').closest('button')
+    // 课程行主容器是 View(TouchableOpacity 版本已在 main 回退);closest 取最近的外层 div,
+    // 背景判据落在 styles.row 的 surface.card 上。
+    const row = screen.getByText('数学思维课').closest('div')
     expect(row).not.toBeNull()
     expect(row?.style.backgroundColor).toBe(hexToRgb(getTokens(testColorScheme).surface.card))
   })
