@@ -4,7 +4,18 @@
 
 import { eq, desc, and, inArray } from 'drizzle-orm'
 import { db } from './index.js'
-import { referralCommissions, type ReferralCommission } from '@ihui/database'
+import {
+  referralBindings,
+  referralCommissions,
+  type ReferralBinding,
+  type ReferralCommission,
+} from '@ihui/database'
+import {
+  DISTRIBUTION_COMMISSION_BPS,
+  computeCommissionCents,
+  resolveReferralAttribution,
+  type MonetizationProductKind,
+} from '@ihui/shared'
 
 /** 建立一条佣金台账。order_id 唯一，重复写入按「已存在即忽略」处理，天然幂等。 */
 export interface CreateReferralCommissionInput {
@@ -122,5 +133,81 @@ export async function reverseReferralCommissionByOrderId(
     )
     .returning()
   return rows.length > 0
+}
+
+/** 绑定推广关系：一个买家只绑一次，先到先得；自绑直接拒绝。 */
+export async function bindReferral(params: {
+  referrerUserId: string
+  buyerUserId: string
+  code: string
+}): Promise<boolean> {
+  if (!params.referrerUserId || params.referrerUserId === params.buyerUserId) return false
+  const rows = await db
+    .insert(referralBindings)
+    .values({
+      referrerUserId: params.referrerUserId,
+      buyerUserId: params.buyerUserId,
+      referrerCode: params.code,
+    })
+    .onConflictDoNothing({ target: referralBindings.buyerUserId })
+    .returning()
+  return rows.length > 0
+}
+
+/** 查某个买家的推广绑定，没有则返回 null。 */
+export async function findReferralBinding(buyerUserId: string): Promise<ReferralBinding | null> {
+  const rows = await db
+    .select()
+    .from(referralBindings)
+    .where(eq(referralBindings.buyerUserId, buyerUserId))
+    .limit(1)
+  return rows[0] ?? null
+}
+
+/** 该买家此前是否产生过佣金记录（用来判定「是否首单」）。 */
+async function hasPriorCommission(buyerUserId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: referralCommissions.id })
+    .from(referralCommissions)
+    .where(eq(referralCommissions.buyerUserId, buyerUserId))
+    .limit(1)
+  return rows.length > 0
+}
+
+/**
+ * 支付成功后按订单归因并写佣金。「首单」以该买家是否已有佣金记录为准，
+ * 天然幂等：同一笔订单只可能写一条，重复调用不会多算。
+ */
+export async function attributeCommissionForOrder(input: {
+  orderId: string
+  orderNo?: string | null
+  buyerUserId: string
+  paidCents: number
+  productId?: string | null
+  kind: MonetizationProductKind
+}): Promise<ReferralCommission | null> {
+  if (input.paidCents <= 0) return null
+  const binding = await findReferralBinding(input.buyerUserId)
+  if (!binding) return null
+  const verdict = resolveReferralAttribution({
+    buyerUserId: input.buyerUserId,
+    referrerUserId: binding.referrerUserId,
+    code: binding.referrerCode,
+    hasPriorPaidOrder: await hasPriorCommission(input.buyerUserId),
+  })
+  if (verdict !== 'attributed') return null
+  const commissionCents = computeCommissionCents(input.paidCents, input.kind)
+  if (commissionCents <= 0) return null
+  return createReferralCommission({
+    referrerUserId: binding.referrerUserId,
+    buyerUserId: input.buyerUserId,
+    orderId: input.orderId,
+    orderNo: input.orderNo ?? null,
+    productId: input.productId ?? null,
+    referrerCode: binding.referrerCode,
+    paidCents: input.paidCents,
+    commissionCents,
+    commissionBps: DISTRIBUTION_COMMISSION_BPS[input.kind] ?? 0,
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
