@@ -6,6 +6,7 @@ import { eq, desc, and, inArray } from 'drizzle-orm'
 import { db } from './index.js'
 import {
   referralBindings,
+  referralCodes,
   referralCommissions,
   type ReferralBinding,
   type ReferralCommission,
@@ -13,6 +14,7 @@ import {
 import {
   DISTRIBUTION_COMMISSION_BPS,
   computeCommissionCents,
+  normalizeReferralCode,
   resolveReferralAttribution,
   type MonetizationProductKind,
 } from '@ihui/shared'
@@ -118,6 +120,46 @@ export async function settleReferralCommissions(ids: string[]): Promise<number> 
     .where(and(inArray(referralCommissions.id, ids), eq(referralCommissions.status, 'pending')))
     .returning()
   return rows.length
+}
+
+/** 登记推广人的推广码（幂等）：同一人只留一枚码，重复调用不报错。 */
+export async function ensureReferralCode(code: string, referrerUserId: string): Promise<string> {
+  await db
+    .insert(referralCodes)
+    .values({ code, referrerUserId })
+    .onConflictDoNothing({ target: referralCodes.code })
+  return code
+}
+
+/** 由推广码反查推广人，不存在或码不合法返回 null。 */
+export async function findReferrerByCode(
+  code: string,
+): Promise<{ code: string; referrerUserId: string } | null> {
+  const normalized = normalizeReferralCode(code)
+  if (!normalized) return null
+  const rows = await db
+    .select({ code: referralCodes.code, referrerUserId: referralCodes.referrerUserId })
+    .from(referralCodes)
+    .where(eq(referralCodes.code, normalized))
+    .limit(1)
+  return rows[0] ?? null
+}
+
+/**
+ * 下单时按推广码建立绑定。码不合法、推广人不存在、自绑一律返回 false，
+ * 已绑定过的买家保持原归属，不会被后来的码抢走。
+ */
+export async function bindReferralByCode(params: {
+  code: string
+  buyerUserId: string
+}): Promise<boolean> {
+  const referrer = await findReferrerByCode(params.code)
+  if (!referrer) return false
+  return bindReferral({
+    referrerUserId: referrer.referrerUserId,
+    buyerUserId: params.buyerUserId,
+    code: referrer.code,
+  })
 }
 
 /** 订单退款时按订单号冲销佣金：pending → reversed，已结算的不动（需人工追回）。 */

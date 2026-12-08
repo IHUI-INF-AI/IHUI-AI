@@ -30,6 +30,8 @@ import {
   resolvePurchaseDiscountBps,
 } from '@ihui/shared'
 import {
+  bindReferralByCode,
+  ensureReferralCode,
   listReferralCommissions,
   summarizeReferralCommissions,
 } from '../db/referral-queries.js'
@@ -401,6 +403,8 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     // F-148:quantity 决定实付金额,必须有服务端上限,不能只靠前端;0/负数由 min(1) 拒绝。
     quantity: z.number().int().min(1).max(VIP_MAX_QUANTITY).optional().default(1),
     openId: z.string().optional(),
+    // 推广码：可选，下单时建立分销绑定（已绑定过的买家保持原归属）
+    referralCode: z.string().max(16).optional(),
   })
   server.post('/vip/order', async (request, reply) => {
     await authenticate(request)
@@ -408,7 +412,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success) {
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     }
-    const { vipLevelId, paymentMethod, quantity, openId } = parsed.data
+    const { vipLevelId, paymentMethod, quantity, openId, referralCode } = parsed.data
     const level = await findVipLevel(vipLevelId)
     if (!level || level.status !== 1) {
       return reply.status(404).send(error(404, 'VIP 等级不存在'))
@@ -430,6 +434,12 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
         })
       : 0
     const payableCents = applyDiscountCents(level.price, discountBps)
+    // 推广码归因：下单时建立绑定；码非法/自绑/已绑他人一律静默跳过，不阻断下单
+    if (referralCode) {
+      await bindReferralByCode({ code: referralCode, buyerUserId: request.userId! }).catch(
+        () => false,
+      )
+    }
     let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
     try {
       order = await placeSeatGuardedVipOrder(
@@ -704,6 +714,8 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     await authenticate(request)
     const userId = request.userId!
     const code = generateReferralCode(userId)
+    // 首次访问即登记自己的推广码，之后别人拿这枚码下单才能反查到本人
+    await ensureReferralCode(code, userId)
     const [commissions, summary] = await Promise.all([
       listReferralCommissions(userId, 50),
       summarizeReferralCommissions(userId),

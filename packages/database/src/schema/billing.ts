@@ -365,6 +365,25 @@ export const referralBindings = pgTable(
 export type ReferralBinding = typeof referralBindings.$inferSelect
 export type NewReferralBinding = typeof referralBindings.$inferInsert
 
+/**
+ * 推广码登记表：码 → 推广人。码由账号标识确定性生成，因此同一人重复登记是幂等的；
+ * 一个人只保留一枚有效码（referrer_user_id 唯一），避免一人多码互相抢归因。
+ */
+export const referralCodes = pgTable(
+  'referral_codes',
+  {
+    code: varchar('code', { length: 16 }).primaryKey(),
+    referrerUserId: uuid('referrer_user_id').notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    referrerUniq: uniqueIndex('referral_codes_referrer_uniq').on(t.referrerUserId),
+  }),
+)
+
+export type ReferralCode = typeof referralCodes.$inferSelect
+export type NewReferralCode = typeof referralCodes.$inferInsert
+
 export type ApiSubscription = typeof apiSubscriptions.$inferSelect
 export type NewApiSubscription = typeof apiSubscriptions.$inferInsert
 export type ApiSubscriptionWindowUsage = typeof apiSubscriptionWindowUsage.$inferSelect
