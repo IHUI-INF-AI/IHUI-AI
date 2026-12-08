@@ -166,6 +166,7 @@ export const RN_ROUTE_MAP: Record<string, string> = {
   MemberDashboard: '/pkg-user/member-dashboard/index',
   MemberSettings: '/pkg-user/member-settings/index',
   Memory: '/pkg-mirror2/memory/index',
+  MemoryDetail: '/pkg-user/memory-detail/index',
   MessageCenter: '/pkg-user/message/index',
   MessageChat: '/pkg-mirror2/message-chat/index',
   MessageDetail: '/pkg-mirror/message-detail/index',

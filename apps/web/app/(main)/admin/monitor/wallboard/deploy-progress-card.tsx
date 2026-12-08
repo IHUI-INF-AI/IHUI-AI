@@ -1,5 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -82,7 +83,7 @@ export function DeployProgressCard() {
         </h2>
         <span
           className={cn(
-            'ml-auto rounded-md px-2 py-0.5 text-xs font-medium',
+            'ml-auto rounded-md px-2 py-0.5 text-label font-medium',
             readFailed
               ? 'bg-destructive/10 text-destructive'
               : d?.active
@@ -94,7 +95,7 @@ export function DeployProgressCard() {
         </span>
       </header>
 
-      <div className="min-h-0 flex-1 overflow-auto p-3 pt-1 text-sm">
+      <div className="font-[weight:inherit] min-h-0 flex-1 overflow-auto p-3 pt-1 text-body">
         {isLoading ? (
           <p className="text-muted-foreground">读取部署状态…</p>
         ) : readFailed ? (
@@ -102,7 +103,7 @@ export function DeployProgressCard() {
             <AlertTriangle className="mt-0.5 size-4 shrink-0" />
             <div>
               <p className="font-medium">部署状态读不到</p>
-              <p className="mt-1 text-xs text-muted-foreground">
+              <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                 {error instanceof Error ? error.message : d?.readError || '后端未返回部署状态文件'}
               </p>
             </div>
@@ -114,7 +115,7 @@ export function DeployProgressCard() {
                 <p className="text-base font-semibold text-foreground">
                   {d.phaseLabel || '部署进行中'}
                 </p>
-                <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-xs">
+                <dl className="font-[weight:inherit] grid grid-cols-2 gap-x-4 gap-y-1 text-label">
                   <Row label="任务号" value={d.runId ?? '—'} />
                   <Row label="目标提交" value={fmtHead(d.head)} />
                   <Row label="开始时间" value={fmtTime(d.startedAt)} />
@@ -134,11 +135,11 @@ export function DeployProgressCard() {
                   <p className="font-medium text-foreground">
                     最近一次部署：{resultText(d.result)}
                   </p>
-                  <p className="mt-1 text-xs text-muted-foreground">
+                  <p className="font-[weight:inherit] mt-1 text-label text-muted-foreground">
                     {fmtHead(d.head)} · 收尾 {fmtTime(d.closedAt)} · 任务号 {d.runId ?? '—'}
                   </p>
                   {d.reason ? (
-                    <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{d.reason}</p>
+                    <p className="font-[weight:inherit] mt-1 line-clamp-2 text-label text-muted-foreground">{d.reason}</p>
                   ) : null}
                 </div>
               </div>
@@ -147,7 +148,7 @@ export function DeployProgressCard() {
                 <Clock3 className="mt-0.5 size-4 shrink-0" />
                 <div>
                   <p className="font-medium text-foreground">当前没有部署窗口记录</p>
-                  <p className="mt-1 text-xs">
+                  <p className="font-[weight:inherit] mt-1 text-label">
                     部署窗口文件尚未生成或已被清理，不展示推测读数。
                   </p>
                 </div>
@@ -155,7 +156,7 @@ export function DeployProgressCard() {
             )}
 
             {data?.buildFail ? (
-              <div className="rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1.5 text-xs">
+              <div className="font-[weight:inherit] rounded-md border border-destructive/30 bg-destructive/5 px-2 py-1.5 text-label">
                 <p className="font-medium text-destructive">最近一次构建失败</p>
                 <p className="mt-1 text-muted-foreground">
                   {fmtHead(data.buildFail.head)} · {fmtTime(data.buildFail.ts)}
@@ -165,10 +166,10 @@ export function DeployProgressCard() {
 
             {data?.recentDeployEvents?.length ? (
               <div>
-                <p className="mb-1 text-xs font-medium text-muted-foreground">最近部署事件</p>
+                <p className="mb-1 text-label font-medium text-muted-foreground">最近部署事件</p>
                 <ul className="space-y-1">
                   {data.recentDeployEvents.slice(-8).map((ev, i) => (
-                    <li key={`${ev.at}-${i}`} className="flex gap-2 text-xs">
+                    <li key={`${ev.at}-${i}`} className="font-[weight:inherit] flex gap-2 text-label">
                       <span
                         className={cn(
                           'mt-1.5 size-1.5 shrink-0 rounded-full',
@@ -203,3 +204,4 @@ function Row({ label, value }: { label: string; value: string }) {
     </>
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

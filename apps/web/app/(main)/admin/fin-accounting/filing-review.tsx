@@ -16,7 +16,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { FileCheck2 } from 'lucide-react'
+import { FileCheck2, FileDown } from 'lucide-react'
 
 import { api, FIN_RESOURCE, type FinClient } from './types'
 import { Card, Empty, StatusBadge, field, th, td } from './tabs'
@@ -74,6 +74,7 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
     enabled: clientId !== '',
   })
   const tasks = tasksQ.data?.list ?? []
+  const selectedTask = tasks.find((tk) => tk.id === taskId) ?? null
 
   const returnsQ = useQuery({
     queryKey: ['fin', 'filingReturns', clientId],
@@ -113,6 +114,33 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
       setFormCode('')
       refresh()
     },
+    onError: (e: Error) => toast.error(e.message),
+  })
+
+  const iitExportMut = useMutation({
+    mutationFn: async () => {
+      if (!selectedTask || selectedTask.taxType !== 'IIT') {
+        throw new Error(t('filingIitExportNoTask'))
+      }
+      const url = `${FIN_RESOURCE}/filing/iit-export?period=${encodeURIComponent(selectedTask.period)}&format=csv`
+      const res = await fetch(url, { credentials: 'include' })
+      if (!res.ok) {
+        const body = (await res.json().catch(() => null)) as { error?: { message?: string } } | null
+        throw new Error(body?.error?.message ?? t('filingIitExportFailed'))
+      }
+      const blob = await res.blob()
+      const disposition = res.headers.get('content-disposition') ?? ''
+      const utf8 = /filename\*=UTF-8''([^;]+)/i.exec(disposition)
+      const encoded = utf8?.[1]
+      const filename = encoded ? decodeURIComponent(encoded) : `iit-${selectedTask.period}.csv`
+      const href = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = href
+      a.download = filename
+      a.click()
+      URL.revokeObjectURL(href)
+    },
+    onSuccess: () => toast.success(t('filingIitExported')),
     onError: (e: Error) => toast.error(e.message),
   })
 
@@ -215,6 +243,17 @@ export function FilingReturnReview({ clients }: { clients: FinClient[] }) {
               <FileCheck2 className="mr-1 inline h-3 w-3" />
               {t('filingGenerate')}
             </button>
+            {selectedTask?.taxType === 'IIT' && (
+              <button
+                className="font-[weight:inherit] rounded-md border border-border px-2.5 py-1 text-label text-foreground disabled:opacity-50"
+                disabled={iitExportMut.isPending}
+                onClick={() => iitExportMut.mutate()}
+                title={t('filingIitExportHint')}
+              >
+                <FileDown className="mr-1 inline h-3 w-3" />
+                {t('filingIitExport')}
+              </button>
+            )}
           </>
         )}
       </div>

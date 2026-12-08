@@ -3829,11 +3829,6 @@
       "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
     },
     {
-      "route": "models/openclaw",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
-    },
-    {
       "route": "models/overview",
       "verdict": "desktop-only",
       "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
@@ -3930,11 +3925,6 @@
       "route": "onboarding",
       "verdict": "desktop-only",
       "reason": "轻量单页（页目录 188 行 / 2 文件；实拍结构为 Link、Set、BookOpen）：单文件轻量页，Web 侧取数加单列表/单表单自成一体，无同名共享屏可承载；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
-    },
-    {
-      "route": "openclaw",
-      "verdict": "desktop-only",
-      "reason": "内部/开发者工具域:非终端用户能力,仅桌面运维与调试使用"
     },
     {
       "route": "orchestration",
