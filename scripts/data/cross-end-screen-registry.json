@@ -1330,6 +1330,11 @@
       "shared": "packages/app/src/features/memory-detail/MemoryDetailScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/MemoryDetailScreen.tsx",
       "miniapp": "pkg-user/memory-detail/index"
+    },
+    {
+      "shared": "packages/app/src/features/referral-center/ReferralCenterScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/ReferralCenterScreen.tsx",
+      "miniapp": "pkg-user/referral-center/index"
     }
   ]
 }
