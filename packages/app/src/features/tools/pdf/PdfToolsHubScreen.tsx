@@ -20,7 +20,7 @@ import type { TFunction } from '../../../types'
 import { getTokens } from '../../../theme/tokens'
 import { TextField } from '../../../components/TextField'
 import { createPdfToolsStyles } from './pdf-tools-styles'
-import { GlassPage } from '../../../components/GlassPage.js'
+import { GlassPage } from '../../../components/GlassPage'
 
 /** 三入口(对齐 web /tools/pdf/{merge,split,watermark} 三路由)。 */
 export type PdfToolTab = 'merge' | 'split' | 'watermark'
