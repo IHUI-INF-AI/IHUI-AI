@@ -23,7 +23,11 @@ import {
   VIP_MAX_QUANTITY,
 } from '../db/vip-queries.js'
 import { createOrder, findOrderByNo, updateOrderStatus } from '../db/payment-queries.js'
-import { ACTIVE_MONETIZATION_PRODUCTS } from '@ihui/shared'
+import {
+  ACTIVE_MONETIZATION_PRODUCTS,
+  applyDiscountCents,
+  resolvePurchaseDiscountBps,
+} from '@ihui/shared'
 import {
   activateOrderSubscription,
   completeOrder,
@@ -404,12 +408,29 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     if (!level || level.status !== 1) {
       return reply.status(404).send(error(404, 'VIP 等级不存在'))
     }
+    const history = await listUserVips(1, 100, request.userId!)
+    const hasPriorPurchase = history.items.some(
+      (v) => (v as { vipLevelId?: string }).vipLevelId === level.id,
+    )
+    const catalogMatch = ACTIVE_MONETIZATION_PRODUCTS.find(
+      (p) => p.priceCents === level.price && p.durationDays === level.durationDays,
+    )
+    const discountBps = catalogMatch
+      ? resolvePurchaseDiscountBps({
+          kind: catalogMatch.kind,
+          firstPurchaseDiscountBps: catalogMatch.firstPurchaseDiscountBps,
+          renewalDiscountBps: catalogMatch.renewalDiscountBps,
+          hasPriorPurchase,
+          isRenewal: hasPriorPurchase,
+        })
+      : 0
+    const payableCents = applyDiscountCents(level.price, discountBps)
     let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
     try {
       order = await placeSeatGuardedVipOrder(
         {
           userId: request.userId!,
-          amount: level.price * quantity,
+          amount: payableCents * quantity,
           orderType: 2,
           productId: level.id,
           payType: paymentMethod,
@@ -430,7 +451,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
         success({
           orderId: order.id,
           orderNo: order.orderNo,
-          amount: level.price * quantity,
+          amount: payableCents * quantity,
           vipLevelId: level.id,
           quantity,
           payInfo: { mock: false, method: 'balance' },
@@ -443,7 +464,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       success({
         orderId: order.id,
         orderNo: order.orderNo,
-        amount: level.price * quantity,
+        amount: payableCents * quantity,
         vipLevelId: level.id,
         quantity,
         payInfo,
