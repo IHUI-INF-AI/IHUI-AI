@@ -74,8 +74,8 @@ describe('CircleIndexScreen 圈子广场', () => {
     )
 
     expect(container.textContent).toContain('前端圈子')
-    expect(container.textContent).toContain('12 circleDetail.members')
-    expect(container.textContent).toContain('3 circleDetail.posts')
+    expect(container.textContent).toContain('circleList.members')
+    expect(container.textContent).toContain('circleList.posts')
     expect(container.textContent).toContain('circle.index.followed')
 
     fireEvent.click(screen.getByLabelText('前端圈子'))
