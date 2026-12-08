@@ -42,6 +42,9 @@ import {
   type AgentTeamMember,
 } from '@/lib/agent-team'
 import { masterApi } from './master-api'
+// 未读归属与派单失败两条判据直接取共享层(不经过 `@/lib/agent-team` 的 HTTP 门):
+// 这样测试 mock 掉 HTTP 模块时判据仍是真实实现,也不会被端内复制第二份。
+import { isDispatchFailed, isOwnUnread } from '@ihui/shared/agent-teams'
 
 const TIME_FORMAT = new Intl.DateTimeFormat('zh-CN', {
   month: 'numeric',
@@ -237,7 +240,9 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
         // 派单已受理，真实执行在后台跑（2026-12-08 起不再把长任务压在这次请求里）。
         // 这台开发机的浏览器里组件内定时器不可靠，所以不假装"会自己冒出来"：
         // 直接把「看回复」按钮留给用户，点一下就取最新时间线。
-        setNotice(`派单已交到「${agentNames[msgPick] || '这个智能体'}」，它正在跑；过一会儿点右边“看回复”就能看到结果。`)
+        setNotice(
+          `派单已交到「${agentNames[msgPick] || '这个智能体'}」，它正在跑；过一会儿点右边“看回复”就能看到结果。`,
+        )
       } else if (sent.dispatch.state === 'completed') {
         setNotice('已交给这个智能体，它的回复已经回到团队通讯里。')
       } else if (sent.dispatch.state === 'failed') {
@@ -281,7 +286,12 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
     try {
       const { marked } = await markAllTeamInboxRead(selected.team.id)
       const now = new Date().toISOString()
-      setInbox((prev) => prev.map((item) => (item.readAt === null ? { ...item, readAt: now } : item)))
+      // 本地乐观更新只清「投给本人」的那些 —— 与服务端 read-all 同一口径,
+      // 否则投给智能体的未读被本地抹掉、刷新后又回来。
+      const viewer = { memberKind: 'human' as const, memberId: selected.team.ownerId }
+      setInbox((prev) =>
+        prev.map((item) => (isOwnUnread(item, viewer) ? { ...item, readAt: now } : item)),
+      )
       setNotice(marked > 0 ? `已把 ${marked} 条标成已读。` : '这里没有未读的了。')
     } catch (cause) {
       setInboxError((cause as Error).message || '批量标记已读失败')
@@ -395,6 +405,8 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
         member.memberId === selected.team.ownerId &&
         member.role === 'lead',
     )
+    // 未读口径与共享模型同一份(投给本人的才算,投给智能体的不亮红点)。
+    const viewer = { memberKind: 'human' as const, memberId: selected.team.ownerId }
     const canMarkRead = (entry: AgentTeamInboxEntry): boolean =>
       entry.readAt === null &&
       (entry.toMemberKind === 'human' ? entry.toMemberId === selected.team.ownerId : iAmLead)
@@ -539,12 +551,7 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                 <RefreshCw className={`h-3.5 w-3.5 ${inboxLoading ? 'animate-spin' : ''}`} />
                 看回复
               </button>
-              {inbox.some(
-                (entry) =>
-                  entry.readAt === null &&
-                  entry.toMemberKind === 'human' &&
-                  entry.toMemberId === selected.team.ownerId,
-              ) && (
+              {inbox.some((entry) => isOwnUnread(entry, viewer)) && (
                 <button
                   type="button"
                   disabled={readingAll}
@@ -658,15 +665,10 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                     typeof entry.payload.artifactPath === 'string' ? entry.payload.artifactPath : ''
                   const sizeBytes =
                     typeof entry.payload.sizeBytes === 'number' ? entry.payload.sizeBytes : null
-                  // 未读点只代表"还没看的、投给我的"：投给智能体的那些不在这里算，
-                  // 否则用户会看到一个永远清不掉的红点（批量已读只清本人的）。
-                  const unread =
-                    entry.readAt === null &&
-                    entry.toMemberKind === 'human' &&
-                    entry.toMemberId === selected.team.ownerId
-                  // 派单失败的那一条由后端写成 kind='system' + payload.dispatchFailed：
-                  // 这里必须让它一眼可辨（红底 + 红字），否则用户只看到"没有回复"，不知道是失败了。
-                  const dispatchFailed = entry.payload?.dispatchFailed === true
+                  // 未读 / 派单失败两条判据都来自 @ihui/shared/agent-teams(2026-12-08 上收):
+                  // 端内不再各写一份条件,RN 补界面时直接复用同一份口径。
+                  const unread = isOwnUnread(entry, viewer)
+                  const dispatchFailed = isDispatchFailed(entry.payload)
                   return (
                     <li
                       key={entry.id}
@@ -686,7 +688,9 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                                 : 'bg-master-canvas text-master-ink-faint'
                             }`}
                           >
-                            {dispatchFailed ? '派单失败' : (INBOX_KIND_LABEL[entry.kind] ?? entry.kind)}
+                            {dispatchFailed
+                              ? '派单失败'
+                              : (INBOX_KIND_LABEL[entry.kind] ?? entry.kind)}
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2 text-size-body-sm text-master-ink-faint">
@@ -872,4 +876,3 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-

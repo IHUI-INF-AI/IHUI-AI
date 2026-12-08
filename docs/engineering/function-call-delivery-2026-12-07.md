@@ -676,6 +676,51 @@ desktop 5 条(截屏/剪贴板/活动窗口)需要桌面端在线,web 实例跑�
 1 条是飞书写工具 danger 表未登记；`test_mcp_stdio_bridge` 1 条、`test_app_control_routing` 1 条
 属 stdio/UI 路由的旧断言。这些留给下一轮做"测试 mock 契约对齐"，本轮不动。
 
+## 第八轮（2026-12-08）：MCP Apps 资源面接线与只读白名单跨语言对齐
+
+第七轮收尾时登记的两类"造好没装车"，本轮各查穿一层。
+
+**MCP Apps 三条红：壳在仓里，协议面三条腿只接了一条。**`ui_apps.py` 早已有
+`TOOL_UI_MAP`（三枚：`workbook_read_range→ui://workbook-table`、`generate_chart→ui://chart-view`、
+`image_search→ui://image-results`）、`UI_APP_MIME`、`render_ui()` 与三份自包含 HTML 壳；
+`MCPTool.meta` 也在第七轮随三字段补回。但协议面只有"工具 `_meta` 广告"这一条腿接了：
+`mcp_server.list_resources()` 只回 `_RESOURCES` 里的三条 JSON 资源（memory/skills/config）、
+`read_resource()` 对 `ui://` 一律回"未知资源 URI"、`mcp_official.tool_view_for_principal()`
+构造视图时不带 `_meta`。宿主拿到 `_meta.ui.resourceUri` 去 `resources/read` 会得到
+JSON-RPC -32602（未登记资源）—— 壳永远渲染不出来。`test_mcp_apps.py` 7 条里 3 条红
+正是这三条腿。
+
+接线时多修了一处语义错位：`_handle_resources_read()` 出口原先把 content 一律
+`json.dumps` 成 text；对 HTML 壳来说宿主拿到的是"一个 JSON 字符串字面量"而不是可渲染
+文档。现在按 `resource.mime_type == UI_APP_MIME` 分叉，HTML 直出。
+
+scope 登记：`ui://` 三枚进 `RESOURCE_SCOPES`（由 `TOOL_UI_MAP` 派生，新增资源自动进表），
+scope 取 `tools:read` —— `capabilities.json` 里它正是 `POST /v1/mcp/resources/read` 的登记
+scope，`dataClass=compute / risk=low / thirdPartyEligible=true`，第三方 Host 经 stdio 也能
+拿到壳。视图与裁决同源（`visible_resources` 与 `_handle_resources_read` 共用这张表），
+未登记的 `ui://` 照旧 -32602 拒绝。
+
+`test_mcp_protocol_completeness.py` 的"视图与裁决同源"全集断言同步改法：原先把三枚 URI
+写死（`{MEMORY_URI, SKILLS_URI, CONFIG_URI}`），现在按 `RESOURCE_SCOPES` 现读 —— 写死
+集合会让"加资源"变红，而不是让"视图漏资源"变红，判据方向反了。
+
+**只读白名单跨语言漂移四枚。**`plan_mode.py` 的 `READONLY_TOOLS` 在 2026-12-06 加了两批
+只读工具（`computer_screenshot_screen` / `computer_active_window`，与
+`social_insurance_calc` / `special_deduction_calc`），TS 镜像
+`packages/types/src/chat-mode-policy.ts` 的 `CHAT_MODE_READONLY_TOOLS` 没跟上。
+`test_chat_mode_tool_gate.py::test_readonly_whitelist_snapshot_matches_python` 是逐字等值
+对账（只许 `plan_mode.py` 一份真相），四条漂移当场红；补进 TS 快照后转绿。
+
+**测试读数（现读）**：`test_mcp_apps.py` 7 passed；`test_mcp_protocol_completeness.py` +
+`test_chat_mode_tool_gate.py` 107 passed；`test_mcp_official` / `test_mcp_capability_gate` /
+`test_mcp_resource_templates` / `test_mcp_streamable_http` 同批跑 185 passed（唯一一红是
+上面那条写死集合断言，改判据后转绿）。
+
+**本轮改动**（5 文件 / +74 / -4）：`capability_gate.py`（`RESOURCE_SCOPES` 派生 `ui://`）、
+`mcp_server.py`（`_RESOURCES` 派生三条 UI 资源 + `read_resource` 加 `ui://` 分支）、
+`mcp_official.py`（视图补 `_meta` + HTML 直出）、`chat-mode-policy.ts`（补四枚白名单）、
+`test_mcp_protocol_completeness.py`（全集断言改现读）。
+
 ## 复现命令
 
 ```powershell
@@ -697,6 +742,9 @@ desktop 5 条(截屏/剪贴板/活动窗口)需要桌面端在线,web 实例跑�
 
 # 工具面现读（第七轮：收口链挂在 list_tools() 出口，_TOOLS 保持原始形态）
 & 'apps\ai-service\.venv\Scripts\python.exe' -c "from app.services import mcp_server as m; print('tools', len(m._TOOLS), 'advertised', len(m.mcp_server.list_tools()))"
+
+# MCP Apps 资源面（第八轮：三腿全接后 7 条全绿）
+& 'apps\ai-service\.venv\Scripts\python.exe' -m pytest 'tests\test_mcp_apps.py' -q
 
 # 契约层三件套
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\verify_output_schemas.py'

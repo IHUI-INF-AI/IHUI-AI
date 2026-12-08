@@ -274,6 +274,13 @@ def tool_view_for_principal(principal: Principal | None) -> list[dict[str, Any]]
         hints = annotation_hints_for_tool(t.name)
         if hints is not None:
             entry["annotations"] = hints.as_wire()
+        # MCP Apps(2026-12-08):与清单面同源派生 `_meta.ui.resourceUri`。
+        # 只在 TOOL_UI_MAP 登记的工具上出现,不给每个工具撒壳。
+        from ..services.ui_apps import ui_resource_meta
+
+        meta = ui_resource_meta(t.name)
+        if meta is not None:
+            entry["_meta"] = meta
         output_schema = TOOL_OUTPUT_SCHEMAS.get(t.name)
         if output_schema is not None:
             entry["outputSchema"] = output_schema
@@ -346,12 +353,21 @@ async def _handle_resources_read(params: dict[str, Any], *, principal: Principal
     content = read.get("content") if isinstance(read, dict) else None
     if isinstance(read, dict) and read.get("ok") is False:
         raise ValueError(str(read.get("error") or f"资源 {uri} 读取失败"))
+    # MCP Apps 壳(2026-12-08):HTML 直接作为 text 回,不套 json.dumps ——
+    # 否则宿主拿到的是"一个 JSON 字符串字面量",不是可渲染的 HTML 文档。
+    from ..services.ui_apps import UI_APP_MIME
+
+    text = (
+        content
+        if resource.mime_type == UI_APP_MIME and isinstance(content, str)
+        else json.dumps(content, ensure_ascii=False, default=str)
+    )
     return {
         "contents": [
             {
                 "uri": uri,
                 "mimeType": resource.mime_type,
-                "text": json.dumps(content, ensure_ascii=False, default=str),
+                "text": text,
             }
         ]
     }

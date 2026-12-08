@@ -20715,7 +20715,7 @@ def list_external_tools_injected() -> list[str]:
 # 资源(3 个)
 # ---------------------------------------------------------------------------
 
-_RESOURCES: list[MCPResource] = [
+_BASE_RESOURCES: list[MCPResource] = [
     MCPResource(
         uri="memory://current",
         name="current_memory",
@@ -20731,6 +20731,24 @@ _RESOURCES: list[MCPResource] = [
         name="agent_config",
         description="agent 配置",
     ),
+]
+
+# MCP Apps 展示壳(2026-12-08):与 TOOL_UI_MAP 同源派生,不手写 URI。
+# 之前只在工具 `_meta.ui.resourceUri` 里广告了资源,资源清单与 read 都没接 ——
+# 宿主拿到 URI 去读会得到 -32602(未登记资源),壳永远渲染不出来。
+from .ui_apps import UI_APP_MIME, ui_resources  # noqa: E402  (模块尾部成对注册,避免顶部循环导入)
+
+_RESOURCES: list[MCPResource] = [
+    *_BASE_RESOURCES,
+    *[
+        MCPResource(
+            uri=app.uri,
+            name=app.name,
+            description=app.description,
+            mime_type=UI_APP_MIME,
+        )
+        for app in ui_resources()
+    ],
 ]
 
 
@@ -21294,6 +21312,21 @@ class MCPServer:
 
     async def read_resource(self, uri: str) -> dict[str, Any]:
         """读取指定 URI 的资源内容。"""
+        if uri.startswith("ui://"):
+            # MCP Apps(2026-12-08):壳是静态 HTML,不含数据、不含工具调用能力;
+            # 未登记的 ui:// 按结构化失败回,不抛异常(与 resources/read 的
+            # 未知资源 -32602 判定在调用侧完成,这里只答"有没有这份壳")。
+            from .ui_apps import UI_APP_MIME, render_ui
+
+            html = render_ui(uri)
+            if html is None:
+                return {
+                    "uri": uri,
+                    "content": None,
+                    "ok": False,
+                    "error": f"未登记的 UI 资源: {uri}",
+                }
+            return {"uri": uri, "content": html, "mimeType": UI_APP_MIME, "ok": True}
         if uri == "memory://current":
             from .agent_security_prefs import current_security_principal
             from .memory import memory_store

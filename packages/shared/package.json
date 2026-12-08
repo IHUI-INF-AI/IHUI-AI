@@ -68,6 +68,16 @@
       "import": "./src/context/*.ts",
       "default": "./src/context/*.ts"
     },
+    "./agent-teams": {
+      "types": "./src/agent-teams/index.ts",
+      "import": "./src/agent-teams/index.ts",
+      "default": "./src/agent-teams/index.ts"
+    },
+    "./agent-teams/model": {
+      "types": "./src/agent-teams/model.ts",
+      "import": "./src/agent-teams/model.ts",
+      "default": "./src/agent-teams/model.ts"
+    },
     "./plan": {
       "types": "./src/plan/index.ts",
       "import": "./src/plan/index.ts",
@@ -232,6 +242,11 @@
       "types": "./src/super-agent/index.ts",
       "import": "./src/super-agent/index.ts",
       "default": "./src/super-agent/index.ts"
+    },
+    "./super-agent/agent-health": {
+      "types": "./src/super-agent/agent-health.ts",
+      "import": "./src/super-agent/agent-health.ts",
+      "default": "./src/super-agent/agent-health.ts"
     },
     "./utils": {
       "types": "./src/utils/index.ts",

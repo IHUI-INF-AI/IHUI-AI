@@ -20,53 +20,30 @@
  * 触发全局 token provider 初始化。响应形状与全站一致：`{ code, message, data }`。
  */
 
-export type AgentTeamStatus = 'active' | 'dissolved'
-export type AgentTeamMemberKind = 'agent' | 'human'
-export type AgentTeamRole = 'lead' | 'member'
-export type AgentTeamInboxKind = 'message' | 'handoff' | 'system'
+/**
+ * 类型与纯判据已上收到 `@ihui/shared/agent-teams`(2026-12-08):Web / RN / 小程序
+ * 共用同一份数据形状与未读归属口径,端内不再各写一份。这里只留 HTTP 调用。
+ */
+export type {
+  AgentTeam,
+  AgentTeamInboxEntry,
+  AgentTeamInboxKind,
+  AgentTeamListRow,
+  AgentTeamMember,
+  AgentTeamMemberKind,
+  AgentTeamRole,
+  AgentTeamStatus,
+  AgentTeamView,
+} from '@ihui/shared/agent-teams'
 
-export interface AgentTeam {
-  id: string
-  ownerId: string
-  name: string
-  status: AgentTeamStatus
-  createdAt: string
-  dissolvedAt: string | null
-}
+import {
+  countOwnUnread,
+  isOwnUnread,
+  makeIdempotencyKey,
+  sortInboxTimeline,
+} from '@ihui/shared/agent-teams'
 
-export interface AgentTeamMember {
-  id: string
-  teamId: string
-  memberKind: AgentTeamMemberKind
-  memberId: string
-  role: AgentTeamRole
-  joinedAt: string
-  leftAt: string | null
-}
-
-export interface AgentTeamView {
-  team: AgentTeam
-  members: AgentTeamMember[]
-}
-
-export interface AgentTeamListRow {
-  team: AgentTeam
-  memberCount: number
-}
-
-/** 收件箱条目：文本消息、产物转交（handoff）、系统消息三种都落在这张表。 */
-export interface AgentTeamInboxEntry {
-  id: string
-  teamId: string
-  fromMemberKind: AgentTeamMemberKind
-  fromMemberId: string
-  toMemberKind: AgentTeamMemberKind
-  toMemberId: string
-  kind: AgentTeamInboxKind
-  payload: Record<string, unknown>
-  readAt: string | null
-  createdAt: string
-}
+export { countOwnUnread, isOwnUnread, makeIdempotencyKey, sortInboxTimeline }
 
 import { apiOrThrow } from '@/lib/api'
 

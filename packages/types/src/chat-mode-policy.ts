@@ -91,6 +91,10 @@ export const CHAT_MODE_READONLY_TOOLS: readonly string[] = [
   // 视觉/截图
   'screenshot_url',
   'vision_analyze',
+  // 本地屏幕只读观察(2026-12-06,与 Python 侧同批对齐):截屏 + 活动窗口标题,
+  // 纯观察不改本地状态;剪贴板读取(clipboard_get)刻意不进(能读到密码类明文)。
+  'computer_screenshot_screen',
+  'computer_active_window',
   // 浏览器观察类(只读)
   'browser_screenshot',
   'browser_scroll',
@@ -120,6 +124,10 @@ export const CHAT_MODE_READONLY_TOOLS: readonly string[] = [
   'word_read',
   'pdf_read',
   'pdf_batch_read',
+  // 财务纯计算(2026-12-06,与 Python 侧同批对齐):只读入参、输出明细到工件目录,
+  // 不改业务状态;同族的 ai_tax_filing / finance_ledger_ops 是写面,不在此表。
+  'social_insurance_calc',
+  'special_deduction_calc',
 ]
 
 const READONLY_TOOL_SET: ReadonlySet<string> = new Set(CHAT_MODE_READONLY_TOOLS)
