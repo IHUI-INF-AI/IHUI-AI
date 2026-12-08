@@ -162,6 +162,7 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 部署环恢复：生产仓先留痕 `pre-reset-status-20261209.txt`（521 个未提交文件清单），清掉卡住的 git 进程与 stale lock 后 `git reset --hard origin/main` → 08d322ae2；`IHUI-DEPLOYLOOP` 服务重启，03:44 开始原子构建。
 - 双远端同源：本地 HEAD = origin/main = gitee/main = 32f10ff7d（含本轮终端修复与上一轮 UI）。
 - 系统小窗环境边界补充：自动化环境里 `documentPictureInPicture.requestWindow` 能成功返回，但窗口 `closed=true`、`visibilityState=hidden`、尺寸 0×0 于 2.5 秒内自关 —— 原因是 bu 连接的 Chrome 实例没有可见窗口，Document PiP 在不可见窗口上必然自关；页面内小窗回退路径不受影响，需在可见 Chrome 窗口人工点一次确认。
+- 系统小窗真实验收（2026-12-09 补）：另外启动可见的 Chrome 153（独立 profile，`--remote-debugging-port=9223`），用连接码连上真机（`real-e2e`）进入直连传输；点击工具条「小窗」后 `documentPictureInPicture.window` 真实存在（481×323，内部画布 960×540），按钮 `aria-pressed=true`，系统桌面截图 `pip-window.png`（629,137B，2560×1440）可见独立置顶小窗窗口并承载被控端实时画面。至此「系统级小窗需人工确认」一条闭环：在可见浏览器里按钮点击即可弹出，自动化不可见实例的失败属环境限制。
 
 ## 后续工作
 
