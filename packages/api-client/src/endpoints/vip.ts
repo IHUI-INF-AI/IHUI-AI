@@ -208,4 +208,23 @@ export async function getVipOrderPayInfo(
 ): Promise<ApiResult<{ status: string; payInfo?: VipPayInfo }>> {
   return fetchApi<{ status: string; payInfo?: VipPayInfo }>(`/api/vip/order/${orderNo}/payinfo`)
 }
+
+/** 续费提醒单行：状态与折扣由后端按共享层口径算好，端内只负责展示。 */
+export interface RenewalReminderRow {
+  userVipId: string
+  vipLevelId: string | null
+  levelName: string | null
+  endTime: string
+  state: 'not_due' | 'due_soon' | 'expired'
+  daysLeft: number
+  discountBps: number
+}
+
+/**
+ * GET /api/vip/renewal-reminder —— 当前账号仍有效会员卡的到期提醒。
+ * 三端共用同一份判定，禁止端内自行按 endTime 重算天数或折扣。
+ */
+export async function getVipRenewalReminders(): Promise<ApiResult<{ reminders: RenewalReminderRow[] }>> {
+  return fetchApi<{ reminders: RenewalReminderRow[] }>('/api/vip/renewal-reminder')
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
