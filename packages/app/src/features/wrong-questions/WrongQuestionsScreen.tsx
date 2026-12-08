@@ -377,10 +377,11 @@ function createStyles(tk: AppThemeTokens) {
     chipOnText: { color: tk.brand.ctaForeground, fontWeight: FONT_WEIGHTS.semibold },
     // 试卷号输入:与筛选行同一条带,高度对齐 compact 控件,描边默认用浅边框、聚焦时由
     // 组件内联覆盖成 tk.text.primary(聚焦态必须可见,见 text-field.test.tsx 的普查口径)。
+    // 用 minHeight 而非 height:200% 文字缩放门禁止输入框写死高度(放大字号会被裁)。
     examIdInput: {
       marginTop: rnSpacing.sm,
       paddingHorizontal: rnSpacing.md,
-      height: rnControlHeight.compact,
+      minHeight: rnControlHeight.compact,
       borderRadius: rnRadiusFor.chip,
       borderWidth: 1,
       borderColor: tk.border.light,
