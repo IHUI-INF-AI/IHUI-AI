@@ -15464,8 +15464,8 @@ _TOOLS: list[MCPTool] = [
                 "path": {"type": "string", "description": f"文件绝对或相对路径;{_CONTEXT_URI_HINT}"},
                 "offset": {
                     "type": "integer",
-                    "description": "起始行号(从 1 开始);只在大文件分页时传",
-                    "minimum": 1,
+                    "description": "起始行号(从 1 开始);只在大文件分页时传。传 0 按 1 处理",
+                    "minimum": 0,
                 },
                 "limit": {
                     "type": "integer",
