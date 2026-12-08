@@ -200,13 +200,22 @@ function listStaleTmp(pkgRoot) {
 // 递归删除目录:走系统 rmdir,绕开 Node fs 包装器的批量删除确认闸。
 // 仅用于本脚本自建的构建暂存残渣(dist.__building__.* / dist.__old__),不含任何用户数据。
 function removeDirSys(dir) {
+  if (!existsSync(dir)) return
   const win = process.platform === 'win32'
   const r = win
     ? spawnSync('cmd', ['/c', 'rmdir', '/s', '/q', dir], { stdio: 'ignore', windowsHide: true })
     : spawnSync('rm', ['-rf', dir], { stdio: 'ignore' })
-  if ((r.status ?? 1) !== 0 && existsSync(dir)) {
-    // 系统删除也失败(句柄锁),退回 fs 层尽力而为
-    rmSync(dir, { recursive: true, force: true })
+  if (!existsSync(dir)) return
+  // 系统删除也失败(句柄锁),退回 fs 层尽力而为
+  try { rmSync(dir, { recursive: true, force: true }) } catch { /* 见下方改名兜底 */ }
+  if (!existsSync(dir)) return
+  // 2026-12-08:本机 unlink 全被安全软件挂成 DeletePending —— rmdir 与 rmSync 都会以
+  // ENOTEMPTY 收场(文件删不掉,子项就永远非空),预清理每一轮都炸在 packages/types 的
+  // dist.__old__ 上,部署连续 build-fail。改名始终可用:让开即可,残渣留在包内由清理任务回收。
+  try {
+    renameSync(dir, `${dir}.stale-${Date.now()}-${process.pid}`)
+  } catch (err) {
+    console.error(`[atomic-build] 预清理失败且无法改名让开: ${dir} :: ${err?.message ?? err}`)
   }
 }
 
