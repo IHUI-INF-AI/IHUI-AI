@@ -3087,6 +3087,10 @@ class AgentLoopV2:
         # 写意图守卫要求"已成功执行过至少一个动作",管不到"一次工具都没调就
         # 宣布没有文件可访问"这种收尾(评测实态:search-deep-import 2 轮 0 工具)。
         self._evidence_gap_nudges: int = 0
+        # 续步守卫(2026-12-08):历史里已有真实工具结果、本回合却只用文本续答时补步。
+        # 既有四道守卫都要求"本轮零动作"或"写任务/多动作目标",跨回合这一档落在射程外
+        # (企业多轮集第三回合整题失败即此型)。判据单源在 core/continuation_intent.py。
+        self._continuation_nudges: int = 0
         self._run_goal: str = ""
         self.tool_timeout = tool_timeout
         self.parallel_tool_calls = parallel_tool_calls
@@ -3522,6 +3526,7 @@ class AgentLoopV2:
         self._multi_action_nudges = 0
         self._write_intent_nudges = 0
         self._evidence_gap_nudges = 0
+        self._continuation_nudges = 0
         self._run_goal = ""
         # 续跑:尝试序号按 run 重置;resume 分支会按回执 attempt_seq 重新预置,
         # 保证重试得到 attempt_seq+1 而不是从 1 再来。
@@ -3786,6 +3791,65 @@ class AgentLoopV2:
             # 一个动作都没做 ⇒ 纯问答/空谈,交给首轮低信号守卫,不在这里拖轮次。
             return None
         return build_write_intent_nudge(goal, self._executed_tool_signatures)
+
+    def _maybe_continuation_nudge(
+        self,
+        iteration: int,
+        messages: list[dict[str, Any]],
+        tools_schema: list[dict[str, Any]] | None,
+    ) -> str | None:
+        """续步守卫:历史有工具动作、本轮却纯文本收尾时补一轮(2026-12-08 立)。
+
+        与既有四道的分界:
+          - evidence_gap 管"一次工具都没成功调过" ⇒ 本层要求历史确有动作,不与之重叠;
+          - write_intent 管"写任务零写操作" ⇒ 本层只认用户这一轮的续步意图,不判任务类型;
+          - multi_action 管"目标本身是多动作句式" ⇒ 本层跨回合,不看 goal 的句式。
+
+        上限 ``MAX_CONTINUATION_NUDGES``、受 max_iterations 约束;
+        ``AGENT_CONTINUATION_GUARD=off`` 可整体关闭;判据全部来自纯模块,本层不做语义猜测。
+        """
+        from ..core.continuation_intent import (
+            MAX_CONTINUATION_NUDGES,
+            classify_continuation,
+            messages_have_prior_tool_activity,
+        )
+
+        if self._continuation_nudges >= MAX_CONTINUATION_NUDGES:
+            return None
+        if iteration >= self.max_iterations:
+            return None
+        if os.environ.get("AGENT_CONTINUATION_GUARD", "").strip().lower() in {
+            "off",
+            "0",
+            "false",
+            "never",
+            "disabled",
+        }:
+            return None
+        goal = self._run_goal.strip()
+        if not goal:
+            return None
+        # 历史动作:跨回合时本次 run 的 _executed_tool_signatures 尚未累积,
+        # 必须从 messages 里认(role=tool / assistant.tool_calls / tool_result 块)。
+        if not messages_have_prior_tool_activity(messages):
+            return None
+        names = tool_names_of(tools_schema)
+        verdict = classify_continuation(
+            goal,
+            has_prior_tool_activity=True,
+            already_nudged=self._continuation_nudges,
+            tools_hint="、".join(sorted(names)[:8]),
+        )
+        if verdict is None:
+            return None
+        logger.info(
+            "续步意图命中(reason=%s evidence=%s),注入第 %d 次补步提示(iteration=%d)",
+            verdict.reason,
+            ",".join(verdict.evidence),
+            self._continuation_nudges + 1,
+            iteration,
+        )
+        return verdict.nudge
 
     @property
     def trace_id(self) -> str | None:
@@ -7054,6 +7118,22 @@ class AgentLoopV2:
                             "任务型目标零工具动作收尾,注入证据补步提示(iteration=%d)",
                             i,
                         )
+                        continue
+
+                    # 续步守卫(2026-12-08):历史有工具动作、本轮却纯文本续答时补一轮。
+                    # 放在证据空档之后:零动作档已被上一道管住,本道只认"有历史动作"。
+                    _continuation_nudge = self._maybe_continuation_nudge(
+                        i, messages, tools_schema
+                    )
+                    if _continuation_nudge is not None:
+                        messages.append(
+                            {"role": "user", "content": _continuation_nudge}
+                        )
+                        self._continuation_nudges += 1
+                        # 与既有四道同档:只给第一次锁 required。弱模型连续空转时,
+                        # 每次 required 会逼出过度调用;只锁首轮既能救回来又不放大动作。
+                        if self._continuation_nudges == 1:
+                            self._force_tool_choice_retry = True
                         continue
 
                     # 写意图收尾守卫(2026-12-04):读一遍就收尾的写任务不记 completed。

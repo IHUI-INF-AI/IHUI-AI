@@ -18616,12 +18616,12 @@
       },
       "copyDialog": {
         "cancel": "取消",
-        "confirm": "复制",
+        "confirm": "确认复制",
         "desc": "选择一个目标服务商,选择要复制的字段,modelId 会自动添加 -copy 后缀避免冲突",
         "failed": "复制失败",
         "fieldContext": "Context Length",
         "fieldDefault": "默认标记",
-        "fieldDisplayName": "显示名称",
+        "fieldDisplayName": "显示名",
         "fieldEnabled": "启用状态",
         "fieldParams": "默认参数",
         "fieldPrice": "价格",
@@ -18632,14 +18632,7 @@
         "sourceProvider": "源服务商",
         "success": "已复制到目标服务商",
         "targetProvider": "目标服务商",
-        "title": "复制模型",
-        "sourceLabel": "源模型",
-        "targetLabel": "复制到",
-        "noTarget": "没有其它服务商可复制",
-        "fieldsLabel": "复制哪些字段",
-        "fieldContextLength": "上下文长度",
-        "fieldDefaultParams": "默认参数",
-        "fieldIsDefault": "默认模型"
+        "title": "复制模型到其他服务商"
       },
       "copyToProvider": "复制到其他服务商",
       "cost30d": "30 天费用",
@@ -30806,10 +30799,10 @@
     "functionCount": "共 {count} 个功能",
     "searchPlaceholder": "搜索功能",
     "empty": "没有匹配的功能",
-    "subItems": "共 {count} 个子项",
+    "subItems": "共 {count} 个子项"
+  ,
     "quickAccess": "常用入口",
-    "recentlyUsed": "最近使用"
-  },
+    "recentlyUsed": "最近使用"},
   "pwaInstall": {
     "title": "安装到桌面",
     "body": "把智汇AI 装到桌面，打开更快，支持离线使用",

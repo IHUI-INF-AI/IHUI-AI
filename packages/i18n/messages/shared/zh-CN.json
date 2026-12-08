@@ -196,42 +196,6 @@
         "degraded": "降级",
         "down": "不可用",
         "unknown": "未知"
-      },
-      "copyDialog": {
-        "title": "复制模型",
-        "sourceLabel": "源模型",
-        "targetLabel": "复制到",
-        "noTarget": "没有其它服务商可复制",
-        "fieldsLabel": "复制哪些字段",
-        "confirm": "复制",
-        "fieldDisplayName": "显示名称",
-        "fieldContextLength": "上下文长度",
-        "fieldPrice": "价格",
-        "fieldDefaultParams": "默认参数",
-        "fieldEnabled": "启用状态",
-        "fieldIsDefault": "默认模型"
-      },
-      "compareDialog": {
-        "close": "关闭",
-        "colDimension": "维度",
-        "empty": "请勾选至少 2 个模型开始对比",
-        "noModels": "暂无可对比的模型",
-        "noParams": "(无)",
-        "pickHint": "从下方勾选要对比的模型(跨服务商,最多 {max} 个)",
-        "remove": "移除",
-        "rowContext": "Context",
-        "rowCost30d": "30d Cost",
-        "rowDefault": "默认",
-        "rowEnabled": "已启用",
-        "rowFormat": "协议",
-        "rowHealth": "健康",
-        "rowInputPrice": "Input $/1K",
-        "rowOutputPrice": "Output $/1K",
-        "rowParams": "默认参数",
-        "rowProvider": "服务商",
-        "rowUsage30d": "30d Tokens",
-        "selectedCount": "已选 {count}/{max}",
-        "title": "模型对比"
       }
     }
   },

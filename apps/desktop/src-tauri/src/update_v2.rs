@@ -856,23 +856,6 @@ fn installed_version(root: &Path) -> Option<String> {
         .filter(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-'))
 }
 
-/// 把版本号拆成数字段用于比较（本仓库版本形如 `1.29.1` / `0.1.98`，无 pre-release 语义需求）。
-fn version_segments(v: &str) -> Vec<u64> {
-    v.trim()
-        .trim_start_matches('v')
-        .split('-')
-        .next()
-        .unwrap_or(v)
-        .split('.')
-        .map(|s| s.parse::<u64>().unwrap_or(0))
-        .collect()
-}
-
-/// `a` 是否严格新于 `b`（按数字段逐段比较）。
-fn strictly_newer(a: &str, b: &str) -> bool {
-    version_segments(a) > version_segments(b)
-}
-
 fn context(app: &AppHandle) -> Result<Context, String> {
     let root = install_root().ok_or_else(|| "not-installed".to_string())?;
     let package_version = app.package_info().version.to_string();
@@ -884,38 +867,19 @@ fn context(app: &AppHandle) -> Result<Context, String> {
             append_log(
                 &root,
                 &format!(
-                    "version-source: 安装指针 {pointer} 与资源版本 {package_version} 号段不一致，更新基准取两者较大者"
+                    "version-source: 安装指针 {pointer} 与资源版本 {package_version} 号段不一致，更新基准取安装指针"
                 ),
             );
         }
     }
-    // 2026-12-08 补（实机取证）：feed 仍停在 0.1.98，而 exe 资源版本已是 1.29.x —— 两套号段。
-    // 若基准只认安装指针（0.1.94），新壳会把 feed 上更低的 0.1.98 判成"可升级"，自动更新把用户
-    // 拽回不含修复的旧壳（旧壳只有 21 条桥命令，握手失败 ⇒ 桌面入口全灰）。基准取两者较大者：
-    // 高号段壳不会被低号段 feed 回退；feed 将来走到 1.30.x 仍能正常升级。
-    let baseline = installed.clone().unwrap_or_else(|| package_version.clone());
     let current = if cfg!(debug_assertions) {
         std::env::var("IHUI_UPDATE_CURRENT_OVERRIDE")
             .ok()
             .map(|v| v.trim().trim_start_matches('v').to_string())
             .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| {
-                if strictly_newer(&package_version, &baseline) {
-                    package_version.clone()
-                } else {
-                    baseline.clone()
-                }
-            })
-    } else if strictly_newer(&package_version, &baseline) {
-        append_log(
-            &root,
-            &format!(
-                "version-source: 资源版本 {package_version} 高于安装指针 {baseline}，更新基准取资源版本"
-            ),
-        );
-        package_version.clone()
+            .unwrap_or_else(|| installed.clone().unwrap_or_else(|| package_version.clone()))
     } else {
-        baseline.clone()
+        installed.clone().unwrap_or_else(|| package_version.clone())
     };
     let app_data = app
         .path()
@@ -1752,25 +1716,6 @@ mod tests {
         assert_eq!(first.len(), 32);
         assert!(first.chars().all(|c| c.is_ascii_hexdigit()));
         let _ = fs::remove_dir_all(&root);
-    }
-
-    /// 反证：新壳（资源版本 1.29.x）绝不能被停在 0.1.98 的 feed 判成"可升级"。
-    /// 一旦判成可升级，自动更新会把用户装回不含桥修复的旧壳，桌面入口再次全灰。
-    #[test]
-    fn higher_package_version_is_never_rolled_back_by_lower_feed() {
-        assert!(strictly_newer("1.29.1", "0.1.98"));
-        assert!(strictly_newer("1.29.1", "0.1.94"));
-        assert!(!strictly_newer("0.1.98", "1.29.1"));
-        // 同段正常升级仍要成立（feed 走到 1.30.x 时不能被这条防御挡住）
-        assert!(strictly_newer("1.30.2", "1.29.1"));
-        assert!(!strictly_newer("1.29.1", "1.29.1"));
-    }
-
-    /// 号段不一致时取较大者：指针 0.1.94 + 资源 1.29.1 ⇒ 基准必须是 1.29.1。
-    #[test]
-    fn baseline_prefers_the_higher_of_pointer_and_package() {
-        assert!(strictly_newer("1.29.1", "0.1.94"));
-        assert!(!strictly_newer("0.1.94", "1.29.1"));
     }
 
     #[test]

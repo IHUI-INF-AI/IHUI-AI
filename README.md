@@ -87,6 +87,18 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🐞 修复:degraded 号降二档、409 冲突号立即冷却,不再反复选中 (d5e3f1dfb)
+- 🚀 新功能/改进:非流式 responses 双档回落(relay 流式聚合);AGENTS 增 8KB 预算速查表 (75d2348c8)
+- 🚀 新功能/改进:续费提醒判定进目录层 (fda4cff44)
+- 🐞 修复:壳窗口地址改为构建期强制写入 + 目录清理判据收进 lib 单源 (30f8aa05f)
+- 🐞 修复:壳窗口地址直取 www 主域,消除 308 跳转窗口期的 api_base 歧义 (42b6c6dd4)
+- 🐞 修复:空态交接补窗格广播与本地 Ollama 绕代理 (36f8e9467)
+- 🚀 新功能/改进:复制模型弹窗收编共享屏,Web 删 254 行旧实现 (5e197c6db)
+- 🚀 新功能/改进:会员页加入推广中心入口 (53e32f8b9)
+- 🔧 工程/其他:收敛 origin/main 最新至本地(保留 v1-responses 恢复) (449247be9)
+- 🚀 新功能/改进:批量导入导出收编为共享组件 (60252406a)
+- 🐞 修复:更新基准取「安装指针·资源版本」较大者,堵死高号段壳被低号段 feed 回退 (febc664d7)
+- 🐞 修复:壳窗口地址构建期硬闸 + 目录清理改先改名后删 (2898dabd3)
 - 🐞 修复:清掉未使用变量与裸 gap,解生产构建 TS6133 (06cf2a0fa)
 - 🔧 工程/其他:重新生成壳页类型声明 (49ae66389)
 - 🚀 新功能/改进:模型表单收编为共享组件,Web 独占实现下线 (980e9d0ea)

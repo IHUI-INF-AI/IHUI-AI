@@ -196,42 +196,6 @@
         "degraded": "Degraded",
         "down": "Unavailable",
         "unknown": "Unknown"
-      },
-      "copyDialog": {
-        "title": "Copy model",
-        "sourceLabel": "Source model",
-        "targetLabel": "Copy to",
-        "noTarget": "No other provider available",
-        "fieldsLabel": "Fields to copy",
-        "confirm": "Copy",
-        "fieldDisplayName": "Display name",
-        "fieldContextLength": "Context length",
-        "fieldPrice": "Price",
-        "fieldDefaultParams": "Default params",
-        "fieldEnabled": "Enabled state",
-        "fieldIsDefault": "Default model"
-      },
-      "compareDialog": {
-        "close": "Close",
-        "colDimension": "Dimension",
-        "empty": "Select at least 2 models to start comparing",
-        "noModels": "No models available to compare",
-        "noParams": "(none)",
-        "pickHint": "Pick models to compare (cross-provider, up to {max})",
-        "remove": "Remove",
-        "rowContext": "Context",
-        "rowCost30d": "30d Cost",
-        "rowDefault": "Default",
-        "rowEnabled": "Enabled",
-        "rowFormat": "Protocol",
-        "rowHealth": "Health",
-        "rowInputPrice": "Input $/1K",
-        "rowOutputPrice": "Output $/1K",
-        "rowParams": "Default Params",
-        "rowProvider": "Provider",
-        "rowUsage30d": "30d Tokens",
-        "selectedCount": "Selected {count}/{max}",
-        "title": "Model Comparison"
       }
     }
   },
