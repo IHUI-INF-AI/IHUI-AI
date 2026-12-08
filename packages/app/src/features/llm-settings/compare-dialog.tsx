@@ -15,7 +15,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { Modal, Pressable, ScrollView, Text, View, type ViewStyle } from 'react-native'
 import { ArrowLeftRight, CheckCircle2, Circle, Crown, Sparkles, X } from 'lucide-react-native'
-import { rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
+import { rnControlHeight, rnRadius, rnSpacing, rnTokens, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeMode } from '../../theme/tokens'
 
 export interface LlmCompareModelView {
@@ -298,7 +298,9 @@ export function LlmCompareDialog({
                       {o.model.displayName || o.model.modelId}
                     </Text>
                     <Text style={{ fontSize: rnType.caption.size, color: tone.text.tertiary }}>· {o.provider.name}</Text>
-                    {o.model.isDefault ? <Crown size={11} color="#f59e0b" /> : null}
+                    {/* 默认模型皇冠:金色走单一色源 rnTokens.warning.amber(#f59e0b 亮/#fbbf24 暗),
+                        此前是手抄 #f59e0b 字面量,跨端令牌对账判红。 */}
+                    {o.model.isDefault ? <Crown size={11} color={rnTokens.warning.amber} /> : null}
                   </Pressable>
                 )
               })}

@@ -325,7 +325,6 @@ import BusinessCardScreen from '../screens/BusinessCardScreen'
 import RecruitmentScreen from '../screens/RecruitmentScreen'
 import VipTraderScreen from '../screens/VipTraderScreen'
 import DevEnterScreen from '../screens/DevEnterScreen'
-import N8nModelScreen from '../screens/N8nModelScreen'
 import ModelIncomeScreen from '../screens/ModelIncomeScreen'
 import AiCareerScreen from '../screens/AiCareerScreen'
 import AssistantScreen from '../screens/AssistantScreen'
@@ -338,7 +337,6 @@ import TeamDetailScreen from '../screens/TeamDetailScreen'
 import DistributionOrderListScreen from '../screens/DistributionOrderListScreen'
 import EarnCommissionScreen from '../screens/EarnCommissionScreen'
 import StudyPublishScreen from '../screens/StudyPublishScreen'
-import AiAssistantN8nScreen from '../screens/AiAssistantN8nScreen'
 import { MoreCourseScreen } from '../screens/MoreCourseScreen'
 // H20 补齐:类型已声明但未注册的路由对应 Screen(此前 navigate 即崩)
 import { CourseDetailScreen } from '../screens/CourseDetailScreen'
@@ -396,6 +394,9 @@ import { PdfToolsScreen } from '../screens/PdfToolsScreen'
 import { WebPortalScreen } from '../screens/WebPortalScreen'
 import { KnowledgeRagScreen } from '../screens/KnowledgeRagScreen'
 import { SubagentsScreen } from '../screens/SubagentsScreen'
+// 派发详情屏在此前一直是"有屏未挂"：SubagentsScreen 点卡片会 navigate 到这里，
+// 而 RootStack 没有这一格，运行时直接抛 "action NAVIGATE was not handled"。
+import { SubagentDispatchDetailScreen } from '../screens/SubagentDispatchDetailScreen'
 import { McpStoreScreen } from '../screens/McpStoreScreen'
 import { ConnectorsScreen } from '../screens/ConnectorsScreen'
 import { RepoWikiScreen } from '../screens/RepoWikiScreen'
@@ -768,7 +769,6 @@ export type RootStackParamList = {
   Recruitment: undefined
   VipTrader: undefined
   DevEnter: undefined
-  N8nModel: undefined
   ModelIncome: { agentId?: string }
   AiCareer: undefined
   // 2026-09-05:Assistant 重写为对齐 Uniapp pagesA/assistant/index.vue 的 IM 聊天室(列表/聊天两态),roomId 等参数可选兼容旧调用
@@ -784,7 +784,6 @@ export type RootStackParamList = {
   DistributionOrderList: undefined
   EarnCommission: undefined
   StudyPublish: undefined
-  AiAssistantN8n: { agentId?: string; title?: string }
   // H19 新增路由(对齐 Uniapp pagesA 缺失页面)
   MoreCourse: undefined
   DevEnterCover: undefined
@@ -838,6 +837,8 @@ export type RootStackParamList = {
   // SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐)
   Sag2: undefined
   Subagents: undefined
+  /** 派发详情(SubagentsScreen 点卡片进入)。此前只存在于屏文件,未进参数表 ⇒ 三处 TS 报错 + 运行期导航未处理。 */
+  SubagentDispatchDetail: { id: string }
   McpStore: undefined
   Connectors: undefined
   RepoWiki: undefined
@@ -1444,7 +1445,6 @@ function RootNavigatorInner() {
             <RootStack.Screen name="Recruitment" component={RecruitmentScreen} />
             <RootStack.Screen name="VipTrader" component={VipTraderScreen} />
             <RootStack.Screen name="DevEnter" component={DevEnterScreen} />
-            <RootStack.Screen name="N8nModel" component={N8nModelScreen} />
             <RootStack.Screen name="ModelIncome" component={ModelIncomeScreen} />
             <RootStack.Screen name="AiCareer" component={AiCareerScreen} />
             <RootStack.Screen name="Assistant" component={AssistantScreen} />
@@ -1460,7 +1460,6 @@ function RootNavigatorInner() {
             />
             <RootStack.Screen name="EarnCommission" component={EarnCommissionScreen} />
             <RootStack.Screen name="StudyPublish" component={StudyPublishScreen} />
-            <RootStack.Screen name="AiAssistantN8n" component={AiAssistantN8nScreen} />
             {/* H19 新增 Screen(对齐 Uniapp pagesA 缺失页面) */}
             <RootStack.Screen name="MoreCourse" component={MoreCourseScreen} />
             <RootStack.Screen name="DevEnterCover" component={DevEnterCoverScreen} />
@@ -1502,6 +1501,7 @@ function RootNavigatorInner() {
             {/* SAG2 词法多跳检索工作台(2026-11-13 立,web /sag2 跨端对齐) */}
             <RootStack.Screen name="Sag2" component={Sag2Screen} />
             <RootStack.Screen name="Subagents" component={SubagentsScreen} />
+            <RootStack.Screen name="SubagentDispatchDetail" component={SubagentDispatchDetailScreen} />
             <RootStack.Screen name="McpStore" component={McpStoreScreen} />
             <RootStack.Screen name="Connectors" component={ConnectorsScreen} />
             <RootStack.Screen name="RepoWiki" component={RepoWikiScreen} />
