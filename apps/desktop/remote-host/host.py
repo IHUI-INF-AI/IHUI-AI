@@ -25,13 +25,16 @@ import io
 import json
 import os
 import queue
+import re
 import secrets
+import socket
 import subprocess
 import sys
 import threading
 import time
 import urllib.error
 import urllib.request
+import uuid
 from ctypes import wintypes
 from fractions import Fraction
 
@@ -489,6 +492,81 @@ _PAIR_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 去掉 I/O/0/1 等�
 def _new_pair_code(length: int = 8) -> str:
     """免密协助连接码：8 位大写字母数字，控制端输这组码就能找到本机。"""
     return "".join(secrets.choice(_PAIR_CODE_ALPHABET) for _ in range(length))
+
+
+# ────────────────────────── 远程开机（WOL，对齐 UU 远程「远程开机」） ──────────────────────────
+# 关机的电脑只有同网段的网卡能听见魔术包，所以控制端不直接发，而是让同账号另一台在线
+# 设备（本进程）代发广播 —— 这就是 UU 的「局域网唤醒」思路，不需要任何付费硬件。
+
+_MAC_RE = re.compile(r"[^0-9A-Fa-f]")
+
+
+def primary_mac() -> str:
+    """本机网卡 MAC（AA:BB:CC:DD:EE:FF）。uuid.getnode() 取的是系统主网卡；
+    若只拿到随机地址（第 41 位为 1），当没有 MAC 处理，避免把包发到错误目的地。"""
+    try:
+        node = uuid.getnode()
+        if (node >> 40) & 1:
+            return ""
+        return ":".join(f"{(node >> shift) & 0xFF:02X}" for shift in (40, 32, 24, 16, 8, 0))
+    except Exception:  # noqa: BLE001 - 取不到就不上报，不影响远控
+        return ""
+
+
+def lan_broadcast() -> str:
+    """本机默认网关所在网段的广播地址（如 192.168.1.255）；算不出来回受限广播。"""
+    try:
+        ps = (
+            "$a = Get-NetIPConfiguration | Where-Object { $_.IPv4DefaultGateway } | Select-Object -First 1; "
+            'if ($a) { "$($a.IPv4Address.IPAddress)/$($a.IPv4Address.PrefixLength)" }'
+        )
+        out = subprocess.run(
+            ["powershell.exe", "-NoLogo", "-NoProfile", "-Command", ps],
+            capture_output=True,
+            text=True,
+            timeout=10,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+        lines = [ln.strip() for ln in (out.stdout or "").splitlines() if ln.strip()]
+        if not lines:
+            return "255.255.255.255"
+        addr, _, prefix_text = lines[-1].partition("/")
+        bits = int(prefix_text or "24")
+        octets = [int(part) for part in addr.split(".")]
+        if len(octets) != 4:
+            return "255.255.255.255"
+        mask = [0, 0, 0, 0]
+        for i in range(4):
+            take = max(0, min(8, bits - i * 8))
+            mask[i] = (0xFF << (8 - take)) & 0xFF if take else 0
+        return ".".join(str(octets[i] | (mask[i] ^ 0xFF)) for i in range(4))
+    except Exception:  # noqa: BLE001 - 探测失败不影响远控
+        return "255.255.255.255"
+
+
+def send_magic_packet(mac_raw: str, broadcast: str = "") -> bool:
+    """WOL 魔术包：6 个 0xFF + MAC 重复 16 次，广播到 UDP 9/7。"""
+    clean = _MAC_RE.sub("", str(mac_raw)).upper()
+    if len(clean) != 12:
+        return False
+    payload = b"\xff" * 6 + bytes.fromhex(clean) * 16
+    targets = {"255.255.255.255", lan_broadcast()}
+    if broadcast and broadcast.count(".") == 3 and broadcast != "0.0.0.0":
+        targets.add(broadcast)
+    sent = False
+    try:
+        with socket.socket(socket.AF_INET, socket.SOCK_DGRAM) as sock:
+            sock.setsockopt(socket.SOL_SOCKET, socket.SO_BROADCAST, 1)
+            for host in targets:
+                for port in (9, 7):
+                    try:
+                        sock.sendto(payload, (host, port))
+                        sent = True
+                    except OSError:
+                        pass
+    except OSError:
+        return False
+    return sent
 
 
 # ────────────────────────── 远程终端（对齐 UU 远程「远程终端」） ──────────────────────────
@@ -2061,6 +2139,14 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                         run_terminal_command, str(event.get("command") or "")
                     )
                     await main_ws.send(json.dumps({"type": "term_output", **result}))
+            elif kind == "wol_send":
+                # 远程开机：替同网段的关机电脑广播魔术包，本机只是代理
+                ok = await asyncio.to_thread(
+                    send_magic_packet, str(event.get("mac") or ""), str(event.get("broadcast") or "")
+                )
+                await main_ws.send(
+                    json.dumps({"type": "wol_ack", "ok": ok, "mac": str(event.get("mac") or "")})
+                )
             elif kind == "viewer_left":
                 if pipeline:
                     pipeline.stop()
@@ -2187,6 +2273,12 @@ def main() -> int:
     w, h, _ox, _oy = virtual_desktop()
     from urllib.parse import quote
 
+    # 远程开机：被控端把自己的网卡 MAC 与网段广播报给服务端存档，关机后读取
+    mac_addr = primary_mac()
+    bcast_addr = lan_broadcast()
+    if mac_addr:
+        print(f"[host] 远程开机就绪：MAC {mac_addr} 广播 {bcast_addr}", flush=True)
+
     lanes = max(1, min(7, args.lanes))
 
     def build_urls(ws_token: str) -> list[str]:
@@ -2194,6 +2286,7 @@ def main() -> int:
             f"{args.ws.rstrip('/')}/ws/remote?role=host&token={ws_token}"
             f"&deviceId={quote(args.device_id)}&name={quote(args.name)}"
             f"&platform=windows&width={w}&height={h}&lanes={lanes}"
+            f"&mac={quote(mac_addr)}&broadcast={quote(bcast_addr)}"
         )
         return [f"{base}&lane={i}" for i in range(lanes)]
 
