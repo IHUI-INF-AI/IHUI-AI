@@ -24,6 +24,9 @@ import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath } from 'node:url'
 
+// 目录清理判据单源（Windows ENOTEMPTY 时先改名让开）—— 见 scripts/lib/clear-dir.mjs 头注。
+import { clearDirByRename } from './lib/clear-dir.mjs'
+
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..')
 const cliDir = path.join(root, 'apps', 'cli')
 const srcDir = path.join(cliDir, 'npm-dist')
@@ -72,7 +75,7 @@ function pickNodeSource() {
 function installNode(dir) {
   const src = pickNodeSource()
   const exeName = process.platform === 'win32' ? 'node.exe' : 'node'
-  fs.rmSync(dir, { recursive: true, force: true })
+  clearDirByRename(dir)
   if (!src) {
     console.warn('[cli-bundle] ⚠️ 未找到可复制的 Node 二进制(可用 IHUI_BUNDLE_NODE 指定)⇒ 安装包将不含内置 Node')
     return false
@@ -171,7 +174,7 @@ if (build.status !== 0) fail(`build-npm 退出码 ${build.status}`)
 assertBundle(srcDir, 'npm-dist')
 
 // 2) 同步到 tauri 资源目录(全量替换:旧文件不许残留,否则版本对不上)
-fs.rmSync(dstDir, { recursive: true, force: true })
+clearDirByRename(dstDir)
 fs.mkdirSync(dstDir, { recursive: true })
 fs.cpSync(srcDir, dstDir, { recursive: true })
 assertBundle(dstDir, 'bundle')
