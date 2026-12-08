@@ -527,6 +527,7 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
         isFree: z.boolean().optional(),
         sort: z.number().optional(),
         remark: z.string().nullable().optional(),
+        skillIds: z.array(z.string().min(1).max(64)).max(50).optional(),
       })
       .parse(request.body)
     if (!body?.name) return reply.status(400).send(error(400, 'name 为必填项'))
@@ -544,6 +545,13 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
       sort: body.sort,
       remark: body.remark,
     })
+    if (body.skillIds?.length) {
+      await db.insert(agentConfigs).values({
+        agentId: agent.agentId,
+        configKey: 'skills',
+        configValue: JSON.stringify(body.skillIds),
+      })
+    }
     return reply.send(success(agent))
   })
 

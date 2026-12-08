@@ -5,7 +5,7 @@
 'use client'
 
 import * as React from 'react'
-import { useRouter } from 'next/navigation'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useQuery, useMutation } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
@@ -22,8 +22,12 @@ export default function CreateAgentPage() {
   const t = useTranslations('agent')
   const tc = useTranslations('common')
   const router = useRouter()
+  const searchParams = useSearchParams()
 
-  const [form, setForm] = React.useState<AgentForm>(EMPTY_FORM)
+  const [form, setForm] = React.useState<AgentForm>(() => {
+    const skillId = searchParams.get('skillId')
+    return skillId ? { ...EMPTY_FORM, skillIds: [skillId] } : EMPTY_FORM
+  })
   const [err, setErr] = React.useState<string | null>(null)
 
   const { data: catData } = useQuery({
@@ -44,6 +48,7 @@ export default function CreateAgentPage() {
         isFree: form.isFree,
         sort: Number(form.sort) || 0,
         remark: form.remark.trim() || undefined,
+        skillIds: form.skillIds,
       }
       return api<CreatedAgent>('/api/agents/create', {
         method: 'POST',
