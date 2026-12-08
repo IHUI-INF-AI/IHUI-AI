@@ -33121,6 +33121,7 @@
     "totalCerts": "자격증",
     "title": "학습 대시보드",
     "recentCourses": "최근 학습",
+    "viewAll": "전체 보기",
     "noCourses": "학습 기록이 없습니다",
     "progress": "진도"
   },
@@ -33129,7 +33130,8 @@
     "empty": "오답이 없습니다",
     "wrongCount": "{n}회 오답",
     "aiExplain": "AI 해설",
-    "markAsResolved": "습득 표시"
+    "markAsResolved": "습득 표시",
+    "examIdPlaceholder": "시험 ID로 필터"
   },
   "supportPage": {
     "title": "고객센터",

@@ -375,7 +375,7 @@ const nextConfig: NextConfig = {
     // 编译速度不受影响:实测 Turbopack 全量编译仅 58s。
     // 不选 `--webpack`:webpack 腿首次构建历史值 50.6min,而 deploy-lock 的 build timeout 是 600s,
     // 切过去只会把"内存崩"换成"超时崩",且会把本仓 webpack 侧的既有缓存策略一起改写。
-    turbopackFileSystemCacheForBuild: true,
+    turbopackFileSystemCacheForBuild: false,
     // 2026-09-12 路由提速改造(barrel 拆分):
     // dev 下 Turbopack 按需编译,单路由冷编译 2.8~4.2s,是"路由切换卡"的绝对主因
     // (已编译路由只要 0.3~0.5s,差 10 倍)。一个放大器是 barrel 入口把整包模块都拖进

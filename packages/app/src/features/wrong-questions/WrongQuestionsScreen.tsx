@@ -9,6 +9,7 @@ import {
   Modal,
   StyleSheet,
   Text,
+  TextInput,
   TouchableOpacity,
   View,
 } from 'react-native'
@@ -102,6 +103,9 @@ export interface WrongQuestionsScreenProps {
   onExplain: (item: WrongQuestionItem) => void
   onCloseExplanation: () => void
   onBack: () => void
+  /** 按考试 ID 过滤;为空 = 全部考试。不传则不渲染筛选输入框。 */
+  examId?: string
+  onExamIdChange?: (value: string) => void
   colorScheme?: 'light' | 'dark'
 }
 
@@ -130,6 +134,8 @@ export function WrongQuestionsScreen({
   onExplain,
   onCloseExplanation,
   onBack,
+  examId = '',
+  onExamIdChange,
   colorScheme = 'light',
 }: WrongQuestionsScreenProps) {
   const tk = getTokens(colorScheme)
@@ -162,6 +168,20 @@ export function WrongQuestionsScreen({
             </View>
           ))}
         </View>
+
+        {onExamIdChange ? (
+          <TextInput
+            style={styles.examInput}
+            value={examId}
+            onChangeText={onExamIdChange}
+            placeholder={t('wrongQuestions.examIdPlaceholder')}
+            placeholderTextColor={tk.text.medium}
+            autoCapitalize="none"
+            autoCorrect={false}
+            returnKeyType="search"
+            accessibilityLabel={t('wrongQuestions.examIdPlaceholder')}
+          />
+        ) : null}
 
         <View style={styles.filterRow}>
           {WRONG_QUESTION_FILTERS.map((f) => (
@@ -328,6 +348,16 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
+    examInput: {
+      height: rnControlHeight.touch,
+      paddingHorizontal: rnSpacing.md,
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+    },
     chip: {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.compact,

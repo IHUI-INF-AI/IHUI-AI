@@ -33121,6 +33121,7 @@
     "totalCerts": "Certificates",
     "title": "Learning dashboard",
     "recentCourses": "Recently learned",
+    "viewAll": "View all",
     "noCourses": "No learning records yet",
     "progress": "Progress"
   },
@@ -33129,7 +33130,8 @@
     "empty": "No wrong questions yet",
     "wrongCount": "Wrong {n} times",
     "aiExplain": "Explain with AI",
-    "markAsResolved": "Mark mastered"
+    "markAsResolved": "Mark mastered",
+    "examIdPlaceholder": "Filter by exam ID"
   },
   "supportPage": {
     "title": "Support Center",

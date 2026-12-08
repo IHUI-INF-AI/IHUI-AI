@@ -33121,6 +33121,7 @@
     "totalCerts": "證書數",
     "title": "學習面板",
     "recentCourses": "最近學習",
+    "viewAll": "查看全部",
     "noCourses": "還沒有學習記錄",
     "progress": "進度"
   },
@@ -33129,7 +33130,8 @@
     "empty": "還沒有錯題",
     "wrongCount": "錯 {n} 次",
     "aiExplain": "AI 講解",
-    "markAsResolved": "標記已掌握"
+    "markAsResolved": "標記已掌握",
+    "examIdPlaceholder": "按考試 ID 篩選"
   },
   "supportPage": {
     "title": "客服中心",

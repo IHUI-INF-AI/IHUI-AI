@@ -33121,6 +33121,7 @@
     "totalCerts": "証明書",
     "title": "学習ダッシュボード",
     "recentCourses": "最近の学習",
+    "viewAll": "すべて見る",
     "noCourses": "学習記録はまだありません",
     "progress": "進捗"
   },
@@ -33129,7 +33130,8 @@
     "empty": "誤答はまだありません",
     "wrongCount": "{n} 回間違い",
     "aiExplain": "AI 解説",
-    "markAsResolved": "習得済みにする"
+    "markAsResolved": "習得済みにする",
+    "examIdPlaceholder": "試験 ID で絞り込む"
   },
   "supportPage": {
     "title": "サポートセンター",
