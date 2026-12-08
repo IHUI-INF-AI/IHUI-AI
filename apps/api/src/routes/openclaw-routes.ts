@@ -24,6 +24,11 @@ import { z } from 'zod'
 import { authenticate } from '../plugins/auth.js'
 import { success, error } from '../utils/response.js'
 import { resolveDefaultChatModel } from '../utils/retired-providers.js'
+import {
+  findUserPreferences,
+  upsertUserPreference,
+  USER_PREFERENCE_GROUPS,
+} from '../db/user-preferences-queries.js'
 
 // ===== 类型 =====
 
@@ -80,41 +85,49 @@ interface HookItem {
   enabled: boolean
 }
 
-// ===== 内存存储(进程级,重启失效) =====
+// ===== 持久化存储 =====
+// 2026-12-08:原实现是进程内存 Map,重启即清空 —— 用户存在 OpenClaw 的记忆、
+// 自动化任务、渠道连接状态会静默丢失。现统一落到 user_preferences 的
+// group='openclaw' 下,按 userId 隔离,每类数据一个 JSON key;种子渠道/技能保持只读。
+const OPENCLAW_GROUP = USER_PREFERENCE_GROUPS.openclaw
 
-const memoryStore = new Map<string, MemoryItem[]>()
-const cronStore = new Map<string, CronJobItem[]>()
-const webhookStore = new Map<string, WebhookItem[]>()
-const hookStore = new Map<string, HookItem[]>()
-// 2026-08-06 修复:channels/skills 写操作(增/删/连接状态)原直接变异模块级
-// SEED_CHANNELS/SEED_SKILLS,导致跨用户污染(用户 A 创建的渠道/安装的技能
-// 全局可见)。改为按 userId 隔离的增量 store,种子数据保持只读。
-const channelStore = new Map<string, ChannelItem[]>()
-const skillStore = new Map<string, SkillItem[]>()
+async function readOpenclawList<T>(userId: string, key: string): Promise<T[]> {
+  const { list } = await findUserPreferences(userId, OPENCLAW_GROUP)
+  const raw = list.find((row) => row.key === key)?.value
+  if (!raw) return []
+  try {
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? (parsed as T[]) : []
+  } catch {
+    return []
+  }
+}
+
+async function writeOpenclawList<T>(userId: string, key: string, list: T[]): Promise<void> {
+  await upsertUserPreference(userId, OPENCLAW_GROUP, key, JSON.stringify(list))
+}
 
 // 返回 种子数据 + 用户自定义 合并后的完整列表(不修改种子)。
 // 按 id 去重:custom 中同 id 覆盖 seed,避免 connect/disconnect 后 listChannels 出现两条同 id 渠道。
-function getChannelsFor(userId: string): ChannelItem[] {
-  const custom = channelStore.get(userId) ?? []
+async function getChannelsFor(userId: string): Promise<ChannelItem[]> {
+  const custom = await readOpenclawList<ChannelItem>(userId, 'channels')
   const byId = new Map<string, ChannelItem>()
   for (const ch of SEED_CHANNELS) byId.set(ch.id, ch)
   for (const ch of custom) byId.set(ch.id, ch)
   return [...byId.values()]
 }
 
-function getSkillsFor(userId: string): SkillItem[] {
-  const custom = skillStore.get(userId) ?? []
+async function getSkillsFor(userId: string): Promise<SkillItem[]> {
+  const custom = await readOpenclawList<SkillItem>(userId, 'skills')
   return [...SEED_SKILLS, ...custom]
 }
 
-function getCustomChannels(userId: string): ChannelItem[] {
-  if (!channelStore.has(userId)) channelStore.set(userId, [])
-  return channelStore.get(userId)!
+async function getCustomChannels(userId: string): Promise<ChannelItem[]> {
+  return readOpenclawList<ChannelItem>(userId, 'channels')
 }
 
-function getCustomSkills(userId: string): SkillItem[] {
-  if (!skillStore.has(userId)) skillStore.set(userId, [])
-  return skillStore.get(userId)!
+async function getCustomSkills(userId: string): Promise<SkillItem[]> {
+  return readOpenclawList<SkillItem>(userId, 'skills')
 }
 
 // ===== 种子数据 =====
@@ -179,9 +192,25 @@ function getUserId(request: FastifyRequest): string {
   return userId ?? 'anonymous'
 }
 
-function getMemories(userId: string): MemoryItem[] {
-  if (!memoryStore.has(userId)) memoryStore.set(userId, [])
-  return memoryStore.get(userId)!
+async function getMemories(userId: string): Promise<MemoryItem[]> {
+  return readOpenclawList<MemoryItem>(userId, 'memory')
+}
+
+async function saveMemories(userId: string, list: MemoryItem[]): Promise<void> {
+  await writeOpenclawList(userId, 'memory', list)
+}
+
+async function deleteOpenclawTask<T extends { id: string }>(
+  userId: string,
+  key: string,
+  id: string,
+): Promise<boolean> {
+  const list = await readOpenclawList<T>(userId, key)
+  const idx = list.findIndex((item) => item.id === id)
+  if (idx < 0) return false
+  list.splice(idx, 1)
+  await writeOpenclawList(userId, key, list)
+  return true
 }
 
 // ===== 路由插件 =====
@@ -201,7 +230,7 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
 
   server.get('/openclaw/memory/context', async (request, reply) => {
     const userId = getUserId(request)
-    const memories = getMemories(userId)
+    const memories = await getMemories(userId)
     return reply.send(success({ memories, count: memories.length }))
   })
 
@@ -209,7 +238,7 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
     const userId = getUserId(request)
     const body = z.object({ keyword: z.string().min(1).max(200) }).safeParse(request.body)
     if (!body.success) return reply.status(400).send(error(400, 'keyword 参数错误'))
-    const memories = getMemories(userId).filter((m) =>
+    const memories = (await getMemories(userId)).filter((m) =>
       m.content.toLowerCase().includes(body.data.keyword.toLowerCase()),
     )
     return reply.send(success({ memories, count: memories.length }))
@@ -230,13 +259,15 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
       content: body.data.content,
       createdAt: new Date().toISOString(),
     }
-    getMemories(userId).push(item)
+    const list = await getMemories(userId)
+    list.push(item)
+    await saveMemories(userId, list)
     return reply.send(success(item))
   })
 
   server.delete('/openclaw/memory', async (request, reply) => {
     const userId = getUserId(request)
-    memoryStore.set(userId, [])
+    await saveMemories(userId, [])
     return reply.send(success({ cleared: true }))
   })
 
@@ -244,33 +275,38 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
 
   server.get('/openclaw/skills', async (request, reply) => {
     const userId = getUserId(request)
-    return reply.send(success({ skills: getSkillsFor(userId) }))
+    return reply.send(success({ skills: await getSkillsFor(userId) }))
   })
 
   server.get('/openclaw/skills/installed', async (request, reply) => {
     const userId = getUserId(request)
-    return reply.send(success({ skills: getSkillsFor(userId).filter((s) => s.installed) }))
+    const skills = await getSkillsFor(userId)
+    return reply.send(success({ skills: skills.filter((s) => s.installed) }))
   })
 
   server.post('/openclaw/skills/:id/install', async (request, reply) => {
     const { id } = z.object({ id: z.string() }).parse(request.params)
     const userId = getUserId(request)
-    const skill = getSkillsFor(userId).find((s) => s.id === id)
+    const skill = (await getSkillsFor(userId)).find((s) => s.id === id)
     if (!skill) return reply.status(404).send(error(404, '技能不存在'))
-    const custom = getCustomSkills(userId)
-    if (!custom.some((s) => s.id === id)) custom.push({ ...skill, installed: true })
-    else custom.find((s) => s.id === id)!.installed = true
+    const custom = await getCustomSkills(userId)
+    const current = custom.find((s) => s.id === id)
+    if (current) current.installed = true
+    else custom.push({ ...skill, installed: true })
+    await writeOpenclawList(userId, 'skills', custom)
     return reply.send(success({ installed: true }))
   })
 
   server.post('/openclaw/skills/:id/uninstall', async (request, reply) => {
     const { id } = z.object({ id: z.string() }).parse(request.params)
     const userId = getUserId(request)
-    const skill = getSkillsFor(userId).find((s) => s.id === id)
+    const skill = (await getSkillsFor(userId)).find((s) => s.id === id)
     if (!skill) return reply.status(404).send(error(404, '技能不存在'))
-    const custom = getCustomSkills(userId)
-    if (!custom.some((s) => s.id === id)) custom.push({ ...skill, installed: false })
-    else custom.find((s) => s.id === id)!.installed = false
+    const custom = await getCustomSkills(userId)
+    const current = custom.find((s) => s.id === id)
+    if (current) current.installed = false
+    else custom.push({ ...skill, installed: false })
+    await writeOpenclawList(userId, 'skills', custom)
     return reply.send(success({ uninstalled: true }))
   })
 
@@ -278,13 +314,12 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
 
   server.get('/openclaw/tasks', async (request, reply) => {
     const userId = getUserId(request)
-    return reply.send(
-      success({
-        cronJobs: cronStore.get(userId) ?? [],
-        webhooks: webhookStore.get(userId) ?? [],
-        hooks: hookStore.get(userId) ?? [],
-      }),
-    )
+    const [cronJobs, webhooks, hooks] = await Promise.all([
+      readOpenclawList<CronJobItem>(userId, 'cron'),
+      readOpenclawList<WebhookItem>(userId, 'webhook'),
+      readOpenclawList<HookItem>(userId, 'hook'),
+    ])
+    return reply.send(success({ cronJobs, webhooks, hooks }))
   })
 
   server.post('/openclaw/tasks/:id/execute', async (request, reply) => {
@@ -297,7 +332,7 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
         .object({ name: z.string(), schedule: z.string(), task: z.string() })
         .safeParse(body)
       if (!input.success) return reply.status(400).send(error(400, '参数错误'))
-      if (!cronStore.has(userId)) cronStore.set(userId, [])
+      const cronJobs = await readOpenclawList<CronJobItem>(userId, 'cron')
       const item: CronJobItem = {
         id: randomUUID(),
         name: input.data.name,
@@ -305,7 +340,8 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
         task: input.data.task,
         enabled: true,
       }
-      cronStore.get(userId)!.push(item)
+      cronJobs.push(item)
+      await writeOpenclawList(userId, 'cron', cronJobs)
       return reply.send(success(item))
     }
 
@@ -314,7 +350,7 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
         .object({ name: z.string(), endpoint: z.string(), events: z.string().optional() })
         .safeParse(body)
       if (!input.success) return reply.status(400).send(error(400, '参数错误'))
-      if (!webhookStore.has(userId)) webhookStore.set(userId, [])
+      const webhooks = await readOpenclawList<WebhookItem>(userId, 'webhook')
       const item: WebhookItem = {
         id: randomUUID(),
         name: input.data.name,
@@ -322,7 +358,8 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
         events: input.data.events ?? '*',
         enabled: true,
       }
-      webhookStore.get(userId)!.push(item)
+      webhooks.push(item)
+      await writeOpenclawList(userId, 'webhook', webhooks)
       return reply.send(success(item))
     }
 
@@ -331,7 +368,7 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
         .object({ type: z.string(), name: z.string(), handler: z.string() })
         .safeParse(body)
       if (!input.success) return reply.status(400).send(error(400, '参数错误'))
-      if (!hookStore.has(userId)) hookStore.set(userId, [])
+      const hooks = await readOpenclawList<HookItem>(userId, 'hook')
       const item: HookItem = {
         id: randomUUID(),
         type: input.data.type,
@@ -339,7 +376,8 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
         handler: input.data.handler,
         enabled: true,
       }
-      hookStore.get(userId)!.push(item)
+      hooks.push(item)
+      await writeOpenclawList(userId, 'hook', hooks)
       return reply.send(success(item))
     }
 
@@ -349,14 +387,14 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
   server.delete('/openclaw/tasks/:id', async (request, reply) => {
     const { id } = z.object({ id: z.string() }).parse(request.params)
     const userId = getUserId(request)
-    for (const store of [cronStore, webhookStore, hookStore]) {
-      const list = store.get(userId)
-      if (!list) continue
-      const idx = list.findIndex((item) => item.id === id)
-      if (idx >= 0) {
-        const removed = list.splice(idx, 1)
-        return reply.send(success({ deleted: removed.length > 0 }))
-      }
+    if (await deleteOpenclawTask<CronJobItem>(userId, 'cron', id)) {
+      return reply.send(success({ deleted: true }))
+    }
+    if (await deleteOpenclawTask<WebhookItem>(userId, 'webhook', id)) {
+      return reply.send(success({ deleted: true }))
+    }
+    if (await deleteOpenclawTask<HookItem>(userId, 'hook', id)) {
+      return reply.send(success({ deleted: true }))
     }
     return reply.status(404).send(error(404, '任务不存在'))
   })
@@ -365,7 +403,7 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
 
   server.get('/openclaw/channels', async (request, reply) => {
     const userId = getUserId(request)
-    return reply.send(success({ channels: getChannelsFor(userId) }))
+    return reply.send(success({ channels: await getChannelsFor(userId) }))
   })
 
   server.post('/openclaw/channels', async (request, reply) => {
@@ -378,7 +416,9 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
       name: body.data.name,
       connected: false,
     }
-    getCustomChannels(userId).push(item)
+    const custom = await getCustomChannels(userId)
+    custom.push(item)
+    await writeOpenclawList(userId, 'channels', custom)
     return reply.send(success(item))
   })
 
@@ -389,47 +429,53 @@ export const openclawRoutes: FastifyPluginAsync = async (server) => {
   server.delete('/openclaw/channels/:id', async (request, reply) => {
     const userId = getUserId(request)
     const { id } = z.object({ id: z.string() }).parse(request.params)
-    const custom = getCustomChannels(userId)
+    const custom = await getCustomChannels(userId)
     const idx = custom.findIndex((c) => c.id === id)
     if (idx < 0) return reply.status(404).send(error(404, '渠道不存在'))
-    const removed = custom.splice(idx, 1)
-    return reply.send(success({ deleted: removed.length > 0 }))
+    custom.splice(idx, 1)
+    await writeOpenclawList(userId, 'channels', custom)
+    return reply.send(success({ deleted: true }))
   })
 
   // 查找回退链:已合并列表(seed + custom) → 受支持候选渠道(SUPPORTED_CHANNELS)。
   // 前端"未登记候选渠道"(如 sup-wechat-mp)不在 getChannelsFor 中,需回退到候选表,
   // 否则点击"连接"必然 404。找到后以同 id 覆盖写入 custom(不重复 push),
   // 下次 getChannelsFor 即可查到该渠道。
-  function findChannel(userId: string, id: string): ChannelItem | undefined {
+  async function findChannel(userId: string, id: string): Promise<ChannelItem | undefined> {
     return (
-      getChannelsFor(userId).find((c) => c.id === id) ??
+      (await getChannelsFor(userId)).find((c) => c.id === id) ??
       SUPPORTED_CHANNELS.find((c) => c.id === id)
     )
   }
 
-  function setChannelConnected(userId: string, ch: ChannelItem, connected: boolean): void {
-    const custom = getCustomChannels(userId)
+  async function setChannelConnected(
+    userId: string,
+    ch: ChannelItem,
+    connected: boolean,
+  ): Promise<void> {
+    const custom = await getCustomChannels(userId)
     const idx = custom.findIndex((c) => c.id === ch.id)
     const updated: ChannelItem = { ...ch, connected }
     if (idx >= 0) custom[idx] = updated
     else custom.push(updated)
+    await writeOpenclawList(userId, 'channels', custom)
   }
 
   server.post('/openclaw/channels/:id/connect', async (request, reply) => {
     const userId = getUserId(request)
     const { id } = z.object({ id: z.string() }).parse(request.params)
-    const ch = findChannel(userId, id)
+    const ch = await findChannel(userId, id)
     if (!ch) return reply.status(404).send(error(404, '渠道不存在'))
-    setChannelConnected(userId, ch, true)
+    await setChannelConnected(userId, ch, true)
     return reply.send(success({ connected: true }))
   })
 
   server.post('/openclaw/channels/:id/disconnect', async (request, reply) => {
     const userId = getUserId(request)
     const { id } = z.object({ id: z.string() }).parse(request.params)
-    const ch = findChannel(userId, id)
+    const ch = await findChannel(userId, id)
     if (!ch) return reply.status(404).send(error(404, '渠道不存在'))
-    setChannelConnected(userId, ch, false)
+    await setChannelConnected(userId, ch, false)
     return reply.send(success({ disconnected: true }))
   })
 
