@@ -67,7 +67,7 @@ import {
   View,
 } from 'react-native'
 import { appAlert } from './BottomPops'
-import { drawerActionKey } from '@ihui/shared'
+import { drawerActionKey, drawerActionSpec } from '@ihui/shared'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationState } from '@react-navigation/native'
@@ -1397,7 +1397,7 @@ export function Drawer(props: DrawerProps) {
                               if (historySearchOpen) setHistoryQuery('')
                             }}
                             accessibilityRole="button"
-                            accessibilityLabel={t('drawer.search')}
+                            accessibilityLabel={t(drawerActionKey('search'))}
                             accessibilityState={{ expanded: historySearchOpen }}
                             style={styles.historyHeaderIcon}
                           >
@@ -1427,8 +1427,8 @@ export function Drawer(props: DrawerProps) {
                             accessibilityRole="button"
                             accessibilityLabel={
                               historyNewestFirst
-                                ? t('drawer.sortByTime')
-                                : t('drawer.sortPinnedFirst')
+                                ? t(drawerActionSpec('sort').mobileAltKey ?? drawerActionKey('sort'))
+                                : t(drawerActionKey('sort'))
                             }
                             style={styles.historyHeaderIcon}
                           >
@@ -1449,7 +1449,7 @@ export function Drawer(props: DrawerProps) {
                         onChangeText={setHistoryQuery}
                         onFocus={() => setHistorySearchFocused(true)}
                         onBlur={() => setHistorySearchFocused(false)}
-                        placeholder={t('drawer.search')}
+                        placeholder={t(drawerActionKey('search'))}
                         placeholderTextColor={tokens.text.medium}
                         style={[
                           styles.historySearchInput,
