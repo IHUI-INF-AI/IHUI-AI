@@ -21,6 +21,7 @@ import { and, desc, eq, sql, type SQL } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
 import { finClient, finFilingReturn, finFilingTask, type FinFilingReturn } from '@ihui/database'
+import { deriveFilingTask } from './filing-derive-service.js'
 import { materializeLines, templateFor } from './filing-form-templates.js'
 
 export type FilingReturnStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'filed'
@@ -105,8 +106,15 @@ export async function generateReturn(params: {
   formName?: string | undefined
   userId?: string | undefined
 }): Promise<FinFilingReturn> {
-  const [task] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, params.taskId))
-  if (!task) throw new AppError('申报任务不存在', 404, 'FILING_TASK_NOT_FOUND')
+  const [taskRow] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, params.taskId))
+  if (!taskRow) throw new AppError('申报任务不存在', 404, 'FILING_TASK_NOT_FOUND')
+  let task = taskRow
+  // 直接从界面点"生成申报表"时,任务可能还没取数;先按账/票取一次,
+  // 避免把 null 落成一张"全空表"。个税取数失败必须上抛(没有工资批次就不能凭空出表)。
+  if (task.taxableBase === null && task.taxAmount === null) {
+    const derived = await deriveFilingTask(task.id, params.userId)
+    task = derived.task
+  }
 
   const [client] = await db
     .select({ taxpayerType: finClient.taxpayerType })
