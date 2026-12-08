@@ -75,7 +75,7 @@ function xlsxToText(payload: XlsxPayload): string {
     .join('\n\n')
 }
 
-/** 影子比对只记长度、公共前缀与首个差异片段，不打印正文，避免日志泄密。 */
+/** 影子比对只记长度与公共前缀，不记录任何正文片段，避免日志泄密。 */
 function shadowDiff(baseline: string, rust: string): Record<string, unknown> {
   const min = Math.min(baseline.length, rust.length)
   let prefix = 0
@@ -84,8 +84,6 @@ function shadowDiff(baseline: string, rust: string): Record<string, unknown> {
     baselineChars: baseline.length,
     rustChars: rust.length,
     commonPrefix: prefix,
-    baselineAtDiff: baseline.slice(prefix, prefix + 40),
-    rustAtDiff: rust.slice(prefix, prefix + 40),
   }
 }
 
