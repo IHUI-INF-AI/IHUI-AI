@@ -875,6 +875,38 @@ fixture）、本文档。
 
 机制本身已验证：两轮标签（`r1/2`、`r2/2`）、`repeat_index` 字段、`stability` 聚合、`runs=0 ⇒ stable=false` 都按设计输出。"两次都 pass 的绿路径"待额度恢复后补一次实测。
 
+## 状态收尾（2026-12-08 终）
+
+**已收口（可复现）**
+
+工具面 181 枚与契约表 184 枚的跨面对账落了 `protocol/itcp-runtime-absent-baseline.json`（120 枚 runtime-only 按 16 组登记）与 `TestRuntimeFaceCoverage` 差值棘轮（交集下限 55 / lookup 不得 unjudged / runtime-only 与基线逐名等值）。
+
+可选参数与 strict 口径收口：`_apply_surface_chain` 的 required 补齐与可空包装、`_validate_tool_arguments` 的 nullable 放宽；`special_deduction_calc` 与 `social_insurance_calc` 两枚 schema 如实声明三形态，三条旧断言按收口后形态重写（比原断言更严）。
+
+多动作补步守卫扩面：并列拆句、单字动词"截"、`build_completion_nudge` 默认按目标自算；`test_multi_action_guard.py` 25 passed。
+
+wip 快照整批并入的覆盖检测门（339）：三方 blob sha 比较，`--self-test` 三组正反对照全过；现读 main-wip 快照 40 双翼 + 37 复活、deploy2 快照 12 双翼。
+
+评测稳定性标记 `--repeat N`：同 case 连跑 N 次、每条结果带 `repeat_index`、汇总给 per-case `stability`（runs / passes / stable），infra 失败不计 runs。
+
+**等外部条件的**
+
+评测"两次都 pass"的绿路径实测：今日模型额度已熔断（硬停止阈值 122.2% ≥ 100%），要等小时窗口恢复后跑 `--repeat 2` 补一次；`task-auto-toolpack` 的稳定性结论同理。
+
+**明确不做（附理由）**
+
+`itcp-export.mjs` 纳入运行时面：导出器是 Node 脚本、读不到 Python 侧 `_TOOLS`；要做得另建 Python 导出器与产物桥，而 `TestRuntimeFaceCoverage` 已把两侧对账钉住，再做一遍属于重复建设，收益低于改动成本。
+
+AGENTS.md 补门 339 点名：AGENTS.md 在 immutable 保护面（27 条），改动需签名追认；README 已点名（门 89 R4 判绿），机械判据不缺口，不重复登记。
+
+工作树里别人的未提交改动（README 四语、mini/RN 族、`src/components/master/*` 等）：不归本轮，由归属会话或 `git-sync-converge` 收。
+
+**环境事实**
+
+`pnpm install` 半成品已自愈：`@testing-library/react`（16.3.2）、`@types/connect-history-api-fallback`（1.5.4）、`@types/serve-static`（1.15.10）、`@types/aws-lambda`（8.10.162）四个此前缺链接的包现均实体完整。
+
+`node_modules/.bin/prettier.cmd` 与 `eslint.cmd` 两个垫片是本轮补的（install 半成品把 `.bin` 整目录删掉，lint-staged 两个任务都因此失败过）；补上后提交链恢复正常。
+
 ## 复现命令
 
 ```powershell
