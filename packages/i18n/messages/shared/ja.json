@@ -82,8 +82,15 @@
         "degraded": "性能低下",
         "down": "利用不可",
         "unknown": "不明"
+      },
+      "groupSidebar": {
+        "all": "すべて",
+        "ungrouped": "未分類"
       }
-    }
+    },
+    "empty": "プロバイダーがまだありません",
+    "emptyDesc": "下のボタンから最初の AI プロバイダーを追加してください。",
+    "enabled": "有効"
   },
   "taskStatus": {
     "toolApplyPatchSet": "パッチセットを適用",
@@ -5905,5 +5912,10 @@
     "cancel": "キャンセル",
     "delete": "削除",
     "deleting": "削除中…"
+  },
+  "byok": {
+    "title": "クイック設定",
+    "step1Title": "プラットフォームを選択",
+    "next": "次へ"
   }
 }

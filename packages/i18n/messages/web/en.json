@@ -18807,8 +18807,15 @@
         "down": "Down",
         "healthy": "Healthy",
         "unknown": "Unknown"
+      },
+      "groupSidebar": {
+        "all": "All",
+        "ungrouped": "Ungrouped"
       }
-    }
+    },
+    "empty": "No providers yet",
+    "emptyDesc": "Tap the button below to add your first AI provider.",
+    "enabled": "Enabled"
   },
   "market": {
     "allCapabilities": "All Capabilities",
@@ -30638,10 +30645,10 @@
     "functionCount": "{count} features",
     "searchPlaceholder": "Search features",
     "empty": "No matching features",
-    "subItems": "{count} sub-items"
-  ,
+    "subItems": "{count} sub-items",
     "quickAccess": "Quick access",
-    "recentlyUsed": "Recently used"},
+    "recentlyUsed": "Recently used"
+  },
   "pwaInstall": {
     "title": "Install to Home Screen",
     "body": "Install IHUI AI for faster launch and offline access",
@@ -33269,5 +33276,10 @@
     "nextPage": "Next",
     "pageIndicator": "Page {page} of {total}",
     "myPurchases": "My purchases"
+  },
+  "byok": {
+    "title": "Quick setup",
+    "step1Title": "Pick a platform",
+    "next": "Next"
   }
 }
