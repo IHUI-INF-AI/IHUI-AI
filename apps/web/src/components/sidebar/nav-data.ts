@@ -10,6 +10,7 @@ import {
   BookOpen,
   Bot,
   Brain,
+  Building2,
   Calendar,
   CalendarCheck,
   CalendarDays,
@@ -797,7 +798,7 @@ const ADMIN_ITEMS: NavItem[] = [
   ...ADMIN_NAV_GROUPS.map(adminGroupToNavItem),
 ]
 
-export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
+export const NAV_GROUPS: { label: string; labelText?: string; items: NavItem[] }[] = [
   // 主导航(2026-11-26 机主拍板):与小程序 tabBar 五主入口对齐 ——
   // AI应用商店(/agents)/ 广场(/plaza)/ 智汇AI(/)/ 动态(/news)/ 我的(/user/profile)。
   // 原「首页」单条目并入本组(智汇AI 即首页),href 不重复;四个新 labelKey 当日已补五语言。
@@ -809,6 +810,22 @@ export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
       { href: '/community', labelKey: 'aiHome', icon: Home },
       { href: '/news', labelKey: 'feed', icon: Newspaper },
       { href: '/user/profile', labelKey: 'mine', icon: User },
+    ],
+  },
+  // 「我的公司」大板块（2026-12-09 立）：按部门归口全站能力，页面一个不删、URL 一个不改。
+  // 侧边栏只留一枚入口；部门大厅 / 能力库在 /company 内，重复入口由主入口 + 内页承载。
+  // labelText 让业务板块名保持中文（无需为一次性板块再造五语言词条）；
+  // 条目 labelKey 复用既有 enterprise 键，dynamicLabel 优先显示「我的公司」。
+  {
+    label: 'companyGroup',
+    labelText: '公司',
+    items: [
+      {
+        href: '/company',
+        labelKey: 'enterprise',
+        dynamicLabel: '我的公司',
+        icon: Building2,
+      },
     ],
   },
   // 热门分组(2026-08-01 新增):高频常用功能快捷入口,放在首页下方
