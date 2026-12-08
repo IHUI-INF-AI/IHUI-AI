@@ -431,6 +431,12 @@ async function streamResponses(
     let data: ChatLikePayload | null = null
     let relayFailureStatus: number | null = null
     if (opts.mode !== 'byok') {
+      // metadata 是给 ai-service 的协议标记(userId/protocol/strictModel),不是 OpenAI 标准字段。
+      // 账号池会把它原样并进上游 body(relay-account-forwarder 的 bodyOverride 分支),
+      // 实测 Trae 侧收到 metadata 直接 400 "Invalid input: expected object, received undefined"
+      // ⇒ 转发腿与回落腿必须用两份 body:转发腿只带标准字段,回落腿照旧带 metadata。
+      const relayBody: Record<string, unknown> = { ...opts.openaiBody }
+      delete relayBody.metadata
       try {
         const fwd = await forwardToChannel({
           model: opts.model,
@@ -438,7 +444,7 @@ async function streamResponses(
             | Array<{ role: string; content?: unknown; [key: string]: unknown }>
             | undefined) ?? [],
           stream: false,
-          bodyOverride: { ...opts.openaiBody, model: opts.model, stream: false },
+          bodyOverride: { ...relayBody, model: opts.model, stream: false },
           userId: opts.userId,
           affinityKey: opts.apiKeyId,
           signal: controller.signal,
@@ -981,6 +987,10 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         let data: ChatLikePayload | null = null
         /** 2026-12-07:最终承载方给的上游 HTTP 状态(relay 或 ai-service),供 recordCall 落库 */
         let finalUpstreamStatus = 0
+        // 同流式分支:metadata 只服务 ai-service 回落腿,转发腿不带(账号池会把非标准
+        // 字段并进上游 body,Trae 侧见 metadata 即 400)。
+        const relayBody: Record<string, unknown> = { ...modifiedOpenaiBody }
+        delete relayBody.metadata
         if (billingMode !== 'byok') {
           try {
             const fwd = await forwardToChannel({
@@ -990,7 +1000,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
                   | Array<{ role: string; content?: unknown; [key: string]: unknown }>
                   | undefined) ?? [],
               stream: false,
-              bodyOverride: { ...modifiedOpenaiBody, model, stream: false },
+              bodyOverride: { ...relayBody, model, stream: false },
               userId: apiKey?.userId,
               affinityKey: apiKey?.id,
             })
