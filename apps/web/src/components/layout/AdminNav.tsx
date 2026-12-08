@@ -421,20 +421,21 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
 
       <nav className="flex flex-wrap gap-1 rounded-md bg-muted/40 p-2 pb-2 min-[1024px]:hidden">
         {pinnedFlatItems.map((item) => renderItem(item, isActive(item.href), true))}
-        {ADMIN_NAV_GROUPS.flatMap((g) => g.items).map((item) =>
-          renderItem(item, isActive(item.href), true),
-        )}
-        {moreFlatItems.length > 0 && (
+        {(moreFlatItems.length > 0 || ADMIN_NAV_GROUPS.length > 0) && (
           <button
             type="button"
             aria-expanded={showAllFlat}
+            aria-controls="admin-nav-mobile-more"
             onClick={() => setShowAllFlat((v) => !v)}
             className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
           >
             <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
             {t('common.more')}
             <span className="text-size-badge tabular-nums text-muted-foreground/70">
-              {moreFlatItems.length}
+              {ADMIN_NAV_GROUPS.reduce(
+                (sum, group) => sum + group.items.length,
+                moreFlatItems.length,
+              )}
             </span>
             <ChevronDown
               className={cn(
@@ -444,7 +445,19 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
             />
           </button>
         )}
-        {showAllFlat && moreFlatItems.map((item) => renderItem(item, isActive(item.href), true))}
+        {showAllFlat && (
+          <div id="admin-nav-mobile-more" className="w-full space-y-2 pt-1">
+            {ADMIN_NAV_GROUPS.map((group) => (
+              <div key={group.groupKey} className="space-y-1">
+                <div className="px-2 pt-1 text-label font-semibold text-muted-foreground">
+                  {t(NAV_GROUP_KEY[group.groupKey])}
+                </div>
+                {group.items.map((item) => renderItem(item, isActive(item.href), true))}
+              </div>
+            ))}
+            {moreFlatItems.map((item) => renderItem(item, isActive(item.href), true))}
+          </div>
+        )}
       </nav>
 
       <div className="min-w-0 flex-1">{children}</div>
