@@ -70,6 +70,45 @@ const devicesByUser = new Map<string, Map<string, DeviceRoom>>()
 /** 还没配上设备的控制端 */
 const pendingViewers = new Map<WebSocket, ViewerBinding>()
 
+/**
+ * 免密协助连接码：被控端在自己屏幕上显示一组短码，控制端免登录输入这组码即可建立通道。
+ * 码由被控端生成并通过 WS 上报，服务端只做校验：5 分钟有效、一次性消费。
+ */
+interface PairCodeEntry {
+  userId: string
+  deviceId: string
+  expiresAt: number
+}
+
+const PAIR_CODE_TTL_MS = 5 * 60 * 1000
+const pairCodes = new Map<string, PairCodeEntry>()
+
+function sweepPairCodes(now = Date.now()): void {
+  for (const [code, entry] of pairCodes) {
+    if (entry.expiresAt <= now) pairCodes.delete(code)
+  }
+}
+
+/** 被控端上报连接码后登记；格式不合法直接忽略，避免脏码占位。 */
+export function registerPairCode(code: string, userId: string, deviceId: string): boolean {
+  const key = code.trim().toUpperCase()
+  if (!/^[A-Z0-9]{6,10}$/.test(key)) return false
+  sweepPairCodes()
+  pairCodes.set(key, { userId, deviceId, expiresAt: Date.now() + PAIR_CODE_TTL_MS })
+  return true
+}
+
+/** 控制端用码换设备；命中即作废（一次性），码过期或已被用掉都返回 null。 */
+export function redeemPairCode(code: string): { userId: string; deviceId: string } | null {
+  const key = (code || '').trim().toUpperCase()
+  if (!key) return null
+  sweepPairCodes()
+  const entry = pairCodes.get(key)
+  if (!entry) return null
+  pairCodes.delete(key)
+  return { userId: entry.userId, deviceId: entry.deviceId }
+}
+
 function userDeviceMap(userId: string): Map<string, DeviceRoom> {
   let map = devicesByUser.get(userId)
   if (!map) {
@@ -216,17 +255,28 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
 
   server.get(
     '/ws/remote',
-    { websocket: true, preValidation: wsUpgradeRequiresCredential(['token']) },
+    { websocket: true, preValidation: wsUpgradeRequiresCredential(['token', 'pair']) },
     async (socket, request) => {
       const query = request.query as Record<string, string | undefined>
-      const userId = await wsAuth(socket, query.token)
-      if (!userId) return
+      const role = query.role === 'host' ? 'host' : 'viewer'
+      // 免密协助：控制端可以不登录，用被控端屏幕上的连接码换到目标设备所在账号
+      let pairTarget: { userId: string; deviceId: string } | null = null
+      let userId: string | null = null
+      if (role === 'viewer' && query.pair) {
+        pairTarget = redeemPairCode(query.pair)
+        if (!pairTarget) {
+          socket.close(WS_CLOSE.INVALID_TOKEN, '连接码无效或已过期')
+          return
+        }
+        userId = pairTarget.userId
+      } else {
+        userId = await wsAuth(socket, query.token)
+        if (!userId) return
+      }
       if (!limiter.acquire(userId)) {
         socket.close(WS_CLOSE.TOO_MANY_CONNECTIONS, '连接数超限')
         return
       }
-
-      const role = query.role === 'host' ? 'host' : 'viewer'
 
       if (role === 'host') {
         const deviceId = text(query.deviceId, 'default')
@@ -305,6 +355,19 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
             handleHostBinary(room, data)
             return
           }
+          const raw = data.toString()
+          if (raw.startsWith('{')) {
+            try {
+              const msg = JSON.parse(raw) as { type?: string; code?: string }
+              if (msg.type === 'pair_code' && typeof msg.code === 'string') {
+                const ok = registerPairCode(msg.code, userId, deviceId)
+                sendJson(socket, { type: 'pair_code_ack', ok, code: msg.code })
+                return
+              }
+            } catch {
+              // 不是合法 JSON 就当普通控制帧继续转发
+            }
+          }
           for (const viewer of room.viewers) {
             if (viewer.readyState === 1) viewer.send(data, { binary: false })
           }
@@ -345,7 +408,7 @@ export const wsRemote: FastifyPluginAsync = async (server) => {
       // 控制端
       const binding: ViewerBinding = {
         userId,
-        wantedDeviceId: query.deviceId ? text(query.deviceId, '') || null : null,
+        wantedDeviceId: pairTarget ? pairTarget.deviceId : query.deviceId ? text(query.deviceId, '') || null : null,
         room: null,
       }
       const map = userDeviceMap(userId)

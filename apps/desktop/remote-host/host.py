@@ -25,6 +25,7 @@ import io
 import json
 import os
 import queue
+import secrets
 import subprocess
 import sys
 import threading
@@ -480,6 +481,14 @@ def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
 # alpha 混合进帧里再编码；光标句柄不变就复用已解析的 RGBA，不重复解析也不重复缩放。
 
 _CURSOR_SHOWING = 0x0001
+
+
+_PAIR_CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"  # 去掉 I/O/0/1 等易混字符
+
+
+def _new_pair_code(length: int = 8) -> str:
+    """免密协助连接码：8 位大写字母数字，控制端输这组码就能找到本机。"""
+    return "".join(secrets.choice(_PAIR_CODE_ALPHABET) for _ in range(length))
 
 
 AUDIO_OUT_RATE = 24000
@@ -1653,6 +1662,31 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
         raise
 
     main_ws = conns[0]
+
+    # 免密协助（2026-12-08）：生成一次性连接码登记到服务端，未登录的控制端输码即可连本机。
+    # 服务端 5 分钟有效且一次性消费；这里每 4 分钟刷新一枚，屏幕上随时读到的都是新码。
+    pair_code_holder = {"code": _new_pair_code()}
+
+    async def announce_pair_code() -> None:
+        try:
+            await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+            print(f"[host] 协助连接码：{pair_code_holder['code']}（5 分钟内有效）", flush=True)
+        except Exception:  # noqa: BLE001
+            return
+
+    async def pair_code_loop() -> None:
+        while True:
+            await asyncio.sleep(240)
+            pair_code_holder["code"] = _new_pair_code()
+            try:
+                await main_ws.send(json.dumps({"type": "pair_code", "code": pair_code_holder["code"]}))
+                print(f"[host] 协助连接码已刷新：{pair_code_holder['code']}", flush=True)
+            except Exception:  # noqa: BLE001
+                return
+
+    await announce_pair_code()
+    asyncio.create_task(pair_code_loop())
+
     send_queues: list[asyncio.Queue] = [asyncio.Queue(maxsize=8) for _ in conns]
     frame_id = 0
     sent = {"frames": 0, "bytes": 0}

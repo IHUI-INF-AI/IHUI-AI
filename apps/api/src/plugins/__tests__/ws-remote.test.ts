@@ -141,7 +141,7 @@ describe('远程控制转发 /ws/remote', () => {
   it('host 离线会通知 viewer', async () => {
     const host = await open(`${base}?role=host&token=u-4`)
     const hostInbox = collect(host)
-    await hostInbox.next()
+    await hostInbox.next() // host_ready
 
     const viewer = await open(`${base}?role=viewer&token=u-4`)
     const viewerInbox = collect(viewer)
@@ -152,6 +152,62 @@ describe('远程控制转发 /ws/remote', () => {
     const offline = JSON.parse(String(await viewerInbox.next()))
     expect(offline.type).toBe('host_offline')
     viewer.close()
+  })
+
+  it('连接码：被控端登记后未登录控制端凭码直连，码一次性', async () => {
+    const host = await open(`${base}?role=host&token=u-5&deviceId=d5`)
+    const hostInbox = collect(host)
+    await hostInbox.next() // host_ready
+
+    host.send(JSON.stringify({ type: 'pair_code', code: 'AB23CD45' }))
+    const ack = JSON.parse(String(await hostInbox.next()))
+    expect(ack.type).toBe('pair_code_ack')
+    expect(ack.ok).toBe(true)
+
+    // 控制端不带任何登录 token，只带连接码；大小写不敏感
+    const viewer = await open(`${base}?role=viewer&pair=ab23cd45`)
+    const viewerInbox = collect(viewer)
+    const paired = JSON.parse(String(await viewerInbox.next()))
+    expect(paired.type).toBe('paired')
+    expect(paired.hostOnline).toBe(true)
+    expect(paired.deviceId).toBe('d5')
+
+    const joined = JSON.parse(String(await hostInbox.next()))
+    expect(joined.type).toBe('viewer_joined')
+
+    host.send(JSON.stringify({ type: 'clipboard', text: 'hi' }))
+    const relayed = JSON.parse(String(await viewerInbox.next()))
+    expect(relayed.type).toBe('clipboard')
+    expect(relayed.text).toBe('hi')
+
+    // 同一枚码再连一次必须被拒（一次性消费）
+    const replay = new WebSocket(`${base}?role=viewer&pair=AB23CD45`)
+    const closeCode = await new Promise<number>((resolve) => {
+      replay.on('close', (code: number) => resolve(code))
+      replay.on('error', () => undefined)
+    })
+    expect(closeCode).toBe(4003)
+
+    host.close()
+    viewer.close()
+  })
+
+  it('连接码：格式不合法或不存在都拒绝', async () => {
+    const host = await open(`${base}?role=host&token=u-6&deviceId=d6`)
+    const hostInbox = collect(host)
+    await hostInbox.next()
+    host.send(JSON.stringify({ type: 'pair_code', code: 'bad' }))
+    const ack = JSON.parse(String(await hostInbox.next()))
+    expect(ack.type).toBe('pair_code_ack')
+    expect(ack.ok).toBe(false)
+
+    const ghost = new WebSocket(`${base}?role=viewer&pair=ZZZZ9999`)
+    const closeCode = await new Promise<number>((resolve) => {
+      ghost.on('close', (code: number) => resolve(code))
+      ghost.on('error', () => undefined)
+    })
+    expect(closeCode).toBe(4003)
+    host.close()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
