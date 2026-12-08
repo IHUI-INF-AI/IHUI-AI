@@ -540,7 +540,9 @@ class TestCheckinFlow:
         assert "未下发" in result["message"]
 
     @pytest.mark.asyncio
-    async def test_401_refresh_then_retry(self, jwt):
+    async def test_401_refresh_then_retry(self, jwt, monkeypatch):
+        # 自刷新默认让位号池(单写者);本条测的是"排障档"下 401 换票重试能力本身
+        monkeypatch.setenv("CHECKIN_QODER_SELF_REFRESH", "1")
         state = {"campaigns_calls": 0, "refreshed_token": make_qoder_jwt()}
 
         def handler(request: httpx.Request) -> httpx.Response:
@@ -648,7 +650,9 @@ class TestCheckinFlow:
 
 class TestRefreshAndQuota:
     @pytest.mark.asyncio
-    async def test_refresh_contract(self, jwt):
+    async def test_refresh_contract(self, jwt, monkeypatch):
+        monkeypatch.setenv("CHECKIN_QODER_SELF_REFRESH", "1")
+
         def handler(request: httpx.Request) -> httpx.Response:
             if request.url.path == PATH_REFRESH:
                 return httpx.Response(
@@ -664,6 +668,21 @@ class TestRefreshAndQuota:
     @pytest.mark.asyncio
     async def test_refresh_empty_token(self):
         assert await qoder_refresh_token("", {}) is None
+
+    @pytest.mark.asyncio
+    async def test_refresh_refused_without_park_switch(self):
+        """默认(未置 CHECKIN_QODER_SELF_REFRESH=1)一律不发刷新请求 —— 换票只由号池单写。"""
+        calls: list[str] = []
+
+        def handler(request: httpx.Request) -> httpx.Response:
+            calls.append(request.url.path)
+            return httpx.Response(
+                200, json={"token": make_qoder_jwt(), "refreshToken": "rt-new"}
+            )
+
+        out = await qoder_refresh_token("rt-old", {}, client=make_client(handler))
+        assert out is None
+        assert calls == []
 
     @pytest.mark.asyncio
     async def test_quota_add_on_top_level(self, jwt):
@@ -700,8 +719,9 @@ class TestRefreshAndQuota:
         assert out["remaining"] is None and out["error"] is not None
 
     @pytest.mark.asyncio
-    async def test_quota_401_refresh_then_retry(self, jwt):
+    async def test_quota_401_refresh_then_retry(self, jwt, monkeypatch):
         """401 → refresh 换新 token 重试一次;新 refresh_token/expires_at 写回 device_map。"""
+        monkeypatch.setenv("CHECKIN_QODER_SELF_REFRESH", "1")
         quota_tokens: list[str] = []
 
         def handler(request: httpx.Request) -> httpx.Response:

@@ -291,7 +291,7 @@ function ApprovalConfirmDialog({
   )
 }
 
-type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals'
+export type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals'
 
 export function MasterRegistryConsole({
   initialView = 'registry',

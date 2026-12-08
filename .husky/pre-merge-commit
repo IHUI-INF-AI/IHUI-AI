@@ -1,3 +1,4 @@
+#!/bin/sh
 # --- node 解析(2026-12-08 立,治 artifact-commit-failed 真根因)-------------
 # SYSTEM 身份的钩子 PATH 里没有 node,裸 `node` 报 '"node.exe"' 不是内部或外部命令
 # => 钩子 rc=1 => 提交/推送被打回(实测 2026-12-08 03:35 连续 5 次全灭)。

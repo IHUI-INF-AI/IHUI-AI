@@ -31,15 +31,23 @@ const ALG = 'HS256'
  * - roleId 等敏感 claim 写入 JWT,管理员降级用户角色后最多 15 分钟生效
  * - 可通过 env.JWT_ACCESS_TTL_SECONDS 覆盖(单位秒)
  *
- * 破坏性:现有用户 access token 在升级后 15 分钟内全部过期,需用 refresh token 重新换新。
+ * 2026-12-08 机主定案(李总):登录态至少 30 天不用重新登录 —— access TTL 从 15 分钟上调为 30 天,
+ * 与 refresh token 同档。缘由不是"图省事",是实测病灶:15 分钟短 TTL 依赖 refresh 轮换稳定工作,
+ * 而 App 与 WebView 里的 Web 端共享同一 refresh family,两条腿各自轮换会互相作废 ⇒ 401 ⇒
+ * App 的 401 出口直接打开登录页,正在跑的远控会话被中途踢掉(2026-12-08 模拟器复现)。
+ * 延长 access 后 30 天内不再触发 refresh,冲突面消失。
+ * 代价(必须知道):access 无状态不可撤销,roleId 等 claim 变更最多 30 天生效;泄露的 token 30 天内可用。
+ * 需要缩短的部署显式设 env.JWT_ACCESS_TTL_SECONDS(60 秒 ~ 90 天)。
+ *
+ * 破坏性:升级后旧 token 仍按原 15 分钟过期,用户需重新登录一次才能拿到 30 天的新凭证。
  */
 export const ACCESS_TOKEN_TTL_SECONDS = (() => {
   const envVal = process.env.JWT_ACCESS_TTL_SECONDS
   if (envVal) {
     const n = Number(envVal)
-    if (Number.isFinite(n) && n >= 60 && n <= 86400) return n
+    if (Number.isFinite(n) && n >= 60 && n <= 90 * 86400) return n
   }
-  return 15 * 60 // 默认 15 分钟
+  return 30 * 24 * 60 * 60 // 默认 30 天
 })()
 
 /**

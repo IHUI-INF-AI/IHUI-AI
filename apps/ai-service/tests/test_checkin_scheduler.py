@@ -2264,26 +2264,25 @@ async def test_wb_sweep_uses_run_family_exclusive_entry(
     assert all(account_id == 5 for account_id, _, _ in seen)
 
 
-# ——— MiniMax 自轮换门控(2026-11-12,无客户端保活计划 §4)———
-# 续票单源 = 号池 refreshOne(刷前 pull + 换票锁 + CAS);签到侧这里自轮换 = 第二个
-# 轮换者,与池并发时旧 rt 重放 ⇒ invalid_grant。缺省必须关,统一由池续、池推。
+# ——— MiniMax 自轮换门控(2026-11-12 立,2026-12-08 改判为永久关闭)———
+# 续票单源 = 号池 refreshOne(刷前 pull + 换票锁 + CAS);签到侧自轮换 = 第二个
+# 轮换者,与池并发时旧 rt 重放 ⇒ invalid_grant ⇒ 整族吊销。2026-12-08 起该函数恒 False、
+# 不再读 env(否则"置 true 就能再开第二个消费者",等同把事故开关留在线上)。
 
 
-def test_minimax_server_refresh_gate_defaults_off(monkeypatch: pytest.MonkeyPatch) -> None:
-    """缺省关闭;只有显式 true 才开(生产机无 auth.json,本就走不到该分支)。"""
+def test_minimax_server_refresh_gate_permanently_off(monkeypatch: pytest.MonkeyPatch) -> None:
+    """永久关闭:任何 env 值都不放行(含曾经的 true),避免 rt 双消费者事故复发。"""
     monkeypatch.delenv("CHECKIN_MINIMAX_SERVER_REFRESH", raising=False)
     assert cs._minimax_server_refresh_enabled() is False
-    for off in ("false", "0", "off", ""):
-        monkeypatch.setenv("CHECKIN_MINIMAX_SERVER_REFRESH", off)
-        assert cs._minimax_server_refresh_enabled() is False, off
-    monkeypatch.setenv("CHECKIN_MINIMAX_SERVER_REFRESH", "true")
-    assert cs._minimax_server_refresh_enabled() is True
+    for value in ("true", "1", "on", "false", "0", "off", ""):
+        monkeypatch.setenv("CHECKIN_MINIMAX_SERVER_REFRESH", value)
+        assert cs._minimax_server_refresh_enabled() is False, value
 
 
-async def test_sync_minimax_local_gate_controls_self_refresh(
+async def test_sync_minimax_local_never_self_refreshes(
     monkeypatch: pytest.MonkeyPatch, tmp_path
 ) -> None:
-    """门关:token 空/临期也拒不自轮换(等池刷完 pushPoolSync 推过来);置 true 才调。"""
+    """永久关闭:token 空/临期也不自轮换,置 true 同样不调(只等池刷完 pushPoolSync 推票)。"""
     import json as _json
 
     auth = tmp_path / "auth.json"
@@ -2305,13 +2304,13 @@ async def test_sync_minimax_local_gate_controls_self_refresh(
 
     monkeypatch.setattr(cs.CheckinScheduler, "_refresh_minimax_token", _fake_refresh)
 
-    monkeypatch.delenv("CHECKIN_MINIMAX_SERVER_REFRESH", raising=False)
-    await cs.CheckinScheduler()._sync_minimax_local()
-    assert calls == []
-
-    monkeypatch.setenv("CHECKIN_MINIMAX_SERVER_REFRESH", "true")
-    await cs.CheckinScheduler()._sync_minimax_local()
-    assert calls == ["rt-1"]
+    for value in (None, "true", "1"):
+        if value is None:
+            monkeypatch.delenv("CHECKIN_MINIMAX_SERVER_REFRESH", raising=False)
+        else:
+            monkeypatch.setenv("CHECKIN_MINIMAX_SERVER_REFRESH", value)
+        await cs.CheckinScheduler()._sync_minimax_local()
+        assert calls == [], value
 
 
 # ---------------------------------------------------------------------------
