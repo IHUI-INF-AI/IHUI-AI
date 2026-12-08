@@ -1,0 +1,111 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { MasterSessionTasks } from '../MasterSessionTasks'
+
+function jsonResponse(data: unknown): Response {
+  return {
+    ok: true,
+    status: 200,
+    json: async () => ({ code: 0, message: 'ok', data }),
+  } as Response
+}
+
+function run(overrides: Record<string, unknown> = {}) {
+  return {
+    id: 'run-1',
+    definitionName: 'coder',
+    goal: '把接口接上',
+    status: 'running',
+    mode: 'single',
+    parentRunId: null,
+    createdAt: '2026-12-05T05:00:00.000Z',
+    startedAt: '2026-12-05T05:00:01.000Z',
+    endedAt: null,
+    artifactCount: 0,
+    errorMessage: null,
+    metadata: null,
+    ...overrides,
+  }
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('MasterSessionTasks', () => {
+  it('没有会话时不请求、不占位置', () => {
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    const { container } = render(<MasterSessionTasks />)
+    expect(container.firstChild).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('按会话拉任务，只算顶层，展开后标题与状态都在', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        calls.push(url)
+        return Promise.resolve(
+          jsonResponse({
+            items: [
+              run({ id: 'run-1', status: 'running', goal: '把接口接上' }),
+              run({ id: 'run-2', status: 'succeeded', goal: '写测试', parentRunId: 'run-1' }),
+              run({ id: 'run-3', status: 'paused', goal: '整理文档' }),
+            ],
+          }),
+        )
+      }),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+
+    await waitFor(() => expect(screen.getByText('2 个任务')).toBeTruthy())
+    expect(calls[0]).toContain('sessionId=session-abc')
+    expect(screen.getByText('2 个在跑')).toBeTruthy()
+
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    expect(screen.getByText('把接口接上')).toBeTruthy()
+    expect(screen.getByText('整理文档')).toBeTruthy()
+    expect(screen.queryByText('写测试')).toBeNull()
+  })
+
+  it('暂停按钮打控制面，成功后给出明确回执', async () => {
+    const posts: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        if (init?.method === 'POST') {
+          posts.push(url)
+          return Promise.resolve(jsonResponse({ outcome: 'paused' }))
+        }
+        return Promise.resolve(jsonResponse({ items: [run({ status: 'running' })] }))
+      }),
+    )
+
+    render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(screen.getByText('1 个任务')).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { expanded: false }))
+    fireEvent.click(screen.getByRole('button', { name: '暂停' }))
+
+    await waitFor(() => expect(screen.getByText(/已发出暂停请求/)).toBeTruthy())
+    expect(posts[0]).toBe('/api/master/runs/run-1/pause')
+  })
+
+  it('取不到任务时不渲染，不拿空数组冒充「没有任务」', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() => Promise.resolve({ ok: false, status: 503, json: async () => ({}) } as Response)),
+    )
+    const { container } = render(<MasterSessionTasks sessionId="session-abc" />)
+    await waitFor(() => expect(container.firstChild).toBeNull())
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,115 @@
+{
+  "generatedAt": "2026-12-03T08:55:40.1919328+08:00",
+  "tasks": 35,
+  "results": [
+    {
+      "model": "agnes/agnes-3.0-flash",
+      "label": "Agnes direct",
+      "passed": 17,
+      "total": 35,
+      "passRate": 48.6,
+      "avgIterations": 3.14,
+      "avgPromptTokens": 41341,
+      "sumPromptTokens": 1446918,
+      "p50WallMs": 28794,
+      "p95WallMs": 89220,
+      "infraFails": 0,
+      "capabilityFails": 18,
+      "fallbackActual": "3/109 to minimax"
+    },
+    {
+      "model": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+      "label": "Nemotron 3 Ultra 550B",
+      "passed": 17,
+      "total": 35,
+      "passRate": 48.6,
+      "avgIterations": 4.57,
+      "avgPromptTokens": 63500,
+      "sumPromptTokens": 2222504,
+      "p50WallMs": 22523,
+      "p95WallMs": 93984,
+      "infraFails": 0,
+      "capabilityFails": 18,
+      "fallbackActual": "0/72"
+    },
+    {
+      "model": "nvidia/minimaxai/minimax-m3.1-flash",
+      "label": "Minimax no fallback",
+      "passed": 10,
+      "total": 35,
+      "passRate": 28.6,
+      "avgIterations": 2.74,
+      "avgPromptTokens": 25746,
+      "sumPromptTokens": 901112,
+      "p50WallMs": 125283,
+      "p95WallMs": 402325,
+      "infraFails": 2,
+      "capabilityFails": 23,
+      "fallbackActual": "0/72"
+    },
+    {
+      "model": "nvidia/minimaxai/minimax-m3.1-flash",
+      "label": "Minimax with fallback",
+      "passed": 19,
+      "total": 35,
+      "passRate": 54.3,
+      "avgIterations": 4.06,
+      "avgPromptTokens": 52196,
+      "sumPromptTokens": 1826843,
+      "p50WallMs": 153012,
+      "p95WallMs": 357083,
+      "infraFails": 0,
+      "capabilityFails": 16,
+      "fallbackActual": "28/100 to agnes"
+    }
+  ],
+  "paired": [
+    {
+      "primary": "agnes",
+      "backup": "nemotron",
+      "deltaPp": 0,
+      "contingency": {
+        "bothPass": 7,
+        "primaryOnly": 10,
+        "backupOnly": 10,
+        "bothFail": 8
+      },
+      "mcnemarExactP": 1
+    },
+    {
+      "primary": "agnes",
+      "backup": "minimax-clean",
+      "deltaPp": -20,
+      "contingency": {
+        "bothPass": 5,
+        "primaryOnly": 12,
+        "backupOnly": 5,
+        "bothFail": 13
+      },
+      "mcnemarExactP": 0.1435
+    },
+    {
+      "primary": "agnes",
+      "backup": "minimax-with-fallback",
+      "deltaPp": 5.7,
+      "contingency": {
+        "primaryOnly": 6,
+        "backupOnly": 8,
+        "bothFail": 10,
+        "bothPass": 11
+      },
+      "mcnemarExactP": 0.7905
+    }
+  ],
+  "chain": {
+    "primary": "agnes/agnes-3.0-flash",
+    "backup": "nvidia/nvidia/nemotron-3-ultra-550b-a55b",
+    "retryAttempts": 1,
+    "retryBackoffSeconds": 2,
+    "removed": [
+      "nvidia/minimaxai/minimax-m3.1-flash",
+      "@cf/meta/llama-4-scout-17b-16e-instruct"
+    ]
+  },
+  "llama": "blocked: Cloudflare Workers AI 429, removed from chain"
+}

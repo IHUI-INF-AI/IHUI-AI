@@ -1,0 +1,79 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 8.43,
+  "by_domain": {
+    "code": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-code-list-read",
+      "domain": "code",
+      "goal": "先列出 C:\\IHUI-AI 根目录的文件，再读 C:\\IHUI-AI\\README.md 前 20 行，告诉我 README 第一行是什么。",
+      "expected_tools": [
+        "list_files",
+        "read_file"
+      ],
+      "http_status": 200,
+      "elapsed_s": 8.43,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 5,
+      "step_types": [
+        "assistant",
+        "tool",
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "run_tool_plan",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'parallel': True, 'count': 2, 'success_count': 2, 'failed_count': 0, 'total_budget_s': 45.0, 'results': [{'id': 'list', 'tool': 'list_files', 'ok': True, 'result': {'t"
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_files",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_files', 'path': 'C:\\\\IHUI-AI', 'ok': True, 'entries': [{'name': '.DevEnv', 'type': 'dir', 'size': None}, {'name': '.actrc', 'type': 'file', 'size': 880}, {'name': '."
+        },
+        {
+          "iteration": 1,
+          "tool_name": "read_file",
+          "tool_args": null,
+          "status": "failed",
+          "content_preview": "工具 read_file 输出不符合 outputSchema: 'tool' is a required property"
+        }
+      ],
+      "successful_tools": [
+        "list_files",
+        "read_file",
+        "list_files"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "已完成：\n\n1. **C:\\IHUI-AI 根目录文件列表**：共 155 项（含目录和文件），完整清单已在上方展示。\n\n2. **README.md 前 20 行**已读取。\n\n3. **README 第一行是**：`<!--`\n\n这是注释块的开始，完整注释内容如下（第 1–5 行）：\n```\n<!--\n  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizh",
+      "attempts": 1
+    }
+  ]
+}

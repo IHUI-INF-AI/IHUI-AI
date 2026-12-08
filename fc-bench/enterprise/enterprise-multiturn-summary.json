@@ -1,0 +1,42 @@
+{
+  "bench": "enterprise-multiturn-state",
+  "model": "GLM-5.3-Flash",
+  "targetModel": "glm-5.4",
+  "targetModelStatus": "unavailable: Trae upstream 503 code=1005 / timeout; not used as a score",
+  "cases": 12,
+  "turns": 32,
+  "runs": [
+    {
+      "file": "enterprise-multiturn-12.json",
+      "fullPass": 7,
+      "fullPassRate": 0.5833,
+      "passedTurns": 27,
+      "turnPassRate": 0.8438,
+      "infraFailures": 0
+    },
+    {
+      "file": "enterprise-multiturn-12-run2.json",
+      "fullPass": 5,
+      "fullPassRate": 0.4167,
+      "passedTurns": 25,
+      "turnPassRate": 0.7813,
+      "infraFailures": 0
+    },
+    {
+      "file": "enterprise-multiturn-12-run3.json",
+      "fullPass": 6,
+      "fullPassRate": 0.5,
+      "passedTurns": 26,
+      "turnPassRate": 0.8125,
+      "infraFailures": 0
+    }
+  ],
+  "median": {
+    "fullPass": 6,
+    "fullPassRate": 0.5,
+    "passedTurns": 26,
+    "turnPassRate": 0.8125,
+    "infraFailures": 0
+  },
+  "note": "GLM-5.3-Flash 是降级 flash 档，不能与 Claude Opus 4.5 多轮 68.38 直接对标；本结果只证明评测器与状态断言可跑。"
+}

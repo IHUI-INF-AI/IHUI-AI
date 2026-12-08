@@ -1,0 +1,74 @@
+{
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-embed-1b",
+  "cases": 62,
+  "top1": 0.7742,
+  "top5": 0.9355,
+  "mrr": 0.8437,
+  "misses": [
+    {
+      "id": "held-fin-002",
+      "domain": "finance_hr",
+      "expected": "ai_bookkeeping",
+      "rank": 6,
+      "top5": [
+        "hr_payroll_calc",
+        "hr_my_payroll_periods",
+        "hr_my_attendance",
+        "hr_my_payroll",
+        "ai_payroll_handoff"
+      ],
+      "top1": false,
+      "top5_hit": false,
+      "mrr": 0.16666666666666666
+    },
+    {
+      "id": "held-code-002",
+      "domain": "code",
+      "expected": "list_symbol_definitions",
+      "rank": 6,
+      "top5": [
+        "hr_gap_ops",
+        "hr_payout_ops",
+        "ai_bookkeeping",
+        "finance_ledger_ops",
+        "finance_tax_ops"
+      ],
+      "top1": false,
+      "top5_hit": false,
+      "mrr": 0.16666666666666666
+    },
+    {
+      "id": "held-web-009",
+      "domain": "web",
+      "expected": "browser_navigate",
+      "rank": 7,
+      "top5": [
+        "run_in_background",
+        "bg_task_status",
+        "workbook_open",
+        "subagent_job",
+        "schedule_task"
+      ],
+      "top1": false,
+      "top5_hit": false,
+      "mrr": 0.14285714285714285
+    },
+    {
+      "id": "held-media-005",
+      "domain": "media_meta",
+      "expected": "orchestrate_agents",
+      "rank": 10,
+      "top5": [
+        "prepare_publish_draft",
+        "team_task",
+        "create_publish_draft",
+        "generate_content",
+        "extract_document_assets"
+      ],
+      "top1": false,
+      "top5_hit": false,
+      "mrr": 0.1
+    }
+  ]
+}

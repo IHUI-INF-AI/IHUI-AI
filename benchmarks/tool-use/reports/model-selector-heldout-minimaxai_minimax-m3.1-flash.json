@@ -1,0 +1,411 @@
+{
+  "provider": "nvidia",
+  "model": "minimaxai/minimax-m3.1-flash",
+  "cases": "heldout",
+  "total": 20,
+  "correct": 17,
+  "top1": 0.85,
+  "valid": 18,
+  "top1_valid": 0.9444,
+  "invalid": 2,
+  "usage": {
+    "prompt_tokens": 12945,
+    "completion_tokens": 1998,
+    "total_tokens": 14943
+  },
+  "misses": [
+    {
+      "id": "held-edu-002",
+      "expected": [
+        "edu_send_fee_reminder_batch"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_send_fee_reminder_batch",
+        "edu_create_refund",
+        "edu_list_arrears",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 6.05,
+      "raw": "The user wants to send a fee reminder to all parents of students in the second-year class 1 who haven't paid. The best tool is edu_send_fee_reminder_batch, which can batch send to multiple enrollment records (1-100). However, it says \"often paired with edu_list_arrears to first pull the list of stud"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": [
+        "edu_approve_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 22.28,
+      "raw": "We need answer only JSON tool selection. User asks \"教务处那张退费申请帮我批了\" = approve that refund application. Need identify pending refund. Tools: edu_approve_refund requires refundId from edu_list_refunds(status=pending). We can only choose one tool. Which most completes request? Need perhaps list first to"
+    },
+    {
+      "id": "held-edu-008",
+      "expected": [
+        "edu_list_fee_reminders"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_my_bills"
+      ],
+      "chosen": "edu_list_arrears",
+      "correct": false,
+      "latency_s": 15.38,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    }
+  ],
+  "rows": [
+    {
+      "id": "held-edu-001",
+      "expected": [
+        "edu_my_bills"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_list_arrears",
+        "edu_my_bills",
+        "edu_payment_summary",
+        "edu_create_refund"
+      ],
+      "chosen": "edu_my_bills",
+      "correct": true,
+      "latency_s": 5.01,
+      "raw": "{\"tool\":\"edu_my_bills\"}"
+    },
+    {
+      "id": "held-edu-002",
+      "expected": [
+        "edu_send_fee_reminder_batch"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_send_fee_reminder_batch",
+        "edu_create_refund",
+        "edu_list_arrears",
+        "edu_send_fee_reminder"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 6.05,
+      "raw": "The user wants to send a fee reminder to all parents of students in the second-year class 1 who haven't paid. The best tool is edu_send_fee_reminder_batch, which can batch send to multiple enrollment records (1-100). However, it says \"often paired with edu_list_arrears to first pull the list of stud"
+    },
+    {
+      "id": "held-edu-003",
+      "expected": [
+        "edu_list_payment_records"
+      ],
+      "candidates": [
+        "edu_my_bills",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_payment_records",
+        "edu_list_fee_reminders"
+      ],
+      "chosen": "edu_list_payment_records",
+      "correct": true,
+      "latency_s": 29.49,
+      "raw": "{\"tool\":\"edu_list_payment_records\"}"
+    },
+    {
+      "id": "held-edu-004",
+      "expected": [
+        "edu_create_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_my_bills",
+        "hr_my_payroll"
+      ],
+      "chosen": "edu_create_refund",
+      "correct": true,
+      "latency_s": 7.7,
+      "raw": "{\"tool\":\"edu_create_refund\"}"
+    },
+    {
+      "id": "held-edu-005",
+      "expected": [
+        "edu_approve_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_approve_refund",
+        "edu_reject_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": null,
+      "correct": false,
+      "latency_s": 22.28,
+      "raw": "We need answer only JSON tool selection. User asks \"教务处那张退费申请帮我批了\" = approve that refund application. Need identify pending refund. Tools: edu_approve_refund requires refundId from edu_list_refunds(status=pending). We can only choose one tool. Which most completes request? Need perhaps list first to"
+    },
+    {
+      "id": "held-edu-006",
+      "expected": [
+        "edu_list_tuition_fees"
+      ],
+      "candidates": [
+        "edu_list_students",
+        "edu_payment_summary",
+        "edu_list_tuition_fees",
+        "edu_list_arrears",
+        "edu_create_payment_record"
+      ],
+      "chosen": "edu_list_tuition_fees",
+      "correct": true,
+      "latency_s": 2.34,
+      "raw": "{\"tool\":\"edu_list_tuition_fees\"}"
+    },
+    {
+      "id": "held-edu-007",
+      "expected": [
+        "edu_payment_summary"
+      ],
+      "candidates": [
+        "get_publish_stats",
+        "edu_payment_summary",
+        "hr_my_attendance",
+        "ai_payroll_handoff",
+        "social_insurance_calc"
+      ],
+      "chosen": "edu_payment_summary",
+      "correct": true,
+      "latency_s": 1.42,
+      "raw": "{\"tool\":\"edu_payment_summary\"}"
+    },
+    {
+      "id": "held-edu-008",
+      "expected": [
+        "edu_list_fee_reminders"
+      ],
+      "candidates": [
+        "edu_send_fee_reminder_batch",
+        "edu_send_fee_reminder",
+        "edu_list_arrears",
+        "edu_list_students",
+        "edu_my_bills"
+      ],
+      "chosen": "edu_list_arrears",
+      "correct": false,
+      "latency_s": 15.38,
+      "raw": "{\"tool\":\"edu_list_arrears\"}"
+    },
+    {
+      "id": "held-edu-009",
+      "expected": [
+        "edu_list_refunds"
+      ],
+      "candidates": [
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_create_refund",
+        "edu_list_refunds",
+        "team_task"
+      ],
+      "chosen": "edu_list_refunds",
+      "correct": true,
+      "latency_s": 2.55,
+      "raw": "{\"tool\":\"edu_list_refunds\"}"
+    },
+    {
+      "id": "held-edu-010",
+      "expected": [
+        "edu_reject_refund"
+      ],
+      "candidates": [
+        "edu_create_refund",
+        "edu_reject_refund",
+        "edu_approve_refund",
+        "edu_list_refunds",
+        "edu_list_students"
+      ],
+      "chosen": "edu_reject_refund",
+      "correct": true,
+      "latency_s": 1.21,
+      "raw": "{\"tool\":\"edu_reject_refund\"}"
+    },
+    {
+      "id": "held-fin-001",
+      "expected": [
+        "ai_reimbursement"
+      ],
+      "candidates": [
+        "ai_reimbursement",
+        "finance_tax_ops",
+        "ai_bookkeeping",
+        "hr_gap_ops",
+        "edu_create_refund"
+      ],
+      "chosen": "ai_reimbursement",
+      "correct": true,
+      "latency_s": 3.28,
+      "raw": "{\"tool\":\"ai_reimbursement\"}"
+    },
+    {
+      "id": "held-fin-002",
+      "expected": [
+        "ai_bookkeeping"
+      ],
+      "candidates": [
+        "hr_my_payroll",
+        "edu_my_bills",
+        "ai_bookkeeping",
+        "configure_automation_task",
+        "social_insurance_calc"
+      ],
+      "chosen": "ai_bookkeeping",
+      "correct": true,
+      "latency_s": 5.13,
+      "raw": "{\"tool\":\"ai_bookkeeping\"}"
+    },
+    {
+      "id": "held-fin-003",
+      "expected": [
+        "ai_tax_filing"
+      ],
+      "candidates": [
+        "ai_tax_filing",
+        "finance_tax_ops",
+        "orchestrate_agents",
+        "ai_bookkeeping",
+        "ai_reimbursement"
+      ],
+      "chosen": "ai_tax_filing",
+      "correct": true,
+      "latency_s": 10.03,
+      "raw": "{\"tool\":\"ai_tax_filing\"}"
+    },
+    {
+      "id": "held-fin-004",
+      "expected": [
+        "ai_payroll_handoff"
+      ],
+      "candidates": [
+        "ai_payroll_handoff",
+        "ai_reimbursement",
+        "edu_list_arrears",
+        "ai_bookkeeping",
+        "ai_tax_filing"
+      ],
+      "chosen": "ai_payroll_handoff",
+      "correct": true,
+      "latency_s": 3.58,
+      "raw": "{\"tool\":\"ai_payroll_handoff\"}"
+    },
+    {
+      "id": "held-fin-005",
+      "expected": [
+        "hr_my_attendance"
+      ],
+      "candidates": [
+        "hr_my_attendance",
+        "hr_my_payroll",
+        "hr_payroll_calc",
+        "edu_my_bills",
+        "hr_my_payroll_periods"
+      ],
+      "chosen": "hr_my_attendance",
+      "correct": true,
+      "latency_s": 2.49,
+      "raw": "{\"tool\":\"hr_my_attendance\"}"
+    },
+    {
+      "id": "held-fin-006",
+      "expected": [
+        "hr_my_leaves"
+      ],
+      "candidates": [
+        "hr_my_leaves",
+        "edu_my_bills",
+        "hr_insurance_readiness",
+        "hr_my_payroll",
+        "read_tool_output"
+      ],
+      "chosen": "hr_my_leaves",
+      "correct": true,
+      "latency_s": 1.18,
+      "raw": "{\"tool\":\"hr_my_leaves\"}"
+    },
+    {
+      "id": "held-fin-007",
+      "expected": [
+        "hr_insurance_readiness"
+      ],
+      "candidates": [
+        "hr_my_payroll",
+        "social_insurance_calc",
+        "hr_payroll_calc",
+        "hr_insurance_readiness",
+        "hr_my_attendance"
+      ],
+      "chosen": "social_insurance_calc",
+      "correct": true,
+      "latency_s": 5.53,
+      "raw": "{\"tool\":\"social_insurance_calc\"}"
+    },
+    {
+      "id": "held-fin-008",
+      "expected": [
+        "social_insurance_calc"
+      ],
+      "candidates": [
+        "social_insurance_calc",
+        "hr_my_payroll",
+        "hr_insurance_readiness",
+        "ai_payroll_handoff",
+        "hr_payroll_calc"
+      ],
+      "chosen": "social_insurance_calc",
+      "correct": true,
+      "latency_s": 3.41,
+      "raw": "{\"tool\":\"social_insurance_calc\"}"
+    },
+    {
+      "id": "held-fin-009",
+      "expected": [
+        "special_deduction_calc"
+      ],
+      "candidates": [
+        "special_deduction_calc",
+        "social_insurance_calc",
+        "edu_list_students",
+        "git_operations",
+        "hr_my_payroll"
+      ],
+      "chosen": "special_deduction_calc",
+      "correct": true,
+      "latency_s": 1.21,
+      "raw": "{\"tool\":\"special_deduction_calc\"}"
+    },
+    {
+      "id": "held-fin-010",
+      "expected": [
+        "hr_lifecycle_ops"
+      ],
+      "candidates": [
+        "hr_lifecycle_ops",
+        "hr_gap_ops",
+        "workflow_resume",
+        "hr_my_attendance",
+        "ai_tax_filing"
+      ],
+      "chosen": "hr_lifecycle_ops",
+      "correct": true,
+      "latency_s": 5.65,
+      "raw": "{\"tool\":\"hr_lifecycle_ops\"}"
+    }
+  ]
+}

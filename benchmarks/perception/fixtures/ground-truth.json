@@ -1,0 +1,155 @@
+{
+  "generatedAt": "2026-12-01",
+  "images": [
+    {
+      "file": "body-clean__clean.jpg",
+      "scene": "body-clean",
+      "variant": "clean",
+      "kind": "prose",
+      "text": "吉林省爱智汇人工智能科技有限公司\n智能体平台三端统一交付说明\n本季度完成工具调用协议原生面改造\n支持函数调用、模型上下文协议与沙箱隔离\n所有判据均可复现并纳入自动门禁",
+      "fields": []
+    },
+    {
+      "file": "body-clean__tilt.jpg",
+      "scene": "body-clean",
+      "variant": "tilt",
+      "kind": "prose",
+      "text": "吉林省爱智汇人工智能科技有限公司\n智能体平台三端统一交付说明\n本季度完成工具调用协议原生面改造\n支持函数调用、模型上下文协议与沙箱隔离\n所有判据均可复现并纳入自动门禁",
+      "fields": []
+    },
+    {
+      "file": "body-clean__photo.jpg",
+      "scene": "body-clean",
+      "variant": "photo",
+      "kind": "prose",
+      "text": "吉林省爱智汇人工智能科技有限公司\n智能体平台三端统一交付说明\n本季度完成工具调用协议原生面改造\n支持函数调用、模型上下文协议与沙箱隔离\n所有判据均可复现并纳入自动门禁",
+      "fields": []
+    },
+    {
+      "file": "small-print__clean.jpg",
+      "scene": "small-print",
+      "variant": "clean",
+      "kind": "prose",
+      "text": "关于办公用品采购的补充通知\n各部门请于本周五前提交清单\n逾期未报视为无需求\n行政部统一汇总后报批\n联系人：综合办公室 李明\n二〇二六年十二月一日",
+      "fields": []
+    },
+    {
+      "file": "small-print__tilt.jpg",
+      "scene": "small-print",
+      "variant": "tilt",
+      "kind": "prose",
+      "text": "关于办公用品采购的补充通知\n各部门请于本周五前提交清单\n逾期未报视为无需求\n行政部统一汇总后报批\n联系人：综合办公室 李明\n二〇二六年十二月一日",
+      "fields": []
+    },
+    {
+      "file": "small-print__photo.jpg",
+      "scene": "small-print",
+      "variant": "photo",
+      "kind": "prose",
+      "text": "关于办公用品采购的补充通知\n各部门请于本周五前提交清单\n逾期未报视为无需求\n行政部统一汇总后报批\n联系人：综合办公室 李明\n二〇二六年十二月一日",
+      "fields": []
+    },
+    {
+      "file": "invoice__clean.jpg",
+      "scene": "invoice",
+      "variant": "clean",
+      "kind": "prose",
+      "text": "电子发票（普通发票）\n发票号码：24312000000123456789\n开票日期：2026年12月01日\n购买方名称：吉林省爱智汇人工智能科技有限公司\n价税合计（小写）：¥1,299.00\n价税合计（大写）：壹仟贰佰玖拾玖元整",
+      "fields": []
+    },
+    {
+      "file": "invoice__tilt.jpg",
+      "scene": "invoice",
+      "variant": "tilt",
+      "kind": "prose",
+      "text": "电子发票（普通发票）\n发票号码：24312000000123456789\n开票日期：2026年12月01日\n购买方名称：吉林省爱智汇人工智能科技有限公司\n价税合计（小写）：¥1,299.00\n价税合计（大写）：壹仟贰佰玖拾玖元整",
+      "fields": []
+    },
+    {
+      "file": "invoice__photo.jpg",
+      "scene": "invoice",
+      "variant": "photo",
+      "kind": "prose",
+      "text": "电子发票（普通发票）\n发票号码：24312000000123456789\n开票日期：2026年12月01日\n购买方名称：吉林省爱智汇人工智能科技有限公司\n价税合计（小写）：¥1,299.00\n价税合计（大写）：壹仟贰佰玖拾玖元整",
+      "fields": []
+    },
+    {
+      "file": "mixed-en__clean.jpg",
+      "scene": "mixed-en",
+      "variant": "clean",
+      "kind": "prose",
+      "text": "IHUI AI Agent 3.0\n支持 Function Calling / MCP / RAG\n兼容 OpenAI、Anthropic、Gemini 三种协议\n单轮平均延迟低于 20 秒\n工具面共 159 枚，按意图检索后下发",
+      "fields": []
+    },
+    {
+      "file": "mixed-en__tilt.jpg",
+      "scene": "mixed-en",
+      "variant": "tilt",
+      "kind": "prose",
+      "text": "IHUI AI Agent 3.0\n支持 Function Calling / MCP / RAG\n兼容 OpenAI、Anthropic、Gemini 三种协议\n单轮平均延迟低于 20 秒\n工具面共 159 枚，按意图检索后下发",
+      "fields": []
+    },
+    {
+      "file": "mixed-en__photo.jpg",
+      "scene": "mixed-en",
+      "variant": "photo",
+      "kind": "prose",
+      "text": "IHUI AI Agent 3.0\n支持 Function Calling / MCP / RAG\n兼容 OpenAI、Anthropic、Gemini 三种协议\n单轮平均延迟低于 20 秒\n工具面共 159 枚，按意图检索后下发",
+      "fields": []
+    },
+    {
+      "file": "score-table__clean.jpg",
+      "scene": "score-table",
+      "variant": "clean",
+      "kind": "fields",
+      "text": "姓名\n语文\n数学\n李明泽\n96\n98\n王小雨\n91\n94",
+      "fields": [
+        "姓名",
+        "语文",
+        "数学",
+        "李明泽",
+        "96",
+        "98",
+        "王小雨",
+        "91",
+        "94"
+      ]
+    },
+    {
+      "file": "score-table__tilt.jpg",
+      "scene": "score-table",
+      "variant": "tilt",
+      "kind": "fields",
+      "text": "姓名\n语文\n数学\n李明泽\n96\n98\n王小雨\n91\n94",
+      "fields": [
+        "姓名",
+        "语文",
+        "数学",
+        "李明泽",
+        "96",
+        "98",
+        "王小雨",
+        "91",
+        "94"
+      ]
+    },
+    {
+      "file": "score-table__photo.jpg",
+      "scene": "score-table",
+      "variant": "photo",
+      "kind": "fields",
+      "text": "姓名\n语文\n数学\n李明泽\n96\n98\n王小雨\n91\n94",
+      "fields": [
+        "姓名",
+        "语文",
+        "数学",
+        "李明泽",
+        "96",
+        "98",
+        "王小雨",
+        "91",
+        "94"
+      ]
+    }
+  ]
+}

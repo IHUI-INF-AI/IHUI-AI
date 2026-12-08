@@ -1,0 +1,118 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+// 2026-11-29 扩充的应用目录；图标来自各产品 GitHub 组织头像，已本地化。
+import type { AiWorldCatalogEntry } from './ai-world-catalog.js'
+
+export const AI_APPS_EXTRA: AiWorldCatalogEntry[] = [
+  {
+    source: 'canva',
+    name: 'Canva',
+    url: 'https://www.canva.com',
+    category: 'image',
+    logo: '/brands/ai-world/apps/canva.png',
+    description: 'AI 驱动的在线设计平台，支持文生图、批量改图与品牌模板。',
+    homepage: 'https://www.canva.com',
+  },
+  {
+    source: 'characterai',
+    name: 'Character.AI',
+    url: 'https://character.ai',
+    category: 'chat',
+    logo: '/brands/ai-world/apps/characterai.png',
+    description: '与海量角色对话的 AI 角色社区，支持自定义人格与长期记忆。',
+    homepage: 'https://character.ai',
+  },
+  {
+    source: 'descript',
+    name: 'Descript',
+    url: 'https://www.descript.com',
+    category: 'audio',
+    logo: '/brands/ai-world/apps/descript.png',
+    description: '把录音和视频像文档一样编辑的 AI 音视频工具，支持转录、降噪与配音。',
+    homepage: 'https://www.descript.com',
+  },
+  {
+    source: 'gamma',
+    name: 'Gamma',
+    url: 'https://gamma.app',
+    category: 'chat',
+    logo: '/brands/ai-world/apps/gamma.png',
+    description: '用一句话生成演示文稿、网页与文档的 AI 内容工具。',
+    homepage: 'https://gamma.app',
+  },
+  {
+    source: 'genspark',
+    name: 'Genspark',
+    url: 'https://www.genspark.ai',
+    category: 'search',
+    logo: '/brands/ai-world/apps/genspark.png',
+    description: 'AI 搜索与 Super Agent 平台，可并行调用工具完成复杂任务。',
+    homepage: 'https://www.genspark.ai',
+  },
+  {
+    source: 'heygen',
+    name: 'HeyGen',
+    url: 'https://www.heygen.com',
+    category: 'video',
+    logo: '/brands/ai-world/apps/heygen.png',
+    description: 'AI 数字人视频平台，支持口型同步、翻译与虚拟形象。',
+    homepage: 'https://www.heygen.com',
+  },
+  {
+    source: 'krea',
+    name: 'Krea',
+    url: 'https://www.krea.ai',
+    category: 'image',
+    logo: '/brands/ai-world/apps/krea.png',
+    description: '实时 AI 图像与视频创作平台，支持草图生成、增强与风格训练。',
+    homepage: 'https://www.krea.ai',
+  },
+  {
+    source: 'leonardo',
+    name: 'Leonardo',
+    url: 'https://leonardo.ai',
+    category: 'image',
+    logo: '/brands/ai-world/apps/leonardo.png',
+    description: 'AI 图像生成与编辑平台，提供模型、画布与批量生产工具。',
+    homepage: 'https://leonardo.ai',
+  },
+  {
+    source: 'luma',
+    name: 'Luma',
+    url: 'https://lumalabs.ai',
+    category: 'video',
+    logo: '/brands/ai-world/apps/luma.png',
+    description: 'AI 视频与 3D 生成平台，支持文生视频、图生视频与场景重建。',
+    homepage: 'https://lumalabs.ai',
+  },
+  {
+    source: 'monica',
+    name: 'Monica',
+    url: 'https://monica.im',
+    category: 'chat',
+    logo: '/brands/ai-world/apps/monica.png',
+    description: '浏览器 AI 助手，支持网页总结、写作、翻译与多模型对话。',
+    homepage: 'https://monica.im',
+  },
+  {
+    source: 'poe',
+    name: 'Poe',
+    url: 'https://poe.com',
+    category: 'chat',
+    logo: '/brands/ai-world/apps/poe.png',
+    description: 'Quora 推出的 AI 聚合应用，可对话多种模型与自定义 Bot。',
+    homepage: 'https://poe.com',
+  },
+  {
+    source: 'recraft',
+    name: 'Recraft',
+    url: 'https://www.recraft.ai',
+    category: 'image',
+    logo: '/brands/ai-world/apps/recraft.png',
+    description: '面向品牌与设计师的 AI 图像工具，支持矢量图、图标与风格一致性。',
+    homepage: 'https://www.recraft.ai',
+  },
+]
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

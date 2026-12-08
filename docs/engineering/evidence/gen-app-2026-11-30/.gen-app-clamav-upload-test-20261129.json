@@ -1,0 +1,23 @@
+{
+  "assetId": "cb6b9fb2-b6eb-4e8b-8cc8-444f823c5c64",
+  "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+  "mime": "image/png",
+  "sizeBytes": 68,
+  "sha256": "5aec7926f4c5d6ada032be746c1fb719efe5066510b11e8dd5a42f31cff359a5",
+  "scanStatus": "passed",
+  "metadata": {
+    "avDetail": null,
+    "avEngine": "clamav",
+    "avVerdict": "passed",
+    "avSignature": null,
+    "originalName": ".tmp-clamav-upload.png"
+  },
+  "engine": {
+    "product": "ClamAV",
+    "version": "1.5.5",
+    "host": "127.0.0.1",
+    "port": 3310,
+    "required": true
+  },
+  "verifiedAt": "2026-11-29T18:44:34.780976+08:00"
+}

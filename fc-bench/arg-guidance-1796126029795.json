@@ -1,0 +1,110 @@
+{
+  "bench": "arg-guidance",
+  "round": 55,
+  "startedAt": "2026-12-01T11:53:49.795Z",
+  "elapsedMs": 3,
+  "pass": 20,
+  "total": 20,
+  "checks": [
+    {
+      "name": "参数处方·类型:number/string 指向可执行形状",
+      "ok": true,
+      "detail": "数字不要加引号：直接给 42，不要给 \"42\"（字符串会被判成类型不符）。"
+    },
+    {
+      "name": "参数处方·类型:array/string 指向可执行形状",
+      "ok": true,
+      "detail": "数组要按数组传：给 [\"a\", \"b\"]，不要把数组序列化成一段字符串。"
+    },
+    {
+      "name": "参数处方·类型:object/string 指向可执行形状",
+      "ok": true,
+      "detail": "对象要按对象传：给 {\"key\": \"value\"}；确实只能给字符串时，它必须是合法 JSON。"
+    },
+    {
+      "name": "参数处方·枚举 指向可执行形状",
+      "ok": true,
+      "detail": "只能取这些值之一（大小写敏感）：read|write。你给的是 \"Read\"。"
+    },
+    {
+      "name": "参数处方·越界 指向可执行形状",
+      "ok": true,
+      "detail": "数值要满足 >=1；现在给的是 0。"
+    },
+    {
+      "name": "参数处方·未知字段 指向可执行形状",
+      "ok": true,
+      "detail": "删掉这个字段：工具不认识它，传了也不会生效，留着只会让这次调用被拒。"
+    },
+    {
+      "name": "参数处方不认识的原因不加字",
+      "ok": true,
+      "detail": "missing_group 有固定说明"
+    },
+    {
+      "name": "诊断行一字不改（有/无 schema 两版首行相同）",
+      "ok": true,
+      "detail": "- 字段 'timeout' 类型不匹配(期望 number,实际 string)"
+    },
+    {
+      "name": "有 schema 才补建议行",
+      "ok": true,
+      "detail": "有=true 无=false"
+    },
+    {
+      "name": "失败处方·ENOENT 带路径",
+      "ok": true,
+      "detail": "这个路径不存在。先 list_dir 看 src 下到底有什么（注意大小写和扩展名，Windows 上两者都不敏感但模型侧经常写错）。"
+    },
+    {
+      "name": "失败处方·ENOENT 无路径",
+      "ok": true,
+      "detail": "目标路径不存在。先用 list_dir 确认工作区里的真实文件名，不要原样重试。"
+    },
+    {
+      "name": "失败处方·EISDIR",
+      "ok": true,
+      "detail": "这是一个目录，不是文件。要看里面的内容用 list_dir / glob，不要用读文件的工具。"
+    },
+    {
+      "name": "失败处方·EACCES",
+      "ok": true,
+      "detail": "被系统拒绝访问。确认目标在工作区内、且不是需要管理员权限的位置；必要时换到工作区内的等价文件重试。"
+    },
+    {
+      "name": "失败处方·命令缺失",
+      "ok": true,
+      "detail": "命令 `rg` 在这台机器上找不到。先用 where / which 确认它是否安装，或者换一个等价命令。"
+    },
+    {
+      "name": "失败处方·超时",
+      "ok": true,
+      "detail": "这次执行超时了。把范围缩小（少读几行、缩小 glob、加上更精确的过滤条件）再试，不要原样重跑。"
+    },
+    {
+      "name": "失败处方·体积过大",
+      "ok": true,
+      "detail": "这次要处理的内容太大。改用分页读（offset/limit）、再用 grep 缩小范围，或者只读文件的一段。"
+    },
+    {
+      "name": "认不出的失败一个字都不加",
+      "ok": true,
+      "detail": "null"
+    },
+    {
+      "name": "空错误文本不产生建议",
+      "ok": true,
+      "detail": "(empty)"
+    },
+    {
+      "name": "建议行不含原始 errno 文本（原文另起一行，不混进建议）",
+      "ok": true,
+      "detail": "建议：这个路径不存在。先 list_dir 看 . 下到底有什么（注意大小写和扩"
+    },
+    {
+      "name": "1000 次建议生成 < 100ms",
+      "ok": true,
+      "detail": "2ms"
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "ok": false,
+  "envFile": ".env",
+  "storageMode": "local",
+  "blocking": [
+    "asset_secret",
+    "clamav_required_enabled"
+  ],
+  "checks": [
+    {
+      "name": "database_url",
+      "ok": true,
+      "detail": "set len=74"
+    },
+    {
+      "name": "database_app_url_separate",
+      "ok": true,
+      "detail": "set len=78"
+    },
+    {
+      "name": "redis_url",
+      "ok": true,
+      "detail": "set len=22"
+    },
+    {
+      "name": "jwt_secret",
+      "ok": true,
+      "detail": "set len=64"
+    },
+    {
+      "name": "asset_secret",
+      "ok": false,
+      "detail": "missing; asset signing falls back to JWT_SECRET, production should set a dedicated key"
+    },
+    {
+      "name": "asset_storage_local",
+      "ok": true,
+      "detail": "local dir=D:\\IHUI-AI\\apps\\api\\.data\\gen-app-assets writable=D:\\IHUI-AI\\apps\\api\\.data\\gen-app-assets"
+    },
+    {
+      "name": "clamav_required_enabled",
+      "ok": false,
+      "detail": "GEN_APP_CLAMAV_REQUIRED is not 1/true; production uploads would be marked skipped"
+    },
+    {
+      "name": "mail_channel",
+      "ok": true,
+      "detail": "smtp ready"
+    },
+    {
+      "name": "platform_switch",
+      "ok": true,
+      "detail": "GEN_APP_PLATFORM_ENABLED=true (default true; use false for first deployment)"
+    }
+  ]
+}

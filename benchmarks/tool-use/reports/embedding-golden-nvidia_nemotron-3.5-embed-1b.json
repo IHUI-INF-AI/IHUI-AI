@@ -1,0 +1,58 @@
+{
+  "provider": "nvidia",
+  "model": "nvidia/nemotron-3.5-embed-1b",
+  "cases": 100,
+  "top1": 0.76,
+  "top5": 0.97,
+  "mrr": 0.8584,
+  "misses": [
+    {
+      "id": "code-001",
+      "domain": "code",
+      "expected": "read_file",
+      "rank": 18,
+      "top5": [
+        "voice_tts",
+        "fetch_readable",
+        "extract_web",
+        "fetch_url",
+        "read_image"
+      ],
+      "top1": false,
+      "top5_hit": false,
+      "mrr": 0.05555555555555555
+    },
+    {
+      "id": "code-002",
+      "domain": "code",
+      "expected": "list_files",
+      "rank": 7,
+      "top5": [
+        "schedule_task",
+        "ai_bookkeeping",
+        "ai_reimbursement",
+        "ai_tax_filing",
+        "init_agents_md"
+      ],
+      "top1": false,
+      "top5_hit": false,
+      "mrr": 0.14285714285714285
+    },
+    {
+      "id": "web-015",
+      "domain": "web",
+      "expected": "web_search",
+      "rank": 41,
+      "top5": [
+        "init_agents_md",
+        "orchestrate_agents",
+        "audio_transcription",
+        "image_generation",
+        "ai_reimbursement"
+      ],
+      "top1": false,
+      "top5_hit": false,
+      "mrr": 0.024390243902439025
+    }
+  ]
+}

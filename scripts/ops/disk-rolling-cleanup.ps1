@@ -1,0 +1,126 @@
+﻿#requires -Version 7
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+<#
+  IHUI-AI 磁盘滚动清理
+  只清理可再生成的构建产物与缓存，不触碰生产数据、数据库、备份与仓库源码。
+
+  策略：
+    1. apps\web\.next-*  保留最近 3 个，.next 与 .next-dev 永不动
+    2. DevEnv\ihui-prod\tmp\build-artifacts-*  每个目录内保留最近 3 个 + 名称含 bak/rollback 的回滚点
+    3. DevEnv\Temp  保留 7 天
+    4. Doubao sdk_storage\log  保留 2 天
+
+  用法：
+    powershell -NoProfile -ExecutionPolicy Bypass -File disk-rolling-cleanup.ps1 -DryRun
+    powershell -NoProfile -ExecutionPolicy Bypass -File disk-rolling-cleanup.ps1
+#>
+param(
+    [switch]$DryRun,
+    [int]$KeepNext = 3,
+    [int]$TempDays = 7,
+    [int]$LogDays = 2
+)
+
+$ErrorActionPreference = 'SilentlyContinue'
+$now = Get-Date
+$logDir = 'D:\DevEnv\logs'
+if (-not (Test-Path $logDir)) { New-Item -ItemType Directory -Path $logDir -Force | Out-Null }
+$logFile = Join-Path $logDir ("disk-rolling-cleanup_{0:yyyyMM}.log" -f $now)
+
+function Write-Log([string]$msg) {
+    $line = "[{0:yyyy-MM-dd HH:mm:ss}] {1}" -f (Get-Date), $msg
+    Write-Output $line
+    Add-Content -LiteralPath $logFile -Value $line -Encoding UTF8
+}
+
+function Get-DirSize([string]$path) {
+    (Get-ChildItem -LiteralPath $path -Recurse -File -Force -ErrorAction SilentlyContinue |
+        Measure-Object Length -Sum).Sum
+}
+
+function Remove-Target([string]$path, [string]$reason) {
+    if (-not (Test-Path -LiteralPath $path)) { return 0 }
+    $size = Get-DirSize $path
+    if ($DryRun) {
+        Write-Log ("[预演] {0}  {1:N2} GB  {2}" -f $path, ($size / 1GB), $reason)
+        return 0
+    }
+    try { [System.IO.Directory]::Delete($path, $true) } catch { }
+    if (Test-Path -LiteralPath $path) {
+        cmd /c "rd /s /q `"$path`"" 2>$null | Out-Null
+    }
+    $after = Get-DirSize $path
+    $freed = $size - $after
+    Write-Log ("[已删] {0}  {1:N2} GB  {2}" -f $path, ($freed / 1GB), $reason)
+    return $freed
+}
+
+$totalFreed = 0
+Write-Log ("===== 开始滚动清理{0} =====" -f $(if ($DryRun) { '（预演）' } else { '' }))
+
+# 1. web 历史构建目录
+$webRoot = Join-Path (Split-Path -Parent (Split-Path -Parent $PSScriptRoot)) 'apps\web'
+if (Test-Path $webRoot) {
+    $protected = @('.next', '.next-dev')
+    $candidates = Get-ChildItem -LiteralPath $webRoot -Directory -Force |
+        Where-Object { $_.Name -like '.next-*' -and $protected -notcontains $_.Name } |
+        Sort-Object LastWriteTime -Descending
+    $drop = $candidates | Select-Object -Skip $KeepNext
+    foreach ($d in $drop) {
+        $totalFreed += Remove-Target $d.FullName ("web 历史构建，保留最近 {0} 份" -f $KeepNext)
+    }
+    Write-Log ("web 构建目录：共 {0} 个，保留 {1} 个，处理 {2} 个" -f $candidates.Count, [Math]::Min($KeepNext, $candidates.Count), $drop.Count)
+}
+
+# 2. 生产构建快照
+$artRoot = 'D:\DevEnv\ihui-prod\tmp'
+if (Test-Path $artRoot) {
+    Get-ChildItem -LiteralPath $artRoot -Directory -Force -Filter 'build-artifacts-*' | ForEach-Object {
+        $snapRoot = $_.FullName
+        $snaps = Get-ChildItem -LiteralPath $snapRoot -Directory -Force | Sort-Object LastWriteTime -Descending
+        $pinned = $snaps | Where-Object { $_.Name -match 'bak|rollback' }
+        $pinnedNames = $pinned.Name
+        $drop = $snaps | Where-Object { $pinnedNames -notcontains $_.Name } |
+            Sort-Object LastWriteTime -Descending | Select-Object -Skip $KeepNext
+        foreach ($d in $drop) {
+            $totalFreed += Remove-Target $d.FullName ("生产构建快照，保留最近 {0} 份 + 回滚点" -f $KeepNext)
+        }
+        Write-Log ("{0}：{1} 份快照，固定回滚点 {2} 个，处理 {3} 个" -f $_.Name, $snaps.Count, $pinned.Count, $drop.Count)
+    }
+}
+
+# 3. DevEnv 临时目录
+$tempRoot = 'D:\DevEnv\Temp'
+if (Test-Path $tempRoot) {
+    $cut = $now.AddDays(-$TempDays)
+    Get-ChildItem -LiteralPath $tempRoot -Force | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object {
+        if ($_.PSIsContainer) {
+            $totalFreed += Remove-Target $_.FullName ("临时目录超过 {0} 天" -f $TempDays)
+        } else {
+            $sz = $_.Length
+            if (-not $DryRun) { Remove-Item -LiteralPath $_.FullName -Force }
+            $totalFreed += $sz
+        }
+    }
+    Write-Log ("{0}：已清理超过 {1} 天的内容" -f $tempRoot, $TempDays)
+}
+
+# 4. 豆包 SDK 日志
+$sdkLog = 'C:\Users\Administrator\AppData\Local\Doubao\User Data\sdk_storage\log'
+if (Test-Path $sdkLog) {
+    $cut = $now.AddDays(-$LogDays)
+    Get-ChildItem -LiteralPath $sdkLog -Recurse -File -Force | Where-Object { $_.LastWriteTime -lt $cut } | ForEach-Object {
+        $sz = $_.Length
+        if (-not $DryRun) { Remove-Item -LiteralPath $_.FullName -Force }
+        $totalFreed += $sz
+    }
+    Write-Log ("豆包 SDK 日志：清理超过 {0} 天的文件" -f $LogDays)
+}
+
+$tail = if ($DryRun) { "预演完成，预计可释放 {0:N2} GB" } else { "清理完成，共释放 {0:N2} GB" }
+Write-Log ($tail -f ($totalFreed / 1GB))
+Write-Log "===== 结束 ====="
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

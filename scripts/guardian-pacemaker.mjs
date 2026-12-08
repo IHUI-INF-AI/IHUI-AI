@@ -1,0 +1,401 @@
+#!/usr/bin/env node
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 商用须遵守 LICENSE（源码开放；生产使用与对外服务需商业授权）。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * guardian-pacemaker.mjs — 守护者起搏器（独立于被守护进程）
+ *
+ * 每轮做三件事：
+ *   1. 看 `IHUI-GIT-GUARD` 服务是否在跑；不在就拉起。
+ *      服务未安装时以计划任务 `IHUI-AI git-guardian` 存在当替身判据（本机就是这一形态，2026-12-06 立）。
+ *   2. 看 `git-guardian.log` 心跳；服务在跑但日志静默超过 `--stale-min`（默认 10 分钟）
+ *      就重启服务（先 stop 再 start），并记冷却，避免重启风暴。
+ *   3. 调 `mainline-sync.mjs --once`，把本地/origin/gitee 拉成逐 sha 一致。
+ *
+ * 双承载（外部安装）：
+ *   - Windows 服务 `IHUI-GUARD-PACEMAKER`：`node scripts/guardian-pacemaker.mjs --loop`
+ *   - 计划任务 `IHUI-Guardian-Pacemaker`：每 5 分钟 `node scripts/guardian-pacemaker.mjs --once`
+ * 两者都靠 mainline-sync/自己的锁互斥，谁死了另一个还在。
+ *
+ * 用法：
+ *   node scripts/guardian-pacemaker.mjs --once
+ *   node scripts/guardian-pacemaker.mjs --loop [--interval=60] [--stale-min=10]
+ *   node scripts/guardian-pacemaker.mjs --self-test   # 纯函数自检：零网络、零子进程、不写盘；失败退出码 1
+ */
+import { spawnSync } from 'node:child_process'
+import {
+  appendFileSync,
+  existsSync,
+  mkdirSync,
+  readFileSync,
+  statSync,
+  writeFileSync,
+} from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const HERE = dirname(fileURLToPath(import.meta.url))
+const REPO = resolve(HERE, '..')
+const STATE_DIR = join(REPO, '.ihui-agent', 'state')
+const LOG = join(STATE_DIR, 'git-guardian.log')
+/**
+ * 真心跳面(2026-12-04 修正):守护者的活证是 `git-guardian.lock` 的 mtime,
+ * 由 `heartbeatGuardianLock` 每轮续写;`git-guardian.log` 只在**有动作**时落行,
+ * 安静夜里可以几十分钟零行。拿日志当心跳会把健康且空闲的守护者每 10 分钟杀一次
+ * (实测 16:59 后日志静默 454s 而锁 mtime 01:09:01 仍在续)。
+ * 锁缺失才退回日志 mtime;两者都没有 ⇒ null(未判定,不重启)。
+ */
+const LOCK = join(STATE_DIR, 'git-guardian.lock')
+const HEARTBEAT = join(STATE_DIR, 'guardian-pacemaker.heartbeat.json')
+const LEDGER = join(STATE_DIR, 'guardian-pacemaker.jsonl')
+const SERVICE = 'IHUI-GIT-GUARD'
+const SYNC = join(HERE, 'mainline-sync.mjs')
+const SYNC_HB = join(STATE_DIR, 'mainline-sync.heartbeat.json')
+// 自检面零副作用：`--self-test` 只跑纯函数，不建目录、不写状态盘（AGENTS §3：判不了就不写）。
+if (!process.argv.includes('--self-test')) mkdirSync(STATE_DIR, { recursive: true })
+
+// ── 纯判据（供 --self-test 断言，被生产路径真实复用）──────────────
+/** sc.exe 状态码 → 语义状态。未知码不猜，原样标注。 */
+const SVC_STATE_MAP = {
+  1: 'stopped',
+  2: 'start-pending',
+  3: 'stop-pending',
+  4: 'running',
+  5: 'continue-pending',
+  6: 'pause-pending',
+  7: 'paused',
+}
+
+function mapStateCode(code) {
+  return SVC_STATE_MAP[code] ?? `unknown(${code})`
+}
+
+/** 从 `sc query` 文本取状态码；取不到返回 null（未判定，不猜 0）。 */
+function parseStateCode(text) {
+  const m = String(text ?? '').match(/(?:STATE|状态)\s*:\s*(\d+)/i)
+  return m ? Number(m[1]) : null
+}
+
+/** 心跳年龄（秒）。取不到 mtime 返回 null = 未判定。 */
+function heartbeatAgeSec(nowMs, mtimeMs) {
+  if (!Number.isFinite(nowMs) || !Number.isFinite(mtimeMs)) return null
+  return Math.round((nowMs - mtimeMs) / 1000)
+}
+
+/**
+ * 重启判据（纯函数）。四个条件全真才重启：
+ * 服务在跑 ∧ 心跳可判（非 null）∧ 已超 staleSec ∧ 冷却已过。
+ * 任一不成立即拒绝重启 —— 取不到输入时宁可不动（AGENTS §3）。
+ */
+function shouldRestart({ svcState, ageSec, staleSec, cooldownOk }) {
+  if (svcState !== 'running') return false
+  if (ageSec === null || !Number.isFinite(ageSec)) return false
+  if (!Number.isFinite(staleSec)) return false
+  if (!cooldownOk) return false
+  return ageSec > staleSec
+}
+
+// ── 自检（--self-test）：纯函数断言，零网络、不起子进程、不动状态目录 ──
+/**
+ * 断言器工厂（单一真相源）：自检本体与"失败通路"元断言共用这一份。
+ * 禁止在自检里另抄一套探测器 —— 抄出来的探测器全绿，也证明不了真断言器会记失败（AGENTS §0）。
+ * `failed` 非空 ⇒ selfTest 返回 1（失败退出码非 0 的落地处）。
+ */
+function createChecker() {
+  const failed = []
+  const counts = { normal: 0, reject: 0, idempotent: 0 }
+  let group = 'normal'
+  const bump = () => {
+    counts[group]++
+  }
+  return {
+    failed,
+    counts,
+    setGroup: (next) => {
+      group = next
+    },
+    eq: (name, actual, expected) => {
+      if (actual !== expected)
+        failed.push(`${name}: 期望 ${JSON.stringify(expected)} 实得 ${JSON.stringify(actual)}`)
+      bump()
+    },
+    ok: (name, cond) => {
+      if (!cond) failed.push(`${name}: 断言不成立`)
+      bump()
+    },
+  }
+}
+
+function selfTest() {
+  const check = createChecker()
+  const { failed, counts, eq, ok } = check
+  const setGroup = check.setGroup
+
+  // 1) 正常路径：状态码映射、心跳年龄、健康判定
+  eq('mapStateCode(4)', mapStateCode(4), 'running')
+  eq('mapStateCode(1)', mapStateCode(1), 'stopped')
+  eq('mapStateCode(99)', mapStateCode(99), 'unknown(99)')
+  eq('parseStateCode(英文)', parseStateCode('  STATE : 4  RUNNING'), 4)
+  eq('parseStateCode(中文)', parseStateCode('  状态 : 1  STOPPED'), 1)
+  eq('parseStateCode(无状态)', parseStateCode('garbage'), null)
+  eq('heartbeatAgeSec(60s)', heartbeatAgeSec(600_000, 540_000), 60)
+  eq('heartbeatAgeSec(取不到)', heartbeatAgeSec(NaN, 1), null)
+  eq(
+    'shouldRestart(超时)',
+    shouldRestart({ svcState: 'running', ageSec: 700, staleSec: 600, cooldownOk: true }),
+    true,
+  )
+  eq(
+    'shouldRestart(未超时)',
+    shouldRestart({ svcState: 'running', ageSec: 100, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq('shouldRestart(空入参不抛)', shouldRestart({}), false)
+  eq('mapStateCode(7)', mapStateCode(7), 'paused')
+  eq('mapStateCode(2)', mapStateCode(2), 'start-pending')
+
+  // 2) 拒绝路径：未判定 / 冷却中 / 服务不在跑 —— 一律不重启
+  setGroup('reject')
+  eq(
+    '拒绝:年龄未判定',
+    shouldRestart({ svcState: 'running', ageSec: null, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:冷却中',
+    shouldRestart({ svcState: 'running', ageSec: 999, staleSec: 600, cooldownOk: false }),
+    false,
+  )
+  eq(
+    '拒绝:服务已停',
+    shouldRestart({ svcState: 'stopped', ageSec: 999, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:staleSec 非数',
+    shouldRestart({ svcState: 'running', ageSec: 999, staleSec: NaN, cooldownOk: true }),
+    false,
+  )
+  eq('拒绝:年龄未判定不猜 0', heartbeatAgeSec(undefined, undefined), null)
+  eq(
+    '拒绝:未知状态码不重启',
+    shouldRestart({ svcState: mapStateCode(99), ageSec: 999, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:等号边界不重启(严格大于才重启)',
+    shouldRestart({ svcState: 'running', ageSec: 600, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:年龄非有限值不重启',
+    shouldRestart({ svcState: 'running', ageSec: Infinity, staleSec: 600, cooldownOk: true }),
+    false,
+  )
+  eq(
+    '拒绝:冷却标志缺省不重启',
+    shouldRestart({ svcState: 'running', ageSec: 999, staleSec: 600 }),
+    false,
+  )
+  // 失败通路自证：把故意的假期望喂给**同一个** createChecker（不是另抄的探测器），
+  // 它必须把 eq 不匹配与 ok 条件不成立都记入 failed ⇒ `failed.length > 0` ⇒ selfTest 返回 1。
+  const probeChecker = createChecker()
+  probeChecker.eq('故意的假期望', 1, 2)
+  probeChecker.ok('故意的假条件', false)
+  ok('机制:真断言器记录不匹配', probeChecker.failed.length === 2)
+
+  // 3) 幂等：同一输入重复求值结果逐次相同（无隐藏状态）
+  setGroup('idempotent')
+  const probe = { svcState: 'running', ageSec: 700, staleSec: 600, cooldownOk: true }
+  ok(
+    '幂等:shouldRestart',
+    shouldRestart(probe) === shouldRestart(probe) && shouldRestart(probe) === true,
+  )
+  ok('幂等:mapStateCode', mapStateCode(4) === mapStateCode(4))
+  ok(
+    '幂等:heartbeatAgeSec',
+    heartbeatAgeSec(1_000_000, 940_000) === heartbeatAgeSec(1_000_000, 940_000),
+  )
+  ok('幂等:parseStateCode', parseStateCode('STATE : 4') === parseStateCode('状态 : 4'))
+  ok(
+    '幂等:纯函数不改入参',
+    JSON.stringify(probe) ===
+      JSON.stringify({ svcState: 'running', ageSec: 700, staleSec: 600, cooldownOk: true }),
+  )
+
+  // 4) 元断言：条数与分族下限 —— 防"断言被删空仍打印全绿"的失效形态
+  const preTotal = counts.normal + counts.reject + counts.idempotent
+  ok(
+    '元:断言条数与分族下限',
+    preTotal >= 28 && counts.normal >= 13 && counts.reject >= 10 && counts.idempotent >= 5,
+  )
+
+  const total = counts.normal + counts.reject + counts.idempotent
+  if (failed.length) {
+    console.error(`SELF-TEST FAIL (${failed.length}/${total})`)
+    for (const f of failed) console.error('  - ' + f)
+    return 1
+  }
+  console.log(
+    `SELF-TEST OK: ${total} 条断言全绿（正常 ${counts.normal} / 拒绝 ${counts.reject} / 幂等 ${counts.idempotent}），未联网、未起子进程`,
+  )
+  return 0
+}
+
+if (process.argv.includes('--self-test')) process.exit(selfTest())
+
+function run(cmd, args, timeout = 120_000) {
+  return spawnSync(cmd, args, {
+    cwd: REPO,
+    encoding: 'utf8',
+    windowsHide: true,
+    timeout,
+    maxBuffer: 20 * 1024 * 1024,
+  })
+}
+const out = (r) => ((r.stdout ?? '') + '\n' + (r.stderr ?? '')).toString().trim()
+
+function serviceState() {
+  const r = run('sc.exe', ['query', SERVICE])
+  const text = out(r)
+  if (r.status !== 0) {
+    // 服务未安装:本机守护者承载是计划任务形态(`IHUI-AI git-guardian`,每 2 分钟)。
+    // 以任务存在当替身判据 —— 否则每轮都 sc start 一个不存在的服务、以 1060 判失败,
+    // 而心跳与主线同步明明成功、退出码却是 1(2026-12-06 实测:sync=in-sync 而 RC=1)。
+    const t = run('schtasks.exe', ['/Query', '/TN', 'IHUI-AI git-guardian'], 30_000)
+    if (t.status === 0) return { state: 'task', raw: text.slice(-300) }
+    return { state: 'missing', raw: text }
+  }
+  const code = parseStateCode(text) ?? -1
+  return { state: mapStateCode(code), raw: text }
+}
+
+function startService() {
+  const r = run('sc.exe', ['start', SERVICE], 60_000)
+  return { ok: r.status === 0 || /already/i.test(out(r)), detail: out(r).slice(-300) }
+}
+
+function stopService() {
+  const r = run('sc.exe', ['stop', SERVICE], 60_000)
+  return { ok: r.status === 0 || /not started/i.test(out(r)), detail: out(r).slice(-300) }
+}
+
+function logAgeSec() {
+  const f = existsSync(LOCK) ? LOCK : LOG
+  if (!existsSync(f)) return null
+  return heartbeatAgeSec(Date.now(), statSync(f).mtimeMs)
+}
+
+function runSync() {
+  if (!existsSync(SYNC)) return { ok: false, why: 'mainline-sync.mjs missing' }
+  // 2026-12-07 根因修复：这里原来只传 --once，mainline-sync 在“本地领先/分叉”时
+  // 只记 local-diverged-skip 而不合并，导致 23 个本地提交长期滞留、远端与生产看不到。
+  // 守护的职责就是把本地与双远端收敛，必须显式带 --local-merge。
+  const r = run(process.execPath, [SYNC, '--once', '--local-merge'], 300_000)
+  let hb = null
+  try {
+    hb = JSON.parse(readFileSync(SYNC_HB, 'utf8'))
+  } catch {
+    /* 无心跳按失败 */
+  }
+  const good = ['in-sync', 'remote-synced-local-lag'].includes(hb?.status)
+  return { ok: r.status === 0 && good, rc: r.status, status: hb?.status, tail: out(r).slice(-900) }
+}
+
+function readPrev() {
+  try {
+    return JSON.parse(readFileSync(HEARTBEAT, 'utf8'))
+  } catch {
+    return {}
+  }
+}
+
+function tick(staleMin, doSync) {
+  const prev = readPrev()
+  const actions = []
+  let svc = serviceState()
+  if (svc.state === 'stopped' || svc.state === 'missing') {
+    const s = startService()
+    actions.push({ action: 'start-service', ok: s.ok, detail: s.detail })
+    svc = serviceState()
+  }
+
+  const age = logAgeSec()
+  const staleSec = staleMin * 60
+  const lastRestart = prev.lastRestartAt ? Date.parse(prev.lastRestartAt) : 0
+  const cooldownOk = Date.now() - lastRestart > 5 * 60 * 1000
+
+  let lastRestartAt = prev.lastRestartAt || null
+  if (shouldRestart({ svcState: svc.state, ageSec: age, staleSec, cooldownOk })) {
+    const st = stopService()
+    actions.push({ action: 'restart-stop', ok: st.ok, detail: st.detail })
+    const started = startService()
+    actions.push({ action: 'restart-start', ok: started.ok, detail: started.detail })
+    lastRestartAt = new Date().toISOString()
+  }
+
+  let sync = null
+  if (doSync) sync = runSync()
+
+  const after = serviceState()
+  const payload = {
+    ts: new Date().toISOString(),
+    pid: process.pid,
+    service: after.state,
+    guardianLogAgeSec: logAgeSec(),
+    staleMin,
+    actions,
+    lastRestartAt,
+    sync,
+  }
+  writeFileSync(HEARTBEAT, JSON.stringify(payload, null, 2))
+  appendFileSync(LEDGER, JSON.stringify(payload) + '\n')
+  return payload
+}
+
+function main() {
+  const argv = process.argv.slice(2)
+  const loop = argv.includes('--loop')
+  const interval = Math.max(
+    20,
+    Number(argv.find((a) => a.startsWith('--interval='))?.split('=')[1] ?? 60) || 60,
+  )
+  const staleMin = Math.max(
+    3,
+    Number(argv.find((a) => a.startsWith('--stale-min='))?.split('=')[1] ?? 10) || 10,
+  )
+  const syncEvery = Math.max(
+    1,
+    Number(argv.find((a) => a.startsWith('--sync-every='))?.split('=')[1] ?? 5) || 5,
+  )
+  const syncEnabled = !argv.includes('--no-sync')
+
+  if (!loop) {
+    const p = tick(staleMin, syncEnabled)
+    console.log(JSON.stringify(p, null, 2))
+    process.exit(p.service === 'running' || p.service === 'task' ? 0 : 1)
+  }
+
+  let stopping = false
+  process.on('SIGINT', () => (stopping = true))
+  process.on('SIGTERM', () => (stopping = true))
+  let n = 0
+  const next = () => {
+    if (stopping) process.exit(0)
+    try {
+      const p = tick(staleMin, n % syncEvery === 0)
+      console.log(
+        `[pacemaker] ${p.ts} service=${p.service} logAge=${p.guardianLogAgeSec}s sync=${p.sync?.ok}`,
+      )
+    } catch (e) {
+      console.error('[pacemaker] cycle error', e && e.stack ? e.stack : e)
+    }
+    n++
+    setTimeout(next, interval * 1000)
+  }
+  next()
+}
+
+main()
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

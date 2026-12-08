@@ -1,0 +1,356 @@
+{
+  "comment": "Q2-A3「Top 50 屏无障碍静态体检」点名表。口径:不是埋点流量排名,而是从产品真实可达链路点名 50 个高价值屏 —— 底部五 Tab(首页/广场/学习/我的)、登录注册、对话、学习交易闭环、消息、智能体与创作、知识协作、账号法务。每条都必须能在 packages/app/src/features 找到共享屏源文件;门 scripts/check-top50-screen-a11y.mjs 逐条核验可点元素角色、图标按钮名称与输入框名称。新增屏只能补位,不能把已点名的屏删掉来洗绿。",
+  "schemaVersion": 1,
+  "entries": [
+    {
+      "id": "home",
+      "name": "首页",
+      "journey": "主导航",
+      "shared": "packages/app/src/features/home/HomeScreen.tsx",
+      "reason": "底部首页 Tab,登录后的第一落点"
+    },
+    {
+      "id": "plaza",
+      "name": "广场",
+      "journey": "主导航",
+      "shared": "packages/app/src/features/plaza/PlazaScreen.tsx",
+      "reason": "底部广场 Tab,内容发现主入口"
+    },
+    {
+      "id": "learn",
+      "name": "学习",
+      "journey": "主导航",
+      "shared": "packages/app/src/features/learn/LearnScreen.tsx",
+      "reason": "底部学习 Tab,课程与直播入口"
+    },
+    {
+      "id": "profile",
+      "name": "我的",
+      "journey": "主导航",
+      "shared": "packages/app/src/features/profile/ProfileScreen.tsx",
+      "reason": "底部我的 Tab,账号与资产总入口"
+    },
+    {
+      "id": "chat",
+      "name": "对话",
+      "journey": "对话",
+      "shared": "packages/app/src/features/chat/ChatScreen.tsx",
+      "reason": "核心对话工作区,使用频率最高的功能面"
+    },
+    {
+      "id": "login",
+      "name": "登录",
+      "journey": "账号入口",
+      "shared": "packages/app/src/features/login/LoginScreen.tsx",
+      "reason": "未登录用户进入产品的第一道门"
+    },
+    {
+      "id": "register",
+      "name": "注册",
+      "journey": "账号入口",
+      "shared": "packages/app/src/features/register/RegisterScreen.tsx",
+      "reason": "新用户开户链路,合规与协议确认都在此屏"
+    },
+    {
+      "id": "search",
+      "name": "搜索",
+      "journey": "发现",
+      "shared": "packages/app/src/features/search/SearchScreen.tsx",
+      "reason": "全局搜索入口,承载内容/课程/用户发现"
+    },
+    {
+      "id": "settings",
+      "name": "设置",
+      "journey": "账号",
+      "shared": "packages/app/src/features/settings/SettingsScreen.tsx",
+      "reason": "账号、隐私、通知、主题等设置总入口"
+    },
+    {
+      "id": "wallet",
+      "name": "钱包",
+      "journey": "交易",
+      "shared": "packages/app/src/features/wallet/WalletScreen.tsx",
+      "reason": "余额、充值、提现与银行卡入口"
+    },
+    {
+      "id": "vip",
+      "name": "会员",
+      "journey": "交易",
+      "shared": "packages/app/src/features/vip/VipScreen.tsx",
+      "reason": "会员权益与订阅转化主屏"
+    },
+    {
+      "id": "cart",
+      "name": "购物车",
+      "journey": "交易",
+      "shared": "packages/app/src/features/cart/CartScreen.tsx",
+      "reason": "下单前的商品确认与结算入口"
+    },
+    {
+      "id": "order",
+      "name": "订单列表",
+      "journey": "交易",
+      "shared": "packages/app/src/features/order/OrderScreen.tsx",
+      "reason": "全部订单查询与售后入口"
+    },
+    {
+      "id": "order-detail",
+      "name": "订单详情",
+      "journey": "交易",
+      "shared": "packages/app/src/features/order-detail/OrderDetailScreen.tsx",
+      "reason": "订单状态、退款与物流操作面"
+    },
+    {
+      "id": "payment",
+      "name": "支付",
+      "journey": "交易",
+      "shared": "packages/app/src/features/payment/PaymentScreen.tsx",
+      "reason": "支付方式选择与下单确认"
+    },
+    {
+      "id": "pay-result",
+      "name": "支付结果",
+      "journey": "交易",
+      "shared": "packages/app/src/features/pay-result/PayResultScreen.tsx",
+      "reason": "支付成功/失败的最终反馈屏"
+    },
+    {
+      "id": "course-detail",
+      "name": "课程详情",
+      "journey": "学习",
+      "shared": "packages/app/src/features/course-detail/CourseDetailScreen.tsx",
+      "reason": "课程转化与报名决策主屏"
+    },
+    {
+      "id": "course-tab",
+      "name": "课程列表",
+      "journey": "学习",
+      "shared": "packages/app/src/features/course-tab/CourseTabScreen.tsx",
+      "reason": "学习 Tab 下的课程货架"
+    },
+    {
+      "id": "live",
+      "name": "直播列表",
+      "journey": "学习",
+      "shared": "packages/app/src/features/live/LiveScreen.tsx",
+      "reason": "直播课与回放入口"
+    },
+    {
+      "id": "live-detail",
+      "name": "直播详情",
+      "journey": "学习",
+      "shared": "packages/app/src/features/live-detail/LiveDetailScreen.tsx",
+      "reason": "直播预约、进入与互动主屏"
+    },
+    {
+      "id": "exam",
+      "name": "考试列表",
+      "journey": "学习",
+      "shared": "packages/app/src/features/exam/ExamScreen.tsx",
+      "reason": "考试与测验入口"
+    },
+    {
+      "id": "exam-question",
+      "name": "答题",
+      "journey": "学习",
+      "shared": "packages/app/src/features/exam-question/ExamQuestionScreen.tsx",
+      "reason": "逐题作答与提交的核心交互屏"
+    },
+    {
+      "id": "exam-result",
+      "name": "考试结果",
+      "journey": "学习",
+      "shared": "packages/app/src/features/exam-result/ExamResultScreen.tsx",
+      "reason": "分数、解析与错题回顾"
+    },
+    {
+      "id": "study-plan",
+      "name": "学习计划",
+      "journey": "学习",
+      "shared": "packages/app/src/features/study-plan/StudyPlanScreen.tsx",
+      "reason": "学习任务与进度安排"
+    },
+    {
+      "id": "study-record",
+      "name": "学习记录",
+      "journey": "学习",
+      "shared": "packages/app/src/features/study-record/StudyRecordScreen.tsx",
+      "reason": "学习时长与历史记录"
+    },
+    {
+      "id": "message-center",
+      "name": "消息中心",
+      "journey": "消息",
+      "shared": "packages/app/src/features/message-center/MessageCenterScreen.tsx",
+      "reason": "系统通知、私信与会话聚合入口"
+    },
+    {
+      "id": "message-chat",
+      "name": "消息会话",
+      "journey": "消息",
+      "shared": "packages/app/src/features/message-chat/MessageChatScreen.tsx",
+      "reason": "一对一/群消息的主对话面"
+    },
+    {
+      "id": "notification-list",
+      "name": "通知列表",
+      "journey": "消息",
+      "shared": "packages/app/src/features/notification/NotificationListScreen.tsx",
+      "reason": "系统通知与业务提醒阅读"
+    },
+    {
+      "id": "agent-market",
+      "name": "智能体市场",
+      "journey": "智能体",
+      "shared": "packages/app/src/features/agent-market/AgentMarketScreen.tsx",
+      "reason": "智能体发现与安装入口"
+    },
+    {
+      "id": "agent-detail",
+      "name": "智能体详情",
+      "journey": "智能体",
+      "shared": "packages/app/src/features/agent-detail/AgentDetailScreen.tsx",
+      "reason": "智能体介绍、评价与开始对话"
+    },
+    {
+      "id": "agent-chat",
+      "name": "智能体对话",
+      "journey": "智能体",
+      "shared": "packages/app/src/features/agent-chat/AgentChatScreen.tsx",
+      "reason": "智能体实际使用面"
+    },
+    {
+      "id": "ai-world",
+      "name": "AI 世界",
+      "journey": "创作",
+      "shared": "packages/app/src/features/ai-world/AiWorldScreen.tsx",
+      "reason": "AI 作品与创作者内容流"
+    },
+    {
+      "id": "ai-world-detail",
+      "name": "AI 作品详情",
+      "journey": "创作",
+      "shared": "packages/app/src/features/ai-world/AiWorldDetailScreen.tsx",
+      "reason": "作品浏览、点赞与再创作入口"
+    },
+    {
+      "id": "image-gen-gallery",
+      "name": "绘图作品集",
+      "journey": "创作",
+      "shared": "packages/app/src/features/image-gen-gallery/ImageGenGalleryScreen.tsx",
+      "reason": "生成图片的浏览与保存"
+    },
+    {
+      "id": "image-gen-templates",
+      "name": "绘图模板",
+      "journey": "创作",
+      "shared": "packages/app/src/features/image-gen-templates/ImageGenTemplatesScreen.tsx",
+      "reason": "模板选择与一键同款"
+    },
+    {
+      "id": "knowledge-list",
+      "name": "知识库列表",
+      "journey": "知识",
+      "shared": "packages/app/src/features/knowledge-base/KnowledgeBaseListScreen.tsx",
+      "reason": "个人/团队知识库入口"
+    },
+    {
+      "id": "knowledge-base",
+      "name": "知识库详情",
+      "journey": "知识",
+      "shared": "packages/app/src/features/knowledge-base/KnowledgeBaseScreen.tsx",
+      "reason": "文档管理与检索主屏"
+    },
+    {
+      "id": "workflows",
+      "name": "工作流",
+      "journey": "协作",
+      "shared": "packages/app/src/features/workflows/WorkflowsScreen.tsx",
+      "reason": "自动化工作流列表与运行入口"
+    },
+    {
+      "id": "teams",
+      "name": "团队",
+      "journey": "协作",
+      "shared": "packages/app/src/features/teams/TeamsScreen.tsx",
+      "reason": "团队成员与协作空间入口"
+    },
+    {
+      "id": "team-workspace",
+      "name": "团队工作区",
+      "journey": "协作",
+      "shared": "packages/app/src/features/teams/TeamWorkspaceScreen.tsx",
+      "reason": "团队任务、文件与成员协作面"
+    },
+    {
+      "id": "invite",
+      "name": "邀请",
+      "journey": "增长",
+      "shared": "packages/app/src/features/invite/InviteScreen.tsx",
+      "reason": "邀请码、分享与拉新链路"
+    },
+    {
+      "id": "points",
+      "name": "积分",
+      "journey": "权益",
+      "shared": "packages/app/src/features/points/PointsScreen.tsx",
+      "reason": "积分余额与兑换入口"
+    },
+    {
+      "id": "coupon",
+      "name": "优惠券",
+      "journey": "权益",
+      "shared": "packages/app/src/features/coupon/CouponScreen.tsx",
+      "reason": "优惠券领取与使用"
+    },
+    {
+      "id": "feedback",
+      "name": "意见反馈",
+      "journey": "服务",
+      "shared": "packages/app/src/features/feedback/FeedbackScreen.tsx",
+      "reason": "用户问题上报与截图附件"
+    },
+    {
+      "id": "help",
+      "name": "帮助中心",
+      "journey": "服务",
+      "shared": "packages/app/src/features/help/HelpScreen.tsx",
+      "reason": "常见问题与客服入口"
+    },
+    {
+      "id": "about",
+      "name": "关于",
+      "journey": "法务",
+      "shared": "packages/app/src/features/about/AboutScreen.tsx",
+      "reason": "版本、备案与公司信息"
+    },
+    {
+      "id": "privacy",
+      "name": "隐私政策",
+      "journey": "法务",
+      "shared": "packages/app/src/features/privacy/PrivacyScreen.tsx",
+      "reason": "隐私条款阅读,上架合规必查"
+    },
+    {
+      "id": "quick-notes",
+      "name": "速记",
+      "journey": "工具",
+      "shared": "packages/app/src/features/notes/QuickNotesScreen.tsx",
+      "reason": "高频轻量记录工具"
+    },
+    {
+      "id": "favorite",
+      "name": "收藏",
+      "journey": "工具",
+      "shared": "packages/app/src/features/favorite/FavoriteScreen.tsx",
+      "reason": "内容收藏与回访"
+    },
+    {
+      "id": "bookmark",
+      "name": "书签",
+      "journey": "工具",
+      "shared": "packages/app/src/features/bookmark/BookmarkScreen.tsx",
+      "reason": "跨端书签与阅读进度"
+    }
+  ]
+}

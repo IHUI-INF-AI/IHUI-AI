@@ -1,0 +1,29 @@
+{
+  "overlayRect": {
+    "x": 0,
+    "y": 0,
+    "width": 390,
+    "height": 844,
+    "top": 0,
+    "right": 390,
+    "bottom": 844,
+    "left": 0
+  },
+  "panelRect": {
+    "x": 14.546875,
+    "y": 226.5625,
+    "width": 360.90625,
+    "height": 390.859375,
+    "top": 226.5625,
+    "right": 375.453125,
+    "bottom": 617.421875,
+    "left": 14.546875
+  },
+  "leftMargin": 14.55,
+  "rightMargin": 14.55,
+  "insideViewport": true,
+  "viewport": {
+    "w": 390,
+    "h": 844
+  }
+}

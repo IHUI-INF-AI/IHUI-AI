@@ -1,0 +1,59 @@
+{
+  "bench": "stream-monitor",
+  "startedAt": "2026-12-01T13:15:31.911Z",
+  "elapsedMs": 17,
+  "pass": 10,
+  "total": 10,
+  "checks": [
+    {
+      "name": "5000 行批切完整",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "进度条折叠",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "超长行截断到头尾",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "增量只出新增",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "窗口滑走报 gap",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "半行不提前出",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "stderr 独立游标",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "同 cursor 幂等",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "5000 行切分 < 50ms",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "限额后游标连续",
+      "ok": true,
+      "msg": ""
+    }
+  ]
+}

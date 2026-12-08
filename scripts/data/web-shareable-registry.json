@@ -1,0 +1,771 @@
+{
+  "$schema": "ihui.web-shareable-registry/v2",
+  "generatedAt": "2026-12-06",
+  "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
+  "counts": {
+    "adopted": 58,
+    "desktop-only": 47,
+    "missing": 12,
+    "not-a-screen": 15,
+    "redirect": 6,
+    "needs-review": 1,
+    "marketing": 2
+  },
+  "entries": [
+    {
+      "route": "about",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:6 段(hero/故事/价值观/平台能力/数字/CTA)本就同源于 @ihui/shared/constants,Web 承载器只注入 t/路由/提示;共享屏补 titleText(Web 词包无 menu.about)并让 entries 空时不渲染合规标题。原判“内容不同源”系误判,段落表一直是同一份。"
+    },
+    {
+      "route": "account-pool",
+      "verdict": "adopted",
+      "reason": "共享屏 AccountPoolScreen（2026-12-07 收编）：列表/新增/启停/签到/删除全由屏渲染，新增 onBackToCheckin 槽；Web 承载器只做取数、mutation 与 toast"
+    },
+    {
+      "route": "agreement",
+      "verdict": "adopted",
+      "reason": "法律文档页收编"
+    },
+    {
+      "route": "ai-career",
+      "verdict": "adopted",
+      "reason": "已收编(第 21 批):承载器 196 行,渲染体走共享屏 AiCareerScreen;8 题问卷(web 版比移动端 18 题短,含 web 独有的 target)按 questions 注入,补 titleText/subtitleText/submitLabel/resultTitle/exportLabel 五槽与 submitDisabled(必填未齐置灰);导出由下拉菜单改为格式 chips,功能等价",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "AiCareerScreen",
+      "webPage": "apps/web/app/(main)/ai-career/page.tsx"
+    },
+    {
+      "route": "ai-world",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "ai-world/history",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:HistoryScreen 补 thumbnail(封面)/meta(浏览量)/askAi 槽位后,封面+浏览量+版本徽章均可承载。"
+    },
+    {
+      "route": "ai-world/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
+    },
+    {
+      "route": "apps/settings",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "artifacts",
+      "verdict": "adopted",
+      "reason": "共享屏 ArtifactsScreen（2026-12-07 收编）：列表/分页/刷新/下载/预览/会话跳转全由屏渲染，Web 承载器只做三条链路注入"
+    },
+    {
+      "route": "automations",
+      "verdict": "desktop-only",
+      "reason": "Web 自动化桌面布局"
+    },
+    {
+      "route": "business-card",
+      "verdict": "desktop-only",
+      "reason": "Web 名片桌面布局"
+    },
+    {
+      "route": "business-card/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
+    },
+    {
+      "route": "business-license",
+      "verdict": "not-a-screen",
+      "reason": "同名不同页:Web 是 53 行企业资质介绍卡(公司名 + 4 条事实,不展示信用代码/登记机关),共享屏 BusinessLicenseScreen 是营业执照图片 + 7 行工商信息表;收编等于把介绍页换成执照展示,属产品取舍不是渲染统一。附带修正:共享屏表里信用代码与登记机关原是广州示例值(91440101MA9X0000X1 / 广州市市场监督管理局),与吉林主体不符,已改占位「—」待按原件补录"
+    },
+    {
+      "route": "carte",
+      "verdict": "adopted",
+      "reason": "第五批收编:渲染体交给 CarteScreen,只注入 {uri} 图片源与取词器"
+    },
+    {
+      "route": "certificate",
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /certificate/verify"
+    },
+    {
+      "route": "chat",
+      "verdict": "needs-review",
+      "reason": "待逐项核对"
+    },
+    {
+      "route": "chat/history",
+      "verdict": "not-a-screen",
+      "reason": "Web /chat/history 是会话列表(ConversationList:置顶/搜索/删除/新建会话),共享屏 HistoryScreen(249 行)是课程/文章/帖子的浏览历史(targetType + clear);两套数据模型不同,不是一物"
+    },
+    {
+      "route": "chat/settings",
+      "verdict": "not-a-screen",
+      "reason": "Web /chat/settings 是会话级采样参数(模型/温度/最大 token/系统提示,取 fetchProvidersV2 + FALLBACK_MODELS);共享屏 LlmSettingsScreen(405 行)是供应商配置(密钥/端点/模型清单),不是一物"
+    },
+    {
+      "route": "chat/share",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
+    },
+    {
+      "route": "commission/plan",
+      "verdict": "desktop-only",
+      "reason": "Web 佣金计划桌面布局"
+    },
+    {
+      "route": "community",
+      "verdict": "desktop-only",
+      "reason": "Web 社区 18KB 桌面布局"
+    },
+    {
+      "route": "connectors",
+      "verdict": "desktop-only",
+      "reason": "Web 连接器桌面布局"
+    },
+    {
+      "route": "context",
+      "verdict": "desktop-only",
+      "reason": "Web 上下文管理桌面布局"
+    },
+    {
+      "route": "dashboard",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:问候/公告/学习进度三段上移到共享屏 HomeDashboardScreen(时段文案、localStorage 关闭态、取数都在承载器),banner+会员卡与模块网格经 hero/modules 两槽回填,endpoint 与 RN HomeScreen 的进度段同源。"
+    },
+    {
+      "route": "developer",
+      "verdict": "desktop-only",
+      "reason": "Web 开发者中心桌面布局"
+    },
+    {
+      "route": "developer/relay/subscriptions",
+      "verdict": "not-a-screen",
+      "reason": "Web 页是 API 套餐购买卡(三档价格/特性/下单跳收银台),共享屏 SubscriptionsScreen 是「我的订阅」列表;不同物"
+    },
+    {
+      "route": "developer/relay/usage",
+      "verdict": "desktop-only",
+      "reason": "Web 用量桌面图表"
+    },
+    {
+      "route": "developer/settings",
+      "verdict": "desktop-only",
+      "reason": "桌面开发者设置"
+    },
+    {
+      "route": "developer/team",
+      "verdict": "not-a-screen",
+      "reason": "Web 页是开发者团队成员管理(邀请/改角色/移除),共享屏 TeamScreen 是分销团队(树状关系/业绩统计);同名不同物,共享会造出四不像"
+    },
+    {
+      "route": "distribution",
+      "verdict": "desktop-only",
+      "reason": "Web 分销桌面布局"
+    },
+    {
+      "route": "distribution/referrer",
+      "verdict": "adopted",
+      "reason": "ReferrerScreen 承载;2026-12-06 补 ownCode/ownCodeLabel(我的邀请码)与 onRetry/retryLabel 槽位,原页功能一一对应"
+    },
+    {
+      "route": "distribution/team",
+      "verdict": "desktop-only",
+      "reason": "Web 分销团队桌面布局"
+    },
+    {
+      "route": "distribution/withdraw",
+      "verdict": "adopted",
+      "reason": "WithdrawScreen 承载;2026-12-06 补 stats/statsTitle(累计提现·处理中·已完成三卡)与 balanceText(千分位),methods/bankCards/records 槽不注入即不渲染,原页无到账方式与记录入口也不新增"
+    },
+    {
+      "route": "docs/manual/knowledge-base",
+      "verdict": "marketing",
+      "reason": "文档站页,非知识库列表"
+    },
+    {
+      "route": "docs/team",
+      "verdict": "not-a-screen",
+      "reason": "静态文档页（无 use client，服务端直出 SEO 长文 + JSON-LD），不是可交互屏；收编会破坏 SSR 与结构化数据。2026-12-07 核实。"
+    },
+    {
+      "route": "domains/developer",
+      "verdict": "not-a-screen",
+      "reason": "Web 是 DomainHub 20 入口卡片网格,DeveloperScreen 是开发者中心页"
+    },
+    {
+      "route": "domains/edu",
+      "verdict": "not-a-screen",
+      "reason": "Web 页实为 DomainHub 教育域入口(侧栏 eduGroup 的 11 个入口卡片),不是 EduLeaveScreen;两者不同物,收编等于换页"
+    },
+    {
+      "route": "ecosystem/connectors",
+      "verdict": "missing",
+      "reason": "目录内无源文件"
+    },
+    {
+      "route": "edu",
+      "verdict": "redirect",
+      "reason": "Web 教育域桌面布局"
+    },
+    {
+      "route": "edu-ai",
+      "verdict": "redirect",
+      "reason": "Web 教育 AI 桌面布局"
+    },
+    {
+      "route": "edu/courses/learn",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "edu/dashboard",
+      "verdict": "adopted",
+      "reason": "共享屏 EduDashboardScreen（2026-12-07 收编）：9 张统计卡 + 最近课程列表，新增 onPressCourse / onPressViewAll 两个槽回填课程下钻与查看全部；Web 承载器只做取数与路由注入"
+    },
+    {
+      "route": "edu/edu-management/history",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "edu/edu-management/study-plan",
+      "verdict": "desktop-only",
+      "reason": "98KB 桌面学习计划"
+    },
+    {
+      "route": "edu/exam",
+      "verdict": "adopted",
+      "reason": "共享屏 ExamScreen 同物:补 titleText/subtitleText 与 renderBadge(成绩徽章)/renderExtra(最佳成绩)/renderAction(详情链接)三槽;次数字段 undefined 判「不限次数」,不会把 Web 数据面误判成次数用完"
+    },
+    {
+      "route": "edu/notes",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 EduNotesScreen 渲染(搜索框 + 卡片网格 1/2/3 列 + 单条删除 + 空态/错误/未登录位),Web 承载器只做 300ms 防抖、GET /api/edu/notes 取数与 DELETE;日期在端侧按 locale 格式化。"
+    },
+    {
+      "route": "exam",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "exam/wrong-questions",
+      "verdict": "adopted",
+      "reason": "共享屏 WrongQuestionsScreen（2026-12-07 收编）：屏补 examId 输入槽后与原 366 行 Web 页功能对齐，统计/筛选/AI讲解/标记已掌握全由屏渲染"
+    },
+    {
+      "route": "feedback",
+      "verdict": "not-a-screen",
+      "reason": "同名两页但提交段带 Web 专属机制:registerSubmissionJob 全局作业注册表(提交瞬间冻结快照、在途可按 jobId 查询、终态真删)+ 成功回执反馈编号 + 列表段提交任务登记提示;共享屏 FeedbackScreen 是自带 submitting/success 状态的简版提交屏,没有作业注册与回执编号能力,替换会丢机制,不是渲染统一"
+    },
+    {
+      "route": "finance-ai",
+      "verdict": "desktop-only",
+      "reason": "Web 财务 AI 桌面布局"
+    },
+    {
+      "route": "groups",
+      "verdict": "adopted",
+      "reason": "共享屏 GroupsScreen（2026-12-07 收编）：列表/新建/编辑/删除/加成员/二次确认全由屏渲染，Web 承载器只做 /api/groups 四个 mutation 与日期格式化"
+    },
+    {
+      "route": "h5/share",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "help",
+      "verdict": "desktop-only",
+      "reason": "桌面两栏:200px 分类侧栏(每类文章计数,1024px 以上生效)+ 内容区;共享屏 HelpScreen 是手机单列手风琴。1280 宽下保留分类导航是有意设计,降级成手机列表会丢掉分类直接跳转能力"
+    },
+    {
+      "route": "home",
+      "verdict": "desktop-only",
+      "reason": "Web 首页是 1240px 双栏首页,HomeScreen 为移动单列"
+    },
+    {
+      "route": "image-gen/history",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:HistoryScreen 补 thumbnail(生成图)/meta(尺寸)槽位后,生成图缩略图与尺寸说明均可承载。"
+    },
+    {
+      "route": "knowledge-base",
+      "verdict": "adopted",
+      "reason": "已收编(第 20 批):承载器 193 行,渲染体走共享屏 KnowledgeBaseListScreen;桌面左侧分类栏改为横滑 chips、底部分页改为上拉加载,条目信息项(title/summary/分类/作者/日期)一项不少;补 titleText/subtitleText/emptyText 三槽",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "KnowledgeBaseListScreen",
+      "webPage": "apps/web/app/(main)/knowledge-base/PageClient.tsx"
+    },
+    {
+      "route": "knowledge-base/search",
+      "verdict": "adopted",
+      "reason": "已收编(第 20 批):承载器 173 行,与列表页共用同一共享屏;取数走 searchKnowledgeBase(关键词+分类来自 URL),回搜索词只改 URL 由回流触发重查;补 titleText/subtitleText/emptyText 三槽承载独立标题、结果摘要与「请输入关键词」空态",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "KnowledgeBaseListScreen",
+      "webPage": "apps/web/app/(main)/knowledge-base/search/PageClient.tsx"
+    },
+    {
+      "route": "knowledge-planet",
+      "verdict": "adopted",
+      "reason": "知识星球页收编"
+    },
+    {
+      "route": "learn",
+      "verdict": "not-a-screen",
+      "reason": "同名不同物:共享屏 LearnScreen 是学习中心首页(进度总览/学习路径/推荐课程/四个分类入口,标题硬编码「学习」,无搜索无分页);Web /learn 是课程目录(300ms 防抖搜索 + 分类下拉 + 课程卡网格 + 每页 20 条分页 + 教育课程跳转卡)。目录页需要单独的 CourseCatalogScreen,拿首页顶替会把搜索与分页整块丢掉。"
+    },
+    {
+      "route": "live",
+      "verdict": "adopted",
+      "reason": "直播页收编"
+    },
+    {
+      "route": "login",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "m/master",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "master",
+      "verdict": "desktop-only",
+      "reason": "Web 用专有组件 MasterRegistryConsole（AI 总管对话产物注册表，embedded + initialView=\"artifacts\"）；共享屏 MasterScreen 是聊天形态，语义不同，不能替换。2026-12-07 核实。"
+    },
+    {
+      "route": "mcp-store",
+      "verdict": "desktop-only",
+      "reason": "Web MCP 商店桌面布局"
+    },
+    {
+      "route": "member/dashboard",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 MemberDashboardScreen 渲染(等级/积分/券/订单四卡 + 最近订单)。同时纠正取数:GET /api/members/me 不返回 points/couponCount/orderCount,旧页靠 ?? 0 静默回退,三个数字长期为 0;现按屏注释的 recon 组合取数(积分 getUserStatistics、券数 getCoupons.total、订单数 getOrders.total、最近订单 getOrders(pageSize:5)),金额走 shared formatPrice(分入参)。"
+    },
+    {
+      "route": "member/exam/sign-up",
+      "verdict": "not-a-screen",
+      "reason": "Web 是考试报名管理页(281 行):getMySignUps 查询 + cancelSignUp 取消 + submitSignUp 提交 + confirmDialog + AiAlert;共享屏 SignUpScreen 为只读报名列表,无 mutation"
+    },
+    {
+      "route": "member/feedback",
+      "verdict": "adopted",
+      "reason": "已收编(第 22 批):承载器 192 行,列表段 FeedbackHistoryScreen + 提交段 FeedbackScreen 共用一页,tab 条经 topSlot 插页头下方;补 titleText/hideHeader/topSlot 与列表 labels/replyLabel/emptyText、title/reply 字段、提交段 showTitleField+标题词条(payload 带 title)",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "FeedbackHistoryScreen + FeedbackScreen",
+      "webPage": "apps/web/app/(main)/member/feedback/page.tsx"
+    },
+    {
+      "route": "member/help",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:HelpScreen 补 subtitle/showSummary/metaOf/footer 四槽后,摘要、分类·日期标签、mailto 客服、详情跳转全部可承载。"
+    },
+    {
+      "route": "member/history",
+      "verdict": "adopted",
+      "reason": "第六批收编:共享屏补 onClear 后,web 只做取数与时间格式化"
+    },
+    {
+      "route": "member/settings",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:改由共享屏 MemberSettingsScreen 渲染(切换即保存,无独立保存按钮),Web 承载器只做取数与提交。同时纠正契约:旧页读写 /api/member/settings 与后端形状不符(开关读不到真值、保存不落库),改用权威腿 GET/PUT /api/settings/{notifications,privacy},值按字符串折布尔。"
+    },
+    {
+      "route": "memory",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编：列表/搜索/作用域与类型筛选/删除/详情跳转交给共享屏 MemoryScreen；web 独有的「自动记忆」开关（含全局闸与新旧键极性判定）经 renderBanner 槽注入，空态 AI 协助经 renderEmptyExtra 槽注入；判定纯函数拆到 src/lib/auto-memory.ts，避免测试经页面文件拉进 RN 运行时。"
+    },
+    {
+      "route": "models/groups",
+      "verdict": "not-a-screen",
+      "reason": "Web 页是模型分组统计的静态假数据(GROUPS 硬编码 5 条、无接口),共享屏 GroupsScreen 是「我的群组」增删改查;不同物,且该页本身要先接真数据"
+    },
+    {
+      "route": "models/usage",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "news",
+      "verdict": "not-a-screen",
+      "reason": "同名不同物:共享屏 NewsArticleScreen 是单篇文章详情(正文/分享/相关推荐);Web /news 是资讯列表页(PageClient + NewsHeader + NewsList + NewsSidebar 共六个文件,分类筛选 + 分页 + 置顶 + 侧栏)。列表与详情不是一物,不能互相顶替。"
+    },
+    {
+      "route": "patrol",
+      "verdict": "adopted",
+      "reason": "共享屏 PatrolScreen（2026-12-07 收编）：屏自带列表+内联表单+历史展开+动作，Web 承载器只做 6 个 API 编排与 ConfirmDialog 的 Promise 桥"
+    },
+    {
+      "route": "payment",
+      "verdict": "desktop-only",
+      "reason": "SSR 定价页：服务端组件用 getTranslations 直出文案、seedServerCurrency 按 cookie 播汇率快照，首帧必须带价（SEO 与防闪烁）。改客户端承载会丢首帧价与结构化数据。2026-12-07 核实。"
+    },
+    {
+      "route": "plan",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "plaza",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "points",
+      "verdict": "redirect",
+      "reason": "积分入口跳转"
+    },
+    {
+      "route": "publish",
+      "verdict": "not-a-screen",
+      "reason": "纯转发：page.tsx 只写 export { default } from \"./history/page\"，等同 /publish/history，无独立界面。2026-12-07 核实。"
+    },
+    {
+      "route": "publish/account-pool",
+      "verdict": "desktop-only",
+      "reason": "Web 发布账号池桌面表格"
+    },
+    {
+      "route": "publish/history",
+      "verdict": "desktop-only",
+      "reason": "桌面发布任务运维台:232 行,4 张统计卡 + 调度横幅 + 平台/状态筛选 + 任务卡展开(删除/重试/去确认)+ 20 秒静默轮询 + URL 深链聚焦;共享包 features/publish 只有发布表单屏(PublishScreen),没有发布历史屏,移动端也没有发布任务队列这个场景"
+    },
+    {
+      "route": "ranking",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编：PageClient 改由共享屏 RankingScreen 渲染（range 名词 week/month/total ↔ weekly/monthly/allTime 双向映射，score→points，showStudyHours=false）；只保留 /api/ranking 取数与路由回调。"
+    },
+    {
+      "route": "recruitment",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "repo-wiki",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编：列表/详情/删除/搜索交给共享屏 RepoWikiScreen；web 独有的“选文件夹+生成”（File System Access API）保留为宿主块，经 renderGenerator / renderDetailActions 两槽注入（屏注释原就把这条边界写死）。"
+    },
+    {
+      "route": "sag2",
+      "verdict": "desktop-only",
+      "reason": "Web 检索增强 61KB 桌面布局"
+    },
+    {
+      "route": "search",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "search/history",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:HistoryScreen 补 subtitle/onDeleteItem/meta/askAi 槽位后,搜索历史（查询词+结果数+删除+清空+登录态门）全部可由共享屏承载。"
+    },
+    {
+      "route": "security-audit",
+      "verdict": "adopted",
+      "reason": "安全审计屏收编"
+    },
+    {
+      "route": "settings",
+      "verdict": "desktop-only",
+      "reason": "Web 设置页 49KB 桌面卡片群(桌面偏好/托盘/主题/语言),SettingsScreen 为移动设置"
+    },
+    {
+      "route": "settings/activity",
+      "verdict": "desktop-only",
+      "reason": "Web 是表格+分页(Table/TableRow),移动端是活动卡片列表"
+    },
+    {
+      "route": "settings/api-keys",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "settings/connected-accounts",
+      "verdict": "adopted",
+      "reason": "ConnectedAccountsScreen 承载;2026-12-06 补 labels(Web 词条在 settings.connectedAccounts* 命名空间,与移动端顶层键不同源)与 platformLabelOf(三平台中文名),onBindOnWeb 改带 platform 参数,解绑确认仍由宿主弹"
+    },
+    {
+      "route": "settings/dashboard",
+      "verdict": "adopted",
+      "reason": "2026-12-07 收编:6 条入口卡(个人资料/账单/关联账号/偏好/活动/安全)改由共享屏 SettingsHubScreen 渲染,Web 承载器只注入文案与目的地;屏的图标用字符串名映射 lucide-react-native,三端可共用同一份入口网格。"
+    },
+    {
+      "route": "settings/devices",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "settings/icp-record",
+      "verdict": "adopted",
+      "reason": "ICP 备案屏收编"
+    },
+    {
+      "route": "settings/model-record",
+      "verdict": "adopted",
+      "reason": "已收编(第 19 批):承载器 117 行,渲染体走共享屏 ModelRecordScreen;补 subtitle 槽承载 Web 独立副标题文案,Web 无备案公示图片故 images 不传;形态由 7 列表格统一为卡片(三端一份渲染),顺带修掉原页切筛选用旧闭包值的 bug",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "ModelRecordScreen",
+      "webPage": "apps/web/app/(main)/settings/model-record/page.tsx"
+    },
+    {
+      "route": "settings/privacy",
+      "verdict": "not-a-screen",
+      "reason": "同名不同物:Web 这页是 6+ 个隐私开关控制台(dataVisibility/adTracking/personalizedRecommendation/llmRawRetentionOptOut/codeIndexEgressOptOut/autoMemoryOptOut,Switch + 读设置键),PrivacyScreen 是隐私政策文档(LegalDocScreen 封装三节正文)。开关页应另有共享屏,不能拿政策文档顶替。"
+    },
+    {
+      "route": "settings/usage",
+      "verdict": "adopted",
+      "reason": "Token 用量屏收编"
+    },
+    {
+      "route": "share",
+      "verdict": "redirect",
+      "reason": "仅 redirect 到 /"
+    },
+    {
+      "route": "skills-market",
+      "verdict": "desktop-only",
+      "reason": "Web 技能市场桌面布局"
+    },
+    {
+      "route": "spec",
+      "verdict": "desktop-only",
+      "reason": "Web 规格页桌面布局"
+    },
+    {
+      "route": "sso/login",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "sso/register",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "status",
+      "verdict": "missing",
+      "reason": "路由目录不存在"
+    },
+    {
+      "route": "student",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "student/notes",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "subscriptions",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:SubscriptionsScreen 补 tabs/typeLabelOf/subtitle/askAi 槽位后,四个筛选、本地化类型名、取消订阅全部可承载。"
+    },
+    {
+      "route": "support",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "tags",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:渲染体(标签云按使用量分档 + 颜色循环 + 热门前 5)共享屏早已按 web 同口径实现,唯一阻碍是词条归属分裂(Web 在 tags.* 11 键,移动端在 tagsPage.* 16 键);共享屏补 labels 覆盖槽后 Web 传自己那套,重试按钮借 common.retry。原判“标签云 vs 列表”与实物不符。"
+    },
+    {
+      "route": "team-knowledge",
+      "verdict": "adopted",
+      "reason": "Web 承载器只留取数与回调，空间列表与整页壳交给共享屏 TeamKnowledgeScreen；web 独有的成员授权面板、条目编辑与修订历史经屏的 renderMembers / renderItems 整段注入（两槽源码注释原本就写明是 web 独有）",
+      "screen": "TeamKnowledgeScreen"
+    },
+    {
+      "route": "teams",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "token-value",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "tools",
+      "verdict": "desktop-only",
+      "reason": "Web 工具集桌面布局"
+    },
+    {
+      "route": "use-cases/knowledge-base",
+      "verdict": "marketing",
+      "reason": "SEO 营销页(JSON-LD),非知识库列表"
+    },
+    {
+      "route": "user/exam",
+      "verdict": "adopted",
+      "reason": "共享屏 ExamHistoryScreen 同物:补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;后端无 title 由承载器退回 paperId 前 8 位,numeric 分数进屏前归一成 number"
+    },
+    {
+      "route": "user/follow",
+      "verdict": "adopted",
+      "reason": "FollowScreen 承载;2026-12-06 补 showTabs(关掉 Web 不存在的粉丝页签)/metaOf(locale 日期)/renderEmptyExtra(AiAssistButton 两条腿)三槽,原页功能一一对应"
+    },
+    {
+      "route": "user/profile",
+      "verdict": "desktop-only",
+      "reason": "Web 个人主页 48KB 桌面布局"
+    },
+    {
+      "route": "user/qr-code",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:共享屏补 titleText/tipText/codeLabel/renderQr 四槽(Web 用 scanHint+inviteCode 两键,169 格自绘网格经 renderQr 注入);登录门与剪贴板分享留在承载器。原判“走图片源”不准确,屏内本就是 QR 字占位,接口 url 是邀请落地页路径不是图片地址。"
+    },
+    {
+      "route": "user/sign-up",
+      "verdict": "adopted",
+      "reason": "2026-12-06 收编:SignUpScreen 的屏注释本就写着「承载 web /user/sign-up」,行模型 targetTitle/typeText/status/statusText/dateText 与 Web 逐字段对应;只补 labels 覆盖槽(Web 在 user.sign-up.* 7 键,移动端在 signUpPage.* 7 键)。原判「Web 有报名表单」属错记 —— 那是 /member/exam/sign-up 的形态,本页一直是报名记录列表。"
+    },
+    {
+      "route": "vip",
+      "verdict": "desktop-only",
+      "reason": "宽屏/表格布局"
+    },
+    {
+      "route": "wallet",
+      "verdict": "redirect",
+      "reason": "钱包入口跳转"
+    },
+    {
+      "route": "wallet/withdraw",
+      "verdict": "adopted",
+      "reason": "提现屏收编"
+    },
+    {
+      "route": "workflows",
+      "verdict": "desktop-only",
+      "reason": "Web 工作流详情桌面布局"
+    },
+    {
+      "route": "student/my-resources",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 92 行,渲染体走共享屏 MyResourcesScreen(与 RN / 小程序同一份):标题/副标题/空态/状态徽章(待审核·已发布·已下架·已驳回)/浏览·下载计数/文件类型·大小/日期/删除/分页。取数 GET /api/resources/mine,删除 DELETE /api/resources/:id,点行跳 /resources/:id。桌面三列卡片网格 → 单列列表(形态降级已定档);web 词包补 myResourcesPage.* 与 studentPage.* 同键词条。"
+    },
+    {
+      "route": "student/my-comments",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 106 行,渲染体走共享屏 MyCommentsScreen:目标类型图标(文章/资讯/资源/课时/问答)、目标标题、评论正文、类型标签 + 日期、删除、分页。取数 GET /api/comments/mine,删除 DELETE /api/comments/:id,点行按 targetType 跳详情(未知类型不跳)。桌面卡片 → 单列列表(形态降级已定档)。"
+    },
+    {
+      "route": "student/my-lessons",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 23 批):承载器 68 行,渲染体走共享屏 MyLessonsScreen:封面/占位图、标题、学习进度条、状态徽章(学习中·已完成·已退款)、分页。取数 GET /api/edu/my-lessons,点行跳 /learn/:lessonId。桌面卡片网格 → 单列列表(形态降级已定档)。"
+    },
+    {
+      "route": "lecturers",
+      "verdict": "adopted",
+      "adoptedAt": "2026-12-06",
+      "reason": "已收编(第 24 批):承载器 42 行,渲染体走共享屏 LecturerListScreen —— 该屏本就按 web `/lecturers` 同口径实现(页头 + 副标题 + 搜索框纯前端按 name/title/intro 拼串匹配 + 讲师卡 + 空态/错误态),props 零新增。取数 GET /api/live/lecturers,点卡跳 /lecturers/:id;Web 的域返回 chip 收为共享屏标准页头(形态降级已定档)。"
+    },
+    {
+      "route": "lecturers/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "LecturerProfileScreen",
+      "webPage": "apps/web/app/(main)/lecturers/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:共享屏注释本就写明承载本页(两段取数:讲师本体 / 频道课程,两套 loading/error)。Web 承载器只做取数+导航注入;404 归一成「讲师不存在」(error 留空),其余失败才可重试。词包补 lecturer.{liveNow,unknownLecturer,viewCount} 三键(五语言)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "news/category/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "NewsCategoryScreen",
+      "webPage": "apps/web/app/(main)/news/category/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:屏给 web 补 page/totalPages/onPageChange 三槽(web 有地址栏,保持 ?page= 翻页而非触底追加;RN 不传走原无限滚动)。词包补 news.{prev,next} 两键(五语言)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "knowledge-base/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "KnowledgeEntryReadingScreen",
+      "webPage": "apps/web/app/(main)/knowledge-base/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编且修真相 bug:后端详情只回 {item}(裸行),旧页按 {article,prev,next} 读 ⇒ data.article 恒 undefined ⇒ 正文区运行时崩。承载器把 item 归一成 article(categoryName 用分类列表解析,authorName/tags/prev/next 后端无则留空);正文经 renderContent 槽注入 MarkdownViewer,保住 web 的 Markdown 排版(RN 不传走纯文本)。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "ai-world/favorites",
+      "verdict": "adopted",
+      "sharedScreen": "AiWorldCollectionScreen",
+      "webPage": "apps/web/app/(main)/ai-world/favorites/page.tsx",
+      "reason": "2026-12-06 收编:屏单组件双变体(favorites/history),props 全注入式(标题/副标题/空态/登录门文案)。承载器保留登录门(未登录不发请求);列表映射 date←createdAt。空态里的 AiAssistButton 未保留(屏空态无自定义槽),属已定档形态降级。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "invitations",
+      "verdict": "adopted",
+      "sharedScreen": "InvitationsScreen",
+      "webPage": "apps/web/app/(main)/invitations/page.tsx",
+      "reason": "2026-12-06 收编:屏 props 完整覆盖(邀请码列表 / 被邀请人列表 / 生成 / 复制回填 copiedId / 登录门)。屏吃预格式化行视图(rewardText/expiresText/registeredText),承载器按原页同一套 Intl.DateTimeFormat 参数与文案模板拼好;复制走 navigator.clipboard。词块 invitationsPage(21 键)从 mobile-rn 补进 web 五语言。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "ai-world/edit/[id]",
+      "verdict": "adopted",
+      "sharedScreen": "AiWorldEditScreen",
+      "webPage": "apps/web/app/(main)/ai-world/edit/[id]/PageClient.tsx",
+      "reason": "2026-12-06 收编:屏 props 完整覆盖(表单/分类 chips/封面/校验/保存)。Web 原页多一个 config 输入框,但后端 PUT 的 zod 无 config 字段、提交即静默 strip ⇒ 该框填了也不生效(骗人的输入),收编时去掉并如实记录;水合只做一次(不覆盖用户输入);提交成功后 toast + 跳详情。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "learn/[id]/homework",
+      "verdict": "adopted",
+      "sharedScreen": "CourseHomeworkScreen",
+      "webPage": "apps/web/app/(main)/learn/[id]/homework/PageClient.tsx",
+      "reason": "2026-12-06 收编且修真相 bug:后端 POST /learn/:id/homework/:hwId/submit 的 zod 要求 {url:1..3000},旧 Web 页裸发空 POST ⇒ 恒 400「作业链接不能为空」。收编后作答链接是显式输入(屏 answerUrl 槽),提交带 {url} 才真能交上。deadline/endTime 归一成屏的 dueDate;submitted 由 status 兜底。词块 learnHomework(13 键)从 mobile-rn 补进 web 五语言。",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "edu/edu-management/grades/trend/[studentId]",
+      "verdict": "adopted",
+      "reason": "两段取数(趋势 ?subject= 过滤 + 薄弱)后直送 EduGradeTrendScreen;同笔修三个假字段——后端回 { weaknesses } 旧页读 weakness 单数(radar 恒空)、无 percentage(得分率恒 NaN)、无 isWeak(薄弱徽章恒不亮),承载器双键认+现算+回落 weak;科目 chips 用 '' 表示全部(旧页 Select 用 \"all\" 与初始空串打架)",
+      "sharedScreen": "EduGradeTrendScreen",
+      "adoptedAt": "2026-12-06"
+    },
+    {
+      "route": "workspace/[id]",
+      "verdict": "desktop-only",
+      "reason": "Web 侧是多文件装配:PageClient 242 行 + FilesSection 148 + MarkdownResultDialog 235 + PreviewDialog 69 + ProjectHeader 53 + helpers 110 + AIWorkspaceTabs 59(≈940 行);共享屏只吃 project/members/tasks/files 数据 + 抽象回调,Web 特有的文件预览弹窗与 Markdown 结果弹窗在屏上无对应槽位,复刻等于另建一套"
+    },
+    {
+      "route": "circles/post",
+      "verdict": "adopted",
+      "reason": "屏早就有 onPickImage/uploading/onRemoveImage 槽,承载器用隐藏 file input(multiple)+ 跨端同源 uploadFileMultipart() 接住上传链,回填 /uploads/<id>;圈列表/标题/正文/校验/提交全在屏内,旧页的 ImageUpload 一体式组件不再需要",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "CirclePostScreen"
+    },
+    {
+      "route": "ai-world/[id]",
+      "verdict": "adopted",
+      "reason": "屏的 AiWorldDetailScreen 补了 footer 槽后收编:相关推荐(按 kind 走 /api/ai-world/news 或 /apps 双端点)与「无正文时的 AiAssistButton」走 footer 回填,主取数(/api/ai-world/items/:id)、收藏、分类按 categoryId 解析留在承载器;屏为 web 长专有逻辑 ⇒ 推翻原 desktop-only 裁决",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "AiWorldDetailScreen"
+    },
+    {
+      "route": "letters",
+      "verdict": "desktop-only",
+      "reason": "Web 是桌面左右双栏(LettersScreen 列表 + LetterChatScreen 会话同屏)+ ai-assist + 实时轮询;共享屏是分页两屏,布局语义不同"
+    },
+    {
+      "route": "help/[slug]",
+      "verdict": "adopted",
+      "reason": "复用 KnowledgeEntryReadingScreen(其文案「阅读文章/上一篇/下一篇/目录/文章不存在」与帮助页语义一致,故不新建屏):正文走 renderContent 槽注入 ReactMarkdown 保住排版与 TOC,上下篇与浏览量/更新时间在屏内;形态降级——屏无「相关文章」槽,旧页右侧同分类 5 条推荐不再渲染",
+      "adoptedAt": "2026-12-06",
+      "sharedScreen": "KnowledgeEntryReadingScreen"
+    }
+  ],
+  "updatedAt": "2026-12-06"
+}

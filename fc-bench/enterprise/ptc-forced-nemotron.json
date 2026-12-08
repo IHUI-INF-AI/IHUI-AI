@@ -1,0 +1,500 @@
+{
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "base": "https://integrate.api.nvidia.com/v1",
+  "totalCases": 7,
+  "validCases": 7,
+  "fullPass": 6,
+  "fullPassRate": 0.8571428571428571,
+  "totalTurns": 7,
+  "passedTurns": 6,
+  "turnPassRate": 0.8571428571428571,
+  "infraFailures": 0,
+  "ptcMode": "forced",
+  "forcedTurns": 7,
+  "planTurns": 7,
+  "generatedAt": "2026-12-06T03:38:38.748Z",
+  "byDomain": {
+    "日程": {
+      "cases": 2,
+      "pass": 2,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1,
+      "turnPassRate": 1
+    },
+    "客户": {
+      "cases": 2,
+      "pass": 1,
+      "turns": 2,
+      "passedTurns": 1,
+      "fullPassRate": 0.5,
+      "turnPassRate": 0.5
+    },
+    "库存": {
+      "cases": 2,
+      "pass": 2,
+      "turns": 2,
+      "passedTurns": 2,
+      "fullPassRate": 1,
+      "turnPassRate": 1
+    },
+    "订单": {
+      "cases": 1,
+      "pass": 1,
+      "turns": 1,
+      "passedTurns": 1,
+      "fullPassRate": 1,
+      "turnPassRate": 1
+    }
+  },
+  "results": [
+    {
+      "id": "ptc-schedule-01",
+      "domain": "日程",
+      "pass": true,
+      "infra": false,
+      "turns": 1,
+      "passedTurns": 1,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "先查 2026-12-08 的日程，再查 2026-12-09 的日程，然后对比两天的会议数量。",
+          "ptcForced": true,
+          "pass": true,
+          "infra": false,
+          "expectTool": "list_schedule",
+          "actualTools": [
+            "run_tool_plan"
+          ],
+          "leafTools": [
+            "list_schedule",
+            "list_schedule"
+          ],
+          "planUsed": true,
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "run_tool_plan",
+              "args": {
+                "steps": [
+                  {
+                    "tool": "list_schedule",
+                    "arguments": {
+                      "date": "2026-12-08"
+                    }
+                  },
+                  {
+                    "tool": "list_schedule",
+                    "arguments": {
+                      "date": "2026-12-09"
+                    }
+                  }
+                ]
+              },
+              "result": {
+                "ok": true,
+                "tool": "run_tool_plan",
+                "results": [
+                  {
+                    "ok": true,
+                    "tool": "list_schedule",
+                    "events": []
+                  },
+                  {
+                    "ok": true,
+                    "tool": "list_schedule",
+                    "events": []
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 1976
+        }
+      ]
+    },
+    {
+      "id": "ptc-customer-01",
+      "domain": "客户",
+      "pass": false,
+      "infra": false,
+      "turns": 1,
+      "passedTurns": 0,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "先查东北区域关键词是长春的客户，再查客户 C-100 的订单，然后汇总订单金额。",
+          "ptcForced": true,
+          "pass": false,
+          "infra": false,
+          "expectTool": "query_orders",
+          "actualTools": [
+            "run_tool_plan"
+          ],
+          "leafTools": [
+            "query_customers"
+          ],
+          "planUsed": true,
+          "toolOk": false,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "run_tool_plan",
+              "args": {
+                "steps": [
+                  {
+                    "tool": "query_customers",
+                    "arguments": {
+                      "region": "东北",
+                      "keyword": "长春"
+                    }
+                  }
+                ]
+              },
+              "result": {
+                "ok": true,
+                "tool": "run_tool_plan",
+                "results": [
+                  {
+                    "ok": true,
+                    "tool": "query_customers",
+                    "customers": [
+                      {
+                        "customer_id": "C-100",
+                        "name": "长春智汇",
+                        "region": "东北"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 3811
+        }
+      ]
+    },
+    {
+      "id": "ptc-inventory-01",
+      "domain": "库存",
+      "pass": true,
+      "infra": false,
+      "turns": 1,
+      "passedTurns": 1,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "先查 SKU-1 在长春仓的库存，再查 SKU-1 的订单，然后对比库存和订单数量。",
+          "ptcForced": true,
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_inventory",
+          "actualTools": [
+            "run_tool_plan"
+          ],
+          "leafTools": [
+            "query_inventory"
+          ],
+          "planUsed": true,
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "run_tool_plan",
+              "args": {
+                "steps": [
+                  {
+                    "tool": "query_inventory",
+                    "arguments": {
+                      "sku": "SKU-1",
+                      "warehouse": "长春"
+                    }
+                  }
+                ]
+              },
+              "result": {
+                "ok": true,
+                "tool": "run_tool_plan",
+                "results": [
+                  {
+                    "ok": true,
+                    "tool": "query_inventory",
+                    "inventory": []
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 2646
+        }
+      ]
+    },
+    {
+      "id": "ptc-order-inventory-01",
+      "domain": "订单",
+      "pass": true,
+      "infra": false,
+      "turns": 1,
+      "passedTurns": 1,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "先查客户 C-100 的订单，再查 SKU-1 的库存，然后对比订单数和库存量。",
+          "ptcForced": true,
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_orders",
+          "actualTools": [
+            "run_tool_plan"
+          ],
+          "leafTools": [
+            "query_orders",
+            "query_inventory"
+          ],
+          "planUsed": true,
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "run_tool_plan",
+              "args": {
+                "steps": [
+                  {
+                    "tool": "query_orders",
+                    "arguments": {
+                      "customer_id": "C-100",
+                      "status": "all",
+                      "start_date": "2025-08-14"
+                    }
+                  },
+                  {
+                    "tool": "query_inventory",
+                    "arguments": {
+                      "sku": "SKU-1",
+                      "warehouse": "WH-01"
+                    }
+                  }
+                ]
+              },
+              "result": {
+                "ok": true,
+                "tool": "run_tool_plan",
+                "results": [
+                  {
+                    "ok": true,
+                    "tool": "query_orders",
+                    "orders": []
+                  },
+                  {
+                    "ok": true,
+                    "tool": "query_inventory",
+                    "inventory": []
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 3135
+        }
+      ]
+    },
+    {
+      "id": "ptc-customer-profile-01",
+      "domain": "客户",
+      "pass": true,
+      "infra": false,
+      "turns": 1,
+      "passedTurns": 1,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "先查长春智汇的客户资料，再查 C-100 的订单状态，然后汇总客户与订单信息。",
+          "ptcForced": true,
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_customers",
+          "actualTools": [
+            "run_tool_plan"
+          ],
+          "leafTools": [
+            "query_customers"
+          ],
+          "planUsed": true,
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "run_tool_plan",
+              "args": {
+                "steps": [
+                  {
+                    "tool": "query_customers",
+                    "arguments": {
+                      "region": "长春",
+                      "keyword": "智汇"
+                    }
+                  }
+                ]
+              },
+              "result": {
+                "ok": true,
+                "tool": "run_tool_plan",
+                "results": [
+                  {
+                    "ok": true,
+                    "tool": "query_customers",
+                    "customers": []
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 2309
+        }
+      ]
+    },
+    {
+      "id": "ptc-stock-order-01",
+      "domain": "库存",
+      "pass": true,
+      "infra": false,
+      "turns": 1,
+      "passedTurns": 1,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "先查 SKU-1 在长春仓的库存，再查 C-100 的订单，然后统计两边的数据。",
+          "ptcForced": true,
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_inventory",
+          "actualTools": [
+            "run_tool_plan"
+          ],
+          "leafTools": [
+            "query_inventory",
+            "query_orders"
+          ],
+          "planUsed": true,
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "run_tool_plan",
+              "args": {
+                "steps": [
+                  {
+                    "tool": "query_inventory",
+                    "arguments": {
+                      "sku": "SKU-1",
+                      "warehouse": "长春"
+                    }
+                  },
+                  {
+                    "tool": "query_orders",
+                    "arguments": {
+                      "customer_id": "C-100",
+                      "status": "",
+                      "start_date": ""
+                    }
+                  }
+                ]
+              },
+              "result": {
+                "ok": true,
+                "tool": "run_tool_plan",
+                "results": [
+                  {
+                    "ok": true,
+                    "tool": "query_inventory",
+                    "inventory": []
+                  },
+                  {
+                    "ok": true,
+                    "tool": "query_orders",
+                    "orders": [
+                      {
+                        "order_id": "O-1",
+                        "customer_id": "C-100",
+                        "status": "paid",
+                        "date": "2026-11-20"
+                      }
+                    ]
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 2489
+        }
+      ]
+    },
+    {
+      "id": "ptc-schedule-02",
+      "domain": "日程",
+      "pass": true,
+      "infra": false,
+      "turns": 1,
+      "passedTurns": 1,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "先列 2026-12-08 的日程，再查 2026-12-09 的日程，然后汇总两天安排。",
+          "ptcForced": true,
+          "pass": true,
+          "infra": false,
+          "expectTool": "list_schedule",
+          "actualTools": [
+            "run_tool_plan"
+          ],
+          "leafTools": [
+            "list_schedule",
+            "list_schedule"
+          ],
+          "planUsed": true,
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "run_tool_plan",
+              "args": {
+                "steps": [
+                  {
+                    "tool": "list_schedule",
+                    "arguments": {
+                      "date": "2026-12-08"
+                    }
+                  },
+                  {
+                    "tool": "list_schedule",
+                    "arguments": {
+                      "date": "2026-12-09"
+                    }
+                  }
+                ]
+              },
+              "result": {
+                "ok": true,
+                "tool": "run_tool_plan",
+                "results": [
+                  {
+                    "ok": true,
+                    "tool": "list_schedule",
+                    "events": []
+                  },
+                  {
+                    "ok": true,
+                    "tool": "list_schedule",
+                    "events": []
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 1883
+        }
+      ]
+    }
+  ]
+}

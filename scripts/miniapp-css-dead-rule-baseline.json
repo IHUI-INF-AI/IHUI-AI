@@ -1,0 +1,94 @@
+{
+  "$comment": "C8 死规则分族棘轮锚点(scripts/check-miniapp-css-landing.mjs)。各族**只减不增**:现读超过哪一族就点名哪一族。重锚 = 人工跑 `node scripts/check-miniapp-css-landing.mjs --emit-dead-rule-baseline > scripts/miniapp-css-dead-rule-baseline.json`(该出口在产物非新鲜时拒收),禁止为让门变绿而调高。逐族各自立锚、不合并成一个总数 —— 一族变好不得替另一族变坏顶名额(守门 134 的净零逃逸通道同型)。重锚时若某族数值上升,必须逐名取证、写清换血/迁移事实并在提交说明里写明理由(先例 11975fc6b7);判据一字不得改。",
+  "families": {
+    "fractional": 0,
+    "prefixed": 5,
+    "other": 27
+  },
+  "total": 32,
+  "provenance": {
+    "measuredAt": "2026-11-27",
+    "face": "head",
+    "freshness": "fresh",
+    "artifact": "apps/miniapp-taro/dist,2026-11-27 build:weapp 产物;C0 判新鲜(产物不早于所取源码面)",
+    "command": "node scripts/check-miniapp-css-landing.mjs --emit-dead-rule-baseline",
+    "buildChain": "pnpm --filter @ihui/miniapp-taro build:weapp(gen-i18n-compressed / generate-ui-routes / taro build --type weapp / patch-entry-chunks / strip-scrollview-padding,末步即本门 --min-coverage 0.5)",
+    "evidence": "可复跑取证:`node scripts/check-miniapp-css-landing.mjs --min-coverage 0 --json` 取 coverage.deadRuleKindsList(32 名)与 .deadRuleKinds。本轮其余维:C1 482/514=93.77% / C2 同名双义 4 条 coexist / C3 主包 1,830,640 B、余量 266,512 B / C5-C7 in。",
+    "deadRuleKindsList": {
+      "prefixed(5)": [
+        "!bg-cta",
+        "!bg-muted",
+        "!text-cta-foreground",
+        "!text-foreground",
+        "last:mb-0"
+      ],
+      "other(27)": [
+        "bg-[var(--color-primary)]",
+        "bg-[var(--color-vip-gold-start)]",
+        "bg-[var(--color-vip-gold-tint)]",
+        "bg-[var(--color-white-98)]",
+        "bg-black/45",
+        "bg-warning/20",
+        "border-[var(--color-danger-light)]",
+        "border-[var(--color-warning-amber-light)]",
+        "from-[var(--color-brand-accent)]",
+        "h-[34rpx]",
+        "left-1/2",
+        "max-h-[52vh]",
+        "max-h-[85vh]",
+        "max-w-[380rpx]",
+        "mr-[10rpx]",
+        "mx-[32rpx]",
+        "pt-[20rpx]",
+        "py-[14rpx]",
+        "shadow-[0_-2rpx_12rpx_var(--color-black-6)]",
+        "text-[var(--color-vip-card)]",
+        "text-[var(--color-vip-gold-start)]",
+        "text-[var(--color-warning)]",
+        "to-[var(--color-danger)]",
+        "top-1/2",
+        "w-1/2",
+        "w-[38rpx]",
+        "z-[2100]"
+      ],
+      "$note": "数据不是判据。留这一格是为了下次换血能逐名比对,而不是只看到一个 +17 就猜是哪条新冒出来的。"
+    },
+    "reanchorReason": "**10 个手写页改 RN 壳承载后的形制换血,不是 10 页视觉差异。** 本轮把 `pkg-hr/hr-attendance`、`pkg-ai/ai/agent`、`agent-detail`、`pkg-learn/course/detail`、`course/list`、`pkg-shop/order/refund`、`pkg-share/share`、`pkg-shop/vip/details`、`vip/index`、`pages/member/index` 全部改为渲染 RN 壳/共享屏后,产物新增 20 条 RN 壳类名(`!` 前缀 4 条、任意值/渐变/z 16 条),运行时由 RN 组件真实挂载,但 C4 的 token 抽取与全文子串两侧都看不见 —— 属壳承载的固有 CSS 形态,不是源码里无人使用的死规则。同时删掉旧手写页 2 条(`min-w-[32rpx]`、`ml-[8rpx]`)。net other 13→27 / prefixed 2→5 / total 15→32;判据、阈值、C1 分母与页面代码均未动。",
+    "whyNotFixByCode": "新增 20 条都来自 RN 壳内联样式展开后的 utility(`!bg-cta`、`max-h-[85vh]`、`shadow-[...]`、`z-[2100]` 等),它们在小程序端确实渲染;把壳类名改写成 rpx/原生 CSS 等于给同一份 RN 源码再造一套小程序样式,与本轮「整屏同源承载」的方向相反。逐名取证后重锚,是门自己给出的合法出路②;不为消红去改 RN 视觉。",
+    "realOpenItem": "真正没修好的是这 32 条死规则的**可挂载性**(以及 notice 里的参考层反向盲区 65 个、C2 盲区 1 个),不是 CSS 形态本身。重锚只是把当前真实读数重新封缄为上限,**不得用它把这一族读成已修完**;下一轮若现读再涨,仍按逐族棘轮点名。",
+    "notAProofOfFix": "本台账只登记允许的上限,不证明任何一族已修好;修没修好只认重建后的现读(AGENTS:凡数字一律现读,勿照文档派单)。",
+    "previousSeal": {
+      "measuredAt": "2026-11-09",
+      "families": {
+        "fractional": 0,
+        "prefixed": 2,
+        "other": 13
+      },
+      "total": 15,
+      "artifact": "apps/miniapp-taro/dist,最新写入 2026-11-09T14:33:08.823Z(base.wxml);C0 判新鲜",
+      "deadRuleKindsList": {
+        "prefixed(2)": [
+          "first:mt-0",
+          "last:mb-0"
+        ],
+        "other(13)": [
+          "bg-[var(--color-vip-gold-start)]",
+          "bg-[var(--color-vip-gold-tint)]",
+          "bg-black/45",
+          "left-1/2",
+          "max-h-[52vh]",
+          "max-w-[380rpx]",
+          "min-w-[32rpx]",
+          "ml-[8rpx]",
+          "text-[var(--color-vip-card)]",
+          "text-[var(--color-vip-gold-start)]",
+          "text-[var(--color-warning)]",
+          "top-1/2",
+          "w-1/2"
+        ]
+      }
+    },
+    "familyCauses": "本轮 prefixed 5 = 4 条 RN `!` 优先级类 + `last:mb-0`;other 27 = 11 条旧存活类 + 16 条 RN 壳任意值/渐变/z 类。fractional 0 保持。",
+    "notAProofOfFixNote": "旧版 `reanchorReason`/`whyOtherRoseOne`/`familyCauses` 已归档在 git 历史;当前版直接按 2026-11-27 现读取证。"
+  }
+}

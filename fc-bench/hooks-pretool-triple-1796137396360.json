@@ -1,0 +1,79 @@
+{
+  "bench": "hooks-pretool-triple",
+  "startedAt": "2026-12-01T15:03:16.360Z",
+  "elapsedMs": 76,
+  "pass": 14,
+  "total": 14,
+  "checks": [
+    {
+      "name": "permission=deny → deny",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "permission=allow → allow",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "permission=ask → ask",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "decision 与 permission 同时出现 → decision 优先",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "permission=modify + modifiedInput → modify 带改后输入",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "permission=modify 缺 modifiedInput → 判不可解析，不猜成 allow/deny",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "闭集外的值 → 判不可解析",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "非 JSON stdout → 判不可解析（由调用方走上下文通道）",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "JSON 数组不是对象 → 判不可解析",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "reason 随应答带出",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "三态事件默认落 preToolCall（覆盖率优先，覆盖窄的问题不靠换落点解决）",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "显式开三态保真后仍可落 permissionRequest（旧开关不被本轮吞掉）",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "10000 次 deny 解析 < 60ms",
+      "ok": true,
+      "msg": ""
+    },
+    {
+      "name": "10000 次普通日志解析 < 150ms（非应答路径不因新逻辑变慢）",
+      "ok": true,
+      "msg": ""
+    }
+  ]
+}

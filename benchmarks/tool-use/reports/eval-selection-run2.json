@@ -1,0 +1,17 @@
+{
+  "generatedAt": "2026-12-06T21:55:37+0800",
+  "layers": [
+    {
+      "layer": "selection",
+      "status": "ok",
+      "metrics": {
+        "note": "模型选择评测完成，明细见 reports/model-selector-*"
+      }
+    }
+  ],
+  "counts": {
+    "ok": 1,
+    "unjudged": 0,
+    "fail": 0
+  }
+}

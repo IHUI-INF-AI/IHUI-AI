@@ -1,0 +1,520 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 实时语音对话 hook(web 端) —— 把 `VoiceStreamClient` 接上「麦克风采集 / 分句播放 / 打断」。
+ *
+ * 立因(观察):仓里 web 侧已有的是三件**分步**能力 —— `voice-input.tsx` 是 MediaRecorder
+ * 整段录音后打 `/api/voice/stt`(语音输入,不是对话);`voice-stream-speaker.tsx` 是回复
+ * 完成后流式朗读(TTS);`voice-record.tsx` 只是录音文件管理。**没有任何一处把
+ * 「音频上行 → 服务端编排 → 分句音频下发」连成一轮**,所以 web 上也做不到
+ * 「说一句、马上就有人接话、随时能打断」。
+ *
+ * 本 hook 只做三件事,不新增播放栈、不动既有朗读链路:
+ *   ① 采集:getUserMedia → AudioContext(16000Hz) → ScriptProcessor 取 Float32 →
+ *      Int16LE,按 100ms(1600 样本 = 3200 字节)组帧上行。
+ *   ② 播放:服务端逐段下发 mp3 → decodeAudioData → 按到达顺序排队播(段间自然衔接,
+ *      不重排、不丢段)。
+ *   ③ 打断:立即停掉所有在播源并清队,再向服务端发 interrupt —— 先静音再说话,
+ *      避免"服务端还在推、客户端已经停了"的那半秒空转。
+ *
+ * 另外提供一个**不依赖麦克风**的入口 `feedAudioBlob`(上传一段音频按 100ms 实时喂):
+ * 本机没有可用的录音环境时,用它验证整条链路与首响指标,不假装"已经测过真麦克风"。
+ */
+import * as React from 'react'
+import { VoiceStreamClient, type VoiceStreamEvent, type VoiceTurnMetrics } from '@ihui/api-client'
+import { AUDIO_ANALYSER_SMOOTHING } from '@ihui/shared'
+import { getStreamBaseUrl } from '@/lib/api'
+import { useAuthStore } from '@/stores/auth'
+
+/** 采集/播放状态(UI 只需这五态) */
+export type RealtimeVoiceState =
+  'idle' | 'connecting' | 'listening' | 'thinking' | 'speaking' | 'error'
+
+export interface RealtimeVoiceApi {
+  state: RealtimeVoiceState
+  /** 本轮用户话语转写(服务端 stt 事件) */
+  transcript: string
+  /** 本轮助手回复全文(服务端 final 事件) */
+  reply: string
+  /** 最近一轮实测指标(含 firstAudioMs) */
+  metrics: VoiceTurnMetrics | null
+  errorText: string
+  /** 0~1 实时音量(10Hz),给呼吸球/波形用 */
+  volume: number
+  /** 当前正在播的那一句(segment_start 下发) */
+  speakingText: string
+  /** 开始(建连 + 开麦 + start) */
+  start: () => Promise<void>
+  /** 结束(收尾会话;不销毁 hook,可再次 start) */
+  stop: () => void
+  /** 打断当前回复(先静音再通知服务端) */
+  interrupt: () => void
+  /** 提交当前缓冲(麦克风模式下由静音自动提交,手动模式用这个) */
+  commit: () => void
+  /** 无麦克风自测:把一段音频按 100ms 实时喂进去,走完整条链路 */
+  feedAudioBlob: (blob: Blob) => Promise<void>
+}
+
+const TARGET_SAMPLE_RATE = 16000
+const FRAME_SAMPLES = 1600 // 100ms @16k
+const FRAME_BYTES = FRAME_SAMPLES * 2
+
+/**
+ * 本地打断阈值(与服务端 `voice_barge_in.py` 的 VOICED_RMS_THRESHOLD 同值)。
+ * 为什么前端也要判一遍:服务端判要等音频上行 + 断句窗口,实测端到端 600~800ms;
+ * 本地判在 100ms 帧上直接停播,手感从"它愣一下才停"变成"我一开口它就闭嘴"。
+ */
+const INTERRUPT_RMS = 0.02
+/** 连续几帧高能量才算"真开口"(3 帧 = 300ms),挡掉咳嗽、键盘、回声 */
+const INTERRUPT_FRAMES = 3
+/** 一次打断后的冷却,避免自己话音刚落又被自己的回声再打断一次 */
+const INTERRUPT_COOLDOWN_MS = 900
+
+export function floatToPcm16(input: ArrayLike<number>): Int16Array {
+  const out = new Int16Array(input.length)
+  for (let i = 0; i < input.length; i += 1) {
+    const s = Math.max(-1, Math.min(1, input[i] ?? 0))
+    out[i] = s < 0 ? s * 0x8000 : s * 0x7fff
+  }
+  return out
+}
+
+/**
+ * 把任意采样率的单声道浮点样本降到 16kHz。
+ *
+ * 立因(观察):`new AudioContext({sampleRate:16000})` 在桌面 Chrome 上生效,但手机浏览器
+ * (小米/夸克/部分 Android WebView)会**静默忽略**这个参数,仍旧按硬件的 48kHz 出数据。
+ * 原来直接 `floatToPcm16` 就发走 ⇒ 服务端按 16k 解释 48k 数据 ⇒ 音调变快三倍、语速失真,
+ * 转写结果基本是废的。所以采集侧必须自己按实际采样率降到 16k,不能指望构造参数。
+ *
+ * 用分桶均值而非线性插值:语音只要 8kHz 带宽,均值本身就是低通,还顺带压掉高频混叠。
+ */
+export function downsampleTo16k(input: Float32Array, fromRate: number): Float32Array {
+  if (fromRate === TARGET_SAMPLE_RATE) return input
+  const ratio = fromRate / TARGET_SAMPLE_RATE
+  if (!Number.isFinite(ratio) || ratio < 1) return input
+  const outLen = Math.max(1, Math.floor(input.length / ratio))
+  const out = new Float32Array(outLen)
+  for (let i = 0; i < outLen; i += 1) {
+    const start = Math.floor(i * ratio)
+    const end = Math.min(Math.floor((i + 1) * ratio), input.length)
+    let sum = 0
+    for (let j = start; j < end; j += 1) sum += input[j] ?? 0
+    out[i] = sum / Math.max(1, end - start)
+  }
+  return out
+}
+
+/** 单帧 RMS(0~1),用于本地打断判定与呼吸波形 */
+function frameRms(input: Float32Array): number {
+  let sum = 0
+  for (let i = 0; i < input.length; i += 1) {
+    const s = input[i] ?? 0
+    sum += s * s
+  }
+  return Math.sqrt(sum / Math.max(1, input.length))
+}
+
+export function useRealtimeVoice(
+  options: { onTurnEnd?: (metrics: VoiceTurnMetrics) => void } = {},
+): RealtimeVoiceApi {
+  const [state, setState] = React.useState<RealtimeVoiceState>('idle')
+  const [transcript, setTranscript] = React.useState('')
+  const [reply, setReply] = React.useState('')
+  const [metrics, setMetrics] = React.useState<VoiceTurnMetrics | null>(null)
+  const [errorText, setErrorText] = React.useState('')
+  /** 0~1 实时音量(10Hz 上报),UI 用它做呼吸/波形;不做逐帧 setState,否则手机掉帧 */
+  const [volume, setVolume] = React.useState(0)
+  /** 当前正在播的那一句(segment_start 下发),用于"它正在说什么" */
+  const [speakingText, setSpeakingText] = React.useState('')
+
+  const clientRef = React.useRef<VoiceStreamClient | null>(null)
+  const captureCtxRef = React.useRef<AudioContext | null>(null)
+  const playCtxRef = React.useRef<AudioContext | null>(null)
+  const streamRef = React.useRef<MediaStream | null>(null)
+  const procRef = React.useRef<ScriptProcessorNode | null>(null)
+  const pendingRef = React.useRef<Int16Array[]>([])
+  const pendingSamplesRef = React.useRef(0)
+  /** 播放队列:每段 mp3 解成 AudioBuffer 后按到达顺序接龙 */
+  const playQueueRef = React.useRef<AudioBuffer[]>([])
+  const playHeadRef = React.useRef(0)
+  const sourcesRef = React.useRef<Set<AudioBufferSourceNode>>(new Set())
+  const stoppedRef = React.useRef(false)
+  const volumeRef = React.useRef(0)
+  /** 镜像"正在播",给采集回调读(采集回调拿不到最新的 React state 闭包) */
+  const speakingRef = React.useRef(false)
+  const loudFramesRef = React.useRef(0)
+  const lastInterruptAtRef = React.useRef(0)
+  const volumeTimerRef = React.useRef<number | null>(null)
+  /** 播放侧电平表:它说话时球要跟着自己的声音起伏,不能读麦克风(那时用户是静默的) */
+  const analyserRef = React.useRef<AnalyserNode | null>(null)
+
+  const ensureCaptureCtx = React.useCallback((): AudioContext => {
+    if (!captureCtxRef.current) {
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      captureCtxRef.current = new Ctor({ sampleRate: TARGET_SAMPLE_RATE })
+    }
+    return captureCtxRef.current
+  }, [])
+
+  const ensurePlayCtx = React.useCallback((): AudioContext => {
+    if (!playCtxRef.current) {
+      const Ctor =
+        window.AudioContext ||
+        (window as unknown as { webkitAudioContext: typeof AudioContext }).webkitAudioContext
+      const ctx = new Ctor()
+      // 电平表串在"音频源 → 目的地"之间,只观测不改声;一次建好复用
+      const analyser = ctx.createAnalyser()
+      analyser.fftSize = 256
+      analyser.smoothingTimeConstant = AUDIO_ANALYSER_SMOOTHING
+      analyser.connect(ctx.destination)
+      analyserRef.current = analyser
+      playCtxRef.current = ctx
+    }
+    return playCtxRef.current
+  }, [])
+
+  const sendFrame = React.useCallback((samples: Int16Array) => {
+    const client = clientRef.current
+    if (!client) return
+    client.sendAudio(new Uint8Array(samples.buffer, samples.byteOffset, samples.byteLength))
+  }, [])
+
+  /** 把累积样本凑满 100ms 才发一帧(不足留着,不硬拆) */
+  const enqueueSamples = React.useCallback(
+    (samples: Int16Array) => {
+      pendingRef.current.push(samples)
+      pendingSamplesRef.current += samples.length
+      while (pendingSamplesRef.current >= FRAME_SAMPLES) {
+        const flat = new Int16Array(FRAME_SAMPLES)
+        let filled = 0
+        while (filled < FRAME_SAMPLES) {
+          const head = pendingRef.current[0]
+          if (!head) break
+          const need = FRAME_SAMPLES - filled
+          if (head.length <= need) {
+            flat.set(head, filled)
+            filled += head.length
+            pendingRef.current.shift()
+          } else {
+            flat.set(head.subarray(0, need), filled)
+            pendingRef.current[0] = head.subarray(need)
+            filled += need
+          }
+        }
+        pendingSamplesRef.current -= FRAME_SAMPLES
+        sendFrame(flat)
+      }
+    },
+    [sendFrame],
+  )
+
+  const stopAllAudio = React.useCallback(() => {
+    for (const src of sourcesRef.current) {
+      try {
+        src.stop()
+      } catch {
+        /* 已停 */
+      }
+    }
+    sourcesRef.current.clear()
+    playQueueRef.current = []
+    playHeadRef.current = 0
+  }, [])
+
+  const playNext = React.useCallback(() => {
+    const ctx = playCtxRef.current
+    if (!ctx) return
+    const next = playQueueRef.current.shift()
+    if (!next) {
+      speakingRef.current = false
+      setState((prev) => (prev === 'speaking' ? 'listening' : prev))
+      return
+    }
+    const startAt = Math.max(ctx.currentTime + 0.02, playHeadRef.current)
+    const src = ctx.createBufferSource()
+    src.buffer = next
+    // 段头 12ms 淡入:piper 的 WAV 首样本不在零点,硬接到上一段尾巴会有"哒"的爆音,
+    // 一段一句时听感上是"每句都被掐了一下"。淡入只压在段头,不影响语速与首响。
+    const gain = ctx.createGain()
+    gain.gain.setValueAtTime(0, startAt)
+    gain.gain.linearRampToValueAtTime(1, startAt + 0.012)
+    src.connect(gain)
+    gain.connect(analyserRef.current ?? ctx.destination)
+    src.start(startAt)
+    playHeadRef.current = startAt + next.duration
+    sourcesRef.current.add(src)
+    speakingRef.current = true
+    setState('speaking')
+    src.onended = () => {
+      sourcesRef.current.delete(src)
+      if (playQueueRef.current.length > 0) playNext()
+      else if (sourcesRef.current.size === 0) {
+        speakingRef.current = false
+        setState((prev) => (prev === 'speaking' ? 'listening' : prev))
+      }
+    }
+  }, [])
+
+  const handleEvent = React.useCallback(
+    (ev: VoiceStreamEvent) => {
+      switch (ev.type) {
+        case 'ready':
+          setState('listening')
+          break
+        case 'stt':
+          setTranscript(ev.text)
+          setState(ev.text ? 'thinking' : 'listening')
+          break
+        case 'final':
+          setReply(ev.text)
+          break
+        case 'segment_start':
+          // 服务端逐段下发时先给这一句的文本,UI 才能"它说到哪、屏幕上就到哪"
+          setSpeakingText(ev.text)
+          break
+        case 'turn_end':
+          setMetrics(ev.metrics)
+          setSpeakingText('')
+          options.onTurnEnd?.(ev.metrics)
+          setState((prev) => (prev === 'speaking' ? prev : 'listening'))
+          break
+        case 'interrupted':
+          // 服务端打断(用户又开口/提交了新一句)时,浏览器这边必须**立刻闭嘴**。
+          // 2026-12-03:原先只把 state 改回 listening,已经收到的音频还在播 ——
+          // 表现就是"我说了新的话,它还在念上一句",这是最刺耳的一种错。
+          stopAllAudio()
+          speakingRef.current = false
+          setSpeakingText('')
+          setState((prev) => (prev === 'listening' ? prev : 'listening'))
+          break
+        case 'error':
+          setErrorText(ev.message)
+          setState('error')
+          break
+        case 'closed':
+          setState('idle')
+          break
+        default:
+          break
+      }
+    },
+    [options, stopAllAudio],
+  )
+
+  const start = React.useCallback(async () => {
+    if (clientRef.current) return
+    setErrorText('')
+    setTranscript('')
+    setReply('')
+    setState('connecting')
+    stoppedRef.current = false
+    const token = useAuthStore.getState().token
+    if (!token) {
+      setErrorText('请先登录')
+      setState('error')
+      return
+    }
+    const client = new VoiceStreamClient({
+      baseUrl: getStreamBaseUrl(),
+      tokenProvider: () => useAuthStore.getState().token,
+    })
+    clientRef.current = client
+    client.onEvent(handleEvent)
+    client.onAudio((chunk) => {
+      const ctx = ensurePlayCtx()
+      // 浏览器自动播放策略:没被用户手势"解锁"过的 AudioContext 处于 suspended,
+      // 解码照常但不出声,这里顺手唤一次。
+      void ctx.resume().catch(() => undefined)
+      const copy = new Uint8Array(chunk.data)
+      void ctx
+        .decodeAudioData(copy.buffer as ArrayBuffer)
+        .then((buffer) => {
+          if (stoppedRef.current) return
+          playQueueRef.current.push(buffer)
+          if (sourcesRef.current.size === 0) playNext()
+        })
+        .catch(() => {
+          /* 单段解码失败:跳过,不阻断后续段 */
+        })
+    })
+    try {
+      await client.connect()
+      client.start({ autoCommit: true })
+    } catch (e) {
+      setErrorText(e instanceof Error ? e.message : '连接失败')
+      setState('error')
+      clientRef.current = null
+      return
+    }
+    // 开麦(失败则退回"仅自测"模式,不强行要求权限)
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          channelCount: 1,
+          echoCancellation: true,
+          noiseSuppression: true,
+          autoGainControl: true,
+        },
+      })
+      streamRef.current = stream
+      const ctx = ensureCaptureCtx()
+      // 不能假设构造参数生效:手机浏览器常把 16k 静默忽略,按实际采样率降频
+      const captureRate = ctx.sampleRate
+      const source = ctx.createMediaStreamSource(stream)
+      const proc = ctx.createScriptProcessor(1024, 1, 1)
+      proc.onaudioprocess = (e: AudioProcessingEvent) => {
+        if (stoppedRef.current) return
+        const raw = e.inputBuffer.getChannelData(0)
+        const pcm16k = downsampleTo16k(raw, captureRate)
+        const rms = frameRms(pcm16k)
+        volumeRef.current = rms
+        // 本地打断:它正在说 + 用户真开口 ⇒ 立刻闭嘴,不等服务端那 600~800ms
+        if (speakingRef.current) {
+          if (rms >= INTERRUPT_RMS) loudFramesRef.current += 1
+          else loudFramesRef.current = 0
+          const now = Date.now()
+          if (
+            loudFramesRef.current >= INTERRUPT_FRAMES &&
+            now - lastInterruptAtRef.current > INTERRUPT_COOLDOWN_MS
+          ) {
+            lastInterruptAtRef.current = now
+            loudFramesRef.current = 0
+            // 先本地静音(立即生效),再通知服务端停推(下一跳才生效),顺序不能反
+            stopAllAudio()
+            speakingRef.current = false
+            clientRef.current?.interrupt()
+            setState('listening')
+          }
+        } else {
+          loudFramesRef.current = 0
+        }
+        enqueueSamples(floatToPcm16(pcm16k))
+      }
+      source.connect(proc)
+      proc.connect(ctx.destination)
+      procRef.current = proc
+      setState('listening')
+      // 音量 10Hz 上报给 UI(逐帧 setState 会让手机在语音时掉帧)
+      if (volumeTimerRef.current === null) {
+        volumeTimerRef.current = window.setInterval(() => {
+          // 默认取麦克风电平(聆听态);它说话时改取播放侧电平,否则那几秒球是僵的
+          let rms = volumeRef.current
+          const analyser = analyserRef.current
+          if (speakingRef.current && analyser) {
+            const buf = new Uint8Array(analyser.fftSize)
+            analyser.getByteTimeDomainData(buf)
+            let sum = 0
+            for (let i = 0; i < buf.length; i += 1) {
+              const v = ((buf[i] ?? 128) - 128) / 128
+              sum += v * v
+            }
+            rms = Math.sqrt(sum / buf.length)
+          }
+          const next = Math.min(1, rms * 4)
+          setVolume((prev) => (Math.abs(next - prev) < 0.02 ? prev : next))
+        }, 100)
+      }
+    } catch (e) {
+      setErrorText(
+        e instanceof Error && e.name === 'NotAllowedError'
+          ? '麦克风权限被拒绝,可用「用音频文件测试」验证链路'
+          : '麦克风不可用,可用「用音频文件测试」验证链路',
+      )
+      // 连接还在,允许走 feedAudioBlob 自测
+      setState('listening')
+    }
+  }, [enqueueSamples, ensureCaptureCtx, ensurePlayCtx, handleEvent, playNext])
+
+  const stop = React.useCallback(() => {
+    stoppedRef.current = true
+    clientRef.current?.close()
+    clientRef.current = null
+    procRef.current?.disconnect()
+    procRef.current = null
+    streamRef.current?.getTracks().forEach((t) => t.stop())
+    streamRef.current = null
+    if (volumeTimerRef.current !== null) {
+      window.clearInterval(volumeTimerRef.current)
+      volumeTimerRef.current = null
+    }
+    stopAllAudio()
+    pendingRef.current = []
+    pendingSamplesRef.current = 0
+    volumeRef.current = 0
+    speakingRef.current = false
+    loudFramesRef.current = 0
+    setVolume(0)
+    setSpeakingText('')
+    setState('idle')
+  }, [stopAllAudio])
+
+  const interrupt = React.useCallback(() => {
+    stopAllAudio()
+    clientRef.current?.interrupt()
+    setState('listening')
+  }, [stopAllAudio])
+
+  const commit = React.useCallback(() => {
+    clientRef.current?.commit()
+  }, [])
+
+  const feedAudioBlob = React.useCallback(
+    async (blob: Blob) => {
+      // 必须用 16k 的采集上下文解码:播放上下文的 sampleRate 通常是 44.1k,
+      // 解出来直接喂服务端会把时长和音调全弄错。
+      const ctx = ensureCaptureCtx()
+      await ctx.resume()
+      const buf = await blob.arrayBuffer()
+      const decoded = await ctx.decodeAudioData(buf)
+      const f32 = decoded.getChannelData(0)
+      // 按 100ms 实时节拍喂,模拟真实说话(不能一次灌完:服务端 VAD 依赖帧间隔)
+      for (let i = 0; i < f32.length; i += FRAME_SAMPLES) {
+        if (stoppedRef.current) return
+        const slice = f32.subarray(i, Math.min(i + FRAME_SAMPLES, f32.length))
+        clientRef.current?.sendAudio(new Uint8Array(floatToPcm16(slice).buffer))
+        await new Promise((r) => setTimeout(r, 100))
+      }
+      clientRef.current?.commit()
+    },
+    [ensureCaptureCtx],
+  )
+
+  React.useEffect(() => {
+    return () => {
+      stoppedRef.current = true
+      clientRef.current?.close()
+      streamRef.current?.getTracks().forEach((t) => t.stop())
+      if (volumeTimerRef.current !== null) {
+        window.clearInterval(volumeTimerRef.current)
+        volumeTimerRef.current = null
+      }
+      void captureCtxRef.current?.close().catch(() => undefined)
+      void playCtxRef.current?.close().catch(() => undefined)
+    }
+  }, [])
+
+  return {
+    state,
+    transcript,
+    reply,
+    metrics,
+    errorText,
+    volume,
+    speakingText,
+    start,
+    stop,
+    interrupt,
+    commit,
+    feedAudioBlob,
+  }
+}
+
+export const REALTIME_VOICE_FRAME_BYTES = FRAME_BYTES
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

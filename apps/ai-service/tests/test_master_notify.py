@@ -1,0 +1,93 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""总管完成回报：先写会话，再按 IM 绑定推送；推送失败不回滚会话。"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+
+from app.services import master_notify
+
+
+class FakeRedis:
+    def __init__(self, keys: list[str]) -> None:
+        self._keys = keys
+
+    async def scan(self, cursor: int, match: str, count: int) -> tuple[int, list[str]]:
+        return 0, self._keys
+
+
+@pytest.mark.asyncio
+async def test_notify_writes_session_and_pushes_each_bound_chat(monkeypatch) -> None:
+    written: list[dict[str, Any]] = []
+    pushed: list[tuple[str, str]] = []
+
+    async def fake_add(session_id, role, content, metadata=None, *, user_id=None):
+        written.append(
+            {
+                "sessionId": session_id,
+                "role": role,
+                "content": content,
+                "metadata": metadata,
+                "userId": user_id,
+            }
+        )
+
+    async def fake_push(user_id: str, platform: str, chat_id: str, text: str) -> dict[str, Any]:
+        pushed.append((platform, chat_id))
+        return {"platform": platform, "chatId": chat_id, "ok": True}
+
+    monkeypatch.setattr(master_notify.memory_store, "add", fake_add)
+    monkeypatch.setattr(master_notify, "_push_im", fake_push)
+    monkeypatch.setattr(
+        master_notify,
+        "_redis_client",
+        lambda: FakeRedis(
+            [
+                "im:master:bind:user-1:feishu:oc_123",
+                "im:master:bind:user-1:wecom:group:456",
+                "im:master:bind:other:feishu:oc_999",
+                "im:master:bind:user-1:broken",
+            ]
+        ),
+    )
+
+    result = await master_notify.notify_master(
+        user_id="user-1", text="任务完成", title="自动化回报", session_id="s-1"
+    )
+
+    assert result["ok"] is True
+    assert result["written"] is True
+    assert written[0]["sessionId"] == "s-1"
+    assert written[0]["content"] == "自动化回报\n\n任务完成"
+    assert written[0]["metadata"]["master_notify"] is True
+    assert pushed == [("feishu", "oc_123"), ("wecom", "group:456")]
+    assert result["imPushOk"] == 2
+
+
+@pytest.mark.asyncio
+async def test_im_push_failure_does_not_rollback_session_write(monkeypatch) -> None:
+    async def fake_add(*args: Any, **kwargs: Any) -> None:
+        return None
+
+    async def fake_push(*args: Any, **kwargs: Any) -> dict[str, Any]:
+        return {"ok": False, "error": "network down"}
+
+    monkeypatch.setattr(master_notify.memory_store, "add", fake_add)
+    monkeypatch.setattr(master_notify, "_push_im", fake_push)
+    monkeypatch.setattr(master_notify, "_bound_chats", lambda user_id: _bound("feishu", "oc_1"))
+
+    result = await master_notify.notify_master(user_id="user-1", text="完成")
+
+    assert result["ok"] is True
+    assert result["imPushCount"] == 1
+    assert result["imPushOk"] == 0
+
+
+async def _bound(platform: str, chat_id: str) -> list[tuple[str, str]]:
+    return [(platform, chat_id)]
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

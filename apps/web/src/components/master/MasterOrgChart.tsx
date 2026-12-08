@@ -1,0 +1,156 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 总管 · 组织视图（2026-12-06 新增）。
+ *
+ * 之前「我的智能体」只有平铺清单：看得到 12 张卡，看不出「谁归谁、按什么角色分、
+ * 谁在干活谁闲着」。这里把统一清单折成三层——总管 → 体系（注册表/工作台/自定义角色）
+ * → 角色分组——每行带近 7 天派单量与最近结局，回答的是「我的编制长什么样」。
+ *
+ * 刻意只读：操作仍回清单视图（那里有对话/编辑/停用/删除的完整按钮），
+ * 避免同一件事在两种视图里各长一套交互。
+ */
+'use client'
+
+import { useMemo } from 'react'
+import { Bot, Network } from 'lucide-react'
+
+import type { UnifiedAgentItem } from './master-types'
+import { masterLastRunLabel, masterRoleLabel } from './master-utils'
+
+const SOURCE_HINTS: Record<UnifiedAgentItem['source'], string> = {
+  registry: '能派单、有版本与运行账本',
+  workspace: '上架在市场，接进派单面后才归总管调度',
+  'subagent-role': '自定义子智能体角色（只存在服务进程里）',
+}
+
+/** 一条下属：名字 + 角色 + 战绩。没跑过就不画数字，别把「没跑过」写成「0% 失败」。 */
+function OrgRow({ item }: { item: UnifiedAgentItem }) {
+  const stats = item.stats
+  const runs = stats?.runsTotal ?? 0
+  const detail: string[] = []
+  if (runs > 0) {
+    detail.push(`派过 ${runs} 次`)
+    const runs7d = stats?.runs7d ?? 0
+    if (runs7d > 0) {
+      detail.push(`近 7 天 ${runs7d} 次 · 成功率 ${Math.round((stats?.successRate ?? 0) * 100)}%`)
+    }
+    const last = masterLastRunLabel(stats?.lastRunStatus)
+    if (last) detail.push(last)
+  } else {
+    detail.push('还没派过活')
+  }
+
+  return (
+    <li className="flex items-start gap-2 py-1.5">
+      <span
+        className={`mt-1.5 h-1.5 w-1.5 shrink-0 rounded-full ${
+          item.status === 'active' ? 'bg-master-green' : 'bg-master-ink-faint'
+        }`}
+      />
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-baseline gap-x-2 gap-y-0.5">
+          <span className="truncate text-size-label font-medium text-master-ink">
+            {item.displayName || item.name}
+          </span>
+          {item.role && (
+            <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+              {masterRoleLabel(item.role)}
+            </span>
+          )}
+          {item.status !== 'active' && (
+            <span className="text-size-badge text-master-ink-faint">
+              {item.status === 'disabled' || item.status === 'draft' ? '未启用' : item.status}
+            </span>
+          )}
+        </div>
+        <p className="mt-0.5 text-size-badge text-master-ink-faint">{detail.join(' · ')}</p>
+      </div>
+    </li>
+  )
+}
+
+export function MasterOrgChart({
+  items,
+  masterName = '总管',
+}: {
+  items: UnifiedAgentItem[]
+  masterName?: string
+}) {
+  const groups = useMemo(() => {
+    const bySource = new Map<UnifiedAgentItem['source'], Map<string, UnifiedAgentItem[]>>()
+    for (const item of items) {
+      const roles = bySource.get(item.source) ?? new Map<string, UnifiedAgentItem[]>()
+      const key = item.role || 'custom'
+      roles.set(key, [...(roles.get(key) ?? []), item])
+      bySource.set(item.source, roles)
+    }
+    return bySource
+  }, [items])
+
+  const total = items.length
+  const activeCount = items.filter((item) => item.status === 'active').length
+  const ranCount = items.filter((item) => (item.stats?.runsTotal ?? 0) > 0).length
+
+  return (
+    <div className="space-y-3">
+      <section className="rounded-lg border border-master-line bg-master-canvas px-4 py-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="inline-flex h-7 w-7 items-center justify-center rounded-md bg-master-soft-3 text-master-ink">
+            <Network className="h-4 w-4" />
+          </span>
+          <span className="text-size-strong font-semibold text-master-ink">{masterName}</span>
+          <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+            统一调度
+          </span>
+        </div>
+        <p className="mt-2 text-size-caption text-master-ink-subtle">
+          手下一共 {total} 个：{activeCount} 个可用
+          {ranCount > 0 ? `，${ranCount} 个真跑过活` : '，都还没跑过活'}
+          。下面按「体系 → 角色」排，点回清单视图可对话、编辑、停用或删除。
+        </p>
+      </section>
+
+      {(['registry', 'workspace', 'subagent-role'] as const).map((source) => {
+        const roles = groups.get(source)
+        if (!roles || roles.size === 0) return null
+        const count = Array.from(roles.values()).reduce((sum, list) => sum + list.length, 0)
+        return (
+          <section
+            key={source}
+            className="rounded-lg border border-master-line bg-master-surface p-3.5"
+          >
+            <div className="flex flex-wrap items-baseline gap-2">
+              <span className="inline-flex items-center gap-1.5 text-size-label font-medium text-master-ink">
+                <Bot className="h-3.5 w-3.5 text-master-ink-faint" />
+                {items.find((item) => item.source === source)?.sourceLabel ?? source}
+              </span>
+              <span className="rounded bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
+                {count}
+              </span>
+              <span className="text-size-badge text-master-ink-faint">{SOURCE_HINTS[source]}</span>
+            </div>
+
+            <div className="mt-2 space-y-2 border-l border-master-line pl-3.5">
+              {Array.from(roles.entries()).map(([role, list]) => (
+                <div key={role}>
+                  <p className="text-size-caption font-medium text-master-ink-muted">
+                    {masterRoleLabel(role)} · {list.length} 个
+                  </p>
+                  <ul>
+                    {list.map((item) => (
+                      <OrgRow key={`${item.source}:${item.id}`} item={item} />
+                    ))}
+                  </ul>
+                </div>
+              ))}
+            </div>
+          </section>
+        )
+      })}
+    </div>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

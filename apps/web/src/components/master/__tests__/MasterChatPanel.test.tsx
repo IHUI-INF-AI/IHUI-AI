@@ -1,0 +1,439 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { readFileSync } from 'node:fs'
+import { join } from 'node:path'
+
+import { mergeMessages } from '@ihui/i18n/loader'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { TooltipProvider } from '@radix-ui/react-tooltip'
+import { NextIntlClientProvider } from 'next-intl'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+vi.mock('next/navigation', () => ({
+  // 2026-12-05:EmptyState 加了按路由给提示词(P2-11),mock 里缺 usePathname 会把整组用例带崩。
+  usePathname: () => '/master',
+  useRouter: () => ({
+    push: vi.fn(),
+    replace: vi.fn(),
+    back: vi.fn(),
+    prefetch: vi.fn(),
+    refresh: vi.fn(),
+  }),
+}))
+
+// MessageInput 是整仓共用件,单测只替身其 DOM 外壳,验证总管发送契约与清稿行为;
+// 真实共用件的工具栏/附件/流式态由 E2E 验收,避免在单测里拉起整条聊天运行时。
+vi.mock('@/components/chat/message-input', async () => {
+  const React = await import('react')
+  return {
+    MessageInput: ({
+      onSend,
+      onStop,
+      isStreaming,
+      placeholder,
+      sendLabel,
+      stopLabel,
+    }: {
+      onSend: (
+        content: string,
+        attachments?: Array<Record<string, unknown>>,
+      ) => Promise<boolean> | boolean
+      onStop: () => void
+      isStreaming: boolean
+      placeholder: string
+      sendLabel: string
+      stopLabel: string
+    }) => {
+      const [value, setValue] = React.useState('')
+      return React.createElement(
+        'div',
+        null,
+        React.createElement('textarea', {
+          placeholder,
+          value,
+          onChange: (event: React.ChangeEvent<HTMLTextAreaElement>) => setValue(event.target.value),
+        }),
+        // 2026-12-04:附件回归入口 —— 真实 MessageInput 的附件由工具栏选择,
+        // 单测只替身 DOM 外壳,用两枚按钮分别模拟"带文档"与"带图片"的发送。
+        React.createElement('button', {
+          type: 'button',
+          'data-testid': 'send-with-document',
+          onClick: async () => {
+            const ok = await onSend(value, [
+              { fileId: 'f-doc-1', name: '季度报告.pdf', mimeType: 'application/pdf' },
+            ])
+            if (ok) setValue('')
+          },
+        }),
+        React.createElement('button', {
+          type: 'button',
+          'data-testid': 'send-with-image',
+          onClick: async () => {
+            const ok = await onSend(value, [
+              { fileId: 'f-img-1', name: '截图.png', mimeType: 'image/png' },
+            ])
+            if (ok) setValue('')
+          },
+        }),
+        isStreaming
+          ? React.createElement(
+              'button',
+              {
+                type: 'button',
+                'aria-label': stopLabel,
+                'data-testid': 'stop-button',
+                onClick: onStop,
+              },
+              stopLabel,
+            )
+          : React.createElement(
+              'button',
+              {
+                type: 'button',
+                'aria-label': sendLabel,
+                'data-testid': 'send-button',
+                onClick: async () => {
+                  const ok = await onSend(value)
+                  if (ok) setValue('')
+                },
+              },
+              sendLabel,
+            ),
+      )
+    },
+  }
+})
+
+const webMessages = JSON.parse(
+  readFileSync(join(process.cwd(), '../../packages/i18n/messages/web/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+const sharedMessages = JSON.parse(
+  readFileSync(join(process.cwd(), '../../packages/i18n/messages/shared/zh-CN.json'), 'utf8'),
+) as Record<string, unknown>
+// 运行时 I18nProvider 是 shared + web 深合并；测试如果只塞 web，taskStatus 等
+// 真实存在的键会被误报成 MISSING_MESSAGE，掩盖真正要防的裸键回归。
+const messages = mergeMessages(sharedMessages as never, webMessages as never) as unknown as Record<
+  string,
+  unknown
+>
+
+import { MasterChatPanel } from '../MasterChatPanel'
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+function renderPanel(initialSessionId?: string) {
+  const queryClient = new QueryClient({
+    defaultOptions: { queries: { retry: false }, mutations: { retry: false } },
+  })
+  return render(
+    <NextIntlClientProvider locale="zh-CN" messages={messages}>
+      <QueryClientProvider client={queryClient}>
+        <TooltipProvider>
+          <MasterChatPanel initialSessionId={initialSessionId} />
+        </TooltipProvider>
+      </QueryClientProvider>
+    </NextIntlClientProvider>,
+  )
+}
+
+describe('MasterChatPanel', () => {
+  it('发送后显示总管回复，并把 session_id 带回下一轮', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({ url, body: JSON.parse(String(init?.body)) as Record<string, unknown> })
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: { final_response: '已列出 2 个智能体', session_id: 'conv-master-1' },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    expect(screen.getByText('嗨，我是总管！')).toBeTruthy()
+    expect(screen.getByText(/你专心做你的，有进展或需要你拿主意的事/)).toBeTruthy()
+    const input = screen.getByPlaceholderText(/说说你今天想完成什么/)
+    fireEvent.change(input, { target: { value: '列一下我的智能体' } })
+    fireEvent.click(screen.getByTestId('send-button'))
+
+    await screen.findByText('已列出 2 个智能体')
+    const firstBody = calls.filter((call) => call.url.startsWith('/api/master/chat'))[0]?.body
+    expect(firstBody).toMatchObject({
+      message: '列一下我的智能体',
+    })
+    // 轮次预算由服务端唯一决定：前端再写一份，调预算就会漏改回旧上限。
+    expect(firstBody).not.toHaveProperty('max_iterations')
+
+    fireEvent.change(input, { target: { value: '看最近一次运行' } })
+    fireEvent.click(screen.getByTestId('send-button'))
+    await waitFor(() => {
+      expect(calls.filter((call) => call.url === '/api/master/chat')[1]?.body).toMatchObject({
+        message: '看最近一次运行',
+        session_id: 'conv-master-1',
+      })
+    })
+  })
+
+  it('空态三句例句是按钮，点一下直接发出去', async () => {
+    const calls: Array<{ url: string; body: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        calls.push({
+          url: String(url),
+          body: JSON.parse(String(init?.body)) as Record<string, unknown>,
+        })
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: { final_response: '好的', session_id: 'conv-master-2' },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    // 开屏例句不再只是"照着打字"的文案:点一下就走同一条发送链路。
+    fireEvent.click(screen.getByRole('button', { name: '建一个专写小红书文案的智能体' }))
+
+    await screen.findByText('好的')
+    const body = calls.filter((call) => call.url === '/api/master/chat')[0]?.body
+    expect(body).toMatchObject({ message: '建一个专写小红书文案的智能体' })
+  })
+
+  it('刷新后按 session_id 回放历史消息和工具卡', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        calls.push(String(url))
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: {
+                session_id: 'conv-history-1',
+                messages: [
+                  { role: 'user', content: '查一下健康', created_at: '2026-11-30T00:48:56.381Z' },
+                  {
+                    role: 'assistant',
+                    content: '健康检查完成',
+                    created_at: '2026-11-30T00:48:57.381Z',
+                    tool_calls: [
+                      {
+                        tool: 'agent_ops',
+                        arguments: { action: 'health' },
+                        result: { ok: true },
+                        ok: true,
+                        duration_ms: 16,
+                      },
+                    ],
+                  },
+                ],
+              },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel('conv-history-1')
+
+    await screen.findByText('健康检查完成')
+    expect(screen.getByText('查一下健康')).toBeTruthy()
+    expect(
+      calls.some((url) => url.includes('/api/master/chat/history?session_id=conv-history-1')),
+    ).toBe(true)
+  })
+
+  it('文档附件先转 markdown,正文走 attachment_context,不挤占 message 的 8000 字额度', async () => {
+    const calls: Array<{ url: string; body?: Record<string, unknown> }> = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string, init?: RequestInit) => {
+        const u = String(url)
+        calls.push({
+          url: u,
+          body: init?.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : undefined,
+        })
+        if (u.includes('/convert-markdown')) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                code: 0,
+                data: { markdown: '第二季度营收 1200 万，环比 +12%', fileName: '季度报告.pdf' },
+              }),
+          } as Response)
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: { final_response: '看完了，营收环比增长 12%', session_id: 'conv-attach-1' },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '帮我看下这份报告' },
+    })
+    fireEvent.click(screen.getByTestId('send-with-document'))
+
+    await screen.findByText('看完了，营收环比增长 12%')
+
+    // 1. 真的走了服务端文档解析,不在前端硬解 PDF
+    expect(calls.some((call) => call.url.includes('/api/files/f-doc-1/convert-markdown'))).toBe(
+      true,
+    )
+    // 2. 正文进独立字段,message 保持用户原话(否则 8000 字上限会把正文截掉)
+    const chatCall = calls.find(
+      (call) => call.url === '/api/master/chat' && call.body?.message === '帮我看下这份报告',
+    )
+    expect(chatCall, '找不到非流式回落的那次 /api/master/chat 调用').toBeTruthy()
+    expect(String(chatCall?.body?.attachment_context)).toContain('第二季度营收 1200 万')
+    expect(String(chatCall?.body?.message)).not.toContain('第二季度营收')
+    // 3. 用户气泡带上文件名,这一轮发了什么一眼可见
+    expect(screen.getByText(/季度报告\.pdf/)).toBeTruthy()
+  })
+
+  it('图片附件不全静默:明确说读不到,并给出可走的路', async () => {
+    const calls: string[] = []
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        calls.push(String(url))
+        return Promise.resolve({
+          ok: true,
+          json: () =>
+            Promise.resolve({
+              code: 0,
+              data: { final_response: '收到', session_id: 'conv-img-1' },
+            }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '看这张图' },
+    })
+    fireEvent.click(screen.getByTestId('send-with-image'))
+
+    await screen.findByText('收到')
+    // 图片不调文档解析(调了也只会 422),而是直接给可行动的说明
+    expect(calls.some((url) => url.includes('/convert-markdown'))).toBe(false)
+    expect(screen.getByText(/图片暂时读不到内容/)).toBeTruthy()
+    expect(screen.getByText(/工作区后告诉我路径/)).toBeTruthy()
+  })
+
+  it('历史抽屉:列出会话,点一条能切过去并回填那一段的消息', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: string) => {
+        const u = String(url)
+        if (u.includes('/chat/sessions')) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                code: 0,
+                data: {
+                  total: 2,
+                  sessions: [
+                    {
+                      session_id: 'master-1',
+                      title: '整理周报',
+                      last_message: '已整理完',
+                      updated_at: '2026-12-02T10:00:00Z',
+                    },
+                    {
+                      session_id: 'master-2',
+                      title: '核对运行账本',
+                      last_message: '三个任务在跑',
+                      updated_at: '2026-12-01T10:00:00Z',
+                    },
+                  ],
+                },
+              }),
+          } as Response)
+        }
+        if (u.includes('/chat/history')) {
+          return Promise.resolve({
+            ok: true,
+            json: () =>
+              Promise.resolve({
+                code: 0,
+                data: {
+                  session_id: 'master-1',
+                  messages: [
+                    {
+                      role: 'user',
+                      content: '上周的进度怎么样',
+                      created_at: '2026-12-02T10:00:00Z',
+                    },
+                    {
+                      role: 'assistant',
+                      content: '周报已经整理好了',
+                      created_at: '2026-12-02T10:00:05Z',
+                    },
+                  ],
+                },
+              }),
+          } as Response)
+        }
+        return Promise.resolve({
+          ok: true,
+          json: () => Promise.resolve({ code: 0, data: {} }),
+        } as Response)
+      }),
+    )
+
+    renderPanel()
+    fireEvent.click(screen.getByText('历史对话'))
+
+    await screen.findByText('整理周报')
+    expect(screen.getByText('核对运行账本')).toBeTruthy()
+
+    fireEvent.click(screen.getByText('整理周报'))
+
+    // 切过去之后必须真的加载了那一段,而不是停在一个空面板
+    await screen.findByText('上周的进度怎么样')
+    expect(screen.getByText('周报已经整理好了')).toBeTruthy()
+  })
+
+  it('失败时显示错误码，不伪造成功', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(() =>
+        Promise.resolve({ ok: false, status: 403, json: () => Promise.resolve({}) } as Response),
+      ),
+    )
+
+    renderPanel()
+    fireEvent.change(screen.getByPlaceholderText(/说说你今天想完成什么/), {
+      target: { value: '删除 writer' },
+    })
+    fireEvent.click(screen.getByTestId('send-button'))
+
+    const failures = await screen.findAllByText(/调用失败：HTTP 403/)
+    expect(failures.length).toBeGreaterThan(0)
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

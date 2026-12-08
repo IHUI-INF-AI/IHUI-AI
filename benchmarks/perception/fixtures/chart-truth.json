@@ -1,0 +1,89 @@
+{
+  "generatedAt": "2026-12-03",
+  "images": [
+    {
+      "file": "chart-bar-tickets.jpg",
+      "kind": "竖条",
+      "questions": [
+        {
+          "q": "工单量最高的是哪个月份？",
+          "answer": "四月"
+        },
+        {
+          "q": "最高那个月的工单量是多少件？",
+          "answer": "210"
+        }
+      ]
+    },
+    {
+      "file": "chart-barh-leads.jpg",
+      "kind": "横条",
+      "questions": [
+        {
+          "q": "线索数最多的渠道是哪一个？",
+          "answer": "广告"
+        },
+        {
+          "q": "广告这个渠道的线索数是多少？",
+          "answer": "132"
+        }
+      ]
+    },
+    {
+      "file": "chart-line-up.jpg",
+      "kind": "折线上行",
+      "questions": [
+        {
+          "q": "这五天的整体趋势是上升还是下降？",
+          "answer": "上升"
+        },
+        {
+          "q": "周五的数值是多少？",
+          "answer": "1600"
+        }
+      ]
+    },
+    {
+      "file": "chart-line-down.jpg",
+      "kind": "折线下行",
+      "questions": [
+        {
+          "q": "整体趋势是上升还是下降？",
+          "answer": "下降"
+        },
+        {
+          "q": "最后一个点的数值是多少毫秒？",
+          "answer": "2100"
+        }
+      ]
+    },
+    {
+      "file": "chart-pie-budget.jpg",
+      "kind": "饼图",
+      "questions": [
+        {
+          "q": "占比最大的项目是哪一个？",
+          "answer": "研发"
+        },
+        {
+          "q": "研发出占比是多少？",
+          "answer": "45"
+        }
+      ]
+    },
+    {
+      "file": "chart-grouped-quarter.jpg",
+      "kind": "分组柱",
+      "questions": [
+        {
+          "q": "哪个季度的整体数值更高？",
+          "answer": "三季度"
+        },
+        {
+          "q": "产品线A三季度的数值是多少万元？",
+          "answer": "150"
+        }
+      ]
+    }
+  ]
+}

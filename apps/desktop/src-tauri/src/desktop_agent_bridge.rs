@@ -1,0 +1,685 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+//! 原生桌面 agent-control 桥(2026-12-01 立)。
+//!
+//! 为什么住在 Rust 而不是页面 hook:正式发布壳加载的是“桌面工作台”页面,实测
+//! `useAgentControl` 不在这条挂载链上;继续往前端 chunk 里塞 hook 只能得到
+//! “能力不上报 / 端点不在线 / execute 超时”。本模块直接在主进程里完成三件事:
+//!
+//!   1. 用主窗的登录态(`auth_token` cookie,或 `IHUI_DESKTOP_AGENT_TOKEN` 环境变量)
+//!      向 api 上报 `endpoint:desktop` + `desktopBrowserActions`(18 个动作:15 基础 + 交收权三动作);
+//!   2. 连 api 的 `/ws/notifications`,消费 `agent.action` 的 `desktop_browser` 指令;
+//!   3. 直接调 Rust `embedded_browser_agent` 执行,并把回执 POST 回
+//!      `/api/agent-control/result`。
+//!
+//! 这条链完全绕过页面 React,主窗页面即使是一张静态壳也能工作;浏览器动作仍然
+//! 落在真正的 WebView2 上(与页面 hook 走的是同一个 Rust 执行面)。
+//!
+//! 支持 `ws://` 与 `wss://`;生产 TLS 根证书走 webpki-roots,由
+//! `tokio-tungstenite` 处理握手、帧、ping/pong,避免自写 TLS/帧层。
+
+use std::{
+    collections::{HashMap, HashSet},
+    env,
+    sync::{Mutex, OnceLock},
+    time::{Duration, Instant, SystemTime, UNIX_EPOCH},
+};
+
+use futures_util::{SinkExt, StreamExt};
+use serde_json::{json, Value};
+use tauri::{AppHandle, Manager};
+use tokio::time::{sleep, timeout};
+use tokio_tungstenite::{
+    connect_async,
+    tungstenite::{Error as WsError, Message},
+};
+
+// 动作面单一真相源(2026-12-04 收口)。
+//
+// 此前本文件抄了一份 `DESKTOP_BROWSER_ACTIONS`,只列了 15 个基础动作,漏掉
+// `control`/`handoff`/`resume` —— 而本模块头注释第 12 行写着"18 个动作",自检
+// (`desktop_browser_selftest.rs`)也硬性要求 ≥18,于是三层自相矛盾:注释说 18、
+// 常量写 15、自检判红。后果不是显示问题:能力上报经 `/api/agent-control/capability`
+// 上去就是 15,服务端据此认定端侧不认交收权,模型工具面直接少三项。
+//
+// 现在直接引用 `embedded_browser_agent::AGENT_ACTIONS`——执行面与上报面同一份常量,
+// 结构上不可能再漂移(仓规 §0.6 单一真相源)。web 侧 `use-agent-control.ts` 与
+// ai-service 的 `_DESKTOP_BROWSER_ACTIONS` 跨语言,由守门 `check-desktop-browser-actions-parity.mjs` 对账。
+use crate::embedded_browser_agent::AGENT_ACTIONS;
+
+const CAPABILITY_INTERVAL: Duration = Duration::from_secs(60);
+const RECONNECT_INTERVAL: Duration = Duration::from_secs(5);
+const WS_IDLE_TIMEOUT: Duration = Duration::from_secs(35);
+
+static INSTANCE_ID: OnceLock<String> = OnceLock::new();
+
+fn instance_id() -> &'static str {
+    INSTANCE_ID.get_or_init(|| format!("desktop-native-{}", std::process::id()))
+}
+
+fn now_millis() -> u64 {
+    SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .map(|d| d.as_millis() as u64)
+        .unwrap_or(0)
+}
+
+/// 后端基址 —— 与前端 `apps/web/src/lib/api-base-url.ts` **同一判定语义**。
+///
+/// 立因(2026-12-04 收口):旧实现默认硬编码 `http://127.0.0.1:8802`,而生产
+/// 启动链路(`scripts/**`)从不设置 `IHUI_DESKTOP_AGENT_API` ⇒ 用户机器上的桥
+/// 永远打向本机 8802(没跑后端 = ECONNREFUSED)⇒ 能力上报永远失败、WS 永远连不上,
+/// AI 侧看不到 `desktop` 端点,内置浏览器在真实用户机上等于不可用。
+/// 自检能过是因为它显式设了 `IHUI_DESKTOP_AGENT_API`,掩盖了这条默认值的错。
+///
+/// 判定序(逐条对应前端那份实现):
+/// 1. `IHUI_DESKTOP_AGENT_API` 显式覆盖(本地联调 / 自检);
+/// 2. 主窗 origin 可直接当基址:远端站点(生产薄壳)→ 同源 `/api/*`;
+///    `localhost:8801`(dev server)→ 同源,经 next rewrites 反代 8802/8803;
+/// 3. 配置初始 URL(启动早期活 URL 还是 about:blank 时的真源);
+/// 4. 本地壳 / 其它回环 → `http://127.0.0.1:8802`(三端本机联调语义)。
+fn api_base(app: &AppHandle) -> String {
+    if let Ok(v) = env::var("IHUI_DESKTOP_AGENT_API") {
+        let v = v.trim().trim_end_matches('/').to_string();
+        if !v.is_empty() {
+            return v;
+        }
+    }
+    if let Some(origin) = window_origin_for_api(app) {
+        return origin;
+    }
+    if let Some(url) = crate::auto_refresh::configured_main_window_url(app.config()) {
+        if url.scheme() == "http" || url.scheme() == "https" {
+            return url.origin().ascii_serialization();
+        }
+    }
+    "http://127.0.0.1:8802".to_string()
+}
+
+/// 主窗 origin 能否直接当后端基址 —— 与前端 `api-base-url.ts` 的
+/// `LOCAL_HOSTNAMES` / `isLocalWebDevOrigin` 同表。
+///
+/// 占位页(离线兜底 `offline.localhost` / 本地协议壳 `tauri.localhost`)返回 `None`:
+/// 它们没有可用的 `/api/*`,交回配置初始 URL 或本机 8802。
+fn window_origin_for_api(app: &AppHandle) -> Option<String> {
+    let main_win = app.get_webview_window("main")?;
+    let url = main_win.url().ok()?;
+    api_origin_for(&url)
+}
+
+/// 纯判定(可单测,不依赖 `AppHandle`):该 URL 的 origin 能否直接当后端基址。
+fn api_origin_for(url: &tauri::Url) -> Option<String> {
+    if url.scheme() != "http" && url.scheme() != "https" {
+        return None;
+    }
+    if crate::auto_refresh::is_placeholder_page(url) {
+        return None;
+    }
+    let host = url.host_str()?.to_ascii_lowercase();
+    let is_loopback = matches!(host.as_str(), "localhost" | "127.0.0.1" | "::1" | "[::1]");
+    if is_loopback && url.port() != Some(8801) {
+        // 非 dev server 的本地 origin(本地静态壳等)→ 本机 API,语义同前端第 3b 条。
+        return None;
+    }
+    Some(url.origin().ascii_serialization())
+}
+
+/// 主窗 `auth_token` cookie 在 main webview 旁边再挂子 webview(dock)后，`win.cookies()`
+/// 会间歇性返回空；桥不能因此把自己判成“未登录”。首次取到的 token 缓存住，
+/// 后续 cookie 读不到时继续用缓存（登出/换号时 cookie 仍会覆盖缓存）。
+fn token_cache() -> &'static Mutex<Option<String>> {
+    static CACHE: OnceLock<Mutex<Option<String>>> = OnceLock::new();
+    CACHE.get_or_init(|| Mutex::new(None))
+}
+
+fn cached_token() -> Option<String> {
+    token_cache().lock().ok().and_then(|g| g.clone())
+}
+
+fn remember_token(token: &str) {
+    if let Ok(mut g) = token_cache().lock() {
+        *g = Some(token.to_string());
+    }
+}
+
+/// 登录态取值序的唯一实现:环境变量 → 主窗 cookie → 首次成功缓存。
+/// `pub(crate)` 是为了让 `desktop_browser_selftest` 复用同一条取值序,
+/// 而不是自建第二套(自建必然漂移:自检只认 cookie,产品还认环境变量)。
+pub(crate) fn agent_token(app: &AppHandle) -> Option<String> {
+    if let Ok(v) = env::var("IHUI_DESKTOP_AGENT_TOKEN") {
+        let v = v.trim().to_string();
+        if !v.is_empty() {
+            remember_token(&v);
+            return Some(v);
+        }
+    }
+    if let Some(win) = app.get_webview_window("main") {
+        if let Ok(cookies) = win.cookies() {
+            if let Some(c) = cookies.iter().find(|c| c.name() == "auth_token") {
+                let v = c.value().trim().to_string();
+                if !v.is_empty() {
+                    remember_token(&v);
+                    return Some(v);
+                }
+            }
+        }
+    }
+    cached_token()
+}
+
+fn http_client() -> Result<reqwest::Client, String> {
+    reqwest::Client::builder()
+        // 本机验证时系统代理 127.0.0.1:7897 会把 127.0.0.1 也劫走;这里明确 no_proxy。
+        .no_proxy()
+        .timeout(Duration::from_secs(20))
+        .build()
+        .map_err(|e| format!("构建 HTTP client 失败: {e}"))
+}
+
+async fn post_json(
+    client: &reqwest::Client,
+    url: &str,
+    token: &str,
+    body: &Value,
+) -> Result<Value, String> {
+    let resp = client
+        .post(url)
+        .bearer_auth(token)
+        .header("Content-Type", "application/json")
+        .header("Accept", "application/json")
+        .body(body.to_string())
+        .send()
+        .await
+        .map_err(|e| format!("POST {url} 失败: {e}"))?;
+    let status = resp.status();
+    let text = resp
+        .text()
+        .await
+        .map_err(|e| format!("读取 {url} 响应失败: {e}"))?;
+    if !status.is_success() {
+        return Err(format!(
+            "POST {url} HTTP {status}: {}",
+            text.chars().take(300).collect::<String>()
+        ));
+    }
+    serde_json::from_str::<Value>(&text)
+        .map_err(|e| format!("解析 {url} 响应失败: {e}(前300字:{})", text.chars().take(300).collect::<String>()))
+    }
+
+async fn capability_report(app: &AppHandle) -> Result<Value, String> {
+    let token = agent_token(app).ok_or_else(|| "没有 auth_token / IHUI_DESKTOP_AGENT_TOKEN".to_string())?;
+    let client = http_client()?;
+    let body = json!({
+        "endpoint": "desktop",
+        "instanceId": instance_id(),
+        "browserActions": [],
+        "desktopBrowserActions": AGENT_ACTIONS,
+        "computerActions": [],
+        "reportedAt": now_millis().to_string(),
+        "version": env!("CARGO_PKG_VERSION"),
+    });
+    let url = format!("{}/api/agent-control/capability", api_base(app));
+    post_json(&client, &url, &token, &body).await
+}
+
+/// POST `/ws/ticket`(根路径)和 `/api/ws/ticket`(带 api 前缀)两路都试:
+/// 不同部署版本把 ws 插件挂在不同的前缀上,端上只认一条就会“明明登录了却连不上”。
+async fn ws_ticket(app: &AppHandle, client: &reqwest::Client, token: &str) -> Result<String, String> {
+    let mut last = String::new();
+    for path in ["/ws/ticket", "/api/ws/ticket"] {
+        let url = format!("{}{}", api_base(app), path);
+        match client
+            .post(&url)
+            .bearer_auth(token)
+            .header("Accept", "application/json")
+            .send()
+            .await
+        {
+            Ok(resp) => {
+                let status = resp.status();
+                let text = resp.text().await.unwrap_or_default();
+                if !status.is_success() {
+                    last = format!("POST {url} HTTP {status}: {}", text.chars().take(200).collect::<String>());
+                    continue;
+                }
+                let v: Value = match serde_json::from_str(&text) {
+                    Ok(v) => v,
+                    Err(e) => {
+                        last = format!("解析 {url} 失败: {e}");
+                        continue;
+                    }
+                };
+                let field = v
+                    .get("data")
+                    .and_then(|d| d.get("wsToken").or_else(|| d.get("ticket")))
+                    .and_then(Value::as_str)
+                    .unwrap_or("");
+                if !field.is_empty() && field != "***" {
+                    return Ok(field.to_string());
+                }
+                last = format!("{url} 没有返回可用 wsToken: {}", text.chars().take(200).collect::<String>());
+            }
+            Err(e) => last = format!("POST {url} 失败: {e}"),
+        }
+    }
+    Err(last)
+}
+
+fn ws_url(app: &AppHandle, ticket: &str) -> Result<String, String> {
+    let api = api_base(app);
+    let default_url = if let Some(rest) = api.strip_prefix("https://") {
+        format!("wss://{rest}/ws/notifications")
+    } else if let Some(rest) = api.strip_prefix("http://") {
+        format!("ws://{rest}/ws/notifications")
+    } else {
+        return Err(format!("后端基址既不是 http:// 也不是 https://: {api}"));
+    };
+    let full = env::var("IHUI_DESKTOP_AGENT_WS").unwrap_or(default_url);
+    if !full.starts_with("ws://") && !full.starts_with("wss://") {
+        return Err(format!("IHUI_DESKTOP_AGENT_WS 不是 ws/wss URL: {full}"));
+    }
+    let sep = if full.contains('?') { '&' } else { '?' };
+    Ok(format!("{full}{sep}token={ticket}"))
+}
+
+/// 把 WS 升级的 `Location` 归一成下一次连接目标(纯函数,可单测)。
+///
+/// - 绝对 http(s)/ws(s):仅把 http(s) 换成 ws(s);
+/// - 相对路径:按当前 URL 的 origin 补全(`Url::join`);
+/// - 其它 scheme:拒绝 —— 不给任意协议开口子。
+fn ws_target_from_location(current: &str, location: &str) -> Result<String, String> {
+    let absolute = if location.starts_with("http://")
+        || location.starts_with("https://")
+        || location.starts_with("ws://")
+        || location.starts_with("wss://")
+    {
+        location.to_string()
+    } else {
+        tauri::Url::parse(current)
+            .and_then(|base| base.join(location))
+            .map(|u| u.to_string())
+            .map_err(|e| format!("解析 WS 重定向 Location 失败: {e}"))?
+    };
+    if let Some(rest) = absolute.strip_prefix("https://") {
+        Ok(format!("wss://{rest}"))
+    } else if let Some(rest) = absolute.strip_prefix("http://") {
+        Ok(format!("ws://{rest}"))
+    } else if absolute.starts_with("wss://") || absolute.starts_with("ws://") {
+        Ok(absolute)
+    } else {
+        Err(format!("WS 重定向目标不是 http(s)/ws(s): {absolute}"))
+    }
+}
+
+fn extract_action(payload: &[u8]) -> Option<(Value, Value, Option<Value>)> {
+    let v: Value = serde_json::from_slice(payload).ok()?;
+    let data = if v.get("type").and_then(Value::as_str) == Some("notification") {
+        v.get("data")?.clone()
+    } else if let Some(inner) = v.get("notification") {
+        if inner.get("type").and_then(Value::as_str) == Some("notification") {
+            inner.get("data")?.clone()
+        } else {
+            inner.clone()
+        }
+    } else {
+        v.clone()
+    };
+    if data.get("type").and_then(Value::as_str) != Some("agent.action") {
+        return None;
+    }
+    let request = data.get("request")?.clone();
+    let assignment = data.get("assignment").cloned();
+    Some((request, data, assignment))
+}
+
+async fn handle_action(app: &AppHandle, request: &Value, assignment: Option<&Value>) {
+    if request.get("category").and_then(Value::as_str) != Some("desktop_browser") {
+        return;
+    }
+    let request_id = request
+        .get("requestId")
+        .and_then(Value::as_str)
+        .unwrap_or("")
+        .to_string();
+    if request_id.is_empty() {
+        return;
+    }
+    if let Some(a) = assignment {
+        let ep = a.get("endpoint").and_then(Value::as_str);
+        let inst = a.get("instanceId").and_then(Value::as_str);
+        if ep != Some("desktop") || inst != Some(instance_id()) {
+            log::warn!(
+                "[desktop-agent-native] 指令 {request_id} 非本实例: {:?}/{:?},忽略",
+                ep,
+                inst
+            );
+            return;
+        }
+    }
+    let action = match request.get("action").and_then(Value::as_str) {
+        Some(a) => a.to_string(),
+        None => return,
+    };
+    let params = request.get("params").cloned().unwrap_or_else(|| json!({}));
+    let token = match agent_token(app) {
+        Some(t) => t,
+        None => {
+            log::warn!("[desktop-agent-native] 执行 {request_id} 时没有登录态,回执失败");
+            return;
+        }
+    };
+    let started = Instant::now();
+    let result = crate::embedded_browser_agent::embedded_browser_agent(
+        app.clone(),
+        action.clone(),
+        Some(params),
+    )
+    .await;
+    let duration = started.elapsed().as_millis() as u64;
+    let (success, data, error, code) = match result {
+        Ok(data) => {
+            let ok = data.get("ok").and_then(Value::as_bool) != Some(false);
+            if ok {
+                (true, Some(data), None::<String>, None::<String>)
+            } else {
+                let msg = data
+                    .get("error")
+                    .and_then(Value::as_str)
+                    .unwrap_or("内置浏览器动作失败")
+                    .to_string();
+                (false, Some(data), Some(msg), Some("EXECUTION_FAILED".to_string()))
+            }
+        }
+        Err(e) => (false, None, Some(e), Some("EXECUTION_FAILED".to_string())),
+    };
+    let mut body = json!({
+        "requestId": request_id,
+        "success": success,
+        "durationMs": duration,
+        "executedBy": "desktop",
+    });
+    if let Some(d) = data {
+        body["data"] = d;
+    }
+    if let Some(e) = error {
+        body["error"] = Value::String(e);
+    }
+    if let Some(c) = code {
+        body["errorCode"] = Value::String(c);
+    }
+    if let Some(a) = assignment {
+        if let Some(t) = a.get("token").and_then(Value::as_str) {
+            body["responded"] = json!({
+                "instanceId": instance_id(),
+                "assignmentToken": t,
+            });
+        }
+    }
+    match http_client() {
+        Ok(client) => {
+            let url = format!("{}/api/agent-control/result", api_base(app));
+            // 回执最多投三次(1s/3s 退避)。2026-12-04 真机实测:网关对刚签发的令牌
+            // 会偶发回 403 CSRF,而回执一枪失败 api 侧就只能等到 30s 超时、判
+            // executedBy=unknown —— 动作明明执行了却报超时。回执按 requestId 幂等,
+            // 重复投递由 api 去重,所以重试是安全且必要的。
+            let mut last_err = String::new();
+            let mut delivered = false;
+            for attempt in 0..3u32 {
+                if attempt > 0 {
+                    sleep(Duration::from_secs(if attempt == 1 { 1 } else { 3 })).await;
+                }
+                match post_json(&client, &url, &token, &body).await {
+                    Ok(v) => {
+                        log::info!(
+                            "[desktop-agent-native] {request_id} {action} → success={success} {duration}ms,回执 {:?}",
+                            v.get("code")
+                        );
+                        delivered = true;
+                        break;
+                    }
+                    Err(e) => {
+                        last_err = e;
+                        if attempt < 2 {
+                            log::warn!(
+                                "[desktop-agent-native] {request_id} 回执失败(第 {} 次),将重试: {last_err}",
+                                attempt + 1
+                            );
+                        }
+                    }
+                }
+            }
+            if !delivered {
+                log::warn!("[desktop-agent-native] {request_id} 回执三次均失败: {last_err}");
+            }
+        }
+        Err(e) => log::warn!("[desktop-agent-native] {request_id} 回执 client 失败: {e}"),
+    }
+}
+
+async fn dispatch_payload(
+    app: &AppHandle,
+    payload: &[u8],
+    seen: &mut HashSet<String>,
+    assignment_tokens: &mut HashMap<String, String>,
+) {
+    if let Some((request, _data, assignment)) = extract_action(payload) {
+        let request_id = request
+            .get("requestId")
+            .and_then(Value::as_str)
+            .unwrap_or("")
+            .to_string();
+        if request_id.is_empty() || seen.contains(&request_id) {
+            return;
+        }
+        seen.insert(request_id.clone());
+        if seen.len() > 1024 {
+            seen.clear();
+        }
+        if let Some(a) = &assignment {
+            if let Some(t) = a.get("token").and_then(Value::as_str) {
+                assignment_tokens.insert(request_id.clone(), t.to_string());
+            }
+        }
+        handle_action(app, &request, assignment.as_ref()).await;
+    }
+}
+
+async fn ws_loop_once(app: &AppHandle, seen: &mut HashSet<String>, assignment_tokens: &mut HashMap<String, String>) -> Result<(), String> {
+    let token = agent_token(app).ok_or_else(|| "没有登录态".to_string())?;
+    let client = http_client()?;
+    let ticket = ws_ticket(app, &client, &token).await?;
+    let mut url = ws_url(app, &ticket)?;
+    // WS 升级**不会**自动跟随 HTTP 3xx(浏览器会,tokio-tungstenite 不会)。
+    // 实测(2026-12-04):生产窗口 origin `https://aizhs.top` 对
+    // `wss://aizhs.top/ws/notifications` 回 `308 → https://www.aizhs.top/...`,
+    // 不跟跳就永远连不上;而浏览器同源 WS 由浏览器自己跟跳,前端从未暴露此问题。
+    // 这里跟最多 3 跳,只认 http(s)/ws(s),其余一律判失败。
+    let mut hop = 0u8;
+    let (mut ws, resp) = loop {
+        match connect_async(&url).await {
+            Ok(pair) => break pair,
+            Err(WsError::Http(resp)) => {
+                let status = resp.status();
+                let location = resp
+                    .headers()
+                    .get("location")
+                    .and_then(|v| v.to_str().ok())
+                    .map(str::to_string);
+                let Some(loc) = location else {
+                    return Err(format!(
+                        "WS 升级被拒 HTTP {status}: {}",
+                        url.split('?').next().unwrap_or("")
+                    ));
+                };
+                if !status.is_redirection() || hop >= 3 {
+                    return Err(format!(
+                        "WS 升级重定向异常 HTTP {status}(hop={hop}): {}",
+                        url.split('?').next().unwrap_or("")
+                    ));
+                }
+                let next = ws_target_from_location(&url, &loc)?;
+                url = next;
+                hop += 1;
+                log::info!(
+                    "[desktop-agent-native] WS 升级重定向 HTTP {status} → 跟随第 {hop} 跳: {}",
+                    url.split('?').next().unwrap_or("")
+                );
+            }
+            Err(e) => {
+                return Err(format!(
+                    "WS 连接失败 {}: {e}",
+                    url.split('?').next().unwrap_or("")
+                ))
+            }
+        }
+    };
+    log::info!(
+        "[desktop-agent-native] WS 已连接 HTTP {},等待 desktop_browser 指令",
+        resp.status()
+    );
+
+    loop {
+        let msg = match timeout(WS_IDLE_TIMEOUT, ws.next()).await {
+            Ok(Some(Ok(msg))) => msg,
+            Ok(Some(Err(e))) => return Err(format!("WS 读消息失败: {e}")),
+            Ok(None) => return Err("WS 流结束".to_string()),
+            Err(_) => {
+                // 空闲超时只发 ping,不立刻断;服务端保活帧会自然回来。
+                ws.send(Message::Ping(Vec::new().into()))
+                    .await
+                    .map_err(|e| format!("WS ping 失败: {e}"))?;
+                continue;
+            }
+        };
+        match msg {
+            Message::Text(text) => {
+                dispatch_payload(app, text.as_bytes(), seen, assignment_tokens).await;
+            }
+            Message::Binary(binary) => {
+                dispatch_payload(app, binary.as_ref(), seen, assignment_tokens).await;
+            }
+            Message::Ping(payload) => {
+                ws.send(Message::Pong(payload))
+                    .await
+                    .map_err(|e| format!("WS pong 失败: {e}"))?;
+            }
+            Message::Close(_) => return Err("服务端关闭 WS".to_string()),
+            Message::Pong(_) | Message::Frame(_) => {}
+        }
+    }
+}
+
+pub fn spawn(app: AppHandle) {
+    // 能力上报:成功后每 60s 一次;失败按 3s→6s→12s→15s 退避重试。
+    //
+    // 2026-12-04 真机实测:网关/代理对刚签发的令牌会偶发回 403(下一枪就正常),
+    // 旧实现失败后仍等 60s ⇒ 用户端在这 60s 内"不在线",AI 侧择端失败、自检判红。
+    // 失败快退避既能自愈瞬时故障,又不会在真故障时打爆接口(上限 15s)。
+    let cap_app = app.clone();
+    tauri::async_runtime::spawn(async move {
+        let mut last_token_missing = false;
+        let mut retry_delay = Duration::from_secs(3);
+        loop {
+            if agent_token(&cap_app).is_some() {
+                last_token_missing = false;
+                match capability_report(&cap_app).await {
+                    Ok(v) => {
+                        retry_delay = Duration::from_secs(3);
+                        log::info!(
+                            "[desktop-agent-native] 能力上报 OK: {}",
+                            v.get("data").and_then(|d| d.get("instanceId")).and_then(Value::as_str).unwrap_or(instance_id())
+                        );
+                        sleep(CAPABILITY_INTERVAL).await;
+                    }
+                    Err(e) => {
+                        log::warn!(
+                            "[desktop-agent-native] 能力上报失败: {e};{}s 后重试",
+                            retry_delay.as_secs()
+                        );
+                        sleep(retry_delay).await;
+                        retry_delay = (retry_delay * 2).min(Duration::from_secs(15));
+                    }
+                }
+            } else {
+                if !last_token_missing {
+                    log::warn!("[desktop-agent-native] 还没有登录态;每 10s 重试,不冒充已注册");
+                    last_token_missing = true;
+                }
+                sleep(Duration::from_secs(10)).await;
+            }
+        }
+    });
+
+    // WS 消费:断线自动重连。连接成功就持续收帧;任何错误只回日志,主进程不退出。
+    tauri::async_runtime::spawn(async move {
+        let mut seen: HashSet<String> = HashSet::new();
+        let mut assignment_tokens: HashMap<String, String> = HashMap::new();
+        loop {
+            if let Err(e) = ws_loop_once(&app, &mut seen, &mut assignment_tokens).await {
+                log::warn!("[desktop-agent-native] WS 断开/未连上: {e};{}s 后重连", RECONNECT_INTERVAL.as_secs());
+            }
+            sleep(RECONNECT_INTERVAL).await;
+        }
+    });
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn origin_of(raw: &str) -> Option<String> {
+        api_origin_for(&tauri::Url::parse(raw).unwrap())
+    }
+
+    #[test]
+    fn api_origin_follows_frontend_semantics() {
+        // 生产薄壳:远端站点 ⇒ 同源 /api/*(与前端 api-base-url.ts 第 2 条一致)
+        assert_eq!(
+            origin_of("https://aizhs.top/agents?x=1").as_deref(),
+            Some("https://aizhs.top")
+        );
+        // 开发后端联调:localhost:8801 同源,经 next rewrites 反代到 8802/8803
+        assert_eq!(
+            origin_of("http://localhost:8801/chat").as_deref(),
+            Some("http://localhost:8801")
+        );
+        // 占位页与本地协议壳没有 /api/*:必须交回配置初始 URL / 本机 8802
+        assert_eq!(origin_of("http://offline.localhost/index.html"), None);
+        assert_eq!(origin_of("http://tauri.localhost/"), None);
+        // 其它回环(非 dev server)走本机 API 语义
+        assert_eq!(origin_of("http://127.0.0.1:9999/"), None);
+        assert_eq!(origin_of("tauri://localhost/"), None);
+    }
+
+    #[test]
+    fn ws_redirect_target_is_normalized() {
+        // 实测形态(2026-12-04):aizhs.top 对 WS 升级回 308 → www.aizhs.top
+        assert_eq!(
+            ws_target_from_location(
+                "wss://aizhs.top/ws/notifications?token=x",
+                "https://www.aizhs.top/ws/notifications?token=x"
+            )
+            .unwrap(),
+            "wss://www.aizhs.top/ws/notifications?token=x"
+        );
+        // 相对 Location:按当前 origin 补全
+        assert_eq!(
+            ws_target_from_location(
+                "wss://aizhs.top/ws/notifications?token=x",
+                "/ws/notifications?token=x"
+            )
+            .unwrap(),
+            "wss://aizhs.top/ws/notifications?token=x"
+        );
+        // ws/wss 原样透传
+        assert_eq!(
+            ws_target_from_location("wss://a/ws", "wss://b/ws").unwrap(),
+            "wss://b/ws"
+        );
+        // 其它协议拒绝
+        assert!(ws_target_from_location("wss://a/ws", "file:///etc/passwd").is_err());
+    }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

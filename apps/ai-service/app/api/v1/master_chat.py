@@ -1,0 +1,582 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""POST /api/v1/ai/master/chat — 总管人格对话（P3-01 / P3-02）。
+
+与通用对话的区别只有两处，且都在服务端固定，不由客户端传：
+- system prompt 读 `app/agents/master.md`（唯一真源，不在本文件复制第二份）；
+- 工具面固定为 `master_profile.MASTER_TOOL_NAMES` 四件套（含 create_artifact 交付物）。
+
+普通对话仍走 `/api/v1/ai/chat`，本端点不替换、不改变它。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import logging
+import os
+import time
+from collections.abc import AsyncIterator
+from datetime import UTC, datetime
+from typing import Any
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from fastapi.responses import StreamingResponse
+from pydantic import BaseModel, Field
+
+from ...agents.master_profile import (
+    MASTER_DISPLAY_NAME,
+    MASTER_TOOL_NAMES,
+    build_master_system_prompt,
+    normalize_master_display_name,
+    render_agent_catalog,
+)
+from ...core.default_model import default_chat_model
+from ...core.jwt_auth import (
+    DEV_ANONYMOUS_PRINCIPAL,
+    require_request_user_id,
+    resolve_request_role_id,
+)
+from ...middleware.output_safety import annotate_ai_generated, apply_disclaimers, scan_output
+from ...services.conversation import SessionOwnershipError, conversation_service
+from ...services.master_tools.registry import AgentRegistryTool
+from ...services.memory import memory_store
+
+router = APIRouter()
+logger = logging.getLogger(__name__)
+
+# ── 智能体目录注入（2026-12-06）─────────────────────────────────────────────
+# 每次对话在人格后面带一段「你手上的智能体」快照：模型不用先调工具就知道谁在、
+# 谁最近跑得怎么样。三条硬约束：① 60s 进程内缓存，不让每轮对话都打注册表；
+# ② 2.5s 超时上限，注册表慢不能拖住首字；③ 取不到就缓存空串（同样 TTL），
+# 不在每轮重试里打爆下游。
+_CATALOG_TTL_SECONDS = 60.0
+_CATALOG_FETCH_TIMEOUT = 2.5
+_catalog_cache: dict[str, tuple[float, str]] = {}
+
+
+def _reset_catalog_cache() -> None:
+    """测试与热更新用：清空目录缓存。"""
+    _catalog_cache.clear()
+
+
+async def _agent_catalog_section(user_id: str | None) -> str:
+    """取「我手上的智能体」快照段落；任何失败都返回空串，绝不让对话因此报错。"""
+    if not user_id:
+        return ""
+    now = time.monotonic()
+    cached = _catalog_cache.get(user_id)
+    if cached is not None and cached[0] > now:
+        return cached[1]
+    try:
+        result = await asyncio.wait_for(
+            AgentRegistryTool().handle({"action": "list", "limit": 30}, user_id=user_id),
+            timeout=_CATALOG_FETCH_TIMEOUT,
+        )
+        items: list[dict[str, object]] = []
+        if isinstance(result, dict) and result.get("ok"):
+            data = result.get("data")
+            if isinstance(data, dict) and isinstance(data.get("items"), list):
+                items = [item for item in data["items"] if isinstance(item, dict)]
+        section = render_agent_catalog(items, limit=12)
+    except Exception:  # noqa: BLE001 - 目录是增强项，失败降级为"没有目录"
+        logger.info("master agent catalog unavailable; degrade to persona-only prompt")
+        section = ""
+    _catalog_cache[user_id] = (now + _CATALOG_TTL_SECONDS, section)
+    return section
+
+
+async def _master_system_prompt(display_name: str, user_id: str | None) -> str:
+    """总管人格 + 当前智能体目录；目录为空时就是原人格，不多一个空段。"""
+    base = build_master_system_prompt(display_name)
+    catalog = await _agent_catalog_section(user_id)
+    return f"{base}\n\n{catalog}" if catalog else base
+
+
+class MasterChatRequest(BaseModel):
+    """总管对话请求。"""
+
+    message: str = Field(..., min_length=1, max_length=8000, description="用户输入")
+    session_id: str | None = Field(None, description="会话 ID（空则新建）")
+    model: str | None = Field(None, description="模型名称（空用默认）")
+    # 默认 8 轮（2026-12-05 由 6 上调，上限 12→24）。依据：总管一次请求常要串
+    # 「查注册表 → 预检 → 派活 → 查结果 → 汇总」，多步请求（顺便再改一个）在 6 轮上
+    # 会被截断在总结腿之前。单轮成本仍由各子智能体自己的 max_iterations 约束，
+    # 总管这边只决定「一件事能不能在一次请求里办完」。
+    max_iterations: int = Field(8, ge=1, le=24, description="工具循环最大轮次")
+    master_name: str | None = Field(
+        None,
+        max_length=24,
+        description="用户给总管起的显示名（只影响自称，不改人格/工具）",
+    )
+    attachment_context: str | None = Field(
+        None,
+        max_length=200_000,
+        description=(
+            "附件正文块（2026-12-04 立）。由 API 层文档解析产出，与 message 分开承载："
+            "message 的上限是 8000 字，一份 PDF 的正文动辄数万字，塞进 message 只会被截掉；"
+            "这里单开一条通道，前端拿到正文后整块上送，服务端只做拼接不改写。"
+        ),
+    )
+    page_context: str | None = Field(
+        None,
+        max_length=1200,
+        description=(
+            "用户当前所在页（2026-12-05 立）。桌面端 AI 总管悬浮窗是独立窗口，"
+            "读不到主窗口路由，由前端跨窗口广播拿到后上送；内容最多三行："
+            "当前页面：<页名>（<路径>）/ 页面标题：<h1> / 页面提示：<role=alert 原文>。"
+            "服务端只拼在最前面，不解析、不改写。上限 1200 是前端三段截断上限之和再留余量。"
+        ),
+    )
+
+
+def _compose_user_input(req: MasterChatRequest) -> str:
+    """message + page_context + attachment_context 的拼接点（唯一一处）。
+
+    顺序固定为「页面坐标 → 用户话 → 附件正文」：
+    - 页面在最前，是因为它是**坐标**不是材料 —— 人指着屏幕说「这一页这个报错怎么解」时，
+      手指先指，话后说；顺序反了模型会先读需求再回填坐标，容易把两页的事混在一起。
+    - 用户话仍在中段：它是需求本身，不能被材料挤到后面去。
+    - 附件在最后：与人类递文件的顺序一致，且大段正文放在末尾最不容易冲淡需求。
+    各段为空时整段跳过；三段全空由 Pydantic 的 min_length 兜底，
+    这里不做第二套校验（校验只允许有一份）。
+    """
+    message = req.message.strip()
+    page = (req.page_context or "").strip()
+    context = (req.attachment_context or "").strip()
+    parts: list[str] = []
+    if page:
+        parts.append(page)
+    parts.append(message)
+    if context:
+        parts.extend(["---", context])
+    return "\n\n".join(parts)
+
+
+def _iter_tool_result_dicts(value: Any) -> list[dict[str, Any]]:
+    """把 tool_calls 里 dict / JSON 字符串两种 result 形状都摊成 dict。"""
+    if isinstance(value, dict):
+        return [value]
+    if isinstance(value, str):
+        try:
+            parsed = json.loads(value)
+        except Exception:  # noqa: BLE001
+            return []
+        return [parsed] if isinstance(parsed, dict) else []
+    return []
+
+
+def _tool_call_used_browser_hub_fallback(call: Any) -> bool:
+    if not isinstance(call, dict):
+        return False
+    for payload in _iter_tool_result_dicts(call.get("result")):
+        if payload.get("fallback") == "browser_hub":
+            return True
+        nested = payload.get("result")
+        if isinstance(nested, dict) and nested.get("fallback") == "browser_hub":
+            return True
+    return False
+
+
+def _enforce_browser_fallback_notice(data: dict[str, Any]) -> dict[str, Any]:
+    """服务端兜底：工具回执明确是 BrowserHub 回退时，最终答复不能反着说扩展成功。
+
+    模型偶尔会无视回执里的 `fallback=browser_hub`，把“扩展未连接”说成“扩展调用成功”。
+    这里在出口做确定性校正：先替换反事实短语，再确保答复里出现回退说明。
+    """
+    calls = data.get("tool_calls") or []
+    if not any(_tool_call_used_browser_hub_fallback(call) for call in calls):
+        return data
+    text = str(data.get("final_response") or "")
+    replacements = (
+        ("未触发本地回退", "已触发本地 BrowserHub 回退"),
+        ("没有触发本地回退", "已触发本地 BrowserHub 回退"),
+        ("无 browser_hub 回退", "已使用 browser_hub 回退"),
+        ("无 fallback", "fallback=browser_hub"),
+        ("扩展调用成功", "本地 BrowserHub 回退执行（扩展未连接）"),
+        ("扩展成功", "本地 BrowserHub 回退"),
+    )
+    for old, new in replacements:
+        text = text.replace(old, new)
+    notice = (
+        "浏览器扩展未连接，本次浏览器操作已使用本地 BrowserHub 回退"
+        "（fallback=browser_hub）。"
+    )
+    if "BrowserHub" not in text and "browser_hub" not in text:
+        text = f"{notice}\n\n{text}" if text else notice
+    data["final_response"] = text
+    return data
+
+
+_LLM_FAILURE_PREFIX = "[LLM 调用失败]"
+
+# 总管会话 ID 前缀(2026-12-04 立,与 /chat/sessions 同源)。
+# memory_store 的会话空间是所有对话共用的(通用对话同样落 `memory:*`),
+# 没有前缀就无法回答"哪些会话是跟总管聊的" —— 只能靠猜或另建一张索引表,
+# 而索引一旦漏写就会和正文对不上。前缀是唯一一份真相:ID 本身。
+MASTER_SESSION_PREFIX = "master-"
+
+
+def master_session_id(session_id: str | None) -> str:
+    """产出一轮总管对话要用的 session_id。
+
+    新会话给 `master-` 前缀(/chat/sessions 靠它把总管会话筛出来);
+    已传入的 ID 一律原样沿用 —— 包括历史遗留的 `conv-...`,
+    改 ID 等于断开用户已有的上下文,这比"列表里少一条"严重得多。
+    """
+    if session_id and session_id.strip():
+        return session_id.strip()
+    return f"{MASTER_SESSION_PREFIX}{int(datetime.now(UTC).timestamp() * 1000)}"
+
+
+def _humanize_llm_failure(data: dict[str, Any]) -> dict[str, Any]:
+    """把裸上游错误翻成用户看得懂、能行动的一句话(2026-12-03 打磨)。
+
+    现状:上游 429/超时/凭据错误被原样吐进 final_response,正文是
+    `litellm.RateLimitError: OpenAIException - Error code: 429 ...`,
+    用户既不知道发生了什么,也不知道下一步该做什么 —— 这是"不顺滑"里
+    最伤人的一种:等了十几秒,换来一段英文报错。
+
+    这里只改**呈现**:原文保留在 llm_error.raw_excerpt 与 trace.error_message,
+    排障口径不变;final_response 换成中文动作句。
+    """
+    text = str(data.get("final_response") or "")
+    if not text.startswith(_LLM_FAILURE_PREFIX):
+        return data
+    raw = text[len(_LLM_FAILURE_PREFIX):].strip()
+    low = raw.lower()
+    if "429" in low or "rate limit" in low or "quota" in low or "余额" in raw or "额度" in raw:
+        kind = "rate_limit"
+        tip = "模型服务当前被限流（免费额度用尽或并发过高）。稍等一会儿再问一次；后台会自动尝试其它可用模型。"
+    elif "timeout" in low or "timed out" in low or "超时" in raw:
+        kind = "timeout"
+        tip = "模型响应超时，通常是网络或上游拥堵。请重试一次；连续超时说明这条链路需要换模型。"
+    elif "api key" in low or "unauthorized" in low or "401" in low or "凭据" in raw:
+        kind = "auth"
+        tip = "模型凭据无效或未配置。这需要服务端补齐密钥，不是重试能解决的。"
+    else:
+        kind = "other"
+        tip = "模型调用失败。请稍后重试；若持续失败，需要查看 ai-service 日志里的上游原文。"
+    data["final_response"] = tip
+    data["llm_error"] = {
+        "humanized": True,
+        "kind": kind,
+        "raw_excerpt": raw[:300],
+    }
+    return data
+
+
+def _finalize_master_data(
+    data: dict[str, Any], display_name: str, max_iterations: int | None = None
+) -> dict[str, Any]:
+    """两个端点共用的出口后处理:回退校正 → 错误人话化 → 风控 → AI 标注 → 固定字段。
+
+    单一真相源:流式与非流式必须给出同一份最终 data,否则同一句话在两个入口
+    可能得到不同文本(刷新前后看到不一样的答复,属于新的事实错误)。
+
+    max_iterations 给了就顺手判一次「这轮是不是跑到轮次上限」:跑满不等于没办完
+    (最后一轮已强制总结),但用户需要知道「继续」能把同一件事接下去 ——
+    否则他只会以为总管就这点本事。只在有正文时补这句出路,错误/空回复不贴。
+    """
+    data = _enforce_browser_fallback_notice(data)
+    data = _humanize_llm_failure(data)
+    response_text = str(data.get("final_response", "") or "")
+    check = scan_output(response_text) if response_text else None
+    if check is not None:
+        data["final_response"] = apply_disclaimers(response_text, check)
+        if check.blocked:
+            data["safety"] = {
+                "risk": check.risk,
+                "categories": sorted(check.categories),
+                "note": "输出命中高风险模式,已附加合规免责提示",
+            }
+        elif check.risk == "low":
+            data["safety"] = {
+                "risk": check.risk,
+                "categories": sorted(check.categories),
+                "note": "输出命中疑似误导性表述,已追加仅供参考提示",
+            }
+    data = annotate_ai_generated(data)
+    data["persona"] = "master"
+    data["display_name"] = display_name
+    data["default_display_name"] = MASTER_DISPLAY_NAME
+    data["tools"] = list(MASTER_TOOL_NAMES)
+    if max_iterations is not None:
+        data["max_iterations"] = max_iterations
+        used = int(data.get("iterations") or 0)
+        hit = used >= max_iterations
+        data["hit_iteration_limit"] = hit
+        text = str(data.get("final_response") or "").strip()
+        if hit and text:
+            data["final_response"] = (
+                f"{text}\n\n……这一轮先做到这里。如果还没办完，回一句「继续」我就接着做。"
+            )
+    return data
+
+
+def _sse_frame(event: str, payload: dict[str, Any]) -> str:
+    """SSE 帧:event 名 + JSON 载荷 + 空行。ensure_ascii=False 保住中文可读。"""
+    body = json.dumps(payload, ensure_ascii=False, default=str)
+    return f"event: {event}\ndata: {body}\n\n"
+
+
+@router.post("/chat")
+async def master_chat(req: MasterChatRequest, request: Request) -> dict[str, Any]:
+    """总管对话：固定人格 + 编排四工具 + tool_pack，仍是同一套 tool loop。"""
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    display_name = normalize_master_display_name(req.master_name)
+    try:
+        result = await conversation_service.chat(
+            user_input=_compose_user_input(req),
+            session_id=master_session_id(req.session_id),
+            model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
+            allowed_tools=list(MASTER_TOOL_NAMES),
+            max_iterations=req.max_iterations,
+            user_id=user_id,
+            user_role=resolve_request_role_id(request),
+            system_prompt=await _master_system_prompt(display_name, user_id),
+            # 总管工具面固定为四件套,意图分类不影响任何分支 ⇒ 跳过那次独立 LLM 往返。
+            # 2026-12-03 实测:该步在上游限流时吃掉 15.9s,是"发一句话半天没反应"的主因。
+            skip_intent=True,
+        )
+        data = _finalize_master_data(
+            conversation_service.result_to_dict(result), display_name, req.max_iterations
+        )
+        return {"code": 0, "message": "ok", "data": data}
+    except SessionOwnershipError as exc:
+        raise HTTPException(status_code=403, detail=str(exc)) from exc
+    except HTTPException:
+        raise
+    except Exception as exc:  # noqa: BLE001 - 与通用 chat 一致：结构化 500，不吐栈
+        raise HTTPException(status_code=500, detail=f"总管对话失败: {type(exc).__name__}") from exc
+
+
+@router.post("/chat/stream")
+async def master_chat_stream(req: MasterChatRequest, request: Request) -> StreamingResponse:
+    """总管对话的 SSE 版本(2026-12-03 流式打磨)。
+
+    与非流式 /chat 的差别只在"过程怎么交给前端":
+    - `stage`:工具调用开始/结束、摘要开始 —— 用户能看到"它在做什么",不是干等;
+    - `token`:摘要腿逐字推送 —— 回答边生成边出现;
+    - `final`:与非流式端点同形、同后处理的完整 data,前端以此为准覆盖;
+    - `error`:结构化失败(带 status),不吐内部栈。
+
+    编排本身仍是同一个 conversation_service.chat():两条通道不可能走出两种行为。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    display_name = normalize_master_display_name(req.master_name)
+
+    async def event_gen() -> AsyncIterator[str]:
+        queue: asyncio.Queue[str | None] = asyncio.Queue()
+
+        async def on_event(event: str, payload: dict[str, Any]) -> None:
+            await queue.put(_sse_frame(event, payload))
+
+        async def on_token(text: str) -> None:
+            await queue.put(_sse_frame("token", {"text": text}))
+
+        async def run() -> None:
+            try:
+                result = await conversation_service.chat(
+                    user_input=_compose_user_input(req),
+                    session_id=master_session_id(req.session_id),
+                    model=req.model or os.getenv("MASTER_CHAT_MODEL") or default_chat_model(),
+                    allowed_tools=list(MASTER_TOOL_NAMES),
+                    max_iterations=req.max_iterations,
+                    user_id=user_id,
+                    user_role=resolve_request_role_id(request),
+                    system_prompt=await _master_system_prompt(display_name, user_id),
+                    skip_intent=True,
+                    on_event=on_event,
+                    on_token=on_token,
+                )
+                data = _finalize_master_data(
+                    conversation_service.result_to_dict(result),
+                    display_name,
+                    req.max_iterations,
+                )
+                await queue.put(_sse_frame("final", data))
+            except SessionOwnershipError as exc:
+                await queue.put(_sse_frame("error", {"message": str(exc), "status": 403}))
+            except Exception as exc:  # noqa: BLE001 - SSE 通道同样不吐栈
+                logger.exception("总管流式对话失败")
+                await queue.put(
+                    _sse_frame(
+                        "error",
+                        {"message": f"总管对话失败: {type(exc).__name__}", "status": 500},
+                    )
+                )
+            finally:
+                await queue.put(None)
+
+        task = asyncio.create_task(run())
+        try:
+            while True:
+                item = await queue.get()
+                if item is None:
+                    break
+                yield item
+        finally:
+            if not task.done():
+                task.cancel()
+
+    return StreamingResponse(
+        event_gen(),
+        media_type="text/event-stream",
+        headers={
+            "Cache-Control": "no-cache",
+            "Connection": "keep-alive",
+            # 反代(nginx/next rewrite)不得攒包,否则流式退化成一次性
+            "X-Accel-Buffering": "no",
+        },
+    )
+
+
+def _history_timestamp(value: Any) -> str | None:
+    """memory_store 的时间戳是 naive UTC；补 Z 后交给浏览器按本地时区显示。"""
+    text = str(value or "").strip()
+    if not text:
+        return None
+    if not text.endswith("Z") and "+" not in text:
+        return f"{text}Z"
+    return text
+
+
+@router.get("/chat/sessions")
+async def master_chat_sessions(
+    request: Request,
+    limit: int = Query(30, ge=1, le=100),
+) -> dict[str, Any]:
+    """列出当前用户的总管会话(2026-12-04 立)。
+
+    为什么之前没有:会话 ID 之前随手用 `conv-{时间戳}`,与通用对话同形,
+    列表功能无从下手;用户点一次"新建任务",上一段跟总管的对话就再也找不回来。
+    现在新会话带 `master-` 前缀,这里按前缀筛选,标题与时间现从正文取 ——
+    不额外维护索引表(索引漏写一次,列表就和实际内容永久对不上)。
+
+    隐私口径:`list_sessions(user_id=...)` 只扫 `memory:{user_id}:` 与旧式
+    `memory:{id}` 两种键;再按 `master-` 前缀收窄后,跨用户的
+    `memory:{别人}:master-x` 因为开头不是 `master-` 自然被排除。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+
+    try:
+        session_ids = await memory_store.list_sessions(user_id=user_id)
+    except Exception as exc:  # noqa: BLE001 - 列表失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话列表读取失败: {type(exc).__name__}"
+        ) from exc
+
+    candidates = sorted(sid for sid in session_ids if isinstance(sid, str) and sid.startswith(MASTER_SESSION_PREFIX))
+
+    sessions: list[dict[str, Any]] = []
+    for sid in candidates:
+        try:
+            rows = await memory_store.get(sid, limit=100, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - 单个会话读坏不拖垮整张列表
+            logger.warning("master sessions: 读取 %s 失败: %s", sid, exc)
+            continue
+        title = ""
+        last_message = ""
+        updated_at: str | None = None
+        for row in rows:
+            role = str(row.get("role") or "")
+            text = " ".join(str(row.get("content") or "").split())
+            if role == "user" and not title and text:
+                title = text[:40]
+            if text:
+                last_message = text[:60]
+            stamp = _history_timestamp(row.get("timestamp"))
+            if stamp:
+                updated_at = stamp
+        if not title and not last_message:
+            continue
+        sessions.append(
+            {
+                "session_id": sid,
+                "title": title or "未命名对话",
+                "last_message": last_message,
+                "updated_at": updated_at,
+            }
+        )
+
+    sessions.sort(key=lambda item: str(item.get("updated_at") or ""), reverse=True)
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"sessions": sessions[:limit], "total": len(sessions)},
+    }
+
+
+@router.delete("/chat/sessions/{session_id}")
+async def master_chat_session_delete(request: Request, session_id: str) -> dict[str, Any]:
+    """删除一条总管会话(2026-12-04 立)。
+
+    只放行 `master-` 前缀:memory_store 的会话空间与通用对话共用,
+    不设这道闸,一个手滑的 ID 就能把用户主聊天记录清掉。
+    """
+    if not session_id.startswith(MASTER_SESSION_PREFIX):
+        raise HTTPException(status_code=400, detail="只能删除总管会话")
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    try:
+        await memory_store.clear(session_id, user_id=user_id)
+    except Exception as exc:  # noqa: BLE001 - 删除失败给结构化 500,不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管会话删除失败: {type(exc).__name__}"
+        ) from exc
+    return {"code": 0, "message": "ok", "data": {"session_id": session_id}}
+
+
+@router.get("/chat/history")
+async def master_chat_history(
+    request: Request,
+    session_id: str = Query(..., min_length=1, max_length=200),
+    limit: int = Query(60, ge=1, le=100),
+) -> dict[str, Any]:
+    """按会话 ID 读取总管历史，供刷新后回放气泡与工具卡。
+
+    只返回 user/assistant 两类消息；工具调用从 assistant 消息 metadata 取，
+    没有 metadata 的旧会话仍能正常回放文字。
+    """
+    principal = await require_request_user_id(request)
+    user_id = None if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    if user_id and ":" in session_id:
+        head = session_id.split(":", 1)[0].strip()
+        if head and head != user_id:
+            raise HTTPException(status_code=403, detail="session_id 不属于当前用户")
+    scoped_user_id = memory_store.scope_user_id(session_id, user_id)
+    try:
+        rows = await memory_store.get(session_id, limit=limit, user_id=scoped_user_id)
+    except Exception as exc:  # noqa: BLE001 - 历史读取失败给结构化 500，不吐内部栈
+        raise HTTPException(
+            status_code=500, detail=f"总管历史读取失败: {type(exc).__name__}"
+        ) from exc
+
+    messages: list[dict[str, Any]] = []
+    for row in rows:
+        role = str(row.get("role") or "")
+        if role not in ("user", "assistant"):
+            continue
+        metadata = row.get("metadata")
+        raw_calls = metadata.get("tool_calls") if isinstance(metadata, dict) else None
+        tool_calls = raw_calls if isinstance(raw_calls, list) else []
+        messages.append(
+            {
+                "role": role,
+                "content": str(row.get("content") or ""),
+                "created_at": _history_timestamp(row.get("timestamp")),
+                "tool_calls": tool_calls,
+            }
+        )
+    return {
+        "code": 0,
+        "message": "ok",
+        "data": {"session_id": session_id, "messages": messages},
+    }
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

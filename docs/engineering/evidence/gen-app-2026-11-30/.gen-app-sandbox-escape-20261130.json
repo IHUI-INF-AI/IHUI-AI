@@ -1,0 +1,24 @@
+{
+  "ok": true,
+  "web": "http://localhost:3006",
+  "api": "http://127.0.0.1:8900",
+  "appId": "a4f9d9f2-6698-414a-a923-0ac57c8bd3e1",
+  "shortCode": "gaqw6p",
+  "pageStatus": 200,
+  "pageUrl": "http://localhost:3006/s/gaqw6p",
+  "popupUrl": null,
+  "popupAllowed": false,
+  "insecure": [],
+  "cspViolations": [],
+  "probe": {
+    "parentDoc": "SecurityError",
+    "parentStorage": "SecurityError",
+    "parentLocation": "SecurityError",
+    "topHref": "SecurityError",
+    "ownCookie": "SecurityError",
+    "netFetch": "OK:function",
+    "bridge": "OK:object"
+  },
+  "cleanupSql": "delete from gen_apps where id='a4f9d9f2-6698-414a-a923-0ac57c8bd3e1';",
+  "note": "未观察到外部弹窗。"
+}

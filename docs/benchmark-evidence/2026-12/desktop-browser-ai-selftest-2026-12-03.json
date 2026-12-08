@@ -1,0 +1,387 @@
+{
+  "apiChain": null,
+  "durationMs": 7609,
+  "feature": "desktop_browser_ai_control",
+  "ok": true,
+  "sample": "智汇AI自检-20261130",
+  "screenshotBytes": 110162,
+  "screenshotPath": "D:\\IHUI-Build\\desktop-browser-selftest.png",
+  "steps": [
+    {
+      "ms": 1506,
+      "ok": true,
+      "result": {
+        "action": "navigate",
+        "ok": true,
+        "url": "http://127.0.0.1:52605/",
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            }
+          ],
+          "url": "http://127.0.0.1:52605/"
+        }
+      },
+      "step": "navigate"
+    },
+    {
+      "ms": 633,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "result": {
+          "control": {
+            "lastAction": "navigate",
+            "message": null,
+            "owner": "agent",
+            "phase": "operating",
+            "seq": 1,
+            "since": 1796311606688
+          },
+          "ok": true,
+          "page": {
+            "loginWall": false,
+            "ok": true,
+            "readyState": "complete",
+            "scrollY": 0,
+            "title": "内置浏览器自检",
+            "url": "http://127.0.0.1:52605/",
+            "viewport": {
+              "h": 985,
+              "w": 1165
+            }
+          },
+          "window": {
+            "active": 1,
+            "degraded": false,
+            "docked": true,
+            "open": true,
+            "tabs": [
+              {
+                "active": true,
+                "id": 1,
+                "title": "内置浏览器自检",
+                "url": "http://127.0.0.1:52605/"
+              }
+            ],
+            "url": "http://127.0.0.1:52605/"
+          }
+        },
+        "via": "main-window-ipc"
+      },
+      "step": "ipc_probe"
+    },
+    {
+      "ms": 1,
+      "ok": true,
+      "result": {
+        "found": true,
+        "ok": true,
+        "selector": "#kw",
+        "visible": true
+      },
+      "step": "wait_for_element #kw"
+    },
+    {
+      "ms": 5,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "selector": "#kw",
+        "sensitive": false,
+        "value": "智汇AI自检-20261130"
+      },
+      "step": "type #kw"
+    },
+    {
+      "ms": 3,
+      "ok": true,
+      "result": {
+        "ok": true,
+        "rect": {
+          "h": 25,
+          "w": 42.671875,
+          "x": 188.59375,
+          "y": 89.875
+        },
+        "selector": "#go",
+        "sensitive": false,
+        "tag": "BUTTON",
+        "text": "搜索",
+        "url": "http://127.0.0.1:52605/"
+      },
+      "step": "click #go"
+    },
+    {
+      "ms": 33,
+      "ok": true,
+      "result": {
+        "count": 1,
+        "nodes": [
+          {
+            "id": "out",
+            "rect": {
+              "h": 24,
+              "w": 1149,
+              "x": 8,
+              "y": 115
+            },
+            "tag": "div",
+            "text": "结果:智汇AI自检-20261130"
+          }
+        ],
+        "ok": true,
+        "title": "已点击:智汇AI自检-20261130",
+        "url": "http://127.0.0.1:52605/"
+      },
+      "step": "extract_dom #out"
+    },
+    {
+      "ms": 623,
+      "ok": true,
+      "result": {
+        "docked": true,
+        "height": 985,
+        "ok": true,
+        "screenshotBase64Length": 146884,
+        "width": 1165
+      },
+      "step": "screenshot"
+    },
+    {
+      "ms": 1,
+      "ok": true,
+      "result": {
+        "control": {
+          "lastAction": "screenshot",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 6,
+          "since": 1796311609078
+        },
+        "ok": true,
+        "page": {
+          "loginWall": false,
+          "ok": true,
+          "readyState": "complete",
+          "scrollY": 0,
+          "title": "已点击:智汇AI自检-20261130",
+          "url": "http://127.0.0.1:52605/",
+          "viewport": {
+            "h": 985,
+            "w": 1165
+          }
+        },
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            }
+          ],
+          "url": "http://127.0.0.1:52605/"
+        }
+      },
+      "step": "state"
+    },
+    {
+      "ms": 1216,
+      "ok": true,
+      "result": {
+        "control": {
+          "lastAction": "screenshot",
+          "message": null,
+          "owner": "agent",
+          "phase": "operating",
+          "seq": 6,
+          "since": 1796311609078
+        },
+        "ok": true,
+        "page": {
+          "loginWall": false,
+          "ok": true,
+          "readyState": "complete",
+          "scrollY": 0,
+          "title": "已点击:智汇AI自检-20261130",
+          "url": "http://127.0.0.1:52605/",
+          "viewport": {
+            "h": 985,
+            "w": 1165
+          }
+        },
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            }
+          ],
+          "url": "http://127.0.0.1:52605/"
+        }
+      },
+      "step": "suspend_resume"
+    },
+    {
+      "ms": 798,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 2,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": false,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            },
+            {
+              "active": true,
+              "id": 2,
+              "title": "http://127.0.0.1:52605/",
+              "url": "http://127.0.0.1:52605/"
+            }
+          ],
+          "url": "http://127.0.0.1:52605/"
+        }
+      },
+      "step": "new_tab"
+    },
+    {
+      "ms": 438,
+      "ok": true,
+      "result": {
+        "action": "switch_tab",
+        "ok": true,
+        "tabId": 1,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            },
+            {
+              "active": false,
+              "id": 2,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            }
+          ],
+          "url": "http://127.0.0.1:52605/"
+        }
+      },
+      "step": "switch_tab index=0"
+    },
+    {
+      "ms": 1,
+      "ok": true,
+      "result": {
+        "action": "close_tab",
+        "ok": true,
+        "tabId": 2,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            }
+          ],
+          "url": "http://127.0.0.1:52605/"
+        }
+      },
+      "step": "close_tab index=1"
+    },
+    {
+      "ms": 0,
+      "ok": true,
+      "result": {
+        "action": "reload",
+        "ok": true,
+        "window": {
+          "active": 1,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": true,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            }
+          ],
+          "url": "http://127.0.0.1:52605/"
+        }
+      },
+      "step": "reload"
+    },
+    {
+      "ms": 817,
+      "ok": true,
+      "result": {
+        "action": "new_tab",
+        "ok": true,
+        "window": {
+          "active": 3,
+          "degraded": false,
+          "docked": true,
+          "open": true,
+          "tabs": [
+            {
+              "active": false,
+              "id": 1,
+              "title": "内置浏览器自检",
+              "url": "http://127.0.0.1:52605/"
+            },
+            {
+              "active": true,
+              "id": 3,
+              "title": "http://127.0.0.1:52605/",
+              "url": "http://127.0.0.1:52605/"
+            }
+          ],
+          "url": "http://127.0.0.1:52605/"
+        }
+      },
+      "step": "new_tab after closed"
+    }
+  ],
+  "url": "http://127.0.0.1:52605/"
+}

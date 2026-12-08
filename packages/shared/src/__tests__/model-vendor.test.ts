@@ -1,0 +1,48 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { describe, expect, it } from 'vitest'
+import { isAutoModelLabel, modelChipLabel, publicModelLabel } from '../model-vendor'
+
+describe('模型展示名的单一口径', () => {
+  it('自动路由的中英文/带品牌词形态都归一到 null(调用方兜底「自动」)', () => {
+    for (const label of [
+      null,
+      undefined,
+      '',
+      'auto',
+      '自动',
+      '智能路由',
+      '智能路由 (智汇AI)',
+      '智能路由（智汇AI）',
+    ]) {
+      expect(isAutoModelLabel(label), `${String(label)} 应判自动`).toBe(true)
+      expect(modelChipLabel(label), `${String(label)} 不应出现在模型钮`).toBeNull()
+    }
+  })
+
+  it('具体模型保留短名,只剥平台品牌词', () => {
+    expect(publicModelLabel('GLM-5.2 (智汇AI)')).toBe('GLM-5.2')
+    expect(modelChipLabel('GLM-5.2 (智汇AI)')).toBe('GLM-5.2')
+    expect(modelChipLabel('Kimi-K3')).toBe('Kimi-K3')
+  })
+
+  it('模型列表与输入卡同一个出口:自动路由在列表里也叫「自动」', () => {
+    expect(publicModelLabel('智能路由 (智汇AI)')).toBe('自动')
+    expect(publicModelLabel('智能路由')).toBe('自动')
+    expect(publicModelLabel('auto')).toBe('自动')
+  })
+
+  it('渠道/计费备注不进模型钮:OpenAI Fast (Pollinations 永久免费) 显示 OpenAI Fast', () => {
+    expect(modelChipLabel('OpenAI Fast (Pollinations 永久免费)')).toBe('OpenAI Fast')
+    expect(modelChipLabel('Qwen Plus（永久免费）')).toBe('Qwen Plus')
+  })
+
+  it('自动路由与具体模型的边界:不能把「智能路由」误当真实模型名', () => {
+    expect(isAutoModelLabel('智能路由')).toBe(true)
+    expect(modelChipLabel('智能路由')).toBeNull()
+    expect(modelChipLabel('Cursor/智能路由')).toBe('Cursor/智能路由')
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

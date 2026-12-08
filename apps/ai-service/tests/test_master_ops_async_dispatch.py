@@ -1,0 +1,177 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""agent_ops 异步派发（2026-12-05 立）。
+
+派活的 single dispatch 原本是同步等待：子智能体跑五分钟，总管这一轮就挂五分钟，
+SSE 连接先被网关掐断，用户什么也拿不到。异步档要求：建好 run 就返回 runId，
+执行交给后台 task，账本照旧可查、可暂停、可停止。
+"""
+
+from __future__ import annotations
+
+import asyncio
+import json
+import time
+from typing import Any
+
+import httpx
+import pytest
+
+from app.services.master_tools.ops import AgentOpsTool
+
+
+@pytest.fixture(autouse=True)
+def _isolate_registry_snapshot(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setenv("AGENT_REGISTRY_DISABLE_DISK_CACHE", "1")
+
+
+def _tool(handler) -> AgentOpsTool:  # type: ignore[no-untyped-def]
+    return AgentOpsTool(base_url="http://test", transport=httpx.MockTransport(handler))
+
+
+def _raw_definition() -> dict[str, Any]:
+    return {
+        "id": "11111111-1111-4111-8111-111111111111",
+        "version": 4,
+        "name": "slow-writer",
+        "displayName": "慢写手",
+        "description": "测试",
+        "role": "writer",
+        "systemPrompt": "写",
+        "tools": ["read_file"],
+        "skills": [],
+        "model": None,
+        "temperature": "0.2",
+        "maxTokens": None,
+        "maxIterations": 5,
+        "permissions": {},
+        "memoryPolicy": {},
+        "budget": {},
+        "concurrencyLimit": 1,
+        "isBuiltin": False,
+        "isDispatchable": True,
+        "ownerUserId": "user-1",
+        "teamId": None,
+        "scope": "personal",
+        "status": "active",
+        "marketAgentId": None,
+        "metadata": {},
+        "updatedAt": "2026-12-05T10:00:00.000Z",
+    }
+
+
+def _handler(request: httpx.Request) -> httpx.Response:
+    payload = json.loads(request.content) if request.content else {}
+    if request.url.path.endswith("/snapshot"):
+        return httpx.Response(
+            200,
+            json={"code": 0, "data": {"items": [_raw_definition()], "version": 1732788000000}},
+        )
+    if request.url.path.endswith("/runs") and request.method == "POST":
+        return httpx.Response(
+            201, json={"code": 0, "data": {"run": {"id": payload["runId"]}, "created": True}}
+        )
+    if "/runs/" in request.url.path:
+        return httpx.Response(200, json={"code": 0, "data": {"ok": True}})
+    return httpx.Response(404, json={"code": 404, "message": "not found"})
+
+
+@pytest.mark.asyncio
+async def test_async_dispatch_returns_before_agent_finishes(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.agent_orchestrator import AgentOrchestrator, AgentStepResult
+
+    release = asyncio.Event()
+
+    async def slow_run(self, agent, user_input, *args, **kwargs):  # type: ignore[no-untyped-def]
+        await release.wait()
+        return AgentStepResult(
+            agent_name=agent.name, input=user_input, output="写完了", status="completed"
+        )
+
+    monkeypatch.setattr(AgentOrchestrator, "_run_agent", slow_run)
+
+    started = time.monotonic()
+    envelope = await _tool(_handler).handle(
+        {
+            "action": "dispatch",
+            "definitionId": "11111111-1111-4111-8111-111111111111",
+            "goal": "写一份长报告",
+            "async": True,
+        },
+        user_id="user-1",
+    )
+    elapsed = time.monotonic() - started
+
+    # 子智能体还挂在 Event 上，调用方必须先拿到 runId 回来。
+    assert elapsed < 1.0
+    assert envelope["ok"] is True
+    assert envelope["data"]["async"] is True
+    assert envelope["data"]["status"] == "queued"
+    assert envelope["data"]["runId"]
+
+    release.set()
+    await asyncio.sleep(0.05)  # 让后台 task 收口，避免测试结束时留下未完成任务
+
+
+@pytest.mark.asyncio
+async def test_without_async_flag_still_waits_for_result(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    from app.services.agent_orchestrator import AgentOrchestrator, AgentStepResult
+
+    async def quick_run(self, agent, user_input, *args, **kwargs):  # type: ignore[no-untyped-def]
+        return AgentStepResult(
+            agent_name=agent.name, input=user_input, output="做完了", status="completed"
+        )
+
+    monkeypatch.setattr(AgentOrchestrator, "_run_agent", quick_run)
+
+    envelope = await _tool(_handler).handle(
+        {
+            "action": "dispatch",
+            "definitionId": "11111111-1111-4111-8111-111111111111",
+            "goal": "做一件小事",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["status"] == "completed"
+    assert "async" not in envelope["data"]
+
+
+@pytest.mark.asyncio
+async def test_async_accepts_string_true(monkeypatch: pytest.MonkeyPatch) -> None:
+    """模型偶尔把布尔写成字符串；"true" 必须和 True 同效，不能静默退化成同步等待。"""
+    from app.services.agent_orchestrator import AgentOrchestrator, AgentStepResult
+
+    release = asyncio.Event()
+
+    async def slow_run(self, agent, user_input, *args, **kwargs):  # type: ignore[no-untyped-def]
+        await release.wait()
+        return AgentStepResult(
+            agent_name=agent.name, input=user_input, output="ok", status="completed"
+        )
+
+    monkeypatch.setattr(AgentOrchestrator, "_run_agent", slow_run)
+
+    envelope = await _tool(_handler).handle(
+        {
+            "action": "dispatch",
+            "definitionId": "11111111-1111-4111-8111-111111111111",
+            "goal": "写长文",
+            "async": "true",
+        },
+        user_id="user-1",
+    )
+
+    assert envelope["ok"] is True
+    assert envelope["data"]["async"] is True
+
+    release.set()
+    await asyncio.sleep(0.05)
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -1,0 +1,70 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 0,
+  "pass_rate": 0.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 0,
+  "raw_pass_rate": 0.0,
+  "avg_iterations": 3.0,
+  "avg_elapsed_s": 19.7,
+  "by_domain": {
+    "finance_hr": {
+      "total": 1,
+      "passed": 0
+    }
+  },
+  "results": [
+    {
+      "id": "task-hr-payroll-periods",
+      "domain": "finance_hr",
+      "goal": "查我的工资单期间，并说明有没有工资记录。",
+      "expected_tools": [
+        "hr_my_payroll_periods"
+      ],
+      "http_status": 200,
+      "elapsed_s": 19.7,
+      "status": "completed",
+      "iterations": 3,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 4,
+      "step_types": [
+        "tool",
+        "assistant",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "hr_my_payroll_periods",
+          "tool_args": null,
+          "status": "failed",
+          "content_preview": "工具 hr_my_payroll_periods 输出不符合 outputSchema: 'tool' is a required property"
+        },
+        {
+          "iteration": 2,
+          "tool_name": "get_tool_schema",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'ok': True, 'tool': 'hr_my_payroll_periods', 'schema': {'name': 'hr_my_payroll_periods', 'description': '人事自助-列本人工资月:员工查询自己有工资单记录的月份列表(供先选月、再查 hr_my_payroll)。**只能查本人**,无参数。返回 peri"
+        }
+      ],
+      "successful_tools": [
+        "get_tool_schema"
+      ],
+      "missing": [
+        "hr_my_payroll_periods"
+      ],
+      "forbidden_hit": [],
+      "task_pass": false,
+      "answer_preview": "(已调用工具)",
+      "attempts": 1
+    }
+  ]
+}

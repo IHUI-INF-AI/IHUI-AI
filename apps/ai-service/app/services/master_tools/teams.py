@@ -1,0 +1,289 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""总管智能体 · `agent_teams` 工具（2026-12-08）。
+
+协作团队（agent-teams）的对话面入口：团队本身（list / create / get /
+add_member / remove_member / dissolve）+ 收件箱与产物转交（list_inbox /
+send_message / mark_inbox_read / handoff）。与界面 `/api/agent-teams` 共用
+同一份 `agentTeamService` 与归属判定，不另造语义。
+
+边界如实：
+- 这是「协作团队」——成员一起收发件箱、转交产物；和 `agent_ops` 的
+  single/parallel/team 任务编排是两套东西，不混称。
+- 成员增删与界面共用同一套接口；agent 成员传注册表 `agent_definitions.id`。
+- handoff 需要 sha256：调用方给了就用；没给就按 artifactPath 本地算一次，
+  算不出（文件不存在/不可读）直接报 ARTIFACT_NOT_FOUND，不编一个假摘要。
+  产物路径必须落在 API 侧允许的转交根内，越界会被 403 挡回，如转述。
+- 解散两段式：第一次不带 confirm 只回预检摘要，必须把摘要给用户看并得到
+  明确同意后，才可带 confirm=true 再调一次。
+
+全部走 API 内部 `/ops`（scope = agent-teams），不直连数据库，永不抛裸异常。
+"""
+
+from __future__ import annotations
+
+import hashlib
+import time
+import uuid
+from typing import Any
+
+import httpx
+
+from ...core.internal_ticket import (
+    InternalServiceCredentialError,
+    internal_service_headers,
+)
+from .registry import MasterToolError, _api_base_url, _legacy_secret
+
+TOOL_NAME = "agent_teams"
+
+ACTION_VALUES = [
+    "list",
+    "create",
+    "get",
+    "add_member",
+    "remove_member",
+    "dissolve",
+    "list_inbox",
+    "send_message",
+    "mark_inbox_read",
+    "handoff",
+]
+
+INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["action"],
+    "additionalProperties": False,
+    "properties": {
+        "action": {"type": "string", "enum": ACTION_VALUES},
+        "teamId": {"type": "string", "maxLength": 64},
+        "name": {"type": "string", "maxLength": 128},
+        "memberKind": {"type": "string", "enum": ["agent", "human"]},
+        "memberId": {"type": "string", "maxLength": 128},
+        "role": {"type": "string", "enum": ["lead", "member"]},
+        "toMemberKind": {"type": "string", "enum": ["agent", "human"]},
+        "toMemberId": {"type": "string", "maxLength": 128},
+        "fromMemberKind": {"type": "string", "enum": ["agent", "human"]},
+        "fromMemberId": {"type": "string", "maxLength": 128},
+        "text": {"type": "string", "maxLength": 4000},
+        "entryId": {"type": "string", "maxLength": 64},
+        "artifactPath": {"type": "string", "maxLength": 1024},
+        "sha256": {"type": "string", "maxLength": 64},
+        "idempotencyKey": {"type": "string", "maxLength": 128},
+        "includeDissolved": {"type": "boolean"},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 50},
+        "confirm": {"type": "boolean"},
+    },
+}
+
+DESCRIPTION = (
+    "管理你的「协作团队」（agent-teams）。团队本身：list 列出我所在的团队"
+    "（默认只列进行中，includeDissolved=true 可回看已解散）；create 新建"
+    "（name 是中文名；同一账号当前只能有一个进行中的团队）；get 看某个团队的"
+    "成员与负责人；add_member 拉成员（agent 的 memberId 传智能体注册表里的 id，"
+    "human 传用户 id；role 默认 member）；remove_member 移出成员（memberKind + "
+    "memberId）；dissolve 解散（两段式：第一次不带 confirm 只回预检摘要，"
+    "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次）。"
+    "团队通讯：list_inbox 看流水（给 toMemberKind + toMemberId 只看某人收件箱）；"
+    "send_message 发一条（text 是正文，收件人必须是团队成员）；mark_inbox_read "
+    "把一条标成已读；handoff 把产物转交给成员（artifactPath + toMemberKind + "
+    "toMemberId；sha256 不传则本地按路径自动算，产物必须在 API 允许的转交根内）。"
+    "注意：这是成员协作/收件箱/产物转交的团队，不是 agent_ops 的任务编排团队。"
+)
+
+_ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
+
+# 动作 → 真正有意义的字段。schema 是并集，这里逐个动作收窄：
+# 不相关字段在发 HTTP 之前就丢掉，避免 create 顺手带上 text / confirm 这类噪声。
+_ACTION_FIELDS: dict[str, frozenset[str]] = {
+    "list": frozenset({"action", "includeDissolved", "limit"}),
+    "create": frozenset({"action", "name"}),
+    "get": frozenset({"action", "teamId"}),
+    "add_member": frozenset({"action", "teamId", "memberKind", "memberId", "role"}),
+    "remove_member": frozenset({"action", "teamId", "memberKind", "memberId"}),
+    "dissolve": frozenset({"action", "teamId", "confirm"}),
+    "list_inbox": frozenset({"action", "teamId", "toMemberKind", "toMemberId", "limit"}),
+    "send_message": frozenset(
+        {"action", "teamId", "toMemberKind", "toMemberId", "text", "idempotencyKey"}
+    ),
+    "mark_inbox_read": frozenset({"action", "teamId", "entryId"}),
+    "handoff": frozenset(
+        {
+            "action",
+            "teamId",
+            "toMemberKind",
+            "toMemberId",
+            "fromMemberKind",
+            "fromMemberId",
+            "artifactPath",
+            "sha256",
+            "idempotencyKey",
+        }
+    ),
+}
+
+
+def _sha256_of_file(path: str) -> str | None:
+    """本地算 sha256；读不到返回 None（由调用方翻译成 ARTIFACT_NOT_FOUND）。"""
+    try:
+        digest = hashlib.sha256()
+        with open(path, "rb") as handle:
+            for chunk in iter(lambda: handle.read(65536), b""):
+                digest.update(chunk)
+        return digest.hexdigest()
+    except OSError:
+        return None
+
+
+class AgentTeamsTool:
+    name = TOOL_NAME
+    description = DESCRIPTION
+    input_schema = INPUT_SCHEMA
+
+    def __init__(
+        self,
+        *,
+        base_url: str | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._base_url = (base_url or _api_base_url()).rstrip("/")
+        self._transport = transport
+
+    def _build_payload(self, arguments: dict[str, Any]) -> dict[str, Any]:
+        action = str(arguments.get("action") or "").strip()
+        if action not in ACTION_VALUES:
+            raise MasterToolError(
+                "AGENT_ACTION_INVALID",
+                f"未知 action: {action!r}",
+                suggestion=f"可用 action: {', '.join(ACTION_VALUES)}",
+            )
+        payload: dict[str, Any] = {"action": action}
+        allowed = _ACTION_FIELDS[action]
+        for key, value in arguments.items():
+            if key in _ALLOWED_ARGS and key in allowed and value is not None:
+                payload[key] = value
+
+        if action == "handoff":
+            artifact_path = str(payload.get("artifactPath") or "").strip()
+            if not artifact_path:
+                raise MasterToolError(
+                    "AGENT_ACTION_INVALID",
+                    "handoff 缺少 artifactPath",
+                    suggestion="传要转交的产物文件路径（必须在 API 允许的转交根内）",
+                )
+            declared = str(payload.get("sha256") or "").strip()
+            if declared:
+                # 给了摘要就按声明传，API 会重算并比对；不一致会回 409。
+                payload["sha256"] = declared.lower()
+            else:
+                actual = _sha256_of_file(artifact_path)
+                if actual is None:
+                    raise MasterToolError(
+                        "ARTIFACT_NOT_FOUND",
+                        f"读不到要转交的产物: {artifact_path}",
+                        suggestion="确认路径存在且可读；只有允许根内的文件才能转交",
+                    )
+                payload["sha256"] = actual
+        return payload
+
+    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        request_id = f"req_{uuid.uuid4().hex[:12]}"
+        started = time.monotonic()
+
+        def envelope(data: Any = None, error: MasterToolError | None = None) -> dict[str, Any]:
+            body: dict[str, Any] = {
+                "action": str(arguments.get("action") or ""),
+                "meta": {
+                    "requestId": request_id,
+                    "durationMs": round((time.monotonic() - started) * 1000, 2),
+                },
+            }
+            if error is not None:
+                body["ok"] = False
+                body["error"] = {
+                    "code": error.code,
+                    "message": error.message,
+                    "retryable": error.retryable,
+                    "details": error.details,
+                    **({"suggestion": error.suggestion} if error.suggestion else {}),
+                }
+            else:
+                body["ok"] = True
+                body["data"] = data
+            return body
+
+        try:
+            payload = self._build_payload(arguments)
+            result = await self._post_ops(payload, user_id=user_id)
+        except MasterToolError as error:
+            return envelope(error=error)
+        except (httpx.HTTPError, InternalServiceCredentialError, ValueError) as error:
+            return envelope(
+                error=MasterToolError(
+                    "STORAGE_UNAVAILABLE",
+                    f"协作团队服务不可用: {error}",
+                    retryable=True,
+                )
+            )
+
+        if payload["action"] == "list" and isinstance(result, dict):
+            items = result.get("items")
+            items = items if isinstance(items, list) else []
+            return envelope(
+                data={
+                    "total": result.get("total", len(items)),
+                    "count": len(items),
+                    "items": [item for item in items if isinstance(item, dict)],
+                }
+            )
+        if payload["action"] == "list_inbox" and isinstance(result, dict):
+            entries = result.get("entries")
+            entries = entries if isinstance(entries, list) else []
+            return envelope(
+                data={
+                    "total": result.get("total", len(entries)),
+                    "count": len(entries),
+                    "entries": [entry for entry in entries if isinstance(entry, dict)],
+                }
+            )
+        return envelope(data=result)
+
+    async def _post_ops(self, payload: dict[str, Any], *, user_id: str) -> Any:
+        headers = internal_service_headers(
+            user_id,
+            "agent-teams",
+            legacy_token=_legacy_secret(),
+        )
+        async with httpx.AsyncClient(timeout=15.0, transport=self._transport) as client:
+            response = await client.post(
+                f"{self._base_url}/api/internal/agent-teams/ops",
+                headers=headers,
+                json=payload,
+            )
+        try:
+            body = response.json()
+        except ValueError as error:
+            raise MasterToolError(
+                "STORAGE_UNAVAILABLE",
+                f"协作团队服务响应不是 JSON (HTTP {response.status_code})",
+                retryable=response.status_code >= 500,
+            ) from error
+
+        if response.status_code >= 400 or body.get("code") != 0:
+            code = str(body.get("errorCode") or "AGENT_API_ERROR")
+            raise MasterToolError(
+                code,
+                str(body.get("message") or f"协作团队服务请求失败 HTTP {response.status_code}"),
+                retryable=response.status_code >= 500,
+                details={"httpStatus": response.status_code},
+            )
+        data = body.get("data")
+        if not isinstance(data, dict) or "result" not in data:
+            raise MasterToolError("STORAGE_UNAVAILABLE", "协作团队服务响应缺少 data.result")
+        return data["result"]
+
+
+agent_teams_tool = AgentTeamsTool()
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

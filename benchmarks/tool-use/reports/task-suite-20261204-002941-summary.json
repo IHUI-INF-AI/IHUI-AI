@@ -1,0 +1,69 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 25.59,
+  "by_domain": {
+    "publish": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-publish-stats-accounts",
+      "domain": "publish",
+      "goal": "查一下我的发布统计，再列出发布账号，看看哪个账号最近发得多。",
+      "expected_tools": [
+        "get_publish_stats",
+        "list_publish_accounts"
+      ],
+      "http_status": 200,
+      "elapsed_s": 25.59,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 3,
+      "step_types": [
+        "tool",
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "get_publish_stats",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'get_publish_stats', 'ok': True, 'days': 30, 'since': '2026-11-03T00:00:00+00:00', 'tasks': {'total': 0, 'success': 0, 'failed': 0, 'partial': 0, 'draft': 0, 'cancelled': "
+        },
+        {
+          "iteration": 1,
+          "tool_name": "list_publish_accounts",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'list_publish_accounts', 'ok': True, 'count': 0, 'items': [], 'summary': {'byPlatform': {}, 'byStatus': {}}, 'hint': '还没有接入平台账号'}"
+        }
+      ],
+      "successful_tools": [
+        "get_publish_stats",
+        "list_publish_accounts"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "## 📊 发布统计（最近 30 天）\n- **任务总数**：0  \n- **成功 / 失败 / 部分成功 / 草稿 / 取消 / 运行中 / 定时**：全部为 0  \n- **成功率**：0 %  \n- **互动汇总**：播放 0、点赞 0、评论 0、转发 0  \n- **平台明细**：无  \n\n> **提示**：还没有发布记录。\n\n## 📱 发布账号列表\n- **账号数量**：0  \n- **平台分布**：无  \n- **状态分布**",
+      "attempts": 1
+    }
+  ]
+}

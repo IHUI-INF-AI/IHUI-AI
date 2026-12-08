@@ -1,0 +1,250 @@
+{
+  "total": 6,
+  "passed": 4,
+  "pass_rate": 0.6667,
+  "metrics": {
+    "total": 6,
+    "passed": 4,
+    "pass_rate": 0.6667,
+    "iterations": {
+      "p50": 7.0,
+      "p90": 10.0,
+      "p99": 10.0,
+      "mean": 6.83,
+      "max": 10.0,
+      "total": 41.0
+    },
+    "duration_ms": {
+      "p50": 27479.35,
+      "p90": 50765.05,
+      "p99": 59170.38,
+      "mean": 30728.38,
+      "max": 60104.3,
+      "total": 184370.3
+    },
+    "tokens": {
+      "p50": 360.5,
+      "p90": 700.0,
+      "p99": 722.5,
+      "mean": 432.5,
+      "max": 725.0,
+      "total": 2595.0,
+      "samples": 6,
+      "tasks_with_zero_tokens": 0
+    },
+    "tool_calls": {
+      "p50": 7.5,
+      "p90": 19.5,
+      "p99": 20.85,
+      "mean": 10.0,
+      "max": 21.0,
+      "total": 60.0,
+      "tasks_with_zero_calls": 0
+    },
+    "tool_errors": {
+      "p50": 0.0,
+      "p90": 1.0,
+      "p99": 1.0,
+      "mean": 0.33,
+      "max": 1.0,
+      "total": 2.0,
+      "tasks_with_errors": 2
+    },
+    "failure_taxonomy": {
+      "pass": 4,
+      "execution_error": 0,
+      "timeout": 0,
+      "cancelled": 0,
+      "budget_exceeded": 0,
+      "iteration_exhausted": 0,
+      "no_tool_calls": 0,
+      "no_checks": 0,
+      "checks_failed": 2
+    },
+    "failures": [
+      {
+        "id": "search-deep-bug",
+        "category": "search",
+        "class": "checks_failed",
+        "detail": "失败检查: pytest_pass"
+      },
+      {
+        "id": "search-deep-import",
+        "category": "search",
+        "class": "checks_failed",
+        "detail": "失败检查: pytest_pass"
+      }
+    ],
+    "by_category": {
+      "multifile": {
+        "total": 2,
+        "passed": 2,
+        "pass_rate": 1.0,
+        "iterations_p50": 5.0
+      },
+      "self-heal": {
+        "total": 2,
+        "passed": 2,
+        "pass_rate": 1.0,
+        "iterations_p50": 5.5
+      },
+      "search": {
+        "total": 2,
+        "passed": 0,
+        "pass_rate": 0.0,
+        "iterations_p50": 10.0
+      }
+    }
+  },
+  "tasks": [
+    {
+      "id": "orch-cross-file-rename",
+      "title": "跨文件修正导入与调用名",
+      "category": "multifile",
+      "fixture": "fixture_orch_rename",
+      "iterations": 3,
+      "duration_ms": 16557.2,
+      "tokens_used": 163,
+      "tool_calls": 4,
+      "tool_errors": 0,
+      "stop_reason": "completed",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": true,
+          "detail": "exit=0 (2 passed in 0.02s)"
+        },
+        {
+          "type": "file_contains",
+          "pass": true,
+          "detail": "包含子串: 'scale_by'"
+        }
+      ],
+      "checks_passed": 2,
+      "checks_total": 2,
+      "pass": true,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_pj2vdp2b\\task_orch-cross-file-rename"
+    },
+    {
+      "id": "orch-config-chain",
+      "title": "配置键名与读取字段对齐",
+      "category": "multifile",
+      "fixture": "fixture_orch_config",
+      "iterations": 7,
+      "duration_ms": 11324.3,
+      "tokens_used": 351,
+      "tool_calls": 9,
+      "tool_errors": 1,
+      "stop_reason": "completed",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": true,
+          "detail": "exit=0 (3 passed in 0.02s)"
+        }
+      ],
+      "checks_passed": 1,
+      "checks_total": 1,
+      "pass": true,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_pj2vdp2b\\task_orch-config-chain"
+    },
+    {
+      "id": "heal-stale-edit",
+      "title": "按真实函数名修复 slug 边缘连字符",
+      "category": "self-heal",
+      "fixture": "fixture_heal_slug",
+      "iterations": 4,
+      "duration_ms": 36050.2,
+      "tokens_used": 311,
+      "tool_calls": 2,
+      "tool_errors": 0,
+      "stop_reason": "completed",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": true,
+          "detail": "exit=0 (3 passed in 0.01s)"
+        }
+      ],
+      "checks_passed": 1,
+      "checks_total": 1,
+      "pass": true,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_pj2vdp2b\\task_heal-stale-edit"
+    },
+    {
+      "id": "heal-missing-path",
+      "title": "路径拼接跳过空段",
+      "category": "self-heal",
+      "fixture": "fixture_heal_path",
+      "iterations": 7,
+      "duration_ms": 18908.5,
+      "tokens_used": 370,
+      "tool_calls": 6,
+      "tool_errors": 0,
+      "stop_reason": "completed",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": true,
+          "detail": "exit=0 (3 passed in 0.01s)"
+        }
+      ],
+      "checks_passed": 1,
+      "checks_total": 1,
+      "pass": true,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_pj2vdp2b\\task_heal-missing-path"
+    },
+    {
+      "id": "search-deep-bug",
+      "title": "12 个模块里定位算错的 total",
+      "category": "search",
+      "fixture": "fixture_search_deep",
+      "iterations": 10,
+      "duration_ms": 60104.3,
+      "tokens_used": 675,
+      "tool_calls": 18,
+      "tool_errors": 1,
+      "stop_reason": "completed",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": false,
+          "detail": "exit=1 (1 failed in 0.23s)"
+        }
+      ],
+      "checks_passed": 0,
+      "checks_total": 1,
+      "pass": false,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_pj2vdp2b\\task_search-deep-bug"
+    },
+    {
+      "id": "search-deep-import",
+      "title": "定位导入失败的应用模块",
+      "category": "search",
+      "fixture": "fixture_search_import",
+      "iterations": 10,
+      "duration_ms": 41425.8,
+      "tokens_used": 725,
+      "tool_calls": 21,
+      "tool_errors": 0,
+      "stop_reason": "completed",
+      "self_heal_runs": 0,
+      "checks": [
+        {
+          "type": "pytest_pass",
+          "pass": false,
+          "detail": "exit=1 (1 failed, 11 passed in 0.22s)"
+        }
+      ],
+      "checks_passed": 0,
+      "checks_total": 1,
+      "pass": false,
+      "workdir": "D:\\DevCaches\\Temp\\ihui_bench_pj2vdp2b\\task_search-deep-import"
+    }
+  ]
+}

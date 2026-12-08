@@ -1,0 +1,256 @@
+[
+  {
+    "id": "mt-schedule-01",
+    "domain": "日程",
+    "turns": [
+      {
+        "prompt": "帮我约『产品周会』，2026-12-08 14:00 开始，60 分钟，地点 2 楼会议室，参会人张三、李四。",
+        "expectTool": "schedule_event",
+        "assertions": [
+          { "path": "schedule.length", "equals": 1 },
+          { "path": "schedule.0.event_title", "contains": "产品周会" },
+          { "path": "schedule.0.attendees.length", "equals": 2 }
+        ]
+      },
+      {
+        "prompt": "把 2026-12-08 的日程列出来。",
+        "expectTool": "list_schedule",
+        "assertions": [{ "path": "schedule.length", "equals": 1 }]
+      }
+    ]
+  },
+  {
+    "id": "mt-schedule-02",
+    "domain": "日程",
+    "turns": [
+      {
+        "prompt": "安排『客户拜访』，2026-12-09 10:00，90 分钟，地点 1 楼接待室，参会人王五。",
+        "expectTool": "schedule_event",
+        "assertions": [{ "path": "schedule.length", "equals": 1 }]
+      },
+      {
+        "prompt": "把刚才那条日程改到 15:00，地点改成 3 楼会议室。",
+        "expectTool": "update_schedule",
+        "assertions": [
+          { "path": "schedule.0.start_time", "contains": "15:00" },
+          { "path": "schedule.0.location", "contains": "3 楼" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-doc-01",
+    "domain": "文档",
+    "turns": [
+      {
+        "prompt": "在『项目资料』文件夹新建文档《周报》，正文写：本周完成工具面硬化。",
+        "expectTool": "create_document",
+        "assertions": [
+          { "path": "documents.DOC-1.title", "contains": "周报" },
+          { "path": "documents.DOC-1.content", "contains": "工具面硬化" }
+        ]
+      },
+      {
+        "prompt": "把刚才那份文档正文改成：本周完成 MCP Tasks 与 MRTR。",
+        "expectTool": "update_document",
+        "assertions": [
+          { "path": "documents.DOC-1.version", "equals": 2 },
+          { "path": "documents.DOC-1.content", "contains": "MCP" }
+        ]
+      },
+      {
+        "prompt": "读一下这份文档。",
+        "expectTool": "read_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "MRTR" }]
+      }
+    ]
+  },
+  {
+    "id": "mt-doc-02",
+    "domain": "文档",
+    "turns": [
+      {
+        "prompt": "在『制度』文件夹新建《值班规范》，正文写：值班人员需提前十分钟到岗。",
+        "expectTool": "create_document",
+        "assertions": [{ "path": "documents.DOC-1.title", "contains": "值班规范" }]
+      },
+      {
+        "prompt": "把这份值班规范读出来。",
+        "expectTool": "read_document",
+        "assertions": [{ "path": "documents.DOC-1.content", "contains": "提前十分钟" }]
+      }
+    ]
+  },
+  {
+    "id": "mt-sheet-01",
+    "domain": "表格",
+    "turns": [
+      {
+        "prompt": "新建一个表格《销售表》，工作表叫 Sheet1。",
+        "expectTool": "create_spreadsheet",
+        "assertions": [{ "path": "spreadsheets.SHEET-1.title", "contains": "销售表" }]
+      },
+      {
+        "prompt": "在 A1:B2 写入：第一行姓名、分数，第二行张三、90。",
+        "expectTool": "write_spreadsheet",
+        "assertions": [
+          { "path": "spreadsheets.SHEET-1.cells.A1", "equals": "姓名" },
+          { "path": "spreadsheets.SHEET-1.cells.B2", "equals": 90 }
+        ]
+      },
+      {
+        "prompt": "读取 A1:B2 的内容。",
+        "expectTool": "read_spreadsheet",
+        "assertions": [{ "path": "spreadsheets.SHEET-1.cells.A2", "equals": "张三" }]
+      }
+    ]
+  },
+  {
+    "id": "mt-approval-01",
+    "domain": "审批",
+    "turns": [
+      {
+        "prompt": "发起一条采购审批，标题『购买测试机』，金额 8000 元，原因写性能测试。",
+        "expectTool": "submit_approval",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "pending" }]
+      },
+      {
+        "prompt": "批准刚才这条审批，意见写同意。",
+        "expectTool": "approve_request",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "approved" }]
+      },
+      {
+        "prompt": "列一下研发部还有哪些待审批。",
+        "expectTool": "list_pending_approvals",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "approved" }]
+      }
+    ]
+  },
+  {
+    "id": "mt-approval-02",
+    "domain": "审批",
+    "turns": [
+      {
+        "prompt": "发起一条差旅审批，标题『长春出差』，金额 1500 元，原因写客户现场支持。",
+        "expectTool": "submit_approval",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "pending" }]
+      },
+      {
+        "prompt": "驳回刚才这条审批，意见写预算不足。",
+        "expectTool": "approve_request",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "rejected" }]
+      },
+      {
+        "prompt": "再查一下待审批列表。",
+        "expectTool": "list_pending_approvals",
+        "assertions": [{ "path": "approvals.APR-1.status", "equals": "rejected" }]
+      }
+    ]
+  },
+  {
+    "id": "mt-expense-01",
+    "domain": "报销",
+    "turns": [
+      {
+        "prompt": "给员工 E-001 建一张报销单，金额 320 元，类别交通，日期 2026-11-28，说明写打车。",
+        "expectTool": "create_expense",
+        "assertions": [{ "path": "expenses.EXP-1.status", "equals": "draft" }]
+      },
+      {
+        "prompt": "把刚才这张报销单提交。",
+        "expectTool": "submit_expense",
+        "assertions": [{ "path": "expenses.EXP-1.status", "equals": "submitted" }]
+      },
+      {
+        "prompt": "查一下 E-001 在 2026-11 的报销进度。",
+        "expectTool": "query_reimbursement",
+        "assertions": [{ "path": "expenses.EXP-1.status", "equals": "submitted" }]
+      }
+    ]
+  },
+  {
+    "id": "mt-contract-01",
+    "domain": "合同",
+    "turns": [
+      {
+        "prompt": "创建合同《技术服务合同》，对方长春智汇，金额 100000 元，2026-12-01 到 2027-11-30。",
+        "expectTool": "create_contract",
+        "assertions": [{ "path": "contracts.CON-1.status", "equals": "active" }]
+      },
+      {
+        "prompt": "把刚才这份合同的金额改成 120000。",
+        "expectTool": "update_contract",
+        "assertions": [{ "path": "contracts.CON-1.amount", "equals": "120000" }]
+      },
+      {
+        "prompt": "查一下这份合同现在的内容。",
+        "expectTool": "query_contract",
+        "assertions": [{ "path": "contracts.CON-1.amount", "equals": "120000" }]
+      }
+    ]
+  },
+  {
+    "id": "mt-ticket-01",
+    "domain": "客服",
+    "turns": [
+      {
+        "prompt": "客户李女士反馈发票未收到，建一张高优先级工单。",
+        "expectTool": "create_ticket",
+        "assertions": [{ "path": "tickets.TKT-1.status", "equals": "open" }]
+      },
+      {
+        "prompt": "回复刚才这张工单：已补开发票，请查收。",
+        "expectTool": "reply_ticket",
+        "assertions": [
+          { "path": "tickets.TKT-1.status", "equals": "pending_customer" },
+          { "path": "tickets.TKT-1.replies.length", "equals": 1 }
+        ]
+      },
+      {
+        "prompt": "查一下这张工单的状态。",
+        "expectTool": "query_ticket",
+        "assertions": [{ "path": "tickets.TKT-1.replies.length", "equals": 1 }]
+      }
+    ]
+  },
+  {
+    "id": "mt-cross-01",
+    "domain": "跨工具",
+    "turns": [
+      {
+        "prompt": "查一下东北区域关键词是长春的客户。",
+        "expectTool": "query_customers",
+        "assertions": [{ "path": "tickets.length", "equals": 0 }]
+      },
+      {
+        "prompt": "查客户 C-100 从 2026-11-01 起已支付的订单。",
+        "expectTool": "query_orders",
+        "assertions": [{ "path": "tickets.length", "equals": 0 }]
+      },
+      {
+        "prompt": "给客户长春智汇建一张普通工单，问题写订单未发货。",
+        "expectTool": "create_ticket",
+        "assertions": [
+          { "path": "tickets.length", "equals": 1 },
+          { "path": "tickets.TKT-1.customer_name", "contains": "长春智汇" }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-inventory-01",
+    "domain": "跨工具",
+    "turns": [
+      {
+        "prompt": "查一下 SKU-1 在长春仓的库存。",
+        "expectTool": "query_inventory",
+        "assertions": [{ "path": "tickets.length", "equals": 0 }]
+      },
+      {
+        "prompt": "库存不够，给仓储组建一张紧急工单，问题写 SKU-1 库存不足。",
+        "expectTool": "create_ticket",
+        "assertions": [{ "path": "tickets.TKT-1.priority", "equals": "urgent" }]
+      }
+    ]
+  }
+]

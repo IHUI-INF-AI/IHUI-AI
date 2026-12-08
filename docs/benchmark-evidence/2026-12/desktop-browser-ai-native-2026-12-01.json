@@ -1,0 +1,145 @@
+{
+  "schema": "ihui.desktop-browser.agent-control.evidence/v1",
+  "date": "2026-12-01",
+  "scope": "正式发布壳 0.1.98 的桌面工作台页面不挂 useAgentControl,改由 Rust 主进程原生注册/消费",
+  "status": "passed",
+  "desktop": {
+    "endpoint": "desktop",
+    "instanceId": "desktop-native-30276",
+    "desktopBrowserActions": 15,
+    "registeredBy": "rust:desktop_agent_bridge",
+    "ws": "connected",
+    "wsTransport": "ws://127.0.0.1:8802/ws/notifications",
+    "capability": [
+      "state",
+      "navigate",
+      "click",
+      "type",
+      "extract_dom",
+      "scroll",
+      "wait_for_element",
+      "screenshot",
+      "new_tab",
+      "switch_tab",
+      "close_tab",
+      "back",
+      "forward",
+      "reload",
+      "home"
+    ]
+  },
+  "releaseBuild": {
+    "binary": "D:\\DevEnv\\cargo-target\\release\\ihui-desktop.exe",
+    "bytes": 17261568,
+    "builtAt": "2026-12-01T14:46:11+08:00",
+    "instanceId": "desktop-native-10936",
+    "state": {
+      "success": true,
+      "executedBy": "desktop"
+    },
+    "navigate": {
+      "success": true,
+      "executedBy": "desktop",
+      "url": "https://example.com"
+    },
+    "screenshot": {
+      "success": true,
+      "executedBy": "desktop",
+      "width": 1942,
+      "height": 1346,
+      "pngBytes": 276557,
+      "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-native-release-2026-12-01.png"
+    }
+  },
+  "mcp": {
+    "endpoint": "http://127.0.0.1:8803/api/mcp",
+    "tools": 89,
+    "desktop_browser": true,
+    "desktop_browser_actions": 15
+  },
+  "execute": [
+    {
+      "action": "state",
+      "requestId": "native-state-1796105215039",
+      "success": true,
+      "executedBy": "desktop",
+      "durationMs": 0,
+      "open": false,
+      "respondedInstance": "desktop-native-30276"
+    },
+    {
+      "action": "navigate",
+      "requestId": "native-navigate-1796105232360",
+      "url": "https://example.com",
+      "success": true,
+      "executedBy": "desktop",
+      "durationMs": 562,
+      "tab": {
+        "id": 1,
+        "url": "https://example.com/"
+      },
+      "respondedInstance": "desktop-native-30276"
+    },
+    {
+      "action": "screenshot",
+      "requestId": "native-screenshot-1796105237257",
+      "success": true,
+      "executedBy": "desktop",
+      "durationMs": 1140,
+      "width": 1942,
+      "height": 1346,
+      "pngBytes": 276557,
+      "png": "docs/benchmark-evidence/2026-12/desktop-browser-ai-native-2026-12-01.png",
+      "respondedInstance": "desktop-native-30276"
+    }
+  ],
+  "realModelToolSelect": {
+    "route": "POST http://127.0.0.1:8802/api/ai/chat/stream",
+    "model": "agnes/agnes-3.0-flash",
+    "prompt": "请用桌面内置浏览器打开 https://example.com 并截图确认。只做这一件事。",
+    "toolSelect": [
+      {
+        "iteration": 1,
+        "toolName": "desktop_browser",
+        "args": {
+          "action": "navigate",
+          "url": "https://example.com"
+        },
+        "toolResultOk": true,
+        "executedBy": "desktop",
+        "instanceId": "desktop-native-30276"
+      },
+      {
+        "iteration": 2,
+        "toolName": "desktop_browser",
+        "args": {
+          "action": "screenshot"
+        },
+        "toolResultOk": true,
+        "executedBy": "desktop",
+        "instanceId": "desktop-native-30276",
+        "imageBytes": 298442
+      }
+    ],
+    "traceId": "0ce9d1e39b36ab5aad6a02f49e7272b7"
+  },
+  "git": {
+    "baseBeforeCommit": "b69330ae38f8163721b313b066fae430436d8aba",
+    "remotes": [
+      "origin/main",
+      "gitee/main"
+    ]
+  },
+  "notes": [
+    "本轮先以 IHUI_DESKTOP_AGENT_TOKEN 注入本地登录态完成真机验证;正式运行优先读主窗 auth_token cookie,环境变量仅是本地验证入口。",
+    "WS 目前只支持 ws://;生产 wss 需 TLS 层,由 IHUI_DESKTOP_AGENT_WS 明确拒绝而非静默降级。",
+    "截图 PNG 为真实 WebView2 窗口;大写 base64 只落在临时回执,不写入证据 JSON。"
+  ],
+  "wss": {
+    "supported": true,
+    "client": "tokio-tungstenite",
+    "roots": "webpki-roots",
+    "localRegression": "ws://127.0.0.1:8802 passed",
+    "production": "wss URL derived from https API base"
+  }
+}

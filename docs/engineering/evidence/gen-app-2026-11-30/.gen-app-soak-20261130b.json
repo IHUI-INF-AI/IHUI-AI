@@ -1,0 +1,379 @@
+{
+  "ok": true,
+  "base": "http://127.0.0.1:8900",
+  "pid": 18692,
+  "minutes": 10,
+  "targetRps": 5,
+  "concurrency": 5,
+  "startedAt": "2026-11-30T02:02:32.142Z",
+  "endedAt": "2026-11-30T02:12:50.821Z",
+  "dispatched": 3000,
+  "completed": 3000,
+  "statuses": {
+    "200": 3000
+  },
+  "errors": [],
+  "latencyMs": {
+    "p50": 23.8,
+    "p95": 113.9,
+    "p99": 567.4,
+    "max": 951.8
+  },
+  "pool": {
+    "baseline": {
+      "active": 2,
+      "idle": 37,
+      "total": 39
+    },
+    "peakActive": 2,
+    "maxTotal": 61,
+    "end": {
+      "active": 1,
+      "idle": 60,
+      "total": 61
+    }
+  },
+  "rssMb": {
+    "baseline": 490,
+    "peak": 491.8,
+    "end": 473.1
+  },
+  "samples": [
+    {
+      "at": "2026-11-30T02:02:32.143Z",
+      "elapsedSec": 0,
+      "pool": {
+        "active": 2,
+        "idle": 37,
+        "total": 39
+      },
+      "rssMb": 490,
+      "completed": 0,
+      "dispatched": 1,
+      "p95": 0,
+      "statuses": {},
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:03:02.633Z",
+      "elapsedSec": 30,
+      "pool": {
+        "active": 1,
+        "idle": 38,
+        "total": 39
+      },
+      "rssMb": 491.8,
+      "completed": 152,
+      "dispatched": 153,
+      "p95": 113.9,
+      "statuses": {
+        "200": 152
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:03:33.111Z",
+      "elapsedSec": 61,
+      "pool": {
+        "active": 1,
+        "idle": 37,
+        "total": 38
+      },
+      "rssMb": 110.9,
+      "completed": 305,
+      "dispatched": 305,
+      "p95": 113.8,
+      "statuses": {
+        "200": 305
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:04:03.607Z",
+      "elapsedSec": 91,
+      "pool": {
+        "active": 1,
+        "idle": 37,
+        "total": 38
+      },
+      "rssMb": 420.5,
+      "completed": 457,
+      "dispatched": 458,
+      "p95": 113.8,
+      "statuses": {
+        "200": 457
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:04:34.137Z",
+      "elapsedSec": 122,
+      "pool": {
+        "active": 1,
+        "idle": 37,
+        "total": 38
+      },
+      "rssMb": 425.4,
+      "completed": 610,
+      "dispatched": 610,
+      "p95": 114,
+      "statuses": {
+        "200": 610
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:05:04.642Z",
+      "elapsedSec": 153,
+      "pool": {
+        "active": 1,
+        "idle": 38,
+        "total": 39
+      },
+      "rssMb": 429.7,
+      "completed": 762,
+      "dispatched": 763,
+      "p95": 113.9,
+      "statuses": {
+        "200": 762
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:05:35.103Z",
+      "elapsedSec": 183,
+      "pool": {
+        "active": 1,
+        "idle": 37,
+        "total": 39
+      },
+      "rssMb": 437.2,
+      "completed": 915,
+      "dispatched": 915,
+      "p95": 113.8,
+      "statuses": {
+        "200": 915
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:06:05.610Z",
+      "elapsedSec": 213,
+      "pool": {
+        "active": 1,
+        "idle": 37,
+        "total": 38
+      },
+      "rssMb": 437.4,
+      "completed": 1068,
+      "dispatched": 1068,
+      "p95": 113.8,
+      "statuses": {
+        "200": 1068
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:06:36.012Z",
+      "elapsedSec": 244,
+      "pool": {
+        "active": 1,
+        "idle": 18,
+        "total": 19
+      },
+      "rssMb": 438.4,
+      "completed": 1219,
+      "dispatched": 1220,
+      "p95": 113.8,
+      "statuses": {
+        "200": 1219
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:07:06.446Z",
+      "elapsedSec": 274,
+      "pool": {
+        "active": 1,
+        "idle": 19,
+        "total": 20
+      },
+      "rssMb": 438.7,
+      "completed": 1371,
+      "dispatched": 1372,
+      "p95": 113.9,
+      "statuses": {
+        "200": 1371
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:07:36.859Z",
+      "elapsedSec": 305,
+      "pool": {
+        "active": 1,
+        "idle": 23,
+        "total": 24
+      },
+      "rssMb": 440.4,
+      "completed": 1524,
+      "dispatched": 1524,
+      "p95": 113.9,
+      "statuses": {
+        "200": 1524
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:08:07.341Z",
+      "elapsedSec": 335,
+      "pool": {
+        "error": "spawnSync D:\\DevEnv\\runtimes\\pgsql\\bin\\psql.exe ETIMEDOUT"
+      },
+      "rssMb": 441.3,
+      "completed": 1676,
+      "dispatched": 1676,
+      "p95": 113.9,
+      "statuses": {
+        "200": 1676
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:08:47.674Z",
+      "elapsedSec": 376,
+      "pool": {
+        "active": 1,
+        "idle": 60,
+        "total": 61
+      },
+      "rssMb": 444.4,
+      "completed": 1878,
+      "dispatched": 1878,
+      "p95": 114.7,
+      "statuses": {
+        "200": 1878
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:09:18.068Z",
+      "elapsedSec": 406,
+      "pool": {
+        "active": 1,
+        "idle": 60,
+        "total": 61
+      },
+      "rssMb": 444.7,
+      "completed": 2030,
+      "dispatched": 2030,
+      "p95": 114.4,
+      "statuses": {
+        "200": 2030
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:09:48.498Z",
+      "elapsedSec": 436,
+      "pool": {
+        "active": 1,
+        "idle": 60,
+        "total": 61
+      },
+      "rssMb": 446.9,
+      "completed": 2182,
+      "dispatched": 2182,
+      "p95": 114.3,
+      "statuses": {
+        "200": 2182
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:10:18.898Z",
+      "elapsedSec": 467,
+      "pool": {
+        "active": 1,
+        "idle": 60,
+        "total": 61
+      },
+      "rssMb": 450.1,
+      "completed": 2334,
+      "dispatched": 2334,
+      "p95": 114.2,
+      "statuses": {
+        "200": 2334
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:10:49.272Z",
+      "elapsedSec": 497,
+      "pool": {
+        "active": 1,
+        "idle": 60,
+        "total": 61
+      },
+      "rssMb": 452.2,
+      "completed": 2486,
+      "dispatched": 2486,
+      "p95": 114.1,
+      "statuses": {
+        "200": 2486
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:11:19.660Z",
+      "elapsedSec": 528,
+      "pool": {
+        "active": 1,
+        "idle": 60,
+        "total": 61
+      },
+      "rssMb": 451.7,
+      "completed": 2638,
+      "dispatched": 2638,
+      "p95": 114,
+      "statuses": {
+        "200": 2638
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:11:50.047Z",
+      "elapsedSec": 558,
+      "pool": {
+        "active": 1,
+        "idle": 60,
+        "total": 61
+      },
+      "rssMb": 472.2,
+      "completed": 2790,
+      "dispatched": 2790,
+      "p95": 114,
+      "statuses": {
+        "200": 2790
+      },
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T02:12:20.434Z",
+      "elapsedSec": 588,
+      "pool": {
+        "active": 1,
+        "idle": 60,
+        "total": 61
+      },
+      "rssMb": 473.1,
+      "completed": 2941,
+      "dispatched": 2942,
+      "p95": 113.9,
+      "statuses": {
+        "200": 2941
+      },
+      "errors": 0
+    }
+  ]
+}

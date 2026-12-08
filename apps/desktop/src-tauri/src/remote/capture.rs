@@ -1,0 +1,287 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+//! WGC（Windows Graphics Capture，系统自带的窗口与屏幕捕获接口）屏幕采集。
+//!
+//! 采到的帧是显卡里的纹理，全程不落内存，下游直接交给视频处理器转 NV12、
+//! 再注册进硬件编码器。采集用自由线程帧池，任意线程都能取帧。
+
+use windows::core::{factory, BOOL, Interface};
+use windows::Graphics::Capture::{
+    Direct3D11CaptureFrame, Direct3D11CaptureFramePool, GraphicsCaptureItem, GraphicsCaptureSession,
+};
+use windows::Graphics::DirectX::Direct3D11::IDirect3DDevice;
+use windows::Graphics::DirectX::DirectXPixelFormat;
+use windows::Win32::Foundation::{HMODULE, LPARAM, RECT, TRUE};
+use windows::Win32::Graphics::Direct3D::D3D_FEATURE_LEVEL_11_0;
+use windows::Win32::Graphics::Direct3D11::{
+    D3D11CreateDevice, ID3D11Device, ID3D11DeviceContext, ID3D11Texture2D,
+    D3D11_CREATE_DEVICE_BGRA_SUPPORT, D3D11_SDK_VERSION,
+};
+use windows::Win32::Graphics::Dxgi::IDXGIDevice;
+use windows::Win32::Graphics::Gdi::{
+    EnumDisplayMonitors, GetMonitorInfoW, HDC, HMONITOR, MONITORINFOEXW,
+};
+use windows::Win32::System::WinRT::Direct3D11::{
+    CreateDirect3D11DeviceFromDXGIDevice, IDirect3DDxgiInterfaceAccess,
+};
+use windows::Win32::System::WinRT::Graphics::Capture::IGraphicsCaptureItemInterop;
+use windows::Win32::System::WinRT::{RoInitialize, RO_INIT_MULTITHREADED};
+use windows::Win32::UI::WindowsAndMessaging::MONITORINFOF_PRIMARY;
+
+/// 一台显示器在系统里的样子。序号用于前端选择要采哪一台。
+#[derive(Clone, Debug, serde::Serialize)]
+pub struct MonitorDescriptor {
+    pub index: usize,
+    pub name: String,
+    pub width: i32,
+    pub height: i32,
+    pub primary: bool,
+}
+
+#[derive(Clone)]
+struct RawMonitor {
+    handle: HMONITOR,
+    width: i32,
+    height: i32,
+    primary: bool,
+    name: String,
+}
+
+unsafe extern "system" fn enum_monitor_proc(
+    hmon: HMONITOR,
+    _hdc: HDC,
+    _rect: *mut RECT,
+    data: LPARAM,
+) -> BOOL {
+    let list = &mut *(data.0 as *mut Vec<RawMonitor>);
+    let mut info = MONITORINFOEXW::default();
+    info.monitorInfo.cbSize = std::mem::size_of::<MONITORINFOEXW>() as u32;
+    if GetMonitorInfoW(hmon, &mut info.monitorInfo).as_bool() {
+        let name: String = String::from_utf16_lossy(
+            &info
+                .szDevice
+                .iter()
+                .take_while(|&&c| c != 0)
+                .copied()
+                .collect::<Vec<u16>>(),
+        );
+        let r = info.monitorInfo.rcMonitor;
+        list.push(RawMonitor {
+            handle: hmon,
+            width: r.right - r.left,
+            height: r.bottom - r.top,
+            primary: (info.monitorInfo.dwFlags & MONITORINFOF_PRIMARY) != 0,
+            name,
+        });
+    }
+    TRUE
+}
+
+fn raw_monitors() -> Vec<RawMonitor> {
+    let mut list: Vec<RawMonitor> = Vec::new();
+    let _ = unsafe {
+        EnumDisplayMonitors(
+            None,
+            None,
+            Some(enum_monitor_proc),
+            LPARAM(&mut list as *mut _ as isize),
+        )
+    };
+    list
+}
+
+/// 列出当前激活的显示器。没点亮的虚拟屏不会出现在这里。
+pub fn list_monitors() -> Vec<MonitorDescriptor> {
+    raw_monitors()
+        .into_iter()
+        .enumerate()
+        .map(|(index, m)| MonitorDescriptor {
+            index,
+            name: m.name,
+            width: m.width,
+            height: m.height,
+            primary: m.primary,
+        })
+        .collect()
+}
+
+/// 一帧采到的画面。纹理活到本结构被释放为止；释放时关闭 WGC 帧。
+pub struct CapturedFrame {
+    texture: ID3D11Texture2D,
+    frame: Direct3D11CaptureFrame,
+}
+
+impl CapturedFrame {
+    pub fn texture(&self) -> &ID3D11Texture2D {
+        &self.texture
+    }
+}
+
+impl Drop for CapturedFrame {
+    fn drop(&mut self) {
+        let _ = self.frame.Close();
+    }
+}
+
+/// 一路屏幕采集。同一时刻只允许一个线程轮询取帧。
+pub struct ScreenCapture {
+    device: ID3D11Device,
+    context: ID3D11DeviceContext,
+    pool: Direct3D11CaptureFramePool,
+    session: GraphicsCaptureSession,
+    width: u32,
+    height: u32,
+    monitor_name: String,
+}
+
+impl ScreenCapture {
+    /// `monitor_index` 为 None 时采主屏。
+    pub fn new(monitor_index: Option<usize>) -> Result<Self, String> {
+        unsafe {
+            // 返回失败通常表示已初始化过，忽略即可。
+            let _ = RoInitialize(RO_INIT_MULTITHREADED);
+        }
+        let monitors = raw_monitors();
+        if monitors.is_empty() {
+            return Err("没有枚举到可用显示器".to_string());
+        }
+        let index = monitor_index.unwrap_or_else(|| {
+            monitors
+                .iter()
+                .position(|m| m.primary)
+                .unwrap_or(0)
+        });
+        let target = monitors
+            .get(index)
+            .ok_or_else(|| format!("显示器序号 {index} 超出范围，当前只有 {} 台", monitors.len()))?
+            .clone();
+
+        let mut device: Option<ID3D11Device> = None;
+        let mut context: Option<ID3D11DeviceContext> = None;
+        unsafe {
+            D3D11CreateDevice(
+                None,
+                windows::Win32::Graphics::Direct3D::D3D_DRIVER_TYPE_HARDWARE,
+                HMODULE::default(),
+                D3D11_CREATE_DEVICE_BGRA_SUPPORT,
+                Some(&[D3D_FEATURE_LEVEL_11_0]),
+                D3D11_SDK_VERSION,
+                Some(&mut device),
+                None,
+                Some(&mut context),
+            )
+            .map_err(|e| format!("创建 D3D11 设备失败：{e}"))?;
+        }
+        let device = device.ok_or_else(|| "D3D11 设备为空".to_string())?;
+        let context = context.ok_or_else(|| "D3D11 上下文为空".to_string())?;
+
+        let dxgi_device: IDXGIDevice = device
+            .cast()
+            .map_err(|e| format!("取 DXGI 设备失败：{e}"))?;
+        let winrt_device: IDirect3DDevice = unsafe {
+            CreateDirect3D11DeviceFromDXGIDevice(&dxgi_device)
+                .map_err(|e| format!("转 WinRT 设备失败：{e}"))?
+                .cast()
+                .map_err(|e| format!("取 WinRT 设备接口失败：{e}"))?
+        };
+
+        let interop = factory::<GraphicsCaptureItem, IGraphicsCaptureItemInterop>()
+            .map_err(|e| format!("取采集项工厂失败：{e}"))?;
+        let item: GraphicsCaptureItem = unsafe {
+            interop
+                .CreateForMonitor(target.handle)
+                .map_err(|e| format!("为该显示器创建采集项失败：{e}"))?
+        };
+        let size = item
+            .Size()
+            .map_err(|e| format!("读取采集项尺寸失败：{e}"))?;
+        if size.Width <= 0 || size.Height <= 0 {
+            return Err(format!(
+                "采集项尺寸无效（{}x{}），该显示器可能未激活",
+                size.Width, size.Height
+            ));
+        }
+
+        // 三帧缓冲：少一帧容易在编码抖动时丢帧，多一帧只会多占显存。
+        let pool = Direct3D11CaptureFramePool::CreateFreeThreaded(
+            &winrt_device,
+            DirectXPixelFormat::B8G8R8A8UIntNormalized,
+            3,
+            size,
+        )
+        .map_err(|e| format!("创建帧池失败：{e}"))?;
+        let session = pool
+            .CreateCaptureSession(&item)
+            .map_err(|e| format!("创建采集会话失败：{e}"))?;
+        session
+            .StartCapture()
+            .map_err(|e| format!("启动采集失败：{e}"))?;
+
+        Ok(Self {
+            device,
+            context,
+            pool,
+            session,
+            width: size.Width as u32,
+            height: size.Height as u32,
+            monitor_name: target.name,
+        })
+    }
+
+    pub fn device(&self) -> &ID3D11Device {
+        &self.device
+    }
+
+    pub fn context(&self) -> &ID3D11DeviceContext {
+        &self.context
+    }
+
+    pub fn width(&self) -> u32 {
+        self.width
+    }
+
+    pub fn height(&self) -> u32 {
+        self.height
+    }
+
+    pub fn monitor_name(&self) -> &str {
+        &self.monitor_name
+    }
+
+    /// 有新帧就返回；没有则立即返回 None，由调用方决定等多久。
+    pub fn try_next_frame(&self) -> Option<CapturedFrame> {
+        let frame = self.pool.TryGetNextFrame().ok()?;
+        let surface = match frame.Surface() {
+            Ok(s) => s,
+            Err(_) => {
+                let _ = frame.Close();
+                return None;
+            }
+        };
+        let access = match surface.cast::<IDirect3DDxgiInterfaceAccess>() {
+            Ok(a) => a,
+            Err(_) => {
+                let _ = frame.Close();
+                return None;
+            }
+        };
+        let texture = match unsafe { access.GetInterface::<ID3D11Texture2D>() } {
+            Ok(t) => t,
+            Err(_) => {
+                let _ = frame.Close();
+                return None;
+            }
+        };
+        Some(CapturedFrame { texture, frame })
+    }
+}
+
+impl Drop for ScreenCapture {
+    fn drop(&mut self) {
+        let _ = self.session.Close();
+        let _ = self.pool.Close();
+    }
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

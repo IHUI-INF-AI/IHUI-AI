@@ -1,0 +1,80 @@
+{
+  "schemaVersion": 1,
+  "capturedAt": "2026-11-30T23:22:45.123Z",
+  "auth": "production JWT (IHUI-AI-SERVICE / 8803, internal probe)",
+  "toolsList": {
+    "http": 200,
+    "elapsedMs": 375,
+    "count": 89,
+    "toolsVersion": 0,
+    "desktopBrowser": {
+      "name": "desktop_browser",
+      "description": "操控桌面端 App 的原生内置浏览器(Tauri WebView2 窗口,保留用户已登录状态)。先用 action='state' 看窗口/标签/当前 URL,再 click/type/extract_dom;页面加载慢用 wait_for_element;要视觉确认用 screenshot(会短暂把浏览器窗提到前台);navigate 只接受 http/https。与 browser_* 的区别:browser_* 操作的是 Chrome 扩展里的网页,本工具操作的是App 内置浏览器窗口(企鹅号/知乎等登录态在这个窗口里)。默认开启;需要关闭时在桌面端进程环境设 IHUI_DESKTOP_BROWSER_CONTROL=0,关闭后工具会返回明确错误。",
+      "hasAnnotations": true
+    }
+  },
+  "calls": {
+    "state": {
+      "http": null,
+      "executedBy": "desktop",
+      "success": true,
+      "durationMs": 576,
+      "window": {
+        "active": 1,
+        "degraded": false,
+        "open": true,
+        "pip": false,
+        "tabs": [
+          {
+            "id": 1,
+            "title": "https://aizhs.top/",
+            "url": "https://www.aizhs.top/"
+          }
+        ],
+        "url": "https://www.aizhs.top/"
+      }
+    },
+    "navigate": {
+      "http": null,
+      "executedBy": "desktop",
+      "success": true,
+      "durationMs": 63,
+      "window": {
+        "active": 1,
+        "degraded": false,
+        "open": true,
+        "pip": false,
+        "tabs": [
+          {
+            "id": 1,
+            "title": "https://aizhs.top/",
+            "url": "https://aizhs.top/"
+          }
+        ],
+        "url": "https://aizhs.top/"
+      }
+    },
+    "screenshot": {
+      "http": null,
+      "executedBy": "desktop",
+      "success": true,
+      "durationMs": 1354,
+      "image": {
+        "content_id": "img_0c351c82e03c",
+        "media_type": "image/png",
+        "bytes": 296929,
+        "width": 1942,
+        "height": 1280,
+        "source_width": 1942,
+        "source_height": 1280,
+        "name": "screenshot.png"
+      }
+    },
+    "extract_dom": {
+      "executedBy": "desktop",
+      "success": true,
+      "durationMs": 40,
+      "text": ""
+    }
+  }
+}

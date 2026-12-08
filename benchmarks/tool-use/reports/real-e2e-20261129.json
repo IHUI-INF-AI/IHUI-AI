@@ -1,0 +1,494 @@
+{
+  "schema": "ihui.real-e2e.v1",
+  "generated_at": "2026-11-29T17:24:00+08:00",
+  "code": {
+    "branch": "toolsearch-closeout",
+    "baseline": "3bd105eb0",
+    "e2e_fix": "5e095a0d1",
+    "original_fix_on_prod_branch": "f25b484fb",
+    "service_import": "C:\\IHUI-AI\\.worktrees\\toolsearch-closeout\\apps\\ai-service",
+    "tested_code_head": "3a5ee42c1",
+    "integration_head": "2be1067c8"
+  },
+  "service": {
+    "base_url": "http://127.0.0.1:8010",
+    "entry": "POST /api/agents/execute",
+    "engine": "AgentLoopV2",
+    "event_loop": "asyncio.SelectorEventLoop",
+    "model": "agnes/agnes-3.0-flash",
+    "api_service_url": "http://127.0.0.1:8802",
+    "api_note": "8802 was restarted from apps/api with the repository .env and now validates the minted mcp-edu ticket (HTTP 200). 8804 was used only as a diagnostic side-by-side instance before the 8802 restart; the final education run used the default 8802.",
+    "env": {
+      "TOOL_SEARCH_ENABLED": "on",
+      "TOOL_SEARCH_EMBEDDING": "on",
+      "TOOL_SELECTOR_ENABLED": "off"
+    },
+    "auth": "real HS256 access JWT, sub=a real users-table UUID, roleId=0, aud=ihui-ai-users"
+  },
+  "bug_found_by_e2e": {
+    "symptom": "tool_search 选中正确工具后，invoke_tool 内层返回 INTERNAL_AUTH_UNAVAILABLE，教育/财务工具永远执行不到",
+    "cause": "tool_search / 常驻工具 / read_tool_output 三条 mcp_server.call_tool 包装只传 user_role、session_id，没有传 JWT 解析出的 user_id；handler 内 __user_id 为空，内部票签不出来",
+    "fix": "在 agents.py 的全部内层 call_tool 出口透传 user_id，并补两条防回归单测",
+    "regression_tests": [
+      "test_invoke_tool_forwards_jwt_user_id_to_mcp",
+      "test_resident_tool_forwards_jwt_user_id_to_mcp"
+    ]
+  },
+  "successful_runs": [
+    {
+      "id": "direct-core-tool",
+      "session_id": "e2e-local-readfile-001",
+      "goal": "读取 C:\\IHUI-AI\\README.md 的前 20 行，并用原文告诉我第 1 行是什么",
+      "status": "completed",
+      "iterations": 2,
+      "elapsed_s": 17.92,
+      "steps": [
+        "iteration 1: read_file -> ok true, returned lines 1-20 of README.md, totalLines=2222",
+        "iteration 2: assistant answered with the literal first line"
+      ],
+      "assertion": "常驻工具真实执行并读取到真实文件内容，不是模型编造"
+    },
+    {
+      "id": "tool-search-invoke",
+      "session_id": "e2e-toolsearch-publish-001",
+      "goal": "查看我当前的发布任务队列，列出前 3 条的任务 ID、状态和平台",
+      "tools_whitelist": [
+        "tool_search",
+        "plan_tools",
+        "invoke_tool",
+        "list_publish_tasks"
+      ],
+      "status": "completed",
+      "iterations": 3,
+      "elapsed_s": 17.28,
+      "steps": [
+        "iteration 1: tool_search -> ok true, count=1, top1=list_publish_tasks, score=83.1757",
+        "iteration 2: invoke_tool(list_publish_tasks) -> ok true, days=30, count=0, items=[]",
+        "iteration 3: assistant answered 0 tasks"
+      ],
+      "assertion": "真实 tool_search 路由 + 真实 invoke_tool 内层执行 + 真实用户隔离查询；0 条是数据库真实结果"
+    },
+    {
+      "id": "plan-tools-multi-invoke",
+      "session_id": "e2e-plan-publish-001",
+      "goal": "先做多工具规划，再分别查最近 30 天的发布任务队列和当前可用的发布账号清单",
+      "tools_whitelist": [
+        "plan_tools",
+        "invoke_tool",
+        "list_publish_tasks",
+        "list_publish_accounts"
+      ],
+      "status": "completed",
+      "iterations": 3,
+      "elapsed_s": 16.7,
+      "steps": [
+        "iteration 1: plan_tools -> ok true, subqueries=2, candidates=list_publish_tasks(score=109.5935), list_publish_accounts(score=27.2493)",
+        "iteration 2: invoke_tool(list_publish_tasks) -> ok true, count=0",
+        "iteration 2: invoke_tool(list_publish_accounts) -> ok true, count=0",
+        "iteration 3: assistant summarized both real query results"
+      ],
+      "assertion": "真实 plan_tools 多子意图检索 + 两次真实 invoke_tool 执行，均返回 ok true"
+    }
+  ],
+  "education_run": {
+    "id": "edu-tool-search-invoke",
+    "session_id": "e2e-toolsearch-edu-001",
+    "goal": "把上周收的学费记录调出来，给我看记录列表",
+    "api_service_url": "http://127.0.0.1:8802",
+    "status": "completed",
+    "iterations": 3,
+    "elapsed_s": 15.75,
+    "steps": [
+      "iteration 1: tool_search -> ok true, count=1, top1=edu_my_bills",
+      "iteration 2: invoke_tool(edu_my_bills) -> ok true, enrollments=[], payments=[], ledgers=[]",
+      "iteration 3: assistant summarized the real empty result and explained account/data possibilities"
+    ],
+    "assertion": "真实 tool_search 选中 edu_my_bills 后，经真实内部票验签到默认 8802 的 apps/api，再返回真实数据库结果 ok:true；不再出现 INTERNAL_AUTH_UNAVAILABLE 或 HTTP_401"
+  },
+  "diagnostics": {
+    "before_restart_8802": {
+      "access_me": "HTTP_401",
+      "ticket_my_bills": "HTTP_401 Authentication required",
+      "conclusion": "8802 进程的 effective JWT secret 与仓库 .env 不一致；同一张 mcp-edu 测试票在 8804 上返回 200"
+    },
+    "diagnostic_8804": {
+      "ticket_my_bills": "HTTP_200 code=0 data.enrollments=[] payments=[] ledgers=[]",
+      "conclusion": "应用代码、数据库和内部票链路正常；本机环境问题是 8802 进程配置"
+    },
+    "after_restart_8802": {
+      "ticket_my_bills": "HTTP_200 code=0 data.enrollments=[] payments=[] ledgers=[]",
+      "conclusion": "用仓库 .env 重启 8802 后内部票验签通过；最终教育运行走默认 8802，8804 仅作诊断"
+    }
+  },
+  "final_integration_recheck": {
+    "id": "tool-search-invoke-final-tree",
+    "base_commit": "3bd105eb0",
+    "fix_commit": "5e095a0d1",
+    "service_import": "C:\\IHUI-AI\\.worktrees\\toolsearch-e2e-push\\apps\\ai-service",
+    "status": "completed",
+    "iterations": 3,
+    "elapsed_s": 12.14,
+    "steps": [
+      "iteration 1: tool_search -> ok true, count=1, top1=list_publish_tasks",
+      "iteration 2: invoke_tool(list_publish_tasks) -> ok true, days=30, count=0, items=[]",
+      "iteration 3: assistant answered 0 tasks"
+    ],
+    "assertion": "在最终远端主线 3bd105eb0 + E2E 修复 5e095a0d1 的集成树上重启真实服务复跑，仍为 completed 且 invoke 内层 ok true"
+  },
+  "education_final_recheck": {
+    "id": "edu-tool-search-invoke-final-tree",
+    "base_commit": "3bd105eb0",
+    "fix_commit": "5e095a0d1",
+    "final_head": "10429469b",
+    "service_import": "C:\\IHUI-AI\\.worktrees\\toolsearch-closeout\\apps\\ai-service",
+    "api_service_url": "http://127.0.0.1:8802",
+    "status": "completed",
+    "iterations": 3,
+    "elapsed_s": 15.75,
+    "steps": [
+      "iteration 1: tool_search -> ok true, count=1, top1=edu_my_bills",
+      "iteration 2: invoke_tool(edu_my_bills) -> ok true, enrollments=[], payments=[], ledgers=[]",
+      "iteration 3: assistant summarized the real result"
+    ],
+    "assertion": "最终交付树 + 默认 8802 复跑教育工具成功：内部票验签 200、真实数据 ok:true"
+  },
+  "failed_samples": [
+    {
+      "id": "list-files-direct",
+      "status": "failed",
+      "iterations": 3,
+      "elapsed_s": 47.24,
+      "note": "模型直接选择常驻高危 run_command -> role=0 被拒；随后 read_file 指向目录失败；最后 Agnes 429，status=failed。该样本不计入成功"
+    }
+  ],
+  "tests": {
+    "command": "python -m pytest tests/test_tool_search.py tests/test_capability_matrix.py -q -n0",
+    "result": "32 passed",
+    "note": "新增 role0 admin-only 隐藏与非法 schema 过滤 2 条单测"
+  },
+  "hidden_set_probe": {
+    "cases_total": 62,
+    "attempted": 13,
+    "selection_constrained_to_expected_tool_plus_tool_search": true,
+    "executed_success": [
+      "held-fin-006",
+      "held-fin-008",
+      "held-media-007"
+    ],
+    "results": [
+      {
+        "id": "held-edu-003",
+        "expected_tool": "edu_list_payment_records",
+        "goal": "把上周收的学费记录调出来",
+        "http_status": 200,
+        "elapsed_s": 14.74,
+        "status": "completed",
+        "iterations": 2,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "get_context_remaining",
+            "status": "completed",
+            "content_preview": "{'tokens_left': '***'}"
+          }
+        ],
+        "executed_success": false,
+        "result_preview": "我需要确认一下：你说的“学费记录”是指哪里的数据？我这边没有看到你本地的学费台账文件。为了帮你调出来，请告诉我下面任意一种：\n\n1. **文件路径**：如果上周的学费记录是记在某个文件里（Excel、表格、CSV 或记账软件导出的文件等），把文件路径或文件名发给我，我来读取并汇总。\n2. **数据来源**：如果是某个在线平台/收款工具（比如微信/支付宝账单、课程管理系统的后台），告诉我平台名称和大致时间范围（例如 5 月 12 日–5 "
+      },
+      {
+        "id": "held-edu-006",
+        "expected_tool": "edu_list_tuition_fees",
+        "goal": "这学期国际班收费多少",
+        "http_status": 200,
+        "elapsed_s": 12.7,
+        "status": "completed",
+        "iterations": 3,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "tool_search",
+            "status": "completed",
+            "content_preview": "{'ok': True, 'query': '查询学期费用、收费标准、国际班学费', 'count': 1, 'tools': [{'name': 'edu_list_tuition_fees', 'description': '教育管理-学费标准查询:按班级/学期分页查询学费标准(feeName/amount 单位元/billingCycle/effectiveDate)。', 'input_schema': {'type': 'ob"
+          },
+          {
+            "iteration": 2,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'ok': False, 'error': '权限不足', 'errorCode': 'HTTP_403'}"
+          }
+        ],
+        "executed_success": false,
+        "result_preview": "暂时查不到：系统提示**权限不足（HTTP 403）**，无法读取国际班的学费标准。\n\n建议你：\n1. 联系学校教务或财务老师，请他们开通“学费标准查询”权限；\n2. 或登录有权限的账号/系统查询本学期的收费明细。"
+      },
+      {
+        "id": "held-edu-007",
+        "expected_tool": "edu_payment_summary",
+        "goal": "本月各年级收缴情况汇总",
+        "http_status": 200,
+        "elapsed_s": 19.65,
+        "status": "failed",
+        "iterations": 1,
+        "tool_steps": [],
+        "executed_success": false,
+        "result_preview": ""
+      },
+      {
+        "id": "held-edu-008",
+        "expected_tool": "edu_list_fee_reminders",
+        "goal": "哪些家庭还没收到缴费提醒",
+        "http_status": 200,
+        "elapsed_s": 35.35,
+        "status": "completed",
+        "iterations": 3,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "tool_search",
+            "status": "completed",
+            "content_preview": "{'ok': True, 'query': '查询哪些家庭/住户还没有收到缴费提醒', 'count': 1, 'tools': [{'name': 'edu_list_fee_reminders', 'description': '教育管理-催费记录查询:按学员/班级/渠道分页查询历史催费发送记录(含状态与欠费金额快照)。', 'input_schema': {'type': 'object', 'properties': {'stu"
+          },
+          {
+            "iteration": 2,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'ok': False, 'error': '权限不足', 'errorCode': 'HTTP_403'}"
+          }
+        ],
+        "executed_success": false,
+        "result_preview": "目前无法查询，因为催费记录接口返回了 403 权限不足。要查到“哪些家庭还没收到缴费提醒”，我需要调用教育管理里的催费记录查询工具（edu_list_fee_reminders），但当前权限被拒。\n\n建议你先给当前账号开通教育管理/催费记录读取权限，我再继续查。"
+      },
+      {
+        "id": "held-edu-009",
+        "expected_tool": "edu_list_refunds",
+        "goal": "目前有哪些退款还在走流程",
+        "http_status": 200,
+        "elapsed_s": 12.22,
+        "status": "completed",
+        "iterations": 3,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "tool_search",
+            "status": "completed",
+            "content_preview": "{'ok': True, 'query': '查询正在处理中的退款申请列表', 'count': 1, 'tools': [{'name': 'edu_list_refunds', 'description': '教育管理-退费记录查询:按学员/班级/状态分页查询退费单(status: pending 待审批/approved 已通过/rejected 已驳回)。', 'input_schema': {'type': 'object',"
+          },
+          {
+            "iteration": 2,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'ok': False, 'error': '权限不足', 'errorCode': 'HTTP_403'}"
+          }
+        ],
+        "executed_success": false,
+        "result_preview": "目前无法查询：调用“教育管理-退费记录查询”时返回**权限不足（HTTP 403）**，所以拿不到仍在流程中的退款/退费单列表。\n\n你可以先确认当前账号是否有对应管理权限；如果有其他可用账号或能授权后，我可以再帮你查“pending 待审批”状态的退款。"
+      },
+      {
+        "id": "held-fin-005",
+        "expected_tool": "hr_my_attendance",
+        "goal": "我这个月打卡记录怎么样",
+        "http_status": 200,
+        "elapsed_s": 18.68,
+        "status": "failed",
+        "iterations": 1,
+        "tool_steps": [],
+        "executed_success": false,
+        "result_preview": ""
+      },
+      {
+        "id": "held-fin-006",
+        "expected_tool": "hr_my_leaves",
+        "goal": "查我剩几天年假",
+        "http_status": 200,
+        "elapsed_s": 48.54,
+        "status": "completed",
+        "iterations": 5,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "tool_search",
+            "status": "completed",
+            "content_preview": "{'ok': True, 'query': '查询我的年假余额，还剩几天年假', 'count': 1, 'tools': [{'name': 'hr_my_leaves', 'description': '人事自助-查本人请假单:员工查询自己提交过的请假单(类型/起止/天数/状态/原因/提交时间)。**只能查本人**,可选 status 过滤(pending/approved/rejected 等)。未绑定档案时列表为空。', 'in"
+          },
+          {
+            "iteration": 2,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'tool': 'hr_my_leaves', 'ok': True, 'leaves': [], 'count': 0, 'employee': None, 'message': '暂无请假单(或未绑定员工档案)。'}"
+          },
+          {
+            "iteration": 3,
+            "tool_name": "tool_search",
+            "status": "completed",
+            "content_preview": "{'ok': True, 'query': '查询年假余额 剩余年假天数 员工假期额度', 'count': 1, 'tools': [{'name': 'hr_my_leaves', 'description': '人事自助-查本人请假单:员工查询自己提交过的请假单(类型/起止/天数/状态/原因/提交时间)。**只能查本人**,可选 status 过滤(pending/approved/rejected 等)。未绑定档案时列表为空。'"
+          },
+          {
+            "iteration": 4,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'tool': 'hr_my_leaves', 'ok': True, 'leaves': [], 'count': 0, 'employee': None, 'message': '暂无请假单(或未绑定员工档案)。'}"
+          }
+        ],
+        "executed_success": true,
+        "result_preview": "我查了一下，但没拿到你的年假余额，原因是：\n\n- 系统里目前**没有绑定你的员工档案**，所以查请假单的接口返回\"未绑定员工档案\"。\n- 现有工具只能查\"你提交过的请假单\"，**没有直接查\"年假剩余天数/额度\"的功能**。\n\n建议你可以：\n\n1. **先绑定员工档案**（用公司工号/账号关联），绑定后我才能查到你名下的请假记录。\n2. 想确认剩余年假，最快的方式是登录公司的 **OA / 人事自助系统**，在\"我的假期\"或\"考勤\"里看年"
+      },
+      {
+        "id": "held-fin-007",
+        "expected_tool": "hr_insurance_readiness",
+        "goal": "这个月员工社保按什么基数交",
+        "http_status": 200,
+        "elapsed_s": 27.34,
+        "status": "failed",
+        "iterations": 2,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "tool_search",
+            "status": "completed",
+            "content_preview": "{'ok': True, 'query': '查询员工社保缴费基数规则或当月社保基数政策', 'count': 1, 'tools': [{'name': 'hr_insurance_readiness', 'description': '人事财务-社保配置体检:算薪前检查「某年 + 某参保地」的社保公积金费率配置能不能直接用来算薪。返回 ready(是否就绪)、issues(缺失/非法项清单)、config(命中的配置快照,含个人费率"
+          }
+        ],
+        "executed_success": false,
+        "result_preview": ""
+      },
+      {
+        "id": "held-fin-008",
+        "expected_tool": "social_insurance_calc",
+        "goal": "算一下公积金和社保合计",
+        "http_status": 200,
+        "elapsed_s": 28.36,
+        "status": "completed",
+        "iterations": 3,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "tool_search",
+            "status": "completed",
+            "content_preview": "{'ok': True, 'query': '计算公积金和社保合计金额', 'count': 1, 'tools': [{'name': 'social_insurance_calc', 'description': '社保医保月度缴费精算(财务部板块插件,补 finance_tools automation 社保腿背后的数字)。按**参保地人社/医保核定口径**逐人算五险一金:养老、医疗(含生育/大病,可拆)、失业、工伤(单位按行业费"
+          },
+          {
+            "iteration": 2,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'tool': 'social_insurance_calc', 'ok': True, 'progress': {'phase': 'compute', 'phaseIndex': 1, 'of': 1, 'completed': 1.0, 'next': None}, 'phaseResult': {'summary': {'headcount': 1, 'period': '2026-06', 'city': '', 'prov"
+          }
+        ],
+        "executed_success": true,
+        "result_preview": "算好了，但需要说明：因为你没有提供具体工资/人数/城市，我先按“1人、应发工资10000元、默认费率”做了示例测算。你可以把你的实际情况告诉我，我再重新算。\n\n**示例测算（1人，月应发10000元）**\n\n- 社保单位合计：3850.00元  \n  - 养老单位：1600.00  \n  - 医疗单位：980.00  \n  - 失业单位：50.00  \n  - 工伤单位：20.00  \n  - 生育单位：0.00  \n\n- 社保个人代扣"
+      },
+      {
+        "id": "held-fin-009",
+        "expected_tool": "special_deduction_calc",
+        "goal": "我有租房支出，专项附加扣除能退多少",
+        "http_status": 200,
+        "elapsed_s": 9.65,
+        "status": "completed",
+        "iterations": 1,
+        "tool_steps": [],
+        "executed_success": false,
+        "result_preview": "“租房支出”在个税里属于**住房贷款利息**或**住房租金**专项附加扣除。具体能退多少，取决于你选哪种扣除方式、所在城市档位，以及你的个税税率。我可以帮你估算，但需要几组信息。\n\n先给你个粗略的口径（2024 年起标准）：\n\n- **住房租金**：按城市分档，每月定额扣除\n  - 直辖市、省会(计划单列市)及国务院确定城市：**1500 元/月**\n  - 市辖区户籍人口 >100 万的城市：**1100 元/月**\n  - 市辖区户"
+      },
+      {
+        "id": "held-media-004",
+        "expected_tool": "image_search",
+        "goal": "找几张长春雪景的照片",
+        "http_status": 200,
+        "elapsed_s": 15.97,
+        "status": "failed",
+        "iterations": 1,
+        "tool_steps": [],
+        "executed_success": false,
+        "result_preview": ""
+      },
+      {
+        "id": "held-media-007",
+        "expected_tool": "session_search",
+        "goal": "翻一下以前我们聊过的方案",
+        "http_status": 200,
+        "elapsed_s": 46.13,
+        "status": "completed",
+        "iterations": 5,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "tool_search",
+            "status": "completed",
+            "content_preview": "{'ok': True, 'query': '检索历史聊天记录和会话，查找之前讨论的方案内容', 'count': 1, 'tools': [{'name': 'session_search', 'description': \"跨会话全文检索:在**当前用户自己的**历史会话里找相关旧工作,返回会话标题与最佳匹配摘录(只读)。始终省略调用方会话;可显式 thread_id 限定单个会话。无宿主身份时拒绝。用于开工前先查'这件事以前做过没"
+          },
+          {
+            "iteration": 2,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '方案 设计 计划 讨论', 'fts_enabled': False, 'total': 0, 'hits': []}"
+          },
+          {
+            "iteration": 3,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '方案', 'fts_enabled': False, 'total': 0, 'hits': []}"
+          },
+          {
+            "iteration": 4,
+            "tool_name": "invoke_tool",
+            "status": "completed",
+            "content_preview": "{'tool': 'session_search', 'ok': True, 'query': '之前 讨论', 'fts_enabled': False, 'total': 0, 'hits': []}"
+          }
+        ],
+        "executed_success": true,
+        "result_preview": "我搜了一下你的历史会话，没找到之前关于“方案”的讨论记录。可能原因：\n\n- 那次对话用了不同的关键词（比如具体项目名称、产品名、行业词）\n- 记录不在当前账号的历史会话里\n\n你可以补充一点线索，比如：\n- 大概什么时候聊的？\n- 是关于什么方向的方案（技术选型、商业计划、写作、设计等）？\n- 任何关键词或项目名？\n\n我再帮你精确检索一遍。"
+      },
+      {
+        "id": "held-media-008",
+        "expected_tool": "todo_read",
+        "goal": "看看我的任务清单",
+        "http_status": 200,
+        "elapsed_s": 23.44,
+        "status": "failed",
+        "iterations": 2,
+        "tool_steps": [
+          {
+            "iteration": 1,
+            "tool_name": "todo_read",
+            "status": "completed",
+            "content_preview": "{'tool': 'todo_read', 'ok': False, 'errorCode': 'SESSION_REQUIRED', 'error': '任务板按会话隔离,当前调用缺少 __session_id', 'missingKeys': ['__session_id']}"
+          }
+        ],
+        "executed_success": false,
+        "result_preview": ""
+      }
+    ],
+    "extra_real_success": {
+      "id": "list-files-safe",
+      "goal": "把 C:\\IHUI-AI 目录下的文件列给我，告诉我前 5 个文件名",
+      "expected_tool": "list_files",
+      "elapsed_s": 26.48,
+      "status": "completed",
+      "iterations": 3,
+      "executed_success": true,
+      "note": "tool_search 选中 list_files，invoke_tool 返回 entries；只读白名单工具"
+    },
+    "scope_decision": "62 条一条一个工具，其中包含动账/写库/设备控制/需要文件音频图片 fixture 的条目；这些条目不在未隔离的真实账号上执行，避免修改业务数据或操作桌面。只读且不需要 fixture 的条目按白名单实际探测，成功/权限拒绝/模型澄清均如实记录。"
+  },
+  "known_limits": [
+    "常驻 run_command 在未限定工具面时可能被模型误选，role=0 会被 call_tool 拒绝；这是模型路由问题，不是身份透传问题。",
+    "教育管理部分列表接口在当前真实账号 role=0 下返回 403，不是内部票或数据库不可用；edu_my_bills 和 social_insurance_calc 已真实成功。",
+    "todo_read 需要 __session_id，当前 /api/agents/execute 请求没有该宿主字段时返回 SESSION_REQUIRED，属于宿主契约问题。",
+    "62 条隐藏集不是全部可安全执行；写操作和设备控制没有在真实业务库/桌面上触发。"
+  ],
+  "unfiltered_role0_run": {
+    "goal": "把 C:\\IHUI-AI 目录下的文件列给我，告诉我前 5 个文件名",
+    "tools": "请求未限定 tools，role=0 全量过滤后工具面",
+    "model": "agnes/agnes-3.0-flash",
+    "status": "completed",
+    "iterations": 2,
+    "elapsed_s": 12.63,
+    "tool_calls": [
+      {
+        "iteration": 1,
+        "tool": "list_files",
+        "ok": true,
+        "entries_count": 126
+      }
+    ],
+    "assertion": "未再出现 run_command 误选；模型直接选 list_files，真实返回 126 个目录项后总结前 5 个"
+  }
+}

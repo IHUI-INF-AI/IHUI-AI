@@ -1,0 +1,103 @@
+{
+  "ok": false,
+  "base": "http://127.0.0.1:8900",
+  "pid": 18692,
+  "minutes": 1,
+  "targetRps": 5,
+  "concurrency": 5,
+  "startedAt": "2026-11-30T03:39:06.432Z",
+  "endedAt": "2026-11-30T03:40:26.277Z",
+  "dispatched": 300,
+  "completed": 300,
+  "errorCount": 23,
+  "statuses": {
+    "200": 277,
+    "503": 1,
+    "ERR": 22
+  },
+  "errors": [
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted",
+    "The operation was aborted"
+  ],
+  "login": {
+    "attempts": 1,
+    "failures": 0
+  },
+  "latencyMs": {
+    "p50": 88.7,
+    "p95": 20010.1,
+    "p99": 20020.9,
+    "max": 20035.2
+  },
+  "pool": {
+    "baseline": {
+      "active": 1,
+      "idle": 41,
+      "total": 42
+    },
+    "peakActive": 1,
+    "maxTotal": 76,
+    "end": {
+      "active": 1,
+      "idle": 75,
+      "total": 76
+    }
+  },
+  "rssMb": {
+    "baseline": 472.2,
+    "peak": 474.1,
+    "end": 474.1
+  },
+  "samples": [
+    {
+      "at": "2026-11-30T03:39:06.439Z",
+      "elapsedSec": 0,
+      "pool": {
+        "active": 1,
+        "idle": 41,
+        "total": 42
+      },
+      "rssMb": 472.2,
+      "completed": 0,
+      "dispatched": 1,
+      "p95": 0,
+      "statuses": {},
+      "errors": 0
+    },
+    {
+      "at": "2026-11-30T03:39:42.542Z",
+      "elapsedSec": 36,
+      "pool": {
+        "active": 1,
+        "idle": 75,
+        "total": 76
+      },
+      "rssMb": 474.1,
+      "completed": 181,
+      "dispatched": 181,
+      "p95": 2410.6,
+      "statuses": {
+        "200": 181
+      },
+      "errors": 0
+    }
+  ]
+}

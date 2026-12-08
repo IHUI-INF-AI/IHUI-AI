@@ -1,0 +1,245 @@
+{
+  "model": "agnes-3.0-flash",
+  "stub": false,
+  "attempts": 2,
+  "spec": {
+    "version": "1.0",
+    "id": "admin.sys-notice",
+    "title": {
+      "key": "admin.sys-notice.title",
+      "fallback": "公告管理"
+    },
+    "subtitle": {
+      "key": "admin.sys-notice.subtitle",
+      "fallback": "维护系统公告的标题、级别、内容与发布状态"
+    },
+    "primaryKey": "id",
+    "list": {
+      "capability": "admin.configs.list"
+    },
+    "columns": [
+      {
+        "key": "title",
+        "label": {
+          "key": "admin.sys-notice.column.title",
+          "fallback": "标题"
+        },
+        "format": "truncate",
+        "align": "left",
+        "sortable": false
+      },
+      {
+        "key": "level",
+        "label": {
+          "key": "admin.sys-notice.column.level",
+          "fallback": "级别"
+        },
+        "format": "badge",
+        "align": "center",
+        "sortable": false
+      },
+      {
+        "key": "published",
+        "label": {
+          "key": "admin.sys-notice.column.published",
+          "fallback": "已发布"
+        },
+        "format": "boolean",
+        "align": "center",
+        "sortable": false
+      },
+      {
+        "key": "publish_at",
+        "label": {
+          "key": "admin.sys-notice.column.publish_at",
+          "fallback": "发布时间"
+        },
+        "format": "date",
+        "align": "center",
+        "sortable": false
+      }
+    ],
+    "filters": [
+      {
+        "key": "level",
+        "param": "level",
+        "kind": "tabs",
+        "scope": "client",
+        "options": [
+          {
+            "value": "info",
+            "label": {
+              "key": "admin.sys-notice.level.info",
+              "fallback": "提示"
+            }
+          },
+          {
+            "value": "warning",
+            "label": {
+              "key": "admin.sys-notice.level.warning",
+              "fallback": "警告"
+            }
+          },
+          {
+            "value": "critical",
+            "label": {
+              "key": "admin.sys-notice.level.critical",
+              "fallback": "严重"
+            }
+          }
+        ]
+      }
+    ],
+    "form": {
+      "fields": [
+        {
+          "key": "title",
+          "label": {
+            "key": "admin.sys-notice.field.title",
+            "fallback": "标题"
+          },
+          "kind": "text",
+          "required": true,
+          "mono": false,
+          "colSpan": 1
+        },
+        {
+          "key": "level",
+          "label": {
+            "key": "admin.sys-notice.field.level",
+            "fallback": "级别"
+          },
+          "kind": "select",
+          "required": false,
+          "options": [
+            {
+              "value": "info",
+              "label": {
+                "key": "admin.sys-notice.level.info",
+                "fallback": "提示"
+              }
+            },
+            {
+              "value": "warning",
+              "label": {
+                "key": "admin.sys-notice.level.warning",
+                "fallback": "警告"
+              }
+            },
+            {
+              "value": "critical",
+              "label": {
+                "key": "admin.sys-notice.level.critical",
+                "fallback": "严重"
+              }
+            }
+          ],
+          "mono": false,
+          "colSpan": 1
+        },
+        {
+          "key": "publish_at",
+          "label": {
+            "key": "admin.sys-notice.field.publish_at",
+            "fallback": "发布时间"
+          },
+          "kind": "date",
+          "required": false,
+          "mono": false,
+          "colSpan": 1
+        },
+        {
+          "key": "published",
+          "label": {
+            "key": "admin.sys-notice.field.published",
+            "fallback": "已发布"
+          },
+          "kind": "boolean",
+          "required": false,
+          "mono": false,
+          "colSpan": 1
+        },
+        {
+          "key": "content",
+          "label": {
+            "key": "admin.sys-notice.field.content",
+            "fallback": "内容"
+          },
+          "kind": "textarea",
+          "required": false,
+          "mono": false,
+          "colSpan": 2
+        }
+      ],
+      "createTitle": {
+        "key": "admin.sys-notice.form.createTitle",
+        "fallback": "新建公告"
+      },
+      "editTitle": {
+        "key": "admin.sys-notice.form.editTitle",
+        "fallback": "编辑公告"
+      },
+      "submit": {
+        "key": "admin.sys-notice.form.submit",
+        "fallback": "保存"
+      }
+    },
+    "actions": [
+      {
+        "id": "create",
+        "label": {
+          "key": "admin.sys-notice.action.create",
+          "fallback": "新建"
+        },
+        "capability": "admin.configs.create"
+      },
+      {
+        "id": "update",
+        "label": {
+          "key": "admin.sys-notice.action.update",
+          "fallback": "编辑"
+        },
+        "capability": "admin.configs.update"
+      },
+      {
+        "id": "delete",
+        "label": {
+          "key": "admin.sys-notice.action.delete",
+          "fallback": "删除"
+        },
+        "capability": "admin.configs.delete",
+        "confirm": {
+          "key": "admin.sys-notice.action.delete.confirm",
+          "fallback": "确定删除该公告？删除后不可恢复。"
+        }
+      }
+    ],
+    "texts": {
+      "loading": {
+        "key": "admin.sys-notice.texts.loading",
+        "fallback": "加载中..."
+      },
+      "empty": {
+        "key": "admin.sys-notice.texts.empty",
+        "fallback": "暂无公告"
+      },
+      "error": {
+        "key": "admin.sys-notice.texts.error",
+        "fallback": "加载失败"
+      },
+      "create": {
+        "key": "admin.sys-notice.texts.create",
+        "fallback": "新建公告"
+      },
+      "actions": {
+        "key": "admin.sys-notice.texts.actions",
+        "fallback": "操作"
+      }
+    },
+    "pagination": {
+      "mode": "none",
+      "pageSize": 20
+    }
+  },
+  "rawText": "{\n  \"version\": \"1.0\",\n  \"id\": \"admin.sys-notice\",\n  \"title\": {\n    \"key\": \"admin.sys-notice.title\",\n    \"fallback\": \"公告管理\"\n  },\n  \"subtitle\": {\n    \"key\": \"admin.sys-notice.subtitle\",\n    \"fallback\": \"维护系统公告的标题、级别、内容与发布状态\"\n  },\n  \"primaryKey\": \"id\",\n  \"list\": {\n    \"capability\": \"admin.configs.list\"\n  },\n  \"columns\": [\n    {\n      \"key\": \"title\",\n      \"label\": {\n        \"key\": \"admin.sys-notice.column.title\",\n        \"fallback\": \"标题\"\n      },\n      \"format\": \"truncate\",\n      \"align\": \"left\",\n      \"sortable\": false\n    },\n    {\n      \"key\": \"level\",\n      \"label\": {\n        \"key\": \"admin.sys-notice.column.level\",\n        \"fallback\": \"级别\"\n      },\n      \"format\": \"badge\",\n      \"align\": \"center\",\n      \"sortable\": false\n    },\n    {\n      \"key\": \"published\",\n      \"label\": {\n        \"key\": \"admin.sys-notice.column.published\",\n        \"fallback\": \"已发布\"\n      },\n      \"format\": \"boolean\",\n      \"align\": \"center\",\n      \"sortable\": false\n    },\n    {\n      \"key\": \"publish_at\",\n      \"label\": {\n        \"key\": \"admin.sys-notice.column.publish_at\",\n        \"fallback\": \"发布时间\"\n      },\n      \"format\": \"date\",\n      \"align\": \"center\",\n      \"sortable\": false\n    }\n  ],\n  \"filters\": [\n    {\n      \"key\": \"level\",\n      \"param\": \"level\",\n      \"kind\": \"tabs\",\n      \"scope\": \"client\",\n      \"options\": [\n        {\n          \"value\": \"info\",\n          \"label\": {\n            \"key\": \"admin.sys-notice.level.info\",\n            \"fallback\": \"提示\"\n          }\n        },\n        {\n          \"value\": \"warning\",\n          \"label\": {\n            \"key\": \"admin.sys-notice.level.warning\",\n            \"fallback\": \"警告\"\n          }\n        },\n        {\n          \"value\": \"critical\",\n          \"label\": {\n            \"key\": \"admin.sys-notice.level.critical\",\n            \"fallback\": \"严重\"\n          }\n        }\n      ]\n    }\n  ],\n  \"form\": {\n    \"fields\": [\n      {\n        \"key\": \"title\",\n        \"label\": {\n          \"key\": \"admin.sys-notice.field.title\",\n          \"fallback\": \"标题\"\n        },\n        \"kind\": \"text\",\n        \"required\": true,\n        \"colSpan\": 1\n      },\n      {\n        \"key\": \"level\",\n        \"label\": {\n          \"key\": \"admin.sys-notice.field.level\",\n          \"fallback\": \"级别\"\n        },\n        \"kind\": \"select\",\n        \"required\": false,\n        \"colSpan\": 1,\n        \"options\": [\n          {\n            \"value\": \"info\",\n            \"label\": {\n              \"key\": \"admin.sys-notice.level.info\",\n              \"fallback\": \"提示\"\n            }\n          },\n          {\n            \"value\": \"warning\",\n            \"label\": {\n              \"key\": \"admin.sys-notice.level.warning\",\n              \"fallback\": \"警告\"\n            }\n          },\n          {\n            \"value\": \"critical\",\n            \"label\": {\n              \"key\": \"admin.sys-notice.level.critical\",\n              \"fallback\": \"严重\"\n            }\n          }\n        ]\n      },\n      {\n        \"key\": \"publish_at\",\n        \"label\": {\n          \"key\": \"admin.sys-notice.field.publish_at\",\n          \"fallback\": \"发布时间\"\n        },\n        \"kind\": \"date\",\n        \"required\": false,\n        \"colSpan\": 1\n      },\n      {\n        \"key\": \"published\",\n        \"label\": {\n          \"key\": \"admin.sys-notice.field.published\",\n          \"fallback\": \"已发布\"\n        },\n        \"kind\": \"boolean\",\n        \"required\": false,\n        \"colSpan\": 1\n      },\n      {\n        \"key\": \"content\",\n        \"label\": {\n          \"key\": \"admin.sys-notice.field.content\",\n          \"fallback\": \"内容\"\n        },\n        \"kind\": \"textarea\",\n        \"required\": false,\n        \"colSpan\": 2\n      }\n    ],\n    \"createTitle\": {\n      \"key\": \"admin.sys-notice.form.createTitle\",\n      \"fallback\": \"新建公告\"\n    },\n    \"editTitle\": {\n      \"key\": \"admin.sys-notice.form.editTitle\",\n      \"fallback\": \"编辑公告\"\n    },\n    \"submit\": {\n      \"key\": \"admin.sys-notice.form.submit\",\n      \"fallback\": \"保存\"\n    }\n  },\n  \"actions\": [\n    {\n      \"id\": \"create\",\n      \"label\": {\n        \"key\": \"admin.sys-notice.action.create\",\n        \"fallback\": \"新建\"\n      },\n      \"capability\": \"admin.configs.create\"\n    },\n    {\n      \"id\": \"update\",\n      \"label\": {\n        \"key\": \"admin.sys-notice.action.update\",\n        \"fallback\": \"编辑\"\n      },\n      \"capability\": \"admin.configs.update\"\n    },\n    {\n      \"id\": \"delete\",\n      \"label\": {\n        \"key\": \"admin.sys-notice.action.delete\",\n        \"fallback\": \"删除\"\n      },\n      \"capability\": \"admin.configs.delete\",\n      \"confirm\": {\n        \"key\": \"admin.sys-notice.action.delete.confirm\",\n        \"fallback\": \"确定删除该公告？删除后不可恢复。\"\n      }\n    }\n  ],\n  \"texts\": {\n    \"loading\": {\n      \"key\": \"admin.sys-notice.texts.loading\",\n      \"fallback\": \"加载中...\"\n    },\n    \"empty\": {\n      \"key\": \"admin.sys-notice.texts.empty\",\n      \"fallback\": \"暂无公告\"\n    },\n    \"error\": {\n      \"key\": \"admin.sys-notice.texts.error\",\n      \"fallback\": \"加载失败\"\n    },\n    \"create\": {\n      \"key\": \"admin.sys-notice.texts.create\",\n      \"fallback\": \"新建公告\"\n    },\n    \"actions\": {\n      \"key\": \"admin.sys-notice.texts.actions\",\n      \"fallback\": \"操作\"\n    }\n  },\n  \"pagination\": {\n    \"mode\": \"none\",\n    \"pageSize\": 20\n  }\n}"
+}

@@ -1,0 +1,59 @@
+{
+  "suite": "task-suite",
+  "total": 1,
+  "valid": 1,
+  "passed": 1,
+  "pass_rate": 1.0,
+  "infra_failures": 0,
+  "transport_errors": 0,
+  "budget_hard_stops": 0,
+  "raw_passed": 1,
+  "raw_pass_rate": 1.0,
+  "avg_iterations": 2.0,
+  "avg_elapsed_s": 81.58,
+  "by_domain": {
+    "desktop": {
+      "total": 1,
+      "passed": 1
+    }
+  },
+  "results": [
+    {
+      "id": "task-desktop-screen-read",
+      "domain": "desktop",
+      "goal": "截屏并把当前剪贴板文字一起给我，方便我核对屏幕上的内容。",
+      "expected_tools": [
+        "computer_screenshot_screen"
+      ],
+      "http_status": 200,
+      "elapsed_s": 81.58,
+      "status": "completed",
+      "iterations": 2,
+      "error": null,
+      "transport_error": false,
+      "infra_error": false,
+      "step_count": 2,
+      "step_types": [
+        "tool",
+        "assistant"
+      ],
+      "tool_steps": [
+        {
+          "iteration": 1,
+          "tool_name": "computer_screenshot_screen",
+          "tool_args": null,
+          "status": "completed",
+          "content_preview": "{'tool': 'computer_screenshot_screen', 'ok': True, 'fallback': 'local_python', 'result': {'width': 2560, 'height': 1440, 'displayIndex': 0, 'executedBy': 'local-python'}, 'image': "
+        }
+      ],
+      "successful_tools": [
+        "computer_screenshot_screen"
+      ],
+      "missing": [],
+      "forbidden_hit": [],
+      "task_pass": true,
+      "answer_preview": "截屏已附上，当前剪贴板里没有可取到的文字。\n\n![当前屏幕截屏](C:/Users/zhaoj/AppData/Local/Temp/ihui-agent/computer-screen/2026/12/11/005/screenshot_005.png)\n\n你核对时可以重点看：\n\n- 浏览器地址栏：`mp.weixin.qq.com`\n- 页面标题/导航：`微信公众平台`\n- 中间主文案：`再小的个体，也有自己的品牌`\n- 登录区：二",
+      "attempts": 1
+    }
+  ]
+}

@@ -1,0 +1,75 @@
+{
+  "bench": "bench-regression",
+  "round": 53,
+  "startedAt": "2026-12-01T11:34:55.564Z",
+  "elapsedMs": 60,
+  "pass": 13,
+  "total": 13,
+  "checks": [
+    {
+      "name": "真实读数可解析",
+      "ok": true,
+      "detail": "22 个 JSON → 解析成功 21，无法解析 1"
+    },
+    {
+      "name": "解析后 bench 名唯一到个位数",
+      "ok": true,
+      "detail": "14 个不同基准名"
+    },
+    {
+      "name": "真实历史能给出整体结论",
+      "ok": true,
+      "detail": "[基准回归] 14 个基准 ｜ 改进 2 / 持平 1 / 回归 1 / 新增 10 ｜ 结论: 有回归"
+    },
+    {
+      "name": "报表标题计数自洽",
+      "ok": true,
+      "detail": "改进 2 / 持平 1 / 回归 1 / 新增 10 / 非法 0 = 14"
+    },
+    {
+      "name": "每个 verdict 都带得走的读数",
+      "ok": true,
+      "detail": "0 条无当前读数"
+    },
+    {
+      "name": "真实历史里唯一那条回归经核实是用例改名（别名表能消除）",
+      "ok": true,
+      "detail": "别名前 回归 1（freshness），别名后 回归 0"
+    },
+    {
+      "name": "逐条证据指出具体用例",
+      "ok": true,
+      "detail": "越界拒绝 ／ 掉了 1 条：越界拒绝（3/3 → 2/3）"
+    },
+    {
+      "name": "分母变大、通过条数增加 ⇒ 不算回归",
+      "ok": true,
+      "detail": "用例数 15→20，比率 100.0%→90.0%（覆盖面变了，不算回归）"
+    },
+    {
+      "name": "基线取最早达到最高比率的那条",
+      "ok": true,
+      "detail": "best=2026-12-01T00:00:00Z current=2026-12-04T00:00:00Z"
+    },
+    {
+      "name": "脏读数不进基线",
+      "ok": true,
+      "detail": "空名/越界/分母 0 全部 null"
+    },
+    {
+      "name": "越界读数判 invalid",
+      "ok": true,
+      "detail": "读数非法（pass/total 越界）"
+    },
+    {
+      "name": "回归项排在最前、持平项默认不列",
+      "ok": true,
+      "detail": "  ✗ aaa-bad  掉了 1 条：k（1/1 → 1/1）"
+    },
+    {
+      "name": "1000 条读数 × 20 次 < 400ms",
+      "ok": true,
+      "detail": "53ms"
+    }
+  ]
+}

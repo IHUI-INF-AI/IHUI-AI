@@ -1,0 +1,219 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""总管智能体 · `workspace_agents` 工具（2026-12-06）。
+
+工作台智能体（agents 表：带提示词/模型/市场的真实智能体）的对话面入口：
+list 列出当前账号创建的智能体（含是否已接进派单面），
+create 新建一个草稿（可带提示词与模型名，建完自动接进派单面），
+link 把已有的工作台智能体补接进派单面（建对应 agent_definitions，幂等），
+delete 删除自己的智能体（两段式：先预检拿摘要并请用户二次确认，带 confirm=true 才真删；
+结算记录在的一律拒删）。
+上架仍不开放 —— 涉及市场可见性与定价，回工作台页面确认。
+全部走 API 内部 `/ops`（scope = workspace-agents），不直连数据库，永不抛裸异常。
+"""
+
+from __future__ import annotations
+
+import time
+import uuid
+from typing import Any
+
+import httpx
+
+from ...core.internal_ticket import (
+    InternalServiceCredentialError,
+    internal_service_headers,
+)
+from .registry import MasterToolError, _api_base_url, _legacy_secret
+
+TOOL_NAME = "workspace_agents"
+
+ACTION_VALUES = ["list", "create", "link", "delete"]
+
+INPUT_SCHEMA: dict[str, Any] = {
+    "type": "object",
+    "required": ["action"],
+    "additionalProperties": False,
+    "properties": {
+        "action": {"type": "string", "enum": ACTION_VALUES},
+        "limit": {"type": "integer", "minimum": 1, "maximum": 100, "default": 20},
+        "page": {"type": "integer", "minimum": 1, "default": 1},
+        "keyword": {"type": "string", "maxLength": 80},
+        "status": {"type": "string", "maxLength": 20},
+        "id": {"type": "string", "format": "uuid"},
+        "name": {"type": "string", "minLength": 1, "maxLength": 100},
+        "description": {"type": "string", "maxLength": 2000},
+        "agentPrompt": {"type": "string", "maxLength": 8000},
+        "agentModel": {"type": "string", "maxLength": 100},
+        "confirm": {"type": "boolean"},
+    },
+}
+
+DESCRIPTION = (
+    "管理自己的工作台智能体（带提示词与模型的真实智能体，市场里可见的那批）："
+    "list 列出当前账号创建的（每条带 dispatchable 标记与对应定义名），"
+    "create 新建一个草稿（可带 agentPrompt 提示词与 agentModel 模型名，建完自动接进派单面），"
+    "link 把已有智能体补接进派单面（建对应 agent_definitions，幂等，可重复调用），"
+    "delete 删除自己的智能体（两段式：第一次不带 confirm 只回预检摘要，"
+    "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次；"
+    "有结算记录的一律拒删，把原因转述给用户）。"
+    "接进派单面后 agent_ops.dispatch 就能按 definitionName 给它派活。"
+    "上架不开放，涉及市场可见性与定价，需回工作台页面确认。"
+)
+
+_ALLOWED_ARGS = frozenset(INPUT_SCHEMA["properties"].keys())
+
+
+class WorkspaceAgentsTool:
+    name = TOOL_NAME
+    description = DESCRIPTION
+    input_schema = INPUT_SCHEMA
+
+    def __init__(
+        self,
+        *,
+        base_url: str | None = None,
+        transport: httpx.AsyncBaseTransport | None = None,
+    ) -> None:
+        self._base_url = (base_url or _api_base_url()).rstrip("/")
+        self._transport = transport
+
+    def _build_payload(self, arguments: dict[str, Any]) -> dict[str, Any]:
+        action = str(arguments.get("action") or "").strip()
+        if action not in ACTION_VALUES:
+            raise MasterToolError(
+                "WORKSPACE_AGENTS_ACTION_INVALID",
+                f"未知 action: {action!r}",
+                suggestion=f"可用 action: {', '.join(ACTION_VALUES)}",
+            )
+        if action == "create" and not str(arguments.get("name") or "").strip():
+            raise MasterToolError(
+                "WORKSPACE_AGENTS_NAME_REQUIRED",
+                "create 必须提供 name",
+                suggestion="先问用户新智能体叫什么；已有名字再调用",
+            )
+        if action == "link" and not str(arguments.get("id") or "").strip():
+            raise MasterToolError(
+                "WORKSPACE_AGENTS_ID_REQUIRED",
+                "link 必须提供 id",
+                suggestion="先用 list 拿到工作台智能体的 id 再 link",
+            )
+        if action == "delete" and not str(arguments.get("id") or "").strip():
+            raise MasterToolError(
+                "WORKSPACE_AGENTS_ID_REQUIRED",
+                "delete 必须提供 id",
+                suggestion="先用 list 拿到要删的智能体 id；第一次不带 confirm 拿预检摘要",
+            )
+        payload: dict[str, Any] = {"action": action}
+        for key, value in arguments.items():
+            if key in _ALLOWED_ARGS and key != "action" and value is not None:
+                payload[key] = value
+        return payload
+
+    async def handle(self, arguments: dict[str, Any], *, user_id: str) -> dict[str, Any]:
+        request_id = f"req_{uuid.uuid4().hex[:12]}"
+        started = time.monotonic()
+
+        def envelope(data: Any = None, error: MasterToolError | None = None) -> dict[str, Any]:
+            body: dict[str, Any] = {
+                "action": str(arguments.get("action") or ""),
+                "meta": {
+                    "requestId": request_id,
+                    "durationMs": round((time.monotonic() - started) * 1000, 2),
+                },
+            }
+            if error is not None:
+                body["ok"] = False
+                body["error"] = {
+                    "code": error.code,
+                    "message": error.message,
+                    "retryable": error.retryable,
+                    "details": error.details,
+                    **({"suggestion": error.suggestion} if error.suggestion else {}),
+                }
+            else:
+                body["ok"] = True
+                body["data"] = data
+            return body
+
+        try:
+            payload = self._build_payload(arguments)
+            result = await self._post_ops(payload, user_id=user_id)
+        except MasterToolError as error:
+            return envelope(error=error)
+        except (httpx.HTTPError, InternalServiceCredentialError, ValueError) as error:
+            return envelope(
+                error=MasterToolError(
+                    "STORAGE_UNAVAILABLE",
+                    f"工作台智能体服务不可用: {error}",
+                    retryable=True,
+                )
+            )
+
+        if payload["action"] == "list" and isinstance(result, dict):
+            raw_items = result.get("items")
+            items = raw_items if isinstance(raw_items, list) else []
+            return envelope(
+                data={
+                    "total": result.get("total", len(items)),
+                    "count": len(items),
+                    "items": [
+                        {
+                            key: item.get(key)
+                            for key in (
+                                "id",
+                                "name",
+                                "description",
+                                "status",
+                                "updatedAt",
+                                "dispatchable",
+                                "definitionName",
+                            )
+                            if isinstance(item, dict) and key in item
+                        }
+                        for item in items
+                        if isinstance(item, dict)
+                    ],
+                }
+            )
+        return envelope(data=result)
+
+    async def _post_ops(self, payload: dict[str, Any], *, user_id: str) -> Any:
+        headers = internal_service_headers(
+            user_id,
+            "workspace-agents",
+            legacy_token=_legacy_secret(),
+        )
+        async with httpx.AsyncClient(timeout=15.0, transport=self._transport) as client:
+            response = await client.post(
+                f"{self._base_url}/api/internal/workspace-agents/ops",
+                headers=headers,
+                json=payload,
+            )
+        try:
+            body = response.json()
+        except ValueError as error:
+            raise MasterToolError(
+                "STORAGE_UNAVAILABLE",
+                f"工作台智能体响应不是 JSON (HTTP {response.status_code})",
+                retryable=response.status_code >= 500,
+            ) from error
+
+        if response.status_code >= 400 or body.get("code") != 0:
+            code = str(body.get("errorCode") or "WORKSPACE_AGENTS_API_ERROR")
+            raise MasterToolError(
+                code,
+                str(body.get("message") or f"工作台智能体请求失败 HTTP {response.status_code}"),
+                retryable=response.status_code >= 500,
+                details={"httpStatus": response.status_code},
+            )
+        data = body.get("data")
+        if not isinstance(data, dict) or "result" not in data:
+            raise MasterToolError("STORAGE_UNAVAILABLE", "工作台智能体响应缺少 data.result")
+        return data["result"]
+
+
+workspace_agents_tool = WorkspaceAgentsTool()
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

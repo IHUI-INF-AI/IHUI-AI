@@ -1,0 +1,40 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 控件高度档位唯一真相源(按钮 / 输入框 / chip / 分页器)。
+ *
+ * 立因:按钮高度此前在共享屏、RN 壳、确认弹层各写一个数(50/48/46/42/40/38/34/32…),
+ * 同一枚「主按钮」在不同屏相差 6px;提现页的 50 与项目无障碍档 44 也对不上。
+ *
+ * 取值:4px 网格,只保留 5 档;数值全部落在既有几何档上:
+ *  - mini 24   —— 分页器/极小 chip(触控场景不单独使用)
+ *  - compact 32 —— 小 chip / 工具行按钮(= GEOMETRY_PX.controlBox)
+ *  - regular 36 —— 常规 chip / 行内按钮(= GEOMETRY_PX.tapBox)
+ *  - medium 40 —— 桌面表单/工具条中档
+ *  - touch 44  —— 主按钮、输入框、确认按钮(= GEOMETRY_PX.touchTarget,无障碍最小边)
+ *
+ * 消费:RN / 共享包 `rnControlHeight.touch`;小程序 rpx 场景 `taroControlHeight.touch`。
+ * 禁止在端内再写 `height: 50` 这类第二份真相。
+ */
+import { GEOMETRY_PX, TARO_RPX_PER_PX } from './geometry.js'
+
+export const CONTROL_HEIGHT = {
+  mini: 24,
+  compact: GEOMETRY_PX.controlBox,
+  regular: GEOMETRY_PX.tapBox,
+  medium: 40,
+  touch: GEOMETRY_PX.touchTarget,
+} as const
+
+export type ControlHeightStep = keyof typeof CONTROL_HEIGHT
+
+/** RN / 共享包侧消费入口:StyleSheet 里写 `height: rnControlHeight.touch` */
+export const rnControlHeight = CONTROL_HEIGHT
+
+/** 小程序侧消费入口:`height: rpx(taroControlHeight.touch)` */
+export const taroControlHeight = Object.fromEntries(
+  Object.entries(CONTROL_HEIGHT).map(([step, px]) => [step, px * TARO_RPX_PER_PX]),
+) as Record<ControlHeightStep, number>
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

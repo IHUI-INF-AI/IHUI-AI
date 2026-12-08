@@ -1,0 +1,131 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+import { useEffect } from 'react'
+import { useTranslations } from 'next-intl'
+import { usePathname } from 'next/navigation'
+import {
+  User,
+  ShieldCheck,
+  Lock,
+  FileText,
+  HelpCircle,
+  MessageSquare,
+  Users,
+  UserCheck,
+  UserPlus,
+  ClipboardList,
+  FileQuestion,
+  Download,
+} from 'lucide-react'
+import { CategoryShell, type CategoryNavGroup } from '@/components/layout'
+
+/** 个人中心各子页的标签名(与侧栏菜单同一套叫法);未列出的动态段按「用户主页」处理。 */
+const USER_PAGE_LABELS: Record<string, string> = {
+  profile: '个人资料',
+  articles: '我的文章',
+  ask: '我的提问',
+  circle: '我的圈子',
+  comment: '我的评论',
+  exam: '我的考试',
+  fans: '粉丝',
+  follow: '关注',
+  'learn-record': '学习记录',
+  'qr-code': '我的二维码',
+  realname: '实名认证',
+  resource: '我的资源',
+  security: '账号安全',
+  'sign-up': '报名',
+  subscription: '订阅',
+}
+
+export default function UserLayout({ children }: { children: React.ReactNode }) {
+  const t = useTranslations('user')
+  const pathname = usePathname()
+
+  // 2026-12-07 标签标题收敛:本布局是客户端组件(不能导出 metadata),/user 下 16 页原先
+  // 全部继承 (main) 的默认标题「工作区 — AI 对话 / Agent / RAG / 内容创作」,与个人中心无关。
+  // 这里按二级路由落准确标题;页面不进 sitemap、不被索引,故无须为拆 server/client 动结构。
+  useEffect(() => {
+    // 页面自带 metadata 时 Next 已写好标题,这里不能覆盖(个人中心当前 0 页,留作护栏)。
+    if (!document.title.startsWith('工作区')) return
+    const seg = pathname.replace(/^\/user\/?/, '').split('/')[0] ?? ''
+    const label = USER_PAGE_LABELS[seg]
+    const isMemberPage = !label && /^\/user\/[^/]+\/?$/.test(pathname)
+    document.title = isMemberPage
+      ? '用户主页 · IHUI AI'
+      : label
+        ? `${label} · 个人中心 | IHUI AI`
+        : '个人中心 | IHUI AI'
+  }, [pathname])
+  // 2026-12-06:子页统一单 H1。正文自带主题 <h1> 的页面,容器标题降级为 <p>;
+  // 只有正文没有主题标题的页面,才继续由容器标题充当该页唯一 H1。
+  // 新增子页时:正文有 <h1> 就不要加进本清单;正文没有,才加进来。
+  const shellTitledPaths = new Set([
+    '/user',
+    '/user/articles',
+    '/user/ask',
+    '/user/circle',
+    '/user/comment',
+    '/user/exam',
+    '/user/fans',
+    '/user/follow',
+    '/user/profile',
+    '/user/realname',
+    '/user/resource',
+    '/user/security',
+    '/user/sign-up',
+  ])
+  const cleanPath = pathname.replace(/\/+$/, '')
+  const shellOwnsHeading = shellTitledPaths.has(cleanPath)
+  const navGroups: CategoryNavGroup[] = [
+    {
+      label: t('navAccount'),
+      items: [
+        { href: '/user/profile', label: t('navProfile'), icon: User },
+        { href: '/user/realname', label: t('navRealname'), icon: ShieldCheck },
+        { href: '/user/security', label: t('navSecurity'), icon: Lock },
+      ],
+    },
+    {
+      label: t('navContent'),
+      items: [
+        { href: '/user/articles', label: t('navArticles'), icon: FileText },
+        { href: '/user/ask', label: t('navAsk'), icon: HelpCircle },
+        { href: '/user/comment', label: t('navComment'), icon: MessageSquare },
+        { href: '/user/circle', label: t('navCircle'), icon: Users },
+      ],
+    },
+    {
+      label: t('navInteraction'),
+      items: [
+        { href: '/user/fans', label: t('navFans'), icon: UserCheck },
+        { href: '/user/follow', label: t('navFollow'), icon: UserPlus },
+        { href: '/user/sign-up', label: t('navSignUp'), icon: ClipboardList },
+      ],
+    },
+    {
+      label: t('navLearning'),
+      items: [
+        { href: '/user/exam', label: t('navExam'), icon: FileQuestion },
+        { href: '/user/resource', label: t('navResource'), icon: Download },
+      ],
+    },
+  ]
+
+  return (
+    <CategoryShell
+      title={t('title')}
+      description={t('subtitle')}
+      icon={User}
+      navGroups={navGroups}
+      contentOwnsH1={!shellOwnsHeading}
+    >
+      {children}
+    </CategoryShell>
+  )
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

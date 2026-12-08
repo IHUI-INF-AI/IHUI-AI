@@ -1,0 +1,494 @@
+# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+# Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+# [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+"""P3-01/P3-02 总管对话：人格与四工具由服务端固定，不由请求体决定。"""
+
+from __future__ import annotations
+
+from typing import Any
+
+import pytest
+from starlette.requests import Request
+
+from app.agents.master_profile import MASTER_SYSTEM_PROMPT, MASTER_TOOL_NAMES
+from app.api.v1 import master_chat as module
+from app.api.v1.master_chat import MasterChatRequest, master_chat, master_chat_history
+
+
+@pytest.mark.asyncio
+async def test_master_chat_pins_persona_and_tools(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, Any] = {}
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已处理", "trace": []},
+    )
+    monkeypatch.setattr(module, "scan_output", lambda _text: None)
+    monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
+    monkeypatch.setattr(module, "default_chat_model", lambda: "agnes/master-default")
+
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat"})
+    body = await master_chat(MasterChatRequest(message="列一下我的智能体"), request)
+
+    assert body["data"]["persona"] == "master"
+    assert body["data"]["tools"] == list(MASTER_TOOL_NAMES)
+    assert captured["allowed_tools"] == list(MASTER_TOOL_NAMES)
+    assert captured["system_prompt"] == MASTER_SYSTEM_PROMPT
+    assert captured["user_id"] == "user-1"
+    assert captured["model"] == "agnes/master-default"
+
+
+@pytest.mark.asyncio
+async def test_master_chat_keeps_explicit_model(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, Any] = {}
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已处理", "trace": []},
+    )
+    monkeypatch.setattr(module, "scan_output", lambda _text: None)
+    monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
+    monkeypatch.setattr(module, "default_chat_model", lambda: "agnes/master-default")
+
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat"})
+    await master_chat(
+        MasterChatRequest(message="列一下我的智能体", model="agnes/explicit"), request
+    )
+
+    assert captured["model"] == "agnes/explicit"
+
+
+@pytest.mark.asyncio
+async def test_master_chat_applies_custom_display_name(monkeypatch: pytest.MonkeyPatch) -> None:
+    captured: dict[str, Any] = {}
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "好的", "trace": []},
+    )
+    monkeypatch.setattr(module, "scan_output", lambda _text: None)
+    monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
+    monkeypatch.setattr(module, "default_chat_model", lambda: "agnes/master-default")
+
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat"})
+    body = await master_chat(
+        MasterChatRequest(message="你是谁", master_name="小度"), request
+    )
+
+    assert "「小度」" in captured["system_prompt"]
+    assert body["data"]["display_name"] == "小度"
+
+
+@pytest.mark.asyncio
+async def test_master_chat_rejects_empty_message() -> None:
+    with pytest.raises(ValueError):
+        MasterChatRequest(message="")
+
+
+@pytest.mark.asyncio
+async def test_master_history_returns_text_and_tool_calls(monkeypatch: pytest.MonkeyPatch) -> None:
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_get(
+        session_id: str, *, limit: int, user_id: str | None
+    ) -> list[dict[str, Any]]:
+        assert session_id == "conv-history-1"
+        assert limit == 60
+        assert user_id == "user-1"
+        return [
+            {
+                "role": "user",
+                "content": "查一下健康",
+                "timestamp": "2026-11-30T00:48:56.381Z",
+            },
+            {
+                "role": "assistant",
+                "content": "健康检查完成",
+                "timestamp": "2026-11-30T00:48:57.381",
+                "metadata": {
+                    "tool_calls": [
+                        {
+                            "tool": "agent_ops",
+                            "arguments": {"action": "health"},
+                            "result": {"ok": True},
+                            "ok": True,
+                            "duration_ms": 16.0,
+                        }
+                    ]
+                },
+            },
+            {"role": "system", "content": "不应返回", "timestamp": "2026-11-30T00:48:58"},
+        ]
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/history"})
+    body = await master_chat_history(
+        request=request, session_id="conv-history-1", limit=60
+    )
+
+    messages = body["data"]["messages"]
+    assert [item["role"] for item in messages] == ["user", "assistant"]
+    assert messages[1]["content"] == "健康检查完成"
+    assert messages[1]["created_at"] == "2026-11-30T00:48:57.381Z"
+    assert messages[1]["tool_calls"][0]["tool"] == "agent_ops"
+    assert messages[1]["tool_calls"][0]["duration_ms"] == 16.0
+
+
+# 2026-12-03 打磨:工具全失败时的提示必须按真实错误码分派。
+# 旧版不管哪个工具失败都硬甩"浏览器扩展未启动/选择器未找到",拿注册表连不上的错
+# 去劝用户开浏览器,照做也修不好 —— 这组用例钉住"已知码给对应动作、未知码不瞎猜"。
+def test_tool_failure_hint_maps_known_codes() -> None:
+    from app.services.conversation import _tool_failure_hint
+
+    assert "账号" in _tool_failure_hint("AGENT_API_ERROR", "User not found")
+    assert "数据服务" in _tool_failure_hint("STORAGE_UNAVAILABLE", "boom")
+    assert "登录" in _tool_failure_hint("IDENTITY_REQUIRED", "")
+    assert "浏览器" in _tool_failure_hint("TARGET_NOT_CONNECTED", "x")
+
+
+def test_tool_failure_hint_keeps_unknown_code_verbatim() -> None:
+    from app.services.conversation import _tool_failure_hint
+
+    hint = _tool_failure_hint("SOME_NEW_CODE", "raw detail")
+    assert "SOME_NEW_CODE" in hint
+    assert "raw detail" in hint
+    # 未知码不许编一个像模像样的原因,只许指向日志
+    assert "日志" in hint
+
+
+def test_tool_failure_hint_truncates_long_detail() -> None:
+    from app.services.conversation import _tool_failure_hint
+
+    assert len(_tool_failure_hint("X", "a" * 500)) < 300
+
+
+def test_tool_failure_hint_handles_none_detail() -> None:
+    from app.services.conversation import _tool_failure_hint
+
+    hint = _tool_failure_hint("", None)
+    assert "UNKNOWN" in hint
+    assert "None" not in hint
+
+
+# 2026-12-03 修:注册表真实回执是 {"error": {"code", "message"}},旧提取只看顶层
+# errorCode ⇒ 连"数据服务连不上"都被读成 UNKNOWN,用户拿到"未归类"。这三条钉住三种形态。
+def test_extract_tool_error_reads_registry_shape() -> None:
+    from app.services.conversation import _extract_tool_error
+
+    code, msg = _extract_tool_error(
+        {"ok": False, "error": {"code": "STORAGE_UNAVAILABLE", "message": "注册表服务不可用"}}
+    )
+    assert code == "STORAGE_UNAVAILABLE"
+    assert "注册表" in msg
+
+
+def test_extract_tool_error_reads_wrapped_and_flat_shapes() -> None:
+    from app.services.conversation import _extract_tool_error
+
+    assert (
+        _extract_tool_error({"result": {"errorCode": "TIMEOUT", "error": "超时"}})[0] == "TIMEOUT"
+    )
+    assert _extract_tool_error({"errorCode": "X", "error": "y"}) == ("X", "y")
+
+
+def test_extract_tool_error_never_returns_none() -> None:
+    from app.services.conversation import _extract_tool_error
+
+    assert _extract_tool_error({}) == ("UNKNOWN", "")
+    assert _extract_tool_error("plain")[0] == "UNKNOWN"
+    assert _extract_tool_error(None) == ("UNKNOWN", "")
+
+
+def test_failure_hint_reaches_storage_branch() -> None:
+    from app.services.conversation import _extract_tool_error, _tool_failure_hint
+
+    code, msg = _extract_tool_error(
+        {
+            "ok": False,
+            "error": {"code": "STORAGE_UNAVAILABLE", "message": "All connection attempts failed"},
+        }
+    )
+    hint = _tool_failure_hint(code, msg)
+    assert "数据服务" in hint
+    assert "未归类" not in hint
+
+
+# ---------------------------------------------------------------------------
+# 附件正文通道(2026-12-04 立)
+# ---------------------------------------------------------------------------
+
+
+def test_compose_user_input_keeps_message_alone_without_context() -> None:
+    """没有附件正文时,user_input 与 message 逐字一致(首尾空白除外)。
+
+    这是"既有调用方零变化"的保证:普通对话不传 attachment_context,
+    拼接口不得偷偷加分隔线或包装。
+    """
+    assert module._compose_user_input(MasterChatRequest(message="  看下日志  ")) == "看下日志"
+
+
+def test_compose_user_input_puts_words_before_material() -> None:
+    """顺序固定为"用户话在前、附件正文在后",与人类递文件的顺序一致。"""
+    composed = module._compose_user_input(
+        MasterChatRequest(message="这份报错怎么解", attachment_context="【附件:a.log】\\nboom")
+    )
+    assert composed.index("这份报错怎么解") < composed.index("boom")
+    assert composed.startswith("这份报错怎么解")
+
+
+def test_compose_user_input_ignores_blank_context() -> None:
+    """只传空白串等于没传 —— 不能留下一条只有分隔线的空尾巴。"""
+    assert module._compose_user_input(
+        MasterChatRequest(message="在吗", attachment_context="   \n  ")
+    ) == "在吗"
+
+
+def test_compose_user_input_puts_page_before_words() -> None:
+    """页面坐标排在最前:它是坐标不是材料 —— 先指屏幕,再说话。"""
+    composed = module._compose_user_input(
+        MasterChatRequest(
+            message="这个报错怎么解",
+            page_context="当前页面：订单 #12345（/orders/12345）",
+        )
+    )
+    assert composed.startswith("当前页面：订单 #12345")
+    assert composed.index("当前页面") < composed.index("这个报错怎么解")
+
+
+def test_compose_user_input_orders_page_words_material() -> None:
+    """三段同时存在时的顺序钉住:页面 → 用户话 → 附件正文。"""
+    composed = module._compose_user_input(
+        MasterChatRequest(
+            message="这份报错怎么解",
+            page_context="当前页面：订单（/orders）",
+            attachment_context="【附件:a.log】\nboom",
+        )
+    )
+    assert composed.index("当前页面") < composed.index("这份报错怎么解")
+    assert composed.index("这份报错怎么解") < composed.index("boom")
+    # 附件与正文之间仍是一条独立分隔线,不能因为多了页面段就把分隔线吃掉
+    assert "\n\n---\n\n" in composed
+
+
+def test_compose_user_input_ignores_blank_page() -> None:
+    """空白页面串同样等于没传 —— 前端没拿到广播时不该留下「当前页面：」这种空壳。"""
+    assert module._compose_user_input(
+        MasterChatRequest(message="在吗", page_context="  ")
+    ) == "在吗"
+
+
+@pytest.mark.asyncio
+async def test_master_chat_routes_attachment_context_into_user_input(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """接线断言:附件正文必须真的走到 conversation_service,不能只停在请求模型上。"""
+    captured: dict[str, Any] = {}
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_chat(**kwargs: Any) -> object:
+        captured.update(kwargs)
+        return object()
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.conversation_service, "chat", fake_chat)
+    monkeypatch.setattr(
+        module.conversation_service,
+        "result_to_dict",
+        lambda _result: {"final_response": "已读", "trace": []},
+    )
+    monkeypatch.setattr(module, "scan_output", lambda _text: None)
+    monkeypatch.setattr(module, "annotate_ai_generated", lambda data: data)
+    monkeypatch.setattr(module, "default_chat_model", lambda: "agnes/master-default")
+
+    request = Request({"type": "http", "method": "POST", "path": "/api/v1/ai/master/chat"})
+    await master_chat(
+        MasterChatRequest(
+            message="帮我看看这份报表",
+            attachment_context="【附件:q2.xlsx】\\n营收 1200 万",
+        ),
+        request,
+    )
+
+    user_input = str(captured["user_input"])
+    assert "帮我看看这份报表" in user_input
+    assert "营收 1200 万" in user_input
+    assert user_input.index("帮我看看这份报表") < user_input.index("营收 1200 万")
+
+
+# ---------------------------------------------------------------------------
+# 会话列表(2026-12-04 立)
+# ---------------------------------------------------------------------------
+
+
+def test_master_session_id_prefixes_new_sessions_only() -> None:
+    """新会话带 master- 前缀;已传入的 ID(含历史 conv-)一律原样沿用。
+
+    改已有会话的 ID = 断开用户上下文,比"列表里少一条"严重得多。
+    """
+    fresh = module.master_session_id(None)
+    assert fresh.startswith(module.MASTER_SESSION_PREFIX)
+    assert module.master_session_id("conv-legacy-1") == "conv-legacy-1"
+    assert module.master_session_id("  master-abc  ") == "master-abc"
+    assert module.master_session_id("") != ""
+
+
+@pytest.mark.asyncio
+async def test_sessions_list_filters_prefix_and_sorts_by_recency(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """列表只收 master- 开头、按最后活动倒序、标题取首条用户消息。
+
+    同时钉住跨用户隔离:别人的 `other:master-9` 开头不是 master-,不会被收进来。
+    """
+    from app.api.v1.master_chat import master_chat_sessions
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_list(user_id: str | None = None) -> list[str]:
+        assert user_id == "user-1"
+        return ["master-2", "conv-old", "master-1", "other-user:master-9"]
+
+    rows: dict[str, list[dict[str, Any]]] = {
+        "master-1": [
+            {"role": "user", "content": "第一件事", "timestamp": "2026-12-01T10:00:00"},
+            {"role": "assistant", "content": "办好了", "timestamp": "2026-12-01T10:00:05"},
+        ],
+        "master-2": [
+            {"role": "user", "content": "第二件事", "timestamp": "2026-12-02T10:00:00"},
+        ],
+    }
+
+    async def fake_get(
+        session_id: str, limit: int = 100, *, user_id: str | None = None
+    ) -> list[dict[str, Any]]:
+        return rows.get(session_id, [])
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "list_sessions", fake_list)
+    monkeypatch.setattr(module.memory_store, "get", fake_get)
+
+    request = Request({"type": "http", "method": "GET", "path": "/api/v1/ai/master/chat/sessions"})
+    body = await master_chat_sessions(request, limit=10)
+
+    assert [item["session_id"] for item in body["data"]["sessions"]] == ["master-2", "master-1"]
+    assert body["data"]["sessions"][0]["title"] == "第二件事"
+    assert body["data"]["sessions"][1]["last_message"] == "办好了"
+    assert body["data"]["total"] == 2
+
+
+# ---------------------------------------------------------------------------
+# 会话删除(2026-12-04 立)
+# ---------------------------------------------------------------------------
+
+
+@pytest.mark.asyncio
+async def test_master_session_delete_rejects_non_master_prefix(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """非 master- 前缀一律 400。
+
+    memory_store 的会话空间与通用对话共用,不设这道闸,
+    一个手滑的 ID 就能把用户主聊天记录清掉。
+    """
+    from fastapi import HTTPException
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+
+    request = Request(
+        {"type": "http", "method": "DELETE", "path": "/api/v1/ai/master/chat/sessions/conv-123"}
+    )
+    with pytest.raises(HTTPException) as exc:
+        await module.master_chat_session_delete(request, "conv-123")
+    assert exc.value.status_code == 400
+
+
+@pytest.mark.asyncio
+async def test_master_session_delete_clears_only_named_session(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """删除走 memory_store.clear,且 user_id 参与隔离(别人的同号会话删不到)。"""
+    cleared: list[tuple[str, str | None]] = []
+
+    async def fake_require(_request: Request) -> str:
+        return "user-1"
+
+    async def fake_clear(session_id: str, *, user_id: str | None = None) -> None:
+        cleared.append((session_id, user_id))
+
+    monkeypatch.setattr(module, "require_request_user_id", fake_require)
+    monkeypatch.setattr(module.memory_store, "clear", fake_clear)
+
+    request = Request(
+        {"type": "http", "method": "DELETE", "path": "/api/v1/ai/master/chat/sessions/master-abc"}
+    )
+    body = await module.master_chat_session_delete(request, "master-abc")
+
+    assert cleared == [("master-abc", "user-1")]
+    assert body["data"]["session_id"] == "master-abc"
+
+
+def test_finalize_flags_iteration_limit_and_offers_continue() -> None:
+    """跑满轮次时既要说清状态，也要给出路：用户回一句「继续」就能接着做。"""
+    data = {"iterations": 8, "final_response": "注册表看过了，删申请也递上去了。"}
+    out = module._finalize_master_data(data, "阿总", 8)
+    assert out["max_iterations"] == 8
+    assert out["hit_iteration_limit"] is True
+    assert out["final_response"].startswith("注册表看过了")
+    assert "继续" in out["final_response"]
+
+
+def test_finalize_keeps_normal_reply_untouched() -> None:
+    data = {"iterations": 2, "final_response": "办好了。"}
+    out = module._finalize_master_data(data, "阿总", 8)
+    assert out["hit_iteration_limit"] is False
+    assert out["final_response"] == "办好了。"
+
+
+def test_finalize_without_limit_does_not_add_fields() -> None:
+    """没给上限就不判：不能拿默认值冒充「跑满了」。"""
+    data = {"iterations": 8, "final_response": "办好了。"}
+    out = module._finalize_master_data(data, "阿总")
+    assert "hit_iteration_limit" not in out
+    assert "max_iterations" not in out
+    assert out["final_response"] == "办好了。"
+# ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

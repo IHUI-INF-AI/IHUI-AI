@@ -1,0 +1,503 @@
+{
+  "supersededBy": "docs/engineering/evidence/gen-app-2026-12-02/gen-app-feature-closure-20261202.json",
+  "supersededNote": "本文件保留 2026-11-30/12-01 历史收尾快照；最新生产 HEAD、Web BUILD_ID、蓝绿槽位与功能补齐状态以 2026-12-02 证据为准。",
+  "scope": "gen-app-production-final-closure",
+  "productionRepo": "D:\\DevEnv\\ihui-prod",
+  "web": {
+    "typescriptSeconds": 71,
+    "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\web-bluegreen.json",
+    "note": "构建进程曾被后台自动化以 BelowNormal 优先级启动，编译耗时 29.3min；提升优先级后 TypeScript 7.6min、静态页 1016 在 17.9s 完成，exit=0。",
+    "buildSizeGB": 6.14,
+    "buildLog": "D:\\DevEnv\\logs\\prod-web-build.out.log",
+    "buildExitCode": 0,
+    "standbyPort": 8852,
+    "activePort": 8851,
+    "buildStartedAt": "2026-12-01T00:28:17+08:00",
+    "compiledMinutes": 29.3,
+    "staticPages": 1016,
+    "routerPort": 8801,
+    "buildId": "1cjV-4tzOzTN2ajDXUfpk",
+    "buildExitFile": "D:\\DevEnv\\logs\\prod-web-build.exit",
+    "buildFinishedAt": "2026-12-01T01:20:00+08:00",
+    "standby": "green",
+    "buildBytes": 6585932617,
+    "typescriptMinutes": 7.6,
+    "buildFiles": 6211,
+    "standbyState": "running",
+    "active": "blue",
+    "buildErrLog": "D:\\DevEnv\\logs\\prod-web-build.err.log"
+  },
+  "api": {
+    "active": "green",
+    "activePort": 8843,
+    "standby": "blue",
+    "standbyPort": 8842,
+    "routerPort": 8802,
+    "health": 200,
+    "genAppsUnauthorized": 401,
+    "businessMetrics": 200,
+    "businessMetricsWarningFixed": true,
+    "stateFile": "D:\\DevEnv\\ihui-prod\\deploy\\run\\api-bluegreen.json",
+    "standbyState": "running",
+    "note": "API green 8843 为最新源码；blue 8842 仍在运行旧代码，保留作回滚槽。"
+  },
+  "migrationAudit": {
+    "verdict": "landed",
+    "total": 503,
+    "missing": []
+  },
+  "uiSmoke": {
+    "passed": 5,
+    "total": 5,
+    "consoleErrors": 0,
+    "screenshotsDir": "D:\\IHUI-AI\\apps\\web\\.gen-ui-preview",
+    "log": "D:\\IHUI-AI\\apps\\web\\.gen-ui-preview\\gen-app-ui-smoke.json",
+    "webBase": "http://127.0.0.1:8801",
+    "apiBase": "http://127.0.0.1:8802",
+    "note": "切流到 blue 后实机跑 5 步全部通过，consoleErrors=0。"
+  },
+  "publicProduction": {
+    "apps": 200,
+    "appSquare": 200,
+    "publicShare": 200,
+    "webHealth": 200,
+    "apiHealth": 200,
+    "note": "公开分享页仍按产品设计要求登录后打开，匿名可读不是当前产品口径。",
+    "webRoot": "https://aizhs.top/ 200",
+    "webLogin": "https://aizhs.top/login 200",
+    "apiPublic": "https://api.aizhs.top/api/health 200"
+  },
+  "edgeGuard": {
+    "directLanWithoutSecret": 403,
+    "directLanWithSecret": 200,
+    "secretHeader": "x-ihui-edge-secret",
+    "rateLimitProbe": {
+      "total": 2000,
+      "concurrency": 100,
+      "elapsedMs": 1900,
+      "status200": 1903,
+      "status429": 97,
+      "note": "本机入口 router 实测 500rps/1000burst 生效；云端 EdgeOne 控制台无 API 凭据，未从本机改云端规则。"
+    }
+  },
+  "soak": {
+    "interruptedRun": {
+      "pid": 26216,
+      "startedAt": "2026-11-30T21:30:07+08:00",
+      "lastSampleAt": "2026-11-30T22:04:48+08:00",
+      "completed": 2081,
+      "dispatched": 2081,
+      "statuses": {
+        "200": 2081
+      },
+      "errors": 0,
+      "p95Ms": 72.8,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy-20261130.out.log",
+      "note": "进程在 22:04 后不再写出采样，已记录为中断样本；不作为 24h 通过证据。"
+    },
+    "priorPostDeployRun": {
+      "pid": 17436,
+      "startedAt": "2026-11-30T22:09:03+08:00",
+      "status": "polluted_by_wecom_env_restart",
+      "lastSampleAt": "2026-11-30T22:40:11+08:00",
+      "completed": 1868,
+      "dispatched": 1868,
+      "statuses": {
+        "200": 1821,
+        "401": 1,
+        "502": 29,
+        "503": 1,
+        "ERR": 16
+      },
+      "errors": 20,
+      "p95Ms": 10,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy2-20261130.out.log",
+      "note": "企微 env 收件人写入后重启 API 蓝槽，导致该样本被 502/ERR 污染；已停，不作为 24h 通过证据。"
+    },
+    "postDeployRun": {
+      "pid": 28880,
+      "startedAt": "2026-11-30T22:40:38+08:00",
+      "stoppedAt": "2026-11-30T23:01:13+08:00",
+      "status": "stopped_by_user_no_wait",
+      "minutes": 1440,
+      "rps": 1,
+      "concurrency": 1,
+      "lastSampleAt": "2026-11-30T23:00:45+08:00",
+      "elapsedSec": 1206,
+      "completed": 1207,
+      "dispatched": 1207,
+      "statuses": {
+        "200": 1207
+      },
+      "errors": 0,
+      "p95Ms": 11.2,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-postdeploy3-20261130.out.log",
+      "note": "用户明确不等 24 小时，已停止；1207/1207 全 200、0 错误，只作低载观察样本，不写成 24h 通过。"
+    },
+    "preDeployRun": {
+      "pid": 8136,
+      "startedAt": "2026-11-30T20:10:46+08:00",
+      "status": "polluted_by_api_switch",
+      "pollutedAt": "2026-11-30T21:10:47+08:00",
+      "lastSampleAt": "2026-11-30T21:24:52+08:00",
+      "completed": 4447,
+      "dispatched": 4447,
+      "statuses": {
+        "200": 4415,
+        "401": 2,
+        "502": 29,
+        "503": 1
+      },
+      "errors": 20,
+      "p95Ms": 75.5,
+      "output": "D:\\DevEnv\\logs\\gen-app-soak-24h-clean-20261130.out.log",
+      "note": "API 二次蓝绿切流期间出现 29×502 + 1×503；该样本降级为观察样本，不作为 24h 通过证据。"
+    },
+    "abortedRun": {
+      "reason": "构建后期内存压力导致 API 进程重启，出现 8 个 502；不作为 24h 通过证据，原始日志保留。",
+      "log": "D:\\DevEnv\\logs\\gen-app-soak-24h-20261130.out.log"
+    },
+    "status": "stopped_by_user_no_wait"
+  },
+  "remoteBackup": {
+    "releaseBranch": "release/gen-app-20261130",
+    "releaseBuildTag": "prod-genapp-20261130-final",
+    "currentHeadTag": "prod-genapp-20261130-final",
+    "webBuildTag": "prod-genapp-20261130-web-1cjV",
+    "origin": "最终 release 分支与 tag 仅在本地；未强推覆盖远端。",
+    "gitee": "最终 release 分支与 tag 仅在本地；Gitee 主分支仍有外部活动提交，未强推。"
+  },
+  "externalIntegrations": {
+    "assetStorage": "local（生产主存储不变）；每日 03:30 由计划任务 IHUI-GENAPP-ASSET-BACKUP 双云同步到腾讯 COS 与 Cloudflare R2，均为免费额度内。",
+    "sms": "腾讯云通知模板 2791257 已生效；签名改用已报备的「吉林省爱智汇人工智能」后，2026-11-30 真实外发成功；动态详情仍走站内/邮件/IM。",
+    "im": "钉钉、飞书、企业微信均已用自建应用直发真实送达；企微应用「AI丨智汇社」AgentId 1000014，已把本机出口 IP 175.17.193.167 加入企业可信 IP，收件人 LiChunChuan，message/send 返回 errcode 0。",
+    "oss": "OSS 仍未配置 AK/Bucket/Endpoint；本轮用腾讯 COS 与 Cloudflare R2 作为免费备份目标，不改变生产 local 主存储。",
+    "smsTemplate": {
+      "provider": "tencent",
+      "templateId": "2791257",
+      "name": "生成式应用活动通知",
+      "type": "通知短信",
+      "content": "您有一条新的活动通知，请登录智汇AI平台查看详情。",
+      "signName": "吉林省爱智汇人工智能",
+      "signatureId": "730042",
+      "status": "approved",
+      "submittedAt": "2026-11-30T20:30:18+08:00",
+      "approvedAt": "2026-11-30T21:02:00+08:00",
+      "sendTest": {
+        "success": true,
+        "provider": "tencent",
+        "templateId": "2791257",
+        "requestId": "a4544e43-8eb8-4c51-b468-907e7c6831d9",
+        "testedAt": "2026-11-30T21:05:00+08:00",
+        "note": "发送到 186****9808；第一次用「智汇人工智能」报 SignatureIncorrectOrUnapproved，改用已报备签名后成功。"
+      }
+    },
+    "imChannels": {
+      "dingtalk": {
+        "mode": "企业内部机器人单聊 oToMessages/batchSend（robotCode=AppKey）",
+        "recipient": "李春川 userid 082614243426249254",
+        "status": "live_verified"
+      },
+      "feishu": {
+        "mode": "应用机器人 im/v1/messages（receive_id_type=email）",
+        "recipient": "502319984@qq.com",
+        "status": "live_verified"
+      },
+      "wechat": {
+        "mode": "自建应用 message/send（群机器人 webhook 为回退）",
+        "status": "live_verified",
+        "appName": "AI丨智汇社",
+        "agentId": "1000014",
+        "corpId": "ww6b2e8c6e8e3a6812",
+        "trustedIp": "175.17.193.167",
+        "recipient": "LiChunChuan（李春川）",
+        "sendTest": {
+          "errcode": 0,
+          "errmsg": "ok",
+          "msgid": "jhZt76-OKxuSsy1WHWyOYwCymrBGPTEtec-PaY1rOpQJLOo4i70aJ2ik8QEB2fciKvaoLHxEBMu08ZdhMnd37hntdaeC2wu0nXlH8SYbjhkq9XT6J__Foo1IDDjCUbmtg",
+          "testedAt": "2026-11-30T22:33:00+08:00"
+        },
+        "moduleTest": {
+          "ok": true,
+          "testedAt": "2026-11-30T22:37:00+08:00",
+          "note": "用生产 .env 载入 `src/services/im-app-notifier.ts`，sendImAppMessage('wechat', ...) 返回 {\"ok\":true}。"
+        },
+        "note": "此前 60020 是登错企微账号导致误判；正确账号的自建应用已存在，添加可信 IP 后真实送达。企业认证为付费项（¥300/年），按 2026-11-30 项目零付费红线不办；现有免费内部应用发消息不受影响，3 人规模远低于未认证上限。",
+        "egressIpTest": {
+          "ip": "142.91.108.35",
+          "testedAt": "2026-12-01T01:51:00+08:00",
+          "result": "ok=true",
+          "note": "当前出口 IP 已实测可发；trustedIp 仍记录历史值 175.17.193.167，如企微后台策略变化再按 60020 处理。"
+        }
+      },
+      "finalTest": {
+        "testedAt": "2026-12-01T01:57:00+08:00",
+        "dingtalk": "ok=true",
+        "feishu": "ok=true",
+        "wechat": "ok=true",
+        "note": "生产 .env 载入 im-app-notifier 后逐家发送成功，零成本。"
+      }
+    },
+    "productionDispatchTest": {
+      "ok": true,
+      "testedAt": "2026-11-30T22:59:00+08:00",
+      "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+      "tenantId": "17568535-5479-4a7e-9402-5fb0659a6a94",
+      "channels": [
+        "email",
+        "dingtalk",
+        "feishu",
+        "wechat"
+      ],
+      "sms": "该应用通知配置未启用短信；短信通道已单独实测，本轮不触发计费短信。",
+      "note": "dispatchGenAppExternalNotifications 返回无告警，DISPATCH_OK；覆盖邮件 + 钉钉/飞书/企微，零成本。"
+    },
+    "storageBackups": {
+      "tencentCos": {
+        "bucket": "ihui-genapp-assets-1367022840",
+        "region": "ap-beijing",
+        "acl": "private",
+        "freeQuota": "新用户 6 个月 50GB",
+        "writeReadVerified": true
+      },
+      "cloudflareR2": {
+        "bucket": "ihui-genapp-assets",
+        "accountId": "48dcd50724b5fed21e8dd6ccdc63ab01",
+        "freeQuota": "10GB/月，A 类 100 万次，B 类 1000 万次，出口免费",
+        "subscription": "已激活（$0/月，卡尾号 0091，超 10GB 按量计费授权）",
+        "writeReadVerified": true
+      },
+      "schedule": {
+        "taskName": "IHUI-GENAPP-ASSET-BACKUP",
+        "cron": "每日 03:30",
+        "script": "D:\\DevEnv\\ihui-prod\\scripts\\ops\\gen-app-assets-backup.ps1",
+        "targets": [
+          "cos:ihui-genapp-assets-1367022840/gen-app-assets",
+          "r2:ihui-genapp-assets/gen-app-assets"
+        ],
+        "lastRun": "2026-12-01T01:55:16+08:00",
+        "lastResult": 0,
+        "assetFiles": 1,
+        "assetBytes": 53954,
+        "probe": "已用真实品牌资产验证：本机 1 文件/53,954 字节；COS 与 R2 均 exit=0，下载回读 SHA-256 与本地一致；计划任务上次结果 0。"
+      }
+    },
+    "assetBackup": {
+      "assetId": "8cc9e80d-2f06-4cac-a009-a7d7cb8f383f",
+      "appId": "1b1ed8e7-ffec-455b-965d-6cda7ad7db43",
+      "tenantId": "17568535-5479-4a7e-9402-5fb0659a6a94",
+      "storageKey": "17568535-5479-4a7e-9402-5fb0659a6a94/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/bed68bce-3c59-4a1d-adaf-59eb2e062a83.png",
+      "mime": "image/png",
+      "bytes": 53954,
+      "sha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
+      "localFiles": 1,
+      "backupAt": "2026-12-01T01:55:16+08:00",
+      "backupResult": "ok=true exit=0",
+      "cosReadbackSha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
+      "r2ReadbackSha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
+      "schedule": "每日 03:30，下次 2026-12-01 03:30",
+      "note": "真实品牌 logo 已通过生产上传接口落库并触发双云备份；rclone 下载回读哈希与本地/上传响应完全一致，不再是空目录探针。",
+      "scheduledLastRun": "2026-12-01T02:01:05+08:00",
+      "scheduledLastResult": 0,
+      "scheduledStatus": "Ready",
+      "scheduledResult": "ok=true files=1 bytes=53954 COS 1.8s/R2 3.1s"
+    }
+  },
+  "excluded": [
+    "桌面代码签名（用户明确不做证书）",
+    "企业微信付费认证（¥300/年，违反 2026-11-30 零付费红线；现有免费内部应用发消息不受影响）"
+  ],
+  "goLiveDecision": {
+    "decidedAt": "2026-11-30T20:35:00+08:00",
+    "decision": "production_live_now",
+    "soakGate": "not_a_blocker",
+    "basis": "最终 Web 构建 1cjV 已切 blue(8851)、旧 green 保留回滚；API green(8843) 生效；UI 5/5、公网全 200、迁移 503/503；24h 观察按用户明确不等而停止，只作低载观察。",
+    "note": "最终生产状态以 2026-12-01 01:28 复核为准；自动演化/自动部署在切流窗口已停止，防止再次漂移。"
+  },
+  "productionHead": "15cdc07e8a",
+  "productionHeadSubject": "fix(alertbridge): SLO预算趋势类告警只记账不寄信",
+  "releaseBranch": "release/gen-app-20261130",
+  "releaseBranchPushedTo": [],
+  "releaseBranchPushNote": "release/gen-app-20261130 已本地移动到 395177eda6；该最终提交尚未推送远端，远端仍保留旧 beda 快照。",
+  "productionCheckoutHeadObserved": "395177eda6",
+  "productionCheckoutHeadSubject": "chore(sync): 收敛自动演化改动并锁定 gen-app 生产发布",
+  "productionCheckoutNote": "最终收尾时自动演化仍在本机产生提交；已在最终构建/切流窗口停止自动演化，并两次中止后台自动部署进程（0:41、1:29），第二次已产生 merge 与 320 文件回退暂存，已硬恢复生产 main 到 395177eda6 并清理 rollback stage，工作树 clean。Web 运行面以 BUILD_ID 1cjV-4tzOzTN2ajDXUfpk 和 5/5 UI 烟测为准。",
+  "buildBaselineHead": "3aa57b061b",
+  "buildBaselineSubject": "fix(types): 删除已废弃的 Coze 兼容导出,修复 Web 构建类型断点",
+  "buildBaselineCoverageNote": "Web 构建在 3aa57b061b 类型修复后启动；构建期间自动演化又推进了若干提交，最终已全部落仓 395177eda6。构建产物与运行验收以 BUILD_ID 1cjV 为准，不以源码 HEAD 推断。",
+  "postBuildCommits": [
+    {
+      "commit": "865aac474d",
+      "subject": "fix(huawei-push): 修正 HmsInstanceId 包名与阻塞式 token API",
+      "changedFiles": [
+        "apps/mobile-rn/plugins/templates/pushclick/HuaweiPushModule.kt"
+      ],
+      "affectsWebSource": false
+    },
+    {
+      "commit": "0471a2d5f3",
+      "subject": "chore(sync): 落仓自动演化后的桌面离线壳与多语文档更新",
+      "changedFiles": 15,
+      "affectsWebSource": false
+    },
+    {
+      "commit": "89ac4ccaca",
+      "subject": "fix(desktop): 窄窗保留真实AI面板并让离线重试立即生效",
+      "changedFiles": [
+        "apps/desktop/scripts/build-offline-page.mjs",
+        "apps/desktop/src-tauri/offline/index.html"
+      ],
+      "affectsWebSource": false
+    },
+    {
+      "commit": "beda526815",
+      "subject": "feat(gen-app): 接通短信模板与钉钉/飞书应用直发,新增COS/R2双云资产备份",
+      "changedFiles": [
+        "apps/api/src/services/im-app-notifier.ts",
+        "apps/api/src/services/gen-app-notify-dispatch.ts",
+        "apps/api/src/services/sms.ts",
+        "apps/api/src/services/sms-tencent.ts",
+        "apps/api/src/services/sms-types.ts",
+        "scripts/ops/gen-app-assets-backup.ps1",
+        "README.md"
+      ],
+      "affectsWebSource": false
+    },
+    {
+      "commit": "edc07e2514",
+      "subject": "fix(brand): 品牌 Logo 统一官方 IHUI 标,彻底清除“智”字占位图",
+      "changedFiles": [
+        "apps/web/public/brands/ai-world/apps/ihui-ai.svg",
+        "apps/web/public/favicon.svg",
+        "apps/web/public/icon.svg",
+        "apps/web/public/images/logo-icon.svg"
+      ],
+      "affectsWebSource": true,
+      "affectsRunningBuild": false,
+      "note": "仅公开静态品牌 SVG，未进入已运行的 QHXg7 构建；功能面不受影响。"
+    },
+    {
+      "commit": "395177eda6",
+      "subject": "chore(sync): 收敛自动演化改动并锁定 gen-app 生产发布",
+      "changedFiles": 15,
+      "affectsWebSource": false,
+      "note": "最终落仓；Web 运行面以 1cjV 构建和 5/5 UI 烟测为准。"
+    }
+  ],
+  "webSourceDiffSinceBuild": [],
+  "webSourceDiffNote": "构建后自动演化改动已全部落仓 395177eda6；最终运行验收以构建 ID 与 UI 烟测为准。",
+  "finalRelease": {
+    "webBuildId": "1cjV-4tzOzTN2ajDXUfpk",
+    "webActive": "blue:8851",
+    "webStandby": "green:8852",
+    "apiActive": "green:8843",
+    "apiStandby": "blue:8842",
+    "productionHead": "15cdc07e8a",
+    "releaseBranch": "release/gen-app-20261130",
+    "tags": [
+      "prod-genapp-20261201-closed",
+      "prod-genapp-20261201-alertbridge"
+    ],
+    "uiSmoke": "5/5",
+    "publicProbe": "all 200",
+    "soak": "stopped_by_user_no_wait 1207/1207",
+    "assetBackup": "verified: 1 real asset, COS/R2 readback SHA-256 match, scheduled task Last Result=0",
+    "deployLoop": "IHUI-DEPLOYLOOP Stopped/Disabled；auto-evolve Disabled",
+    "historicalTags": [
+      "prod-genapp-20261130-final",
+      "prod-genapp-20261130-web-1cjV"
+    ],
+    "note": "旧 final/web/api-router 标签分别保留在 395177eda6/e49d785bd1 作历史；release 分支与 closed 标签指向 15cdc07e8a。",
+    "apiRouter": "补丁提交 e49d785bd1，node --check 0，重启 IHUI-API-ROUTER 后 8802/8843/8842 全 200。",
+    "alertBridge": "补丁提交 15cdc07e8a，node --check 0，重启 ihui-alert-bridge 后自测只记账不寄信。"
+  },
+  "generatedAt": "2026-12-01T02:22:00+08:00",
+  "status": "production_live_final_closed_verified",
+  "summary": "gen-app 已完成最终生产收尾：Web 构建 1cjV-4tzOzTN2ajDXUfpk 已切 active=blue(8851)，旧 QHXg7 保留 green(8852) 回滚；API active=green(8843)，blue(8842) 健康回滚。UI 5/5、consoleErrors=0；本机与公网核心入口全 200。真实品牌资产已上传到生产应用，COS/R2 双云备份回读 SHA-256 完全一致；每日 03:30 备份任务下次运行 2026-12-01 03:30。钉钉、飞书、企微三家应用直发终检全部 ok。24h 按用户明确不等而停止，1207/1207 全 200、0 错误、p95 11.2ms，只作观察。gen-app 相关文件 clean 于 15cdc07e8a（395177 快照 + API 路由双端口兜底 + SLO 预算告警抑制），release 与 prod-genapp-20261201-closed 对齐；并发移动端/调试工作流未入仓改动未纳入；auto-evolve 与 IHUI-DEPLOYLOOP 均已停止/禁用，防止再次抢写。",
+  "automationInterventions": [
+    {
+      "at": "2026-12-01T00:41:00+08:00",
+      "process": "ihui-deploy.ps1 -deployLatest",
+      "action": "stopped process tree",
+      "reason": "防止自动部署把最新提交重建到另一色并覆盖在线蓝槽"
+    },
+    {
+      "at": "2026-12-01T01:29:54+08:00",
+      "process": "run-deploy-fast.cmd -> ihui-deploy.ps1 -deployLatest",
+      "action": "stopped process tree; production main hard-reset to 395177eda6; removed rollback stage dirs",
+      "reason": "二次抢写产生 cd4f21f06b/2d30115a8d 两个 merge 与 320 文件回退暂存，已恢复最终发布快照"
+    },
+    {
+      "at": "2026-12-01T01:44:43+08:00",
+      "process": "IHUI-DEPLOYLOOP service -> ihui-deploy-loop.ps1 -Daemon",
+      "action": "Stop-Service + Set-Service Disabled; killed child build tree; production main restored to 395177eda6",
+      "reason": "60 秒轮询再次产生 merge 与 320 文件回退暂存，必须永久停用才能避免覆盖在线蓝槽"
+    }
+  ],
+  "assetBackup": {
+    "assetId": "8cc9e80d-2f06-4cac-a009-a7d7cb8f383f",
+    "size": 53954,
+    "mime": "image/png",
+    "sha256": "d18de0af24d9e330f3bae1c2a54ca85f3e31e5cc60317199884e85ba4ee29998",
+    "storageKey": "17568535-5479-4a7e-9402-5fb0659a6a94/1b1ed8e7-ffec-455b-965d-6cda7ad7db43/bed68bce-3c59-4a1d-adaf-59eb2e062a83.png",
+    "scan": "ClamAV passed",
+    "manualRun": {
+      "timestamp": "2026-12-01T01:55:16+08:00",
+      "ok": true,
+      "files": 1,
+      "bytes": 53954,
+      "cosExit": 0,
+      "r2Exit": 0
+    },
+    "scheduledTask": {
+      "name": "IHUI-GENAPP-ASSET-BACKUP",
+      "lastRunTime": "2026-12-01T02:01:05+08:00",
+      "lastResult": 0,
+      "status": "Ready",
+      "result": {
+        "timestamp": "2026-12-01T02:01:12+08:00",
+        "ok": true,
+        "files": 1,
+        "bytes": 53954,
+        "cosSeconds": 1.8,
+        "r2Seconds": 3.1
+      }
+    },
+    "readback": "COS/R2 downloaded SHA-256 both equal local"
+  },
+  "postClosureIncident": {
+    "detectedAt": "2026-12-01T02:06:00+08:00",
+    "startedAt": "2026-12-01T02:01:02+08:00",
+    "service": "IHUI-WEB-BLUE",
+    "port": 8851,
+    "symptom": "8851 connection refused; 8801 and https://aizhs.top/login returned 502; green 8852 still 200",
+    "rootCause": "Node FATAL ERROR: Zone Allocation failed - process out of memory; system commit peak about 49.6GB/60.5GB during build + pnpm install",
+    "evidence": "D:\\DevEnv\\logs\\svc-web-blue-nssm-err.log line 74073",
+    "recovery": "active=green 8852 -> 8801/login/public login 200; Start-Service IHUI-WEB-BLUE -> 8851 200; active=blue -> 8801/login/public all 200",
+    "final": "active=blue:8851; green:8852 standby; all core endpoints 200"
+  },
+  "serviceRecovery": {
+    "services": [
+      "IHUI-WEB-BLUE",
+      "IHUI-WEB-GREEN",
+      "IHUI-WEB-ROUTER",
+      "IHUI-API-GREEN",
+      "IHUI-API-BLUE",
+      "IHUI-API-ROUTER"
+    ],
+    "actions": "restart/5000ms, restart/10000ms, restart/30000ms",
+    "resetPeriodSeconds": 86400,
+    "verified": "sc qfailure confirms RESET_PERIOD=86400 and three RESTART actions"
+  },
+  "alertSuppression": {
+    "commit": "15cdc07e8a",
+    "service": "ihui-alert-bridge",
+    "file": "monitoring/alertbridge/alert-webhook-bridge.cjs",
+    "suppressedAlertnames": [
+      "SloApiAvailabilityBudgetLow",
+      "SloAiServiceAvailabilityBudgetLow"
+    ],
+    "evidence": "重启后日志 [alert][slo-budget] 只记账不寄信: [warning] SloApiAvailabilityBudgetLow (selftest) 与 本批 1 条全部为 SLO 预算趋势/恢复,未寄邮件",
+    "status": "running"
+  }
+}

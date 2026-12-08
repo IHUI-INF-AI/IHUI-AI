@@ -1,0 +1,70 @@
+{
+  "$comment": "O6501 根护栏清单:改动本清单内目标须先 --unlock 再 --seal;部署环对非 0 退出 fail-closed。",
+  "version": 1,
+  "sealedAt": "2026-12-06T15:49:55.521Z",
+  "sealedBy": "root-guard --seal",
+  "reason": "复核 8e593ff 合并带入的 guardian-runner/git-guardian 规则更新(自治健康巡检与自愈增强,+90/-14,均为对侧合法演进),清单与远端 HEAD 同面重封",
+  "targets": [
+    {
+      "id": "guardian-runner",
+      "path": "scripts/guardian-runner.mjs",
+      "mode": "file",
+      "sha256": "add321df8bcd205e6177cc58480f2b7add38483300a741c1acb4dfa7fca9d7d5"
+    },
+    {
+      "id": "judgement-libs",
+      "path": "scripts/lib/judgement-libs.json",
+      "mode": "file",
+      "sha256": "3c0c9911433d755ed746336a32c264b7bb62a86b3e20dc53d8b3be3f5668d0f2"
+    },
+    {
+      "id": "agents-ironlaw",
+      "path": "AGENTS.md",
+      "mode": "section",
+      "start": "## 0. 全局铁律",
+      "sha256": "3114641946804a0e1e98bae7ffd8881bb18281a824295813a8c3634fc8e98002"
+    },
+    {
+      "id": "git-guardian",
+      "path": "scripts/git-guardian.mjs",
+      "mode": "file",
+      "sha256": "8a2ea9544c35391e2f2e631db908084e45f51b0b07ea568d2c2956a86807a943"
+    },
+    {
+      "id": "gate-scope",
+      "path": "scripts/lib/gate-scope.mjs",
+      "mode": "file",
+      "sha256": "3829ff981a479c29bf33c03bdd6d9403a6b294239f575b40fc1606544d23caab"
+    },
+    {
+      "id": "guardian-executor",
+      "path": "scripts/lib/guardian-executor.mjs",
+      "mode": "file",
+      "sha256": "6a8131332ee3b0324cdc3c397eb3db6040ec08bd53e4238b6f78ad12915be3a1"
+    },
+    {
+      "id": "gate-failure-kind",
+      "path": "scripts/lib/gate-failure-kind.mjs",
+      "mode": "file",
+      "sha256": "c7057c8ad8f0031a094518ab46c075ffbadc69458144b38c302b90d9874817fd"
+    },
+    {
+      "id": "land-gate-rerun",
+      "path": "scripts/lib/land-gate-rerun.mjs",
+      "mode": "file",
+      "sha256": "974aa115ba6c9378c48ab7c64ab372053f7900207f6142fa0b46099b8bc1da2f"
+    },
+    {
+      "id": "guardian-pushgate-cache",
+      "path": "scripts/lib/guardian-pushgate-cache.mjs",
+      "mode": "file",
+      "sha256": "599d65090cf04ad7bd943c9089535b76b732f97f63a238a411d358d86441042a"
+    },
+    {
+      "id": "push-attempt-triage",
+      "path": "scripts/lib/push-attempt-triage.mjs",
+      "mode": "file",
+      "sha256": "117aeb5d61689805c630b396c00437913cfeda08e1ebb6b2c600a39989c71784"
+    }
+  ]
+}

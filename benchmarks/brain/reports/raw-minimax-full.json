@@ -1,0 +1,960 @@
+{
+  "date": "2026-12-02T18:21:08.090Z",
+  "model": "nvidia/minimaxai/minimax-m3.1-flash",
+  "home": "C:\\IHUI-AI\\benchmarks\\brain\\home-minimax",
+  "sourceReports": [
+    {
+      "path": "C:\\IHUI-AI\\benchmarks\\brain\\reports\\raw-minimax-r1.json",
+      "total": 8,
+      "passed": 6
+    },
+    {
+      "path": "C:\\IHUI-AI\\benchmarks\\brain\\reports\\raw-minimax-r2.json",
+      "total": 8,
+      "passed": 3
+    },
+    {
+      "path": "C:\\IHUI-AI\\benchmarks\\brain\\reports\\raw-minimax-r3.json",
+      "total": 8,
+      "passed": 3
+    },
+    {
+      "path": "C:\\IHUI-AI\\benchmarks\\brain\\reports\\raw-minimax-g3.json",
+      "total": 11,
+      "passed": 7
+    }
+  ],
+  "total": 35,
+  "trialTotal": 35,
+  "trialPassed": 19,
+  "passed": 19,
+  "passRate": 54.3,
+  "avgIterations": 4.06,
+  "avgPromptTokens": 52196,
+  "p50WallMs": 153012,
+  "p95WallMs": 357083,
+  "infraFails": 0,
+  "capabilityFails": 16,
+  "stopReasons": {
+    "error": 9,
+    "end_turn": 26
+  },
+  "failures": [
+    {
+      "task": "06-fix-date-pad",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 114658,
+      "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r"
+    },
+    {
+      "task": "07-fix-email-regex",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 177983,
+      "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r"
+    },
+    {
+      "task": "10-py-fix-csv-parse",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 1,
+      "stopReason": "error",
+      "durationMs": 193710,
+      "verifyOutput": "\nTraceback (most recent call last):\r\n  File \"<string>\", line 3, in <module>\r\nAssertionError\r"
+    },
+    {
+      "task": "12-feat-stats",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 1,
+      "stopReason": "error",
+      "durationMs": 99266,
+      "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/12-feat-stats/verify.mjs:10\r\nassert.equal(mod.median([1, 3, 2]), 2);\r\n                 ^\r\n\r"
+    },
+    {
+      "task": "13-feat-debounce",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 76572,
+      "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/13-feat-debounce/verify.mjs:12\r\nconst d = debounce(fn, 50);\r\n          ^\r\n\r"
+    },
+    {
+      "task": "14-feat-uuid-validate",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 236971,
+      "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/14-feat-uuid-validate/verify.mjs:9\r\nassert.equal(mod.validateUuid('123e4567-e89b-12d3-a456-426614174000'), true);\r\n                 ^\r\n\r"
+    },
+    {
+      "task": "15-feat-queue",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 119653,
+      "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/15-feat-queue/verify.mjs:10\r\nconst q = new TaskQueue();\r\n          ^\r\n\r"
+    },
+    {
+      "task": "17-multi-extract",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 1,
+      "stopReason": "error",
+      "durationMs": 267160,
+      "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r"
+    },
+    {
+      "task": "18-multi-fix-imports",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 122026,
+      "verifyOutput": "file:///D:/DEVCAC%7E1/Temp/bench-WtOZHs/server.mjs:5\r\nimport { PORT } from \"./config.mjs\";\r\n         ^^^^\r\nSyntaxError: The requested module './config.mjs' does not provide an export named 'PORT'\r"
+    },
+    {
+      "task": "19-write-tests",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 1,
+      "stopReason": "error",
+      "durationMs": 125633,
+      "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r"
+    },
+    {
+      "task": "20-fix-clamp-edge",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 199002,
+      "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r"
+    },
+    {
+      "task": "23-py-fix-gcd",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 109822,
+      "verifyOutput": ""
+    },
+    {
+      "task": "29-multi-fix-queue-drain",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 81323,
+      "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r"
+    },
+    {
+      "task": "31-multi-fix-word-count",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 94751,
+      "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r"
+    },
+    {
+      "task": "32-multi-fix-cache-ttl",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 85675,
+      "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r"
+    },
+    {
+      "task": "35-hard-fix-lru",
+      "class": "capability",
+      "reason": "verify-failed",
+      "agentExit": 0,
+      "stopReason": "end_turn",
+      "durationMs": 153012,
+      "verifyOutput": "✖ 超容量淘汰最久未使用的键 (1.2748ms)\n✖ get 命中刷新最近使用顺序 (0.3415ms)\n✖ put 已存在的键更新值且不新增淘汰 (0.1742ms)\nℹ tests 3"
+    }
+  ],
+  "results": [
+    {
+      "id": "01-fix-sum-off-by-one",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": true,
+          "prepMs": 74,
+          "agentMs": 255171,
+          "verifyMs": 66,
+          "durationMs": 255171,
+          "iterations": 5,
+          "stopReason": "error",
+          "promptTokens": 52129,
+          "completionTokens": 189,
+          "totalTokens": 52318,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "02-fix-reverse-words",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": true,
+          "prepMs": 1,
+          "agentMs": 261336,
+          "verifyMs": 59,
+          "durationMs": 261336,
+          "iterations": 4,
+          "stopReason": "error",
+          "promptTokens": 38140,
+          "completionTokens": 390,
+          "totalTokens": 38530,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "03-fix-async-sum",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 2,
+          "agentMs": 295921,
+          "verifyMs": 69,
+          "durationMs": 295921,
+          "iterations": 6,
+          "stopReason": "end_turn",
+          "promptTokens": 83627,
+          "completionTokens": 324,
+          "totalTokens": 83951,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "04-fix-nested-optional",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 133,
+          "agentMs": 172267,
+          "verifyMs": 62,
+          "durationMs": 172267,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 66078,
+          "completionTokens": 268,
+          "totalTokens": 66346,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "05-fix-dedupe",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 1002,
+          "agentMs": 139765,
+          "verifyMs": 98,
+          "durationMs": 139765,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 66491,
+          "completionTokens": 372,
+          "totalTokens": 66863,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "06-fix-date-pad",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 1,
+          "agentMs": 114658,
+          "verifyMs": 383,
+          "durationMs": 114658,
+          "iterations": 2,
+          "stopReason": "end_turn",
+          "promptTokens": 24443,
+          "completionTokens": 7,
+          "totalTokens": 24450,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n+ actual - expected\r\n\r\n+ '2026-3-5'\r"
+        }
+      ]
+    },
+    {
+      "id": "07-fix-email-regex",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 3,
+          "agentMs": 177983,
+          "verifyMs": 62,
+          "durationMs": 177983,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 52925,
+          "completionTokens": 4347,
+          "totalTokens": 57272,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\nfalse !== true\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "08-py-fix-fizzbuzz",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 2,
+          "agentMs": 302530,
+          "verifyMs": 166,
+          "durationMs": 302530,
+          "iterations": 8,
+          "stopReason": "end_turn",
+          "promptTokens": 120439,
+          "completionTokens": 887,
+          "totalTokens": 121326,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "09-py-fix-fib",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": true,
+          "prepMs": 6004,
+          "agentMs": 297002,
+          "verifyMs": 10503,
+          "durationMs": 297002,
+          "iterations": 4,
+          "stopReason": "error",
+          "promptTokens": 38096,
+          "completionTokens": 139,
+          "totalTokens": 38235,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "10-py-fix-csv-parse",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 4,
+          "agentMs": 193710,
+          "verifyMs": 120,
+          "durationMs": 193710,
+          "iterations": 3,
+          "stopReason": "error",
+          "promptTokens": 24520,
+          "completionTokens": 37,
+          "totalTokens": 24557,
+          "verifyOutput": "\nTraceback (most recent call last):\r\n  File \"<string>\", line 3, in <module>\r\nAssertionError\r\n\n"
+        }
+      ]
+    },
+    {
+      "id": "11-py-fix-account",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 2,
+          "agentMs": 296765,
+          "verifyMs": 135,
+          "durationMs": 296765,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 68114,
+          "completionTokens": 368,
+          "totalTokens": 68482,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "12-feat-stats",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 1,
+          "agentMs": 99266,
+          "verifyMs": 103,
+          "durationMs": 99266,
+          "iterations": 3,
+          "stopReason": "error",
+          "promptTokens": 36958,
+          "completionTokens": 94,
+          "totalTokens": 37052,
+          "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/12-feat-stats/verify.mjs:10\r\nassert.equal(mod.median([1, 3, 2]), 2);\r\n                 ^\r\n\r\nTypeError: mod.median is not a function\r\n    at file:///C:/IHUI-AI/benchmarks/tasks/12-feat-stats/verify.mjs:10:18\r\n\r\nNode.js v24.19.0\r"
+        }
+      ]
+    },
+    {
+      "id": "13-feat-debounce",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 2,
+          "agentMs": 76572,
+          "verifyMs": 60,
+          "durationMs": 76572,
+          "iterations": 2,
+          "stopReason": "end_turn",
+          "promptTokens": 25617,
+          "completionTokens": 7,
+          "totalTokens": 25624,
+          "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/13-feat-debounce/verify.mjs:12\r\nconst d = debounce(fn, 50);\r\n          ^\r\n\r\nTypeError: debounce is not a function\r\n    at file:///C:/IHUI-AI/benchmarks/tasks/13-feat-debounce/verify.mjs:12:11\r\n\r\nNode.js v24.19.0\r"
+        }
+      ]
+    },
+    {
+      "id": "14-feat-uuid-validate",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 1640,
+          "agentMs": 236971,
+          "verifyMs": 597,
+          "durationMs": 236971,
+          "iterations": 6,
+          "stopReason": "end_turn",
+          "promptTokens": 79470,
+          "completionTokens": 148,
+          "totalTokens": 79618,
+          "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/14-feat-uuid-validate/verify.mjs:9\r\nassert.equal(mod.validateUuid('123e4567-e89b-12d3-a456-426614174000'), true);\r\n                 ^\r\n\r\nTypeError: mod.validateUuid is not a function\r\n    at file:///C:/IHUI-AI/benchmarks/tasks/14-feat-uuid-validate/verify.mjs:9:18\r\n\r\nNode.js v24.19.0\r"
+        }
+      ]
+    },
+    {
+      "id": "15-feat-queue",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 2,
+          "agentMs": 119653,
+          "verifyMs": 71,
+          "durationMs": 119653,
+          "iterations": 3,
+          "stopReason": "end_turn",
+          "promptTokens": 36968,
+          "completionTokens": 79,
+          "totalTokens": 37047,
+          "verifyOutput": "file:///C:/IHUI-AI/benchmarks/tasks/15-feat-queue/verify.mjs:10\r\nconst q = new TaskQueue();\r\n          ^\r\n\r\nTypeError: TaskQueue is not a constructor\r\n    at file:///C:/IHUI-AI/benchmarks/tasks/15-feat-queue/verify.mjs:10:11\r\n\r\nNode.js v24.19.0\r"
+        }
+      ]
+    },
+    {
+      "id": "16-multi-rename",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 1,
+          "agentMs": 137002,
+          "verifyMs": 128,
+          "durationMs": 137002,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 75806,
+          "completionTokens": 387,
+          "totalTokens": 76193,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "17-multi-extract",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 6003,
+          "agentMs": 267160,
+          "verifyMs": 99,
+          "durationMs": 267160,
+          "iterations": 4,
+          "stopReason": "error",
+          "promptTokens": 41931,
+          "completionTokens": 201,
+          "totalTokens": 42132,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: shared.mjs 必须存在\r\n\r\nfalse !== true\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "18-multi-fix-imports",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 396,
+          "agentMs": 122026,
+          "verifyMs": 137,
+          "durationMs": 122026,
+          "iterations": 3,
+          "stopReason": "end_turn",
+          "promptTokens": 37188,
+          "completionTokens": 136,
+          "totalTokens": 37324,
+          "verifyOutput": "file:///D:/DEVCAC%7E1/Temp/bench-WtOZHs/server.mjs:5\r\nimport { PORT } from \"./config.mjs\";\r\n         ^^^^\r\nSyntaxError: The requested module './config.mjs' does not provide an export named 'PORT'\r\n    at #asyncInstantiate (node:internal/modules/esm/module_job:327:21)\r\n    at async ModuleJob.run (node:internal/modules/esm/module_job:431:5)\r\n    at async node:internal/modules/esm/loader:643:26\r\n    at async file:///C:/IHUI-AI/benchmarks/tasks/18-multi-fix-imports/verify.mjs:8:16\r"
+        }
+      ]
+    },
+    {
+      "id": "19-write-tests",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": false,
+          "prepMs": 3,
+          "agentMs": 125633,
+          "verifyMs": 76,
+          "durationMs": 125633,
+          "iterations": 1,
+          "stopReason": "error",
+          "promptTokens": 0,
+          "completionTokens": 0,
+          "totalTokens": 0,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: utils.test.mjs 必须存在\r\n\r\nfalse !== true\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "20-fix-clamp-edge",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 94,
+          "agentMs": 199002,
+          "verifyMs": 63,
+          "durationMs": 199002,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 50613,
+          "completionTokens": 277,
+          "totalTokens": 50890,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\nNaN !== 1\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "21-fix-array-average",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 1,
+          "agentMs": 254162,
+          "verifyMs": 86,
+          "durationMs": 254162,
+          "iterations": 7,
+          "stopReason": "end_turn",
+          "promptTokens": 101850,
+          "completionTokens": 786,
+          "totalTokens": 102636,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "22-fix-capitalize",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 42,
+          "agentMs": 149071,
+          "verifyMs": 58,
+          "durationMs": 149071,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 67808,
+          "completionTokens": 390,
+          "totalTokens": 68198,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "23-py-fix-gcd",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 3,
+          "agentMs": 109822,
+          "verifyMs": 61449,
+          "durationMs": 109822,
+          "iterations": 2,
+          "stopReason": "end_turn",
+          "promptTokens": 25723,
+          "completionTokens": 55,
+          "totalTokens": 25778,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "24-fix-object-omit",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 5,
+          "agentMs": 108951,
+          "verifyMs": 64,
+          "durationMs": 108951,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 52671,
+          "completionTokens": 215,
+          "totalTokens": 52886,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "25-py-fix-slugify",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": true,
+          "prepMs": 2,
+          "agentMs": 357083,
+          "verifyMs": 184,
+          "durationMs": 357083,
+          "iterations": 5,
+          "stopReason": "error",
+          "promptTokens": 52398,
+          "completionTokens": 418,
+          "totalTokens": 52816,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "26-multi-fix-cart-total",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 1,
+          "verifyPass": true,
+          "prepMs": 1129,
+          "agentMs": 357320,
+          "verifyMs": 1434,
+          "durationMs": 357320,
+          "iterations": 4,
+          "stopReason": "error",
+          "promptTokens": 42688,
+          "completionTokens": 267,
+          "totalTokens": 42955,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "27-multi-rename-export",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 4,
+          "agentMs": 136451,
+          "verifyMs": 76,
+          "durationMs": 136451,
+          "iterations": 5,
+          "stopReason": "end_turn",
+          "promptTokens": 73607,
+          "completionTokens": 305,
+          "totalTokens": 73912,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "28-multi-fix-date-format",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 2,
+          "agentMs": 150585,
+          "verifyMs": 71,
+          "durationMs": 150585,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 55020,
+          "completionTokens": 117,
+          "totalTokens": 55137,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "29-multi-fix-queue-drain",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 7,
+          "agentMs": 81323,
+          "verifyMs": 101,
+          "durationMs": 81323,
+          "iterations": 2,
+          "stopReason": "end_turn",
+          "promptTokens": 24586,
+          "completionTokens": 23,
+          "totalTokens": 24609,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly deep-equal:\r\n+ actual - expected\r\n\r\n  [\r"
+        }
+      ]
+    },
+    {
+      "id": "30-multi-fix-api-error-map",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 188,
+          "agentMs": 99454,
+          "verifyMs": 226,
+          "durationMs": 99454,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 55079,
+          "completionTokens": 109,
+          "totalTokens": 55188,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "31-multi-fix-word-count",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 4569,
+          "agentMs": 94751,
+          "verifyMs": 136,
+          "durationMs": 94751,
+          "iterations": 3,
+          "stopReason": "end_turn",
+          "promptTokens": 38527,
+          "completionTokens": 59,
+          "totalTokens": 38586,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: Expected values to be strictly equal:\r\n\r\n1 !== 4\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "32-multi-fix-cache-ttl",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 2854,
+          "agentMs": 85675,
+          "verifyMs": 164,
+          "durationMs": 85675,
+          "iterations": 2,
+          "stopReason": "end_turn",
+          "promptTokens": 27292,
+          "completionTokens": 212,
+          "totalTokens": 27504,
+          "verifyOutput": "node:internal/modules/run_main:107\r\n    triggerUncaughtException(\r\n    ^\r\n\r\nAssertionError [ERR_ASSERTION]: 未过期条目应命中\r\n\r\nnull !== 'v1'\r\n\r"
+        }
+      ]
+    },
+    {
+      "id": "33-hard-fix-debounce",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 3,
+          "agentMs": 175085,
+          "verifyMs": 4285,
+          "durationMs": 175085,
+          "iterations": 4,
+          "stopReason": "end_turn",
+          "promptTokens": 56150,
+          "completionTokens": 206,
+          "totalTokens": 56356,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "34-hard-fix-retry",
+      "passCount": 1,
+      "failCount": 0,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": true,
+          "prepMs": 234,
+          "agentMs": 330237,
+          "verifyMs": 270,
+          "durationMs": 330237,
+          "iterations": 6,
+          "stopReason": "end_turn",
+          "promptTokens": 93425,
+          "completionTokens": 887,
+          "totalTokens": 94312,
+          "verifyOutput": ""
+        }
+      ]
+    },
+    {
+      "id": "35-hard-fix-lru",
+      "passCount": 0,
+      "failCount": 1,
+      "trials": [
+        {
+          "attempt": 1,
+          "agentExit": 0,
+          "verifyPass": false,
+          "prepMs": 2174,
+          "agentMs": 153012,
+          "verifyMs": 407,
+          "durationMs": 153012,
+          "iterations": 3,
+          "stopReason": "end_turn",
+          "promptTokens": 40466,
+          "completionTokens": 779,
+          "totalTokens": 41245,
+          "verifyOutput": "✖ 超容量淘汰最久未使用的键 (1.2748ms)\n✖ get 命中刷新最近使用顺序 (0.3415ms)\n✖ put 已存在的键更新值且不新增淘汰 (0.1742ms)\nℹ tests 3\nℹ suites 0\nℹ pass 0\nℹ fail 3\nℹ cancelled 0"
+        }
+      ]
+    }
+  ]
+}

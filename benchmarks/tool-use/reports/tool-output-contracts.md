@@ -1,0 +1,136 @@
+<!--
+  © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+  Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+  [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+-->
+
+# 工具返回契约审计
+
+- 工具总数：177
+- 结构稳定（可补 outputSchema）：119
+- 结构漂移（先统一信封）：58
+- 无法静态判定：0
+
+## 结构稳定的工具
+
+- `advisor_consult`：error, errorCode, missingKeys, ok, tool
+- `ai_bookkeeping`：errorCode, message, ok, period, phaseResult, progress, state, tool
+- `ai_payroll_handoff`：errorCode, message, ok, tool, voucher
+- `ai_reimbursement`：artifacts, disclaimer, errorCode, message, ok, params, phaseResult, progress, tool
+- `ai_tax_filing`：errorCode, message, ok, period, phaseResult, progress, state, tool
+- `ai_tutor`：errorCode, hint, message, ok, tool
+- `analyze_code`：analysis_depth, error, findings, language, message, metrics, note, ok, syntax_error, tool
+- `apply_patch_set`：error, errorCode, ok, rule, ruleErrors, status, tool
+- `ask_user_question`：error, errorCode, ok, tool
+- `audio_transcription`：audio_bytes, error, errorCode, failover_attempts, language, message, model, ok, provider, source, text, text_chars, tool
+- `auto_rebuild_codebase`：error, ok, okCount, skipped, tool
+- `bg_task_status`：cancel, cancelled, count, error, errorCode, ok, task, tasks, waitTimedOut, waited
+- `browser_selfcheck`：checks, consoleErrors, error, errorCode, finalUrl, note, ok, screenshot_length, title, tool, url, visionChecked, visionError, visionModel
+- `browser_selfcheck_screenshot`：consoleErrors, error, errorCode, finalUrl, height, ok, title, tool, url, width
+- `cancel_scheduled_task`：cancelled, error, errorCode, message, ok, stub, task_id, tool
+- `configure_automation_task`：action, config_id, configured, executed, execution_result, ok, task_id
+- `crawl_site`：chars, content, error, errorCode, message, ok, pages, pages_count, start_url, stats, tool
+- `create_artifact`：artifact, errorCode, message, ok, tool
+- `create_automation`：automation, errorCode, message, ok, tool
+- `create_publish_draft`：blocked, confirm, contentCheck, contentHash, errorCode, format, generatedAt, idempotentReplay, message, ok, preflight, status, targets, taskId, title, tool, warnings
+- `db_query`：error, errorCode, message, ok, row_count, rows, sql, tool, truncated
+- `document_tables`：message, ok, table_count, tables, tool
+- `edu_list_arrears`：data, error, errorCode, ok
+- `edu_list_fee_reminders`：data, error, errorCode, ok
+- `edu_list_payment_records`：data, error, errorCode, ok
+- `edu_list_refunds`：data, error, errorCode, ok
+- `edu_list_students`：data, error, errorCode, ok
+- `edu_list_tuition_fees`：data, error, errorCode, ok
+- `edu_my_bills`：data, error, errorCode, ok
+- `edu_payment_summary`：data, error, errorCode, ok
+- `edu_send_fee_reminder`：data, error, errorCode, ok
+- `edu_send_fee_reminder_batch`：data, error, errorCode, ok
+- `extract_document_assets`：asset_count, assets, message, ok, ok_count, tool
+- `extract_web`：confidence, error, errorCode, fields, llm_model, llm_usage, message, ok, source, tool, url
+- `fetch_readable`：chars, content, content_type, error, errorCode, message, ok, rendered, status_code, title, tool, truncated, url
+- `fetch_url`：content, content_type, denialReason, error, errorCode, fetched_at, message, ok, status_code, title, tool, truncated, url
+- `file_edit`：backup_path, diff_preview, error, errorCode, file_path, ok, replaced_count, strategy, tool
+- `file_search`：candidates, count, enum_degraded, enum_engine, error, errorCode, fuzzy, matches, message, ok, path, pattern, query, tool, total, truncated
+- `find_import_edges`：count, direction, edges, error, errorCode, ok, repo_id, status, target, tool
+- `generate_chart`：errorCode, file_path, message, ok, relative_path, tool
+- `generate_content`：charCount, content, errorCode, hashtagCount, hashtags, message, model, ok, range, title, titleLength, titleWithinRange, tool, usage, withinRange
+- `generate_report`：errorCode, file_path, message, ok, relative_path, tool
+- `generate_test`：analysis_depth, error, executed, framework, language, model, ok, stub, test_code, tool
+- `get_diagnostics`：count, diagnostics, error, errorCode, errors, file, ok, tool, warnings, workspacePath
+- `get_publish_acceptance`：count, errorCode, generatedAt, hint, message, ok, platforms, summary, tool
+- `get_publish_stats`：byPlatformEngagement, days, engagement, errorCode, failureKinds, hint, message, metricsAvailable, ok, platforms, since, tasks, tool
+- `get_publish_task`：challenges, content, createdAt, error, errorCode, finishedAt, format, generatedAt, hint, historyAvailable, message, metricsAvailable, nextActions, ok, platforms, scheduledAt, startedAt, status, targets, taskId, title, tool, updatedAt
+- `get_tool_schema`：available, error, ok, schema, tool
+- `git_operations`：action, error, exit_code, message, ok, output, repo, tool
+- `image_batch`：error, errors, failed, input_dir, ok, originals_preserved, output_dir, outputs, processed, requested, target_size, tool, watermark
+- `image_edit`：error, errorCode, ok, saved_path, tool
+- `image_search`：error, errorCode, message, ok, query, results, tool, total
+- `index_codebase`：allowIndex, chunks_created, chunks_vectorized, dir_rhash_note, dirs_moved, error, errorCode, errors, files_deleted, files_ignored, files_indexed, files_renamed, files_scanned, files_tracked_ignored_kept, files_unchanged, ignore_notes, ignored_by, lock_detail, lock_state, merkle_root, message, ok, phase, reason, rename_candidates, rename_note, repo_id, skipped, snapshot_detail, snapshot_state, tool, tracked_ignored_kept, traversal_degraded_reason, traversal_duration_s, traversal_engine, traversal_files_seen
+- `knowledge_lookup`：duration_ms, errors, hits, message, ok, query, tool, total_hits
+- `list_files`：entries, error, errorCode, ok, path, tool, total, truncated
+- `list_project_rules`：agentRequested, budget, counts, error, errorCode, excluded, ok, selected, tool
+- `list_publish_accounts`：count, errorCode, hint, items, message, ok, summary, tool
+- `list_publish_tasks`：count, days, errorCode, hint, items, message, ok, status, tool
+- `list_scheduled_tasks`：conversation_id, count, errorCode, message, ok, stub, tasks, tool
+- `list_symbol_definitions`：count, definitions, error, errorCode, name, ok, repo_id, status, tool
+- `map_site`：error, errorCode, link_count, links, message, ok, rendered, title, tool, url
+- `music_generation`：audio_url, error, errorCode, ok, tool
+- `notebook_edit`：bytesWritten, cellCount, cellId, editMode, error, errorCode, notebookPath, ok, tool, write
+- `parse_document`：chars, content, extension, filename, message, ok, pages, parser, tool, truncated
+- `precheck_content`：blocking, checks, contentHash, errorCode, message, ok, platform, profile, rulesVersion, score, stats, tool, warnings
+- `prepare_publish_draft`：accountError, availablePlatforms, blocked, brief, charCount, confirm, content, contentCheck, draft, errorCode, format, generatedAt, generationErrorCode, hashtagCount, hashtags, message, missingPlatforms, model, nextAction, ok, profile, status, targets, taskId, title, titleLength, titleWithinRange, tool, usage, warnings, withinRange
+- `present_files`：count, error, errorCode, message, ok, presented, tool
+- `proactive_suggestion`：message, ok, suggestions, tool
+- `publish_preflight`：blocked, contentCheck, contentOk, errorCode, generatedAt, message, ok, targets, targetsOk, tool, warnings
+- `read_file`：candidates, content, error, errorCode, offset, ok, path, size, tool, totalLines, truncatedByBytes
+- `read_image`：error, errorCode, image, note, ok, path, tool
+- `read_project_rule`：alwaysApply, body, description, error, errorCode, globs, locator, ok, scope, tool
+- `read_tool_output`：artifactId, error, ok, tool
+- `render_repo_tree`：error, errorCode, ok, path, tool
+- `request_business_form`：error, errorCode, message, ok, tool
+- `resolve_conflict`：applied_choices, backup_path, conflicts, error, errorCode, file_path, ok, rejected_hunks, resolved, tool
+- `review_pr`：added_lines, additions, author, complexity_score, deletions, error, errorCode, files_changed, files_reviewed, findings, message, ok, pr_number, pr_url, removed_lines, repo, risk_assessment, source, summary, title, tool
+- `run_command`：approval_request, backend, command, duration_ms, error, errorCode, exit_code, inputWaitTimeoutMs, interactionCount, killSurvived, matched, matched_rules, message, ok, partial_output, policy_verdict, risk_notes, shell_form, stderr, stdout, streamed, timed_out, tool
+- `run_workflow`：background, cached, detail, error, errorCode, executed, failed, missingKeys, ok, results, run_id, skipped, status, task_id, tool
+- `sandbox_session`：backend, clones, content, dropped_env_keys, error, exit_code, message, ok, path, paused, sandbox_id, snapshot_id, snapshots, state, stderr, stdout, timed_out, tool
+- `schedule_task`：error, errorCode, message, name, next_run_at, ok, schedule, status, task_id, tool
+- `schedule_wakeup`：delay_seconds, error, errorCode, message, name, ok, task_id, tool, wake_at
+- `screenshot_url`：can_embed, captured_at, error, errorCode, message, ok, screenshot_length, title, tool, url
+- `search_codebase`：degraded, error, errorCode, matches, message, mode, ok, path, pattern, query, reasons, semantic_index, stages, stats, symbol_type, tool, total, truncated, use_semantic
+- `search_knowledge`：errorCode, hint, message, ok, tool
+- `search_web`：error, errorCode, max_results, message, ok, queries, query, results, tool, total, truncated
+- `send_to_session`：code, delivered, messageId, missingKeys, ok, queueDepth, sideEffects, supported, toSessionId, tool
+- `session_search`：error, errorCode, fts_enabled, hits, ok, query, thread_id, tool, total
+- `sheet_formula_eval`：cells, dependencies, errorCode, error_cells, formula_cells, message, ok, path, provenance, returned_cells, sheets, tool, truncated
+- `sheet_formula_validate`：clean, errorCode, error_count, findings, message, ok, path, scanned_formula_cells, sheets, tool, truncated, warning_count
+- `skill`：available, data, error, errorCode, missingKeys, ok, tool
+- `social_insurance_calc`：disclaimer, errorCode, message, ok, phaseResult, progress, state, summaryLine, tool
+- `special_deduction_calc`：artifacts, compliance_findings, disclaimer, employees, errorCode, message, ok, period, phases, progress, standards, tool, total_special_deduction
+- `subagent_job`：action, error, errorCode, ok, tool
+- `subtitle_add`：bytes, duration_s, error, ffmpeg, filter, has_audio, height, ok, output, subtitle, tool, width
+- `summarize_artifacts`：artifacts, conversation_id, error, errorCode, message, ok, plans, sources, tool, tool_calls_summary
+- `team_task`：blocked_by, claimed_by, error, errorCode, ok, task, tasks, team_id, tool, total
+- `terminal`：action, error, errorCode, ok, tool
+- `terminal_close`：action, error, errorCode, ok, tool
+- `terminal_list`：action, error, errorCode, ok, tool
+- `terminal_open`：action, error, errorCode, ok, tool
+- `terminal_read`：action, error, errorCode, ok, tool
+- `terminal_send`：action, error, errorCode, ok, tool
+- `terminal_signal`：action, error, errorCode, ok, tool
+- `todo_read`：data, error, errorCode, missingKeys, ok, tool
+- `todo_write`：board, data, error, errorCode, missingKeys, ok, tool
+- `update_publish_draft`：blocked, changedFields, confirm, contentCheck, contentHash, errorCode, format, generatedAt, message, ok, preflight, status, targets, taskId, title, tool, updatedAt, warnings
+- `video_edit`：bytes, command, cover_note, duration_s, error, ffmpeg, has_audio, height, intro_seconds, ok, output, tool, width
+- `vision_analyze`：analysis, error, errorCode, message, model, ok, source, stub, tool
+- `voice_tts`：audio_url, created_at, engine, error, errorCode, file_size_bytes, message, ok, provider, save_path, saved_path, text_chars, tool, voice
+- `web_search`：errorCode, max_results, message, ok, queries, query, results, tool, total, truncated
+- `workbook_close`：ok, tool
+- `workbook_open`：ok, tool
+- `workbook_read_range`：ok, tool
+- `workbook_write_cells`：ok, tool
+- `workflow_instance_status`：error, errorCode, instance, ok, taskCount, tasks, tool
+- `workflow_resume`：error, errorCode, ok, tool
+- `workflow_trigger`：error, errorCode, instance, ok, tool
+- `write_file`：bytes_written, concurrency, error, errorCode, ok, path, readState, tool
+
+<!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

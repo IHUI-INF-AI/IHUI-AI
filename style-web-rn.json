@@ -1,0 +1,111 @@
+{
+  "face": "head",
+  "tier": {
+    "spacing": [
+      0,
+      2,
+      4,
+      6,
+      8,
+      10,
+      12,
+      14,
+      16,
+      20,
+      24,
+      32,
+      40,
+      48,
+      64
+    ],
+    "type": [
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      22,
+      24,
+      28,
+      30
+    ],
+    "radius": [
+      0.5,
+      2,
+      6,
+      8,
+      12,
+      16
+    ],
+    "radiusReadable": true
+  },
+  "files": {
+    "rn": 994,
+    "web": 4031,
+    "rnUnreadable": 0,
+    "webUnreadable": 0
+  },
+  "rn": {
+    "inTier": 13,
+    "inN": 20,
+    "missingTier": 17,
+    "missingN": 119,
+    "fork": 18,
+    "forkN": 42,
+    "forkNAllowed": 42,
+    "forkNUnregistered": 0,
+    "forkKindsAllowed": 18,
+    "forkKindsUnregistered": 0
+  },
+  "web": {
+    "inTier": 181,
+    "inN": 44039,
+    "missingTier": 19,
+    "missingN": 93,
+    "fork": 14,
+    "forkN": 162
+  },
+  "forkAllowance": {
+    "allowed": 42,
+    "pending": 0,
+    "expired": 0,
+    "invalid": 0,
+    "registeredKeys": 29,
+    "problem": null,
+    "pendingTop": []
+  },
+  "rnMissingValues": [
+    1,
+    3,
+    5,
+    9,
+    26,
+    28,
+    80,
+    96
+  ],
+  "rnForkValues": [
+    2.5,
+    3,
+    5,
+    7,
+    7.5,
+    7.8,
+    10,
+    15,
+    18,
+    20,
+    24,
+    32,
+    36,
+    48,
+    56,
+    64
+  ]
+}

@@ -1,0 +1,40 @@
+{
+  "kind": "pg-backup-and-restore-drill",
+  "generatedAt": "2026-11-30T13:10:00+08:00",
+  "backup": {
+    "service": "IHUI-PG-BACKUP",
+    "state": "Running",
+    "startedAt": "2026-11-30 12:32:24",
+    "completedAt": "2026-11-30 12:35:42",
+    "database": "ihui_dev",
+    "port": 8810,
+    "role": "beifen",
+    "file": "D:\\DevEnv\\backups\\pg\\ihui_dev_20261130_123227.dump",
+    "bytes": 1029483028,
+    "sizeMB": 981.79,
+    "sha256": "4731361F8D121C912460BB51E91E0DEDB18FE7E3808C48D565293E78E24A58C2",
+    "tocEntries": 38956,
+    "archiveListExit": 0,
+    "tablesInBackup": 894,
+    "cloudCopy": "D:\\BaiduSyncdisk\\IHUI-PG-BACKUP\\ihui_dev_20261130_123227.dump",
+    "nextRun": "2026-12-01 03:00:00"
+  },
+  "restoreDrill": {
+    "target": "127.0.0.1:8899/restore_drill_20261130",
+    "method": "pg_restore --no-owner --no-privileges --jobs=2 --exit-on-error",
+    "publicTablesRestored": 894,
+    "genAppTablesRestored": 14,
+    "sampleRows": {
+      "users": 26,
+      "gen_apps": 2,
+      "gen_app_assets": 5,
+      "gen_app_notifications": 110
+    },
+    "stderrBytes": 0,
+    "ok": true
+  },
+  "notes": [
+    "首次备份期间 dump 文件为 0 字节属正在写入，完成后 981.79MB 且可被 pg_restore 读取。",
+    "恢复演练使用独立影子库 8899，不触碰生产库 8810；演练结束后停止影子实例，演练库保留在离线 pgtest 数据目录待清理。"
+  ]
+}

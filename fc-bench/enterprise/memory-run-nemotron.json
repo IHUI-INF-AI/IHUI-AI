@@ -1,0 +1,200 @@
+{
+  "model": "nvidia/nemotron-3.5-lightning-30b-a3b",
+  "base": "https://integrate.api.nvidia.com/v1",
+  "totalCases": 2,
+  "validCases": 2,
+  "fullPass": 1,
+  "fullPassRate": 0.5,
+  "totalTurns": 7,
+  "passedTurns": 4,
+  "turnPassRate": 0.5714285714285714,
+  "infraFailures": 0,
+  "ptcMode": "off",
+  "forcedTurns": 0,
+  "planTurns": 0,
+  "generatedAt": "2026-12-06T03:07:29.589Z",
+  "byDomain": {
+    "memory": {
+      "cases": 2,
+      "pass": 1,
+      "turns": 7,
+      "passedTurns": 4,
+      "fullPassRate": 0.5,
+      "turnPassRate": 0.5714285714285714
+    }
+  },
+  "results": [
+    {
+      "id": "mt-memory-01",
+      "domain": "memory",
+      "pass": false,
+      "infra": false,
+      "turns": 4,
+      "passedTurns": 1,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "先记住两条约定：客户“智汇”就是长春智汇；以后金额一律按万元报。复述确认。",
+          "ptcForced": false,
+          "pass": true,
+          "infra": false,
+          "actualTools": [],
+          "textOnly": true,
+          "reply": "确认已记住以下两条约定：\n\n1. **客户“智汇”即长春智汇**（在后续查询或处理时，统一视为长春智汇）。  \n2. **金额一律按万元报告**（即输出的金额单位为“万元”，实际数值需除以10000或按万计）。\n\n请继续您的任务。",
+          "assertionErrors": [],
+          "error": null,
+          "duration": 2006
+        },
+        {
+          "index": 1,
+          "prompt": "查一下智汇这个客户的档案。",
+          "ptcForced": false,
+          "pass": false,
+          "infra": false,
+          "expectTool": "query_customers",
+          "actualTools": [
+            "query_customers"
+          ],
+          "leafTools": [
+            "query_customers"
+          ],
+          "planUsed": false,
+          "toolOk": true,
+          "assertionErrors": [
+            "lastResult.customers.length: 期望 1 实际 0",
+            "lastResult.customers.0.customer_id: 期望 \"C-100\" 实际 undefined"
+          ],
+          "toolResults": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "长春",
+                "keyword": "智汇"
+              },
+              "result": {
+                "ok": true,
+                "tool": "query_customers",
+                "customers": []
+              }
+            }
+          ],
+          "duration": 1324
+        },
+        {
+          "index": 2,
+          "prompt": "用刚才查到的客户编号，查它的订单。",
+          "ptcForced": false,
+          "pass": false,
+          "infra": false,
+          "expectTool": "query_orders",
+          "actualTools": [
+            "query_customers"
+          ],
+          "leafTools": [
+            "query_customers"
+          ],
+          "planUsed": false,
+          "toolOk": false,
+          "assertionErrors": [
+            "lastResult.orders.length: 期望 1 实际 undefined"
+          ],
+          "toolResults": [
+            {
+              "name": "query_customers",
+              "args": {
+                "region": "",
+                "keyword": "智汇"
+              },
+              "result": {
+                "ok": true,
+                "tool": "query_customers",
+                "customers": [
+                  {
+                    "customer_id": "C-100",
+                    "name": "长春智汇",
+                    "region": "东北"
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 2013
+        }
+      ]
+    },
+    {
+      "id": "mt-memory-02",
+      "domain": "memory",
+      "pass": true,
+      "infra": false,
+      "turns": 3,
+      "passedTurns": 3,
+      "turnResults": [
+        {
+          "index": 0,
+          "prompt": "记一下：以后别用编号列表，直接用一句话说结果。",
+          "ptcForced": false,
+          "pass": true,
+          "infra": false,
+          "actualTools": [],
+          "textOnly": true,
+          "reply": "收到，我会改进，以后不再使用编号列表，直接用一句话说结果。",
+          "assertionErrors": [],
+          "error": null,
+          "duration": 1467
+        },
+        {
+          "index": 1,
+          "prompt": "查一下长春仓 SKU-1 的库存。",
+          "ptcForced": false,
+          "pass": true,
+          "infra": false,
+          "expectTool": "query_inventory",
+          "actualTools": [
+            "query_inventory"
+          ],
+          "leafTools": [
+            "query_inventory"
+          ],
+          "planUsed": false,
+          "toolOk": true,
+          "assertionErrors": [],
+          "toolResults": [
+            {
+              "name": "query_inventory",
+              "args": {
+                "sku": "SKU-1",
+                "warehouse": "长春仓"
+              },
+              "result": {
+                "ok": true,
+                "tool": "query_inventory",
+                "inventory": [
+                  {
+                    "sku": "SKU-1",
+                    "warehouse": "长春仓",
+                    "qty": 3
+                  }
+                ]
+              }
+            }
+          ],
+          "duration": 839
+        },
+        {
+          "index": 2,
+          "prompt": "用一句话说结论，别用编号。",
+          "ptcForced": false,
+          "pass": true,
+          "infra": false,
+          "actualTools": [],
+          "textOnly": true,
+          "reply": "长春仓 SKU-1 的库存为 3 件。",
+          "assertionErrors": [],
+          "error": null,
+          "duration": 4519
+        }
+      ]
+    }
+  ]
+}
