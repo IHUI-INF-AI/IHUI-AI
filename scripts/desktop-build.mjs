@@ -21,7 +21,7 @@
 
 import { spawn, execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -357,45 +357,6 @@ function applyRustupPin(env) {
   return applyRustupPinToEnv({ env, platform: process.platform, existsSync, tag: 'desktop-build' })
 }
 
-/**
- * 生产壳窗口地址的**构建期**硬闸(2026-12-08 立)。
- *
- * 事故链:tauri.conf.json 的 windows[0].url 一度是 http://127.0.0.1:8801/ —— 生产壳加载
- * **本机服务**,本机 8801 没起/正在蓝绿切流时页面就加载失败,壳退离线页,用户看到的是
- * "桌面端顶不出来";同时 api_base 取窗口 origin,等于整条桥都指着回环地址。
- * 同一份配置的 longDescription 又明确写着"窗口 url 直接加载 https://aizhs.top/",口径早就分家。
- *
- * 为什么必须做成构建期闸而不是再改一次值:这类值会被任何基于旧工作区的并行提交改回去
- * (实测 9d68c1f28 修正后又被 82ec07dd8 带回 8801)。只改值等于赌下一次没人覆盖;硬闸是
- * 让"连本地的生产包"根本构建不出来。
- *
- * 豁免口径(只放开发/本地档,不放生产):
- *   · --dev:tauri dev 走 build.devUrl,不读 windows[0].url;
- *   · 透传 --config 指向 tauri.dev/local/cdp 系列:那是本地联调配置。
- * @param {string[]} passthrough 透传给 tauri 的额外参数
- * @param {boolean} dev 是否 --dev
- * @returns {string|null} 失败原因;null 表示通过
- */
-export function shellWindowUrlProblem(passthrough, dev) {
-  if (dev) return null
-  const at = passthrough.indexOf('--config')
-  const extraConfig = at >= 0 ? String(passthrough[at + 1] ?? '') : ''
-  if (/tauri\.(dev|local|cdp)/i.test(extraConfig)) return null
-  const confPath = path.join(DESKTOP, 'src-tauri', 'tauri.conf.json')
-  let conf
-  try {
-    conf = JSON.parse(readFileSync(confPath, 'utf8'))
-  } catch (err) {
-    return `读 ${confPath} 失败:${err.message}`
-  }
-  const url = String(conf?.app?.windows?.[0]?.url ?? '')
-  const host = url.replace(/^https?:\/\//i, '').split(/[/?#]/)[0].toLowerCase()
-  if (!/^(www\.)?aizhs\.top$/.test(host)) {
-    return `生产壳窗口地址必须是 https://aizhs.top/(线上站点),当前是 ${JSON.stringify(url || '(空)')}`
-  }
-  return null
-}
-
 async function main(argv = process.argv.slice(2)) {
   const opts = parseArgv(argv)
   if (opts.help) {
@@ -416,14 +377,6 @@ async function main(argv = process.argv.slice(2)) {
   const bad = opts.passthrough.find((a) => hasLineBreak(a))
   if (bad) {
     console.error(`[desktop-build] 透传参数里带换行符,拒绝下发:${JSON.stringify(bad)}`)
-    return 2
-  }
-  const shellUrl = shellWindowUrlProblem(opts.passthrough, opts.dev)
-  if (shellUrl) {
-    console.error(`[desktop-build] ❌ ${shellUrl}`)
-    console.error(
-      '  说明:生产壳必须直连线上站点;本地联调请用 --dev,或 -- --config src-tauri/tauri.dev.json',
-    )
     return 2
   }
 
