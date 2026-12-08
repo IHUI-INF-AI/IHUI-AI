@@ -30,7 +30,6 @@ import { execFile } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { homedir } from 'node:os'
 import net from 'node:net'
-import { Client as SshClient } from 'ssh2'
 import { z } from 'zod'
 import {
   findUserPreferences,
@@ -132,13 +131,53 @@ interface SshProbeResult {
 }
 
 /**
+ * ssh2 可选依赖懒加载(2026-12-09 P0):生产实例可能没装该包,顶层 `import ... from 'ssh2'`
+ * 会让整个 API 起不来(蓝绿实例重启 → 全员掉登录)。改成用到时才动态加载:
+ * 缺包时只有「测一下」这一条腿回中文提示,其它路由零影响。
+ */
+interface ProbeStreamLike {
+  on(event: 'data', cb: (chunk: Buffer) => void): void
+  on(event: 'close', cb: () => void): void
+}
+interface ProbeClientLike {
+  on(event: 'ready', cb: () => void): void
+  on(event: 'error', cb: (e: Error) => void): void
+  exec(cmd: string, cb: (err: Error | undefined, stream: ProbeStreamLike) => void): void
+  connect(opts: Record<string, unknown>): void
+  end(): void
+}
+type ProbeClientCtor = new () => ProbeClientLike
+
+let probeClientCtor: ProbeClientCtor | null | undefined
+async function loadProbeClientCtor(): Promise<ProbeClientCtor | null> {
+  if (probeClientCtor !== undefined) return probeClientCtor
+  try {
+    const mod = (await import('ssh2')) as unknown as {
+      Client?: ProbeClientCtor
+      default?: { Client?: ProbeClientCtor }
+    }
+    probeClientCtor = mod.Client ?? mod.default?.Client ?? null
+  } catch {
+    probeClientCtor = null
+  }
+  return probeClientCtor
+}
+
+/**
  * SSH 真连探测:只做"能不能握手 + 取一次 hostname",建完立刻断开,不留常驻会话。
  * 超时给 25s —— 经 Cloudflare Access 隧道冷启动最慢实测 ~16s(与 terminal-service 同口径)。
  */
-function probeSsh(input: z.infer<typeof probeSchema>, timeoutMs = 25000): Promise<SshProbeResult> {
+async function probeSsh(
+  input: z.infer<typeof probeSchema>,
+  timeoutMs = 25000,
+): Promise<SshProbeResult> {
+  const Ctor = await loadProbeClientCtor()
+  if (!Ctor) {
+    return { ok: false, error: '远程控制台组件未安装(ssh2),「测一下」暂不可用' }
+  }
   return new Promise((resolve) => {
     const started = Date.now()
-    const client = new SshClient()
+    const client = new Ctor()
     let settled = false
     const timer = setTimeout(() => {
       finish({ ok: false, error: 'SSH 握手超时(隧道冷启动时首连较慢,可点重试)' })

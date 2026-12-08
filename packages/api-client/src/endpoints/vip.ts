@@ -282,4 +282,26 @@ export async function getFunnelSummary(
 ): Promise<ApiResult<FunnelSummary>> {
   return fetchApi<FunnelSummary>(`/api/vip/funnel/summary${buildQs(params)}`)
 }
+
+export interface FunnelBreakdownRow {
+  key: string
+  stages: FunnelStageStat[]
+  totalAmountCents: number
+}
+
+export interface FunnelBreakdown {
+  dimension: 'productId' | 'channel'
+  days: number
+  rows: FunnelBreakdownRow[]
+}
+
+/**
+ * GET /api/vip/funnel/breakdown —— 按档位或渠道拆分五层。
+ * 只返回事件量最高的前 limit 个值，避免看板被长尾噪声淹没。
+ */
+export async function getFunnelBreakdown(
+  params: { dimension?: 'productId' | 'channel'; days?: number; limit?: number } = {},
+): Promise<ApiResult<FunnelBreakdown>> {
+  return fetchApi<FunnelBreakdown>(`/api/vip/funnel/breakdown${buildQs(params)}`)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
