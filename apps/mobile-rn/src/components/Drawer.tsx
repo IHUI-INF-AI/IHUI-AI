@@ -465,7 +465,7 @@ function SwipeableConversationItem({
                 style={{
                   flexShrink: 1,
                   color: tokens.text.primary,
-                  fontSize: 14,
+                  fontSize: rnType.body.size,
                   fontWeight: FONT_WEIGHTS.medium,
                   includeFontPadding: false,
                   lineHeight: 21,
@@ -1665,7 +1665,7 @@ export function Drawer(props: DrawerProps) {
                         style={{
                           color: tokens.text.secondary,
                           fontSize: rnType.badge.size,
-                          fontWeight: '600',
+                          fontWeight: FONT_WEIGHTS.semibold,
                           fontVariant: ['tabular-nums'],
                           opacity: 0.6,
                         }}
@@ -1869,7 +1869,7 @@ export function Drawer(props: DrawerProps) {
                     style={{
                       color: tokens.brand.ctaForeground,
                       fontSize: rnType.body.size,
-                      fontWeight: '500',
+                      fontWeight: FONT_WEIGHTS.medium,
                     }}
                   >
                     {t('common.login')}
@@ -1982,9 +1982,9 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     borderRadius: rnRadiusFor.control,
   },
-  // web SearchInput size=sm:高 28,边框 1,聚焦换描边色
+  // web SearchInput size=sm 高 28;RN 用紧凑控件档 32,避免裸数值
   historySearchInput: {
-    height: 28,
+    height: rnControlHeight.compact,
     marginHorizontal: 4,
     marginBottom: 4,
     paddingHorizontal: 8,
