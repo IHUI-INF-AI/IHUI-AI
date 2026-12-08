@@ -41,6 +41,7 @@ import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreat
 import { MasterAgentEditor } from './MasterAgentEditor'
 import { MasterOrgChart } from './MasterOrgChart'
 import type { UnifiedAgentItem, UnifiedAgentPayload } from './master-types'
+import { judgeAgentHealth } from './master-agent-health'
 
 interface AgentDefinitionView {
   id: string
@@ -739,17 +740,37 @@ export function MasterCreatedAgentsPanel({ className = '' }: MasterCreatedAgents
                         <ul className="grid gap-2.5 md:grid-cols-2">
                           {group.map((item) => {
                             const reg = defById.get(item.id)
+                            // 体检判据早就立好了（master-agent-health.ts），但一直没装车：
+                            // 这里按 stats 画角标与描边，让"哪个已经跑不动了"一眼可见。
+                            const health = reg
+                              ? judgeAgentHealth({
+                                  runsTotal: reg.stats?.runsTotal ?? 0,
+                                  runs7d: reg.stats?.runs7d ?? 0,
+                                  successRate: reg.stats?.successRate,
+                                  lastRunAt: reg.stats?.lastRunAt ?? null,
+                                })
+                              : null
                             return (
                               <li
                                 key={`${item.source}:${item.id}`}
-                                className="rounded-md border border-master-line bg-master-surface px-4 py-3"
+                                className={`rounded-md border bg-master-surface px-4 py-3 ${
+                                  health ? health.borderClass : 'border-master-line'
+                                }`}
                               >
                                 <div className="flex items-start justify-between gap-3">
                                   <div className="min-w-0">
-                                    <div className="flex items-center gap-2">
+                                    <div className="flex flex-wrap items-center gap-2">
                                       <span className="truncate text-size-label font-semibold text-master-ink">
                                         {item.displayName}
                                       </span>
+                                      {health && (
+                                        <span
+                                          title={health.hint}
+                                          className={`shrink-0 rounded-md px-1.5 py-0.5 text-size-badge ${health.badgeClass}`}
+                                        >
+                                          {health.label}
+                                        </span>
+                                      )}
                                       <span className="shrink-0 rounded-md bg-master-soft-3 px-1.5 py-0.5 text-size-badge text-master-ink-subtle">
                                         {item.sourceLabel}
                                       </span>
@@ -1230,10 +1251,21 @@ function AgentDefinitionCard({
   const lastRunAt = item.stats?.lastRunAt ?? ''
   const lastRunLabel = masterLastRunLabel(item.stats?.lastRunStatus)
   const name = item.displayName?.trim() || '未命名智能体'
+  // 同一个判据（master-agent-health.ts），这一处是"在用的"列表：卡片描边 + 角标一起说。
+  const health = judgeAgentHealth({
+    runsTotal,
+    runs7d,
+    successRate: item.stats?.successRate,
+    lastRunAt: item.stats?.lastRunAt ?? null,
+  })
   return (
     <li
       className={`rounded-lg border bg-master-canvas px-4 py-3.5 transition hover:bg-master-surface ${
-        selected ? 'border-master-gold-soft' : 'border-master-soft-4 hover:border-master-line-2'
+        selected
+          ? 'border-master-gold-soft'
+          : health
+            ? health.borderClass
+            : 'border-master-soft-4 hover:border-master-line-2'
       }`}
     >
       <div className="flex items-start gap-3">
@@ -1252,6 +1284,14 @@ function AgentDefinitionCard({
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <h4 className="truncate text-size-body font-semibold text-master-ink">{name}</h4>
+            {health && (
+              <span
+                title={health.hint}
+                className={`rounded-md px-2 py-0.5 text-size-caption ${health.badgeClass}`}
+              >
+                {health.label}
+              </span>
+            )}
             <span
               className={`rounded-md px-2 py-0.5 text-size-caption ${
                 STATUS_STYLES[item.status] ?? 'bg-master-soft text-master-ink-muted'
