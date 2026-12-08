@@ -46,11 +46,11 @@ export const DOC_BORDER_HARD = '#e2e8f0'
 /** 文档品牌主色(深灰蓝,报表/证书标题;对齐全项目强调灰蓝 --color-brand-accent-deep) */
 export const DOC_BRAND = '#4a7a96'
 /** 文档品牌浅色强调(章节卡片底,灰蓝浅档) */
-export const DOC_BRAND_SOFT = '#dce9f0'
+export const DOC_BRAND_SOFT = '#e0e0e0'
 /** 文档品牌灰蓝浅档(渐变装饰线/强调;与品牌深灰蓝 #4a7a96 同色调浅档) */
 export const DOC_BRAND_LIGHT = '#a3c4d6'
 /** CTA/主按钮品牌灰蓝(浅一档,用于按钮 hover 态品牌) */
-export const DOC_BRAND_HOVER = '#8fb8cc'
+export const DOC_BRAND_HOVER = '#456f88'
 
 // ─── 暗色落地页配色 ────────────────────────────────────────────────
 

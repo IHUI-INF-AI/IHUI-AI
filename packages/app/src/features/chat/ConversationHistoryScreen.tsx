@@ -287,7 +287,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     // 聚焦态只换颜色(§4 唯一例外位),不改宽度 —— 固定高度下加粗会顶起文字
-    searchInputFocused: { borderColor: tk.brandAccent.DEFAULT },
+    searchInputFocused: { borderColor: tk.stroke.default },
     clearAll: { fontSize: rnType.body.size, color: tk.danger.deepText },
     importRow: {
       flexDirection: 'row',
@@ -315,7 +315,11 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    retryText: { fontSize: rnType.label.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    retryText: {
+      fontSize: rnType.label.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     filterRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',
@@ -373,7 +377,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     pinDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: tk.text.secondary },
     pinDotButton: { width: 10, height: 10, borderRadius: 5 },
-    pinDotOn: { backgroundColor: tk.brandAccent.DEFAULT },
+    pinDotOn: { backgroundColor: tk.brandAccent.deep },
     rowMetaLine: { flexDirection: 'row', gap: rnSpacing.sm },
     rowMeta: { fontSize: rnType.label.size, color: tk.text.medium },
     rowPreview: { fontSize: rnType.label.size, color: tk.text.secondary },

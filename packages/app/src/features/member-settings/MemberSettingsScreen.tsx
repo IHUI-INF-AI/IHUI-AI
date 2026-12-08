@@ -73,7 +73,7 @@ export function MemberSettingsScreen({
             value={Boolean(values[key])}
             disabled={saving}
             onValueChange={(v) => onToggle(group, key, v)}
-            trackColor={{ false: tk.border.medium, true: tk.brandAccent.DEFAULT }}
+            trackColor={{ false: tk.border.medium, true: tk.brand.cta }}
           />
         </View>
       ))}

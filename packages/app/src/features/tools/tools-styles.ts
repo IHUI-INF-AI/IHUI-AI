@@ -19,12 +19,20 @@ export function createToolsStyles(tk: AppThemeTokens) {
       paddingVertical: rnSpacing.md,
       gap: rnSpacing.md,
     },
-    headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    headerTitle: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.lg },
     /* 宿主已提供四周内衬时不叠第二层(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾) */
     scrollFlush: { padding: 0, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.lg },
     hero: { gap: rnSpacing.xs },
-    heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    heroTitle: {
+      fontSize: rnType.heading.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
     section: { gap: rnSpacing.md },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
@@ -64,10 +72,14 @@ export function createToolsStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     cardMain: { flex: 1, gap: rnSpacing['2xs'] },
-    cardTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    cardTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     cardDesc: { fontSize: rnType.label.size, color: tk.text.secondary },
     errorBox: {
       alignItems: 'center',
@@ -78,7 +90,11 @@ export function createToolsStyles(tk: AppThemeTokens) {
       borderWidth: StyleSheet.hairlineWidth,
       borderColor: 'transparent',
     },
-    errorText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.text.primary },
+    errorText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
     errorSub: { fontSize: rnType.label.size, color: tk.text.secondary },
     refreshBtn: {
       alignSelf: 'center',
@@ -89,7 +105,11 @@ export function createToolsStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
     },
-    refreshText: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tk.brand.ctaForeground },
+    refreshText: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.brand.ctaForeground,
+    },
     skeletonTitle: {
       height: 20,
       width: 160,

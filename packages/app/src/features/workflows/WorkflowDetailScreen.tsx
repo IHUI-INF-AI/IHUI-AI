@@ -652,7 +652,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     headTexts: { flex: 1, gap: rnSpacing.xs },
     wfTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
@@ -793,7 +793,7 @@ function createStyles(tk: ReturnType<typeof getTokens>) {
       borderColor: tk.border.light,
       backgroundColor: tk.surface.light,
     },
-    tabActive: { backgroundColor: tk.brandAccent.light, borderColor: tk.brandAccent.deep },
+    tabActive: { backgroundColor: tk.surface.muted, borderColor: tk.brandAccent.deep },
     tabText: { fontSize: rnType.bodySm.size, color: tk.text.secondary },
     tabTextActive: { color: tk.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     instRow: {

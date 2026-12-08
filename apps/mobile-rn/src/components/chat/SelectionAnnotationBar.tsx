@@ -65,7 +65,7 @@ const styles = StyleSheet.create({
   badgeText: {
     fontSize: rnType.badge.size,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brandAccent.foreground,
+    color: tokens.brand.ctaForeground,
   },
   removeAll: {
     alignItems: 'center',

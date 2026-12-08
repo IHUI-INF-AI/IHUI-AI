@@ -419,7 +419,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.brand.cta,
     },
     requestBtnText: {
       fontSize: rnType.label.size,

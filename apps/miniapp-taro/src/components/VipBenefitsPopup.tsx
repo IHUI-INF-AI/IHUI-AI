@@ -338,7 +338,7 @@ export default function VipBenefitsPopup({
             <View className="px-lg py-sm">
               {list.map((b) => (
                 <View key={b.id} className="flex items-start py-md mb-sm">
-                  <View className="flex items-center justify-center w-3xl h-3xl mr-md rounded-lg bg-[var(--color-brand-accent-light)]">
+                  <View className="flex items-center justify-center w-3xl h-3xl mr-md rounded-lg bg-[var(--color-muted)]">
                     <Image src={pigeonaImg} mode="aspectFit" className="w-lg h-lg" />
                   </View>
                   <View className="flex-1">

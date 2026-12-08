@@ -415,12 +415,7 @@ export function ProfileScreen() {
     setFloatVisible(true)
   }, [])
 
-  // 加载失败时弹出 FloatBox 提示(对齐 Uniapp 加载失败 toast)
-  useEffect(() => {
-    if (error) {
-      showFloat(error, 'warning')
-    }
-  }, [error, showFloat])
+  // 加载失败统一由共享页的 ErrorToast 顶部滑下提示,宿主不再重复弹 FloatBox(2026-12-09 定档)
 
   // ── Drawer 回调(对齐 Uniapp user/index.vue DrawerComponentall) ──
   const handleDrawerNavigate = (tab: DrawerTab) => {
@@ -2932,12 +2927,12 @@ const styles = StyleSheet.create({
     height: 72,
     alignItems: 'center',
     justifyContent: 'center',
-    backgroundColor: tokens.brandAccent.DEFAULT,
+    backgroundColor: tokens.surface.muted,
   },
   editProfileAvatarFallbackText: {
     fontSize: rnType.displayXl.size,
     fontWeight: FONT_WEIGHTS.bold,
-    color: tokens.brandAccent.foreground,
+    color: tokens.text.primary,
   },
   editProfileAvatarBadge: {
     position: 'absolute',

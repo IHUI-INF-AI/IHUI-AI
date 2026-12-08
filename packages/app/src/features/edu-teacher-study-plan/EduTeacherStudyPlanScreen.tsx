@@ -76,7 +76,7 @@ function dayOf(value?: string | null): string {
 
 /** 状态徽章配色:语义 token 三档,零 hex */
 function badgeTone(tk: AppThemeTokens, status: string): { bg: string; fg: string } {
-  if (status === 'active') return { bg: tk.brandAccent.light, fg: tk.brandAccent.deep }
+  if (status === 'active') return { bg: tk.surface.muted, fg: tk.brandAccent.deep }
   if (status === 'completed') return { bg: tk.success.light, fg: tk.success.deepText }
   if (status === 'archived') return { bg: tk.surface.muted, fg: tk.text.secondary }
   return { bg: tk.surface.muted, fg: tk.text.secondary }
@@ -1046,7 +1046,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.muted,
     },
-    childRowActive: { backgroundColor: tk.brandAccent.light },
+    childRowActive: { backgroundColor: tk.surface.muted },
     childTitle: { flex: 1, fontSize: rnType.label.size, color: tk.text.primary },
     childMeta: { fontSize: rnType.caption.size, color: tk.text.medium },
     /* 详情 */
@@ -1085,7 +1085,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
       backgroundColor: tk.surface.light,
     },
-    statusChipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.brandAccent.light },
+    statusChipActive: { borderColor: tk.brandAccent.deep, backgroundColor: tk.surface.muted },
     statusChipText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     statusChipTextActive: { color: tk.text.primary, fontWeight: FONT_WEIGHTS.semibold },
     splitBtn: {

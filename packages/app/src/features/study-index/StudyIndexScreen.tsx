@@ -661,7 +661,7 @@ function createStyles(tk: AppThemeTokens) {
     } as TextStyle,
     // Tip 提示横幅
     tipOuter: {
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
       padding: rnSpacing.xs,
       borderRadius: rnRadius.xl,
       marginBottom: 9,
@@ -699,7 +699,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.xl,
       borderWidth: 1,
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
       alignItems: 'center',
       justifyContent: 'center',
       marginLeft: rnSpacing.sm,

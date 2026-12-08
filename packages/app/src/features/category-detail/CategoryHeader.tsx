@@ -87,7 +87,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.lg,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     iconText: { fontSize: rnType.heading.size },
     body: { flex: 1, minWidth: 0, gap: rnSpacing.sm },

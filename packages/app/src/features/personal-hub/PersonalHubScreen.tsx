@@ -399,7 +399,7 @@ function createStyles(tk: AppThemeTokens) {
       marginTop: rnSpacing.xs,
     },
     dotDanger: { backgroundColor: tk.danger.DEFAULT },
-    dotActive: { backgroundColor: tk.brandAccent.DEFAULT },
+    dotActive: { backgroundColor: tk.brandAccent.deep },
     dotIdle: { backgroundColor: tk.warning.amber },
     dotEnded: { backgroundColor: tk.text.tertiary },
     itemBody: { flex: 1, gap: rnSpacing['2xs'] },

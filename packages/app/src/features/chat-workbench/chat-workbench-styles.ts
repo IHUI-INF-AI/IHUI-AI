@@ -83,7 +83,7 @@ export function createChatWorkbenchStyles(tk: AppThemeTokens) {
     },
     rowActive: {
       borderLeftColor: tk.brandAccent.deep,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     rowTitle: { ...rnType.body, flex: 1, color: tk.text.primary },
     rowTime: { ...rnType.caption, color: tk.text.medium, flexShrink: 0 },

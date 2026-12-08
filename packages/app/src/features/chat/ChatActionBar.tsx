@@ -414,7 +414,7 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.light,
     },
     toggleChipActive: {
-      borderColor: tk.brandAccent.DEFAULT,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
     toggleText: {

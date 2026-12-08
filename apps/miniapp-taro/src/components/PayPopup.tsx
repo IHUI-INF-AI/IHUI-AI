@@ -237,7 +237,7 @@ export default function PayPopup({
         <View className="flex space-x-md">
           {!isFree && !isLimitFree && !isPaid && (
             <View
-              className="flex-1 py-md rounded-md border border-[var(--color-brand-accent-deep)] bg-[var(--color-brand-accent-light)] text-center"
+              className="flex-1 py-md rounded-md border border-[var(--color-brand-accent-deep)] bg-[var(--color-muted)] text-center"
               onClick={onPay}
               hoverClass="opacity-60"
             >

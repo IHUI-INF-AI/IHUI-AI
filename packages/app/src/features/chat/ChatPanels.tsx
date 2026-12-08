@@ -193,7 +193,7 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     cellBtnActive: {
-      borderColor: tk.brandAccent.DEFAULT,
+      borderColor: tk.stroke.default,
       backgroundColor: tk.surface.muted,
     },
     cellBtnDisabled: { opacity: 0.4 },

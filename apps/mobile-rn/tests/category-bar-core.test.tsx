@@ -120,7 +120,7 @@ describe('分类栏交互(形态 A)', () => {
     )
     expect(container.textContent).toContain('AAA')
     expect(container.textContent).toContain('CCC')
-    expect(bgColors(container)).toContain(rgbOf(tk.brandAccent.light))
+    expect(bgColors(container)).toContain(rgbOf(tk.surface.muted))
   })
 })
 

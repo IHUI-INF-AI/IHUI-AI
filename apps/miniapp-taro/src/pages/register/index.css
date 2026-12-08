@@ -10,7 +10,7 @@
  * tk.surface.muted→var(--color-muted) / tk.border.light→var(--color-stroke-default) /
  * tk.text.primary→var(--color-foreground) / tk.text.secondary→var(--color-muted-foreground) /
  * tk.text.tertiary→var(--color-text-tertiary) / tk.brand.DEFAULT→var(--color-primary) /
- * tk.brandAccent.DEFAULT→var(--color-brand-accent) / tk.danger→var(--color-danger)。
+ * tk.brand.cta→var(--color-cta) / tk.danger→var(--color-danger)。
  */
 
 /* ===== 容器(对齐 RN container:bg surface.bg + paddingH 10 + paddingTop 48 + paddingBottom 32) ===== */
@@ -187,7 +187,7 @@
 
 .btn-register {
   border-radius: var(--radius-xl);
-  background-color: var(--color-brand-accent);
+  background-color: var(--color-cta);
   font-size: var(--text-title);
   font-weight: var(--font-weight-semibold);
   /* accent 底配 foreground 文字(浅灰蓝上白字对比不足) */

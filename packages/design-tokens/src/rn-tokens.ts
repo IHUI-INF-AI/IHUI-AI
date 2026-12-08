@@ -22,7 +22,7 @@
  * - success.lighter / lightest:更浅的成功绿背景(d1fae5 / f0fdf4)
  * - success.deepText:深绿色文字(065F46,用于 success 卡片标签)
  * - warning.amber / amberLight / amberText / orangeLight:amber 警告色变体
- *   （强调天蓝统一用 brandAccent.DEFAULT,详见下方「全项目统一强调色」;已删除 warning.deep）
+ *   （强调一律用 brandAccent.deep;浅蓝档 light/DEFAULT 已于 2026-12-09 退役,值中性化;已删除 warning.deep）
  * - danger.bright:亮红色(ef4444,职位薪资等强调红)
  */
 export type RnSuccessTokens = {
@@ -168,12 +168,12 @@ export const rnTokens = {
    * DEFAULT=按钮/填充底色(浅灰蓝),foreground=其上的文字色(深蓝灰,浅底白字不可读),
    * deep=白/深底上的"文字/图标"变体(对比度足够)。 */
   brandAccent: {
-    light: '#eaf2f7',
-    DEFAULT: '#8fb8cc',
+    light: '#ebebeb',
+    DEFAULT: '#456f88',
     deep: '#456f88',
     foreground: '#1e3a47',
-    gradFrom: '#b8d4e3',
-    gradTo: '#8fb8cc',
+    gradFrom: '#5b7f97',
+    gradTo: '#456f88',
   },
   /* 通用玻璃底(TabBar 悬浮胶囊液态玻璃背景,半透明 + backdrop blur;明暗两档)——
      值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-glass-bg),勿手改 */
@@ -294,8 +294,9 @@ export type RnThemeTokens = {
   border: { light: string; medium: string }
   error: { bg: string; text: string; onBg: string }
   overlay: { modal: string; loading: string }
-  /* brandAccent:高级灰蓝(2026-09-14 定稿)。DEFAULT=底色,foreground=其上文字,
-   * deep=表面文字/图标变体,gradFrom/gradTo=CTA 局部渐变点缀。 */
+  /* brandAccent:高级灰蓝(2026-09-14 定稿;2026-12-09 浅蓝档退役)。light/DEFAULT 值已中性化
+   * (light=muted 灰,DEFAULT=deep 深蓝),仅为旧引用兼容;新代码一律 deep 做文字/描边、surface 做容器、
+   * brand.cta 做主按钮;foreground 随浅底退役,gradFrom/gradTo 无消费者。 */
   brandAccent: {
     light: string
     DEFAULT: string
@@ -375,12 +376,12 @@ export const rnLightTokens: RnThemeTokens = {
   error: { bg: '#FFE5E5', text: '#ff3333', onBg: '#C0392B' },
   overlay: { modal: 'rgba(0,0,0,0.4)', loading: 'rgba(255,255,255,0.8)' },
   brandAccent: {
-    light: '#eaf2f7',
-    DEFAULT: '#8fb8cc',
+    light: '#ebebeb',
+    DEFAULT: '#456f88',
     deep: '#456f88',
     foreground: '#1e3a47',
-    gradFrom: '#b8d4e3',
-    gradTo: '#8fb8cc',
+    gradFrom: '#5b7f97',
+    gradTo: '#456f88',
   },
   /* 值由 scripts/sync-rn-tokens.mjs 从 tokens.css 派生(--color-glass-bg),勿手改 */
   glass: {
@@ -496,11 +497,11 @@ export const rnDarkTokens: RnThemeTokens = {
   error: { bg: '#7F1D1D', text: '#ff3333', onBg: '#FCA5A5' },
   overlay: { modal: 'rgba(0,0,0,0.6)', loading: 'rgba(0,0,0,0.6)' },
   brandAccent: {
-    light: '#1e2e36',
+    light: '#262626',
     DEFAULT: '#a3c4d6',
     deep: '#a3c4d6',
     foreground: '#16262e',
-    gradFrom: '#b8d4e3',
+    gradFrom: '#a3c4d6',
     gradTo: '#a3c4d6',
   },
   /* 暗档值同样由 scripts/sync-rn-tokens.mjs 派生(tokens.css .dark 里成对声明) */
@@ -671,13 +672,13 @@ export const rnCssLight = {
   rankSilver: '#c0c0c0',
   rankBronze: '#cd7f32',
   link: '#4a7a96',
-  linkBg: 'rgba(143, 184, 204, 0.15)',
+  linkBg: 'rgba(0, 0, 0, 0.06)',
   wechatGreen: '#4cd964',
   chatBubbleUser: '#95ec69',
   brandAccentForeground: '#1e3a47',
   brandAccentDeep: '#456f88',
-  brandAccentGradFrom: '#b8d4e3',
-  brandAccentGradTo: '#8fb8cc',
+  brandAccentGradFrom: '#5b7f97',
+  brandAccentGradTo: '#456f88',
   notificationBg: '#fff8e1',
   notificationText: '#7c5e1e',
   toastSuccessBg: '#166534',
@@ -703,13 +704,13 @@ export const rnCssLight = {
   pinkTint: 'rgba(236, 72, 153, 0.3)',
   goldTint: 'rgba(255, 215, 0, 0.3)',
   vipGoldTint: 'rgba(255, 215, 0, 0.18)',
-  brandAccentTint: 'rgba(143, 184, 204, 0.18)',
-  brandAccentTintStrong: 'rgba(143, 184, 204, 0.4)',
+  brandAccentTint: 'rgba(0, 0, 0, 0.18)',
+  brandAccentTintStrong: 'rgba(0, 0, 0, 0.4)',
   warmBg: '#fff4e6',
   textTertiary: '#a3a3a3',
   textMedium: '#404040',
   borderMedium: 'rgba(0, 0, 0, 0.16)',
-  brandAccentLight: '#eaf2f7',
+  brandAccentLight: '#ebebeb',
   surfaceDark: '#262626',
   vipCard: '#262626',
   successDeepText: '#065f46',
@@ -901,12 +902,12 @@ export const rnCssDark = {
   rankSilver: '#c0c0c0',
   rankBronze: '#cd7f32',
   link: '#a3c4d6',
-  linkBg: 'rgba(163, 196, 214, 0.14)',
+  linkBg: 'rgba(255, 255, 255, 0.1)',
   wechatGreen: '#4cd964',
   chatBubbleUser: '#4cd964',
   brandAccentForeground: '#16262e',
   brandAccentDeep: '#a3c4d6',
-  brandAccentGradFrom: '#b8d4e3',
+  brandAccentGradFrom: '#a3c4d6',
   brandAccentGradTo: '#a3c4d6',
   notificationBg: 'rgba(245, 158, 11, 0.15)',
   notificationText: '#f4c471',
@@ -933,13 +934,13 @@ export const rnCssDark = {
   pinkTint: 'rgba(244, 114, 182, 0.34)',
   goldTint: 'rgba(230, 201, 134, 0.3)',
   vipGoldTint: 'rgba(255, 215, 0, 0.18)',
-  brandAccentTint: 'rgba(163, 196, 214, 0.16)',
-  brandAccentTintStrong: 'rgba(163, 196, 214, 0.32)',
+  brandAccentTint: 'rgba(255, 255, 255, 0.16)',
+  brandAccentTintStrong: 'rgba(255, 255, 255, 0.32)',
   warmBg: 'rgba(250, 204, 21, 0.14)',
   textTertiary: '#737373',
   textMedium: '#d4d4d4',
   borderMedium: 'rgba(255, 255, 255, 0.2)',
-  brandAccentLight: '#1e2e36',
+  brandAccentLight: '#262626',
   surfaceDark: '#171717',
   vipCard: '#262626',
   successDeepText: '#86efac',

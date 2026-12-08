@@ -146,7 +146,7 @@ export function UpdatePrompt() {
     boxShadow: `0 0 0 1px rgba(${UPDATE_PROMPT.halo.rgb}, ${UPDATE_PROMPT.halo.softAlpha}), 0 8px ${UPDATE_PROMPT.halo.blur}px rgba(${UPDATE_PROMPT.halo.rgb}, ${UPDATE_PROMPT.halo.strongAlpha})`,
   }
   const iconClass =
-    'flex shrink-0 items-center justify-center bg-[var(--color-brand-accent-light)] text-[var(--color-brand-accent-deep)]'
+    'flex shrink-0 items-center justify-center bg-muted text-[var(--color-brand-accent-deep)]'
   const iconStyle: React.CSSProperties = {
     width: UPDATE_PROMPT.icon.size,
     height: UPDATE_PROMPT.icon.size,

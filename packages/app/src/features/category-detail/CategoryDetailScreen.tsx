@@ -150,14 +150,14 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.card,
     },
     tabActive: {
-      backgroundColor: tk.brandAccent.DEFAULT,
+      backgroundColor: tk.surface.muted,
     },
     tabText: {
       fontSize: rnType.body.size,
       color: tk.text.secondary,
     },
     tabTextActive: {
-      color: tk.brandAccent.foreground,
+      color: tk.text.primary,
       fontWeight: FONT_WEIGHTS.semibold,
     },
     listContent: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing['2xl'] },

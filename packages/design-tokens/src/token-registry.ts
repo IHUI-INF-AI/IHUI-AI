@@ -216,9 +216,9 @@ const EXTENDED_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-link-bg', type: 'color', defaultValue: '#f0f7ff' },
   { name: '--color-wechat-green', type: 'color', defaultValue: '#4cd964' },
   { name: '--color-chat-bubble-user', type: 'color', defaultValue: '#95ec69' },
-  { name: '--color-brand-accent', type: 'color', defaultValue: '#8fb8cc' },
+  { name: '--color-brand-accent', type: 'color', defaultValue: '#456f88' },
   { name: '--color-brand-accent-foreground', type: 'color', defaultValue: '#1e3a47' },
-  { name: '--color-brand-accent-deep', type: 'color', defaultValue: '#4a7a96' },
+  { name: '--color-brand-accent-deep', type: 'color', defaultValue: '#456f88' },
   { name: '--color-brand', type: 'color', defaultValue: '#6366f1' },
   { name: '--color-notification-bg', type: 'color', defaultValue: '#fff8e1' },
   { name: '--color-notification-text', type: 'color', defaultValue: '#7c5e1e' },
@@ -246,11 +246,11 @@ const TINT_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   { name: '--color-pink-tint', type: 'color', defaultValue: 'rgba(236, 72, 153, 0.3)' },
   { name: '--color-gold-tint', type: 'color', defaultValue: 'rgba(255, 215, 0, 0.3)' },
   { name: '--color-vip-gold-tint', type: 'color', defaultValue: 'rgba(255, 215, 0, 0.18)' },
-  { name: '--color-brand-accent-tint', type: 'color', defaultValue: 'rgba(143, 184, 204, 0.18)' },
+  { name: '--color-brand-accent-tint', type: 'color', defaultValue: 'rgba(0, 0, 0, 0.18)' },
   {
     name: '--color-brand-accent-tint-strong',
     type: 'color',
-    defaultValue: 'rgba(143, 184, 204, 0.4)',
+    defaultValue: 'rgba(0, 0, 0, 0.4)',
   },
   { name: '--color-warm-bg', type: 'color', defaultValue: '#fff4e6' },
 ]
@@ -279,8 +279,8 @@ const RN_FINE_COLOR_ENTRIES: ReadonlyArray<TokenEntry> = [
   {
     name: '--color-brand-accent-light',
     type: 'color',
-    defaultValue: '#eaf2f7',
-    description: '品牌灰蓝浅底(RN brandAccent.light,页面浅灰蓝底)',
+    defaultValue: '#ebebeb',
+    description: '品牌浅蓝底已退役(2026-12-09):值中性化为 muted,仅为旧引用兼容;容器请用 surface',
   },
   {
     name: '--color-surface-dark',

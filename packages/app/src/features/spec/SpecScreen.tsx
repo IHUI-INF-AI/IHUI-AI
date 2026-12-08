@@ -282,7 +282,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md, // rounded-md
       paddingHorizontal: rnSpacing['xs-loose'], // px-1.5
       paddingVertical: rnSpacing['2xs'], // py-0.5
-      backgroundColor: tk.brandAccent.light, // bg-orange-50 dark:bg-orange-900/30 → 共享层强调色浅底
+      backgroundColor: tk.surface.muted, // bg-orange-50 dark:bg-orange-900/30 → 共享层强调色浅底
     },
     tagText: {
       fontSize: rnType.badge.size, // text-[10px]

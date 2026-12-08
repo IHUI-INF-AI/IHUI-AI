@@ -194,64 +194,62 @@ export function SkillMarketListScreen({
         }
         renderItem={({ item }) => (
           <View style={numColumns > 1 ? styles.gridCell : undefined}>
-          <PressableCard
-            onPress={() => onSelect(item)}
-            style={styles.card}
-            colorScheme={colorScheme}
-          >
-            <View style={styles.cardHead}>
-              <View style={styles.cardIcon}>
-                <SkillIcon size={16} color={tk.brandAccent.deep} strokeWidth={2} />
+            <PressableCard
+              onPress={() => onSelect(item)}
+              style={styles.card}
+              colorScheme={colorScheme}
+            >
+              <View style={styles.cardHead}>
+                <View style={styles.cardIcon}>
+                  <SkillIcon size={16} color={tk.brandAccent.deep} strokeWidth={2} />
+                </View>
+                <Text style={styles.cardTitle} numberOfLines={1}>
+                  {item.name}
+                </Text>
               </View>
-              <Text style={styles.cardTitle} numberOfLines={1}>
-                {item.name}
+              <Text style={styles.cardDesc} numberOfLines={2}>
+                {item.description}
               </Text>
-            </View>
-            <Text style={styles.cardDesc} numberOfLines={2}>
-              {item.description}
-            </Text>
-            <View style={styles.metaRow}>
-              <View style={styles.rating}>
-                <Star
-                  size={rnType.caption.size}
-                  color={tk.warning.amberText}
-                  fill={tk.warning.amberText}
-                  strokeWidth={2}
-                />
-                <Text style={styles.ratingValue}>{item.rating.toFixed(1)}</Text>
+              <View style={styles.metaRow}>
+                <View style={styles.rating}>
+                  <Star
+                    size={rnType.caption.size}
+                    color={tk.warning.amberText}
+                    fill={tk.warning.amberText}
+                    strokeWidth={2}
+                  />
+                  <Text style={styles.ratingValue}>{item.rating.toFixed(1)}</Text>
+                </View>
+                <Text style={styles.meta}>
+                  {item.ratingCount > 0
+                    ? t('skillsMarket.ratingCount', { count: item.ratingCount })
+                    : t('skillsMarket.noRatings')}
+                </Text>
+                <Download size={12} color={tk.text.secondary} strokeWidth={2} />
+                <Text style={styles.meta}>
+                  {t('skillsMarket.installs', { count: item.installCount })}
+                </Text>
               </View>
-              <Text style={styles.meta}>
-                {item.ratingCount > 0
-                  ? t('skillsMarket.ratingCount', { count: item.ratingCount })
-                  : t('skillsMarket.noRatings')}
-              </Text>
-              <Download size={12} color={tk.text.secondary} strokeWidth={2} />
-              <Text style={styles.meta}>
-                {t('skillsMarket.installs', { count: item.installCount })}
-              </Text>
-            </View>
-            {item.tags.length > 0 || item.author || item.version ? (
-              <View style={styles.footRow}>
-                {item.tags.slice(0, 3).map((tg) => (
-                  <View key={tg} style={styles.tagPill}>
-                    <Text style={styles.tagPillText}>{tg}</Text>
-                  </View>
-                ))}
-                {item.author ? (
-                  <Text style={styles.foot} numberOfLines={1}>
-                    {item.author}
-                  </Text>
-                ) : null}
-                {item.version ? <Text style={styles.foot}>v{item.version}</Text> : null}
-                {typeof item.priceCents === 'number' && item.priceCents > 0 ? (
-                  <Text style={styles.price}>
-                    ¥{(item.priceCents / 100).toFixed(2)}
-                  </Text>
-                ) : null}
-              </View>
-            ) : null}
-            {renderCardActions ? renderCardActions(item) : null}
-          </PressableCard>
+              {item.tags.length > 0 || item.author || item.version ? (
+                <View style={styles.footRow}>
+                  {item.tags.slice(0, 3).map((tg) => (
+                    <View key={tg} style={styles.tagPill}>
+                      <Text style={styles.tagPillText}>{tg}</Text>
+                    </View>
+                  ))}
+                  {item.author ? (
+                    <Text style={styles.foot} numberOfLines={1}>
+                      {item.author}
+                    </Text>
+                  ) : null}
+                  {item.version ? <Text style={styles.foot}>v{item.version}</Text> : null}
+                  {typeof item.priceCents === 'number' && item.priceCents > 0 ? (
+                    <Text style={styles.price}>¥{(item.priceCents / 100).toFixed(2)}</Text>
+                  ) : null}
+                </View>
+              ) : null}
+              {renderCardActions ? renderCardActions(item) : null}
+            </PressableCard>
           </View>
         )}
         ListFooterComponent={
@@ -312,7 +310,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: 1,
       borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     countText: {
       fontSize: rnType.caption.size,
@@ -327,7 +325,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadiusFor.chip,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     purchasesLinkText: {
       fontSize: rnType.caption.size,
@@ -387,7 +385,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     tagChipActive: {
       borderColor: tk.brandAccent.deep,
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     tagText: {
       fontSize: rnType.caption.size,
@@ -405,7 +403,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     gridRow: {
       gap: rnSpacing.md,
-    },    gridCell: {
+    },
+    gridCell: {
       flex: 1,
     },
     card: {
@@ -422,7 +421,7 @@ function createStyles(tk: AppThemeTokens) {
       borderRadius: rnRadius.md,
       alignItems: 'center',
       justifyContent: 'center',
-      backgroundColor: tk.brandAccent.light,
+      backgroundColor: tk.surface.muted,
     },
     cardTitle: {
       flexShrink: 1,

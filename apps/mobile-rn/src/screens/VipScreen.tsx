@@ -884,8 +884,8 @@ const TRADER_SUBTITLE_FONT_SIZE = rnType.label.size
 const QR_CLOSE_BUTTON_HEIGHT = 40
 const QR_CLOSE_FONT_SIZE = rnType.bodySm.size
 
-// 主题色 #5088fa:对齐 BottomPopup.tsx 同款 Uniapp 主题色常量(仅作底色;前景文字用 foreground)
-const ACCENT_COLOR = tokens.brandAccent.DEFAULT
+// 底色统一走 CTA 档(原 Uniapp #5088fa 主题色已退役);文字成对取 ctaForeground
+const ACCENT_COLOR = tokens.brand.cta
 
 const styles = StyleSheet.create({
   screen: {
@@ -984,7 +984,7 @@ const styles = StyleSheet.create({
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   trialTag: {
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
     borderRadius: rnRadius.md,
     paddingHorizontal: TAG_PADDING_H,
     paddingVertical: TAG_PADDING_V,
@@ -1041,7 +1041,7 @@ const styles = StyleSheet.create({
   subscribeButtonText: {
     fontSize: SUBSCRIBE_BUTTON_FONT_SIZE,
     lineHeight: SUBSCRIBE_BUTTON_FONT_SIZE + 2,
-    color: tokens.brandAccent.foreground,
+    color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
   } as TextStyle,
   agreementText: {
@@ -1064,7 +1064,7 @@ const styles = StyleSheet.create({
     gap: rpx(20),
     paddingHorizontal: rpx(taroSpacing['md-loose']),
     paddingVertical: rpx(20),
-    backgroundColor: tokens.brandAccent.light,
+    backgroundColor: tokens.surface.muted,
     borderRadius: rnRadius.lg,
   } as ViewStyle,
   diamondIcon: {
@@ -1107,13 +1107,13 @@ const styles = StyleSheet.create({
     fontSize: TRADER_TITLE_FONT_SIZE,
     lineHeight: TRADER_TITLE_FONT_SIZE + 4,
     fontWeight: FONT_WEIGHTS.semibold,
-    color: tokens.brandAccent.foreground,
+    color: tokens.text.primary,
   } as TextStyle,
   traderBannerSubtitle: {
     marginTop: rpx(6),
     fontSize: TRADER_SUBTITLE_FONT_SIZE,
     lineHeight: TRADER_SUBTITLE_FONT_SIZE + 4,
-    color: tokens.brandAccent.foreground,
+    color: tokens.text.secondary,
     opacity: 0.9,
   } as TextStyle,
   // ── 私董会服务弹窗(BottomPops 子内容样式) ──
@@ -1180,7 +1180,7 @@ const styles = StyleSheet.create({
   qrCloseText: {
     fontSize: QR_CLOSE_FONT_SIZE,
     lineHeight: QR_CLOSE_FONT_SIZE + 2,
-    color: tokens.brandAccent.foreground,
+    color: tokens.brand.ctaForeground,
     fontWeight: FONT_WEIGHTS.semibold,
     textAlign: 'center',
   } as TextStyle,

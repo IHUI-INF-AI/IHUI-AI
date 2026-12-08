@@ -28,7 +28,7 @@ const EMPTY_FORM: ThemeForm = {
   name: '',
   description: '',
   baseColor: '#ffffff',
-  accentColor: '#8fb8cc',
+  accentColor: '#456f88',
   bgColor: '#ffffff',
   textColor: '#1f2937',
   borderColor: '#e5e7eb',

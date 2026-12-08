@@ -16,7 +16,14 @@ import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
 import { Check, Crown, Wallet } from 'lucide-react-native'
 import QRCode from 'react-native-qrcode-svg'
 import { fetchApi } from '@ihui/api-client'
-import { FONT_WEIGHTS, rnLightTokens, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
+import {
+  FONT_WEIGHTS,
+  rnLightTokens,
+  rnRadius,
+  rnSpacing,
+  rnType,
+  rnControlHeight,
+} from '@ihui/design-tokens'
 import { TextField } from '@ihui/rn-app'
 import { tokens } from '../theme/active-tokens'
 import { NavBar } from '../components/NavBar'
@@ -442,7 +449,7 @@ function makeStyles() {
       alignItems: 'center',
       justifyContent: 'center',
     },
-    tabActive: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.brandAccent.light },
+    tabActive: { borderColor: tokens.brandAccent.deep, backgroundColor: tokens.surface.muted },
     tabText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     tabTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
     stateBox: {
@@ -452,7 +459,11 @@ function makeStyles() {
       paddingVertical: rnSpacing['5xl'],
     },
     errorText: { fontSize: rnType.bodySm.size, color: tokens.danger.deepText },
-    retry: { fontSize: rnType.bodySm.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
+    retry: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,
@@ -468,8 +479,16 @@ function makeStyles() {
       fontWeight: FONT_WEIGHTS.semibold,
       color: tokens.text.primary,
     },
-    cardValue: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.text.primary },
-    price: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tokens.brandAccent.deep },
+    cardValue: {
+      fontSize: rnType.subtitle.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tokens.text.primary,
+    },
+    price: {
+      fontSize: rnType.title.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tokens.brandAccent.deep,
+    },
     muted: { fontSize: rnType.label.size, color: tokens.text.secondary },
     featureRow: { flexDirection: 'row', alignItems: 'center', gap: 5 },
     featureText: { flex: 1, fontSize: rnType.label.size, color: tokens.text.secondary },
@@ -496,7 +515,7 @@ function makeStyles() {
     },
     quickChipActive: {
       borderColor: tokens.brandAccent.deep,
-      backgroundColor: tokens.brandAccent.light,
+      backgroundColor: tokens.surface.muted,
     },
     quickText: { fontSize: rnType.label.size, color: tokens.text.secondary },
     quickTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
@@ -512,7 +531,7 @@ function makeStyles() {
     },
     methodChipActive: {
       borderColor: tokens.brandAccent.deep,
-      backgroundColor: tokens.brandAccent.light,
+      backgroundColor: tokens.surface.muted,
     },
     methodText: { fontSize: rnType.bodySm.size, color: tokens.text.secondary },
     methodTextActive: { color: tokens.brandAccent.deep, fontWeight: FONT_WEIGHTS.semibold },
@@ -554,8 +573,16 @@ function makeStyles() {
       borderRadius: rnRadius.md,
       backgroundColor: rnLightTokens.surface.light,
     },
-    qrTitle: { fontSize: rnType.body.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.primary },
-    paidText: { fontSize: rnType.strong.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.success.deepText },
+    qrTitle: {
+      fontSize: rnType.body.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.text.primary,
+    },
+    paidText: {
+      fontSize: rnType.strong.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tokens.success.deepText,
+    },
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
