@@ -155,6 +155,14 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 
 - dev 接口进程在这个窗口里重启过两次（02:44、02:55，日志显示完整重新初始化），重启的空窗期页面出现过一次 `Internal Server Error` 和一次 `连接已关闭（1006）`；接口恢复后同一操作立即返回正常业务响应。这属于本地 dev 进程自身重启，不是远控功能缺陷，线上是蓝绿部署不存在这个窗口。
 
+## 2026-12-09 收口：终端真机修复与部署恢复
+
+- 终端缺陷根因（本轮真机复验发现）：被控端 `run_terminal_command` 用裸 `powershell.exe` 依赖 PATH，被控端进程环境缺 `System32` ⇒ `WinError 2`；控制端对 `term_output{ok:false}` 不显示 `message`，把失败伪装成「（没有输出）」。
+- 修复：`host.py` 改用 `%SystemRoot%\System32\WindowsPowerShell\v1.0\powershell.exe` 绝对路径，并给子进程 PATH 注入 `System32` 与 PowerShell 目录；`page.tsx` 在 `ok=false` 时显示失败原因。真机复验：`run_terminal_command('hostname')` → `{"ok": true, "code": 0, "stdout": "lichunchuan\r\n", "ms": 223}`。
+- 部署环恢复：生产仓先留痕 `pre-reset-status-20261209.txt`（521 个未提交文件清单），清掉卡住的 git 进程与 stale lock 后 `git reset --hard origin/main` → 08d322ae2；`IHUI-DEPLOYLOOP` 服务重启，03:44 开始原子构建。
+- 双远端同源：本地 HEAD = origin/main = gitee/main = 32f10ff7d（含本轮终端修复与上一轮 UI）。
+- 系统小窗环境边界补充：自动化环境里 `documentPictureInPicture.requestWindow` 能成功返回，但窗口 `closed=true`、`visibilityState=hidden`、尺寸 0×0 于 2.5 秒内自关 —— 原因是 bu 连接的 Chrome 实例没有可见窗口，Document PiP 在不可见窗口上必然自关；页面内小窗回退路径不受影响，需在可见 Chrome 窗口人工点一次确认。
+
 ## 后续工作
 
 - 本轮把 UU 远程的三块缺口补齐并真机复验：小窗模式（含系统级画中画增强）、游戏键位与手柄映射、远程开机 WOL。至此 UU 双端的主要功能面（画质、多屏、剪贴板、文件、声音、隐私屏、悬浮球、虚拟鼠标、P2P、连接码、远程终端、小窗、手柄、WOL）全部落地。
