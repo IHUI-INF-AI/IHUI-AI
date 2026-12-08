@@ -1091,6 +1091,30 @@ export const getVipInfo = async (): Promise<VipInfo | null> => {
   return normalizeVipMine(res?.vip)
 }
 export const getVipLevels = () => get<{ items: VipLevel[] }>('/vip/levels')
+
+/** 推广中心：推广码 + 佣金汇总 + 最近明细（需登录，首次访问顺带登记本人码）。 */
+export const getMyReferral = () =>
+  get<{
+    code: string
+    summary: {
+      pendingCents: number
+      settledCents: number
+      reversedCents: number
+      pendingCount: number
+      settledCount: number
+      reversedCount: number
+    }
+    commissions: Array<{
+      id: string
+      orderNo: string | null
+      productId: string | null
+      paidCents: number
+      commissionCents: number
+      commissionBps: number
+      status: string
+      createdAt: string
+    }>
+  }>('/vip/referral/me')
 /**
  * 会员权益清单 —— 打的是在册路由 GET /api/vip/benefits(misc-routes.ts 直出 vip_levels)。
  * 库里 `benefits` 是**机器键**数组(["unlimitedChat",…] ⇒ 生产现读),这里摊平成页面用的
