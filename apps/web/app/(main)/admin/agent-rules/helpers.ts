@@ -10,8 +10,13 @@ export const PAGE_SIZE = 20
 
 export { apiOrThrow as api }
 
-export function fetchRules(page: number): Promise<ListData<AgentRule>> {
+export function fetchRules(
+  page: number,
+  filters?: { agentId?: string; keyword?: string },
+): Promise<ListData<AgentRule>> {
   const qs = new URLSearchParams({ page: String(page), pageSize: String(PAGE_SIZE) })
+  if (filters?.agentId) qs.set('agentId', filters.agentId)
+  if (filters?.keyword) qs.set('keyword', filters.keyword)
   return apiOrThrow<ListData<AgentRule>>(`/api/agent-ext/rules/list?${qs.toString()}`)
 }
 

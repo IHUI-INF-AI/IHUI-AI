@@ -30,9 +30,13 @@ import { BackButton, ListPager } from '@/components/common'
 
 export default function AgentRulesPage() {
   const t = useTranslations('admin.agentRules')
+  const tc = useTranslations('common')
   const qc = useQueryClient()
   const [currentTab, setCurrentTab] = React.useState<'rules' | 'params'>('rules')
   const [currentPage, setCurrentPage] = React.useState(1)
+  const [searchAgentId, setSearchAgentId] = React.useState('')
+  const [searchKeyword, setSearchKeyword] = React.useState('')
+  const [appliedFilters, setAppliedFilters] = React.useState({ agentId: '', keyword: '' })
   const [showAddForm, setShowAddForm] = React.useState(false)
   const [editingId, setEditingId] = React.useState<string | null>(null)
   const [form, setForm] = React.useState<RuleForm>(EMPTY_FORM)
@@ -43,8 +47,8 @@ export default function AgentRulesPage() {
     isLoading: rulesLoading,
     error: rulesError,
   } = useQuery({
-    queryKey: ['admin', 'agent-rules', currentPage],
-    queryFn: () => fetchRules(currentPage),
+    queryKey: ['admin', 'agent-rules', currentPage, appliedFilters],
+    queryFn: () => fetchRules(currentPage, appliedFilters),
   })
   const {
     data: paramsData,
@@ -98,6 +102,11 @@ export default function AgentRulesPage() {
     setCurrentTab(tab as 'rules' | 'params')
     setCurrentPage(1)
   }
+  function handleSearch(e: React.FormEvent) {
+    e.preventDefault()
+    setCurrentPage(1)
+    setAppliedFilters({ agentId: searchAgentId.trim(), keyword: searchKeyword.trim() })
+  }
   function resetForm() {
     setForm(EMPTY_FORM)
     setErr(null)
@@ -142,8 +151,11 @@ export default function AgentRulesPage() {
     })
   }
   async function handleExportRules() {
+    const qs = new URLSearchParams({ page: '1', pageSize: String(PAGE_SIZE * 10) })
+    if (appliedFilters.agentId) qs.set('agentId', appliedFilters.agentId)
+    if (appliedFilters.keyword) qs.set('keyword', appliedFilters.keyword)
     const ok = await exportFromApi(
-      `/api/agent-ext/rules/list?page=1&pageSize=${PAGE_SIZE * 10}`,
+      `/api/agent-ext/rules/list?${qs.toString()}`,
       'agent-rules',
       [...RULES_EXPORT_COLS],
     )
@@ -180,16 +192,37 @@ export default function AgentRulesPage() {
         </TabsList>
 
         <TabsContent value="rules" className="space-y-4">
-          <div className="flex items-center justify-end gap-2">
-            <Button variant="outline" size="sm" onClick={handleExportRules}>
-              <Download className="h-4 w-4" />
-              {t('export')}
+          <form className="flex flex-wrap items-center gap-2" onSubmit={handleSearch}>
+            <input
+              className="h-9 w-44 rounded-md border border-input bg-background px-3 text-body"
+              value={searchAgentId}
+              onChange={(e) => setSearchAgentId(e.target.value)}
+              placeholder={t('agentIdPlaceholder')}
+            />
+            <input
+              className="h-9 w-52 rounded-md border border-input bg-background px-3 text-body"
+              value={searchKeyword}
+              onChange={(e) => setSearchKeyword(e.target.value)}
+              placeholder={t('namePlaceholder')}
+            />
+            <Button type="submit" variant="outline" size="sm">
+              {tc('search')}
             </Button>
-            <Button onClick={() => (editingId ? resetForm() : openCreate())} size="sm">
-              <Plus className="h-4 w-4" />
-              {editingId || showAddForm ? t('hideForm') : t('create')}
-            </Button>
-          </div>
+            <div className="ml-auto flex items-center gap-2">
+              <Button type="button" variant="outline" size="sm" onClick={handleExportRules}>
+                <Download className="h-4 w-4" />
+                {t('export')}
+              </Button>
+              <Button
+                type="button"
+                onClick={() => (editingId ? resetForm() : openCreate())}
+                size="sm"
+              >
+                <Plus className="h-4 w-4" />
+                {editingId || showAddForm ? t('hideForm') : t('create')}
+              </Button>
+            </div>
+          </form>
           {showAddForm && (
             <AgentRuleForm
               form={form}
