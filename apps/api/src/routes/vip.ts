@@ -31,6 +31,7 @@ import {
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
   resolveRenewalReminder,
+  resolveFunnelStage,
   applyDiscountCents,
   generateReferralCode,
   resolvePurchaseDiscountBps,
@@ -42,6 +43,11 @@ import {
   listReferralCommissions,
   summarizeReferralCommissions,
 } from '../db/referral-queries.js'
+import {
+  getFunnelDaily,
+  getFunnelSummary,
+  recordFunnelEvent,
+} from '../db/funnel-queries.js'
 import {
   activateOrderSubscription,
   completeOrder,
@@ -233,6 +239,20 @@ async function resolveOpenId(userId: string, bodyOpenId?: string): Promise<strin
 const ADMIN_ROLE_ID = 1
 
 const idParam = z.object({ id: z.string() })
+const funnelTrackBody = z.object({
+  stage: z.string().min(1).max(16),
+  productId: z.string().max(64).optional(),
+  channel: z.string().max(32).optional(),
+  orderNo: z.string().max(64).optional(),
+  amountCents: z.number().int().min(0).optional(),
+})
+const funnelSummaryQuery = z.object({
+  days: z.coerce.number().int().min(1).max(90).optional().default(7),
+})
+const funnelDailyQuery = z.object({
+  stage: z.string().min(1).max(16),
+  days: z.coerce.number().int().min(1).max(90).optional().default(7),
+})
 const purchaseBody = z.object({
   vipLevelId: z.string(),
   paymentMethod: z.string().optional().default('wechat'),
@@ -767,6 +787,53 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
         }
       })
     return reply.send(success({ reminders }))
+  })
+
+  // 漏斗采集：曝光允许匿名上报（看得见才有得算），其余层若无登录则记为空用户
+  server.post('/vip/funnel/track', async (request, reply) => {
+    const body = funnelTrackBody.parse(request.body)
+    try {
+      await authenticate(request)
+    } catch {
+      // 未登录不阻断：匿名曝光本身就是要统计的量，登录后才有 userId
+    }
+    const stage = await recordFunnelEvent({
+      userId: request.userId ?? null,
+      stage: body.stage,
+      productId: body.productId ?? null,
+      channel: body.channel ?? null,
+      orderNo: body.orderNo ?? null,
+      amountCents: body.amountCents ?? null,
+    })
+    // 认不出的层名不入库（归错层会让漏斗说谎），但要明确告诉调用方被拒了
+    if (!stage) {
+      return reply.code(400).send(error(400, '无法识别的漏斗层名'))
+    }
+    return reply.send(success({ accepted: true, stage }))
+  })
+
+  // 漏斗汇总：五层事件量、层间转化率、实收合计
+  server.get('/vip/funnel/summary', async (request, reply) => {
+    await authenticate(request)
+    const { days } = funnelSummaryQuery.parse(request.query)
+    const to = new Date()
+    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000)
+    const summary = await getFunnelSummary({ from, to })
+    return reply.send(success(summary))
+  })
+
+  // 漏斗单层按天趋势
+  server.get('/vip/funnel/daily', async (request, reply) => {
+    await authenticate(request)
+    const { stage, days } = funnelDailyQuery.parse(request.query)
+    const resolved = resolveFunnelStage(stage)
+    if (!resolved) {
+      return reply.code(400).send(error(400, '无法识别的漏斗层名'))
+    }
+    const to = new Date()
+    const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000)
+    const points = await getFunnelDaily({ stage: resolved, from, to })
+    return reply.send(success({ stage: resolved, points }))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

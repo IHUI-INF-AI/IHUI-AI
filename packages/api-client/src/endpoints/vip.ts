@@ -227,4 +227,59 @@ export interface RenewalReminderRow {
 export async function getVipRenewalReminders(): Promise<ApiResult<{ reminders: RenewalReminderRow[] }>> {
   return fetchApi<{ reminders: RenewalReminderRow[] }>('/api/vip/renewal-reminder')
 }
+
+/** 漏斗五层，顺序即漏斗顺序（与共享层 FUNNEL_STAGES 同一份口径）。 */
+export interface FunnelTrackInput {
+  stage: string
+  productId?: string
+  channel?: string
+  orderNo?: string
+  amountCents?: number
+}
+
+/**
+ * POST /api/vip/funnel/track —— 上报一条漏斗事件。
+ * 曝光允许匿名（未登录也会记一条空用户事件），其余层不带登录态就只是缺 userId。
+ * 端内不判断层名合法性，认不出的层名由后端拒绝并返回 400。
+ */
+export async function trackFunnelEvent(
+  input: FunnelTrackInput,
+): Promise<ApiResult<{ accepted: boolean; stage: string }>> {
+  return fetchApi<{ accepted: boolean; stage: string }>('/api/vip/funnel/track', {
+    method: 'POST',
+    body: JSON.stringify(input),
+  })
+}
+
+export interface FunnelStageStat {
+  stage: string
+  events: number
+  amountCents: number
+}
+
+export interface FunnelConversion {
+  from: string
+  to: string
+  fromEvents: number
+  toEvents: number
+  rate: number
+}
+
+export interface FunnelSummary {
+  from: string
+  to: string
+  stages: FunnelStageStat[]
+  conversions: FunnelConversion[]
+  totalAmountCents: number
+}
+
+/**
+ * GET /api/vip/funnel/summary —— 五层事件量、层间转化率与实收合计。
+ * 转化率一律由后端算，端内不得自行用 events 相除（口径会散）。
+ */
+export async function getFunnelSummary(
+  params: { days?: number } = {},
+): Promise<ApiResult<FunnelSummary>> {
+  return fetchApi<FunnelSummary>(`/api/vip/funnel/summary${buildQs(params)}`)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
