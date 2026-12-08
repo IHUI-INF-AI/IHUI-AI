@@ -7,7 +7,7 @@
 import { useTranslations } from 'next-intl'
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
-import { Brain, Package, Clock, Radio, Cpu, Mic, PenTool, Globe } from 'lucide-react'
+import { Brain, Package, Clock, Radio, Cpu, PenTool, Globe } from 'lucide-react'
 
 import {
   MemoryPanel,
@@ -15,7 +15,6 @@ import {
   AutomationPanel,
   IntegrationsPanel,
   ModelsPanel,
-  VoicePanel,
   CanvasPanel,
   BrowserPanel,
 } from '@/components/openclaw'
@@ -53,10 +52,6 @@ export default function OpenClawPage() {
             <Cpu className="h-3.5 w-3.5" />
             {t('tabModels')}
           </TabsTrigger>
-          <TabsTrigger value="voice" className="flex items-center gap-1.5">
-            <Mic className="h-3.5 w-3.5" />
-            {t('tabVoice')}
-          </TabsTrigger>
           <TabsTrigger value="canvas" className="flex items-center gap-1.5">
             <PenTool className="h-3.5 w-3.5" />
             {t('tabCanvas')}
@@ -81,9 +76,6 @@ export default function OpenClawPage() {
         </TabsContent>
         <TabsContent value="models" className="mt-0">
           <ModelsPanel />
-        </TabsContent>
-        <TabsContent value="voice" className="mt-0">
-          <VoicePanel />
         </TabsContent>
         <TabsContent value="canvas" className="mt-0">
           <CanvasPanel />
