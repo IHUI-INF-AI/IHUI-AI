@@ -1962,12 +1962,12 @@ const styles = StyleSheet.create({
     // 2026-12-08 实拍量化:web 快捷区末行 248 → 卡片 252 = 4px;快捷行自带 mb-1(4),
     // 卡片再叠 marginTop 就成 8dp,故这里归零,间距只由快捷行那一份提供。
     marginTop: 0,
-    marginBottom: 4,
+    marginBottom: rnSpacing.xs,
     borderRadius: rnRadiusFor.card,
     borderWidth: 1,
     borderColor: tokens.stroke.default,
     backgroundColor: tokens.surface.card,
-    padding: 6,
+    padding: rnSpacing['xs-loose'],
     overflow: 'hidden',
   },
   historyList: {
@@ -1985,9 +1985,9 @@ const styles = StyleSheet.create({
   // web SearchInput size=sm 高 28;RN 用紧凑控件档 32,避免裸数值
   historySearchInput: {
     height: rnControlHeight.compact,
-    marginHorizontal: 4,
-    marginBottom: 4,
-    paddingHorizontal: 8,
+    marginHorizontal: rnSpacing.xs,
+    marginBottom: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
     borderRadius: rnRadiusFor.control,
     borderWidth: 1,
     borderColor: tokens.border.light,
