@@ -591,7 +591,90 @@ desktop 5 条(截屏/剪贴板/活动窗口)需要桌面端在线,web 实例跑�
 
 ### 复测
 
-browser 5/5(含修后的 selfcheck)、media 1/1、全量 55 条读数见 `benchmarks/tool-use/reports/`。
+全量 55 条（默认跳过 5 条 desktop、1 条 edu-leave 环境依赖）：**42 通过 / 13 红 = 76.4%**，
+比第五轮 29 条的 72.4% 高 4.0 个百分点；infra 失败 0、transport 错误 0。
+报告 `benchmarks/tool-use/reports/task-suite-20261208-124901.jsonl` 与同名 `-summary.json`。
+
+13 红按根因归五类，逐条都能在 jsonl 的 `tool_steps` 里查到去向：
+
+| 类 | 用例 | 真相 |
+|---|---|---|
+| 已修已验 | `task-fin-special-deduction` | registry 重导出后 **pass=True**（7 iters / 118.55s），第四轮"审批口径不一致"终于落地 |
+| 已修待复测 | `task-auto-toolpack`、`task-browser-shot-console` | 180s 搜索预算 / current 别名已上，复测超时被工具调用时限切断，未拿到最终读数 |
+| 期望了被覆盖的工具 | `task-tool-invoke-batch` | 期望的 `invoke_tools_batch` 在 HEAD 版 `mcp_server.py` 里**不存在**（0e8 版 5 处、928 版 0 处）；复测实际走到了 `list_files + read_file`，`read_file` 还撞上 docx 的 UTF-8 解码错误 |
+| 迭代用尽 | `task-edu-refunds-records`(8 iter)、`task-hr-org-info`(14 次调用/8 iter) | 大仓搜索 60s 超时把模型逼去 list_files 绕路，180s 已上待跑 |
+| 工具名不在普通 agent 面 | `task-team-inbox`(`read_team_inbox`)、`task-team-roles`(`subagent_roles`)、`task-hr-org-info`(`hr_org_ops`)、`task-office-xlsx-range`/`task-cross-sheet-publish`(`workbook_read_range` 带 doom loop) | 前三个属 `master_tools` 总管工具包，评测走的是 `/api/agents/execute` 普通 agent 入口——不是工具坏了，是用例期望了另一入口的工具；`workbook_read_range` 在工具面存在，doom loop 是重复调用被卡死 |
+
+**预算硬停止**：全量跑完后再单条复测，agent 侧返回"已达硬停止阈值(104.9% ≥ 100%)"，
+`run_task_suite` 把它记成 infra 失败。根因是 `llm_budget_governor` 日 token 上限默认 200 万
+（`LLM_BUDGET_DAILY_TOKEN_LIMIT`），一天密集评测会烧穿；评测服以 2000 万/日、500 万/小时起，
+属"免费模型不花钱、只防滥用"的调大，不改生产默认。
+
+**928 覆盖事故第八处（最深一处，第七轮已完整补回）**：`mcp_server.py` 的工具面整层被抹。
+本轮开工时的第一手对账还只数到 6 符号；第七轮逐段核完，实为 **12 符号 + `MCPTool` 三字段 +
+7 枚失联工具 + 6 枚 terminal 薄壳**，逐项见下节"第七轮"。上一轮记的"6 符号 + `invoke_tools_batch`"
+口径作废。8 个测试文件当时在 collection 阶段 ImportError（`test_mcp_server.py` /
+`test_strict_tool_schemas.py` / `test_tool_description_firstline.py` / `test_tool_envelope_normalize.py` /
+`test_tool_input_examples.py` / `test_tool_output_schema.py` / `test_tool_surface_budget.py` /
+`test_tool_surface_gate.py`），第七轮补回后全部转绿（488 passed 合计）。
+
+## 第七轮（2026-12-08）：928 第八处的完整补回与收口链位置的决定
+
+**缺口比上一轮记的多一倍**。逐段对账 `0e8da93c3`（928 之前最后一个正确版本）与 HEAD：
+
+| 缺口 | HEAD 实况 | 0e8 实况 |
+|---|---|---|
+| `_close_input_schemas` / `_nullable_property` / `_strictify_input_schemas` / `_drop_null_arguments` / `_apply_auto_output_schemas` | 0 处 | 全在（20360-20547） |
+| `_MODEL_HIDDEN_TOOL_ALIASES` / `_DESCRIPTION_FIRST_LINE_LIMIT` / `_DESCRIPTION_BREAKS` / `_CORE_TOOL_EXAMPLES` / `_CORE_OUTPUT_SCHEMAS` / `_normalize_description_first_line` | 0 处 | 全在（15600-15733） |
+| `_normalize_tool_envelope` | 0 处 | 在（301-331），`call_tool` 出口调用 |
+| `MCPTool` 字段 | 只剩 name/description/input_schema | 另有 `input_examples` / `output_schema` / `meta` |
+| `list_tools()` | 无 hidden 过滤、无 enrichment、无 `include_hidden_aliases` | 全套（21577-21676） |
+| `invoke_tools_batch` | 不存在（`tool_search.py:59` 只剩别名串） | 整枚（22340-22435） |
+| `run_python` | 注册段被删（`code_exec_tool.py` 少了 145 行 PTC 预取） | 整枚（22450-22475） |
+| `run_command_background` / `bg_command_output` | 不存在（`bg_commands.py` 在仓里） | 整枚（22500-22560） |
+| `image_batch` / `video_edit` / `subtitle_add` | 不存在（`media_skills.py` 在仓里） | 整枚（22570-22730） |
+| `terminal_open/send/read/signal/close/list` | 只剩统一入口 `terminal` 一枚 | 6 枚薄壳 + `_make_terminal_single_action`（11388-11409、16289-16399） |
+| `desktop_browser` confirm 超时 | 无（默认 30s 就判 TIMEOUT） | `waitSecs` 钳位 5..180、整单 ≥65s（8399-8411） |
+
+**收口链放 `list_tools()` 出口，不在模块级改写 `_TOOLS`**（本轮最重要的决定）。
+`_TOOLS` 被三类消费点按"原始形态"读：`call_tool` 的 handler 分发与反查面、`test_mcp_server.py`
+的 `read_file` 分页参数断言（`offset.type == "integer"`）、`test_vision_analyze` 的本地路径断言。
+模块级 `_TOOLS = _strictify_input_schemas(_TOOLS)`（0e8 的原做法）会让这些读点拿到
+`["integer","null"]`，6 条既有断言当场红。产品口径也支持出口化：strict / 可空 / outputSchema
+是**模型广告面**的形状，不是查找表的真身。于是 `_apply_surface_chain`
+（`_close_input_schemas` → `_apply_auto_output_schemas` → `_strictify_input_schemas`）挂在
+`list_tools()` 出口，`_TOOLS` 保持原始。实测：`_TOOLS` 172 / `_TOOL_HANDLERS` 172 /
+`_DEFERRED_TOOL_SCHEMAS` 172；`list_tools()` 171（减 `web_search` 一枚隐藏旧名）。
+
+**一个真实回归被这条链抓住**：`llm.py` 的 agent 工具循环用 `list_tools()` 建表再按
+`agent_tools` 过滤 —— 默认广告面把 `web_search` 隐掉后，老前端显式点名的 `web_search`
+查不到 ⇒ `openai_tools` 为空 ⇒ 整条 tool loop 静默不进入（模型返回了调用、服务端从未执行、
+也从未发 `tool-result`）。`test_agent_loop_delta_frame` 两条钉的就是这个。修法：
+`all_tools = _mcp.list_tools(include_hidden_aliases=True)` —— 隐藏只作用于"模型默认可见面"，
+不作用于"客户端显式请求面"。
+
+**同一批修复的连带**：`_TOOL_DANGER_LEVELS` 补 `terminal_*` 6 条 high（与白名单、审批前缀族
+三面一致，`test_tool_surface_consistency` 3 条全绿）；`agent_loop_v2` 的 `_take_prefetched` /
+`_reset_prefetch` 改 `getattr` 兜底（裸实例走不到 `__init__`，原实现抛 AttributeError 打断
+整批调度，3 条接线测试转绿）；`test_mcp_tool_deferral` 恢复 0e8 的"A03 将 `search_codebase`
+升核心常驻"断言（928 把测试也回退成旧断言，与 `DEFAULT_CORE_TOOLS` 直接冲突）。
+
+**测试读数（现读）**：
+- `test_mcp_server.py` 188 passed（含 4 条回退断言的对齐：offset 下限放开到 0 后按 0 断言、
+  隐藏旧名按"表里实际命中"计数）。
+- 八个工具面文件合计 267 passed；strict/surface 三件套 64 passed；`test_tool_surface_consistency` 49 passed。
+- `test_media_skills` / `test_code_exec_ptc` / `test_code_exec_sandbox` / `test_bg_commands` /
+  `test_invoke_tools_batch` / `test_media_auto_routing` 合计 30 passed。
+- `test_agent_loop_parallel_dependency` 3 passed、`test_agent_loop_delta_frame` 2 passed、
+  `test_mcp_tool_deferral` + `test_tool_search_self_heal` 26 passed。
+
+**大圈 3703 passed / 49 failed 的归因**：49 红里 34 条在本轮修复后转绿；剩余 15 条经取证为
+**0e8 同态存量或环境依赖**，不属于本票引入 —— `test_tool_approval_persist_52` 4 条、
+`test_parallel_tool_abort_54` 2 条、`test_routers` 1 条均为"mock 返回 `{"ok": True}` 缺 `tool`
+键，撞 `agent_loop_v2` 的 outputSchema 校验"（同一校验行在 0e8 版 L10607 就有，测试文件
+0e8..HEAD 零 diff）；`test_terminal_face_api` 5 条属 terminal face 独立面；`test_feishu_skills`
+1 条是飞书写工具 danger 表未登记；`test_mcp_stdio_bridge` 1 条、`test_app_control_routing` 1 条
+属 stdio/UI 路由的旧断言。这些留给下一轮做"测试 mock 契约对齐"，本轮不动。
 
 ## 复现命令
 
@@ -611,6 +694,9 @@ browser 5/5(含修后的 selfcheck)、media 1/1、全量 55 条读数见 `benchm
 
 # 模型选择层（需本地 ollama + qwen2.5:7b-local）
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\model_selector_eval.py' --provider ollama --model qwen2.5:7b-local --cases heldout --sleep 0 --topk 8
+
+# 工具面现读（第七轮：收口链挂在 list_tools() 出口，_TOOLS 保持原始形态）
+& 'apps\ai-service\.venv\Scripts\python.exe' -c "from app.services import mcp_server as m; print('tools', len(m._TOOLS), 'advertised', len(m.mcp_server.list_tools()))"
 
 # 契约层三件套
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\verify_output_schemas.py'

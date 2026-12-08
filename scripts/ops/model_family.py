@@ -48,6 +48,11 @@ FAMILY_FIX = {
     "gemini-flash": "gemini",
     "gemini-flash-lite": "gemini",
     "doubao-seed-evolving": "doubao-seed",
+    # 2026-12-08 补:hy 是 Hunyuan 的缩写 —— hy4flash / hy4std 在库里的显示名
+    # 就是 "Hunyuan 4 Flash / Hunyuan 4 Standard"。不并族时 `hunyuan-chat`
+    # (无版本号)与混元 4 代各成一个族,前者拿不到代际判据就进了目录,菜单里
+    # 出现两个混元;并族后它按"无版本号而 hunyuan 族存在多代"淘汰。
+    "hy": "hunyuan",
 }
 # 版本号大小与真实代际相反的族:人工核定的真序(新→旧),只给有公开证据的族。
 # nemotron-4 是 2024 年的 340B instruct,比 2026 年的 nemotron-3/3.5 老,

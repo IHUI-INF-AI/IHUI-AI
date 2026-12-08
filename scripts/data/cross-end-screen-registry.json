@@ -1325,6 +1325,11 @@
       "shared": "packages/app/src/features/master/MasterScreen.tsx",
       "rn": "apps/mobile-rn/src/screens/MasterScreen.tsx",
       "miniapp": "pkg-mirror/master/index"
+    },
+    {
+      "shared": "packages/app/src/features/memory-detail/MemoryDetailScreen.tsx",
+      "rn": "apps/mobile-rn/src/screens/MemoryDetailScreen.tsx",
+      "miniapp": "pkg-user/memory-detail/index"
     }
   ]
 }

@@ -269,6 +269,17 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     }
   })
 
+  server.post('/agent-teams/:id/inbox/read-all', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    try {
+      const { id } = idParam.parse(request.params)
+      return reply.send(success(await service.markAllInboxRead(request.userId, id)))
+    } catch (e) {
+      return fail(reply, e)
+    }
+  })
+
   server.post('/agent-teams/:id/handoffs', async (request, reply) => {
     await requireAuth(request, reply)
     if (!request.userId) return

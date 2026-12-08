@@ -28,6 +28,8 @@ interface VipLevel {
   benefits: string[]
   status: number
   sortOrder: number
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
 }
 
 interface MyVip {
@@ -180,6 +182,23 @@ export default function VipPage() {
             const isPopular = idx === popularIdx
             const isPermanent = isPermanentVipDuration(level.durationDays)
             const benefits = Array.isArray(level.benefits) ? level.benefits : []
+            const months = !isPermanent ? Math.max(1, Math.round(level.durationDays / 30)) : 0
+            const monthlyLevel =
+              !isPermanent && months > 1
+                ? levels.find(
+                    (l) =>
+                      l.levelValue === level.levelValue &&
+                      l.durationDays <= 31 &&
+                      !isPermanentVipDuration(l.durationDays),
+                  )
+                : undefined
+            const monthlyEquivalent = months > 1 ? Math.round(level.price / months) : 0
+            const savePercent =
+              monthlyLevel && monthlyLevel.price * months > level.price
+                ? Math.round(
+                    ((monthlyLevel.price * months - level.price) / (monthlyLevel.price * months)) * 100,
+                  )
+                : 0
             return (
               <Card
                 key={level.id}
@@ -215,6 +234,22 @@ export default function VipPage() {
                     {!isPermanent && maxTrialDays > 0 && (
                       <span className="text-label text-primary">前 {maxTrialDays} 天试用</span>
                     )}
+                    {monthlyEquivalent > 0 && (
+                      <span className="text-label text-emerald-600">
+                        折合 {formatCNY(monthlyEquivalent)}/月
+                        {savePercent > 0 ? `，比月付省 ${savePercent}%` : ''}
+                      </span>
+                    )}
+                    {level.firstPurchaseDiscountBps ? (
+                      <Badge variant="primary" className="ml-1">
+                        首单 {((10000 - level.firstPurchaseDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                      </Badge>
+                    ) : null}
+                    {level.renewalDiscountBps ? (
+                      <span className="text-label text-amber-600">
+                        续费 {((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                      </span>
+                    ) : null}
                   </div>
 
                   {benefits.length > 0 && (

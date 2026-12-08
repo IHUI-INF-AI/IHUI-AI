@@ -42,6 +42,7 @@ import base64
 import datetime
 import json
 from typing import Any, Final
+from urllib.parse import urlparse
 
 import httpx
 
@@ -62,6 +63,11 @@ logger = get_logger(__name__)
 # ---------------------------------------------------------------------------
 
 WB_BASE: Final = "https://copilot.tencent.com"
+# 国际版(.ai)基址与身份头(2026-12-08):.ai 票打 copilot.tencent.com 恒 401,
+# 必须发到 www.workbuddy.ai;UA/Origin/Referer 与用户中心 web 同款(API 侧
+# workbuddy-protocol.ts 的 billingBaseUrl/buildBillingHeaders 实证)。
+GLOBAL_BASE: Final = "https://www.workbuddy.ai"
+_GLOBAL_UA: Final = "WorkBuddy AI/5.5.4 WorkBuddy/5.5.4 CLI/2.137.1"
 PATH_CHECKIN_STATUS: Final = "/billing/meter/checkin-status"
 PATH_DAILY_CHECKIN: Final = "/billing/meter/daily-checkin"
 _USER_AGENT: Final = "WorkBuddy/checkin"
@@ -127,6 +133,42 @@ def workbuddy_extract_uid(jwt: str) -> str | None:
         if isinstance(val, (str, int)) and str(val):
             return str(val)
     return None
+
+
+def _wb_jwt_claims(jwt: str) -> dict[str, Any]:
+    """只解 JWT payload(不验签);解不开返回 {},由调用方按 cn 回落。"""
+    parts = (jwt or "").strip().split(".")
+    if len(parts) < 2:
+        return {}
+    try:
+        pad = parts[1] + "=" * (-len(parts[1]) % 4)
+        payload = json.loads(base64.urlsafe_b64decode(pad))
+    except Exception:
+        return {}
+    return payload if isinstance(payload, dict) else {}
+
+
+def workbuddy_realm(jwt: str, device_map: dict[str, Any] | None = None) -> str:
+    """判定账号所属 realm:"global"(.ai)/"cn"。
+
+    与 apps/api 的 resolveRealmFor 同一判据:domain 有值以它为准,缺失回落
+    JWT `iss` 的 host。**这是 ok502319984@gmail.com 被判死的真因(2026-11-12
+    API 侧实证)**:.ai 号 claims 没有 domain,只有 iss=https://www.workbuddy.ai/…,
+    把 .ai 票发去 copilot.tencent.com 恒 401 —— 号码本身活着,是端点发错了。
+    """
+    dm = device_map or {}
+    domain = str(dm.get("domain") or dm.get("pool_domain") or "").strip().lower()
+    if domain:
+        return "global" if (domain == "workbuddy.ai" or domain.endswith(".workbuddy.ai")) else "cn"
+    iss = str(_wb_jwt_claims(jwt).get("iss") or "").strip()
+    if iss:
+        try:
+            host = urlparse(iss).hostname or ""
+        except ValueError:
+            host = ""
+        if host == "workbuddy.ai" or host.endswith(".workbuddy.ai"):
+            return "global"
+    return "cn"
 
 
 def workbuddy_device_map_uid(device_map: dict[str, Any]) -> str | None:
@@ -260,33 +302,65 @@ async def _wb_post(
     token: str,
     timeout: float = DEFAULT_TIMEOUT,
     client: httpx.AsyncClient | None = None,
+    device_map: dict[str, Any] | None = None,
 ) -> tuple[int, Any]:
-    """POST copilot.tencent.com,Bearer 鉴权 + 空 JSON 体。返回 (http_status, parsed_json)。
+    """Bearer 打对应 realm 的计费网关(空 JSON 体),返回 (http_status, parsed_json)。
 
-    网络异常(含超时)→ (0, None);非 JSON 响应 → (status, None)。
-    鉴权失败按 HTTP 状态码判定,不扫响应体(上游 issue:响应体含随机 requestId)。
+    realm 判定见 workbuddy_realm:
+    - cn → copilot.tencent.com(沿用原请求头);
+    - global → www.workbuddy.ai + 用户中心 web 身份头,路径先试去 /v2 形态,
+      只有 404 才换 /v2(401/403/5xx 一律原样返回,不让"路径不对"盖住真因)。
+    网络异常(含超时)→ (0, None);非 JSON 响应 → (status, None)。鉴权失败按
+    HTTP 状态码判定,不扫响应体(上游 issue:响应体含随机 requestId)。
     """
+    realm = workbuddy_realm(token, device_map)
+    uid = workbuddy_device_map_uid(device_map or {}) or workbuddy_extract_uid(token)
     headers: dict[str, str] = {
         "accept": "application/json",
         "content-type": "application/json",
         "user-agent": _USER_AGENT,
         "authorization": f"Bearer {token}",
     }
-    http = client if client is not None else get_http_client()
-    await checkin_outbound_gate.before_request("workbuddy")
-    try:
-        resp = await http.post(
-            WB_BASE.rstrip("/") + path, json={}, headers=headers, timeout=timeout
+    base = WB_BASE
+    candidates = [path]
+    if realm == "global":
+        base = GLOBAL_BASE
+        headers.update(
+            {
+                "accept": "application/json, text/plain, */*",
+                "user-agent": _GLOBAL_UA,
+                "origin": GLOBAL_BASE,
+                "referer": f"{GLOBAL_BASE}/profile/plans-usage",
+                "accept-language": "en-US",
+                "x-client-platform": "web",
+            }
         )
-    except httpx.TimeoutException:
-        return 0, None
-    except Exception as e:
-        return -1, f"{type(e).__name__}: {e}"
-    checkin_outbound_gate.note_status(resp.status_code, "workbuddy")
-    try:
-        return resp.status_code, json.loads(resp.text)
-    except Exception:
-        return resp.status_code, None
+        if uid:
+            headers["x-user-id"] = uid
+        alt = "/v2" + path if path.startswith("/billing/") else path.replace("/v2", "", 1)
+        if alt != path:
+            candidates.append(alt)
+    http = client if client is not None else get_http_client()
+    status, data = 0, None
+    for attempt, candidate in enumerate(candidates):
+        await checkin_outbound_gate.before_request("workbuddy")
+        try:
+            resp = await http.post(
+                base.rstrip("/") + candidate, json={}, headers=headers, timeout=timeout
+            )
+        except httpx.TimeoutException:
+            return 0, None
+        except Exception as e:
+            return -1, f"{type(e).__name__}: {e}"
+        status = resp.status_code
+        checkin_outbound_gate.note_status(status, "workbuddy")
+        try:
+            data = json.loads(resp.text)
+        except Exception:
+            data = None
+        if status != 404 or attempt == len(candidates) - 1:
+            break
+    return status, data
 
 
 async def _wb_post_web(
@@ -389,7 +463,7 @@ async def _post_with_fallback(
             path_web, web_cookie or bearer, timeout, client, workbuddy_web_ua(device_map)
         )
         return status, data, "web"
-    status, data = await _wb_post(path_token, bearer, timeout, client)
+    status, data = await _wb_post(path_token, bearer, timeout, client, device_map)
     if status in (401, 403) and web_cookie:
         status2, data2 = await _wb_post_web(
             path_web, web_cookie, timeout, client, workbuddy_web_ua(device_map)

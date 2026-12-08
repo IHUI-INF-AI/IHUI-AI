@@ -40,6 +40,7 @@ import base64
 import json
 import os
 import random
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
@@ -89,7 +90,7 @@ _WB_MEMORY_SCAN_INTERVAL_SECONDS = float(
 )
 # Bearer 剩余有效期低于该值才去客户端内存里捞新令牌(28 天票,提前 7 天足够)
 _WB_TOKEN_REFRESH_AHEAD_HOURS = 24 * 7
-from app.services.checkin_engine import checkin_account
+from app.services.checkin_engine import checkin_account, get_jwt_exp
 
 logger = get_logger(__name__)
 
@@ -842,6 +843,68 @@ def _spaced_retry_delay_minutes() -> tuple[float, float]:
     except ValueError:
         hi = 240.0
     return lo, max(lo, hi)
+
+
+# 同一平台同一手机号只保留一枚号(2026-12-08):
+# 号池同步(_sync_pool_state 的 enabled 分支)会把号池里活着的行重新置 enabled=true,
+# 3591/3644 这类 "#dup" 历史重复号因此每轮被复活,计划里当成两个号各签一次 ——
+# 同一账号连打两次写口,等于给风控递刀。去重以 11 位手机号为主键(名称前缀/后缀
+# 不参与),同组合保留 id 最大的新票(凭证通常更新)。
+_DUP_PHONE_RE = re.compile(r"(?<!\d)1\d{10}(?!\d)")
+
+
+def _account_phone_key(acc: dict[str, Any]) -> tuple[str, str] | None:
+    name = str(acc.get("name") or "")
+    m = _DUP_PHONE_RE.search(name)
+    if not m:
+        return None
+    return (str(acc.get("platform") or ""), m.group(0))
+
+
+def _dedupe_checkin_accounts(
+    accounts: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """按 (平台, 手机号) 去重;返回 (保留列表, 跳过列表)。纯函数。"""
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for acc in accounts:
+        key = _account_phone_key(acc)
+        if key is None:
+            continue
+        groups.setdefault(key, []).append(acc)
+    skipped: list[dict[str, Any]] = []
+    skip_ids: set[int] = set()
+    for rows in groups.values():
+        if len(rows) <= 1:
+            continue
+        ordered = sorted(rows, key=lambda a: int(a.get("id") or 0))
+        for dup in ordered[:-1]:
+            skipped.append(dup)
+            skip_ids.add(int(dup.get("id") or 0))
+    kept = [a for a in accounts if int(a.get("id") or 0) not in skip_ids]
+    return kept, skipped
+
+
+def _qoder_activity_ttl_minutes() -> float:
+    raw = os.environ.get("CHECKIN_QODER_ACTIVITY_TTL_MINUTES")
+    try:
+        return max(10.0, float(raw)) if raw and raw.strip() else 60.0
+    except ValueError:
+        return 60.0
+
+
+def _epoch_of(value: Any) -> float | None:
+    """把 expires_at 的两种存量形态(ISO 串 / epoch 秒)统一成 epoch 秒。"""
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        s = value.strip()
+        if not s:
+            return None
+        try:
+            return float(s) if s.replace(".", "", 1).isdigit() else datetime.fromisoformat(s).timestamp()
+        except ValueError:
+            return None
+    return None
 
 
 def _spaced_slot_times(
@@ -1873,6 +1936,21 @@ class CheckinScheduler:
         if loaded is None:
             return None
         accounts, _cooldowns = loaded
+        accounts, dup_skipped = _dedupe_checkin_accounts(accounts)
+        if dup_skipped:
+            done_map = state.setdefault("done", {})
+            for dup in dup_skipped:
+                if str(dup["id"]) not in done_map:
+                    logger.warning(
+                        "[checkin_scheduler] 重复号去重: %s(%s) 与同平台同号新票并存,本日只签新票",
+                        dup.get("name"),
+                        dup.get("id"),
+                    )
+                done_map[str(dup["id"])] = {
+                    "at": now.isoformat(),
+                    "result": "dup_skipped",
+                }
+            _save_spaced_state(state)
         missing = [acc for acc in accounts if str(acc["id"]) not in (state.get("slots") or {})]
         if missing:
             plan = _build_spaced_plan(missing, now)
@@ -1909,6 +1987,37 @@ class CheckinScheduler:
                 ),
             )
         return state
+
+    async def _qoder_activity_live(self, acc: dict[str, Any]) -> tuple[bool, str]:
+        """Qoder 活动下发门(2026-12-08):平台级只读判定,一个探针覆盖全部号。
+
+        与 qoder_probe_status 的分工:那条按账号回答「这个号领没领」(CLAIMED 属
+        账号级),一个已领号的结果不能替其他号拍板;这里只看「今天这一轮活动存
+        不存在」(CLAIM_BENEFIT 活动 startAt 落在今日自然日)。缓存
+        CHECKIN_QODER_ACTIVITY_TTL_MINUTES(默认 60)分钟;探针自身异常按「有活动」
+        放行,不让探针故障挡住正常签到。
+        """
+        ttl = _qoder_activity_ttl_minutes()
+        now = datetime.now(UTC)
+        cache = getattr(self, "_qoder_activity_cache", None) or {}
+        cached_at = cache.get("at")
+        if (
+            isinstance(cached_at, datetime)
+            and (now - cached_at).total_seconds() < ttl * 60
+            and "live" in cache
+        ):
+            return bool(cache["live"]), str(cache.get("why") or "")
+        jwt = str(acc.get("jwt") or "")
+        device_map = dict(acc.get("device_map") or {})
+        try:
+            ok, has_campaign, why = await checkin_qoder.qoder_campaign_presence(jwt, device_map)
+        except Exception as e:  # noqa: BLE001 - 探针异常不得阻断签到
+            logger.warning("[checkin_scheduler] Qoder 活动探针异常(按有活动放行): %s", e)
+            return True, f"探针异常:{e}"
+        if not ok:
+            return True, why
+        self._qoder_activity_cache = {"at": now, "live": has_campaign, "why": why}
+        return has_campaign, why
 
     async def _spaced_tick(self) -> None:
         """分散签到 tick:每个 tick 最多签 1 个号,全局两次签到开始间隔 ≥10 分钟。
@@ -1987,12 +2096,55 @@ class CheckinScheduler:
                         continue
             cd_end = cooldowns.get(acc["id"])
             if cd_end is not None and cd_end > now:
-                continue
+                # 旧票判死留下的永久冷却(SessionDead=-1)会把已经救活的号继续关着:
+                # 池票明确新于本地票时先解冷却,让这枚号回到计划(方向仍是少动:
+                # 只有池票明确更新才解,没池票/池票不新一律照旧跳过)。
+                if acc.get("platform") in ("trae", "workbuddy") and await self._overlay_pool_cred(acc):
+                    try:
+                        await checkin_store.clear_open_cooldowns(acc["id"])
+                    except Exception as e:  # noqa: BLE001 - 解冷却失败不阻断其它号
+                        logger.warning(
+                            "[checkin_scheduler] 解冷却失败 %s: %s", acc.get("name"), e
+                        )
+                    cooldowns.pop(acc["id"], None)
+                    logger.info(
+                        "[checkin_scheduler] 号池换票解冷却: %s(%s),本日重新纳入签到",
+                        acc.get("name"),
+                        acc.get("id"),
+                    )
+                else:
+                    continue
             if best is None or slot < best[0]:
                 best = (slot, acc, key)
         if best is None:
             return
         slot, acc, key = best
+        if acc.get("platform") == "qoder":
+            live, why = await self._qoder_activity_live(acc)
+            if not live:
+                # 平台今日没下发活动:所有 qoder 未完成号整体推到 TTL 后复探,
+                # 不消耗尝试次数、不逐号打 claim —— 16 个号各打一遍全记失败,
+                # 既看不出真实平台状态,也纯烧风控额度（今日 232 条正是这么来的）。
+                push_at = (
+                    now + timedelta(minutes=_qoder_activity_ttl_minutes())
+                ).isoformat()
+                pushed = 0
+                for k in slots:
+                    if not str(k).isdigit():
+                        continue
+                    other = by_id.get(int(k))
+                    if other is None or other.get("platform") != "qoder" or done.get(k):
+                        continue
+                    state.setdefault("next_try", {})[k] = push_at
+                    pushed += 1
+                _save_spaced_state(state)
+                logger.info(
+                    "[checkin_scheduler] Qoder 今日活动未下发(%s),%d 个 qoder 号整体推迟 %.0f 分钟复探,不逐号打接口",
+                    why,
+                    pushed,
+                    _qoder_activity_ttl_minutes(),
+                )
+                return
         attempt = int(attempts.get(key, 0)) + 1
         state.setdefault("attempts", {})[key] = attempt
         state["last_start_at"] = now.isoformat()
@@ -2056,6 +2208,7 @@ class CheckinScheduler:
         """
         name = acc.get("name") or str(acc["id"])
         platform = str(acc.get("platform") or "trae")
+        await self._overlay_pool_cred(acc)
         if platform == "workbuddy":
             return await checkin_workbuddy.workbuddy_probe_status(
                 acc["jwt"], device_map, client=client
@@ -3254,6 +3407,66 @@ class CheckinScheduler:
 
     # ===== 单账号执行 =====
 
+    async def _overlay_pool_cred(self, account: dict[str, Any]) -> bool:
+        """池优先换票(trae/workbuddy,2026-12-08):本地票旧、池票新时用池票。
+
+        号池是凭证权威(各端刷新都回流这里),checkin 侧却可能停在几天前:
+        实测 trae 18729898554 本地 JWT 12-02 过期、池票 12-21 才过期;workbuddy
+        ok502319984 本地 401、池票 2027-09 有效。所谓「号死了」很多时候只是两边
+        票不同步。只换「池票明确新于本地票」的情形:本地票有效且不比池票旧时
+        一律保持本地 —— 宁可少换,不拿不明票覆盖可用票。
+        """
+        platform = str(account.get("platform") or "")
+        if platform not in ("trae", "workbuddy"):
+            return False
+        dm = dict(account.get("device_map") or {})
+        if platform == "workbuddy" and str(dm.get("login_type") or "").lower() == "web":
+            return False  # 网页 Cookie 模式 jwt 字段存 Cookie,不能拿 Bearer 覆盖
+        uid = str(dm.get("uid") or dm.get("pool_uid") or "")
+        if not uid:
+            return False
+        try:
+            pool = await checkin_store.load_pool_token(
+                platform, uid, pool_account_id=dm.get("pool_account_id")
+            )
+        except Exception as e:  # noqa: BLE001 - 池读取失败回退本地票
+            logger.warning("[checkin_scheduler] 号池换票读取失败(用本地票): %s", e)
+            return False
+        if not pool or not pool.get("token"):
+            return False
+        pool_exp = pool.get("expires_at")
+        local_exp = _epoch_of(dm.get("expires_at"))
+        if platform == "trae":
+            try:
+                exp_dt, _remaining = get_jwt_exp(str(account.get("jwt") or ""))
+                if exp_dt is not None:
+                    local_exp = exp_dt.timestamp()
+            except Exception:  # noqa: BLE001 - 本地票解不开就按 dm.expires_at
+                pass
+        now = datetime.now(UTC).timestamp()
+        clearly_fresher = pool_exp is not None and (
+            local_exp is None
+            or pool_exp > local_exp + 3600
+            or (local_exp < now and pool_exp > now)
+        )
+        if not clearly_fresher:
+            return False
+        account["jwt"] = pool["token"]
+        if pool_exp is not None:
+            dm["expires_at"] = datetime.fromtimestamp(pool_exp, UTC).isoformat()
+        if pool.get("refresh_token"):
+            dm["refresh_token"] = pool["refresh_token"]
+        account["device_map"] = dm
+        logger.info(
+            "[checkin_scheduler] 号池换票: %s(%s/%s) 本地票 %s → 池票 %s",
+            account.get("name"),
+            platform,
+            account.get("id"),
+            local_exp,
+            pool_exp,
+        )
+        return True
+
     async def checkin_one(self, account: dict[str, Any]) -> dict[str, Any]:
         """对单个账号执行签到(按 platform 分发引擎),并把引擎可能补齐的
         device_map 写回存储(Qoder 的自刷新新 token 也经此通路落库)。
@@ -3262,6 +3475,7 @@ class CheckinScheduler:
         回写号池(checkin_pool_writeback) —— 号池 = 凭证权威,签到刷新必须回流,
         否则号池拿旧 refresh_token 打官方白白消耗轮换次数。失败落待重试不阻塞。
         """
+        await self._overlay_pool_cred(account)
         device_map = dict(account.get("device_map") or {})
         # O64:凭证指纹快照(签到前)—— 引擎自刷新改写 refresh_token/expires_at
         # 时据此判定是否需要回写号池(CAS 双写不漂移的另一半)

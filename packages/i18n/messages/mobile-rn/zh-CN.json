@@ -1245,6 +1245,12 @@
     "cancelSelection": "取消选择",
     "newChat": "新建任务",
     "history": "历史对话",
+    "taskList": "任务列表",
+    "thisWeek": "本周",
+    "thisMonth": "本月",
+    "viewAll": "查看全部",
+    "customGroup": "自定义",
+    "customEmptyHint": "添加常用功能",
     "noHistory": "暂无历史对话",
     "swipeHint": "左滑收藏 / 删除",
     "collect": "收藏",
@@ -8224,6 +8230,24 @@
     "notStarted": "未开始",
     "inProgress": "进行中",
     "start": "开始考试"
+  },
+  "memoryDetail": {
+    "title": "记忆详情",
+    "notFound": "记忆条目不存在",
+    "source": "来源",
+    "category": "分类",
+    "categoryPlaceholder": "分类名称",
+    "content": "内容",
+    "contentPlaceholder": "记忆内容",
+    "contentRequired": "记忆内容不能为空",
+    "createdAt": "创建",
+    "updatedAt": "更新",
+    "edit": "编辑",
+    "save": "保存",
+    "saving": "保存中…",
+    "cancel": "取消",
+    "delete": "删除",
+    "deleting": "删除中…"
   }
 }
 

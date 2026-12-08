@@ -292,6 +292,39 @@ def _tool_result_token_estimate(obj: object) -> int:
     return total
 
 
+def _normalize_tool_envelope(result: Any, *, tool_name: str | None = None) -> Any:
+    """统一出参信封：保证模型拿到的最终结果一定带 `ok`。
+
+    为什么在出口做、而不是逐个 handler 补：177 个 handler 里有 74 个存在"某个
+    return 分支忘了写 ok"（`reports/tool-output-contracts.json` 的 drifting 档），
+    逐个改必然漂移、且新增 handler 会重新欠账。出口归一只有一处，覆盖面 100%。
+
+    判失败的口径与既有 handler 一致：显式 `error` / `errorCode` / `blocked=True`
+    任一成立即 ok=False；其余按成功。已是 dict 且自带 `ok` 的原样返回（不覆盖
+    handler 自己更精确的判断）。
+    """
+    if isinstance(result, dict):
+        if "ok" in result:
+            return result
+        failed = bool(
+            result.get("error")
+            or result.get("errorCode")
+            or result.get("blocked")
+            or result.get("failed") is True
+            or result.get("success") is False
+        )
+        merged: dict[str, Any] = {"ok": not failed}
+        if tool_name and "tool" not in result:
+            merged["tool"] = tool_name
+        merged.update(result)
+        return merged
+    # 非 dict（字符串/列表/None）包成信封，避免上游按 result.get("ok") 直接崩。
+    wrapped: dict[str, Any] = {"ok": True, "result": result}
+    if tool_name:
+        wrapped["tool"] = tool_name
+    return wrapped
+
+
 def _truncate_tool_output(
     result: dict[str, Any],
     *,
@@ -1307,6 +1340,15 @@ class MCPTool:
     name: str
     description: str
     input_schema: dict[str, Any]
+    #: 调用示例（B03,2026-12-06）：只给核心常驻工具填，模型据此对齐参数形状；
+    #: 非核心工具为 None，不占任何字节。
+    input_examples: list[dict[str, Any]] | None = None
+    #: 成功返回结构（B02,2026-12-06）：按 MCP outputSchema 语义描述 structuredContent。
+    #: 只写成功形态，失败走 isError + error 信封；只给运行时探针实测过形状的工具填。
+    output_schema: dict[str, Any] | None = None
+    #: MCP Apps 声明（2026-12-07）：`{"ui": {"resourceUri": "ui://...", "mimeType": ...}}`。
+    #: 由 `ui_apps.ui_resource_meta` 统一派生，不在各工具定义点手写，避免 URI 漂移。
+    meta: dict[str, Any] | None = None
 
 
 @dataclass
@@ -8100,6 +8142,29 @@ async def _tool_desktop_browser(arguments: dict[str, Any]) -> dict[str, Any]:
             except (TypeError, ValueError):
                 service_timeout = 30000
             payload["timeout"] = max(service_timeout, wait_ms + 5000)
+    # confirm 与 wait_for_element 是同一型的坑,后果更重:端侧阻塞 60s 等用户点
+    # 「同意执行」,整单 timeout 若停在默认 30s,API 先超时、确认条仍在页面上等 ——
+    # 用户随后点了同意,凭据被消费、动作真的执行,而模型只看到 TIMEOUT。
+    # 抬到等待上限 + 5s 余量;模型显式给的更大值不压低。（2026-12-08 从 0e8da93c3 补回，
+    # 928 wip 覆盖时整段被删，测试 test_confirm_timeout_covers_user_wait 钉的就是它。）
+    if action == "confirm":
+        try:
+            confirm_timeout = int(payload.get("timeout", 0) or 0)
+        except (TypeError, ValueError):
+            confirm_timeout = 0
+        # 端侧等待上限可由 waitSecs 指定(钳位 5..180 秒);整单超时要跟着抬,
+        # 否则模型要了 180 秒的等待、整单却仍停在 65 秒天花板,又是一次
+        # "API 先超时、条子还在等"。
+        try:
+            wait_secs = int(payload.get("waitSecs") or 0)
+        except (TypeError, ValueError):
+            wait_secs = 0
+        # 端侧只认 5..180 秒:传 999 也只会等 180,整单超时按**钳位后**的值抬,
+        # 否则又造出一次"模型要 999 秒、API 等 999 秒、端侧 180 秒就返回"的错位。
+        if wait_secs > 0:
+            wait_secs = max(5, min(180, wait_secs))
+        needed = max(65000, wait_secs * 1000 + 5000) if wait_secs > 0 else 65000
+        payload["timeout"] = max(confirm_timeout, needed)
     # 确认分级(2026-12-03 装车):`risk` 由模型显式声明这一步属于哪类风险,
     # 走 browser_confirmation_policy 的四档摩擦。handoff_required / always_confirm
     # 都在**执行前**拦下:前者要求先交权,后者要求先向用户说清。
@@ -15227,6 +15292,152 @@ async def _tool_ask_user_question(arguments: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+# 模型可见面的同义工具合并(B05,2026-12-06):`web_search` 与 `search_web` 是同一实现的
+# 两个名字，模型面同时出现会让选择在两者之间摇摆。这里只从**清单面**隐藏旧名，
+# dispatch 层仍按 `_TOOLS` 查找，老调用不破坏。
+#
+# 2026-12-06 二轮：终端一族收敛到宽工具 `terminal`(action=open/send/read/signal/close/list)。
+# 六枚细粒度工具的入参是宽工具 action 参数的子集(逐项核对过:open=command/cwd/env、
+# send=terminal_id/input/enter、read=terminal_id/since_seq/wait_s/max_chars、
+# signal=terminal_id/signal、close=terminal_id、list 零参)，能力零损失。
+# 隐藏前 selection 200 条里 auto 域 60.7%(17/28)，四条失误全是"选了 `terminal` 而不是
+# `terminal_open/send/signal/close`"——不是模型选错，是同一件事有两个入口。
+_MODEL_HIDDEN_TOOL_ALIASES: Final[frozenset[str]] = frozenset(
+    {
+        "web_search",
+        "terminal_open",
+        "terminal_send",
+        "terminal_read",
+        "terminal_signal",
+        "terminal_close",
+        "terminal_list",
+    }
+)
+
+# 模型面描述首行上限(B04,2026-12-06)。与 `routers.agents._TOOL_DEFERRAL_DESC_LIMIT`
+# 同为 120：deferral 视图只取首行，首行超限就会被硬截断成半句话（审计里 99 枚中招）。
+# 这里在清单出口把超长首行在句读处拆成「短首行 + 续行」，完整信息留在后续行，
+# 不压缩、不改 `_TOOLS` 原对象；`get_full_tool_schema()` 仍拿得到全文。
+_DESCRIPTION_FIRST_LINE_LIMIT: Final[int] = 120
+_DESCRIPTION_BREAKS: Final[str] = "。；;.!?，,"
+
+# 核心常驻工具的调用示例（B03,2026-12-06）。
+# 为什么只给 15 枚：示例是"参数长什么样"的活样本，最贵的上下文要花在每轮都可能用的工具上；
+# 长尾工具靠 `get_tool_schema` 现查。示例同时进 `input_examples`（审计可数）和描述尾部
+# （模型可读）——OpenAI/Anthropic 的工具协议都没有 examples 字段，只能走描述这条腿。
+_CORE_TOOL_EXAMPLES: Final[dict[str, list[dict[str, Any]]]] = {
+    "get_tool_schema": [{"name": "read_file"}],
+    "read_file": [{"path": "src/index.ts"}, {"path": "README.md", "limit": 80}],
+    "list_files": [{"path": "src"}],
+    "search_codebase": [{"query": "tool_search"}],
+    "write_file": [{"path": "notes.md", "content": "# 记录"}],
+    "file_edit": [
+        {"file_path": "/workspace/src/a.ts", "old_string": "const x = 1", "new_string": "const x = 2"},
+    ],
+    "run_command": [{"command": "pnpm test"}],
+    "search_web": [{"query": "2026 AI Agent 趋势"}],
+    "browser_navigate": [{"url": "https://example.com"}],
+    "browser_screenshot": [{"selector": "body"}],
+    "computer_screenshot_screen": [{}],
+    "present_files": [{"files": [{"path": "dist/report.pdf", "description": "交付报告"}]}],
+    "todo_read": [{}],
+    "todo_write": [
+        {
+            "todos": [
+                {"id": "1", "content": "读代码", "status": "in_progress", "priority": "high"}
+            ]
+        }
+    ],
+    "ask_user_question": [
+        {
+            "question": "选哪个方案？",
+            "options": [{"label": "A", "description": "快但粗糙"}, {"label": "B", "description": "慢但完整"}],
+        }
+    ],
+}
+
+# 核心工具的成功返回结构（B02,2026-12-06）。
+# 三条纪律：① 只写成功形态，失败统一走 `{ok:false, error}` 信封，不重复描述；
+# ② 只给 `probe_output_contracts.py` 真调过一次、形状确认过的工具填 —— 手写猜出来的
+#    outputSchema 会把漂移文档化，比不写更糟；③ 成功必有的字段一律进 required，
+#    真可选的字段（如 read_file 的 output_artifact）写清 description 且不进 required。
+_CORE_OUTPUT_SCHEMAS: Final[dict[str, dict[str, Any]]] = {
+    "get_tool_schema": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "schema": {"type": "object", "description": "目标工具的完整定义(name/description/input_schema)"},
+        },
+        "required": ["ok", "tool", "schema"],
+    },
+    "list_files": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "path": {"type": "string"},
+            "entries": {"type": "array", "items": {"type": "object"}},
+            "total": {"type": "integer"},
+            "truncated": {"type": "boolean"},
+        },
+        "required": ["ok", "tool", "path", "entries", "total", "truncated"],
+    },
+    "read_file": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "path": {"type": "string"},
+            "content": {"type": "string"},
+            "truncated": {"type": "boolean", "description": "内容是否被行数/字节上限截断"},
+            "output_artifact": {"type": "object", "description": "超长内容转存为交付物时的描述(可选)"},
+            "output_continuation": {"type": "object", "description": "续读游标(可选)"},
+        },
+        "required": ["ok", "tool", "path", "content", "truncated"],
+    },
+    "present_files": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "count": {"type": "integer"},
+            "presented": {"type": "array", "items": {"type": "object"}},
+        },
+        "required": ["ok", "tool", "count", "presented"],
+    },
+    "todo_read": {
+        "type": "object",
+        "properties": {
+            "ok": {"type": "boolean"},
+            "tool": {"type": "string"},
+            "data": {"type": "object", "description": "看板数据(todos 列表与统计)"},
+        },
+        "required": ["ok", "tool", "data"],
+    },
+}
+
+
+def _normalize_description_first_line(
+    description: str, limit: int = _DESCRIPTION_FIRST_LINE_LIMIT
+) -> str:
+    """把超长首行在句读处拆成两行；找不到句读才在 limit 处硬拆，不丢字符。"""
+    if not description:
+        return description
+    first_line, separator, rest = description.partition("\n")
+    if len(first_line) <= limit:
+        return description
+    window = first_line[:limit]
+    cut = max((window.rfind(char) for char in _DESCRIPTION_BREAKS), default=-1)
+    split_at = cut + 1 if cut >= 0 else limit
+    head = first_line[:split_at].rstrip()
+    tail = first_line[split_at:].lstrip()
+    parts = [head, tail] if tail else [head]
+    if separator:
+        parts.append(rest)
+    return "\n".join(parts)
+
+
 _TOOLS: list[MCPTool] = [
     MCPTool(
         name="search_codebase",
@@ -20440,11 +20651,14 @@ def register_external_tool(tool: MCPTool, handler: Any) -> bool:
     """
     if tool.name in _TOOL_HANDLERS:
         return False
-    _TOOLS.append(tool)
+    # B04(2026-12-07):外部工具与内置工具同尺 —— strict 化必须在入表这一刻做,
+    # 否则注册进来的那批永远停在 required 不全的形态(清单面里那 10 枚就是这么来的)。
+    strict_tool = _strictify_input_schemas([tool])[0]
+    _TOOLS.append(strict_tool)
     _TOOL_HANDLERS[tool.name] = handler
     _EXTERNAL_TOOL_NAMES.add(tool.name)
     # 同步写入 deferral 注册表:外部工具也需可被 get_tool_schema 反查完整 schema。
-    _register_deferred_schema(tool)
+    _register_deferred_schema(strict_tool)
     return True
 
 
@@ -20583,11 +20797,217 @@ def _render_prompt(name: str, arguments: dict[str, Any]) -> str:
 # ---------------------------------------------------------------------------
 
 
+def _close_input_schemas(tools: list[MCPTool]) -> list[MCPTool]:
+    """给缺 additionalProperties 的 input_schema 统一收口为 False。
+
+    为什么单点做:清单面(list_tools)、反查面(get_tool_schema)、服务端校验读的是
+    同一份 _TOOLS;逐工具手写 70 处必然漏改,两面还会漂移(D145 那一型:模型先看
+    收口面、反查又拿到宽松面)。只对带 properties 的 schema 收口,零参工具保持
+    原样;浅拷贝 schema,不就地改原 dict(同一 dict 可能被多个工具共享)。
+    """
+    closed: list[MCPTool] = []
+    for tool in tools:
+        schema = tool.input_schema or {}
+        if schema.get("additionalProperties") is not None:
+            closed.append(tool)
+            continue
+        closed.append(
+            MCPTool(
+                name=tool.name,
+                description=tool.description,
+                input_schema={
+                    **schema,
+                    "properties": schema.get("properties") or {},
+                    "additionalProperties": False,
+                },
+                input_examples=tool.input_examples,
+                output_schema=tool.output_schema,
+            )
+        )
+    return closed
+
+
+def _nullable_property(prop: dict[str, Any]) -> dict[str, Any]:
+    """把一个可选属性改写成可空形态（浅拷贝，不就地改原 dict）。"""
+    out = dict(prop)
+    raw_type = out.get("type")
+    if isinstance(raw_type, str):
+        if raw_type != "null":
+            out["type"] = [raw_type, "null"]
+    elif isinstance(raw_type, list):
+        if "null" not in raw_type:
+            out["type"] = [*raw_type, "null"]
+    elif "anyOf" in out:
+        branches = list(out["anyOf"])
+        if {"type": "null"} not in branches:
+            out["anyOf"] = [*branches, {"type": "null"}]
+    elif "oneOf" in out:
+        branches = list(out["oneOf"])
+        if {"type": "null"} not in branches:
+            out["oneOf"] = [*branches, {"type": "null"}]
+    else:
+        # $ref 或缺 type：整支包一层 anyOf，null 作兄弟分支（strict 只认这种形状）
+        inner = {k: v for k, v in out.items() if k not in ("description", "title")}
+        wrapped: dict[str, Any] = {"anyOf": [inner, {"type": "null"}]}
+        if out.get("description"):
+            wrapped["description"] = out["description"]
+        out = wrapped
+    enum = out.get("enum")
+    if isinstance(enum, list) and None not in enum:
+        out["enum"] = [*enum, None]
+    return out
+
+
+def _strictify_input_schemas(tools: list[MCPTool]) -> list[MCPTool]:
+    """把每枚工具的参数面改成 strict 可用形态：required 补齐到全部属性。
+
+    为什么在这层做：与 `_close_input_schemas` 同一条理由 —— 清单面、反查面、
+    服务端校验读的是同一份 `_TOOLS`，逐工具手写必漏且两面漂移。
+
+    可选参数不能真变成必填：把类型扩成 `[原类型, "null"]`，模型传 null 表示
+    「不传」；出口 `_drop_null_arguments` 在 dispatch 最外层摘掉 null 键，handler
+    读到的仍是「键不存在」形态，`.get(k, default)` 语义一点不变。默认值从属性里
+    摘走、写进描述尾部，避免「strict 面看不到默认值」这个新盲点。
+    """
+    sentinel = object()
+    out: list[MCPTool] = []
+    for tool in tools:
+        schema = tool.input_schema or {}
+        props = schema.get("properties") or {}
+        if not props:
+            out.append(tool)
+            continue
+        required = set(schema.get("required") or [])
+        new_props: dict[str, Any] = {}
+        for key, prop in props.items():
+            if not isinstance(prop, dict):
+                new_props[key] = prop
+                continue
+            item = dict(prop)
+            if key in required:
+                new_props[key] = item
+                continue
+            default = item.pop("default", sentinel)
+            item = _nullable_property(item)
+            if default is not sentinel:
+                tail = f"（不传或传 null 时默认：{default}）"
+                desc = (item.get("description") or "").rstrip()
+                item["description"] = f"{desc}{tail}" if desc else tail
+            new_props[key] = item
+        out.append(
+            MCPTool(
+                name=tool.name,
+                description=tool.description,
+                input_schema={
+                    **schema,
+                    "properties": new_props,
+                    "required": list(props.keys()),
+                    "additionalProperties": False,
+                },
+                input_examples=tool.input_examples,
+                output_schema=tool.output_schema,
+            )
+        )
+    return out
+
+
+def _drop_null_arguments(arguments: dict[str, Any]) -> dict[str, Any]:
+    """摘掉顶层值为 None 的键。
+
+    strict 面把可选参数写成可空类型，模型据此传 null 表示「不传」。这里在最外层
+    摘掉，handler 读到的仍是「键不存在」，`.get(k, default)` 拿到默认值。
+    只摘顶层 —— 嵌套对象里的 null 是数据本身（比如 env 里要把某个变量显式置空），
+    不许动。
+    """
+    if not arguments:
+        return arguments
+    if not any(value is None for value in arguments.values()):
+        return arguments
+    return {key: value for key, value in arguments.items() if value is not None}
+
+
+def _apply_auto_output_schemas(tools: list[MCPTool]) -> list[MCPTool]:
+    """给 stable 档工具回填 outputSchema（B02 扩展）。
+
+    数据表 `tool_output_schemas.py` 由静态审计生成：只有"每个返回分支都带 ok、
+    ok=False 都带原因、无未知返回"的工具才在册，required 取分支键集交集。
+    已有 output_schema 的工具（核心五枚）不动；_CORE_OUTPUT_SCHEMAS 在 deferral
+    重建分支里仍优先生效。
+
+    核心工具额外把返回键写进描述尾部：MCP 协议的 outputSchema 客户端能读，但走
+    OpenAI 风格 tools 参数的模型看不见，只躺在协议里等于没给模型。
+    """
+    from .tool_output_schemas import AUTO_OUTPUT_SCHEMAS
+    from .tool_search import DEFAULT_CORE_TOOLS
+
+    #: required 收窄表（2026-12-07，B02 收口）。
+    #: 生成器按"分支交集"推 required，但真实 handler 常用 `return {**base, **branch}` ——
+    #: 只在某一分支出现的键被并进 required 后，模型会把"合法分支缺字段"读成"返回损坏"。
+    #: 这里只收窄静态校验（verify_output_schemas.py）实测过宽的 5 枚，其余不动；
+    #: 生成器重建后仍以本表为准，未列出的键继续留在 properties 里供模型参考。
+    required_override: dict[str, tuple[str, ...]] = {
+        "search_codebase": ("ok", "tool", "query", "matches"),
+        "knowledge_lookup": ("ok", "tool", "query"),
+        "search_web": ("ok", "tool", "query", "results"),
+        "configure_automation_task": ("ok", "tool", "action"),
+        "summarize_artifacts": ("ok", "tool"),
+    }
+
+    filled: list[MCPTool] = []
+    for tool in tools:
+        schema = tool.output_schema or AUTO_OUTPUT_SCHEMAS.get(tool.name)
+        override = required_override.get(tool.name)
+        if schema and override:
+            properties = schema.get("properties") or {}
+            narrowed = [key for key in override if key in properties]
+            if narrowed:
+                schema = {**schema, "required": narrowed}
+        description = tool.description
+        if (
+            tool.name in DEFAULT_CORE_TOOLS
+            and schema
+            and tool.name not in _MODEL_HIDDEN_TOOL_ALIASES
+            and "返回键：" not in (description or "")
+        ):
+            keys = ", ".join(schema.get("required") or [])
+            if keys:
+                description = f"{description}\n返回键：{keys}"
+        if schema is tool.output_schema and description == tool.description:
+            filled.append(tool)
+            continue
+        filled.append(
+            MCPTool(
+                name=tool.name,
+                description=description,
+                input_schema=tool.input_schema,
+                input_examples=tool.input_examples,
+                output_schema=dict(schema) if schema else None,
+            )
+        )
+    return filled
+
+
+# 工具面收口链（B04/B02,2026-12-07）：三步依次为 additionalProperties 收口 /
+# 自动回填 outputSchema / strict 合规化。顺序有依赖：strict 最后跑，它读 required
+# 与 properties 的最终形态。
+#
+# 2026-12-08：这条链挂在 `list_tools()` 出口，**不**在模块级改写 `_TOOLS` ——
+# `_TOOLS` 是查找表（`call_tool` 的 handler 分发、反查面、既有测试都按原始形态读它），
+# 只有模型广告面才需要 strict/可空形态；两处同时改会让「按名字取原始 schema」的
+# 消费点（含 `test_mcp_server` 的分页参数断言）拿到可空类型而失真。
+def _apply_surface_chain(tools: list[MCPTool]) -> list[MCPTool]:
+    """对模型广告面跑收口三连（幂等：重复进出不会二次改写）。"""
+    return _strictify_input_schemas(_apply_auto_output_schemas(_close_input_schemas(tools)))
+
+
 class MCPServer:
     """MCP 服务端,统一管理工具/资源/提示词的查询与调用。"""
 
     def list_tools(
-        self, *, surface_context: _SurfaceRoundContext | None = None
+        self,
+        *,
+        surface_context: _SurfaceRoundContext | None = None,
+        include_hidden_aliases: bool = False,
     ) -> list[MCPTool]:
         """列出本轮可见工具;批58(w3):on 时把延迟工具命名空间声明并入清单。
 
@@ -20599,8 +21019,20 @@ class MCPServer:
         既有调用点(把它们当**查找表**用:先按 agent_tools 收窄再 `tool_map.get(name)`)
         一条都不会少拿。真正的收口只发生在有人显式交入上下文、或部署侧设了
         `MCP_TOOL_SURFACE_BUDGET` 那一格 —— 且判不了时仍按全量交回(失效方向=多给)。
+
+        `include_hidden_aliases`（2026-12-06 补）：B05 只该收紧**模型广告面**，
+        不该连**查找表**一起收 —— 客户端仍会按老名字（如 `web_search`）请求工具，
+        查找表缺这一格就会静默跳过整条服务端工具循环。凡把本方法当查找表用的
+        调用点传 True，广告面保持默认 False。
         """
-        tools: list[MCPTool] = list(_TOOLS)
+        tools: list[MCPTool] = [
+            tool
+            for tool in _TOOLS
+            if include_hidden_aliases or tool.name not in _MODEL_HIDDEN_TOOL_ALIASES
+        ]
+        # 2026-12-08：收口三连（additionalProperties / 自动 outputSchema / strict）
+        # 只作用于广告面；`_TOOLS` 保持原始形态给查找表与既有断言用。
+        tools = _apply_surface_chain(tools)
         # D145① + 评审修复轮 1①:广告名单在**每次现读注册表**时拼接,而不是 import 期烘死。
         # 凡登记进 `_ADVERTISED_DESCRIPTION_PROVIDERS` 的工具都走同一条出口 —— 与
         # get_full_tool_schema()(TOOL_DEFERRAL=on 时模型唯一的完整描述来源)**同源**,
@@ -20615,6 +21047,10 @@ class MCPServer:
                 name=t.name,
                 description=provider(),
                 input_schema=t.input_schema,
+                # B03/B02:重建对象时必须带上示例与返回结构,否则进了广告名单的工具
+                # 会静默丢掉这两项(清单面看不出,只有模型侧少信息)。
+                input_examples=t.input_examples,
+                output_schema=t.output_schema,
             )
         if (
             _mcp_world_state_tools_enabled_from_env()
@@ -20639,12 +21075,59 @@ class MCPServer:
         # (tests/test_tool_surface_gate.py ① 是反向对照,不是口头保证)。
         # `deferred:<ns>` 一族不命中任何族前缀 ⇒ 不受影响。
         gated = _filter_visible_tools(tools)
+        # B04:描述首行超限的在清单出口就地断行,后续行保留全文。
+        # B03:核心工具的调用示例追加到描述尾部,并写进 input_examples(审计可数)。
+        normalized: list[MCPTool] = []
+        for tool in gated:
+            # MCP Apps(2026-12-07):`_meta.ui.resourceUri` 在这里统一派生 —— 清单面、
+            # 反查面、服务端三面同源;定义点不手写 URI,避免改名后资源悬空。
+            from .ui_apps import ui_resource_meta
+
+            meta = tool.meta or ui_resource_meta(tool.name)
+            # 定义期与出口表两处来源取并集:出口表是主入口,定义期填的值不能因重建被吞掉。
+            examples = _CORE_TOOL_EXAMPLES.get(tool.name) or tool.input_examples
+            output_schema = _CORE_OUTPUT_SCHEMAS.get(tool.name) or tool.output_schema
+            needs_break = (
+                len((tool.description or "").split("\n", 1)[0]) > _DESCRIPTION_FIRST_LINE_LIMIT
+            )
+            if not needs_break and not examples and not output_schema:
+                if meta is not None and meta is not tool.meta:
+                    normalized.append(
+                        MCPTool(
+                            name=tool.name,
+                            description=tool.description,
+                            input_schema=tool.input_schema,
+                            input_examples=tool.input_examples,
+                            output_schema=tool.output_schema,
+                            meta=meta,
+                        )
+                    )
+                else:
+                    normalized.append(tool)
+                continue
+            description = _normalize_description_first_line(tool.description)
+            if examples:
+                rendered = "；".join(
+                    json.dumps(item, ensure_ascii=False, separators=(",", ":"))
+                    for item in examples
+                )
+                description = f"{description}\n调用示例：{rendered}"
+            normalized.append(
+                MCPTool(
+                    name=tool.name,
+                    description=description,
+                    input_schema=tool.input_schema,
+                    input_examples=examples,
+                    output_schema=output_schema,
+                    meta=meta,
+                )
+            )
         # 缺口表 ⑤(2026-11-05,工具面惰性装载):能力门**在前**,预算**在后** ⇒ 被能力
         # 门摘掉的工具绝不因预算重新出现(次序在消费点显式可读,不靠被调方自觉;
         # tool_surface_budget 同时把它作为 ineligible 下传,双保险)。
         # 只在"有人交入本轮上下文"或"部署侧设了 MCP_TOOL_SURFACE_BUDGET"时才动集合,
         # 其余一律逐字交回 —— 上面的 `tool_map.get(name)` 型消费点因此一条都不会少拿。
-        return _apply_tool_surface_budget(gated, context=surface_context)
+        return _apply_tool_surface_budget(normalized, context=surface_context)
 
     async def call_tool(
         self,
@@ -20734,7 +21217,7 @@ class MCPServer:
             from ..core.mcp_tool_approval import apply_host_credit_facts
 
             args_with_role = apply_host_credit_facts(
-                arguments,
+                _drop_null_arguments(arguments),
                 balance=credit_balance,
                 approval=credit_approval,
             )
@@ -20779,7 +21262,13 @@ class MCPServer:
             except Exception:  # noqa: BLE001
                 logger.warning("[mcp] 媒体任务落库异常(忽略): tool=%s", name)
             # 0-2 出口统一输出护栏:token 上限截断(保持结构与控制字段完整)
-            return _truncate_tool_output(result, tool_name=name, session_id=session_id)
+            # 先归一信封再截断：截断是按 dict 结构走的，非 dict 结果归一成 dict 后
+            # 才能享受同一套预算与续读凭据。
+            return _truncate_tool_output(
+                _normalize_tool_envelope(result, tool_name=name),
+                tool_name=name,
+                session_id=session_id,
+            )
         except TimeoutError:
             logger.warning(
                 "[mcp] 工具执行超时: tool=%s timeout=%ss", name, MCP_GLOBAL_TIMEOUT
@@ -21105,10 +21594,26 @@ def _install_master_tools() -> None:
     from .master_tools.tool_pack import (
         master_tool_pack,
     )
+    # 协作团队工具（2026-12-08）：定义早就写好了（master_tools/teams.py），
+    # 但一直没进这张注册表 —— 造好没装车。这里把它接上，总管才真能在对话里建队/拉人/派单。
+    from .master_tools.teams import (
+        agent_teams_tool,
+    )
 
     def _identity(arguments: dict[str, Any]) -> str:
         """身份只认服务端注入的 __user_id,缺失即拒(与 search_codebase 同一纪律)。"""
         return str(arguments.get("__user_id") or "").strip()
+
+    async def _tool_agent_teams(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "agent_teams",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await agent_teams_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - 工具必须回结构化错误,不向 agent loop 抛裸异常
+            return {"ok": False, "tool": "agent_teams",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
     async def _tool_agent_registry(arguments: dict[str, Any]) -> dict[str, Any]:
         user_id = _identity(arguments)
@@ -21182,10 +21687,383 @@ def _install_master_tools() -> None:
 
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
+        (
+            "agent_teams",
+            agent_teams_tool.description,
+            agent_teams_tool.input_schema,
+            _tool_agent_teams,
+        ),
         ("agent_ops", _ops_desc, _ops_schema, _tool_agent_ops),
         ("master_memory", _memory_desc, _memory_schema, _tool_master_memory),
         ("tool_pack", _pack_desc, _pack_schema, _tool_master_tool_pack),
         ("subagent_tools", _subagent_desc, _subagent_schema, _tool_subagent_tools),
+    )
+    for name, desc, schema, handler in entries:
+        if name in _TOOL_HANDLERS:
+            continue
+        # 原始形态入表；strict/可空形态由 `list_tools()` 出口的 `_apply_surface_chain` 统一收口
+        # （2026-12-08：收口链只作用广告面，`_TOOLS` 查找表保持原始）。
+        tool = MCPTool(name=name, description=desc, input_schema=schema)
+        _TOOLS.append(tool)
+        _TOOL_HANDLERS[name] = handler
+        _register_deferred_schema(tool)
+
+
+_install_master_tools()
+
+
+# =============================================================================
+# 模块尾增量注册（2026-12-08 从 0e8da93c3 补回）
+# =============================================================================
+# 背景：`928cf7e9a`（wip 快照整批覆盖）把这一段整层删掉，而 `code_exec_tool.py` /
+# `bg_commands.py` / `media_skills.py` 三个实现文件一直在仓里 ⇒ 效果是「造好没装车」：
+# `run_python`、`run_command_background`、`bg_command_output`、`image_batch`、
+# `video_edit`、`subtitle_add` 六枚能力在对话面永远调不到（`test_media_skills.py` 的
+# `test_media_tools_registered_with_handlers` 钉的就是这条死链）；`invoke_tools_batch`
+# 则是 0e8 自带的批量入口（`task-tool-invoke-batch` 评测用例期望它）。
+#
+# 装法沿用 0e8 的增量模式（`_TOOLS.append` + `_TOOL_HANDLERS` + deferred schema），
+# 但**不做就地 strict 化**：`_TOOLS` 保持原始形态，strict / 可空 / outputSchema 由
+# `list_tools()` 出口的 `_apply_surface_chain` 统一收口（2026-12-08 统一纪律）。
+def _install_batch_tool() -> None:
+    """注册 invoke_tools_batch（幂等，重复调用安全）。"""
+    name = "invoke_tools_batch"
+    if name in _TOOL_HANDLERS:
+        return
+
+    async def _tool_invoke_tools_batch(arguments: dict[str, Any]) -> dict[str, Any]:
+        calls = arguments.get("calls") or []
+        if not isinstance(calls, list) or not calls:
+            return {"ok": False, "error": "calls 必须是非空数组"}
+        if len(calls) > 20:
+            return {"ok": False, "error": f"一次最多 20 个调用（收到 {len(calls)} 个）"}
+        user_role = int(arguments.get("__user_role") or 0)
+        user_id = arguments.get("__user_id")
+        session_id = arguments.get("__session_id")
+        stop_on_error = bool(arguments.get("stop_on_error") or False)
+        results: list[dict[str, Any]] = []
+        for index, call in enumerate(calls):
+            if not isinstance(call, dict):
+                results.append({"index": index, "ok": False, "error": "调用项必须是对象"})
+                continue
+            target = str(call.get("name") or "").strip()
+            if not target:
+                results.append({"index": index, "ok": False, "error": "缺少 name"})
+                continue
+            if target == name:
+                results.append(
+                    {"index": index, "name": target, "ok": False, "error": "不许递归调用 invoke_tools_batch"}
+                )
+                continue
+            raw_args = call.get("arguments")
+            if raw_args is None:
+                raw_args = {}
+            if not isinstance(raw_args, dict):
+                results.append(
+                    {"index": index, "name": target, "ok": False, "error": "arguments 必须是对象"}
+                )
+                continue
+            outcome = await mcp_server.call_tool(
+                target,
+                raw_args,
+                user_role=user_role,
+                user_id=user_id,
+                session_id=session_id,
+            )
+            ok = bool(isinstance(outcome, dict) and outcome.get("ok", True))
+            results.append({"index": index, "name": target, "ok": ok, "result": outcome})
+            if not ok and stop_on_error:
+                break
+        failed = [item for item in results if not item.get("ok")]
+        return {
+            "ok": not failed,
+            "summary": {"requested": len(calls), "executed": len(results), "failed": len(failed)},
+            "results": results,
+        }
+
+    tool = MCPTool(
+        name=name,
+        description=(
+            "批量调用工具：一次给出多个 {name, arguments}，服务端按序执行并逐条回执。"
+            "用途是把「读五个文件」「查三个统计」「连续两次编辑」压成一次模型调用 —— 本地小模型"
+            "和不支持并行 tool_calls 的上游一轮只能吐一个调用，靠本工具同样能一回合跑完。"
+            "calls 最多 20 条；stop_on_error 为 true 时遇到第一个失败即停。"
+            "每个子调用仍走完整权限矩阵与审计，高危工具照样需要 admin。本工具不能递归调用自己。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "calls": {
+                    "type": "array",
+                    "description": '调用清单，每项形如 {"name": "read_file", "arguments": {...}}',
+                    "items": {
+                        "type": "object",
+                        "properties": {
+                            "name": {"type": "string", "description": "工具名"},
+                            "arguments": {"type": "object", "description": "该工具的参数对象"},
+                        },
+                        "required": ["name"],
+                        "additionalProperties": False,
+                    },
+                },
+                "stop_on_error": {
+                    "type": "boolean",
+                    "description": "遇到第一个失败是否立即停止（默认 false，继续跑完）",
+                    "default": False,
+                },
+            },
+            "required": ["calls"],
+            "additionalProperties": False,
+        },
+    )
+    _TOOLS.append(tool)
+    _TOOL_HANDLERS[name] = _tool_invoke_tools_batch
+    _register_deferred_schema(tool)
+
+
+_install_batch_tool()
+
+
+def _install_code_exec_tool() -> None:
+    """注册 run_python（幂等，重复调用安全）。"""
+    from app.services.code_exec_tool import TOOL_NAME as _CODE_TOOL_NAME
+    from app.services.code_exec_tool import run_python as _run_python_impl
+    from app.services.code_exec_tool import tool_spec as _code_tool_spec
+
+    name = _CODE_TOOL_NAME
+    if name in _TOOL_HANDLERS:
+        return
+
+    async def _tool_run_python(arguments: dict[str, Any]) -> dict[str, Any]:
+        return await _run_python_impl(arguments)
+
+    spec = _code_tool_spec()
+    tool = MCPTool(
+        name=name,
+        description=str(spec["description"]),
+        input_schema=spec["parameters"],
+    )
+    _TOOLS.append(tool)
+    _TOOL_HANDLERS[name] = _tool_run_python
+    _register_deferred_schema(tool)
+
+
+_install_code_exec_tool()
+
+
+def _install_bg_command_tools() -> None:
+    """注册 run_command_background / bg_command_output（幂等）。"""
+    from app.services import bg_commands as _bg
+
+    if "run_command_background" in _TOOL_HANDLERS:
+        return
+
+    async def _tool_run_command_background(arguments: dict[str, Any]) -> dict[str, Any]:
+        return await _bg.start(arguments)
+
+    async def _tool_bg_command_output(arguments: dict[str, Any]) -> dict[str, Any]:
+        payload = arguments if isinstance(arguments, dict) else {}
+        if not str(payload.get("bg_id") or "").strip():
+            return await _bg.list_all(payload.get("__user_id"))
+        return await _bg.read_output(payload)
+
+    start_tool = MCPTool(
+        name="run_command_background",
+        description=(
+            "把一条命令放到后台跑，立刻返回 bg_id，不阻塞当前回合。"
+            "适合构建、测试、长脚本、批量转换这类要跑几十秒到几十分钟的活。"
+            "命令走沙箱白名单（git/ls/cat/python/node/pnpm/pytest 等），工作目录必须在服务端工作区根内。"
+            "命令里不要用分号拼接多条语句——会被判成命令注入直接拒绝；多语句请写成脚本文件再 python 跑，或用 run_python。"
+            "起来后用 bg_command_output 按偏移量读输出。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "command": {"type": "string", "description": "要执行的命令，首 token 必须在白名单内"},
+                "workdir": {"type": "string", "description": "工作目录绝对路径，须在工作区根内，不传用默认根"},
+                "timeout": {
+                    "type": "integer",
+                    "description": f"超时秒数，1..{_bg.MAX_TIMEOUT_S}，不传按 {_bg.DEFAULT_TIMEOUT_S}；超时会被杀掉",
+                    "minimum": 1,
+                    "maximum": _bg.MAX_TIMEOUT_S,
+                },
+            },
+            "required": ["command"],
+            "additionalProperties": False,
+        },
+    )
+    output_tool = MCPTool(
+        name="bg_command_output",
+        description=(
+            "读后台命令的输出。传 bg_id 读那一条的增量（offset 从上次的 next_offset 续）；"
+            "不传 bg_id 则列出当前所有后台命令。返回 running/exit_code/next_offset/has_more，"
+            "单次最多回 32KB。"
+        ),
+        input_schema={
+            "type": "object",
+            "properties": {
+                "bg_id": {"type": "string", "description": "后台命令 id；不传则列全部"},
+                "offset": {"type": "integer", "description": "字节偏移，从上次返回的 next_offset 续读，首读传 0"},
+            },
+            "required": [],
+            "additionalProperties": False,
+        },
+    )
+    for spec, handler in ((start_tool, _tool_run_command_background), (output_tool, _tool_bg_command_output)):
+        _TOOLS.append(spec)
+        _TOOL_HANDLERS[spec.name] = handler
+        _register_deferred_schema(spec)
+
+
+_install_bg_command_tools()
+
+
+def _install_media_skills() -> None:
+    from pathlib import Path as _Path
+
+    from .media_skills import add_subtitles as _add_subtitles
+    from .media_skills import batch_images as _batch_images
+    from .media_skills import edit_video as _edit_video
+
+    def _bad(tool: str, message: str) -> dict[str, Any]:
+        return {"ok": False, "tool": tool,
+                "error": {"code": "BAD_ARGS", "message": message}}
+
+    def _fail(tool: str, exc: Exception) -> dict[str, Any]:
+        return {"ok": False, "tool": tool,
+                "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    async def _run_image_batch(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "image_batch"
+        src = str(arguments.get("input_dir") or "").strip()
+        dst = str(arguments.get("output_dir") or "").strip()
+        if not src or not dst:
+            return _bad(tool, "input_dir 与 output_dir 均必填")
+        try:
+            return _batch_images(
+                _Path(src),
+                _Path(dst),
+                width=int(arguments.get("width") or 1200),
+                height=int(arguments.get("height") or 1200),
+                watermark_text=str(arguments.get("watermark_text") or ""),
+                watermark_opacity=float(arguments.get("watermark_opacity") or 0.18),
+                watermark_position=str(arguments.get("watermark_position") or "bottom-right"),
+                output_format=str(arguments.get("output_format") or "PNG"),
+                max_images=int(arguments.get("max_images") or 200),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    async def _run_video_edit(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "video_edit"
+        src = str(arguments.get("input_video") or "").strip()
+        dst = str(arguments.get("output_video") or "").strip()
+        if not src or not dst:
+            return _bad(tool, "input_video 与 output_video 均必填")
+        intro = str(arguments.get("intro_image") or "").strip()
+        cover = str(arguments.get("cover_image") or "").strip()
+        try:
+            return _edit_video(
+                _Path(src),
+                _Path(dst),
+                intro_image=_Path(intro) if intro else None,
+                intro_seconds=float(arguments.get("intro_seconds") or 3.0),
+                cover_image=_Path(cover) if cover else None,
+                width=int(arguments.get("width") or 1920),
+                height=int(arguments.get("height") or 1080),
+                fps=int(arguments.get("fps") or 30),
+                keep_audio=bool(arguments.get("keep_audio", True)),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    async def _run_subtitle_add(arguments: dict[str, Any]) -> dict[str, Any]:
+        tool = "subtitle_add"
+        src = str(arguments.get("input_video") or "").strip()
+        sub = str(arguments.get("subtitle_path") or "").strip()
+        dst = str(arguments.get("output_video") or "").strip()
+        if not src or not sub or not dst:
+            return _bad(tool, "input_video / subtitle_path / output_video 均必填")
+        try:
+            return _add_subtitles(
+                _Path(src),
+                _Path(sub),
+                _Path(dst),
+                font_size=int(arguments.get("font_size") or 44),
+                font_name=str(arguments.get("font_name") or "Microsoft YaHei"),
+                margin_v=int(arguments.get("margin_v") or 48),
+                primary_color=str(arguments.get("primary_color") or "&H00FFFFFF"),
+                outline_color=str(arguments.get("outline_color") or "&H00000000"),
+            )
+        except Exception as exc:  # noqa: BLE001
+            return _fail(tool, exc)
+
+    entries = (
+        (
+            "image_batch",
+            "批量图片处理:等比缩放/补白到统一画布 + 半透明水印,原图不动。"
+            "只处理本机目录里的真实图片(png/jpg/jpeg/webp/bmp),返回逐文件尺寸与字节数。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_dir": {"type": "string", "description": "输入图片目录(必填)"},
+                    "output_dir": {"type": "string", "description": "输出目录(必填,不得位于输入目录内)"},
+                    "width": {"type": "integer", "description": "画布宽 1~8192,默认 1200"},
+                    "height": {"type": "integer", "description": "画布高 1~8192,默认 1200"},
+                    "watermark_text": {"type": "string", "description": "水印文字,留空则不加"},
+                    "watermark_opacity": {"type": "number", "description": "水印透明度 0~1,默认 0.18"},
+                    "watermark_position": {"type": "string", "description": "水印位置,默认 bottom-right"},
+                    "output_format": {"type": "string", "description": "输出格式,默认 PNG"},
+                    "max_images": {"type": "integer", "description": "最多处理张数,默认 200"},
+                },
+                "required": ["input_dir", "output_dir"],
+                "additionalProperties": False,
+            },
+            _run_image_batch,
+        ),
+        (
+            "video_edit",
+            "视频剪辑:给现有视频加图片片头、统一到指定分辨率、保留原音轨,可选附加封面。"
+            "只处理本机真实视频文件,输出必须 .mp4,返回 ffmpeg 命令回执。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_video": {"type": "string", "description": "输入视频路径(必填)"},
+                    "output_video": {"type": "string", "description": "输出 .mp4 路径(必填)"},
+                    "intro_image": {"type": "string", "description": "片头图片路径(可选)"},
+                    "intro_seconds": {"type": "number", "description": "片头时长 0~15 秒,默认 3"},
+                    "cover_image": {"type": "string", "description": "封面图路径(可选)"},
+                    "width": {"type": "integer", "description": "输出宽,默认 1920"},
+                    "height": {"type": "integer", "description": "输出高,默认 1080"},
+                    "fps": {"type": "integer", "description": "帧率,默认 30"},
+                    "keep_audio": {"type": "boolean", "description": "是否保留原音轨,默认 true"},
+                },
+                "required": ["input_video", "output_video"],
+                "additionalProperties": False,
+            },
+            _run_video_edit,
+        ),
+        (
+            "subtitle_add",
+            "字幕压制:把 .srt/.ass/.vtt 字幕烧录进视频并保留原音轨,输出 .mp4。"
+            "字幕文件只在临时目录用 ASCII 名,规避 ffmpeg 滤镜路径转义。",
+            {
+                "type": "object",
+                "properties": {
+                    "input_video": {"type": "string", "description": "输入视频路径(必填)"},
+                    "subtitle_path": {"type": "string", "description": "字幕文件 .srt/.ass/.vtt(必填)"},
+                    "output_video": {"type": "string", "description": "输出 .mp4 路径(必填)"},
+                    "font_size": {"type": "integer", "description": "字号,默认 44"},
+                    "font_name": {"type": "string", "description": "字体名,默认 Microsoft YaHei"},
+                    "margin_v": {"type": "integer", "description": "底部边距,默认 48"},
+                    "primary_color": {"type": "string", "description": "字色(ASS 色值),默认 &H00FFFFFF"},
+                    "outline_color": {"type": "string", "description": "描边色(ASS 色值),默认 &H00000000"},
+                },
+                "required": ["input_video", "subtitle_path", "output_video"],
+                "additionalProperties": False,
+            },
+            _run_subtitle_add,
+        ),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:
@@ -21196,5 +22074,140 @@ def _install_master_tools() -> None:
         _register_deferred_schema(tool)
 
 
-_install_master_tools()
+_install_media_skills()
+
+
+def _install_terminal_split_tools() -> None:
+    """注册 terminal 族的 6 枚单动作薄壳（2026-12-08 从 0e8da93c3 补回）。
+
+    2026-12-06 的拆分试点：`terminal` 一枚 11 参数 6 动作，参数全是"按 action 条件生效"，
+    严格模式要求全参数必填，这种结构天然不兼容。薄壳只注入 action，行为与 `terminal`
+    完全一致——能力面不变，审批门由 `terminal_*` 前缀族承接
+    （见 `agent_loop_v2._HIGH_RISK_PREFIXES`，拆分不得成为绕过审批的通道）。
+
+    928 wip 覆盖把工厂与 6 条注册整层删掉，只剩统一入口 ⇒ 本地引擎白名单里的
+    `terminal_*` 六个名字成了幽灵（`test_tool_surface_consistency.py` 的三面一致断言
+    钉的就是这处漂移）。5 枚在 `_MODEL_HIDDEN_TOOL_ALIASES` 里只做查找面/老客户端兜底，
+    `terminal_list` 正常广告。
+    """
+    if "terminal_open" in _TOOL_HANDLERS:
+        return
+
+    def _make_single_action(action: str):
+        async def _handler(arguments: dict[str, Any]) -> dict[str, Any]:
+            return await _tool_terminal({**arguments, "action": action})
+
+        _handler.__name__ = f"_tool_terminal_{action}"
+        return _handler
+
+    entries = (
+        (
+            "terminal_open",
+            "启动长驻交互式终端(同一进程跨多次调用),返回 "
+            "{ok, terminal:{terminal_id, pid, cwd, running, next_seq}}。"
+            "拿到 terminal_id 后用 terminal_send 分步输入、"
+            "terminal_read 增量读输出、terminal_signal 中断、terminal_close 收尾。"
+            "适合 REPL、调试器、交互式脚手架等 run_command 一次跑不完的场景。"
+            "cwd 必须在工作区白名单内;子进程环境走沙箱严档白名单;admin-only 且与 run_command 同档审批。",
+            {
+                "type": "object",
+                "required": [],
+                "properties": {
+                    "command": {"type": "string", "description": "启动命令(省略则用默认 shell)"},
+                    "cwd": {"type": "string", "description": "工作目录(必须在工作区白名单内;省略用首个工作区根)"},
+                    "env": {
+                        "type": "object",
+                        "additionalProperties": {"type": "string"},
+                        "description": "附加环境变量(仍受沙箱白名单约束)",
+                    },
+                },
+            },
+            _make_single_action("open"),
+        ),
+        (
+            "terminal_send",
+            "向长驻终端写入文本(可自动追加回车)。terminal_id 由 terminal_open 返回。"
+            "返回 {ok, terminal_id, bytes_written}。",
+            {
+                "type": "object",
+                "required": ["terminal_id", "input"],
+                "properties": {
+                    "terminal_id": {"type": "string", "description": "目标终端 id(terminal_open 返回)"},
+                    "input": {"type": "string", "description": "写入的文本"},
+                    "enter": {"type": "boolean", "description": "是否自动追加换行(默认 true)", "default": True},
+                },
+            },
+            _make_single_action("send"),
+        ),
+        (
+            "terminal_read",
+            "按序号增量读取长驻终端输出，返回 "
+            "{ok, chunks:[{seq, stream, text}], next_seq, running, exit_code, gap, truncated}。"
+            "续读传 since_seq=上次的 next_seq。",
+            {
+                "type": "object",
+                "required": ["terminal_id"],
+                "properties": {
+                    "terminal_id": {"type": "string", "description": "目标终端 id"},
+                    "since_seq": {
+                        "type": "integer",
+                        "description": "从哪个序号之后开始读(用上次返回的 next_seq 续读)",
+                        "default": 0,
+                    },
+                    "wait_s": {"type": "number", "description": "等待新输出的秒数(0-10,默认 1)", "default": 1},
+                    "max_chars": {"type": "integer", "description": "本次最多返回字符数(默认 8000)", "default": 8000},
+                },
+            },
+            _make_single_action("read"),
+        ),
+        (
+            "terminal_signal",
+            "向长驻终端发送信号(interrupt 中断 / terminate 终止 / kill 强杀)。"
+            "返回 {ok, terminal_id, signal, running}。",
+            {
+                "type": "object",
+                "required": ["terminal_id"],
+                "properties": {
+                    "terminal_id": {"type": "string", "description": "目标终端 id"},
+                    "signal": {
+                        "type": "string",
+                        "enum": ["interrupt", "terminate", "kill"],
+                        "description": "信号类型(默认 interrupt)",
+                        "default": "interrupt",
+                    },
+                },
+            },
+            _make_single_action("signal"),
+        ),
+        (
+            "terminal_close",
+            "关闭长驻终端并回收进程。"
+            "返回 {ok, terminal_id, closed, exit_code, forced, survived}。",
+            {
+                "type": "object",
+                "required": ["terminal_id"],
+                "properties": {
+                    "terminal_id": {"type": "string", "description": "目标终端 id"},
+                },
+            },
+            _make_single_action("close"),
+        ),
+        (
+            "terminal_list",
+            "列出本会话已打开的长驻终端。"
+            "返回 {ok, total, terminals:[{terminal_id, command, cwd, running, ...}]}。",
+            {"type": "object", "required": [], "properties": {}},
+            _make_single_action("list"),
+        ),
+    )
+    for name, desc, schema, handler in entries:
+        if name in _TOOL_HANDLERS:
+            continue
+        tool = MCPTool(name=name, description=desc, input_schema=schema)
+        _TOOLS.append(tool)
+        _TOOL_HANDLERS[name] = handler
+        _register_deferred_schema(tool)
+
+
+_install_terminal_split_tools()
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

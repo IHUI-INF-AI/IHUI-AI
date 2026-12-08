@@ -477,6 +477,45 @@ async def qoder_probe_status(
     return True, False, None, ""
 
 
+async def qoder_campaign_presence(
+    jwt: str,
+    device_map: dict[str, Any],
+    *,
+    timeout: float = DEFAULT_TIMEOUT,
+    client: httpx.AsyncClient | None = None,
+) -> tuple[bool, bool, str]:
+    """只读:今日 Qoder 签到活动是否已下发(平台级判据,供全局门用)。
+
+    判据 = 任一 actionType=="CLAIM_BENEFIT" 的活动 startAt 落在 Asia/Shanghai
+    今日自然日(不看 claimStatus —— 已领/可领都算「活动在」;列表里没有今天的
+    CLAIM_BENEFIT 才是没下发)。与 qoder_probe_status 的分工:那条回答「这个号
+    领没领」,本条回答「今天有没有这一轮活动」—— 一个已领号探到 CLAIMED 不能
+    替其他号判无活动。2026-12-08 实测 16 个号 232 次 claim 全吃「活动未下发」,
+    逐号探针纯属烧请求,所以主签到前先用本条做一次平台级门。
+    """
+    if not jwt:
+        return False, False, "未配置 token"
+    status, data = await _api_call(
+        PATH_CAMPAIGNS, "GET", token=jwt, device_map=device_map, timeout=timeout, client=client
+    )
+    if status in (0, -1):
+        return False, False, "网络异常"
+    if status != 200 or not isinstance(data, dict):
+        return False, False, f"活动查询失败 HTTP {status}"
+    campaigns = data.get("campaigns")
+    if not isinstance(campaigns, list):
+        campaigns = []
+    now = time.time()
+    today = _cn_date(now)
+    for c in campaigns:
+        if not isinstance(c, dict) or c.get("actionType") != "CLAIM_BENEFIT":
+            continue
+        start = c.get("startAt")
+        if isinstance(start, (int, float)) and _cn_date(start) == today:
+            return True, True, "今日活动已下发"
+    return True, False, "今日活动未下发"
+
+
 async def qoder_checkin_account(
     name: str,
     jwt: str,

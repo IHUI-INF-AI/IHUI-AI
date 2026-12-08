@@ -1245,6 +1245,12 @@
     "cancelSelection": "選択解除",
     "newChat": "新しいタスク",
     "history": "会話履歴",
+    "taskList": "タスク一覧",
+    "thisWeek": "今週",
+    "thisMonth": "今月",
+    "viewAll": "すべて表示",
+    "customGroup": "カスタム",
+    "customEmptyHint": "よく使う機能を追加",
     "noHistory": "会話履歴がありません",
     "swipeHint": "スワイプでお気に入り / 削除",
     "collect": "お気に入り",
@@ -8224,6 +8230,24 @@
     "notStarted": "未開始",
     "inProgress": "進行中",
     "start": "試験開始"
+  },
+  "memoryDetail": {
+    "title": "記憶の詳細",
+    "notFound": "記憶エントリが見つかりません",
+    "source": "ソース",
+    "category": "カテゴリ",
+    "categoryPlaceholder": "カテゴリ名",
+    "content": "内容",
+    "contentPlaceholder": "記憶の内容",
+    "contentRequired": "内容を空にできません",
+    "createdAt": "作成",
+    "updatedAt": "更新",
+    "edit": "編集",
+    "save": "保存",
+    "saving": "保存中…",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "deleting": "削除中…"
   }
 }
 

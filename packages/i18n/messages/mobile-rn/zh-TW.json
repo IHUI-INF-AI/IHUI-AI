@@ -1245,6 +1245,12 @@
     "cancelSelection": "取消選擇",
     "newChat": "新建任務",
     "history": "歷史對話",
+    "taskList": "任務列表",
+    "thisWeek": "本週",
+    "thisMonth": "本月",
+    "viewAll": "查看全部",
+    "customGroup": "自訂",
+    "customEmptyHint": "新增常用功能",
     "noHistory": "暫無歷史對話",
     "swipeHint": "左滑收藏 / 刪除",
     "collect": "收藏",
@@ -8224,6 +8230,24 @@
     "notStarted": "未開始",
     "inProgress": "進行中",
     "start": "開始考試"
+  },
+  "memoryDetail": {
+    "title": "記憶詳情",
+    "notFound": "記憶條目不存在",
+    "source": "來源",
+    "category": "分類",
+    "categoryPlaceholder": "分類名稱",
+    "content": "內容",
+    "contentPlaceholder": "記憶內容",
+    "contentRequired": "記憶內容不能為空",
+    "createdAt": "建立",
+    "updatedAt": "更新",
+    "edit": "編輯",
+    "save": "儲存",
+    "saving": "儲存中…",
+    "cancel": "取消",
+    "delete": "刪除",
+    "deleting": "刪除中…"
   }
 }
 

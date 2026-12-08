@@ -16,6 +16,7 @@ vi.mock('@/lib/agent-team', () => ({
   listTeamInbox: vi.fn(),
   sendTeamMessage: vi.fn(),
   markTeamInboxRead: vi.fn(),
+  markAllTeamInboxRead: vi.fn(),
 }))
 
 vi.mock('@/components/master/master-api', () => ({
@@ -29,6 +30,7 @@ import {
   getAgentTeam,
   listAgentTeams,
   listTeamInbox,
+  markAllTeamInboxRead,
   markTeamInboxRead,
   removeAgentTeamMember,
   sendTeamMessage,
@@ -255,7 +257,8 @@ describe('MasterTeamsPanel', () => {
     await waitFor(() => expect(listTeamInbox).toHaveBeenCalledWith('t-active'))
     expect(screen.getByText('把周报框架先搭出来')).toBeTruthy()
     expect(screen.getByText(/reports\/weekly\.md/)).toBeTruthy()
-    expect(screen.getAllByLabelText('未读')).toHaveLength(2)
+    // 未读点只算投给本人的那条；投给智能体(写手)的那条不该冒红点，否则永远清不掉。
+    expect(screen.getAllByLabelText('未读')).toHaveLength(1)
   })
 
   it('给成员发一条消息，幂等键由前端生成', async () => {
@@ -302,9 +305,7 @@ describe('MasterTeamsPanel', () => {
     await waitFor(() => expect(sendTeamMessage).toHaveBeenCalledTimes(1))
     const [, input] = vi.mocked(sendTeamMessage).mock.calls[0] ?? []
     expect(input).toMatchObject({ dispatch: true })
-    await waitFor(() =>
-      expect(screen.getByText(/它的回复已经回到团队通讯里/)).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByText(/它的回复已经回到团队通讯里/)).toBeTruthy())
   })
 
   it('取消勾选后只留言不执行：dispatch=false', async () => {
@@ -338,9 +339,7 @@ describe('MasterTeamsPanel', () => {
     fireEvent.change(screen.getByLabelText('团队消息内容'), { target: { value: '跑一下' } })
     fireEvent.click(screen.getByRole('button', { name: '发送团队消息' }))
 
-    await waitFor(() =>
-      expect(screen.getByText(/执行没跑完：执行入口返回 HTTP 503/)).toBeTruthy(),
-    )
+    await waitFor(() => expect(screen.getByText(/执行没跑完：执行入口返回 HTTP 503/)).toBeTruthy())
   })
 
   it('本人收件箱的未读可以标记已读', async () => {
@@ -357,6 +356,42 @@ describe('MasterTeamsPanel', () => {
     fireEvent.click(buttons[1]!)
 
     await waitFor(() => expect(markTeamInboxRead).toHaveBeenCalledWith('t-active', 'e-2'))
+  })
+
+  it('派单失败的那条在时间线上能被一眼认出', async () => {
+    vi.mocked(listTeamInbox).mockResolvedValue({
+      entries: [
+        {
+          ...inboxEntries[0]!,
+          id: 'e-fail',
+          kind: 'system',
+          readAt: '2026-12-08T03:00:00.000Z',
+          payload: { text: '派单没有跑完：执行入口返回 HTTP 503', dispatchFailed: true },
+        },
+      ],
+    })
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+
+    await waitFor(() => expect(listTeamInbox).toHaveBeenCalledWith('t-active'))
+    expect(screen.getByText('派单失败')).toBeTruthy()
+    expect(screen.getByText(/派单没有跑完/)).toBeTruthy()
+  })
+
+  it('一次把未读全清：走批量端点并回执条数', async () => {
+    vi.mocked(listTeamInbox).mockResolvedValue({ entries: inboxEntries })
+    vi.mocked(markAllTeamInboxRead).mockResolvedValue({ marked: 2 })
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+    await waitFor(() => expect(listTeamInbox).toHaveBeenCalledWith('t-active'))
+
+    fireEvent.click(screen.getByRole('button', { name: '全部标记已读' }))
+
+    await waitFor(() => expect(markAllTeamInboxRead).toHaveBeenCalledWith('t-active'))
+    expect(screen.queryAllByLabelText('未读')).toHaveLength(0)
+    expect(screen.getByText(/已把 2 条标成已读/)).toBeTruthy()
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

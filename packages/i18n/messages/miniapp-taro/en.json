@@ -6314,5 +6314,23 @@
     "catPrivate": "Private Traffic",
     "catContent": "Content Creation",
     "catData": "Data Analytics"
+  },
+  "memoryDetail": {
+    "title": "Memory detail",
+    "notFound": "Memory entry not found",
+    "source": "Source",
+    "category": "Category",
+    "categoryPlaceholder": "Category name",
+    "content": "Content",
+    "contentPlaceholder": "Memory content",
+    "contentRequired": "Memory content cannot be empty",
+    "createdAt": "Created",
+    "updatedAt": "Updated",
+    "edit": "Edit",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleting": "Deleting…"
   }
 }

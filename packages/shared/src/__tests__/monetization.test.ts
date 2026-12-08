@@ -7,9 +7,11 @@ import {
   ACTIVE_MONETIZATION_PRODUCTS,
   MIN_GROSS_MARGIN_BPS,
   MONETIZATION_PRODUCTS,
+  applyDiscountCents,
   estimateProductCostCents,
   grossMarginBps,
   passesMarginFloor,
+  resolvePurchaseDiscountBps,
   toPublicProduct,
 } from '../monetization'
 
@@ -130,3 +132,86 @@ describe('盈利模式商品目录的硬约束', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('折扣策略的硬约束', () => {
+  it('首充折扣只出现在点数包且比例合法', () => {
+    for (const product of MONETIZATION_PRODUCTS) {
+      if (product.firstPurchaseDiscountBps === undefined) continue
+      expect(product.kind, `${product.name} 首充折扣只适用于点数包`).toBe('credits')
+      expect(product.firstPurchaseDiscountBps).toBeGreaterThan(0)
+      expect(product.firstPurchaseDiscountBps).toBeLessThanOrEqual(3000)
+    }
+    const discounted = MONETIZATION_PRODUCTS.filter((p) => p.firstPurchaseDiscountBps)
+    expect(discounted.length, '至少三个点数包提供首充折扣').toBeGreaterThanOrEqual(3)
+  })
+
+  it('续费折扣只出现在订阅类且不超过三成', () => {
+    for (const product of MONETIZATION_PRODUCTS) {
+      if (product.renewalDiscountBps === undefined) continue
+      expect(
+        ['subscription', 'service'],
+        `${product.name} 续费折扣只适用于订阅或服务型长周期产品`,
+      ).toContain(product.kind)
+      expect(product.renewalDiscountBps).toBeGreaterThan(0)
+      expect(product.renewalDiscountBps).toBeLessThanOrEqual(3000)
+    }
+    const renewed = MONETIZATION_PRODUCTS.filter((p) => p.renewalDiscountBps)
+    expect(renewed.length, '所有年付订阅档都提供续费折扣').toBeGreaterThanOrEqual(4)
+  })
+})
+describe('折扣折算的纯函数口径', () => {
+  it('点数包首单才打折，复购不打折', () => {
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'credits',
+        firstPurchaseDiscountBps: 2000,
+        hasPriorPurchase: false,
+        isRenewal: false,
+      }),
+    ).toBe(2000)
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'credits',
+        firstPurchaseDiscountBps: 2000,
+        hasPriorPurchase: true,
+        isRenewal: false,
+      }),
+    ).toBe(0)
+  })
+
+  it('订阅与长周期服务只在续费时打折', () => {
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'subscription',
+        renewalDiscountBps: 1500,
+        hasPriorPurchase: false,
+        isRenewal: true,
+      }),
+    ).toBe(1500)
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'subscription',
+        renewalDiscountBps: 1500,
+        hasPriorPurchase: false,
+        isRenewal: false,
+      }),
+    ).toBe(0)
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'service',
+        renewalDiscountBps: 1500,
+        hasPriorPurchase: false,
+        isRenewal: true,
+      }),
+    ).toBe(1500)
+  })
+
+  it('折算金额向下取整且不打折时原价返回', () => {
+    expect(applyDiscountCents(8900, 2000)).toBe(7120)
+    expect(applyDiscountCents(29900, 2000)).toBe(23920)
+    expect(applyDiscountCents(169900, 1500)).toBe(144415)
+    expect(applyDiscountCents(6900, 0)).toBe(6900)
+    expect(applyDiscountCents(0, 2000)).toBe(0)
+    expect(applyDiscountCents(100, 10000)).toBe(1)
+  })
+})

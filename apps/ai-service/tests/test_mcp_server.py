@@ -143,7 +143,9 @@ def test_read_file_advertises_paging_args():
     tool = next(t for t in _TOOLS if t.name == "read_file")
     props = tool.input_schema["properties"]
     assert props["offset"]["type"] == "integer"
-    assert props["offset"]["minimum"] == 1
+    # 2026-12-07 起 offset 下限放开到 0(服务端按 1 处理):模型常把"首行"写成 0,
+    # 下限写 1 会让它先吃一次参数校验失败再改口,白烧一轮。
+    assert props["offset"]["minimum"] == 0
     assert props["limit"]["maximum"] == mcp_server_module._READ_WINDOW_MAX_LINES
     assert tool.input_schema["required"] == ["path"]
 
@@ -1230,10 +1232,21 @@ def test_prompt_present(name):
 # MCPServer: list_tools / call_tool
 # =============================================================================
 
+def _expected_advertised_count() -> int:
+    """广告面工具数 = `_TOOLS` 去掉**实际存在**的隐藏旧名。
+
+    2026-12-08 口径修正:`_MODEL_HIDDEN_TOOL_ALIASES` 是"旧名清单",不是"必定存在于
+    `_TOOLS` 的清单" —— terminal_open/send/read/signal/close/list 六枚在工具面合并成
+    `terminal` 一枚后已从表里消失,再按清单**全集**长度做减法会把"表里根本没有的名字"
+    也算成一次过滤,断言恒假。按名字是否真在表里计数。
+    """
+    return len(_TOOLS) - sum(1 for t in _TOOLS if t.name in _MODEL_HIDDEN_TOOL_ALIASES)
+
+
 def test_server_list_tools_matches_registry():
     """list_tools 返回数量与 _TOOLS 一致(不锁定具体数字;B05 隐藏同义旧名除外)。"""
     tools = mcp_server.list_tools()
-    assert len(tools) == len(_TOOLS) - len(_MODEL_HIDDEN_TOOL_ALIASES)
+    assert len(tools) == _expected_advertised_count()
     assert all(isinstance(t, MCPTool) for t in tools)
     # 查找表面(B05 后仍需全量):旧名 web_search 必须拿得到,否则老客户端请求整条工具循环静默跳过。
     assert {t.name for t in mcp_server.list_tools(include_hidden_aliases=True)} == {
@@ -1244,7 +1257,7 @@ def test_server_list_tools_matches_registry():
 def test_server_list_tools_returns_copy():
     lst = mcp_server.list_tools()
     lst.clear()
-    assert len(mcp_server.list_tools()) == len(_TOOLS) - len(_MODEL_HIDDEN_TOOL_ALIASES)
+    assert len(mcp_server.list_tools()) == _expected_advertised_count()
 
 
 async def test_server_call_tool_known():
@@ -1369,7 +1382,7 @@ def test_server_invoke_prompt_none_arguments():
 
 def test_server_independent_instance():
     s = MCPServer()
-    assert len(s.list_tools()) == len(_TOOLS) - len(_MODEL_HIDDEN_TOOL_ALIASES)
+    assert len(s.list_tools()) == _expected_advertised_count()
     assert len(s.list_resources()) == 3
     assert len(s.list_prompts()) == 3
 

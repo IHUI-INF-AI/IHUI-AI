@@ -2863,10 +2863,14 @@ function Build-Web {
     # 2026-09-14 堆内存加固(实测):next build(Turbopack/webpack 皆然)Node 侧堆
     # 需求 >4GB(本机 4GB 默认堆实测 OOM "Ineffective mark-compacts",12GB 堆通过);
     # 生产机若默认堆不足会连续 4 轮构建失败 → 部署 exit 1 → web 永久滞留旧构建。
-    # 对策:显式放宽 Node 堆到 8GB(按需分配,不预占),构建结束在 finally 还原。
+    # 对策:按物理内存动态放宽 Node 堆(按需分配,不预占),构建结束在 finally 还原。
+    # 2026-12-08 实测:8GB 堆仍会在 web 构建尾段 FATAL ERROR(Ineffective mark-compacts, exit=134),
+    # 必须随机器内存抬到 12GB 档;16GB 机器仍落 8GB,避免把整机逼进换页。
     $env:NEXT_TELEMETRY_DISABLED = '1'
     $prevNodeOptions = $env:NODE_OPTIONS
-    $env:NODE_OPTIONS = "--max-old-space-size=8192$(if ($prevNodeOptions -and $prevNodeOptions -notmatch 'max-old-space-size') { ' ' + $prevNodeOptions })"
+    $ramMb = [int][math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB)
+    $heapMb = [int][math]::Min(12288, [math]::Max(4096, $ramMb - 8192))
+    $env:NODE_OPTIONS = "--max-old-space-size=$heapMb$(if ($prevNodeOptions -and $prevNodeOptions -notmatch 'max-old-space-size') { ' ' + $prevNodeOptions })"
     $lastErrFp = ''   # G-21:末轮报错指纹,进连败 throw ⇒ 让"构建失败"这类通用文案的告警身份带上病因
     # ── 可用内存就绪门(2026-12-05 加)─────────────────────────────────────────
     # 事故:2026-12-05 16:5x 两个 next build 并存(5774MB 另一会话写 .next-price1205 +

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState } from 'react'
+import { useMemo, useState, type ReactNode } from 'react'
 import {
   ChevronLeft,
   ChevronRight,
@@ -49,6 +49,8 @@ export interface WorkflowDetailScreenProps {
   onDelete: () => Promise<string | null>
   onSaveInfo: (input: WorkflowInfoInput) => Promise<string | null>
   onSaveSteps: (steps: unknown[]) => Promise<string | null>
+  /** 步骤定义自定义渲染器(Web 传可视化 WorkflowEditor);不传走内置行渲染 + JSON 编辑 */
+  renderDefinition?: () => ReactNode
   onCancelInstance: (id: string) => Promise<string | null>
   onRetryInstance: (id: string) => Promise<string | null>
 }
@@ -131,6 +133,7 @@ export function WorkflowDetailScreen({
   onDelete,
   onSaveInfo,
   onSaveSteps,
+  renderDefinition,
   onCancelInstance,
   onRetryInstance,
 }: WorkflowDetailScreenProps) {
@@ -556,6 +559,8 @@ export function WorkflowDetailScreen({
               </View>
             ) : null}
           </View>
+        ) : renderDefinition ? (
+          <View style={styles.card}>{renderDefinition()}</View>
         ) : (
           <View style={styles.card}>
             <View style={styles.sectionHead}>

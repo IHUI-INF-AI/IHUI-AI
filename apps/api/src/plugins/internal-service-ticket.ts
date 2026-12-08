@@ -60,6 +60,7 @@ export const INTERNAL_TICKET_SCOPES = [
   'agent-teams', // 多 Agent 协作内部面 /api/internal/agent-teams/ops（2026-12-08 补登记）
   'master-cloud-dispatch', // 总管把 dispatch 转发给云端执行器
   'team-memory', // 总管 master_memory 团队作用域（R3 团队长期记忆）
+  'agent-teams', // 总管 agent_teams 工具面（建队/拉人/发消息/派单，2026-12-08）
   // ── X-Internal-Secret 族票据化(2026-11-06)新增用途 ──
   'knowledge-card', // ai-service 经验抽取写卡
   'skills-market', // clawdbot 自进化发布 skill 到市场

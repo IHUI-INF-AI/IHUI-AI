@@ -19,8 +19,7 @@ export type PointsPeriod = 'month' | 'year' | 'term'
 /** 自助下单 / 人工签约 / 先联系再报价；不能让服务包直接走 VIP 自助支付。 */
 export type PurchaseMode = 'self_serve' | 'manual' | 'contact'
 
-export interface MonetizationProduct {
-  /** 对外稳定 ID，不随价格调整而改名。 */
+export interface MonetizationProduct {  /** 对外稳定 ID，不随价格调整而改名。 */
   id: string
   name: string
   kind: MonetizationProductKind
@@ -45,6 +44,10 @@ export interface MonetizationProduct {
   deliverables: string[]
   /** 对外展示的硬限制；不得写“无限”。 */
   limits?: Record<string, string | number | boolean>
+  /** 首次购买折扣（基点，2000 = 八折）；仅点数包等续购入口使用。 */
+  firstPurchaseDiscountBps?: number
+  /** 到期续费折扣（基点，1500 = 八五折）；仅订阅类使用。 */
+  renewalDiscountBps?: number
   badge?: string
 }
 
@@ -120,6 +123,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     ],
     limits: { annualPoints: 24000, customAgents: 20, concurrency: 5 },
     badge: '主力款',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'pro_monthly',
@@ -167,6 +171,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     ],
     limits: { annualPoints: 72000, customAgents: 50, concurrency: 8 },
     badge: '最超值',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'content_pack',
@@ -210,6 +215,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliverables: ['全年 144,000 点数', '12 次周诊断', '1 个定制智能体', '分销资格', '小班陪跑'],
     limits: { weeklyDiagnostics: 12, customAgents: 1, seatsPerCohort: 10 },
     badge: '限量 10 席',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'enterprise_annual',
@@ -252,6 +258,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     ],
     limits: { seats: 100, termYears: 3 },
     badge: '限 100 席',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'credits_1000',
@@ -283,6 +290,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliverables: ['5,000 点数', '所有已开通模型可用', '点数不过期'],
     limits: { points: 5000 },
     badge: '省 10%',
+    firstPurchaseDiscountBps: 2000,
   },
   {
     id: 'credits_20000',
@@ -299,6 +307,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliverables: ['20,000 点数', '所有已开通模型可用', '点数不过期'],
     limits: { points: 20000 },
     badge: '最划算',
+    firstPurchaseDiscountBps: 2000,
   },
   {
     id: 'credits_50000',
@@ -315,6 +324,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliverables: ['50,000 点数', '所有已开通模型可用', '点数不过期'],
     limits: { points: 50000 },
     badge: '企业首选',
+    firstPurchaseDiscountBps: 2000,
   },
 ]
 
@@ -356,6 +366,36 @@ export function passesMarginFloor(product: MonetizationProduct): boolean {
   return grossMarginBps(product) >= MIN_GROSS_MARGIN_BPS[product.kind]
 }
 
+/**
+ * 首单与续费折扣判定（纯函数，支付侧与展示侧共用同一口径）。
+ * - 点数包：从未购买过该档 → 首单折扣
+ * - 订阅/服务型长周期：有历史同档订阅 → 续费折扣
+ * - 其余情况不打折，避免折扣外溢。
+ */
+export function resolvePurchaseDiscountBps(input: {
+  kind: MonetizationProductKind
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
+  hasPriorPurchase: boolean
+  isRenewal: boolean
+}): number {
+  if (input.kind === 'credits' && !input.hasPriorPurchase) {
+    return input.firstPurchaseDiscountBps ?? 0
+  }
+  if ((input.kind === 'subscription' || input.kind === 'service') && input.isRenewal) {
+    return input.renewalDiscountBps ?? 0
+  }
+  return 0
+}
+
+/** 按基点折算应付金额，向下取整到分，最低 1 分；上限一万基点（不打折）。 */
+export function applyDiscountCents(priceCents: number, discountBps: number): number {
+  if (priceCents <= 0) return 0
+  if (discountBps <= 0) return priceCents
+  const bps = Math.min(discountBps, 10000)
+  return Math.max(1, Math.floor((priceCents * (10000 - bps)) / 10000))
+}
+
 export interface PublicMonetizationProduct {
   id: string
   name: string
@@ -370,6 +410,8 @@ export interface PublicMonetizationProduct {
   promise: string
   deliverables: string[]
   limits?: Record<string, string | number | boolean>
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
   badge?: string
 }
 
@@ -389,6 +431,8 @@ export function toPublicProduct(product: MonetizationProduct): PublicMonetizatio
     promise: product.promise,
     deliverables: product.deliverables,
     limits: product.limits,
+    firstPurchaseDiscountBps: product.firstPurchaseDiscountBps,
+    renewalDiscountBps: product.renewalDiscountBps,
     badge: product.badge,
   }
 }

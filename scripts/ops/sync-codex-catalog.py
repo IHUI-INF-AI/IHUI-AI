@@ -389,6 +389,7 @@ DISPLAY_OVERRIDES = {
     "nvidia/nemotron-3.5-super-vl-120b-a12b": "Nemotron 3.5 Super VL 120B",
     "openai-fast": "OpenAI Fast（免费）",
     "openpangu-2.1-pro": "OpenPangu 2.1 Pro",
+    "spark-x2.6": "Spark X2.6",
     "step-5": "Step 5",
 }
 
@@ -407,11 +408,19 @@ def humanize_slug(slug: str) -> str:
 
     2026-12-07 用户实报"模型列表没问题吗":目录里全是 nvidia/ising-calibration 这类
     原始标识,选模型像看日志。展示名必须是厂商可读名,slug 仍保留做路由键。
+
+    2026-12-08 补:分隔符只认 `-` `_` 空白,**点号必须保留** —— 点号在模型名里几乎
+    总是版本号的一部分(spark-x2.6 / kimi-k3.1 / openpangu-2.1),当作分隔符会把
+    "X2.6" 拆成 "X2 6"、"2.1" 拆成 "2 1",用户读到的是错的版本号。
     """
     bare = slug.split("/")[-1]
     words = []
-    for w in re.split(r"[-_.\s]+", bare):
+    for w in re.split(r"[-_\s]+", bare):
         if not w:
+            continue
+        # 纯版本号片段(如 "2.1")保持原样,不要被 CAP_WORDS 改写。
+        if re.fullmatch(r"\d+(?:\.\d+)+", w):
+            words.append(w)
             continue
         words.append(CAP_WORDS.get(w.lower(), w[:1].upper() + w[1:]))
     return " ".join(words) or slug

@@ -1438,6 +1438,16 @@ _TOOL_DANGER_LEVELS: dict[str, str] = {
     "run_command": "high",
     "sandbox_session": "high",
     "terminal": "high",
+    # 2026-12-08:terminal 族的 6 枚单动作薄壳(open/send/read/signal/close/list)是
+    # `terminal` 的 action 注入版,能力面完全相同 —— 只登记 `terminal` 会让前端的
+    # 高危弹窗对旧名入口漏拦(`agent_loop_v2` 的 `terminal_*` 前缀族已判高危,这里
+    # 必须是同一档,否则就是"后端判高危、前端不弹窗"的旁路)。
+    "terminal_open": "high",
+    "terminal_send": "high",
+    "terminal_read": "high",
+    "terminal_signal": "high",
+    "terminal_close": "high",
+    "terminal_list": "high",
     "execute_command": "high",
     # 删除/移动/git:不可逆操作
     "delete_file": "high",
@@ -5469,7 +5479,13 @@ async def complete_stream(req: LLMCompleteRequest, request: Request) -> Streamin
                 }
             if agent_tools:
                 from ..services.mcp_server import mcp_server as _mcp
-                all_tools = _mcp.list_tools()
+                # 2026-12-08：这里必须带 include_hidden_aliases=True。`agent_tools` 是
+                # 客户端**显式点名**的工具名单（老前端仍会点 `web_search` 这类被 B05
+                # 隐掉的旧名）；按默认广告面取表会让这些名字查不到 ⇒ openai_tools 为空
+                # ⇒ 整个 tool loop 静默不进入（测试 test_agent_loop_delta_frame 钉的
+                # 就是这条：模型返回 web_search、服务端却从未执行、也从未发 tool-result）。
+                # 隐藏只作用于"模型默认可见面"，不作用于"客户端显式请求面"。
+                all_tools = _mcp.list_tools(include_hidden_aliases=True)
                 tool_map = {t.name: t for t in all_tools}
                 openai_tools: list[dict[str, Any]] = []
                 for _name in agent_tools:

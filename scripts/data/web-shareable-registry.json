@@ -1,17 +1,17 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-08T05:45:18.331Z",
+  "generatedAt": "2026-12-08T07:04:14.159Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "redirect": 29,
     "desktop-only": 685,
-    "adopted": 79,
+    "adopted": 82,
     "detail": 59,
     "not-a-screen": 46,
     "marketing": 54,
     "missing": 14,
     "mirror": 26,
-    "web-richer": 4
+    "web-richer": 1
   },
   "entries": [
     {
@@ -3605,13 +3605,17 @@
     },
     {
       "route": "live/[id]",
-      "verdict": "web-richer",
-      "reason": "2026-12-08 复核:Web 用 LiveStreamPlayer(@/components/media) 视频播放组件,屏 LiveDetailScreen 是信息展示型;跨端播放器适配需要 renderPlayer 槽(Web video / RN WebView),不是承载器能解决,本轮不做"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:屏 LiveDetailScreen 补四槽(title 页面标题/hideChat 隐藏聊天区与输入栏/hideSubscribe 隐藏订阅区/renderExtraMeta 徽章行附加内容),播放器沿用既有 renderVideo 槽(Web 传 LiveStreamPlayer,playUrl 为页面地址时以 iframe 播放);补 share.liveTitle 词条进 shared 五语言(屏的分享意图渲染时取它);承载器保留 /api/live/channels/:id 取数与日期格式化",
+      "sharedScreen": "LiveDetailScreen",
+      "webPage": "apps/web/app/(main)/live/[id]/PageClient.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "live/[id]/play",
       "verdict": "web-richer",
-      "reason": "2026-12-08 复核:播放页含播放器 + 评论发送 + 点赞/分享/预约(Heart/Share2/Bell)四组交互,屏 LivePlaybackScreen 是回放列表形态,数据域与交互都不同,本轮不做"
+      "reason": "2026-12-08 穷尽论证后维持:播放页桌面形态是左 16:9 播放器 + 右 360px 弹幕栏(grid-cols-[1fr_360px]),屏为纵向单栏流;要收编需给屏新增 split 布局与操作行槽(点赞/分享),改动面覆盖整屏结构且三端都要跟,而弹幕/点赞/订阅当前是页面内本地 state 无后端,收编只换来同一份 mock 换皮;风险(桌面形态降级)大于收益,如实登记不承载",
+      "gapReason": "双栏播放工作台形态与屏纵向详情结构冲突,收编须拆分屏布局;弹幕/点赞/订阅全为本地 mock,无共享数据域"
     },
     {
       "route": "live/host",
@@ -3738,8 +3742,11 @@
     },
     {
       "route": "memory/[id]",
-      "verdict": "web-richer",
-      "reason": "2026-12-08 复核:屏 MemoryScreen 是 822 行的记忆列表工作台(含搜索/筛选/批量),与单条记忆详情页的数据域不符;要收编需新建详情屏,本轮不做"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:新建共享屏 MemoryDetailScreen(单条记忆详情,约 260 行),渲染类型/作用域/来源徽章行、分类与正文、创建/更新时间、编辑(分类+内容)与删除动作;编辑态与忙碌态在屏内管理,保存/删除由承载器落 API 并回传错误文案。Web 承载器保留 fetchMemory 全量取数后按 id 筛条、delete+create 的重建式保存口径(后端无 PATCH)、formatMemoryTime 与类型/作用域标签映射;shared 五语言新增 memoryDetail.*(16 键)。实拍:偏好/全局/来源 cli 徽章、分类与正文、时间行、编辑态(分类输入+内容多行+取消/保存)全部由屏渲染",
+      "sharedScreen": "MemoryDetailScreen",
+      "webPage": "apps/web/app/(main)/memory/[id]/PageClient.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "memory/new",
@@ -4860,8 +4867,11 @@
     },
     {
       "route": "workflows/[id]",
-      "verdict": "web-richer",
-      "reason": "2026-12-08 复核:Web 详情页依赖 WorkflowEditor 步骤编辑器(自定义拖拽组件),屏 WorkflowDetailScreen 无编辑器槽;编辑器是 Web 独有交互,收编会砍掉编辑能力,本轮不做"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:屏 WorkflowDetailScreen 既有能力已覆盖头部信息/启停/触发/删除/编辑基本信息/运行实例分页/取消重试,本轮补 renderDefinition 自定义渲染槽;Web 承载器把 ReactFlow 的 WorkflowEditor 注入该槽(只读与编辑两态 + 保存),保留 /api 取数与全部 mutation;workflowsPage 60 键从 mobile-rn 搬进 shared 五语言(Web 端命名词条原缺,屏会渲染键名);顺带修 WorkflowEditor 的 MiniMap 两处颜色变量(原用不存在的 --primary/--background 导致小地图节点全黑)",
+      "sharedScreen": "WorkflowDetailScreen",
+      "webPage": "apps/web/app/(main)/workflows/[id]/PageClient.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "workflows/instances/[id]",

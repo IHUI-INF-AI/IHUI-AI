@@ -19,10 +19,21 @@ export const okResponseSchema = {
   },
 } as const
 
-/** 错误信封 { code, message }(供 400/401/403/404/409/500 等状态码复用)。 */
+/**
+ * 错误信封 { code, message, errorCode? }(供 400/401/403/404/409/500 等状态码复用)。
+ *
+ * 2026-12-08 补 errorCode 声明:fast-json-stringify 会按 schema 剥掉未声明属性 ——
+ * 之前 REUSE 判守的 401 响应体在出站时 errorCode 被剥光,客户端只能按 HTTP 401
+ * 猜分型(把"链被打断"误读成"凭据过期"→ 结束会话跳登录页)。声明后 errorCode
+ * 原样透传;不传该字段的响应不会多出空键(errorCode 无 required)。
+ */
 export const errorResponseSchema = {
   type: 'object',
-  properties: { code: { type: 'number' }, message: { type: 'string' } },
+  properties: {
+    code: { type: 'number' },
+    message: { type: 'string' },
+    errorCode: { type: 'string', description: '机器可读错误码(如 REFRESH_TOKEN_REUSED)' },
+  },
 } as const
 
 /**

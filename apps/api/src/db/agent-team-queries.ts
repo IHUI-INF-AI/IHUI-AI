@@ -86,6 +86,7 @@ export interface AgentTeamRepository {
     readAt: Date,
     to?: AgentTeamMemberRef,
   ): Promise<AgentTeamInboxEntry | null>
+  markAllInboxRead(teamId: string, readAt: Date, to: AgentTeamMemberRef): Promise<number>
   countInboxByKey(teamId: string, idempotencyKey: string): Promise<number>
 }
 
@@ -333,6 +334,23 @@ export const postgresAgentTeamRepository: AgentTeamRepository = {
       .where(and(...conditions))
       .returning()
     return row ?? null
+  },
+
+  /** 把某人在这一个团队里的未读一次清空（只动投给自己的那些条目）。 */
+  async markAllInboxRead(teamId, readAt, to) {
+    const rows = await db
+      .update(agentTeamInbox)
+      .set({ readAt })
+      .where(
+        and(
+          eq(agentTeamInbox.teamId, teamId),
+          eq(agentTeamInbox.toMemberKind, to.memberKind),
+          eq(agentTeamInbox.toMemberId, to.memberId),
+          isNull(agentTeamInbox.readAt),
+        ),
+      )
+      .returning({ id: agentTeamInbox.id })
+    return rows.length
   },
 
   async countInboxByKey(teamId, idempotencyKey) {

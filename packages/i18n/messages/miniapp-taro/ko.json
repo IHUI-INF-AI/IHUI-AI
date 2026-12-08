@@ -6314,5 +6314,23 @@
     "catPrivate": "프라이빗 운영",
     "catContent": "콘텐츠 제작",
     "catData": "데이터 분석"
+  },
+  "memoryDetail": {
+    "title": "메모리 상세",
+    "notFound": "메모리 항목을 찾을 수 없습니다",
+    "source": "출처",
+    "category": "카테고리",
+    "categoryPlaceholder": "카테고리 이름",
+    "content": "내용",
+    "contentPlaceholder": "메모리 내용",
+    "contentRequired": "내용을 비울 수 없습니다",
+    "createdAt": "생성",
+    "updatedAt": "업데이트",
+    "edit": "편집",
+    "save": "저장",
+    "saving": "저장 중…",
+    "cancel": "취소",
+    "delete": "삭제",
+    "deleting": "삭제 중…"
   }
 }

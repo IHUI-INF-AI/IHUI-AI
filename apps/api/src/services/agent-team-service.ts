@@ -338,6 +338,19 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
     },
 
     /**
+     * 一次把自己在这个团队里的未读清空（2026-12-08）。团队一多，逐条点「标记已读」太费手；
+     * 只动投给本人的条目，别人的收件箱不受影响。
+     */
+    async markAllInboxRead(actorUserId: string, teamId: string): Promise<{ marked: number }> {
+      await loadActiveTeam(actorUserId, teamId)
+      const marked = await repo.markAllInboxRead(teamId, new Date(), {
+        memberKind: 'human',
+        memberId: actorUserId,
+      })
+      return { marked }
+    },
+
+    /**
      * 服务端代智能体写回一条消息(派单结果与失败告知)。
      *
      * 与 sendInbox 的差别只有一处且必须留在注释里:F-350 规定"发送人只能是当前登录成员",

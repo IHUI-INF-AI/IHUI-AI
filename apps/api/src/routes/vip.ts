@@ -24,6 +24,11 @@ import {
 } from '../db/vip-queries.js'
 import { createOrder, findOrderByNo, updateOrderStatus } from '../db/payment-queries.js'
 import {
+  ACTIVE_MONETIZATION_PRODUCTS,
+  applyDiscountCents,
+  resolvePurchaseDiscountBps,
+} from '@ihui/shared'
+import {
   activateOrderSubscription,
   completeOrder,
   placeOrder,
@@ -241,7 +246,17 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
   // 公开：VIP 等级列表
   server.get('/vip/levels', async (_request, reply) => {
     const levels = await listVipLevels(true)
-    return reply.send(success({ items: levels }))
+    const items = levels.map((level) => {
+      const match = ACTIVE_MONETIZATION_PRODUCTS.find(
+        (product) => product.priceCents === level.price && product.durationDays === level.durationDays,
+      )
+      return {
+        ...level,
+        firstPurchaseDiscountBps: match?.firstPurchaseDiscountBps,
+        renewalDiscountBps: match?.renewalDiscountBps,
+      }
+    })
+    return reply.send(success({ items }))
   })
 
   server.get('/vip/products', async (_request, reply) => {
@@ -388,18 +403,42 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     if (!level || level.status !== 1) {
       return reply.status(404).send(error(404, 'VIP 等级不存在'))
     }
-    const order = await placeOrder(
-      {
-        userId: request.userId!,
-        amount: level.price * quantity,
-        orderType: 2,
-        productId: level.id,
-        payType: paymentMethod,
-        // F-148:quantity 必须落库 —— 支付回调按 orders.quantity 履约(延长对应期数)。
-        quantity,
-      },
-      request.userId ?? null,
+    const history = await listUserVips(1, 100, request.userId!)
+    const hasPriorPurchase = history.items.some(
+      (v) => (v as { vipLevelId?: string }).vipLevelId === level.id,
     )
+    const catalogMatch = ACTIVE_MONETIZATION_PRODUCTS.find(
+      (p) => p.priceCents === level.price && p.durationDays === level.durationDays,
+    )
+    const discountBps = catalogMatch
+      ? resolvePurchaseDiscountBps({
+          kind: catalogMatch.kind,
+          firstPurchaseDiscountBps: catalogMatch.firstPurchaseDiscountBps,
+          renewalDiscountBps: catalogMatch.renewalDiscountBps,
+          hasPriorPurchase,
+          isRenewal: hasPriorPurchase,
+        })
+      : 0
+    const payableCents = applyDiscountCents(level.price, discountBps)
+    let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
+    try {
+      order = await placeSeatGuardedVipOrder(
+        {
+          userId: request.userId!,
+          amount: payableCents * quantity,
+          orderType: 2,
+          productId: level.id,
+          payType: paymentMethod,
+          // F-148:quantity 必须落库 —— 支付回调按 orders.quantity 履约(延长对应期数)。
+          quantity,
+        },
+        request.userId ?? null,
+        { priceCents: level.price, durationDays: level.durationDays },
+      )
+    } catch (e) {
+      if (e instanceof VipSeatFullError) return reply.status(409).send(error(409, e.message))
+      throw e
+    }
     // 余额支付不经过微信/支付宝预下单：订单已在 orders 表，客户端拿 orderNo 调
     // POST /api/pay/balance 由同一事务扣款并发货（activateOrderSubscription 覆盖 VIP）。
     if (paymentMethod === 'balance') {
@@ -407,7 +446,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
         success({
           orderId: order.id,
           orderNo: order.orderNo,
-          amount: level.price * quantity,
+          amount: payableCents * quantity,
           vipLevelId: level.id,
           quantity,
           payInfo: { mock: false, method: 'balance' },
@@ -420,7 +459,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       success({
         orderId: order.id,
         orderNo: order.orderNo,
-        amount: level.price * quantity,
+        amount: payableCents * quantity,
         vipLevelId: level.id,
         quantity,
         payInfo,
