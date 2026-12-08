@@ -23,6 +23,7 @@ import {
   passesMarginFloor,
   resolvePurchaseDiscountBps,
   resolveReferralAttribution,
+  resolveRenewalReminder,
   toPublicProduct,
 } from '../monetization'
 
@@ -312,5 +313,32 @@ describe('佣金结算口径', () => {
     ).toBe(0)
     // 到期但不足门槛 ⇒ 0
     expect(computeSettleableCents([{ status: 'pending', commissionCents: 5000, createdAt: old }], now)).toBe(0)
+  })
+})
+
+describe('续费提醒口径', () => {
+  const shifted = (daysAhead: number) => new Date(Date.now() + daysAhead * 86400000)
+
+  it('七天之内判到期临近并给出剩余天数,八天之外不提醒', () => {
+    const now = new Date()
+    const soon = resolveRenewalReminder({ expiresAt: shifted(3), now })
+    expect(soon.state).toBe('due_soon')
+    expect(soon.daysLeft).toBe(3)
+    expect(resolveRenewalReminder({ expiresAt: shifted(8), now }).state).toBe('not_due')
+  })
+
+  it('已过期判 expired 且天数为零,并保留该档登记的续费折扣', () => {
+    const expired = resolveRenewalReminder({
+      expiresAt: shifted(-1),
+      now: new Date(),
+      renewalDiscountBps: 1500,
+    })
+    expect(expired.state).toBe('expired')
+    expect(expired.daysLeft).toBe(0)
+    expect(expired.discountBps).toBe(1500)
+  })
+
+  it('没登记续费折扣的档不凭空造优惠', () => {
+    expect(resolveRenewalReminder({ expiresAt: shifted(2), now: new Date() }).discountBps).toBe(0)
   })
 })
