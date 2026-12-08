@@ -39,7 +39,7 @@ import {
   USER_PREFERENCE_GROUPS,
 } from '../db/user-preferences-queries.js'
 import { authenticate } from '../plugins/auth.js'
-import { requireAdmin } from '../plugins/require-permission.js'
+import { requireAdmin, isSystemAdmin } from '../plugins/require-permission.js'
 import { error, success } from '../utils/response.js'
 import { registerRemoteTuneupRoutes } from './remote-tuneup.js'
 import {
@@ -229,11 +229,33 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
     }
   }
 
-  /** 主机库与通道探测都落在"能起 shell 的人"这一档,与终端同权限,不另开口子 */
+  /**
+   * 主机库/通道/体检/审计的准入闸(2026-12-09 加账号级开通,与 /terminal/sessions 同口径):
+   *   - 管理员:永远可用(沿用 requireAdmin,含 TOTP/active 校验);
+   *   - 普通账号:默认关闭,管理员在用户管理里按账号开通后才放行,否则回 403 中文;
+   *   - 自托管全开:显式设 IHUI_TERMINAL_LOCAL_ENABLED=1(退回 requireAuth)。
+   */
   const requireAccess = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (process.env.IHUI_TERMINAL_LOCAL_ENABLED === '1') {
+      await requireAuth(request, reply)
+      return
+    }
     await requireAuth(request, reply)
-    if (!request.userId) return
-    await requireAdmin(request, reply)
+    if (reply.sent || !request.userId) return
+    if (isSystemAdmin(request, { includeInternalChannel: false })) {
+      await requireAdmin(request, reply)
+      return
+    }
+    const access = await readRemoteAccess(request.userId)
+    if (access.enabled) return
+    return reply
+      .status(403)
+      .send(
+        error(
+          403,
+          '远程终端仅对管理员或已开通的账号开放。需要使用时请联系管理员在「用户管理」里开通。',
+        ),
+      )
   }
 
   // GET /remote/hosts — 列出当前账号的主机库
@@ -525,8 +547,9 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
   })
 
   // GET /remote/access — 当前账号的远程终端开通状态(前端据此提示"联系管理员"而不是白跑一遍)
+  // 只读状态查询,普通账号也要能读:否则未开通的人只能拿到 403,页面上什么提示都没有。
   server.get('/remote/access', async (request, reply) => {
-    await requireAccess(request, reply)
+    await requireAuth(request, reply)
     if (!request.userId) return
 
     const admin = (request.jwtPayload?.roleId ?? 0) >= 1

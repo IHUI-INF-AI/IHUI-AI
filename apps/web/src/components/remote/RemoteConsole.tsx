@@ -456,14 +456,16 @@ export function RemoteConsole() {
 
   return (
     <div className="flex h-full flex-col gap-2">
-      <RemoteChannelBar
-        channel={channel}
-        busy={channelBusy}
-        serverBacked={serverBacked}
-        hostsError={hostsError}
-        onRefresh={() => void checkChannel()}
-        onRepair={() => void repairChannel()}
-      />
+      {(!access || access.enabled) && (
+        <RemoteChannelBar
+          channel={channel}
+          busy={channelBusy}
+          serverBacked={serverBacked}
+          hostsError={hostsError}
+          onRefresh={() => void checkChannel()}
+          onRepair={() => void repairChannel()}
+        />
+      )}
 
       {access && !access.enabled && (
         <div className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-xs leading-5 text-amber-700">
