@@ -69,7 +69,6 @@ import signUpsRoutes from '../src/routes/sign-ups.js'
 import { aiFrontendRoutes } from '../src/routes/ai-frontend-routes.js'
 import { plazaRoutes } from '../src/routes/plaza.js'
 import miniprogramRoutes from '../src/routes/miniprogram.js'
-import openclawRoutes from '../src/routes/user/openclaw-routes.js'
 import tboxRoutes from '../src/routes/tbox.js'
 import traderRoutes from '../src/routes/trader.js'
 import productIdentityRoutes from '../src/routes/product-identity.js'
@@ -100,7 +99,6 @@ describe('G-962 批 4b C 组补注册的路由形状', () => {
     await server.register(aiFrontendRoutes, { prefix: '/api' })
     await server.register(plazaRoutes, { prefix: '/api/plaza' })
     await server.register(miniprogramRoutes, { prefix: '/api/miniprogram' })
-    await server.register(openclawRoutes, { prefix: '/api' })
     await server.register(tboxRoutes, { prefix: '/api/tbox' })
     await server.register(traderRoutes, { prefix: '/api/trader' })
     await server.register(productIdentityRoutes, { prefix: '/api/product-identity' })
@@ -129,7 +127,6 @@ describe('G-962 批 4b C 组补注册的路由形状', () => {
     ['#86', 'POST', '/api/miniprogram'],
     ['#87', 'PUT', `/api/miniprogram/${UUID}`],
     ['#88', 'DELETE', `/api/miniprogram/${UUID}`],
-    ['#90', 'PUT', `/api/openclaw/${UUID}`],
     ['#91', 'POST', '/api/tbox'],
     ['#92', 'PUT', `/api/tbox/${UUID}`],
     ['#93', 'DELETE', `/api/tbox/${UUID}`],
@@ -150,6 +147,11 @@ describe('G-962 批 4b C 组补注册的路由形状', () => {
 
   it('反向对照:未补的残段端点不得被误注册(#96 stock quote)', async () => {
     const res = await server.inject({ method: 'GET', url: `/api/stock/${UUID}/quote` })
+    expect(isRouteMissing(res)).toBe(true)
+  })
+
+  it('反向对照:已下线产品面不得再注册', async () => {
+    const res = await server.inject({ method: 'PUT', url: `/api/openclaw/${UUID}`, payload: {} })
     expect(isRouteMissing(res)).toBe(true)
   })
 })

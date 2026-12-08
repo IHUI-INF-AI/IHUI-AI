@@ -314,7 +314,7 @@ IHUI-AI はいかなる単一プロジェクトを置き換えることが目的
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **AI アプリケーション開発プラットフォーム**    | Dify / FastGPT / Langflow / RAGFlow / Flowise / Agent(智能体)                                                                                                                                                                                                                                                  | 118 モデル LiteLLM ゲートウェイ + LangGraph ワークフロー + ナレッジベース RAG + pgvector ベクトル DB + ナレッジグラフ + Agent Runtime + Persona                                                    |
 | **AI プログラミング CLI / IDE**                | Claude Code / Cursor / Windsurf / GitHub Copilot / Copilot Workspace / Amazon Q Developer / Cody Sourcegraph / Cline / Aider / Devin / Tabnine / GitLab Duo / Gemini CLI / OpenCode / CodeGeeX / Continue / Roo Code / Codeium / JetBrains AI Assistant                                                     | 自社製 CLI 17 コマンド + 13 内蔵ツール + ACP Server(Zed/VSCode/Cursor 埋め込み)+ 6 ソース設定インポート + Skills + CodeGraph + Worktree                                                             |
-| **エンタープライズ AI Agent プラットフォーム** | Google Gemini Enterprise Agent Platform / OpenAI Agents SDK / Microsoft Copilot Studio / IBM watsonx.ai / Salesforce Agentforce / ServiceNow Now Assist / AWS Bedrock Agents / Crew                                                                                                                         | LangGraph + MCP + A2A トリプルスタック + Agent マーケット + デベロッパーセンター + Agent SDK プロキシ + OpenClaw + Crew 統合 + N8N プロキシ                                                          |
+| **エンタープライズ AI Agent プラットフォーム** | Google Gemini Enterprise Agent Platform / OpenAI Agents SDK / Microsoft Copilot Studio / IBM watsonx.ai / Salesforce Agentforce / ServiceNow Now Assist / AWS Bedrock Agents / Crew                                                                                                                         | LangGraph + MCP + A2A トリプルスタック + Agent マーケット + デベロッパーセンター + Agent SDK プロキシ + Crew 統合 + N8N プロキシ                                                          |
 | **AI Agent フレームワーク(オープンソース)**    | LangChain / LangGraph / LlamaIndex / AutoGen / CrewAI / AutoGPT / MetaGPT / smol agents / Semantic Kernel / Spring AI / Hugging Face Transformers Agents                                                                                                                                                    | トリプルスタック連携 + 完全な Agent Runtime + Persona レジストリ + Agent マーケット — 単なるフレームワークではなく、製品化された落地方案                                                            |
 | **マルチクライアントフレームワーク**           | Tauri / Electron / Expo / React Native / Taro / WXT / Next.js / Remix / Nuxt / SvelteKit                                                                                                                                                                                                                    | 8 クライアント統一アーキテクチャ + 16 共有パッケージ + クロスクライアント型安全 + 共有 UI(`@ihui/ui-react` / `@ihui/ui-native` / `@ihui/design-tokens`)                                             |
 | **AI 教育 / コンテンツプラットフォーム**       | Khan Academy / Coursera / edX / Google 教育 AI / 智譜清言教育 / 学而思 AI / Jasper / Copy.ai / Rytr / WriteSonic / Notion AI / 蟻客 / 新媒体管家                                                                                                                                                            | AI 教育フルスタック(コース / 問題集 / 試験 / SRS / ライブ / 証明書)+ 38 プラットフォームワンクリック配信 + セルフメディアワークベンチ + AI ニュース + AI 求職 + ショートドラマ + ビジネス名刺       |
@@ -351,7 +351,6 @@ IHUI-AI はいかなる単一プロジェクトを置き換えることが目的
 | **マルチエージェントエコシステム**   | エージェントマーケット                     | 購入 / 審査 / 決済 / 出金 / 分類 / 推薦 / ランキング / ピックアップ                                                                                                              |
 |                                      | デベロッパーセンター                       | API Keys / 呼出ログ / チーム管理 / 収益分析 / 13 サブページ                                                                                                                      |
 |                                      | Agent SDK プロキシ                          | Bot / 対話 / ワークフロー / データセット / テンプレート / 変数 / ワークスペース / OAuth                                                                                          |
-|                                      | OpenClaw                                   | オープンソース Agent フレームワーク接続 / clawdbot / openclaw-routes                                                                                                             |
 |                                      | Skills システム                            | content_engine(build_gpt56_sol / export_csdn_md / full_audit / publish_pipeline)+ koubo_workflow(10+ ツール)                                                                     |
 | **8 プラットフォームフレームワーク** | Web                                        | Next.js 16 / 250+ ページ / PWA / SEO / ダークモード / 5 言語                                                                                                                     |
 |                                      | API                                        | Fastify 5 / 4443 ルート / 25 WebSocket エンドポイント / 604 ルートファイル / OpenAPI                                                                                             |
@@ -826,7 +825,6 @@ LiteLLM ゲートウェイで統一接続、インテリジェントルーティ
 | **エージェントマーケット** | 購入 / 審査 / 決済 / 出金 / 分類 / 推薦 / ランキング / ピックアップ / agent-commerce + agent-billings + agent-reviews                                                                                                                                         |
 | **デベロッパーセンター**   | API Keys / 呼出ログ / チーム管理 / 収益分析 / デベロッパー認証 / 13 サブページ                                                                                                                                                                                |
 | **Agent SDK プロキシ**      | Bot / 対話 / ワークフロー / データセット / テンプレート / 変数 / ワークスペース / OAuth / agent-test + agent-ecosystem + agent-variables                                                                                                                         |
-| **OpenClaw**               | オープンソース Agent フレームワーク接続 / clawdbot + openclaw-routes + openclaw-items                                                                                                                                                                         |
 | **Crew 統合**              | CrewAI マルチエージェント協調 / crew.ts                                                                                                                                                                                                                       |
 | **N8N プロキシ**           | N8N ワークフロープラットフォームリバースプロキシ / n8n-proxy.ts                                                                                                                                                                                               |
 | **Skills システム**        | content_engine(build_gpt56_sol / export_csdn_md / full_audit / publish_pipeline)+ koubo_workflow(10+ ツール含む koubo_quality_gate / koubo_validate / hot_topic_coverage_gate / archive_daily / project_hygiene / pre_publish_check / topic_pool / x_sources) |
@@ -1688,7 +1686,7 @@ pnpm は monorepo シナリオで優位性が顕著:厳密な依存分離(ファ
 - セルフメディアワークベンチ(公衆号記事 + 口播稿デュアルパイプライン)+ Skills システム(content_engine + koubo_workflow)
 - 38 プラットフォームワンクリック自動配信プラットフォーム + 38 adapter + AES-256-GCM 認証情報暗号化
 - AI 教育フルスタック(コース / 問題集 / 試験 / SRS / ライブ / レポート / 証明書 / 講師 / 学生側 12 サブページ)
-- マルチエージェントマーケット + デベロッパーセンター(13 サブページ)+ Agent SDK プロキシ + OpenClaw + Crew + N8N
+- マルチエージェントマーケット + デベロッパーセンター(13 サブページ)+ Agent SDK プロキシ + Crew + N8N
 - コミュニティインタラクション(サークル / 広場 / DM / フォロー / シェア)
 - 運営グロース(ポイント / チェックイン / ランキング / くじ / ディストリビューション / 招待 / ゲーミフィケーション)
 - 課金取引クローズドループ(VIP / サブスクリプション / ウォレット / ポイント / 返金 / インボイス / 為替レート / 8 決済ゲートウェイ)
@@ -2227,6 +2225,36 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🐞 修正:restore findSeatLimitedProductByOffer lost in merge (API boot runtime dep) (8186ab384a)
+- 🔧 その他:24个纯跳转壳收为308配置,减少空跑页面;保留带参数的动态壳与/start (4656244bc6)
+- 🐞 修正:恢复被大合并回退的目录重建脚本,补 auto 别名并把公开位挪到代际过滤之后 (6dc4d7a31e)
+- 🐞 修正:Qoder 补跑单日轮次封顶 + 710010702 归因文案精确化 (680a81322c)
+- ♻️ リファクタ:后台财务AI改为308归一,删除重复渲染页与重复自动化卡片 (94bb0c7ec3)
+- 🐞 修正:移除语音占位页签,画布改为进入真实 Agent Canvas (51101a266d)
+- 🐞 修正:签到 cron 加 1 小时错过宽限并让豆包写腿脱离桌面客户端 (3275bc2ab1)
+- 🐞 修正:恢复限量档席位硬限制(合流把实现退成空壳) —— placeSeatGuardedVipOrder 回到咨询锁+数席位实现,补目录反查 findSeatLimitedProductByOffer (161d1015f7)
+- 🐞 修正:Trae 新建/存量号自动补每号唯一设备指纹,并在换票重推时保留,彻底消除共享设备假签到 (4d21cd2591)
+- 🐞 修正:号池换票重推 device_map 时保留每号独立设备记录,避免 Trae 设备隔离被覆盖回共享指纹 (009e36ac88)
+- 🐞 修正:记忆/自动化/渠道/技能改为按用户落库,重启不再清空 (f5a8fe9674)
+- 🔧 その他:补回锁测试瞬态文件忽略规则 (51e1123be7)
+- 🐞 修正:技能预选改 effect 读 query，避开静态导出 suspense 边界 (32aec72715)
+- 🐞 修正:创建智能体时技能选择真正落库；技能详情「添加到Agent」改为带 skillId 预选的真实创建入口 (e970020a78)
+- 🐞 修正:扩展构建补 prebuild 与 clear-dir-by-rename —— wxt 清 .output 在本机必 ENOTEMPTY，改名让开后才建得起来（部署连续 4 次失败的末段根因） (9aebb0ba25)
+- 🐞 修正:恢复被误推的空树 —— 上一提交 dd580c2b06 树为空(临时索引被清走所致),本提交以 2396392349 的完整树(27640 条)重建内容,快进推回 (7c5aaca32a)
+- 🐞 修正:扩展构建补 prebuild 与 clear-dir-by-rename —— wxt 清 .output 在本机必 ENOTEMPTY，改名让开后才建得起来（部署连续 4 次失败的末段根因） (dd580c2b06)
+- 🔧 その他:从仓库移除无生产引用的 nav-lite 与总管抽屉死代码 (2396392349)
+- 🐞 修正:智能体规则入口只留一处，去掉市场分组里的同名重复菜单 (7eee687809)
+- 🐞 修正:Trae 独立 10:30 窗口+设备指纹隔离；补齐 shared 变现导出与 VIP 席位下单出口 (6bb775c26b)
+- 🚀 機能/改善:智能体规则页补回 Agent ID/名称筛选与按条件导出，旧页能力不丢 (86cd89de7f)
+- ♻️ リファクタ:五个列表分页包装收回 ListPager，删掉各自手写的边界判断 (7bfe4197b4)
+- 🚀 機能/改善:CSV 学习记录导出真落地；运维大屏部署进度卡接真实数据；推荐资源去假返佣参数 (3fcaadbe7d)
+- 🐞 修正:回捞件补齐类型——PDF 提示组件改名、ConsoleView 导出、Drawer 去掉不存在的 props (7132e19145)
+- 🐞 修正:资源标签/商品与智能体规则三对同功能页归一 308，菜单去重；忽略锁测试瞬态文件 (fa590d07fb)
+- 🔧 その他:清出仓库里的 dist.__old__.stale-* 构建残渣与锁测试残留（改名绕法留下的残渣不该入仓） (b98cb6307d)
+- 🐞 修正:atomic-build 预清理改「删不掉就改名让开」—— unlink 被挂 DeletePending 时 rmdir/rmSync 必 ENOTEMPTY，预清理每轮炸在 dist.__old__ 上 (23a2ee3092)
+- 🐞 修正:atomic-build 偷锁/放锁改 rename 绕法（unlink 被 DeletePending 拦致 dist.__lock 死锁、部署连续 build-fail） (4ab462ecb6)
+- 🚀 機能/改善:access token 默认有效期 15 分钟 → 30 天，登录态满足至少 30 天免重登 (5aabb179b2)
+- 🐞 修正:恢复 .husky/pre-push 的 sh shebang,治手动推送 cannot spawn 报错 (2588863ce4)
 - 🚀 機能/改善:新增 win-git-lock-sweeper 并接入自治环 —— unlink 被安全软件挂成 DeletePending 时用 rename 清 *.lock 残留,使每轮 commit 拿得到锁(自测 6/6 + 11/11) (ae022b0e98)
 - 🔧 その他:主仓在飞开发并入 main —— 629 修改 + 367 新增(源自 wip/local-dirty-20261207-225357,无删除项,关键文件完好) (928cf7e9a4)
 - 🚀 機能/改善:新增 promote-head-to-main.mjs —— 索引层建树把 HEAD 推进 main,不碰工作区/冲突fail-closed(自测5/5) (6c7415a0ce)

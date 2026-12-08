@@ -59,9 +59,6 @@ export const USER_PREFERENCE_GROUPS = {
   // 总管显示名(2026-11-28):key='display_name',value=用户给总智能体起的名字。
   // 只影响界面与自称,不改 master.md 的固定人格与工具边界。
   masterProfile: 'master_profile',
-  // OpenClaw 用户态(2026-12-08):memory/cron/webhook/hook/channels/skills
-  // 各一个 JSON key。原先是进程内存 Map,重启全丢;落本表复用既有迁移。
-  openclaw: 'openclaw',
 } as const
 
 export type UserPreferenceGroup =

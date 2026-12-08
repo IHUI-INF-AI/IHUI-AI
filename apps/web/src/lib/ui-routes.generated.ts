@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: 94bb0c7ec3b1e76aa867a13e47af4671e855e3d1
-// inputsSha256: 0ad18cf76b9d9a3737f4d1352a4c5950c62284997480178fb38a704d339f9fa2
+// sourceCommit: a63e79d8d64ca4906651f313682328a6a6abff62
+// inputsSha256: c517864bb5095251c8919f77bfd9750f168d0770e064aa0eb2bbfb931b539cd7
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -742,7 +742,6 @@
 // input: apps/web/app/(main)/models/groups/page.tsx c8d0241b0cc4da20fef8ef24e167804bb3579145d0bcf0ed33d978d5c3fdfbe3
 // input: apps/web/app/(main)/models/keys/page.tsx 36e61babaa1ec2666d828d34bd6d779fa5f082baa8f480e3f87817216b33d526
 // input: apps/web/app/(main)/models/logs/page.tsx 008dc8074fabc01d4abd7284f28d1f35907b9f06eb11caa0d1d3137dc378eca7
-// input: apps/web/app/(main)/models/openclaw/page.tsx 1b0f048363e7b191fd54f85dcda630bd08aeb89aa7f6f220956b32e4f82d96d5
 // input: apps/web/app/(main)/models/overview/page.tsx 85629f6e5ca1e3c528e05b5c2f8aaff5809b346f0c44abb39eca01a36a14baca
 // input: apps/web/app/(main)/models/page.tsx 5a4e9722c8358f30a37324c373fadcdc5121019f3eca7f2aa587006928f3c1f6
 // input: apps/web/app/(main)/models/prompts/page.tsx 4d35be353aea9a81bdd3d143eee175fd7c40fe17c8592562d40b5781f3afaab3
@@ -762,7 +761,6 @@
 // input: apps/web/app/(main)/oauth/my-authorized/page.tsx f9ec88268fd2134e6c734fd9879925ae365b8246748ca94fe479f46fb40ab3ea
 // input: apps/web/app/(main)/oauth/platform/page.tsx 0f6a310c2aa7d5736921c18e7b23bd26009467b6a87bd4ab4ca46d89122380c2
 // input: apps/web/app/(main)/onboarding/page.tsx 2e680b428ae2ae653201f80b54bbfcc7ad35e04149a208abb6121bbbf9296672
-// input: apps/web/app/(main)/openclaw/page.tsx 373e8c162295b66f930b9481ea86a08a8283b56a0e4c41ec7187b87118347b67
 // input: apps/web/app/(main)/orchestration/page.tsx 080eeca393fbec2fb260364f9aa8ff441d514b0dd70768766d7517ecdfd6e3f0
 // input: apps/web/app/(main)/orders/[id]/page.tsx ed930c0449c1156144740feb073188f994aec8a47595264ce126920f534e594f
 // input: apps/web/app/(main)/orders/page.tsx 6efbecf0dcd173d580488e30c226464d45082d19eca23faec81fb68f500d37d5
@@ -978,7 +976,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-08T03:29:39.064Z
+// generatedAt: 2026-12-08T03:51:56.351Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1724,7 +1722,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/models/groups', param: false, group: 'models' },
   { path: '/models/keys', param: false, group: 'models' },
   { path: '/models/logs', param: false, group: 'models' },
-  { path: '/models/openclaw', param: false, group: 'models' },
   { path: '/models/overview', param: false, group: 'models' },
   { path: '/models/prompts', param: false, group: 'models' },
   { path: '/models/redeem', param: false, group: 'models' },
@@ -1743,7 +1740,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/oauth/my-authorized', param: false, group: 'oauth' },
   { path: '/oauth/platform', param: false, group: 'oauth' },
   { path: '/onboarding', param: false, group: 'onboarding' },
-  { path: '/openclaw', param: false, group: 'openclaw' },
   { path: '/orchestration', param: false, group: 'orchestration' },
   { path: '/orders', param: false, group: 'orders' },
   { path: '/orders/:id', param: true, group: 'orders' },

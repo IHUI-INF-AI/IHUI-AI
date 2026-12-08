@@ -424,7 +424,6 @@ describe('cc-switch-json parser — appType 校验', () => {
     'codex',
     'gemini',
     'opencode',
-    'openclaw',
     'hermes',
   ]
 
@@ -567,24 +566,6 @@ describe('cc-switch-json parser — deduplicateName(多 appType 加后缀)', () 
               id: 'p1',
               name: 'OpenAI',
               appType: 'opencode',
-              settingsConfig: { apiBaseUrl: 'https://api.openai.com/v1', apiKey: 'sk-xxx' },
-            },
-          ],
-        }),
-      ),
-    )
-    expect(res.providers[0]!.name).toBe('OpenAI')
-  })
-
-  it('appType=openclaw → 不加后缀(非 multiAppTypes)', () => {
-    const res = parseCcSwitchJson(
-      makeText(
-        makeCcSwitch({
-          providers: [
-            {
-              id: 'p1',
-              name: 'OpenAI',
-              appType: 'openclaw',
               settingsConfig: { apiBaseUrl: 'https://api.openai.com/v1', apiKey: 'sk-xxx' },
             },
           ],

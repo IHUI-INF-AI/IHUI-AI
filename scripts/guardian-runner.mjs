@@ -6193,7 +6193,7 @@ const checks = [
       '     knowledge-rag.ts 8 处读 req.user,而 @fastify/jwt 把该字段 decorateRequest 成 null、',
       '     本仓 authenticate 走 jose 只写 request.userId ⇒ 恒 undefined,于是匿名调用即可按',
       '     客户端自报 userId/ownerUuid 读删他人数据;server.ts:276 的 onRoute 只注入网络分段,',
-      '     **不注入鉴权**,所以此前没有任何门覆盖这一族)。同族 2026-08-06 曾在 openclaw-routes',
+      '     **不注入鉴权**,所以此前没有任何门覆盖这一族)。同族 2026-08-06 曾在某外部代理路由',
       '     发生过一次并只修了那一个点,没装闸 ⇒ 静默复发 15 个月。',
       '     【W1】身份只读 request.userId(或经 authenticate() 的返回值),不得再读 req.user/request.user。',
       '     【W2】归属主体必须只来自令牌;要按 userId 代他人操作,走具名出口',

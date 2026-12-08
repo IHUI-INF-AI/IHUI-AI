@@ -16,7 +16,6 @@ import {
   ImageIcon,
   Network,
   Palette,
-  Rocket,
   Send,
   ShieldCheck,
   Sparkles,
@@ -188,15 +187,6 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
     icon: Workflow,
     tags: ['n8n', '自动化'],
     category: 'workflow',
-  },
-  {
-    id: 'openclaw',
-    name: 'OpenClaw',
-    description: '开源 AI Agent 平台,多智能体协作 / 工具调用 / 工作流编排',
-    href: '/openclaw',
-    icon: Rocket,
-    tags: ['开源', 'Agent'],
-    category: 'agent',
   },
   {
     id: 'dashboard',

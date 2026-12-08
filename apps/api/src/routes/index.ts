@@ -387,8 +387,6 @@ import { miniappCompatRoutes } from './miniapp-compat-routes.js'
 // 小程序支付链后端契约（2026-10-30 立）：可用券列表 / 订单选券改价 / 余额支付
 import { miniappPayRoutes } from './miniapp-pay-routes.js'
 import { publicSocketRoutes } from './public-socket.js'
-// OpenClaw 控制台 8 面板后端端点（memory/skills/automation/channels/tools/gateway/sessions/stats）
-import { openclawRoutes } from './openclaw-routes.js'
 // 补建：文章列表 / 用户签到 / 教育课程作业评分证书 / 学习记录上传
 import { articleRoutes } from './articles.js'
 import { userCheckinRoutes } from './user.js'
@@ -1273,7 +1271,7 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(adminInvoicesRoutes, { prefix: '/api/admin' })
 
   // ===== 前端用户端缺失路由补建（54 个路由）=====
-  // 全部空数据桩，覆盖：文章 / 内容生成 / 知识库 / 技能 / 学习记录 / MCP / OpenClaw
+  // 全部空数据桩，覆盖：文章 / 内容生成 / 知识库 / 技能 / 学习记录 / MCP
   // 代理类 / 用户设置 / AI 补充 / 开发者扩展 / 分销 / VIP 权益 / 优惠券 / 通知详情 / 消息详情
   server.register(missingUserRoutes, { prefix: '/api' })
   // 小程序端首页公开 fallback(未登录可访问,返回空数据,2026-07-22 立)
@@ -1287,9 +1285,6 @@ export function registerRoutes(server: FastifyInstance) {
 
   // public_socket 9 端点(迁移自 旧平台_zhs_py/api/public_socket.py:1-663,P0 补齐 2026-07-20)
   server.register(publicSocketRoutes, { prefix: '/api/admin' })
-
-  // OpenClaw 控制台 8 面板后端端点
-  server.register(openclawRoutes, { prefix: '/api' })
 
   // ===== 补桩：文章列表 / 用户签到 / 教育课程扩展 / 学习记录上传 =====
   server.register(articleRoutes, { prefix: '/api' })

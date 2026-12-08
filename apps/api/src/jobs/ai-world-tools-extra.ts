@@ -7,31 +7,6 @@ import type { AiWorldCatalogEntry } from './ai-world-catalog.js'
 
 export const AI_TOOLS_EXTRA: AiWorldCatalogEntry[] = [
   {
-    "source": "openclaw",
-    "name": "OpenClaw",
-    "url": "https://github.com/openclaw/openclaw",
-    "category": "code",
-    "logo": "/brands/ai-world/tools/openclaw.jpg",
-    "repo": {
-      "owner": "openclaw",
-      "repo": "openclaw"
-    },
-    "description": "跨平台通用 AI Agent，可自主完成真实任务，覆盖桌面与云端。",
-    "language": "TypeScript",
-    "license": "MIT",
-    "topics": [
-      "ai",
-      "assistant",
-      "crustacean",
-      "molty",
-      "openclaw",
-      "own-your-data",
-      "personal"
-    ],
-    "homepage": "https://openclaw.ai",
-    "stars": 395413
-  },
-  {
     "source": "hermes-agent",
     "name": "Hermes Agent",
     "url": "https://github.com/NousResearch/hermes-agent",

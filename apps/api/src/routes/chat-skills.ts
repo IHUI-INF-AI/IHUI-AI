@@ -26,7 +26,7 @@ export const chatSkillsRoutes: FastifyPluginAsync = async (server) => {
   const baseFields = {
     name: z.string().min(1, '技能名称不能为空').max(128),
     category: z
-      .enum(['template', 'slash', 'self-media', 'openclaw', 'mcp', 'custom'])
+      .enum(['template', 'slash', 'self-media', 'extension', 'mcp', 'custom'])
       .default('custom'),
     scenario: z.enum(['writing', 'coding', 'media', 'tool', 'custom']).default('custom'),
     prompt: z.string().min(1, '模板内容不能为空').max(10000),

@@ -9,8 +9,8 @@
  *   - 手动 hooks:用户在 hooks.json 写死 preToolCall/postToolCall 命令,需手动维护
  *   - 自动发现:扫描多目录的脚本文件,自动识别类型/优先级,支持热重载 + 沙箱执行
  *
- * 反超 OpenClaw 之处:
- *   1. 多目录自动扫描(OpenClaw 需手动配置):5 级目录 <workspace>/.{ihui,agents,claude,cursor}/hooks/ + ~/.ihui/hooks/
+ * 设计要点:
+ *   1. 多目录自动扫描:5 级目录 <workspace>/.{ihui,agents,claude,cursor}/hooks/ + ~/.ihui/hooks/
  *   2. 5 种 hook 类型:pre_tool / post_tool / pre_session / post_session / on_error
  *   3. hook 优先级(0-100)+ 冲突检测(同 type 同 priority)
  *   4. 热重载:fs.watch 监听目录变化,自动重算 diff(added/removed/modified)

@@ -163,7 +163,6 @@ const AI_TOOL_KEYWORDS = [
   'claude-cli',
   'codex-cli',
   'aider',
-  'openclaw',
   'agentwebmap',
   'langchain',
   'autogen',

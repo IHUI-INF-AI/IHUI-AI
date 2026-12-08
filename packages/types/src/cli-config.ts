@@ -41,7 +41,7 @@ export type CliConfigSource =
 
 /** cc-switch 的 app_type(严格对齐 cc-switch Rust AppType 枚举) */
 export type CliAppType =
-  'claude' | 'claude-desktop' | 'codex' | 'gemini' | 'opencode' | 'openclaw' | 'hermes'
+  'claude' | 'claude-desktop' | 'codex' | 'gemini' | 'opencode' | 'hermes'
 
 /** API 协议格式(扩展自 ApiFormat,加 gemini_native) */
 export type CliApiFormat =

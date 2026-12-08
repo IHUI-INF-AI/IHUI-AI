@@ -41,7 +41,6 @@ const VALID_APP_TYPES: CliAppType[] = [
   'codex',
   'gemini',
   'opencode',
-  'openclaw',
   'hermes',
 ]
 

@@ -130,7 +130,7 @@ function isExempt(rel) {
  * 这三份文件已把对应符号彻底移除,故"整文件不含该符号"是稳健判据。
  */
 const SKILL_ITEM_SLOTS = [
-  { file: 'apps/web/src/components/openclaw/skills-panel.tsx', symbol: 'Package', mustNotMatch: /\bPackage\b/ },
+  { file: 'apps/web/src/components/skills/skills-panel.tsx', symbol: 'Package', mustNotMatch: /\bPackage\b/ },
   { file: 'apps/extension/entrypoints/sidepanel/pages/AiSkillsPage.tsx', symbol: 'Zap', mustNotMatch: /\bZap\b/ },
   // 第九轮: AiSkillMeta.icon 是 kebab 字符串,直接当 ReactNode 渲染会显示成文本
   // (历史 bug: {s.icon ? s.icon : <SkillIcon/>})。必须按 category 取真相源组件。

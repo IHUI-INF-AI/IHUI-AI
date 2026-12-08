@@ -11,7 +11,7 @@ import type { MetadataRoute } from 'next'
 //   〔2026-11-01 更正〕原此处写「移除 en/ko/ja 路由声明(对应路由文件不存在,AI 爬虫访问会 404)」
 //   —— ko/ja 那半句是 2026-08-02 的读数,已被现读推翻:app/(main)/{ja,ko}/use-cases/* 各 5 枚
 //   page.tsx 在 HEAD 面上,线上这三条语言的同名子页实测 200。已把 ja/ko 一并声明进 hreflang 集群。
-// - 补充遗漏公开页:/openclaw、/developers、/products、/services、/docs/* 16 子文档页等
+// - 补充遗漏公开页:/developers、/products、/services、/docs/* 16 子文档页等
 // 2026-10-19 补记:app/en 下现存在 /en、/en/agents、/en/models、/en/pricing、/en/docs
 // 五条路由,为避免 /en 单页被爬虫误判为全站 hreflang 基准,本 sitemap 暂不声明 en。
 // 同句里「ko/ja 仍无路由文件」这半句已失效(2026-11-01 现读:两种语言各 5 枚 use-cases
@@ -88,7 +88,7 @@ const PAGES: Array<{
   { path: '/subagents', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/hooks', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/registry', changeFrequency: 'weekly', priority: 0.5 },
-  { path: '/openclaw', changeFrequency: 'weekly', priority: 0.6 },
+  { path: '/developers', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/spec', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/context', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/memory', changeFrequency: 'weekly', priority: 0.5 },

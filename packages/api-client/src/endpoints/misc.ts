@@ -4,7 +4,7 @@
 
 /**
  * 其他 API
- * 合并迁移自旧架构：mcp, openclaw, n8n, tbox, openrouter-proxy, agent
+ * 合并迁移自旧架构：mcp, n8n, tbox, openrouter-proxy, agent
  */
 import type { ApiResult } from '@ihui/types'
 
@@ -24,17 +24,6 @@ export interface McpProject {
   status?: number
   config?: Record<string, unknown>
   createdAt: string
-  [key: string]: unknown
-}
-
-/** OpenClaw 资源 */
-export interface OpenclawResource {
-  id: string
-  name: string
-  description?: string
-  type?: string
-  url?: string
-  status?: number
   [key: string]: unknown
 }
 
@@ -151,40 +140,6 @@ export async function getMcpProjectDetail(id: string): Promise<ApiResult<McpProj
  * 后端 `POST /api/mcp/invoke`(apps/api/src/routes/user/mcp-routes.ts)已随本出口同笔下线;
  * 本函数在生产面零调用方(全仓跟踪面 git grep 只有它自己的定义处),
  * 且它对应的路由也不读 mcp_servers 表。取证见 mcp-routes.ts 头注。 */
-
-// ===================== openclaw =====================
-
-/** 获取 OpenClaw 资源列表 */
-export async function getOpenclawResources(
-  query: PageQuery & { type?: string } = {},
-): Promise<ApiResult<PageData<OpenclawResource>>> {
-  return fetchApi<PageData<OpenclawResource>>(`/api/openclaw${buildQs(query)}`)
-}
-
-/** 获取 OpenClaw 资源详情 */
-export async function getOpenclawResourceDetail(id: string): Promise<ApiResult<OpenclawResource>> {
-  return fetchApi<OpenclawResource>(`/api/openclaw/${id}`)
-}
-
-/** 创建 OpenClaw 资源 —— 2026-09-28 门 8 死调用清账:删除。
- * 裸 POST /api/openclaw 从未注册(真面是 /openclaw/memory、/openclaw/skills 等带子段的注册,
- * 见 openclaw-routes.ts);本仓零消费方。 */
-
-/** 更新 OpenClaw 资源 */
-export async function updateOpenclawResource(
-  id: string,
-  input: Partial<OpenclawResource>,
-): Promise<ApiResult<OpenclawResource>> {
-  return fetchApi<OpenclawResource>(`/api/openclaw/${id}`, {
-    method: 'PUT',
-    body: JSON.stringify(input),
-  })
-}
-
-/** 删除 OpenClaw 资源 */
-export async function deleteOpenclawResource(id: string): Promise<ApiResult<{ success: boolean }>> {
-  return fetchApi<{ success: boolean }>(`/api/openclaw/${id}`, { method: 'DELETE' })
-}
 
 // ===================== n8n（工作流=====================
 

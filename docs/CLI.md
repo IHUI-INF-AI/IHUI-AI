@@ -383,7 +383,7 @@ await registry.runTeardowns()
 | `query-expansion.ts` | 查询扩展(同义词 / 子查询) |
 | `index.ts` | 入口 |
 
-为 Agent 提供跨会话记忆能力,对标 OpenClaw Mem。
+为 Agent 提供跨会话记忆能力。
 
 ### voice 语音(`src/voice/`)
 

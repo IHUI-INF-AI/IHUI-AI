@@ -338,7 +338,7 @@ describe('G-962 裁决批次(2026-10-22):真值面对齐后的防回潮源锁', 
     expect(business).toContain('/api/product-identity/verify')
     const misc = stripComments(read('../../../packages/api-client/src/endpoints/misc.ts'))
     expect(misc).toContain('/api/tbox')
-    expect(misc).toContain('/api/openclaw/${id}')
+    expect(misc).not.toContain('/api/openclaw')
     const devEndpoints = stripComments(
       read('../../../packages/api-client/src/endpoints/developer.ts'),
     )

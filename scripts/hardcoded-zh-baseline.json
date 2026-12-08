@@ -370,7 +370,6 @@
     "apps/web/app/(main)/mcp-projects/page.tsx": 3,
     "apps/web/app/(main)/member/addresses/AddressesList.tsx": 3,
     "apps/web/app/(main)/models/ModelsMarketplace.tsx": 3,
-    "apps/web/app/(main)/models/openclaw/page.tsx": 3,
     "apps/web/app/(main)/models/page.tsx": 3,
     "apps/web/app/(main)/news/page.tsx": 3,
     "apps/web/app/(main)/news/[id]/PageClient.tsx": 3,

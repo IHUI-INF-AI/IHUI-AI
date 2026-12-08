@@ -1398,7 +1398,7 @@ def create_app() -> FastAPI:
     from app.api.memory import router as memory_router
     app.include_router(memory_router, prefix="/api", tags=["memory"])
     # 多通道消息总线(5 通道 + 优先级 + 降级 + 模板 + 批量 + 限流,
-    # 2026-07-22 新增,反超 OpenClaw 单 WS)
+    # 2026-07-22 新增)
     from app.api.message_bus import router as message_bus_router
     app.include_router(message_bus_router, prefix="/api", tags=["message-bus"])
     # DAG Worker Pool(2026-07-22 立,多 agent 并行执行 — 限并发 N worker + 优先级队列 + 持久化)

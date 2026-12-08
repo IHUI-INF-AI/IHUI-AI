@@ -160,7 +160,6 @@ export const vueToNextRedirects = [
   // (InvitationsScreen + 真实 useQuery);先前指去 /wallet/recharge、/wallet 是落点选低了。
   { source: '/models/redeem', destination: '/points/mall', permanent: true },
   { source: '/models/referral', destination: '/invitations', permanent: true },
-  { source: '/models/openclaw', destination: '/models', permanent: true },
   { source: '/models/skills', destination: '/skills/market', permanent: true },
   // 2026-12-08:纯跳转页不再各留一份 page.tsx 在服务端空跑一次 redirect。
   // 这些旧地址仍然可达,统一由 308 配置承接;只保留带参数插值的两条动态壳。

@@ -146,7 +146,7 @@ const EXTRA_PATH_LABELS: PathLabelEntry[] = [
   { href: '/commission', spec: { ns: 'nav', key: 'commission' } },
   { href: '/contact', spec: { ns: 'nav', key: 'contact' } },
   { href: '/mcp-projects', spec: { ns: 'nav', key: 'mcpProjects' } },
-  { href: '/openclaw', spec: { ns: 'nav', key: 'openclaw' } },
+  { href: '/memory', spec: { ns: 'nav', key: 'memory' } },
   { href: '/recruitment', spec: { ns: 'nav', key: 'recruitment' } },
   { href: '/blog', spec: { ns: 'blog', key: 'title' } },
   // 2026-08-01 立:AI 生涯指导页(家长填表 → AI 生成孩子学情分析报告)
