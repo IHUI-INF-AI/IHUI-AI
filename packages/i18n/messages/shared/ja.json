@@ -96,6 +96,28 @@
         "fieldDefaultParams": "既定パラメータ",
         "fieldEnabled": "有効状態",
         "fieldIsDefault": "既定モデル"
+      },
+      "compareDialog": {
+        "close": "閉じる",
+        "colDimension": "ディメンション",
+        "empty": "比較するには少なくとも 2 つのモデルを選択してください",
+        "noModels": "比較可能なモデルがありません",
+        "noParams": "(なし)",
+        "pickHint": "比較するモデルを選択(プロバイダー間、最大 {max} 個)",
+        "remove": "削除",
+        "rowContext": "コンテキスト",
+        "rowCost30d": "30日コスト",
+        "rowDefault": "デフォルト",
+        "rowEnabled": "有効",
+        "rowFormat": "プロトコル",
+        "rowHealth": "ヘルス",
+        "rowInputPrice": "入力 $/1K",
+        "rowOutputPrice": "出力 $/1K",
+        "rowParams": "デフォルトパラメータ",
+        "rowProvider": "プロバイダー",
+        "rowUsage30d": "30日トークン",
+        "selectedCount": "{count}/{max} 選択中",
+        "title": "モデル比較"
       }
     }
   },
