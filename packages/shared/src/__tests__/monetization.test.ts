@@ -112,9 +112,14 @@ describe('盈利模式商品目录的硬约束', () => {
     )
     expect(packs.length).toBeGreaterThanOrEqual(4)
     for (let i = 1; i < packs.length; i += 1) {
-      const prev = packs[i - 1].priceCents / (packs[i - 1].pointsIncluded ?? 1)
-      const cur = packs[i].priceCents / (packs[i].pointsIncluded ?? 1)
-      expect(cur, `${packs[i].name} 每千点价格应低于 ${packs[i - 1].name}`).toBeLessThan(prev)
+      // noUncheckedIndexedAccess 下按索引取值可能是 undefined;先落局部并显式收窄,
+      // 不用非空断言糊过去(断言会把真缺陷藏到运行期)。
+      const prevPack = packs[i - 1]
+      const curPack = packs[i]
+      if (!prevPack || !curPack) continue
+      const prev = prevPack.priceCents / (prevPack.pointsIncluded ?? 1)
+      const cur = curPack.priceCents / (curPack.pointsIncluded ?? 1)
+      expect(cur, `${curPack.name} 每千点价格应低于 ${prevPack.name}`).toBeLessThan(prev)
     }
   })
 
