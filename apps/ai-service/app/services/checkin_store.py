@@ -715,6 +715,64 @@ async def load_qoder_cred(
     }
 
 
+async def load_pool_token(
+    provider_code: str,
+    uid: str,
+    *,
+    pool_account_id: Any = None,
+) -> dict[str, Any] | None:
+    """按 (provider, uid) 取号池活凭证(解密),供签到前「池优先」覆盖本地旧票。
+
+    号池是凭证权威(各端刷新都回流这里),checkin 侧的 jwt 可能停在几天前的旧票:
+    实测 2026-12-08 trae 18729898554 本地 JWT 12-02 已过期、池内票 12-21 才过期,
+    workbuddy ok502319984 本地 401、池票 2027-09 有效 —— 所谓「死号」很多时候
+    只是两边票不同步。收窄:有 pool_account_id 时只读那一行;解密失败/无行返回
+    None,由调用方回退本地票(不阻断签到)。
+
+    返回 {token, refresh_token, expires_at(epoch 秒|None), cookies, secrets,
+    pool_account_id}。
+    """
+    if not provider_code or not uid:
+        return None
+    where = "provider_code = $1 AND uid = $2"
+    params: list[Any] = [provider_code, uid]
+    if pool_account_id:
+        where += " AND id::text = $3"
+        params.append(str(pool_account_id))
+    pool = await get_shared_pool()
+    async with pool.acquire() as conn:
+        row = await conn.fetchrow(
+            f"""
+            SELECT id, token_enc, refresh_token_enc, cookies_enc, secrets_enc,
+                   token_expires_at
+            FROM ai_relay_account_pool
+            WHERE {where}
+            ORDER BY updated_at DESC
+            LIMIT 1
+            """,
+            *params,
+        )
+    if row is None:
+        return None
+    try:
+        token = _relay_decrypt(row["token_enc"])
+        refresh = _relay_decrypt(row["refresh_token_enc"]) if row["refresh_token_enc"] else None
+        cookies = _relay_decrypt(row["cookies_enc"]) if row["cookies_enc"] else None
+        secrets = _relay_decrypt(row["secrets_enc"]) if row["secrets_enc"] else None
+    except Exception as e:  # noqa: BLE001 — 解不开让调用方回退本地,不炸签到
+        logger.warning("[checkin_store] relay 凭证解密失败 %s uid=%s: %s", provider_code, uid, e)
+        return None
+    exp = row["token_expires_at"]
+    return {
+        "token": token,
+        "refresh_token": refresh,
+        "expires_at": int(exp.timestamp()) if isinstance(exp, datetime) else None,
+        "cookies": cookies,
+        "secrets": secrets,
+        "pool_account_id": str(row["id"]),
+    }
+
+
 async def save_qoder_cred(
     uid: str,
     token: str,
