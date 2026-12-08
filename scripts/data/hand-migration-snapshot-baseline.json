@@ -2625,6 +2625,7 @@
     "20261205120000_douyin_workspace_snapshot|index|-|ix_douyin_workspace_snapshot_date",
     "20261205120000_douyin_workspace_snapshot|index|-|ux_douyin_workspace_snapshot_open_date",
     "20261207013000_subagent_custom_roles|index|-|ix_subagent_custom_roles_owner",
-    "20261207013000_subagent_custom_roles|index|-|ux_subagent_custom_roles_owner_role"
+    "20261207013000_subagent_custom_roles|index|-|ux_subagent_custom_roles_owner_role",
+    "20261207181000_ai_budgets_unique_scope_key|index|-|ai_budgets_scope_key_model_uniq"
   ]
 }
