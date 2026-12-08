@@ -109,15 +109,14 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
     // "表项必须被真模块用到",就会把它们判红 —— 而那是**把有意的可逆决策判成缺陷**,逼人删映射
     // 或取消注释,正是 §12e 恒红门的成因。故显式登记这三条为合法例外,并要求**它们的 i18n 键仍存在**
     // (否则将来真恢复时会立刻坏掉,而那天没人记得补词条)。
-    // 2026-12-06 又删掉重复的 agentGovernance 入口(与智能体市场同址、且无 Token 治理功能),
-    // 键仍留在映射表供恢复,同样登记为观察期隐藏。
     // 2026-12-08:agentRule 是 /admin/agent-rule 旧页的扁平菜单项;该页已 308 到
     // /admin/agent-rules(带「规则/参数」双页签),菜单行删除,词条保留以便需要时回滚。
+    // 注:agentGovernance 已于 2026-12-06 从标签键联合里彻底移除(与智能体市场同址、无 Token
+    // 治理功能),映射表已无此键,故不再登记为观察期隐藏(否则断言「不在映射表里」必红)。
     const OBSERVATION_HIDDEN = [
       'backendHealth',
       'monitoringDashboard',
       'monitorDashboard',
-      'agentGovernance',
       'agentRule',
     ]
 
