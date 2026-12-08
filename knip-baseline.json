@@ -1,12 +1,12 @@
 {
   "note": "Knip 棘轮基线(差值棘轮形态):counts 只作报数;判定看 items——当前面里凡是基线 items 没有的符号一律判红(只拦新增,存量不判)。",
   "recordedFrom": "recordedFrom: clean face (工作树 == HEAD 或 CI 干净检出)",
-  "generatedAt": "2026-12-08T09:20:14.661Z",
+  "generatedAt": "2026-12-08T10:08:21.018Z",
   "total": 4717,
   "counts": {
     "files": 118,
-    "exports": 2347,
-    "types": 1840,
+    "exports": 2353,
+    "types": 1834,
     "duplicates": 297,
     "enumMembers": 5,
     "namespaceMembers": 0,
@@ -1788,12 +1788,6 @@
       ],
       "apps/web/src/components/master/MasterIdentityHeader.tsx": [
         "MasterPixelAvatar"
-      ],
-      "apps/web/src/lib/agent-team.ts": [
-        "countOwnUnread",
-        "isOwnUnread",
-        "makeIdempotencyKey",
-        "sortInboxTimeline"
       ],
       "apps/web/src/components/media/office-preview.tsx": [
         "OFFICE_HARD_MAX",
@@ -4312,6 +4306,14 @@
         "appendRecordLog",
         "checkAutoComplete"
       ],
+      "apps/api/src/db/referral-queries.ts": [
+        "attributeCommissionForOrder",
+        "bindReferral",
+        "createReferralCommission",
+        "findReferralBinding",
+        "reverseReferralCommissionByOrderId",
+        "settleReferralCommissions"
+      ],
       "apps/api/src/db/ai-modules-queries.ts": [
         "toggleAiExtCapability"
       ],
@@ -4757,6 +4759,12 @@
       ],
       "apps/web/src/components/file-preview/pdf-file-preview.tsx": [
         "PdfFilePreview"
+      ],
+      "apps/web/src/lib/agent-team.ts": [
+        "countOwnUnread",
+        "isOwnUnread",
+        "makeIdempotencyKey",
+        "sortInboxTimeline"
       ],
       "apps/web/app/(main)/models/helpers/model-meta.ts": [
         "PRESET_PROMPTS"
@@ -5361,10 +5369,6 @@
       ],
       "apps/web/src/components/master/master-agent-health.ts": [
         "AgentHealthLevel"
-      ],
-      "apps/web/src/lib/agent-team.ts": [
-        "AgentTeamInboxKind",
-        "AgentTeamStatus"
       ],
       "apps/web/src/components/media/preview-view-switch.tsx": [
         "PreviewSourceTextProps",
@@ -6435,6 +6439,9 @@
         "RecordAction",
         "SectionProgress"
       ],
+      "apps/api/src/db/referral-queries.ts": [
+        "CreateReferralCommissionInput"
+      ],
       "apps/api/src/db/member-extended-queries.ts": [
         "CreateTypeInput",
         "UpdateTypeInput"
@@ -6557,6 +6564,10 @@
       ],
       "apps/web/src/components/file-preview/pdf-file-preview.tsx": [
         "PdfFilePreviewProps"
+      ],
+      "apps/web/src/lib/agent-team.ts": [
+        "AgentTeamInboxKind",
+        "AgentTeamStatus"
       ],
       "apps/web/src/components/login/login-schemas.ts": [
         "LoginValues",
@@ -8175,15 +8186,8 @@
         "V1RunN8nWorkflowResponse"
       ],
       "packages/design-tokens/src/rn-tokens.ts": [
-        "RnAgentNameTokens",
         "RnAiInputGlowTokens",
-        "RnDangerTokens",
-        "RnGlassTokens",
-        "RnModelTypeTokens",
-        "RnStrokeTokens",
-        "RnSuccessTokens",
-        "RnVipTokens",
-        "RnWarningTokens"
+        "RnStrokeTokens"
       ],
       "apps/miniapp-taro/src/utils/avatar-url-core.ts": [
         "AvatarResolveOptions"
@@ -9187,11 +9191,11 @@
       "apps/mobile-rn/src/screens/MyCommentsScreen.tsx": [
         "MyCommentsScreen|default"
       ],
-      "apps/mobile-rn/src/screens/MyResourcesScreen.tsx": [
-        "MyResourcesScreen|default"
-      ],
       "apps/mobile-rn/src/screens/MyLessonsScreen.tsx": [
         "MyLessonsScreen|default"
+      ],
+      "apps/mobile-rn/src/screens/MyResourcesScreen.tsx": [
+        "MyResourcesScreen|default"
       ],
       "apps/mobile-rn/src/screens/OfflineRecordsScreen.tsx": [
         "OfflineRecordsScreen|default"
@@ -9219,6 +9223,9 @@
       ],
       "apps/mobile-rn/src/screens/CloudRunsScreen.tsx": [
         "CloudRunsScreen|default"
+      ],
+      "packages/app/src/features/devices/DevicesScreen.tsx": [
+        "DevicesScreen|default"
       ],
       "apps/mobile-rn/src/screens/EduGradeTrendScreen.tsx": [
         "EduGradeTrendScreen|default"
@@ -9322,11 +9329,11 @@
       "packages/app/src/features/agent-runtime/AgentRuntimePanel.tsx": [
         "AgentRuntimePanel|default"
       ],
-      "packages/app/src/features/devices/DevicesScreen.tsx": [
-        "DevicesScreen|default"
-      ],
       "apps/api/src/routes/hooks.ts": [
         "hooksRoutes|default"
+      ],
+      "packages/types/src/permission-mode.ts": [
+        "normalizePermissionMode|permissionModeId"
       ],
       "apps/api/src/plugins/anomaly-detector-plugin.ts": [
         "anomalyDetectorPlugin|default"
@@ -9342,9 +9349,6 @@
       ],
       "packages/design-tokens/src/spacing.ts": [
         "SPACING_STEPS|rnSpacing"
-      ],
-      "packages/types/src/permission-mode.ts": [
-        "normalizePermissionMode|permissionModeId"
       ],
       "packages/types/src/reasoning-effort.ts": [
         "REASONING_EFFORT_VALUES|REASONING_EFFORT_ORDER"
