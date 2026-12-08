@@ -23,6 +23,7 @@ import {
   VIP_MAX_QUANTITY,
 } from '../db/vip-queries.js'
 import { createOrder, findOrderByNo, updateOrderStatus } from '../db/payment-queries.js'
+import { ACTIVE_MONETIZATION_PRODUCTS } from '@ihui/shared'
 import {
   activateOrderSubscription,
   completeOrder,
@@ -242,7 +243,17 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
   // 公开：VIP 等级列表
   server.get('/vip/levels', async (_request, reply) => {
     const levels = await listVipLevels(true)
-    return reply.send(success({ items: levels }))
+    const items = levels.map((level) => {
+      const match = ACTIVE_MONETIZATION_PRODUCTS.find(
+        (product) => product.priceCents === level.price && product.durationDays === level.durationDays,
+      )
+      return {
+        ...level,
+        firstPurchaseDiscountBps: match?.firstPurchaseDiscountBps,
+        renewalDiscountBps: match?.renewalDiscountBps,
+      }
+    })
+    return reply.send(success({ items }))
   })
 
   server.get('/vip/products', async (_request, reply) => {
