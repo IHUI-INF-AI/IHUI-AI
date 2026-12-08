@@ -109,7 +109,14 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
     // "表项必须被真模块用到",就会把它们判红 —— 而那是**把有意的可逆决策判成缺陷**,逼人删映射
     // 或取消注释,正是 §12e 恒红门的成因。故显式登记这三条为合法例外,并要求**它们的 i18n 键仍存在**
     // (否则将来真恢复时会立刻坏掉,而那天没人记得补词条)。
-    const OBSERVATION_HIDDEN = ['backendHealth', 'monitoringDashboard', 'monitorDashboard']
+    // 2026-12-08:agentRule 是 /admin/agent-rule 旧页的扁平菜单项；该页已 308 到
+    // /admin/agent-rules(带「规则/参数」双页签),菜单行删除,词条保留以便需要时回滚。
+    const OBSERVATION_HIDDEN = [
+      'backendHealth',
+      'monitoringDashboard',
+      'monitorDashboard',
+      'agentRule',
+    ]
 
     const orphans = TABLE.filter(
       (t) => !USED.has(t.key) && !OBSERVATION_HIDDEN.includes(t.key),

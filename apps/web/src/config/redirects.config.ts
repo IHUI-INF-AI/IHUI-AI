@@ -76,6 +76,13 @@ export const vueToNextRedirects = [
   { source: '/admin/news/content', destination: '/admin/news', permanent: true },
   { source: '/admin/resource/list', destination: '/admin/resources', permanent: true },
   { source: '/admin/resource/tag', destination: '/admin/resources/tags', permanent: true },
+  // 2026-12-08 同功能双页收敛：资源标签/资源商品/智能体规则各有一套新实现，
+  // 旧地址一律 308 到新页；旧页含“规则参数”跳转到不存在的 /admin/agent-rule-param，
+  // 新页 /admin/agent-rules 自带「规则/参数」双页签，功能不丢。
+  { source: '/admin/resource-tag', destination: '/admin/resources/tags', permanent: true },
+  { source: '/admin/resource-product', destination: '/admin/resources/products', permanent: true },
+  { source: '/admin/agent-rule', destination: '/admin/agent-rules', permanent: true },
+  { source: '/admin/agent-rule-param', destination: '/admin/agent-rules', permanent: true },
   { source: '/admin/point/list', destination: '/admin/point', permanent: true },
   { source: '/admin/point/record', destination: '/admin/point/records', permanent: true },
   {

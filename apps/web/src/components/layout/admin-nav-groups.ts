@@ -404,7 +404,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // P0/P1 补齐页面（2026-07-12）
   // AI 模块扩展
   { href: '/admin/task-developer', labelKey: 'taskDeveloper', icon: Terminal },
-  { href: '/admin/agent-rule', labelKey: 'agentRule', icon: Shield },
   { href: '/admin/agent-task', labelKey: 'agentTask', icon: ClipboardCheck },
   { href: '/admin/advertise', labelKey: 'advertise', icon: AdIcon },
   { href: '/admin/carousel', labelKey: 'carousel', icon: Images },
@@ -651,7 +650,7 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
         dynamicLabel: '智能体分类',
       },
       {
-        href: '/admin/agent-rule',
+        href: '/admin/agent-rules',
         labelKey: 'dashboard',
         icon: Shield,
         dynamicLabel: '智能体规则',
@@ -960,13 +959,13 @@ export const ADMIN_NAV_GROUPS: AdminNavGroup[] = [
     icon: Package,
     items: [
       {
-        href: '/admin/resource-tag',
+        href: '/admin/resources/tags',
         labelKey: 'dashboard',
         icon: Tag,
         dynamicLabel: '资源标签',
       },
       {
-        href: '/admin/resource-product',
+        href: '/admin/resources/products',
         labelKey: 'dashboard',
         icon: Package,
         dynamicLabel: '资源商品',
