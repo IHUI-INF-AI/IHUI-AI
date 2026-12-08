@@ -130,3 +130,30 @@ describe('盈利模式商品目录的硬约束', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('折扣策略的硬约束', () => {
+  it('首充折扣只出现在点数包且比例合法', () => {
+    for (const product of MONETIZATION_PRODUCTS) {
+      if (product.firstPurchaseDiscountBps === undefined) continue
+      expect(product.kind, `${product.name} 首充折扣只适用于点数包`).toBe('credits')
+      expect(product.firstPurchaseDiscountBps).toBeGreaterThan(0)
+      expect(product.firstPurchaseDiscountBps).toBeLessThanOrEqual(3000)
+    }
+    const discounted = MONETIZATION_PRODUCTS.filter((p) => p.firstPurchaseDiscountBps)
+    expect(discounted.length, '至少三个点数包提供首充折扣').toBeGreaterThanOrEqual(3)
+  })
+
+  it('续费折扣只出现在订阅类且不超过三成', () => {
+    for (const product of MONETIZATION_PRODUCTS) {
+      if (product.renewalDiscountBps === undefined) continue
+      expect(
+        ['subscription', 'service'],
+        `${product.name} 续费折扣只适用于订阅或服务型长周期产品`,
+      ).toContain(product.kind)
+      expect(product.renewalDiscountBps).toBeGreaterThan(0)
+      expect(product.renewalDiscountBps).toBeLessThanOrEqual(3000)
+    }
+    const renewed = MONETIZATION_PRODUCTS.filter((p) => p.renewalDiscountBps)
+    expect(renewed.length, '所有年付订阅档都提供续费折扣').toBeGreaterThanOrEqual(4)
+  })
+})

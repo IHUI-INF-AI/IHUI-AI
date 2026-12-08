@@ -45,6 +45,10 @@ export interface MonetizationProduct {
   deliverables: string[]
   /** 对外展示的硬限制；不得写“无限”。 */
   limits?: Record<string, string | number | boolean>
+  /** 首次购买折扣（基点，2000 = 八折）；仅点数包等续购入口使用。 */
+  firstPurchaseDiscountBps?: number
+  /** 到期续费折扣（基点，1500 = 八五折）；仅订阅类使用。 */
+  renewalDiscountBps?: number
   badge?: string
 }
 
@@ -120,6 +124,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     ],
     limits: { annualPoints: 24000, customAgents: 20, concurrency: 5 },
     badge: '主力款',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'pro_monthly',
@@ -167,6 +172,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     ],
     limits: { annualPoints: 72000, customAgents: 50, concurrency: 8 },
     badge: '最超值',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'content_pack',
@@ -210,6 +216,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliverables: ['全年 144,000 点数', '12 次周诊断', '1 个定制智能体', '分销资格', '小班陪跑'],
     limits: { weeklyDiagnostics: 12, customAgents: 1, seatsPerCohort: 10 },
     badge: '限量 10 席',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'enterprise_annual',
@@ -252,6 +259,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     ],
     limits: { seats: 100, termYears: 3 },
     badge: '限 100 席',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'credits_1000',
@@ -283,6 +291,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliverables: ['5,000 点数', '所有已开通模型可用', '点数不过期'],
     limits: { points: 5000 },
     badge: '省 10%',
+    firstPurchaseDiscountBps: 2000,
   },
   {
     id: 'credits_20000',
@@ -299,6 +308,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliverables: ['20,000 点数', '所有已开通模型可用', '点数不过期'],
     limits: { points: 20000 },
     badge: '最划算',
+    firstPurchaseDiscountBps: 2000,
   },
   {
     id: 'credits_50000',
@@ -315,6 +325,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliverables: ['50,000 点数', '所有已开通模型可用', '点数不过期'],
     limits: { points: 50000 },
     badge: '企业首选',
+    firstPurchaseDiscountBps: 2000,
   },
 ]
 
