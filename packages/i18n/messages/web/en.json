@@ -20266,7 +20266,11 @@
       "grid": "Grid View",
       "list": "List View"
     },
-    "pricing": "Model Pricing"
+    "pricing": "Model Pricing",
+    "navChannels": "Channels",
+    "navAvailable": "Available Channels",
+    "navTrajectory": "Call Trajectory",
+    "navApiDocs": "API Docs"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs last month",

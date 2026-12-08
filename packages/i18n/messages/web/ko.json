@@ -20296,7 +20296,11 @@
       "grid": "그리드 보기",
       "list": "리스트 보기"
     },
-    "pricing": "모델 가격 책정"
+    "pricing": "모델 가격 책정",
+    "navChannels": "채널",
+    "navAvailable": "사용 가능 채널",
+    "navTrajectory": "호출 추적",
+    "navApiDocs": "API 문서"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 지난달",

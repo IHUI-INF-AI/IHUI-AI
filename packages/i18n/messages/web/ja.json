@@ -20296,7 +20296,11 @@
       "grid": "グリッド表示",
       "list": "リスト表示"
     },
-    "pricing": "モデル料金"
+    "pricing": "モデル料金",
+    "navChannels": "チャネル",
+    "navAvailable": "利用可能チャネル",
+    "navTrajectory": "呼び出し履歴",
+    "navApiDocs": "API ドキュメント"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 先月",

@@ -20266,7 +20266,11 @@
       "grid": "網格視圖",
       "list": "列表視圖"
     },
-    "pricing": "模型定價"
+    "pricing": "模型定價",
+    "navChannels": "通路",
+    "navAvailable": "可用通路",
+    "navTrajectory": "呼叫軌跡",
+    "navApiDocs": "API 文件"
   },
   "modelsBillingPage": {
     "consumeTrend": "+{n}% vs 上月",
