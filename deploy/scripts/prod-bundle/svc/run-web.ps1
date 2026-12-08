@@ -56,13 +56,31 @@ $webHost = if ($env:IHUI_WEB_HOST) { $env:IHUI_WEB_HOST } else { '0.0.0.0' }
 $webDist = if ($env:IHUI_BUILD_DIST) { $env:IHUI_BUILD_DIST } else { '.next' }
 
 # 首次启动(或代码变更后)执行生产构建;构建目录已存在且非空则跳过,直接 start
+# [SELFBUILD-SWAP 2026-12-08] 原写法直接 build 进 $webDist:构建会先清空目标目录,而蓝绿
+# 槽位目录就是线上在服务的那份产物 ⇒ 一旦走到这里,线上边建边删、服务 500(21:25/21:33
+# 两次实测)。改为「先建到旁路目录,建完改名换位」,整个构建期间线上目录保持完整。
 if (-not (Test-Path "$webDist\BUILD_ID")) {
-    Write-Host "[IHUI-WEB] 生产构建中(next build)..."
+    $webAbs = Join-Path (Get-Location).Path $webDist
+    $sideRel = "$webDist.selfbuild-" + (Get-Date -Format 'yyyyMMddHHmmss')
+    $sideAbs = Join-Path (Get-Location).Path $sideRel
+    Write-Host "[IHUI-WEB] 生产构建中(next build → $sideRel)..."
+    $env:IHUI_BUILD_DIST = $sideRel
     & "D:\DevEnv\tools\npm-global\pnpm.cmd" build
     if ($LASTEXITCODE -ne 0) {
         Write-Host "[IHUI-WEB] next build 失败,退出码 $LASTEXITCODE" -ForegroundColor Red
         exit $LASTEXITCODE
     }
+    if (-not (Test-Path (Join-Path $sideAbs 'BUILD_ID'))) {
+        Write-Host "[IHUI-WEB] 旁路构建未产出 BUILD_ID,拒绝换位" -ForegroundColor Red
+        exit 1
+    }
+    if (Test-Path -LiteralPath $webAbs) {
+        $staleAbs = "$webAbs.stale-" + (Get-Date -Format 'yyyyMMddHHmmss')
+        try { [IO.Directory]::Move($webAbs, $staleAbs) } catch { Write-Host "[IHUI-WEB] 旧目录无法改名让开:$($_.Exception.Message)" -ForegroundColor Red; exit 1 }
+    }
+    try { [IO.Directory]::Move($sideAbs, $webAbs) } catch { Write-Host "[IHUI-WEB] 构建目录无法换位:$($_.Exception.Message)" -ForegroundColor Red; exit 1 }
+    $env:IHUI_BUILD_DIST = $webDist
+    Write-Host "[IHUI-WEB] 旁路构建已换位 → $webDist"
 } else {
     Write-Host "[IHUI-WEB] 已存在生产构建产物,跳过 build"
 }

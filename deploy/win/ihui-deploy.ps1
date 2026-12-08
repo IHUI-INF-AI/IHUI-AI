@@ -4907,8 +4907,31 @@ if ($webBg) {
     } else {
         Log "OK    [GRAY-SLOT-3STATE] 灰度产物已镜像 .next-staging → .next-canary(robocopy exit=$rcRc;0-7 为成功档);产物在位 ≠ 灰度实例在位,灰度实例「不在位 / 未判定」这一档仍单独记为未判定,不折成判定通过、不 advance"
     }
-    Remove-Item "$WebDir\$webTargetDist" -Recurse -Force -ErrorAction SilentlyContinue
-    Move-Item "$WebDir\.next-staging" "$WebDir\$webTargetDist"
+    # [SWAP-RENAME 2026-12-08] 本机 fs 的删除是延迟的:Remove-Item 不报错却不真删,目录被挂成
+    # delete-pending;旧写法「先删目标再 Move」会把目标色目录搞成半删状态——BUILD_ID 消失、
+    # 服务重启后 run-web 判「无产物」就地全量重建(边建边删线上目录),表现为新版本切上去又被
+    # 打回旧构建(21:25 实测,green 500 / 8852 无监听 / active=green 与实际不符)。
+    # 改为目录改名让开后整份换位,换位后当场验 BUILD_ID;验不过就 Fail(不切流,旧色仍在服务)。
+    $swapTargetDir = "$WebDir\$webTargetDist"
+    if (Test-Path -LiteralPath $swapTargetDir) {
+        $swapStale = "$swapTargetDir.stale-" + (Get-Date -Format 'yyyyMMddHHmmss')
+        try {
+            [IO.Directory]::Move($swapTargetDir, $swapStale)
+            Log "  [SWAP-RENAME] 旧目标目录改名让开 → $(Split-Path -Leaf $swapStale)"
+        } catch {
+            Fail "目标色目录无法改名让开($webTargetDist):$($_.Exception.Message) ⇒ 不交换,保持当前在线版本" -Reason 'swap-rename-failed'
+        }
+    }
+    try {
+        [IO.Directory]::Move("$WebDir\.next-staging", $swapTargetDir)
+        Log "  [SWAP-RENAME] 新构建整份换位 .next-staging → $webTargetDist"
+    } catch {
+        Fail "新构建无法换位到 ${webTargetDist}:$($_.Exception.Message) ⇒ 不交换,保持当前在线版本" -Reason 'swap-move-failed'
+    }
+    if (-not (Test-Path -LiteralPath (Join-Path $swapTargetDir 'BUILD_ID'))) {
+        Fail "换位后 $webTargetDist 根上没有 BUILD_ID ⇒ 不切流,保持当前在线版本" -Reason 'swap-marker-missing'
+    }
+    Log "  [SWAP-RENAME] 换位完成 BUILD_ID=$(((Get-Content -LiteralPath (Join-Path $swapTargetDir 'BUILD_ID') -Raw) | Out-String).Trim())"
 
     # ── 灰度对照的"基线/候选"在换流前落盘(2026-11-01 CANARYWIN2)──────────────────
     # 治的是对照判据的 C2 缺口("基线/候选构建身份取不到 ⇒ 没有证据证明对比过")。
@@ -5081,8 +5104,13 @@ if ($webBg) {
 } else {
     Log "WARN  IHUI_DEPLOY_WEB_BG 已关闭 ⇒ 走旧的停-起路径(8801 会有切流空窗)"
     Stop-Web
-    Remove-Item "$WebDir\.next" -Recurse -Force -ErrorAction SilentlyContinue
-    Move-Item "$WebDir\.next-staging" "$WebDir\.next"
+    # [SWAP-RENAME] 同 4900 段:改名为先,避免「删一半」把线上目录搞成 delete-pending。
+    if (Test-Path -LiteralPath "$WebDir\.next") {
+        $swapStale1 = "$WebDir\.next.stale-" + (Get-Date -Format 'yyyyMMddHHmmss')
+        try { [IO.Directory]::Move("$WebDir\.next", $swapStale1); Log "  [SWAP-RENAME] 旧 .next 改名让开 → $(Split-Path -Leaf $swapStale1)" } catch { Fail "旧 .next 无法改名让开:$($_.Exception.Message)" -Reason 'swap-rename-failed' }
+    }
+    try { [IO.Directory]::Move("$WebDir\.next-staging", "$WebDir\.next") } catch { Fail "新构建无法换位到 .next:$($_.Exception.Message)" -Reason 'swap-move-failed' }
+    if (-not (Test-Path -LiteralPath "$WebDir\.next\BUILD_ID")) { Fail "换位后 .next 根上没有 BUILD_ID ⇒ 不启动" -Reason 'swap-marker-missing' }
     Start-Web
 }
 
