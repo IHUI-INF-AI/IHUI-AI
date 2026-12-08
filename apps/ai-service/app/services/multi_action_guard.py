@@ -23,7 +23,7 @@ from typing import Any
 
 # 动作动词按“长词优先”排列,避免 `查询` 被 `查` 抢先匹配成两个动作。
 _ACTION_VERB = re.compile(
-    r"查询|查看|读取|列出|统计|汇总|计算|核算|比较|获取|打开|截图|截取|截屏|"
+    r"查询|查看|读取|列出|统计|汇总|计算|核算|比较|获取|打开|截图|截取|截屏|截|"
     r"搜索|检查|验证|校验|导出|生成|解析|抓取|提取|下载|上传|调用|核对|对比|整理|"
     r"排查|定位|回忆|回想|"
     r"查|看|读|列|算|核|比|搜|翻|打开"
@@ -50,20 +50,47 @@ def _action_count(text: str) -> int:
     return len(_ACTION_VERB.findall(text)) + len(_EN_ACTION_VERB.findall(text))
 
 
+#: 分句切分:中文逗号/顿号/句号/分号与并列连词。只用来数"几个分句里各有一个动作",
+#: 不参与语义判断。
+_CLAUSE_SPLIT = re.compile(r"[，,。；;、]|并且|并|且|同时|另外")
+
+
+def _action_clause_count(text: str) -> int:
+    """含动作动词的分句数。"""
+    clauses = [c for c in _CLAUSE_SPLIT.split(text) if c and c.strip()]
+    return sum(1 for c in clauses if _ACTION_VERB.search(c) or _EN_ACTION_VERB.search(c))
+
+
+def required_action_count(goal: str) -> int:
+    """目标显式要求的最低动作数,夹在 [2, 4]。
+
+    为什么按"动作分句数"而不是"动作词数":同一分句里的两个动词("打开并查看")
+    可能只是一件事;分句计数只数各处分别说要做的。上限 4 是防长目标把补步要求
+    抬到七八步,下限 2 与旧行为一致。
+    """
+    return max(2, min(4, _action_clause_count(goal)))
+
+
 def is_multi_action_goal(goal: str) -> bool:
     """目标是否明确要求多个动作。
 
-    判据是“顺序词 + 至少两个动作动词”,两者缺一不可:
-    - “先查 A,再查 B” 命中;
-    - “查一下这个方案” 不命中(只有一个动作);
-    - “先说明一下,再解释原因” 不命中(没有动作动词);
-    - “分析并总结” 不命中(无顺序词,模型可以直接文字完成)。
+    判据是"顺序词 + 至少两个动作动词",两者缺一不可:
+    - "先查 A,再查 B" 命中;
+    - "查一下这个方案" 不命中(只有一个动作);
+    - "先说明一下,再解释原因" 不命中(没有动作动词);
+    - "分析并总结" 不命中(无顺序词,模型可以直接文字完成)。
+
+    2026-12-08 第十轮加第二条腿:没有顺序词、但动作分散在 ≥2 个分句的并列枚举
+    ("打开 X,截一张图,并看看控制台")同样是显式多动作 —— 旧判据只认"先…再…",
+    这类目标做完两步就收尾,补步守卫整条不触发(实测 task-browser-shot-console
+    漏查控制台)。"分析并总结"这类无动作动词的目标仍不命中。
     """
     text = (goal or "").strip()
     if len(text) < 4:
         return False
     if not (_SEQUENTIAL.search(text) or _EN_SEQUENTIAL.search(text)):
-        return False
+        if _action_clause_count(text) < 2:
+            return False
     return _action_count(text) >= 2
 
 
@@ -177,17 +204,21 @@ def build_completion_nudge(
     goal: str,
     executed_tools: Iterable[str | tuple[str, str]],
     *,
-    required_tools: int = 2,
+    required_tools: int | None = None,
 ) -> str | None:
     """多动作目标只完成不足 `required_tools` 个动作时,返回一条补步提示。
 
     `executed_tools` 必须是**成功执行**过的动作;失败/被拒的调用不算完成。
     条目可以是工具名,也可以是 `(工具名, 参数指纹)`。后者能把“同一工具查两个
     不同对象”算成两个动作,避免单工具多对象场景被误判成漏步、逼模型重复调用。
+    `required_tools=None` 时按目标自己的动作分句数计(夹在 2-4):三动作目标做完
+    两步仍要补步 —— 旧行为固定 2,"打开+截图+查控制台"这类会在第二步后被放行。
     返回 None 表示不需要补步(非多动作目标,或已达成最低完成数)。
     """
     if not is_multi_action_goal(goal):
         return None
+    if required_tools is None:
+        required_tools = required_action_count(goal)
     identities = {
         identity
         for item in executed_tools
