@@ -42,10 +42,10 @@ const SITE_URL = 'https://aizhs.top'
 // - /schedule/      日程(私有)
 // - /tasks/         任务接收(私有)
 // - /task-receiver/ 任务接收(私有)
-// - /models/keys/   模型 API key 管理(敏感凭证)
-// - /models/logs/   模型调用日志(私有)
-// - /models/usage/  模型用量(私有)
-// - /models/billing/ 模型账单(私有)
+// - /developer/relay/keys/ 模型 API key 管理(敏感凭证)
+// - /developer/logs/       模型调用日志(私有)
+// - /models/usage/         模型用量(私有)
+// - /developer/billing/    模型账单(私有)
 // - /settings/api-keys/ API key(敏感凭证)
 // - /settings/security-log/ 安全日志(私有)
 // - /settings/data-export/ 数据导出(私有)
@@ -75,10 +75,10 @@ const DISALLOWED_PATHS = [
   '/schedule/',
   '/tasks/',
   '/task-receiver/',
-  '/models/keys/',
-  '/models/logs/',
+  '/developer/relay/keys/',
+  '/developer/logs/',
   '/models/usage/',
-  '/models/billing/',
+  '/developer/billing/',
 ]
 
 export default function robots(): MetadataRoute.Robots {
