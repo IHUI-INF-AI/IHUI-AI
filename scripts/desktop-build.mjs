@@ -21,7 +21,7 @@
 
 import { spawn, execFileSync } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
-import { existsSync, readFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import process from 'node:process'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -396,6 +396,44 @@ export function shellWindowUrlProblem(passthrough, dev) {
   return null
 }
 
+/** 生产壳唯一允许的窗口地址（线上主域，直连 200，与登录 cookie 同域）。 */
+const SHELL_SITE_URL = 'https://www.aizhs.top/'
+
+/**
+ * 构建期把壳窗口地址**强制**写成线上主域 —— 不靠"仓库里的配置文件写对"。
+ *
+ * 立因（2026-12-08 三次实测）：`tauri.conf.json` 的 `windows[0].url` 被并行会话基于旧工作区
+ * 整体提交覆盖了三次（82ec07dd8、60252406a，以及一次 merge 收敛），每次都是改回
+ * `http://127.0.0.1:8801/`。只改文件、只做断言都拦不住"下一轮又被覆盖"；而一旦漏掉，产物就是
+ * 加载本机服务的壳：本机没起服务 ⇒ 页面加载失败退离线页（用户观感"桌面端顶不出来"），
+ * 且 api_base 取窗口 origin ⇒ 跨域拿不到登录态（capability 401、ws_ticket 404）。
+ *
+ * 做法：读**当前磁盘**的配置，就地改 `windows[0].url`，落到本次独占的临时 config，
+ * 再以 `--config` **第一个** 传给 tauri（后续 --config 逐层覆盖它，但都不含 app.windows，
+ * 所以 url 一定保住；bundle/签名档位仍按 ci/unsigned 档生效）。
+ * @param {string} slot 本次独占的临时槽名
+ * @returns {string} 写好的临时 config 绝对路径
+ */
+function writeShellSiteConfig(slot) {
+  const srcConf = path.join(DESKTOP, 'src-tauri', 'tauri.conf.json')
+  const conf = JSON.parse(readFileSync(srcConf, 'utf8'))
+  const windows = conf?.app?.windows
+  if (!Array.isArray(windows) || windows.length === 0) {
+    throw new Error(`${srcConf} 没有 app.windows[0]，无法写入壳窗口地址`)
+  }
+  if (windows[0].url !== SHELL_SITE_URL) {
+    console.warn(
+      `[desktop-build] ⚠️ 仓库窗口地址是 ${JSON.stringify(windows[0].url)}，构建期已强制纠正为 ${SHELL_SITE_URL}`,
+    )
+  }
+  windows[0].url = SHELL_SITE_URL
+  const dir = path.join(ROOT, '.ihui-agent', 'tmp', slot)
+  mkdirSync(dir, { recursive: true })
+  const file = path.join(dir, 'tauri.shell-site.json')
+  writeFileSync(file, `${JSON.stringify(conf, null, 2)}\n`)
+  return file
+}
+
 async function main(argv = process.argv.slice(2)) {
   const opts = parseArgv(argv)
   if (opts.help) {
@@ -486,6 +524,16 @@ async function main(argv = process.argv.slice(2)) {
   )
   const sub = opts.dev ? 'dev' : 'build'
 
+  // 生产壳窗口地址的构建期强制写入（dev 档不产包，跳过）。见 writeShellSiteConfig 头注：
+  // 只靠改仓库文件挡不住并行覆盖，这里让"产物连线上"变成构建器的行为，而不是某次提交的内容。
+  let shellSiteConfig = null
+  let shellSiteSlot = null
+  if (!opts.dev) {
+    shellSiteSlot = `desktop-shell-site-${process.pid}-${randomBytes(6).toString('hex')}`
+    shellSiteConfig = writeShellSiteConfig(shellSiteSlot)
+    console.log(`[desktop-build] 壳窗口地址已钉为 ${SHELL_SITE_URL}（临时 config:${shellSiteConfig}）`)
+  }
+
   // 未签名本地打包的**两段豁免**:给 tauri 一份只关 updater 产物的临时 config(否则它在签名步
   // exit 1),并让同一个 env 继续传给尾部收敛钩子(它要放行"缺 .sig"那一项)。
   // dev 档不产安装包 ⇒ 不需要(也不会)走到这里。
@@ -517,6 +565,7 @@ async function main(argv = process.argv.slice(2)) {
           // 生产构建不得带 devtools(L13);dev 档显式开,二进制的特性集合才与生产一致
           ...(opts.dev ? ['--features', 'devtools'] : []),
           ...(opts.debug ? ['--debug'] : []),
+          ...(shellSiteConfig ? ['--config', shellSiteConfig] : []),
           ...(unsignedConfig ? ['--config', unsignedConfig] : []),
           ...opts.passthrough,
         ]
@@ -527,6 +576,7 @@ async function main(argv = process.argv.slice(2)) {
           // 生产构建不得带 devtools(L13);dev 档显式开
           ...(opts.dev ? ['--features', 'devtools'] : []),
           ...(opts.debug ? ['--debug'] : []),
+          ...(shellSiteConfig ? ['--config', shellSiteConfig] : []),
           ...(unsignedConfig ? ['--config', unsignedConfig] : []),
           ...opts.passthrough,
         ]
@@ -607,6 +657,13 @@ async function main(argv = process.argv.slice(2)) {
     exitCode = 0
     return exitCode
   } finally {
+    if (shellSiteSlot) {
+      try {
+        rmSync(path.join(ROOT, '.ihui-agent', 'tmp', shellSiteSlot), { recursive: true, force: true })
+      } catch {
+        // 临时目录删不掉不影响构建结论（产物已按线上地址生成）
+      }
+    }
     if (unsignedSlot) {
       const r = removeUnsignedConfig(ROOT, unsignedSlot)
       if (!r.removed) {
@@ -649,5 +706,7 @@ export const __test__ = {
   DESKTOP,
   unsignedSlotForRun,
   exitCodeAfterCleanup,
+  writeShellSiteConfig,
+  SHELL_SITE_URL,
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

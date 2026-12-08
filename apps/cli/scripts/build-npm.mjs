@@ -25,12 +25,15 @@ import {
   mkdirSync,
   readFileSync,
   readdirSync,
-  rmSync,
   statSync,
   writeFileSync,
 } from 'node:fs'
 import { dirname, join, relative } from 'node:path'
 import { fileURLToPath } from 'node:url'
+
+// 目录清理判据单源：Windows 上 rmSync 直接删 npm-dist 会 ENOTEMPTY（文件句柄/杀软占位），
+// 表现为桌面端 beforeBuildCommand 中断、多轮出不了安装包。详见 scripts/lib/clear-dir.mjs。
+import { clearDirByRename } from '../../../scripts/lib/clear-dir.mjs'
 
 const pkgRoot = dirname(dirname(fileURLToPath(import.meta.url))) // apps/cli
 const repoRoot = dirname(dirname(pkgRoot)) // 仓库根
@@ -77,7 +80,7 @@ const buildMinVersion =
   pkg.engines && typeof pkg.engines.minimumVersion === 'string' ? pkg.engines.minimumVersion : ''
 
 console.log('[build-npm] 1/4 esbuild 打包(CJS 单文件,首行 shebang)')
-rmSync(outDir, { recursive: true, force: true })
+clearDirByRename(outDir)
 mkdirSync(distDir, { recursive: true })
 const esbuildBin = join(esbuildDir, 'bin', 'esbuild')
 // 入口 src/index.ts 自带 shebang 时,esbuild 会把它提升到产物首行;此时 banner 里再放一份
