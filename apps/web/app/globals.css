@@ -8,9 +8,16 @@
    原因:Tailwind v4 的 CSS @import 解析器不跟随 pnpm 软链,裸包名 katex/dist/katex.min.css
    在生产构建报 "Can't resolve"。改为在 app/layout.tsx 用 JS `import 'katex/dist/katex.min.css'`,
    走 Turbopack/webpack 打包器解析(可靠跟随软链 + exports),渲染数学公式样式一致生效。 */
-@import 'tailwindcss';
+@import 'tailwindcss' source(none);
 @plugin '@tailwindcss/typography';
 @plugin 'tailwindcss-animate';
+/* 2026-12-08:生产 Turbopack 根抬升到 D:\ 后,Tailwind v4 的自动内容探测按构建根
+   扫描整块磁盘,PostCSS worker 30s 内无法完成直接超时。改为关闭自动探测、只声明
+   真实源码根;构建根不再影响扫描面,也不再把蓝绿/回滚/暂存目录当源码。 */
+@source '../app';
+@source '../src';
+@source '../public';
+@source '../../../packages/app/src';
 @source '../../../packages/ui-react/src';
 /* 2026-10-30 修复 CSS 解析失败(Delim('\u{1a}')):把构建产物目录从 Tailwind v4 的
    内容扫描面里摘掉。自动扫描按 .gitignore 裁剪,而蓝绿/回滚目录(.next-blue/.next-green/
