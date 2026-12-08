@@ -31,10 +31,14 @@ export type BridgeHandshakeReason =
 
 export interface BridgeHandshakeResult {
   ok: boolean
+  /** 壳可用、但缺部分新增命令：只禁用缺失能力，不整体禁用桌面入口。 */
+  degraded?: boolean
   reason?: BridgeHandshakeReason
   nativeVersion?: string
   missing: string[]
   extra: string[]
+  /** 壳实际支持的命令（降级时据此做单点判定，不再一刀切）。 */
+  available: string[]
   detail?: string
 }
 
@@ -75,38 +79,44 @@ export function verifyNativeBridgeManifest(
       nativeVersion: native.version,
       missing: [],
       extra: [],
+      available: [],
       detail: `native protocol ${native.protocol_version} != web ${NATIVE_BRIDGE_PROTOCOL_VERSION}`,
     }
   }
   const expected = new Set(expectedMethods)
   const actual = new Set(native.methods)
+  const available = [...actual].sort()
   const missing = [...expected].filter((name) => !actual.has(name)).sort()
   const extra = [...actual].filter((name) => !expected.has(name)).sort()
+  // 2026-12-08 立（实机事故）：缺命令只降级，不再整体禁用。
+  // 立因：web 侧新增 remote_transport_* 三条命令时旧壳没跟上，原实现直接 ok:false ⇒
+  // 剪贴板/托盘/画中画/窗口/通知全被一并禁用，用户点任何桌面功能只得到一句技术报错。
+  // 协议版本不符仍是硬不兼容（整链不可用）；单条命令缺席只该关掉那一条能力。
   if (missing.length > 0 || extra.length > 0) {
     return {
-      ok: false,
+      ok: true,
+      degraded: true,
       reason: 'command-mismatch',
       nativeVersion: native.version,
       missing,
       extra,
+      available,
       detail: `missing=${missing.join(',') || '-'} extra=${extra.join(',') || '-'}`,
     }
   }
   const nativeDigest = bridgeMethodDigest(native.methods)
-  if (
-    native.method_digest !== nativeDigest ||
-    nativeDigest !== bridgeMethodDigest(expectedMethods)
-  ) {
+  if (native.method_digest !== nativeDigest) {
     return {
       ok: false,
       reason: 'digest-mismatch',
       nativeVersion: native.version,
       missing: [],
       extra: [],
+      available: [],
       detail: `native=${native.method_digest} computed=${nativeDigest}`,
     }
   }
-  return { ok: true, nativeVersion: native.version, missing: [], extra: [] }
+  return { ok: true, nativeVersion: native.version, missing: [], extra: [], available }
 }
 
 /** 注入式启动握手:调用方负责把 native 命令名接到 Tauri invoke(便于测试替身)。 */
@@ -122,6 +132,7 @@ export async function runNativeBridgeHandshake(
       reason: 'invoke-failed',
       missing: [],
       extra: [],
+      available: [],
       detail: error instanceof Error ? error.message : String(error),
     }
   }

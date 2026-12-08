@@ -65,19 +65,40 @@ describe('NativeBridgeBanner', () => {
     expect(isNativeBridgeFeaturesEnabled()).toBe(true)
   })
 
-  it('远程窗口握手失败:照旧亮红条、点名缺失命令并禁用桌面入口', async () => {
+  it('远程窗口缺命令:只说人话、不点名命令/版本,桌面入口保持可用(降级)', async () => {
+    hoisted.handshake.mockResolvedValue({
+      ok: true,
+      degraded: true,
+      reason: 'command-mismatch',
+      nativeVersion: '1.28.5',
+      missing: ['remote_transport_connect'],
+      extra: [],
+      available: ['get_native_bridge_manifest'],
+      detail: 'missing=remote_transport_connect',
+    })
+    render(<NativeBridgeBanner />)
+    const status = await screen.findByRole('status')
+    expect(status.textContent).toContain('正在准备中')
+    expect(status.textContent).not.toContain('remote_transport_connect')
+    expect(status.textContent).not.toContain('1.28.5')
+    expect(isNativeBridgeFeaturesEnabled()).toBe(true)
+  })
+
+  it('桥整体不可用:只说人话,不暴露协议号/命令名', async () => {
     hoisted.handshake.mockResolvedValue({
       ok: false,
       reason: 'invoke-failed',
-      nativeVersion: '0.1.96',
-      missing: ['get_native_bridge_manifest'],
+      nativeVersion: '1.28.5',
+      missing: [],
       extra: [],
+      available: [],
       detail: 'Command get_native_bridge_manifest not allowed by ACL',
     })
     render(<NativeBridgeBanner />)
-    const alert = await screen.findByRole('alert')
-    expect(alert.textContent).toContain('请更新桌面端')
-    expect(alert.textContent).toContain('get_native_bridge_manifest')
+    const status = await screen.findByRole('status')
+    expect(status.textContent).toContain('暂时不可用')
+    expect(status.textContent).not.toContain('ACL')
+    expect(status.textContent).not.toContain('get_native_bridge_manifest')
     expect(isNativeBridgeFeaturesEnabled()).toBe(false)
   })
 
