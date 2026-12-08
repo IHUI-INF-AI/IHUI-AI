@@ -87,6 +87,9 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-09**
+- 🔧 工程/其他:彻底移除 n8n 集成、入口与素材 (260780f1a)
+- 🚀 新功能/改进:空回兜底+末轮强制收尾(旧20场景0.7091→0.8091) + 难样本5场景与读数(hard r3: 0.8/0.8182) (0e7139856)
+- 🐞 修复:管理员判据收敛 roleId===1，能力库统计口径如实化 (7ec3634f5)
 - 🐞 修复:未开通账号可读自身开通状态(只读200),前端不再误显通道离线 (d905b0263)
 - 📚 文档:公网下载闭环——极速页改指站点腿，1.29.3 全链路可下 (0806ea241)
 - 🚀 新功能/改进:P4 行级差异+相似度下沉，工作区全文检索装车 (c9d97616c)
