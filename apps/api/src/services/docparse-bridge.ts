@@ -52,6 +52,15 @@ interface DocxPayload {
   truncated?: boolean
 }
 
+interface PdfPayload {
+  kind: 'pdf'
+  pages?: string[]
+  text?: string
+  truncated?: boolean
+}
+
+type DocparseKind = 'xlsx' | 'docx' | 'pdf'
+
 function cellText(cell: unknown): string {
   if (cell === null || cell === undefined) return ''
   return String(cell)
@@ -66,7 +75,7 @@ function xlsxToText(payload: XlsxPayload): string {
     .join('\n\n')
 }
 
-/** 影子比对只记长度、公共前缀与首个差异片段，不打印正文，避免日志泄密。 */
+/** 影子比对只记长度与公共前缀，不记录任何正文片段，避免日志泄密。 */
 function shadowDiff(baseline: string, rust: string): Record<string, unknown> {
   const min = Math.min(baseline.length, rust.length)
   let prefix = 0
@@ -75,13 +84,11 @@ function shadowDiff(baseline: string, rust: string): Record<string, unknown> {
     baselineChars: baseline.length,
     rustChars: rust.length,
     commonPrefix: prefix,
-    baselineAtDiff: baseline.slice(prefix, prefix + 40),
-    rustAtDiff: rust.slice(prefix, prefix + 40),
   }
 }
 
 async function runRustDocparse(
-  kind: 'xlsx' | 'docx',
+  kind: DocparseKind,
   buffer: Buffer,
   filename: string,
 ): Promise<string> {
@@ -100,9 +107,9 @@ async function runRustDocparse(
       maxBuffer: MAX_BUFFER,
       windowsHide: true,
     })
-    const payload = JSON.parse(stdout) as XlsxPayload | DocxPayload
+    const payload = JSON.parse(stdout) as XlsxPayload | DocxPayload | PdfPayload
     if (payload.kind === 'xlsx') return xlsxToText(payload)
-    if (payload.kind === 'docx') return payload.text ?? ''
+    if (payload.kind === 'docx' || payload.kind === 'pdf') return payload.text ?? ''
     throw new Error(`未知解析产物 kind=${(payload as { kind?: string }).kind ?? '?'}`)
   } finally {
     await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined)
@@ -115,7 +122,7 @@ async function runRustDocparse(
  * @returns 需要由调用方直接采用的结果；`null` 表示继续走原实现。
  */
 export async function parseWithRustDocparse(opts: {
-  kind: 'xlsx' | 'docx'
+  kind: DocparseKind
   buffer: Buffer
   filename: string
   baseline: () => Promise<string>

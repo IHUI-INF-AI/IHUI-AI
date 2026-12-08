@@ -37,7 +37,7 @@ Windows 影子对拍 97/97 全字段一致。
 - Python 影子接线：`IHUI_OS_SANDBOX_BACKEND=rust|rust_shadow`，影子只记日志不改生产结果。
 - 验收：Rust 25 项、Python 75 项、Windows 对拍 97/97；已推送 `origin/main`（合并提交 `9e62933f9a`）。
 
-### P1-A 文档解析 worker（xlsx/docx 已落地，PDF 待办）
+### P1-A 文档解析 worker（xlsx/docx/pdf 已落地，夹具待补）
 
 1. 新建 `rust/crates/ihui-docparse`：JSON 契约固定为
    `{"kind":"xlsx|docx|pdf","sheets":[{"name","rows"}],"text","pages"}`。
@@ -53,16 +53,16 @@ Windows 影子对拍 97/97 全字段一致。
 
 落地状态（2026-12-09）：
 
-- 1-3、5-6 已完成：crate `rust/crates/ihui-docparse`、CLI、Node 旁路
-  `apps/api/src/services/docparse-bridge.ts` 均已落盘；7 项 Rust 测试覆盖 xlsx 单元格/截断、
-  docx 分段、未知后缀报错、CLI 退出码与 stdout 洁净。
+- 1-6 已完成：crate `rust/crates/ihui-docparse`、CLI、Node 旁路
+  `apps/api/src/services/docparse-bridge.ts` 均已落盘；9 项 Rust 测试覆盖 xlsx 单元格/截断、
+  docx 分段、pdf 分页/截断、未知后缀报错、CLI 退出码与 stdout 洁净。
 - Node 旁路模式 `IHUI_DOCPARSER_MODE=off|shadow|on`，默认 off；`shadow` 双跑只记差异并返回基线，
   `on` 以 Rust 为准、失败回落；4 项 vitest 覆盖开关与回落；实测 `on` 模式经 Node 调用
   Rust 解析真实 exceljs 产出，结果 `"标题\t42\n第二行\t3.5"`。
 - 内存实测：40,000 行 × 8 列 xlsx（320,000 单元格），Node exceljs 峰值 264.8MB，
   Rust worker 峰值 60.0MB，为基线的 22.7%，满足 ≤70% 门槛。
-- 待办：PDF（P1-A4）、20/20/10 份真实夹具与 docx 的 RSS 基线测量；真实夹具需从生产样本脱敏后入仓，
-  测试内最小 OOXML 工艺夹具已先行覆盖结构正确性。
+- 待办：20/20/10 份真实夹具与 docx/pdf 的 RSS 基线测量；真实夹具需从生产样本脱敏后入仓，
+  测试内最小 OOXML/PDF 工艺夹具已先行覆盖结构正确性。
 
 ### P1-B 桌面本地索引
 
@@ -94,5 +94,5 @@ Axum 承接 `/ai-chat-stream` 的连接管理、背压、心跳；Python 继续�
 
 ## 五、执行记录
 
-- 2026-12-09：P0 完成并推送；P1-A 的 xlsx/docx 解析、CLI、Node 影子旁路已落地并通过
-  Rust 7 项 + vitest 4 项测试，40k×8 表格内存为 Node 基线的 22.7%；PDF 与真实夹具留在后续提交。
+- 2026-12-09：P0 完成并推送；P1-A 的 xlsx/docx/pdf 解析、CLI、Node 影子旁路已落地并通过
+  Rust 9 项 + vitest 4 项测试，40k×8 表格内存为 Node 基线的 22.7%；真实夹具留在后续提交。
