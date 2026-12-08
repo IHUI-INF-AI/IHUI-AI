@@ -30459,7 +30459,9 @@
     "searchPlaceholder": "기능 검색",
     "empty": "일치하는 기능이 없습니다",
     "subItems": "하위 항목 {count}개"
-  },
+  ,
+    "quickAccess": "자주 쓰는 기능",
+    "recentlyUsed": "최근 사용"},
   "pwaInstall": {
     "title": "홈 화면에 추가",
     "body": "IHUI AI를 홈 화면에 추가하면 더 빠르게 열리고 오프라인에서도 사용할 수 있습니다",

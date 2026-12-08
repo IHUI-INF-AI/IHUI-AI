@@ -83,7 +83,7 @@ export default function ReferralPage() {
       </div>
 
       {isLoading ? (
-        <div className="flex items-center gap-2 text-sm text-[var(--color-text-secondary)]">
+        <div className="font-[weight:inherit] flex items-center gap-2 text-body text-[var(--color-text-secondary)]">
           <Loader2 className="h-4 w-4 animate-spin" /> 正在加载
         </div>
       ) : (
@@ -96,13 +96,13 @@ export default function ReferralPage() {
             </CardHeader>
             <CardContent className="space-y-3">
               <div className="flex items-center gap-3">
-                <span className="font-mono text-2xl font-semibold tracking-widest">{code}</span>
+                <span className="font-mono text-display font-semibold tracking-widest">{code}</span>
                 <Button size="sm" variant="outline" onClick={copyCode}>
                   {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />}
                 <span>{copied ? '已复制' : '复制'}</span>
                 </Button>
               </div>
-              <p className="text-sm text-[var(--color-text-secondary)]">
+              <p className="font-[weight:inherit] text-body text-[var(--color-text-secondary)]">
                 把推广码发给朋友，对方下单时填写即可建立推广关系。订阅抽成百分十五、点数包百分十、服务类百分二十，只在对方的首笔付费订单上结算。
               </p>
             </CardContent>
@@ -111,23 +111,23 @@ export default function ReferralPage() {
           <div className="grid grid-cols-3 gap-3">
             <Card>
               <CardContent className="space-y-1 p-3">
-                <div className="text-xs text-[var(--color-text-secondary)]">待结算</div>
+                <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">待结算</div>
                 <div className="text-lg font-semibold">{formatCnyCents(summary?.pendingCents ?? 0)}</div>
-                <div className="text-xs text-[var(--color-text-secondary)]">{summary?.pendingCount ?? 0} 笔</div>
+                <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">{summary?.pendingCount ?? 0} 笔</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="space-y-1 p-3">
-                <div className="text-xs text-[var(--color-text-secondary)]">已结算</div>
+                <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">已结算</div>
                 <div className="text-lg font-semibold text-green-600">{formatCnyCents(summary?.settledCents ?? 0)}</div>
-                <div className="text-xs text-[var(--color-text-secondary)]">{summary?.settledCount ?? 0} 笔</div>
+                <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">{summary?.settledCount ?? 0} 笔</div>
               </CardContent>
             </Card>
             <Card>
               <CardContent className="space-y-1 p-3">
-                <div className="text-xs text-[var(--color-text-secondary)]">已冲销</div>
+                <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">已冲销</div>
                 <div className="text-lg font-semibold text-[var(--color-text-secondary)]">{formatCnyCents(summary?.reversedCents ?? 0)}</div>
-                <div className="text-xs text-[var(--color-text-secondary)]">{summary?.reversedCount ?? 0} 笔</div>
+                <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">{summary?.reversedCount ?? 0} 笔</div>
               </CardContent>
             </Card>
           </div>
@@ -141,7 +141,7 @@ export default function ReferralPage() {
             <CardContent className="space-y-2">
               {(data?.commissions ?? []).length === 0 ? (
                 <div className="flex flex-col items-center gap-3 py-6">
-                  <p className="text-center text-sm text-[var(--color-text-secondary)]">
+                  <p className="font-[weight:inherit] text-center text-body text-[var(--color-text-secondary)]">
                     还没有佣金记录，先把推广码发出去
                   </p>
                   <AiAssistButton ctx={{ channel: 'list' }} />
@@ -150,12 +150,12 @@ export default function ReferralPage() {
                 (data?.commissions ?? []).map((row) => (
                   <div key={row.id} className="flex items-center justify-between rounded-lg border border-stroke-subtle px-3 py-2">
                     <div className="space-y-0.5">
-                      <div className="text-sm font-medium">{formatCnyCents(row.paidCents)} 成交</div>
-                      <div className="text-xs text-[var(--color-text-secondary)]">
+                      <div className="text-body font-medium">{formatCnyCents(row.paidCents)} 成交</div>
+                      <div className="font-[weight:inherit] text-label text-[var(--color-text-secondary)]">
                         {new Date(row.createdAt).toLocaleDateString()} · {row.status === 'pending' ? '待结算' : STATUS_LABEL[row.status] ?? row.status}
                       </div>
                     </div>
-                    <div className="text-sm font-semibold">+{formatCnyCents(row.commissionCents)}</div>
+                    <div className="text-body font-semibold">+{formatCnyCents(row.commissionCents)}</div>
                   </div>
                 ))
               )}

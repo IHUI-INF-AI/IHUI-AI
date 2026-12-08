@@ -197,29 +197,6 @@ export type {
   KnowledgeBaseListItem,
   KnowledgeBaseListScreenProps,
 } from '@ihui/types'
-// 2026-12-08 补收编出口:Web 团队知识库页与错题本页已改用共享屏,但 pilot 门面漏导出
-// TeamKnowledgeScreen / WrongQuestionsScreen,导致 Turbopack 静态导出校验直接断构建。
-export { TeamKnowledgeScreen } from './features/team-knowledge/TeamKnowledgeScreen'
-export type {
-  TeamKnowledgeCreateItemValues,
-  TeamKnowledgeCreateSpaceValues,
-  TeamKnowledgeItemView,
-  TeamKnowledgeMemberView,
-  TeamKnowledgeScreenProps,
-  TeamKnowledgeSpaceView,
-} from './features/team-knowledge/TeamKnowledgeScreen'
-export {
-  WrongQuestionsScreen,
-  WRONG_QUESTION_FILTERS,
-  wrongQuestionFilterLabel,
-} from './features/wrong-questions/WrongQuestionsScreen'
-export type {
-  WrongQuestionExplanation,
-  WrongQuestionFilter,
-  WrongQuestionItem,
-  WrongQuestionsScreenProps,
-  WrongQuestionStats,
-} from './features/wrong-questions/WrongQuestionsScreen'
 // web 收编第十九批(2026-12-06):算法备案查询 —— 共享屏本就按 web 同口径实现(4 统计卡 + 搜索 +
 // 类型/批次筛选 + 分页 + 复制),补 subtitle 槽(原副标题只取 shared 的 desc,Web 有独立文案);
 // Web 无备案公示图片,images 不传即整块不渲染。形态从 7 列表格统一为卡片(三端一份渲染)。
@@ -359,65 +336,6 @@ export type {
   EduGradeTrendScreenProps,
 } from '@ihui/types'
 
-// 2026-12-08 补收编出口(构建门):以下 11 屏的 Web 承载页已经接入,但 pilot 门面漏导出,
-// Turbopack 的静态导出校验会把「Export X doesn't exist」直接判死并阻断整次生产构建。
-// 这里按屏所属 feature 一次性补齐组件 + 承载页实际引用的类型,不新增任何渲染逻辑。
-export {
-  AccountPoolScreen,
-  ACCOUNT_POOL_PROVIDERS,
-} from './features/account-pool/AccountPoolScreen'
-export type {
-  AccountPoolDraft,
-  AccountPoolRow,
-  AccountPoolScreenProps,
-} from './features/account-pool/AccountPoolScreen'
-export { ArtifactsScreen } from './features/artifacts/ArtifactsScreen'
-export type { ArtifactItem, ArtifactsScreenProps } from './features/artifacts/ArtifactsScreen'
-export { EduDashboardScreen } from './features/edu-dashboard/EduDashboardScreen'
-export type {
-  EduDashboardData,
-  EduDashboardScreenProps,
-} from './features/edu-dashboard/EduDashboardScreen'
-export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
-export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduNotesScreen'
-export { GroupsScreen } from './features/groups/GroupsScreen'
-export type {
-  GroupFormValues,
-  GroupsScreenProps,
-  GroupView,
-} from './features/groups/GroupsScreen'
-export { MemberDashboardScreen } from './features/member-dashboard/MemberDashboardScreen'
-export type {
-  MemberCardKey,
-  MemberDashboardScreenProps,
-  MemberOrderRow,
-} from './features/member-dashboard/MemberDashboardScreen'
-export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
-export type {
-  MemberPrefs,
-  MemberSettingsScreenProps,
-} from './features/member-settings/MemberSettingsScreen'
-export { MemoryScreen } from './features/memory/MemoryScreen'
-export type { MemoryScreenProps } from './features/memory/MemoryScreen'
-export { PatrolScreen } from './features/patrol/PatrolScreen'
-export type {
-  PatrolConfirmOptions,
-  PatrolFormValues,
-  PatrolRunView,
-  PatrolScreenProps,
-  PatrolTaskView,
-} from './features/patrol/PatrolScreen'
-export { RankingScreen } from './features/ranking/RankingScreen'
-export type {
-  RankingItem,
-  RankingRange,
-  RankingScreenProps,
-} from './features/ranking/RankingScreen'
-export { RepoWikiScreen } from './features/repo-wiki/RepoWikiScreen'
-export type {
-  RepoWikiDocView,
-  RepoWikiScreenProps,
-} from './features/repo-wiki/RepoWikiScreen'
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 

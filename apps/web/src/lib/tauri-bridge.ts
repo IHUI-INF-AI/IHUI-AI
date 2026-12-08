@@ -11,7 +11,7 @@ import { isTauriRuntime } from './api-base-url'
 // L05:命令名统一从注册表取,调用点不再写字面量
 import { DESKTOP_COMMANDS } from './desktop-commands'
 import { compareVersions } from './app-version-gate'
-import { isNativeBridgeFeaturesEnabled } from './native-bridge-state'
+import { isNativeBridgeCommandAvailable, isNativeBridgeFeaturesEnabled } from './native-bridge-state'
 
 export { formatFileSize } from '@ihui/shared/utils/format'
 
@@ -301,10 +301,24 @@ export function dispatchByIpcCode<T>(
  * 未包一层的地方 `String(e)` 会变成 `[object Object]`,用户看到的是"报错比不报更糟"。
  */
 async function invokeIpc<T>(cmd: string, args?: Record<string, unknown>): Promise<T> {
-  // L07:桥握手失败(版本/清单/摘要任一不符)后,所有桌面命令统一拒绝,
-  // 不让"点了没反应"再出现;首屏 NativeBridgeBanner 负责把原因显示出来。
+  // L07:桥整体不可用(协议不符/清单损坏)时统一拒绝,不让"点了没反应"再出现。
+  // 2026-12-08:缺少个别命令不再整链拒绝 —— 只关掉这一条能力(单点降级),
+  // 其余桌面功能照常;文案一律业务中文,不把命令名/协议号甩给用户。
   if (!isNativeBridgeFeaturesEnabled()) {
-    throw new Error('桌面桥版本不匹配,入口已禁用(见首屏提示)')
+    throw new DesktopIpcError(
+      'internal',
+      '桌面端功能暂时不可用，请重启桌面端后再试',
+      'fallback',
+      null,
+    )
+  }
+  if (!isNativeBridgeCommandAvailable(cmd)) {
+    throw new DesktopIpcError(
+      'not_found',
+      '当前桌面端版本还不支持这项功能，更新完成后即可使用',
+      'fallback',
+      cmd,
+    )
   }
   try {
     return await invoke<T>(cmd, args)

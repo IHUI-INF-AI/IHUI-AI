@@ -562,13 +562,15 @@ export function SharedLlmSettingsPage() {
                   {t('llmSettings.v2.byok.freeProvidersTitle')}
                 </p>
                 <div className="grid grid-cols-1 gap-2 min-[640px]:grid-cols-2">
-                  {[
-                    ['Cloudflare Workers AI', 'llmSettings.v2.byok.cfDesc'],
-                    ['GitHub Models', 'llmSettings.v2.byok.githubDesc'],
-                    ['HuggingFace', 'llmSettings.v2.byok.hfDesc'],
-                    ['Pollinations', 'llmSettings.v2.byok.pollinationsDesc'],
-                    ['LLM7', 'llmSettings.v2.byok.llm7Desc'],
-                  ].map(([name, descKey]) => (
+                  {(
+                    [
+                      ['Cloudflare Workers AI', 'llmSettings.v2.byok.cfDesc'],
+                      ['GitHub Models', 'llmSettings.v2.byok.githubDesc'],
+                      ['HuggingFace', 'llmSettings.v2.byok.hfDesc'],
+                      ['Pollinations', 'llmSettings.v2.byok.pollinationsDesc'],
+                      ['LLM7', 'llmSettings.v2.byok.llm7Desc'],
+                    ] satisfies [string, string][]
+                  ).map(([name, descKey]) => (
                     <Card key={name} className={name === 'LLM7' ? 'min-[640px]:col-span-2' : ''}>
                       <CardContent className="space-y-0.5 p-3">
                         <p className="text-label font-medium">{name}</p>

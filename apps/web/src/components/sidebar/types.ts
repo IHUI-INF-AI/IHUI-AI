@@ -53,6 +53,12 @@ export interface NavItem {
   dynamicLabel?: string
   /** 未读数 badge 来源:'messages' 私信未读 / 'notification' 通知未读。 */
   badge?: 'messages' | 'notification'
+  /**
+   * 域入口页「常用入口」标记(2026-12-08 立)。
+   * 只影响 DomainHub 顶部快捷条,不改变可见性、权限与路由;
+   * 每个域不超过 6 项,避免常用区再次退化成一堵墙。
+   */
+  quick?: boolean
 }
 /** 导航项 ref 注册回调:把 href -> DOM 元素 映射存入 Sidebar 的 itemRefs。 */
 export type RegisterRef = (href: string, el: HTMLElement | null) => void

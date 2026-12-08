@@ -30800,7 +30800,9 @@
     "searchPlaceholder": "搜索功能",
     "empty": "没有匹配的功能",
     "subItems": "共 {count} 个子项"
-  },
+  ,
+    "quickAccess": "常用入口",
+    "recentlyUsed": "最近使用"},
   "pwaInstall": {
     "title": "安装到桌面",
     "body": "把智汇AI 装到桌面，打开更快，支持离线使用",

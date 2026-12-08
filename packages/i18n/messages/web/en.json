@@ -30639,7 +30639,9 @@
     "searchPlaceholder": "Search features",
     "empty": "No matching features",
     "subItems": "{count} sub-items"
-  },
+  ,
+    "quickAccess": "Quick access",
+    "recentlyUsed": "Recently used"},
   "pwaInstall": {
     "title": "Install to Home Screen",
     "body": "Install IHUI AI for faster launch and offline access",

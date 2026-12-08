@@ -842,16 +842,44 @@ async fn stage_offer(
 // Local state / feed / status
 // ---------------------------------------------------------------------------
 
+/// 更新比较基准 = Launcher 安装指针（`state.json.current`），**不是** exe 的 Windows 资源版本。
+///
+/// 立因（2026-12-08 实机取证）：`app.package_info().version` 是构建资源版本（1.28.5），
+/// feed 发的是桌面应用版本（0.1.98），两套号段不可比。把 1.28.5 拿去和 0.1.98 做 semver
+/// 比较恒为“已是最新” ⇒ 用户机器上的壳永远停在旧版；web 侧新增桥命令后旧壳握手失败，
+/// 全量桌面入口被禁用。更新链的“当前版本”必须与 feed 同源，唯一权威就是安装指针。
+fn installed_version(root: &Path) -> Option<String> {
+    State::load(root)
+        .ok()
+        .map(|state| state.current)
+        .map(|v| v.trim().trim_start_matches('v').to_string())
+        .filter(|v| !v.is_empty() && v.chars().all(|c| c.is_ascii_alphanumeric() || c == '.' || c == '-'))
+}
+
 fn context(app: &AppHandle) -> Result<Context, String> {
     let root = install_root().ok_or_else(|| "not-installed".to_string())?;
+    let package_version = app.package_info().version.to_string();
+    let installed = installed_version(&root);
+    if let Some(pointer) = installed.as_deref() {
+        // 两套号段混用是可观测的发布链故障：保留一行 warn 供“升不上去”时定位。
+        let same_major = pointer.split('.').next() == package_version.split('.').next();
+        if !same_major {
+            append_log(
+                &root,
+                &format!(
+                    "version-source: 安装指针 {pointer} 与资源版本 {package_version} 号段不一致，更新基准取安装指针"
+                ),
+            );
+        }
+    }
     let current = if cfg!(debug_assertions) {
         std::env::var("IHUI_UPDATE_CURRENT_OVERRIDE")
             .ok()
             .map(|v| v.trim().trim_start_matches('v').to_string())
             .filter(|v| !v.is_empty())
-            .unwrap_or_else(|| app.package_info().version.to_string())
+            .unwrap_or_else(|| installed.clone().unwrap_or_else(|| package_version.clone()))
     } else {
-        app.package_info().version.to_string()
+        installed.clone().unwrap_or_else(|| package_version.clone())
     };
     let app_data = app
         .path()

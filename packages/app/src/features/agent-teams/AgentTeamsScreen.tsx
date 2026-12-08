@@ -22,7 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { ChevronLeft, RefreshCw, Send, Users, X } from 'lucide-react-native'
+import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
@@ -150,7 +150,6 @@ export function AgentTeamsScreen({
   const [addOpen, setAddOpen] = useState(false)
 
   const selected = teams.find((team) => team.id === selectedTeamId) ?? null
-  const activeMembers = members.filter((member) => !member.isOwner)
   const dispatchTargets = members.filter((member) => member.memberKind === 'agent')
   const effectiveDispatchTo = dispatchTo || dispatchTargets[0]?.memberId || ''
 

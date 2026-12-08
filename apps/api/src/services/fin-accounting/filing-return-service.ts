@@ -126,10 +126,15 @@ export async function generateReturn(params: {
     name: `${task.taxType} 申报表`,
   }
   if (task.taxType === 'VAT') {
-    def =
-      client?.taxpayerType === 'small'
-        ? { code: 'vat_small', name: '增值税及附加税费申报表(小规模纳税人适用)' }
-        : { code: 'vat_main', name: '增值税及附加税费申报表(一般纳税人适用)· 主表' }
+    if (Number(task.period.slice(0, 4)) >= 2027) {
+      // 2027-01-01 起启用总局公告 2026 年第 24 号新版申报表,行次是 0A00/0B20/0D01 这套。
+      def = { code: 'vat_2027', name: '增值税及附加税费申报表主表(2027 新版)' }
+    } else {
+      def =
+        client?.taxpayerType === 'small'
+          ? { code: 'vat_small', name: '增值税及附加税费申报表(小规模纳税人适用)' }
+          : { code: 'vat_main', name: '增值税及附加税费申报表(一般纳税人适用)· 主表' }
+    }
   }
   if (task.taxType === 'CIT') {
     def = annualPeriod
@@ -139,15 +144,6 @@ export async function generateReturn(params: {
   const formCode = (params.formCode ?? def.code).trim()
   const formName = (params.formName ?? def.name).trim()
   if (!formCode || !formName) throw new AppError('表代号/表名不能为空', 400, 'FILING_FORM_BAD')
-  // 2026-12-01 总局公告 2026 年第 24 号:2027-01-01 起启用新版增值税申报表。
-  // 新表行次/附列资料与 2021 表样不同,未接入前宁可不出表,也不能把旧表行次当新表报。
-  if (task.taxType === 'VAT' && Number(task.period.slice(0, 4)) >= 2027 && !params.formCode) {
-    throw new AppError(
-      '2027 年起增值税启用新版申报表,当前未接入新表样;请先更新表样后再生成,禁止按旧表行次出表',
-      409,
-      'FIN_FILING_VAT_2027_TEMPLATE_REQUIRED',
-    )
-  }
 
   const payload = buildPayload(task, formCode)
   const now = new Date()

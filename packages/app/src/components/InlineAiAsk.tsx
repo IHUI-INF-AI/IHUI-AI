@@ -14,7 +14,7 @@
 
 import { StyleSheet, Text } from 'react-native'
 
-import { rnType } from '@ihui/design-tokens'
+import { rnType, rnSpacing } from '@ihui/design-tokens'
 import { Tappable } from '@ihui/ui-native'
 
 import { getTokens } from '../theme/tokens'
@@ -59,8 +59,8 @@ export function InlineAiAsk({
 const styles = StyleSheet.create({
   wrap: {
     alignSelf: 'flex-start',
-    paddingHorizontal: 2,
-    paddingVertical: 4,
+    paddingHorizontal: rnSpacing['2xs'],
+    paddingVertical: rnSpacing.xs,
   },
   text: {
     fontSize: rnType.label.size,
