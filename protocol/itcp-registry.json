@@ -4,11 +4,11 @@
     "generatedBy": "scripts/itcp-export.mjs",
     "toolFiles": 151,
     "registeredTools": 184,
-    "declaredTools": 183,
+    "declaredTools": 184,
     "skippedNonLiteral": 5,
     "pythonToolFiles": 30,
     "pythonTools": 55,
-    "pythonDeclaredTools": 54,
+    "pythonDeclaredTools": 55,
     "pythonOrphanContracts": []
   },
   "tools": [
@@ -232,12 +232,25 @@
       "name": "read_douyin_account",
       "file": "apps/ai-service/app/tools/douyin_cli_tools.py",
       "line": 55,
-      "declared": false,
-      "contractForm": null,
-      "dangerLevel": null,
-      "permission": null,
-      "shape": null,
-      "resultBudget": null
+      "declared": true,
+      "contractForm": "python-declared",
+      "dangerLevel": "read",
+      "permission": {
+        "permissionKey": "douyin.account.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": false,
+        "alwaysAsk": null
+      },
+      "shape": {
+        "visibleToProvider": true
+      },
+      "resultBudget": {
+        "policy": "truncate",
+        "inlineLimitBytes": 65536,
+        "providerVisibleLimitBytes": 32768,
+        "previewBytes": 4096
+      }
     },
     {
       "name": "finance_ledger_ops",
