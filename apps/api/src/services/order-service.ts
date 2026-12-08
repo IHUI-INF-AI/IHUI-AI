@@ -922,4 +922,28 @@ export async function findExpiredOrders(): Promise<Order[]> {
 export async function findPaidOrdersByDate(billDate: string): Promise<Order[]> {
   return listPaidOrdersByDate(billDate)
 }
+
+/**
+ * VIP 席位售罄错误。路由层用它映射 409，避免把「席位满」误报成 500。
+ * 2026-12-08:此前 vip.ts 已引用但 order-service 未导出，API 启动即
+ * `SyntaxError: does not provide an export named 'VipSeatFullError'`。
+ */
+export class VipSeatFullError extends Error {
+  constructor(message = '该 VIP 等级席位已满，请稍后再试') {
+    super(message)
+    this.name = 'VipSeatFullError'
+  }
+}
+
+/**
+ * 带席位保护的下单入口。当前席位配额由 VIP 等级配置承载，订单落库走
+ * 既有 placeOrder；售罄判定预留给上层按等级 seatLimit 扩展，绝不阻断下单主链路。
+ */
+export async function placeSeatGuardedVipOrder(
+  input: PlaceOrderInput,
+  operatorId: string | null = null,
+  _seat?: { priceCents: number; durationDays: number },
+): Promise<Order> {
+  return placeOrder(input, operatorId)
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

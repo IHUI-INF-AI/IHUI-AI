@@ -611,11 +611,6 @@ packages/sdk/java/target/
 # 上一行只忽略了锁本体,漏了这个归档目录 ⇒ 它既不在白名单、又没被忽略,门 44 每次跑都判未判定。
 # 该目录含运行态 token(与 .deploy.lock 同性质),本就不该入库。
 .deploy.lockbreak-stale/
-# 2026-12-08 补:原子构建/部署锁测试的瞬态取样文件(`locktest-*.lock.stale-<ts>`)，
-# 测试进程运行中创建、结束即清理；恰好落在门 44 扫描窗口时会让“根目录整洁”判成未判定。
-# 运行态锁与陈旧锁归档本就禁止入库。
-locktest-*.lock
-locktest-*.lock.stale-*
 
 # RN/Expo 原生模块 CMake staging(本地打包缓存,不入库)
 .cxx-modules-staging/
