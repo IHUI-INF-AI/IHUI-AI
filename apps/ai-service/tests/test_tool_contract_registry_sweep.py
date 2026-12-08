@@ -250,4 +250,84 @@ class TestLookupThreeStates:
         assert bad.state is RegistryState.MISSING
         lookup = bad.lookup("__no_such_tool_should_not_exist__")
         assert lookup.state is LookupState.UNJUDGED, "文件缺席时回 absent 等于把判不了写成没有"
+
+
+class TestRuntimeFaceCoverage:
+    """运行面 `_TOOLS` 与协议导出物的跨面对账（2026-12-08 立）。
+
+    导出物覆盖的是声明式工具（`app/tools/*.py` 的 TOOLS 字面量与 Python 声明契约），
+    `mcp_server._install_*` 里代码注册的工具不在其中 —— 两份是不同的面，数量不等
+    不是导出器写残。本类钉三件事：
+
+    ① 交集不低于下限（导出器被截断或工具面被清空都能抓到）；
+    ② 运行面每枚工具的 lookup 只能是 declared 或 absent，不得 unjudged；
+    ③ runtime-only 集合与显式基线（protocol/itcp-runtime-absent-baseline.json）
+       逐名等值 —— 差值棘轮：新增无契约工具必须同笔登记，消失必须同笔摘除，
+       否则这枚工具就是"没被任何人审过"的暗账。
+    """
+
+    MIN_INTERSECTION = 55
+
+    @staticmethod
+    def _baseline_path() -> Path | None:
+        anchor = _real_registry_path()
+        if anchor is None:
+            return None
+        candidate = anchor.parent / "itcp-runtime-absent-baseline.json"
+        return candidate if candidate.is_file() else None
+
+    @pytest.fixture()
+    def runtime_names(self) -> frozenset[str]:
+        from app.services import mcp_server
+
+        raw = mcp_server._TOOLS
+        assert isinstance(raw, (list, tuple)), "运行面 _TOOLS 必须是工具对象列表"
+        names = {getattr(t, "name", None) for t in raw}
+        assert all(names), "运行面存在无名工具对象"
+        return frozenset(names)
+
+    def test_交集不低于下限(self, registry, runtime_names):
+        intersection = {n for n in runtime_names if n in registry.entries}
+        assert len(intersection) >= self.MIN_INTERSECTION, (
+            f"运行面与导出物交集仅 {len(intersection)} 枚（下限 {self.MIN_INTERSECTION}）——"
+            "导出器被截断或工具面被清空，两个都可能"
+        )
+
+    def test_运行面lookup不得unjudged(self, registry, runtime_names):
+        bad = [n for n in runtime_names if registry.lookup(n).state is LookupState.UNJUDGED]
+        assert not bad, f"注册表健康却回 unjudged：{bad[:5]}"
+
+    def test_runtime_only集合与基线逐名等值(self, registry, runtime_names):
+        baseline_path = self._baseline_path()
+        if baseline_path is None:
+            pytest.skip("仓内找不到 protocol/itcp-runtime-absent-baseline.json")
+        baseline = json.loads(baseline_path.read_text(encoding="utf-8"))
+        entries = baseline.get("entries")
+        assert isinstance(entries, dict), "基线 entries 必须是 分组 -> 名单 的映射"
+        declared: set[str] = set()
+        for family, names in entries.items():
+            assert isinstance(names, list) and names, f"基线分组 {family} 为空或不是数组"
+            declared.update(names)
+        assert baseline.get("count") == len(declared), (
+            f"基线自述 count={baseline.get('count')} 与实际 {len(declared)} 条不一致"
+        )
+        families = baseline.get("families")
+        assert isinstance(families, dict), "基线缺 families（新增分组必须写理由）"
+        missing_reason = [f for f in entries if f not in families]
+        assert not missing_reason, f"父组无理由登记：{missing_reason}"
+
+        actual = {n for n in runtime_names if n not in registry.entries}
+        new_absent = sorted(actual - declared)
+        vanished = sorted(declared - runtime_names)
+        stale = sorted(n for n in declared if n in registry.entries)
+        assert not new_absent, (
+            f"新增无契约工具未登记基线：{new_absent[:8]} —— 同笔把名字加进 "
+            "protocol/itcp-runtime-absent-baseline.json（或补一条 ITCP 契约）"
+        )
+        assert not vanished, (
+            f"基线登记的工具已不在运行面：{vanished[:8]} —— 同笔从基线摘除"
+        )
+        assert not stale, (
+            f"基线登记的工具已有了契约：{stale[:8]} —— 同笔从基线摘除（登记簿不与契约重复）"
+        )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

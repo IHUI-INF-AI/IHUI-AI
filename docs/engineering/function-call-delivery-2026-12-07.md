@@ -833,6 +833,18 @@ completed，不查控制台。根因在 `multi_action_guard`：`is_multi_action_
 `cases/task-suite.jsonl`（invoke-batch 用例 goal/notes）、`fixtures/notes.txt`（新文本
 fixture）、本文档。
 
+## 第十一轮（2026-12-08）
+
+**契约表口径查穿，并补上跨面对账**
+
+上一轮登记的"契约表 184 与工具面 181 差 3 枚"其实不是差 3 枚，是两个几乎不相交的面。现读：`protocol/itcp-registry.json` 184 枚，运行时 `mcp_server._TOOLS` 181 枚，交集只有 61 枚；契约表独有 123 枚（`apps/cli` 的 lsp/memory/subagent/terminal 等一族根本不进 ai-service 运行面），运行面独有 120 枚（全是 `_install_*` 里代码注册的工具族：edu 14、browser 13、computer 10、workbook/image/terminal/workflow 等，零散 51）。
+
+契约表的真实用途是 Python 侧 `tool_contract_registry.py` 的唯一入口：三态（declared / absent / unjudged）供审批谓词（`human_approval_mandated` 等）判定。`absent` 是契约缺席、不参与审批（不是 fail-open）；`unjudged` 则不得按"没契约"处置。那 120 枚 absent 是"代码注册、不走声明契约"的存量，历史上没有任何清单登记过它们。
+
+本轮把它从暗账变成明账：新增 `protocol/itcp-runtime-absent-baseline.json`（120 枚按 16 个工具族分组、每组带理由），`test_tool_contract_registry_sweep.py` 增 `TestRuntimeFaceCoverage` 三类对账——交集不低于下限 55、运行面每枚 lookup 不得回 unjudged、runtime-only 集合与基线逐名等值（差值棘轮：新增无契约工具必须同笔登记、消失必须同笔摘除、基线里已补了契约的必须摘除，任一不成立即红）。
+
+该文件读数 23 passed（原有 20 条 + 新增 3 条）。
+
 ## 复现命令
 
 ```powershell
