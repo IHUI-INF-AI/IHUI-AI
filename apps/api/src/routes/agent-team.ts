@@ -196,24 +196,39 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
       }
       if (sent.duplicated) {
         return reply.send(
-          success({ ...sent, dispatch: { state: 'skipped', reason: '同一条消息已派过，不重复执行' } }),
+          success({
+            ...sent,
+            dispatch: { state: 'skipped', reason: '同一条消息已派过，不重复执行' },
+          }),
         )
       }
       if (!text) {
         return reply.send(
-          success({ ...sent, dispatch: { state: 'skipped', reason: '消息正文为空，没有可执行内容' } }),
+          success({
+            ...sent,
+            dispatch: { state: 'skipped', reason: '消息正文为空，没有可执行内容' },
+          }),
         )
       }
 
-      const outcome = await dispatchTeamMessage({
-        request,
+      // 派单改成后台跑（2026-12-08 真实浏览器验收后改）：一次派单要等智能体跑几十秒，
+      // 压在一个 HTTP 请求里会让界面从头到尾停在"发送中"，长任务还会撞前端超时。
+      // 现在立刻回 pending 让按钮复原，回复由 dispatchTeamMessage 自己写进时间线，
+      // 前端按 pending 轮询取回；失败那条 system 说明同样由它写，不静默。
+      // 凭据必须在这一刻抓成字符串：请求一结束、request 上的 auth 头就读不到了（实测 401）。
+      const authHeader = request.headers.authorization
+      void dispatchTeamMessage({
+        request: null,
+        authHeader,
         actorUserId: request.userId,
         teamId: id,
         agentId: body.toMember.memberId,
         text,
         sourceEntryId: sent.entry.id,
+      }).catch((err: unknown) => {
+        request.log.error({ err, teamId: id }, '团队派单后台执行异常')
       })
-      return reply.send(success({ ...sent, dispatch: outcome }))
+      return reply.send(success({ ...sent, dispatch: { state: 'pending' } }))
     } catch (e) {
       return fail(reply, e)
     }

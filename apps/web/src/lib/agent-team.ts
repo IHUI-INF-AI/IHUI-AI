@@ -154,7 +154,11 @@ export function listTeamInbox(
 
 /** 一次派单的返回：成功写回的条目 id，或失败/跳过的原因（永远不静默）。 */
 export interface TeamDispatchResult {
-  state: 'completed' | 'failed' | 'skipped'
+  /**
+   * `pending` = 已交给智能体、它正在后台跑（2026-12-08 起服务端不再把长任务压在请求里）。
+   * 回复会在几十秒内以它的名义落进时间线，调用方应当轮询 inbox 取回。
+   */
+  state: 'pending' | 'completed' | 'failed' | 'skipped'
   entryId?: string
   error?: string
   reason?: string
@@ -163,8 +167,9 @@ export interface TeamDispatchResult {
 /**
  * 发一条团队消息。幂等键由调用方生成：同一条重试不应发第二条。
  *
- * `dispatch=true` = 让收件智能体立刻执行这条正文（2026-12-08）：服务端会把它的回复
- * 以它的名义写回你的收件箱。执行可能跑到分钟级，所以这条请求单独放大超时（默认 30s 会误杀）。
+ * `dispatch=true` = 让收件智能体立刻执行这条正文（2026-12-08）：服务端受理后立即回
+ * `dispatch.state='pending'`，真实执行在后台跑、回复由它以自己名义写回收件箱。
+ * 因此这条请求不再需要分钟级超时——超过 30 秒还没受理，就是服务端有问题，早点报错更好。
  */
 export function sendTeamMessage(
   id: string,
@@ -182,7 +187,6 @@ export function sendTeamMessage(
 }> {
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox`, {
     method: 'POST',
-    ...(input.dispatch ? { timeoutMs: 130_000 } : {}),
     body: JSON.stringify({
       // 公共接口要求带 fromMember 字段；服务层只认当前登录人做发件人，
       // 这里传占位值，不冒充任何具体用户，也不影响落库的发件人身份。

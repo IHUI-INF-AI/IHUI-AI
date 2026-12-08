@@ -16,6 +16,7 @@
  */
 
 import type { FastifyRequest } from 'fastify'
+import { signAccessToken } from '@ihui/auth'
 import { aiServiceFetch } from '../utils/ai-service-fetch.js'
 import { agentTeamService } from './agent-team-service.js'
 
@@ -36,6 +37,8 @@ export interface TeamDispatchOutcome {
 
 export interface TeamDispatchInput {
   request: FastifyRequest | null
+  /** 调用方已抓下来的 Authorization 头（后台执行时 request 已结束，不能再从它身上取） */
+  authHeader?: string
   actorUserId: string
   teamId: string
   agentId: string
@@ -99,12 +102,29 @@ export async function dispatchTeamMessage(input: TeamDispatchInput): Promise<Tea
 
   let response: Response
   try {
+    // 后台执行时这次 HTTP 请求早已结束，request 上的凭据不能再依赖（实测会 401 Authentication required）：
+    // 调用方在受理那一刻就把 Authorization 抓成字符串传进来；万一没抓到（浏览器只带 cookie 的路径），
+    // 就现场按触发人 userId 签一张短票据 —— 主体必须是 UUID，ai-service 的工具链会拿它回打 API，
+    // 换成系统主体（sub=system-worker）会被"Verified UUID principal required"挡下。
+    let authHeader = input.authHeader?.trim() || input.request?.headers.authorization
+    if (!authHeader) {
+      const token = await signAccessToken({
+        userId: input.actorUserId,
+        phone: '',
+        familyId: `team-${input.teamId}`,
+        roleId: 0,
+      })
+      authHeader = `Bearer ${token}`
+    }
     response = await aiServiceFetch(
-      input.request,
+      null,
       `/api/v1/ai/master/agents/${encodeURIComponent(input.agentId)}/chat`,
       {
         method: 'POST',
-        headers: { 'content-type': 'application/json' },
+        headers: {
+          'content-type': 'application/json',
+          ...(authHeader ? { Authorization: authHeader } : {}),
+        },
         body: JSON.stringify({
           message,
           session_id: sessionId,
