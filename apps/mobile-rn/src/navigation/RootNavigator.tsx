@@ -45,6 +45,7 @@ import { AgentScreen } from '../screens/AgentScreen'
 import { RegisterScreen } from '../screens/RegisterScreen'
 import { PaymentScreen } from '../screens/PaymentScreen'
 import { VipScreen } from '../screens/VipScreen'
+import { ReferralCenterScreen } from '../screens/ReferralCenterScreen'
 import { WalletScreen } from '../screens/WalletScreen'
 import { AIMultimodalScreen } from '../screens/AIMultimodalScreen'
 import { CourseEnrollScreen } from '../screens/CourseEnrollScreen'
@@ -482,6 +483,7 @@ export type RootStackParamList = {
    * 五个 type 取值与历史 vip_info/index.vue 行 59-75 逐一对应。
    */
   Vip: { type?: VipPopupType } | undefined
+  ReferralCenter: undefined
   Certificate: undefined
   Follow: undefined
   Favorite: undefined
@@ -1134,6 +1136,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="OrderRefund" component={OrderRefundScreen} />
             <RootStack.Screen name="Payment" component={PaymentScreen} />
             <RootStack.Screen name="Vip" component={VipScreen} />
+            <RootStack.Screen name="ReferralCenter" component={ReferralCenterScreen} />
             <RootStack.Screen name="AIMultimodal" component={AIMultimodalScreen} />
             <RootStack.Screen name="CourseEnroll" component={CourseEnrollScreen} />
             <RootStack.Screen name="LivePlayback" component={LivePlaybackScreen} />
