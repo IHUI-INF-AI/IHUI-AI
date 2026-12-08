@@ -594,9 +594,33 @@ def run_terminal_command(command: str) -> dict:
     if not text:
         return {"ok": False, "message": "命令为空"}
     started = time.time()
+    ps = os.path.join(
+        os.environ.get("SystemRoot", r"C:\Windows"),
+        "System32",
+        "WindowsPowerShell",
+        "v1.0",
+        "powershell.exe",
+    )
+    argv = [
+        ps if os.path.exists(ps) else "powershell.exe",
+        "-NoLogo",
+        "-NoProfile",
+        "-Command",
+        text,
+    ]
+    sysroot = os.environ.get("SystemRoot", r"C:\Windows")
+    env = dict(os.environ)
+    env["PATH"] = os.pathsep.join(
+        [
+            os.path.join(sysroot, "System32"),
+            os.path.join(sysroot, "System32", "WindowsPowerShell", "v1.0"),
+            env.get("PATH", ""),
+        ]
+    )
     try:
         proc = subprocess.run(
-            ["powershell.exe", "-NoLogo", "-NoProfile", "-Command", text],
+            argv,
+            env=env,
             capture_output=True,
             timeout=TERM_TIMEOUT_SEC,
             creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),

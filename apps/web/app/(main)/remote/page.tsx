@@ -935,12 +935,12 @@ export default function RemotePage() {
       if (kind === 'term_output' || kind === 'term_error') {
         const failed = kind === 'term_error' || !Boolean(msg.ok)
         const body =
-          kind === 'term_error'
+          kind === 'term_error' || !Boolean(msg.ok)
             ? String(msg.message ?? '命令没能执行')
-            : [String(msg.stdout ?? ''), String(msg.stderr ?? '')]
+            : ([String(msg.stdout ?? ''), String(msg.stderr ?? '')]
                 .filter((s) => s.trim())
                 .join('\n')
-                .trim() || '（没有输出）'
+                .trim() || '（没有输出）')
         const tail =
           kind === 'term_output' && Boolean(msg.ok)
             ? `\n[退出码 ${Number(msg.code ?? 0)} · ${Number(msg.ms ?? 0)}ms]`
