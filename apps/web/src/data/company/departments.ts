@@ -1243,6 +1243,20 @@ export const COMPANY_TOTAL_CAPABILITIES = COMPANY_DEPARTMENTS.reduce(
 
 export const COMPANY_TOTAL_PAGES = COMPANY_DEPARTMENTS.reduce((n, d) => n + d.pageCount, 0)
 
+/** 能力库实际登记去重后的入口数（主入口 + 保留页面），用于如实展示检索覆盖面。 */
+export const COMPANY_REGISTERED_PAGES = (() => {
+  const set = new Set<string>()
+  for (const dept of COMPANY_DEPARTMENTS) {
+    for (const section of dept.sections) {
+      for (const cap of section.capabilities) {
+        set.add(cap.href)
+        for (const page of cap.pages ?? []) set.add(page.href)
+      }
+    }
+  }
+  return set.size
+})()
+
 /** 2026-12-09 Web 路由体检读数；只作展示锚点，不参与归口计算。 */
 export const COMPANY_ROUTE_TOTAL = 935
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

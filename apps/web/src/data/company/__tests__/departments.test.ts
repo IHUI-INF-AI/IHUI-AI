@@ -7,7 +7,9 @@ import { describe, expect, it } from 'vitest'
 import {
   COMPANY_DEPARTMENTS,
   COMPANY_PUBLIC_ASSETS,
+  COMPANY_REGISTERED_PAGES,
   COMPANY_TOTAL_CAPABILITIES,
+  COMPANY_TOTAL_PAGES,
   companyCapabilityCount,
   companyPageCount,
 } from '@/data/company/departments'
@@ -82,6 +84,11 @@ describe('我的公司:部门与能力登记表', () => {
       expect(asset.href.startsWith('/')).toBe(true)
       expect(asset.labelKey.length).toBeGreaterThan(0)
     }
+  })
+
+  it('能力库登记入口不少于 200 个，且部门页数上界不小于登记面', () => {
+    expect(COMPANY_REGISTERED_PAGES).toBeGreaterThanOrEqual(200)
+    expect(COMPANY_TOTAL_PAGES).toBeGreaterThanOrEqual(COMPANY_REGISTERED_PAGES)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

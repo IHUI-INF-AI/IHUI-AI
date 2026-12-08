@@ -25,11 +25,18 @@ export interface CompanyAccess {
   can: (input?: { adminOnly?: boolean; permission?: string }) => boolean
 }
 
+/** 公司板块管理员判据：与 @ihui/shared/auth 的 isAdmin 一致，只认 roleId === 1。 */
+export function isCompanyAdmin(roleId: number | undefined): boolean {
+  return roleId === 1
+}
+
 /** 公司板块统一可见性判据：管理员全放行，其余按页面标记的 adminOnly / permission 过滤。 */
 export function useCompanyAccess(): CompanyAccess {
   const roleId = useAuthStore((s) => s.user?.roleId)
   const permissions = useAuthStore((s) => s.user?.permissions)
-  const isAdmin = (roleId ?? 0) >= 1
+  // 与 @ihui/shared/auth 的 isAdmin 同一口径：只有 roleId === 1 是管理员。
+  // 原 >= 1 会把 roleId=2..5 的业务角色误判为管理员，导致 adminOnly 能力对普通角色泄露。
+  const isAdmin = isCompanyAdmin(roleId)
 
   return {
     isAdmin,

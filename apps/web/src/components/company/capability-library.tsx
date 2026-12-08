@@ -21,6 +21,7 @@ import {
 import { Input } from '@/components/form'
 import {
   COMPANY_DEPARTMENTS,
+  COMPANY_REGISTERED_PAGES,
   COMPANY_TOTAL_CAPABILITIES,
   type CompanyCapability,
 } from '@/data/company/departments'
@@ -160,7 +161,8 @@ export function CapabilityLibrary() {
       <section className="rounded-xl border border-stroke-subtle bg-muted/40 p-4">
         <p className="text-label leading-relaxed text-muted-foreground">
           能力库是索引，不是另一套页面：点「进入主页面」到该能力的主入口，点「另有 N
-          个页面」展开保留页面。 全站 935 页均有原入口，本库只做归口与检索。
+          个页面」展开保留页面。 全站 935 页均有原入口；本库归口 {COMPANY_TOTAL_CAPABILITIES}{' '}
+          项能力、{COMPANY_REGISTERED_PAGES} 个关键入口，未列出的页面沿原入口进入。
         </p>
       </section>
     </div>

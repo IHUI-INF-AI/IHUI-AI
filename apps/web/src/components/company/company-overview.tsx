@@ -27,8 +27,10 @@ import {
 import {
   COMPANY_DEPARTMENTS,
   COMPANY_PUBLIC_ASSETS,
+  COMPANY_REGISTERED_PAGES,
   COMPANY_ROUTE_TOTAL,
   COMPANY_TOTAL_CAPABILITIES,
+  COMPANY_TOTAL_PAGES,
 } from '@/data/company/departments'
 
 import { CompanyAiButton } from './company-ai-button'
@@ -52,7 +54,8 @@ export function CompanyOverview() {
           </span>
           <h1 className={`${PAGE_TITLE} mt-3`}>我的公司</h1>
           <p className={`${PAGE_DESCRIPTION} max-w-2xl`}>
-            10 个部门，一套 AI 班子。你定方向，部门去执行；重复入口已统一，935 个页面一个都没删。
+            10 个部门，一套 AI 班子。你定方向，部门去执行；重复入口已在导航层归并为主入口，
+            935 个页面一个都没删。
           </p>
           <div className="mt-5 flex flex-wrap items-center gap-2">
             <Button asChild size="sm">
@@ -73,7 +76,7 @@ export function CompanyOverview() {
         {[
           { label: '部门', value: COMPANY_DEPARTMENTS.length, suffix: '个' },
           { label: '能力', value: COMPANY_TOTAL_CAPABILITIES, suffix: '项' },
-          { label: '页面接入', value: COMPANY_ROUTE_TOTAL, suffix: '个' },
+          { label: '全站页面', value: COMPANY_ROUTE_TOTAL, suffix: '个' },
           { label: '删除', value: 0, suffix: '个' },
         ].map((item) => (
           <div
@@ -90,6 +93,11 @@ export function CompanyOverview() {
           </div>
         ))}
       </section>
+
+      <p className="text-label text-muted-foreground">
+        能力库已登记 {COMPANY_REGISTERED_PAGES} 个关键入口；部门相关页 {COMPANY_TOTAL_PAGES}{' '}
+        个（含跨部门共用）。未列出的页面仍可从原入口进入。
+      </p>
 
       <section className="flex flex-wrap items-center gap-2 rounded-xl border border-stroke-subtle bg-muted/40 px-4 py-3">
         <span className="text-label font-semibold text-foreground">指挥链</span>
@@ -197,13 +205,13 @@ export function CompanyOverview() {
           <div className="min-w-0">
             <h2 className="text-label font-semibold text-foreground">整合，不删页</h2>
             <p className="mt-1 text-label leading-relaxed text-muted-foreground">
-              技能与工具、经营看板、教育三套后台、内容社区、对话工作台、设置账户、智能体调试、会员积分、应用广场、多平台发布等重复入口，已统一为一个主入口
-              + 内页 / 角色视图 / 运维台。
+              技能与工具、经营看板、教育三套后台、内容社区、对话工作台、设置账户、智能体调试、会员积分、应用广场、多平台发布等重复入口，已在导航层归并为一个主入口
+              + 内页 / 角色视图 / 运维台；原页面全部保留，可从能力卡展开或沿原 URL 进入。
               <span className="text-foreground"> 0 删除、0 404、能力 100% 保留。</span>
             </p>
             <p className="mt-2 text-label text-muted-foreground">
               共 {COMPANY_TOTAL_CAPABILITIES} 项能力，覆盖 {COMPANY_DEPARTMENTS.length}{' '}
-              个部门；每个能力卡都能展开该能力下保留的全部页面。
+              个部门；能力卡可展开该能力已登记的保留页面，未登记的页面沿原入口进入。
             </p>
           </div>
         </div>
