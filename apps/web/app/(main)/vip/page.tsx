@@ -7,7 +7,7 @@
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { Crown, Check, Loader2, Sparkles } from 'lucide-react'
+import { Crown, Check, Loader2, Sparkles, Clock } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
 import { useAnalytics } from '@/hooks/use-analytics'
@@ -51,6 +51,16 @@ interface BillingPlan {
 
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
+interface RenewalReminderRow {
+  userVipId: string
+  vipLevelId: string | null
+  levelName: string | null
+  endTime: string
+  state: 'not_due' | 'due_soon' | 'expired'
+  daysLeft: number
+  discountBps: number
+}
+
 export default function VipPage() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
@@ -77,6 +87,12 @@ export default function VipPage() {
     queryKey: ['billing-plans'],
     queryFn: () => apiOrThrow<{ plans: BillingPlan[] }>('/api/plans'),
   })
+  // 续费提醒:是否该提醒与折扣都由后端按共享层口径判定,这里只管展示
+  const { data: renewalData } = useQuery({
+    queryKey: ['vip-renewal-reminder'],
+    queryFn: () => apiOrThrow<{ reminders: RenewalReminderRow[] }>('/api/vip/renewal-reminder'),
+    enabled: allow,
+  })
 
   const levels = levelsData?.items ?? []
   const myVip = myData?.vip ?? null
@@ -91,6 +107,10 @@ export default function VipPage() {
     day: '2-digit',
   })
   const popularIdx = levels.length > 1 ? Math.floor(levels.length / 2) : 0
+  const renewalDue = (renewalData?.reminders ?? []).find((row) => row.state === 'due_soon')
+  const renewalOff = renewalDue
+    ? ((10000 - renewalDue.discountBps) / 1000).toFixed(1).replace('.0', '')
+    : '0'
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
@@ -102,6 +122,28 @@ export default function VipPage() {
         </h1>
         <p className="text-label text-muted-foreground">{t('subtitle')}</p>
       </header>
+
+      {/* 续费提醒:到期前七天内出现,折扣与天数全部来自后端同一套口径 */}
+      {renewalDue && (
+        <div className="flex flex-col items-center justify-between gap-3 rounded-lg border border-stroke-strong bg-muted/40 p-3 min-[640px]:flex-row">
+          <div className="flex flex-wrap items-center gap-2 text-body">
+            <Clock className="h-4 w-4 shrink-0 text-amber-500" />
+            <span className="font-medium">
+              {locale === 'zh'
+                ? `${renewalDue.levelName ?? '会员'}还有 ${renewalDue.daysLeft} 天到期`
+                : `${renewalDue.levelName ?? 'Membership'} expires in ${renewalDue.daysLeft} days`}
+            </span>
+            {renewalDue.discountBps > 0 && (
+              <span className="text-muted-foreground">
+                {locale === 'zh' ? `现在续费 ${renewalOff} 折` : `${renewalOff}0% off renewal`}
+              </span>
+            )}
+          </div>
+          <Button asChild className="shrink-0">
+            <Link href="/vip/details">{locale === 'zh' ? '立即续费' : 'Renew now'}</Link>
+          </Button>
+        </div>
+      )}
 
       {/* 立即购买 VIP — 跳转收款落地页(支付宝支付) */}
       {!myVip && (
