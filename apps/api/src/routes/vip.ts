@@ -22,9 +22,15 @@ import {
   updateVipLevel,
   VIP_MAX_QUANTITY,
 } from '../db/vip-queries.js'
-import { createOrder, findOrderByNo, hasPaidOrderForProduct, updateOrderStatus } from '../db/payment-queries.js'
+import {
+  createOrder,
+  findOrderByNo,
+  hasPaidOrderForProduct,
+  updateOrderStatus,
+} from '../db/payment-queries.js'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
+  resolveRenewalReminder,
   applyDiscountCents,
   generateReferralCode,
   resolvePurchaseDiscountBps,
@@ -257,7 +263,8 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     const levels = await listVipLevels(true)
     const items = levels.map((level) => {
       const match = ACTIVE_MONETIZATION_PRODUCTS.find(
-        (product) => product.priceCents === level.price && product.durationDays === level.durationDays,
+        (product) =>
+          product.priceCents === level.price && product.durationDays === level.durationDays,
       )
       return {
         ...level,
@@ -729,6 +736,37 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     await authenticate(request)
     const view = await getSettleableView(request.userId!)
     return reply.send(success(view))
+  })
+
+  // 续费提醒：只返回仍有效的卡，是否该提醒与折扣全部来自共享层同一套口径
+  server.get('/vip/renewal-reminder', async (request, reply) => {
+    await authenticate(request)
+    const userId = request.userId!
+    const [levels, { items }] = await Promise.all([
+      listVipLevels(true),
+      listUserVips(1, 20, userId),
+    ])
+    const reminders = items
+      .filter((row) => row.status === 1)
+      .map((row) => {
+        const level = row.vipLevelId ? levels.find((item) => item.id === row.vipLevelId) : undefined
+        const product = level
+          ? ACTIVE_MONETIZATION_PRODUCTS.find(
+              (item) => item.priceCents === level.price && item.durationDays === level.durationDays,
+            )
+          : undefined
+        return {
+          userVipId: row.id,
+          vipLevelId: row.vipLevelId,
+          levelName: level?.levelName ?? null,
+          endTime: row.endTime,
+          ...resolveRenewalReminder({
+            expiresAt: row.endTime,
+            renewalDiscountBps: product?.renewalDiscountBps ?? 0,
+          }),
+        }
+      })
+    return reply.send(success({ reminders }))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
