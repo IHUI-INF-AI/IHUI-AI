@@ -2176,7 +2176,7 @@ function Sync-CleanBuildSourceIncremental {
         $expect = @{}
         for ($i = 0; $i -lt $get.Count; $i += 120) {
             $slice = @($get[$i..([Math]::Min($i + 119, $get.Count - 1))])
-            $lst = @(& git @gitFace -C $Root -c core.longpaths=true ls-tree -r $To -- @slice 2>&1)
+            $lst = @(& git @gitFace -C $Root -c core.longpaths=true -c core.quotepath=false ls-tree -r $To -- @slice 2>&1)
             foreach ($row in $lst) {
                 if ("$row" -match '^[0-7]+\s+\w+\s+([0-9a-f]{40})\t(.+)$') { $expect[$Matches[2]] = $Matches[1] }
             }
