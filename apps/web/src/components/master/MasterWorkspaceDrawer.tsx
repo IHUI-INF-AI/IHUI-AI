@@ -32,16 +32,12 @@ export function MasterWorkspaceDrawer({
       width="min(1100px, 96vw)"
       title="总管工作区"
       className="bg-master-canvas"
-      headerClassName="bg-master-canvas"
-      titleClassName="text-size-body text-master-ink"
     >
       <div className="h-[calc(100dvh-5.5rem)] min-h-0">
         <MasterRegistryConsole
           key={view}
           embedded
           initialView={view}
-          keepPanelOpen
-          onCloseWorkspace={onClose}
         />
       </div>
     </Drawer>
