@@ -359,4 +359,23 @@ export function toPublicProduct(product: MonetizationProduct): PublicMonetizatio
 export function findMonetizationProduct(id: string): MonetizationProduct | undefined {
   return MONETIZATION_PRODUCTS.find((product) => product.id === id)
 }
+
+/**
+ * 按“售价 + 有效期”反查限量商品。
+ * VIP 下单只带 vipLevelId，不带 catalog productId；席位上限必须在同一处目录源上判定，
+ * 不能在路由里另写一份 100/10 的魔法数字。
+ */
+export function findSeatLimitedProductByOffer(offer: {
+  priceCents: number
+  durationDays?: number
+}): MonetizationProduct | undefined {
+  return MONETIZATION_PRODUCTS.find((product) => {
+    if (product.status !== 'active' && product.status !== 'founding') return false
+    if (product.purchaseMode !== 'self_serve') return false
+    if (product.priceCents !== offer.priceCents) return false
+    if (product.durationDays !== offer.durationDays) return false
+    const seats = product.limits?.seats
+    return typeof seats === 'number' && Number.isInteger(seats) && seats > 0
+  })
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
