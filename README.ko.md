@@ -2227,6 +2227,7 @@ IHUI-AI의 탄생은 다음 오픈소스 프로젝트의 영감과 지원 없이
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🚀 기능/개선:新增 win-git-lock-sweeper 并接入自治环 —— unlink 被安全软件挂成 DeletePending 时用 rename 清 *.lock 残留,使每轮 commit 拿得到锁(自测 6/6 + 11/11) (ae022b0e98)
 - 🔧 기타:主仓在飞开发并入 main —— 629 修改 + 367 新增(源自 wip/local-dirty-20261207-225357,无删除项,关键文件完好) (928cf7e9a4)
 - 🚀 기능/개선:新增 promote-head-to-main.mjs —— 索引层建树把 HEAD 推进 main,不碰工作区/冲突fail-closed(自测5/5) (6c7415a0ce)
 - 🐞 수정:push-dual 判据基准从 HEAD 改为 refs/heads/main —— 根治自治环「每轮成功却零推送」 (5bdd7f85f7)

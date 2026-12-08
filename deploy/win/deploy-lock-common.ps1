@@ -471,7 +471,10 @@ function Write-IhuiDeployLockJson {
     $tmp = "$Path.$PID.tmp"
     try {
         [System.IO.File]::WriteAllText($tmp, $json, (New-Object System.Text.UTF8Encoding($false)))
-        Move-Item -LiteralPath $tmp -Destination $Path -Force -ErrorAction Stop
+        # 2026-12-08:目标可能因 unlink 被挂起而"删了还在",Move-Item -Force 会撞名失败。
+        # 先用 rename 绕法把它挪开(语义=删除),再 rename tmp → Path(同目录,原子)。
+        if (Test-Path -LiteralPath $Path) { $null = Remove-IhuiLockPath -Path $Path }
+        [System.IO.File]::Move($tmp, $Path)
         return $true
     } catch {
         try { Remove-Item -LiteralPath $tmp -Force -ErrorAction SilentlyContinue } catch {}
@@ -510,6 +513,30 @@ function Update-IhuiDeployLockHeartbeat {
     } catch { return $false }
 }
 
+# ── 本机 unlink 绕法(2026-12-08 立)────────────────────────────────────────
+# 病灶:安全软件把 DeleteFile 挂成 DeletePending —— Remove-Item 返回"成功",目录项却一直在。
+# 于是"清 stale 锁 → 写新锁"永远撞名,部署整轮停摆(2026-12-08 实测:
+# ihui-deploy.ps1 L357 报「并发锁写下失败:C:\ProgramData\IHUI\deploy-locks\.deploy.lock」)。
+# 唯一可靠的动作是 rename:[IO.File]::Move 把它改名到 .stale-<时间戳>。
+# 语义等价于删除:Test-Path 变 false、读者再也读不到;只是目录项以新名字留着(0 字节级)。
+# 判据唯一出口:本文件;其它脚本不得另写一遍删除逻辑。
+function Remove-IhuiLockPath {
+    param([Parameter(Mandatory = $true)][string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return $true }
+    $stamp = Get-Date -Format 'yyyyMMddHHmmssfff'
+    foreach ($suffix in @(".stale-$stamp", ".stale-$stamp-$PID")) {
+        try {
+            [System.IO.File]::Move($Path, "$Path$suffix")
+            return -not (Test-Path -LiteralPath $Path)
+        } catch { }
+    }
+    # 回退:本机 unlink 正常的环境仍走原语义
+    try {
+        Remove-Item -LiteralPath $Path -Force -ErrorAction Stop
+        return -not (Test-Path -LiteralPath $Path)
+    } catch { return $false }
+}
+
 # ── 放锁:只删自己那把(旧裸 pid 格式也要认,升级窗口内运行中的守护写的是旧格式) ──
 function Remove-IhuiDeployLock {
     param(
@@ -521,8 +548,7 @@ function Remove-IhuiDeployLock {
         $meta = Read-IhuiDeployLockMeta -Path $Path
         if ($meta.Pid -ne $PID) { return $false }        # 不是自己的 ⇒ 不代删
         if ($OwnerKind -and $meta.OwnerKind -and ($meta.OwnerKind -notin @('legacy', $OwnerKind))) { return $false }
-        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
-        return $true
+        return (Remove-IhuiLockPath -Path $Path)
     } catch { return $false }
 }
 
@@ -552,8 +578,7 @@ function Clear-IhuiDeployLockStale {
                 return $false
             }
         }
-        Remove-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
-        return $true
+        return (Remove-IhuiLockPath -Path $Path)
     } catch { return $false }
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
