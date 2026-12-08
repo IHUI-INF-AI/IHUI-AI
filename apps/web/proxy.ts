@@ -94,6 +94,37 @@ const UNAUTHORIZED_PATH = '/admin/unauthorized'
 
 const isDev = process.env.NODE_ENV === 'development'
 
+/**
+ * 研发/自检临时页在生产默认封禁。
+ *
+ * 这些路径没有侧栏、域入口或站内链接,只服务于开发期排障;直接暴露在公网时既
+ * 增加攻击面(调试接口、运行态探针),又让搜索结果和用户误入无业务含义的页面。
+ * 保留页面源码,开发期自动可用;生产如需临时排障,显式设置
+ * `IHUI_ENABLE_DEV_ROUTES=1` 后重启即可,不做任何永久放行开关。
+ *
+ * 注意:`/remote`、`/channel-status`、`/boot-status`、`/hooks`、`/security-audit`
+ * 虽然也偏工具属性,但它们是可被用户直接使用的业务/状态页(`/remote` 还是连接码
+ * 免密协助入口),不属于研发临时页,不能列进来。
+ */
+const DEV_ONLY_PATHS = new Set<string>([
+  '/agent-kanban',
+  '/agent-plan',
+  '/agent-plan/progress',
+  '/agent-runtime',
+  '/agent-step-recorder',
+  '/api-test',
+  '/design',
+  '/design-system',
+  '/patrol',
+  '/qoder-reset',
+  '/self-healing',
+  '/token-value',
+  '/workbuddy-reset',
+  '/e2e-harness/markdown-stream',
+])
+
+const devRoutesEnabled = isDev || process.env.IHUI_ENABLE_DEV_ROUTES === '1'
+
 /** 纯资产路径不挂 CSP(静态文件由浏览器/缓存层处理,不需要文档策略)。 */
 function isNonHtmlPath(pathname: string): boolean {
   if (pathname.startsWith('/_next/')) return true
@@ -218,6 +249,17 @@ export async function proxy(request: NextRequest) {
       res.headers.set('content-security-policy', csp)
     }
     return res
+  }
+
+  // 研发临时页生产封禁:必须在 csp 初始化之后返回,响应同样带策略头。
+  if (!devRoutesEnabled && DEV_ONLY_PATHS.has(pathname)) {
+    return new NextResponse('Not Found', {
+      status: 404,
+      headers: {
+        'content-type': 'text/plain; charset=utf-8',
+        'content-security-policy': csp,
+      },
+    })
   }
 
   // matcher 已扩为全站:非鉴权射程的请求在此原样放行(行为与旧窄 matcher 等价)

@@ -30528,12 +30528,12 @@
     "deleteKeyDesc": "确定删除「{name}」?删除后该密钥立即失效,且无法恢复。"
   },
   "knowledgeList": {
-    "title": "知识库",
-    "subtitle": "通过语义搜索检索记忆库中的知识内容",
-    "searchPlaceholder": "搜索知识库...",
-    "searchAriaLabel": "搜索知识库",
+    "title": "记忆检索",
+    "subtitle": "按语义检索你的历史记忆，与“知识库”的文档知识管理分开",
+    "searchPlaceholder": "搜索记忆...",
+    "searchAriaLabel": "搜索记忆",
     "empty": "暂无搜索结果",
-    "searchHint": "输入关键词搜索知识库内容",
+    "searchHint": "输入关键词搜索记忆内容",
     "resultCount": "共 {count} 条结果"
   },
   "knowledgeBase": {

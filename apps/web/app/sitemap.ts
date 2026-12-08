@@ -58,8 +58,6 @@ const PAGES: Array<{
   { path: '/mcp-projects', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ai-generation', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ai-skills', changeFrequency: 'weekly', priority: 0.7 },
-  { path: '/agent-kanban', changeFrequency: 'weekly', priority: 0.7 },
-  { path: '/agent-runtime', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/agent-workbench', changeFrequency: 'weekly', priority: 0.7 },
 
   // 内容/社区
@@ -79,7 +77,6 @@ const PAGES: Array<{
   { path: '/tags', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/blog', changeFrequency: 'weekly', priority: 0.8 },
   { path: '/ranking', changeFrequency: 'daily', priority: 0.6 },
-  { path: '/token-value', changeFrequency: 'weekly', priority: 0.6 },
 
   // 资源/工具
   { path: '/plugins', changeFrequency: 'weekly', priority: 0.7 },
@@ -215,8 +212,6 @@ const PAGES: Array<{
   { path: '/memory-manager', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/context-compaction', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/computer-use', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/agent-plan', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/agent-step-recorder', changeFrequency: 'weekly', priority: 0.5 },
   // /cloud-agent 与 /cloud-run 是同一份 CloudRunsView;/cloud-agent 已永久跳转,只收录规范页。
   { path: '/cloud-run', changeFrequency: 'weekly', priority: 0.6 },
 ]

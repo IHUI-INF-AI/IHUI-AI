@@ -30367,12 +30367,12 @@
     "deleteKeyDesc": "Delete \"{name}\"? The key becomes invalid immediately and cannot be recovered."
   },
   "knowledgeList": {
-    "title": "Knowledge Base",
-    "subtitle": "Search knowledge stored in your memory library with semantic search",
-    "searchPlaceholder": "Search knowledge base...",
-    "searchAriaLabel": "Search knowledge base",
+    "title": "Memory Search",
+    "subtitle": "Semantic search across your past memories; separate from Knowledge Base document management",
+    "searchPlaceholder": "Search memories...",
+    "searchAriaLabel": "Search memories",
     "empty": "No search results yet",
-    "searchHint": "Enter keywords to search the knowledge base",
+    "searchHint": "Enter keywords to search memories",
     "resultCount": "{count} results"
   },
   "knowledgeBase": {

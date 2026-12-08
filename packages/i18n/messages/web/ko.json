@@ -30187,12 +30187,12 @@
     "deleteKeyDesc": "\"{name}\"을(를) 삭제하시겠습니까? 삭제하면 이 키는 즉시 무효화되며 복구할 수 없습니다."
   },
   "knowledgeList": {
-    "title": "지식 베이스",
-    "subtitle": "시맨틱 검색으로 메모리 라이브러리의 지식 콘텐츠를 검색합니다",
-    "searchPlaceholder": "지식 베이스 검색...",
-    "searchAriaLabel": "지식 베이스 검색",
+    "title": "기억 검색",
+    "subtitle": "지난 기억을 시맨틱 검색합니다. '지식 베이스'의 문서 지식 관리와는 별개입니다",
+    "searchPlaceholder": "기억 검색...",
+    "searchAriaLabel": "기억 검색",
     "empty": "검색 결과가 없습니다",
-    "searchHint": "키워드를 입력해 지식 베이스 콘텐츠를 검색하세요",
+    "searchHint": "키워드를 입력해 기억을 검색하세요",
     "resultCount": "총 {count}개 결과"
   },
   "knowledgeBase": {

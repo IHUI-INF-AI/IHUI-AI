@@ -330,15 +330,18 @@ const nextConfig: NextConfig = {
     // 提交量爆炸到 80GB+。显式启用 webpackBuildWorker 让编译进独立 worker 进程,
     // 内存隔离,显著降低单进程提交量峰值。
     // 2026-08-28 内存排障:尝试禁用 webpackBuildWorker,看是否改善
-    webpackBuildWorker: false,
+    // 2026-12-08 构建稳定性:32GB 机器上 6 worker 在 page data/编译阶段反复 OOM,
+    // 恢复独立 worker + cpus=2 的已验证组合;速度让位于可重复成功。
+    webpackBuildWorker: true,
     // 2026-08-04 22:45 修正:限制 webpack 编译并行度,降低峰值内存。
     // SWC 大分配(15GB) + V8 堆组合在满并行时触发提交量上限,限 4 核压缩峰值。
     // 2026-08-28 内存排障:进一步降低并行度,尝试完成构建
     // 2026-12-03 修复:memoryBasedWorkersCount=true 且 cpus=1 时,Next 16.4.6 的预渲染
     // worker 会丢 React dispatcher,/_global-error 报 useContext null 使整仓构建 exit 1。
     // 实测置 false + cpus=2 后 1024/1024 页预渲染通过(28.6s)。
-    // 2026-12-06 提速:20 逻辑核只开 2 个 worker 是编译慢的主因之一;4 个为内存安全上限
-    cpus: 6,
+    // 2026-12-08:32GB 机器实测 cpus=6 两次在 Collecting page data 阶段被 OOM 杀死;
+    // 回到 cpus=2 后 Turbopack 完整构建 exit 0,故固定 2,不再按逻辑核数放大。
+    cpus: 2,
     // 2026-08-04 生产构建排障(核心修复#1):Next.js 构建默认 fork 多个独立 worker
     // 进程(server/edge/client + 静态预渲染),每个进程独立 V8 堆 + SWC 实例,
     // 提交量(commit charge)叠加逼近 Windows 上限(物理31.8GB+pagefile16GB=47.8GB)
