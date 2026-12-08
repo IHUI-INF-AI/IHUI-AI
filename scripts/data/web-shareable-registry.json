@@ -1,17 +1,17 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-08T04:05:34.472Z",
+  "generatedAt": "2026-12-08T04:08:28.478Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "redirect": 29,
-    "desktop-only": 687,
+    "desktop-only": 685,
     "adopted": 75,
-    "detail": 64,
+    "detail": 59,
     "not-a-screen": 46,
+    "web-richer": 8,
     "marketing": 54,
     "missing": 14,
-    "mirror": 26,
-    "web-richer": 1
+    "mirror": 26
   },
   "entries": [
     {
@@ -2017,8 +2017,8 @@
     },
     {
       "route": "announcements/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
+      "verdict": "web-richer",
+      "reason": "2026-12-08 复核:共享屏 AnnouncementDetailScreen 只渲染纯文本(作者/时间/正文),Web 详情页是 Markdown 正文(react-markdown) + 类型徽章/置顶 + 「标记已读」mutation + 上一篇/下一篇导航;收编需补渲染/操作/导航三组槽,等于重做详情屏,本轮不做"
     },
     {
       "route": "announcements",
@@ -2272,8 +2272,8 @@
     },
     {
       "route": "circles",
-      "verdict": "desktop-only",
-      "reason": "上传/内容生产页（页目录 670 行 / 7 文件；Upload/Dragger 命中）：多文件上传与内容生产是桌面流程，移动屏上传槽位承载不了全流程；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "verdict": "web-richer",
+      "reason": "2026-12-08 复核更正:原判 desktop-only 是页目录统计把发帖子页(circles/post,含上传)算进了列表页;列表页实为 189 行广场网格。共享屏 CircleIndexScreen 已存在且注释写明对齐本页,但屏固定 numColumns=2(Web 桌面 3 列)且 circleDetail.members 词条两端插值形态不同(Web \"{count} 位成员\" vs RN \"成员\"),收编需先统一词条契约并补 columns/hideFab 两槽,本轮不做"
     },
     {
       "route": "circles/post",
@@ -3142,8 +3142,8 @@
     },
     {
       "route": "edu/shop",
-      "verdict": "desktop-only",
-      "reason": "卡片工作台页（页目录 389 行 / 1 文件；实拍结构为 Button、TabsTrigger、TabsContent）：卡片加表单加对话框的 Web 工作台，交互密度超过移动列表形态；判 desktop-only，Web 自有实现继续服务，收编须先新建对应移动形态屏。"
+      "verdict": "web-richer",
+      "reason": "2026-12-08 复核:共享屏 EduShopScreen 已存在且注释写明「web 基准 = edu/shop/page.tsx」,但屏是单列列表 + loadMore 形态,Web 是三列网格 + 页码翻页;收编会降桌面密度,需先给屏补网格/分页槽,本轮不做"
     },
     {
       "route": "en/use-cases/ai-design",
@@ -3593,13 +3593,13 @@
     },
     {
       "route": "live/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
+      "verdict": "web-richer",
+      "reason": "2026-12-08 复核:Web 用 LiveStreamPlayer(@/components/media) 视频播放组件,屏 LiveDetailScreen 是信息展示型;跨端播放器适配需要 renderPlayer 槽(Web video / RN WebView),不是承载器能解决,本轮不做"
     },
     {
       "route": "live/[id]/play",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
+      "verdict": "web-richer",
+      "reason": "2026-12-08 复核:播放页含播放器 + 评论发送 + 点赞/分享/预约(Heart/Share2/Bell)四组交互,屏 LivePlaybackScreen 是回放列表形态,数据域与交互都不同,本轮不做"
     },
     {
       "route": "live/host",
@@ -3726,8 +3726,8 @@
     },
     {
       "route": "memory/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
+      "verdict": "web-richer",
+      "reason": "2026-12-08 复核:屏 MemoryScreen 是 822 行的记忆列表工作台(含搜索/筛选/批量),与单条记忆详情页的数据域不符;要收编需新建详情屏,本轮不做"
     },
     {
       "route": "memory/new",
@@ -4848,8 +4848,8 @@
     },
     {
       "route": "workflows/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
+      "verdict": "web-richer",
+      "reason": "2026-12-08 复核:Web 详情页依赖 WorkflowEditor 步骤编辑器(自定义拖拽组件),屏 WorkflowDetailScreen 无编辑器槽;编辑器是 Web 独有交互,收编会砍掉编辑能力,本轮不做"
     },
     {
       "route": "workflows/instances/[id]",
