@@ -295,6 +295,129 @@ function extractContent(
 }
 
 // =============================================================================
+// 非流式第二档:relay 流式聚合
+// =============================================================================
+
+/**
+ * 2026-12-08:把 relay 的 SSE(Chat Completions chunk 流)聚合成一次完整回包。
+ *
+ * 为什么需要它:非流式分支先试 relay 的 stream:false,但号池里的渠道普遍只认流式
+ * (Trae 侧对 stream:false 的 body 直接 400 ⇒ 旧逻辑回落 ai-service,而 ai-service
+ * 的 /api/llm/complete 对号池模型一律 422,最终表现为「非流式 responses 恒 502」)。
+ * 这里直接用 stream:true 打 relay,手法与流式分支同源,再把 delta 攒成整段。
+ */
+async function aggregateRelayStream(upstream: Response): Promise<{
+  content: string
+  reasoning?: string
+  tool_calls?: Array<{ id?: string; type?: string; function?: { name?: string; arguments?: string } }>
+  usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+} | null> {
+  const body = upstream.body
+  if (!body) return null
+  const reader = body.getReader()
+  const decoder = new TextDecoder()
+  let buffer = ''
+  let content = ''
+  let reasoning = ''
+  let usage: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } | undefined
+  const toolCalls: Array<{
+    index: number
+    id?: string
+    type?: string
+    function?: { name?: string; arguments?: string }
+  }> = []
+
+  const foldDelta = (delta: Record<string, unknown> | undefined): void => {
+    if (!delta) return
+    if (typeof delta.content === 'string') content += delta.content
+    if (typeof delta.reasoning_content === 'string') reasoning += delta.reasoning_content
+    const tcs = delta.tool_calls
+    if (Array.isArray(tcs)) {
+      for (const raw of tcs) {
+        if (!raw || typeof raw !== 'object') continue
+        const tc = raw as {
+          index?: number
+          id?: string
+          type?: string
+          function?: { name?: string; arguments?: string }
+        }
+        const idx = typeof tc.index === 'number' ? tc.index : toolCalls.length
+        let rec = toolCalls.find((t) => t.index === idx)
+        if (!rec) {
+          rec = { index: idx }
+          toolCalls.push(rec)
+        }
+        if (typeof tc.id === 'string' && tc.id) rec.id = tc.id
+        if (typeof tc.type === 'string' && tc.type) rec.type = tc.type
+        if (tc.function) {
+          rec.function = rec.function ?? {}
+          if (typeof tc.function.name === 'string' && tc.function.name) {
+            rec.function.name = tc.function.name
+          }
+          if (typeof tc.function.arguments === 'string' && tc.function.arguments) {
+            rec.function.arguments = (rec.function.arguments ?? '') + tc.function.arguments
+          }
+        }
+      }
+    }
+  }
+
+  const consumeLine = (line: string): void => {
+    const trimmed = line.trim()
+    if (!trimmed.startsWith('data:')) return
+    const payload = trimmed.slice(5).trim()
+    if (!payload || payload === '[DONE]') return
+    let j: {
+      choices?: Array<{ delta?: Record<string, unknown>; message?: Record<string, unknown> }>
+      usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number }
+    }
+    try {
+      j = JSON.parse(payload) as typeof j
+    } catch {
+      return
+    }
+    const choice = j.choices?.[0]
+    foldDelta(choice?.delta ?? choice?.message)
+    if (j.usage) usage = j.usage
+  }
+
+  try {
+    for (;;) {
+      const { done, value } = await reader.read()
+      if (done) break
+      buffer += decoder.decode(value, { stream: true })
+      for (;;) {
+        const nl = buffer.indexOf('\n')
+        if (nl < 0) break
+        const line = buffer.slice(0, nl)
+        buffer = buffer.slice(nl + 1)
+        consumeLine(line)
+      }
+    }
+    // 收尾:最后一行可能没有换行符
+    if (buffer.trim().length > 0) consumeLine(buffer)
+  } finally {
+    reader.releaseLock()
+  }
+
+  return {
+    content,
+    reasoning: reasoning || undefined,
+    tool_calls:
+      toolCalls.length > 0
+        ? toolCalls.map((t) => ({
+            id: t.id,
+            type: t.type,
+            function: t.function
+              ? { name: t.function.name, arguments: t.function.arguments }
+              : undefined,
+          }))
+        : undefined,
+    usage,
+  }
+}
+
+// =============================================================================
 // 流式 Responses API 输出
 // =============================================================================
 
@@ -1165,6 +1288,7 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
         const relayBody: Record<string, unknown> = { ...modifiedOpenaiBody }
         delete relayBody.metadata
         if (billingMode !== 'byok') {
+          // 第一档:relay 非流式(上游返回整段 JSON)
           try {
             const fwd = await forwardToChannel({
               model,
@@ -1179,24 +1303,70 @@ const v1ResponsesRoutes: FastifyPluginAsync = async (server) => {
             })
             if (fwd && fwd.ok) {
               finalUpstreamStatus = fwd.response.status
-              const j = (await fwd.response.json()) as {
-                model?: string
-                choices?: Array<{
-                  message?: {
-                    content?: string
-                    tool_calls?: ChatLikePayload['tool_calls']
+              const contentType = fwd.response.headers.get('content-type') ?? ''
+              if (contentType.includes('text/event-stream')) {
+                // 2026-12-08:个别渠道对 stream:false 仍回 SSE(忽略 body 里的开关),
+                // 直接 json() 会抛错并把整条请求误判成「渠道异常」;改走聚合。
+                const agg = await aggregateRelayStream(fwd.response)
+                if (agg) {
+                  data = {
+                    content: agg.content,
+                    model,
+                    usage: agg.usage,
+                    tool_calls: agg.tool_calls,
                   }
-                }>
-                usage?: ChatLikePayload['usage']
-              }
-              const msg = j.choices?.[0]?.message
-              if (msg) {
-                data = {
-                  content: msg.content ?? '',
-                  model: j.model,
-                  usage: j.usage,
-                  tool_calls: msg.tool_calls,
                 }
+              } else {
+                const j = (await fwd.response.json()) as {
+                  model?: string
+                  choices?: Array<{
+                    message?: {
+                      content?: string
+                      tool_calls?: ChatLikePayload['tool_calls']
+                    }
+                  }>
+                  usage?: ChatLikePayload['usage']
+                }
+                const msg = j.choices?.[0]?.message
+                if (msg) {
+                  data = {
+                    content: msg.content ?? '',
+                    model: j.model,
+                    usage: j.usage,
+                    tool_calls: msg.tool_calls,
+                  }
+                }
+              }
+            } else if (fwd && !fwd.ok) {
+              // 2026-12-08:号池渠道常见「只认流式」(Trae 侧对 stream:false 的 body 直接 400)。
+              // 非流式失败后先别急着回落 ai-service(它对号池模型一律 422),
+              // 用流式形态打同一渠道并聚合 —— 与流式分支用的是同一条路。
+              try {
+                const fwdStream = await forwardToChannel({
+                  model,
+                  messages:
+                    (modifiedOpenaiBody.messages as
+                      | Array<{ role: string; content?: unknown; [key: string]: unknown }>
+                      | undefined) ?? [],
+                  stream: true,
+                  bodyOverride: { ...relayBody, model, stream: true },
+                  userId: apiKey?.userId,
+                  affinityKey: apiKey?.id,
+                })
+                if (fwdStream && fwdStream.ok) {
+                  finalUpstreamStatus = fwdStream.response.status
+                  const agg = await aggregateRelayStream(fwdStream.response)
+                  if (agg) {
+                    data = {
+                      content: agg.content,
+                      model,
+                      usage: agg.usage,
+                      tool_calls: agg.tool_calls,
+                    }
+                  }
+                }
+              } catch {
+                /* 流式腿也失败 ⇒ 保持 data=null,交给 ai-service 回落 */
               }
             }
           } catch {
