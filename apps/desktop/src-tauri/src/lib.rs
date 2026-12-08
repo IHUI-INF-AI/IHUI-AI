@@ -6913,8 +6913,8 @@ pub fn run() {
             {
                 let fix_app = app.handle().clone();
                 std::thread::spawn(move || {
-                    for _ in 0..20 {
-                        std::thread::sleep(std::time::Duration::from_millis(300));
+                    for _ in 0..40 {
+                        std::thread::sleep(std::time::Duration::from_millis(200));
                         let Some(w) = fix_app.get_webview_window("main") else {
                             continue;
                         };
@@ -6934,6 +6934,9 @@ pub fn run() {
                                 );
                                 let _ = w.navigate(t);
                             }
+                            // 纠正后继续轮询,直到真的落在主域才收工 ——
+                            // 首次 navigate 可能被页面自身的重定向/加载竞态盖回本机地址。
+                            continue;
                         }
                         break;
                     }
