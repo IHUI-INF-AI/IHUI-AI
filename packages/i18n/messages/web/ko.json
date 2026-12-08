@@ -18837,15 +18837,8 @@
         "down": "사용 불가",
         "healthy": "정상",
         "unknown": "미확인"
-      },
-      "groupSidebar": {
-        "all": "전체",
-        "ungrouped": "미분류"
       }
-    },
-    "empty": "아직 공급자가 없습니다",
-    "emptyDesc": "아래 버튼을 눌러 첫 AI 공급자를 추가하세요.",
-    "enabled": "사용 중"
+    }
   },
   "market": {
     "allCapabilities": "모든 기능",
@@ -30465,10 +30458,10 @@
     "functionCount": "총 {count}개 기능",
     "searchPlaceholder": "기능 검색",
     "empty": "일치하는 기능이 없습니다",
-    "subItems": "하위 항목 {count}개",
+    "subItems": "하위 항목 {count}개"
+  ,
     "quickAccess": "자주 쓰는 기능",
-    "recentlyUsed": "최근 사용"
-  },
+    "recentlyUsed": "최근 사용"},
   "pwaInstall": {
     "title": "홈 화면에 추가",
     "body": "IHUI AI를 홈 화면에 추가하면 더 빠르게 열리고 오프라인에서도 사용할 수 있습니다",
@@ -33276,10 +33269,5 @@
     "nextPage": "다음",
     "pageIndicator": "{page}/{total} 페이지",
     "myPurchases": "내 구매"
-  },
-  "byok": {
-    "title": "빠른 설정",
-    "step1Title": "플랫폼 선택",
-    "next": "다음"
   }
 }
