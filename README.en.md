@@ -99,6 +99,8 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🐞 Fix:清除旧品牌残余入口并收敛共享屏重复导出与类型契约 (68055a5277)
+- 🐞 Fix:财务闭环从被覆盖分支回捞主仓 + 报税守护接线 + 个税导出入口 + Webpack 缓存修复 (657c04889c)
 - 🐞 Fix:限定 Tailwind 扫描面并修复共享屏 GlassPage 导入 (54350a57b3)
 - 🚀 Feature/Improvement:契约表跨面对账 + 运行面无契约 120 枚显式登记 (87554765be)
 - 🐞 Fix:佣金归因补买家身份空值保护 (fb38a64d7f)

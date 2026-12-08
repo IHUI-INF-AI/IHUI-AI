@@ -54,7 +54,6 @@ Cross-end UI parity across web, mini-program and React Native is enforced by
 that reconciles geometry, radius and per-element radius anchors over the three ends and fails on any
 divergence that is not registered in `scripts/data/cross-end-allowed-diffs.json`.
 Skin color-role coverage is enforced by [`scripts/check-skin-surface-coverage.mjs`](./scripts/check-skin-surface-coverage.mjs): every new `--color-*` role must declare its skin behavior, with exemptions tracked in `scripts/data/skin-surface-exemptions.json`.
-AI collaboration entry coverage is enforced by [`scripts/check-ai-entry-coverage.mjs`](./scripts/check-ai-entry-coverage.mjs): every user-visible page and empty/error state must expose an AI handoff path, and the gate lists `[missing]` pages when coverage drifts.
 <!-- BEGIN GENERATED NUMBERS (node scripts/gen-doc-numbers.mjs --markdown) -->
 | 指标 | 现值 | 取数键 |
 | ---- | ---- | ------ |
@@ -86,6 +85,8 @@ AI collaboration entry coverage is enforced by [`scripts/check-ai-entry-coverage
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🐞 修复:清除旧品牌残余入口并收敛共享屏重复导出与类型契约 (68055a5277)
+- 🐞 修复:财务闭环从被覆盖分支回捞主仓 + 报税守护接线 + 个税导出入口 + Webpack 缓存修复 (657c04889c)
 - 🐞 修复:限定 Tailwind 扫描面并修复共享屏 GlassPage 导入 (54350a57b3)
 - 🚀 新功能/改进:契约表跨面对账 + 运行面无契约 120 枚显式登记 (87554765be)
 - 🐞 修复:佣金归因补买家身份空值保护 (fb38a64d7f)

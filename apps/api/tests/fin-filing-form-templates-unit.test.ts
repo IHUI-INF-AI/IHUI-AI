@@ -55,13 +55,16 @@ describe('materializeLines:锚点填数', () => {
     }
   })
 
-  it('小规模:第 1 行取销售额,15/17/19 行取应纳税额', () => {
+  it('小规模:第 1 行取销售额,15/20/22 行取应纳税额,23-25 行算附加税费', () => {
     const lines = materializeLines(templateFor('vat_small')!, amounts)
     const byNo = new Map(lines.map((l) => [l.lineNo, l]))
     expect(byNo.get('1')).toMatchObject({ amount: 1_000_000 })
     expect(byNo.get('15')).toMatchObject({ amount: 30_000 })
-    expect(byNo.get('17')).toMatchObject({ amount: 30_000 })
-    expect(byNo.get('19')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('20')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('22')).toMatchObject({ amount: 30_000 })
+    expect(byNo.get('23')).toMatchObject({ amount: 1_050 })
+    expect(byNo.get('24')).toMatchObject({ amount: 450 })
+    expect(byNo.get('25')).toMatchObject({ amount: 300 })
     expect(byNo.get('16')).toMatchObject({ amount: null, source: 'manual' })
   })
 

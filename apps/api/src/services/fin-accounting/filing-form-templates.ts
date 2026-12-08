@@ -21,8 +21,8 @@ export interface TemplateLine {
   lineNo: string
   /** 行名(表样原文) */
   name: string
-  /** 该行取哪个数:base=计税依据;tax=应纳税额;null=人工补录 */
-  fill: 'base' | 'tax' | null
+  /** 该行取哪个数:base=计税依据;tax=应纳税额;surtax_*=附加税费分项;null=人工补录 */
+  fill: 'base' | 'tax' | 'surtax_city' | 'surtax_edu' | 'surtax_local' | null
 }
 
 export interface FormTemplate {
@@ -62,18 +62,39 @@ const VAT_GENERAL: FormTemplate = {
 const VAT_SMALL: FormTemplate = {
   code: 'vat_small',
   name: '增值税及附加税费申报表(小规模纳税人适用)',
-  version: '2021 年表样',
-  source: '国家税务总局公告 2021 年第 20 号及后续修订',
+  version: '2021 年表样(2026-02-01 调整后)',
+  source: '国家税务总局公告 2021 年第 20 号、2026 年第 6 号及后续修订',
   lines: [
     { lineNo: '1', name: '应征增值税不含税销售额(3% 征收率)', fill: 'base' },
-    { lineNo: '2', name: '税务机关代开的增值税专用发票不含税销售额', fill: null },
-    { lineNo: '3', name: '税控器具开具的普通发票不含税销售额', fill: null },
+    { lineNo: '2', name: '增值税专用发票不含税销售额', fill: null },
+    { lineNo: '3', name: '其他增值税发票不含税销售额', fill: null },
+    { lineNo: '4', name: '应征增值税不含税销售额(5% 征收率)', fill: null },
+    { lineNo: '5', name: '增值税专用发票不含税销售额(5%)', fill: null },
+    { lineNo: '6', name: '其他增值税发票不含税销售额(5%)', fill: null },
+    { lineNo: '7', name: '销售使用过的固定资产不含税销售额(7≥8)', fill: null },
+    { lineNo: '8', name: '其中:其他增值税发票不含税销售额', fill: null },
+    { lineNo: '9', name: '免税销售额(9=10+11+12)', fill: null },
+    { lineNo: '10', name: '其中:小微企业免税销售额', fill: null },
+    { lineNo: '11', name: '未达起征点销售额', fill: null },
+    { lineNo: '12', name: '其他免税销售额', fill: null },
+    { lineNo: '13', name: '出口免税销售额(13≥14)', fill: null },
+    { lineNo: '14', name: '其中:其他增值税发票不含税销售额', fill: null },
     { lineNo: '15', name: '本期应纳税额', fill: 'tax' },
     { lineNo: '16', name: '本期应纳税额减征额', fill: null },
-    { lineNo: '17', name: '应纳税额合计', fill: 'tax' },
-    { lineNo: '19', name: '本期应补(退)税额', fill: 'tax' },
+    { lineNo: '17', name: '本期免税额', fill: null },
+    { lineNo: '18', name: '其中:小微企业免税额', fill: null },
+    { lineNo: '19', name: '未达起征点免税额', fill: null },
+    { lineNo: '20', name: '应纳税额合计(20=15-16)', fill: 'tax' },
+    { lineNo: '21', name: '本期预缴税额', fill: null },
+    { lineNo: '22', name: '本期应补(退)税额(22=20-21)', fill: 'tax' },
+    { lineNo: '23', name: '城市维护建设税本期应补(退)税额', fill: 'surtax_city' },
+    { lineNo: '24', name: '教育费附加本期应补(退)费额', fill: 'surtax_edu' },
+    { lineNo: '25', name: '地方教育附加本期应补(退)费额', fill: 'surtax_local' },
   ],
-  note: '小规模口径:第 1 行取不含税销售额,第 15/17/19 行取本期应纳税额;减免与预缴行次人工补录。',
+  note:
+    '小规模口径:第 1 行取不含税销售额,第 15/20/22 行取本期应纳税额;' +
+    '附加税费第 23/24/25 行按增值税税额的 7%/3%/2% 减半(六税两费)自动计算;' +
+    '免税销售额、减征额、预缴额等行次须按票表人工复核。',
 }
 
 const SURTAX: FormTemplate = {
@@ -177,24 +198,25 @@ export function materializeLines(
   template: FormTemplate,
   amounts: { base: number | null; tax: number | null },
 ): MaterializedLine[] {
+  const round2 = (n: number) => Math.round(n * 100) / 100
   return template.lines.map((line) => {
-    if (line.fill === 'base') {
-      return {
-        code: `line_${line.lineNo}`,
-        lineNo: line.lineNo,
-        name: line.name,
-        amount: amounts.base,
-        source: 'task' as const,
-      }
+    const anchor = (amount: number | null): MaterializedLine => ({
+      code: `line_${line.lineNo}`,
+      lineNo: line.lineNo,
+      name: line.name,
+      amount,
+      source: 'task' as const,
+    })
+    if (line.fill === 'base') return anchor(amounts.base)
+    if (line.fill === 'tax') return anchor(amounts.tax)
+    if (line.fill === 'surtax_city') {
+      return anchor(amounts.tax === null ? null : round2(amounts.tax * 0.07 * 0.5))
     }
-    if (line.fill === 'tax') {
-      return {
-        code: `line_${line.lineNo}`,
-        lineNo: line.lineNo,
-        name: line.name,
-        amount: amounts.tax,
-        source: 'task' as const,
-      }
+    if (line.fill === 'surtax_edu') {
+      return anchor(amounts.tax === null ? null : round2(amounts.tax * 0.03 * 0.5))
+    }
+    if (line.fill === 'surtax_local') {
+      return anchor(amounts.tax === null ? null : round2(amounts.tax * 0.02 * 0.5))
     }
     return {
       code: `line_${line.lineNo}`,
