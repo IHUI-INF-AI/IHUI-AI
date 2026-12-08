@@ -217,8 +217,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     listBody: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
-    listWrap: { gap: 10 },
-    gridWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: 10, justifyContent: 'space-between' },
+    listWrap: { gap: rnSpacing['sm-loose'] },
+    gridWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: rnSpacing['sm-loose'], justifyContent: 'space-between' },
     gridCard: { width: '32%' },
     card: {
       padding: rnSpacing['md-loose'],

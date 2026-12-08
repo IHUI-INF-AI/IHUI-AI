@@ -20,7 +20,8 @@ import { and, desc, eq, sql, type SQL } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
-import { finFilingReturn, finFilingTask, type FinFilingReturn } from '@ihui/database'
+import { finClient, finFilingReturn, finFilingTask, type FinFilingReturn } from '@ihui/database'
+import { materializeLines, templateFor } from './filing-form-templates.js'
 
 export type FilingReturnStatus = 'draft' | 'submitted' | 'approved' | 'rejected' | 'filed'
 
@@ -58,14 +59,34 @@ function num(v: string | null | undefined): number | null {
   return Number.isFinite(n) ? n : null
 }
 
-function buildPayload(task: {
-  taxableBase: string | null
-  taxAmount: string | null
-  taxType: string
-  period: string
-}): ReturnPayload {
+function buildPayload(
+  task: {
+    taxableBase: string | null
+    taxAmount: string | null
+    taxType: string
+    period: string
+  },
+  formCode: string,
+): ReturnPayload {
   const base = num(task.taxableBase)
   const tax = num(task.taxAmount)
+  const template = templateFor(formCode)
+  if (template) {
+    const materialized = materializeLines(template, { base, tax })
+    const manualCount = materialized.filter((l) => l.source === 'manual').length
+    return {
+      lines: materialized.map((l) => ({
+        code: l.code,
+        name: `第${l.lineNo}行 ${l.name}`,
+        amount: l.amount,
+      })),
+      totals: { taxableBase: base, taxAmount: tax },
+      note:
+        `${template.name}(${template.version};${template.source})。` +
+        `系统按账/票只填语义确定的锚点行,其余 ${manualCount} 行留空待复核补录;` +
+        `以当地电子税务局表样为准。${template.note ?? ''}`,
+    }
+  }
   const lines: ReturnLine[] = [
     { code: 'taxable_base', name: '计税依据(元)', amount: base },
     { code: 'tax_amount', name: '应纳税额(元)', amount: tax },
@@ -73,7 +94,7 @@ function buildPayload(task: {
   return {
     lines,
     totals: { taxableBase: base, taxAmount: tax },
-    note: `由申报任务 ${task.taxType} / ${task.period} 生成;行次与明细口径请在复核时补充。`,
+    note: `由申报任务 ${task.taxType} / ${task.period} 生成;该表型暂无行次级模板,行次与明细口径请在复核时补充。`,
   }
 }
 
@@ -87,15 +108,40 @@ export async function generateReturn(params: {
   const [task] = await db.select().from(finFilingTask).where(eq(finFilingTask.id, params.taskId))
   if (!task) throw new AppError('申报任务不存在', 404, 'FILING_TASK_NOT_FOUND')
 
-  const def = DEFAULT_FORM[task.taxType] ?? {
+  const [client] = await db
+    .select({ taxpayerType: finClient.taxpayerType })
+    .from(finClient)
+    .where(eq(finClient.id, task.clientId))
+  const annualPeriod = /^\d{4}$/.test(task.period)
+  let def = DEFAULT_FORM[task.taxType] ?? {
     code: `${task.taxType.toLowerCase()}_main`,
     name: `${task.taxType} 申报表`,
+  }
+  if (task.taxType === 'VAT') {
+    def =
+      client?.taxpayerType === 'small'
+        ? { code: 'vat_small', name: '增值税及附加税费申报表(小规模纳税人适用)' }
+        : { code: 'vat_main', name: '增值税及附加税费申报表(一般纳税人适用)· 主表' }
+  }
+  if (task.taxType === 'CIT') {
+    def = annualPeriod
+      ? { code: 'cit_annual', name: '企业所得税年度纳税申报表(A 类)' }
+      : { code: 'cit_a', name: '企业所得税月(季)度预缴纳税申报表(A 类)' }
   }
   const formCode = (params.formCode ?? def.code).trim()
   const formName = (params.formName ?? def.name).trim()
   if (!formCode || !formName) throw new AppError('表代号/表名不能为空', 400, 'FILING_FORM_BAD')
+  // 2026-12-01 总局公告 2026 年第 24 号:2027-01-01 起启用新版增值税申报表。
+  // 新表行次/附列资料与 2021 表样不同,未接入前宁可不出表,也不能把旧表行次当新表报。
+  if (task.taxType === 'VAT' && Number(task.period.slice(0, 4)) >= 2027 && !params.formCode) {
+    throw new AppError(
+      '2027 年起增值税启用新版申报表,当前未接入新表样;请先更新表样后再生成,禁止按旧表行次出表',
+      409,
+      'FIN_FILING_VAT_2027_TEMPLATE_REQUIRED',
+    )
+  }
 
-  const payload = buildPayload(task)
+  const payload = buildPayload(task, formCode)
   const now = new Date()
   const [existing] = await db
     .select()
@@ -174,12 +220,15 @@ export async function patchReturn(params: {
   const effTax = params.taxAmount !== undefined ? params.taxAmount : row.taxAmount
   const nextPayload = (() => {
     if (params.payload === undefined) {
-      return buildPayload({
-        taxableBase: effBase,
-        taxAmount: effTax,
-        taxType: row.taxType,
-        period: row.period,
-      })
+      return buildPayload(
+        {
+          taxableBase: effBase,
+          taxAmount: effTax,
+          taxType: row.taxType,
+          period: row.period,
+        },
+        row.formCode,
+      )
     }
     const merged = { ...params.payload } as Partial<ReturnPayload>
     if (Array.isArray(merged.lines)) {

@@ -19,10 +19,15 @@ vi.hoisted(() => {
 })
 
 vi.mock('../src/services/fin-accounting/invoice-service.js', () => ({
-  importInvoices: vi.fn(async () => ({ created: 1, skipped: 0, total: 1 })),
+  importInvoices: vi.fn(async () => ({ imported: ['test-invoice-id'], skipped: [], failed: [] })),
+  linkInvoiceToVoucher: vi.fn(async () => undefined),
 }))
 vi.mock('../src/services/fin-accounting/bank-service.js', () => ({
   importStatements: vi.fn(async () => ({ created: 2, skipped: 0, total: 2 })),
+  listBankAccounts: vi.fn(async () => []),
+}))
+vi.mock('../src/services/fin-accounting/invoice-auto-voucher.js', () => ({
+  autoVoucherForInvoices: vi.fn(async () => ({ created: ['test-voucher-id'], failed: [] })),
 }))
 
 import { importInvoices } from '../src/services/fin-accounting/invoice-service.js'
