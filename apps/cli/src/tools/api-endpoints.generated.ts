@@ -8,7 +8,7 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: fb1d2581abbdf4884d2c5e2e4362728290d5a582
+// sourceCommit: 8629489cd71a8b803143748d8bb3bee4a8ae310e
 // inputsSha256: d97f4fc5efc99048fd33e6554c985b7badde23bc0a9509b8e9a316ba211c1d89
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
@@ -585,7 +585,7 @@
 // input: packages/design-tokens/src/index.ts fd4cbeeb3ab455bdde1b5346000f70dd64c7c77421982231b055f67046c3ca86
 // files: 573
 // endpoints: 6096
-// generatedAt: 2026-12-08T08:18:22.486Z
+// generatedAt: 2026-12-08T09:40:21.970Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -6684,5 +6684,5 @@ GET	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	
 POST	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	exact
 GET	/ws/live-chat	ws	apps/api/src/routes/ws/live-chat.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-08T08:18:22.486Z'
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-08T09:40:21.970Z'
 export const API_ENDPOINT_LINE_COUNT = 6096
