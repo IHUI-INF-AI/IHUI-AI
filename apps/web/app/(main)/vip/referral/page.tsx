@@ -13,6 +13,7 @@ import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react
 import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { formatCnyCents } from '@/lib/display-currency'
+import { AiAssistButton } from '@/components/ai/ai-assist'
 
 interface CommissionRow {
   id: string
@@ -139,9 +140,12 @@ export default function ReferralPage() {
             </CardHeader>
             <CardContent className="space-y-2">
               {(data?.commissions ?? []).length === 0 ? (
-                <p className="py-6 text-center text-sm text-[var(--color-text-secondary)]">
-                  还没有佣金记录，先把推广码发出去
-                </p>
+                <div className="flex flex-col items-center gap-3 py-6">
+                  <p className="text-center text-sm text-[var(--color-text-secondary)]">
+                    还没有佣金记录，先把推广码发出去
+                  </p>
+                  <AiAssistButton ctx={{ channel: 'list' }} />
+                </div>
               ) : (
                 (data?.commissions ?? []).map((row) => (
                   <div key={row.id} className="flex items-center justify-between rounded-lg border border-stroke-subtle px-3 py-2">
