@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌‌​‌‌‌‍‍​‌​​‌​​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌‌​‍‍​​‌‌‌​​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
  * LLM 供应商与模型配置(BYOK)共享屏 —— 三端渲染唯一真相源。
@@ -20,6 +20,7 @@
  * 响应式:用 `useWindowDimensions` 决定卡片列数(≥1024 两列),不写平台分支。
  */
 import { useMemo, useState, type ReactNode } from 'react'
+import { toProviderHealthStatus } from '@ihui/api-client/endpoints/llm-settings-types-v2'
 import {
   ActivityIndicator,
   Modal,
@@ -235,6 +236,24 @@ export function LlmSettingsScreen({
 }: LlmSettingsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+
+  /**
+   * 四档封闭(2026-12-09 从旧 ProviderCardV2 收编):
+   * 文案一律全路径字面量键 —— 动态拼 `health.${status}` 会让静态取词扫描看不见这四档;
+   * 配色按封闭联合建 Record —— 三档三元猜色在漏档时会静默落进最后一档。
+   */
+  const HEALTH_LABEL_KEYS: Record<LlmHealthStatus, string> = {
+    healthy: 'llmSettings.v2.health.healthy',
+    degraded: 'llmSettings.v2.health.degraded',
+    down: 'llmSettings.v2.health.down',
+    unknown: 'llmSettings.v2.health.unknown',
+  }
+  const HEALTH_BADGE_CLASS: Record<LlmHealthStatus, object> = {
+    healthy: styles.badgeHealthOk,
+    degraded: styles.badgeHealthWarn,
+    down: styles.badgeHealthDown,
+    unknown: styles.badgeHealthUnknown,
+  }
   const [keyVisible, setKeyVisible] = useState(false)
   const selected = wizardProviders.find((p) => p.code === selectedCode) ?? null
   const { width } = useWindowDimensions()
@@ -364,7 +383,7 @@ export function LlmSettingsScreen({
                 const models = p.models ?? []
                 const modelCount = p.models ? models.length : (p.modelCount ?? 0)
                 const upstream = upstreamByProvider?.[String(p.id)]
-                const health = p.healthStatus ?? 'unknown'
+                const healthStatus = toProviderHealthStatus(p.healthStatus)
 
                 return (
                   <View
@@ -389,19 +408,8 @@ export function LlmSettingsScreen({
                             <Text style={styles.badgeWarn}>{t('llmSettings.v2.noKey')}</Text>
                           ) : null}
                           {p.healthStatus ? (
-                            <Text
-                              style={[
-                                styles.badgeHealth,
-                                health === 'healthy'
-                                  ? styles.badgeHealthOk
-                                  : health === 'degraded'
-                                    ? styles.badgeHealthWarn
-                                    : health === 'down'
-                                      ? styles.badgeHealthDown
-                                      : styles.badgeHealthUnknown,
-                              ]}
-                            >
-                              {t(`llmSettings.v2.health.${health}`)}
+                            <Text style={[styles.badgeHealth, HEALTH_BADGE_CLASS[healthStatus]]}>
+                              {t(HEALTH_LABEL_KEYS[healthStatus])}
                             </Text>
                           ) : null}
                         </View>
@@ -1117,4 +1125,4 @@ function createStyles(tk: AppThemeTokens) {
     btnPressed: { opacity: 0.8 },
   })
 }
-// ⁠​‌​​‌​​‌​‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‍​‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌‌​‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌​‍​​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌‌​‍‍​​‌‌‌​​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍​​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
