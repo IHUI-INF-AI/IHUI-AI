@@ -188,6 +188,23 @@ class TestCheckinFlow:
         assert result["credits"] is None
 
     @pytest.mark.asyncio
+    async def test_activity_closed_inactive_skip(self, jwt):
+        """国际站活动关闭 code=10001 与「今日已签」同码,必须看 msg 区分。"""
+        def handler(request: httpx.Request) -> httpx.Response:
+            return httpx.Response(
+                400, json={"code": 10001, "msg": "签到活动未开启或已过期"}
+            )
+
+        result = await workbuddy_checkin_account(
+            "wb-1", jwt, {"uid": UID}, client=make_client(handler)
+        )
+        assert result["ok"] is True
+        assert result["status"] == "inactive"
+        assert result["action"] == "skip_inactive"
+        assert result["code"] == 10001
+        assert result["classified_error"] is None
+
+    @pytest.mark.asyncio
     async def test_already_claimed_http_400_idempotent(self, jwt):
         """2026-10-17 生产实证:官方「今天已签到」返回 **HTTP 400 + code 10001**,
         响应体 {"code":10001,"msg":"今天已签到，请明天再来"}。

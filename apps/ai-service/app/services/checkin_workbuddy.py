@@ -279,6 +279,18 @@ def workbuddy_jwt_exp(jwt: str) -> tuple[datetime.datetime | None, float | None]
 # ---------------------------------------------------------------------------
 
 
+def _workbuddy_activity_closed(data: Any) -> bool:
+    """识别国际站「活动未开启/已过期」:code 10001 与 CN 的「今日已签」同码,
+    必须看 msg 才能区分,否则会把活动关闭误报成幂等成功(假签到)。"""
+    if not isinstance(data, dict) or data.get("code") != 10001:
+        return False
+    msg = str(data.get("msg") or data.get("message") or "").lower()
+    return any(
+        phrase in msg
+        for phrase in ("活动未开启", "已过期", "not open", "not started", "expired")
+    )
+
+
 def workbuddy_classify_error(http_status: int | None) -> tuple[str, int]:
     """WorkBuddy 版错误分类(cooldown_seconds: -1=永久, 0=不冷却, >0=冷却秒数)。
 
@@ -604,6 +616,12 @@ async def workbuddy_checkin_account(
     # 必须在 status>=400 分支**之前**识别 —— 否则幂等成功被误报成「签到失败: HTTP 400」,
     # 正是李总报的「一键签到失败」根因。此处先掏 code,命中已签标志即幂等成功。
     # 判据单源在 checkin_codes(本文件不直写码值)。
+    if _workbuddy_activity_closed(data):
+        msg = str(data.get("msg") or data.get("message") or "")
+        result["code"] = data.get("code") if isinstance(data, dict) else None
+        result["message"] = "签到活动未开启或已过期" + (f": {msg}" if msg else "")
+        result.update(ok=True, status="inactive", action="skip_inactive")
+        return result
     already_code = data.get("code") if isinstance(data, dict) else None
     if is_already_checked_in(PLATFORM_WORKBUDDY, already_code):
         result["code"] = already_code
@@ -699,6 +717,9 @@ async def workbuddy_probe_status(
             return False, None, None, "签到响应非 JSON(挑战页,已熔断)"
         return False, None, None, f"签到判定失败(HTTP {status})"
     code = data.get("code")
+    if _workbuddy_activity_closed(data):
+        msg = str(data.get("msg") or data.get("message") or "")
+        return True, False, None, "签到活动未开启或已过期" + (f": {msg}" if msg else "")
     if is_already_checked_in(PLATFORM_WORKBUDDY, code):
         # HTTP 400 + code 10001(实测):今天已签 —— 幂等成功,零副作用
         return True, True, None, "今日已签到,无需重复领取"
