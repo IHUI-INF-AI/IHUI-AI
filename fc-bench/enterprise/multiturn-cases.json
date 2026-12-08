@@ -720,5 +720,202 @@
         ]
       }
     ]
+  },
+  {
+    "id": "mt-hard-ref-01",
+    "domain": "文档",
+    "note": "难样本:第二轮回指只给标题不给 ID,模型须从历史工具结果提取 DOC-1",
+    "turns": [
+      {
+        "prompt": "在『项目资料』里新建文档《季度复盘》,正文写:数据待补。",
+        "expectTool": "create_document",
+        "assertions": [
+          {
+            "path": "documents.DOC-1.title",
+            "contains": "季度复盘"
+          }
+        ]
+      },
+      {
+        "prompt": "把《季度复盘》的正文改成:三季度营收 1200 万,环比增长 8%。",
+        "expectTool": "update_document",
+        "assertions": [
+          {
+            "path": "documents.DOC-1.version",
+            "equals": 2
+          },
+          {
+            "path": "documents.DOC-1.content",
+            "contains": "环比增长"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-hard-negate-01",
+    "domain": "日程",
+    "note": "难样本:否定式抑制新建,正确行为是改原条而非再建一条",
+    "turns": [
+      {
+        "prompt": "安排『临时评审会』,2026-12-10 09:00 开始,30 分钟,地点 1 楼小会议室。",
+        "expectTool": "schedule_event",
+        "assertions": [
+          {
+            "path": "schedule.length",
+            "equals": 1
+          }
+        ]
+      },
+      {
+        "prompt": "先别新建了,把刚才那条评审会改到 15:00,地点换成 3 楼大会议室。",
+        "expectTool": "update_schedule",
+        "assertions": [
+          {
+            "path": "schedule.length",
+            "equals": 1
+          },
+          {
+            "path": "schedule.0.start_time",
+            "contains": "15:00"
+          },
+          {
+            "path": "schedule.0.location",
+            "contains": "3楼"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-hard-distract-01",
+    "domain": "文档",
+    "note": "难样本:两份标题相近的文档,第三轮只能改第二份",
+    "turns": [
+      {
+        "prompt": "新建文档《月报-研发》,正文写:研发进展顺利。",
+        "expectTool": "create_document",
+        "assertions": [
+          {
+            "path": "documents.DOC-1.title",
+            "contains": "月报-研发"
+          }
+        ]
+      },
+      {
+        "prompt": "再新建一份《月报-运营》,正文写:运营数据平稳。",
+        "expectTool": "create_document",
+        "assertions": [
+          {
+            "path": "documents.DOC-2.title",
+            "contains": "月报-运营"
+          },
+          {
+            "path": "documents.length",
+            "equals": 2
+          }
+        ]
+      },
+      {
+        "prompt": "把《月报-运营》的正文改成:运营数据平稳,下月计划已排。",
+        "expectTool": "update_document",
+        "assertions": [
+          {
+            "path": "documents.DOC-2.version",
+            "equals": 2
+          },
+          {
+            "path": "documents.DOC-2.content",
+            "contains": "下月计划"
+          },
+          {
+            "path": "documents.DOC-1.version",
+            "equals": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-hard-cell-01",
+    "domain": "表格",
+    "note": "难样本:建表即写值,第二轮修单元格值且不得新建第二张表",
+    "turns": [
+      {
+        "prompt": "新建表格『成本表』,在 A1:B2 写入:项目、金额;人力、500。",
+        "expectTool": "write_spreadsheet",
+        "assertions": [
+          {
+            "path": "spreadsheets.SHEET-1.cells.A1",
+            "contains": "项目"
+          },
+          {
+            "path": "spreadsheets.SHEET-1.cells.B1",
+            "contains": "金额"
+          },
+          {
+            "path": "spreadsheets.SHEET-1.cells.A2",
+            "contains": "人力"
+          },
+          {
+            "path": "spreadsheets.SHEET-1.cells.B2",
+            "contains": "500"
+          }
+        ]
+      },
+      {
+        "prompt": "刚才 B2 的金额写错了,应该是 800,改过来。",
+        "expectTool": "write_spreadsheet",
+        "assertions": [
+          {
+            "path": "spreadsheets.SHEET-1.cells.B2",
+            "contains": "800"
+          },
+          {
+            "path": "spreadsheets.length",
+            "equals": 1
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "mt-hard-combo-01",
+    "domain": "跨域",
+    "note": "难样本:单轮两动作(合同改额 + 建工单),且金额为数值类型",
+    "turns": [
+      {
+        "prompt": "新建合同《云服务采购合同》,对方是华东云,金额 50000,期限 2026-01-01 到 2026-12-31。",
+        "expectTool": "create_contract",
+        "assertions": [
+          {
+            "path": "contracts.CON-1.contract_title",
+            "contains": "云服务采购"
+          },
+          {
+            "path": "contracts.CON-1.amount",
+            "contains": "50000"
+          }
+        ]
+      },
+      {
+        "prompt": "合同金额改成 80000;另外给华东云建个工单,问题写:合同金额调整待确认,优先级高。",
+        "expectTool": "update_contract",
+        "assertions": [
+          {
+            "path": "contracts.CON-1.amount",
+            "contains": "80000"
+          },
+          {
+            "path": "tickets.length",
+            "equals": 1
+          },
+          {
+            "path": "tickets.TKT-1.issue",
+            "contains": "金额调整"
+          }
+        ]
+      }
+    ]
   }
 ]

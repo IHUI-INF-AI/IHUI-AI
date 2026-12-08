@@ -2601,6 +2601,9 @@ OUTPUT_TOKEN_CONTINUE_PROMPT = (
 #: 有界续写恢复段预算:每个恢复段最多 3 次(与上游 MAX_OUTPUT_TOKEN_CONTINUATIONS 同值)
 MAX_OUTPUT_TOKEN_CONTINUATIONS = 3
 
+#: 空回兜底预算:有工具结果的空回最多重试 2 次(2026-12-09 立;AIS-059 只拦无动作空完成)
+MAX_EMPTY_REPLY_RECOVERIES = 2
+
 #: raw 停止原因家族:OpenAI 兼容代理把各上游原生值透传进 finish_reason 时可能出现
 #: ('length' 之外同判,与上游 OUTPUT_LIMIT_RAW_REASONS / CLI 同集)
 _OUTPUT_LIMIT_RAW_REASONS: frozenset[str] = frozenset(
@@ -3449,6 +3452,12 @@ class AgentLoopV2:
         # 也置位本标记 —— 弱模型在"读了但不动手"的场景会连续空转,文字提示无效,
         # 必须让下一轮 tool_choice=required 产出真实工具调用。
         self._force_tool_choice_retry: bool = False
+        # 2026-12-09:空回包兜底已用次数。有工具结果的空回复 ≠ 无动作的空完成,
+        # 允许至多 MAX_EMPTY_REPLY_RECOVERIES 次"请总结"重试;仍空按 AIS-059 判 ERROR。
+        self._empty_reply_recoveries: int = 0
+        # 2026-12-09:最后一轮强制收尾是否已注入(有工具结果且预算只剩 1 轮时,
+        # 撤掉工具只许文本回复;救"动作已完成却继续回查耗尽预算"的弱模型回合)。
+        self._final_answer_forced: bool = False
         # 批 44(turn/steer 对标,2026-09-19):运行中用户转向输入队列。
         # steer(text) 由引擎层在回合 running 时调用;主循环每次 LLM 调用前消费,
         # 把 steer 文本追加进消息历史 → 同一回合继续推理(非排队新回合)。
@@ -3520,6 +3529,8 @@ class AgentLoopV2:
         self._pause_requested = False
         self._cancel_requested = False
         self._force_tool_choice_retry = False
+        self._empty_reply_recoveries = 0
+        self._final_answer_forced = False
         self._current_iteration = 0
         self._executed_tool_signatures = []
         self._attempted_tool_signatures = []
@@ -6092,6 +6103,28 @@ class AgentLoopV2:
         _retry_policy = self._llm_retry_policy
         _retry_budget = _retry_policy.attempt_limit(self.llm_retry_max)
         _retry_id = retry_id_for(self._session_id, iteration)
+        # 2026-12-09:预算只剩最后一轮且本回合已有工具结果 ⇒ 强制收尾:
+        # 不再给工具(模型只能文本回复),并注入一次"立即给最终答复"的提示。
+        # 救的是"动作已全部完成、却在预算末尾继续回查/空回"的弱模型回合;
+        # 首次调用前不触发(iteration < max_iterations),正常任务不受影响。
+        _final_force_allowed = os.environ.get(
+            "AGENT_FORCE_FINAL_ANSWER", "on"
+        ).strip().lower() not in {"off", "0", "false", "disabled"}
+        _force_final_answer = bool(
+            _final_force_allowed
+            and iteration >= self.max_iterations
+            and self._executed_tool_signatures
+        )
+        _tools_for_call = [] if _force_final_answer else tools_schema
+        if _force_final_answer and not self._final_answer_forced:
+            self._final_answer_forced = True
+            messages.append({
+                "role": "user",
+                "content": (
+                    "轮次预算只剩这一轮,已不再提供工具。请立即给出最终答复;"
+                    "若仍有未完成的必要动作,请在答复中明确说明未完成部分。"
+                ),
+            })
         for attempt in range(_retry_budget + 1 + MAX_OVERFLOW_RECOVERY_ATTEMPTS):
             # G-200:每次尝试重置 finish_reason(重试轮新开请求,旧值不能留);
             # sink 按引用共享,网关在请求面写、此处成功后读。
@@ -6127,7 +6160,7 @@ class AgentLoopV2:
                     result = cast(
                         dict[str, Any],
                         await self._llm_complete(
-                            messages, tools_schema, on_chunk=on_chunk, **_call_params
+                            messages, _tools_for_call, on_chunk=on_chunk, **_call_params
                         ),
                     )
                     result["_streamed"] = True  # 内部标记:本轮已流式发射增量
@@ -6141,7 +6174,7 @@ class AgentLoopV2:
                     return result
                 result = cast(
                     dict[str, Any],
-                    await self._llm_complete(messages, tools_schema, **_call_params),
+                    await self._llm_complete(messages, _tools_for_call, **_call_params),
                 )
                 self._last_finish_reason = _call_params.get("_finish_reason_sink", {}).get(
                     "finish_reason"
@@ -7023,6 +7056,33 @@ class AgentLoopV2:
                 # 2. 无 tool_calls → 循环完成
                 if not tool_calls_raw:
                     if not content:
+                        # 2026-12-09:有动作的空回 ≠ 无动作的空完成。本回合此前已有
+                        # 工具结果时,注入"请总结"提示重试(至多两次);救的是
+                        # "工具已成功、只差收尾句话"的弱模型回合。仍空按 AIS-059 判 ERROR。
+                        _had_tool_prior = any(
+                            bool(getattr(it, "tool_results", None))
+                            for it in iterations
+                        )
+                        _recovery_allowed = os.environ.get(
+                            "AGENT_EMPTY_REPLY_RECOVERY", "on"
+                        ).strip().lower() not in {"off", "0", "false", "disabled"}
+                        if (
+                            _had_tool_prior
+                            and _recovery_allowed
+                            and self._empty_reply_recoveries
+                            < MAX_EMPTY_REPLY_RECOVERIES
+                        ):
+                            self._empty_reply_recoveries += 1
+                            iteration.end_time = datetime.now(UTC).isoformat()
+                            iteration.duration_ms = (
+                                (datetime.now(UTC) - iter_start).total_seconds() * 1000
+                            )
+                            iterations.append(iteration)
+                            messages.append({
+                                "role": "user",
+                                "content": "请用一两句话回复完成情况,第一句写“已完成”。",
+                            })
+                            continue
                         # AIS-059:空回复(内容过滤/空回包)不得记为成功,避免客户端
                         # 看到"空完成"且不重试。
                         iteration.end_time = datetime.now(UTC).isoformat()

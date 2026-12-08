@@ -632,6 +632,7 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
                 "iterations": len(result.iterations or []),
                 "success": bool(result.success),
                 "stopReason": str(getattr(result, "stop_reason", "") or ""),
+                "error": str(getattr(result, "error", "") or ""),
                 "duration_ms": round((time.time() - started) * 1000),
             }
         )
@@ -651,6 +652,7 @@ async def main() -> int:
     parser.add_argument("--guard", choices=["on", "off"], default="on")
     parser.add_argument("--case-ids", default=",".join(DEFAULT_CASES))
     parser.add_argument("--max-iterations", type=int, default=6)
+    parser.add_argument("--repeat", type=int, default=1)
     parser.add_argument("--out", default="")
     args = parser.parse_args()
 
@@ -667,25 +669,53 @@ async def main() -> int:
         return 2
 
     _disable_guidance()
+    repeat = max(1, int(args.repeat))
     results = []
     for case_id in case_ids:
-        results.append(await _run_case(all_cases[case_id], args.model, args.max_iterations))
-        print(f"[case] {case_id} {results[-1].get('status')}", flush=True)
+        for run_index in range(repeat):
+            result = await _run_case(all_cases[case_id], args.model, args.max_iterations)
+            result["run"] = run_index
+            results.append(result)
+            print(
+                f"[case] {case_id}#{run_index} {result.get('status')} "
+                f"{result.get('turnsPassed')}/{len(result.get('turns') or [])}",
+                flush=True,
+            )
 
     ok = [item for item in results if item.get("status") == "ok"]
     total_turns = sum(len(item.get("turns") or []) for item in ok)
     passed_turns = sum(item.get("turnsPassed", 0) for item in ok)
+    per_case: dict[str, dict[str, Any]] = {}
+    for item in ok:
+        bucket = per_case.setdefault(
+            str(item.get("id")),
+            {"runs": 0, "fullPass": 0, "turns": 0, "passedTurns": 0},
+        )
+        bucket["runs"] += 1
+        bucket["fullPass"] += 1 if item.get("fullPass") else 0
+        bucket["turns"] += len(item.get("turns") or [])
+        bucket["passedTurns"] += item.get("turnsPassed", 0)
+    for bucket in per_case.values():
+        bucket["fullPassRate"] = (
+            round(bucket["fullPass"] / bucket["runs"], 4) if bucket["runs"] else 0
+        )
+        bucket["turnPassRate"] = (
+            round(bucket["passedTurns"] / bucket["turns"], 4) if bucket["turns"] else 0
+        )
     payload = {
         "bench": "agentloop-multiturn",
         "model": args.model,
         "guard": args.guard,
-        "cases": len(ok),
+        "repeat": repeat,
+        "cases": len(per_case),
         "turns": total_turns,
         "fullPass": sum(1 for item in ok if item.get("fullPass")),
         "fullPassRate": round(sum(1 for item in ok if item.get("fullPass")) / len(ok), 4) if ok else 0,
         "passedTurns": passed_turns,
         "turnPassRate": round(passed_turns / total_turns, 4) if total_turns else 0,
         "unsupported": [item["id"] for item in results if item.get("status") != "ok"],
+        "runs": len(ok),
+        "perCase": per_case,
         "details": results,
     }
     if args.out:
