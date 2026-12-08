@@ -223,7 +223,7 @@ export default function HomeSchemaEditorPage() {
       setProduction(draft)
       setSavedDraft(draft)
       setErr(null)
-      setInfo('已发布到生产,营销页(/)与工作区首页(/home)实时生效')
+      setInfo('已发布到生产,营销页(/)实时生效')
       qc.invalidateQueries({ queryKey: ['admin', 'configs'] })
     },
     onError: (e: Error) => setErr(e.message),
@@ -266,7 +266,7 @@ export default function HomeSchemaEditorPage() {
           </h1>
           <p className="mt-1 text-body text-muted-foreground">
             编辑草稿 → 预览确认 →
-            发布生效。改动不会立即影响生产,需点&ldquo;发布&rdquo;才同步到营销页(/)与工作区首页(/home)。
+            发布生效。改动不会立即影响生产,需点&ldquo;发布&rdquo;才同步到营销页(/)。
           </p>
         </div>
         <div className="flex flex-wrap items-center justify-end gap-2">

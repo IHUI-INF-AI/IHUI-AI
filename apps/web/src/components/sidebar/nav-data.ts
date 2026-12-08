@@ -369,7 +369,7 @@ export const CONTENT_HUB_ITEMS: NavItem[] = [
   { href: '/teams', labelKey: 'teams', icon: Users },
   // /messages 6 项作为可展开子菜单(原 /messages/layout.tsx 页面级菜单栏,带未读数 badge)
   {
-    href: '/messages',
+    href: '/messages/notice',
     labelKey: 'messages',
     icon: MessageSquare,
     children: MESSAGES_CHILDREN,

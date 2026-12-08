@@ -119,6 +119,9 @@ export function CompareContent({
           </tbody>
         </table>
       </section>
+      <p className="mt-3 text-label text-muted-foreground">
+        对比信息依据各产品公开资料整理（2026-12），具体能力、价格与条款以官方最新说明为准。
+      </p>
 
       {/* 总结 */}
       <section className="mt-12 rounded-2xl border bg-primary/5 p-3">
