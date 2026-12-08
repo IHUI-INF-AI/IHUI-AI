@@ -2257,10 +2257,20 @@ class SandboxHandle:
 
     def __init__(self, policy: SandboxPolicy, backend: str | None = None) -> None:
         self.policy = policy
+        requested = os.environ.get("IHUI_OS_SANDBOX_BACKEND", "").strip().lower()
+        if backend is None and requested in {"rust", "rust_shadow"}:
+            # 延迟导入：os_sandbox_rust 反向依赖本模块的 Policy/ExecResult。
+            from app.services import os_sandbox_rust as rust_sandbox
+
+            self.backend = rust_sandbox.backend_name()
+            self._impl: Any = rust_sandbox.build_impl(
+                policy, shadow=requested == "rust_shadow"
+            )
+            return
         self.backend = backend or get_default_backend()
         if self.backend not in _BACKENDS:
             raise CapabilityMissingError(f"未知沙箱后端: {self.backend}")
-        self._impl: WinJobBackend | LinuxSandboxBackend | MacSeatbeltBackend = (
+        self._impl: WinJobBackend | LinuxSandboxBackend | MacSeatbeltBackend | Any = (
             _BACKENDS[self.backend](policy)
         )
 
