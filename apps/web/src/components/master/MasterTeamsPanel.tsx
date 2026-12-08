@@ -121,6 +121,8 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
   const [inboxError, setInboxError] = React.useState('')
   const [msgText, setMsgText] = React.useState('')
   const [msgPick, setMsgPick] = React.useState('')
+  // 默认勾上：给智能体发话的目的通常是让它干活；只留言时取消勾选即可（2026-12-08）。
+  const [msgDispatch, setMsgDispatch] = React.useState(true)
   const [sending, setSending] = React.useState(false)
   const [readingId, setReadingId] = React.useState('')
 
@@ -221,10 +223,24 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
         text,
         // 幂等键一次点击一个：重试同一请求不会在团队里复制出第二条。
         idempotencyKey: `web_${crypto.randomUUID()}`,
+        dispatch: msgDispatch,
       })
       setMsgText('')
-      setNotice(sent.duplicated ? '这条消息刚才已经发过了。' : '已发到团队通讯。')
-      await refreshInbox(selected.team.id)
+      if (sent.duplicated) {
+        setNotice('这条消息刚才已经发过了。')
+      } else if (!sent.dispatch) {
+        setNotice('已发到团队通讯。')
+      } else if (sent.dispatch.state === 'completed') {
+        setNotice('已交给这个智能体，它的回复已经回到团队通讯里。')
+      } else if (sent.dispatch.state === 'failed') {
+        setNotice(`消息已发出，但执行没跑完：${sent.dispatch.error || '原因未明'}`)
+      } else {
+        setNotice(`消息已发出，这次没有执行：${sent.dispatch.reason || '条件不满足'}`)
+      }
+      // 发送态先落：刷新时间线是一次额外读，慢或失败都不能把按钮卡在「发送中…」
+      //（2026-12-08 真实浏览器实锤：await 刷新会让整个发送区停在发送中，用户以为没发出去）。
+      setSending(false)
+      void refreshInbox(selected.team.id)
     } catch (cause) {
       setInboxError((cause as Error).message || '发消息失败')
     } finally {
@@ -380,6 +396,12 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
           </button>
         </div>
 
+        {notice && (
+          <div className="mx-4 mb-2 rounded-md border border-master-green-soft bg-master-green-soft px-3 py-2 text-size-label text-master-green sm:mx-6">
+            {notice}
+          </div>
+        )}
+
         <div className="flex flex-col gap-3 px-4 pb-5 sm:px-6">
           <div className="rounded-lg border border-master-soft-4 bg-master-canvas p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -499,7 +521,8 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
 
             {selected.team.status === 'active' &&
               (agentMembers.length > 0 ? (
-                <div className="mt-2 flex items-center gap-2">
+                <>
+                  <div className="mt-2 flex items-center gap-2">
                   <select
                     value={msgPick}
                     onChange={(event) => setMsgPick(event.target.value)}
@@ -535,6 +558,25 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                     {sending ? '发送中…' : '发送'}
                   </button>
                 </div>
+
+                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-size-body-sm text-master-ink-muted">
+                    <input
+                      type="checkbox"
+                      checked={msgDispatch}
+                      onChange={(event) => setMsgDispatch(event.target.checked)}
+                      className="h-3.5 w-3.5 rounded-xs border border-master-line"
+                      style={{ accentColor: 'var(--color-master-gold)' }}
+                    />
+                    让 TA 立刻执行这句话
+                  </label>
+                  <span className="text-size-body-sm text-master-ink-faint">
+                    {msgDispatch
+                      ? '执行完，回复会以它的名义回到这里；可能花几十秒到几分钟。'
+                      : '只留言不执行，对方不会动。'}
+                  </span>
+                </div>
+                </>
               ) : (
                 <p className="mt-2 text-size-body-sm text-master-ink-faint">
                   先把智能体拉进团队，才能给它发消息。

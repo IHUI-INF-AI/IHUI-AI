@@ -17,7 +17,7 @@
 
 import { useEffect, useState } from 'react'
 import Link from 'next/link'
-import { ListTodo, PackageOpen, ShieldCheck, Users } from 'lucide-react'
+import { ListTodo, PackageOpen, ShieldCheck, Users, UsersRound } from 'lucide-react'
 
 import { MasterChatPanel } from './MasterChatPanel'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
@@ -175,6 +175,14 @@ export function MasterAssistantPanel() {
               {pending}
             </span>
           )}
+        </Link>
+        <Link
+          href="/master/agents?view=collab"
+          data-testid="master-open-teams"
+          className="inline-flex items-center gap-1.5 rounded-md border border-master-line-3 bg-master-canvas px-3 py-1.5 text-size-label text-master-ink-muted transition hover:border-master-line-3 hover:bg-master-surface hover:text-master-ink"
+        >
+          <UsersRound className="h-3.5 w-3.5" />
+          协作团队
         </Link>
       </div>
 

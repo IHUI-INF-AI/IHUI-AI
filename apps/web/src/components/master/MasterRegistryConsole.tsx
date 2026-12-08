@@ -31,6 +31,7 @@ import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
 import { MasterMyTasksPanel } from './MasterMyTasksPanel'
+import { MasterTeamsPanel } from './MasterTeamsPanel'
 import { masterApi as api } from './master-api'
 import {
   hasHan,
@@ -291,20 +292,36 @@ function ApprovalConfirmDialog({
   )
 }
 
-export type ConsoleView = 'artifacts' | 'chat' | 'tasks' | 'registry' | 'approvals'
+/** 工作区视图（2026-12-08 补 collab）：抽屉与 /m/master 页签共用这一份枚举。 */
+export type ConsoleView =
+  | 'artifacts'
+  | 'chat'
+  | 'tasks'
+  | 'registry'
+  | 'approvals'
+  | 'collab'
 
 export function MasterRegistryConsole({
   initialView = 'registry',
   embedded = false,
+  keepPanelOpen = false,
+  onCloseWorkspace,
 }: {
   initialView?: ConsoleView
   /**
    * 2026-11-28 用户定档:总管不再单独做页。
    * embedded = true 时本组件只作为"右侧工作展示区"里的一块面板:
-   * 不画顶部菜单栏、不画左栏导航,只保留当前对话产物 / 我的智能体 / 我的任务 / 待你确认。
+   * 不画顶部菜单栏、不画左栏导航,只保留当前对话产物 / 我的智能体 / 我的任务 / 待你确认 / 协作团队。
    * 对话在 AI 面板里(`MasterAssistantPanel`),不在工作区。
    */
   embedded?: boolean
+  /**
+   * 工作在右侧抽屉里时置 true：不画自己的"关闭"入口，关闭只由抽屉的 X 负责，
+   * 避免两个关闭按钮同时出现（2026-12-08 恢复被并发合并覆盖的抽屉契约）。
+   */
+  keepPanelOpen?: boolean
+  /** 非抽屉形态下"关闭工作区"的出口；keepPanelOpen 时不会被调用。 */
+  onCloseWorkspace?: () => void
 } = {}) {
   const [items, setItems] = useState<DefinitionView[]>([])
   const [approvals, setApprovals] = useState<ApprovalView[]>([])
@@ -827,6 +844,7 @@ export function MasterRegistryConsole({
                     { key: 'registry' as const, label: '我的智能体' },
                     { key: 'tasks' as const, label: '我的任务' },
                     { key: 'approvals' as const, label: '待你确认' },
+                    { key: 'collab' as const, label: '协作团队' },
                   ] satisfies Array<{ key: ConsoleView; label: string }>
                 ).map((item) => {
                   const active = view === item.key
@@ -857,9 +875,20 @@ export function MasterRegistryConsole({
                     </button>
                   )
                 })}
+                {onCloseWorkspace && !keepPanelOpen && (
+                  <button
+                    type="button"
+                    onClick={onCloseWorkspace}
+                    className="ml-auto inline-flex shrink-0 items-center rounded-md px-2.5 py-1 text-master-ink-muted transition hover:bg-master-soft-2 hover:text-master-ink"
+                  >
+                    关闭工作区
+                  </button>
+                )}
               </div>
             )}
             {view === 'artifacts' && <MasterConversationArtifactsPanel masterName={masterName} />}
+
+            {view === 'collab' && <MasterTeamsPanel />}
 
             {view === 'chat' && (
               <>

@@ -280,6 +280,69 @@ describe('MasterTeamsPanel', () => {
     expect(String((input as { idempotencyKey: string }).idempotencyKey)).toMatch(/^web_/)
   })
 
+  it('默认让收件智能体立刻执行：dispatch=true，成功后明说回复已回来', async () => {
+    vi.mocked(sendTeamMessage).mockResolvedValue({
+      entry: inboxEntries[0]!,
+      duplicated: false,
+      dispatch: { state: 'completed', entryId: 'e-reply' },
+    })
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+    await waitFor(() => expect(screen.getByText('写手')).toBeTruthy())
+
+    fireEvent.change(screen.getByLabelText('选择消息收件人'), { target: { value: 'writer' } })
+    fireEvent.change(screen.getByLabelText('团队消息内容'), {
+      target: { value: '把周报框架搭出来' },
+    })
+    const toggle = screen.getByRole('checkbox', { name: /让 TA 立刻执行/ }) as HTMLInputElement
+    expect(toggle.checked).toBe(true)
+    fireEvent.click(screen.getByRole('button', { name: '发送团队消息' }))
+
+    await waitFor(() => expect(sendTeamMessage).toHaveBeenCalledTimes(1))
+    const [, input] = vi.mocked(sendTeamMessage).mock.calls[0] ?? []
+    expect(input).toMatchObject({ dispatch: true })
+    await waitFor(() =>
+      expect(screen.getByText(/它的回复已经回到团队通讯里/)).toBeTruthy(),
+    )
+  })
+
+  it('取消勾选后只留言不执行：dispatch=false', async () => {
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+    await waitFor(() => expect(screen.getByText('写手')).toBeTruthy())
+
+    fireEvent.change(screen.getByLabelText('选择消息收件人'), { target: { value: 'writer' } })
+    fireEvent.change(screen.getByLabelText('团队消息内容'), { target: { value: '先看下这个' } })
+    fireEvent.click(screen.getByRole('checkbox', { name: /让 TA 立刻执行/ }))
+    fireEvent.click(screen.getByRole('button', { name: '发送团队消息' }))
+
+    await waitFor(() => expect(sendTeamMessage).toHaveBeenCalledTimes(1))
+    const [, input] = vi.mocked(sendTeamMessage).mock.calls[0] ?? []
+    expect(input).toMatchObject({ dispatch: false })
+  })
+
+  it('执行失败时把原因带回界面，不报成功', async () => {
+    vi.mocked(sendTeamMessage).mockResolvedValue({
+      entry: inboxEntries[0]!,
+      duplicated: false,
+      dispatch: { state: 'failed', error: '执行入口返回 HTTP 503' },
+    })
+    render(<MasterTeamsPanel />)
+    await waitFor(() => expect(screen.getByText('内容生产线')).toBeTruthy())
+    fireEvent.click(screen.getByText('内容生产线'))
+    await waitFor(() => expect(screen.getByText('写手')).toBeTruthy())
+
+    fireEvent.change(screen.getByLabelText('选择消息收件人'), { target: { value: 'writer' } })
+    fireEvent.change(screen.getByLabelText('团队消息内容'), { target: { value: '跑一下' } })
+    fireEvent.click(screen.getByRole('button', { name: '发送团队消息' }))
+
+    await waitFor(() =>
+      expect(screen.getByText(/执行没跑完：执行入口返回 HTTP 503/)).toBeTruthy(),
+    )
+  })
+
   it('本人收件箱的未读可以标记已读', async () => {
     vi.mocked(listTeamInbox).mockResolvedValue({ entries: inboxEntries })
     render(<MasterTeamsPanel />)

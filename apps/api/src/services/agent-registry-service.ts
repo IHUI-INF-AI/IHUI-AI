@@ -526,15 +526,19 @@ export async function listAgentDefinitions(
   const statsByDefinition = new Map<string, AgentDefinitionStats>()
   if (pageRows.length > 0) {
     const since7d = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000)
+    // postgres-js 不接受 Date 实例作为参数（ERR_INVALID_ARG_TYPE），必须显式给 ISO 字符串。
+    // 2026-12-08 修：此前三处直接把 since7d 塞进模板，`GET /agent-registry/definitions` 恒 500，
+    // 智能体列表/团队拉人/派单全部读不到定义。
+    const since7dIso = since7d.toISOString()
     // 一次 group by 拿全六项（2026-12-06）：7 天窗口用 filter/条件聚合在库内算，
     // 不再用 where 砍掉时间窗口 —— 否则"累计次数/最近一次"会退化成"近 7 天"。
     const statRows = await db
       .select({
         definitionId: agentRuns.definitionId,
         runsTotal: sql<number>`count(*)::int`,
-        runs7d: sql<number>`count(*) filter (where ${agentRuns.createdAt} >= ${since7d})::int`,
-        successRate: sql<string>`coalesce(avg(case when ${agentRuns.createdAt} >= ${since7d} then (case when ${agentRuns.status} = 'succeeded' then 1.0 else 0.0 end) end), 0)::text`,
-        costPoints7d: sql<string>`coalesce(sum(case when ${agentRuns.createdAt} >= ${since7d} then ${agentRuns.costPoints} else 0 end), 0)::text`,
+        runs7d: sql<number>`count(*) filter (where ${agentRuns.createdAt} >= ${since7dIso})::int`,
+        successRate: sql<string>`coalesce(avg(case when ${agentRuns.createdAt} >= ${since7dIso} then (case when ${agentRuns.status} = 'succeeded' then 1.0 else 0.0 end) end), 0)::text`,
+        costPoints7d: sql<string>`coalesce(sum(case when ${agentRuns.createdAt} >= ${since7dIso} then ${agentRuns.costPoints} else 0 end), 0)::text`,
         lastRunAt: sql<Date | null>`max(${agentRuns.createdAt})`,
         lastRunStatus: sql<
           string | null

@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { and, asc, eq, isNull, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, sql } from 'drizzle-orm'
 import {
   agentTeamInbox,
   agentTeamMembers,
@@ -49,6 +49,15 @@ export interface AgentTeamRepository {
     input: CreateAgentTeamInput,
   ): Promise<{ team: AgentTeam; lead: AgentTeamMember }>
   findTeamById(teamId: string): Promise<AgentTeam | null>
+  /**
+   * 我参与的团队（按 human 成员身份，不要求是 lead）。2026-12-08 补：
+   * 此前 `GET /agent-teams` 与总管 `agent_teams(action='list')` 都指向一个不存在的方法，
+   * 运行期一个 404 一个 500 —— Web 面板"空团队"实为读失败被当成没有。
+   */
+  listTeamsForMember(
+    actorUserId: string,
+    options?: { includeDissolved?: boolean; limit?: number },
+  ): Promise<AgentTeam[]>
   findActiveTeamByMember(
     ref: AgentTeamMemberRef,
   ): Promise<{ team: AgentTeam; member: AgentTeamMember } | null>
@@ -112,6 +121,26 @@ export const postgresAgentTeamRepository: AgentTeamRepository = {
   async findTeamById(teamId) {
     const rows = await db.select().from(agentTeams).where(eq(agentTeams.id, teamId)).limit(1)
     return rows[0] ?? null
+  },
+
+  async listTeamsForMember(actorUserId, options) {
+    const conditions = [
+      eq(agentTeamMembers.memberKind, 'human'),
+      eq(agentTeamMembers.memberId, actorUserId),
+    ]
+    if (!options?.includeDissolved) conditions.push(eq(agentTeams.status, 'active'))
+    const rows = await db
+      .select({ team: agentTeams })
+      .from(agentTeamMembers)
+      .innerJoin(agentTeams, eq(agentTeamMembers.teamId, agentTeams.id))
+      .where(and(...conditions))
+      // 进行中的排在已解散前面，同档按新建时间倒序：用户第一眼看到的是还在用的。
+      .orderBy(
+        sql`case when ${agentTeams.status} = 'active' then 0 else 1 end`,
+        desc(agentTeams.createdAt),
+      )
+      .limit(options?.limit ?? 50)
+    return rows.map((row) => row.team)
   },
 
   async findActiveTeamByMember(ref) {

@@ -16,8 +16,17 @@ const { checkInternalServiceToken } = vi.hoisted(() => ({
   checkInternalServiceToken: vi.fn(),
 }))
 
+// 派单是跨服务真实调用(API→ai-service),这里只验路由自己的判序:该派时派一次、不该派时零次。
+const { dispatchTeamMessage } = vi.hoisted(() => ({
+  dispatchTeamMessage: vi.fn(),
+}))
+
 vi.mock('../src/plugins/internal-service-token.js', () => ({
   checkInternalServiceToken: (...args: unknown[]) => checkInternalServiceToken(...args),
+}))
+
+vi.mock('../src/services/agent-team-dispatch.js', () => ({
+  dispatchTeamMessage: (...args: unknown[]) => dispatchTeamMessage(...args),
 }))
 
 import { agentTeamsInternalRoutes } from '../src/routes/agent-teams-internal.js'
@@ -61,6 +70,7 @@ beforeEach(() => {
 afterEach(() => {
   vi.restoreAllMocks()
   checkInternalServiceToken.mockReset()
+  dispatchTeamMessage.mockReset()
 })
 
 describe('agent-teams internal ops', () => {
@@ -276,6 +286,118 @@ describe('agent-teams internal ops', () => {
     })
     expect(String((input as { idempotencyKey: string }).idempotencyKey)).toMatch(/^tool_/)
     expect(response.json().data.result.duplicated).toBe(false)
+    await app.close()
+  })
+
+  it('send_message 缺省不派单：只落库，一次都不调执行入口', async () => {
+    const entry = {
+      id: '33333333-3333-4333-8333-333333333334',
+      teamId: TEAM.id,
+      fromMemberKind: 'human',
+      fromMemberId: 'user-1',
+      toMemberKind: 'agent',
+      toMemberId: 'agent-1',
+      kind: 'message',
+      payload: { text: '先记一笔' },
+      readAt: null,
+      createdAt: new Date('2026-12-08T00:04:00.000Z'),
+    }
+    vi.spyOn(agentTeamService, 'sendInbox').mockResolvedValue({ entry, duplicated: false } as never)
+    const app = await buildApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: {
+        action: 'send_message',
+        teamId: TEAM.id,
+        toMemberKind: 'agent',
+        toMemberId: 'agent-1',
+        text: '先记一笔',
+      },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(dispatchTeamMessage).toHaveBeenCalledTimes(0)
+    expect(response.json().data.result.dispatch).toBeUndefined()
+    await app.close()
+  })
+
+  it('dispatch=true 时把这条正文派给收件智能体，并把结果带回', async () => {
+    const entry = {
+      id: '33333333-3333-4333-8333-333333333335',
+      teamId: TEAM.id,
+      fromMemberKind: 'human',
+      fromMemberId: 'user-1',
+      toMemberKind: 'agent',
+      toMemberId: 'agent-1',
+      kind: 'message',
+      payload: { text: '把周报框架先搭出来' },
+      readAt: null,
+      createdAt: new Date('2026-12-08T00:05:00.000Z'),
+    }
+    vi.spyOn(agentTeamService, 'sendInbox').mockResolvedValue({ entry, duplicated: false } as never)
+    dispatchTeamMessage.mockResolvedValue({ state: 'completed', entryId: 'reply-1' })
+    const app = await buildApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: {
+        action: 'send_message',
+        teamId: TEAM.id,
+        toMemberKind: 'agent',
+        toMemberId: 'agent-1',
+        text: '把周报框架先搭出来',
+        dispatch: true,
+      },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(dispatchTeamMessage).toHaveBeenCalledTimes(1)
+    expect(dispatchTeamMessage.mock.calls[0]?.[0]).toMatchObject({
+      actorUserId: 'user-1',
+      teamId: TEAM.id,
+      agentId: 'agent-1',
+      text: '把周报框架先搭出来',
+      sourceEntryId: entry.id,
+    })
+    expect(response.json().data.result.dispatch).toEqual({ state: 'completed', entryId: 'reply-1' })
+    await app.close()
+  })
+
+  it('dispatch=true 但收件人是人类时跳过执行，并明说原因', async () => {
+    const entry = {
+      id: '33333333-3333-4333-8333-333333333336',
+      teamId: TEAM.id,
+      fromMemberKind: 'human',
+      fromMemberId: 'user-1',
+      toMemberKind: 'human',
+      toMemberId: 'user-1',
+      kind: 'message',
+      payload: { text: '备忘' },
+      readAt: null,
+      createdAt: new Date('2026-12-08T00:06:00.000Z'),
+    }
+    vi.spyOn(agentTeamService, 'sendInbox').mockResolvedValue({ entry, duplicated: false } as never)
+    const app = await buildApp()
+
+    const response = await app.inject({
+      method: 'POST',
+      url: '/api/internal/agent-teams/ops',
+      payload: {
+        action: 'send_message',
+        teamId: TEAM.id,
+        toMemberKind: 'human',
+        toMemberId: 'user-1',
+        text: '备忘',
+        dispatch: true,
+      },
+    })
+
+    expect(response.statusCode).toBe(200)
+    expect(dispatchTeamMessage).toHaveBeenCalledTimes(0)
+    expect(response.json().data.result.dispatch).toMatchObject({ state: 'skipped' })
     await app.close()
   })
 
