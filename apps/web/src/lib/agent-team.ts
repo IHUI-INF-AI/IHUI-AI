@@ -187,13 +187,6 @@ export function sendTeamMessage(
   })
 }
 
-export function markTeamInboxRead(id: string, entryId: string): Promise<AgentTeamInboxEntry> {
-  return request(
-    `/api/agent-teams/${encodeURIComponent(id)}/inbox/${encodeURIComponent(entryId)}/read`,
-    { method: 'POST' },
-  )
-}
-
 /** 一次把投给自己的未读清空，返回实际清掉的条数。 */
 export function markAllTeamInboxRead(id: string): Promise<{ marked: number }> {
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox/read-all`, { method: 'POST' })
