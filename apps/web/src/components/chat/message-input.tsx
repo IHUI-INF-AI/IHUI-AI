@@ -105,6 +105,7 @@ import { useMessageSend } from '@/hooks/use-message-send'
 import { useLinkPreview } from '@/hooks/use-link-preview'
 import { LinkPreviewCard } from './link-preview-card'
 import { peekInitialDraft, usePromptDrafts } from '@/hooks/use-prompt-drafts'
+import { getChatDraftStorage } from '@/lib/chat-draft-storage'
 import { usePromptHistory } from '@/hooks/use-prompt-history'
 import { useMentionFiles, useAiSkills } from '@/hooks/use-lazy-resource-hooks'
 import type { WorkspacePermissionMode } from '@ihui/api-client/endpoints/workspace'
@@ -987,6 +988,11 @@ export function MessageInput({
   React.useEffect(() => {
     if (draftInput) {
       setValue(draftInput)
+      // 先落盘同桶再清内存态:紧随其后的 clearDraftInput 会让「登录态刷新导致的重挂载」
+      // 的新实例读不到预填,面板开了输入框却空(2026-12-08 O38 浏览器实测)。
+      void getChatDraftStorage()
+        .write(draftKey, draftInput)
+        .catch(() => undefined)
       clearDraftInput()
       if (draftAutoSend) {
         // 自动发送:显式传 draftInput 文本绕开 value state 异步更新的闭包旧值问题

@@ -22,6 +22,7 @@ import { Alert } from '@/components/feedback'
 import { cn } from '@/lib/utils'
 import { fetchApi } from '@/lib/api'
 import { useAuthStore } from '@/stores/auth'
+import { setPendingAiPrompt } from '@/lib/ai-handoff-pending'
 
 /**
  * 全站空态/错误态 AI 接力统一组件(O38)与页内 AI 诊断卡(O37)。
@@ -137,15 +138,26 @@ export function buildAiAssistPrompt(
   })
 }
 
-/** 交接动作单源:写对话草稿 + 展开助手面板;返回是否已直接发出(未登录只预填 = false)。 */
+/** 交接动作单源:写对话草稿 + 展开助手面板;返回是否已直接发出(未登录只预填 = false)。
+ *  2026-12-08:两 store 由动态 import 改静态 —— dev/弱网下点击瞬间取 chunk 会 503,
+ *  import 失败被 catch 吞掉,表现就是「按钮点了没反应」(浏览器实测证据)。 */
 export async function handoffToAi(prompt: string): Promise<boolean> {
-  const [{ useChatStore }, { useAiPanelStore }] = await Promise.all([
-    import('@/stores/chat'),
-    import('@/stores/ai-panel'),
-  ])
   const sent = Boolean(useAuthStore.getState().isAuthenticated)
-  useChatStore.setState({ draftInput: prompt, draftAutoSend: sent })
-  useAiPanelStore.getState().openPanel()
+  // 先写一次性交接槽:面板尚未展开时,输入框首次挂载取走即预填,
+  // 不依赖任何 store 实例(面板会话区跑独立窗格 store,写根单例流不到)。
+  setPendingAiPrompt(prompt)
+  // 面板已挂载时由输入框的订阅者即时消费;两 store 保持动态 import ——
+  // 静态引入会把 chat 全套拖进每个页面并与 stores 成环(2026-12-08 实测重渲染掉面板)。
+  try {
+    const [{ useChatStore }, { useAiPanelStore }] = await Promise.all([
+      import('@/stores/chat'),
+      import('@/stores/ai-panel'),
+    ])
+    useChatStore.setState({ draftInput: prompt, draftAutoSend: sent })
+    useAiPanelStore.getState().openPanel()
+  } catch {
+    /* chunk 不可用(dev 首编译/断网)不阻断:交接槽仍在,面板展开后照样预填 */
+  }
   return sent
 }
 

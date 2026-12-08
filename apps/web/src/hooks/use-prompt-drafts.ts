@@ -26,6 +26,8 @@ import {
 } from '@ihui/shared/chat/prompt-drafts'
 import { touchAndEvictBuckets } from '@/lib/prompt-bucket-quota'
 import { getChatDraftStorage } from '@/lib/chat-draft-storage'
+import { subscribePendingAiPrompt, takePendingAiPrompt } from '@/lib/ai-handoff-pending'
+import { shouldKeepPrefill } from '@/hooks/prompt-draft-prefill'
 
 const SERVER_DRAFT_DEBOUNCE_MS = 900
 
@@ -171,6 +173,18 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
     }
   }, [flushNow])
 
+  // 已挂载时:交接槽被写入就即时落值 + 落桶(面板已开着再点别的页空态按钮走这条;
+  // 只依赖槽,不碰 chat store 实例,多窗格下也能落到真正的输入框)。
+  React.useEffect(() => {
+    return subscribePendingAiPrompt((prompt) => {
+      setValue(prompt)
+      void getChatDraftStorage()
+        .write(draftKey, truncatePromptDraft(prompt))
+        .then(() => touchAndEvictBuckets(PROMPT_DRAFT_PREFIX, draftKey))
+        .catch(() => undefined)
+    })
+  }, [draftKey, setValue])
+
   // 会话切换:旧桶回写当前输入(空则清桶),再载入新桶草稿(无则清空输入)。
   // 首次挂载也要跑一次异步载入:桌面端 peekSync 恒为 null,初值只能靠这里读回来。
   // 但 **首次挂载不回调 onRestored** —— 该回调的用途是"内容变了要 resize",
@@ -198,20 +212,41 @@ export function usePromptDrafts(params: UsePromptDraftsParams): void {
     // 回填到错的桶比不回填更糟 —— 宁可那一次恢复丢掉。
     const target = draftKey
     const firstRun = prevKey === null
+    // 跨实例交接槽(2026-12-08):空态按钮的 handoffToAi 只写得到根单例,
+    // 而面板会话区走独立窗格 store,预填会丢在半路。首次挂载一次性取走,
+    // 直接落值 + 落桶,不再走后面的异步水合(空桶会把预填擦掉)。
+    const handoff = firstRun ? takePendingAiPrompt() : null
+    if (handoff) {
+      setValue(handoff)
+      void getChatDraftStorage()
+        .write(target, truncatePromptDraft(handoff))
+        .then(() => touchAndEvictBuckets(PROMPT_DRAFT_PREFIX, target))
+        .catch(() => undefined)
+      hydratedRef.current = true
+      return
+    }
     let cancelled = false
     hydratedRef.current = false
     void getChatDraftStorage()
       .read(target)
       .then(async (text) => {
         if (cancelled) return
-        setValue(text)
+        // 首次挂载、本端草稿为空、而输入框已有内容 ⇒ 那是面板展开前的外部预填
+        // (ai-assist 的 handoffToAi 走 chat store draftInput)。别用空串把它覆盖掉,
+        // 否则点「交给 AI」后面板开了、提示词却不见(O38 实测 2026-12-08)。
+        const keepPrefill = shouldKeepPrefill({
+          firstRun,
+          localDraft: text,
+          currentInput: valueRef.current,
+        })
+        if (!keepPrefill) setValue(text)
         if (!firstRun) onRestored?.()
         const serverKey = serverDraftKey(target)
         try {
           const res = await getChatDraft(serverKey)
           if (cancelled) return
           const remote = res.success ? (res.data?.draft.text ?? '') : ''
-          if (!text.trim() && remote.trim()) {
+          if (!text.trim() && remote.trim() && !keepPrefill) {
             // 本端无草稿、另一台设备有:恢复远端草稿(首次挂载不触发 resize 回调)
             setValue(remote)
             if (!firstRun) onRestored?.()
