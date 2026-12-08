@@ -18837,8 +18837,15 @@
         "down": "利用不可",
         "healthy": "正常",
         "unknown": "不明"
+      },
+      "groupSidebar": {
+        "all": "すべて",
+        "ungrouped": "未分類"
       }
-    }
+    },
+    "empty": "プロバイダーがまだありません",
+    "emptyDesc": "下のボタンから最初の AI プロバイダーを追加してください。",
+    "enabled": "有効"
   },
   "market": {
     "allCapabilities": "すべての機能",
@@ -30458,10 +30465,10 @@
     "functionCount": "全 {count} 機能",
     "searchPlaceholder": "機能を検索",
     "empty": "一致する機能がありません",
-    "subItems": "子項目 {count} 件"
-  ,
+    "subItems": "子項目 {count} 件",
     "quickAccess": "よく使う機能",
-    "recentlyUsed": "最近使った機能"},
+    "recentlyUsed": "最近使った機能"
+  },
   "pwaInstall": {
     "title": "ホーム画面に追加",
     "body": "IHUI AI をホーム画面に追加すると、起動が速くオフラインでも使えます",
@@ -33269,5 +33276,10 @@
     "nextPage": "次へ",
     "pageIndicator": "{page}/{total} ページ",
     "myPurchases": "購入履歴"
+  },
+  "byok": {
+    "title": "クイック設定",
+    "step1Title": "プラットフォームを選択",
+    "next": "次へ"
   }
 }

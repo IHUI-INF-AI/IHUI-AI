@@ -196,8 +196,15 @@
         "degraded": "降级",
         "down": "不可用",
         "unknown": "未知"
+      },
+      "groupSidebar": {
+        "all": "全部",
+        "ungrouped": "未分组"
       }
-    }
+    },
+    "empty": "还没有服务商",
+    "emptyDesc": "点击下方按钮添加第一个 AI 平台服务商。",
+    "enabled": "启用"
   },
   "taskStatus": {
     "toolApplyPatchSet": "应用补丁集",
@@ -5905,5 +5912,10 @@
     "cancel": "取消",
     "delete": "删除",
     "deleting": "删除中…"
+  },
+  "byok": {
+    "title": "一键配置",
+    "step1Title": "选择平台",
+    "next": "下一步"
   }
 }

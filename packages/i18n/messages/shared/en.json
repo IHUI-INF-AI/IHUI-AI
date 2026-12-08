@@ -196,8 +196,15 @@
         "degraded": "Degraded",
         "down": "Unavailable",
         "unknown": "Unknown"
+      },
+      "groupSidebar": {
+        "all": "All",
+        "ungrouped": "Ungrouped"
       }
-    }
+    },
+    "empty": "No providers yet",
+    "emptyDesc": "Tap the button below to add your first AI provider.",
+    "enabled": "Enabled"
   },
   "taskStatus": {
     "toolApplyPatchSet": "Apply patch set",
@@ -5905,5 +5912,10 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "deleting": "Deleting…"
+  },
+  "byok": {
+    "title": "Quick setup",
+    "step1Title": "Pick a platform",
+    "next": "Next"
   }
 }
