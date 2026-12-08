@@ -206,26 +206,6 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
       return loadActiveTeam(actorUserId, teamId)
     },
 
-    /**
-     * 列出 actor 作为成员所在的团队(2026-12-08 补:内部面 list 动作一直在调它,服务层却漏了
-     * 这个方法名 ⇒ 路由侧 TS2339)。memberCount 只数**未退出**的成员,与 presentTeam 同口径。
-     */
-    async listTeams(
-      actorUserId: string,
-      options: { includeDissolved?: boolean; limit?: number } = {},
-    ): Promise<Array<TeamView & { memberCount: number }>> {
-      const teams = await repo.listTeamsByMember(actorMemberRef(actorUserId), {
-        includeDissolved: options.includeDissolved,
-        limit: options.limit,
-      })
-      const items: Array<TeamView & { memberCount: number }> = []
-      for (const team of teams) {
-        const members = await repo.listMembers(team.id)
-        items.push({ team, members, memberCount: members.length })
-      }
-      return items
-    },
-
     async addMember(
       actorUserId: string,
       teamId: string,

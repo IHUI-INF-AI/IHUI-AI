@@ -18,7 +18,7 @@ import type {
   InsertInboxInput,
   InsertMemberInput,
 } from '../src/db/agent-team-queries.js'
-import { AgentTeamError, createAgentTeamService } from '../src/services/agent-team-service.js'
+import { createAgentTeamService } from '../src/services/agent-team-service.js'
 
 /**
  * 服务层行为测试(内存仓库版)。

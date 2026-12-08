@@ -206,8 +206,6 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
-    viewAll: { fontSize: rnType.caption.size, color: tk.text.secondary },
     sectionTitle: {
       width: '100%',
       fontSize: rnType.subtitle.size,

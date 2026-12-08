@@ -11,7 +11,7 @@
  * `@ihui/rn-app/features/user-fans/UserFansScreen`（react-native-web）输出；
  * Web 只保留 ① 鉴权门；② `/api/follows/followers` 分页取数与 `/api/follows/{id}` 关注写端点；
  * ③ 已关注集合判定（`/api/follows/following`）；④ 日期与本端提示注入。
- * 词条 `userFans.*` 走 shared 词包（与 RN 同源，2026-12-08 由 mobile-rn 迁入）。
+ * 词条走 web `user.fans.*` 既有词包（与「我的粉丝」页同一口径；RN 侧 userFans.* 是移动端独立词包）。
  */
 
 import * as React from 'react'
@@ -108,7 +108,7 @@ export default function FansPage() {
   const followMut = useMutation({
     mutationFn: (userId: string) => apiOrThrow(`/api/follows/${userId}`, { method: 'POST' }),
     onSuccess: () => {
-      toast.success(t('userFans.followSuccess'))
+      toast.success(t('user.fans.followSuccess'))
       void qc.invalidateQueries({ queryKey: ['follows', 'following'] })
     },
     onError: (e: Error) => pushError(e),
@@ -129,7 +129,7 @@ export default function FansPage() {
       rows.map((f) => ({
         id: f.id,
         userId: f.userId,
-        nickname: f.nickname ?? t('userFans.anonymous'),
+        nickname: f.nickname ?? t('user.fans.anonymous'),
         avatarUrl: f.avatar ?? null,
         followedAtText: f.createdAt ? dateFmt.format(new Date(f.createdAt)) : '',
         followed: followedIds.has(f.userId),
