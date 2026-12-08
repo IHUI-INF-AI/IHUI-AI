@@ -5,6 +5,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useEffect } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
 import { Crown, Check, Loader2, Sparkles, Clock } from 'lucide-react'
@@ -18,6 +19,7 @@ import { BackButton, AuthGatePrompt } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
+import { trackFunnelStage } from '@/lib/funnel'
 
 interface VipLevel {
   id: string
@@ -69,6 +71,11 @@ export default function VipPage() {
 
   // 2026-09-30 登录态门:未登录不发注定 401 的请求
   const { allow } = useAuthGate()
+
+  // 转化漏斗第一层：进入会员页即记一次曝光（匿名也记，失败静默）
+  useEffect(() => {
+    trackFunnelStage('exposure')
+  }, [])
 
   const {
     data: levelsData,
@@ -326,6 +333,14 @@ export default function VipPage() {
           className="text-body text-primary transition-opacity hover:opacity-80"
         >
           {locale === 'zh' ? '推广赚佣金' : 'Refer & Earn'}
+        </Link>
+      </div>
+      <div className="text-center">
+        <Link
+          href="/vip/enterprise"
+          className="text-body text-primary transition-opacity hover:opacity-80"
+        >
+          {locale === 'zh' ? '企业版询价（团队 / 席位方案）' : 'Enterprise quote'}
         </Link>
       </div>
       <div className="text-center">
