@@ -274,6 +274,8 @@ import { useChatInput } from '../hooks/useChatInput'
 // 跨端判据在 @ihui/shared/chat/user-broadcast-store,本端只做接线与 FloatBox 提示出口适配。
 import { useUserBroadcastSync } from '../hooks/use-user-broadcast-sync'
 import { useChatDraftSync } from '../hooks/use-chat-draft-sync'
+// 共享屏空态「问 AI」待发提示槽(2026-12-08):App.tsx 注册的 opener 写入,ChatScreen 消费
+import { takePendingAskPrompt } from '../lib/ai-ask-pending'
 // 票 #71(2026-10-31):chat 消息面广播 → 共享 store → 本页消息列表。
 // 幂等/四态裁定在 @ihui/shared/chat 的 chat-sync-store(本屏只订阅 + 投影,不复制判据)。
 import { useRemoteChatSyncMessages } from '../stores/chat-sync'
@@ -714,6 +716,11 @@ export function ChatScreen() {
   )
   const chatGoal = useChatGoal(conversationId)
   const [prompt, setPrompt] = useState('')
+  // 共享屏空态「问 AI」:消费待发提示词并预填输入框(不自动发送;用户已有草稿时不覆盖)
+  useEffect(() => {
+    const pendingAsk = takePendingAskPrompt()
+    if (pendingAsk) setPrompt((prev) => (prev.trim().length > 0 ? prev : pendingAsk))
+  }, [])
   // I-03:输入草稿三端共享(本端 AsyncStorage 保底 + /api/chat/drafts 跨端)
   useChatDraftSync({ conversationId, value: prompt, setValue: setPrompt })
   useUiTextField({

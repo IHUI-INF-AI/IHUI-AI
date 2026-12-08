@@ -8,6 +8,7 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
 import type { TFunction } from '../../types'
 import { GlassPage } from '../../components/GlassPage'
 
@@ -89,7 +90,13 @@ export function BusinessCardManageScreen({
             </TouchableOpacity>
           </View>
           {cards.length === 0 ? (
-            <Text style={styles.empty}>{t('businessCardManage.emptyMine') || '还没有名片'}</Text>
+            <>
+              <Text style={styles.empty}>{t('businessCardManage.emptyMine') || '还没有名片'}</Text>
+              <InlineAiAsk
+                prompt="我还没有名片,帮我看看怎么创建一张名片并分享出去"
+                colorScheme={colorScheme}
+              />
+            </>
           ) : (
             cards.map((card) => (
               <View key={card.id} style={styles.cardRow}>
@@ -132,9 +139,15 @@ export function BusinessCardManageScreen({
             {t('businessCardManage.favorites') || '收藏的名片'}
           </Text>
           {favorites.length === 0 ? (
-            <Text style={styles.empty}>
-              {t('businessCardManage.emptyFavorites') || '还没有收藏的名片'}
-            </Text>
+            <>
+              <Text style={styles.empty}>
+                {t('businessCardManage.emptyFavorites') || '还没有收藏的名片'}
+              </Text>
+              <InlineAiAsk
+                prompt="我还没有收藏任何名片,帮我看看名片收藏怎么用、去哪里发现值得收藏的名片"
+                colorScheme={colorScheme}
+              />
+            </>
           ) : (
             favorites.map((card) => (
               <View key={card.id} style={styles.cardRow}>

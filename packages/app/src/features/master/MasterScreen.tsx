@@ -15,6 +15,7 @@ import {
 import { History, LoaderCircle, Pencil, Plus, Send, Sparkles, Trash2, X } from 'lucide-react-native'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { BackChevron } from '../../components/BackChevron'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { getTokens } from '../../theme/tokens'
 import { createMasterStyles } from './master-styles'
 import { GlassPage } from '../../components/GlassPage'
@@ -627,6 +628,10 @@ export function MasterScreen({
                   <Text style={styles.sheetEmptyText}>
                     还没有智能体。跟总管说一句就能建一个,建好会出现在这里。
                   </Text>
+                  <InlineAiAsk
+                    prompt="我还没有智能体,帮我看看怎么让总管给我建一个、它能做什么"
+                    colorScheme={mode}
+                  />
                 </View>
               ) : (
                 <FlatList

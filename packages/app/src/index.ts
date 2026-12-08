@@ -1536,6 +1536,19 @@ export {
   PressableCard,
   ScreenSkeleton,
 } from './components/ScreenStates'
+// 「问 AI」全局打开器桥(2026-12-08):三端启动各注册一次,共享屏空态自动获得出口。
+// 门 337 存量 19 屏的根因就是这一层此前缺位。
+export {
+  AI_ASK_FALLBACK_LABEL,
+  hasAiAskOpener,
+  openAiAsk,
+  registerAiAskOpener,
+  subscribeAiAsk,
+} from './components/ai-ask-bridge'
+export type { AiAskOpener } from './components/ai-ask-bridge'
+export { useAiAskAvailable } from './components/use-ai-ask'
+export { InlineAiAsk } from './components/InlineAiAsk'
+export type { InlineAiAskProps } from './components/InlineAiAsk'
 export type {
   AiAskScopeValue,
   EmptyStateProps,

@@ -22,6 +22,16 @@ import { MobileVoiceFab } from '@/components/chat/mobile-voice-fab'
 
 /** 层栈 id(见 @/lib/overlay-stack):移动端菜单的 Esc 只在栈顶时被消费 */
 const MOBILE_MENU_OVERLAY_ID = 'global-shell-mobile-menu'
+
+/**
+ * [AI-ENTRY-EXEMPT] AI 协作路径刻意豁免的路由（单一真相源）
+ *
+ * 这些路径刻意不渲染 Sidebar / AISidePanel：
+ *   - /login：嵌入式扫码面板要被 iframe 直接加载，整页导航会盖住二维码（2026-08-04 实报）；
+ *   - /browser-pip：原生画中画监看窗，只放页面自身内容。
+ * 守门 scripts/check-ai-entry-coverage.mjs 直接解析本块，不得在别处再抄一份白名单。
+ */
+const AI_ENTRY_EXEMPT_PATHS = ['/login', '/browser-pip'] as const
 import {
   PWAInstallPrompt,
   PWAUpdatePrompt,
@@ -38,6 +48,10 @@ import { TopBarBackAutoRegister } from '@/components/layout/TopBarBackAutoRegist
 import { Button } from '@ihui/ui-react'
 import { TOPBAR_BTN_BASE, TOPBAR_BTN_W9 } from '@/lib/nav-styles'
 import { useAiPanelStore } from '@/stores/ai-panel'
+import { useChatStore } from '@/stores/chat'
+// 共享屏「问 AI」全局打开器桥(2026-12-08):web 端注册一次,packages/app 的空态/错误态
+// 自动获得出口(点了打开右侧 AI 面板并把上下文预填进输入框,不自动发送)。
+import { registerAiAskOpener } from '@ihui/rn-app/components/ai-ask-bridge'
 import { getPanelBucket, readViewportWidth } from '@/lib/ai-panel-bucket'
 import { useMounted } from '@/hooks/use-mounted'
 import { useAutoAiPip } from '@/hooks/use-auto-ai-pip'
@@ -239,6 +253,17 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   // 新会话会开原生监看窗。只在 Tauri + 已登录时工作(见 hook 内注释)。
   useAutoAiPip()
 
+  // 共享屏「问 AI」出口注册(2026-12-08):packages/app 的 EmptyState/ErrorState 在既无
+  // 显式 onAskAi 又无 AiAskScope 时落到这个桥 —— 打开右侧 AI 面板,把上下文预填进
+  // 输入框但不自动发送(是否发送由用户决定,同 AiAssistButton 的 drafted 语义)。
+  React.useEffect(() => {
+    return registerAiAskOpener((prompt) => {
+      useAiPanelStore.getState().openPanel()
+      useChatStore.setState({ draftInput: prompt, draftAutoSend: false })
+      return true
+    })
+  }, [])
+
   // 2026-12-03:原生的停靠浏览器与前端 store 的对账已移到 TagsView。
   // 原因(实测):WebView2 里这段 effect 在根布局挂载阶段并不可靠触发(9 秒内零次 invoke),
   // 而对账必须"一定有人跑"才有意义 —— 顶部标签栏是唯一必然渲染且用户能看见的位置,
@@ -406,7 +431,7 @@ export function GlobalShell({ children }: { children: React.ReactNode }) {
   // 2026-08-04 修复:此前 /login?method=qr&embed=true 被 GlobalShell 包裹,
   // 导致 iframe 加载的页面显示首页导航 + 任务列表,二维码面板被布局覆盖不可见。
   // 放在所有 hooks 之后,避免违反 React hooks 规则(条件 return 不能在 hooks 调用之前)。
-  if (pathname === '/login' || pathname === '/browser-pip') {
+  if ((AI_ENTRY_EXEMPT_PATHS as readonly string[]).includes(pathname)) {
     return <TooltipProvider>{children}</TooltipProvider>
   }
 

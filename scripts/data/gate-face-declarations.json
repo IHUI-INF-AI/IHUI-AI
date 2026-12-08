@@ -33,6 +33,10 @@
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;web/RN/小程序三端扫描面由门内 AI_EMPTY_FACES 单源解析;2026-12-06 扩到 RN/小程序时补登记,此前派发层判「未声明判面」exit 2"
     },
+    "scripts/check-ai-entry-coverage.mjs": {
+      "face": "auto",
+      "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面(--worktree 仅供人读档);门内 resolveFace/readFace/listPages/pageHasEntry 四个入口同一面解析,page.tsx 清单与 GlobalShell 骨架内容同面同轮;2026-12-08 建门时登记,此前派发层判「未声明判面」exit 2"
+    },
     "scripts/check-ai-super-app-acceptance.mjs": {
       "face": "auto",
       "reason": "按运行模式:--staged ⇒ 索引面,否则 HEAD 面;门内 resolveGateFace 单入口解析,三面取材见该脚本 listFaceAcceptanceFiles/readBatch;2026-12-05 补登记前派发层判「未声明判面」exit 2(§0.3 未判定)"

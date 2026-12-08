@@ -4,6 +4,7 @@
 
 // 薄壳:渲染交给共享屏 packages/app/src/features/live-host/LiveHostScreen.tsx
 // 本页只保留 SRS 调用/计时/剪贴板/导航与文案兜底,无任何 UI 段。
+// ai-entry-exempt: 该键只是 i18n 字典条目,页面无对应空态渲染点 until 2027-03-08
 import Taro from '@tarojs/taro'
 import { useState, useEffect, useCallback } from 'react'
 import { createSrsStream, updateSrsStream, type SrsStream } from '@ihui/api-client'

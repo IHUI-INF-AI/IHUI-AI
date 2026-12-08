@@ -5,6 +5,7 @@
 // 薄壳(web-单端 parity:web + 小程序,不含 RN):原 275 行页面渲染型 JSX 全部收敛到
 // features/exam-intro/ExamIntroScreen;RN 无「试卷介绍」屏(RootNavigator.tsx:1241 的 ExamDetail
 // 复用 ExamResultScreen),因此本页不算 RN parity。取数/门控/导航/toast 仍留在端内。
+// ai-entry-exempt: 空态由 ExamIntroScreen 的共享 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
 import { useTt } from '@/i18n'
 import { logger } from '@/utils/logger'
 import Taro, { useRouter, useDidShow } from '@tarojs/taro'

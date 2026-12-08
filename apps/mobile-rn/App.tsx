@@ -37,6 +37,9 @@ import { DevErrorToast } from './src/components/DevErrorToast'
 import { UpdatePrompt } from './src/components/UpdatePrompt'
 import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
 import { GlassHeaderProvider, GlassScreenBackdropProvider } from '@ihui/rn-app'
+// 共享屏「问 AI」全局打开器桥(2026-12-08):RN 端注册一次,packages/app 空态/错误态自动有出口
+import { registerAiAskOpener } from '@ihui/rn-app'
+import { setPendingAskPrompt } from './src/lib/ai-ask-pending'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
 import { DrawerBlurTargetView, DrawerBlurBackdropContext } from './src/platform/blur'
@@ -316,6 +319,15 @@ function ThemedNavigation() {
   const { resolvedTheme } = useTheme()
   const { ready } = useAuth()
   const initialDeepLinkHandled = useRef(false)
+  // 共享屏「问 AI」出口(2026-12-08):提示词先落待发槽,再跳 Chat 屏;
+  // ChatScreen 挂载时 takePendingAskPrompt() 消费一次并预填输入框(不自动发送)。
+  useEffect(() => {
+    return registerAiAskOpener((prompt) => {
+      setPendingAskPrompt(prompt)
+      navigateTo('Chat')
+      return true
+    })
+  }, [])
   useEffect(() => {
     if (!ready || initialDeepLinkHandled.current) return
     initialDeepLinkHandled.current = true

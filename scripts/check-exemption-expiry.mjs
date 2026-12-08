@@ -97,6 +97,10 @@ const FAMILY_LIFETIME_DAYS = {
    * (写这条标记本身就是违规,而不是"写了之后有 90 天寿命")。
    * 表里若再出现它们,即"通道被悄悄接回来",由门 77 的镜像 T-B8 与本门的族表用例各拦一半。
    */
+  // 门 337(空态 AI 出口)的行内豁免族:豁免的是「空态由共享屏 EmptyState 渲染、出口不在本文件」
+  // 这一型逐文件口径误报,以及 i18n 字典死键/选择器内联占位这类非空态渲染点。它是待偿债:
+  // 共享屏出口接好或死键删除后即可销账,所以取 90 天档,到期由人重新定性,不许变成永久出口。
+  'ai-entry-exempt': 90,
   'arch-exempt': 90,
   // 守门「教育欠费口径单一出口对账」(check-edu-arrears-single-source)的行内出口:
   // 豁免的是"这里确实需要在出口外表达一次欠费"的待偿算法债,出路只有把算式并入出口或
@@ -359,8 +363,7 @@ export function scanFile(rel, text) {
   const entries = []
   const suppressions = {}
   const suppressionUndated = {}
-  if (typeof text !== 'string' || text === '')
-    return { entries, suppressions, suppressionUndated }
+  if (typeof text !== 'string' || text === '') return { entries, suppressions, suppressionUndated }
   const toolFace = TOOL_FACE_RE.test(String(rel).replace(/\\/g, '/'))
   const archiveFace = ARCHIVE_FACE_RE.test(String(rel).replace(/\\/g, '/'))
   const seenFileScoped = new Set()
@@ -474,7 +477,10 @@ export function anchorCountsFor(resultKeys, parentKeyLists) {
   const out = {}
   for (const [k, n] of res) {
     const parentCounts = parents.map((m) => m.get(k) || 0)
-    const fresh = newOccurrences(new Array(n).fill(k), parentCounts.map((c) => new Array(c).fill(k)))
+    const fresh = newOccurrences(
+      new Array(n).fill(k),
+      parentCounts.map((c) => new Array(c).fill(k)),
+    )
     out[k] = effectiveAnchorCount(n, fresh.length)
   }
   return out
@@ -721,7 +727,8 @@ export function analyze({
           family: kind,
           msg:
             `新增 lint 抑制不带到期豁免:${kind}@${file} 本次 ${n} 处、锚点(${supAnchorSource}) ${allowed} 处,` +
-            '多出的 ' + `${n - allowed} 处必须同行写 \`-- 理由 until YYYY-MM-DD\`(无到期豁免的抑制不得只出生不死亡)`,
+            '多出的 ' +
+            `${n - allowed} 处必须同行写 \`-- 理由 until YYYY-MM-DD\`(无到期豁免的抑制不得只出生不死亡)`,
         })
       }
     }
@@ -1064,7 +1071,9 @@ function selfTest() {
   const gApp = es(G_TXT, 'apps/demo/src/a.ts')
   ok(
     'G01 同一段文字在 scripts/ 面 ⇒ 打 toolFace 且不进无日期账',
-    gTool.length === 1 && gTool[0].toolFace === true && undatedCountsOf(gTool)[G_KEY_TOOL] === undefined,
+    gTool.length === 1 &&
+      gTool[0].toolFace === true &&
+      undatedCountsOf(gTool)[G_KEY_TOOL] === undefined,
   )
   ok(
     'G02 同一段文字在 apps/ 面 ⇒ 照常入账(与 G01 成对)',
@@ -1082,12 +1091,15 @@ function selfTest() {
   )
   ok(
     'G08 判据正则字面量里的标记同属工具面(门 93 R8 那一型)',
-    es("export const RE = /handcopy-token-exempt:\\s*\\S/", 'scripts/check-cross-end-tokens.mjs')[0]
+    es('export const RE = /handcopy-token-exempt:\\s*\\S/', 'scripts/check-cross-end-tokens.mjs')[0]
       .toolFace === true,
   )
   // G09–G12 存档面(`.ihui-agent/archive/**` = 被逐字搬走的原文副本)。成对方向同 G01–G08:
   // 每一格"不红"都必须由对面那一格"仍红"钉住,否则不红就只是判据失效。
-  const xpArch = es(`${G_TXT} until 2020-01-01`, '.ihui-agent/archive/PROJECT_PLAN_dedup-2026-09-26.md')
+  const xpArch = es(
+    `${G_TXT} until 2020-01-01`,
+    '.ihui-agent/archive/PROJECT_PLAN_dedup-2026-09-26.md',
+  )
   ok(
     'G09 存档面带已过期日期 ⇒ 不判 E2(被撤销的豁免是证词,不是当下出口)',
     redOf(detail(xpArch)) === '' && xpArch[0].archiveFace === true,
@@ -1127,8 +1139,16 @@ function selfTest() {
   const E1K = (n) => Array.from({ length: n }, (_, i) => ({ ...E(), line: i + 1 }))
   ok(
     'N01 全量档(面=head)锚点=自身观测 ⇒ E1 不响(恒红出口)',
-    redOf(detail(E1K(3), { [KEY]: 1 }, undefined, undefined, undefined, resolveAnchor({ face: 'head', entries: E1K(3) }))) ===
-      '',
+    redOf(
+      detail(
+        E1K(3),
+        { [KEY]: 1 },
+        undefined,
+        undefined,
+        undefined,
+        resolveAnchor({ face: 'head', entries: E1K(3) }),
+      ),
+    ) === '',
   )
   ok(
     'N02 索引面锚点取 HEAD ⇒ 比 HEAD 多一枚仍判红(不是自我锚定)',
@@ -1158,13 +1178,22 @@ function selfTest() {
   )
   ok(
     'L04 无 until 的抑制进无日期账,计数与总账同面同轮',
-    supU['eslint-disable'] === 2 && supU['ts-ignore'] === 1 && supScan.suppressions['eslint-disable'] === 2,
+    supU['eslint-disable'] === 2 &&
+      supU['ts-ignore'] === 1 &&
+      supScan.suppressions['eslint-disable'] === 2,
   )
   // E5 棘轮四向(与 E1 的 A01–A03/R02 同型):存量绿 / 新增红 / 带 until 绿 / 锚点兜底不当场红。
   // 观测面一律从 scanFile 真扫出来(阳性对照:判据吃的是扫描产物,不是手拼的计数表)。
   const e5a = detail(
-    [], {}, undefined, undefined, supScan.suppressions, undefined, undefined,
-    { 'g.ts': supU }, { 'g.ts::eslint-disable': 1, 'g.ts::ts-ignore': 1 },
+    [],
+    {},
+    undefined,
+    undefined,
+    supScan.suppressions,
+    undefined,
+    undefined,
+    { 'g.ts': supU },
+    { 'g.ts::eslint-disable': 1, 'g.ts::ts-ignore': 1 },
   )
   ok(
     'E5a 新增无到期抑制超锚点 ⇒ E5 红,恰好只红多出的那一笔并点名 kind@file',
@@ -1176,20 +1205,35 @@ function selfTest() {
   ok(
     'E5b 锚点取大(HEAD 现测兜住存量)⇒ 不红(E5a 同输入为反证:绿必须来自锚点,不是判据失效)',
     detail(
-      [], {}, undefined, undefined, supScan.suppressions, undefined, undefined,
-      { 'g.ts': supU }, { 'g.ts::eslint-disable': 2, 'g.ts::ts-ignore': 1 },
+      [],
+      {},
+      undefined,
+      undefined,
+      supScan.suppressions,
+      undefined,
+      undefined,
+      { 'g.ts': supU },
+      { 'g.ts::eslint-disable': 2, 'g.ts::ts-ignore': 1 },
     ).red.length === 0,
   )
   ok(
     'E5c 基线存量额度兜底(取大含基线)⇒ 不红',
     detail(
-      [], {}, undefined, undefined, supScan.suppressions, undefined, undefined,
-      { 'g.ts': supU }, {}, { 'g.ts::eslint-disable': 5, 'g.ts::ts-ignore': 5 },
+      [],
+      {},
+      undefined,
+      undefined,
+      supScan.suppressions,
+      undefined,
+      undefined,
+      { 'g.ts': supU },
+      {},
+      { 'g.ts::eslint-disable': 5, 'g.ts::ts-ignore': 5 },
     ).red.length === 0,
   )
-  const e5d = detail(
-    [], {}, undefined, undefined, supScan.suppressions, undefined, undefined, { 'g.ts': supU },
-  )
+  const e5d = detail([], {}, undefined, undefined, supScan.suppressions, undefined, undefined, {
+    'g.ts': supU,
+  })
   ok(
     'E5d 锚点缺失 ⇒ E5 整维退回只报数并喊出(基线可能还没这字段,拿 0 当锚点 = 恒红存量 342/70)',
     !hasRed(e5d, 'E5') && e5d.soft.some((s) => s.code === 'S5'),
@@ -1197,8 +1241,15 @@ function selfTest() {
   ok(
     'E5e 新增抑制带同行 until ⇒ 有到期豁免,E5 不响(出口是真的,不是判据没跑)',
     detail(
-      [], {}, undefined, undefined, supDated.suppressions, undefined, undefined,
-      supDated.suppressionUndated, {},
+      [],
+      {},
+      undefined,
+      undefined,
+      supDated.suppressions,
+      undefined,
+      undefined,
+      supDated.suppressionUndated,
+      {},
     ).red.length === 0,
   )
   ok(
@@ -1208,8 +1259,11 @@ function selfTest() {
   )
   ok(
     'N05 E5 锚点:HEAD 取不到 ⇒ null(退回只报数,与 N03 同型)',
-    resolveSuppressionAnchor({ face: 'index', undatedByFile: { 'g.ts': supU }, headUndatedByFile: null }) ===
-      null,
+    resolveSuppressionAnchor({
+      face: 'index',
+      undatedByFile: { 'g.ts': supU },
+      headUndatedByFile: null,
+    }) === null,
   )
   // 清单腐烂可见性 + 基线合并方向
   const nf = e0(F_FUTURE)
@@ -1622,9 +1676,7 @@ function cliRun(opts) {
   const headUnregisteredFamilies =
     face === 'head' || !parentScans
       ? null
-      : new Set(
-          parentScans.flatMap((s) => [...unregisteredUsedFamiliesOf(s.entries)]),
-        )
+      : new Set(parentScans.flatMap((s) => [...unregisteredUsedFamiliesOf(s.entries)]))
   // E5 的锚点同源同轮(与 E1 的 resolveAnchor 同型:面=head 自比必相等 ⇒ 结构上不响;
   // 父面取不到 ⇒ null ⇒ analyze 退回只报数)。
   const headSuppressionCounts = resolveSuppressionAnchor({
@@ -1644,7 +1696,11 @@ function cliRun(opts) {
   })
   res.totals.face = face
   res.totals.anchor =
-    headCounts === null ? 'baseline-only(锚点取不到)' : face === 'head' ? 'head-self' : 'head-measured'
+    headCounts === null
+      ? 'baseline-only(锚点取不到)'
+      : face === 'head'
+        ? 'head-self'
+        : 'head-measured'
   res.totals.unreadable = got.unreadable
   res.totals.scannedFiles = got.scannedFiles
   if (update) {

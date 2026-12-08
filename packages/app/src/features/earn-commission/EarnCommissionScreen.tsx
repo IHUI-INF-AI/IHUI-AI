@@ -9,6 +9,7 @@ import type { EarnCommissionScreenProps } from '../../types'
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { GlassPage } from '../../components/GlassPage'
 
 /** 分佣计划/Props 类型 re-export(单一来源 @ihui/types) */
@@ -151,9 +152,15 @@ export function EarnCommissionScreen({
           <View style={styles.sectionCard}>
             <Text style={styles.sectionTitle}>{t('earnCommission.rateTitle') || '分佣比例'}</Text>
             {rates.length === 0 ? (
-              <Text style={styles.rateEmpty}>
-                {t('earnCommission.rateEmpty') || '暂无分佣比例'}
-              </Text>
+              <>
+                <Text style={styles.rateEmpty}>
+                  {t('earnCommission.rateEmpty') || '暂无分佣比例'}
+                </Text>
+                <InlineAiAsk
+                  prompt="分佣比例还没有数据,帮我看看佣金怎么产生、比例怎么算"
+                  colorScheme={colorScheme}
+                />
+              </>
             ) : (
               rates.map((row) => (
                 <View key={row.level} style={styles.rateRow}>
