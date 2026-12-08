@@ -30,9 +30,9 @@
  * - 底部 UserRow:头像 24 + 昵称(对齐 web SidebarUserRow),点击上浮菜单
  *   (我的/会员/消息/设置/主题/领取资料/退出登录;未登录显登录入口 → Login 路由)
  *
- * 左侧滑入,右侧余量做真模糊 + 半透明压暗(遮罩收口到 --color-black-40 同一档:0.4,
- * 与小程序端同值),宽度取 web 三端统一定档 160dp(0.66 屏宽仅作极窄屏自适应),
- * 底色、表头、分组标题、行几何与 web 侧栏同源(2026-12-07 按李总要求收回 66% 宽版)。
+ * 左侧滑入,宽度恒取屏宽 66%,右侧余量只做半透明压暗(遮罩收口到 --color-black-40
+ * 同一档:0.4,与小程序端同值),不再叠模糊层(2026-12-08 李总定:去模糊、宽度真取 66%)。
+ * 底色、表头、分组标题、行几何与 web 侧栏同源。
  * 左滑操作(收藏+删除)用 Animated + PanResponder 自定义实现(无 react-native-gesture-handler 依赖)。
  *
  * 平台特有:依赖 RN Animated/PanResponder/Modal/SafeAreaContext,不适合共享。
@@ -93,6 +93,7 @@ import {
   Bot,
   Check,
   ChevronDown,
+  ChevronRight,
   ChevronUp,
   Crown,
   FolderOpen,
@@ -115,7 +116,6 @@ import {
   X,
 } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
-import { BlurView, useDrawerBlurBackdrop } from '../platform/blur'
 import { favoriteConversation, unfavoriteConversation } from '@ihui/api-client'
 import { archiveConversation, unarchiveConversation, updateConversation } from '@ihui/api-client'
 // logo 取源:直接复用 web 的横版字标 SVG(react-native-svg-transformer 编译为组件),
@@ -191,9 +191,8 @@ export interface DrawerProps {
 
 // ── 常量 ──
 
-// 抽屉宽度 = min(屏宽 66%, web 三端统一定档 160dp)。
-// 2026-11-07 19:57 机主最终定档:web 常驻侧栏 160px / RN 左抽屉 160dp / 小程序 320rpx,
-// 此后不再改动。0.66 只服务 <243dp 的极窄屏,常态恒取 160 —— 这是与 web 同宽的唯一口径。
+// 抽屉宽度恒取屏宽 66%(2026-12-08 李总定:拉出时占屏宽百分之 66,不再被 160dp 封顶)。
+// 只保留一个比例常量,随窗口尺寸/旋转实时重算,不写死第二份像素档。
 const DRAWER_WIDTH_RATIO = 0.66
 const ANIM_DURATION_MS = 250
 // 遮罩不透明度对齐 --color-black-40(0.4):此前 RN 写 0.5、小程序走 token 0.4,两端反极。
@@ -752,11 +751,11 @@ export function Drawer(props: DrawerProps) {
   const { t } = useI18n()
   const { logout, user: authUser } = useAuth()
   const { resolvedTheme, setThemeMode } = useTheme()
-  const drawerBlurTarget = useDrawerBlurBackdrop()
   const navigation = useNavigation<DrawerNav>()
-  // app.json orientation 已放开为 default,旋转/分屏时抽屉宽度必须随窗口变化
+  // app.json orientation 已放开为 default,旋转/分屏时抽屉宽度必须随窗口变化。
+  // 恒取屏宽 66%(不再与 160dp 取 min) —— 抽屉拉出即占屏宽三分之二。
   const { width: screenWidth } = useWindowDimensions()
-  const drawerWidth = Math.min(Math.round(screenWidth * DRAWER_WIDTH_RATIO), rnGeometry.drawerWidth)
+  const drawerWidth = Math.round(screenWidth * DRAWER_WIDTH_RATIO)
   // web 桌面侧栏是 160px 紧凑档：首屏只留主入口 + 热门，其余收在「更多」。
   const compactNav = drawerWidth <= 200
   const LogoWordmark = resolvedTheme === 'dark' ? LOGO_WORDMARK_DARK : LOGO_WORDMARK_LIGHT
@@ -1176,21 +1175,9 @@ export function Drawer(props: DrawerProps) {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* 右侧余量:真模糊层(仅抽屉可见时挂载,避免常驻吃 GPU) + 压暗层。
-            模糊层铺满全屏、由不透明抽屉盖住左侧,用户实际看到的是右侧余量;
-            不写死比例第二份,也不在抽屉滑动途中留亮缝。压暗层同时承担点击空白关闭。
-            2026-12-07 李总定:拉出侧栏时右侧要「虚化 + 暗下去」,不是一块纯灰。 */}
-        {drawerBlurTarget ? (
-          <Animated.View pointerEvents="none" style={[styles.blurLayer, { opacity: progress }]}>
-            <BlurView
-              tint={resolvedTheme === 'dark' ? 'dark' : 'light'}
-              intensity={35}
-              blurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
-              blurTarget={drawerBlurTarget}
-              style={styles.blurLayer}
-            />
-          </Animated.View>
-        ) : null}
+        {/* 右侧余量:只保留半透明压暗层,同时承担点击空白关闭。
+            2026-12-08 李总定:剩余区域不再做模糊(此前 2026-12-07 的虚化层已整体摘除),
+            避免模糊层常驻吃 GPU,也不在抽屉滑动途中留亮缝。 */}
         <Animated.View
           pointerEvents={visible ? 'auto' : 'none'}
           style={[styles.overlay, { opacity: overlayOpacity }]}
@@ -2040,12 +2027,8 @@ const styles = StyleSheet.create({
     // 旧写法 rgba(0,0,0,0.5) × 动画 0.5 叠加出 0.25 的实际观感,与小程序 0.4 反极,已收口。
     backgroundColor: tokens.gray.black,
   },
-  // 模糊层铺满全屏、由不透明抽屉盖住左侧,用户实际看到的是右侧余量;
-  // 不在抽屉滑动途中留出「亮缝」,也不写死比例第二份。BlurView 在 Android
-  // 缺 blurTarget 会自然回退无模糊,压暗层仍保证可读与可点关闭。
-  blurLayer: {
-    ...StyleSheet.absoluteFill,
-  },
+  // 模糊层已整体摘除(2026-12-08):右侧余量只剩压暗层,取样源也一并从 App 根层移除,
+  // 不再写死比例第二份;压暗层保证可读与可点关闭。
   renameOverlay: {
     ...StyleSheet.absoluteFill,
     alignItems: 'center',
