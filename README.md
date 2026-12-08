@@ -86,6 +86,8 @@ AI collaboration entry coverage is enforced by [`scripts/check-ai-entry-coverage
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 📚 文档:记录远程控制 UU 对齐线上切流验证 (c85b95470)
+- 🐞 修复:可选参数与 strict 口径收口 + 两枚工具 schema 如实声明三形态 (74a10b503)
 - 🚀 新功能/改进:推广码登记表与下单绑定入口 (3899ec84e)
 - 🔧 工程/其他:补 ai-ask-bridge 运行时语义契约(6 例) (dca97f32a)
 - 🔧 工程/其他:清理空态白名单两条腐烂条目(AiNewsStrip/PageClient 已无空态特征) (7e7af5834)
