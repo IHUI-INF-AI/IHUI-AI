@@ -18817,15 +18817,8 @@
         "step4": "添加你要用的模型",
         "step5": "调用时系统自动优先使用你的 Key",
         "gotIt": "知道了"
-      },
-      "groupSidebar": {
-        "all": "全部",
-        "ungrouped": "未分组"
       }
-    },
-    "empty": "还没有服务商",
-    "emptyDesc": "点击下方按钮添加第一个 AI 平台服务商。",
-    "enabled": "启用"
+    }
   },
   "market": {
     "allCapabilities": "全部能力",
@@ -30806,10 +30799,10 @@
     "functionCount": "共 {count} 个功能",
     "searchPlaceholder": "搜索功能",
     "empty": "没有匹配的功能",
-    "subItems": "共 {count} 个子项",
+    "subItems": "共 {count} 个子项"
+  ,
     "quickAccess": "常用入口",
-    "recentlyUsed": "最近使用"
-  },
+    "recentlyUsed": "最近使用"},
   "pwaInstall": {
     "title": "安装到桌面",
     "body": "把智汇AI 装到桌面，打开更快，支持离线使用",
@@ -33276,10 +33269,5 @@
     "nextPage": "下一页",
     "pageIndicator": "第 {page}/{total} 页",
     "myPurchases": "我的购买"
-  },
-  "byok": {
-    "title": "一键配置",
-    "step1Title": "选择平台",
-    "next": "下一步"
   }
 }

@@ -196,15 +196,8 @@
         "degraded": "降級",
         "down": "不可用",
         "unknown": "未知"
-      },
-      "groupSidebar": {
-        "all": "全部",
-        "ungrouped": "未分組"
       }
-    },
-    "empty": "還沒有服務商",
-    "emptyDesc": "點擊下方按鈕新增第一個 AI 平台服務商。",
-    "enabled": "啟用"
+    }
   },
   "taskStatus": {
     "toolApplyPatchSet": "套用補丁集",
@@ -5912,10 +5905,5 @@
     "cancel": "取消",
     "delete": "刪除",
     "deleting": "刪除中…"
-  },
-  "byok": {
-    "title": "一鍵設定",
-    "step1Title": "選擇平台",
-    "next": "下一步"
   }
 }
