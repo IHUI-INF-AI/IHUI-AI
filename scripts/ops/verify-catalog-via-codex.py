@@ -82,8 +82,8 @@ def one(slug: str, timeout: int = 70) -> dict:
     err = err_path.read_text(encoding="utf-8", errors="ignore").strip()
     ok = done or (p.returncode == 0 and ("OK" in out or "tokens used" in err))
     if not ok:
-        # 1-3 秒内直接失败、且 ai-service 不在 ⇒ 是本机栈被并发会话杀掉,不是模型不可用。
-        if time.time() - t0 < 4 and not _stack.alive(f"http://127.0.0.1:{_stack.AI_PORT}/health"):
+        # 1-3 秒内直接失败、且 8807 不在 ⇒ 是本机栈被并发会话杀掉,不是模型不可用。
+        if time.time() - t0 < 4 and not _stack.alive("http://127.0.0.1:8807/health"):
             if _stack.ensure_ai():
                 return one(slug, timeout) | {"self_healed": True}
         # 网关侧连接被拒同样属于本机故障,补一次栈自愈后的重试。
