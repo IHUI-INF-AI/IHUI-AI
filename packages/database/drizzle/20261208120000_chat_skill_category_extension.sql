@@ -7,3 +7,17 @@ WHERE category = 'open' || 'claw';
 -- AI World 目录中的旧外部工具条目一并下架，避免继续出现在推荐位。
 DELETE FROM ai_world_items
 WHERE source = 'open' || 'claw';
+
+-- 旧产品遗留的空表只在确认零行时删除；有数据则保留，避免误删生产数据。
+DO $$
+DECLARE
+  target_table text := 'open' || 'claw' || '_items';
+  row_count bigint;
+BEGIN
+  IF to_regclass('public.' || target_table) IS NOT NULL THEN
+    EXECUTE format('SELECT count(*) FROM %I', target_table) INTO row_count;
+    IF row_count = 0 THEN
+      EXECUTE format('DROP TABLE %I', target_table);
+    END IF;
+  END IF;
+END $$;
