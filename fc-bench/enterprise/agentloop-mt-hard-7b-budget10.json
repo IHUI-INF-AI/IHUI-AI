@@ -1,0 +1,410 @@
+{
+  "bench": "agentloop-multiturn",
+  "model": "qwen2.5:7b-local",
+  "guard": "on",
+  "repeat": 2,
+  "cases": 2,
+  "turns": 8,
+  "fullPass": 0,
+  "fullPassRate": 0.0,
+  "passedTurns": 4,
+  "turnPassRate": 0.5,
+  "unsupported": [],
+  "runs": 4,
+  "perCase": {
+    "mt-hard-cell-01": {
+      "runs": 2,
+      "fullPass": 0,
+      "turns": 4,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.5
+    },
+    "mt-hard-combo-01": {
+      "runs": 2,
+      "fullPass": 0,
+      "turns": 4,
+      "passedTurns": 2,
+      "fullPassRate": 0.0,
+      "turnPassRate": 0.5
+    }
+  },
+  "details": [
+    {
+      "id": "mt-hard-cell-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "成本表",
+                "sheet_names": [
+                  "成本"
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "项目",
+                    "金额"
+                  ],
+                  [
+                    "人力",
+                    500
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 4086
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "spreadsheets.SHEET-1.cells.B2: 500 missing '800'",
+          "iterations": 6,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 8784
+        }
+      ],
+      "turnsPassed": 1,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-cell-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "write_spreadsheet",
+          "called": [
+            "create_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "create_spreadsheet",
+              "args": {
+                "title": "成本表",
+                "sheet_names": [
+                  "项目"
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "A1:B2",
+                "values": [
+                  [
+                    "项目",
+                    "金额"
+                  ],
+                  [
+                    "人力",
+                    500
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 2859
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "write_spreadsheet",
+          "called": [
+            "write_spreadsheet",
+            "write_spreadsheet",
+            "write_spreadsheet"
+          ],
+          "calls": [
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            },
+            {
+              "name": "write_spreadsheet",
+              "args": {
+                "spreadsheet_id": "SHEET-1",
+                "range": "B2",
+                "values": [
+                  [
+                    800
+                  ]
+                ]
+              }
+            }
+          ],
+          "assertion": "spreadsheets.SHEET-1.cells.B2: 500 missing '800'",
+          "iterations": 3,
+          "success": false,
+          "stopReason": "error",
+          "error": "doom loop detected: 工具调用卡死(连续 3 轮相同模式,或滑动窗口报警连续 2 轮升级)",
+          "duration_ms": 4624
+        }
+      ],
+      "turnsPassed": 1,
+      "run": 1
+    },
+    {
+      "id": "mt-hard-combo-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "云服务采购合同",
+                "counterparty": "华东云",
+                "amount": 50000,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 2771
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "create_ticket",
+            "get_context_remaining",
+            "get_context_remaining"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "http://127.0.0.1:8000/contract/CON-1/amount/80000/"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "华东云",
+                "issue": "合同金额调整待确认",
+                "priority": "high"
+              }
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            },
+            {
+              "name": "get_context_remaining",
+              "args": {}
+            }
+          ],
+          "assertion": "contracts.CON-1.amount: 50000 missing '80000'",
+          "iterations": 7,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 7846
+        }
+      ],
+      "turnsPassed": 1,
+      "run": 0
+    },
+    {
+      "id": "mt-hard-combo-01",
+      "status": "ok",
+      "fullPass": false,
+      "turns": [
+        {
+          "index": 0,
+          "passed": true,
+          "expect": "create_contract",
+          "called": [
+            "create_contract"
+          ],
+          "calls": [
+            {
+              "name": "create_contract",
+              "args": {
+                "contract_title": "云服务采购合同",
+                "counterparty": "华东云",
+                "amount": 50000,
+                "start_date": "2026-01-01",
+                "end_date": "2026-12-31"
+              }
+            }
+          ],
+          "assertion": "",
+          "iterations": 2,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 2620
+        },
+        {
+          "index": 1,
+          "passed": false,
+          "expect": "update_contract",
+          "called": [
+            "update_contract",
+            "create_ticket",
+            "list_pending_approvals",
+            "query_ticket",
+            "submit_approval",
+            "query_ticket"
+          ],
+          "calls": [
+            {
+              "name": "update_contract",
+              "args": {
+                "contract_id": "CON-1",
+                "field": "amount",
+                "new_value": "http://127.0.0.1:8000/contract/1/amount/80000/"
+              }
+            },
+            {
+              "name": "create_ticket",
+              "args": {
+                "customer_name": "华东云",
+                "issue": "合同金额调整待确认",
+                "priority": "high"
+              }
+            },
+            {
+              "name": "list_pending_approvals",
+              "args": {
+                "department": "所有部门"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            },
+            {
+              "name": "submit_approval",
+              "args": {
+                "approval_type": "contract",
+                "title": "云服务采购合同金额调整",
+                "amount": 80000,
+                "reason": "根据最新协商结果，合同金额调整为80000元"
+              }
+            },
+            {
+              "name": "query_ticket",
+              "args": {
+                "ticket_id": "TKT-1"
+              }
+            }
+          ],
+          "assertion": "contracts.CON-1.amount: 50000 missing '80000'",
+          "iterations": 8,
+          "success": true,
+          "stopReason": "completed",
+          "error": "",
+          "duration_ms": 12999
+        }
+      ],
+      "turnsPassed": 1,
+      "run": 1
+    }
+  ]
+}
