@@ -355,6 +355,19 @@ def meta_for(name: str) -> dict:
 
 CAP_WORDS = {"gpt": "GPT", "glm": "GLM", "qwen": "Qwen", "vl": "VL", "ai": "AI", "hy": "HY"}
 
+# 上下文真值人工登记(2026-12-08 立)。
+# 库里 context_length=32000 在多数模型上是抓取占位假值,所以下面 build_entry
+# 会把 32000 清零再兜底 128000。但 Trae 账号池侧的豆包族 32000 是真值:
+# 实测 Codex 带 32768 字节项目指令必 `stream disconnected before completion`
+# (重连 5 次全败),10000 字节稳定(27.8K tokens),14000 字节顶到 31K 且正文为空。
+# 这里登记后目录写 32K,用户按真实额度排上下文才不会踩断连。
+CONTEXT_TRUTH = {
+    "Doubao-Seed-Code": 32000,
+    "Doubao-Seed-2.1-Pro": 32000,
+    "Doubao-Seed-2.1-Turbo": 32000,
+    "Doubao-Seed-Evolving": 32000,
+}
+
 # 展示名人工校准(2026-12-07 用户实报"模型列表没问题吗"后定):
 # 自动 humanize 会把版本号拆错(hy4flash→Hy4flash、kimi-k3-1→Kimi K3 1),
 # 这批是当前真实在册模型,给确定的人读名;新模型仍走 humanize 兜底。
@@ -442,17 +455,26 @@ def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_nam
     caps = set(spec.get("capabilities") or [])
     thinking = spec.get("thinking") or {}
     um = meta_for(upstream_name or slug)
-    # 上下文窗口优先级:族规则(有字段级出处) > 上游公开元数据 > DB 抓取值。
-    # DB 那一档最不可信,只在上面两者都没有时才用。
+    # 上下文窗口优先级:人工实测真值 > 族规则 > 上游公开元数据 > DB 抓取值。
+    # DB 那一档最不可信,只在上面三者都没有时才用。
     # 2026-12-07 补:DB 里大量 32000 是抓取时的占位默认值(不是厂商声明值),
     # 直接写进目录等于向用户谎报能力。拿不到权威值时,退回平台自己的兜底口径
     # 128000(与 apps/ai-service/app/core/model_context_window.py 的
     # DEFAULT_CONTEXT_WINDOW、packages/api-client 的 DEFAULT_CONTEXT_CAPACITY 同值),
     # 与"2026 主流模型 ≥128K、32K 会是假值"这一登记事实一致。
+    # 2026-12-08 补 CONTEXT_TRUTH:这条"32000 一律当假值"的防腐规则会误伤真值。
+    # Trae 账号池侧的豆包族 context_length 就是 32000 的真值 —— 实测 Codex 带
+    # 32768 字节项目指令必 `stream disconnected`(重连 5 次全败),10000 字节稳定
+    # 27.8K tokens、14000 字节已顶到 31K 且正文被 reasoning 吃空。
+    # 目录若照旧写 128000,用户按 128K 排上下文必踩断连。
+    truth = CONTEXT_TRUTH.get(slug)
     db_ctx = db_row.get("ctx") or 0
     if db_ctx == 32000:
         db_ctx = 0
-    ctx = spec.get("contextWindow") or um.get("ctx") or db_ctx or 0
+    if truth:
+        ctx = truth
+    else:
+        ctx = spec.get("contextWindow") or um.get("ctx") or db_ctx or 0
     if not ctx or ctx <= 0:
         ctx = 128000
     vision = "vision" in caps or bool(um.get("vision")) or bool(db_row.get("vision"))
@@ -484,7 +506,11 @@ def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_nam
         "default_reasoning_level": default_level,
         "supported_reasoning_levels": supported_levels,
         "context_window": int(ctx),
-        "effective_context_window_percent": 95,
+        # 2026-12-08 补:32K 档不能给 95% 的余量。实测 10000 字节项目指令下
+        # Doubao-Seed-Code 用到 27.8K tokens 时正文正常,28.9K 时额度被 reasoning
+        # 吃空、只回 "tokens used" 没有正文。95% 的 30400 会放行这种"有响应无产出"
+        # 的请求;85%(27200) 卡在实测正常区间内,Codex 会更早压缩历史。
+        "effective_context_window_percent": 85 if (truth or ctx) <= 32000 else 95,
         "supports_parallel_tool_calls": bool(tools),
         "supports_image_detail_original": bool(vision),
         "input_modalities": ["text", "image"] if vision else ["text"],

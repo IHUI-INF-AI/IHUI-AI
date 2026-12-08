@@ -27,7 +27,13 @@ CATALOG = Path.home() / ".codex" / "model-catalog.local.json"
 VERIFY_CACHE = Path.home() / ".codex" / ".catalog-verify.json"
 OUT = Path(r"C:\IHUI-AI\.tmp\catalog-codex-verify.json")
 CX = Path(r"C:\Program Files\WindowsApps\OpenAI.Codex_26.1201.5006.0_x64__2p2nqsd0c76g0\app\resources\codex.exe")
-WORK = Path(r"C:\Windows\Temp\cx-test")
+# 2026-12-08 修:原来跑在 C:\Windows\Temp\cx-test(空目录 + --skip-git-repo-check),
+# 天然不注入 AGENTS.md ⇒ 验收比用户实跑省掉 10KB 项目指令这一整块内容。
+# 后果是 13 条全过、用户一在仓库里用就 `stream disconnected` —— 验收口径与真实
+# 使用差了最关键的一段。现在默认跑在仓库根,并在参数里显式钉住预算值,让验收
+# 与 `codex exec` 用户路径同形。
+WORK = Path(r"C:\IHUI-AI")
+DOC_BUDGET = 10000  # 与 ~/.codex/config.toml 的 project_doc_max_bytes 同值
 
 
 def one(slug: str, timeout: int = 70) -> dict:
@@ -40,7 +46,8 @@ def one(slug: str, timeout: int = 70) -> dict:
     用量行)即视为本轮已完成;连用量行都没有,才是真的没答。
     """
     args = [str(CX), "exec", "-m", slug, "-c", "mcp_servers={}", "-c", 'approval_policy="never"',
-            "-c", 'windows.sandbox="unelevated"', "-s", "read-only", "--skip-git-repo-check",
+            "-c", 'windows.sandbox="unelevated"', "-c", f"project_doc_max_bytes={DOC_BUDGET}",
+            "-s", "read-only", "--skip-git-repo-check",
             "-C", str(WORK), '"say OK"']
     t0 = time.time()
     safe = slug.replace("/", "_").replace(":", "_")
