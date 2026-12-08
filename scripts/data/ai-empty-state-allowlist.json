@@ -16,11 +16,6 @@
       "reviewBy": "2027-06-06"
     },
     {
-      "path": "apps/web/app/(main)/models/AiNewsStrip.tsx",
-      "reason": "AI 资讯条兜底卡自带替代内容(6 条真实模型发布卡),非死胡同空态",
-      "reviewBy": "2027-06-06"
-    },
-    {
       "path": "apps/web/app/(main)/boot-status/page.tsx",
       "reason": "「暂无问题,全部检查项正常」是正向健康状态文案,非空态",
       "reviewBy": "2027-06-06"
@@ -33,11 +28,6 @@
     {
       "path": "apps/web/app/(main)/docs/rag/page.tsx",
       "reason": "「暂无渲染器」是文档描述文案,非用户可见空态",
-      "reviewBy": "2027-06-06"
-    },
-    {
-      "path": "apps/web/app/(main)/ai-world/PageClient.tsx",
-      "reason": "emptyHint 只是传给 ItemList 的文案参数;空态 UI 与 AiAssistButton 的实际渲染点在 ItemList.tsx(已接)",
       "reviewBy": "2027-06-06"
     }
   ]
