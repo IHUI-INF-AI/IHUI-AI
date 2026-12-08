@@ -33,7 +33,7 @@ CX = Path(r"C:\Program Files\WindowsApps\OpenAI.Codex_26.1201.5006.0_x64__2p2nqs
 # 使用差了最关键的一段。现在默认跑在仓库根,并在参数里显式钉住预算值,让验收
 # 与 `codex exec` 用户路径同形。
 WORK = Path(r"C:\IHUI-AI")
-DOC_BUDGET = 10000  # 与 ~/.codex/config.toml 的 project_doc_max_bytes 同值
+DOC_BUDGET = 8000  # 与 ~/.codex/config.toml 的 project_doc_max_bytes 同值
 
 
 def one(slug: str, timeout: int = 70) -> dict:
