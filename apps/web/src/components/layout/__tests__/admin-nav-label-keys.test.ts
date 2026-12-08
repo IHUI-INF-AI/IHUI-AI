@@ -111,6 +111,7 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
     // (否则将来真恢复时会立刻坏掉,而那天没人记得补词条)。
     // 2026-12-08:agentRule 是 /admin/agent-rule 旧页的扁平菜单项;该页已 308 到
     // /admin/agent-rules(带「规则/参数」双页签),菜单行删除,词条保留以便需要时回滚。
+    // agentRules 同理:规则页只保留「AI 智能体」分组内一个入口,市场分组不再重复挂。
     // 注:agentGovernance 已于 2026-12-06 从标签键联合里彻底移除(与智能体市场同址、无 Token
     // 治理功能),映射表已无此键,故不再登记为观察期隐藏(否则断言「不在映射表里」必红)。
     const OBSERVATION_HIDDEN = [
@@ -118,6 +119,7 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
       'monitoringDashboard',
       'monitorDashboard',
       'agentRule',
+      'agentRules',
     ]
 
     const orphans = TABLE.filter(

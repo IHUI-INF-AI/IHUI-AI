@@ -22,6 +22,7 @@
 from __future__ import annotations
 
 import base64
+import hashlib
 import json
 import os
 import re
@@ -934,6 +935,29 @@ def _phone_mask_matches(full: str, mask: str) -> bool:
     return phone.startswith(mask.strip()[:3]) and phone.endswith(m.group(1))
 
 
+def _trae_isolated_device(uid: str) -> dict[str, Any]:
+    """为 Trae 号生成**按 uid 确定性**的独立签到设备指纹。
+
+    Trae 的每日领取是设备维度幂等:同一 device_id 下只有一个号能真领,其余号
+    会拿到「当前设备今日已经签到」的假成功。号池推送的 pool_device_id 是导入时
+    客户端指纹,多个号经常共用同一台机器 ⇒ 不能直接拿来做签到设备。这里按 uid
+    派生 15 位数字 device_id 与 64 位 session_id,同 uid 跨进程稳定、不同 uid 必异。
+    `rotated=True` 让 checkin_engine.get_device_for 不再回拉 pool_device_id。
+    """
+    digest = hashlib.sha256(f"trae-iso:{uid}".encode()).digest()
+    device_id = str(
+        int.from_bytes(digest[:8], "big") % 900_000_000_000_000 + 100_000_000_000_000
+    )
+    return {
+        "device_id": device_id,
+        "session_id": hashlib.sha256(f"trae-session:{uid}".encode()).hexdigest(),
+        "gen": 2,
+        "rotated": True,
+        "created": datetime.now(UTC).isoformat(timespec="seconds"),
+        "market_user_id": uid,
+    }
+
+
 async def create_account(
     owner_user_id: str,
     name: str,
@@ -1031,6 +1055,25 @@ async def create_account(
                         identity_key,
                     )
             if existing is not None:
+                # 设备态合并(2026-12-08):号池每次换票都会整包重推 device_map,
+                # 而号池侧只有扁平 pool_device_id,没有 per-uid 的设备记录。若整包覆盖,
+                # Trae 等按「每号独立设备」隔离过的指纹会被打回共享设备,下一次签到
+                # 又变成「当前设备今日已签到」的假成功。这里保留既有 per-uid 设备记录,
+                # 只让本次推送的扁平字段覆盖同名顶层键;推送若自带同 uid 记录则仍以新值为准。
+                existing_dm = existing["device_map"]
+                if isinstance(existing_dm, str):
+                    try:
+                        existing_dm = json.loads(existing_dm)
+                    except Exception:  # noqa: BLE001 - 坏 JSON 不应阻断换票同步
+                        existing_dm = {}
+                merged_dm = {**(existing_dm or {}), **device_map}
+                if platform == "trae":
+                    uid = str(
+                        merged_dm.get("uid") or merged_dm.get("pool_uid") or ""
+                    ).strip()
+                    if uid and uid not in merged_dm and merged_dm.get("pool_device_id"):
+                        merged_dm[uid] = _trae_isolated_device(uid)
+                merged_device_map_json = json.dumps(merged_dm, ensure_ascii=False)
                 # O64 号池同步账号:pool_cred_version 防降级 —— 本地版本 ≥ 推送版本时
                 # 原地返回不更新(幂等重推;旧凭证永不覆盖新凭证,设计 §3 D1)。
                 # 任一侧无版本号(存量用户账号/手工录入)不走此档,行为零变化。
@@ -1068,7 +1111,7 @@ async def create_account(
                         existing["id"],
                         owner_user_id,
                         jwt_enc,
-                        json.dumps(device_map, ensure_ascii=False),
+                        merged_device_map_json,
                         new_name,
                     )
                 except Exception as e:
@@ -1093,7 +1136,7 @@ async def create_account(
                                     existing["id"],
                                     owner_user_id,
                                     jwt_enc,
-                                    json.dumps(device_map, ensure_ascii=False),
+                                    merged_device_map_json,
                                     alias,
                                 )
                                 logger.info(
@@ -1122,7 +1165,7 @@ async def create_account(
                             existing["id"],
                             owner_user_id,
                             jwt_enc,
-                            json.dumps(device_map, ensure_ascii=False),
+                            merged_device_map_json,
                         )
                 logger.info(
                     "[checkin_store] 同账号重复录入,已合并刷新既有行 id=%s platform=%s identity=%s",
@@ -1145,6 +1188,10 @@ async def create_account(
                         cleared,
                     )
                 return _account_row(row)
+        if platform == "trae":
+            uid = str(device_map.get("uid") or device_map.get("pool_uid") or "").strip()
+            if uid and uid not in device_map and device_map.get("pool_device_id"):
+                device_map[uid] = _trae_isolated_device(uid)
         try:
             row = await conn.fetchrow(
                 """

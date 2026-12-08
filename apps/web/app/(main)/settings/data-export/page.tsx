@@ -25,6 +25,7 @@ interface ExportTask {
 interface ExportResult {
   url: string
   filename: string
+  format?: string
   expiresAt: string
   taskId: string
 }
@@ -46,7 +47,6 @@ function formatTime(iso: string | null): string {
 
 export default function DataExportPage() {
   const t = useTranslations('settings')
-  const tc = useTranslations('common')
   // 2026-10-15 登录态门(与 /settings/notifications 同型):未就绪/未登录不发注定 401 的请求,改显登录引导
   const tGate = useTranslations('chatHistory')
   const { allow } = useAuthGate()
@@ -58,7 +58,7 @@ export default function DataExportPage() {
   })
   const [expiresAt, setExpiresAt] = React.useState<string | null>(null)
   const [loading, setLoading] = React.useState(true)
-  const [creating, setCreating] = React.useState(false)
+  const [creatingFormat, setCreatingFormat] = React.useState<'json' | 'csv' | null>(null)
   const [error, setError] = React.useState('')
   const [toast, setToast] = React.useState<{ type: 'success' | 'error'; msg: string } | null>(null)
 
@@ -93,11 +93,14 @@ export default function DataExportPage() {
     return () => clearTimeout(timer)
   }, [toast])
 
-  const handleExport = async () => {
-    if (creating) return
-    setCreating(true)
+  const handleExport = async (format: 'json' | 'csv') => {
+    if (creatingFormat) return
+    setCreatingFormat(format)
     try {
-      const res = await fetchApi<ExportResult>('/settings/export', { method: 'POST' })
+      const res = await fetchApi<ExportResult>('/settings/export', {
+        method: 'POST',
+        body: JSON.stringify({ format }),
+      })
       if (res.success) {
         setLastExport({
           taskId: res.data.taskId,
@@ -113,7 +116,7 @@ export default function DataExportPage() {
     } catch {
       setToast({ type: 'error', msg: t('exportFailed') })
     } finally {
-      setCreating(false)
+      setCreatingFormat(null)
     }
   }
 
@@ -138,34 +141,43 @@ export default function DataExportPage() {
         <CardContent>
           <div className="flex items-center justify-between">
             <span className="text-body text-muted-foreground">{t('exportJsonDesc')}</span>
-            <Button size="sm" onClick={handleExport} disabled={creating}>
-              {creating ? (
+            <Button
+              size="sm"
+              onClick={() => handleExport('json')}
+              disabled={creatingFormat !== null}
+            >
+              {creatingFormat === 'json' ? (
                 <Loader2 className="h-4 w-4 animate-spin" />
               ) : (
                 <FileJson className="h-4 w-4" />
               )}
-              {creating ? t('exportCreating') : t('download')}
+              {creatingFormat === 'json' ? t('exportCreating') : t('download')}
             </Button>
           </div>
         </CardContent>
       </Card>
 
-      <Card className="opacity-60">
+      <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-base">
             <FileText className="h-4 w-4" />
             {t('exportCsv')}
-            <span className="inline-flex items-center rounded-md bg-muted px-2 py-0.5 text-label font-medium text-muted-foreground">
-              {tc('comingSoon')}
-            </span>
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="flex items-center justify-between">
             <span className="text-body text-muted-foreground">{t('exportCsvDesc')}</span>
-            <Button size="sm" disabled>
-              <Download className="h-4 w-4" />
-              {t('download')}
+            <Button
+              size="sm"
+              onClick={() => handleExport('csv')}
+              disabled={creatingFormat !== null}
+            >
+              {creatingFormat === 'csv' ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Download className="h-4 w-4" />
+              )}
+              {creatingFormat === 'csv' ? t('exportCreating') : t('download')}
             </Button>
           </div>
         </CardContent>
@@ -203,7 +215,12 @@ export default function DataExportPage() {
                 <Download className="h-4 w-4" />
                 {t('download')}
               </Button>
-              <Button variant="outline" size="sm" onClick={handleExport} disabled={creating}>
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => handleExport('json')}
+                disabled={creatingFormat !== null}
+              >
                 <RefreshCw className="h-4 w-4" />
                 {t('exportRecreate')}
               </Button>

@@ -23,18 +23,18 @@ import { useTranslations } from 'next-intl'
 import { Button, Card } from '@ihui/ui-react'
 import { BackButton } from '@/components/common'
 
-// 10 个推荐资源,链接为占位,后续替换为真实 affiliate ID
+// 10 个推荐资源:只给各平台官方入口,不挂未获授权的返佣参数(ref=ihui-ai 之类)
 const AFFILIATES = [
-  { id: 1, icon: Bot, url: 'https://openai.com/?ref=ihui-ai' },
-  { id: 2, icon: Brain, url: 'https://anthropic.com/?ref=ihui-ai' },
-  { id: 3, icon: Sparkles, url: 'https://ai.google/?ref=ihui-ai' },
-  { id: 4, icon: Cloud, url: 'https://vercel.com/?ref=ihui-ai' },
-  { id: 5, icon: Server, url: 'https://railway.app/?ref=ihui-ai' },
-  { id: 6, icon: Database, url: 'https://supabase.com/?ref=ihui-ai' },
-  { id: 7, icon: Boxes, url: 'https://pinecone.io/?ref=ihui-ai' },
-  { id: 8, icon: Activity, url: 'https://smith.langchain.com/?ref=ihui-ai' },
-  { id: 9, icon: MousePointerClick, url: 'https://cursor.com/?ref=ihui-ai' },
-  { id: 10, icon: Code, url: 'https://github.com/features/copilot/?ref=ihui-ai' },
+  { id: 1, icon: Bot, url: 'https://openai.com/' },
+  { id: 2, icon: Brain, url: 'https://anthropic.com/' },
+  { id: 3, icon: Sparkles, url: 'https://ai.google/' },
+  { id: 4, icon: Cloud, url: 'https://vercel.com/' },
+  { id: 5, icon: Server, url: 'https://railway.app/' },
+  { id: 6, icon: Database, url: 'https://supabase.com/' },
+  { id: 7, icon: Boxes, url: 'https://pinecone.io/' },
+  { id: 8, icon: Activity, url: 'https://smith.langchain.com/' },
+  { id: 9, icon: MousePointerClick, url: 'https://cursor.com/' },
+  { id: 10, icon: Code, url: 'https://github.com/features/copilot/' },
 ] as const
 
 export function AffiliatesContent(): React.JSX.Element {

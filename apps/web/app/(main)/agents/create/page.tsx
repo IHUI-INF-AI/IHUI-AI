@@ -24,6 +24,14 @@ export default function CreateAgentPage() {
   const router = useRouter()
 
   const [form, setForm] = React.useState<AgentForm>(EMPTY_FORM)
+
+  // 从技能详情页带 skillId 进入时预选该技能；用 effect 读 query，避免
+  // useSearchParams 在静态导出页触发 Suspense 边界要求。
+  React.useEffect(() => {
+    const skillId = new URLSearchParams(window.location.search).get('skillId')
+    if (!skillId) return
+    setForm((f) => (f.skillIds.includes(skillId) ? f : { ...f, skillIds: [skillId] }))
+  }, [])
   const [err, setErr] = React.useState<string | null>(null)
 
   const { data: catData } = useQuery({
@@ -44,6 +52,7 @@ export default function CreateAgentPage() {
         isFree: form.isFree,
         sort: Number(form.sort) || 0,
         remark: form.remark.trim() || undefined,
+        skillIds: form.skillIds,
       }
       return api<CreatedAgent>('/api/agents/create', {
         method: 'POST',
