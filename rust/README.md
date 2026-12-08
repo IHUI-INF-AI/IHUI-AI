@@ -8,10 +8,10 @@
 
 重活下沉到 Rust，界面与业务仍留在 TS/Python。当前成员：
 
-| crate                                 | 职责                                                             | 平台    |
-| ------------------------------------- | ---------------------------------------------------------------- | ------- |
-| `crates/ihui-sandbox`                 | 进程沙箱内核（Job Object 限额 / 超时回收 / 输出捕获 / 受限令牌） | Windows |
-| `crates/ihui-sandbox-linux`（待并入） | Linux 后端（Landlock 文件 ACL + rlimit + 进程组回收）            | Linux   |
+| crate                       | 职责                                                                                  | 平台    |
+| --------------------------- | ------------------------------------------------------------------------------------- | ------- |
+| `crates/ihui-sandbox`       | 进程沙箱内核（Job Object 限额 / 超时回收 / 输出捕获 / 受限令牌 / Low IL 写面）        | Windows |
+| `crates/ihui-sandbox-linux` | Linux 后端（Landlock 文件 ACL + rlimit + 进程组回收），二进制名 `ihui-sandboxd-linux` | Linux   |
 
 ## 构建与测试（Windows 本机）
 
@@ -22,10 +22,16 @@ $sdk='C:\Program Files (x86)\Windows Kits\10'
 $env:Path="$msvc\bin\Hostx64\x64;$sdk\bin\10.0.26100.0\x64;$env:Path"
 $env:LIB="$msvc\lib\x64;$sdk\Lib\10.0.26100.0\ucrt\x64;$sdk\Lib\10.0.26100.0\um\x64"
 cd D:\IHUI-AI\rust
-rustup run stable cargo test -- --test-threads=1
+rustup run stable cargo test --workspace -- --test-threads=1
 ```
 
 测试必须串行：本机文件系统过滤驱动在并发建进程时抖动大，会把环境噪声误判成内核缺陷。
+
+Linux 侧：
+
+```bash
+cd rust && cargo test -p ihui-sandbox-linux -- --test-threads=1
+```
 
 ## JSON 契约（`ihui-sandboxd run <spec.json>`）
 
@@ -66,7 +72,9 @@ elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
   `tests/low_il.rs` 两条用例覆盖"根内可写 / 根外拒写"。
   已知宿主坑：`SetNamedSecurityInfo` / `SetFileSecurity` 对 SACL 一丢返回成功但实际不落盘
   （同参数同权限下 `icacls` 生效），故标签打/还走系统 `icacls.exe`，失败即报错不回退。
-- Linux 后端路径 ACL 已在独立 crate 完成并通过 9 项测试，待并入本工作区。
+- Linux 后端已并入 `crates/ihui-sandbox-linux`：Landlock 文件 ACL + rlimit + 进程组回收，
+  9 项测试在云主机（内核 6.6.95 / ABI 3）全绿，端到端越界写被拒；Windows 上可编译、
+  执行时明确返回“不支持”。
 - Python 侧尚未接线：计划以 `IHUI_OS_SANDBOX_BACKEND=rust|python` 开关影子双跑后再灰度。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
