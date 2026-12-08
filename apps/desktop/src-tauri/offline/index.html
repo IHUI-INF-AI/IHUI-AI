@@ -3,7 +3,12 @@
 <head>
 <meta charset="utf-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta http-equiv="refresh" content="15" />
+<!--
+  2026-12-08 撤掉 `<meta http-equiv="refresh" content="15">`：
+  壳侧 auto_refresh 每 15 秒探活一次、恢复时自己导航回工作区，页面再自刷新等于
+  每 15 秒把整页重载一遍——用户看到的就是"离线页一直在闪、永远顶不出来"。
+  自动恢复由壳负责；本页只保留手动「重新连接」。
+-->
 <title>智汇AI — 服务状态</title>
 <style>/*
   © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top

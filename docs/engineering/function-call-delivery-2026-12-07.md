@@ -855,6 +855,18 @@ fixture）、本文档。
 
 读数：`test_tool_schema_matches_handler.py` 12 passed、`test_ops_content_tools.py` 13 passed、`test_app_control_routing.py` 28 passed；回归 `test_strict_tool_schemas` / `test_tool_schema_close` / `test_tool_surface_gate` / `test_tool_output_schema` 52 passed、`test_mcp_server` 188 passed。
 
+## 第十二轮（2026-12-08）：wip 快照整批并入的覆盖检测门
+
+远端长期保存着 `salvage/<线>-wip-<日期>` 快照分支，它们是旧 main 的**整份文件快照**。把快照的文件整批 `cp` 或 `git checkout <wip> -- .` 落到 main，git 不会报冲突：内容"合法"、索引与工作树两面都看不出异常——但凡是 main 侧自分叉点以来也改过的文件，都会被快照的旧内容**静默覆盖**，新版本丢失且无任何痕迹。
+
+现读两支快照分支的存量（`node scripts/check-wip-snapshot-merge.mjs`）：`origin/salvage/main-wip-20261202` 与 `gitee` 同源一份，95 个快照改动里 **40 个双翼都改过 + 37 个 main 已删除会被复活**，只有 12 个单翼安全、6 个两侧同值；`origin/salvage/deploy2-wip-20261202` 26 个改动里 **12 个双翼**。双翼清单包含 `mcp_server.py`、`routers/agents.py`、i18n 五语、README 四语、工具面测试 `test_strict_tool_schemas.py`——本轮刚提交的 strict 口径收口若被整批 checkout，会被 12-02 的旧档直接盖掉。
+
+新增 `scripts/check-wip-snapshot-merge.mjs`，判据是三方 blob sha 比较（merge-base / wip 分支 / HEAD），只读 sha 不读正文：双翼都改过或 main 已删除会被复活 ⇒ 红并逐文件点名；两侧改成同值、wip 侧是删除、main 未动 ⇒ 不算。`--self-test` 用临时假仓库做三组正反对照（双翼判红、复活判红、同值/单翼不误报）全部通过。
+
+本门**有意不进 guardian 周期批**：存量 40+37 是历史事实，按 §12e 恒红门禁令，周期跑只会让每轮报告多一道恒红项。定位是"并入动作发生前的手工门"——动之前跑 `--branch <ref>` 看清单，按文件逐条三方合并，禁止整批 `cp` / `checkout`。
+
+为什么必须三方比较而不是只看看快照自己的 diff：快照分支的 diff 只能证明"快照相对它那代 main 改了什么"，证明不了"当前 main 之后有没有人动过同一批文件"；后者只有 merge-base 三面比较能看见。
+
 ## 复现命令
 
 ```powershell
