@@ -208,6 +208,11 @@ function buildPricePlans(
       id: `month-${lv.id}`,
       tab: 'monthly',
       cycle: monthlyCycle,
+      discount: lv.firstPurchaseDiscountBps
+        ? `首单 ${((10000 - lv.firstPurchaseDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折`
+        : lv.renewalDiscountBps
+          ? `续费 ${((10000 - lv.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折`
+          : undefined,
       amount: baseAmount,
       defAmount,
       detail: detailText(lv.durationDays, false, t),

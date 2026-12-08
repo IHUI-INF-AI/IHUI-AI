@@ -721,6 +721,17 @@ scope，`dataClass=compute / risk=low / thirdPartyEligible=true`，第三方 Hos
 `mcp_official.py`（视图补 `_meta` + HTML 直出）、`chat-mode-policy.ts`（补四枚白名单）、
 `test_mcp_protocol_completeness.py`（全集断言改现读）。
 
+**复测读数（2026-12-08 傍晚，三条单跑，infra/transport 均 0；8819 已重启吃本轮代码）**：
+- `task-tool-invoke-batch`：pass=False，status=completed，4 轮 68.8s，missing=`invoke_tools_batch` /
+  `read_file` —— 工具已在注册表（`_TOOLS` 172 枚含它，`test_invoke_tools_batch` 绿），
+  本轮模型没调它，属"没调"而非"不存在"。
+- `task-auto-toolpack`：pass=False，status=failed，8 轮 145.8s，missing=[]（期望工具全部执行过，
+  最终 run 状态失败，归因同第六轮"末轮收尾/业务 ok=False"那档）。
+- `task-browser-shot-console`：pass=False，status=completed，2 轮 46.9s，missing=`browser_console_messages`。
+
+三条仍红，无一条由本轮代码引入；本轮代码面证据是上面五个测试文件的 185 / 107 / 7 全绿。
+模型选择面的归因留下一轮（含"补回工具之后模型仍不选它"的新样本）。
+
 ## 复现命令
 
 ```powershell

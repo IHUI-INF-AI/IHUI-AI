@@ -5,9 +5,11 @@
 import { describe, expect, it } from 'vitest'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
+  DISTRIBUTION_COMMISSION_BPS,
   MIN_GROSS_MARGIN_BPS,
   MONETIZATION_PRODUCTS,
   applyDiscountCents,
+  computeCommissionCents,
   estimateProductCostCents,
   grossMarginBps,
   passesMarginFloor,
@@ -213,5 +215,25 @@ describe('折扣折算的纯函数口径', () => {
     expect(applyDiscountCents(6900, 0)).toBe(6900)
     expect(applyDiscountCents(0, 2000)).toBe(0)
     expect(applyDiscountCents(100, 10000)).toBe(1)
+  })
+})
+describe('分销佣金口径', () => {
+  it('佣金率按商品类型分档且不超过两成', () => {
+    expect(DISTRIBUTION_COMMISSION_BPS.subscription).toBe(1500)
+    expect(DISTRIBUTION_COMMISSION_BPS.credits).toBe(1000)
+    expect(DISTRIBUTION_COMMISSION_BPS.service).toBe(2000)
+    expect(DISTRIBUTION_COMMISSION_BPS.free).toBe(0)
+    for (const [kind, bps] of Object.entries(DISTRIBUTION_COMMISSION_BPS)) {
+      expect(bps, kind + ' 佣金率不得超过两成').toBeLessThanOrEqual(2000)
+      expect(bps).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('佣金按实付金额向下取整,零价与免费版不产生佣金', () => {
+    expect(computeCommissionCents(6900, 'subscription')).toBe(1035)
+    expect(computeCommissionCents(398000, 'service')).toBe(79600)
+    expect(computeCommissionCents(7120, 'credits')).toBe(712)
+    expect(computeCommissionCents(0, 'subscription')).toBe(0)
+    expect(computeCommissionCents(9900, 'free')).toBe(0)
   })
 })

@@ -17,6 +17,8 @@ export interface VipLevel {
   benefits?: Record<string, unknown> | null
   status: number
   sortOrder: number
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
   createdAt?: string
   updatedAt?: string
 }

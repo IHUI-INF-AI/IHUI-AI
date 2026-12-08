@@ -396,6 +396,28 @@ export function applyDiscountCents(priceCents: number, discountBps: number): num
   return Math.max(1, Math.floor((priceCents * (10000 - bps)) / 10000))
 }
 
+/**
+ * 分销佣金率（基点）。按商品类型分档，是渠道成本的唯一真相源。
+ * 订阅类走量、毛利厚但需要持续服务，百分之十五；
+ * 点数类复购频繁、毛利薄，百分之十；
+ * 服务类依赖人工交付，百分之二十但仅首单结算。
+ */
+export const DISTRIBUTION_COMMISSION_BPS: Record<MonetizationProductKind, number> = {
+  free: 0,
+  subscription: 1500,
+  credits: 1000,
+  service: 2000,
+  enterprise: 2000,
+}
+
+/** 佣金基数按实付金额计算，佣金向下取整到分；实付为零或免费版不产生佣金。 */
+export function computeCommissionCents(paidCents: number, kind: MonetizationProductKind): number {
+  if (paidCents <= 0) return 0
+  const bps = DISTRIBUTION_COMMISSION_BPS[kind] ?? 0
+  if (bps <= 0) return 0
+  return Math.floor((paidCents * bps) / 10000)
+}
+
 export interface PublicMonetizationProduct {
   id: string
   name: string

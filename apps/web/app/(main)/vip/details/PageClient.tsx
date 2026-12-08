@@ -30,6 +30,8 @@ interface VipLevel {
   levelValue: number
   price: number
   durationDays: number
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
   benefits: string[]
   status: number
   sortOrder: number
@@ -274,6 +276,16 @@ function DetailsContent() {
                     ? t('permanentOnce')
                     : t('durationDays', { days: level.durationDays })}
                 </span>
+                {level.firstPurchaseDiscountBps ? (
+                  <span className="text-label font-medium text-emerald-600">
+                    首单 {((10000 - level.firstPurchaseDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                  </span>
+                ) : null}
+                {level.renewalDiscountBps ? (
+                  <span className="text-label font-medium text-amber-600">
+                    续费 {((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                  </span>
+                ) : null}
               </div>
 
               <div>
