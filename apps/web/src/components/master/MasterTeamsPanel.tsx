@@ -33,6 +33,7 @@ import {
   getAgentTeam,
   listAgentTeams,
   listTeamInbox,
+  markAllTeamInboxRead,
   markTeamInboxRead,
   removeAgentTeamMember,
   sendTeamMessage,
@@ -125,6 +126,7 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
   const [msgDispatch, setMsgDispatch] = React.useState(true)
   const [sending, setSending] = React.useState(false)
   const [readingId, setReadingId] = React.useState('')
+  const [readingAll, setReadingAll] = React.useState(false)
 
   React.useEffect(() => {
     let alive = true
@@ -269,6 +271,22 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
       setInboxError((cause as Error).message || '标记已读失败')
     } finally {
       setReadingId('')
+    }
+  }
+
+  async function markAllRead() {
+    if (!selected || readingAll) return
+    setReadingAll(true)
+    setInboxError('')
+    try {
+      const { marked } = await markAllTeamInboxRead(selected.team.id)
+      const now = new Date().toISOString()
+      setInbox((prev) => prev.map((item) => (item.readAt === null ? { ...item, readAt: now } : item)))
+      setNotice(marked > 0 ? `已把 ${marked} 条标成已读。` : '这里没有未读的了。')
+    } catch (cause) {
+      setInboxError((cause as Error).message || '批量标记已读失败')
+    } finally {
+      setReadingAll(false)
     }
   }
 
@@ -521,6 +539,23 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                 <RefreshCw className={`h-3.5 w-3.5 ${inboxLoading ? 'animate-spin' : ''}`} />
                 看回复
               </button>
+              {inbox.some(
+                (entry) =>
+                  entry.readAt === null &&
+                  entry.toMemberKind === 'human' &&
+                  entry.toMemberId === selected.team.ownerId,
+              ) && (
+                <button
+                  type="button"
+                  disabled={readingAll}
+                  onClick={() => void markAllRead()}
+                  aria-label="全部标记已读"
+                  className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-master-soft-4 px-2 text-size-label text-master-ink transition hover:bg-master-soft-4 disabled:opacity-50"
+                >
+                  <CheckCheck className="h-3.5 w-3.5" />
+                  {readingAll ? '标记中…' : '全部已读'}
+                </button>
+              )}
             </div>
             <p className="mt-1 text-size-body-sm leading-5 text-master-ink-faint">
               团队里的消息全员可见；转交的产物连同摘要一起留在这里，总管也能在对话里替你做这件事。
@@ -623,19 +658,35 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                     typeof entry.payload.artifactPath === 'string' ? entry.payload.artifactPath : ''
                   const sizeBytes =
                     typeof entry.payload.sizeBytes === 'number' ? entry.payload.sizeBytes : null
-                  const unread = entry.readAt === null
+                  // 未读点只代表"还没看的、投给我的"：投给智能体的那些不在这里算，
+                  // 否则用户会看到一个永远清不掉的红点（批量已读只清本人的）。
+                  const unread =
+                    entry.readAt === null &&
+                    entry.toMemberKind === 'human' &&
+                    entry.toMemberId === selected.team.ownerId
+                  // 派单失败的那一条由后端写成 kind='system' + payload.dispatchFailed：
+                  // 这里必须让它一眼可辨（红底 + 红字），否则用户只看到"没有回复"，不知道是失败了。
+                  const dispatchFailed = entry.payload?.dispatchFailed === true
                   return (
                     <li
                       key={entry.id}
-                      className="rounded-md bg-master-soft-2 px-3 py-2 text-size-label"
+                      className={`rounded-md px-3 py-2 text-size-label ${
+                        dispatchFailed ? 'bg-master-red-soft' : 'bg-master-soft-2'
+                      }`}
                     >
                       <div className="flex flex-wrap items-center justify-between gap-2">
                         <span className="min-w-0 truncate text-master-ink">
                           <span className="text-master-ink-muted">{from}</span>
                           {' 发给 '}
                           <span>{to}</span>
-                          <span className="ml-1.5 rounded-xs bg-master-canvas px-1 text-size-body-sm text-master-ink-faint">
-                            {INBOX_KIND_LABEL[entry.kind] ?? entry.kind}
+                          <span
+                            className={`ml-1.5 rounded-xs px-1 text-size-body-sm ${
+                              dispatchFailed
+                                ? 'bg-master-red text-master-canvas'
+                                : 'bg-master-canvas text-master-ink-faint'
+                            }`}
+                          >
+                            {dispatchFailed ? '派单失败' : (INBOX_KIND_LABEL[entry.kind] ?? entry.kind)}
                           </span>
                         </span>
                         <span className="flex shrink-0 items-center gap-2 text-size-body-sm text-master-ink-faint">
@@ -660,7 +711,11 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                         </span>
                       </div>
                       {text && (
-                        <p className="mt-1 whitespace-pre-wrap break-words text-master-ink">
+                        <p
+                          className={`mt-1 whitespace-pre-wrap break-words ${
+                            dispatchFailed ? 'text-master-red' : 'text-master-ink'
+                          }`}
+                        >
                           {text}
                         </p>
                       )}

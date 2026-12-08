@@ -18,7 +18,7 @@ import type {
   InsertInboxInput,
   InsertMemberInput,
 } from '../src/db/agent-team-queries.js'
-import { AgentTeamError, createAgentTeamService } from '../src/services/agent-team-service.js'
+import { createAgentTeamService } from '../src/services/agent-team-service.js'
 
 /**
  * 服务层行为测试(内存仓库版)。
@@ -243,6 +243,22 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
     if (!entry) return null
     entry.readAt = readAt
     return entry
+  }
+
+  async markAllInboxRead(
+    teamId: string,
+    readAt: Date,
+    to: { memberKind: string; memberId: string },
+  ) {
+    const targets = this.inbox.filter(
+      (e) =>
+        e.teamId === teamId &&
+        e.toMemberKind === to.memberKind &&
+        e.toMemberId === to.memberId &&
+        e.readAt === null,
+    )
+    for (const entry of targets) entry.readAt = readAt
+    return targets.length
   }
 
   async countInboxByKey(teamId: string, idempotencyKey: string) {
@@ -562,6 +578,37 @@ describe('持久收件箱', () => {
       statusCode: 404,
       code: 'INBOX_ENTRY_NOT_FOUND',
     })
+  })
+
+  it('批量已读:只清投给本人的未读,条数如实带回', async () => {
+    const { service, team } = await createTeamWithAgents()
+    const toMe = { memberKind: 'human' as const, memberId: owner }
+    const fromMe = { memberKind: 'human' as const, memberId: owner }
+    for (const key of ['allread-1', 'allread-2']) {
+      await service.sendInbox(owner, team.id, {
+        fromMember: fromMe,
+        toMember: toMe,
+        kind: 'message',
+        payload: {},
+        idempotencyKey: key,
+      })
+    }
+    await service.sendInbox(owner, team.id, {
+      fromMember: fromMe,
+      toMember: agentA,
+      kind: 'message',
+      payload: {},
+      idempotencyKey: 'allread-agent',
+    })
+
+    expect((await service.markAllInboxRead(owner, team.id)).marked).toBe(2)
+    const mine = await service.listInbox(owner, team.id, toMe)
+    expect(mine.every((entry) => entry.readAt !== null)).toBe(true)
+    // 投给智能体的那条不归本人清，必须保持未读。
+    const toAgent = await service.listInbox(owner, team.id, agentA)
+    expect(toAgent[0]?.readAt).toBeNull()
+    // 已经清空了，再点一次只回 0，不重复计数。
+    expect((await service.markAllInboxRead(owner, team.id)).marked).toBe(0)
   })
 
   it('反向例④:跨租户读收件箱被 404(团队存在性不泄露)', async () => {
