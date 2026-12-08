@@ -110,7 +110,7 @@ export interface WrongQuestionsScreenProps {
    */
   examId?: string
   onExamIdChange?: (value: string) => void
-  /** 试卷号输入框占位文案(承载器注入,与 labels 覆盖槽同一口径;不传则无占位) */
+  /** 试卷号输入框占位文案(承载器注入,与 labels 覆盖槽同一口径;不传则不显示占位) */
   examIdPlaceholder?: string
   colorScheme?: 'light' | 'dark'
 }
@@ -196,7 +196,6 @@ export function WrongQuestionsScreen({
             </TouchableOpacity>
           ))}
         </View>
-
         {showExamIdSlot ? (
           <TextInput
             style={[
@@ -363,6 +362,15 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
+    examInput: {
+      marginTop: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+      fontSize: rnType.body.size,
+      color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
+    },
     chip: {
       paddingHorizontal: rnSpacing.md,
       height: rnControlHeight.compact,

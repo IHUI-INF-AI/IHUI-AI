@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import type { ReactNode } from 'react'
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { formatNotificationTime } from '@ihui/shared/utils/date-utils'
@@ -21,6 +22,8 @@ interface NotificationCardProps {
   item: CardItemLike
   /** 类型 → 展示文案(调用方注入 i18n) */
   typeLabel: (type: string) => string
+  /** 行首图标(Web 承载器传 lucide 图标;不传则显示类型文案,RN 端现状不变) */
+  icon?: ReactNode
   onPress?: (item: CardItemLike) => void
   styles: ReturnType<typeof createCardStyles>
   /** D195 行尾操作文案(隐藏/恢复);不传即整块操作区不渲染,MessageCenter 等调用方零影响。 */
@@ -39,6 +42,7 @@ interface NotificationCardProps {
 export function NotificationCard({
   item,
   typeLabel,
+  icon,
   onPress,
   styles,
   actionLabel,
@@ -50,9 +54,11 @@ export function NotificationCard({
   const inner = (
     <View style={[styles.card, !item.read && styles.unread]}>
       <View style={styles.cardHead}>
-        <Text style={[styles.type, item.type === 'system' && styles.typeSystem]}>
-          {typeLabel(item.type)}
-        </Text>
+        {icon ?? (
+          <Text style={[styles.type, item.type === 'system' && styles.typeSystem]}>
+            {typeLabel(item.type)}
+          </Text>
+        )}
         {!item.read ? <View style={styles.dot} /> : null}
         <Text style={styles.meta}>{formatNotificationTime(item.createdAt)}</Text>
       </View>

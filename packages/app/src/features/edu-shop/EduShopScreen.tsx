@@ -2,6 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+import type { ReactNode } from 'react'
 import { useMemo, useState } from 'react'
 import { ActivityIndicator, Image, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
 import { Package, ShoppingCart } from 'lucide-react-native'
@@ -71,6 +72,16 @@ export interface EduShopScreenProps {
   formatDate?: (iso: string | null) => string
   /** 订单状态显示词(薄壳注入 t('eduShop.status.<status>'),键缺失回退原值) */
   orderStatusLabel?: (status: string) => string
+  /** 不画屏内页头(Web 用统一子功能页外壳时传 true,避免双返回键) */
+  hideHeader?: boolean
+  /** 课程网格列数(默认 1;Web 桌面端传 3) */
+  numColumns?: number
+  /** 底部翻页槽(Web 传页码条;RN 不传走 loadMore) */
+  renderPager?: (tab: 'courses' | 'orders') => ReactNode
+  /** Tab 级门槽(返回非 null 时该 tab 只渲染它;Web 未登录看订单时传 AuthGatePrompt) */
+  renderTabGate?: (tab: 'courses' | 'orders') => ReactNode
+  /** 订单卡片额外操作槽(Web 传待支付订单的「立即支付」;RN 不传) */
+  renderOrderExtra?: (order: EduShopOrderView) => ReactNode
 }
 
 export function EduShopScreen({
@@ -94,12 +105,19 @@ export function EduShopScreen({
   actionPending,
   formatDate,
   orderStatusLabel,
+  hideHeader,
+  numColumns,
+  renderPager,
+  renderTabGate,
+  renderOrderExtra,
 }: EduShopScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
   const [tab, setTab] = useState<'courses' | 'orders'>('courses')
   const [cancelTarget, setCancelTarget] = useState<EduShopOrderView | null>(null)
   const fmt = formatDate ?? ((iso: string | null) => iso ?? '')
+  const cols = numColumns ?? 1
+  const tabGate = renderTabGate?.(tab) ?? null
 
   return (
     <GlassPage
@@ -108,6 +126,7 @@ export function EduShopScreen({
       onBack={onBack}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       <View style={styles.tabRow}>
         <Tappable
@@ -130,7 +149,7 @@ export function EduShopScreen({
         </Tappable>
       </View>
       <ScrollView contentContainerStyle={styles.body}>
-        {tab === 'courses' ? (
+        {tabGate ? tabGate : tab === 'courses' ? (
           coursesError ? (
             <ErrorState
               message={coursesError}
@@ -145,9 +164,10 @@ export function EduShopScreen({
               colorScheme={colorScheme}
             />
           ) : (
-            <View style={styles.list}>
+            <>
+            <View style={[styles.list, cols > 1 && styles.listGrid]}>
               {courses.map((c) => (
-                <View key={c.id} style={styles.card}>
+                <View key={c.id} style={[styles.card, cols > 1 && styles.gridCard]}>
                   {c.coverImage ? (
                     <Image source={{ uri: c.coverImage }} style={styles.cover} />
                   ) : null}
@@ -202,6 +222,8 @@ export function EduShopScreen({
                 </Tappable>
               ) : null}
             </View>
+            {renderPager?.('courses')}
+          </>
           )
         ) : ordersError ? (
           <ErrorState
@@ -213,6 +235,7 @@ export function EduShopScreen({
         ) : orders.length === 0 && !ordersLoading ? (
           <EmptyState title={t('eduShop.emptyOrders')} colorScheme={colorScheme} />
         ) : (
+          <>
           <View style={styles.list}>
             {orders.map((o) => (
               <View key={o.id} style={styles.card}>
@@ -229,6 +252,7 @@ export function EduShopScreen({
                 </Text>
                 <View style={styles.priceRow}>
                   <Text style={styles.price}>{o.payAmount ?? '—'}</Text>
+                  {renderOrderExtra?.(o)}
                   {o.status === 'pending' ? (
                     <Tappable
                       onPress={() => setCancelTarget(o)}
@@ -254,6 +278,8 @@ export function EduShopScreen({
               </Tappable>
             ) : null}
           </View>
+          {renderPager?.('orders')}
+          </>
         )}
       </ScrollView>
 
@@ -328,6 +354,8 @@ function createStyles(tk: AppThemeTokens) {
     },
     body: { padding: rnSpacing.lg },
     list: { gap: rnSpacing.md },
+    listGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: rnSpacing.md, justifyContent: 'space-between' },
+    gridCard: { width: '32%' },
     card: {
       borderRadius: rnRadius.lg,
       borderWidth: 1,

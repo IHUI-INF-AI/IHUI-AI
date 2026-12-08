@@ -1260,11 +1260,12 @@
     "prompt": "Notice",
     "favoriteFailed": "Favorite action failed, please retry",
     "groupHot": "Hot",
-    "groupAi": "AI",
+    "groupHr": "HR",
+    "groupAi": "AI Agents",
     "groupEdu": "Education",
     "groupTrade": "Commerce",
     "groupPromote": "Promotion",
-    "groupPersonal": "Personal",
+    "groupPersonal": "Account",
     "groupCommunity": "Community",
     "groupContent": "Content",
     "claimFree": "Claim Free Materials",
@@ -8206,6 +8207,23 @@
   },
   "settingsHub": {
     "title": "Settings"
+  },
+  "examList": {
+    "title": "Exam",
+    "subtitle": "Test yourself and track your learning",
+    "empty": "No exams",
+    "duration": "Duration",
+    "totalScore": "Total score",
+    "passScore": "Pass score",
+    "questionCountLabel": "Questions",
+    "attempts": "Attempts",
+    "startExam": "Start Exam",
+    "end": "Ends",
+    "retry": "Retry",
+    "ended": "Ended",
+    "notStarted": "Not started",
+    "inProgress": "In progress",
+    "start": "Start exam"
   }
 }
 

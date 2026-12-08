@@ -4748,7 +4748,12 @@
     },
     "title": "AI 助手",
     "inputPlaceholder": "输入你的问题…",
-    "suggestions": ["帮我写一首诗", "解释量子力学", "写一段代码", "翻译这段话"],
+    "suggestions": [
+      "帮我写一首诗",
+      "解释量子力学",
+      "写一段代码",
+      "翻译这段话"
+    ],
     "stop": "停止",
     "clear": "清空",
     "clearConfirm": "确定要清空当前对话吗?",
@@ -4923,8 +4928,20 @@
       "title": "AI 绘图",
       "tryThese": "试试这些提示词",
       "vertical": "竖版",
-      "examples": ["一只可爱的猫咪", "日落山景", "未来城市", "抽象艺术"],
-      "styles": ["写实", "动漫", "油画", "水彩", "3D", "像素"]
+      "examples": [
+        "一只可爱的猫咪",
+        "日落山景",
+        "未来城市",
+        "抽象艺术"
+      ],
+      "styles": [
+        "写实",
+        "动漫",
+        "油画",
+        "水彩",
+        "3D",
+        "像素"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "按住说话",
@@ -5680,6 +5697,65 @@
     "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 次",
     "creditsHeatmapSessionsEmpty": "暂无会话明细"
+  },
+  "tagsPage": {
+    "title": "标签中心",
+    "subtitle": "浏览所有标签",
+    "empty": "暂无标签",
+    "popular": "热门标签",
+    "usageCount": "{count} 次使用",
+    "fetchFailed": "标签加载失败",
+    "refresh": "刷新",
+    "notFound": "标签不存在",
+    "backToList": "返回标签中心",
+    "resourceCount": "{count} 个资源",
+    "resourcesTitle": "相关资源",
+    "emptyResources": "暂无相关资源",
+    "groupProject": "项目",
+    "groupFile": "文件",
+    "groupDoc": "文档",
+    "groupPost": "帖子",
+    "groupComment": "评论",
+    "groupOther": "其他"
+  },
+  "eduShop": {
+    "title": "教育商城",
+    "courses": "课程商品",
+    "orders": "我的订单",
+    "free": "免费",
+    "buy": "购买",
+    "lessons": "{n} 课时",
+    "loadMore": "加载更多",
+    "emptyCourses": "暂无在售课程",
+    "emptyOrders": "暂无订单",
+    "cancelOrder": "取消订单",
+    "cancelConfirmTitle": "取消订单",
+    "cancelConfirmDesc": "确定取消该订单吗?",
+    "orderCreated": "订单已创建",
+    "status": {
+      "pending": "待支付",
+      "paid": "已支付",
+      "cancelled": "已取消",
+      "completed": "已完成",
+      "refunded": "已退款"
+    }
+  },
+  "examList": {
+    "title": "考试",
+    "subtitle": "以考促学,检验学习成果",
+    "empty": "暂无考试",
+    "duration": "考试时长",
+    "totalScore": "总分",
+    "passScore": "及格分",
+    "questionCountLabel": "题目数",
+    "attempts": "考试次数",
+    "startExam": "开始考试",
+    "end": "结束时间",
+    "retry": "重试",
+    "ended": "已结束",
+    "notStarted": "未开始",
+    "inProgress": "进行中",
+    "start": "开始考试"
   }
 }
 

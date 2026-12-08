@@ -839,6 +839,17 @@ CAPABILITY_MATRIX: list[dict[str, str]] = [
         "reason_if_off": "混合检索默认关；开启需 LLM_PROVIDERS 里 nvidia 配置，query 向量在线算，失败自动回退 BM25；离线工具向量已固化到 tool_search_data",
     },
     {
+        # 2026-12-08 补登记：928 覆盖事故把 tool_search.py 换成精简版时连带删了这个开关，
+        # 恢复 0e8 版后它回来了，台账必须同步（J2 判据：默认关 env 必须登记）。
+        "key": "tool_search_auto_plan",
+        "env": "TOOL_SEARCH_AUTO_PLAN",
+        "default": "off",
+        "category": "门控类",
+        "owner_module": "app.services.tool_search",
+        "doc_ref": "app/services/tool_search.py:292",
+        "reason_if_off": "多意图自动并集默认关（2026-12-07 实测后定档）：开启反而压候选质量；保留给候选位 >=8 且模型会逐个调的场景，显式 on 才拆分并集",
+    },
+    {
         "key": "tool_selector",
         "env": "TOOL_SELECTOR_ENABLED",
         "default": "off",

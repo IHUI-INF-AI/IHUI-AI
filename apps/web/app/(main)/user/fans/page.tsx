@@ -5,72 +5,93 @@
 'use client'
 
 /**
- * 用户粉丝列表页(2026-07-26 重建)
+ * 我的粉丝 —— 共享屏 UserFansScreen 的 Web 承载器（2026-12-08 收编）。
  *
- * 触发:commit f4ebcab28 重构脚本误清空本文件,导致 6 个 user.fans.* i18n key
- *       失去引用变 audit 误报。本文件按 git 历史 1289fabdc 完整版恢复,
- *       适配 2026-07 当前 fetcher 与 API 契约。
- *
- * 数据流:
- *   - GET /api/follows/followers?page=1&pageSize=100 → 粉丝列表
- *   - GET /api/follows/following?pageSize=200        → 我已关注列表(用于判断"已关注"状态)
- *   - POST /api/follows/{userId}                     → 关注 / 取消关注
- *
- * 边界:
- *   - 未登录 / 401 → fetchApi 由统一拦截器跳登录
- *   - 404 → 当作"暂无粉丝"渲染空态
- *   - SSR:next-intl 在客户端 useTranslations 安全(use client 组件)
+ * 版面/总数行/头像行/回关按钮/加载更多全部由共享屏
+ * `@ihui/rn-app/features/user-fans/UserFansScreen`（react-native-web）输出；
+ * Web 只保留 ① 鉴权门；② `/api/follows/followers` 分页取数与 `/api/follows/{id}` 关注写端点；
+ * ③ 已关注集合判定（`/api/follows/following`）；④ 日期与本端提示注入。
+ * 词条 `userFans.*` 走 shared 词包（与 RN 同源，2026-12-08 由 mobile-rn 迁入）。
  */
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
-import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, Users, UserPlus, UserCheck } from 'lucide-react'
-import { toast } from 'sonner'
+import { useRouter } from 'next/navigation'
+import { useLocale, useTranslations } from 'next-intl'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+
+import {
+  UserFansScreen,
+  type UserFansRowView,
+} from '@ihui/rn-app/features/user-fans/UserFansScreen'
 
 import { fetchApi, apiOrThrow } from '@/lib/api'
-import { Avatar } from '@/components/data'
-import { Button } from '@ihui/ui-react'
-import { pushError } from '@/stores/error-banner'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt } from '@/components/common'
+import { toast } from '@/components/common/Toaster'
 import { useAuthGate } from '@/hooks/use-auth-gate'
+import { useTheme } from '@/hooks/use-theme'
+import { pushError } from '@/stores/error-banner'
 
 interface FanUser {
   id: string
   userId: string
   nickname?: string | null
   avatar?: string | null
-  bio?: string | null
   createdAt?: string | null
 }
 
+interface FollowersData {
+  list?: FanUser[]
+  total?: number
+}
+
+const PAGE_SIZE = 100
+
 export default function FansPage() {
-  const t = useTranslations('user.fans')
+  const t = useTranslations()
+  const tGate = useTranslations('chatHistory')
   const locale = useLocale()
+  const router = useRouter()
   const qc = useQueryClient()
-
-  // 2026-09-30 登录态门
   const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
 
-  const { data, isLoading, error } = useQuery({
-    queryKey: ['user', 'fans'],
-    queryFn: async (): Promise<FanUser[]> => {
-      const r = await fetchApi<{ list?: FanUser[] }>(`/api/follows/followers?page=1&pageSize=100`)
+  const [page, setPage] = React.useState(1)
+  const [rows, setRows] = React.useState<FanUser[]>([])
+  const [total, setTotal] = React.useState(0)
+  const [failed, setFailed] = React.useState(false)
+
+  const followersQ = useQuery({
+    queryKey: ['user', 'fans', page],
+    queryFn: async () => {
+      const r = await fetchApi<FollowersData>(
+        `/api/follows/followers?page=${page}&pageSize=${PAGE_SIZE}`,
+      )
       if (!r.success) {
-        if (r.status === 404) return []
+        if (r.status === 404) return { list: [] as FanUser[], total: 0 }
         throw new Error(r.error)
       }
-      return r.data.list ?? []
+      return { list: r.data.list ?? [], total: r.data.total ?? 0 }
     },
     enabled: allow,
   })
 
-  // 2026-08-01 错误推送全局 banner(常驻 + 顶部滑下),替代 inline 英文错误显示
-  React.useEffect(() => {
-    if (error) pushError(error)
-  }, [error])
+  const followersData = followersQ.data
+  const followersError = followersQ.error
 
-  const { data: myFollowing } = useQuery({
+  React.useEffect(() => {
+    if (!followersData) return
+    setRows((prev) => (page === 1 ? followersData.list : [...prev, ...followersData.list]))
+    setTotal(followersData.total)
+    setFailed(false)
+  }, [followersData, page])
+
+  React.useEffect(() => {
+    if (!followersError) return
+    setFailed(true)
+    pushError(followersError)
+  }, [followersError])
+
+  const followingQ = useQuery({
     queryKey: ['follows', 'following'],
     queryFn: () =>
       apiOrThrow<{ list: { userId: string }[] }>(`/api/follows/following?pageSize=200`).then(
@@ -80,15 +101,15 @@ export default function FansPage() {
   })
 
   const followedIds = React.useMemo(
-    () => new Set((myFollowing ?? []).map((u) => u.userId)),
-    [myFollowing],
+    () => new Set((followingQ.data ?? []).map((u) => u.userId)),
+    [followingQ.data],
   )
 
   const followMut = useMutation({
     mutationFn: (userId: string) => apiOrThrow(`/api/follows/${userId}`, { method: 'POST' }),
     onSuccess: () => {
-      toast.success(t('followSuccess'))
-      qc.invalidateQueries({ queryKey: ['follows', 'following'] })
+      toast.success(t('userFans.followSuccess'))
+      void qc.invalidateQueries({ queryKey: ['follows', 'following'] })
     },
     onError: (e: Error) => pushError(e),
   })
@@ -103,72 +124,42 @@ export default function FansPage() {
     [locale],
   )
 
-  const items = data ?? []
+  const viewRows = React.useMemo<UserFansRowView[]>(
+    () =>
+      rows.map((f) => ({
+        id: f.id,
+        userId: f.userId,
+        nickname: f.nickname ?? t('userFans.anonymous'),
+        avatarUrl: f.avatar ?? null,
+        followedAtText: f.createdAt ? dateFmt.format(new Date(f.createdAt)) : '',
+        followed: followedIds.has(f.userId),
+      })),
+    [rows, followedIds, dateFmt, t],
+  )
+
+  if (!allow) {
+    return (
+      <div className="px-4 py-4">
+        <AuthGatePrompt message={tGate('loginRequired')} />
+      </div>
+    )
+  }
 
   return (
-    <div className="px-4 space-y-4 py-4">
-      <BackButton />
-      {!allow ? (
-        <AuthGatePrompt message="请先登录后查看粉丝" />
-      ) : isLoading ? (
-        <div className="py-10 text-center text-muted-foreground">
-          <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
-          {t('loading')}
-        </div>
-      ) : items.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 py-8 text-center text-muted-foreground">
-          <Users className="h-8 w-8 opacity-40" />
-          <p className="text-body">{t('empty')}</p>
-        </div>
-      ) : (
-        <ul className="space-y-2">
-          {items.map((fan) => {
-            const isFollowed = followedIds.has(fan.userId)
-            return (
-              <li
-                key={fan.id}
-                className="rounded-lg border bg-card p-3 transition-colors hover:bg-muted/30"
-              >
-                <div className="flex items-center gap-3">
-                  <Avatar src={fan.avatar ?? undefined} name={fan.nickname ?? '?'} size="md" />
-                  <div className="min-w-0 flex-1 space-y-0.5">
-                    <p className="truncate text-body font-medium">
-                      {fan.nickname ?? t('anonymous')}
-                    </p>
-                    {fan.bio ? (
-                      <p className="truncate text-label text-muted-foreground">{fan.bio}</p>
-                    ) : null}
-                    {fan.createdAt ? (
-                      <p className="text-label text-muted-foreground">
-                        {dateFmt.format(new Date(fan.createdAt))}
-                      </p>
-                    ) : null}
-                  </div>
-                  <Button
-                    size="sm"
-                    variant={isFollowed ? 'outline' : 'default'}
-                    disabled={followMut.isPending}
-                    onClick={() => followMut.mutate(fan.userId)}
-                  >
-                    {isFollowed ? (
-                      <>
-                        <UserCheck className="mr-1 h-3.5 w-3.5" />
-                        {t('followed')}
-                      </>
-                    ) : (
-                      <>
-                        <UserPlus className="mr-1 h-3.5 w-3.5" />
-                        {t('follow')}
-                      </>
-                    )}
-                  </Button>
-                </div>
-              </li>
-            )
-          })}
-        </ul>
-      )}
-    </div>
+    <UserFansScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      rows={viewRows}
+      total={total}
+      loading={followersQ.isLoading}
+      loadingMore={followersQ.isFetching && page > 1}
+      failed={failed}
+      pendingUserId={followMut.isPending ? (followMut.variables ?? null) : null}
+      onBack={() => router.back()}
+      onRetry={() => void followersQ.refetch()}
+      onLoadMore={() => setPage((p) => p + 1)}
+      onFollowBack={(userId) => followMut.mutate(userId)}
+    />
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

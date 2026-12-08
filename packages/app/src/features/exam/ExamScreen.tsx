@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useMemo } from 'react'
-import { View, Text, TouchableOpacity, FlatList, RefreshControl, StyleSheet } from 'react-native'
+import { View, Text, TouchableOpacity, ScrollView, RefreshControl, StyleSheet } from 'react-native'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import type { ExamItem, ExamScreenProps, ExamStatus } from '../../types'
 
@@ -41,9 +41,91 @@ export function ExamScreen({
   renderExtra,
   renderAction,
   hideAttempts = false,
+  hideHeader,
+  numColumns,
+  renderPager,
 }: ExamScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
+  const cols = numColumns ?? 1
+
+  const renderCard = (item: ExamItem) => {
+    const status = getStatus(item)
+    const sc = statusStyle(status)
+    // hideAttempts:宿主数据面没有次数字段(Web)⇒ 不渲染该行,也不能把 0 当成已用完
+    const attemptCount = item.attemptCount
+    const maxAttempts = item.maxAttempts
+    const canStart =
+      status === 'inProgress' && (maxAttempts === 0 || attemptCount < maxAttempts)
+    return (
+      <View key={item.id} style={[styles.card, cols > 1 && styles.gridCard]}>
+        <View style={styles.cardHead}>
+          <Text style={styles.cardTitle} numberOfLines={2}>
+            {item.title}
+          </Text>
+          {renderBadge ? (
+            renderBadge(item)
+          ) : (
+            <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
+              <Text style={[styles.statusText, { color: sc.text }]}>{t(statusKey(status))}</Text>
+            </View>
+          )}
+        </View>
+        {item.description ? (
+          <Text style={styles.cardDesc} numberOfLines={2}>
+            {item.description}
+          </Text>
+        ) : null}
+        <View style={styles.metaWrap}>
+          <Text style={styles.metaText}>
+            {t('examList.duration')}:{item.duration}m
+          </Text>
+          <Text style={styles.metaText}>
+            {t('examList.totalScore')}:{item.totalScore}
+          </Text>
+          <Text style={styles.metaText}>
+            {t('examList.passScore')}:{item.passScore}
+          </Text>
+        </View>
+        <View style={styles.metaWrap}>
+          <Text style={styles.metaText}>
+            {t('examList.questionCountLabel')}:{item.questionCount}
+          </Text>
+          {hideAttempts ? null : (
+            <Text style={styles.metaText}>
+              {t('examList.attempts')}:{attemptCount}/{maxAttempts || '∞'}
+            </Text>
+          )}
+        </View>
+        {item.startTime ? (
+          <Text style={styles.metaText}>
+            {t('examList.startExam')}:{item.startTime}
+          </Text>
+        ) : null}
+        {item.endTime ? (
+          <Text style={styles.metaText}>
+            {t('examList.end')}:{item.endTime}
+          </Text>
+        ) : null}
+        {renderExtra ? renderExtra(item) : null}
+        <View style={styles.actionRow}>
+          {renderAction ? (
+            renderAction(item, canStart)
+          ) : (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
+              onPress={() => onStart(item)}
+              disabled={!canStart}
+              activeOpacity={0.7}
+            >
+              <Text style={styles.startBtnText}>{t('examList.start')}</Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      </View>
+    )
+  }
 
   const statusStyle = (status: ExamStatus) => {
     if (status === 'inProgress') {
@@ -56,9 +138,9 @@ export function ExamScreen({
   }
 
   const statusKey = (status: ExamStatus) => {
-    if (status === 'ended') return 'exam.ended'
-    if (status === 'notStarted') return 'exam.notStarted'
-    return 'exam.inProgress'
+    if (status === 'ended') return 'examList.ended'
+    if (status === 'notStarted') return 'examList.notStarted'
+    return 'examList.inProgress'
   }
 
   if (loading) {
@@ -75,7 +157,7 @@ export function ExamScreen({
         <ErrorState
           message={error}
           onRetry={onRetry}
-          retryLabel={t('exam.retry')}
+          retryLabel={t('examList.retry')}
           colorScheme={colorScheme}
         />
       </View>
@@ -85,102 +167,29 @@ export function ExamScreen({
   return (
     <GlassPage
       style={styles.container}
-      title={titleText ?? t('exam.title')}
+      title={titleText ?? t('examList.title')}
       onBack={onBack}
-      subtitle={subtitleText ?? t('exam.subtitle')}
+      subtitle={subtitleText ?? t('examList.subtitle')}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
+      hideHeader={hideHeader}
     >
       {toast ? <Text style={styles.toastText}>{toast}</Text> : null}
       {error ? <Text style={styles.errorText}>{error}</Text> : null}
 
-      <FlatList<ExamItem>
-        data={items}
-        keyExtractor={(item) => item.id}
+      <ScrollView
         contentContainerStyle={styles.listBody}
-        ItemSeparatorComponent={() => <View style={styles.separator} />}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} />}
-        ListEmptyComponent={<EmptyState title={t('exam.empty')} colorScheme={colorScheme} />}
-        renderItem={({ item }) => {
-          const status = getStatus(item)
-          const sc = statusStyle(status)
-          // hideAttempts:宿主数据面没有次数字段(Web)⇒ 不渲染该行,也不能把 0 当成已用完
-          const attemptCount = item.attemptCount
-          const maxAttempts = item.maxAttempts
-          const canStart =
-            status === 'inProgress' && (maxAttempts === 0 || attemptCount < maxAttempts)
-          return (
-            <View style={styles.card}>
-              <View style={styles.cardHead}>
-                <Text style={styles.cardTitle} numberOfLines={2}>
-                  {item.title}
-                </Text>
-                {renderBadge ? (
-                  renderBadge(item)
-                ) : (
-                  <View style={[styles.statusBadge, { backgroundColor: sc.bg }]}>
-                    <Text style={[styles.statusText, { color: sc.text }]}>
-                      {t(statusKey(status))}
-                    </Text>
-                  </View>
-                )}
-              </View>
-              {item.description ? (
-                <Text style={styles.cardDesc} numberOfLines={2}>
-                  {item.description}
-                </Text>
-              ) : null}
-              <View style={styles.metaWrap}>
-                <Text style={styles.metaText}>
-                  {t('exam.duration')}:{item.duration}m
-                </Text>
-                <Text style={styles.metaText}>
-                  {t('exam.totalScore')}:{item.totalScore}
-                </Text>
-                <Text style={styles.metaText}>
-                  {t('exam.passScore')}:{item.passScore}
-                </Text>
-              </View>
-              <View style={styles.metaWrap}>
-                <Text style={styles.metaText}>
-                  {t('exam.questionCountLabel')}:{item.questionCount}
-                </Text>
-                {hideAttempts ? null : (
-                  <Text style={styles.metaText}>
-                    {t('exam.attempts')}:{attemptCount}/{maxAttempts || '∞'}
-                  </Text>
-                )}
-              </View>
-              {item.startTime ? (
-                <Text style={styles.metaText}>
-                  {t('exam.startExam')}:{item.startTime}
-                </Text>
-              ) : null}
-              {item.endTime ? (
-                <Text style={styles.metaText}>
-                  {t('exam.end')}:{item.endTime}
-                </Text>
-              ) : null}
-              {renderExtra ? renderExtra(item) : null}
-              <View style={styles.actionRow}>
-                {renderAction ? (
-                  renderAction(item, canStart)
-                ) : (
-                  <TouchableOpacity
-                    accessibilityRole="button"
-                    style={[styles.startBtn, !canStart && styles.startBtnDisabled]}
-                    onPress={() => onStart(item)}
-                    disabled={!canStart}
-                    activeOpacity={0.7}
-                  >
-                    <Text style={styles.startBtnText}>{t('eduExamListPage.start')}</Text>
-                  </TouchableOpacity>
-                )}
-              </View>
-            </View>
-          )
-        }}
-      />
+      >
+        {items.length === 0 ? (
+          <EmptyState title={t('examList.empty')} colorScheme={colorScheme} />
+        ) : cols > 1 ? (
+          <View style={styles.gridWrap}>{items.map((item) => renderCard(item))}</View>
+        ) : (
+          <View style={styles.listWrap}>{items.map((item) => renderCard(item))}</View>
+        )}
+        {renderPager ? <>{renderPager()}</> : null}
+      </ScrollView>
     </GlassPage>
   )
 }
@@ -208,7 +217,9 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.danger.deepText,
     },
     listBody: { padding: rnSpacing['md-loose'], paddingBottom: rnSpacing['3xl'] },
-    separator: { height: 10 },
+    listWrap: { gap: 10 },
+    gridWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 0, rowGap: 10, justifyContent: 'space-between' },
+    gridCard: { width: '32%' },
     card: {
       padding: rnSpacing['md-loose'],
       borderRadius: rnRadius.lg,

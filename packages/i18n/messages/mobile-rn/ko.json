@@ -1260,11 +1260,12 @@
     "prompt": "알림",
     "favoriteFailed": "즐겨찾기 작업에 실패했습니다. 다시 시도해 주세요",
     "groupHot": "인기",
-    "groupAi": "AI",
+    "groupHr": "인사부",
+    "groupAi": "AI 에이전트",
     "groupEdu": "교육",
     "groupTrade": "거래",
     "groupPromote": "프로모션",
-    "groupPersonal": "개인",
+    "groupPersonal": "계정관리",
     "groupCommunity": "커뮤니티",
     "groupContent": "콘텐츠",
     "claimFree": "무료 자료 받기",
@@ -8206,6 +8207,23 @@
   },
   "settingsHub": {
     "title": "설정"
+  },
+  "examList": {
+    "title": "시험",
+    "subtitle": "시험을 통해 학습 성과를 확인하세요",
+    "empty": "시험이 없습니다",
+    "duration": "시험 시간",
+    "totalScore": "총점",
+    "passScore": "합격 점수",
+    "questionCountLabel": "문제 수",
+    "attempts": "응시 횟수",
+    "startExam": "시험 시작",
+    "end": "종료 시간",
+    "retry": "재시도",
+    "ended": "종료됨",
+    "notStarted": "시작 전",
+    "inProgress": "진행 중",
+    "start": "시험 시작"
   }
 }
 

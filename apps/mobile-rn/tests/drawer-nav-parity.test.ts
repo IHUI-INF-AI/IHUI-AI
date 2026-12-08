@@ -8,12 +8,14 @@ import { join } from 'node:path'
 import {
   DRAWER_AUTOMATION_ITEM,
   DRAWER_HOME_ITEM,
+  DRAWER_MAIN_ITEMS,
   DRAWER_NAV_GROUPS,
+  DRAWER_NAV_HUBS,
   DRAWER_NAV_SECTIONS,
   DRAWER_SCAN_ITEM,
   type DrawerNavItem,
 } from '../src/navigation/drawer-nav'
-import { DOMAIN_HUBS } from '../src/navigation/domain-hub'
+import { DRAWER_TAB_TO_RN_TAB } from '../src/navigation/tab-utils'
 
 /**
  * 抽屉导航单源的**结构锁**(2026-10-20 立)。
@@ -39,9 +41,34 @@ function flatten(items: readonly DrawerNavItem[]): DrawerNavItem[] {
   return items.flatMap((item) => [item, ...(item.children ? flatten(item.children) : [])])
 }
 
-/** 抽屉里实际会渲染出来的行:各组条目 + 首页行 + 快捷区自动化任务 */
+/**
+ * 抽屉里实际会渲染出来的行(2026-12-08 收敛后):
+ * 「更多」只在抽屉这一层留八行,组内条目全部落到域内清单(DRAWER_NAV_HUBS);
+ * 所以判活面 = 八行 + 热门组 + 首页/快捷区 + 各域条目。
+ */
+const hubItems = Object.entries(DRAWER_NAV_HUBS).flatMap(([domain, hub]) =>
+  hub.items.map((item) => ({ ...item, where: `域:${domain}` })),
+)
+const hotItems = (DRAWER_NAV_GROUPS.find((group) => group.key === 'hot')?.items ?? []).flatMap(
+  (item) => [item],
+)
+const sectionRouteItems: DrawerNavItem[] = DRAWER_NAV_SECTIONS.flatMap((section) =>
+  section.kind === 'route'
+    ? [
+        {
+          labelKey: section.labelKey,
+          Icon: section.Icon,
+          route: section.target.name,
+          target: section.target,
+        },
+      ]
+    : [],
+)
+
 const renderedItems = [
-  ...DRAWER_NAV_GROUPS.flatMap((group) => flatten(group.items)),
+  ...hubItems,
+  ...hotItems,
+  ...sectionRouteItems,
   DRAWER_HOME_ITEM,
   DRAWER_AUTOMATION_ITEM,
   DRAWER_SCAN_ITEM,
@@ -58,36 +85,51 @@ function lookup(pack: unknown, key: string): unknown {
 }
 
 describe('抽屉导航单源(对齐 web 侧边栏)', () => {
-  // 域 hub(教育/内容/交易/社群四域)2026-10-21 纳入本锁:它与抽屉分组是同一张侧边栏的
-  // 两半,此前只锁抽屉分组那一半,域里填错键/填未注册路由一样只有用户看得见。
-  const domainItems = Object.entries(DOMAIN_HUBS).flatMap(([domain, hub]) =>
-    hub.items.map((item) => ({ ...item, where: `域:${domain}` })),
-  )
+  const packs = () =>
+    LOCALES.map((locale) => ({
+      locale,
+      end: JSON.parse(readFileSync(join(I18N_DIR, `${locale}.json`), 'utf-8')) as unknown,
+      shared: JSON.parse(readFileSync(join(SHARED_DIR, `${locale}.json`), 'utf-8')) as unknown,
+    }))
 
-  /** 只收首层(不含 children):web 的 /favorites 父项与它的子项同 href 是既有形态,
-   *  把父-子同名判成重复会误伤 web 自己,故本锁只钉"首层不得出现两个同名入口"。 */
-  const topLevelItems = [
-    ...DRAWER_NAV_GROUPS.flatMap((group) => group.items),
-    DRAWER_HOME_ITEM,
-    DRAWER_AUTOMATION_ITEM,
-    DRAWER_SCAN_ITEM,
-  ]
-  it('竖排序列引用的分组与域都真实存在', () => {
+  it('竖排序列引用的分组/域/单页路由都真实存在', () => {
     const groupKeys = new Set(DRAWER_NAV_GROUPS.map((group) => group.key))
+    const src = readFileSync(join(APP, 'src/navigation/RootNavigator.tsx'), 'utf-8')
     for (const section of DRAWER_NAV_SECTIONS) {
       if (section.kind === 'group') {
         expect(groupKeys.has(section.key), `序列引用了不存在的分组: ${section.key}`).toBe(true)
+      } else if (section.kind === 'domain') {
+        expect(
+          DRAWER_NAV_HUBS[section.domain],
+          `序列引用了不存在的域: ${section.domain}`,
+        ).toBeTruthy()
       } else {
-        expect(DOMAIN_HUBS[section.domain], `序列引用了不存在的域: ${section.domain}`).toBeTruthy()
+        expect(
+          src.includes(`name="${section.target.name}"`),
+          `单页域引用了未注册路由: ${section.target.name}`,
+        ).toBe(true)
       }
     }
   })
 
-  it('域入口顺序对齐 web:教育 → 内容 → 交易', () => {
-    const domains = DRAWER_NAV_SECTIONS.flatMap((section) =>
-      section.kind === 'domain' ? [section.domain] : [],
+  // 2026-12-08:web 160px 侧栏「更多」默认展开态是七行(人事部/财务部/AI智能体/AI教育/
+  // 内容/交易/个人);「开发者」在 web 是 advancedOnly,默认档位下不显示,故本端同样不单列,
+  // 其条目并入「个人」二级屏。行数差一行,首屏骨架就对不上,故把七行连同顺序一起钉住。
+  it('「更多」与 web 默认态同形七行,顺序为 人事→财务→AI→教育→内容→交易→个人', () => {
+    const rows = DRAWER_NAV_SECTIONS.filter((section) => section.kind !== 'group')
+    expect(rows.length, `「更多」应恰好七行,实际 ${rows.length}`).toBe(7)
+    const labels = rows.map((section) =>
+      section.kind === 'domain' ? DRAWER_NAV_HUBS[section.domain].titleKey : section.labelKey,
     )
-    expect(domains.slice(0, 3)).toEqual(['edu', 'content', 'trade'])
+    expect(labels).toEqual([
+      'drawer.groupHr',
+      'financeAi.title',
+      'drawer.groupAi',
+      'drawer.groupEdu',
+      'drawer.groupContent',
+      'drawer.groupTrade',
+      'drawer.groupPersonal',
+    ])
   })
 
   it('扫一扫是纯图标入口(2026-11-06 用户定),其余快捷入口仍图文同行', () => {
@@ -97,13 +139,8 @@ describe('抽屉导航单源(对齐 web 侧边栏)', () => {
   })
 
   it('每个条目的 labelKey 五语言齐全(裸 key 只有用户看得见)', () => {
-    const packs = LOCALES.map((locale) => ({
-      locale,
-      end: JSON.parse(readFileSync(join(I18N_DIR, `${locale}.json`), 'utf-8')) as unknown,
-      shared: JSON.parse(readFileSync(join(SHARED_DIR, `${locale}.json`), 'utf-8')) as unknown,
-    }))
     for (const item of renderedItems) {
-      for (const { locale, end, shared } of packs) {
+      for (const { locale, end, shared } of packs()) {
         const value = lookup(end, item.labelKey) ?? lookup(shared, item.labelKey)
         expect(typeof value, `${locale} 缺键 ${item.labelKey}`).toBe('string')
       }
@@ -120,59 +157,69 @@ describe('抽屉导航单源(对齐 web 侧边栏)', () => {
     }
   })
 
-  it('同一层级内路由不重复登记(避免双条目 / key 冲突)', () => {
-    const assertUnique = (items: readonly DrawerNavItem[], where: string) => {
-      const routes = items.map((item) => item.route).filter((r): r is string => Boolean(r))
-      expect(new Set(routes).size, `${where} 有重复路由: ${routes.join(', ')}`).toBe(routes.length)
-      for (const item of items) {
-        if (item.children) assertUnique(item.children, `${where}/${item.labelKey}`)
-      }
-    }
-    // 顶层 = 各组条目 + 快捷区自动化任务 + 扫一扫(首页行走 Main Tab 容器,不参与)
-    assertUnique(
-      [
-        ...DRAWER_NAV_GROUPS.flatMap((group) => group.items),
-        DRAWER_AUTOMATION_ITEM,
-        DRAWER_SCAN_ITEM,
-      ],
-      '顶层',
-    )
-  })
-
-  it('域 hub 条目的 labelKey 五语言齐全', () => {
-    const packs = LOCALES.map((locale) => ({
-      locale,
-      end: JSON.parse(readFileSync(join(I18N_DIR, `${locale}.json`), 'utf-8')) as unknown,
-      shared: JSON.parse(readFileSync(join(SHARED_DIR, `${locale}.json`), 'utf-8')) as unknown,
-    }))
-    for (const item of domainItems) {
-      for (const { locale, end, shared } of packs) {
-        const value = lookup(end, item.labelKey) ?? lookup(shared, item.labelKey)
-        expect(typeof value, `${locale} 缺键 ${item.labelKey}(${item.where})`).toBe('string')
-      }
-    }
-  })
-
-  it('域 hub 条目的目标路由都在 RootNavigator 注册(不放假入口)', () => {
-    const src = readFileSync(join(APP, 'src/navigation/RootNavigator.tsx'), 'utf-8')
-    for (const item of domainItems) {
-      if (!item.route) continue
-      if (item.route === 'HomeMain' || item.route === 'ProfileMain') continue
-      expect(src.includes(`name="${item.route}"`), `未注册路由: ${item.route}(${item.where})`).toBe(
-        true,
-      )
-    }
-  })
-
-  it('抽屉与域 hub 之间路由全局不重复(同一张侧边栏不得出现两个同名入口)', () => {
+  it('收敛后全局路由不重复(同一张侧边栏不得出现两个同名入口)', () => {
     const seen = new Map<string, string>()
-    for (const item of [...topLevelItems, ...domainItems]) {
+    for (const item of renderedItems) {
       if (!item.route) continue
       if (item.route === 'HomeMain' || item.route === 'ProfileMain') continue
       const prev = seen.get(item.route)
       expect(prev, `路由 ${item.route} 重复登记:${prev} 与 ${item.labelKey}`).toBeUndefined()
       seen.set(item.route, item.labelKey)
     }
+  })
+
+  // 收敛不是删入口:原九个分组里的每一项都必须能在域内清单里找到同一目标,
+  // 少一枚就是用户少一条路,本锁直接判红。
+  it('原有分组条目零丢失:每条都落在某个域入口里', () => {
+    // 域内清单的 route.name 是宽 string(见 domain-hub 的 HubTarget),故这里只按 type 取键
+    const targetId = (
+      target:
+        | { type: 'drawerTab'; tab: string }
+        | { type: 'route'; name: string }
+        | { type: 'main'; screen: string },
+    ) =>
+      target.type === 'route'
+        ? `route:${target.name}`
+        : target.type === 'main'
+          ? `main:${target.screen}`
+          : `tab:${target.tab}`
+    const reachable = new Set(
+      [...hubItems, ...hotItems, ...sectionRouteItems]
+        .filter((item) => item.target.type !== 'drawerTab')
+        .map((item) => targetId(item.target)),
+    )
+    for (const group of DRAWER_NAV_GROUPS) {
+      if (group.key === 'hot') continue
+      for (const item of flatten(group.items)) {
+        if (item.target.type === 'drawerTab') continue
+        expect(
+          reachable.has(targetId(item.target)),
+          `${group.key} 组的 ${item.labelKey} 在八个域入口里找不到(入口被吞)`,
+        ).toBe(true)
+      }
+    }
+  })
+
+  it('五个主入口各自绑定自己的 Main Tab 路由(同 route 会让整排一起高亮)', () => {
+    const routes = DRAWER_MAIN_ITEMS.map((item) => item.route)
+    expect(new Set(routes).size).toBe(DRAWER_MAIN_ITEMS.length)
+    for (const item of DRAWER_MAIN_ITEMS) {
+      if (item.target.type !== 'drawerTab') throw new Error(`主入口目标不是 tab: ${item.labelKey}`)
+      expect(item.route, `${item.labelKey} 的 active 路由与跳转 tab 不一致`).toBe(
+        DRAWER_TAB_TO_RN_TAB[item.target.tab],
+      )
+    }
+  })
+
+  // 2026-12-08 机主验收「同形同色同骨架」:web 热门组固定两枚(/ecosystem + /all),
+  // RN 少一行/多一行都会让首屏骨架与 web 对不上,故行数与对照项一起钉住。
+  // 生态市场在 RN 无原生路由(既有「不放假入口」纪律),空位由移动端高频的远程控制电脑占;
+  // 第二行必须是 ProfileAllFunctions —— 它与 web /all 同义(搜索 + 分组折叠的功能索引页)。
+  it('热门组与 web 同形两枚:远程控制电脑 + 全部功能', () => {
+    const hot = DRAWER_NAV_GROUPS.find((group) => group.key === 'hot')
+    expect(hot, '抽屉数据面缺热门组').toBeTruthy()
+    expect(hot?.items.map((item) => item.route)).toEqual(['Remote', 'ProfileAllFunctions'])
+    expect(DRAWER_NAV_SECTIONS.filter((s) => s.kind === 'group' && s.key === 'hot').length).toBe(1)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -286,6 +286,12 @@ from ..core.tool_timeout_result import (
     timeout_scope_fields as _timeout_scope_fields,
 )
 
+# 2026-12-07:单工具完成即发 `tool.result` 事件。模型侧仍整批配对（协议约束），
+# 这里只把前端与观测面的“先完成先可见”做真；off 时行为与接线前逐零差异。
+AGENT_TOOL_RESULT_STREAM = os.environ.get(
+    "AGENT_TOOL_RESULT_STREAM", "on"
+).strip().lower() not in {"0", "off", "false"}
+
 # Qoder 行为对齐(2026-11-08):轮次预算提示层。默认档不变(AGENT_MAX_ITERATIONS
 # 仍是 check-doom-loop-parity 的登记基准);部署侧可用 IHUI_AGENT_MAX_ITERATIONS
 # 显式放宽。接线点只有两处:构造器归一 + 循环顶注入一次收尾提示。
@@ -3011,6 +3017,14 @@ class AgentLoopV2:
                 本次构造的循环实例(即本轮),不写回会话状态,后续用户轮不继承。
         """
         self._llm_complete = llm_complete_fn
+        # 2026-12-07:流式预执行（参数完整即启动只读工具）。整轮 LLM 生成期间，
+        # 已完整且确定只读/免审批的调用先跑掉，_execute_tools 直接复用结果；
+        # 写工具不预取（审批必须逐个可解释，不能在流未结束时弹窗）。
+        self._prefetched_tool_results: dict[str, asyncio.Task[Any]] = {}
+        self._tool_prefetch_enabled: bool = (
+            os.environ.get("AGENT_TOOL_PREFETCH", "on").strip().lower()
+            not in {"0", "off", "false"}
+        )
         # 2026-09-18 第二批:生成参数透传面(对标 Codex model_reasoning 配置面)。
         if model_params is not None and not isinstance(model_params, dict):
             raise ValueError("model_params 须为 dict")
@@ -3686,16 +3700,23 @@ class AgentLoopV2:
         names = tool_names_of(tools_schema)
         if not names:
             return None
+        from .tool_search import has_action_intent  # 局部导入：避免模块顶层循环依赖
+
+        dev_like = bool(
+            re.search(
+                r"文件|代码|项目|模块|脚本|测试|目录|仓库|配置|函数|接口|"
+                r"\.py\b|\.ts\b|\.tsx\b|\.js\b|\.json\b|\.md\b",
+                goal,
+            )
+        )
         task_like = (
             is_write_intent_goal(goal)
             or is_multi_action_goal(goal)
-            or bool(
-                re.search(
-                    r"文件|代码|项目|模块|脚本|测试|目录|仓库|配置|函数|接口|"
-                    r"\.py\b|\.ts\b|\.tsx\b|\.js\b|\.json\b|\.md\b",
-                    goal,
-                )
-            )
+            or dev_like
+            # 业务动作维度(2026-12-07):旧判据只认开发类词,"查欠费名单""算这个月
+            # 工资"这类业务任务零工具收尾时守卫根本不触发(执行层 60 条实测
+            # iters=1 直接文字收尾),补一族动作动词,与 tool_search 同一张表。
+            or has_action_intent(goal)
         )
         if not task_like:
             return None
@@ -3713,6 +3734,16 @@ class AgentLoopV2:
             )
         where = f"当前工作区根是 {root_hint}。" if root_hint else ""
         tools_hint = "、".join(sorted(names)[:8])
+        if not dev_like:
+            # 业务任务不指 list_files：提示词必须与工具面同域，否则模型照着
+            # "读文件"的暗示去调 read_file，拿不到任何业务数据还浪费一轮。
+            return (
+                "这个目标需要真实业务数据,但你一次工具都没有成功调用就收尾了。"
+                f"可用工具包括 {tools_hint}。"
+                "请先调用 tool_search 检索最接近的工具(一句中文描述要办的事),"
+                "选中后按它的参数调用,拿到真实结果再回答;"
+                "不允许凭记忆编数字或状态。"
+            )
         return (
             "这个目标需要真实取证,但你一次工具都没有成功调用就收尾了。"
             f"{where}可用工具包括 {tools_hint}。"
@@ -4559,6 +4590,14 @@ class AgentLoopV2:
     ) -> bool:
         """CAS 写一条回执;True 仅代表耐久后端真的落盘。"""
         if not self._resume_receipts_active or self._resume_round is None:
+            # 2026-12-08:这条早退路径此前是静默的 —— 一旦"active=True 但 round
+            # 已被清空"的状态残留发生,上层只看到工具被拒、日志里一个字都没有。
+            logger.warning(
+                "续跑:回执状态不一致(active=%s round=%s tool_call=%s) ⇒ 有副作用工具将被拒绝执行",
+                self._resume_receipts_active,
+                self._resume_round is not None,
+                tool_call_id,
+            )
             return False
         async with self._resume_receipt_lock:
             checkpoint_id = str(self._resume_round.get("checkpoint_id") or "")
@@ -4571,6 +4610,15 @@ class AgentLoopV2:
                 logger.warning("续跑:回执写入异常(tool_call=%s): %s", tool_call_id, e)
                 applied = False
             if not applied:
+                # 2026-12-08:此前这里静默返回 False —— 上层据此 fail-closed 拒绝执行
+                # 有副作用工具,但日志里既没有"拒绝了"也没有"为什么拒绝",线上只看到
+                # "所有工具突然都不执行"。把 checkpoint 与期望 rev 一起留痕。
+                logger.warning(
+                    "续跑:回执未落盘(tool_call=%s checkpoint=%s expected_rev=%s) ⇒ 有副作用工具将被拒绝执行",
+                    tool_call_id,
+                    checkpoint_id,
+                    expected,
+                )
                 return False
             self._resume_receipt_rev = expected + 1
             receipts = self._tool_state.get("resume_receipts")
@@ -4591,6 +4639,12 @@ class AgentLoopV2:
         只读工具不写意图:崩溃后重跑是安全的,没必要为它制造一条 UNCERTAIN 回执。
         """
         if not self._resume_receipts_active:
+            # 2026-12-08:这条路径放过工具却没有任何痕迹,排障时分不清"没开回执"
+            # 与"开了但写失败";只在有副作用的调用上留一行,量可控。
+            if describe_tool_scope(tc.name).mutating:
+                logger.warning(
+                    "续跑:回执未开启,有副作用工具直接执行(tool=%s)", tc.name
+                )
             return True
         scope = describe_tool_scope(tc.name)
         if not scope.mutating:
@@ -5789,7 +5843,45 @@ class AgentLoopV2:
                 session_id, text, iteration=iteration, is_final=False
             )
 
+        # 2026-12-07:把“参数完整即启动”挂到 on_chunk 上（鸭子类型，不改
+        # llm_complete_fn 的签名；包装器 getattr 取不到时零行为）。
+        _on_chunk.on_tool_args_ready = self._handle_tool_args_ready  # type: ignore[attr-defined]
         return _on_chunk
+
+    async def _handle_tool_args_ready(
+        self, name: str, args: Any, call_id: str
+    ) -> None:
+        """流式预执行入口：只读 + 免审批的工具在参数完整时先跑。
+
+        写工具、高危工具、plan/default 模式下需审批的工具一律不预取；参数不是
+        dict、开关关闭、同 call_id 已预取时直接返回。预取任务由 _execute_tools
+        取走；取不走的在下一轮 LLM 调用前统一取消（_reset_prefetch）。
+        """
+        if not self._tool_prefetch_enabled or not name or not call_id:
+            return
+        if not isinstance(args, dict) or call_id in self._prefetched_tool_results:
+            return
+        try:
+            if not is_readonly_tool(name):
+                return
+            if self._approval_enabled and self._is_high_risk_tool_instance(name):
+                return
+        except Exception:  # noqa: BLE001 - 预取判定失败按“不预取”处理
+            return
+        self._prefetched_tool_results[call_id] = spawn(
+            self._execute_single(ToolCall(id=call_id, name=name, args=args))
+        )
+
+    def _take_prefetched(self, tc: ToolCall) -> asyncio.Task[Any] | None:
+        """取走某枚调用的预取任务（每枚只取一次，取不到返回 None）。"""
+        return self._prefetched_tool_results.pop(tc.id, None)
+
+    def _reset_prefetch(self) -> None:
+        """清空预取表：未消费的任务取消，避免跨轮残留。"""
+        for task in self._prefetched_tool_results.values():
+            if not task.done():
+                task.cancel()
+        self._prefetched_tool_results.clear()
 
     async def _wait_interruptible(
         self, coro: Any, cancel_event: asyncio.Event | None = None
@@ -5853,6 +5945,9 @@ class AgentLoopV2:
           取不到 = None = 续写判据不成立,宁可不续写)。
         """
         last_exc: BaseException | None = None
+        # 新一轮 LLM 调用开始：上一轮未被消费的预取任务统一取消（正常情况下
+        # _execute_tools 已经取走；这里兜住 doom-skip / 中断 / 调用缺失的残留）。
+        self._reset_prefetch()
         # 批 57:每轮 LLM 调用重置重试决策状态机(行为兼容;状态仅在本轮重试内累积)。
         self._stream_retry_state = None
         # G-815969:每次发起 LLM 调用重置文本快照(重试轮重开一条流,旧增量不能留;
@@ -7253,6 +7348,11 @@ class AgentLoopV2:
                     metadata=self._resume_round_done_metadata(i),
                 )
                 self._resume_round = None
+                # 2026-12-08:清 round 必须同时关 active —— 只清一半会留下
+                # "active=True 但 round=None" 的残态,下一批工具走到
+                # _write_resume_receipt 的早退分支被静默拒绝(实测第 2 轮起
+                # 全部工具报 AGENT_RESUME_RECEIPT_UNAVAILABLE 且零日志)。
+                self._resume_receipts_active = False
 
             except _LoopInterrupted as e:
                 # P0-B(2026-09-18):循环内中断——长 LLM 调用/工具执行期间命中
@@ -7297,7 +7397,17 @@ class AgentLoopV2:
                 )
             except Exception as e:
                 error_type = self._classify_error(e)
-                logger.error("Agent 循环第 %d 轮异常[%s]: %s", i, error_type, e)
+                # 2026-12-08:分类成 unknown 的异常必须带栈 —— 循环级错误此前只落
+                # 一行 message,`sequence item 0: expected str instance, NoneType found`
+                # 这种 TypeError 在日志里定位不到发生点,只能靠猜。已知类型不打印,
+                # 避免正常重试路径刷栈。
+                logger.error(
+                    "Agent 循环第 %d 轮异常[%s]: %s",
+                    i,
+                    error_type,
+                    e,
+                    exc_info=(error_type == "unknown"),
+                )
                 # L5-12(2026-08-12):错误指标埋点(按 error_type 六分类)
                 try:
                     from ..middleware.agent_metrics import agent_loop_errors_total
@@ -7612,6 +7722,8 @@ class AgentLoopV2:
             metadata=self._resume_round_done_metadata(iteration),
         )
         self._resume_round = None
+        # 2026-12-08:与主循环同一口径 —— 清 round 必须同时关 active。
+        self._resume_receipts_active = False
         return iteration + 1
 
     async def resume_from_checkpoint(
@@ -8589,6 +8701,11 @@ class AgentLoopV2:
         - 资源键取 path/file_path/cwd/files[].path 等,相对路径按工作区根展开;
         - 资源不可判定时判冲突(选择等,不选择赌)。
         已结束项按 return_exceptions 收进槽位(_LoopInterrupted / 其它异常原样保留)。
+
+        2026-12-07:每枚完成即发 `tool.result` 单条事件（开关
+        AGENT_TOOL_RESULT_STREAM，默认 on）。模型侧仍须整批配对（provider 协议
+        要求 assistant 的 N 个 tool_calls 配 N 条 tool 消息），这里先把前端与
+        观测面的"先完成先可见"做真，不冒充模型回灌。
         """
         slots: list[Any] = [None] * len(tool_calls)
         inflight: list[tuple[int, ToolCall, asyncio.Task[Any]]] = []
@@ -8604,19 +8721,22 @@ class AgentLoopV2:
             limit=5,
         )
 
-        def take_done(done: set[asyncio.Task[Any]]) -> None:
+        def take_done(done: set[asyncio.Task[Any]]) -> list[tuple[int, Any]]:
             nonlocal inflight
             still: list[tuple[int, ToolCall, asyncio.Task[Any]]] = []
+            completed: list[tuple[int, Any]] = []
             for idx, _tc, task in inflight:
                 if task not in done:
                     still.append((idx, _tc, task))
                     continue
                 if task.cancelled():
                     slots[idx] = asyncio.CancelledError()
-                    continue
-                exc = task.exception()
-                slots[idx] = exc if exc is not None else task.result()
+                else:
+                    exc = task.exception()
+                    slots[idx] = exc if exc is not None else task.result()
+                completed.append((idx, slots[idx]))
             inflight = still
+            return completed
 
         while True:
             # 每次从最小未启动索引扫起:能早开工的早开工,被冲突挡住的跳过。
@@ -8630,14 +8750,24 @@ class AgentLoopV2:
                 # 改走唯一出口:`spawn` 内部即 asyncio.create_task,起任务的时刻、传参、
                 # 返回值全部不变,只是额外挂一层模块级强引用(完成回调自摘)。
                 # 这里不能 await:并行派发是本函数的前提,await 会把并发度打回串行。
-                inflight.append((index, tc, spawn(self._execute_single(tc))))
+                _prefetched = self._take_prefetched(tc)
+                inflight.append(
+                    (
+                        index,
+                        tc,
+                        _prefetched
+                        if _prefetched is not None
+                        else spawn(self._execute_single(tc)),
+                    )
+                )
             if not inflight:
                 break
             done, _pending = await asyncio.wait(
                 {task for _, _, task in inflight},
                 return_when=asyncio.FIRST_COMPLETED,
             )
-            take_done(done)
+            for idx, item in take_done(done):
+                await self._emit_tool_result_one(tool_calls[idx], item)
             if any(isinstance(item, _LoopInterrupted) for item in slots):
                 for _idx, _tc, task in inflight:
                     if not task.done():
@@ -8652,6 +8782,30 @@ class AgentLoopV2:
                         slots[idx] = asyncio.CancelledError()
                 break
         return slots
+
+    async def _emit_tool_result_one(self, tc: ToolCall, item: Any) -> None:
+        """单工具完成事件：只带状态与耗时，不带结果正文（正文仍走整批 tool.after）。"""
+        if not AGENT_TOOL_RESULT_STREAM:
+            return
+        try:
+            if isinstance(item, BaseException):
+                status, error = "error", str(item)
+                duration = 0.0
+            else:
+                status = "error" if getattr(item, "error", None) else "ok"
+                error = getattr(item, "error", None)
+                duration = float(getattr(item, "duration_ms", 0) or 0)
+            await self._events.emit("tool.result", {
+                "session_id": self._session_id or "",
+                "name": getattr(item, "name", None) or tc.name,
+                "id": getattr(item, "tool_call_id", None) or tc.id,
+                "status": status,
+                "error": error,
+                "duration_ms": round(duration, 2),
+                "streamed": True,
+            })
+        except Exception as e:  # noqa: BLE001 - 观测事件失败不阻塞主链路
+            logger.debug("tool.result 单条事件发射失败(降级跳过): %s", e)
 
     async def _run_context_anchor_check(
         self,
@@ -8824,7 +8978,14 @@ class AgentLoopV2:
                     # 单条工具卡住(长命令/等审批)时 cancel/pause 要等它自己结束才生效,
                     # 与并行分支的响应性不对称。这里统一走 `_wait_interruptible`,
                     # `_LoopInterrupted` 由下方既有 except 接住并做"已完成前序 settle"。
-                    result = await self._wait_interruptible(self._execute_single(tc))
+                    # 串行分支同样消费流式预执行结果：已跑完的直接复用，
+                    # 没预取的才现场执行。
+                    _prefetched = self._take_prefetched(tc)
+                    result = await self._wait_interruptible(
+                        _prefetched
+                        if _prefetched is not None
+                        else self._execute_single(tc)
+                    )
                     result = await self._run_post_tool_hooks(tc, result)
                     serial_results.append(result)
                     self._attach_tool_output_artifact(tc, result)

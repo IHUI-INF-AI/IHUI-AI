@@ -341,12 +341,12 @@ describe('会话吊销面 · 四条判据成对行为用例', () => {
     it('A-2 同族有活 token 也不得放行(F-268)⇒ 吊销整族 + 401,不再轮转', async () => {
       // 旧断言(stale-sibling ⇒ 200)固化的正是 F-268 的缺陷:攻击者首次重放 v1 被放行后
       // 拿到新的活 sibling,reuse 从此永不可达,一次凭据泄露被洗成合法长期会话。
-      // 现在超出 30s 宽限期一律按 reuse 处理,同族是否还有活 token 不再参与裁决。
+      // 现在超出宽限期(2026-12-08 起 120s)一律按 reuse 处理,同族是否还有活 token 不再参与裁决。
       m.findRefreshToken.mockResolvedValue({
         token: 'fixture-refresh-token',
         userId: USER_ID,
         familyId: FAMILY_ID,
-        revokedAt: new Date(Date.now() - 60_000),
+        revokedAt: new Date(Date.now() - 180_000),
         expiresAt: new Date(Date.now() + 86_400_000),
       })
       m.findLiveFamilyToken.mockResolvedValue({ id: 'sibling-live' })
@@ -361,19 +361,21 @@ describe('会话吊销面 · 四条判据成对行为用例', () => {
       expect(m.signAccessToken).not.toHaveBeenCalled()
     })
 
-    it('A-3 reuse(超宽限且族内无活 token)⇒ 吊销整族 + 401,**不带** stale 码', async () => {
+    it('A-3 reuse(超宽限且族内无活 token)⇒ 吊销整族 + 401,带 REFRESH_TOKEN_REUSED 机器码', async () => {
       m.findRefreshToken.mockResolvedValue({
         token: 'fixture-refresh-token',
         userId: USER_ID,
         familyId: FAMILY_ID,
-        revokedAt: new Date(Date.now() - 60_000),
+        revokedAt: new Date(Date.now() - 180_000),
         expiresAt: new Date(Date.now() + 86_400_000),
       })
       m.findLiveFamilyToken.mockResolvedValue(null)
       const res = await ssoRefresh()
       expect(res.statusCode).toBe(401)
       const body = res.json()
-      expect(body.errorCode).toBeUndefined()
+      // 2026-12-08 起 reuse 带机器码(App 端据此在 access 仍有效时保留会话,
+      // 不再把"续期链被打断"误判成整场会话失效)。语义从"不区分"升级为"可区分"。
+      expect(body.errorCode).toBe('REFRESH_TOKEN_REUSED')
       expect(m.revokeRefreshTokenFamily).toHaveBeenCalledTimes(1)
       expect(m.revokeRefreshTokenFamily).toHaveBeenCalledWith(FAMILY_ID)
       expect(m.signAccessToken).not.toHaveBeenCalled()

@@ -78,13 +78,14 @@ import { apiOrThrow } from '@/lib/api'
  * `apiOrThrow` 是全站写请求的单一入口：Bearer 注入、401 静默续期、超时、后台接口
  * 返回体解析都在那一层，绕开它就等于静默丢掉这些语义。
  */
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
   const method = (init?.method ?? 'GET').toUpperCase() as
     'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   return apiOrThrow<T>(path, {
     method,
     ...(init?.body ? { headers: { 'Content-Type': 'application/json' } } : {}),
     body: typeof init?.body === 'string' ? init.body : undefined,
+    ...(init?.timeoutMs ? { timeoutMs: init.timeoutMs } : {}),
   })
 }
 
@@ -151,7 +152,20 @@ export function listTeamInbox(
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox${query ? `?${query}` : ''}`)
 }
 
-/** 发一条团队消息。幂等键由调用方生成：同一条重试不应发第二条。 */
+/** 一次派单的返回：成功写回的条目 id，或失败/跳过的原因（永远不静默）。 */
+export interface TeamDispatchResult {
+  state: 'completed' | 'failed' | 'skipped'
+  entryId?: string
+  error?: string
+  reason?: string
+}
+
+/**
+ * 发一条团队消息。幂等键由调用方生成：同一条重试不应发第二条。
+ *
+ * `dispatch=true` = 让收件智能体立刻执行这条正文（2026-12-08）：服务端会把它的回复
+ * 以它的名义写回你的收件箱。执行可能跑到分钟级，所以这条请求单独放大超时（默认 30s 会误杀）。
+ */
 export function sendTeamMessage(
   id: string,
   input: {
@@ -159,10 +173,16 @@ export function sendTeamMessage(
     toMemberId: string
     text: string
     idempotencyKey: string
+    dispatch?: boolean
   },
-): Promise<{ entry: AgentTeamInboxEntry; duplicated: boolean }> {
+): Promise<{
+  entry: AgentTeamInboxEntry
+  duplicated: boolean
+  dispatch?: TeamDispatchResult
+}> {
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox`, {
     method: 'POST',
+    ...(input.dispatch ? { timeoutMs: 130_000 } : {}),
     body: JSON.stringify({
       // 公共接口要求带 fromMember 字段；服务层只认当前登录人做发件人，
       // 这里传占位值，不冒充任何具体用户，也不影响落库的发件人身份。
@@ -171,6 +191,7 @@ export function sendTeamMessage(
       kind: 'message',
       payload: { text: input.text },
       idempotencyKey: input.idempotencyKey,
+      dispatch: input.dispatch === true,
     }),
   })
 }

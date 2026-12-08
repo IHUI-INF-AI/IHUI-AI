@@ -140,7 +140,11 @@ async function buildTokenPair(
   expiresIn: number
   refreshExpiresIn: number
 }> {
-  const familyId = user.familyId ?? createFamilyId()
+  // 2026-12-08 李总定案("登录态绝不允许再自己掉"):passkey 登录属登录型入口,
+  // 每次签发独立 family —— 不再沿用 users.family_id(用户级唯一会让所有设备共享
+  // 一条 refresh 链,任一端 reuse 吊销即全端连坐)。完整病灶说明见
+  // auth-extended.ts 的 buildTokenPair 注释。本文件只有登录调用,无续期腿。
+  const familyId = createFamilyId()
   const payload: JWTPayload = {
     userId: user.id,
     phone: user.phone ?? '',

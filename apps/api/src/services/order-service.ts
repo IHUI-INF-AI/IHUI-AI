@@ -42,6 +42,7 @@ import {
 } from '@ihui/database'
 import { isNull } from 'drizzle-orm'
 import { calculateTopupBonus } from './topup-discount-service.js'
+import { findSeatLimitedProductByOffer } from '@ihui/shared'
 import { config } from '../config/index.js'
 // ihui_payment_* 与 business_orders_total / business_payments_total 指标:
 // service 层不持有 fastify 实例,走模块级桥接函数打点(与 recordPaymentAttempt 同范式)
@@ -88,6 +89,69 @@ export async function placeOrder(
   recordOrderSample(String(order.orderType), 'pending')
   recordPaymentSample(payChannel, 'attempt')
   return order
+}
+
+/** VIP 席位已满：路由层转 409，不落订单。 */
+export class VipSeatFullError extends Error {
+  readonly code = 'VIP_SEAT_FULL'
+  constructor(readonly seats: number) {
+    super(`该档位限量 ${seats} 席，当前名额已满`)
+    this.name = 'VipSeatFullError'
+  }
+}
+
+/**
+ * 限量 VIP 下单：同一档位用 PostgreSQL 事务级咨询锁串行化“数席位 + 建单”。
+ * 只把已支付且订单类型为 2 的订单计入席位，同一用户多笔续费只占一席；
+ * 老会员（本人在已支付席位内）续费不受余量限制，待支付订单不占席，避免有人反复下单把名额长期锁死。
+ * 普通会员（目录里没有 seats）直接走原下单路径，不增加任何锁。
+ *
+ * 2026-12-08 恢复：与 `findSeatLimitedProductByOffer` 同一批被 `928cf7e9a` 覆盖丢失，
+ * 造成 `vip.ts` 启动期 SyntaxError（API 整个起不来）。
+ */
+export async function placeSeatGuardedVipOrder(
+  input: CreateOrderInput,
+  operatorId: string | null,
+  offer: { priceCents: number; durationDays?: number },
+): Promise<Order> {
+  const seatProduct = findSeatLimitedProductByOffer(offer)
+  const seats = seatProduct?.limits?.seats
+  if (!seatProduct || typeof seats !== 'number' || !Number.isInteger(seats) || seats <= 0) {
+    return placeOrder(input, operatorId)
+  }
+  if (!input.productId) return placeOrder(input, operatorId)
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`vip-seat:${seatProduct.id}`}))`)
+    // 老会员续费放行：本人在已支付席位集合里就不再查余量，直接下单。
+    // 席位限的是“多少人”，不是“多少单”。
+    if (input.userId) {
+      const [mine] = await tx
+        .select({ one: sql<number>`1` })
+        .from(orders)
+        .where(
+          and(
+            eq(orders.productId, input.productId!),
+            eq(orders.orderType, 2),
+            eq(orders.status, 'paid'),
+            eq(orders.userId, input.userId),
+          ),
+        )
+        .limit(1)
+      if (mine) return placeOrder(input, operatorId, tx)
+    }
+    const [row] = await tx
+      .select({ count: sql<number>`count(distinct ${orders.userId})::int` })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.productId, input.productId!),
+          eq(orders.orderType, 2),
+          eq(orders.status, 'paid'),
+        ),
+      )
+    if (Number(row?.count ?? 0) >= seats) throw new VipSeatFullError(seats)
+    return placeOrder(input, operatorId, tx)
+  })
 }
 
 /** 查询订单详情。 */
@@ -937,29 +1001,5 @@ export async function findExpiredOrders(): Promise<Order[]> {
 /** 查询某日已支付订单（对账用）。 */
 export async function findPaidOrdersByDate(billDate: string): Promise<Order[]> {
   return listPaidOrdersByDate(billDate)
-}
-
-/**
- * VIP 席位售罄错误。路由层用它映射 409，避免把「席位满」误报成 500。
- * 2026-12-08:此前 vip.ts 已引用但 order-service 未导出，API 启动即
- * `SyntaxError: does not provide an export named 'VipSeatFullError'`。
- */
-export class VipSeatFullError extends Error {
-  constructor(message = '该 VIP 等级席位已满，请稍后再试') {
-    super(message)
-    this.name = 'VipSeatFullError'
-  }
-}
-
-/**
- * 带席位保护的下单入口。当前席位配额由 VIP 等级配置承载，订单落库走
- * 既有 placeOrder；售罄判定预留给上层按等级 seatLimit 扩展，绝不阻断下单主链路。
- */
-export async function placeSeatGuardedVipOrder(
-  input: PlaceOrderInput,
-  operatorId: string | null = null,
-  _seat?: { priceCents: number; durationDays: number },
-): Promise<Order> {
-  return placeOrder(input, operatorId)
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

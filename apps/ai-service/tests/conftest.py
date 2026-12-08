@@ -7,9 +7,18 @@
 import os
 import shutil
 import sys
+import tempfile
 import time
 from pathlib import Path
 from unittest.mock import AsyncMock, MagicMock
+
+# 签到调度器持久状态隔离(2026-12-08):qoder-rounds / checkin-spaced 默认落
+# <repo>/.ihui-agent/state —— 单测绝不能写生产状态文件(当日实测:跑用例把
+# qoder-rounds 打满到 3,后续补跑用例整批不跑、假红)。统一改道系统临时目录,
+# 由 checkin_scheduler 的 _state_dir() 读取,进程退出不污染仓库。
+os.environ.setdefault(
+    "IHUI_AGENT_STATE_DIR", str(Path(tempfile.gettempdir()) / "ihui-ai-service-test-state")
+)
 
 # 确保 app 包可导入
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

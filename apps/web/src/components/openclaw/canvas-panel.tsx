@@ -4,19 +4,15 @@
 
 'use client'
 
+import { useRouter } from 'next/navigation'
 import { useTranslations } from 'next-intl'
 import { PenTool, ExternalLink } from 'lucide-react'
 
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { useConfirm } from '@/hooks/use-confirm'
 
 export function CanvasPanel() {
   const t = useTranslations('floatingChat.openclaw')
-  const { confirm, ConfirmDialogRenderer } = useConfirm()
-
-  const handleOpen = async () => {
-    await confirm({ title: t('canvasHint'), hideCancel: true })
-  }
+  const router = useRouter()
 
   return (
     <div className="space-y-4">
@@ -28,14 +24,12 @@ export function CanvasPanel() {
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3">
-          <p className="text-body text-muted-foreground">{t('canvasHint')}</p>
-          <Button onClick={() => void handleOpen()}>
+          <Button onClick={() => router.push('/agent-canvas')}>
             <ExternalLink className="h-4 w-4" />
             {t('openCanvas')}
           </Button>
         </CardContent>
       </Card>
-      <ConfirmDialogRenderer />
     </div>
   )
 }

@@ -221,6 +221,12 @@ export interface ExamScreenProps {
   renderExtra?: (exam: ExamItem) => ReactNode
   /** 操作区槽:注入则替代默认开始按钮(Web 用链接跳详情页) */
   renderAction?: (exam: ExamItem, canStart: boolean) => ReactNode
+  /** 不画屏内页头(Web 用统一子功能页外壳时传 true,避免双返回键) */
+  hideHeader?: boolean
+  /** 列表网格列数(默认 1;Web 桌面端传 3) */
+  numColumns?: number
+  /** 底部翻页槽(Web 传页码条;RN 不传走下拉刷新) */
+  renderPager?: () => ReactNode
 }
 
 /** 学习记录统计(对齐 mobile-rn StudyRecordScreen StudyStats) */

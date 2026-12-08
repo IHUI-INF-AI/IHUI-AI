@@ -4928,8 +4928,20 @@
       "title": "Image Generation",
       "tryThese": "Try these",
       "vertical": "Portrait 1024×1792",
-      "examples": ["A cute cat", "Sunset mountain landscape", "Futuristic city", "Abstract art"],
-      "styles": ["Realistic", "Anime", "Oil Painting", "Watercolor", "3D", "Pixel"]
+      "examples": [
+        "A cute cat",
+        "Sunset mountain landscape",
+        "Futuristic city",
+        "Abstract art"
+      ],
+      "styles": [
+        "Realistic",
+        "Anime",
+        "Oil Painting",
+        "Watercolor",
+        "3D",
+        "Pixel"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "Hold to speak",
@@ -5685,6 +5697,65 @@
     "creditsHeatmapLegendHigh": "High",
     "creditsHeatmapDay": "{date}: {count} uses",
     "creditsHeatmapSessionsEmpty": "No session details"
+  },
+  "tagsPage": {
+    "title": "Tags",
+    "subtitle": "Browse all tags",
+    "empty": "No tags yet",
+    "popular": "Popular Tags",
+    "usageCount": "{count} uses",
+    "fetchFailed": "Failed to load tags",
+    "refresh": "Refresh",
+    "notFound": "Tag not found",
+    "backToList": "Back to tags",
+    "resourceCount": "{count} resources",
+    "resourcesTitle": "Related resources",
+    "emptyResources": "No related resources",
+    "groupProject": "Projects",
+    "groupFile": "Files",
+    "groupDoc": "Docs",
+    "groupPost": "Posts",
+    "groupComment": "Comments",
+    "groupOther": "Other"
+  },
+  "eduShop": {
+    "title": "Edu Store",
+    "courses": "Courses",
+    "orders": "My Orders",
+    "free": "Free",
+    "buy": "Buy",
+    "lessons": "{n} lessons",
+    "loadMore": "Load more",
+    "emptyCourses": "No courses on sale",
+    "emptyOrders": "No orders yet",
+    "cancelOrder": "Cancel order",
+    "cancelConfirmTitle": "Cancel order",
+    "cancelConfirmDesc": "Cancel this order?",
+    "orderCreated": "Order created",
+    "status": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "refunded": "Refunded"
+    }
+  },
+  "examList": {
+    "title": "Exam",
+    "subtitle": "Test yourself and track your learning",
+    "empty": "No exams",
+    "duration": "Duration",
+    "totalScore": "Total score",
+    "passScore": "Pass score",
+    "questionCountLabel": "Questions",
+    "attempts": "Attempts",
+    "startExam": "Start Exam",
+    "end": "Ends",
+    "retry": "Retry",
+    "ended": "Ended",
+    "notStarted": "Not started",
+    "inProgress": "In progress",
+    "start": "Start exam"
   }
 }
 

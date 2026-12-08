@@ -2,43 +2,47 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
+// 总管工作区抽屉(2026-12-07 立)。
+// 用户定档"总管不做独立页"之后，四枚入口点击会跳路由，正在进行的对话被整页换掉。
+// 这里把同一套工作区嵌进 AI 面板右侧抽屉：不换页、不丢会话，关掉就回到对话。
+// 抽屉里复用 `MasterRegistryConsole` 的 embedded 形态(它自带四个视图的页签)。
+
 'use client'
 
-import { useTranslations } from 'next-intl'
-import { Mic, Play } from 'lucide-react'
+import { Drawer } from '@/components/feedback/Drawer'
+import { MasterRegistryConsole, type ConsoleView } from './MasterRegistryConsole'
 
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { useConfirm } from '@/hooks/use-confirm'
+/** 抽屉只装工作区四块，聊天始终留在 AI 面板里，不在抽屉重复。 */
+export type MasterWorkspaceView = Exclude<ConsoleView, 'chat'>
 
-export function VoicePanel() {
-  const t = useTranslations('floatingChat.openclaw')
-  const { confirm, ConfirmDialogRenderer } = useConfirm()
-
-  const handleStart = async () => {
-    await confirm({ title: t('voiceHint'), hideCancel: true })
-  }
-
+export function MasterWorkspaceDrawer({
+  open,
+  view,
+  onClose,
+}: {
+  open: boolean
+  view: MasterWorkspaceView
+  onClose: () => void
+}) {
   return (
-    <div className="space-y-4">
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Mic className="h-4 w-4" />
-            {t('voiceDesc')}
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-3">
-          <p className="text-body text-muted-foreground">{t('voiceHint')}</p>
-          <Button onClick={() => void handleStart()}>
-            <Play className="h-4 w-4" />
-            {t('startVoice')}
-          </Button>
-        </CardContent>
-      </Card>
-      <ConfirmDialogRenderer />
-    </div>
+    <Drawer
+      open={open}
+      onClose={onClose}
+      side="right"
+      width="min(1100px, 96vw)"
+      title="总管工作区"
+      className="bg-master-canvas"
+    >
+      <div className="h-[calc(100dvh-5.5rem)] min-h-0">
+        <MasterRegistryConsole
+          key={view}
+          embedded
+          initialView={view}
+          keepPanelOpen
+          onCloseWorkspace={onClose}
+        />
+      </div>
+    </Drawer>
   )
 }
-
-export default VoicePanel
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

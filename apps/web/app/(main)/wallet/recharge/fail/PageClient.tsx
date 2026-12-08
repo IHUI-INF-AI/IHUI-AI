@@ -4,62 +4,42 @@
 
 'use client'
 
-import { Suspense } from 'react'
-import Link from 'next/link'
-import { useSearchParams } from 'next/navigation'
-import { useTranslations } from 'next-intl'
-import { XCircle, Loader2 } from 'lucide-react'
+/**
+ * 充值失败页（2026-12-07 收编）—— 版面/按钮/失败卡片全部由共享屏
+ * `@ihui/rn-app/features/topup-fail/TopupFailScreen`（react-native-web）输出，
+ * Web 只保留 ① useSearchParams 取订单号拼进 reason；② 路由跳转；③ 词表注入。
+ */
 
-import { Button, Card, CardContent } from '@ihui/ui-react'
+import { Suspense } from 'react'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useTranslations } from 'next-intl'
+
+import { TopupFailScreen } from '@ihui/rn-app/features/topup-fail/TopupFailScreen'
+
+import { useTheme } from '@/hooks/use-theme'
 
 function FailContent() {
-  const t = useTranslations('wallet')
+  const t = useTranslations()
+  const router = useRouter()
+  const { resolvedTheme } = useTheme()
   const searchParams = useSearchParams()
   const orderNo = searchParams.get('orderNo') ?? ''
 
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-md">
-      <Card>
-        <CardContent className="flex flex-col items-center gap-6 px-4 py-6 text-center">
-          <XCircle className="h-16 w-16 text-red-500" />
-          <div className="space-y-1">
-            <h1 className="text-display font-bold tracking-tight">{t('rechargeFail')}</h1>
-            <p className="text-body text-muted-foreground">{t('rechargeFailDesc')}</p>
-          </div>
-          {orderNo && (
-            <div className="w-full space-y-1 rounded-md bg-muted/40 px-4 py-3 text-body">
-              <div className="flex items-center justify-between gap-3">
-                <span className="text-muted-foreground">{t('rechargeOrderNo')}</span>
-                <span className="font-mono text-label">{orderNo}</span>
-              </div>
-            </div>
-          )}
-          <div className="flex w-full gap-2">
-            <Link href="/wallet/recharge" className="flex-1">
-              <Button className="w-full">{t('retryRecharge')}</Button>
-            </Link>
-            <Link href="/help" className="flex-1">
-              <Button variant="outline" className="w-full">
-                {t('contactSupport')}
-              </Button>
-            </Link>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+    <TopupFailScreen
+      t={t}
+      colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+      reason={orderNo ? `充值未完成，订单号 ${orderNo}，请稍后重试` : undefined}
+      onRetry={() => router.push('/wallet/recharge')}
+      onContactService={() => router.push('/help')}
+      onBack={() => router.back()}
+    />
   )
 }
 
 export default function RechargeFailPage() {
   return (
-    <Suspense
-      fallback={
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          Loading...
-        </div>
-      }
-    >
+    <Suspense fallback={null}>
       <FailContent />
     </Suspense>
   )

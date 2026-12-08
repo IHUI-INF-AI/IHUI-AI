@@ -13,7 +13,7 @@ import {
   User,
   FileCode,
 } from 'lucide-react-native'
-import { RefreshControl, ScrollView, Text, View } from 'react-native'
+import { RefreshControl, ScrollView, Text, View, Pressable } from 'react-native'
 import type { TFunction } from '../../types'
 import { getTokens } from '../../theme/tokens'
 import { BackChevron } from '../../components/BackChevron'
@@ -39,6 +39,8 @@ export interface TagDetailScreenProps {
   resources?: TagDetailResourceItem[] | null
   resourcesLoading?: boolean
   onRefresh?: () => void
+  /** 资源行点击(Web 承载器注入跳转:project→/workspace/:id、doc→/docs;RN 不传则不响应)。 */
+  onOpenResource?: (item: TagDetailResourceItem) => void
 }
 
 /** 资源类型 → 分组标签键(与 web PageClient.tsx GROUP_KEY :55-61 同源,未知类型回退 groupOther)。 */
@@ -77,6 +79,7 @@ export function TagDetailScreen({
   resources,
   resourcesLoading = false,
   onRefresh,
+  onOpenResource,
 }: TagDetailScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createTagsStyles(tk), [tk])
@@ -180,15 +183,31 @@ export function TagDetailScreen({
                     <Text style={styles.groupCount}>({items.length})</Text>
                   </View>
                   <View style={[styles.resourceList, styles.card]}>
-                    {items.map((r) => (
-                      <View key={r.id} style={styles.resourceRow}>
-                        <Icon size={16} color={tk.text.secondary} strokeWidth={2} />
-                        <Text style={styles.resourceId} numberOfLines={1}>
-                          {r.resourceId.slice(0, 8)}
-                        </Text>
-                        <Text style={styles.resourceDate}>{formatDate(r.createdAt)}</Text>
-                      </View>
-                    ))}
+                    {items.map((r) => {
+                      const rowInner = (
+                        <>
+                          <Icon size={16} color={tk.text.secondary} strokeWidth={2} />
+                          <Text style={styles.resourceId} numberOfLines={1}>
+                            {r.resourceId.slice(0, 8)}
+                          </Text>
+                          <Text style={styles.resourceDate}>{formatDate(r.createdAt)}</Text>
+                        </>
+                      )
+                      return onOpenResource ? (
+                        <Pressable
+                          key={r.id}
+                          onPress={() => onOpenResource(r)}
+                          accessibilityRole="button"
+                          style={styles.resourceRow}
+                        >
+                          {rowInner}
+                        </Pressable>
+                      ) : (
+                        <View key={r.id} style={styles.resourceRow}>
+                          {rowInner}
+                        </View>
+                      )
+                    })}
                   </View>
                 </View>
               )

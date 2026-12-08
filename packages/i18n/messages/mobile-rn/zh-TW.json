@@ -1260,11 +1260,12 @@
     "prompt": "提示",
     "favoriteFailed": "收藏操作失敗,請重試",
     "groupHot": "熱門",
-    "groupAi": "AI",
+    "groupHr": "人事部",
+    "groupAi": "AI 智能體",
     "groupEdu": "教育",
     "groupTrade": "交易",
     "groupPromote": "推廣",
-    "groupPersonal": "個人",
+    "groupPersonal": "個人中心",
     "groupCommunity": "社區",
     "groupContent": "內容",
     "claimFree": "領取免費資料",
@@ -8206,6 +8207,23 @@
   },
   "settingsHub": {
     "title": "設定中心"
+  },
+  "examList": {
+    "title": "考試",
+    "subtitle": "以考促學,檢驗學習成果",
+    "empty": "暫無考試",
+    "duration": "考試時長",
+    "totalScore": "總分",
+    "passScore": "及格分",
+    "questionCountLabel": "題目數",
+    "attempts": "考試次數",
+    "startExam": "開始考試",
+    "end": "結束時間",
+    "retry": "重試",
+    "ended": "已結束",
+    "notStarted": "未開始",
+    "inProgress": "進行中",
+    "start": "開始考試"
   }
 }
 

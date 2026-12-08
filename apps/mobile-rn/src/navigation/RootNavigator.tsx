@@ -14,6 +14,9 @@ import { tokens } from '../theme/active-tokens'
 import { useAuth } from '../context/AuthContext'
 import { fetchApi, setUnauthorizedHandler } from '@ihui/api-client'
 import { expireAuth } from '../stores/auth-store'
+// 2026-12-08 李总定案("登录态绝不允许再自己掉"):401 出口要能区分
+// "续期链被打断(reuse)" 与 "本机凭据真的失效",判据单源住在 lib/token.ts。
+import { isAccessTokenUsable, wasLastRefreshReuse } from '../lib/token'
 import { navigateTo, navigationRef } from './navigation-ref'
 import { authArrivalAction } from './auth-arrival'
 import { useNotificationWebSocket } from '../hooks/use-websocket'
@@ -945,6 +948,24 @@ function RootNavigatorInner() {
         ctx.url.includes('/api/statistics/user-center')
       ) {
         console.warn(`[rn-auth] 非会话级 401 已隔离,不结束会话(来源 ${ctx.method} ${ctx.url})`)
+        return
+      }
+      /**
+       * 2026-12-08 机主定案(李总:"登录态绝不允许再自己掉")——reuse 不等于会话失效。
+       *
+       * 病灶:`/auth/refresh` 被服务端判 reuse(`REFRESH_TOKEN_REUSED`)时返回 401,
+       * 旧逻辑立刻把整场会话判死并打开登录页。但 reuse 证明的只是"这条 refresh 链
+       * 被别的上下文抢先轮转/被判泄漏",**本机 access token 仍在有效期内时业务请求
+       * 照常能过**(access 30 天)。此时打开登录页 = 用着用着被莫名踢下线。
+       * 判据(三条件同时成立才保留):
+       *   ① 服务端明确给了 reuse 机器码;② 本机 access 仍在有效期内(留 60s 余量);
+       *   ③ 会话没有被用户显式结束(这一条由 token 存在与否兜住,见函数首行)。
+       * 反之(access 也过期 / 被拒原因不明 / 凭据被明确否定)照旧结束会话开登录页。
+       */
+      if (wasLastRefreshReuse() && isAccessTokenUsable()) {
+        console.warn(
+          `[rn-auth] 续期链被 reuse 拒绝,但 access 仍有效 ⇒ 保留会话,不打开登录页(来源 ${ctx.method} ${ctx.url})`,
+        )
         return
       }
       console.warn(`[rn-auth] 会话失效 → 打开登录页(来源 ${ctx.method} ${ctx.url})`)

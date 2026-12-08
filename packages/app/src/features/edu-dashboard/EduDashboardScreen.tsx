@@ -4,7 +4,7 @@
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
-import { FlatList, StyleSheet, Text, TouchableOpacity, View } from 'react-native'
+import { TouchableOpacity, FlatList, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -140,7 +140,7 @@ export function EduDashboardScreen({
                   accessibilityRole="button"
                   accessibilityLabel={viewAllLabel ?? t('eduDashboard.recentCourses')}
                 >
-                  <Text style={styles.sectionLink}>{viewAllLabel}</Text>
+                  <Text style={styles.sectionLink}>{viewAllLabel ?? t('common.more')}</Text>
                 </TouchableOpacity>
               ) : null}
             </View>
@@ -206,6 +206,8 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
+    sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    viewAll: { fontSize: rnType.caption.size, color: tk.text.secondary },
     sectionTitle: {
       width: '100%',
       fontSize: rnType.subtitle.size,

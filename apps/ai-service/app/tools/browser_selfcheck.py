@@ -143,7 +143,7 @@ def _sync_capture(
     Returns:
         {ok, imageBase64, width, height, consoleErrors, title, finalUrl}
     """
-    from playwright.sync_api import sync_playwright
+    from ..services.screenshot_service import _get_browser_sync
 
     vw = int((viewport or {}).get("width", 1280))
     vh = int((viewport or {}).get("height", 720))
@@ -158,43 +158,43 @@ def _sync_capture(
     def _on_pageerror(exc: Any) -> None:
         console_errors.append(f"pageerror: {exc}")
 
-    with sync_playwright() as p:
-        browser = _launch_chromium(p)
-        try:
-            context = browser.new_context(
-                viewport={"width": vw, "height": vh},
-                locale="zh-CN",
-                timezone_id="Asia/Shanghai",
-            )
-            # AIS-051 defense-in-depth:逐跳复检(首跳、302 目标、子资源都过同一判据)。
-            context.route("**/*", _route_ssrf_guard)
-            page = context.new_page()
-            page.on("console", _on_console)
-            page.on("pageerror", _on_pageerror)
-            try:
-                response = page.goto(url, wait_until="load", timeout=_GOTO_TIMEOUT_MS)
-                if response is None:
-                    raise RuntimeError(f"页面加载失败(无响应): {url}")
-                # 等待前端渲染/动画稳定(截图自检常需等组件挂载)。
-                if wait_ms and wait_ms > 0:
-                    page.wait_for_timeout(int(wait_ms))
-                screenshot_bytes = page.screenshot(full_page=full_page, type="png")
-                image_base64 = base64.b64encode(screenshot_bytes).decode("ascii")
-                vs = page.viewport_size or {"width": vw, "height": vh}
-                return {
-                    "ok": True,
-                    "imageBase64": image_base64,
-                    "width": int(vs.get("width", vw)),
-                    "height": int(vs.get("height", vh)),
-                    "consoleErrors": console_errors,
-                    "title": page.title() or page.url,
-                    "finalUrl": page.url,
-                }
-            finally:
-                page.close()
-                context.close()
-        finally:
-            browser.close()
+    # 2026-12-08:复用 screenshot_service 的单例 Browser + 钉线程 executor。
+    # 旧写法每次 sync_playwright().start() + launch() 起新实例,20s 超时直接截不出图
+    # (实测 [browser_selfcheck] capture_screenshot 超时(20s)——task-browser-selfcheck-shot
+    # 因此恒 missing)。单例是 screenshot_url 已在用的同一条链路。
+    browser = _get_browser_sync()
+    context = browser.new_context(
+        viewport={"width": vw, "height": vh},
+        locale="zh-CN",
+        timezone_id="Asia/Shanghai",
+    )
+    # AIS-051 defense-in-depth:逐跳复检(首跳、302 目标、子资源都过同一判据)。
+    context.route("**/*", _route_ssrf_guard)
+    page = context.new_page()
+    page.on("console", _on_console)
+    page.on("pageerror", _on_pageerror)
+    try:
+        response = page.goto(url, wait_until="load", timeout=_GOTO_TIMEOUT_MS)
+        if response is None:
+            raise RuntimeError(f"页面加载失败(无响应): {url}")
+        # 等待前端渲染/动画稳定(截图自检常需等组件挂载)。
+        if wait_ms and wait_ms > 0:
+            page.wait_for_timeout(int(wait_ms))
+        screenshot_bytes = page.screenshot(full_page=full_page, type="png")
+        image_base64 = base64.b64encode(screenshot_bytes).decode("ascii")
+        vs = page.viewport_size or {"width": vw, "height": vh}
+        return {
+            "ok": True,
+            "imageBase64": image_base64,
+            "width": int(vs.get("width", vw)),
+            "height": int(vs.get("height", vh)),
+            "consoleErrors": console_errors,
+            "title": page.title() or page.url,
+            "finalUrl": page.url,
+        }
+    finally:
+        page.close()
+        context.close()
 
 
 # ---------------------------------------------------------------------------
@@ -301,8 +301,13 @@ async def capture_screenshot(
         }
 
     try:
+        from ..services.screenshot_service import sync_executor
+
+        loop = asyncio.get_running_loop()
         result = await asyncio.wait_for(
-            asyncio.to_thread(_sync_capture, url, viewport, full_page, wait_ms),
+            loop.run_in_executor(
+                sync_executor, _sync_capture, url, viewport, full_page, wait_ms
+            ),
             timeout=CAPTURE_TIMEOUT_S,
         )
         return result

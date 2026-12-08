@@ -126,7 +126,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     purchaseMode: 'self_serve',
     name: '专业版 · 月付',
     kind: 'subscription',
-    status: 'internal',
+    status: 'active',
     priceCents: 19900,
     billingPeriod: 'month',
     durationDays: 30,
@@ -149,7 +149,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     purchaseMode: 'self_serve',
     name: '专业版 · 年付',
     kind: 'subscription',
-    status: 'internal',
+    status: 'active',
     priceCents: 169900,
     billingPeriod: 'year',
     durationDays: 365,
@@ -194,7 +194,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
   },
   {
     id: 'operator_annual',
-    purchaseMode: 'manual',
+    purchaseMode: 'self_serve',
     name: '操盘手 · 年付',
     kind: 'service',
     status: 'active',
@@ -206,14 +206,8 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     pointsPeriod: 'year',
     deliveryCostCents: 80000,
     target: '有项目、有团队、要搭建内容获客系统的操盘手',
-    promise: '12 次周诊断 + 1 个定制智能体 + 分销资格',
-    deliverables: [
-      '全年 144,000 点数',
-      '12 次周诊断',
-      '1 个定制智能体',
-      '分销资格',
-      '小班陪跑',
-    ],
+    promise: '12 次周诊断(付款后 7 天内首次) + 1 个定制智能体 + 分销资格',
+    deliverables: ['全年 144,000 点数', '12 次周诊断', '1 个定制智能体', '分销资格', '小班陪跑'],
     limits: { weeklyDiagnostics: 12, customAgents: 1, seatsPerCohort: 10 },
     badge: '限量 10 席',
   },
@@ -232,13 +226,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliveryCostCents: 300000,
     target: '需要多人协作、私有知识库与交付保障的企业',
     promise: '5 个席位、私有知识库、专属交付群',
-    deliverables: [
-      '全年 360,000 点数',
-      '5 个席位',
-      '私有知识库',
-      '专属交付群',
-      '季度业务复盘',
-    ],
+    deliverables: ['全年 360,000 点数', '5 个席位', '私有知识库', '专属交付群', '季度业务复盘'],
     limits: { seats: 5, privateKnowledgeBases: 1, quarterlyReviews: 4 },
   },
   {
@@ -251,13 +239,13 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     billingPeriod: '3year',
     durationDays: 1095,
     billingMonths: 36,
-    pointsIncluded: 54000,
+    pointsIncluded: 72000,
     pointsPeriod: 'term',
     target: '愿意长期同行、参与产品共建的早期用户',
-    promise: '3 年权益 + 54,000 点，限 100 席，到期可续',
+    promise: '3 年权益 + 72,000 点，限 100 席，到期可续',
     deliverables: [
       '3 年创作者版权益',
-      '54,000 点数（一次性到账）',
+      '72,000 点数（一次性到账）',
       '创始会员标识',
       '产品共建群',
       '续费同价锁定',
@@ -279,6 +267,54 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     promise: '1,000 点，按量续购，不过期',
     deliverables: ['1,000 点数', '所有已开通模型可用', '点数不过期'],
     limits: { points: 1000 },
+  },
+  {
+    id: 'credits_5000',
+    purchaseMode: 'self_serve',
+    name: '算力包 · 5,000 点',
+    kind: 'credits',
+    status: 'active',
+    priceCents: 8900,
+    billingPeriod: 'once',
+    pointsIncluded: 5000,
+    pointsPeriod: 'term',
+    target: '每周稳定产出、想把单点成本摊薄的人',
+    promise: '5,000 点，折合每千点 17.80 元，不过期',
+    deliverables: ['5,000 点数', '所有已开通模型可用', '点数不过期'],
+    limits: { points: 5000 },
+    badge: '省 10%',
+  },
+  {
+    id: 'credits_20000',
+    purchaseMode: 'self_serve',
+    name: '算力包 · 20,000 点',
+    kind: 'credits',
+    status: 'active',
+    priceCents: 29900,
+    billingPeriod: 'once',
+    pointsIncluded: 20000,
+    pointsPeriod: 'term',
+    target: '多账号矩阵、团队共用的高频用户',
+    promise: '20,000 点，折合每千点 14.95 元，不过期',
+    deliverables: ['20,000 点数', '所有已开通模型可用', '点数不过期'],
+    limits: { points: 20000 },
+    badge: '最划算',
+  },
+  {
+    id: 'credits_50000',
+    purchaseMode: 'self_serve',
+    name: '算力包 · 50,000 点',
+    kind: 'credits',
+    status: 'active',
+    priceCents: 59900,
+    billingPeriod: 'once',
+    pointsIncluded: 50000,
+    pointsPeriod: 'term',
+    target: '工作室、代运营团队与企业采购',
+    promise: '50,000 点，折合每千点 11.98 元，不过期',
+    deliverables: ['50,000 点数', '所有已开通模型可用', '点数不过期'],
+    limits: { points: 50000 },
+    badge: '企业首选',
   },
 ]
 
@@ -302,7 +338,8 @@ export const MIN_GROSS_MARGIN_BPS: Record<MonetizationProductKind, number> = {
 export function estimateProductCostCents(product: MonetizationProduct): number {
   const points = product.pointsIncluded ?? 0
   const months =
-    product.billingMonths ?? (product.durationDays ? Math.max(1, Math.round(product.durationDays / 30)) : 1)
+    product.billingMonths ??
+    (product.durationDays ? Math.max(1, Math.round(product.durationDays / 30)) : 1)
   const pointCost = Math.ceil((points / 3) * (product.pointsPeriod === 'month' ? months : 1))
   return pointCost + (product.deliveryCostCents ?? 0)
 }
@@ -358,5 +395,27 @@ export function toPublicProduct(product: MonetizationProduct): PublicMonetizatio
 
 export function findMonetizationProduct(id: string): MonetizationProduct | undefined {
   return MONETIZATION_PRODUCTS.find((product) => product.id === id)
+}
+
+/**
+ * 按「售价 + 有效期」反查限量商品。
+ * VIP 下单只带 vipLevelId，不带 catalog productId；席位上限必须在同一处目录源上判定，
+ * 不能在路由里另写一份 100/10 的魔法数字。
+ *
+ * 2026-12-08 恢复：该函数随 `ffcb4033a`(席位硬限制) 引入，
+ * 后被 `928cf7e9a`「主仓在飞开发并入 main」覆盖丢失，导致 API 启动即 SyntaxError。
+ */
+export function findSeatLimitedProductByOffer(offer: {
+  priceCents: number
+  durationDays?: number
+}): MonetizationProduct | undefined {
+  return MONETIZATION_PRODUCTS.find((product) => {
+    if (product.status !== 'active' && product.status !== 'founding') return false
+    if (product.purchaseMode !== 'self_serve') return false
+    if (product.priceCents !== offer.priceCents) return false
+    if (product.durationDays !== offer.durationDays) return false
+    const seats = product.limits?.seats
+    return typeof seats === 'number' && Number.isInteger(seats) && seats > 0
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
