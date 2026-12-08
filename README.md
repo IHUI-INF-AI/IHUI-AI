@@ -87,6 +87,11 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
+- 🚀 新功能/改进:服务商表单 Web 侧切到共享版,删掉 Web 独占实现 (f8faedc0b)
+- 🚀 新功能/改进:注册推广中心分包页并补页面配置 (dcf668018)
+- 📚 文档:连接码免密协助章节 (129728ceb)
+- 🐞 修复:恢复被 82ec07dd8 误删的 v1-responses.ts(Codex 网关入口) (4b5538756)
+- 🚀 新功能/改进:服务商表单 Web 侧切到共享版,删掉 Web 独占实现 (4cecd2f21)
 - 🐞 修复:修 --repeat 与 --stop-after-budget-stops 的交互缺陷 (8ba213dde)
 - 🚀 新功能/改进:服务商表单收敛为共享组件,RN 补齐编辑能力 (c27f098b7)
 - 🚀 新功能/改进:页面治理 V2 收口——研发临时页生产封禁、技能市场与手机别名归一、记忆检索文案分面 (a148de0c4)
