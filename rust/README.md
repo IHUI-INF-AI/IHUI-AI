@@ -39,10 +39,16 @@ rustup run stable cargo test -- --test-threads=1
 - `lua_token`（默认 false，需 `restrict_token=true`）：再叠 `LUA_TOKEN` 降到标准用户。
   **本机实测 LUA 会让子进程 `0xC0000142`（STATUS_DLL_INIT_FAILED）起不来**，故默认关闭，
   只在已验证的宿主上显式开启。
+- `low_integrity`（默认 false，需 `restrict_token=true`，与 `lua_token` 互斥）：把子进程
+  令牌降到 Low 完整性（S-1-16-4096）。未打 Low 标签的对象一律禁写；读不受限。
+- `writable_paths` / `denied_paths`（绝对路径、必须存在，只在 `low_integrity=true` 时生效）：
+  可写目录运行期打 Low 强制标签（OI/CI 继承），结束降回 Medium；与拒绝路径存在包含关系
+  直接判非法，不做沉默取舍。
 
 输出：`exit_code / timed_out / stdout / stderr / stdout_truncated / stderr_truncated /
 elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
-`backend` 形如 `windows_job`、`windows_job+restricted_token`，用于审计与降级归因。
+`backend` 形如 `windows_job`、`windows_job+restricted_token`、
+`windows_job+restricted_token+low_il+path_acl`，用于审计与降级归因。
 
 ## 现状与边界
 
@@ -54,8 +60,12 @@ elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
   注册表/桌面写入，与 SID 拼装无关。因此“capability SID 授 `(OI)(CI)FILE_ALL_ACCESS`
   - `WRITE_RESTRICTED`”的路径 ACL 方案在本机提升态服务上下文不可行，代码已回退，
     不保留半成品。
-- 待设计：Windows 写面收敛改走低完整性标签（Low IL）或 AppContainer；前者改动小、
-  隔离弱于 AppContainer，需先确认宿主账号形态（提升态服务账号 / 普通用户）再定。
+- 待设计：Windows 写面收敛已改走低完整性标签（Low IL），见下条；AppContainer 暂不采用
+  （会切断对用户目录的读，CLI 工具大面积跑不起来）。
+- 已生效（Low IL）：令牌降 Low + 可写目录打 Low 强制标签，越界写被 `拒绝访问` 挡住；
+  `tests/low_il.rs` 两条用例覆盖"根内可写 / 根外拒写"。
+  已知宿主坑：`SetNamedSecurityInfo` / `SetFileSecurity` 对 SACL 一丢返回成功但实际不落盘
+  （同参数同权限下 `icacls` 生效），故标签打/还走系统 `icacls.exe`，失败即报错不回退。
 - Linux 后端路径 ACL 已在独立 crate 完成并通过 9 项测试，待并入本工作区。
 - Python 侧尚未接线：计划以 `IHUI_OS_SANDBOX_BACKEND=rust|python` 开关影子双跑后再灰度。
 

@@ -18,15 +18,8 @@ fn serial() -> MutexGuard<'static, ()> {
 fn spec(argv: &[&str]) -> SandboxSpec {
     SandboxSpec {
         command: argv.iter().map(|s| s.to_string()).collect(),
-        cwd: None,
         timeout_ms: 30_000,
-        memory_limit_bytes: None,
-        active_process_limit: None,
-        cpu_time_limit_ms: None,
-        job_memory_limit_bytes: None,
-        output_limit_bytes: 256 * 1024,
-        restrict_token: false,
-        lua_token: false,
+        ..Default::default()
     }
 }
 

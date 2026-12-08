@@ -267,6 +267,19 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
         None
     };
     let restricted = token.is_some();
+    if spec.low_integrity {
+        let t = token
+            .as_ref()
+            .ok_or_else(|| SandboxError::InvalidSpec("low_integrity 缺少受限令牌".into()))?;
+        crate::low_il::set_low_integrity(t.0).map_err(SandboxError::Platform)?;
+    }
+    // 打 Low 标签必须在建进程之前完成；守卫随本函数结束统一还原。
+    let mut _labels = Vec::new();
+    if spec.low_integrity {
+        for path in &spec.writable_paths {
+            _labels.push(crate::low_il::LabelGuard::apply(path).map_err(SandboxError::Platform)?);
+        }
+    }
     let desktop = wide("Winsta0\\Default");
     if restricted {
         // 受限令牌下必须显式指定窗口站桌面，否则部分命令起不来。
@@ -422,10 +435,19 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
         elapsed_ms: 0,
         peak_process_memory_bytes: peak_memory,
         active_process_limit: active,
-        backend: if restricted {
-            "windows_job+restricted_token".to_string()
-        } else {
-            "windows_job".to_string()
+        backend: {
+            let mut b = if restricted {
+                "windows_job+restricted_token".to_string()
+            } else {
+                "windows_job".to_string()
+            };
+            if spec.low_integrity {
+                b.push_str("+low_il");
+            }
+            if spec.low_integrity && !spec.writable_paths.is_empty() {
+                b.push_str("+path_acl");
+            }
+            b
         },
     })
 }

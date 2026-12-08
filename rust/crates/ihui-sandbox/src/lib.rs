@@ -47,6 +47,15 @@ pub struct SandboxSpec {
     /// 是否在受限令牌上再叠 LUA_TOKEN（降到标准用户）。默认 false：
     /// 本机实测 LUA 令牌会让子进程 0xC0000142 起不来，需调用方按宿主验证后显式开启。
     pub lua_token: bool,
+    /// 是否把子进程令牌降到低完整性（Low IL）：未打 Low 标签的对象一律禁写。
+    /// 需要 `restrict_token=true`，与 `lua_token` 互斥。
+    pub low_integrity: bool,
+    /// 允许写入的目录（绝对路径，必须存在）；仅 `low_integrity=true` 时生效。
+    /// 运行期间给目录打 Low 强制标签，结束按原 SACL 还原。
+    pub writable_paths: Vec<String>,
+    /// 显式拒绝写入的目录（绝对路径，必须存在）。与可写根存在包含关系时
+    /// 直接判非法（fail-closed），不做沉默取舍。
+    pub denied_paths: Vec<String>,
 }
 
 impl Default for SandboxSpec {
@@ -62,6 +71,9 @@ impl Default for SandboxSpec {
             output_limit_bytes: default_output_limit(),
             restrict_token: false,
             lua_token: false,
+            low_integrity: false,
+            writable_paths: Vec::new(),
+            denied_paths: Vec::new(),
         }
     }
 }
@@ -107,6 +119,9 @@ impl SandboxSpec {
             opt_u64(obj, "output_limit_bytes")?.unwrap_or(DEFAULT_OUTPUT_LIMIT as u64) as usize;
         spec.restrict_token = opt_bool(obj, "restrict_token")?.unwrap_or(false);
         spec.lua_token = opt_bool(obj, "lua_token")?.unwrap_or(false);
+        spec.low_integrity = opt_bool(obj, "low_integrity")?.unwrap_or(false);
+        spec.writable_paths = opt_string_list(obj, "writable_paths")?.unwrap_or_default();
+        spec.denied_paths = opt_string_list(obj, "denied_paths")?.unwrap_or_default();
         Ok(spec)
     }
 }
@@ -127,8 +142,25 @@ fn opt_bool(obj: &Map<String, Value>, key: &str) -> Result<Option<bool>, String>
     }
 }
 
-fn opt_u64(obj: &Map<String, Value>, key: &str) -> Result<Option<u64>, String> {
+fn opt_string_list(obj: &Map<String, Value>, key: &str) -> Result<Option<Vec<String>>, String> {
     match obj.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Array(items)) => {
+            let mut out = Vec::with_capacity(items.len());
+            for item in items {
+                out.push(
+                    item.as_str()
+                        .ok_or_else(|| format!("{key} 每个元素必须是字符串"))?
+                        .to_string(),
+                );
+            }
+            Ok(Some(out))
+        }
+        Some(_) => Err(format!("{key} 必须是字符串数组")),
+    }
+}
+
+fn opt_u64(obj: &Map<String, Value>, key: &str) -> Result<Option<u64>, String> {    match obj.get(key) {
         None | Some(Value::Null) => Ok(None),
         Some(Value::Number(n)) => n
             .as_u64()
@@ -231,7 +263,70 @@ fn validate(spec: &SandboxSpec) -> Result<(), SandboxError> {
             "lua_token 只能在 restrict_token=true 时使用".into(),
         ));
     }
+    if spec.low_integrity && !spec.restrict_token {
+        return Err(SandboxError::InvalidSpec(
+            "low_integrity 需要 restrict_token=true（先降权再降完整性）".into(),
+        ));
+    }
+    if spec.low_integrity && spec.lua_token {
+        return Err(SandboxError::InvalidSpec(
+            "low_integrity 与 lua_token 互斥".into(),
+        ));
+    }
+    if !spec.writable_paths.is_empty() && !spec.low_integrity {
+        return Err(SandboxError::InvalidSpec(
+            "writable_paths 只在 low_integrity=true 时生效".into(),
+        ));
+    }
+    if !spec.denied_paths.is_empty() && !spec.low_integrity {
+        return Err(SandboxError::InvalidSpec(
+            "denied_paths 只在 low_integrity=true 时生效".into(),
+        ));
+    }
+    for path in spec.writable_paths.iter().chain(spec.denied_paths.iter()) {
+        if !is_windows_absolute(path) {
+            return Err(SandboxError::InvalidSpec(format!(
+                "路径必须是绝对路径: {path}"
+            )));
+        }
+        #[cfg(windows)]
+        if !std::path::Path::new(path).exists() {
+            return Err(SandboxError::InvalidSpec(format!("路径不存在: {path}")));
+        }
+    }
+    for w in &spec.writable_paths {
+        for d in &spec.denied_paths {
+            if path_contains(w, d) || path_contains(d, w) {
+                return Err(SandboxError::InvalidSpec(format!(
+                    "可写根与拒绝路径互相包含，语义冲突: {w} / {d}"
+                )));
+            }
+        }
+    }
     Ok(())
+}
+
+/// Windows 绝对路径判定（不依赖宿主平台，便于跨平台校验同一份 spec）。
+fn is_windows_absolute(path: &str) -> bool {
+    let bytes = path.as_bytes();
+    (bytes.len() >= 3
+        && bytes[0].is_ascii_alphabetic()
+        && bytes[1] == b':'
+        && (bytes[2] == b'\\' || bytes[2] == b'/'))
+        || path.starts_with("\\\\")
+}
+
+fn normalize_path(path: &str) -> String {
+    path.replace('/', "\\")
+        .trim_end_matches('\\')
+        .to_ascii_lowercase()
+}
+
+/// `outer` 是否包含 `inner`（含相等）。
+fn path_contains(outer: &str, inner: &str) -> bool {
+    let o = normalize_path(outer);
+    let i = normalize_path(inner);
+    i == o || i.starts_with(&format!("{o}\\"))
 }
 
 /// 在平台后端上执行一次沙箱命令。
@@ -257,6 +352,9 @@ fn run_platform(_spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
 
 #[cfg(windows)]
 mod win;
+
+#[cfg(windows)]
+mod low_il;
 
 /// Windows 命令行参数转义（按 MSVC 运行时解析规则）。
 pub fn quote_arg(arg: &str) -> String {
@@ -368,6 +466,35 @@ mod tests {
     fn rejects_bad_command_shape() {
         let err = SandboxSpec::from_json_str(r#"{"command":"cmd.exe"}"#).unwrap_err();
         assert!(err.contains("command"), "err={err}");
+    }
+
+    #[test]
+    fn rejects_writable_paths_without_low_integrity() {
+        let spec = SandboxSpec::from_json_str(
+            r#"{"command":["cmd.exe"],"writable_paths":["C:\\Temp\\a"]}"#,
+        )
+        .expect("spec");
+        let err = validate(&spec).unwrap_err();
+        assert!(err.to_string().contains("low_integrity"), "err={err}");
+    }
+
+    #[test]
+    fn rejects_contained_writable_and_denied() {
+        let base = std::env::temp_dir().join("ihui-lowil-unit");
+        std::fs::create_dir_all(base.join("sub")).ok();
+        let root = base.to_string_lossy().to_string();
+        let spec = SandboxSpec {
+            command: vec!["cmd.exe".into()],
+            low_integrity: true,
+            restrict_token: true,
+            writable_paths: vec![root.clone()],
+            denied_paths: vec![base.join("sub").to_string_lossy().to_string()],
+            ..Default::default()
+        };
+        assert!(path_contains(&root, &format!("{root}\\sub")));
+        assert!(!path_contains(&root, "C:\\Windows"));
+        let err = validate(&spec).unwrap_err();
+        assert!(err.to_string().contains("包含"), "err={err}");
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
