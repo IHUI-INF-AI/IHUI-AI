@@ -97,7 +97,10 @@ async def test_search_empty_result_offers_suggestion(monkeypatch) -> None:
     monkeypatch.setattr(
         tool_search_module.ToolSearchIndex,
         "search",
-        lambda self, query, limit=5: [],
+        # 2026-12-08：桩签名跟上实现 —— `search` 自 0e8 版起带 keyword-only `cap`
+        # （search_auto 走 `search(query, limit, cap=cap)`），旧桩只收两个位置参数，
+        # 会在 traceback 里以 TypeError 掩盖真正要判的"空结果给落点"行为。
+        lambda self, query, limit=5, **kwargs: [],
     )
     tools = await agents._build_tool_search_tools(_tools(), None, 0, "")
     search = next(tool for tool in tools if tool.name == "tool_search")

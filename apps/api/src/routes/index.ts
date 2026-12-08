@@ -42,6 +42,8 @@ import { chatTemplateRoutes } from './chat-templates.js'
 import { teamRoutes } from './teams.js'
 // 多 Agent 协作:团队实体 / 持久收件箱 / 产物转交(2026-11-04 立,agent_ 前缀表)
 import { agentTeamRoutes } from './agent-team.js'
+// 同一份团队的内部面(2026-12-08 立):只认内部服务票,给 ai-service 的 agent_teams 工具用
+import { agentTeamsInternalRoutes } from './agent-teams-internal.js'
 import { rbacRoutes } from './rbac.js'
 import { workflowRoutes } from './workflows.js'
 import { commentRoutes } from './comments.js'
@@ -682,6 +684,8 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(teamRoutes, { prefix: '/api/teams' })
   // 独立前缀与人类工作区团队隔离,避免 /api/teams/:id 的既有语义被覆盖
   server.register(agentTeamRoutes, { prefix: '/api' })
+  // 内部面不用人类 JWT,只认内部服务票(scope=agent-teams);对外不可达
+  server.register(agentTeamsInternalRoutes, { prefix: '/api/internal/agent-teams' })
   server.register(chatRoutes, { prefix: '/api/chat' })
   // 2026-12-02 立:聊天模型统一目录(平台 + 号池一份清单,带 channel)
   server.register(chatModelCatalogRoutes, { prefix: '/api/chat' })

@@ -31,6 +31,15 @@ const activeDefinition = {
   tools: ['web_search', 'image_search'],
   isBuiltin: false,
   updatedAt: '2026-11-28T02:00:00.000Z',
+  // 体检角标要读的四个数：近 7 天 5 次只成 4 成，判「需关注」。
+  stats: {
+    runs7d: 5,
+    runsTotal: 9,
+    successRate: 0.4,
+    lastRunAt: '2026-12-07T02:00:00.000Z',
+    lastRunStatus: 'failed',
+    costPoints7d: '12',
+  },
 }
 
 const disabledDefinition = {
@@ -256,6 +265,14 @@ describe('MasterCreatedAgentsPanel', () => {
       ).toBe(true)
     })
     expect(await screen.findByRole('dialog')).toBeTruthy()
+  })
+
+  it('跑不动的智能体在列表里直接挂体检角标', async () => {
+    render(<MasterCreatedAgentsPanel />)
+    await waitFor(() => expect(screen.getAllByText('内容策划助手').length).toBeGreaterThan(0))
+    fireEvent.click(screen.getByRole('button', { name: '全部（三套）' }))
+    // 判据在 master-agent-health.ts，命中后角标文案自带关键数字。
+    expect((await screen.findAllByText(/需关注 · 成功率 40%/)).length).toBeGreaterThan(0)
   })
 
   it('全部（三套）视图一次列全注册表、工作台和子智能体角色', async () => {

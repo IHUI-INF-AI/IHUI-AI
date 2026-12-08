@@ -40,6 +40,7 @@ import base64
 import json
 import os
 import random
+import re
 from dataclasses import dataclass
 from datetime import UTC, date, datetime, time, timedelta
 from pathlib import Path
@@ -89,7 +90,7 @@ _WB_MEMORY_SCAN_INTERVAL_SECONDS = float(
 )
 # Bearer 剩余有效期低于该值才去客户端内存里捞新令牌(28 天票,提前 7 天足够)
 _WB_TOKEN_REFRESH_AHEAD_HOURS = 24 * 7
-from app.services.checkin_engine import checkin_account
+from app.services.checkin_engine import checkin_account, get_jwt_exp
 
 logger = get_logger(__name__)
 
@@ -309,6 +310,46 @@ def _cooldown_end(cooldown_seconds: int | None) -> datetime | None:
             return datetime.now(UTC) + timedelta(days=_PERMANENT_COOLDOWN_DAYS)
         return None
     return datetime.now(UTC) + timedelta(seconds=cooldown_seconds)
+
+
+# Qoder 补跑轮次计数持久化(2026-12-08 立):此前只在内存自增,进程重启计数归零
+# ⇒ 一天内多次重启会让"每日 3 轮"上限失效(当日实测 126 条同文补跑,8 轮以上)。
+# 落盘一天一条,重启后按自然日恢复计数。
+#
+# 状态目录(2026-12-08 二修):默认 <repo>/.ihui-agent/state,允许
+# IHUI_AGENT_STATE_DIR 覆盖 —— 单测 conftest 统一把它指到系统临时目录,
+# 杜绝"跑测试把生产状态文件写脏"(当日实测:单测把 qoder-rounds 打满,
+# 后续用例假红)。
+def _state_dir() -> Path:
+    override = os.environ.get("IHUI_AGENT_STATE_DIR")
+    if override and override.strip():
+        return Path(override)
+    return Path(__file__).resolve().parents[4] / ".ihui-agent" / "state"
+
+
+def _qoder_round_state_path() -> Path:
+    return _state_dir() / "qoder-rounds.json"
+
+
+def _load_qoder_rounds(day: date) -> int:
+    try:
+        data = json.loads(_qoder_round_state_path().read_text(encoding="utf-8"))
+        return max(0, int(data.get(day.isoformat(), 0)))
+    except Exception:
+        return 0
+
+
+def _save_qoder_rounds(day: date, rounds: int) -> None:
+    try:
+        path = _qoder_round_state_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        path.write_text(
+            json.dumps({day.isoformat(): rounds}, ensure_ascii=False),
+            encoding="utf-8",
+        )
+    except Exception:
+        # 计数落盘失败不阻断补跑语义:本轮已计入内存,最坏退化为重启后少拦几轮。
+        pass
 
 
 def _cron_enabled() -> bool:
@@ -683,6 +724,271 @@ def plan_startup_compensation(
 
 
 # ---------------------------------------------------------------------------
+# 分散槽位签到(2026-12-08 立,李总定案:「不可以一次批量跑,谁都得风控」)
+# ---------------------------------------------------------------------------
+#
+# 立因:2026-12-08 实测,08:05 主窗口一次打 7~9 个豆包号,早高峰被平台判成
+# 「疑似批量」⇒ 整批回 710010702(临时只读);同一批会话中午单发全部恢复可写。
+# 平台判风控看的是「同一出口、同一小段时间里一串不同账号」的形态,批内把间隔
+# 从 8~45 秒拉长到分钟级也只是把形态拉稀,没改变「一次批量」这件事本身。
+#
+# 方案:签到从「窗口批量」改成「每号一个独立随机时刻」——
+#   ① 每天生成一张计划表:main/qoder/zcode 三侧各自在窗口内给每个号分配一个
+#      随机时刻,相邻号默认间隔 15~40 分钟(_SPACED_GAP_MIN/MAX_MINUTES);
+#   ② 每 _SPACED_TICK_MINUTES(默认 3)分钟 tick 一次,每个 tick **最多签 1 个号**,
+#      且全局任意两次签到开始至少间隔 _SPACED_MIN_GAP_SECONDS(默认 600 秒);
+#   ③ 失败号不整批重打:该号隔 2~4 小时再补,每日最多 _SPACED_MAX_ATTEMPTS 次,
+#      补不上就今日放弃、明日重排(不再拿死号反复撞风控);
+#   ④ 计划落盘 .ihui-agent/state/checkin-spaced.json ⇒ 进程重启后接着按原计划
+#      走,不会把当天没签的号一次性堆到恢复时刻重打。
+#
+# 机器看到的形态 = 一天中不同时刻、不同账号各自签到,与多个真人各自操作无法区分。
+
+def _spaced_state_path() -> Path:
+    """分散计划状态文件(与 Qoder 轮次同用 _state_dir,测试面可整体改道)。"""
+    return _state_dir() / "checkin-spaced.json"
+
+
+_JOB_ID_SPACED = "checkin_spaced_tick"
+# 三侧窗口(计划起点/终点,Asia/Shanghai):main 08:30 起、Qoder 10:15(活动 10:00
+# 下发后)、ZCode 19:10(官方 19:00 开放)。终点留足摊开空间。
+_SPACED_SIDE_WINDOW: dict[str, tuple[int, int, int, int]] = {
+    "main": (8, 30, 23, 0),
+    "qoder": (10, 15, 23, 0),
+    "zcode": (19, 10, 23, 30),
+}
+# 状态探针(只读/幂等 claim)与积分快照(只读)同样不能一秒一串:账号之间默认
+# 30~90 秒 / 5~15 秒(动态读 env,测试面可设 0 不真睡)。
+def _probe_jitter() -> tuple[float, float]:
+    return _env_pair("CHECKIN_PROBE_JITTER_MIN", 30.0, "CHECKIN_PROBE_JITTER_MAX", 90.0)
+
+
+def _credits_jitter() -> tuple[float, float]:
+    return _env_pair("CHECKIN_CREDITS_JITTER_MIN", 5.0, "CHECKIN_CREDITS_JITTER_MAX", 15.0)
+
+
+def _env_pair(lo_key: str, lo_default: float, hi_key: str, hi_default: float) -> tuple[float, float]:
+    """读一组 min/max 环境变量,非法值回落缺省,保证 hi ≥ lo。"""
+    try:
+        lo = max(0.0, float(os.environ.get(lo_key, lo_default)))
+    except ValueError:
+        lo = lo_default
+    try:
+        hi = max(lo, float(os.environ.get(hi_key, hi_default)))
+    except ValueError:
+        hi = max(lo, hi_default)
+    return lo, hi
+
+
+def _spaced_enabled() -> bool:
+    """分散槽位模式开关(默认开;CHECKIN_SPACED_MODE=0 回落到旧批处理腿)。"""
+    return os.environ.get("CHECKIN_SPACED_MODE", "1") != "0"
+
+
+def _spaced_tick_minutes() -> int:
+    raw = os.environ.get("CHECKIN_SPACED_TICK_MINUTES")
+    if raw is None or not raw.strip():
+        return 3
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        logger.warning("[checkin_scheduler] CHECKIN_SPACED_TICK_MINUTES 非法,按 3 处理: %r", raw)
+        return 3
+
+
+def _spaced_min_gap_seconds() -> float:
+    raw = os.environ.get("CHECKIN_SPACED_MIN_GAP_SECONDS")
+    if raw is None or not raw.strip():
+        return 600.0
+    try:
+        return max(0.0, float(raw))
+    except ValueError:
+        logger.warning("[checkin_scheduler] CHECKIN_SPACED_MIN_GAP_SECONDS 非法,按 600 处理: %r", raw)
+        return 600.0
+
+
+def _spaced_gap_minutes() -> tuple[float, float]:
+    lo_raw = os.environ.get("CHECKIN_SPACED_GAP_MIN_MINUTES")
+    hi_raw = os.environ.get("CHECKIN_SPACED_GAP_MAX_MINUTES")
+    try:
+        lo = max(1.0, float(lo_raw)) if lo_raw and lo_raw.strip() else 15.0
+    except ValueError:
+        lo = 15.0
+    try:
+        hi = float(hi_raw) if hi_raw and hi_raw.strip() else 40.0
+    except ValueError:
+        hi = 40.0
+    return lo, max(lo, hi)
+
+
+def _spaced_max_attempts() -> int:
+    raw = os.environ.get("CHECKIN_SPACED_MAX_ATTEMPTS")
+    if raw is None or not raw.strip():
+        return 3
+    try:
+        return max(1, int(raw))
+    except ValueError:
+        return 3
+
+
+def _spaced_retry_delay_minutes() -> tuple[float, float]:
+    lo_raw = os.environ.get("CHECKIN_SPACED_RETRY_MIN_MINUTES")
+    hi_raw = os.environ.get("CHECKIN_SPACED_RETRY_MAX_MINUTES")
+    try:
+        lo = max(1.0, float(lo_raw)) if lo_raw and lo_raw.strip() else 120.0
+    except ValueError:
+        lo = 120.0
+    try:
+        hi = float(hi_raw) if hi_raw and hi_raw.strip() else 240.0
+    except ValueError:
+        hi = 240.0
+    return lo, max(lo, hi)
+
+
+# 同一平台同一手机号只保留一枚号(2026-12-08):
+# 号池同步(_sync_pool_state 的 enabled 分支)会把号池里活着的行重新置 enabled=true,
+# 3591/3644 这类 "#dup" 历史重复号因此每轮被复活,计划里当成两个号各签一次 ——
+# 同一账号连打两次写口,等于给风控递刀。去重以 11 位手机号为主键(名称前缀/后缀
+# 不参与),同组合保留 id 最大的新票(凭证通常更新)。
+_DUP_PHONE_RE = re.compile(r"(?<!\d)1\d{10}(?!\d)")
+
+
+def _account_phone_key(acc: dict[str, Any]) -> tuple[str, str] | None:
+    name = str(acc.get("name") or "")
+    m = _DUP_PHONE_RE.search(name)
+    if not m:
+        return None
+    return (str(acc.get("platform") or ""), m.group(0))
+
+
+def _dedupe_checkin_accounts(
+    accounts: list[dict[str, Any]],
+) -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
+    """按 (平台, 手机号) 去重;返回 (保留列表, 跳过列表)。纯函数。"""
+    groups: dict[tuple[str, str], list[dict[str, Any]]] = {}
+    for acc in accounts:
+        key = _account_phone_key(acc)
+        if key is None:
+            continue
+        groups.setdefault(key, []).append(acc)
+    skipped: list[dict[str, Any]] = []
+    skip_ids: set[int] = set()
+    for rows in groups.values():
+        if len(rows) <= 1:
+            continue
+        ordered = sorted(rows, key=lambda a: int(a.get("id") or 0))
+        for dup in ordered[:-1]:
+            skipped.append(dup)
+            skip_ids.add(int(dup.get("id") or 0))
+    kept = [a for a in accounts if int(a.get("id") or 0) not in skip_ids]
+    return kept, skipped
+
+
+def _qoder_activity_ttl_minutes() -> float:
+    raw = os.environ.get("CHECKIN_QODER_ACTIVITY_TTL_MINUTES")
+    try:
+        return max(10.0, float(raw)) if raw and raw.strip() else 60.0
+    except ValueError:
+        return 60.0
+
+
+def _epoch_of(value: Any) -> float | None:
+    """把 expires_at 的两种存量形态(ISO 串 / epoch 秒)统一成 epoch 秒。"""
+    if isinstance(value, (int, float)):
+        return float(value)
+    if isinstance(value, str):
+        s = value.strip()
+        if not s:
+            return None
+        try:
+            return float(s) if s.replace(".", "", 1).isdigit() else datetime.fromisoformat(s).timestamp()
+        except ValueError:
+            return None
+    return None
+
+
+def _spaced_slot_times(
+    start: datetime, end: datetime, count: int, rng: Any = random
+) -> list[datetime]:
+    """纯函数:在 [start, end] 内给 count 个号分配随机时刻。
+
+    相邻间隔取 _spaced_gap_minutes() 的均匀随机;总间隔超出窗口时等比压缩
+    (保留相对随机性),保证最后一个号仍落在窗口终点之前。
+    """
+    if count <= 0:
+        return []
+    if count == 1:
+        return [start]
+    if end <= start:
+        return [start] * count
+    lo, hi = _spaced_gap_minutes()
+    gaps = [rng.uniform(lo, hi) for _ in range(count - 1)]
+    span = (end - start).total_seconds() / 60.0
+    total = sum(gaps)
+    if total > span:
+        scale = span / total
+        gaps = [gap * scale for gap in gaps]
+    slots = [start]
+    for gap in gaps:
+        slots.append(slots[-1] + timedelta(minutes=gap))
+    return slots
+
+
+def _build_spaced_plan(
+    accounts: list[dict[str, Any]], now: datetime, rng: Any = random
+) -> dict[str, str]:
+    """纯函数:按三侧窗口给每个账号分配今天的随机签到时刻,返回 {id: ISO8601}。"""
+    cn_now = now.astimezone(_CN_TZ)
+    today = cn_now.date()
+    main_side, window_side = partition_platforms(accounts)
+    sides: dict[str, list[dict[str, Any]]] = {
+        "main": main_side,
+        "qoder": [acc for acc in window_side if not is_zcode_account(acc)],
+        "zcode": [acc for acc in window_side if is_zcode_account(acc)],
+    }
+    plan: dict[str, str] = {}
+    for side, side_accounts in sides.items():
+        if not side_accounts:
+            continue
+        start_h, start_m, end_h, end_m = _SPACED_SIDE_WINDOW[side]
+        window_start = datetime.combine(today, time(start_h, start_m), tzinfo=_CN_TZ)
+        window_end = datetime.combine(today, time(end_h, end_m), tzinfo=_CN_TZ)
+        # 计划生成时窗口起点已过(晚启动/重启/盘中新增号)⇒ 从 now+5 分钟起排,
+        # 不早于窗口起点;窗口终点已过则整体顺延,按账号数摊开足够空间。
+        earliest = max(window_start, cn_now + timedelta(minutes=5))
+        if earliest >= window_end:
+            window_end = earliest + timedelta(minutes=max(30.0, 10.0 * len(side_accounts)))
+        shuffled = list(side_accounts)
+        rng.shuffle(shuffled)
+        for acc, slot in zip(shuffled, _spaced_slot_times(earliest, window_end, len(shuffled), rng)):
+            plan[str(acc["id"])] = slot.isoformat()
+    return plan
+
+
+def _load_spaced_state() -> dict[str, Any]:
+    """读分散计划状态;文件坏/缺一律回落空 dict(不阻断签到)。"""
+    try:
+        data = json.loads(_spaced_state_path().read_text(encoding="utf-8"))
+        if isinstance(data, dict):
+            return data
+    except Exception:
+        pass
+    return {}
+
+
+def _save_spaced_state(state: dict[str, Any]) -> None:
+    """原子落盘分散计划(临时件 + os.replace);写失败只告警,内存继续。"""
+    try:
+        path = _spaced_state_path()
+        path.parent.mkdir(parents=True, exist_ok=True)
+        tmp = path.with_suffix(".tmp")
+        tmp.write_text(json.dumps(state, ensure_ascii=False, indent=2), encoding="utf-8")
+        os.replace(tmp, path)
+    except Exception as e:  # noqa: BLE001 - 落盘失败不得阻断签到
+        logger.warning("[checkin_scheduler] 分散计划落盘失败(内存继续): %s", e)
+
+
+# ---------------------------------------------------------------------------
 # 小浣熊本机凭据同步辅助(与 relay 导入同源:relay-account-pool.mjs --from raccoon)
 # ---------------------------------------------------------------------------
 
@@ -753,6 +1059,13 @@ class CheckinScheduler:
         # 批内互斥(2026-11-04):启动补偿与正常 cron 批在补位边界可能同时开跑,
         # 两批重叠会把同一批未落记录的号打两遍 ⇒ 全调度器同一时刻只允许一批。
         self._batch_running: bool = False
+        # 分散槽位模式(2026-12-08 立,李总定案「不可以一次批量跑,谁都得风控」):
+        # 只在 start() 里按 CHECKIN_SPACED_MODE 置真;未 start 的实例(单测/裸跑)
+        # 保持旧批处理腿,既有用例语义不变。置真后所有窗口作业都退化为
+        # 「生成当日计划 + 踢一次 tick」,签到由 _spaced_tick 单号完成。
+        self._spaced_active: bool = False
+        # 分散 tick 上一轮只读快照(进程内,status() 暴露;重启即清空)
+        self._spaced_last: dict[str, Any] | None = None
 
     # ===== 启停(lifespan 钩子) =====
 
@@ -811,6 +1124,10 @@ class CheckinScheduler:
             )
             return
         await self._restore_outbound_pause()
+        # 分散槽位模式:CHECKIN_SPACED_MODE(默认开)。置真后 00:05/08:05/10:05/19:05
+        # 等窗口作业全部退化为「生成当日计划 + 踢一次 tick」,签到由 _spaced_tick
+        # 每 N 分钟最多签 1 个号完成(见文件头「分散槽位签到」注)。
+        self._spaced_active = _spaced_enabled()
         # 本地变量持有实例:闭包里用 self._scheduler 会被 mypy 判成 Any|None(union-attr)
         scheduler = AsyncIOScheduler(timezone=_CN_TZ)
         self._scheduler = scheduler
@@ -890,6 +1207,14 @@ class CheckinScheduler:
             CronTrigger(hour=6, minute=0, timezone=_CN_TZ, jitter=_CRON_JITTER),
             _JOB_ID_PROBE,
         )
+        # 分散槽位 tick(2026-12-08 立):每 N 分钟最多签 1 个号,全局两次签到开始
+        # 间隔 ≥10 分钟;窗口作业只负责生成计划/踢一脚。彻底消灭「一次批量」形态。
+        if self._spaced_active:
+            _add(
+                self._spaced_tick,
+                IntervalTrigger(minutes=_spaced_tick_minutes()),
+                _JOB_ID_SPACED,
+            )
         # WP-B(2026-10-09):每日积分快照 job,与签到 job 同一启用开关
         _add(
             self._daily_credits_snapshot,
@@ -1071,6 +1396,20 @@ class CheckinScheduler:
             eval_now = eval_now.replace(tzinfo=UTC)
         started_at = datetime.now(UTC)
         grace = _startup_compensation_grace_minutes()
+        if self._spaced_active:
+            # 分散模式:重启不整批补,只按落盘计划续跑一次 tick(最多 1 个号)。
+            # 计划里到点未成的号由后续 tick 逐个接手,天然幂等、天然错峰。
+            snapshot: dict[str, Any] = {
+                "at": started_at.isoformat(),
+                "now": eval_now.isoformat(),
+                "grace_minutes": grace,
+                "decision": "spaced_tick",
+                "beats": [],
+                "error": None,
+            }
+            self._startup_compensation_last = snapshot
+            await self._spaced_tick()
+            return snapshot
         beats = plan_startup_compensation(eval_now, _signing_beats(), grace)
         snapshot: dict[str, Any] = {
             "at": started_at.isoformat(),
@@ -1246,6 +1585,7 @@ class CheckinScheduler:
         next_run_probe: str | None = None
         next_run_wb_tasks: str | None = None
         next_run_doubao_tasks: str | None = None
+        next_run_spaced: str | None = None
         # 观测态取材:调度器不存在 ⇒ job 必然没注册(不回落成"按配置猜")
         wb_job = self._scheduler.get_job(_JOB_ID_WB_TASKS) if self._scheduler is not None else None
         wb_job_registered = wb_job is not None
@@ -1293,6 +1633,12 @@ class CheckinScheduler:
                 next_run_probe = (
                     next_run_time_p.isoformat() if next_run_time_p is not None else None
                 )
+            job_spaced = self._scheduler.get_job(_JOB_ID_SPACED)
+            if job_spaced is not None:
+                next_run_time_sp: datetime | None = job_spaced.next_run_time
+                next_run_spaced = (
+                    next_run_time_sp.isoformat() if next_run_time_sp is not None else None
+                )
             # 补跑轮可能注册多条 job(每个时刻一条):取最近的一次触发给前端
             retry_next: list[datetime] = []
             for retry_hour, retry_minute in _qoder_retry_times():
@@ -1332,6 +1678,7 @@ class CheckinScheduler:
                 next_run_doubao_tasks = min(doubao_next).isoformat()
         wb_tasks_enabled = bool(settings.workbuddy_tasks_enabled)
         wb_cron_enabled = _cron_enabled()
+        _spaced_state = _load_spaced_state() if self._spaced_active else {}
         return {
             "enabled": wb_cron_enabled,
             # 开关真实值(原样,不看 started):前端/运维据此判断「是没开还是开了没跑」
@@ -1346,6 +1693,22 @@ class CheckinScheduler:
             "next_run_probe": next_run_probe,
             "next_run_wb_tasks": next_run_wb_tasks,
             "next_run_doubao_tasks": next_run_doubao_tasks,
+            "next_run_spaced": next_run_spaced,
+            # 分散槽位(2026-12-08):前端/运维据此看「今天排了几个号、签完几个、
+            # 上一次 tick 是哪个号、结果如何」,而不是只看到一片 next_run。
+            "spaced": {
+                "mode": bool(self._spaced_active),
+                "tick_minutes": _spaced_tick_minutes(),
+                "min_gap_seconds": _spaced_min_gap_seconds(),
+                "gap_minutes": list(_spaced_gap_minutes()),
+                "max_attempts": _spaced_max_attempts(),
+                "last": self._spaced_last,
+                "plan": {
+                    "day": _spaced_state.get("day"),
+                    "planned": len(_spaced_state.get("slots") or {}),
+                    "done": len(_spaced_state.get("done") or {}),
+                },
+            },
             "wb_tasks": {
                 # 观测态:只有"调度器已 start ∧ 这条 job 真在注册表里"才算在跑。
                 # 配置意图另见 tasks_enabled / cron_enabled 与 not_running_reason。
@@ -1550,6 +1913,282 @@ class CheckinScheduler:
                 await marker.stop()
             self._batch_running = False
 
+    # ===== 分散槽位(2026-12-08)=====
+
+    async def _ensure_spaced_plan(
+        self, now: datetime | None = None
+    ) -> dict[str, Any] | None:
+        """取/补当日的分散计划:跨日重置,盘中新出现的号按窗口顺延补排。"""
+        now = now or datetime.now(UTC)
+        today_key = now.astimezone(_CN_TZ).strftime("%Y-%m-%d")
+        state = _load_spaced_state()
+        if state.get("day") != today_key:
+            state = {
+                "day": today_key,
+                "slots": {},
+                "attempts": {},
+                "next_try": {},
+                "done": {},
+                "last_start_at": None,
+            }
+        loaded = await self._load_accounts_and_cooldowns("分散计划")
+        if loaded is None:
+            return None
+        accounts, _cooldowns = loaded
+        accounts, dup_skipped = _dedupe_checkin_accounts(accounts)
+        if dup_skipped:
+            done_map = state.setdefault("done", {})
+            for dup in dup_skipped:
+                if str(dup["id"]) not in done_map:
+                    logger.warning(
+                        "[checkin_scheduler] 重复号去重: %s(%s) 与同平台同号新票并存,本日只签新票",
+                        dup.get("name"),
+                        dup.get("id"),
+                    )
+                done_map[str(dup["id"])] = {
+                    "at": now.isoformat(),
+                    "result": "dup_skipped",
+                }
+            _save_spaced_state(state)
+        missing = [acc for acc in accounts if str(acc["id"]) not in (state.get("slots") or {})]
+        if missing:
+            plan = _build_spaced_plan(missing, now)
+            state.setdefault("slots", {}).update(plan)
+            # 今日已成功的号不再排队(2026-12-08):计划每次生成/补齐时一次性读今日
+            # 记录,把已有 ok(claim/skip_already)的号直接标 done —— 否则重启当天
+            # 会把几十个已签号从下午起一个个再打一遍,虽幂等但纯属浪费风控额度。
+            cn_today = now.astimezone(_CN_TZ).date()
+            try:
+                records = await checkin_store.list_records_since(_cn_day_start(cn_today))
+                settled = {
+                    r["account_id"] for r in records if _settled_today(r, cn_today)
+                }
+            except Exception as e:  # noqa: BLE001 - 读记录失败只多打几次幂等请求,不阻断
+                settled = set()
+                logger.warning("[checkin_scheduler] 分散计划读今日记录失败(按未签排): %s", e)
+            marked = 0
+            for acc in missing:
+                if acc["id"] in settled:
+                    state.setdefault("done", {})[str(acc["id"])] = {
+                        "at": now.isoformat(),
+                        "result": "already_today",
+                    }
+                    marked += 1
+            _save_spaced_state(state)
+            logger.info(
+                "[checkin_scheduler] 分散计划生成/补齐 %d 个号(其中 %d 个今日已有 ok 直接标完成): %s",
+                len(plan),
+                marked,
+                ", ".join(
+                    f"{acc.get('name')}={plan[str(acc['id'])]}"
+                    for acc in missing
+                    if str(acc["id"]) in plan
+                ),
+            )
+        return state
+
+    async def _qoder_activity_live(self, acc: dict[str, Any]) -> tuple[bool, str]:
+        """Qoder 活动下发门(2026-12-08):平台级只读判定,一个探针覆盖全部号。
+
+        与 qoder_probe_status 的分工:那条按账号回答「这个号领没领」(CLAIMED 属
+        账号级),一个已领号的结果不能替其他号拍板;这里只看「今天这一轮活动存
+        不存在」(CLAIM_BENEFIT 活动 startAt 落在今日自然日)。缓存
+        CHECKIN_QODER_ACTIVITY_TTL_MINUTES(默认 60)分钟;探针自身异常按「有活动」
+        放行,不让探针故障挡住正常签到。
+        """
+        ttl = _qoder_activity_ttl_minutes()
+        now = datetime.now(UTC)
+        cache = getattr(self, "_qoder_activity_cache", None) or {}
+        cached_at = cache.get("at")
+        if (
+            isinstance(cached_at, datetime)
+            and (now - cached_at).total_seconds() < ttl * 60
+            and "live" in cache
+        ):
+            return bool(cache["live"]), str(cache.get("why") or "")
+        jwt = str(acc.get("jwt") or "")
+        device_map = dict(acc.get("device_map") or {})
+        try:
+            ok, has_campaign, why = await checkin_qoder.qoder_campaign_presence(jwt, device_map)
+        except Exception as e:  # noqa: BLE001 - 探针异常不得阻断签到
+            logger.warning("[checkin_scheduler] Qoder 活动探针异常(按有活动放行): %s", e)
+            return True, f"探针异常:{e}"
+        if not ok:
+            return True, why
+        self._qoder_activity_cache = {"at": now, "live": has_campaign, "why": why}
+        return has_campaign, why
+
+    async def _spaced_tick(self) -> None:
+        """分散签到 tick:每个 tick 最多签 1 个号,全局两次签到开始间隔 ≥10 分钟。
+
+        判定顺序(任一不满足即本轮不动手):
+        1. 出站限流暂停中 ⇒ 不打;
+        2. 上一批(单号)仍在跑 ⇒ 不打(全调度器单飞);
+        3. 距上一次签到开始 < CHECKIN_SPACED_MIN_GAP_SECONDS ⇒ 不打;
+        4. 计划里「槽位已到 ∧ 今日未成 ∧ 尝试未超上限 ∧ 不在冷却 ∧ 未在重试等待」
+           的号里取槽位最早的一个,只签这一个。
+        """
+        if checkin_outbound_gate.paused_remaining() > 0:
+            return
+        if self._batch_running:
+            return
+        now = datetime.now(UTC)
+        cn_now = now.astimezone(_CN_TZ)
+        # 23:20 后不再起新号:平台窗口/豆包 24h 口径都已过,再打只是白撞风控
+        if (cn_now.hour, cn_now.minute) >= (23, 20):
+            return
+        state = await self._ensure_spaced_plan(now)
+        if state is None:
+            return
+        last_raw = state.get("last_start_at")
+        if last_raw:
+            try:
+                last_at = datetime.fromisoformat(str(last_raw))
+            except ValueError:
+                last_at = None
+            if last_at is not None:
+                if last_at.tzinfo is None:
+                    last_at = last_at.replace(tzinfo=UTC)
+                if (now - last_at).total_seconds() < _spaced_min_gap_seconds():
+                    return
+        loaded = await self._load_accounts_and_cooldowns("分散槽位")
+        if loaded is None:
+            return
+        accounts, cooldowns = loaded
+        by_id = {int(acc["id"]): acc for acc in accounts}
+        slots: dict[str, Any] = state.get("slots") or {}
+        done: dict[str, Any] = state.get("done") or {}
+        attempts: dict[str, Any] = state.get("attempts") or {}
+        next_try: dict[str, Any] = state.get("next_try") or {}
+        best: tuple[datetime, dict[str, Any], str] | None = None
+        for key, slot_raw in slots.items():
+            if not str(key).isdigit():
+                continue
+            acc = by_id.get(int(key))
+            if acc is None:
+                continue  # 已停用/删除
+            if done.get(key):
+                continue
+            try:
+                if int(attempts.get(key, 0)) >= _spaced_max_attempts():
+                    continue
+            except (TypeError, ValueError):
+                continue
+            try:
+                slot = datetime.fromisoformat(str(slot_raw))
+            except ValueError:
+                continue
+            if slot.tzinfo is None:
+                slot = slot.replace(tzinfo=_CN_TZ)
+            if slot > now:
+                continue
+            retry_raw = next_try.get(key)
+            if retry_raw:
+                try:
+                    retry_at = datetime.fromisoformat(str(retry_raw))
+                except ValueError:
+                    retry_at = None
+                if retry_at is not None:
+                    if retry_at.tzinfo is None:
+                        retry_at = retry_at.replace(tzinfo=UTC)
+                    if retry_at > now:
+                        continue
+            cd_end = cooldowns.get(acc["id"])
+            if cd_end is not None and cd_end > now:
+                # 旧票判死留下的永久冷却(SessionDead=-1)会把已经救活的号继续关着:
+                # 池票明确新于本地票时先解冷却,让这枚号回到计划(方向仍是少动:
+                # 只有池票明确更新才解,没池票/池票不新一律照旧跳过)。
+                if acc.get("platform") in ("trae", "workbuddy") and await self._overlay_pool_cred(acc):
+                    try:
+                        await checkin_store.clear_open_cooldowns(acc["id"])
+                    except Exception as e:  # noqa: BLE001 - 解冷却失败不阻断其它号
+                        logger.warning(
+                            "[checkin_scheduler] 解冷却失败 %s: %s", acc.get("name"), e
+                        )
+                    cooldowns.pop(acc["id"], None)
+                    logger.info(
+                        "[checkin_scheduler] 号池换票解冷却: %s(%s),本日重新纳入签到",
+                        acc.get("name"),
+                        acc.get("id"),
+                    )
+                else:
+                    continue
+            if best is None or slot < best[0]:
+                best = (slot, acc, key)
+        if best is None:
+            return
+        slot, acc, key = best
+        if acc.get("platform") == "qoder":
+            live, why = await self._qoder_activity_live(acc)
+            if not live:
+                # 平台今日没下发活动:所有 qoder 未完成号整体推到 TTL 后复探,
+                # 不消耗尝试次数、不逐号打 claim —— 16 个号各打一遍全记失败,
+                # 既看不出真实平台状态,也纯烧风控额度（今日 232 条正是这么来的）。
+                push_at = (
+                    now + timedelta(minutes=_qoder_activity_ttl_minutes())
+                ).isoformat()
+                pushed = 0
+                for k in slots:
+                    if not str(k).isdigit():
+                        continue
+                    other = by_id.get(int(k))
+                    if other is None or other.get("platform") != "qoder" or done.get(k):
+                        continue
+                    state.setdefault("next_try", {})[k] = push_at
+                    pushed += 1
+                _save_spaced_state(state)
+                logger.info(
+                    "[checkin_scheduler] Qoder 今日活动未下发(%s),%d 个 qoder 号整体推迟 %.0f 分钟复探,不逐号打接口",
+                    why,
+                    pushed,
+                    _qoder_activity_ttl_minutes(),
+                )
+                return
+        attempt = int(attempts.get(key, 0)) + 1
+        state.setdefault("attempts", {})[key] = attempt
+        state["last_start_at"] = now.isoformat()
+        _save_spaced_state(state)
+        logger.info(
+            "[checkin_scheduler] 分散槽位开签(计划 %s,今日第 %d 次): %s",
+            slot.astimezone(_CN_TZ).strftime("%H:%M"),
+            attempt,
+            acc.get("name"),
+        )
+        stats = await self._run_batch(
+            [acc], cooldowns, f"分散槽位:{acc.get('name') or acc['id']}"
+        ) or {}
+        settled = int(stats.get("claimed", 0)) + int(stats.get("skipped", 0))
+        if settled > 0:
+            state.setdefault("done", {})[key] = {
+                "at": datetime.now(UTC).isoformat(),
+                "result": "ok",
+            }
+            (state.get("next_try") or {}).pop(key, None)
+        elif attempt >= _spaced_max_attempts():
+            state.setdefault("done", {})[key] = {
+                "at": datetime.now(UTC).isoformat(),
+                "result": "gave_up",
+            }
+            logger.warning(
+                "[checkin_scheduler] 分散槽位号 %s 今日已尝试 %d 次仍未成功,今日不再重打"
+                "(明日重新排;避免拿死号反复撞风控)",
+                acc.get("name"),
+                attempt,
+            )
+        else:
+            lo, hi = _spaced_retry_delay_minutes()
+            state.setdefault("next_try", {})[key] = (
+                datetime.now(UTC) + timedelta(minutes=random.uniform(lo, hi))
+            ).isoformat()
+        _save_spaced_state(state)
+        self._spaced_last = {
+            "at": datetime.now(UTC).isoformat(),
+            "account": acc.get("name"),
+            "attempt": attempt,
+            "settled": settled > 0,
+            "stats": stats,
+        }
+
     async def _probe_platform(
         self,
         acc: dict[str, Any],
@@ -1568,6 +2207,7 @@ class CheckinScheduler:
         """
         name = acc.get("name") or str(acc["id"])
         platform = str(acc.get("platform") or "trae")
+        await self._overlay_pool_cred(acc)
         if platform == "workbuddy":
             return await checkin_workbuddy.workbuddy_probe_status(
                 acc["jwt"], device_map, client=client
@@ -2321,7 +2961,13 @@ class CheckinScheduler:
         """08:05 主窗口:遍历非 Qoder 账号(Qoder 账号走 10:05 独立窗口)。
 
         label 只用于日志/文案(零点窗口复用同一腿时传「零点窗口」),不改业务逻辑。
+
+        分散模式下(2026-12-08,默认)本方法不再整批打号:只生成/补齐当日计划并踢
+        一次 tick,真正的签到由 _spaced_tick 逐个完成(每个 tick 最多 1 个号)。
         """
+        if self._spaced_active:
+            await self._spaced_tick()
+            return
         loaded = await self._load_accounts_and_cooldowns(label)
         if loaded is None:
             return
@@ -2403,7 +3049,7 @@ class CheckinScheduler:
                         "[checkin_scheduler] 探针落记录失败 account=%s: %s", acc["id"], e
                     )
             if len(targets) > 1:
-                await asyncio.sleep(random.uniform(0.5, 2.0))
+                await asyncio.sleep(random.uniform(*_probe_jitter()))
         logger.info(
             "[checkin_scheduler] 06:00 状态探针完成:账号 %d 个,同步「已签到」%d 个",
             len(targets),
@@ -2415,7 +3061,12 @@ class CheckinScheduler:
 
         2026-11-12:partition 把 zcode 也放窗口侧(qoder/zcode 各走各的固定窗口),
         本 job 用 is_zcode_account 反选,绝不把 zcode 号带来打 qoder 的时刻。
+
+        分散模式下只踢一次 tick(计划里 qoder 号从 10:15 起按随机槽位逐个签)。
         """
+        if self._spaced_active:
+            await self._spaced_tick()
+            return
         loaded = await self._load_accounts_and_cooldowns("Qoder窗口")
         if loaded is None:
             return
@@ -2442,7 +3093,13 @@ class CheckinScheduler:
           号)也不会把上游一轮打爆,超出的顺延到下一个补跑时刻;
         - 防重入:上一轮还在跑(200 号 × 错峰可能跨过下一个补跑时刻)就整轮跳过,
           两轮叠打等于把同一批待补号打两遍。
+
+        分散模式下补跑语义由 _spaced_tick 天然接管(失败号隔 2~4 小时再补、每日
+        最多 3 次,绝不对已成功号重打),这里只踢一次 tick。
         """
+        if self._spaced_active:
+            await self._spaced_tick()
+            return
         if self._qoder_retry_running:
             logger.warning(
                 "[checkin_scheduler] 上一轮 Qoder补跑 仍在跑,本次跳过(不叠打上游)"
@@ -2468,7 +3125,7 @@ class CheckinScheduler:
         today = _cn_day(datetime.now(UTC))
         if self._qoder_round_day != today:
             self._qoder_round_day = today
-            self._qoder_rounds_today = 0
+            self._qoder_rounds_today = _load_qoder_rounds(today)
         if self._qoder_rounds_today >= _QODER_RETRY_MAX_ROUNDS_PER_DAY:
             logger.info(
                 "[checkin_scheduler] Qoder补跑今日已跑 %d 轮(上限 %d),本轮整轮跳过"
@@ -2478,6 +3135,7 @@ class CheckinScheduler:
             )
             return
         self._qoder_rounds_today += 1
+        _save_qoder_rounds(today, self._qoder_rounds_today)
         try:
             records = await checkin_store.list_records_since(_cn_day_start(today))
         except Exception as e:
@@ -2518,7 +3176,12 @@ class CheckinScheduler:
     async def _daily_run_zcode(self) -> None:
         """19:05 ZCode 窗口(2026-11-12 立,第七平台):官方每日 19:00(UTC+8)开放的
         波谷额度(3 亿 GLM-5.3-Flash tokens/账号/天,当日清零)。preview 只读预检 ⇒
-        非空逐 claim;空清单 = 今日已领/未下发,记 skip_already 不重试放大风控。"""
+        非空逐 claim;空清单 = 今日已领/未下发,记 skip_already 不重试放大风控。
+
+        分散模式下只踢一次 tick(计划里 zcode 号从 19:10 起按随机槽位逐个签)。"""
+        if self._spaced_active:
+            await self._spaced_tick()
+            return
         loaded = await self._load_accounts_and_cooldowns("ZCode窗口")
         if loaded is None:
             return
@@ -2531,7 +3194,13 @@ class CheckinScheduler:
 
         与 Qoder 补跑同一纪律(实证同型:下游并非准点下发):只挑今日无确定结果
         (ok=true)的 zcode 号重打;冷却/出站闸门/防重入/单轮上限一字不放宽。
+
+        分散模式下补跑由 _spaced_tick 接管(单号、间隔、次数上限全在 tick 里),
+        这里只踢一次 tick。
         """
+        if self._spaced_active:
+            await self._spaced_tick()
+            return
         if self._zcode_retry_running:
             logger.warning(
                 "[checkin_scheduler] 上一轮 ZCode补跑 仍在跑,本次跳过(不叠打上游)"
@@ -2620,6 +3289,9 @@ class CheckinScheduler:
                     until=cd_end.isoformat(),
                 )
                 continue
+            # 只读快照同样不许一秒一串(2026-12-08):每个号查余额前先随机错峰,
+            # 50 个号铺开 4~12 分钟,机器看到的形态与多个人各自查余额一致。
+            await asyncio.sleep(random.uniform(*_credits_jitter()))
             try:
                 if acc.get("platform") == "qoder":
                     device_map = dict(acc.get("device_map") or {})
@@ -2734,6 +3406,66 @@ class CheckinScheduler:
 
     # ===== 单账号执行 =====
 
+    async def _overlay_pool_cred(self, account: dict[str, Any]) -> bool:
+        """池优先换票(trae/workbuddy,2026-12-08):本地票旧、池票新时用池票。
+
+        号池是凭证权威(各端刷新都回流这里),checkin 侧却可能停在几天前:
+        实测 trae 18729898554 本地 JWT 12-02 过期、池票 12-21 才过期;workbuddy
+        ok502319984 本地 401、池票 2027-09 有效。所谓「号死了」很多时候只是两边
+        票不同步。只换「池票明确新于本地票」的情形:本地票有效且不比池票旧时
+        一律保持本地 —— 宁可少换,不拿不明票覆盖可用票。
+        """
+        platform = str(account.get("platform") or "")
+        if platform not in ("trae", "workbuddy"):
+            return False
+        dm = dict(account.get("device_map") or {})
+        if platform == "workbuddy" and str(dm.get("login_type") or "").lower() == "web":
+            return False  # 网页 Cookie 模式 jwt 字段存 Cookie,不能拿 Bearer 覆盖
+        uid = str(dm.get("uid") or dm.get("pool_uid") or "")
+        if not uid:
+            return False
+        try:
+            pool = await checkin_store.load_pool_token(
+                platform, uid, pool_account_id=dm.get("pool_account_id")
+            )
+        except Exception as e:  # noqa: BLE001 - 池读取失败回退本地票
+            logger.warning("[checkin_scheduler] 号池换票读取失败(用本地票): %s", e)
+            return False
+        if not pool or not pool.get("token"):
+            return False
+        pool_exp = pool.get("expires_at")
+        local_exp = _epoch_of(dm.get("expires_at"))
+        if platform == "trae":
+            try:
+                exp_dt, _remaining = get_jwt_exp(str(account.get("jwt") or ""))
+                if exp_dt is not None:
+                    local_exp = exp_dt.timestamp()
+            except Exception:  # noqa: BLE001 - 本地票解不开就按 dm.expires_at
+                pass
+        now = datetime.now(UTC).timestamp()
+        clearly_fresher = pool_exp is not None and (
+            local_exp is None
+            or pool_exp > local_exp + 3600
+            or (local_exp < now and pool_exp > now)
+        )
+        if not clearly_fresher:
+            return False
+        account["jwt"] = pool["token"]
+        if pool_exp is not None:
+            dm["expires_at"] = datetime.fromtimestamp(pool_exp, UTC).isoformat()
+        if pool.get("refresh_token"):
+            dm["refresh_token"] = pool["refresh_token"]
+        account["device_map"] = dm
+        logger.info(
+            "[checkin_scheduler] 号池换票: %s(%s/%s) 本地票 %s → 池票 %s",
+            account.get("name"),
+            platform,
+            account.get("id"),
+            local_exp,
+            pool_exp,
+        )
+        return True
+
     async def checkin_one(self, account: dict[str, Any]) -> dict[str, Any]:
         """对单个账号执行签到(按 platform 分发引擎),并把引擎可能补齐的
         device_map 写回存储(Qoder 的自刷新新 token 也经此通路落库)。
@@ -2742,6 +3474,7 @@ class CheckinScheduler:
         回写号池(checkin_pool_writeback) —— 号池 = 凭证权威,签到刷新必须回流,
         否则号池拿旧 refresh_token 打官方白白消耗轮换次数。失败落待重试不阻塞。
         """
+        await self._overlay_pool_cred(account)
         device_map = dict(account.get("device_map") or {})
         # O64:凭证指纹快照(签到前)—— 引擎自刷新改写 refresh_token/expires_at
         # 时据此判定是否需要回写号池(CAS 双写不漂移的另一半)

@@ -22,7 +22,17 @@ import {
   updateVipLevel,
   VIP_MAX_QUANTITY,
 } from '../db/vip-queries.js'
-import { createOrder, findOrderByNo, updateOrderStatus } from '../db/payment-queries.js'
+import { createOrder, findOrderByNo, hasPaidOrderForProduct, updateOrderStatus } from '../db/payment-queries.js'
+import {
+  ACTIVE_MONETIZATION_PRODUCTS,
+  applyDiscountCents,
+  generateReferralCode,
+  resolvePurchaseDiscountBps,
+} from '@ihui/shared'
+import {
+  listReferralCommissions,
+  summarizeReferralCommissions,
+} from '../db/referral-queries.js'
 import {
   activateOrderSubscription,
   completeOrder,
@@ -242,7 +252,17 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
   // 公开：VIP 等级列表
   server.get('/vip/levels', async (_request, reply) => {
     const levels = await listVipLevels(true)
-    return reply.send(success({ items: levels }))
+    const items = levels.map((level) => {
+      const match = ACTIVE_MONETIZATION_PRODUCTS.find(
+        (product) => product.priceCents === level.price && product.durationDays === level.durationDays,
+      )
+      return {
+        ...level,
+        firstPurchaseDiscountBps: match?.firstPurchaseDiscountBps,
+        renewalDiscountBps: match?.renewalDiscountBps,
+      }
+    })
+    return reply.send(success({ items }))
   })
 
   server.get('/vip/products', async (_request, reply) => {
@@ -393,12 +413,29 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     if (!level || level.status !== 1) {
       return reply.status(404).send(error(404, 'VIP 等级不存在'))
     }
+    const history = await listUserVips(1, 100, request.userId!)
+    const hasPriorPurchase = history.items.some(
+      (v) => (v as { vipLevelId?: string }).vipLevelId === level.id,
+    )
+    const catalogMatch = ACTIVE_MONETIZATION_PRODUCTS.find(
+      (p) => p.priceCents === level.price && p.durationDays === level.durationDays,
+    )
+    const discountBps = catalogMatch
+      ? resolvePurchaseDiscountBps({
+          kind: catalogMatch.kind,
+          firstPurchaseDiscountBps: catalogMatch.firstPurchaseDiscountBps,
+          renewalDiscountBps: catalogMatch.renewalDiscountBps,
+          hasPriorPurchase,
+          isRenewal: hasPriorPurchase,
+        })
+      : 0
+    const payableCents = applyDiscountCents(level.price, discountBps)
     let order: Awaited<ReturnType<typeof placeSeatGuardedVipOrder>>
     try {
       order = await placeSeatGuardedVipOrder(
         {
           userId: request.userId!,
-          amount: level.price * quantity,
+          amount: payableCents * quantity,
           orderType: 2,
           productId: level.id,
           payType: paymentMethod,
@@ -419,7 +456,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
         success({
           orderId: order.id,
           orderNo: order.orderNo,
-          amount: level.price * quantity,
+          amount: payableCents * quantity,
           vipLevelId: level.id,
           quantity,
           payInfo: { mock: false, method: 'balance' },
@@ -432,7 +469,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       success({
         orderId: order.id,
         orderNo: order.orderNo,
-        amount: level.price * quantity,
+        amount: payableCents * quantity,
         vipLevelId: level.id,
         quantity,
         payInfo,
@@ -466,10 +503,19 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     ) {
       return reply.status(404).send(error(404, '算力包不存在或未上架'))
     }
+    const hasPrior = await hasPaidOrderForProduct(request.userId!, product.id)
+    const discountBps = resolvePurchaseDiscountBps({
+      kind: product.kind,
+      firstPurchaseDiscountBps: product.firstPurchaseDiscountBps,
+      renewalDiscountBps: product.renewalDiscountBps,
+      hasPriorPurchase: hasPrior,
+      isRenewal: false,
+    })
+    const payableCents = applyDiscountCents(product.priceCents, discountBps)
     const order = await createOrder(
       {
         userId: request.userId!,
-        amount: product.priceCents,
+        amount: payableCents,
         // 10 = 算力包/点数购买（1 会员 2 token 3 活动 4 身份 5 开发者 6 API 订阅 9 学费）
         orderType: 10,
         productId: product.id,
@@ -485,7 +531,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       success({
         orderId: order.id,
         orderNo: order.orderNo,
-        amount: product.priceCents,
+        amount: payableCents,
         productId: product.id,
         payInfo,
       }),
@@ -651,6 +697,18 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     // F-248:cancelled 由库侧命中数派生 —— 目标不存在 / 已非 status=1 时不得再冒充成功
     const hits = await cancelUserVip(id)
     return reply.send(success({ cancelled: hits > 0 }))
+  })
+
+  // 分销推广码与佣金台账（推广人视角）
+  server.get('/vip/referral/me', async (request, reply) => {
+    await authenticate(request)
+    const userId = request.userId!
+    const code = generateReferralCode(userId)
+    const [commissions, summary] = await Promise.all([
+      listReferralCommissions(userId, 50),
+      summarizeReferralCommissions(userId),
+    ])
+    return reply.send(success({ code, summary, commissions }))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

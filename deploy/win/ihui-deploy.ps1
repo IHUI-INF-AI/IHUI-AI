@@ -1400,6 +1400,24 @@ function Invoke-WorktreeAlign {
         Remove-Item $outFile, "$outFile.err" -Force -ErrorAction SilentlyContinue
     }
 }
+function Remove-StaleGitIndexLock {
+    # 本机 unlink 被安全软件挂成 DeletePending:git 自己删 index.lock 删不掉,下一轮必撞
+    # "Unable to create '.../.git/index.lock': File exists"。只按年龄(≥5s)挪走,不碰活锁。
+    try {
+        $gd = (& git -C $Root rev-parse --git-dir 2>$null | Select-Object -First 1)
+        if (-not $gd) { return }
+        $gd = "$gd".Trim()
+        if (-not [IO.Path]::IsPathRooted($gd)) { $gd = Join-Path $Root $gd }
+        $lf = Join-Path $gd 'index.lock'
+        if (-not (Test-Path -LiteralPath $lf)) { return }
+        $age = ((Get-Date) - (Get-Item -LiteralPath $lf).LastWriteTime).TotalSeconds
+        if ($age -lt 5) { return }
+        $junk = 'D:\DevEnv\ihui-refjunk'
+        if (-not (Test-Path -LiteralPath $junk)) { New-Item -ItemType Directory -Path $junk -Force | Out-Null }
+        [IO.File]::Move($lf, (Join-Path $junk ('index.lock-' + [guid]::NewGuid().ToString('N'))))
+        Log '  [git-lock] 已挪走陈旧 index.lock(本机 unlink 不可用)'
+    } catch { Log "WARN  [git-lock] index.lock 处理失败: $($_.Exception.Message)" }
+}
 function Invoke-DriftAlignToRemoteTip {
     # 2026-10-23 加:幻影漂移对齐的**第二条判据**(不依赖旁路落地台账)。
     # 现场:`heal-worktree-tracked.mjs --align-drift` 要先读
@@ -1413,19 +1431,30 @@ function Invoke-DriftAlignToRemoteTip {
     # 只处理未暂存的 ` M` 项:暂存项(`M `/`MM`)说明索引里也有东西,不在本函数职权内,照旧交人工。
     param([string]$Tip)
     if (-not $Tip) { return 0 }
+    Remove-StaleGitIndexLock
     $aligned = 0
     foreach ($entry in (Get-TrackedDirtyEntry)) {
-        if ($entry -notmatch '^ M (.+)$') { continue }
-        $rel = $Matches[1].Trim()
+        if ($entry -notmatch '^( M|MM) (.+)$') { continue }
+        $rel = $Matches[2].Trim()
         if (-not $rel) { continue }
         & git -C $Root diff --quiet $Tip -- $rel 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { continue }   # 与 tip 内容不同 ⇒ 真编辑,绝不动
-        & git -C $Root checkout -- $rel 2>&1 | Out-Null
+        # 2026-12-08 改:本机 `git checkout -- <path>` 对已存在文件恒 File exists(unlink 被挂成
+        # DeletePending)⇒ 上面这条最强判据每轮都"清理失败",部署环永久 BLOCKED-WIP。
+        # 改为把索引项直接指向本轮 tip 的 blob(内容已证明逐字节相同,索引对齐零改盘;
+        # ff 之后工作树仍是同一份字节)。取不到 tip 条目就不动,照旧交人工。
+        $lst = @(& git -C $Root -c core.longpaths=true -c core.quotepath=false ls-tree $Tip -- $rel 2>&1)
+        $mode = $null; $blob = $null
+        foreach ($row in $lst) {
+            if ("$row" -match '^([0-7]{6})\s+\w+\s+([0-9a-f]{40})\t') { $mode = $Matches[1]; $blob = $Matches[2] }
+        }
+        if (-not $mode -or -not $blob) { Log "WARN  [align-tip] 取不到 tip 条目(不动,照旧进 BLOCKED-WIP):$rel"; continue }
+        & git -C $Root update-index --add --cacheinfo "$mode,$blob,$rel" 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
             $aligned++
-            Log "  [align-tip] 已清标记(内容与本轮 tip 逐字节相同,ff 后仍是同一份):$rel"
+            Log "  [align-tip] 索引已指向本轮 tip(内容逐字节相同,零改盘):$rel"
         } else {
-            Log "WARN  [align-tip] 清理失败(不动,照旧进 BLOCKED-WIP):$rel"
+            Log "WARN  [align-tip] 索引对齐失败(不动,照旧进 BLOCKED-WIP):$rel"
         }
     }
     return $aligned
@@ -2064,6 +2093,60 @@ function Get-DistStampTable {
     return $table
 }
 
+function Write-TreeFilesByRename {
+    <#  把某枚树里的文件写到工作树,只用"写临时文件 + 改名覆盖"。
+        为什么不用 checkout-index(2026-12-08 实测):本机 unlink 被安全软件挂成 DeletePending,
+        checkout-index 对任何已存在的文件恒报 "unable to create file …: File exists" ⇒ 净面
+        每轮 FALLBACK、全量导出永远失败。rename 始终可用,内容字节级取自对象库(cmd 重定向,
+        不经 PowerShell 编码层),写完逐个校验哈希,判不出等价就让调用方回退。
+        $RelPaths 为空 = 整棵树;给定路径时按 60 枚一块取 blob(Windows argv 长度限制)。  #>
+    param([string]$Wt, [string]$Sha, [string[]]$RelPaths)
+    $written = 0; $same = 0; $bad = 0
+    function Write-OneBlob {
+        param([string]$Rel, [string]$Blob)
+        $abs = Join-Path $Wt $Rel
+        if (Test-Path -LiteralPath $abs) {
+            $cur = @(& git @gitFace -C $Root -c core.longpaths=true hash-object -- $abs 2>&1)
+            if ($LASTEXITCODE -eq 0 -and "$($cur[0])".Trim() -eq $Blob) { $script:__wtrSame = $script:__wtrSame + 1; return $true }
+        }
+        $dir = Split-Path -Parent $abs
+        if ($dir -and -not (Test-Path -LiteralPath $dir)) { New-Item -ItemType Directory -Path $dir -Force | Out-Null }
+        $tmp = Join-Path $env:TEMP ("ihui-wt-" + [guid]::NewGuid().ToString('N') + ".tmp")
+        cmd /c "cd /d `"$Root`" && git cat-file blob `"$Blob`" > `"$tmp`"" 2>$null | Out-Null
+        if (-not (Test-Path -LiteralPath $tmp)) { return $false }
+        try { [System.IO.File]::Move($tmp, $abs, $true); $script:__wtrWritten = $script:__wtrWritten + 1; return $true }
+        catch { try { [System.IO.File]::Move($tmp, "$tmp.fail-" + (Get-Date -Format 'HHmmssfff')) } catch {}; return $false }
+    }
+    $script:__wtrWritten = 0; $script:__wtrSame = 0
+    if (-not $RelPaths -or $RelPaths.Count -eq 0) {
+        $lst = @(& git @gitFace -C $Root -c core.longpaths=true -c core.quotepath=false ls-tree -r $Sha 2>&1)
+        if ($LASTEXITCODE -ne 0) { Log "[clean-out] ls-tree 失败 exit=$LASTEXITCODE"; return $false }
+        $pairs = @{}
+        foreach ($row in $lst) {
+            if ("$row" -match '^[0-7]+\s+\w+\s+([0-9a-f]{40})\t(.+)$') { $pairs[$Matches[2]] = $Matches[1] }
+        }
+        foreach ($rel in $pairs.Keys) { if (-not (Write-OneBlob -Rel $rel -Blob $pairs[$rel])) { $bad++ } }
+    } else {
+        for ($i = 0; $i -lt $RelPaths.Count; $i += 60) {
+            $slice = @($RelPaths[$i..([Math]::Min($i + 59, $RelPaths.Count - 1))])
+            $lst = @(& git @gitFace -C $Root -c core.longpaths=true -c core.quotepath=false ls-tree -r $Sha -- @slice 2>&1)
+            if ($LASTEXITCODE -ne 0) { Log "[clean-out] ls-tree 失败 exit=$LASTEXITCODE (slice $i)"; return $false }
+            $pairs = @{}
+            foreach ($row in $lst) {
+                if ("$row" -match '^[0-7]+\s+\w+\s+([0-9a-f]{40})\t(.+)$') { $pairs[$Matches[2]] = $Matches[1] }
+            }
+            foreach ($rel in $slice) {
+                $blob = $pairs[$rel]
+                if (-not $blob) { Log "[clean-out] 缺 blob:$rel"; $bad++; continue }
+                if (-not (Write-OneBlob -Rel $rel -Blob $blob)) { $bad++ }
+            }
+        }
+    }
+    $written = $script:__wtrWritten; $same = $script:__wtrSame
+    Log ("[clean-out] 改名写入完成:写入 {0} 枚 / 内容已等价 {1} 枚 / 失败 {2} 枚 @ {3}" -f $written, $same, $bad, $Sha.Substring(0, 10))
+    return ($bad -eq 0)
+}
+
 function Sync-CleanBuildSourceIncremental {
     <#  把净面源码层从 $From 增量推到 $To。返回 $true = 已完成且逐枚校验通过;$false = 不可用,
         调用方必须退回全量导出(禁止"没改成"当"改好了")。  #>
@@ -2109,20 +2192,9 @@ function Sync-CleanBuildSourceIncremental {
             if ($LASTEXITCODE -ne 0) {
                 Log "[clean-out] 增量同步不可用:read-tree exit=$LASTEXITCODE ⇒ 全量导出"
             } else {
-                # 逐块传路径(每块 100 枚)而不是 `--stdin`:Windows 侧 stdin 行尾恒为 CRLF,
-                # git 把 `\r` 也当路径字符 ⇒ "PROJECT_PLAN.md\r is not in the cache"(实测复现),
-                # 而 `-z` 又没法从 PowerShell 管道表达。argv 分块是这里唯一可靠形态。
-                $bad = 0
-                for ($i = 0; $i -lt $get.Count; $i += 100) {
-                    $slice = @($get[$i..([Math]::Min($i + 99, $get.Count - 1))])
-                    $cco = @(& git @gitFace -C $Root -c core.longpaths=true checkout-index -f --prefix $prefix -- @slice 2>&1)
-                    if ($LASTEXITCODE -ne 0) {
-                        $bad++
-                        Log "[clean-out] 增量同步 node 检出失败:exit=$LASTEXITCODE : $($cco -join ' / ')"
-                        break
-                    }
-                }
-                if ($bad -eq 0) { $ok = $true }
+                # 2026-12-08:检出改"改名覆盖写入"(Write-TreeFilesByRename)。checkout-index 在本机
+                # 对任何已存在文件恒报 File exists(unlink 被挂成 DeletePending) ⇒ 增量同步必失败。
+                if (Write-TreeFilesByRename -Wt $Wt -Sha $To -RelPaths $get) { $ok = $true }
             }
         } finally {
             if ($oldIdx) { $env:GIT_INDEX_FILE = $oldIdx } else { Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue }
@@ -2133,7 +2205,7 @@ function Sync-CleanBuildSourceIncremental {
         $expect = @{}
         for ($i = 0; $i -lt $get.Count; $i += 120) {
             $slice = @($get[$i..([Math]::Min($i + 119, $get.Count - 1))])
-            $lst = @(& git @gitFace -C $Root -c core.longpaths=true ls-tree -r $To -- @slice 2>&1)
+            $lst = @(& git @gitFace -C $Root -c core.longpaths=true -c core.quotepath=false ls-tree -r $To -- @slice 2>&1)
             foreach ($row in $lst) {
                 if ("$row" -match '^[0-7]+\s+\w+\s+([0-9a-f]{40})\t(.+)$') { $expect[$Matches[2]] = $Matches[1] }
             }
@@ -2199,10 +2271,11 @@ function Export-CleanBuildSource {
         git @gitFace -C $Root -c core.longpaths=true read-tree $Sha 2>&1 | ForEach-Object { if ("$_".Trim()) { Log "[clean-out] read-tree: $_" } }
         if ($LASTEXITCODE -ne 0) { throw "read-tree 失败 exit=$LASTEXITCODE" }
         if (-not (Test-Path -LiteralPath $idx)) { throw "read-tree 没产出临时索引:$idx" }
-        git @gitFace -C $Root -c core.longpaths=true checkout-index -a -f --prefix $prefix 2>&1 | ForEach-Object { if ("$_".Trim()) { Log "[clean-out] checkout-index: $_" } }
-        if ($LASTEXITCODE -ne 0) { throw "checkout-index 失败 exit=$LASTEXITCODE" }
+        # 2026-12-08:全量检出同样改"改名覆盖写入"。checkout-index 在本机对已存在文件恒报
+        # File exists(unlink 被挂成 DeletePending),全量导出因此永远失败并 FALLBACK。
+        if (-not (Write-TreeFilesByRename -Wt $Wt -Sha $Sha -RelPaths @())) { throw "改名写入失败(逐枚校验不通过)" }
         $files = @(Get-ChildItem -LiteralPath $Wt -Recurse -File -Force -ErrorAction SilentlyContinue).Count
-        if ($files -le 0) { throw "checkout-index 后源码层为空 ⇒ 拒绝用来构建" }
+        if ($files -le 0) { throw "改名写入后源码层为空 ⇒ 拒绝用来构建" }
         Log ("[clean-out] 源码检出完成:{0} 个文件 @ {1}" -f $files, $Sha.Substring(0, 10))
     } finally {
         if ($oldIdx) { $env:GIT_INDEX_FILE = $oldIdx } else { Remove-Item Env:GIT_INDEX_FILE -ErrorAction SilentlyContinue }
@@ -2790,10 +2863,14 @@ function Build-Web {
     # 2026-09-14 堆内存加固(实测):next build(Turbopack/webpack 皆然)Node 侧堆
     # 需求 >4GB(本机 4GB 默认堆实测 OOM "Ineffective mark-compacts",12GB 堆通过);
     # 生产机若默认堆不足会连续 4 轮构建失败 → 部署 exit 1 → web 永久滞留旧构建。
-    # 对策:显式放宽 Node 堆到 8GB(按需分配,不预占),构建结束在 finally 还原。
+    # 对策:按物理内存动态放宽 Node 堆(按需分配,不预占),构建结束在 finally 还原。
+    # 2026-12-08 实测:8GB 堆仍会在 web 构建尾段 FATAL ERROR(Ineffective mark-compacts, exit=134),
+    # 必须随机器内存抬到 12GB 档;16GB 机器仍落 8GB,避免把整机逼进换页。
     $env:NEXT_TELEMETRY_DISABLED = '1'
     $prevNodeOptions = $env:NODE_OPTIONS
-    $env:NODE_OPTIONS = "--max-old-space-size=8192$(if ($prevNodeOptions -and $prevNodeOptions -notmatch 'max-old-space-size') { ' ' + $prevNodeOptions })"
+    $ramMb = [int][math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory / 1MB)
+    $heapMb = [int][math]::Min(12288, [math]::Max(4096, $ramMb - 8192))
+    $env:NODE_OPTIONS = "--max-old-space-size=$heapMb$(if ($prevNodeOptions -and $prevNodeOptions -notmatch 'max-old-space-size') { ' ' + $prevNodeOptions })"
     $lastErrFp = ''   # G-21:末轮报错指纹,进连败 throw ⇒ 让"构建失败"这类通用文案的告警身份带上病因
     # ── 可用内存就绪门(2026-12-05 加)─────────────────────────────────────────
     # 事故:2026-12-05 16:5x 两个 next build 并存(5774MB 另一会话写 .next-price1205 +
@@ -2831,9 +2908,9 @@ function Build-Web {
         for ($try = 1; $try -le $MaxTries; $try++) {
             Log "构建尝试 $try/$MaxTries -> .next-$DistDir (源码面=$(if ($SrcWebDir) { '净面:' + $CleanBuildWt } else { '共享工作树' }))"
             Update-DeployLockHeartbeat      # 每次 try 开头续心跳(单次 try 墙钟 30 分钟 < 45 分钟上限)
-            # [2026-12-07] D 盘 unlink 被 Sysdiag 文件过滤拦截：旧 dist 不删，改名让位；
-            # 真目录 + webpack(--webpack) 已在本机实测可完整构建（1034 页 / 15 分钟全绿）。
-            # webpack 走 Node fs，不触发 Turbopack 的 not-a-file；真目录避免 junction 的 ELOOP。
+            # [2026-12-08] D 盘 unlink 被 Sysdiag 文件过滤拦截：旧 dist 不删，改名让位；
+            # Turbopack 完整构建已在本机实测全绿（982 页 / 8 分钟，缓存开关已关），
+            # 真目录构建避免 junction 的 ELOOP；webpack 腿不再作为默认路径。
             $__stage = "$bwd\.next-$DistDir"
             if (Test-Path -LiteralPath $__stage) {
                 $__staleName = "__nextstale-$DistDir-" + (Get-Date -Format 'HHmmssfff')
@@ -4394,6 +4471,90 @@ if ($script:DeployWindowEnabled) {
     }
 }
 
+# ── 改名覆盖式快进(2026-12-08 立)───────────────────────────────────────────────
+# 现场事实:本机所有 unlink 被安全软件挂成 DeletePending —— unlinkSync/Remove-Item/rmdir
+# 都不抛错但不真删,git 建文件因此恒报 "unable to create file …: File exists",
+# 而 rename([IO.File]::Move)始终可用。ff 只能靠"写临时文件 + 改名覆盖"完成:
+#   ① 逐路径把 tip 的 blob 写成临时文件,再改名覆盖到目标(内容字节级取自对象库);
+#   ② 删除项改名让开(不真删,可回查);
+#   ③ 索引 read-tree 到 tip(只清 *.lock,绝不 move 索引本体);
+#   ④ update-ref 推进 HEAD(先做 is-ancestor 快进校验,非快进一律不处理)。
+# 安全前提:要覆盖的路径若当前有未提交改动,其内容必须在本仓对象库里查得到(=陈旧副本);
+# 查不到 ⇒ 可能是真人在写 ⇒ 整轮放弃,落回原有 BLOCKED-WIP 判定,绝不吞掉他人改动。
+function Invoke-RenameFastForward {
+    param([Parameter(Mandatory = $true)][string]$Tip)
+    $old = (& git -C $Root rev-parse HEAD 2>&1 | Out-String).Trim()
+    if ($old -eq $Tip) { return $true }
+    & git -C $Root merge-base --is-ancestor $old $Tip 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) {
+        Log "FF-RENAME 非快进($($old.Substring(0,10)) → $($Tip.Substring(0,10))),不处理"
+        return $false
+    }
+    $rows = (& git -C $Root diff --name-status --no-renames $old $Tip 2>&1 | Out-String)
+    if ($LASTEXITCODE -ne 0) { Log "FF-RENAME 取变更清单失败"; return $false }
+    $stamp = Get-Date -Format 'yyyyMMddHHmmssfff'
+    $okCount = 0; $failCount = 0; $skipCount = 0
+    foreach ($row in ($rows -split "`r?`n")) {
+        if (-not $row.Trim()) { continue }
+        $cols = @($row -split "`t")
+        if ($cols.Count -lt 2) { continue }
+        $status = $cols[0].Trim(); $rel = $cols[1].Trim()
+        $abs = Join-Path $Root $rel
+        if ($status -eq 'D') {
+            if (Test-Path -LiteralPath $abs) {
+                try { [System.IO.File]::Move($abs, "$abs.stale-ff-$stamp"); $okCount++ }
+                catch { $failCount++; Log "FF-RENAME 删除让位失败: $rel" }
+            }
+            continue
+        }
+        # 安全前提:目标当前若与 tip 不同(tracked 脏),先证明它的内容只是陈旧副本
+        if (Test-Path -LiteralPath $abs) {
+            $nowHash = (& git -C $Root hash-object -- $abs 2>&1 | Out-String).Trim()
+            $tipHash = (& git -C $Root rev-parse "$($Tip):$rel" 2>&1 | Out-String).Trim()
+            if ($nowHash -ne $tipHash) {
+                & git -C $Root cat-file -e $nowHash 2>$null
+                if ($LASTEXITCODE -ne 0) {
+                    Log "FF-RENAME 拒绝覆盖(内容不在本仓历史中,可能是真人在写): $rel"
+                    return $false
+                }
+            }
+        }
+        $tmp = Join-Path $env:TEMP ("ihui-ff-" + [guid]::NewGuid().ToString('N') + ".tmp")
+        $spec = "${Tip}:${rel}"
+        cmd /c "cd /d `"$Root`" && git cat-file blob `"$spec`" > `"$tmp`"" 2>$null | Out-Null
+        if (-not (Test-Path -LiteralPath $tmp)) { $failCount++; Log "FF-RENAME 取 blob 失败: $rel"; continue }
+        $dir = Split-Path -Parent $abs
+        if (-not (Test-Path -LiteralPath $dir)) { try { New-Item -ItemType Directory -Path $dir -Force | Out-Null } catch {} }
+        try { [System.IO.File]::Move($tmp, $abs, $true); $okCount++ }
+        catch {
+            $failCount++
+            Log "FF-RENAME 覆盖失败: $rel :: $($_.Exception.Message)"
+            try { [System.IO.File]::Move($tmp, "$tmp.fail-$stamp") } catch {}
+        }
+    }
+    Log "FF-RENAME 工作树对齐:写入 $okCount 个,失败 $failCount 个"
+    if ($failCount -gt 0) { return $false }
+    $gitDir = (& git -C $Root rev-parse --absolute-git-dir 2>&1 | Out-String).Trim()
+    # 锁残渣绝不留在 refs 命名空间里:refs 下任何文件都会被 git 当成引用,
+    # `.lock.stale-*` 会被读成坏引用并让 fetch 直接失败(2026-12-08 实测:
+    # "bad object refs/heads/main.lock.stale-…" ⇒ 全部来源取源失败)。
+    # 因此统一挪到 .git 下的垃圾目录,且必须在同一盘符内改名(跨盘 Move 是复制+删除,删不掉)。
+    $lockJunk = Join-Path $gitDir 'ihui-lockjunk'
+    if (-not (Test-Path -LiteralPath $lockJunk)) { New-Item -ItemType Directory -Path $lockJunk -Force | Out-Null }
+    foreach ($d in @($gitDir, (Join-Path $gitDir 'refs\heads'))) {
+        Get-ChildItem -LiteralPath $d -Filter '*.lock' -Force -ErrorAction SilentlyContinue | ForEach-Object {
+            $junkName = ($_.FullName.Replace($gitDir, '').TrimStart('\').Replace('\', '_')) + ".$stamp"
+            try { [System.IO.File]::Move($_.FullName, (Join-Path $lockJunk $junkName)) } catch {}
+        }
+    }
+    & git -C $Root read-tree $Tip 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Log "FF-RENAME read-tree 失败"; return $false }
+    & git -C $Root update-ref HEAD $Tip $old 2>&1 | Out-Null
+    if ($LASTEXITCODE -ne 0) { Log "FF-RENAME update-ref 失败"; return $false }
+    if ($skipCount -gt 0) { Log "FF-RENAME 跳过 $skipCount 个" }
+    return $true
+}
+
 if ($behind -gt 0) {
     Log "本地落后远端 $behind 个提交,进行 fast-forward merge(本轮钉住的显式 sha)"
     # 前置现场对齐(实现见 Invoke-WorktreeAlign):脏工作树是 ff-only 最常见的失败原因,其中一部分
@@ -4410,10 +4571,34 @@ if ($behind -gt 0) {
         $dirtyAfter = Get-TrackedDirtyEntry
         Log "ff-only 前置:对齐后剩余 $($dirtyAfter.Count) 个未提交被跟踪文件(本轮对齐掉 $($dirtyBefore.Count - $dirtyAfter.Count) 个)"
     }
+    Remove-StaleGitIndexLock
     $mergeOut = (& git -C $Root merge --ff-only $remoteTip 2>&1 | Out-String)
     Write-Host $mergeOut
     $ffRecovered = $false
-    if ($LASTEXITCODE -ne 0) {
+    $ffExit = $LASTEXITCODE
+    # 本机 unlink 被安全软件挂成 DeletePending ⇒ git 建不出任何已存在的文件
+    # (实测 2026-12-08:git merge --ff-only 满屏 "unable to create file …: File exists"),
+    # ff 在文件层面永远走不通,而后面所有"挡路判定"都是围绕脏文件展开的,对不上这种成因。
+    # 出路:改名覆盖(rename 始终可用)把工作树/索引对齐到 tip,再由 git 推进引用。
+    # 安全前提:只覆盖"内容已在 # 本仓某段历史中存在"的陈旧副本;查不到的(可能是真人在写)
+    # 一律不碰,交回原有 BLOCKED-WIP 判定。
+    if ($ffExit -ne 0 -and ($mergeOut -match 'unable to create file' -or $mergeOut -match 'index\.lock')) {
+        Log "FF-RENAME 命中:git 建文件报 File exists(本机 unlink 挂起)⇒ 尝试改名覆盖对齐到 $($remoteTip.Substring(0,10))"
+        if (Invoke-RenameFastForward -Tip $remoteTip) {
+            $headNow = (& git -C $Root rev-parse HEAD 2>&1 | Out-String).Trim()
+            if ($headNow -eq $remoteTip) {
+                $ffExit = 0
+                $ffRecovered = $true
+                $mergeOut = "FF-RENAME 引用已推进到 $headNow"
+                Log "FF-RENAME 成功:HEAD=$($headNow.Substring(0,10))"
+            } else {
+                Log "FF-RENAME 引用未到位:HEAD=$headNow"
+            }
+        } else {
+            Log "FF-RENAME 对齐未完成(非快进或含不可覆盖改动)⇒ 回落原有判定"
+        }
+    }
+    if ($ffExit -ne 0) {
         # 2026-09-24 更正判据的成因归属:下面这段原先只看"工作树有没有脏文件"就判 BLOCKED-WIP,
         # 但"有脏文件"只是背景,不是这次 merge 失败的原因。真分叉时 git 报的是
         # "Not possible to fast-forward",而只要树上恰有脏文件(共享工作区常年如此),旧代码就会

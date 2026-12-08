@@ -187,6 +187,14 @@ export interface LiveDetailScreenProps {
   onBack: () => void
   /** 平台播放器插槽:RN 传入 WebView 播放器,Web 可传原生 video;不传则显示占位。 */
   renderVideo?: (item: LiveDetailItem) => ReactNode
+  /** 页面标题(Web 传 h1 文本;RN 由 NavBar 承载不传,避免双标题) */
+  title?: string
+  /** 徽章行末尾附加内容(Web 的结束时间 chip 等) */
+  renderExtraMeta?: ReactNode
+  /** 隐藏聊天区与输入栏(Web 详情页无聊天,传 true) */
+  hideChat?: boolean
+  /** 隐藏订阅区(Web 详情页无订阅,传 true) */
+  hideSubscribe?: boolean
   colorScheme?: 'light' | 'dark'
 }
 

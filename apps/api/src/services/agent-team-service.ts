@@ -157,23 +157,36 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
   }
 
   return {
-    /** 创建团队并把 owner 落成 lead;已在任一 active team 的人/Agent 不得再建队 */
+    /**
+     * 我参与的团队与成员数(2026-12-08 补)。
+     *
+     * 这是 `GET /api/agent-teams` 与总管工具 `agent_teams(action='list')` 共用的读面:
+     * 只有 human 成员身份能列出团队,不要求 lead;成员数只算在队的人/智能体。
+     */
+    async listTeams(
+      actorUserId: string,
+      options: { includeDissolved?: boolean; limit?: number } = {},
+    ): Promise<Array<{ team: AgentTeam; memberCount: number }>> {
+      if (!actorUserId) throw new AgentTeamError(401, 'TEAM_NOT_FOUND', '需要登录账号')
+      const teams = await repo.listTeamsForMember(actorUserId, options)
+      const rows: Array<{ team: AgentTeam; memberCount: number }> = []
+      for (const team of teams) {
+        const members = await repo.listMembers(team.id, { activeOnly: true })
+        rows.push({ team, memberCount: members.length })
+      }
+      return rows
+    },
+
+    /**
+     * 创建团队并把 owner 落成 lead。
+     * 2026-12-08：不再限制"一人只能有一个进行中团队" —— 库里 `agent_team_members_active_uq`
+     * 已在 `20261208090000_agent_team_multi_membership` 删除，服务层若继续拦就与库相反，
+     * 且总管要同时管多条生产线（内容组/研发组）本来就需要并存。
+     */
     async createTeam(actorUserId: string, name: string): Promise<TeamView> {
       const trimmed = name.trim()
       if (trimmed.length === 0 || trimmed.length > 128) {
         throw new AgentTeamError(400, 'TEAM_NAME_INVALID', '团队名称长度必须在 1-128 之间')
-      }
-      const existing = await repo.findActiveTeamByMember({
-        memberKind: 'human',
-        memberId: actorUserId,
-      })
-      if (existing) {
-        throw new AgentTeamError(
-          409,
-          'MEMBER_ALREADY_IN_ACTIVE_TEAM',
-          '当前主体已属于一个 active 团队,先退出或解散后才能新建',
-          { teamId: existing.team.id },
-        )
       }
       try {
         const { team } = await repo.createTeamWithLead({ ownerId: actorUserId, name: trimmed })
@@ -181,11 +194,7 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
         return { team, members }
       } catch (error) {
         if (isUniqueViolation(error)) {
-          throw new AgentTeamError(
-            409,
-            'MEMBER_ALREADY_IN_ACTIVE_TEAM',
-            '当前主体已属于一个 active 团队,先退出或解散后才能新建',
-          )
+          throw new AgentTeamError(409, 'MEMBER_ALREADY_IN_ACTIVE_TEAM', '同一团队内重复成员')
         }
         throw error
       }
@@ -202,16 +211,14 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
     ): Promise<AgentTeamMember> {
       await requireLead(actorUserId, teamId)
       const ref: AgentTeamMemberRef = { memberKind: input.memberKind, memberId: input.memberId }
+      // 2026-12-08：只拦"已在当前团队"。同一智能体可以同时服务多个团队（库里唯一索引已删），
+      // 总管把同一个写手同时放进内容组和研发组是正常用法，不该被迫先退组。
       const existing = await repo.findActiveTeamByMember(ref)
-      if (existing) {
-        const code =
-          existing.team.id === teamId ? 'MEMBER_ALREADY_IN_TEAM' : 'MEMBER_ALREADY_IN_ACTIVE_TEAM'
+      if (existing && existing.team.id === teamId) {
         throw new AgentTeamError(
           409,
-          code,
-          code === 'MEMBER_ALREADY_IN_TEAM'
-            ? `成员 ${memberLabel(ref)} 已在当前团队`
-            : `成员 ${memberLabel(ref)} 已属于另一个 active 团队`,
+          'MEMBER_ALREADY_IN_TEAM',
+          `成员 ${memberLabel(ref)} 已在当前团队`,
           { teamId: existing.team.id },
         )
       }
@@ -221,8 +228,8 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
         if (isUniqueViolation(error)) {
           throw new AgentTeamError(
             409,
-            'MEMBER_ALREADY_IN_ACTIVE_TEAM',
-            `成员 ${memberLabel(ref)} 已属于一个 active 团队`,
+            'MEMBER_ALREADY_IN_TEAM',
+            `成员 ${memberLabel(ref)} 已在当前团队`,
           )
         }
         throw error
@@ -326,6 +333,70 @@ export function createAgentTeamService(options: AgentTeamServiceOptions = {}) {
       })
       if (!row) throw new AgentTeamError(404, 'INBOX_ENTRY_NOT_FOUND', '收件箱条目不存在')
       return row
+    },
+
+    /**
+     * 一次把自己在这个团队里的未读清空（2026-12-08）。团队一多，逐条点「标记已读」太费手；
+     * 只动投给本人的条目，别人的收件箱不受影响。
+     */
+    async markAllInboxRead(actorUserId: string, teamId: string): Promise<{ marked: number }> {
+      await loadActiveTeam(actorUserId, teamId)
+      const marked = await repo.markAllInboxRead(teamId, new Date(), {
+        memberKind: 'human',
+        memberId: actorUserId,
+      })
+      return { marked }
+    },
+
+    /**
+     * 服务端代智能体写回一条消息(派单结果与失败告知)。
+     *
+     * 与 sendInbox 的差别只有一处且必须留在注释里:F-350 规定"发送人只能是当前登录成员",
+     * 那条闸针对的是**外部调用方**,防止人类冒名;这里的调用方只能是服务端派单器
+     * (`agent-team-dispatch.ts`),写回人恒为刚执行完的那个智能体。因此不复用 sendInbox,
+     * 但仍逐项校验:团队存活、智能体在队、幂等键去重 —— 三者缺一即拒。
+     */
+    async appendAgentReply(
+      teamId: string,
+      input: {
+        agentId: string
+        toUserId: string
+        text: string
+        idempotencyKey: string
+        dispatchOf?: string
+        sessionId?: string
+        failed?: boolean
+      },
+    ): Promise<InboxSendResult> {
+      const team = await repo.findTeamById(teamId)
+      if (!team || team.status !== 'active') {
+        throw new AgentTeamError(404, 'TEAM_NOT_FOUND', '团队不存在或已解散')
+      }
+      const from: AgentTeamMemberRef = { memberKind: 'agent', memberId: input.agentId }
+      await requireActiveMember(teamId, from)
+      const to: AgentTeamMemberRef = { memberKind: 'human', memberId: input.toUserId }
+      await requireActiveMember(teamId, to)
+      return repo.insertInbox({
+        teamId,
+        fromMemberKind: from.memberKind,
+        fromMemberId: from.memberId,
+        toMemberKind: to.memberKind,
+        toMemberId: to.memberId,
+        kind: input.failed ? 'system' : 'message',
+        idempotencyKey: input.idempotencyKey,
+        payload: input.failed
+          ? {
+              text: input.text,
+              dispatchFailed: true,
+              dispatchOf: input.dispatchOf ?? null,
+            }
+          : {
+              text: input.text,
+              agentReply: true,
+              dispatchOf: input.dispatchOf ?? null,
+              sessionId: input.sessionId ?? null,
+            },
+      })
     },
 
     /**

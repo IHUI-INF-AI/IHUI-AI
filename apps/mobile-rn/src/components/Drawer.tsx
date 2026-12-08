@@ -18,9 +18,9 @@
  * 统一排在 web 骨架之后。
  *
  * 其余结构与 web 的同构点:
- * - Header:logo 方标 26(亮/暗双图,点击回首页并收拢;web ThemeLogo mobile 变体高 26)
+ * - Header:横版品牌字标 80×26(与 web ThemeLogo mobile 变体同尺寸,点击回首页并收拢)
  *   + PanelLeftRounded 收拢钮(36 命中方块,tapBox 档)
- * - 快捷区:「新建任务」灰底行 + 「自动化任务」(对应 web 快捷区第 3 枚)
+ * - 快捷区:「新建任务」透明行 + 「自动化任务」(对应 web 快捷区第 3 枚)
  * - 历史对话:按模型分组 → 按日期分组(今天/昨天/更早) → 左滑收藏/删除(机制原样保留)
  * - 分组竖排导航:行几何对齐 web NAV_ITEM_BASE_CLASS(h-9 gap-2.5 px-2.5 rounded-md,
  *   图标 20/文字 14),active 行 = brand.cta 底 + ctaForeground 字;
@@ -30,8 +30,9 @@
  * - 底部 UserRow:头像 24 + 昵称(对齐 web SidebarUserRow),点击上浮菜单
  *   (我的/会员/消息/设置/主题/领取资料/退出登录;未登录显登录入口 → Login 路由)
  *
- * 左侧滑入,半透明遮罩(收口到 --color-black-40 同一档:0.4,与小程序端同值),
- * 0.66 屏宽、封顶取几何档 rnGeometry.drawerWidth(160,与小程序 320rpx 同源)。
+ * 左侧滑入,右侧余量做真模糊 + 半透明压暗(遮罩收口到 --color-black-40 同一档:0.4,
+ * 与小程序端同值),宽度取 web 三端统一定档 160dp(0.66 屏宽仅作极窄屏自适应),
+ * 底色、表头、分组标题、行几何与 web 侧栏同源(2026-12-07 按李总要求收回 66% 宽版)。
  * 左滑操作(收藏+删除)用 Animated + PanResponder 自定义实现(无 react-native-gesture-handler 依赖)。
  *
  * 平台特有:依赖 RN Animated/PanResponder/Modal/SafeAreaContext,不适合共享。
@@ -75,24 +76,25 @@ import { useI18n } from '../i18n'
 import { useAuth } from '../context/AuthContext'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { DOMAIN_HUBS, type DomainKey, type HubGlyph } from '../navigation/domain-hub'
+import type { DomainKey, HubGlyph } from '../navigation/domain-hub'
 import {
   DRAWER_AUTOMATION_ITEM,
-  DRAWER_HOME_ITEM,
+  DRAWER_MAIN_ITEMS,
   DRAWER_NAV_GROUPS,
+  DRAWER_NAV_HUBS,
   DRAWER_NAV_SECTIONS,
   DRAWER_SCAN_ITEM,
   type DrawerNavItem,
   type DrawerNavTarget,
 } from '../navigation/drawer-nav'
 import {
+  ArrowUpDown,
   Bell,
   Bot,
   Check,
   ChevronDown,
-  ChevronRight,
+  ChevronUp,
   Crown,
-  Flame,
   FolderOpen,
   Gift,
   ListChecks,
@@ -100,21 +102,27 @@ import {
   LogOut,
   MonitorSmartphone,
   Moon,
+  Package,
+  PackageOpen,
   Plus,
+  Search,
   Settings,
   Star,
   Sun,
   Trash2,
   User,
+  UsersRound,
+  X,
 } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
+import { BlurView, useDrawerBlurBackdrop } from '../platform/blur'
 import { favoriteConversation, unfavoriteConversation } from '@ihui/api-client'
 import { archiveConversation, unarchiveConversation, updateConversation } from '@ihui/api-client'
-// logo 取源:亮/暗双图(与 LoginScreen 主题感知同款资产;logo.png 同时是 App 图标流水线源,勿删)
-// 静态 import 走 declarations.d.ts 的图片模块声明(Metro 标准形态,无需 lint 抑制)
-import LOGO_LIGHT from '../../assets/images/logo.png' // icon-bitmap-exempt: 品牌多色插画 logo(非线形 UI 图标,web 同一资产,暂无矢量等价物) until 2027-01-15
-import LOGO_DARK from '../../assets/images/logo-dark.png'
-import { Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色插画 logo 暗主题版(同 LOGO_LIGHT 理由) until 2027-01-15
+// logo 取源:直接复用 web 的横版字标 SVG(react-native-svg-transformer 编译为组件),
+// 与 web ThemeLogo 共用同一份矢量源,避免 PNG 多倍图在 Android 资源表里的解析差异。
+import LOGO_WORDMARK_LIGHT from '../../assets/images/logo-wordmark.svg' // icon-bitmap-exempt: 品牌多色字标(web logo.svg 同源,非线形 UI 图标) until 2027-01-15
+import LOGO_WORDMARK_DARK from '../../assets/images/logo-wordmark-dark.svg'
+import { Tappable } from '@ihui/ui-native' // icon-bitmap-exempt: 品牌多色字标暗主题版(同 LOGO_WORDMARK_LIGHT 理由) until 2027-01-15
 // 多端一致聊天滚动淡出(2026-11-10,与 Web 端同规格:视口上下沿各一条 24px 纯渐变)
 import { ChatScrollFades, useChatScrollFades } from './chat/ChatScrollFades'
 
@@ -159,6 +167,8 @@ export interface DrawerProps {
   }
   // 历史对话列表
   conversations: DrawerConversationItem[]
+  /** 后端历史总数(web 卡片标题右边的灰徽章);缺省回落到当前已加载条数 */
+  historyTotal?: number
   // 回调
   onNavigate: (tab: DrawerTab) => void
   /** 历史契约保留(可选):调用方可传,web 同构版无扩展菜单入口,不再消费 */
@@ -175,14 +185,15 @@ export interface DrawerProps {
   onGoHome: () => void // 回到主页
   /** 跨设备接力:签发一次性链接并唤起系统分享 */
   onHandoffToDevice?: () => void
+  /** 加入社区群:低频转化入口收进抽屉底部,不再常驻顶栏(2026-12-07) */
+  onJoinCommunity?: () => void
 }
 
 // ── 常量 ──
 
-// 抽屉宽度封顶收进几何档 rnGeometry.drawerWidth(160,与小程序 320rpx 同源) ——
-// 端内不再留 MAX_DRAWER_WIDTH 这个第二数字;0.66 是窄屏自适应比例,属平台机制不是档。
-// 2026-11-07 档由 250 收到 160 后,`0.66 × 屏宽` 对任何 ≥243dp 的屏都大于 160 ⇒ 比例分支
-// 实际只在 242dp 以下的极窄屏生效,常态恒取 160(与 web 常驻侧栏同宽)。
+// 抽屉宽度 = min(屏宽 66%, web 三端统一定档 160dp)。
+// 2026-11-07 19:57 机主最终定档:web 常驻侧栏 160px / RN 左抽屉 160dp / 小程序 320rpx,
+// 此后不再改动。0.66 只服务 <243dp 的极窄屏,常态恒取 160 —— 这是与 web 同宽的唯一口径。
 const DRAWER_WIDTH_RATIO = 0.66
 const ANIM_DURATION_MS = 250
 // 遮罩不透明度对齐 --color-black-40(0.4):此前 RN 写 0.5、小程序走 token 0.4,两端反极。
@@ -198,10 +209,11 @@ const DAY_MS = 24 * 60 * 60 * 1000
  */
 const USER_MENU_BOTTOM_OFFSET = rnGeometry.tapBox + 12
 
-/** logo 方标 26:web ThemeLogo mobile 变体高度(h-[26px]),RN 方形标取同值,不横拉变形 */
-const HEADER_LOGO_SIZE = 26
-/** UserRow 头像 24:web SidebarUserRow 头像 h-6 w-6 同源 */
-const USER_AVATAR_SIZE = 24
+/** 横版品牌字标:web ThemeLogo mobile 变体 80×26(h-[26px]),同源 logo.svg 导出 */
+const HEADER_LOGO_WIDTH = 80
+const HEADER_LOGO_HEIGHT = 26
+/** UserRow 头像 28:web SidebarUserRow 头像 h-7 w-7 同源 */
+const USER_AVATAR_SIZE = 28
 
 // ── 导航分组配置(对齐 web nav-data.ts 信息架构;label 全走 i18n 既有键) ──
 
@@ -216,25 +228,16 @@ type LucideGlyph = HubGlyph
 
 // ── 日期分组逻辑 ──
 
-type DateBucket = 'today' | 'yesterday' | 'earlier'
+// 与 web SidebarChatHistory 同源的四档:今天 / 本周 / 本月 / 更早。
+// RN 此前是「模型分组 → 今天/昨天/更早」,模型标题与分组头把首屏撑高,
+// 与 web 的日期单层分组不是同一骨架;2026-12-08 按 Web 生产实测收回单层。
+type DateBucket = 'today' | 'thisWeek' | 'thisMonth' | 'earlier'
 
-const DATE_ORDER: readonly DateBucket[] = ['today', 'yesterday', 'earlier']
-
-/**
- * 「默认模型」哨兵:分组与排序用它,渲染时才翻译(drawer.defaultModel)。
- * 端内不再落中文/英文第二份文案,groupByModelAndDate 保持纯数据。
- */
-const DEFAULT_MODEL_NAME = '__default_model__'
+const DATE_ORDER: readonly DateBucket[] = ['today', 'thisWeek', 'thisMonth', 'earlier']
 
 interface DateGroup {
   bucket: DateBucket
   list: DrawerConversationItem[]
-}
-
-interface ModelGroup {
-  modelName: string
-  modelIcon?: string
-  dateGroups: DateGroup[]
 }
 
 function getStartOfToday(now: number): number {
@@ -243,61 +246,46 @@ function getStartOfToday(now: number): number {
   return d.getTime()
 }
 
-function getDateBucket(createdAt: number, todayStart: number): DateBucket {
+/** 周一为一周起点(周日归上一自然周),与 web conversation-date-group 同口径。 */
+function getStartOfWeek(todayStart: number): number {
+  const day = new Date(todayStart).getDay()
+  const offset = (day + 6) % 7
+  return todayStart - offset * DAY_MS
+}
+
+function getStartOfMonth(now: number): number {
+  const d = new Date(now)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(1)
+  return d.getTime()
+}
+
+function getDateBucket(createdAt: number, now: number): DateBucket {
+  const todayStart = getStartOfToday(now)
   if (createdAt >= todayStart) return 'today'
-  if (createdAt >= todayStart - DAY_MS) return 'yesterday'
+  if (createdAt >= getStartOfWeek(todayStart)) return 'thisWeek'
+  if (createdAt >= getStartOfMonth(now)) return 'thisMonth'
   return 'earlier'
 }
 
-/**
- * 按模型分组 → 每个模型组内按日期分组(今天/昨天/更早)。
- * 组内按 createdAt 降序(最新在前);"默认模型" 排最后(对齐 Uniapp sortedGroupedData)。
- */
-function groupByModelAndDate(conversations: DrawerConversationItem[]): ModelGroup[] {
+/** 单层日期分组:组内按 createdAt 降序,四档按 web 顺序输出。 */
+function groupByDate(conversations: DrawerConversationItem[]): DateGroup[] {
   const now = Date.now()
-  const todayStart = getStartOfToday(now)
-
-  const modelMap = new Map<
-    string,
-    { name: string; icon?: string; items: DrawerConversationItem[] }
-  >()
-  for (const conv of conversations) {
-    const name = conv.modelConfig?.name ?? DEFAULT_MODEL_NAME
-    const icon = conv.modelConfig?.icon
-    const entry = modelMap.get(name)
-    if (entry) {
-      entry.items.push(conv)
+  const sorted = [...conversations].sort((a, b) => b.createdAt - a.createdAt)
+  const bucketMap = new Map<DateBucket, DrawerConversationItem[]>()
+  for (const item of sorted) {
+    const bucket = getDateBucket(item.createdAt, now)
+    const arr = bucketMap.get(bucket)
+    if (arr) {
+      arr.push(item)
     } else {
-      modelMap.set(name, { name, icon, items: [conv] })
+      bucketMap.set(bucket, [item])
     }
   }
-
-  const groups: ModelGroup[] = []
-  for (const { name, icon, items } of modelMap.values()) {
-    items.sort((a, b) => b.createdAt - a.createdAt)
-    const bucketMap = new Map<DateBucket, DrawerConversationItem[]>()
-    for (const item of items) {
-      const bucket = getDateBucket(item.createdAt, todayStart)
-      const arr = bucketMap.get(bucket)
-      if (arr) {
-        arr.push(item)
-      } else {
-        bucketMap.set(bucket, [item])
-      }
-    }
-    const dateGroups: DateGroup[] = DATE_ORDER.filter((b) => bucketMap.has(b)).map((b) => ({
-      bucket: b,
-      list: bucketMap.get(b) as DrawerConversationItem[],
-    }))
-    groups.push({ modelName: name, modelIcon: icon, dateGroups })
-  }
-
-  groups.sort((a, b) => {
-    if (a.modelName === DEFAULT_MODEL_NAME) return 1
-    if (b.modelName === DEFAULT_MODEL_NAME) return -1
-    return a.modelName.localeCompare(b.modelName, 'zh-CN')
-  })
-  return groups
+  return DATE_ORDER.filter((b) => bucketMap.has(b)).map((b) => ({
+    bucket: b,
+    list: bucketMap.get(b) as DrawerConversationItem[],
+  }))
 }
 
 // ── 左滑删除项(Animated + PanResponder 自定义实现) ──
@@ -333,6 +321,9 @@ function SwipeableConversationItem({
   // 用 ref 跟踪当前 offset / 最后位移,避免读取 Animated.Value 私有字段(_value)
   const offsetRef = useRef(0)
   const lastXRef = useRef(0)
+  // 只有真正左滑/已展开时才铺黄红实底;静止时透明,否则圆角外沿会漏出 1px 粉边
+  // (2026-12-08 Web 并排放大实测:web 历史行是纯文字,任何常驻底色/边线都算不同形)
+  const [dragging, setDragging] = useState(false)
 
   const panResponder = useMemo<PanResponderInstance>(
     () =>
@@ -341,6 +332,7 @@ function SwipeableConversationItem({
           Math.abs(g.dx) > 5 && Math.abs(g.dx) > Math.abs(g.dy),
         onPanResponderGrant: () => {
           lastXRef.current = offsetRef.current
+          setDragging(true)
         },
         onPanResponderMove: (_e, g) => {
           const next = Math.max(-SWIPE_WIDTH, Math.min(0, offsetRef.current + g.dx))
@@ -357,6 +349,7 @@ function SwipeableConversationItem({
             tension: 80,
             friction: 10,
           }).start()
+          setDragging(false)
           if (shouldOpen) onOpen(item.id)
         },
         onPanResponderTerminate: () => {
@@ -364,6 +357,7 @@ function SwipeableConversationItem({
             toValue: offsetRef.current,
             useNativeDriver: true,
           }).start()
+          setDragging(false)
         },
       }),
     [item.id, onOpen, translateX],
@@ -388,13 +382,22 @@ function SwipeableConversationItem({
   }
 
   return (
-    <View className="relative overflow-hidden">
+    <View
+      className="relative overflow-hidden"
+      style={{ backgroundColor: tokens.surface.card, borderRadius: rnRadiusFor.control }}
+    >
       {/* 操作按钮(底层,右侧露出:收藏 + 删除) */}
       <View
         className="absolute top-0 bottom-0 right-0 flex-row items-stretch justify-end"
         style={styles.swipeRow}
       >
-        <View className="items-center justify-center" style={styles.swipeFavoriteBtn}>
+        <View
+          className="items-center justify-center"
+          style={[
+            styles.swipeFavoriteBtn,
+            { backgroundColor: isOpen || dragging ? tokens.warning.DEFAULT : 'transparent' },
+          ]}
+        >
           <Pressable
             className="items-center justify-center active:opacity-60"
             style={styles.swipeBtn}
@@ -412,7 +415,13 @@ function SwipeableConversationItem({
             </Text>
           </Pressable>
         </View>
-        <View className="items-center justify-center" style={styles.swipeDeleteBtn}>
+        <View
+          className="items-center justify-center"
+          style={[
+            styles.swipeDeleteBtn,
+            { backgroundColor: isOpen || dragging ? tokens.danger.DEFAULT : 'transparent' },
+          ]}
+        >
           <Pressable
             className="items-center justify-center active:opacity-60"
             style={styles.swipeBtn}
@@ -429,8 +438,17 @@ function SwipeableConversationItem({
       {/* 内容(上层,跟随手势平移) */}
       <Animated.View style={{ transform: [{ translateX }] }} {...panResponder.panHandlers}>
         <Pressable
-          className="flex-row items-center px-4 py-3 active:opacity-60"
-          style={{ backgroundColor: selected ? tokens.surface.muted : tokens.surface.card }}
+          className="flex-row items-center rounded-md active:opacity-60"
+          style={{
+            backgroundColor: selected ? tokens.surface.muted : tokens.surface.card,
+            // 圆角必须与容器同值:NativeWind 的 rounded-md 在 RN 端是 5.25dp,
+            // 比容器 6dp 小,底层红/粉删除键的底色就会从四个角漏出来(1.31.0 实拍可见粉边)
+            borderRadius: rnRadiusFor.control,
+            paddingLeft: 10,
+            paddingRight: 32,
+            paddingVertical: 6,
+            minHeight: 50,
+          }}
           onPress={handleSelect}
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
           android_ripple={{ color: tokens.surface.muted }}
@@ -440,24 +458,38 @@ function SwipeableConversationItem({
               <Check size={rnGeometry.glyphSm} color={tokens.surface.light} />
             </View>
           ) : null}
-          <Text
-            className="flex-1"
-            style={{ color: tokens.text.primary, fontSize: rnType.body.size }}
-            numberOfLines={1}
-          >
-            {item.title}
-          </Text>
-          {folderName ? (
-            <View className="ml-2 flex-row items-center gap-1">
-              <FolderOpen size={rnGeometry.glyphSm} color={tokens.text.medium} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 4 }}>
               <Text
                 numberOfLines={1}
-                style={{ color: tokens.text.medium, fontSize: rnType.caption.size }}
+                style={{
+                  flexShrink: 1,
+                  color: tokens.text.primary,
+                  fontSize: rnType.body.size,
+                  fontWeight: FONT_WEIGHTS.medium,
+                  includeFontPadding: false,
+                  lineHeight: 21,
+                }}
               >
-                {folderName}
+                {item.title}
               </Text>
+              {folderName ? (
+                <FolderOpen size={rnGeometry.glyphSm} color={tokens.text.medium} />
+              ) : null}
             </View>
-          ) : null}
+            <Text
+              numberOfLines={1}
+              style={{
+                marginTop: 2,
+                color: tokens.text.medium,
+                fontSize: rnType.badge.size,
+                includeFontPadding: false,
+                lineHeight: 15,
+              }}
+            >
+              {item.modelConfig?.name || t('drawer.defaultModel')}
+            </Text>
+          </View>
         </Pressable>
       </Animated.View>
     </View>
@@ -477,6 +509,28 @@ function BatchAction({ label, onPress }: { label: string; onPress: () => void })
     </Pressable>
   )
 }
+
+/**
+ * 抽屉的「web px = RN dp」尺寸常量(2026-12-08 实拍量出来的落差)。
+ *
+ * 为什么不能直接照抄 h-9 / gap-2.5:NativeWind 的 rem 基数是 14(h-9 = 2.25rem = 31.5dp),
+ * web 侧是 16(h-9 = 36px)。同一个类名在两端差 12.5%,单行只差 4.5dp 看不出来,
+ * 十几行叠起来首屏就短掉 60dp,与 web 的骨架对不上(1.30.8 对照图已量到 991 vs 1113)。
+ * 抽屉这一屏按 1 web px = 1 dp 写显式数值,行高/内边距/间距才与 web 逐行重合;
+ * 其余屏未改 NativeWind 默认,不受影响。
+ */
+const WEB_ROW_HEIGHT = 36
+const WEB_ROW_PAD_X = 10
+const WEB_ROW_GAP = 10
+/** web 分组外层 pt-2(8) + 兄弟容器 space-y-1(4) = 12px 的分组间距 */
+const WEB_SECTION_GAP = 12
+/** web 侧栏「更多」行 = text-label(16 行高) + py-1.5(6×2) = 28 */
+const WEB_MORE_HEIGHT = 28
+const drawerRowStyle = {
+  height: WEB_ROW_HEIGHT,
+  columnGap: WEB_ROW_GAP,
+  paddingHorizontal: WEB_ROW_PAD_X,
+} as const
 
 // ── 导航行(web NAV_ITEM_BASE_CLASS 同构:h-9 gap-2.5 px-2.5 rounded-md,图标 20/文字 14) ──
 
@@ -506,10 +560,13 @@ function NavRow({ item }: { item: NavRowModel }) {
       accessibilityLabel={item.label}
       className={
         item.iconOnly
-          ? 'h-9 w-9 items-center justify-center rounded-md active:opacity-60'
-          : 'h-9 flex-row items-center gap-2.5 rounded-md px-2.5 active:opacity-60'
+          ? 'items-center justify-center rounded-md active:opacity-60'
+          : 'flex-row items-center rounded-md active:opacity-60'
       }
-      style={active ? styles.navRowActive : undefined}
+      style={[
+        item.iconOnly ? { width: WEB_ROW_HEIGHT, height: WEB_ROW_HEIGHT } : drawerRowStyle,
+        active ? styles.navRowActive : null,
+      ]}
       android_ripple={{ color: tokens.surface.muted }}
     >
       <Icon
@@ -545,8 +602,8 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
       <View className="flex-row items-center">
         <Pressable
           onPress={item.onPress}
-          className="h-9 flex-1 flex-row items-center gap-2.5 rounded-md px-2.5 active:opacity-60"
-          style={active ? styles.navRowActive : undefined}
+          className="flex-1 flex-row items-center rounded-md active:opacity-60"
+          style={[drawerRowStyle, active ? styles.navRowActive : null]}
           android_ripple={{ color: tokens.surface.muted }}
         >
           <Icon
@@ -562,9 +619,9 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
           </Text>
         </Pressable>
         <Pressable
-          style={undefined}
+          style={{ width: WEB_ROW_HEIGHT, height: WEB_ROW_HEIGHT }}
           onPress={() => setExpanded((v) => !v)}
-          className="h-9 w-9 items-center justify-center rounded-md active:opacity-60"
+          className="items-center justify-center rounded-md active:opacity-60"
           accessibilityRole="button"
           accessibilityLabel={item.label}
           android_ripple={{ color: tokens.surface.muted }}
@@ -575,7 +632,8 @@ function NavExpandableRow({ item }: { item: NavRowModel }) {
         </Pressable>
       </View>
       {expanded && item.children ? (
-        <View className="pl-3">
+        // web NAV_CHILD_CLASS pl-5 = 20px 左缩进(与父级图标位置对齐)
+        <View style={{ paddingLeft: 20 }}>
           {item.children.map((child) => (
             <NavRow key={child.key} item={child} />
           ))}
@@ -595,21 +653,21 @@ interface NavDomainRowProps {
 function NavDomainRow({ label, Icon, onPress }: NavDomainRowProps) {
   return (
     <Pressable
-      style={undefined}
       onPress={onPress}
-      className="h-9 flex-row items-center gap-2.5 rounded-md px-2.5 active:opacity-60"
+      className="flex-row items-center rounded-md active:opacity-60"
+      style={drawerRowStyle}
       android_ripple={{ color: tokens.surface.muted }}
     >
       <Icon size={rnGeometry.glyphMd} color={tokens.text.secondary} />
       <Text numberOfLines={1} className="flex-1 font-medium" style={styles.navRowText}>
         {label}
       </Text>
-      <ChevronRight size={rnGeometry.glyphSm} color={tokens.text.secondary} />
     </Pressable>
   )
 }
 
-// ── 可折叠分组(web NavGroupSection 同构:text-xs uppercase 标题 + ChevronDown,折时 -90 度) ──
+// ── 可折叠分组(web NavGroupSection 同构:h-9 px-2.5 text-body font-semibold,
+//    「热门」只变红不加 Flame 图标;折时 ChevronDown -90 度,内容 pl-2 gap-0.5) ──
 
 interface NavGroupSectionProps {
   title: string
@@ -621,29 +679,39 @@ interface NavGroupSectionProps {
 function NavGroupSection({ title, variant, defaultOpen, items }: NavGroupSectionProps) {
   const [expanded, setExpanded] = useState(defaultOpen)
   return (
-    <View className="mt-1">
+    // web 非首个分组 pt-2 = 8px(分组之间的呼吸位)
+    <View style={{ marginTop: WEB_SECTION_GAP }}>
       <Pressable
-        style={undefined}
         onPress={() => setExpanded((v) => !v)}
-        className="h-8 flex-row items-center gap-1.5 rounded-md px-2.5 active:opacity-60"
+        className="flex-row items-center rounded-md active:opacity-60"
+        style={{
+          height: WEB_ROW_HEIGHT,
+          paddingHorizontal: WEB_ROW_PAD_X,
+          columnGap: 8,
+        }}
         android_ripple={{ color: tokens.surface.muted }}
       >
-        {variant === 'hot' ? (
-          <Flame size={rnGeometry.glyphSm} color={tokens.warning.amberText} />
-        ) : null}
         <Text
           numberOfLines={1}
-          className="flex-1 text-xs font-semibold uppercase tracking-wider"
-          style={{ color: variant === 'hot' ? tokens.danger.DEFAULT : tokens.text.secondary }}
+          className="flex-1 font-semibold tracking-wider"
+          style={{
+            color: variant === 'hot' ? tokens.danger.DEFAULT : tokens.text.secondary,
+            fontSize: rnType.body.size,
+            opacity: variant === 'hot' ? 1 : 0.6,
+          }}
         >
           {title}
         </Text>
         <View style={{ transform: [{ rotate: expanded ? '0deg' : '-90deg' }] }}>
-          <ChevronDown size={rnGeometry.glyphSm} color={tokens.text.secondary} />
+          <ChevronDown
+            size={rnGeometry.glyphSm}
+            color={variant === 'hot' ? tokens.danger.DEFAULT : tokens.text.secondary}
+          />
         </View>
       </Pressable>
       {expanded ? (
-        <View>
+        // web 分组内容:flex-col gap-0.5 + pl-2(8px 右缩进) —— gap 2、左内边距 8
+        <View style={{ rowGap: 2, paddingLeft: 8 }}>
           {items.map((item) =>
             item.children && item.children.length > 0 ? (
               <NavExpandableRow key={item.key} item={item} />
@@ -665,6 +733,7 @@ export function Drawer(props: DrawerProps) {
     onClose,
     user,
     conversations,
+    historyTotal,
     onNavigate,
     onCreateNewChat,
     onSelectConversation,
@@ -674,6 +743,7 @@ export function Drawer(props: DrawerProps) {
     onClaimFree,
     onGoHome,
     onHandoffToDevice,
+    onJoinCommunity,
   } = props
 
   const insets = useSafeAreaInsets()
@@ -682,20 +752,32 @@ export function Drawer(props: DrawerProps) {
   const { t } = useI18n()
   const { logout, user: authUser } = useAuth()
   const { resolvedTheme, setThemeMode } = useTheme()
+  const drawerBlurTarget = useDrawerBlurBackdrop()
   const navigation = useNavigation<DrawerNav>()
   // app.json orientation 已放开为 default,旋转/分屏时抽屉宽度必须随窗口变化
   const { width: screenWidth } = useWindowDimensions()
-  const drawerWidth = Math.min(screenWidth * DRAWER_WIDTH_RATIO, rnGeometry.drawerWidth)
+  const drawerWidth = Math.min(Math.round(screenWidth * DRAWER_WIDTH_RATIO), rnGeometry.drawerWidth)
+  // web 桌面侧栏是 160px 紧凑档：首屏只留主入口 + 热门，其余收在「更多」。
+  const compactNav = drawerWidth <= 200
+  const LogoWordmark = resolvedTheme === 'dark' ? LOGO_WORDMARK_DARK : LOGO_WORDMARK_LIGHT
 
   // progress: 0 = 隐藏, 1 = 显示
   const progress = useRef(new Animated.Value(0)).current
   const [openSwipeId, setOpenSwipeId] = useState<string | null>(null)
   const [userMenuOpen, setUserMenuOpen] = useState(false)
+  /** 160dp 紧凑档「更多」展开态:对齐 web Sidebar 的 moreOpen(默认收起,点行展开低频域) */
+  const [moreExpanded, setMoreExpanded] = useState(false)
   // 会话收藏乐观覆盖(id → favorited),避免 9 个屏各自接回调(2026-09-05)
   const [favOverrides, setFavOverrides] = useState<Record<string, boolean>>({})
   // 批量选择面(与 web ConversationBatchBar 同动作集合)
   const [batchMode, setBatchMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  // 历史卡片的搜索/排序/自定义栏展开态(对齐 web SidebarChatHistory + CustomNavSection)
+  const [historySearchOpen, setHistorySearchOpen] = useState(false)
+  const [historyQuery, setHistoryQuery] = useState('')
+  const [historySearchFocused, setHistorySearchFocused] = useState(false)
+  const [historyNewestFirst, setHistoryNewestFirst] = useState(true)
+  const [customOpen, setCustomOpen] = useState(true)
   const [renameTarget, setRenameTarget] = useState<DrawerConversationItem | null>(null)
   const [renameText, setRenameText] = useState('')
   // TextInput 普查锁(G-978007):value 受控输入必须接 onFocus/focused —— 否则键盘弹起/失焦时
@@ -734,14 +816,23 @@ export function Drawer(props: DrawerProps) {
     outputRange: [0, OVERLAY_OPACITY],
   })
 
-  const modelGroups = useMemo(() => {
-    if (Object.keys(favOverrides).length === 0) return groupByModelAndDate(conversations)
-    // 应用收藏乐观覆盖( favorited = 列表值 ⊕ 本地 override )
-    const patched = conversations.map((c) =>
-      c.id in favOverrides ? { ...c, favorited: favOverrides[c.id] } : c,
+  // 历史卡片:先按标题过滤(搜索态),再按日期单层分组。
+  // 收藏乐观覆盖仍逐条应用,不改变分组口径。
+  const visibleConversations = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase()
+    const patched =
+      Object.keys(favOverrides).length === 0
+        ? conversations
+        : conversations.map((c) =>
+            c.id in favOverrides ? { ...c, favorited: favOverrides[c.id] } : c,
+          )
+    const filtered = q ? patched.filter((c) => c.title.toLowerCase().includes(q)) : patched
+    return [...filtered].sort((a, b) =>
+      historyNewestFirst ? b.createdAt - a.createdAt : a.createdAt - b.createdAt,
     )
-    return groupByModelAndDate(patched)
-  }, [conversations, favOverrides])
+  }, [conversations, favOverrides, historyQuery, historyNewestFirst])
+  const dateGroups = useMemo(() => groupByDate(visibleConversations), [visibleConversations])
+  const historyCount = historyTotal ?? conversations.length
 
   /** 收藏切换(乐观更新,失败回滚;2026-09-05 矩阵① Chat 收藏补齐) */
   const handleToggleFavoriteConversation = useCallback(
@@ -762,6 +853,12 @@ export function Drawer(props: DrawerProps) {
   const handleSwipeOpen = useCallback((id: string) => {
     setOpenSwipeId((prev) => (prev === id ? prev : id))
   }, [])
+
+  /** 自定义栏「+ / 添加常用功能」在 RN 侧落到全部功能索引页(与 web 的能力浏览同义)。 */
+  const openAllFunctions = useCallback(() => {
+    onClose()
+    navigation.navigate('ProfileAllFunctions')
+  }, [navigation, onClose])
 
   const toggleSelected = useCallback((id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -895,9 +992,12 @@ export function Drawer(props: DrawerProps) {
     onClose()
   }
 
-  // 登录态判定沿用 web UserRow 语义:昵称为空 = 未登录
-  const isLoggedIn = Boolean(user.nickname)
-  const initials = (user.nickname || t('drawer.notLoggedIn')).slice(0, 1).toUpperCase()
+  // 登录态判定必须看 auth store 的真实 user:宿主传进来的 `user` 带「未登录」兜底昵称,
+  // 用 `user.nickname` 判会永远为真,底部就永远出用户行、出不了 web 同款登录按钮。
+  const isLoggedIn = Boolean(authUser?.id)
+  const displayName = authUser?.nickname || user.nickname
+  const displayAvatar = authUser?.avatar || user.avatar
+  const initials = (displayName || t('drawer.notLoggedIn')).slice(0, 1).toUpperCase()
 
   /** 未登录 → Login 路由(对齐 web UserRow 登录入口) */
   const handleLoginPress = useCallback(() => {
@@ -942,9 +1042,22 @@ export function Drawer(props: DrawerProps) {
   }))
 
   /** 首页行 / 快捷区自动化任务 / 扫一扫:同取导航单源,不在 JSX 里再写一份(§0.6 单一真相源) */
-  const homeRow = buildNavRow(DRAWER_HOME_ITEM)
-  const automationRow = buildNavRow(DRAWER_AUTOMATION_ITEM)
+  const mainRows = DRAWER_MAIN_ITEMS.map(buildNavRow)
+  // web 侧栏「更多」是低频域收纳开关(默认收起、点行就地展开),不是独立页面入口。
+  // RN 160dp 紧凑档照同一行为走;宽抽屉仍全量平铺。
+  const toggleMore = () => setMoreExpanded((v) => !v)
+  const automationRow = buildNavRow({ ...DRAWER_AUTOMATION_ITEM, labelKey: 'automations.title' })
   const scanRow = buildNavRow(DRAWER_SCAN_ITEM)
+  // 加入社区群:与扫一扫同处底部工具区,但只有传了回调的宿主才显示(首页)
+  const joinCommunityRow: NavRowModel | null = onJoinCommunity
+    ? {
+        key: 'join-community',
+        label: t('home.navJoinGroup'),
+        Icon: UsersRound,
+        active: false,
+        onPress: onJoinCommunity,
+      }
+    : null
 
   /** 域入口:收起抽屉后进 DomainHubScreen 二级屏(教育/内容/交易/社区,条目单源见 navigation/domain-hub) */
   const handleOpenDomain = useCallback(
@@ -956,6 +1069,19 @@ export function Drawer(props: DrawerProps) {
   )
 
   const groupByKey = new Map(navGroups.map((group) => [group.key, group]))
+  // web 展开「更多」后顺序是:更多 → 低频域组 → 热门;RN 数据面把热门排在第一,
+  // 紧凑档在这里换序,避免展开后低频域跑到热门下面。
+  const orderedNavSections = compactNav
+    ? [
+        ...DRAWER_NAV_SECTIONS.filter((s) => !(s.kind === 'group' && s.key === 'hot')),
+        ...DRAWER_NAV_SECTIONS.filter((s) => s.kind === 'group' && s.key === 'hot'),
+      ]
+    : DRAWER_NAV_SECTIONS
+  // 「更多」后面的计数 = 展开后新增的行数(热门组与主入口不在其中)。
+  // 与 web 的 reduce 同一口径:数行、不数叶子;数据面增减自动跟着变。
+  const moreCount = DRAWER_NAV_SECTIONS.filter(
+    (s) => !(s.kind === 'group' && s.key === 'hot'),
+  ).length
 
   // 用户菜单项(web SidebarUserRow 下拉的 RN 可达子集)
   const userMenuItems = isLoggedIn
@@ -1050,7 +1176,21 @@ export function Drawer(props: DrawerProps) {
         style={{ flex: 1 }}
         behavior={Platform.OS === 'ios' ? 'padding' : undefined}
       >
-        {/* 半透明遮罩 */}
+        {/* 右侧余量:真模糊层(仅抽屉可见时挂载,避免常驻吃 GPU) + 压暗层。
+            模糊层铺满全屏、由不透明抽屉盖住左侧,用户实际看到的是右侧余量;
+            不写死比例第二份,也不在抽屉滑动途中留亮缝。压暗层同时承担点击空白关闭。
+            2026-12-07 李总定:拉出侧栏时右侧要「虚化 + 暗下去」,不是一块纯灰。 */}
+        {drawerBlurTarget ? (
+          <Animated.View pointerEvents="none" style={[styles.blurLayer, { opacity: progress }]}>
+            <BlurView
+              tint={resolvedTheme === 'dark' ? 'dark' : 'light'}
+              intensity={35}
+              blurMethod={Platform.OS === 'android' ? 'dimezisBlurView' : undefined}
+              blurTarget={drawerBlurTarget}
+              style={styles.blurLayer}
+            />
+          </Animated.View>
+        ) : null}
         <Animated.View
           pointerEvents={visible ? 'auto' : 'none'}
           style={[styles.overlay, { opacity: overlayOpacity }]}
@@ -1065,27 +1205,35 @@ export function Drawer(props: DrawerProps) {
             style={{
               paddingTop: insets.top,
               paddingBottom: insets.bottom,
-              // 抽屉本体 = 角色档 panel(RADIUS_ROLES 注释明文含"抽屉")→ xl(12);
-              // 两端此前都取 2xl(16),一致但都偏档 —— 门 128 的"仅一侧"维看不见同错,由门 150 的角色档判据指出。
-              borderTopRightRadius: rnRadiusFor.panel,
-              borderBottomRightRadius: rnRadiusFor.panel,
-              backgroundColor: tokens.surface.card,
+              // web 移动抽屉是直角贴边面板(bg-background + shadow-elevation-xl),
+              // 不做右侧圆角;底色取页面背景 #F5F5F5,与 web Sidebar 的 bg-background 同源。
+              backgroundColor: tokens.surface.bg,
             }}
           >
-            {/* 1. Header:logo(点击回首页)+ PanelLeftRounded 收拢钮(web SidebarHeader 同构) */}
-            <View className="flex-row items-center justify-between px-2 py-1">
+            {/* 1. Header:横版品牌字标(点击回首页)+ PanelLeftRounded 收拢钮(web SidebarHeader mobile 同构) */}
+            <View
+              style={{
+                height: 44,
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingLeft: 8,
+                paddingRight: 8,
+                paddingTop: 8,
+              }}
+            >
+              {/* web 160px 侧栏顶部同形(实拍核对 2026-12-08):左侧品牌字标 80×26,
+                  右侧 PanelLeftRounded 收拢键;此前按「160 只留收拢键」理解把字标藏了,
+                  与生产截图不符,已按 web 恢复。 */}
               <Pressable
-                style={undefined}
                 onPress={handleLogoPress}
-                className="h-9 w-9 items-center justify-center rounded-md active:opacity-60"
+                style={{ flex: 1, minWidth: 0 }}
+                className="h-9 flex-row items-center active:opacity-60"
                 android_ripple={{ color: tokens.surface.muted }}
                 accessibilityRole="button"
                 accessibilityLabel={t('legal.backToHome')}
               >
-                <Image
-                  source={resolvedTheme === 'dark' ? LOGO_DARK : LOGO_LIGHT}
-                  style={styles.headerLogo}
-                />
+                <LogoWordmark width={HEADER_LOGO_WIDTH} height={HEADER_LOGO_HEIGHT} />
               </Pressable>
               <Pressable
                 style={undefined}
@@ -1110,142 +1258,297 @@ export function Drawer(props: DrawerProps) {
                 scrollEventThrottle={16}
                 onLayout={fades.onLayout}
                 onContentSizeChange={fades.onContentSizeChange}
+                contentContainerStyle={styles.drawerScrollContent}
               >
-                <View className="px-2 pb-2">
-                  {/* 2. 快捷区:「新建任务」灰底行(web BTN_NEW_CONVERSATION 同构) */}
-                  <Pressable
-                    onPress={handleCreateNewChat}
-                    className="h-9 flex-row items-center gap-2.5 rounded-md px-2.5 active:opacity-60"
-                    style={{ backgroundColor: tokens.surface.muted }}
-                    android_ripple={{ color: tokens.surface.muted }}
-                  >
-                    <Plus size={rnGeometry.glyphMd} color={tokens.text.primary} />
-                    <Text
-                      numberOfLines={1}
-                      className="flex-1 font-medium"
-                      style={{ color: tokens.text.primary, fontSize: rnType.body.size }}
-                    >
-                      {t('drawer.newChat')}
-                    </Text>
-                  </Pressable>
+                <View className="pb-2" style={{ paddingHorizontal: 8, paddingTop: 8 }}>
+                  {/* 1b. AI 总管(web SidebarQuickActions 第 1 枚,2026-11-28 定档):
+                      不新开页,进 Master 工作台;与 web 同序置于「新建任务」上方。
+                      web 每枚快捷块外面套 mb-1(4px),RN 也按 4dp 留缝,否则五行贴死、
+                      与 web 的 40px 节奏差 4dp×4。 */}
+                  <View style={{ marginBottom: 4 }}>
+                    <NavRow
+                      item={{
+                        key: 'quick-master',
+                        // web SidebarQuickActions 把这一枚的文案写死为「AI总管」(无空格,不随语言变),
+                        // 实拍对照时 RN 用 nav.master 的「AI 总管」会多半个空格、文字起点右移,故逐字对齐。
+                        label: 'AI总管',
+                        Icon: Bot,
+                        active: false,
+                        onPress: () => {
+                          onClose()
+                          navigation.navigate('Master')
+                        },
+                      }}
+                    />
+                  </View>
 
-                  {/* 2b. 自动化任务(对齐 web 侧边栏快捷区第 3 枚 /self-media/automation) */}
-                  <View className="mt-1">
+                  {/* 2. 快捷区:「新建任务」透明行(web BTN_NEW_CONVERSATION_CLASS 同构:
+                      2026-11-11 起不常驻灰底,避免被误读成选中态) */}
+                  <View style={{ marginBottom: 4 }}>
+                    <Pressable
+                      onPress={handleCreateNewChat}
+                      className="flex-row items-center rounded-md active:opacity-60"
+                      style={drawerRowStyle}
+                      android_ripple={{ color: tokens.surface.muted }}
+                    >
+                      <Plus size={rnGeometry.glyphMd} color={tokens.text.primary} />
+                      <Text
+                        numberOfLines={1}
+                        className="flex-1 font-medium"
+                        style={{ color: tokens.text.primary, fontSize: rnType.body.size }}
+                      >
+                        {t('drawer.newChat')}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {/* 2a. 插件市场(web 快捷区第 3 枚 /plugins);RN 真实可达路由 = SkillMarketList */}
+                  <View style={{ marginBottom: 4 }}>
+                    <NavRow
+                      item={{
+                        key: 'quick-plugin-market',
+                        label: t('webViewPortal.pluginMarket'),
+                        Icon: Package,
+                        active: false,
+                        onPress: () => {
+                          onClose()
+                          navigation.navigate('SkillMarketList')
+                        },
+                      }}
+                    />
+                  </View>
+
+                  {/* 2b. 自动化任务(对齐 web 侧边栏快捷区第 4 枚 /self-media/automation) */}
+                  <View style={{ marginBottom: 4 }}>
                     <NavRow item={automationRow} />
                   </View>
 
-                  {/* 3. 历史对话(模型分组 → 日期分组 → 左滑收藏/删除;机制原样,文案 i18n 化)。
-                    位置对齐 web:快捷区 → 历史对话 → 分组导航 —— 此前 RN 把历史压在
-                    分组之下,是两端观感差异最大的一处 */}
-                  <View className="mt-3 flex-row items-center justify-between px-2.5">
-                    <Text
-                      className="font-bold"
-                      style={{ color: tokens.text.primary, fontSize: rnType.strong.size }}
-                    >
-                      {t('drawer.history')}
-                    </Text>
-                    <View className="flex-row items-center gap-2">
-                      <Text style={{ color: tokens.text.medium, fontSize: rnType.caption.size }}>
-                        {t('drawer.swipeHint')}
-                      </Text>
-                      <Pressable
-                        onPress={() => {
-                          setBatchMode((v) => !v)
-                          setSelectedIds([])
-                        }}
-                        accessibilityRole="button"
-                        accessibilityLabel={t(drawerActionKey('multiSelect'))}
-                        className="h-7 w-7 items-center justify-center rounded-md active:opacity-60"
-                        style={{ backgroundColor: tokens.surface.muted }}
-                      >
-                        <ListChecks
-                          size={rnGeometry.glyphMd}
-                          color={batchMode ? tokens.brand.DEFAULT : tokens.text.medium}
-                        />
-                      </Pressable>
-                    </View>
+                  {/* 2c. 产物中心(web 快捷区第 5 枚 /artifacts);RN 真实可达路由 = Artifacts */}
+                  <View style={{ marginBottom: 4 }}>
+                    <NavRow
+                      item={{
+                        key: 'quick-artifacts',
+                        label: t('artifacts.navEntry'),
+                        Icon: PackageOpen,
+                        active: false,
+                        onPress: () => {
+                          onClose()
+                          navigation.navigate('Artifacts')
+                        },
+                      }}
+                    />
                   </View>
 
-                  {batchMode ? (
+                  {/* 3. 历史对话卡片(web SidebarChatHistory 同构:
+                      rounded-lg + border + bg-card + p-1.5;标题行 = 任务列表 + 总数 + 搜索/多选/排序,
+                      列表 max-h-44 内部滚动,底部「查看全部 N」。2026-12-08 按 Web 生产
+                      实测收回「模型分组」,改为与 web 同一套日期单层分组。 */}
+                  <View style={styles.historyCard}>
                     <View
-                      className="mx-2.5 mt-2 rounded-md p-2"
-                      style={{ backgroundColor: tokens.surface.muted }}
+                      className="flex-row items-center justify-between"
+                      style={{ paddingHorizontal: 6, paddingBottom: 4 }}
                     >
-                      <Text style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}>
-                        {t('drawer.selectedCount', { count: selectedIds.length })}
+                      <Text
+                        numberOfLines={1}
+                        ellipsizeMode="clip"
+                        className="font-semibold uppercase tracking-wider"
+                        style={{
+                          color: tokens.text.secondary,
+                          flexShrink: 1,
+                          minWidth: 0,
+                          fontSize: rnType.label.size,
+                          opacity: 0.7,
+                          includeFontPadding: false,
+                          lineHeight: 16,
+                        }}
+                      >
+                        {t('drawer.taskList')}
                       </Text>
-                      <View className="mt-2 flex-row flex-wrap items-center gap-2">
-                        <BatchAction
-                          label={t(drawerActionKey('selectAll'))}
-                          onPress={() => setSelectedIds(conversations.map((c) => c.id))}
-                        />
-                        <BatchAction
-                          label={t(drawerActionKey('invertSelection'))}
-                          onPress={() =>
-                            setSelectedIds(
-                              conversations
-                                .map((c) => c.id)
-                                .filter((id) => !selectedIds.includes(id)),
-                            )
-                          }
-                        />
-                        <BatchAction
-                          label={t(drawerActionKey('moveToFolder'))}
-                          onPress={handleBatchMove}
-                        />
-                        <BatchAction
-                          label={t(drawerActionKey('archive'))}
-                          onPress={handleBatchArchive}
-                        />
-                        <BatchAction label={t('drawer.unarchive')} onPress={handleBatchUnarchive} />
-                        <BatchAction
-                          label={t(drawerActionKey('delete'))}
-                          onPress={handleBatchDelete}
-                        />
-                        <BatchAction
-                          label={t(drawerActionKey('cancelSelection'))}
-                          onPress={clearSelection}
-                        />
-                      </View>
-                    </View>
-                  ) : null}
-
-                  {modelGroups.length === 0 ? (
-                    <View className="items-center px-2.5 py-8">
-                      <Text style={{ color: tokens.text.medium, fontSize: rnType.label.size }}>
-                        {t('drawer.noHistory')}
-                      </Text>
-                    </View>
-                  ) : (
-                    modelGroups.map((mg) => (
-                      <View key={mg.modelName} className="mt-2">
-                        {/* 模型标题 */}
-                        <View className="flex-row items-center gap-1.5 px-2.5 py-1">
-                          {mg.modelIcon ? (
-                            <Image source={{ uri: mg.modelIcon }} style={styles.modelIcon} />
-                          ) : (
-                            <View style={[styles.modelIcon, styles.modelIconFallback]}>
-                              <Bot size={rnGeometry.glyphSm} color={tokens.text.secondary} />
+                      {isLoggedIn ? (
+                        <View className="flex-row items-center" style={{ columnGap: 4 }}>
+                          {historyCount > 0 ? (
+                            <View
+                              style={{
+                                borderRadius: 6,
+                                backgroundColor: tokens.surface.muted,
+                                paddingHorizontal: 8,
+                                paddingVertical: 3,
+                                justifyContent: 'center',
+                                minHeight: 18,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  color: tokens.text.secondary,
+                                  fontSize: rnType.badge.size,
+                                  fontWeight: FONT_WEIGHTS.medium,
+                                  fontVariant: ['tabular-nums'],
+                                  includeFontPadding: false,
+                                  lineHeight: 12,
+                                }}
+                              >
+                                {historyCount}
+                              </Text>
                             </View>
+                          ) : null}
+                          <Pressable
+                            onPress={() => {
+                              setHistorySearchOpen((v) => !v)
+                              if (historySearchOpen) setHistoryQuery('')
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('drawer.search')}
+                            accessibilityState={{ expanded: historySearchOpen }}
+                            style={styles.historyHeaderIcon}
+                          >
+                            {historySearchOpen ? (
+                              <X size={12} color={tokens.text.secondary} />
+                            ) : (
+                              <Search size={12} color={tokens.text.secondary} />
+                            )}
+                          </Pressable>
+                          <Pressable
+                            onPress={() => {
+                              setBatchMode((v) => !v)
+                              setSelectedIds([])
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel={t(drawerActionKey('multiSelect'))}
+                            accessibilityState={{ selected: batchMode }}
+                            style={styles.historyHeaderIcon}
+                          >
+                            <ListChecks
+                              size={12}
+                              color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
+                            />
+                          </Pressable>
+                          <Pressable
+                            onPress={() => setHistoryNewestFirst((v) => !v)}
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                              historyNewestFirst
+                                ? t('drawer.sortByTime')
+                                : t('drawer.sortPinnedFirst')
+                            }
+                            style={styles.historyHeaderIcon}
+                          >
+                            <ArrowUpDown
+                              size={12}
+                              color={
+                                historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
+                              }
+                            />
+                          </Pressable>
+                        </View>
+                      ) : null}
+                    </View>
+
+                    {historySearchOpen ? (
+                      <TextInput
+                        value={historyQuery}
+                        onChangeText={setHistoryQuery}
+                        onFocus={() => setHistorySearchFocused(true)}
+                        onBlur={() => setHistorySearchFocused(false)}
+                        placeholder={t('drawer.search')}
+                        placeholderTextColor={tokens.text.medium}
+                        style={[
+                          styles.historySearchInput,
+                          historySearchFocused ? styles.historySearchInputFocused : null,
+                        ]}
+                      />
+                    ) : null}
+
+                    {batchMode ? (
+                      <View
+                        className="mx-2.5 mt-2 rounded-md p-2"
+                        style={{ backgroundColor: tokens.surface.muted }}
+                      >
+                        <Text
+                          style={{ color: tokens.text.secondary, fontSize: rnType.caption.size }}
+                        >
+                          {t('drawer.selectedCount', { count: selectedIds.length })}
+                        </Text>
+                        <View className="mt-2 flex-row flex-wrap items-center gap-2">
+                          <BatchAction
+                            label={t(drawerActionKey('selectAll'))}
+                            onPress={() => setSelectedIds(visibleConversations.map((c) => c.id))}
+                          />
+                          <BatchAction
+                            label={t(drawerActionKey('invertSelection'))}
+                            onPress={() =>
+                              setSelectedIds(
+                                visibleConversations
+                                  .map((c) => c.id)
+                                  .filter((id) => !selectedIds.includes(id)),
+                              )
+                            }
+                          />
+                          <BatchAction
+                            label={t(drawerActionKey('moveToFolder'))}
+                            onPress={handleBatchMove}
+                          />
+                          <BatchAction
+                            label={t(drawerActionKey('archive'))}
+                            onPress={handleBatchArchive}
+                          />
+                          <BatchAction
+                            label={t('drawer.unarchive')}
+                            onPress={handleBatchUnarchive}
+                          />
+                          <BatchAction
+                            label={t(drawerActionKey('delete'))}
+                            onPress={handleBatchDelete}
+                          />
+                          <BatchAction
+                            label={t(drawerActionKey('cancelSelection'))}
+                            onPress={clearSelection}
+                          />
+                        </View>
+                      </View>
+                    ) : null}
+
+                    <ScrollView
+                      nestedScrollEnabled
+                      showsVerticalScrollIndicator={false}
+                      style={styles.historyList}
+                      contentContainerStyle={{ paddingBottom: 8 }}
+                    >
+                      {!isLoggedIn || visibleConversations.length === 0 ? (
+                        // web SidebarChatHistory 空态行同构:px-2 py-3 + gap-1.5 + 12px 灰字。
+                        <View
+                          className="flex-row items-center"
+                          style={{ columnGap: 6, paddingHorizontal: 8, paddingVertical: 12 }}
+                        >
+                          {isLoggedIn ? null : (
+                            <LogIn size={rnGeometry.glyphSm} color={tokens.text.secondary} />
                           )}
                           <Text
                             numberOfLines={1}
-                            className="flex-1 font-semibold"
-                            style={{ color: tokens.text.secondary, fontSize: rnType.label.size }}
+                            className="flex-1"
+                            style={{
+                              color: tokens.text.secondary,
+                              fontSize: rnType.label.size,
+                              includeFontPadding: false,
+                              lineHeight: 16,
+                            }}
                           >
-                            {mg.modelName === DEFAULT_MODEL_NAME
-                              ? t('drawer.defaultModel')
-                              : mg.modelName}
+                            {isLoggedIn ? t('drawer.noHistory') : t('drawer.loginRequired')}
                           </Text>
                         </View>
-                        {/* 日期分组(今天/昨天/更早) */}
-                        {mg.dateGroups.map((dg) => (
+                      ) : (
+                        dateGroups.map((dg) => (
                           <View key={dg.bucket}>
                             <Text
-                              className="px-2.5 py-1"
                               style={{
+                                paddingHorizontal: 8,
+                                paddingVertical: 4,
                                 color: tokens.text.medium,
-                                fontSize: rnType.caption.size,
+                                opacity: 0.6,
+                                letterSpacing: 0.3,
+                                fontSize: rnType.label.size,
+                                fontWeight: FONT_WEIGHTS.medium,
+                                includeFontPadding: false,
+                                lineHeight: 16,
                               }}
                             >
                               {t(`drawer.${dg.bucket}`)}
@@ -1268,28 +1571,225 @@ export function Drawer(props: DrawerProps) {
                               />
                             ))}
                           </View>
-                        ))}
-                      </View>
-                    ))
-                  )}
+                        ))
+                      )}
+                    </ScrollView>
 
-                  {/* 4. 首页行(无标题组,对齐 web 侧边栏首个 Home 行);条目取自导航单源 */}
-                  <View className="mt-2">
-                    <NavRow item={homeRow} />
+                    {isLoggedIn && visibleConversations.length > 0 ? (
+                      <Pressable
+                        onPress={() => {
+                          onClose()
+                          navigation.navigate('ConversationHistory')
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('drawer.viewAll')}
+                        style={{
+                          marginTop: 4,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          columnGap: 4,
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                          borderRadius: rnRadiusFor.control,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: tokens.text.medium,
+                            fontSize: rnType.caption.size,
+                            includeFontPadding: false,
+                            lineHeight: 16,
+                          }}
+                        >
+                          {t('drawer.viewAll')}
+                        </Text>
+                        {historyCount > 0 ? (
+                          <Text
+                            style={{
+                              color: tokens.text.medium,
+                              fontSize: rnType.caption.size,
+                              fontVariant: ['tabular-nums'],
+                            }}
+                          >
+                            {historyCount}
+                          </Text>
+                        ) : null}
+                      </Pressable>
+                    ) : null}
                   </View>
 
+                  {/* 4. 主导航五入口(web NAV_GROUPS.mainNav 逐项同序):
+                      AI应用商店 / 广场 / 智汇AI / 动态 / 我的
+                      web 卡片 326 → 首行 330 = 4px(卡片自带 mb-1 4),这里不再补外边距。 */}
+                  <View>
+                    {mainRows.map((row) => (
+                      <NavRow key={row.key} item={row} />
+                    ))}
+                    {/* web 同款「更多」开关:低一档的灰字行(12px + py-1.5 = 28px 行高),
+                        不是主导航 h-9 行高;右侧灰计数与 web 同位置(收纳项数量,现读数据)。
+                        点行就地展开 AI/教育/内容/交易等低频域,不再跳独立页。
+                        web 我的 510 → 更多 514 = 4px,故此处 marginTop 4。 */}
+                    <Pressable
+                      onPress={toggleMore}
+                      accessibilityRole="button"
+                      accessibilityState={{ expanded: moreExpanded }}
+                      className="flex-row items-center rounded-md active:opacity-60"
+                      style={{
+                        height: WEB_MORE_HEIGHT,
+                        marginTop: 4,
+                        paddingHorizontal: 8,
+                        columnGap: 8,
+                      }}
+                      android_ripple={{ color: tokens.surface.muted }}
+                    >
+                      {/* 展开态用 ChevronUp 实图:2026-12-08 实拍发现,给 lucide 组件直接套
+                          rotate:-180 在原生端渲染不出来(收起态可见、展开态整枚消失),
+                          改为换图标组件,形状与 web rotate-180 一致。 */}
+                      {moreExpanded ? (
+                        <ChevronUp size={14} color={tokens.text.secondary} />
+                      ) : (
+                        <ChevronDown size={14} color={tokens.text.secondary} />
+                      )}
+                      <Text
+                        numberOfLines={1}
+                        className="flex-1"
+                        style={{ color: tokens.text.secondary, fontSize: rnType.label.size }}
+                      >
+                        {t('common.more')}
+                      </Text>
+                      {/* web 侧栏同款计数(text-size-badge/600 + 60% 灰,tabular-nums):
+                          web 数的是次要分组里的链接条目;RN 展开后是一行一个分组/域,
+                          故数的是「展开后多出来的行数」,同样是现读数据、不写死数字。 */}
+                      <Text
+                        style={{
+                          color: tokens.text.secondary,
+                          fontSize: rnType.badge.size,
+                          fontWeight: FONT_WEIGHTS.semibold,
+                          fontVariant: ['tabular-nums'],
+                          opacity: 0.6,
+                        }}
+                      >
+                        {moreCount}
+                      </Text>
+                    </Pressable>
+                  </View>
+
+                  {/* 4b. 自定义栏(web CustomNavSection 同构):登录态专属,标题行「自定义 +」,
+                      空态「添加常用功能」行。RN 暂无自定义收藏数据面,点击落到「全部功能」索引页;
+                      渲染位置在「更多」之后、「热门」之前,与 web 同序(839 高度下热门自然落到屏外)。 */}
+                  {isLoggedIn ? (
+                    <View style={{ paddingTop: 8 }}>
+                      <View
+                        className="flex-row items-center"
+                        style={{
+                          height: 36,
+                          paddingHorizontal: 10,
+                          columnGap: 6,
+                        }}
+                      >
+                        <Pressable
+                          onPress={() => setCustomOpen((v) => !v)}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: customOpen }}
+                          accessibilityLabel={t('drawer.customGroup')}
+                          className="flex-1 flex-row items-center active:opacity-60"
+                          style={{ columnGap: 6 }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              color: tokens.text.secondary,
+                              fontSize: rnType.bodySm.size,
+                              fontWeight: FONT_WEIGHTS.semibold,
+                              opacity: 0.6,
+                            }}
+                          >
+                            {t('drawer.customGroup')}
+                          </Text>
+                          <View style={{ marginLeft: 'auto' }}>
+                            {customOpen ? (
+                              <ChevronDown size={16} color={tokens.text.medium} />
+                            ) : (
+                              <ChevronRight size={16} color={tokens.text.medium} />
+                            )}
+                          </View>
+                        </Pressable>
+                        <Pressable
+                          onPress={openAllFunctions}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('drawer.customEmptyHint')}
+                          style={styles.historyHeaderIcon}
+                        >
+                          <Plus size={16} color={tokens.text.secondary} />
+                        </Pressable>
+                      </View>
+                      {customOpen ? (
+                        <Pressable
+                          onPress={openAllFunctions}
+                          accessibilityRole="button"
+                          className="flex-row items-center active:opacity-60"
+                          style={{
+                            height: 36,
+                            paddingHorizontal: 10,
+                            columnGap: 10,
+                            borderRadius: rnRadiusFor.control,
+                          }}
+                        >
+                          <Plus size={20} color={tokens.text.secondary} />
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              color: tokens.text.secondary,
+                              fontSize: rnType.body.size,
+                              fontWeight: FONT_WEIGHTS.medium,
+                              opacity: 0.6,
+                            }}
+                          >
+                            {t('drawer.customEmptyHint')}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : null}
+
                   {/* 5. 竖排导航:折叠组(热门/AI/个人/推广/高级工具/开发者) + 域入口行(教育/内容/交易/社区 → 二级屏) */}
-                  {DRAWER_NAV_SECTIONS.map((section) => {
+                  {orderedNavSections.map((section) => {
+                    // 160dp 紧凑档严格对齐 web：web 首屏只剩「热门」两组入口，
+                    // AI/教育/内容/交易等低频域全收在「更多」里。RN 若继续平铺折叠组，
+                    // 首屏会多出 4 个分组标题，与 web 侧栏不同形。宽抽屉（平板）不受此限。
+                    if (
+                      compactNav &&
+                      !moreExpanded &&
+                      !(section.kind === 'group' && section.key === 'hot')
+                    ) {
+                      return null
+                    }
+                    if (section.kind === 'route') {
+                      // 单页域(人事部/财务部):与域入口行同形,点直落该页,不套一层空目录。
+                      // web 每个二级分组外层 pt-2(8)+ space-y-1(4) = 行距 48px,
+                      // 本端把 12dp 间距放在每行自身,行高 36 + 12 = 与 web 同节奏。
+                      return (
+                        <View key={`route-${section.target.name}`} style={{ marginTop: 12 }}>
+                          <NavDomainRow
+                            label={t(section.labelKey)}
+                            Icon={section.Icon}
+                            onPress={() => handleNavTarget(section.target)}
+                          />
+                        </View>
+                      )
+                    }
                     if (section.kind === 'domain') {
-                      const hub = DOMAIN_HUBS[section.domain]
+                      const hub = DRAWER_NAV_HUBS[section.domain]
                       if (!hub) return null
                       return (
-                        <NavDomainRow
-                          key={section.domain}
-                          label={t(hub.titleKey)}
-                          Icon={hub.Icon}
-                          onPress={() => handleOpenDomain(section.domain)}
-                        />
+                        <View key={section.domain} style={{ marginTop: 12 }}>
+                          <NavDomainRow
+                            label={t(hub.titleKey)}
+                            Icon={hub.Icon}
+                            onPress={() => handleOpenDomain(section.domain)}
+                          />
+                        </View>
                       )
                     }
                     const group = groupByKey.get(section.key)
@@ -1306,48 +1806,76 @@ export function Drawer(props: DrawerProps) {
                   })}
                 </View>
               </ScrollView>
-              {/* 抽屉面板底色是 surface.card:淡出用面板自身底色才能无缝融合(规格「当前页面背景色令牌」) */}
+              {/* 抽屉面板底色是 surface.bg:淡出用面板自身底色才能无缝融合(规格「当前页面背景色令牌」) */}
               <ChatScrollFades
                 topVisible={fades.topVisible}
                 bottomVisible={fades.bottomVisible}
-                color={tokens.surface.card}
+                color={tokens.surface.bg}
               />
             </View>
 
-            {/* 6b. 扫一扫快捷入口(用户 2026-10-27 要求:左侧栏底部一键直达扫码);
-                与快捷区/首页行走同一 buildNavRow 出口,active 态随 ScanLogin 路由高亮 */}
-            <View className="shrink-0 px-2 pt-2">
-              <NavRow item={scanRow} />
-            </View>
+            {/* 6b. 底部工具区:加入社区群(低频转化,从首页顶栏下移) + 扫一扫快捷入口;
+                两者与快捷区/首页行走同一 buildNavRow 出口,active 态随对应路由高亮 */}
+            {joinCommunityRow ? (
+              <View className="shrink-0 px-2 pt-2">
+                <NavRow item={joinCommunityRow} />
+              </View>
+            ) : null}
+            {/* web 160px 侧栏底部没有扫一扫;紧凑档隐去,宽抽屉保留移动端快捷动作 */}
+            {!compactNav ? (
+              <View className="shrink-0 px-2 pt-2">
+                <NavRow item={scanRow} />
+              </View>
+            ) : null}
 
-            {/* 6. 底部 UserRow(web SidebarUserRow 同构):头像 24 + 昵称,点击上浮菜单。
-                2026-10-21 与 web 同步:上下对称 8px;底色继续继承抽屉的 surface.card(同源)。 */}
-            <View className="shrink-0 px-2 py-2">
-              <Pressable
-                style={undefined}
-                onPress={isLoggedIn ? () => setUserMenuOpen((v) => !v) : handleLoginPress}
-                className="h-9 flex-row items-center gap-2.5 rounded-md px-2.5 active:opacity-60"
-                android_ripple={{ color: tokens.surface.muted }}
-              >
-                {isLoggedIn ? (
-                  user.avatar ? (
-                    <Image source={{ uri: user.avatar }} style={styles.userAvatar} />
+            {/* 6. 底部 UserRow(web SidebarUserRow 同构):头像 28 + 昵称,点击上浮菜单。
+                2026-10-21 与 web 同步:上下对称 8px;底色继续继承抽屉的 surface.bg(同源)。 */}
+            <View className="shrink-0" style={{ paddingHorizontal: 8, paddingVertical: 8 }}>
+              {isLoggedIn ? (
+                <Pressable
+                  onPress={() => setUserMenuOpen((v) => !v)}
+                  className="flex-row items-center rounded-md active:opacity-60"
+                  style={drawerRowStyle}
+                  android_ripple={{ color: tokens.surface.muted }}
+                >
+                  {displayAvatar ? (
+                    <Image source={{ uri: displayAvatar }} style={styles.userAvatar} />
                   ) : (
                     <View style={[styles.userAvatar, styles.userAvatarFallback]}>
                       <Text style={styles.userAvatarInitials}>{initials}</Text>
                     </View>
-                  )
-                ) : (
-                  <LogIn size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-                )}
-                <Text
-                  numberOfLines={1}
-                  className="flex-1"
-                  style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
+                  )}
+                  <Text
+                    numberOfLines={1}
+                    className="flex-1"
+                    style={{ color: tokens.text.secondary, fontSize: rnType.body.size }}
+                  >
+                    {displayName}
+                  </Text>
+                </Pressable>
+              ) : (
+                // web SidebarUserRow 未登录 trigger 同形:整宽 h-9 实底按钮、左图标 + 左对齐文字,
+                // 不是"头像占位 + 登录二字"的透明行。底色/前景走 brand.cta 一对,明暗自动翻面。
+                <Pressable
+                  style={[drawerRowStyle, { backgroundColor: tokens.brand.cta }]}
+                  onPress={handleLoginPress}
+                  accessibilityRole="button"
+                  accessibilityLabel={t('common.login')}
+                  className="flex-row items-center rounded-md active:opacity-80"
                 >
-                  {isLoggedIn ? user.nickname : t('common.login')}
-                </Text>
-              </Pressable>
+                  <LogIn size={rnGeometry.glyphMd} color={tokens.brand.ctaForeground} />
+                  <Text
+                    className="flex-1"
+                    style={{
+                      color: tokens.brand.ctaForeground,
+                      fontSize: rnType.body.size,
+                      fontWeight: FONT_WEIGHTS.medium,
+                    }}
+                  >
+                    {t('common.login')}
+                  </Text>
+                </Pressable>
+              )}
             </View>
 
             {/* 7. 用户菜单浮层(点空白收起;下拉容器取角色档 card=8) */}
@@ -1426,13 +1954,63 @@ const styles = StyleSheet.create({
   navRowActive: {
     backgroundColor: tokens.brand.cta,
   },
+  // web SidebarChatHistory: rounded-lg border border-border bg-card p-1.5,
+  // 列表 max-h-44(176px)内部滚动 —— 长历史不再把下方主导航顶出屏幕。
+  historyCard: {
+    // web 卡片是 w-full 无 mx-2(p-1.5 容器),宽度与上方「新建任务」按钮一致;
+    // 外层已经是 px-2,本卡不得再加横向外边距,否则比 web 窄 8dp。
+    // 2026-12-08 实拍量化:web 快捷区末行 248 → 卡片 252 = 4px;快捷行自带 mb-1(4),
+    // 卡片再叠 marginTop 就成 8dp,故这里归零,间距只由快捷行那一份提供。
+    marginTop: 0,
+    marginBottom: rnSpacing.xs,
+    borderRadius: rnRadiusFor.card,
+    borderWidth: 1,
+    borderColor: tokens.stroke.default,
+    backgroundColor: tokens.surface.card,
+    padding: rnSpacing['xs-loose'],
+    overflow: 'hidden',
+  },
+  historyList: {
+    maxHeight: 176,
+    flexGrow: 0,
+  },
+  // web 历史卡标题行右侧三枚 20×20 图标钮(h-5 w-5,12px 图标)
+  historyHeaderIcon: {
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadiusFor.control,
+  },
+  // web SearchInput size=sm 高 28;RN 用紧凑控件档 32,避免裸数值
+  historySearchInput: {
+    height: rnControlHeight.compact,
+    marginHorizontal: rnSpacing.xs,
+    marginBottom: rnSpacing.xs,
+    paddingHorizontal: rnSpacing.sm,
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: tokens.border.light,
+    color: tokens.text.primary,
+    fontSize: rnType.caption.size,
+  },
+  historySearchInputFocused: {
+    borderColor: tokens.border.medium,
+  },
+  // 底部 UserRow 常驻在滚动区外(web 侧栏登录/用户行同构);
+  // 预留同高内边距,最后一条导航不被压住。
+  drawerScrollContent: {
+    paddingBottom: 72,
+  },
   navRowActiveText: {
     color: tokens.brand.ctaForeground,
     fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.semibold,
   },
   navRowText: {
     color: tokens.text.secondary,
     fontSize: rnType.body.size,
+    fontWeight: FONT_WEIGHTS.medium,
   },
   // 左滑露出的收藏/删除滑动按钮(纯静态,提取为模块级避免每次渲染重建内联对象):
   // swipeRow=露出的总宽度容器,swipeFavoriteBtn/swipeDeleteBtn=两块实底按钮,
@@ -1461,6 +2039,12 @@ const styles = StyleSheet.create({
     // 底色只取纯黑档,不透明度由 OVERLAY_OPACITY(= --color-black-40 的 0.4)单点携带;
     // 旧写法 rgba(0,0,0,0.5) × 动画 0.5 叠加出 0.25 的实际观感,与小程序 0.4 反极,已收口。
     backgroundColor: tokens.gray.black,
+  },
+  // 模糊层铺满全屏、由不透明抽屉盖住左侧,用户实际看到的是右侧余量;
+  // 不在抽屉滑动途中留出「亮缝」,也不写死比例第二份。BlurView 在 Android
+  // 缺 blurTarget 会自然回退无模糊,压暗层仍保证可读与可点关闭。
+  blurLayer: {
+    ...StyleSheet.absoluteFill,
   },
   renameOverlay: {
     ...StyleSheet.absoluteFill,
@@ -1498,13 +2082,14 @@ const styles = StyleSheet.create({
     top: 0,
     bottom: 0,
     left: 0,
-    backgroundColor: tokens.surface.card,
-    // 投影:抽屉面板 → 档位 lg(原 2/0/.15/8 + elevation 8)
-    ...ELEVATION_STEPS.lg,
+    backgroundColor: tokens.surface.bg,
+    // 投影:web 移动抽屉 shadow-elevation-xl → 同一档位
+    ...ELEVATION_STEPS.xl,
   },
   headerLogo: {
-    width: HEADER_LOGO_SIZE,
-    height: HEADER_LOGO_SIZE,
+    width: HEADER_LOGO_WIDTH,
+    height: HEADER_LOGO_HEIGHT,
+    maxWidth: '100%',
   },
   modelIcon: {
     width: rnGeometry.glyphSm,
@@ -1519,11 +2104,9 @@ const styles = StyleSheet.create({
   userAvatar: {
     width: USER_AVATAR_SIZE,
     height: USER_AVATAR_SIZE,
-    // 抽屉头部头像:与小程序端 `DrawerComponent.tsx` 的头像同档(2xl=16,取 RADIUS_STEPS,
-    // 不写 px 字面量)。原写 `rnRadiusFor.chip`(md=6)是"导航项/chip"那一档,与小程序端
-    // 同一枚元素差两档 ⇒ 守门 128 的 RD 维实测为"圆角 3 > 锚点 2"那一笔红的来源。
-    // 定档依据:仓内头像族(UserInfoCard 两端)逐档同值取 2xl,本端照抄同一档而不是各取直觉。
-    borderRadius: rnRadius['2xl'],
+    // web SidebarUserRow 头像 h-7 w-7 rounded-md:28dp + control 档 6px,
+    // 与导航行同一圆角语言,不再用 2xl 的 16px 胶囊化。
+    borderRadius: rnRadiusFor.control,
   },
   userAvatarFallback: {
     alignItems: 'center',

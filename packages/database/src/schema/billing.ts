@@ -311,6 +311,60 @@ export const apiSubscriptionWindowUsage = pgTable(
   }),
 )
 
+/**
+ * 分销佣金台账。
+ * 一笔订单最多一条（order_id 唯一），退款时置 reversed 冲销。
+ * 佣金金额与费率一律落库快照，费率口径变了也不追溯历史。
+ */
+export const referralCommissions = pgTable(
+  'referral_commissions',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    referrerUserId: uuid('referrer_user_id').notNull(),
+    buyerUserId: uuid('buyer_user_id').notNull(),
+    orderId: uuid('order_id'),
+    orderNo: varchar('order_no', { length: 64 }),
+    productId: varchar('product_id', { length: 64 }),
+    referrerCode: varchar('referrer_code', { length: 16 }),
+    paidCents: integer('paid_cents').notNull(),
+    commissionCents: integer('commission_cents').notNull(),
+    commissionBps: integer('commission_bps').notNull(),
+    status: varchar('status', { length: 16 }).default('pending').notNull(),
+    note: text('note'),
+    settledAt: timestamp('settled_at'),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    referrerIdx: index('referral_commissions_referrer_idx').on(t.referrerUserId, t.createdAt),
+    orderUniq: uniqueIndex('referral_commissions_order_uniq').on(t.orderId),
+  }),
+)
+
+export type ReferralCommission = typeof referralCommissions.$inferSelect
+export type NewReferralCommission = typeof referralCommissions.$inferInsert
+
+/**
+ * 推广绑定关系：一个买家只能被绑一次（buyer_user_id 唯一），先到先得。
+ * 绑定发生在下单前，付款成功后才结算佣金，避免未支付就锁死归因。
+ */
+export const referralBindings = pgTable(
+  'referral_bindings',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    buyerUserId: uuid('buyer_user_id').notNull(),
+    referrerUserId: uuid('referrer_user_id').notNull(),
+    referrerCode: varchar('referrer_code', { length: 16 }).notNull(),
+    createdAt: timestamp('created_at').defaultNow().notNull(),
+  },
+  (t) => ({
+    buyerUniq: uniqueIndex('referral_bindings_buyer_uniq').on(t.buyerUserId),
+    referrerIdx: index('referral_bindings_referrer_idx').on(t.referrerUserId, t.createdAt),
+  }),
+)
+
+export type ReferralBinding = typeof referralBindings.$inferSelect
+export type NewReferralBinding = typeof referralBindings.$inferInsert
+
 export type ApiSubscription = typeof apiSubscriptions.$inferSelect
 export type NewApiSubscription = typeof apiSubscriptions.$inferInsert
 export type ApiSubscriptionWindowUsage = typeof apiSubscriptionWindowUsage.$inferSelect

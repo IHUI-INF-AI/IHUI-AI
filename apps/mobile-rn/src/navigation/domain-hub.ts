@@ -61,11 +61,23 @@ import type { MainTabKey } from './tab-utils'
 /** lucide 图标组件类型(与抽屉 LucideGlyph 同源 lucide-react-native) */
 export type HubGlyph = LucideIcon
 
-export type DomainKey = 'edu' | 'content' | 'trade' | 'community'
+export type BaseDomainKey = 'edu' | 'content' | 'trade' | 'community'
+
+/**
+ * 抽屉可见的域入口(2026-12-08 收敛到与 web 同形)。
+ *
+ * web 160px 侧栏的「更多」展开后是八个域入口:人事部 / 财务部 / AI / 教育 / 内容 /
+ * 交易 / 个人 / 开发者。RN 此前只有 edu/content/trade/community 四域有二级屏,
+ * 其余九组(个人/推广/高级工具/开发者 + 五个移动端补充组)在抽屉里平铺成 14 行,
+ * 与 web 的八行不同形。本批把九组按语义并进八域:AI 吃下高级工具与「更多 AI 工具」,
+ * 内容吃下社区/推广/更多内容,交易吃下交易与资金,个人吃下账号与服务,开发者独立成域,
+ * 人事/财务各成一域(只有一个原生落地页,域内就一行)。
+ */
+export type DomainKey = BaseDomainKey | 'ai' | 'personal'
 
 type HubTarget = { type: 'route'; name: string } | { type: 'main'; screen: MainTabKey }
 
-interface HubItem {
+export interface HubItem {
   /** i18n 键(既有无键,本批零新增五语言文案) */
   labelKey: string
   Icon: HubGlyph
@@ -81,7 +93,7 @@ export interface HubDomain {
   items: readonly HubItem[]
 }
 
-export const DOMAIN_HUBS: Record<DomainKey, HubDomain> = {
+export const DOMAIN_HUBS: Record<BaseDomainKey, HubDomain> = {
   edu: {
     titleKey: 'drawer.groupEdu',
     Icon: GraduationCap,

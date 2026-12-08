@@ -4,7 +4,7 @@
 
 import type { FastifyPluginAsync, FastifyReply } from 'fastify'
 import { z } from 'zod'
-import { type JWTPayload, verifyRefreshToken } from '@ihui/auth'
+import { createFamilyId, type JWTPayload, verifyRefreshToken } from '@ihui/auth'
 import { isSameOriginRelativePath } from '@ihui/shared/auth/sso-core'
 import { authenticate } from '../plugins/auth.js'
 import { issueTokenPair } from '../services/token-service.js'
@@ -178,11 +178,19 @@ async function buildTokenPair(
     familyId: string | null
   },
   reply?: FastifyReply,
+  options?: { reuseFamilyId?: string | null },
 ) {
+  // 2026-12-08 李总定案("登录态绝不允许再自己掉"):SSO 换会话属登录型入口,
+  // 每次签发独立 family;此前"沿用用户级 familyId(缺省甚至退化成 userId 当 family)"
+  // 让同账号所有 SSO 会话共享一条链,任一端 reuse 吊销会连坐所有端。
+  // 旧的 user.familyId 入参保留形状但不再读取;
+  // 只有 /sso/refresh 续期那条腿显式传 options.reuseFamilyId 沿用原链。
+  // 完整病灶说明见 auth-extended.ts 的 buildTokenPair 注释。
+  const familyId = options?.reuseFamilyId || createFamilyId()
   const payload: JWTPayload = {
     userId: user.id,
     phone: user.phone ?? '',
-    familyId: user.familyId ?? user.id,
+    familyId,
     roleId: user.roleId ?? 0,
   }
   const tokens = await issueTokenPair(payload)
@@ -397,7 +405,10 @@ export const authSsoRoutes: FastifyPluginAsync = async (server) => {
               request.log.error({ err: e }, '[security] SSO family revocation failed')
             }
           }
-          return reply.code(401).send(error(401, 'refresh_token 无效或已被吊销'))
+          // 2026-12-08 机器可读分型(与 /auth/refresh 同码):reuse ≠ access 失效。
+          return reply
+            .code(401)
+            .send(error(401, 'refresh_token 无效或已被吊销', 'REFRESH_TOKEN_REUSED'))
         }
         // F-268:超出宽限期一律按 reuse 拒绝并吊销整族,不再有 stale-sibling 放行档。
         // race:宽限期内竞态放行(记 info 便于观测),不吊销家族,继续下方正常轮转。
@@ -430,6 +441,7 @@ export const authSsoRoutes: FastifyPluginAsync = async (server) => {
 
       // 5. 用同一 familyId 签发新 token 对
       // @token-issue-exempt: refresh token 轮转(令牌本身即已认证会话的续期,再过 2FA 会死锁)
+      // 2026-12-08:续期显式沿用原 family(链不换)。
       const tokens = await buildTokenPair(
         {
           id: user.id,
@@ -438,6 +450,7 @@ export const authSsoRoutes: FastifyPluginAsync = async (server) => {
           familyId: payload.familyId,
         },
         reply,
+        { reuseFamilyId: payload.familyId },
       )
       const permissions = await resolveUserPermissions(user.id, user.roleId)
 

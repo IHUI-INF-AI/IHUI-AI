@@ -560,6 +560,16 @@
       "path": "apps/ai-service/scripts/tests-inventory.py",
       "reason": "本侧 8164054506 已把\"临时探测生产主机连通性、用完即删\"的测试清单脚本删除;远端在基底 e1707d16ce1 之后对同一临时脚本仍有扩展(+294 行),本次合并按\"两侧同改\"取对侧内容而短暂复活。该复活只存在于本次合并提交,落地后立即由后续提交再删除,不在生产树留残留;判据与出口同 lib/deletion-intent.mjs。",
       "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/src/components/master/MasterTeamsPanel.tsx",
+      "reason": "远端 0cf6670933a 的 refactor(agent-teams) 已把 Web 独占旧协作面板整体收编为共享屏 AgentTeamsScreen,Web 只留薄承载器;旧面板全仓零 import,删除属有意退役而非丢失。",
+      "reviewBy": "2027-06-30"
+    },
+    {
+      "path": "apps/web/src/components/master/__tests__/MasterTeamsPanel.test.tsx",
+      "reason": "旧 MasterTeamsPanel 的专属测试随机退役:面板已由共享屏 AgentTeamsScreen 取代,测试对象不存在;共享屏自身测试在位,故随合并传播删除属有意清理。",
+      "reviewBy": "2027-06-30"
     }
   ]
 }

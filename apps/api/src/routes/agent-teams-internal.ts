@@ -22,6 +22,7 @@ import { z } from 'zod'
 import { checkInternalServiceToken } from '../plugins/internal-service-token.js'
 import { error, parseOrThrow, success } from '../utils/response.js'
 import { AgentTeamError, agentTeamService, type TeamView } from '../services/agent-team-service.js'
+import { dispatchTeamMessage } from '../services/agent-team-dispatch.js'
 
 const opsSchema = z
   .object({
@@ -50,6 +51,8 @@ const opsSchema = z
     fromMemberKind: z.enum(['agent', 'human']).optional(),
     fromMemberId: z.string().min(1).max(128).optional(),
     text: z.string().min(1).max(4000).optional(),
+    /** send_message 后是否让收件智能体立刻执行（2026-12-08）。缺省只投递。 */
+    dispatch: z.boolean().optional(),
     entryId: z.uuid().optional(),
     artifactPath: z.string().min(1).max(1024).optional(),
     sha256: z
@@ -225,10 +228,46 @@ export async function agentTeamsInternalRoutes(server: FastifyInstance): Promise
           payload: { text },
           idempotencyKey: body.idempotencyKey ?? `tool_${randomUUID()}`,
         })
+        const entry = presentInboxEntry(sent.entry)
+
+        // 派单三前置与公共路由同源:智能体收件人、非幂等重放、正文非空。跳过原因逐条明说。
+        if (!body.dispatch) {
+          return reply.send(
+            success({ action: 'send_message', result: { duplicated: sent.duplicated, entry } }),
+          )
+        }
+        const skipReason =
+          toMemberKind !== 'agent'
+            ? '收件人不是智能体，消息只投递'
+            : sent.duplicated
+              ? '同一条消息已派过，不重复执行'
+              : !text.trim()
+                ? '消息正文为空，没有可执行内容'
+                : null
+        if (skipReason) {
+          return reply.send(
+            success({
+              action: 'send_message',
+              result: {
+                duplicated: sent.duplicated,
+                entry,
+                dispatch: { state: 'skipped', reason: skipReason },
+              },
+            }),
+          )
+        }
+        const outcome = await dispatchTeamMessage({
+          request,
+          actorUserId: userId,
+          teamId,
+          agentId: toMemberId,
+          text,
+          sourceEntryId: sent.entry.id,
+        })
         return reply.send(
           success({
             action: 'send_message',
-            result: { duplicated: sent.duplicated, entry: presentInboxEntry(sent.entry) },
+            result: { duplicated: sent.duplicated, entry, dispatch: outcome },
           }),
         )
       }

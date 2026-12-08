@@ -5,11 +5,20 @@
 import { describe, expect, it } from 'vitest'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
+  DISTRIBUTION_COMMISSION_BPS,
   MIN_GROSS_MARGIN_BPS,
   MONETIZATION_PRODUCTS,
+  REFERRAL_CODE_ALPHABET,
+  REFERRAL_CODE_LENGTH,
+  applyDiscountCents,
+  computeCommissionCents,
   estimateProductCostCents,
+  generateReferralCode,
   grossMarginBps,
+  normalizeReferralCode,
   passesMarginFloor,
+  resolvePurchaseDiscountBps,
+  resolveReferralAttribution,
   toPublicProduct,
 } from '../monetization'
 
@@ -73,12 +82,16 @@ describe('盈利模式商品目录的硬约束', () => {
     }
   })
 
-  it('企业版与服务包不能误走自助 VIP 支付', () => {
+  it('企业版与服务包的购买方式符合真实交付能力', () => {
     const contentPack = MONETIZATION_PRODUCTS.find((product) => product.id === 'content_pack')
     const operator = MONETIZATION_PRODUCTS.find((product) => product.id === 'operator_annual')
     const enterprise = MONETIZATION_PRODUCTS.find((product) => product.id === 'enterprise_annual')
+    // 内容代做包仍是人工交付:付款即进交付队列,不适合纯自助 VIP 通道
     expect(contentPack?.purchaseMode).toBe('manual')
-    expect(operator?.purchaseMode).toBe('manual')
+    // 2026-12-08 商业决策:操盘手改为自助下单(页面上本就可自助付款),付款后 7 天内首次诊断,
+    // 目录 promise 已写明交付 SLA;此前 manual 与可自助付款并存,收款后无履约口径。
+    expect(operator?.purchaseMode).toBe('self_serve')
+    expect(operator?.promise).toMatch(/7 天内首次/)
     expect(enterprise?.purchaseMode).toBe('contact')
     for (const product of MONETIZATION_PRODUCTS) {
       expect(product.purchaseMode, `${product.name} 未声明购买方式`).toMatch(
@@ -87,10 +100,36 @@ describe('盈利模式商品目录的硬约束', () => {
     }
   })
 
-  it('公开目录不暴露内部档', () => {
+  it('专业版必须上架且毛利达标', () => {
     const publicIds = ACTIVE_MONETIZATION_PRODUCTS.map((product) => product.id)
-    expect(publicIds).not.toContain('pro_monthly')
-    expect(publicIds).not.toContain('pro_annual')
+    expect(publicIds).toContain('pro_monthly')
+    expect(publicIds).toContain('pro_annual')
+    const monthly = MONETIZATION_PRODUCTS.find((product) => product.id === 'pro_monthly')
+    const annual = MONETIZATION_PRODUCTS.find((product) => product.id === 'pro_annual')
+    expect(monthly && annual).toBeTruthy()
+    if (!monthly || !annual) return
+    expect(grossMarginBps(monthly)).toBeGreaterThanOrEqual(MIN_GROSS_MARGIN_BPS.subscription)
+    expect(grossMarginBps(annual)).toBeGreaterThanOrEqual(MIN_GROSS_MARGIN_BPS.subscription)
+    // 年付必须比按月付 12 个月便宜,且不是假折扣(不低于七折)
+    expect(annual.priceCents).toBeLessThan(monthly.priceCents * 12)
+    expect(annual.priceCents / (monthly.priceCents * 12)).toBeGreaterThan(0.7)
+  })
+
+  it('算力包梯度存在且每千点价格随档位递减', () => {
+    const packs = MONETIZATION_PRODUCTS.filter((product) => product.kind === 'credits').sort(
+      (a, b) => (a.pointsIncluded ?? 0) - (b.pointsIncluded ?? 0),
+    )
+    expect(packs.length).toBeGreaterThanOrEqual(4)
+    for (let i = 1; i < packs.length; i += 1) {
+      // noUncheckedIndexedAccess 下按索引取值可能是 undefined;先落局部并显式收窄,
+      // 不用非空断言糊过去(断言会把真缺陷藏到运行期)。
+      const prevPack = packs[i - 1]
+      const curPack = packs[i]
+      if (!prevPack || !curPack) continue
+      const prev = prevPack.priceCents / (prevPack.pointsIncluded ?? 1)
+      const cur = curPack.priceCents / (curPack.pointsIncluded ?? 1)
+      expect(cur, `${curPack.name} 每千点价格应低于 ${prevPack.name}`).toBeLessThan(prev)
+    }
   })
 
   it('公开目录不泄露成本字段', () => {
@@ -100,3 +139,135 @@ describe('盈利模式商品目录的硬约束', () => {
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+describe('折扣策略的硬约束', () => {
+  it('首充折扣只出现在点数包且比例合法', () => {
+    for (const product of MONETIZATION_PRODUCTS) {
+      if (product.firstPurchaseDiscountBps === undefined) continue
+      expect(product.kind, `${product.name} 首充折扣只适用于点数包`).toBe('credits')
+      expect(product.firstPurchaseDiscountBps).toBeGreaterThan(0)
+      expect(product.firstPurchaseDiscountBps).toBeLessThanOrEqual(3000)
+    }
+    const discounted = MONETIZATION_PRODUCTS.filter((p) => p.firstPurchaseDiscountBps)
+    expect(discounted.length, '至少三个点数包提供首充折扣').toBeGreaterThanOrEqual(3)
+  })
+
+  it('续费折扣只出现在订阅类且不超过三成', () => {
+    for (const product of MONETIZATION_PRODUCTS) {
+      if (product.renewalDiscountBps === undefined) continue
+      expect(
+        ['subscription', 'service'],
+        `${product.name} 续费折扣只适用于订阅或服务型长周期产品`,
+      ).toContain(product.kind)
+      expect(product.renewalDiscountBps).toBeGreaterThan(0)
+      expect(product.renewalDiscountBps).toBeLessThanOrEqual(3000)
+    }
+    const renewed = MONETIZATION_PRODUCTS.filter((p) => p.renewalDiscountBps)
+    expect(renewed.length, '所有年付订阅档都提供续费折扣').toBeGreaterThanOrEqual(4)
+  })
+})
+describe('折扣折算的纯函数口径', () => {
+  it('点数包首单才打折，复购不打折', () => {
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'credits',
+        firstPurchaseDiscountBps: 2000,
+        hasPriorPurchase: false,
+        isRenewal: false,
+      }),
+    ).toBe(2000)
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'credits',
+        firstPurchaseDiscountBps: 2000,
+        hasPriorPurchase: true,
+        isRenewal: false,
+      }),
+    ).toBe(0)
+  })
+
+  it('订阅与长周期服务只在续费时打折', () => {
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'subscription',
+        renewalDiscountBps: 1500,
+        hasPriorPurchase: false,
+        isRenewal: true,
+      }),
+    ).toBe(1500)
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'subscription',
+        renewalDiscountBps: 1500,
+        hasPriorPurchase: false,
+        isRenewal: false,
+      }),
+    ).toBe(0)
+    expect(
+      resolvePurchaseDiscountBps({
+        kind: 'service',
+        renewalDiscountBps: 1500,
+        hasPriorPurchase: false,
+        isRenewal: true,
+      }),
+    ).toBe(1500)
+  })
+
+  it('折算金额向下取整且不打折时原价返回', () => {
+    expect(applyDiscountCents(8900, 2000)).toBe(7120)
+    expect(applyDiscountCents(29900, 2000)).toBe(23920)
+    expect(applyDiscountCents(169900, 1500)).toBe(144415)
+    expect(applyDiscountCents(6900, 0)).toBe(6900)
+    expect(applyDiscountCents(0, 2000)).toBe(0)
+    expect(applyDiscountCents(100, 10000)).toBe(1)
+  })
+})
+describe('分销佣金口径', () => {
+  it('佣金率按商品类型分档且不超过两成', () => {
+    expect(DISTRIBUTION_COMMISSION_BPS.subscription).toBe(1500)
+    expect(DISTRIBUTION_COMMISSION_BPS.credits).toBe(1000)
+    expect(DISTRIBUTION_COMMISSION_BPS.service).toBe(2000)
+    expect(DISTRIBUTION_COMMISSION_BPS.free).toBe(0)
+    for (const [kind, bps] of Object.entries(DISTRIBUTION_COMMISSION_BPS)) {
+      expect(bps, kind + ' 佣金率不得超过两成').toBeLessThanOrEqual(2000)
+      expect(bps).toBeGreaterThanOrEqual(0)
+    }
+  })
+
+  it('佣金按实付金额向下取整,零价与免费版不产生佣金', () => {
+    expect(computeCommissionCents(6900, 'subscription')).toBe(1035)
+    expect(computeCommissionCents(398000, 'service')).toBe(79600)
+    expect(computeCommissionCents(7120, 'credits')).toBe(712)
+    expect(computeCommissionCents(0, 'subscription')).toBe(0)
+    expect(computeCommissionCents(9900, 'free')).toBe(0)
+  })
+})
+describe('推广码与归因口径', () => {
+  it('推广码确定且只用无歧义字符集', () => {
+    expect(generateReferralCode('user-abc')).toBe(generateReferralCode('user-abc'))
+    expect(generateReferralCode('user-abc')).not.toBe(generateReferralCode('user-xyz'))
+    const code = generateReferralCode('user-abc')
+    expect(code).toHaveLength(REFERRAL_CODE_LENGTH)
+    for (const ch of code) expect(REFERRAL_CODE_ALPHABET).toContain(ch)
+    expect(() => generateReferralCode('')).toThrow()
+  })
+
+  it('推广码归一化拒绝非法输入', () => {
+    const code = generateReferralCode('u1')
+    expect(normalizeReferralCode(code.toLowerCase())).toBe(code)
+    expect(normalizeReferralCode('  ' + code + ' ')).toBe(code)
+    expect(normalizeReferralCode('')).toBeNull()
+    expect(normalizeReferralCode(null)).toBeNull()
+    expect(normalizeReferralCode('0000OOOO')).toBeNull()
+    expect(normalizeReferralCode(code.slice(1))).toBeNull()
+  })
+
+  it('归因四态:自购与非首单拒结', () => {
+    const code = generateReferralCode('referrer')
+    expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code, hasPriorPaidOrder: false })).toBe('attributed')
+    expect(resolveReferralAttribution({ buyerUserId: 'r', referrerUserId: 'r', code, hasPriorPaidOrder: false })).toBe('self_purchase')
+    expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code, hasPriorPaidOrder: true })).toBe('not_first_order')
+    expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code: 'bad', hasPriorPaidOrder: false })).toBe('invalid_code')
+    expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: null, code, hasPriorPaidOrder: false })).toBe('invalid_code')
+  })
+})

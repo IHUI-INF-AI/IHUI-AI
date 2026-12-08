@@ -247,12 +247,18 @@ TOOL_CONTRACTS: dict[str, dict[str, object]] = {
         "evidence": "逐人五险一金精算，纯计算返回，不落库",
     },
     "special_deduction_calc": {
-        "permissionKey": "finance.special_deduction.write",
-        "riskLevel": "write",
-        "effectScope": "workspace",
-        "requiresApproval": True,
+        # 2026-12-08 重修:此前声明 write/workspace/requiresApproval=True,与它的
+        # 兄弟工具 social_insurance_calc(read/none/False)分档不一致,也与
+        # `tool_plan_policy.PLAN_READ_ONLY_EXACT`(登记为只读、整份计划免审)打架。
+        # 后果实测:同一份纯算数,经 run_tool_plan 能跑通,单独调用却因契约抬升
+        # 进人工审批门、评测服无人点 ⇒ Approval timeout,模型连试三次被判死循环。
+        # 它只读入参、产明细到 tmp/artifacts,不写服务端账务 ⇒ 与社保精算同档。
+        "permissionKey": "finance.special_deduction.read",
+        "riskLevel": "read",
+        "effectScope": "none",
+        "requiresApproval": False,
         "alwaysAsk": None,
-        "evidence": "七项专项附加扣除逐人计算并入产物（与 finance_tools 同款落盘形态），不写服务端账务",
+        "evidence": "七项专项附加扣除逐人计算并落明细到 tmp/artifacts，纯计算，不写服务端账务",
     },
     "ai_payroll_handoff": {
         "permissionKey": "finance.payroll_handoff.write",
@@ -466,6 +472,21 @@ TOOL_CONTRACTS: dict[str, dict[str, object]] = {
         "requiresApproval": True,
         "alwaysAsk": True,
         "evidence": "删除当前对话且不可撤销；归属只认服务端注入身份，docstring 要求用户明确要求才调用",
+    },
+    # ── 抖音本人号只读 ────────────────────────────────────────────
+    # 2026-12-08 补：这枚工具 2026-12-07 就进了工具面，但契约声明漏登记 ——
+    # 导出物把它当 184 条里的空壳（declared=False / 无 dangerLevel / 无 permission），
+    # test_tool_contract_registry_sweep 4 条红钉的就是这一枚。
+    "read_douyin_account": {
+        "permissionKey": "douyin.account.read",
+        "riskLevel": "read",
+        "effectScope": "network",
+        "requiresApproval": False,
+        "alwaysAsk": None,
+        "evidence": (
+            "只读本人号已发布作品/官方文本/收藏/登录状态；docstring 明确不发布、"
+            "不进账号池，归属只认服务端注入的 __user_id"
+        ),
     },
 }
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -72,6 +72,8 @@ INPUT_SCHEMA: dict[str, Any] = {
         "artifactPath": {"type": "string", "maxLength": 1024},
         "sha256": {"type": "string", "maxLength": 64},
         "idempotencyKey": {"type": "string", "maxLength": 128},
+        # send_message 后是否让收件智能体立刻执行（2026-12-08）。缺省只投递。
+        "dispatch": {"type": "boolean"},
         "includeDissolved": {"type": "boolean"},
         "limit": {"type": "integer", "minimum": 1, "maximum": 50},
         "confirm": {"type": "boolean"},
@@ -80,14 +82,17 @@ INPUT_SCHEMA: dict[str, Any] = {
 
 DESCRIPTION = (
     "管理你的「协作团队」（agent-teams）。团队本身：list 列出我所在的团队"
-    "（默认只列进行中，includeDissolved=true 可回看已解散）；create 新建"
-    "（name 是中文名；同一账号当前只能有一个进行中的团队）；get 看某个团队的"
+    "（默认只列进行中，includeDissolved=true 可回看已解散；同一账号可以同时有多个进行中团队，"
+    "一个智能体也可以同时属于多个团队）；create 新建"
+    "（name 是中文名）；get 看某个团队的"
     "成员与负责人；add_member 拉成员（agent 的 memberId 传智能体注册表里的 id，"
     "human 传用户 id；role 默认 member）；remove_member 移出成员（memberKind + "
     "memberId）；dissolve 解散（两段式：第一次不带 confirm 只回预检摘要，"
     "必须把摘要给用户看并得到明确同意后，才可带 confirm=true 再调一次）。"
     "团队通讯：list_inbox 看流水（给 toMemberKind + toMemberId 只看某人收件箱）；"
-    "send_message 发一条（text 是正文，收件人必须是团队成员）；mark_inbox_read "
+    "send_message 发一条（text 是正文，收件人必须是团队成员；dispatch=true 时收件智能体"
+    "会立刻真实执行这条正文，并把它的回复写回你的收件箱——这是「派活」，不是只发消息）；"
+    "mark_inbox_read "
     "把一条标成已读；handoff 把产物转交给成员（artifactPath + toMemberKind + "
     "toMemberId；sha256 不传则本地按路径自动算，产物必须在 API 允许的转交根内）。"
     "注意：这是成员协作/收件箱/产物转交的团队，不是 agent_ops 的任务编排团队。"
@@ -106,7 +111,7 @@ _ACTION_FIELDS: dict[str, frozenset[str]] = {
     "dissolve": frozenset({"action", "teamId", "confirm"}),
     "list_inbox": frozenset({"action", "teamId", "toMemberKind", "toMemberId", "limit"}),
     "send_message": frozenset(
-        {"action", "teamId", "toMemberKind", "toMemberId", "text", "idempotencyKey"}
+        {"action", "teamId", "toMemberKind", "toMemberId", "text", "idempotencyKey", "dispatch"}
     ),
     "mark_inbox_read": frozenset({"action", "teamId", "entryId"}),
     "handoff": frozenset(

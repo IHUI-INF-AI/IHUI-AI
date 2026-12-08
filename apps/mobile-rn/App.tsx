@@ -39,6 +39,7 @@ import { UpdateReadyMiniGlobal } from './src/components/UpdateReadyMini'
 import { GlassHeaderProvider, GlassScreenBackdropProvider } from '@ihui/rn-app'
 import { GlassHeaderBackdrop } from './src/components/GlassHeaderBackdrop'
 import { GlassScreenBackdrop } from './src/components/GlassScreenBackdrop'
+import { DrawerBlurTargetView, DrawerBlurBackdropContext } from './src/platform/blur'
 import { RootNavigator } from './src/navigation/RootNavigator'
 import { linking } from './src/navigation/linking'
 import { navigationRef, navigateTo } from './src/navigation/navigation-ref'
@@ -343,27 +344,32 @@ function ThemedNavigation() {
     })
     return () => sub.remove()
   }, [])
+  const drawerBlurTarget = useRef<View>(null)
   return ready ? (
-    <NavigationContainer
-      ref={navigationRef}
-      linking={linking}
-      theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
-      onReady={() => {
-        reportScreenView(navigationRef.getCurrentRoute()?.name)
-        flushPendingPushNavigation()
-        if (pendingInitialDeepLinkState) {
-          const pending = pendingInitialDeepLinkState
-          pendingInitialDeepLinkState = null
-          // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
-          InteractionManager.runAfterInteractions(() => {
-            navigationRef.reset(pending)
-          })
-        }
-      }}
-      onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
-    >
-      <RootNavigator />
-    </NavigationContainer>
+    <DrawerBlurBackdropContext.Provider value={drawerBlurTarget}>
+      <DrawerBlurTargetView ref={drawerBlurTarget} style={{ flex: 1 }}>
+        <NavigationContainer
+          ref={navigationRef}
+          linking={linking}
+          theme={resolvedTheme === 'dark' ? DarkTheme : DefaultTheme}
+          onReady={() => {
+            reportScreenView(navigationRef.getCurrentRoute()?.name)
+            flushPendingPushNavigation()
+            if (pendingInitialDeepLinkState) {
+              const pending = pendingInitialDeepLinkState
+              pendingInitialDeepLinkState = null
+              // 与 applyDeepLinkUrl 同一条时序:等首屏导航落地再 reset,否则被覆盖
+              InteractionManager.runAfterInteractions(() => {
+                navigationRef.reset(pending)
+              })
+            }
+          }}
+          onStateChange={() => reportScreenView(navigationRef.getCurrentRoute()?.name)}
+        >
+          <RootNavigator />
+        </NavigationContainer>
+      </DrawerBlurTargetView>
+    </DrawerBlurBackdropContext.Provider>
   ) : (
     <View
       className="flex-1 items-center justify-center"

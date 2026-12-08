@@ -3140,6 +3140,19 @@ class BrowserHub:
             return None
         return session
 
+    def latest_session(self, owner_user_id: str | None = None) -> BrowserSession | None:
+        """取该主体最近创建的一个会话(读出口;跨主体不可见)。
+
+        2026-12-08:模型调 console/network 观测类工具时会把 session_id 写成
+        "current"/"latest" —— 会话 id 是 mcp-browser-<uid> 形式内部串,模型无从知道。
+        观测面在"只读本人会话"前提下放宽为"该主体最近一个",与 get_session 共用同一条
+        属主判据(_same_owner),别人的会话仍不可见;session_id 精确匹配仍优先于本出口。
+        """
+        for session in reversed(list(self._sessions.values())):
+            if owner_user_id is None or _same_owner(session.owner_user_id, owner_user_id):
+                return session
+        return None
+
     # ---- tab 级作用域(gap#3)----
     def _register_tab(
         self, tab_id: str, owner_user_id: str | None, chat_session_id: str | None

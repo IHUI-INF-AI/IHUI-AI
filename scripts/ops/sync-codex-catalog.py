@@ -355,6 +355,19 @@ def meta_for(name: str) -> dict:
 
 CAP_WORDS = {"gpt": "GPT", "glm": "GLM", "qwen": "Qwen", "vl": "VL", "ai": "AI", "hy": "HY"}
 
+# 上下文真值人工登记(2026-12-08 立)。
+# 库里 context_length=32000 在多数模型上是抓取占位假值,所以下面 build_entry
+# 会把 32000 清零再兜底 128000。但 Trae 账号池侧的豆包族 32000 是真值:
+# 实测 Codex 带 32768 字节项目指令必 `stream disconnected before completion`
+# (重连 5 次全败),10000 字节稳定(27.8K tokens),14000 字节顶到 31K 且正文为空。
+# 这里登记后目录写 32K,用户按真实额度排上下文才不会踩断连。
+CONTEXT_TRUTH = {
+    "Doubao-Seed-Code": 32000,
+    "Doubao-Seed-2.1-Pro": 32000,
+    "Doubao-Seed-2.1-Turbo": 32000,
+    "Doubao-Seed-Evolving": 32000,
+}
+
 # 展示名人工校准(2026-12-07 用户实报"模型列表没问题吗"后定):
 # 自动 humanize 会把版本号拆错(hy4flash→Hy4flash、kimi-k3-1→Kimi K3 1),
 # 这批是当前真实在册模型,给确定的人读名;新模型仍走 humanize 兜底。
@@ -389,6 +402,7 @@ DISPLAY_OVERRIDES = {
     "nvidia/nemotron-3.5-super-vl-120b-a12b": "Nemotron 3.5 Super VL 120B",
     "openai-fast": "OpenAI Fast（免费）",
     "openpangu-2.1-pro": "OpenPangu 2.1 Pro",
+    "spark-x2.6": "Spark X2.6",
     "step-5": "Step 5",
 }
 
@@ -407,11 +421,19 @@ def humanize_slug(slug: str) -> str:
 
     2026-12-07 用户实报"模型列表没问题吗":目录里全是 nvidia/ising-calibration 这类
     原始标识,选模型像看日志。展示名必须是厂商可读名,slug 仍保留做路由键。
+
+    2026-12-08 补:分隔符只认 `-` `_` 空白,**点号必须保留** —— 点号在模型名里几乎
+    总是版本号的一部分(spark-x2.6 / kimi-k3.1 / openpangu-2.1),当作分隔符会把
+    "X2.6" 拆成 "X2 6"、"2.1" 拆成 "2 1",用户读到的是错的版本号。
     """
     bare = slug.split("/")[-1]
     words = []
-    for w in re.split(r"[-_.\s]+", bare):
+    for w in re.split(r"[-_\s]+", bare):
         if not w:
+            continue
+        # 纯版本号片段(如 "2.1")保持原样,不要被 CAP_WORDS 改写。
+        if re.fullmatch(r"\d+(?:\.\d+)+", w):
+            words.append(w)
             continue
         words.append(CAP_WORDS.get(w.lower(), w[:1].upper() + w[1:]))
     return " ".join(words) or slug
@@ -433,17 +455,26 @@ def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_nam
     caps = set(spec.get("capabilities") or [])
     thinking = spec.get("thinking") or {}
     um = meta_for(upstream_name or slug)
-    # 上下文窗口优先级:族规则(有字段级出处) > 上游公开元数据 > DB 抓取值。
-    # DB 那一档最不可信,只在上面两者都没有时才用。
+    # 上下文窗口优先级:人工实测真值 > 族规则 > 上游公开元数据 > DB 抓取值。
+    # DB 那一档最不可信,只在上面三者都没有时才用。
     # 2026-12-07 补:DB 里大量 32000 是抓取时的占位默认值(不是厂商声明值),
     # 直接写进目录等于向用户谎报能力。拿不到权威值时,退回平台自己的兜底口径
     # 128000(与 apps/ai-service/app/core/model_context_window.py 的
     # DEFAULT_CONTEXT_WINDOW、packages/api-client 的 DEFAULT_CONTEXT_CAPACITY 同值),
     # 与"2026 主流模型 ≥128K、32K 会是假值"这一登记事实一致。
+    # 2026-12-08 补 CONTEXT_TRUTH:这条"32000 一律当假值"的防腐规则会误伤真值。
+    # Trae 账号池侧的豆包族 context_length 就是 32000 的真值 —— 实测 Codex 带
+    # 32768 字节项目指令必 `stream disconnected`(重连 5 次全败),10000 字节稳定
+    # 27.8K tokens、14000 字节已顶到 31K 且正文被 reasoning 吃空。
+    # 目录若照旧写 128000,用户按 128K 排上下文必踩断连。
+    truth = CONTEXT_TRUTH.get(slug)
     db_ctx = db_row.get("ctx") or 0
     if db_ctx == 32000:
         db_ctx = 0
-    ctx = spec.get("contextWindow") or um.get("ctx") or db_ctx or 0
+    if truth:
+        ctx = truth
+    else:
+        ctx = spec.get("contextWindow") or um.get("ctx") or db_ctx or 0
     if not ctx or ctx <= 0:
         ctx = 128000
     vision = "vision" in caps or bool(um.get("vision")) or bool(db_row.get("vision"))
@@ -475,7 +506,11 @@ def build_entry(slug: str, db_row: dict, spec: dict, priority: int, upstream_nam
         "default_reasoning_level": default_level,
         "supported_reasoning_levels": supported_levels,
         "context_window": int(ctx),
-        "effective_context_window_percent": 95,
+        # 2026-12-08 补:32K 档不能给 95% 的余量。实测 10000 字节项目指令下
+        # Doubao-Seed-Code 用到 27.8K tokens 时正文正常,28.9K 时额度被 reasoning
+        # 吃空、只回 "tokens used" 没有正文。95% 的 30400 会放行这种"有响应无产出"
+        # 的请求;85%(27200) 卡在实测正常区间内,Codex 会更早压缩历史。
+        "effective_context_window_percent": 85 if (truth or ctx) <= 32000 else 95,
         "supports_parallel_tool_calls": bool(tools),
         "supports_image_detail_original": bool(vision),
         "input_modalities": ["text", "image"] if vision else ["text"],
@@ -551,6 +586,20 @@ def main() -> None:
     atexit.register(lambda: lock.unlink(missing_ok=True))
 
     user, password, host = db_conn()
+    # 2026-12-08 补:目录当前已有的条目必须无条件进候选池。
+    # 原候选池只有「24 小时内 PASS」窗口,实测 13:03 那轮把 10 条真能调的
+    # (Doubao-Seed-Code / DeepSeek-V4-Pro-Official / Doubao-Seed-2.1-Pro /
+    # Doubao-Seed-2.1-Turbo / hy4flash / hy4std / kimi-k3-1 / minimax-m4 /
+    # openpangu-2.1-pro / step-5)全踢出目录,同时塞进 auto 别名与刚 PASS 的抖动项,
+    # 目录因此来回翻。已成功在册的条目不该因为「最近没人复测」被降级 ——
+    # 去留只由三面实测决定,不由 last_tested_at 的年龄决定。
+    current_slugs: list[str] = []
+    if catalog.exists():
+        try:
+            _cur = json.loads(catalog.read_text(encoding="utf-8"))
+            current_slugs = [m.get("slug") for m in _cur.get("models", []) if m.get("slug")]
+        except Exception:
+            current_slugs = []
     # 候选池(2026-12-07 收紧,用户口径「百分百能调通才能进来」):
     # 只认「最近 6 小时内实测 PASS」的名字,不分 is_relay_public —— 公开位是展示开关,
     # 可用性事实只由网关实测给出。没测过/测挂/超过 6 小时窗口的一律不进候选:
@@ -608,6 +657,40 @@ def main() -> None:
         db_rows.update(db_all)
     else:
         names = [n for n in db_rows if is_chat_candidate(n)]
+        # 已成功在册的条目补进候选（见上方 current_slugs 的说明）。
+        # 它们可能不在 24h 窗口里,所以要单独查一次全量行拿展示元数据;
+        # 库里已删/已 disable 的条目查不到就不补(不凭空造模型)。
+        if current_slugs:
+            out_cur = psql(
+                "select model_id, coalesce(max(context_length),0), coalesce(max(max_output_tokens),0), "
+                "bool_or(coalesce(supports_vision,false)), bool_or(coalesce(supports_tool_call,false)) "
+                "from ai_model_config_models m join ai_model_config c on m.config_id=c.id "
+                "where m.enabled and c.enabled and c.owner_uuid is null "
+                "group by model_id order by 1;",
+                user, password, host)
+            db_cur: dict[str, dict] = {}
+            for line in out_cur.splitlines():
+                if not line.strip():
+                    continue
+                parts = line.split("|")
+                if len(parts) < 5:
+                    continue
+                db_cur[parts[0]] = {"ctx": int(parts[1] or 0), "maxout": int(parts[2] or 0),
+                                    "vision": parts[3] == "t", "tool": parts[4] == "t"}
+
+            # 目录里的 slug 是上游回包名,与库内 model_id 可能只差点号/下划线写法
+            # (实测 12 条当前逐字一致,归一化只为将来不被写法差异卡住)。
+            def _nk(s: str) -> str:
+                return s.lower().replace(".", "-").replace("_", "-")
+
+            db_cur_key = {_nk(k): k for k in db_cur}
+            keep_names: list[str] = []
+            for s in current_slugs:
+                real = db_cur_key.get(_nk(s))
+                if real and is_chat_candidate(real):
+                    keep_names.append(real)
+            names = list(dict.fromkeys(names + keep_names))
+            db_rows.update({k: db_cur[k] for k in keep_names})
 
     # 展示元数据与"不是模型"的判据(2026-12-07 用户实报模型列表异常后补):
     # 号池里混着平台内部路由名(default/fast-model/speed/balanced-model/deep-model/
@@ -626,7 +709,10 @@ def main() -> None:
                        # 称 GPT-5 Nano;gpt 族真实已到 6.2/6.1。归属不明 + 无版本号
                        # ⇒ 不是可标注的模型,不进目录(证据不足不许进,不是"能出字就算")。
                        "openai-fast"}
-    NON_CHAT_HINTS = ("riva-translate", "ising-calibration")
+    NON_CHAT_HINTS = ("riva-translate", "ising-calibration",
+                      # 2026-12-08:gemini-robotics-er-2-streaming-preview 是机器人控制
+                      # 专用模型,不是对话模型,能出字但不是用户能选的对话项。
+                      "robotics")
     if names:
         inlist = ",".join("'" + n.replace("'", "''") + "'" for n in names)
         meta_out = psql(
@@ -789,9 +875,44 @@ def main() -> None:
     specs = load_specs(ok_names)
     rows: list[dict] = []
     seen_slug: dict[str, int] = {}
+    # 2026-12-08 补:上游回包会改写 slug。实测同一轮里候选 `openrouter/auto`
+    # 探测通过后 slug 变成 `auto`,而黑名单只在**候选名**上判过一次(精确匹配
+    # `n in ALIAS_NOT_MODEL`),改写后的裸名就漏进目录 —— 用户实报"模型列表里
+    # 混着 auto"正是这条路径。凡进目录前的最终 slug 必须按同一套黑名单再判。
+    PREVIEW_SUFFIX = ("-preview", "-beta", "-alpha", "-rc", "-candidate", "-nightly")
+    _final_slugs: list[str] = []
+    for n in ok_names:
+        slug = n if args.no_verify else (results.get(n) or {}).get("slug") or n
+        _final_slugs.append(slug)
+
+    def _base_name(s: str) -> str:
+        return s.rsplit("/", 1)[-1].lower()
+
+    _base_set = {_base_name(s) for s in _final_slugs}
+    _slug_lower = {s.lower() for s in _final_slugs}
+
+    def _is_preview_dup(s: str) -> bool:
+        low = s.lower()
+        for suf in PREVIEW_SUFFIX:
+            if low.endswith(suf):
+                # 比较用去 vendor 前缀的末段:stepfun-ai/step-5-preview 与裸名
+                # step-5 是同一个模型的两种写法,前缀不同不代表不是重复。
+                base = _base_name(low[: len(low) - len(suf)])
+                if base and base in _base_set and base != _base_name(low):
+                    return True
+        return False
+
     for n in ok_names:
         # 缓存命中/旧版缓存可能没有 slug 字段;名字本身永远是合法 slug。
         slug = n if args.no_verify else (results.get(n) or {}).get("slug") or n
+        # 最终 slug 黑名单复核(见上方说明):精确名 + 去 vendor 前缀后的末段都判。
+        _base = slug.rsplit("/", 1)[-1].lower()
+        if slug.lower() in ALIAS_NOT_MODEL or _base in ALIAS_NOT_MODEL:
+            continue
+        if any(h in slug.lower() for h in NON_CHAT_HINTS):
+            continue
+        if _is_preview_dup(slug):
+            continue
         # 同名不同大小写(MiniMax-M3 / minimax-m3)在 Codex 里是两个条目。
         # 用户口径是"名字去重",所以去重键必须 lower 化;先到的胜出,
         # 而 verify 已保证每条都实测两次 200。

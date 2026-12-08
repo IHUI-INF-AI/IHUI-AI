@@ -19,8 +19,7 @@ export type PointsPeriod = 'month' | 'year' | 'term'
 /** 自助下单 / 人工签约 / 先联系再报价；不能让服务包直接走 VIP 自助支付。 */
 export type PurchaseMode = 'self_serve' | 'manual' | 'contact'
 
-export interface MonetizationProduct {
-  /** 对外稳定 ID，不随价格调整而改名。 */
+export interface MonetizationProduct {  /** 对外稳定 ID，不随价格调整而改名。 */
   id: string
   name: string
   kind: MonetizationProductKind
@@ -45,6 +44,10 @@ export interface MonetizationProduct {
   deliverables: string[]
   /** 对外展示的硬限制；不得写“无限”。 */
   limits?: Record<string, string | number | boolean>
+  /** 首次购买折扣（基点，2000 = 八折）；仅点数包等续购入口使用。 */
+  firstPurchaseDiscountBps?: number
+  /** 到期续费折扣（基点，1500 = 八五折）；仅订阅类使用。 */
+  renewalDiscountBps?: number
   badge?: string
 }
 
@@ -120,13 +123,14 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     ],
     limits: { annualPoints: 24000, customAgents: 20, concurrency: 5 },
     badge: '主力款',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'pro_monthly',
     purchaseMode: 'self_serve',
     name: '专业版 · 月付',
     kind: 'subscription',
-    status: 'internal',
+    status: 'active',
     priceCents: 19900,
     billingPeriod: 'month',
     durationDays: 30,
@@ -149,7 +153,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     purchaseMode: 'self_serve',
     name: '专业版 · 年付',
     kind: 'subscription',
-    status: 'internal',
+    status: 'active',
     priceCents: 169900,
     billingPeriod: 'year',
     durationDays: 365,
@@ -167,6 +171,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     ],
     limits: { annualPoints: 72000, customAgents: 50, concurrency: 8 },
     badge: '最超值',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'content_pack',
@@ -194,7 +199,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
   },
   {
     id: 'operator_annual',
-    purchaseMode: 'manual',
+    purchaseMode: 'self_serve',
     name: '操盘手 · 年付',
     kind: 'service',
     status: 'active',
@@ -206,16 +211,11 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     pointsPeriod: 'year',
     deliveryCostCents: 80000,
     target: '有项目、有团队、要搭建内容获客系统的操盘手',
-    promise: '12 次周诊断 + 1 个定制智能体 + 分销资格',
-    deliverables: [
-      '全年 144,000 点数',
-      '12 次周诊断',
-      '1 个定制智能体',
-      '分销资格',
-      '小班陪跑',
-    ],
+    promise: '12 次周诊断(付款后 7 天内首次) + 1 个定制智能体 + 分销资格',
+    deliverables: ['全年 144,000 点数', '12 次周诊断', '1 个定制智能体', '分销资格', '小班陪跑'],
     limits: { weeklyDiagnostics: 12, customAgents: 1, seatsPerCohort: 10 },
     badge: '限量 10 席',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'enterprise_annual',
@@ -232,13 +232,7 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     deliveryCostCents: 300000,
     target: '需要多人协作、私有知识库与交付保障的企业',
     promise: '5 个席位、私有知识库、专属交付群',
-    deliverables: [
-      '全年 360,000 点数',
-      '5 个席位',
-      '私有知识库',
-      '专属交付群',
-      '季度业务复盘',
-    ],
+    deliverables: ['全年 360,000 点数', '5 个席位', '私有知识库', '专属交付群', '季度业务复盘'],
     limits: { seats: 5, privateKnowledgeBases: 1, quarterlyReviews: 4 },
   },
   {
@@ -251,19 +245,20 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     billingPeriod: '3year',
     durationDays: 1095,
     billingMonths: 36,
-    pointsIncluded: 54000,
+    pointsIncluded: 72000,
     pointsPeriod: 'term',
     target: '愿意长期同行、参与产品共建的早期用户',
-    promise: '3 年权益 + 54,000 点，限 100 席，到期可续',
+    promise: '3 年权益 + 72,000 点，限 100 席，到期可续',
     deliverables: [
       '3 年创作者版权益',
-      '54,000 点数（一次性到账）',
+      '72,000 点数（一次性到账）',
       '创始会员标识',
       '产品共建群',
       '续费同价锁定',
     ],
     limits: { seats: 100, termYears: 3 },
     badge: '限 100 席',
+    renewalDiscountBps: 1500,
   },
   {
     id: 'credits_1000',
@@ -279,6 +274,57 @@ export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
     promise: '1,000 点，按量续购，不过期',
     deliverables: ['1,000 点数', '所有已开通模型可用', '点数不过期'],
     limits: { points: 1000 },
+  },
+  {
+    id: 'credits_5000',
+    purchaseMode: 'self_serve',
+    name: '算力包 · 5,000 点',
+    kind: 'credits',
+    status: 'active',
+    priceCents: 8900,
+    billingPeriod: 'once',
+    pointsIncluded: 5000,
+    pointsPeriod: 'term',
+    target: '每周稳定产出、想把单点成本摊薄的人',
+    promise: '5,000 点，折合每千点 17.80 元，不过期',
+    deliverables: ['5,000 点数', '所有已开通模型可用', '点数不过期'],
+    limits: { points: 5000 },
+    badge: '省 10%',
+    firstPurchaseDiscountBps: 2000,
+  },
+  {
+    id: 'credits_20000',
+    purchaseMode: 'self_serve',
+    name: '算力包 · 20,000 点',
+    kind: 'credits',
+    status: 'active',
+    priceCents: 29900,
+    billingPeriod: 'once',
+    pointsIncluded: 20000,
+    pointsPeriod: 'term',
+    target: '多账号矩阵、团队共用的高频用户',
+    promise: '20,000 点，折合每千点 14.95 元，不过期',
+    deliverables: ['20,000 点数', '所有已开通模型可用', '点数不过期'],
+    limits: { points: 20000 },
+    badge: '最划算',
+    firstPurchaseDiscountBps: 2000,
+  },
+  {
+    id: 'credits_50000',
+    purchaseMode: 'self_serve',
+    name: '算力包 · 50,000 点',
+    kind: 'credits',
+    status: 'active',
+    priceCents: 59900,
+    billingPeriod: 'once',
+    pointsIncluded: 50000,
+    pointsPeriod: 'term',
+    target: '工作室、代运营团队与企业采购',
+    promise: '50,000 点，折合每千点 11.98 元，不过期',
+    deliverables: ['50,000 点数', '所有已开通模型可用', '点数不过期'],
+    limits: { points: 50000 },
+    badge: '企业首选',
+    firstPurchaseDiscountBps: 2000,
   },
 ]
 
@@ -302,7 +348,8 @@ export const MIN_GROSS_MARGIN_BPS: Record<MonetizationProductKind, number> = {
 export function estimateProductCostCents(product: MonetizationProduct): number {
   const points = product.pointsIncluded ?? 0
   const months =
-    product.billingMonths ?? (product.durationDays ? Math.max(1, Math.round(product.durationDays / 30)) : 1)
+    product.billingMonths ??
+    (product.durationDays ? Math.max(1, Math.round(product.durationDays / 30)) : 1)
   const pointCost = Math.ceil((points / 3) * (product.pointsPeriod === 'month' ? months : 1))
   return pointCost + (product.deliveryCostCents ?? 0)
 }
@@ -319,6 +366,112 @@ export function passesMarginFloor(product: MonetizationProduct): boolean {
   return grossMarginBps(product) >= MIN_GROSS_MARGIN_BPS[product.kind]
 }
 
+/**
+ * 首单与续费折扣判定（纯函数，支付侧与展示侧共用同一口径）。
+ * - 点数包：从未购买过该档 → 首单折扣
+ * - 订阅/服务型长周期：有历史同档订阅 → 续费折扣
+ * - 其余情况不打折，避免折扣外溢。
+ */
+export function resolvePurchaseDiscountBps(input: {
+  kind: MonetizationProductKind
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
+  hasPriorPurchase: boolean
+  isRenewal: boolean
+}): number {
+  if (input.kind === 'credits' && !input.hasPriorPurchase) {
+    return input.firstPurchaseDiscountBps ?? 0
+  }
+  if ((input.kind === 'subscription' || input.kind === 'service') && input.isRenewal) {
+    return input.renewalDiscountBps ?? 0
+  }
+  return 0
+}
+
+/** 按基点折算应付金额，向下取整到分，最低 1 分；上限一万基点（不打折）。 */
+export function applyDiscountCents(priceCents: number, discountBps: number): number {
+  if (priceCents <= 0) return 0
+  if (discountBps <= 0) return priceCents
+  const bps = Math.min(discountBps, 10000)
+  return Math.max(1, Math.floor((priceCents * (10000 - bps)) / 10000))
+}
+
+/**
+ * 分销佣金率（基点）。按商品类型分档，是渠道成本的唯一真相源。
+ * 订阅类走量、毛利厚但需要持续服务，百分之十五；
+ * 点数类复购频繁、毛利薄，百分之十；
+ * 服务类依赖人工交付，百分之二十但仅首单结算。
+ */
+export const DISTRIBUTION_COMMISSION_BPS: Record<MonetizationProductKind, number> = {
+  free: 0,
+  subscription: 1500,
+  credits: 1000,
+  service: 2000,
+  enterprise: 2000,
+}
+
+/** 佣金基数按实付金额计算，佣金向下取整到分；实付为零或免费版不产生佣金。 */
+export function computeCommissionCents(paidCents: number, kind: MonetizationProductKind): number {
+  if (paidCents <= 0) return 0
+  const bps = DISTRIBUTION_COMMISSION_BPS[kind] ?? 0
+  if (bps <= 0) return 0
+  return Math.floor((paidCents * bps) / 10000)
+}
+
+/** 推广码字符集：去掉 0/O/1/I/L 等易混淆字符，便于用户口述与手输。 */
+export const REFERRAL_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+
+/** 推广码定长八位，与字符集一起构成校验口径。 */
+export const REFERRAL_CODE_LENGTH = 8
+
+/** 由种子（通常是推广人账号标识）生成确定性推广码，同一输入恒得同一码，方便复现与对账。 */
+export function generateReferralCode(seed: string, length = REFERRAL_CODE_LENGTH): string {
+  if (!seed) throw new Error('推广码种子不能为空')
+  if (length <= 0 || length > 16) throw new Error('推广码长度必须在 1 到 16 之间')
+  let out = ''
+  for (let i = 0; i < length; i += 1) {
+    let h = 0x811c9dc5
+    const chunk = `${seed}:${i}`
+    for (let j = 0; j < chunk.length; j += 1) {
+      h ^= chunk.charCodeAt(j)
+      h = Math.imul(h, 0x01000193)
+    }
+    out += REFERRAL_CODE_ALPHABET[(h >>> 0) % REFERRAL_CODE_ALPHABET.length]
+  }
+  return out
+}
+
+/** 归一化推广码：去空白、转大写；长度或字符越界返回 null。 */
+export function normalizeReferralCode(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const code = raw.trim().toUpperCase()
+  if (code.length !== REFERRAL_CODE_LENGTH) return null
+  for (const ch of code) {
+    if (!REFERRAL_CODE_ALPHABET.includes(ch)) return null
+  }
+  return code
+}
+
+/** 归因四态：正常归属、自购拒结、非首单拒结、码不合法。 */
+export type ReferralAttribution = 'attributed' | 'self_purchase' | 'not_first_order' | 'invalid_code'
+
+/**
+ * 判定一笔订单能否记归因并产生佣金。自购一律拒结，只在买家首笔付费订单上归属，
+ * 保证推广人不能靠反复给自己下单套利。
+ */
+export function resolveReferralAttribution(params: {
+  buyerUserId: string
+  referrerUserId: string | null | undefined
+  code: string | null | undefined
+  hasPriorPaidOrder: boolean
+}): ReferralAttribution {
+  if (!normalizeReferralCode(params.code)) return 'invalid_code'
+  if (!params.referrerUserId) return 'invalid_code'
+  if (params.referrerUserId === params.buyerUserId) return 'self_purchase'
+  if (params.hasPriorPaidOrder) return 'not_first_order'
+  return 'attributed'
+}
+
 export interface PublicMonetizationProduct {
   id: string
   name: string
@@ -333,6 +486,8 @@ export interface PublicMonetizationProduct {
   promise: string
   deliverables: string[]
   limits?: Record<string, string | number | boolean>
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
   badge?: string
 }
 
@@ -352,6 +507,8 @@ export function toPublicProduct(product: MonetizationProduct): PublicMonetizatio
     promise: product.promise,
     deliverables: product.deliverables,
     limits: product.limits,
+    firstPurchaseDiscountBps: product.firstPurchaseDiscountBps,
+    renewalDiscountBps: product.renewalDiscountBps,
     badge: product.badge,
   }
 }
@@ -359,8 +516,15 @@ export function toPublicProduct(product: MonetizationProduct): PublicMonetizatio
 export function findMonetizationProduct(id: string): MonetizationProduct | undefined {
   return MONETIZATION_PRODUCTS.find((product) => product.id === id)
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-// 2026-12-08 restore: seat-limited reverse lookup lost in merge (API boot crashed without it)
+
+/**
+ * 按「售价 + 有效期」反查限量商品。
+ * VIP 下单只带 vipLevelId，不带 catalog productId；席位上限必须在同一处目录源上判定，
+ * 不能在路由里另写一份 100/10 的魔法数字。
+ *
+ * 2026-12-08 恢复：该函数随 `ffcb4033a`(席位硬限制) 引入，
+ * 后被 `928cf7e9a`「主仓在飞开发并入 main」覆盖丢失，导致 API 启动即 SyntaxError。
+ */
 export function findSeatLimitedProductByOffer(offer: {
   priceCents: number
   durationDays?: number
@@ -374,3 +538,4 @@ export function findSeatLimitedProductByOffer(offer: {
     return typeof seats === 'number' && Number.isInteger(seats) && seats > 0
   })
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

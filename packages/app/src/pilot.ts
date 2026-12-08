@@ -11,6 +11,7 @@
  */
 export { IcpRecordScreen } from './features/icp-record/IcpRecordScreen'
 export { AnnouncementDetailScreen } from './features/announcement-detail/AnnouncementDetailScreen'
+export { AnnouncementScreen } from './features/announcement/AnnouncementScreen'
 export { AgreementScreen } from './features/agreement/AgreementScreen'
 // 分类详情页的两段(web 侧原先 inline 实现,2026-11-05 抽为单源后由 web 经本入口消费)
 export { CategoryHeader } from './features/category-detail/CategoryHeader'
@@ -137,10 +138,19 @@ export type { QrCodeItem, QrCodeScreenProps } from '@ihui/types'
 // 只补 labels 覆盖槽解决词条归属分裂(Web 在 tags.*, 移动端在 tagsPage.*)。
 export { TagsScreen } from './features/tags/TagsScreen'
 export type { TagCloudItem, TagsScreenLabels, TagsScreenProps } from './features/tags/TagsScreen'
+// web 收编第十八批(2026-12-08):标签详情 —— 屏的分组键(项目/文件/文档/帖子/评论/其他)与 web 原页
+// 严格同口径,只补 onOpenResource 槽让资源行可点击(Web 跳 /workspace/:id 与 /docs,移动端不传保持纯展示)。
+export { TagDetailScreen } from './features/tags/TagDetailScreen'
+export type { TagDetailResourceItem, TagDetailScreenProps } from './features/tags/TagDetailScreen'
 // web 收编第十六批(2026-12-06):我的报名 —— 屏注释本就写着「承载 web /user/sign-up」,
 // 行模型逐字段对应;只补 labels 覆盖槽(Web 在 user.sign-up.*, 移动端在 signUpPage.*)。
 export { SignUpScreen } from './features/sign-up/SignUpScreen'
-export type { SignUpRowView, SignUpStatusView, SignUpScreenLabels, SignUpScreenProps } from './features/sign-up/SignUpScreen'
+export type {
+  SignUpRowView,
+  SignUpStatusView,
+  SignUpScreenLabels,
+  SignUpScreenProps,
+} from './features/sign-up/SignUpScreen'
 // web 收编第十七批(2026-12-06):教育域考试列表 —— 卡片指标本就同源,补 titleText / subtitleText
 // 与三枚渲染槽(renderBadge 成绩徽章 / renderExtra 最佳成绩 / renderAction 详情链接),
 // 并把次数字段的 undefined 判为「不限次数」(Web 数据面没有 attemptCount/maxAttempts)。
@@ -150,7 +160,10 @@ export type { ExamItem, ExamScreenProps, ExamStatus } from './features/exam/Exam
 // 补 titleText 与 renderBadge(四档状态)/renderMeta(分数+时间)/renderAction(继续考试)三槽;
 // 后端没有 title 字段,标题由承载器退回 paperId 前 8 位。
 export { ExamHistoryScreen } from './features/exam-history/ExamHistoryScreen'
-export type { ExamHistoryItem, ExamHistoryScreenProps } from './features/exam-history/ExamHistoryScreen'
+export type {
+  ExamHistoryItem,
+  ExamHistoryScreenProps,
+} from './features/exam-history/ExamHistoryScreen'
 // web 收编第二十二批(2026-12-06):我的反馈页 — 列表段 + 提交段两屏拼一页。补 titleText / hideHeader /
 // topSlot 三槽(承载器自画 tab 条插页头下方)、列表的 labels / replyLabel / emptyText / title / reply 字段、
 // 提交段的 showTitleField + 标题词条(payload 带 title);此类 web 工单字段移动端简版表单不启用。
@@ -282,6 +295,25 @@ export type {
   CourseHomeworkScreenProps,
 } from './features/learn-homework/CourseHomeworkScreen'
 
+// web 收编第三十八批(2026-12-07):会员中心首页 —— 等级/积分/券/订单四卡 + 最近订单。
+export { MemberDashboardScreen } from './features/member-dashboard/MemberDashboardScreen'
+export type {
+  MemberCardKey,
+  MemberDashboardScreenProps,
+  MemberOrderRow,
+} from './features/member-dashboard/MemberDashboardScreen'
+
+// web 收编第三十七批(2026-12-07):教育域笔记列表 —— 搜索 + 卡片网格 + 单条删除。
+export { EduNotesScreen } from './features/edu-notes/EduNotesScreen'
+export type { EduNoteItem, EduNotesScreenProps } from './features/edu-notes/EduNotesScreen'
+
+// web 收编第三十六批(2026-12-07):会员通知/隐私偏好 —— 切换即保存的开关组。
+export { MemberSettingsScreen } from './features/member-settings/MemberSettingsScreen'
+export type {
+  MemberPrefs,
+  MemberSettingsScreenProps,
+} from './features/member-settings/MemberSettingsScreen'
+
 // web 收编第三十五批(2026-12-07):工作台首页 —— 问候/公告/学习进度三段屏内渲染,
 // banner 会员卡与模块网格走 hero/modules 槽由端侧回填。
 export { HomeDashboardScreen } from './features/home-dashboard/HomeDashboardScreen'
@@ -388,3 +420,129 @@ export type {
 } from './features/repo-wiki/RepoWikiScreen'
 
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+export { EduDashboardScreen } from './features/edu-dashboard/EduDashboardScreen'
+export type {
+  EduDashboardData,
+  EduDashboardScreenProps,
+} from './features/edu-dashboard/EduDashboardScreen'
+
+export { AccountPoolScreen } from './features/account-pool/AccountPoolScreen'
+export type {
+  AccountPoolRow,
+  AccountPoolDraft,
+  AccountPoolScreenProps,
+} from './features/account-pool/AccountPoolScreen'
+
+export { ArtifactsScreen } from './features/artifacts/ArtifactsScreen'
+export type { ArtifactItem, ArtifactsScreenProps } from './features/artifacts/ArtifactsScreen'
+
+export { WrongQuestionsScreen } from './features/wrong-questions/WrongQuestionsScreen'
+export type {
+  WrongQuestionItem,
+  WrongQuestionStats,
+  WrongQuestionFilter,
+  WrongQuestionExplanation,
+  WrongQuestionsScreenProps,
+} from './features/wrong-questions/WrongQuestionsScreen'
+
+export { PatrolScreen } from './features/patrol/PatrolScreen'
+export type {
+  PatrolTaskView,
+  PatrolRunView,
+  PatrolFormValues,
+  PatrolConfirmOptions,
+  PatrolScreenProps,
+  PatrolType,
+  PatrolStatus,
+} from './features/patrol/PatrolScreen'
+
+export { GroupsScreen } from './features/groups/GroupsScreen'
+export type {
+  GroupView,
+  GroupFormValues,
+  GroupConfirmOptions,
+  GroupFilter,
+  GroupsScreenProps,
+} from './features/groups/GroupsScreen'
+
+export { RankingScreen } from './features/ranking/RankingScreen'
+export type { RankingItem, RankingRange, RankingScreenProps } from '@ihui/types'
+
+export { RepoWikiScreen } from './features/repo-wiki/RepoWikiScreen'
+export type {
+  RepoWikiDocView,
+  RepoWikiKind,
+  RepoWikiConfirmOptions,
+  RepoWikiScreenProps,
+} from './features/repo-wiki/RepoWikiScreen'
+
+export { MemoryScreen } from './features/memory/MemoryScreen'
+export type { MemoryScreenProps } from './features/memory/MemoryScreen'
+
+export { TeamKnowledgeScreen } from './features/team-knowledge/TeamKnowledgeScreen'
+export type {
+  TeamKnowledgeSpaceView,
+  TeamKnowledgeMemberView,
+  TeamKnowledgeItemView,
+  TeamKnowledgeKind,
+  TeamKnowledgeRole,
+  TeamKnowledgeCreateSpaceValues,
+  TeamKnowledgeCreateItemValues,
+  TeamKnowledgeConfirmOptions,
+  TeamKnowledgeScreenProps,
+} from './features/team-knowledge/TeamKnowledgeScreen'
+
+export { CommunityHomeScreen } from './features/community-home/CommunityHomeScreen'
+export type {
+  CommunityHomeLabels,
+  CommunityHomeBanner,
+  CommunityHomeCategory,
+  CommunityHomeAgent,
+  CommunityHomeScreenProps,
+} from './features/community-home/CommunityHomeScreen'
+
+export { SupportScreen } from './features/support/SupportScreen'
+export type {
+  SupportTicketRow,
+  SupportCategoryRow,
+  SupportTicketCreateInput,
+  SupportTicketDetailData,
+  SupportTicketCommentRow,
+  SupportTicketRatingRow,
+  SupportScreenProps,
+} from './features/support/SupportScreen'
+
+export { TeamsScreen } from './features/teams/TeamsScreen'
+export type {
+  TeamCreateForm,
+  TeamCardItem,
+  TeamsScreenProps,
+} from './features/teams/TeamsScreen'
+
+export { ToolsScreen } from './features/tools/ToolsScreen'
+export type { ToolRow, ToolCategory, ToolsScreenProps } from './features/tools/ToolsScreen'
+
+// 智能体协作团队(第四十批,2026-12-08):总管派活面的团队/通讯/派单三合一屏。
+export { AgentTeamsScreen } from './features/agent-teams/AgentTeamsScreen'
+export type {
+  AgentTeamsCandidate,
+  AgentTeamsDirection,
+  AgentTeamsEntryRow,
+  AgentTeamsMemberRow,
+  AgentTeamsScreenProps,
+  AgentTeamsTeamRow,
+} from './features/agent-teams/AgentTeamsScreen'
+
+export { SkillMarketListScreen } from './features/skills-market/SkillMarketListScreen'
+export type {
+  SkillMarketEntryView,
+  SkillMarketListScreenProps,
+} from './features/skills-market/SkillMarketListScreen'
+
+export { GenericListScreen } from './components/GenericListScreen'
+export type {
+  GenericListScreenProps,
+  GenericListColumn,
+  GenericListAction,
+} from './components/GenericListScreen'

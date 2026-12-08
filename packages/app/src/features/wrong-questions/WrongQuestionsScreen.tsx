@@ -103,7 +103,7 @@ export interface WrongQuestionsScreenProps {
   onExplain: (item: WrongQuestionItem) => void
   onCloseExplanation: () => void
   onBack: () => void
-  /** 按考试 ID 过滤;为空 = 全部考试。不传则不渲染筛选输入框。 */
+  /** 按试卷号筛选(可选;不注入则只保留三档筛选) */
   examId?: string
   onExamIdChange?: (value: string) => void
   colorScheme?: 'light' | 'dark'
@@ -134,7 +134,7 @@ export function WrongQuestionsScreen({
   onExplain,
   onCloseExplanation,
   onBack,
-  examId = '',
+  examId,
   onExamIdChange,
   colorScheme = 'light',
 }: WrongQuestionsScreenProps) {
@@ -169,20 +169,6 @@ export function WrongQuestionsScreen({
           ))}
         </View>
 
-        {onExamIdChange ? (
-          <TextInput
-            style={styles.examInput}
-            value={examId}
-            onChangeText={onExamIdChange}
-            placeholder={t('wrongQuestions.examIdPlaceholder')}
-            placeholderTextColor={tk.text.medium}
-            autoCapitalize="none"
-            autoCorrect={false}
-            returnKeyType="search"
-            accessibilityLabel={t('wrongQuestions.examIdPlaceholder')}
-          />
-        ) : null}
-
         <View style={styles.filterRow}>
           {WRONG_QUESTION_FILTERS.map((f) => (
             <TouchableOpacity
@@ -199,6 +185,17 @@ export function WrongQuestionsScreen({
             </TouchableOpacity>
           ))}
         </View>
+        {onExamIdChange ? (
+          <TextInput
+            style={styles.examInput}
+            value={examId ?? ''}
+            onChangeText={onExamIdChange}
+            placeholder={t('exam.wrongQuestions.examIdPlaceholder')}
+            placeholderTextColor={tk.text.tertiary}
+            autoCapitalize="none"
+            autoCorrect={false}
+          />
+        ) : null}
       </View>
 
       <FlatList
@@ -349,14 +346,13 @@ function createStyles(tk: AppThemeTokens) {
     },
     filterRow: { flexDirection: 'row', gap: rnSpacing.sm },
     examInput: {
-      height: rnControlHeight.touch,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.lg,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-      backgroundColor: tk.surface.card,
+      marginTop: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
       fontSize: rnType.body.size,
       color: tk.text.primary,
+      backgroundColor: tk.surface.inputBg,
     },
     chip: {
       paddingHorizontal: rnSpacing.md,

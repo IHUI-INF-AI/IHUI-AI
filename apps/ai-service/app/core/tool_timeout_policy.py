@@ -61,6 +61,12 @@ OFFICE_DOCUMENT_BUDGET_S: Final = 330.0
 AUDIO_TOOL_NAME: Final = "audio_transcription"
 AUDIO_BUDGET_S: Final = 900.0
 
+# search_codebase:默认 60s 档对大仓整仓检索不够——本仓 27000+ 文件,一次整仓
+# 检索实测 60s 被切断,模型收到"工具执行超时(60s)"后被迫用 list_files 逐层绕路
+# (task-auto-toolpack 实测两超时 + 八轮用尽)。只给这一个工具声明 180s,默认档不动。
+SEARCH_CODEBASE_TOOL_NAME: Final = "search_codebase"
+SEARCH_CODEBASE_BUDGET_S: Final = 180.0
+
 
 def _env_seconds(name: str, fallback: int) -> int:
     """读正整数秒的环境变量;缺失 / 非法 / 非正数 → 回落 ``fallback``。"""
@@ -232,6 +238,9 @@ def resolve_tool_timeout_budget(
         source = "declared"
     elif name == AUDIO_TOOL_NAME:
         budget = AUDIO_BUDGET_S
+        source = "declared"
+    elif name == SEARCH_CODEBASE_TOOL_NAME:
+        budget = SEARCH_CODEBASE_BUDGET_S
         source = "declared"
     else:
         budget = base

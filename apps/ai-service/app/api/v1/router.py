@@ -13,6 +13,7 @@ from fastapi import APIRouter
 
 from . import (
     agent,
+    agent_chat,
     agent_tasks,
     chat,
     external_import,
@@ -30,6 +31,10 @@ api_v1_router = APIRouter()
 api_v1_router.include_router(chat.router, prefix="/ai", tags=["v1-chat"])
 # 总管人格固定四工具（含 create_artifact）；普通 chat 不受影响（2026-11-28，P3-01/P3-02）
 api_v1_router.include_router(master_chat.router, prefix="/ai/master", tags=["v1-master-chat"])
+# 单智能体单聊/执行入口（2026-12-08 接线）：此前模块与处理器都已写好但**没挂载**，
+# 团队派单与"找某个智能体单独干一件活"在运行时全是 404 —— 属于"造好没装车"，
+# 挂载即其唯一失效点。人格、工具包与边界文案都在该模块内固定，不在此复制。
+api_v1_router.include_router(agent_chat.router, prefix="/ai/master/agents", tags=["v1-agent-chat"])
 # 总管运行控制显式 HTTP 面：pause/resume/talk/stop 直接操作已知 runId
 api_v1_router.include_router(master_runs.router, prefix="/ai/master", tags=["v1-master-runs"])
 # 云端执行器入口（2026-12-03）：只有 CLOUD_EXECUTOR_ENABLED=true 才执行，内部票主体鉴权

@@ -21,8 +21,8 @@ def _call(cid: str, name: str, args: dict):
     return SimpleNamespace(id=cid, name=name, args=args)
 
 
-def _result(cid: str, name: str, error: str | None):
-    return SimpleNamespace(tool_call_id=cid, name=name, error=error)
+def _result(cid: str, name: str, error: str | None, payload: dict | None = None):
+    return SimpleNamespace(tool_call_id=cid, name=name, error=error, result=payload)
 
 
 def test_single_failure_says_nothing():
@@ -92,4 +92,57 @@ def test_missing_result_is_not_treated_as_failure():
     # 结果缺失 → 按成功处理,绝不累计失败
     for i in range(5):
         assert g.observe([_call(str(i), "read_file", {"path": "a.py"})], []) is None
+
+
+def test_level1_points_at_arguments_not_at_dropping_the_tool():
+    """级 1 必须把模型引向"参数不对",不能劝它放弃正确工具(2026-12-08 修)。
+
+    病例:task-fin-tax-social 的 special_deduction_calc 是**正确工具**,只是参数
+    形状不对,连败三次。旧文案说"这条工具大概率走不通",模型照做换工具,最终该
+    工具在测评里记 missing。同工具连败的第一嫌疑永远是参数。
+    """
+    g = RepeatFailureGuard()
+    for i in range(2):
+        g.observe(
+            [_call(str(i), "special_deduction_calc", {"salary": i})],
+            [_result(str(i), "special_deduction_calc", "INVALID_ARGUMENTS")],
+        )
+    note = g.observe(
+        [_call("9", "special_deduction_calc", {"salary": 9})],
+        [_result("9", "special_deduction_calc", "INVALID_ARGUMENTS")],
+    )
+    assert note
+    assert "走不通" not in note, "不许把参数问题说成工具问题"
+    assert "参数" in note and "schema" in note
+
+
+def test_business_receipt_failure_counts_as_failure():
+    """业务回执 ok=False 也算失败,即便 tr.error 是 None(2026-12-08 补)。
+
+    病例:task-code-search-read 连调 4 次 run_tool_plan,每次回执都是
+    {"ok": False, "errorCode": "TOOL_NOT_VISIBLE"},而 tr.error 为 None ——
+    守卫此前只认 error,四轮打转一次都没拦到。
+    """
+    g = RepeatFailureGuard()
+    bad = {"ok": False, "errorCode": "TOOL_NOT_VISIBLE", "error": "不在可见面"}
+    assert g.observe(
+        [_call("1", "run_tool_plan", {"steps": [{"tool": "nope"}]})],
+        [_result("1", "run_tool_plan", None, bad)],
+    ) is None
+    note = g.observe(
+        [_call("2", "run_tool_plan", {"steps": [{"tool": "nope"}]})],
+        [_result("2", "run_tool_plan", None, bad)],
+    )
+    assert note and "完全相同的参数" in note
+
+
+def test_business_receipt_success_does_not_count():
+    """ok=True 的业务回执绝不能被算成失败(误报会让模型放弃正确路径)。"""
+    g = RepeatFailureGuard()
+    for i in range(4):
+        note = g.observe(
+            [_call(str(i), "list_files", {"path": ""})],
+            [_result(str(i), "list_files", None, {"ok": True, "items": []})],
+        )
+        assert note is None
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

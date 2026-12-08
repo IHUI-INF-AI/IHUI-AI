@@ -502,6 +502,7 @@ async def _build_tool_search_tools(
     from ..services.mcp_server import mcp_server
     from ..services.tool_search import (
         DEFAULT_CORE_TOOLS,
+        _multi_intent,
         build_index,
         is_tool_search_two_stage_enabled,
         resolve_tool_name,
@@ -532,7 +533,7 @@ async def _build_tool_search_tools(
             limit = max(1, min(int(args.get("limit") or 5), 8))
         except (TypeError, ValueError):
             limit = 5
-        hits = await asyncio.to_thread(index.search, query, 8)
+        hits = await asyncio.to_thread(index.search_auto, query, 8, per_query=8, cap=8)
         visible = [
             hit for hit in hits if hit.name in scope and hit.name not in _META_TOOL_NAMES
         ][:limit]
@@ -574,6 +575,16 @@ async def _build_tool_search_tools(
             "tools": _search_tool_cards(visible, two_stage, loaded_before),
             "hint": hint,
         }
+        _segments = split_subqueries(query)
+        if _multi_intent(query):
+            # 多意图自动并集（2026-12-07，默认关）：把拆出的子意图显式交给模型，
+            # 它才知道"这条请求要几个工具"，不用等第二轮自己想起来。
+            payload["subqueries"] = _segments
+            payload["hint"] = (
+                "这条请求含多个子意图（见 subqueries），候选已按子意图并集排列；"
+                "逐个子意图各挑一个工具调用，不要只办第一件。"
+                + ("高危工具必须直接调用。" if not two_stage else "")
+            )
         if not visible:
             suggestions = suggest_tool_names(
                 query, sorted(scope - _META_TOOL_NAMES), 3
@@ -780,9 +791,13 @@ async def _build_tool_search_tools(
         ToolDefinition(
             name="tool_search",
             description=(
-                "当需要的工具没有直接列在工具面里时，用自然语言检索工具。"
-                "返回最多 5 个候选工具及其参数 schema；候选难以区分时可传 select=true "
-                "让选择器先选一个；再用 invoke_tool 调用。"
+                "工具检索器。工具面只列了常用工具，另有 150+ 个业务工具（教育/学费/欠费、"
+                "人事/工资/考勤/社保、财务/记账/报销/税务、发布/账号/素材、团队/子代理、"
+                "办公文档/表格/PPT 等）不直接列出——凡用户要办的事不属于已列工具，"
+                "**必须先用本工具检索**，不要凭记忆回答业务数据。"
+                "参数 query 用一句中文描述要办的事（如“查三年级二班欠费名单”）。"
+                "返回最多 5 个候选；候选难区分可传 select=true 让选择器先选一个；"
+                "top-1 已带完整 schema 可直接 invoke_tool，其余先 get_tool_schema。"
             ),
             parameters={
                 "type": "object",
@@ -953,11 +968,30 @@ def _validate_tool_arguments(
         if isinstance(arguments, dict)
         else arguments
     )
+    # strict 面把"原可选"参数包成 nullable 并一并写进 required(OpenAI strict 档的
+    # 硬要求)。模型少传这些键时,旧校验按 required 直接判红 —— 而它们的语义就是
+    # "不传 = 用默认值",handler 本来也这么读。2026-12-08 实测:special_deduction_calc
+    # 有 6 个可选字段,弱模型一个都没传,三轮全被 required 挡下,doom loop 中断。
+    # 判据与 strictify 同源:该属性是 nullable ⇔ 它原本可选;原必填项 strictify
+    # 不动它,所以这里也绝不放宽。只改校验用的 required 副本,不改入参。
+    schema_for_check = schema
+    props = schema.get("properties") if isinstance(schema, dict) else None
+    req = schema.get("required") if isinstance(schema, dict) else None
+    if isinstance(props, dict) and isinstance(req, list):
+        from ..services.tool_schema import _is_nullable
+
+        relaxed = [
+            key
+            for key in req
+            if key in check_args or not _is_nullable(props.get(key))
+        ]
+        if len(relaxed) != len(req):
+            schema_for_check = {**schema, "required": relaxed}
     try:
         from jsonschema import Draft202012Validator
         from jsonschema.exceptions import ValidationError
 
-        validator = Draft202012Validator(schema)
+        validator = Draft202012Validator(schema_for_check)
         errors = sorted(
             validator.iter_errors(check_args),
             key=lambda err: (list(err.absolute_path), err.message),
@@ -1064,11 +1098,25 @@ def _build_run_tool_plan_tool(
                     "error": f"step[{index}].arguments 必须是对象",
                 }
             if name not in scope:
+                # 计划器名字写歪时给候选(2026-12-08 补)。旧回执只说"不在可见面",
+                # 模型拿不到任何线索,只能换一个猜的名字再来一次 —— 执行层实测
+                # task-code-search-read 连调 4 次 run_tool_plan 都在这一步打转。
+                # 复用 tool_search 的同一条 suggest_tool_names(只做名字相似、
+                # 只在当前可见面里取),不自作主张替换,让模型自己决定。
+                from ..services.tool_search import suggest_tool_names  # noqa: PLC0415
+
+                candidates = suggest_tool_names(
+                    name, sorted(scope - _META_TOOL_NAMES), 3
+                )
+                hint = (
+                    f"；最接近的可见工具：{'、'.join(candidates)}" if candidates else ""
+                )
                 return {
                     "ok": False,
                     "errorCode": "TOOL_NOT_VISIBLE",
-                    "error": f"step[{index}] 工具不在当前会话可见面: {name}",
+                    "error": f"step[{index}] 工具不在当前会话可见面: {name}{hint}",
                     "step": index,
+                    "suggestions": candidates,
                 }
             if name in _META_TOOL_NAMES or _matches_high_risk_name(name):
                 return {
@@ -1638,7 +1686,11 @@ def _make_loop_v2_llm(model: str | None) -> Any:
         usage: dict[str, Any] | None = None
         model_used = ""
         async for evt in llm_gateway.astream(
-            messages, model=model, **tools_kwargs, **model_kwargs
+            messages,
+            model=model,
+            tool_call_args_stream=True,
+            **tools_kwargs,
+            **model_kwargs,
         ):
             evt_type = evt.get("type")
             if evt_type == "chunk":
@@ -1646,6 +1698,20 @@ def _make_loop_v2_llm(model: str | None) -> Any:
                 if text:
                     content_parts.append(text)
                     await on_chunk(text)
+            elif evt_type == "tool-call-args-delta":
+                # 2026-12-07 流式预执行：参数完整的只读工具在流未结束时就先跑，
+                # 回调挂在 on_chunk 上（鸭子类型）；包装器失败不影响主链路。
+                if evt.get("argsComplete"):
+                    _ready = getattr(on_chunk, "on_tool_args_ready", None)
+                    if _ready is not None:
+                        try:
+                            await _ready(
+                                str(evt.get("name") or ""),
+                                evt.get("args"),
+                                str(evt.get("id") or ""),
+                            )
+                        except Exception:  # noqa: BLE001 - 预执行失败降级为不预取
+                            logger.debug("流式预执行回调失败(降级跳过)")
             elif evt_type == "tool_calls":
                 raw_tool_calls = evt.get("tool_calls") or []
             elif evt_type == "done":
@@ -1820,6 +1886,10 @@ def _v2_result_to_execute_payload(session_id: str, result: Any) -> dict[str, Any
                     "status": "completed",
                 }
             )
+        args_by_id = {
+            str(getattr(tc, "id", "")): getattr(tc, "args", None)
+            for tc in (getattr(it, "tool_calls", None) or [])
+        }
         for tr in getattr(it, "tool_results", []) or []:
             err = getattr(tr, "error", None)
             steps.append(
@@ -1827,7 +1897,10 @@ def _v2_result_to_execute_payload(session_id: str, result: Any) -> dict[str, Any
                     "iteration": idx,
                     "type": "tool",
                     "tool_name": getattr(tr, "name", ""),
-                    "tool_args": None,
+                    # 2026-12-08:此前恒为 None,排障时拿不到模型真实入参,只能靠
+                    # 复现猜字段名(实测"月薪 12000 被写成哪个键"整轮查不到)。
+                    # 键集不变,只是把留白字段填上真值。
+                    "tool_args": args_by_id.get(str(getattr(tr, "tool_call_id", ""))),
                     "content": err if err else getattr(tr, "result", ""),
                     "status": "failed" if err else "completed",
                 }

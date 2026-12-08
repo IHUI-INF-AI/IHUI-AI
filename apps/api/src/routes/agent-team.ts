@@ -11,6 +11,7 @@ import {
   agentTeamService,
   type AgentTeamService,
 } from '../services/agent-team-service.js'
+import { dispatchTeamMessage } from '../services/agent-team-dispatch.js'
 
 const memberRefSchema = z.object({
   memberKind: z.enum(['agent', 'human']),
@@ -31,6 +32,11 @@ const sendInboxBody = z.object({
   kind: z.enum(['message', 'system']),
   payload: z.record(z.string(), z.unknown()).default({}),
   idempotencyKey: z.string().min(1).max(128),
+  /**
+   * 让收件智能体立刻执行这条消息（2026-12-08）。缺省 false = 只投递不执行。
+   * 收件人不是智能体时不执行，响应里明说原因，不假装派过。
+   */
+  dispatch: z.boolean().default(false),
 })
 
 const handoffBody = z.object({
@@ -83,6 +89,33 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     }
     throw e
   }
+
+  /**
+   * 我参与的团队列表（2026-12-08 补）。
+   *
+   * 此前这条读路由根本不存在：Web 面板的 `listAgentTeams()` 打 `GET /api/agent-teams` 得 404，
+   * 空列表实为"读失败"，而总管工具 `agent_teams(action='list')` 指向的 service 方法也不存在（500）。
+   * 现在两处读面共用 `service.listTeams`：只列本人以人类成员身份参与的团队。
+   */
+  server.get('/agent-teams', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    try {
+      const query = z
+        .object({
+          includeDissolved: z.enum(['0', '1', 'true', 'false']).optional(),
+          limit: z.coerce.number().int().min(1).max(50).optional(),
+        })
+        .parse(request.query)
+      const items = await service.listTeams(request.userId, {
+        includeDissolved: query.includeDissolved === '1' || query.includeDissolved === 'true',
+        ...(query.limit ? { limit: query.limit } : {}),
+      })
+      return reply.send(success({ items }))
+    } catch (e) {
+      return fail(reply, e)
+    }
+  })
 
   server.post('/agent-teams', async (request, reply) => {
     await requireAuth(request, reply)
@@ -148,7 +181,54 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     try {
       const { id } = idParam.parse(request.params)
       const body = sendInboxBody.parse(request.body)
-      return reply.send(success(await service.sendInbox(request.userId, id, body)))
+      const sent = await service.sendInbox(request.userId, id, body)
+      if (!body.dispatch) return reply.send(success(sent))
+
+      // 派单的三个前置:收件人是智能体、这次不是幂等重放、正文非空。任一不成立都明说,不假装执行过。
+      const text = typeof body.payload.text === 'string' ? body.payload.text.trim() : ''
+      if (body.toMember.memberKind !== 'agent') {
+        return reply.send(
+          success({
+            ...sent,
+            dispatch: { state: 'skipped', reason: '收件人不是智能体，消息只投递' },
+          }),
+        )
+      }
+      if (sent.duplicated) {
+        return reply.send(
+          success({
+            ...sent,
+            dispatch: { state: 'skipped', reason: '同一条消息已派过，不重复执行' },
+          }),
+        )
+      }
+      if (!text) {
+        return reply.send(
+          success({
+            ...sent,
+            dispatch: { state: 'skipped', reason: '消息正文为空，没有可执行内容' },
+          }),
+        )
+      }
+
+      // 派单改成后台跑（2026-12-08 真实浏览器验收后改）：一次派单要等智能体跑几十秒，
+      // 压在一个 HTTP 请求里会让界面从头到尾停在"发送中"，长任务还会撞前端超时。
+      // 现在立刻回 pending 让按钮复原，回复由 dispatchTeamMessage 自己写进时间线，
+      // 前端按 pending 轮询取回；失败那条 system 说明同样由它写，不静默。
+      // 凭据必须在这一刻抓成字符串：请求一结束、request 上的 auth 头就读不到了（实测 401）。
+      const authHeader = request.headers.authorization
+      void dispatchTeamMessage({
+        request: null,
+        authHeader,
+        actorUserId: request.userId,
+        teamId: id,
+        agentId: body.toMember.memberId,
+        text,
+        sourceEntryId: sent.entry.id,
+      }).catch((err: unknown) => {
+        request.log.error({ err, teamId: id }, '团队派单后台执行异常')
+      })
+      return reply.send(success({ ...sent, dispatch: { state: 'pending' } }))
     } catch (e) {
       return fail(reply, e)
     }
@@ -184,6 +264,17 @@ export const agentTeamRoutes: FastifyPluginAsync = async (server) => {
     try {
       const { id, entryId } = inboxEntryParam.parse(request.params)
       return reply.send(success(await service.markInboxRead(request.userId, id, entryId)))
+    } catch (e) {
+      return fail(reply, e)
+    }
+  })
+
+  server.post('/agent-teams/:id/inbox/read-all', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+    try {
+      const { id } = idParam.parse(request.params)
+      return reply.send(success(await service.markAllInboxRead(request.userId, id)))
     } catch (e) {
       return fail(reply, e)
     }

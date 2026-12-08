@@ -18,7 +18,7 @@ import type {
   InsertInboxInput,
   InsertMemberInput,
 } from '../src/db/agent-team-queries.js'
-import { AgentTeamError, createAgentTeamService } from '../src/services/agent-team-service.js'
+import { createAgentTeamService } from '../src/services/agent-team-service.js'
 
 /**
  * 服务层行为测试(内存仓库版)。
@@ -114,12 +114,43 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
       .length
   }
 
+  /**
+   * 我参与的团队。2026-12-08：对真实查询的建模口径与迁移同步 ——
+   * `agent_team_members_active_uq` 已在 `20261208090000_agent_team_multi_membership` 里删除，
+   * 同一主体可同时在多个 active 团队，所以这里也只按团队分组。
+   */
+  async listTeamsForMember(
+    actorUserId: string,
+    options?: { includeDissolved?: boolean; limit?: number },
+  ) {
+    const seen = new Set<string>()
+    const rows: AgentTeam[] = []
+    for (const m of this.members) {
+      if (m.memberKind !== 'human' || m.memberId !== actorUserId) continue
+      if (seen.has(m.teamId)) continue
+      const team = this.teams.get(m.teamId)
+      if (!team) continue
+      if (!options?.includeDissolved && team.status !== 'active') continue
+      seen.add(m.teamId)
+      rows.push(team)
+    }
+    rows.sort((a, b) => {
+      if (a.status !== b.status) return a.status === 'active' ? -1 : 1
+      return b.createdAt.getTime() - a.createdAt.getTime()
+    })
+    return rows.slice(0, options?.limit ?? 50)
+  }
+
   async insertMember(input: InsertMemberInput) {
+    // 只拦"同一团队内重复在队"，跨团队允许（与真实约束同口径，见上方注释）。
     const existingActive = this.members.find(
       (m) =>
-        m.memberKind === input.memberKind && m.memberId === input.memberId && m.leftAt === null,
+        m.teamId === input.teamId &&
+        m.memberKind === input.memberKind &&
+        m.memberId === input.memberId &&
+        m.leftAt === null,
     )
-    if (existingActive) throw uniqueViolation('agent_team_members_active_uq')
+    if (existingActive) throw uniqueViolation('agent_team_members_team_member_uq')
     const previous = this.members.find(
       (m) =>
         m.teamId === input.teamId &&
@@ -214,6 +245,22 @@ class MemoryAgentTeamRepository implements AgentTeamRepository {
     return entry
   }
 
+  async markAllInboxRead(
+    teamId: string,
+    readAt: Date,
+    to: { memberKind: string; memberId: string },
+  ) {
+    const targets = this.inbox.filter(
+      (e) =>
+        e.teamId === teamId &&
+        e.toMemberKind === to.memberKind &&
+        e.toMemberId === to.memberId &&
+        e.readAt === null,
+    )
+    for (const entry of targets) entry.readAt = readAt
+    return targets.length
+  }
+
   async countInboxByKey(teamId: string, idempotencyKey: string) {
     return this.inbox.filter((e) => e.teamId === teamId && e.idempotencyKey === idempotencyKey)
       .length
@@ -266,27 +313,28 @@ describe('团队实体与成员权限', () => {
     expect(members[0]).toMatchObject({ memberKind: 'human', memberId: owner, role: 'lead' })
   })
 
-  it('同一 owner 再次建队被拒绝(MEMBER_ALREADY_IN_ACTIVE_TEAM)', async () => {
+  it('同一 owner 可以同时建多个团队（多生产线并存）', async () => {
     const { service } = setup()
-    await service.createTeam(owner, 'First')
-    await expect(service.createTeam(owner, 'Second')).rejects.toMatchObject({
-      statusCode: 409,
-      code: 'MEMBER_ALREADY_IN_ACTIVE_TEAM',
-    })
+    const first = await service.createTeam(owner, 'First')
+    const second = await service.createTeam(owner, 'Second')
+    expect(first.team.status).toBe('active')
+    expect(second.team.status).toBe('active')
+    const mine = await service.listTeams(owner)
+    expect(mine.map((row) => row.team.name).sort()).toEqual(['First', 'Second'])
   })
 
-  it('反向例①:member 尝试建队被拒绝,拒绝码与原文可读', async () => {
+  it('成员也能自建团队：两边的团队互不吞并', async () => {
     const { service, team } = await createTeamWithAgents()
     await service.addMember(owner, team.id, {
       memberKind: 'human',
       memberId: memberUser,
       role: 'member',
     })
-    const error = await service.createTeam(memberUser, 'Member Team').catch((e) => e)
-    expect(error).toBeInstanceOf(AgentTeamError)
-    expect(error).toMatchObject({ statusCode: 409, code: 'MEMBER_ALREADY_IN_ACTIVE_TEAM' })
-    expect(error.message).toContain('已属于一个 active 团队')
-    expect(error.details).toMatchObject({ teamId: team.id })
+    const own = await service.createTeam(memberUser, 'Member Team')
+    expect(own.team.ownerId).toBe(memberUser)
+    // 原团队仍有他，成员身份不会被"建队"清掉。
+    const original = await service.getTeam(owner, team.id)
+    expect(original.members.some((m) => m.memberId === memberUser)).toBe(true)
   })
 
   it('反向例①:member 尝试加成员被 403 NOT_TEAM_LEAD', async () => {
@@ -333,12 +381,16 @@ describe('团队实体与成员权限', () => {
     ).rejects.toMatchObject({ statusCode: 409, code: 'MEMBER_ALREADY_IN_TEAM' })
   })
 
-  it('成员唯一性:同一 agent 不能同时加入第二个 active 团队', async () => {
+  it('同一 agent 可以同时加入第二个 active 团队', async () => {
     const { service, team: firstTeam } = await createTeamWithAgents()
     const { team: otherTeam } = await service.createTeam(outsider, 'Other Team')
-    await expect(
-      service.addMember(outsider, otherTeam.id, { ...agentA, role: 'member' }),
-    ).rejects.toMatchObject({ statusCode: 409, code: 'MEMBER_ALREADY_IN_ACTIVE_TEAM' })
+    const added = await service.addMember(outsider, otherTeam.id, {
+      ...agentA,
+      role: 'member',
+    })
+    expect(added.teamId).toBe(otherTeam.id)
+    const first = await service.getTeam(owner, firstTeam.id)
+    expect(first.members.some((m) => m.memberId === agentA.memberId)).toBe(true)
     expect(firstTeam.id).not.toBe(otherTeam.id)
   })
 
@@ -528,6 +580,37 @@ describe('持久收件箱', () => {
     })
   })
 
+  it('批量已读:只清投给本人的未读,条数如实带回', async () => {
+    const { service, team } = await createTeamWithAgents()
+    const toMe = { memberKind: 'human' as const, memberId: owner }
+    const fromMe = { memberKind: 'human' as const, memberId: owner }
+    for (const key of ['allread-1', 'allread-2']) {
+      await service.sendInbox(owner, team.id, {
+        fromMember: fromMe,
+        toMember: toMe,
+        kind: 'message',
+        payload: {},
+        idempotencyKey: key,
+      })
+    }
+    await service.sendInbox(owner, team.id, {
+      fromMember: fromMe,
+      toMember: agentA,
+      kind: 'message',
+      payload: {},
+      idempotencyKey: 'allread-agent',
+    })
+
+    expect((await service.markAllInboxRead(owner, team.id)).marked).toBe(2)
+    const mine = await service.listInbox(owner, team.id, toMe)
+    expect(mine.every((entry) => entry.readAt !== null)).toBe(true)
+    // 投给智能体的那条不归本人清，必须保持未读。
+    const toAgent = await service.listInbox(owner, team.id, agentA)
+    expect(toAgent[0]?.readAt).toBeNull()
+    // 已经清空了，再点一次只回 0，不重复计数。
+    expect((await service.markAllInboxRead(owner, team.id)).marked).toBe(0)
+  })
+
   it('反向例④:跨租户读收件箱被 404(团队存在性不泄露)', async () => {
     const { service, team } = await createTeamWithAgents()
     const error = await service.listInbox(outsider, team.id, agentA).catch((e) => e)
@@ -639,6 +722,76 @@ describe('产物转交 handoff', () => {
     expect(second.duplicated).toBe(true)
     expect(second.entry.id).toBe(first.entry.id)
     expect(repo.countEntries(team.id, 'handoff-idem')).toBe(1)
+  })
+
+  /**
+   * 派单回写(2026-12-08):这条通路绕过了 sendInbox 的"发送人只能是登录本人"闸,
+   * 因此它自己的三道校验必须逐条钉住 —— 团队存活、智能体在队、幂等键去重。
+   */
+  it('智能体的回复以它的名义写回触发者的人类收件箱', async () => {
+    const { service, team } = await createTeamWithAgents()
+    const written = await service.appendAgentReply(team.id, {
+      agentId: agentA.memberId,
+      toUserId: owner,
+      text: '框架搭好了，产物在 .ihui-agent/team-artifacts/weekly.md',
+      idempotencyKey: 'dispatch:entry-1',
+      dispatchOf: 'entry-1',
+      sessionId: 'team-session-1',
+    })
+    expect(written.duplicated).toBe(false)
+    expect(written.entry).toMatchObject({
+      fromMemberKind: 'agent',
+      fromMemberId: agentA.memberId,
+      toMemberKind: 'human',
+      toMemberId: owner,
+      kind: 'message',
+    })
+    expect(written.entry.payload).toMatchObject({
+      agentReply: true,
+      dispatchOf: 'entry-1',
+      sessionId: 'team-session-1',
+    })
+  })
+
+  it('派单失败说明走 kind=system，不冒充成功回复', async () => {
+    const { service, team } = await createTeamWithAgents()
+    const written = await service.appendAgentReply(team.id, {
+      agentId: agentA.memberId,
+      toUserId: owner,
+      text: '派单没有跑完：执行入口不可达',
+      idempotencyKey: 'dispatch:entry-2',
+      dispatchOf: 'entry-2',
+      failed: true,
+    })
+    expect(written.entry.kind).toBe('system')
+    expect(written.entry.payload).toMatchObject({ dispatchFailed: true, dispatchOf: 'entry-2' })
+  })
+
+  it('同一派单键重放仍只有一条回写', async () => {
+    const { service, repo, team } = await createTeamWithAgents()
+    const input = {
+      agentId: agentA.memberId,
+      toUserId: owner,
+      text: '第一版',
+      idempotencyKey: 'dispatch:entry-3',
+    }
+    const first = await service.appendAgentReply(team.id, input)
+    const second = await service.appendAgentReply(team.id, input)
+    expect(second.duplicated).toBe(true)
+    expect(second.entry.id).toBe(first.entry.id)
+    expect(repo.countEntries(team.id, 'dispatch:entry-3')).toBe(1)
+  })
+
+  it('智能体已不在团队时拒绝代写回复', async () => {
+    const { service, team } = await createTeamWithAgents()
+    await expect(
+      service.appendAgentReply(team.id, {
+        agentId: 'agent-ghost',
+        toUserId: owner,
+        text: '我是幽灵',
+        idempotencyKey: 'dispatch:ghost',
+      }),
+    ).rejects.toMatchObject({ statusCode: 403, code: 'NOT_TEAM_MEMBER' })
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

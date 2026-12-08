@@ -186,8 +186,8 @@ export function WorkflowEditor({ steps, onChange }: Props) {
           <Controls className="!rounded-md !border !shadow-elevation-sm" />
           <MiniMap
             nodeStrokeWidth={2}
-            nodeColor="color-mix(in srgb, var(--primary) 15%, transparent)"
-            maskColor="color-mix(in srgb, var(--background) 70%, transparent)"
+            nodeColor="var(--color-primary)"
+            maskColor="color-mix(in srgb, var(--color-background) 70%, transparent)"
             className="!rounded-md !border !shadow-elevation-sm"
           />
           <Background variant={BackgroundVariant.Dots} gap={20} size={1} color="var(--border)" />

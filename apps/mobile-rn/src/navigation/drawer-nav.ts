@@ -36,6 +36,7 @@ import {
   Info,
   KeyRound,
   Layers,
+  LayoutGrid,
   Lightbulb,
   ListChecks,
   Lock,
@@ -60,9 +61,9 @@ import {
   ScanLine,
   ScrollText,
   Search,
-  Send,
   Settings,
   Shield,
+  ShoppingBag,
   ShoppingCart,
   Sparkles,
   SquarePen,
@@ -82,8 +83,15 @@ import {
   Workflow,
   Wrench,
   Zap,
+  Newspaper,
 } from 'lucide-react-native'
-import type { HubGlyph, DomainKey } from './domain-hub'
+import {
+  DOMAIN_HUBS,
+  type DomainKey,
+  type HubDomain,
+  type HubGlyph,
+  type HubItem,
+} from './domain-hub'
 import type { MainTabKey } from './tab-utils'
 // type-only import:编译期擦除,不引入运行时 require cycle(同 tab-utils.ts 既有先例)
 import type { DrawerTab } from '../components/Drawer'
@@ -151,6 +159,7 @@ type DrawerNavRouteName =
   | 'Favorites'
   | 'Follow'
   | 'Subscriptions'
+  | 'ProfileAllFunctions'
   | 'ProfileEdit'
   | 'SecuritySettings'
   | 'RealNameAuth'
@@ -255,6 +264,8 @@ type DrawerNavRouteName =
   | 'RefundHistory'
   | 'AIMultimodal'
   | 'HrAttendance'
+  // 2026-12-08:「更多」收敛到 web 八域形态,财务部独立成行(路由名是 FinanceAi)
+  | 'FinanceAi'
   // ── 第六批(2026-10-21)web 侧边栏对账补挂 + RN 独立入口 ─────────────────────
   // 口径:均有原生路由,且 ui-routes.generated.ts 标 requiresParams=false(无必参),
   // 逐个现读 RootNavigator 注册对后落表。同批清两处存量:LivePlayback 死声明
@@ -310,24 +321,61 @@ export const DRAWER_HOME_ITEM: DrawerNavItem = {
   target: { type: 'drawerTab', tab: 'home' },
 }
 
+/**
+ * 主导航五入口(web nav-data.ts 的 NAV_GROUPS.mainNav 逐项同序):
+ * AI应用商店 / 广场 / 智汇AI / 动态 / 我的。
+ * RN 侧由底部五 tab 承载,抽屉里按 web 同款纵向行再列一次,保证两端首屏骨架一致。
+ */
+export const DRAWER_MAIN_ITEMS: readonly DrawerNavItem[] = [
+  {
+    labelKey: 'tabBar.market',
+    Icon: ShoppingBag,
+    route: 'AiMain',
+    target: { type: 'drawerTab', tab: 'ai' },
+  },
+  {
+    labelKey: 'drawer.plaza',
+    Icon: Users,
+    route: 'PlazaMain',
+    target: { type: 'drawerTab', tab: 'square' },
+  },
+  {
+    labelKey: 'community.title',
+    Icon: Home,
+    route: 'HomeMain',
+    target: { type: 'drawerTab', tab: 'home' },
+  },
+  {
+    labelKey: 'tabBar.feed',
+    Icon: Newspaper,
+    route: 'NewsMain',
+    target: { type: 'drawerTab', tab: 'share' },
+  },
+  {
+    labelKey: 'nav.profile',
+    Icon: User,
+    route: 'ProfileMain',
+    target: { type: 'drawerTab', tab: 'mine' },
+  },
+]
+
 export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
   // 1. 热门(对齐 web hotGroupLabel)
-  //    web 该项是 /ecosystem(生态聚合页),RN 无对应原生路由 ⇒ 不放假入口;
-  //    本组保留 RN 高频三项(多平台发布 / AI 世界 / 模型广场),属移动端独立选项。
+  //    web 该组两枚:/ecosystem(生态聚合页)+ /all(全部功能索引页),共用 LayoutGrid 图标。
+  //    RN 逐项对照(2026-12-08 机主验收口径「同形同色同骨架」,行数也必须一样):
+  //      · 生态市场 —— RN 无对应原生路由 ⇒ 不放假入口(既有纪律),此行缺位;
+  //      · 全部功能 —— ProfileAllFunctionsScreen 与 web /all 同义(搜索 + 分组折叠的
+  //        全站功能索引),取 LayoutGrid 图标与 web 同形;
+  //      · 远程控制电脑 —— 移动端高频独立入口(2026-12-06 用户实报「远程入口用户
+  //        怎么能找到」),占掉 web「生态市场」那一行,属移动端独立选项。
+  //    内容发布 / AI 世界 已从本组撤出:两者都在 profileMenuData 里,经「全部功能」
+  //    (即本组第二行)一跳可达,入口不丢;web 侧它们也住在各自业务分组,不在热门组。
   {
     key: 'hot',
     titleKey: 'drawer.groupHot',
     variant: 'hot',
     defaultOpen: true,
     items: [
-      // 2026-12-04:AI 总管放热门组首位 —— 它不是某个业务域的二级页,
-      // 而是"整个应用的总入口"(调度/新增/删除其余智能体),位置比发布更靠前。
-      {
-        labelKey: 'nav.master',
-        Icon: Brain,
-        route: 'Master',
-        target: { type: 'route', name: 'Master' },
-      },
       {
         // 2026-12-06:用户实报「远程入口用户怎么能找到」 —— 抽屉热门组直挂,
         // 与「我的」页首屏卡片、对话功能面板三处同源入口。
@@ -337,25 +385,11 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         target: { type: 'route', name: 'Remote' },
       },
       {
-        // 社区是 Web / 小程序的第三主入口;RN 第三 tab 仍是 AI 对话工作区,
-        // 这里补侧栏入口,让共享社区屏在不牺牲对话主入口的前提下可达。
-        // 标签复用 community.title(五语言在位,与主 tab 的“智汇AI”同名)。
-        labelKey: 'community.title',
-        Icon: Users,
-        route: 'Community',
-        target: { type: 'route', name: 'Community' },
-      },
-      {
-        labelKey: 'menu.publish',
-        Icon: Send,
-        route: 'Publish',
-        target: { type: 'route', name: 'Publish' },
-      },
-      {
-        labelKey: 'menu.aiWorld',
-        Icon: Globe,
-        route: 'AiWorld',
-        target: { type: 'route', name: 'AiWorld' },
+        // 对齐 web 热门组第二枚 /all(全部功能):ProfileAllFunctions 同义,同用 LayoutGrid
+        labelKey: 'profile.allFunctions',
+        Icon: LayoutGrid,
+        route: 'ProfileAllFunctions',
+        target: { type: 'route', name: 'ProfileAllFunctions' },
       },
     ],
   },
@@ -368,7 +402,9 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
   {
     key: 'ai',
     titleKey: 'drawer.groupAi',
-    defaultOpen: true,
+    // web 160px 侧栏首屏只展开「热门」,AI 域收在「更多」里;RN 同款折叠,
+    // 避免首屏被 AI 子项撑满、与 web 首屏骨架不一致。
+    defaultOpen: false,
     items: [
       {
         // 对齐 web /chat/history(对话历史); RN 侧 History 路由即历史会话列表。
@@ -1226,41 +1262,138 @@ export const DRAWER_NAV_GROUPS: readonly DrawerNavGroup[] = [
         route: 'Patrol',
         target: { type: 'route', name: 'Patrol' },
       },
-      {
-        labelKey: 'hrAttendance.title',
-        Icon: Users,
-        route: 'HrAttendance',
-        target: { type: 'route', name: 'HrAttendance' },
-      },
+      // 人事部考勤已于 2026-12-08 升为「更多」第一行(与 web hrGroup 同形),
+      // 不再在「服务与支持」组里重复一次。
     ],
   },
 ]
 
 /**
- * 抽屉竖排序列:首页行 → 热门 → AI → 三域入口(教育/内容/交易/社区) → 个人 →
- * 推广 → 高级工具 → 开发者。
+ * 抽屉竖排序列(2026-12-08 起与 web 160px 侧栏「更多」逐行同形)。
  *
- * 与 web NAV_GROUPS 同序,域入口行位置对应 web 的 eduGroup / contentGroup / tradeGroup。
+ * web 的顺序是:热门 → 人事部 → 财务部 → AI → 教育 → 内容 → 交易 → 个人 → 开发者,
+ * 八个域入口行平铺,不再有多余的分组标题与第二排平铺项。RN 照同序同数落地:
+ * 人事部/财务部各自只有一个原生落地页,直接成行;其余六个域点击进 DomainHubScreen 二级屏。
+ *
+ * 原有九组(AI/个人/推广/高级工具/开发者/更多内容/账号与安全/交易与资金/更多 AI/服务与支持)
+ * 的条目一条不丢,按语义并进六个域的域内清单(DRAWER_NAV_HUBS),抽屉这一层只留八行。
  */
-type DrawerNavSection = { kind: 'group'; key: string } | { kind: 'domain'; domain: DomainKey }
+type DrawerNavSection =
+  | { kind: 'group'; key: string }
+  | { kind: 'domain'; domain: DomainKey }
+  | {
+      kind: 'route'
+      labelKey: string
+      Icon: HubGlyph
+      target: { type: 'route'; name: DrawerNavRouteName }
+    }
+
+/** 把一个分组里的条目摊平成域内清单(父项与子项都保留,同目标只留第一条) */
+function groupItemsForHub(key: string): HubItem[] {
+  const group = DRAWER_NAV_GROUPS.find((g) => g.key === key)
+  if (!group) return []
+  const out: HubItem[] = []
+  const seen = new Set<string>()
+  const visit = (item: DrawerNavItem) => {
+    const target = item.target
+    if (target.type === 'route' || target.type === 'main') {
+      const id = target.type === 'route' ? `route:${target.name}` : `main:${target.screen}`
+      if (!seen.has(id)) {
+        seen.add(id)
+        out.push({ labelKey: item.labelKey, Icon: item.Icon, route: item.route, target })
+      }
+    }
+    item.children?.forEach(visit)
+  }
+  group.items.forEach(visit)
+  return out
+}
+
+/** 合并多个来源的域内清单,按目标去重(后到的重复项丢弃) */
+function mergeHubItems(...sources: readonly (readonly HubItem[])[]): HubItem[] {
+  const out: HubItem[] = []
+  const seen = new Set<string>()
+  for (const source of sources) {
+    for (const item of source) {
+      const id =
+        item.target.type === 'route' ? `route:${item.target.name}` : `main:${item.target.screen}`
+      if (seen.has(id)) continue
+      seen.add(id)
+      out.push(item)
+    }
+  }
+  return out
+}
+
+/**
+ * 抽屉可打开的域清单 = 既有四域 + 本批新并出来的三域(AI / 个人 / 开发者)。
+ * 原有分组条目全部落在这里,域内清单即单一真相源;DomainHubScreen 读同一份,不另抄。
+ */
+export const DRAWER_NAV_HUBS: Record<DomainKey, HubDomain> = {
+  ...DOMAIN_HUBS,
+  ai: {
+    titleKey: 'drawer.groupAi',
+    // web 侧栏「AI 智能体」入口图标 = nav-data 的 Sparkles;此前用 Bot,
+    // 实拍并排放在一行里形状差得明显,按 web 同图标改。
+    Icon: Sparkles,
+    items: mergeHubItems(
+      groupItemsForHub('ai'),
+      groupItemsForHub('advanced'),
+      groupItemsForHub('moreAi'),
+    ),
+  },
+  personal: {
+    titleKey: 'drawer.groupPersonal',
+    Icon: User,
+    items: mergeHubItems(
+      groupItemsForHub('personal'),
+      groupItemsForHub('moreAccount'),
+      groupItemsForHub('moreService'),
+      // 2026-12-08:web 的「开发者」是 advancedOnly,默认档位下侧栏根本不显示(实测生产
+      // 侧栏「更多」= 7 行)。RN 没有档位开关,若单列一行就比 web 多一行、首屏骨架立刻错位;
+      // 故本端同样不单列,原「开发者」组(Api/Settings、DevEnter 等)并入「个人」二级屏,
+      // 入口一条不丢,抽屉第一层与 web 默认态逐行同形。
+      groupItemsForHub('developer'),
+    ),
+  },
+  // 内容域:web 把社区/自媒体/分销都收在内容域;RN 的社区、推广、更多内容三组并进来。
+  content: {
+    titleKey: 'drawer.groupContent',
+    Icon: LayoutGrid,
+    items: mergeHubItems(
+      DOMAIN_HUBS.content.items,
+      groupItemsForHub('community'),
+      groupItemsForHub('promote'),
+      groupItemsForHub('moreContent'),
+    ),
+  },
+  trade: {
+    titleKey: 'drawer.groupTrade',
+    Icon: Wallet,
+    items: mergeHubItems(DOMAIN_HUBS.trade.items, groupItemsForHub('moreTrade')),
+  },
+}
 
 export const DRAWER_NAV_SECTIONS: readonly DrawerNavSection[] = [
   { kind: 'group', key: 'hot' },
-  { kind: 'group', key: 'ai' },
+  // 2026-12-08:与 web「更多」默认展开态七行同序 —— 人事部 / 财务部 / AI / 教育 / 内容 / 交易 / 个人
+  {
+    kind: 'route',
+    labelKey: 'drawer.groupHr',
+    Icon: UsersRound,
+    target: { type: 'route', name: 'HrAttendance' },
+  },
+  {
+    kind: 'route',
+    labelKey: 'financeAi.title',
+    Icon: Wallet,
+    target: { type: 'route', name: 'FinanceAi' },
+  },
+  { kind: 'domain', domain: 'ai' },
   { kind: 'domain', domain: 'edu' },
   { kind: 'domain', domain: 'content' },
   { kind: 'domain', domain: 'trade' },
-  { kind: 'domain', domain: 'community' },
-  { kind: 'group', key: 'personal' },
-  { kind: 'group', key: 'promote' },
-  { kind: 'group', key: 'advanced' },
-  { kind: 'group', key: 'developer' },
-  // 2026-10-21 第五批:5 个移动端独立组排在 web 九组之后(web 顺序不动)
-  { kind: 'group', key: 'moreContent' },
-  { kind: 'group', key: 'moreAccount' },
-  { kind: 'group', key: 'moreTrade' },
-  { kind: 'group', key: 'moreAi' },
-  { kind: 'group', key: 'moreService' },
+  { kind: 'domain', domain: 'personal' },
 ]
 
 /** 快捷区第二枚(对齐 web 侧边栏快捷区「自动化任务」/self-media/automation) */
@@ -1272,6 +1405,7 @@ export const DRAWER_AUTOMATION_ITEM: DrawerNavItem = {
 }
 // 扫一扫快捷入口(2026-10-27 立):用户要求左侧栏底部也能一键直达扫码。
 // ScanLogin 路由无必参且在 RootNavigator 注册,走与自动化任务同一的「独立快捷项」出口。
+// 160dp 与 web 同宽,底部快捷区只放图标,文字走 a11yLabel,避免窄栏内图文挤压。
 export const DRAWER_SCAN_ITEM: DrawerNavItem = {
   labelKey: 'scanLogin.menuTitle',
   Icon: ScanLine,

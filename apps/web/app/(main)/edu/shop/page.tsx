@@ -8,19 +8,23 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { ShoppingCart, Loader2, ChevronLeft, ChevronRight, Sparkles } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import { ShoppingCart } from 'lucide-react'
 
+import {
+  EduShopScreen,
+  type EduShopCourseView,
+  type EduShopOrderView,
+} from '@ihui/rn-app/features/edu-shop/EduShopScreen'
 import { fetchApi, apiOrThrow } from '@/lib/api'
-import { Button, Card, CardContent, Tabs, TabsList, TabsTrigger, TabsContent } from '@ihui/ui-react'
-
-import { ConfirmDialog } from '@/components/feedback'
-import { toast } from '@/components/common'
-import { AuthGatePrompt } from '@/components/common'
+import { Button } from '@ihui/ui-react'
 import { FeaturePageShell } from '@/components/layout'
+import { AuthGatePrompt, toast } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
-import { cn } from '@/lib/utils'
 import { formatCny } from '@/lib/display-currency'
-import { AiAlert } from '@/components/ai/ai-assist'
+
+const COURSES_PAGE_SIZE = 12
+const ORDERS_PAGE_SIZE = 10
 
 interface Course {
   id: string
@@ -49,7 +53,6 @@ interface EduOrder {
   payAmount?: string | null
   status: string
   createdAt?: string | null
-  updatedAt?: string | null
 }
 
 interface OrderListData {
@@ -59,40 +62,23 @@ interface OrderListData {
   pageSize: number
 }
 
-const COURSES_PAGE_SIZE = 12
-const ORDERS_PAGE_SIZE = 10
-
-// 订单状态徽章配色:paid 绿 / pending 黄 / cancelled 灰
-const STATUS_STYLE: Record<string, string> = {
-  paid: 'bg-emerald-500/10 text-emerald-600',
-  pending: 'bg-amber-500/10 text-amber-600',
-  cancelled: 'bg-slate-400/10 text-slate-500',
-}
-
 function formatPrice(price: string | null | undefined, isFree?: boolean): string {
   if (isFree) return formatCny(0, { digits: 2 })
   const n = Number(price ?? '0')
   return formatCny(Number.isFinite(n) ? n : 0, { digits: 2 })
 }
 
-function formatTime(value: string | null | undefined): string {
-  if (!value) return '-'
-  const d = new Date(value)
-  if (Number.isNaN(d.getTime())) return '-'
-  const pad = (x: number) => String(x).padStart(2, '0')
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())} ${pad(d.getHours())}:${pad(d.getMinutes())}`
-}
-
+/** 共享屏承载器:取数/翻页状态/mutation 与确认留在端内,渲染走 EduShopScreen。 */
 export default function EduShopPage() {
+  // 屏用全路径键(eduShop.* / common.*),词条在 packages/i18n/messages/shared 内
+  const tShop = useTranslations()
+  // 统一子功能页外壳的标题/描述仍取端内命名空间
   const t = useTranslations('eduAi.shop')
   const queryClient = useQueryClient()
-
+  const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
   const [coursesPage, setCoursesPage] = React.useState(1)
   const [ordersPage, setOrdersPage] = React.useState(1)
-  const [cancelId, setCancelId] = React.useState<string | null>(null)
-
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求(课程列表为公开查询,不门)
-  const { allow } = useAuthGate()
 
   const coursesQuery = useQuery({
     queryKey: ['edu-shop', 'courses', coursesPage],
@@ -118,7 +104,7 @@ export default function EduShopPage() {
   })
 
   const buyMutation = useMutation({
-    mutationFn: async (course: Course) => {
+    mutationFn: async (course: EduShopCourseView) => {
       const r = await fetchApi<{ order: EduOrder }>('/api/edu/orders', {
         method: 'POST',
         body: JSON.stringify({
@@ -131,7 +117,7 @@ export default function EduShopPage() {
       return r.data
     },
     onSuccess: () => {
-      toast.success(t('orderSuccess'))
+      toast.success(tShop('eduShop.orderCreated'))
       queryClient.invalidateQueries({ queryKey: ['edu-shop', 'orders'] })
     },
     onError: () => {
@@ -150,7 +136,6 @@ export default function EduShopPage() {
     },
     onSuccess: () => {
       toast.success(t('cancelSuccess'))
-      setCancelId(null)
       queryClient.invalidateQueries({ queryKey: ['edu-shop', 'orders'] })
     },
     onError: () => {
@@ -158,231 +143,98 @@ export default function EduShopPage() {
     },
   })
 
-  const courses = coursesQuery.data
-  const orders = ordersQuery.data
-  const coursesTotalPages = Math.max(1, Math.ceil((courses?.total ?? 0) / COURSES_PAGE_SIZE))
-  const ordersTotalPages = Math.max(1, Math.ceil((orders?.total ?? 0) / ORDERS_PAGE_SIZE))
+  const rawCourses = coursesQuery.data?.list ?? []
+  const orders = (ordersQuery.data?.list ?? []) as EduShopOrderView[]
+  const courseViews: EduShopCourseView[] = rawCourses.map((c) => ({
+    ...c,
+    // 屏按字符串直出价格,这里先按端内口径格式化,保持与页面原样一致
+    price: formatPrice(c.price, c.isFree),
+  }))
 
-  const handleCancelConfirm = () => {
-    if (cancelId) cancelMutation.mutate(cancelId)
+  const coursesTotal = coursesQuery.data?.total ?? 0
+  const ordersTotal = ordersQuery.data?.total ?? 0
+  const coursesTotalPages = Math.max(1, Math.ceil(coursesTotal / COURSES_PAGE_SIZE))
+  const ordersTotalPages = Math.max(1, Math.ceil(ordersTotal / ORDERS_PAGE_SIZE))
+
+  const renderPager = (tab: 'courses' | 'orders') => {
+    const cfg =
+      tab === 'courses'
+        ? { page: coursesPage, totalPages: coursesTotalPages, hasMore: coursesTotal > COURSES_PAGE_SIZE, setPage: setCoursesPage }
+        : { page: ordersPage, totalPages: ordersTotalPages, hasMore: ordersTotal > ORDERS_PAGE_SIZE, setPage: setOrdersPage }
+    if (!cfg.hasMore) return null
+    return (
+      <div className="mt-3 flex items-center justify-between">
+        <span className="text-body text-muted-foreground">
+          {t('page', { page: cfg.page, total: cfg.totalPages })}
+        </span>
+        <div className="flex items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={cfg.page <= 1}
+            onClick={() => cfg.setPage(cfg.page - 1)}
+          >
+            ‹
+          </Button>
+          <Button
+            variant="outline"
+            size="sm"
+            disabled={cfg.page >= cfg.totalPages}
+            onClick={() => cfg.setPage(cfg.page + 1)}
+          >
+            ›
+          </Button>
+        </div>
+      </div>
+    )
   }
 
   return (
-    // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
-    // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     <FeaturePageShell
       title={t('title')}
       description={t('subtitle')}
       icon={ShoppingCart}
       domain="edu"
     >
-      <Tabs defaultValue="all">
-        <TabsList>
-          <TabsTrigger value="all">{t('tabAll')}</TabsTrigger>
-          <TabsTrigger value="orders">{t('tabOrders')}</TabsTrigger>
-        </TabsList>
-
-        {/* ===== 全部课程 ===== */}
-        <TabsContent value="all" className="space-y-4">
-          {coursesQuery.isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              {t('loading')}
-            </div>
-          ) : coursesQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu.shop.error' }}
-              variant="danger"
-              description={(coursesQuery.error as Error).message}
-            />
-          ) : (courses?.list ?? []).length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-              <Sparkles className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('empty')}</p>
-            </div>
-          ) : (
-            <>
-              <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-                {(courses?.list ?? []).map((course) => (
-                  <Card key={course.id} className="flex flex-col">
-                    <CardContent className="min-[640px]:p-3 flex min-w-0 flex-1 flex-col gap-2 p-3">
-                      {course.coverImage && (
-                        <div className="aspect-video w-full overflow-hidden rounded-md bg-muted">
-                          {/* eslint-disable-next-line @next/next/no-img-element */}
-                          <img
-                            src={course.coverImage}
-                            alt={course.title}
-                            className="h-full w-full object-cover"
-                          />
-                        </div>
-                      )}
-                      <p className="line-clamp-1 font-medium">{course.title}</p>
-                      {course.intro && (
-                        <p className="line-clamp-2 flex-1 text-body text-muted-foreground">
-                          {course.intro}
-                        </p>
-                      )}
-                      <div className="mt-auto flex items-center justify-between gap-2 pt-1">
-                        <span className="text-body font-semibold text-primary">
-                          {formatPrice(course.price, course.isFree)}
-                        </span>
-                        <Button
-                          size="sm"
-                          disabled={buyMutation.isPending}
-                          onClick={() => buyMutation.mutate(course)}
-                        >
-                          {buyMutation.isPending ? t('buying') : t('buy')}
-                        </Button>
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-
-              {(courses?.total ?? 0) > COURSES_PAGE_SIZE && (
-                <div className="flex items-center justify-between">
-                  <span className="text-body text-muted-foreground">
-                    {t('page', { page: coursesPage, total: coursesTotalPages })}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={coursesPage <= 1}
-                      onClick={() => setCoursesPage((p) => p - 1)}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={coursesPage >= coursesTotalPages}
-                      onClick={() => setCoursesPage((p) => p + 1)}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </TabsContent>
-
-        {/* ===== 我的订单 ===== */}
-        <TabsContent value="orders" className="space-y-4">
-          {!allow ? (
-            <AuthGatePrompt message="请先登录后查看我的订单" />
-          ) : ordersQuery.isLoading ? (
-            <div className="flex items-center justify-center py-8 text-muted-foreground">
-              <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-              {t('loading')}
-            </div>
-          ) : ordersQuery.isError ? (
-            <AiAlert
-              ctx={{ channel: 'list', errorCode: 'page.edu.shop.error' }}
-              variant="danger"
-              description={(ordersQuery.error as Error).message}
-            />
-          ) : (orders?.list ?? []).length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-              <Sparkles className="h-8 w-8 text-muted-foreground" />
-              <p className="text-body text-muted-foreground">{t('ordersEmpty')}</p>
-            </div>
-          ) : (
-            <>
-              <div className="space-y-2">
-                {(orders?.list ?? []).map((order) => (
-                  <Card key={order.id}>
-                    <CardContent className="min-[640px]:p-3 flex flex-wrap items-center justify-between gap-3 p-3">
-                      <div className="min-w-0 space-y-1">
-                        <p className="line-clamp-1 font-medium">{order.targetTitle ?? '-'}</p>
-                        <p className="truncate text-label text-muted-foreground">
-                          {t('orderNo')}: {order.orderNo}
-                        </p>
-                        <p className="text-label text-muted-foreground">
-                          {t('createTime')}: {formatTime(order.createdAt)}
-                        </p>
-                      </div>
-                      <div className="flex shrink-0 items-center gap-3">
-                        <span className="text-body font-semibold text-primary">
-                          {formatPrice(order.payAmount)}
-                        </span>
-                        <span
-                          className={cn(
-                            'rounded-md px-2 py-0.5 text-label',
-                            STATUS_STYLE[order.status] ?? 'bg-muted text-muted-foreground',
-                          )}
-                        >
-                          {t(order.status) ?? order.status}
-                        </span>
-                        {/* pending 订单此前只能取消不能支付(订单堆积无法闭环,G-978073);
-                            edu 订单经 createOrder 双写通用 orders 表,orderNo 可直连支付确认页 */}
-                        {order.status === 'pending' && (
-                          <>
-                            <Button size="sm" asChild>
-                              <Link
-                                href={`/learn/payment/confirm?orderNo=${encodeURIComponent(order.orderNo)}`}
-                              >
-                                {t('payNow')}
-                              </Link>
-                            </Button>
-                            <Button
-                              size="sm"
-                              variant="outline"
-                              disabled={cancelMutation.isPending}
-                              onClick={() => setCancelId(order.id)}
-                            >
-                              {t('cancelOrder')}
-                            </Button>
-                          </>
-                        )}
-                      </div>
-                    </CardContent>
-                  </Card>
-                ))}
-              </div>
-
-              {(orders?.total ?? 0) > ORDERS_PAGE_SIZE && (
-                <div className="flex items-center justify-between">
-                  <span className="text-body text-muted-foreground">
-                    {t('page', { page: ordersPage, total: ordersTotalPages })}
-                  </span>
-                  <div className="flex items-center gap-2">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={ordersPage <= 1}
-                      onClick={() => setOrdersPage((p) => p - 1)}
-                    >
-                      <ChevronLeft className="h-4 w-4" />
-                    </Button>
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      disabled={ordersPage >= ordersTotalPages}
-                      onClick={() => setOrdersPage((p) => p + 1)}
-                    >
-                      <ChevronRight className="h-4 w-4" />
-                    </Button>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </TabsContent>
-      </Tabs>
-
-      <ConfirmDialog
-        open={cancelId !== null}
-        title={t('cancelOrder')}
-        content={t('confirmCancel')}
-        confirmText={t('confirm')}
-        cancelText={t('cancel')}
-        loading={cancelMutation.isPending}
-        onConfirm={handleCancelConfirm}
-        onCancel={() => setCancelId(null)}
+      <EduShopScreen
+        t={tShop}
+        colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+        hideHeader
+        numColumns={3}
+        // 屏内页头已隐藏(统一外壳自带返回 chip),此回调不会触发
+        onBack={() => {}}
+        courses={courseViews}
+        coursesLoading={coursesQuery.isLoading}
+        coursesError={coursesQuery.isError ? (coursesQuery.error as Error).message : null}
+        hasMoreCourses={false}
+        onLoadMoreCourses={() => {}}
+        onRetryCourses={() => void coursesQuery.refetch()}
+        orders={orders}
+        ordersLoading={ordersQuery.isLoading}
+        ordersError={ordersQuery.isError ? (ordersQuery.error as Error).message : null}
+        hasMoreOrders={false}
+        onLoadMoreOrders={() => {}}
+        onRetryOrders={() => void ordersQuery.refetch()}
+        onBuy={(course) => buyMutation.mutate(course)}
+        onCancelOrder={(id) => cancelMutation.mutate(id)}
+        actionPending={buyMutation.isPending || cancelMutation.isPending}
+        orderStatusLabel={(status) => tShop(`eduShop.status.${status}`)}
+        renderPager={renderPager}
+        renderTabGate={(tab) =>
+          tab === 'orders' && !allow ? <AuthGatePrompt message="请先登录后查看我的订单" /> : null
+        }
+        renderOrderExtra={(o) =>
+          o.status === 'pending' ? (
+            <Button size="sm" asChild>
+              <Link
+                href={`/learn/payment/confirm?orderNo=${encodeURIComponent(o.orderNo)}`}
+              >
+                {t('payNow')}
+              </Link>
+            </Button>
+          ) : null
+        }
       />
     </FeaturePageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

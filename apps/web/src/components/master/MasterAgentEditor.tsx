@@ -13,7 +13,7 @@
  */
 'use client'
 
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useState } from 'react'
 import { History, Loader2, RotateCcw, Save, X } from 'lucide-react'
 import { AGENT_ROLE_VALUES } from '@ihui/shared'
 
@@ -98,6 +98,8 @@ export function MasterAgentEditor({
   const [description, setDescription] = useState('')
   const [role, setRole] = useState('custom')
   const [model, setModel] = useState('')
+  // 同屏可能开两个编辑器（定义 + 团队定义），datalist 的 id 必须各用各的，否则建议列表串台。
+  const modelListId = `master-agent-models-${useId()}`
   const [temperature, setTemperature] = useState('')
   const [concurrency, setConcurrency] = useState('2')
   const [isDispatchable, setIsDispatchable] = useState(true)
@@ -363,8 +365,16 @@ export function MasterAgentEditor({
                     value={model}
                     onChange={(event) => setModel(event.target.value)}
                     placeholder="留空跟随默认"
+                    list={modelListId}
                     className={inputClass}
                   />
+                  {/* 建议值只放已经真跑通的：本机 Ollama 两个、公共中继免费档；其余按服务端实际支持的写。
+                      用 datalist 而不是下拉，是为了保留"手填任意模型名"的余地。 */}
+                  <datalist id={modelListId}>
+                    <option value="ollama/qwen3.5:4b" />
+                    <option value="ollama/qwen2.5:7b-local" />
+                    <option value="pollinations/openai-fast" />
+                  </datalist>
                 </Field>
                 <Field label="温度">
                   <input

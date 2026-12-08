@@ -85,6 +85,10 @@ export function LiveDetailScreen({
   onSubscribe,
   onRetry,
   renderVideo,
+  title,
+  renderExtraMeta,
+  hideChat = false,
+  hideSubscribe = false,
   colorScheme = 'light',
 }: LiveDetailScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
@@ -152,6 +156,7 @@ export function LiveDetailScreen({
               {t('liveDetail.viewerCount', { count: live.viewCount })}
             </Text>
           </View>
+          {renderExtraMeta}
         </View>
       </View>
 
@@ -171,34 +176,42 @@ export function LiveDetailScreen({
         )}
       </View>
 
-      <View style={styles.subscribeSection}>
-        {subscribed ? (
-          <View style={styles.subscribedBox}>
-            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
-              <Check size={14} color={tk.success.deepText} strokeWidth={2.5} />
-              <Text style={styles.subscribedText}>{t('liveDetail.subscribed')}</Text>
+      {title ? (
+        <View style={styles.titleSection}>
+          <Text style={styles.pageTitle}>{title}</Text>
+        </View>
+      ) : null}
+
+      {hideSubscribe ? null : (
+        <View style={styles.subscribeSection}>
+          {subscribed ? (
+            <View style={styles.subscribedBox}>
+              <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+                <Check size={14} color={tk.success.deepText} strokeWidth={2.5} />
+                <Text style={styles.subscribedText}>{t('liveDetail.subscribed')}</Text>
+              </View>
             </View>
-          </View>
-        ) : (
-          <TouchableOpacity
-            accessibilityRole="button"
-            style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
-            onPress={onSubscribe}
-            disabled={subscribing}
-          >
-            <Text style={styles.btnPrimaryText}>
-              {subscribing ? t('liveDetail.subscribing') : t('liveDetail.subscribe')}
-            </Text>
-          </TouchableOpacity>
-        )}
-      </View>
+          ) : (
+            <TouchableOpacity
+              accessibilityRole="button"
+              style={[styles.btnPrimary, subscribing && styles.btnDisabled]}
+              onPress={onSubscribe}
+              disabled={subscribing}
+            >
+              <Text style={styles.btnPrimaryText}>
+                {subscribing ? t('liveDetail.subscribing') : t('liveDetail.subscribe')}
+              </Text>
+            </TouchableOpacity>
+          )}
+        </View>
+      )}
 
       <View style={styles.introSection}>
         <Text style={styles.sectionTitle}>{t('liveDetail.intro')}</Text>
         <Text style={styles.introText}>{live.intro ?? '—'}</Text>
       </View>
 
-      <View style={styles.chatSection}>
+      <View style={hideChat ? styles.hidden : styles.chatSection}>
         <View style={styles.chatStatusRow}>
           <View style={[styles.statusDot, { backgroundColor: dotColor }]} />
           <Text style={styles.chatStatusText}>{t(chatStatusLabelKey(chatStatus))}</Text>
@@ -231,7 +244,7 @@ export function LiveDetailScreen({
         {chatError ? <Text style={styles.chatErrorText}>{chatError}</Text> : null}
       </View>
 
-      <View style={styles.inputRow}>
+      <View style={hideChat ? styles.hidden : styles.inputRow}>
         <TextField
           colorScheme={colorScheme}
           style={styles.input}
@@ -263,6 +276,13 @@ export function LiveDetailScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    hidden: { display: 'none' },
+    titleSection: { paddingHorizontal: rnSpacing['sm-loose'], paddingTop: rnSpacing.md },
+    pageTitle: {
+      fontSize: rnType.display.size,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     btnPrimary: {
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingVertical: rnSpacing['sm-loose'],

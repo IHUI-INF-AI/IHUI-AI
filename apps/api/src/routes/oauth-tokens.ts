@@ -449,9 +449,9 @@ async function handleRefreshTokenGrant(
   const user = await findUserById(payload.userId)
   if (!user) return fail(reply, issuer, 400, 'invalid_grant', '授权用户不存在')
   // @token-issue-exempt: refresh token 轮转(令牌本身即已认证会话的续期,再过 2FA 会死锁)
-  const tokens = await buildTokenPair({
-    ...user,
-    familyId: payload.familyId || user.familyId || null,
+  // 2026-12-08:续期显式沿用原 family(链不换);上面的授权码换 token 属登录,走新建默认。
+  const tokens = await buildTokenPair(user, undefined, {
+    reuseFamilyId: payload.familyId || user.familyId,
   })
   const payloadBody: TokenSuccessBody = {
     access_token: tokens.accessToken,

@@ -10,7 +10,8 @@ import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import { tokens } from '../theme/active-tokens'
 import type { RootStackParamList } from '../navigation/RootNavigator'
-import { DOMAIN_HUBS, type DomainKey } from '../navigation/domain-hub'
+import { DRAWER_NAV_HUBS } from '../navigation/drawer-nav'
+import type { DomainKey } from '../navigation/domain-hub'
 
 type NavigationProp = NativeStackNavigationProp<RootStackParamList, 'DomainHub'>
 type DomainRouteProp = RouteProp<RootStackParamList, 'DomainHub'>
@@ -32,7 +33,7 @@ export default function DomainHubScreen() {
   const navigation = useNavigation<NavigationProp>()
   const route = useRoute<DomainRouteProp>()
   const domain = route.params?.domain as DomainKey | undefined
-  const hub = domain ? DOMAIN_HUBS[domain] : undefined
+  const hub = domain ? DRAWER_NAV_HUBS[domain] : undefined
 
   const items: DomainHubItem[] = (hub?.items ?? []).map((item) => {
     const ItemIcon = item.Icon

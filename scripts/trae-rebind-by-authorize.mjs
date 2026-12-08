@@ -66,7 +66,7 @@ const qs = (o) => new URLSearchParams(o).toString()
  * `devicePublicKey` 是登录页要登记的公钥 —— 客户端走 auth_code 通道时 DeviceInfo 不带它,
  * 但授权页会拿 `x_device_id` 记一次设备尝试,绑定发生在后面的 ExchangeToken。
  */
-function buildAuthorizeUrl({ port, machineId, deviceId, challenge, traceId }) {
+function buildAuthorizeUrl({ port, machineId, deviceId, challenge, traceId, doubao = false }) {
   const head = {
     x_device_id: deviceId,
     x_machine_id: machineId || '',
@@ -90,6 +90,7 @@ function buildAuthorizeUrl({ port, machineId, deviceId, challenge, traceId }) {
       auth_callback_url: `http://127.0.0.1:${port}/authorize`,
       machine_id: machineId || '',
       device_id: deviceId,
+      ...(doubao ? { doubao_passport: '1', loginScope: 'toc' } : {}),
     }) +
     `&${qs(head)}`
   )
@@ -269,7 +270,14 @@ async function main(argv) {
     console.log(`\n═══ 重绑 uid=${uid} ${r.name} ═══`)
     const { verifier, challenge } = pkce()
     const traceId = crypto.randomUUID()
-    const url = buildAuthorizeUrl({ port, machineId, deviceId, challenge, traceId })
+    const url = buildAuthorizeUrl({
+      port,
+      machineId,
+      deviceId,
+      challenge,
+      traceId,
+      doubao: has(argv, '--doubao'),
+    })
     console.log('授权 URL(浏览器里若该账号还有会话,会直接回调,无需扫码):')
     console.log('  ' + url)
 
@@ -339,6 +347,46 @@ async function main(argv) {
       continue
     }
     console.log(`✅ 换出新票,BOUND=${receipt?.boundDeviceId ?? '-'} status=${receipt?.bindStatus ?? '-'}`)
+
+    // 防串号:授权页若命中浏览器里另一个 Trae 会话,换出的票属于别的 uid。
+    // 不校验就回写会把本号覆盖成别人,是不可接受的静默数据污染。
+    try {
+      const infoRes = await fetch('https://api.trae.cn/cloudide/api/v3/trae/GetUserInfo', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-cloudide-token': payload.token,
+          authorization: 'Cloud-IDE-JWT',
+        },
+        body: '{}',
+      })
+      const infoJson = await infoRes.json().catch(() => null)
+      const actualUid = String(
+        infoJson?.Result?.UserID ??
+          infoJson?.Result?.UserId ??
+          infoJson?.Result?.userID ??
+          '',
+      )
+      const expected = String(r.uid)
+      const allowed = new Set([expected])
+      const allow = arg(argv, '--allow-uid')
+      if (allow) for (const u of String(allow).split(',')) allowed.add(u.trim())
+      if (!actualUid) {
+        console.error('❌ uid 校验:GetUserInfo 响应无 uid,拒绝回写(无法证明是目标账号)')
+        continue
+      }
+      if (!allowed.has(actualUid)) {
+        console.error(
+          `❌ 串号保护:授权会话是 uid=${actualUid},目标 uid=${expected};` +
+            `已拒绝回写。请换回目标账号登录,或显式传 --allow-uid ${actualUid}`,
+        )
+        continue
+      }
+      console.log(`✅ uid 校验:${actualUid}`)
+    } catch (e) {
+      console.error(`❌ uid 校验失败(拒绝回写):${e.message}`)
+      continue
+    }
 
     if (dryRun) continue
 

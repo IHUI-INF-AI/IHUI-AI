@@ -20,53 +20,40 @@
  * 触发全局 token provider 初始化。响应形状与全站一致：`{ code, message, data }`。
  */
 
-export type AgentTeamStatus = 'active' | 'dissolved'
-export type AgentTeamMemberKind = 'agent' | 'human'
-export type AgentTeamRole = 'lead' | 'member'
-export type AgentTeamInboxKind = 'message' | 'handoff' | 'system'
+/**
+ * 类型与纯判据已上收到 `@ihui/shared/agent-teams`(2026-12-08):Web / RN / 小程序
+ * 共用同一份数据形状与未读归属口径,端内不再各写一份。这里只留 HTTP 调用。
+ */
+import type {
+  AgentTeam,
+  AgentTeamInboxEntry,
+  AgentTeamListRow,
+  AgentTeamMember,
+  AgentTeamMemberKind,
+  AgentTeamRole,
+  AgentTeamView,
+} from '@ihui/shared/agent-teams'
 
-export interface AgentTeam {
-  id: string
-  ownerId: string
-  name: string
-  status: AgentTeamStatus
-  createdAt: string
-  dissolvedAt: string | null
-}
+export type {
+  AgentTeam,
+  AgentTeamInboxEntry,
+  AgentTeamInboxKind,
+  AgentTeamListRow,
+  AgentTeamMember,
+  AgentTeamMemberKind,
+  AgentTeamRole,
+  AgentTeamStatus,
+  AgentTeamView,
+} from '@ihui/shared/agent-teams'
 
-export interface AgentTeamMember {
-  id: string
-  teamId: string
-  memberKind: AgentTeamMemberKind
-  memberId: string
-  role: AgentTeamRole
-  joinedAt: string
-  leftAt: string | null
-}
+import {
+  countOwnUnread,
+  isOwnUnread,
+  makeIdempotencyKey,
+  sortInboxTimeline,
+} from '@ihui/shared/agent-teams'
 
-export interface AgentTeamView {
-  team: AgentTeam
-  members: AgentTeamMember[]
-}
-
-export interface AgentTeamListRow {
-  team: AgentTeam
-  memberCount: number
-}
-
-/** 收件箱条目：文本消息、产物转交（handoff）、系统消息三种都落在这张表。 */
-export interface AgentTeamInboxEntry {
-  id: string
-  teamId: string
-  fromMemberKind: AgentTeamMemberKind
-  fromMemberId: string
-  toMemberKind: AgentTeamMemberKind
-  toMemberId: string
-  kind: AgentTeamInboxKind
-  payload: Record<string, unknown>
-  readAt: string | null
-  createdAt: string
-}
+export { countOwnUnread, isOwnUnread, makeIdempotencyKey, sortInboxTimeline }
 
 import { apiOrThrow } from '@/lib/api'
 
@@ -78,13 +65,14 @@ import { apiOrThrow } from '@/lib/api'
  * `apiOrThrow` 是全站写请求的单一入口：Bearer 注入、401 静默续期、超时、后台接口
  * 返回体解析都在那一层，绕开它就等于静默丢掉这些语义。
  */
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
+async function request<T>(path: string, init?: RequestInit & { timeoutMs?: number }): Promise<T> {
   const method = (init?.method ?? 'GET').toUpperCase() as
     'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
   return apiOrThrow<T>(path, {
     method,
     ...(init?.body ? { headers: { 'Content-Type': 'application/json' } } : {}),
     body: typeof init?.body === 'string' ? init.body : undefined,
+    ...(init?.timeoutMs ? { timeoutMs: init.timeoutMs } : {}),
   })
 }
 
@@ -151,7 +139,25 @@ export function listTeamInbox(
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox${query ? `?${query}` : ''}`)
 }
 
-/** 发一条团队消息。幂等键由调用方生成：同一条重试不应发第二条。 */
+/** 一次派单的返回：成功写回的条目 id，或失败/跳过的原因（永远不静默）。 */
+export interface TeamDispatchResult {
+  /**
+   * `pending` = 已交给智能体、它正在后台跑（2026-12-08 起服务端不再把长任务压在请求里）。
+   * 回复会在几十秒内以它的名义落进时间线，调用方应当轮询 inbox 取回。
+   */
+  state: 'pending' | 'completed' | 'failed' | 'skipped'
+  entryId?: string
+  error?: string
+  reason?: string
+}
+
+/**
+ * 发一条团队消息。幂等键由调用方生成：同一条重试不应发第二条。
+ *
+ * `dispatch=true` = 让收件智能体立刻执行这条正文（2026-12-08）：服务端受理后立即回
+ * `dispatch.state='pending'`，真实执行在后台跑、回复由它以自己名义写回收件箱。
+ * 因此这条请求不再需要分钟级超时——超过 30 秒还没受理，就是服务端有问题，早点报错更好。
+ */
 export function sendTeamMessage(
   id: string,
   input: {
@@ -159,8 +165,13 @@ export function sendTeamMessage(
     toMemberId: string
     text: string
     idempotencyKey: string
+    dispatch?: boolean
   },
-): Promise<{ entry: AgentTeamInboxEntry; duplicated: boolean }> {
+): Promise<{
+  entry: AgentTeamInboxEntry
+  duplicated: boolean
+  dispatch?: TeamDispatchResult
+}> {
   return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox`, {
     method: 'POST',
     body: JSON.stringify({
@@ -171,6 +182,7 @@ export function sendTeamMessage(
       kind: 'message',
       payload: { text: input.text },
       idempotencyKey: input.idempotencyKey,
+      dispatch: input.dispatch === true,
     }),
   })
 }
@@ -180,5 +192,10 @@ export function markTeamInboxRead(id: string, entryId: string): Promise<AgentTea
     `/api/agent-teams/${encodeURIComponent(id)}/inbox/${encodeURIComponent(entryId)}/read`,
     { method: 'POST' },
   )
+}
+
+/** 一次把投给自己的未读清空，返回实际清掉的条数。 */
+export function markAllTeamInboxRead(id: string): Promise<{ marked: number }> {
+  return request(`/api/agent-teams/${encodeURIComponent(id)}/inbox/read-all`, { method: 'POST' })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

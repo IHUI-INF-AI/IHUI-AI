@@ -119,6 +119,11 @@ export interface AnnouncementItem {
   publishTime: string
   /** 是否置顶 */
   pinned: boolean
+  /**
+   * 公告类型(info/warning/maintenance/update)。
+   * Web 传入后按类型取图标与徽章配色;不传则图标盒固定喇叭、徽章沿用单色,RN 端零变化。
+   */
+  type?: string
 }
 
 /** Announcement 屏 props */
@@ -133,6 +138,19 @@ export interface AnnouncementScreenProps {
   onPressItem: (item: AnnouncementItem) => void
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** 页面已由外层壳(FeaturePageShell 等)提供页头时为 true,本屏不再渲染 GlassPage 页头 */
+  hideHeader?: boolean
+  /** 每条公告的类型徽章文案(key = 公告 id);不传不渲染,RN 端保持原样 */
+  badgeLabels?: Record<string, string>
+  /** 发布时间格式化;不传原样展示 publishTime */
+  formatDate?: (v?: string) => string
+  /** 是否渲染前置图标盒(Web 版有,RN 版没有);默认 false */
+  showIcon?: boolean
+  /**
+   * 发布时间是否内联在标题行右端(Web 版布局)。
+   * 不传则保持原样:时间独立一行放在卡片底部,RN 端零变化。
+   */
+  publishTimeInline?: boolean
 }
 
 // ============ 详情屏(批次 7,2026-07-29) ============
@@ -249,6 +267,16 @@ export interface AnnouncementDetailScreenProps {
   error: string
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** 标题上方附加内容(Web 的类型徽章 / 置顶标记),RN 不传 */
+  headerExtra?: ReactNode
+  /** 标题行右侧操作(Web 的「标记已读」),RN 不传 */
+  actions?: ReactNode
+  /** 正文渲染器(Web 传 Markdown 渲染结果);不传按纯文本渲染 */
+  renderContent?: () => ReactNode
+  /** 正文下方附加内容(Web 的上一篇/下一篇导航),RN 不传 */
+  footer?: ReactNode
+  /** 隐藏内置页头(外壳已提供返回时用),默认 false */
+  hideHeader?: boolean
 }
 
 /** 搜索结果项(平台注入,字段对齐 mobile-rn SearchScreen) */
@@ -510,7 +538,7 @@ export interface QrCodeItem {
   content: string
   url: string
   inviteCode: string
-  /** 服务端生成的可扫描 SVG(可选:旧接口/旧客户端不返回时端侧回退占位) */
+  /** 服务端已渲染的二维码 SVG 字符串(Web 端直出;RN 端可忽略) */
   qrSvg?: string
 }
 
@@ -589,6 +617,10 @@ export interface CircleListScreenProps extends ListPaginationProps {
   onBack: () => void
   colorScheme?: 'light' | 'dark'
   hideHeader?: boolean
+  /** 卡片网格列数(Web 桌面 3 列,RN 默认 2);网格由屏自绘,不依赖 FlatList numColumns */
+  numColumns?: number
+  /** 隐藏右下悬浮发帖按钮(Web 已有页头发帖按钮时传 true) */
+  hideFab?: boolean
   contentBottomPadding?: number
   /** 无更多数据(页脚显示"没有更多了") */
   noMore?: boolean

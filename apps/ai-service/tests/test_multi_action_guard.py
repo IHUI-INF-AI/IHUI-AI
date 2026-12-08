@@ -12,6 +12,7 @@ from app.services.agent_loop_v2 import AgentLoopV2, ToolDefinition
 from app.services.multi_action_guard import (
     build_completion_nudge,
     is_multi_action_goal,
+    required_action_count,
 )
 
 
@@ -66,6 +67,9 @@ def _air_quality_tool() -> ToolDefinition:
         "先校验公式 =SUM(A1:A3) 是否合法，再算出 1+2*3 的结果",
         "查我这个月的出勤记录，再查我还剩几天年假。",
         "First check Beijing weather, then check Shanghai weather",
+        # 2026-12-08 第十轮:并列枚举(无"先…再…"顺序词)同样算显式多动作。
+        "打开 https://example.com，截一张图，并看看控制台有没有报错。",
+        "读一下 config.yaml，并列出当前目录",
     ],
 )
 def test_multi_action_goal_detected(goal: str) -> None:
@@ -80,10 +84,35 @@ def test_multi_action_goal_detected(goal: str) -> None:
         "先说明一下，再解释原因",
         "分析并总结这份材料",
         "帮我看看这个方案",
+        # 并列连词里没有动作动词 ⇒ 不因"并"字误判。
+        "这个方案的好处并坏处",
+        "这份材料读起来怎么样",
     ],
 )
 def test_single_or_non_action_goal_not_detected(goal: str) -> None:
     assert is_multi_action_goal(goal) is False
+
+
+def test_required_action_count_follows_explicit_clauses() -> None:
+    """三动作目标的最低完成数是三,不是固定的二。"""
+    assert required_action_count("先查北京天气，再查上海天气") == 2
+    assert (
+        required_action_count(
+            "打开 https://example.com，截一张图，并看看控制台有没有报错。"
+        )
+        == 3
+    )
+    assert required_action_count("北京天气") == 2
+
+
+def test_nudge_requires_all_explicit_actions() -> None:
+    """导航+截图两步做完,三动作目标仍要补一步查控制台。"""
+    goal = "打开 https://example.com，截一张图，并看看控制台有没有报错。"
+    two_done = ["browser_navigate", "browser_screenshot"]
+    assert build_completion_nudge(goal, two_done) is not None
+    assert (
+        build_completion_nudge(goal, [*two_done, "browser_console_messages"]) is None
+    )
 
 
 def test_nudge_only_when_tools_insufficient() -> None:

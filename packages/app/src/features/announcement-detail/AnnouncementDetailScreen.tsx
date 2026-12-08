@@ -30,6 +30,11 @@ export function AnnouncementDetailScreen({
   onBack,
   onRetry,
   colorScheme = 'light',
+  headerExtra,
+  actions,
+  renderContent,
+  footer,
+  hideHeader = false,
 }: AnnouncementDetailScreenProps & { onRetry?: () => void }) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
@@ -49,18 +54,27 @@ export function AnnouncementDetailScreen({
   return (
     <GlassPage
       header={
-        <GlassPage.Header inset={0}>
-          <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
-          <Text style={styles.title}>{item.title}</Text>
-        </GlassPage.Header>
+        !hideHeader ? (
+          <GlassPage.Header inset={0}>
+            <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
+            <Text style={styles.title}>{item.title}</Text>
+          </GlassPage.Header>
+        ) : null
       }
     >
-      <ScrollView style={styles.container}>
+      <ScrollView style={styles.container} contentContainerStyle={styles.contentWrap}>
+        {headerExtra || actions ? (
+          <View style={styles.badgeRow}>
+            {headerExtra ? <View style={styles.badgeLeft}>{headerExtra}</View> : null}
+            {actions ? <View style={styles.actionsRight}>{actions}</View> : null}
+          </View>
+        ) : null}
         <View style={styles.metaRow}>
-          <Text style={styles.author}>{item.author}</Text>
-          <Text style={styles.meta}>{item.publishTime}</Text>
+          {item.author ? <Text style={styles.author}>{item.author}</Text> : null}
+          <Text style={[styles.meta, !item.author && styles.metaAlone]}>{item.publishTime}</Text>
         </View>
-        <Text style={styles.content}>{item.content}</Text>
+        {renderContent ? renderContent() : <Text style={styles.content}>{item.content}</Text>}
+        {footer ? <View style={styles.footerWrap}>{footer}</View> : null}
       </ScrollView>
     </GlassPage>
   )
@@ -73,6 +87,31 @@ function createStyles(tk: AppThemeTokens) {
       backgroundColor: tk.surface.bg,
       paddingHorizontal: rnSpacing['sm-loose'],
       paddingBottom: rnSpacing['3xl'],
+    },
+    contentWrap: {
+      paddingBottom: rnSpacing['3xl'],
+    },
+    badgeRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginTop: rnSpacing.sm,
+    },
+    badgeLeft: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      flex: 1,
+      minWidth: 0,
+    },
+    actionsRight: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginLeft: 'auto',
+    },
+    footerWrap: {
+      marginTop: rnSpacing.lg,
     },
     title: {
       marginTop: rnSpacing.sm,
@@ -93,6 +132,7 @@ function createStyles(tk: AppThemeTokens) {
       fontWeight: FONT_WEIGHTS.medium,
     },
     meta: { fontSize: rnType.caption.size, color: tk.text.medium },
+    metaAlone: { marginLeft: 'auto' },
     content: {
       fontSize: rnType.title.size,
       lineHeight: rnType.title.lineHeight,

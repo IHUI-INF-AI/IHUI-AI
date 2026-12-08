@@ -86,6 +86,13 @@ export default function VipLevels({ levels, error, onRetry }: VipLevelsProps) {
                 <Text className="text-caption text-muted-foreground">
                   {benefitsCount > 0 ? t('vip.benefitsCount', { count: benefitsCount }) : ''}
                 </Text>
+                {level.firstPurchaseDiscountBps || level.renewalDiscountBps ? (
+                  <Text className="text-label text-primary mr-[8rpx]">
+                    {level.firstPurchaseDiscountBps
+                      ? `首单 ${((10000 - level.firstPurchaseDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折`
+                      : `续费 ${((10000 - (level.renewalDiscountBps ?? 0)) / 1000).toFixed(1).replace('.0', '')} 折`}
+                  </Text>
+                ) : null}
                 <Text className="text-subtitle font-bold text-[var(--color-vip-gold-start)]">
                   ¥ {formatPrice(level.price)}
                 </Text>

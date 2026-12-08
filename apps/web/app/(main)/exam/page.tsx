@@ -1,6 +1,6 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 'use client'
 
@@ -8,10 +8,16 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import { FileCheck, Clock, ListChecks, Target, Loader2, ArrowRight } from 'lucide-react'
+import { useTheme } from 'next-themes'
+import { FileCheck, ArrowRight } from 'lucide-react'
 
 import { getExams } from '@ihui/api-client'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button } from '@ihui/ui-react'
+import {
+  ExamScreen,
+  type ExamItem,
+  type ExamStatus,
+} from '@ihui/rn-app/features/exam/ExamScreen'
 import { AuthGatePrompt, ListPager } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
@@ -34,14 +40,17 @@ interface PapersData {
 
 const PAGE_SIZE = 20
 
+/** 共享屏承载器:取数/分页状态留端内,渲染走 ExamScreen(Web 无时间窗数据,状态一律未开始且不画徽章)。 */
 export default function ExamPage() {
+  // 屏用全路径键(examList.*),词条在 packages/i18n/messages/shared 内
+  const tExamList = useTranslations()
+  // 统一子功能页外壳的标题/描述仍取端内命名空间
   const t = useTranslations('exam')
+  const { allow } = useAuthGate()
+  const { resolvedTheme } = useTheme()
   const [page, setPage] = React.useState(1)
 
-  // 2026-09-30 登录态门:未登录不发注定 401 的请求
-  const { allow } = useAuthGate()
-
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['exam', 'papers', page],
     queryFn: async (): Promise<PapersData> => {
       const r = await getExams({ page, pageSize: PAGE_SIZE })
@@ -52,79 +61,68 @@ export default function ExamPage() {
   })
 
   const papers = data?.list ?? []
+  const total = data?.total ?? 0
+  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
+
+  const items: ExamItem[] = papers.map((paper) => ({
+    id: paper.id,
+    title: paper.title,
+    description: paper.description,
+    duration: paper.duration,
+    totalScore: paper.totalScore,
+    passScore: paper.passScore,
+    questionCount: paper.questionCount,
+    // Web 数据面没有作答次数与时间窗,按收编约定填 0 并置 hideAttempts
+    attemptCount: 0,
+    maxAttempts: 0,
+  }))
 
   return (
-    // 2026-11-16 接入统一子功能页外壳:BackButton + 手写 header 收编为页头卡,
-    // 自动带上「教育」返回 chip(取 eduHub.title,与域入口页大标题恒等)。
     <FeaturePageShell title={t('title')} description={t('subtitle')} icon={FileCheck} domain="edu">
       {!allow ? (
         <AuthGatePrompt message="请先登录后查看考试试卷" />
-      ) : isLoading ? (
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loading')}
-        </div>
-      ) : error ? (
-        <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-          {(error as Error).message}
-        </div>
-      ) : papers.length === 0 ? (
-        <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-          <FileCheck className="h-8 w-8 text-muted-foreground" />
-          <p className="text-body text-muted-foreground">{t('empty')}</p>
-        </div>
       ) : (
-        <div className="grid grid-cols-1 gap-4 min-[640px]:grid-cols-2 min-[1024px]:grid-cols-3">
-          {papers.map((paper) => (
-            <Card key={paper.id} className="flex h-full flex-col transition-colors hover:bg-accent">
-              <CardHeader className="p-3 pb-2">
-                <CardTitle className="text-base">{paper.title}</CardTitle>
-                {paper.description && (
-                  <p className="text-label text-muted-foreground">{paper.description}</p>
-                )}
-              </CardHeader>
-              <CardContent className="min-[640px]:p-3 flex-1 min-w-0 space-y-3 p-3 pt-0">
-                <div className="grid grid-cols-1 gap-2 text-label text-muted-foreground min-[768px]:grid-cols-2">
-                  <span className="flex items-center gap-1">
-                    <ListChecks className="h-3.5 w-3.5" />
-                    {t('questionCount', { count: paper.questionCount })}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Target className="h-3.5 w-3.5" />
-                    {t('totalScore', { score: paper.totalScore })}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Target className="h-3.5 w-3.5" />
-                    {t('passScore', { score: paper.passScore })}
-                  </span>
-                  <span className="flex items-center gap-1">
-                    <Clock className="h-3.5 w-3.5" />
-                    {t('duration', { minutes: paper.duration })}
-                  </span>
-                </div>
-                <Button asChild size="sm" className="w-full">
-                  <Link href={`/exam/${paper.id}`}>
-                    {t('startExam')}
-                    <ArrowRight className="h-4 w-4" />
-                  </Link>
-                </Button>
-              </CardContent>
-            </Card>
-          ))}
-        </div>
-      )}
-
-      {/* 分页(page 此前写死 1,第 20 份以后的试卷不可见,G-978077) */}
-      {data && data.total > PAGE_SIZE && (
-        <ListPager
-          summary={t('pageInfo', { page, total: Math.ceil(data.total / PAGE_SIZE) })}
-          page={page}
-          totalPages={Math.max(1, Math.ceil(data.total / PAGE_SIZE))}
-          onPrev={() => setPage((p) => Math.max(1, p - 1))}
-          onNext={() => setPage((p) => p + 1)}
+        <ExamScreen
+          t={tExamList}
+          items={items}
+          getStatus={(): ExamStatus => 'notStarted'}
+          loading={isLoading}
+          refreshing={false}
+          error={error ? (error as Error).message : ''}
+          toast=""
+          onRefresh={() => undefined}
+          onStart={() => undefined}
+          onBack={() => undefined}
+          onRetry={() => void refetch()}
+          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          hideHeader
+          numColumns={3}
+          hideAttempts
+          // Web 原页无状态徽章,留 0 行位
+          renderBadge={() => null}
+          renderAction={(item) => (
+            <Button asChild size="sm">
+              <Link href={`/exam/${item.id}`}>
+                {t('startExam')}
+                <ArrowRight className="h-4 w-4" />
+              </Link>
+            </Button>
+          )}
+          renderPager={() =>
+            total > PAGE_SIZE ? (
+              <div className="mt-3">
+                <ListPager
+                  summary={t('pageInfo', { page, total: totalPages })}
+                  page={page}
+                  totalPages={totalPages}
+                  onPrev={() => setPage((p) => Math.max(1, p - 1))}
+                  onNext={() => setPage((p) => p + 1)}
+                />
+              </div>
+            ) : null
+          }
         />
       )}
     </FeaturePageShell>
   )
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

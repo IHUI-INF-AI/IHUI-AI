@@ -4,7 +4,7 @@
 
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { useMemo } from 'react'
-import { FlatList, Pressable, StyleSheet, Text, View } from 'react-native'
+import { TouchableOpacity, FlatList, StyleSheet, Text, View } from 'react-native'
 
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
@@ -50,10 +50,11 @@ export interface EduDashboardScreenProps {
   error: string
   onRetry: () => void
   onBack: () => void
-  /** 点击最近课程 → 进入课程详情;不传则该行仅展示。 */
-  onPressCourse?: (courseId: string) => void
-  /** 点击「查看全部」→ 进入课程列表;不传则不渲染入口。 */
+  /** 点最近课程下钻(不传则整行不可点) */
+  onPressCourse?: (id: string) => void
+  /** 「查看全部」入口(不传则不渲染该入口) */
   onPressViewAll?: () => void
+  /** 最近课程是否为空时也显示"查看全部"(默认只在有数据时显示) */
   colorScheme?: 'light' | 'dark'
 }
 
@@ -126,17 +127,16 @@ export function EduDashboardScreen({
                 <Text style={styles.cardLabel}>{c.label}</Text>
               </View>
             ))}
-            <View style={styles.sectionHead}>
+            <View style={styles.sectionRow}>
               <Text style={styles.sectionTitle}>{t('eduDashboard.recentCourses')}</Text>
               {onPressViewAll ? (
-                <Pressable
+                <TouchableOpacity
                   onPress={onPressViewAll}
                   accessibilityRole="button"
-                  accessibilityLabel={t('eduDashboard.viewAll')}
-                  hitSlop={8}
+                  accessibilityLabel={t('common.more')}
                 >
-                  <Text style={styles.viewAllText}>{t('eduDashboard.viewAll')}</Text>
-                </Pressable>
+                  <Text style={styles.viewAll}>{t('common.more')}</Text>
+                </TouchableOpacity>
               ) : null}
             </View>
           </View>
@@ -145,12 +145,12 @@ export function EduDashboardScreen({
           <EmptyState title={t('eduDashboard.noCourses')} colorScheme={colorScheme} />
         }
         renderItem={({ item }) => (
-          <Pressable
+          <TouchableOpacity
             style={styles.row}
-            onPress={onPressCourse ? () => onPressCourse(item.id) : undefined}
             disabled={!onPressCourse}
+            onPress={() => onPressCourse?.(item.id)}
             accessibilityRole={onPressCourse ? 'button' : undefined}
-            accessibilityLabel={onPressCourse ? item.title : undefined}
+            accessibilityLabel={item.title}
           >
             <Text style={styles.rowTitle} numberOfLines={1}>
               {item.title}
@@ -159,7 +159,7 @@ export function EduDashboardScreen({
               {t('eduDashboard.progress')} {Math.round(item.progress)}%
               {item.lastLearnAt ? ` · ${formatLearnAt(item.lastLearnAt)}` : ''}
             </Text>
-          </Pressable>
+          </TouchableOpacity>
         )}
       />
     </GlassPage>
@@ -191,20 +191,14 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
     },
     cardLabel: { fontSize: rnType.caption.size, color: tk.text.medium },
-    sectionHead: {
-      width: '100%',
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'space-between',
-      gap: rnSpacing.sm,
-    },
+    sectionRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    viewAll: { fontSize: rnType.caption.size, color: tk.text.secondary },
     sectionTitle: {
-      flexShrink: 1,
+      width: '100%',
       fontSize: rnType.subtitle.size,
       fontWeight: FONT_WEIGHTS.semibold,
       color: tk.text.primary,
     },
-    viewAllText: { fontSize: rnType.caption.size, color: tk.text.secondary },
     row: {
       borderWidth: 1,
       borderColor: tk.border.light,

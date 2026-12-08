@@ -217,6 +217,7 @@ PACKS: dict[str, tuple[str, ...]] = {
     ),
     "ops": (
         "agent_registry",
+        "agent_teams",
         "agent_ops",
         "create_artifact",
         "present_files",

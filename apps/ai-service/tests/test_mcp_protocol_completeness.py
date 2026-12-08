@@ -433,7 +433,12 @@ class TestResourcesRead:
         assert r.json()["error"]["code"] == mcp_official.ERR_INVALID_PARAMS
 
     def test_resources_list_view_follows_scope(self) -> None:
-        """视图与裁决同源:窄 scope 只列得出它能读的资源。"""
+        """视图与裁决同源:窄 scope 只列得出它能读的资源。
+
+        全集断言按 `RESOURCE_SCOPES` 现读而非写死枚数 —— 表是唯一真相源,
+        新增资源(如 MCP Apps 的 `ui://` 三枚,scope=tools:read)自动进视图;
+        写死集合会让"加了资源"变成红,而不是让"视图漏了资源"变成红。
+        """
         narrow = _send(
             "resources/list", headers=_headers([SKILLS_SCOPE])
         ).json()["result"]["resources"]
@@ -441,7 +446,7 @@ class TestResourcesRead:
         broad = _send(
             "resources/list", headers=_headers([cg.ALL_SCOPES])
         ).json()["result"]["resources"]
-        assert {x["uri"] for x in broad} == {MEMORY_URI, SKILLS_URI, CONFIG_URI}
+        assert {x["uri"] for x in broad} == set(cg.RESOURCE_SCOPES)
 
     def test_platform_capability_denied_for_machine_channel(
         self, resource_engine: list[str], monkeypatch: pytest.MonkeyPatch

@@ -1026,9 +1026,17 @@ class _FakeAsyncIOScheduler:
         self.jobs: dict[str, dict[str, Any]] = {}
 
     def add_job(
-        self, func: Any, *, trigger: Any, id: str, replace_existing: bool = False
+        self,
+        func: Any,
+        *,
+        trigger: Any,
+        id: str,
+        replace_existing: bool = False,
+        **kwargs: Any,
     ) -> None:
-        self.jobs[id] = {"func": func, "trigger": trigger}
+        # 2026-12-08:_add 统一带 misfire_grace_time/coalesce/max_instances(真调度器
+        # 支持这些 kwarg);替身按 Any 吞掉,只关心 func/trigger 的登记语义。
+        self.jobs[id] = {"func": func, "trigger": trigger, "kwargs": kwargs}
 
     def get_job(self, job_id: str) -> Any:
         entry = self.jobs.get(job_id)
@@ -2407,6 +2415,58 @@ async def test_start_normal_registration_does_not_warn_zero_jobs(monkeypatch):
     await sched.start()
     assert calls["error"] == 0, f"正常注册不应告警: {calls}"
     assert sched._started is True
+
+
+def test_dedupe_checkin_accounts_keeps_newest_per_phone():
+    accounts = [
+        {"id": 3591, "name": "18643389808 #dup3652", "platform": "doubao"},
+        {"id": 3652, "name": "18643389808 · 95d54f3e", "platform": "doubao"},
+        {"id": 3644, "name": "19390097993 · 3441afcf #dup3646", "platform": "doubao"},
+        {"id": 3646, "name": "19390097993 · 665e496a", "platform": "doubao"},
+        {"id": 3633, "name": "李总", "platform": "doubao"},
+        {"id": 1, "name": "Qoder · 19944895160", "platform": "qoder"},
+        {"id": 2, "name": "19944895160", "platform": "qoder"},
+        {"id": 3, "name": "ok502319984@gmail.com", "platform": "workbuddy"},
+    ]
+    kept, skipped = cs._dedupe_checkin_accounts(accounts)
+    assert [a["id"] for a in skipped] == [3591, 3644, 1]
+    assert {a["id"] for a in kept} == {3652, 3646, 3633, 2, 3}
+
+
+async def test_qoder_campaign_presence_ignores_account_claim_status(monkeypatch):
+    from datetime import time as _time
+
+    from app.services import checkin_qoder as cq
+
+    today_10 = datetime.combine(
+        datetime.now(cq._CN_TZ).date(), _time(10, 0), tzinfo=cq._CN_TZ
+    )
+    start = int(today_10.timestamp())
+    end = start + 86400 - 60
+
+    async def fake_api(*_a, **_kw):
+        return 200, {
+            "campaigns": [
+                {
+                    "actionType": "CLAIM_BENEFIT",
+                    "claimStatus": "CLAIMED",
+                    "startAt": start,
+                    "endAt": end,
+                }
+            ]
+        }
+
+    monkeypatch.setattr(cq, "_api_call", fake_api)
+    ok, has_campaign, why = await cq.qoder_campaign_presence("jwt", {})
+    # 已领是账号级状态:活动存在就必须判「活动在」,不能因这个号已领就判无活动
+    assert (ok, has_campaign) == (True, True), f"{ok}/{has_campaign}/{why}"
+
+    async def fake_empty(*_a, **_kw):
+        return 200, {"campaigns": []}
+
+    monkeypatch.setattr(cq, "_api_call", fake_empty)
+    ok2, has2, _why2 = await cq.qoder_campaign_presence("jwt", {})
+    assert (ok2, has2) == (True, False)
 
 
 # [IHUI-AI-PROVENANCE-TAIL]

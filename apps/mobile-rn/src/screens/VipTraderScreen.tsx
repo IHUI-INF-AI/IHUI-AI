@@ -132,8 +132,14 @@ export default function VipTraderScreen() {
       ])
       // 档位真值:levelValue=2 且在售(status=1)。生产库另有 level_value=99 的 ¥0.01
       // 测试档(停售),不加 status 过滤会把它当操盘手档展示。
-      if (levelsRes.status === 'fulfilled' && levelsRes.value.success) {
-        const lv = levelsRes.value.data.items.find(
+      // 2026-12-08 实测:同一 /vip/levels 桌面 curl 200,无头模拟器首轮却整批被判 rejected;
+      // 只放弃一次就把"立即开通"永久锁在档位加载失败上,这里补一次重试,仍失败才按失败处理。
+      const levelsOutcome =
+        levelsRes.status === 'fulfilled' && levelsRes.value.success
+          ? levelsRes
+          : (await Promise.allSettled([getVipLevels()]))[0]
+      if (levelsOutcome.status === 'fulfilled' && levelsOutcome.value.success) {
+        const lv = levelsOutcome.value.data.items.find(
           (x) => x.levelValue === TRADER_LEVEL_VALUE && x.status === 1,
         )
         if (lv) {
@@ -215,7 +221,9 @@ export default function VipTraderScreen() {
   const runPay = async (prefer: 'wechat' | 'alipay') => {
     if (payingRef.current) return
     if (!levelId || priceCents <= 0) {
-      appAlert(t('vipTrader.openTitle'), t('vipTrader.loginRequired'), [
+      // 档位没加载到 ≠ 没登录:此前两件事共用 loginRequired 文案,用户明明已登录却被告知
+      // "请先登录"(2026-12-08 模拟器实测),真正的故障是 /vip/levels 没拿到 levelValue=2 的档位。
+      appAlert(t('vipTrader.openTitle'), t('vipTrader.loadFailed'), [
         { text: t('common.confirm') },
       ])
       return

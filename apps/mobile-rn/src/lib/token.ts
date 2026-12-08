@@ -48,6 +48,8 @@ import {
   shouldRefreshNow,
   type TokenAutoRefreshHandle,
 } from '@ihui/shared/auth/auto-refresh'
+// 与 auto-refresh 同一份解码器(2026-12-08):"access 是否仍可用"不得另写第二份 exp 解析。
+import { readExp } from '@ihui/shared/utils/jwt-utils'
 
 /**
  * 内存缓存 TokenStore(工厂创建)
@@ -203,6 +205,38 @@ export function isSessionLoggedOut(): boolean {
 }
 
 /**
+ * 最近一次"续期被服务端明确拒绝"时带回的机器码(2026-12-08 立,李总"登录态绝不允许再自己掉")。
+ *
+ * 为什么要有它:被拒不是一个语义 ——
+ * - `REFRESH_TOKEN_REUSED`:这条 refresh 链被**别的上下文**抢先轮转/被判泄漏而整族吊销,
+ *   它证明的是"续期链断了",**不代表本机的 access token 也失效**;
+ * - 其余(过期/无效/账号禁用):本机凭据确实没用了。
+ * `RootNavigator` 的 401 出口凭 `wasLastRefreshReuse()` 区分:reuse + access 仍可用
+ * ⇒ **保留会话**(只是这次续期失败,30 天 access 期内业务照常),不打开登录页。
+ */
+let lastRefreshRejectErrorCode: string | null = null
+
+/** 最近一次续期是否因 reuse 被拒(读点:RootNavigator 401 出口)。 */
+export function wasLastRefreshReuse(): boolean {
+  return lastRefreshRejectErrorCode === 'REFRESH_TOKEN_REUSED'
+}
+
+/**
+ * 当前 access token 是否"确实还能用"。
+ *
+ * 判据只看 exp 余量(与 `shouldRefreshNow` 同一份 readExp,不另写解码器);
+ * 留 60 秒余量,避免"判的时候还剩 2 秒、用的时候已经过期"的边缘。
+ * 不负责验签 —— 验签由服务端每次请求裁决;这里回答的是"本地还有没有通行证可撑"。
+ */
+export function isAccessTokenUsable(minRemainingMs = 60_000): boolean {
+  const token = memoryStore.getToken()
+  if (!token) return false
+  const exp = readExp(token)
+  if (!exp) return false
+  return exp * 1000 - Date.now() > minRemainingMs
+}
+
+/**
  * 401 自动续期(2026-09-22 立,对齐 web 端 apps/web/src/lib/api.ts 同名回调):
  * access token 仅 15min 有效,此前 RN 未注入本回调 → 登录 15 分钟后全部鉴权接口失效,
  * agent-control 能力上报每 60s 刷 "Invalid or expired token" 警告。
@@ -230,10 +264,14 @@ async function refreshAccessToken(): Promise<string | null> {
     if (classifyRefreshFailureStatus(res.status, res.errorCode) === 'transient') {
       throw new TransientRefreshError()
     }
+    // 2026-12-08:记下机器码 —— `REFRESH_TOKEN_REUSED` 只说明续期链被别的上下文打断,
+    // access 仍有效时 401 出口必须保留会话(见 wasLastRefreshReuse 上方注释)。
+    lastRefreshRejectErrorCode = res.errorCode ?? null
     return null
   }
   // success 但缺 accessToken:契约异常,保守按失败处理(不抛,不写凭据)
   if (!res.data?.accessToken) return null
+  lastRefreshRejectErrorCode = null
   const accessToken = res.data.accessToken
   const rotatedRefresh = res.data.refreshToken
   return serializeCredentialWrite(async () => {
