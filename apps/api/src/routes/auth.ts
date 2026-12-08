@@ -209,21 +209,32 @@ const REFRESH_TOKEN_TTL_SECONDS = 30 * 24 * 60 * 60 // 30d
 const ADMIN_ROLE_ID = 1 // 与 require-permission.ts 保持一致
 const ADMIN_WILDCARD_PERMISSIONS = ['*:*:*']
 
-async function buildTokenPair(user: {
-  id: string
-  phone: string | null
-  roleId: number | null
-  familyId: string
-}): Promise<{
+async function buildTokenPair(
+  user: {
+    id: string
+    phone: string | null
+    roleId: number | null
+    familyId: string
+  },
+  options?: {
+    /** 仅"续期"这条腿显式传入:沿用旧 refresh token 的 family;登录型入口一律不传 ⇒ 新建。 */
+    reuseFamilyId?: string | null
+  },
+): Promise<{
   accessToken: string
   refreshToken: string
   expiresIn: number
   refreshExpiresIn: number
 }> {
+  // 2026-12-08 李总定案("登录态绝不允许再自己掉"):登录型入口每次签发独立 family,
+  // 不再沿用 users.family_id(用户级唯一 → 跨端/跨设备共享同一条 refresh 链,
+  // 任一端 reuse 吊销会整族连坐,所有端同时掉登录)。详见 auth-extended.ts
+  // buildTokenPair 上方的完整病灶说明;`user.familyId` 同样保留入参形状但本函数不读。
+  const familyId = options?.reuseFamilyId || createFamilyId()
   const payload: JWTPayload = {
     userId: user.id,
     phone: user.phone ?? '',
-    familyId: user.familyId,
+    familyId,
     roleId: user.roleId ?? 0,
   }
 
@@ -1716,7 +1727,10 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
               request.log.error({ err: e }, '[security] family revocation failed')
             }
           }
-          return reply.status(401).send(error(401, 'Invalid refresh token'))
+          // 2026-12-08 机器可读分型:reuse 是"这条链被别的上下文抢先轮转/被判泄漏",
+          // **不等于**该用户的 access token 也失效 —— 客户端据此判断"access 仍有效时
+          // 不结束会话,只把本次请求按未授权返回"(App 端 RootNavigator 的 401 出口消费)。
+          return reply.status(401).send(error(401, 'Invalid refresh token', 'REFRESH_TOKEN_REUSED'))
         }
         // race:宽限期内竞态放行,记 info 便于观测,不吊销家族,继续下方正常轮转流程
         request.log.info(
@@ -1745,12 +1759,16 @@ export const authRoutes: FastifyPluginAsync = async (server) => {
       // 5. 用同一 familyId 签发新 token 对
       request.skipResponseSanitization = true
       // @token-issue-exempt: refresh token 轮转(令牌本身即已认证会话的续期,再过 2FA 会死锁)
-      const tokens = await buildTokenPair({
-        id: user.id,
-        phone: user.phone,
-        roleId: user.roleId,
-        familyId: payload.familyId,
-      })
+      // 2026-12-08:续期显式沿用原 family(链不换);登录型入口才走"每次新建"默认。
+      const tokens = await buildTokenPair(
+        {
+          id: user.id,
+          phone: user.phone,
+          roleId: user.roleId,
+          familyId: payload.familyId,
+        },
+        { reuseFamilyId: payload.familyId },
+      )
 
       // P2-18:刷新成功 → 更新 httpOnly auth cookie(新 refresh token 轮转进 cookie)
       setAuthCookies(reply, tokens, true)

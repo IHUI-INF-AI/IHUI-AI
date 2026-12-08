@@ -256,13 +256,36 @@ export async function buildTokenPair(
     familyId: string | null
   },
   reply?: FastifyReply,
+  options?: {
+    /**
+     * 仅"续期"这一条腿显式传入:沿用旧 refresh token 的 family,轮转不换链。
+     * 登录型入口(密码/验证码/邮箱/手机一键/SSO/OAuth 换码/扫码/passkey/2FA 完成)
+     * 一律不传 ⇒ 每次新登录签发独立 family。
+     */
+    reuseFamilyId?: string | null
+  },
 ): Promise<{
   accessToken: string
   refreshToken: string
   expiresIn: number
   refreshExpiresIn: number
 }> {
-  const familyId = user.familyId ?? createFamilyId()
+  /**
+   * 2026-12-08 机主定案(李总):"登录态绝不允许再自己掉"——
+   * 每次新登录签发**独立 family**,不再沿用 `users.family_id`。
+   *
+   * 病灶实测:users.family_id 是用户级唯一,App / Web / App 内 WebView / 多设备所有
+   * 会话共享同一条 refresh 链。任一端轮转后,另一端的旧 refresh token 迟到重放会按
+   * RFC 6749 §10.4 被判 reuse 并 `revokeRefreshTokenFamily(familyId)` 整族吊销 ⇒
+   * 全部端同时 401 ⇒ App 的 401 出口打开登录页(tenant.ts:172 记的"桌面端登录态莫名
+   * 消失"同根)。独立 family 后,一次 reuse 吊销最多影响发起轮转的那一台设备自己的
+   * 链,跨端/跨设备不再互相作废;且攻击者偷到某一端的 refresh token 也无法波及其它端
+   * (横向扩散面反而比"用户级共享"更小,不是以安全换体验)。
+   *
+   * `user.familyId` 保留在入参形状里(20+ 个登录调用点都传它)→ **本函数不再读取**,
+   * 它只作 users 表历史字段与展示用途保留。
+   */
+  const familyId = options?.reuseFamilyId || createFamilyId()
   const payload: JWTPayload = {
     userId: user.id,
     phone: user.phone ?? '',
@@ -435,7 +458,17 @@ export type RefreshFlowResult =
         refreshExpiresIn: number
       }
     }
-  | { ok: false; status: number; message: string }
+  | {
+      ok: false
+      status: number
+      message: string
+      /**
+       * 机器可读错误码(2026-12-08 立)。当前只有 `REFRESH_TOKEN_REUSED`
+       * 一个取值:reuse 被判守时客户端必须知道"这是链被打断,不是用户凭据过期",
+       * access token 仍有效时不得结束会话(App RootNavigator 401 出口消费)。
+       */
+      errorCode?: string
+    }
 
 /**
  * refresh token 轮转 + 重用检测(RFC 6749 §10.4 / OAuth 2.1 §4.3.1)。
@@ -469,6 +502,7 @@ export async function rotateRefreshTokenFlow(rawRefreshToken: string): Promise<R
           ok: false,
           status: 400,
           message: 'refresh_token 已被重用,该 token family 已全部撤销',
+          errorCode: 'REFRESH_TOKEN_REUSED',
         }
       }
       // race(宽限期内并发重放):放行正常轮转。
@@ -486,9 +520,9 @@ export async function rotateRefreshTokenFlow(rawRefreshToken: string): Promise<R
   // 30s 窗口随每次重放滑动 —— 与 /auth/refresh 第 4 步同一条纪律。
   if (!stored.revokedAt) await revokeRefreshToken(rawRefreshToken)
   // @token-issue-exempt: refresh-grant: 凭 refresh_token 续期,不是新登录(登录期已过 2FA)
-  const tokens = await buildTokenPair({
-    ...user,
-    familyId: payload.familyId || user.familyId || createFamilyId(),
+  // 2026-12-08:续期必须显式沿用原 family(链不换),不能走 buildTokenPair 的"每次新建"默认。
+  const tokens = await buildTokenPair(user, undefined, {
+    reuseFamilyId: payload.familyId || user.familyId,
   })
   return { ok: true, userId: user.id, tokens }
 }
@@ -1174,11 +1208,10 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
   // 地区会被钉在边缘上发给后面所有人 —— 国内用户收到海外的排法、反之亦然,而两个状态
   // 各自看都"正常",没人能从账面发现。
   server.get('/auth/oauth-status', async (request, reply) => {
-    const loginRegion = await withSoftTimeout(
-      resolveLoginRegion(request),
-      1200,
-      { region: null, source: 'undetermined' } as Awaited<ReturnType<typeof resolveLoginRegion>>,
-    )
+    const loginRegion = await withSoftTimeout(resolveLoginRegion(request), 1200, {
+      region: null,
+      source: 'undetermined',
+    } as Awaited<ReturnType<typeof resolveLoginRegion>>)
     // 判定结果进请求日志:线上排"为什么这位访客看到的是另一套排法"时,这是不依赖
     // 让访客配合 curl 的唯一取证面(响应里那份 loginRegionSource 只在被请求那一刻可见)。
     request.log.info(
@@ -2541,7 +2574,10 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     const result = await rotateRefreshTokenFlow(parsed.data.refresh_token)
-    if (!result.ok) return reply.status(result.status).send(error(result.status, result.message))
+    if (!result.ok)
+      return reply
+        .status(result.status)
+        .send(error(result.status, result.message, result.errorCode))
     await createAuditLog({ event: 'device_refresh', userId: result.userId, status: 'success' })
     return reply.send(
       success({
@@ -2669,7 +2705,10 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     const result = await rotateRefreshTokenFlow(parsed.data.refresh_token)
-    if (!result.ok) return reply.status(result.status).send(error(result.status, result.message))
+    if (!result.ok)
+      return reply
+        .status(result.status)
+        .send(error(result.status, result.message, result.errorCode))
     return reply.send(
       success({
         access_token: result.tokens.accessToken,
@@ -2780,7 +2819,10 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
     if (!parsed.success)
       return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
     const result = await rotateRefreshTokenFlow(parsed.data.refresh_token)
-    if (!result.ok) return reply.status(result.status).send(error(result.status, result.message))
+    if (!result.ok)
+      return reply
+        .status(result.status)
+        .send(error(result.status, result.message, result.errorCode))
     return reply.send(
       success({
         access_token: result.tokens.accessToken,
@@ -2985,7 +3027,10 @@ export const authExtendedRoutes: FastifyPluginAsync = async (server) => {
       if (!client.ok)
         return reply.status(client.status).send(error(client.status, client.description))
       const result = await rotateRefreshTokenFlow(parsed.data.refresh_token)
-      if (!result.ok) return reply.status(result.status).send(error(result.status, result.message))
+      if (!result.ok)
+        return reply
+          .status(result.status)
+          .send(error(result.status, result.message, result.errorCode))
       return reply.send(
         success({
           access_token: result.tokens.accessToken,
