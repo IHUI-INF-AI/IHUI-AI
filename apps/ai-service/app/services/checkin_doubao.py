@@ -554,7 +554,10 @@ async def doubao_checkin_account(
     if cls:
         result["classified_error"] = cls
     if c_code == _CODE_CHECKIN_BLOCKED:
-        result["message"] = "签到被拦(710010702 系统错误):会话健康(detail 可通),疑账号频控/风控期,冷却后自动重试"
+        result["message"] = (
+            "签到被拦(710010702):会话只能读不能写,该号的登录态已被平台降级,"
+            "需重新登录并重新抓取后才会恢复(冷却期内自动再试,期间不建议手工重打)"
+        )
     elif c_code == _CODE_RATE_LIMIT:
         result["message"] = "签到被拦(710022002 访问频繁),冷却后自动重试"
     else:

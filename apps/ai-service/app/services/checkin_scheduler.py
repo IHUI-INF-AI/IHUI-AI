@@ -174,6 +174,15 @@ _ZCODE_RETRY_DEFAULT_TIMES = "20:30,22:00"
 # 单轮补跑账号上限:异常数据(号池被灌进几千个 qoder 号)不得把上游一轮打爆;
 # 超出的留给下一个补跑时刻,而不是放宽风控去追。
 _QODER_RETRY_MAX_PER_ROUND = 200
+
+# 补跑轮次上限(2026-12-08 立):平台当日无新活动时,"只挑今日无 ok 结果的号"
+# 会让每个补跑时刻把同一批号重打一遍 —— 当日实测单日 96 次「活动未下发」,
+# 既是无效请求也是额外的风控暴露。同一自然日补跑超过 N 轮即整轮跳过;
+# 默认保留 10:05 主跑 + 两轮补跑(11:00/12:30)的既有节奏,只在异常重启
+# 或手工触发叠加时生效。
+_QODER_RETRY_MAX_ROUNDS_PER_DAY = int(
+    os.environ.get("CHECKIN_QODER_RETRY_MAX_ROUNDS", "3")
+)
 # 状态探针(2026-10-16 李总需求):每日 06:00 先把平台侧「今日已签到」同步落库
 # —— 半夜 0 点平台重置后用户常已在对应程序里手动签完,等 08:05 主窗口才落
 # 记录 = UI 一早上都亮着可点按钮。探针只读不 claim,未签账号不落任何记录。
@@ -730,6 +739,10 @@ class CheckinScheduler:
         # 小时,可能跨过下一个补跑时刻;两轮叠打会把同一批待补号打两遍。标志位只
         # 在进程内(多 worker 部署各算各的,见报告残留风险)。
         self._qoder_retry_running: bool = False
+        # 补跑轮次账(2026-12-08 立):同一自然日最多 N 轮(见常量注),进程内计数,
+        # 重启归零即重新给满额度 —— 重启本身已是异常事件,不额外冻结补跑。
+        self._qoder_round_day: date | None = None
+        self._qoder_rounds_today: int = 0
         # ZCode 补跑轮防重入(2026-11-12):与 Qoder 同型风险,同一时刻只允许一轮。
         self._zcode_retry_running: bool = False
         # 启动补偿(2026-11-04):上一轮是否已跑过的**进程内**只读快照,供 status()
@@ -2453,6 +2466,18 @@ class CheckinScheduler:
             logger.info("[checkin_scheduler] 补跑轮无待补账号(无 Qoder 账号)")
             return
         today = _cn_day(datetime.now(UTC))
+        if self._qoder_round_day != today:
+            self._qoder_round_day = today
+            self._qoder_rounds_today = 0
+        if self._qoder_rounds_today >= _QODER_RETRY_MAX_ROUNDS_PER_DAY:
+            logger.info(
+                "[checkin_scheduler] Qoder补跑今日已跑 %d 轮(上限 %d),本轮整轮跳过"
+                "(平台当日无新活动时反复重打只会放大风控暴露)",
+                self._qoder_rounds_today,
+                _QODER_RETRY_MAX_ROUNDS_PER_DAY,
+            )
+            return
+        self._qoder_rounds_today += 1
         try:
             records = await checkin_store.list_records_since(_cn_day_start(today))
         except Exception as e:
