@@ -20,6 +20,8 @@ import {
   type DbTx,
 } from '../db/payment-queries.js'
 import type { Order } from '@ihui/database'
+import { attributeCommissionForOrder } from '../db/referral-queries.js'
+import type { MonetizationProductKind } from '@ihui/shared'
 import type { FastifyInstance } from 'fastify'
 import { executeSaga, type SagaResult } from './distributed-transaction.js'
 import { earnPoints, spendPoints } from './points-service.js'
@@ -177,6 +179,19 @@ async function notifyPaymentSuccessSms(order: Order): Promise<void> {
 }
 
 /**
+ * 订单类型到商品品类的映射，用于分销佣金分档。
+ * orderType=2 且带 productId 的是 VIP 档位（订阅），不带 productId 的是自助充值（点数）。
+ */
+function orderTypeToProductKind(
+  orderType: number,
+  productId?: string | null,
+): MonetizationProductKind {
+  if (orderType === 1) return 'subscription'
+  if (orderType === 2) return productId ? 'subscription' : 'credits'
+  return 'service'
+}
+
+/**
  * 状态机：完成订单（支付成功回调调用）。
  * 仅 pending 订单可转为 paid；记录支付时间。
  *
@@ -224,6 +239,15 @@ export async function completeOrder(
     recordOrderSample(String(updated.orderType), 'paid')
     recordPaymentSample(payChannel, 'success')
     void notifyPaymentSuccessSms(updated)
+    // 分销佣金：付款成功后按推广绑定写台账（幂等，重复回调不会多算；失败不阻断支付主流程）
+    await attributeCommissionForOrder({
+      orderId: updated.id,
+      orderNo: updated.orderNo,
+      buyerUserId: updated.userId,
+      paidCents: updated.amount,
+      productId: updated.productId,
+      kind: orderTypeToProductKind(updated.orderType, updated.productId),
+    }).catch(() => null)
     // Phase 4: updateOrderStatus 内部已事务同步 eduOrders，无需额外同步
     return { success: true, order: updated }
   }

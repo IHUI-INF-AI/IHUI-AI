@@ -779,6 +779,60 @@ JSON 资源扩到 6 条（加了 3 枚 `ui://` 壳），但这三处断言（`te
 `contracts.py`（+15，`read_douyin_account` 契约一条）、`test_mcp_server.py`（三处资源计数
 去绝对值）、`protocol/itcp-registry.json`（重导产物 +29/-11）。
 
+## 第十轮（2026-12-08）：三条评测复测转绿 + 批量判据三形态对齐 + 补步守卫扩面
+
+第八轮遗留的三条评测红全部复测。两条由判据/用例缺陷造成，一条本来已好转，修完后三条全绿。
+
+**`task-auto-toolpack` 直接转绿。**第一次复测就 pass（4 轮 163.8s，missing=[]）。第八轮的
+status=failed 未再复现，属模型/服务版本变化，不是本轮修好的。
+
+**`task-tool-invoke-batch`：用例不可能通过 + 判据只认一种批量形态，两处都修。**
+
+用例病：goal 是"读 formula-demo.docx 的文件大小"，expected 要求 `read_file` 成功，但
+fixtures 里两个样本都是二进制，`read_file` 对其一律 utf-8 解码失败（本地复现
+`'utf-8' codec can't decode byte 0xa4`）——这个用例在任何模型下都过不了。加文本 fixture
+`fixtures/notes.txt`，goal 改成"列出目录，再把 notes.txt 的前两行内容读出来"，三个动作
+现在都真实可完成。
+
+判据病一：`invoke_tools_batch` 的内层调用从未被展开（`_effective_tools` 只处理
+`invoke_tool` 与 `run_tool_plan`）——模型真调该工具时 `list_files`/`read_file` 也看不见，
+等于"正确用了批量工具仍判失败"。
+
+判据病二：批量能力有三种实现（显式 `invoke_tools_batch`、元工具 `run_tool_plan`、上游
+原生并行 tool_calls），旧判据只认第一个工具名。现在：`run_tool_plan` 进等价族；两个批量
+入口都展开内层并保留元名；同一轮里 ≥2 个工具成功即记批量能力达成。
+
+复测：2 轮 23.2s，missing=[]，pass。
+
+**`task-browser-shot-console`：补步守卫对"并列枚举"盲。**
+
+轨迹三次复测形态一致：模型 it1 `browser_navigate` + `browser_screenshot` 全成功，然后直接
+completed，不查控制台。根因在 `multi_action_guard`：`is_multi_action_goal` 只认顺序词
+（先…再…/然后），目标"打开 X，截一张图，并看看控制台有没有报错"没有顺序词 ⇒ 守卫整条
+不触发；即便触发，`build_completion_nudge` 固定 `required_tools=2`，做完两步也会放行。
+
+修法：`is_multi_action_goal` 加第二条腿（动作分散在 ≥2 个分句的并列枚举也命中，
+`_action_clause_count` 判）；动作词表补"截"；`build_completion_nudge` 的最低完成数改为
+按目标自己的动作分句数（夹在 2-4），三动作目标做完两步仍补一步。防误判样例
+（"分析并总结这份材料"/"帮我看看这个方案"）仍判 False，25 条测试全绿。
+
+复测：3 轮 59.3s，missing=[]，pass。it2 一次并行补了截图 + 控制台。
+
+**测试读数**：`test_multi_action_guard.py` 25 passed（含新增 2 条判据样例 + 2 条新测试）。
+
+**复测读数（2026-12-08 17:20-17:28，8819 每轮重启，模型
+`nvidia/nvidia/nemotron-3-ultra-550b-a55b`）**：
+- `task-tool-invoke-batch`：pass=True，2 轮 23.2s，missing=[]
+- `task-auto-toolpack`：pass=True，4 轮 163.8s，missing=[]
+- `task-browser-shot-console`：pass=True，3 轮 59.3s，missing=[]
+
+三条全绿（infra/transport/预算硬停均为 0）。
+
+**本轮改动**（6 文件）：`multi_action_guard.py`（判据第二条腿 + 按目标计动作数）、
+`test_multi_action_guard.py`（+4 测试样例）、`run_task_suite.py`（批量三形态判据）、
+`cases/task-suite.jsonl`（invoke-batch 用例 goal/notes）、`fixtures/notes.txt`（新文本
+fixture）、本文档。
+
 ## 复现命令
 
 ```powershell
@@ -803,6 +857,9 @@ JSON 资源扩到 6 条（加了 3 枚 `ui://` 壳），但这三处断言（`te
 
 # MCP Apps 资源面（第八轮：三腿全接后 7 条全绿）
 & 'apps\ai-service\.venv\Scripts\python.exe' -m pytest 'tests\test_mcp_apps.py' -q
+
+# 多动作补步守卫（第十轮：并列枚举判据 + 按目标自己的动作数计最低完成数）
+& 'apps\ai-service\.venv\Scripts\python.exe' -m pytest 'tests\test_multi_action_guard.py' -q
 
 # 契约表导出与自洽（第九轮：184/184/0，--check 不同步即 exit 1）
 node scripts\itcp-export.mjs --check

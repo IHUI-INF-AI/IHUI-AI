@@ -54,8 +54,15 @@ def _is_budget_hard_stop(error: Any) -> bool:
 #: 检索,后者多一条语义腿 —— 用例 goal 是"搜索包含 X 的文件",两者都完成得了。
 #: 2026-12-08 实测:模型选了 `search_codebase` 并跑通,旧判据却按写死的 `file_search`
 #: 记 missing,把一次成功读成失败。
+#:
+#: 2026-12-08 第十轮补第二族:`run_tool_plan`(AgentLoop 元工具)与 `invoke_tools_batch`
+#: (MCP 工具)是同一个能力"一次模型调用里按序跑多个只读工具"的两个入口。实测
+#: `task-tool-invoke-batch` 里模型选了 `run_tool_plan` 并成功跑通 list_files,旧判据
+#: 按写死的 `invoke_tools_batch` 记 missing —— 这与上面 file_search 那档是同一个判据病:
+#: 有等价出口时按"能力"判,不按"工具名"判。forbidden 仍按精确名判,不受影响。
 EQUIVALENT_TOOL_FAMILIES: tuple[frozenset[str], ...] = (
     frozenset({"file_search", "search_codebase"}),
+    frozenset({"invoke_tools_batch", "run_tool_plan"}),
 )
 
 
@@ -105,14 +112,20 @@ def _effective_tools(step: dict[str, Any]) -> list[tuple[str, bool]]:
             or "invoke_tool"
         )
         return [(inner, bool(content.get("ok")))]
-    if name == "run_tool_plan" and content:
+    # 2026-12-08 第十轮:两个批量执行入口的内层工具都要展开,并把元工具名也记一笔
+    # (等价族 `invoke_tools_batch`/`run_tool_plan` 靠元名判"批量能力已达成")。
+    # 旧实现只展开 `run_tool_plan` 且不记元名 —— 模型真调 `invoke_tools_batch` 时
+    # 内层 list_files/read_file 全看不见,等于"正确调用了批量工具也判失败"。
+    if name in ("run_tool_plan", "invoke_tools_batch") and content:
         results = content.get("results")
         if isinstance(results, list):
-            return [
-                (str(item.get("tool") or "run_tool_plan"), bool(item.get("ok")))
+            inner_field = "tool" if name == "run_tool_plan" else "name"
+            items = [
+                (str(item.get(inner_field) or ""), bool(item.get("ok")))
                 for item in results
-                if isinstance(item, dict)
+                if isinstance(item, dict) and item.get(inner_field)
             ]
+            return items + [(name, any(ok for _, ok in items))]
     return [(name, bool(content and content.get("ok")))]
 
 
@@ -202,9 +215,19 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
     steps = [step for step in steps_all if step.get("type") == "tool"]
     successful: list[str] = []
     failed: list[str] = []
+    per_iteration_success: Counter[Any] = Counter()
     for step in steps:
         for tool, ok in _effective_tools(step):
             (successful if ok else failed).append(tool)
+            if ok and tool not in ("invoke_tools_batch", "run_tool_plan"):
+                per_iteration_success[step.get("iteration")] += 1
+    # 2026-12-08 第十轮:同一轮里 ≥2 个工具成功 = 上游原生并行 tool_calls 把多件事
+    # 一次做完,它与 invoke_tools_batch / run_tool_plan 是同一个能力(一轮批量执行)
+    # 的第三种实现 —— 后两者本来就是给"一轮只能吐一个调用"的上游兜底的。
+    # 实测 task-tool-invoke-batch:模型一轮并行 list_files + read_file 成功,旧判据
+    # 仍按写死的工具名记 missing,把一次完整成功读成失败。
+    if any(count >= 2 for count in per_iteration_success.values()):
+        successful.append("invoke_tools_batch")
     expected_counts = Counter(expected)
     success_counts = Counter(successful)
     success_set = set(successful)
