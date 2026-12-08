@@ -845,6 +845,16 @@ fixture）、本文档。
 
 该文件读数 23 passed（原有 20 条 + 新增 3 条）。
 
+**可选参数与 strict 口径收口（同日续）**
+
+`list_tools()` 出口的收口链（`_apply_surface_chain`：additionalProperties 收口 → 自动 outputSchema → strict 合规化）把 required 补齐到全部属性，可选参数靠「可空类型」表达（模型传 null = 不传，dispatch 出口 `_drop_null_arguments` 摘掉）。这条设计与三条旧断言、两份过窄 schema 撞上，逐条对齐：
+
+`test_ops_content_tools.py` 与 `test_app_control_routing.py` 里写死的 `required == [...]` 断言按收口前形态写的（strict 面 required 必然全列），改为断言「required 覆盖全部属性 ∧ 必填项不可空 ∧ 可选三项必须可空」——这个形态比原断言更严，钉住的是"可选参数不得被 strict 变成真必填"。
+
+`special_deduction_calc` 的 `employees` 旧声明只有 `type: string`，而 handler 三形态兼容（数组 / 单对象 / JSON 字符串），模型按直觉传数组会在校验层被 "is not of type 'string'" 拒掉、同一签名连试三次中断；金额四个覆盖参数同理只声明 string、拒绝数字。`social_insurance_calc` 同病。两枚工具的 schema 改为如实声明（`["string","array","object"]` / `["string","number"]`），描述里写明三形态兼容。
+
+读数：`test_tool_schema_matches_handler.py` 12 passed、`test_ops_content_tools.py` 13 passed、`test_app_control_routing.py` 28 passed；回归 `test_strict_tool_schemas` / `test_tool_schema_close` / `test_tool_surface_gate` / `test_tool_output_schema` 52 passed、`test_mcp_server` 188 passed。
+
 ## 复现命令
 
 ```powershell

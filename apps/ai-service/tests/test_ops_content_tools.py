@@ -130,5 +130,22 @@ def test_local_handler_fails_closed_with_delegate_required():
     result = asyncio.run(handler({"title": "x", "content": "y"}))
     assert result["ok"] is False
     assert result["errorCode"] == "DELEGATE_REQUIRED"
-    assert tool.input_schema["required"] == ["title", "content"]
+    # strict 收口面（2026-12-08）：`list_tools()` 出口把 required 补齐到全部属性，
+    # 可选参数靠「可空类型」表达（模型传 null = 不传），dispatch 出口
+    # `_drop_null_arguments` 摘掉 null 键 ⇒ handler 读到的仍是「键不存在」。
+    # 所以不能按收口前的 required 形态断言；要钉两件事：必填项不可空、
+    # 可选三项在 required 但类型必须含 null（否则 strict 会把它们变真必填）。
+    props = tool.input_schema["properties"]
+    required = tool.input_schema["required"]
+    assert required == list(props.keys()), (
+        "strict 面 required 必须覆盖全部属性；漏项会让模型看不到这枚字段"
+    )
+    for required_key in ("title", "content"):
+        assert props[required_key].get("type") == "string", f"{required_key} 必填且非空"
+    for optional_key in ("type", "isPinned", "isPublished"):
+        optional_types = props[optional_key].get("type")
+        assert isinstance(optional_types, list) and "null" in optional_types, (
+            f"{optional_key} 是可选参数，strict 面必须可空（type 含 null），"
+            "否则模型被逼着编造值"
+        )
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

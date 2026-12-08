@@ -136,7 +136,25 @@ async def test_filtered_tools_exposes_ui_tools(monkeypatch: pytest.MonkeyPatch) 
         assert "web_ui_describe" in names
         tools = ConversationService()._filter_tools(["web_ui_describe", "web_ui_fill"])
         assert [t["function"]["name"] for t in tools] == ["web_ui_describe", "web_ui_fill"]
-        assert tools[1]["function"]["parameters"]["required"] == ["target", "value"]
+        # strict 收口面（2026-12-08）：required 补齐到全部属性，可选参数靠可空类型
+        # 表达（模型传 null = 不传，dispatch 出口 `_drop_null_arguments` 摘掉）。
+        # target/value 必填不可空；clear 是可选参数，必须可空，否则被 strict 变真必填。
+        filled = tools[1]["function"]["parameters"]
+        props = filled["properties"]
+        assert filled["required"] == list(props.keys()), (
+            "strict 面 required 必须覆盖全部属性；漏项会让模型看不到这枚字段"
+        )
+        for required_key in ("target", "value"):
+            key_types = props[required_key].get("type")
+            assert key_types is not None, f"{required_key} 缺类型声明"
+            if isinstance(key_types, list):
+                assert "null" not in key_types, f"{required_key} 是必填，不得可空"
+            else:
+                assert key_types != "null", f"{required_key} 是必填，不得可空"
+        clear_types = props["clear"].get("type")
+        assert (isinstance(clear_types, list) and "null" in clear_types) or clear_types == "null", (
+            "clear 是可选参数，strict 面必须可空（type 含 null）"
+        )
     finally:
         ub.unregister_external_tool_by_prefix("web_ui_")
 

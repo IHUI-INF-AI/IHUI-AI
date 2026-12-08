@@ -18559,17 +18559,27 @@ _TOOLS: list[MCPTool] = [
             "properties": {
                 "period": {"type": "string", "description": "缴费期间,如 2026-11(必填)"},
                 "employees": {
-                    "type": "string",
+                    "type": ["string", "array", "object"],
                     "description": (
-                        "参保人员 JSON 数组:每条 {name, gross(应发), base(缴费基数,缺省=gross),"
-                        "injury_class(1~8 工伤行业费率档,可选)};兼容 JSON 字符串"
+                        "参保人员,三形态兼容:数组 [{name, gross(应发), base(缴费基数,缺省=gross),"
+                        "injury_class(1~8 工伤行业费率档,可选)}] / 单对象 / JSON 字符串"
+                        "(2026-12-08 起如实声明三形态;旧声明只有 string,模型传数组会在校验层被拒)"
                     ),
                 },
-                "social_avg_wage": {"type": "string", "description": "社平工资(定基数上下限锚,缺省 8000)"},
+                "social_avg_wage": {
+                    "type": ["string", "number"],
+                    "description": "社平工资(定基数上下限锚,缺省 8000;数字与字符串都接受)",
+                },
                 "city": {"type": "string", "description": "参保城市(提示口径差异)"},
                 "province": {"type": "string", "description": "参保省份(提示口径差异)"},
-                "base_floor_ratio": {"type": "string", "description": "基数下限比例(缺省 0.60)"},
-                "base_cap_ratio": {"type": "string", "description": "基数上限比例(缺省 3.0)"},
+                "base_floor_ratio": {
+                    "type": ["string", "number"],
+                    "description": "基数下限比例(缺省 0.60;数字与字符串都接受)",
+                },
+                "base_cap_ratio": {
+                    "type": ["string", "number"],
+                    "description": "基数上限比例(缺省 3.0;数字与字符串都接受)",
+                },
                 "output_dir": {
                     "type": "string",
                     "description": "精算明细输出目录(默认 tmp/artifacts,必须位于项目根)",
@@ -18587,21 +18597,35 @@ _TOOLS: list[MCPTool] = [
             "type": "object",
             "properties": {
                 "employees": {
-                    "type": "string",
+                    "type": ["string", "array", "object"],
                     "description": (
-                        "员工及扣除信息 JSON 数组(简化形态只给若干字段其余按单项标准缺省);"
-                        "兼容 JSON 字符串;合计直接喂 ai_tax_filing 工资表 special_deduction 字段"
+                        "员工及扣除信息，三形态兼容：数组 [{\"name\":...}] / 单对象 {...} / JSON 字符串"
+                        "(简化形态只给若干字段其余按单项标准缺省);合计直接喂 ai_tax_filing 工资表 "
+                        "special_deduction 字段。2026-12-08 起 schema 如实声明三形态 —— 旧声明只有 "
+                        "string,模型按直觉传数组会在校验层被拒、同一签名连试三次中断"
                     ),
                 },
                 "period": {"type": "string", "description": "扣除期间,如 2026-11(缺省当月)"},
-                "child_edu_monthly": {"type": "string", "description": "子女教育每孩每月覆盖(缺省 2000)"},
-                "infant_monthly": {"type": "string", "description": "婴幼儿照护每孩每月覆盖(缺省 2000)"},
-                "housing_loan_monthly": {"type": "string", "description": "房贷利息每月覆盖(缺省 1000)"},
+                "child_edu_monthly": {
+                    "type": ["string", "number"],
+                    "description": "子女教育每孩每月覆盖(缺省 2000;数字与字符串都接受)",
+                },
+                "infant_monthly": {
+                    "type": ["string", "number"],
+                    "description": "婴幼儿照护每孩每月覆盖(缺省 2000;数字与字符串都接受)",
+                },
+                "housing_loan_monthly": {
+                    "type": ["string", "number"],
+                    "description": "房贷利息每月覆盖(缺省 1000;数字与字符串都接受)",
+                },
                 "rent_tier": {
                     "type": "string",
                     "description": "住房租金城市档覆盖(top/city_pop_gt_1m/city_pop_le_1m)",
                 },
-                "elderly_only_monthly": {"type": "string", "description": "赡养老人独生子女每月覆盖(缺省 3000)"},
+                "elderly_only_monthly": {
+                    "type": ["string", "number"],
+                    "description": "赡养老人独生子女每月覆盖(缺省 3000;数字与字符串都接受)",
+                },
                 "output_dir": {
                     "type": "string",
                     "description": "扣除明细输出目录(默认 tmp/artifacts,必须位于项目根)",
