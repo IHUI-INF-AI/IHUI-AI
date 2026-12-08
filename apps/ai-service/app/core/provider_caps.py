@@ -82,7 +82,10 @@ PROVIDER_CAPS: dict[str, ProviderCap] = {
     # 值只留在环境变量 WORKBUDDY_RELAY_API_SECRET(env_headers 语义:这里存变量名)。
     "workbuddy_relay": ProviderCap(
         supports_vision=True,
-        default_timeout=120,
+        # 2026-12-08：本机中转腿上游 408/5xx 时单请求挂满 120s（日志实测
+        # duration 358.9s、timeout=120），一次慢请求就吃满 combo 主档预算并
+        # 把整链拖死。降至 50s：正常生成留足余量，异常时快速落档交棒。
+        default_timeout=50,
         max_context=1000000,
         request_max_retries=1,
         env_headers={"X-Api-Secret": "WORKBUDDY_RELAY_API_SECRET"},

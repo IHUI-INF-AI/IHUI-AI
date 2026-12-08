@@ -95,10 +95,13 @@ class ComboStrategy(StrEnum):
     FUSION = "fusion"  # 并发调用 + judge 票决(超越 OmniRoute)
 
 
-# W1-3 主档 SLA：按链路位置给分层超时预算（主档 60s / 备档 45s / 兜底 30s）。
+# W1-3 主档 SLA：按链路位置给分层超时预算（主档 40s / 备档 35s / 兜底 30s）。
 # 只作为“调用方没显式给 timeout 时的兜底”；显式 timeout 永远优先。
+# 2026-12-08：免费中转腿大面积 408/5xx 时，60s 主档会把一次请求拖到 5 分钟
+# （实测单条 301–359 秒、15 分钟失败率 83%）。收紧到 40s 让失败快速交棒，
+# 整条链最坏 ≈ 105s 而不是 135s+；真实慢模型仍可通过显式 timeout 放宽。
 TIER_LABELS: tuple[str, ...] = ("primary", "backup", "guard")
-TIER_TIMEOUT_SECONDS: tuple[float, ...] = (60.0, 45.0, 30.0)
+TIER_TIMEOUT_SECONDS: tuple[float, ...] = (40.0, 35.0, 30.0)
 
 
 @dataclass
