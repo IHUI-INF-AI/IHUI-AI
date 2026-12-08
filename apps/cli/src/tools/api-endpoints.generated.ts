@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 306f5e7b8560ee786e1a347fb3fa0a518061d06e
-// inputsSha256: 448992529bee88792a25b1fec0a66c6cfae211d04642efc6c815d582f1e69e97
+// sourceCommit: 55015d90564e01ce5d4d4f11538802288bc1ae8b
+// inputsSha256: a80f289d7c4b47ad3aa491847cb4311962434965040c1de639e91217bfdd6eef
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -155,7 +155,8 @@
 // input: apps/api/src/routes/agent-reviews.ts 09ab424d4beb6e02eda3027936d1c5f0a4ae00757c7a01e33b539682c1cf55aa
 // input: apps/api/src/routes/agent-runs.ts ccfc96429b1a9dddaf4827c41f96918c48f6be97a995380c9bd8f5cee6a7f07b
 // input: apps/api/src/routes/agent-runtime.ts 27ef60181caf05fe4cd89a0dc52f82466fc2b926c891431b0a4cc1dcbbc02206
-// input: apps/api/src/routes/agent-team.ts c5ffc04c029e6bfc4bcd9c761892fdcc1cb17e806c5d57745c2483f2b6576e20
+// input: apps/api/src/routes/agent-team.ts ebe0b1014970886e39a0b14e79d99488569b8df6c5d0a4e29959d2cea9827148
+// input: apps/api/src/routes/agent-teams-internal.ts dc2f4f1268872353b69f53d2d8e711e0ac87aabe3a5dd81fbe009bac427e70ce
 // input: apps/api/src/routes/agentic-service.ts 4630e85dc0dfea7220326ef68b1536b1e53f3b86ae9ade5b9a0dd9079758ebd2
 // input: apps/api/src/routes/agents-kanban.ts a0c47969e8a6fb1ebaed6691716fc25e731c8d117f07d7bfba518fd9a4bc8f8a
 // input: apps/api/src/routes/agents.ts ffe96abbfe732198135e3a18a16b41bdf9691da8303ed3aa2cdfdb54dafb4016
@@ -336,7 +337,7 @@
 // input: apps/api/src/routes/hub.ts 5161e70ed61089c967b2fab22a85d0f34d07a6bf66aead23d303559bd63e4f85
 // input: apps/api/src/routes/i18n-dashboard.ts 3880bb04a25b18411cedc4e49b456c862b2facbb4dce84d2d3a4f01cea2e4a1e
 // input: apps/api/src/routes/im-gateway.ts 9c4c27c400f3032c1017b798324350767d6de77f4647d66aa7d57d47b3b4dfb8
-// input: apps/api/src/routes/index.ts 4929e6f3668e2de1457d0282ecb3ab65256e0dc99d2b4ecbbdf26b866aa1279f
+// input: apps/api/src/routes/index.ts e15948a8e921e28afc9bfb8d68f2cc6d09ff069b81010cd990e494b98a9f3533
 // input: apps/api/src/routes/interactions.ts 7a71d6505cc7269d149ac5fd00fb1ca23d0ec3bfe251036195c43f40d9098383
 // input: apps/api/src/routes/internal-relay-account-pool-credential.ts ab9c3c645c44369d279dcb2634e77d79d032a68f800ed6c761cd76d89ae349c4
 // input: apps/api/src/routes/internal-relay-user-pool.ts c499672cebd7af6028ddd1db3f54536bbc12c8de162f2c095e3d9b2636420a7f
@@ -559,7 +560,7 @@
 // input: apps/api/src/routes/v1-realtime.ts 244f7b8b1dd833dc45edb73e3df15fc99b0fd42ff33c7b8e1a02507a570d5738
 // input: apps/api/src/routes/v1-rerank-moderations.ts 6f3c8f04aaeea9d983d5473d05057778584666b0b9ede91cd7838206b891942d
 // input: apps/api/src/routes/v1-responses.ts ef12a0f78b567a39657c13b004a6e407f6bef957c6e971d578b716d932563f8f
-// input: apps/api/src/routes/vip.ts 501420ae6c5784abd0987203cc98d4dc9bf2cc9202ce2534d789d1493ada241d
+// input: apps/api/src/routes/vip.ts aa2c00632d72b45520b93735332a7d3076b0888489b16a0954c54c124a201a8f
 // input: apps/api/src/routes/visit-tracking.ts 1f117c7b0fa7a41d1e211f27e6aab70e7bf6cd866aa92b0c0e4755cad7c2963b
 // input: apps/api/src/routes/voice-notes.ts bb77f9699c589f1c4872377e5d5e2c2e2864681696a6b8dbe359dc648238693c
 // input: apps/api/src/routes/wallet.ts 8a3f3d95d718bbb6c1d1b5434f154b41b66896e586e3d516a43295f177299107
@@ -582,9 +583,9 @@
 // input: apps/api/src/routes/zhs-legacy.ts f980c89ead7bcc839a3ebb0ed3fcfcc93c455b0c53242b08b22ab3ef4541aaae
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts fd4cbeeb3ab455bdde1b5346000f70dd64c7c77421982231b055f67046c3ca86
-// files: 572
-// endpoints: 6094
-// generatedAt: 2026-12-08T07:03:13.473Z
+// files: 573
+// endpoints: 6096
+// generatedAt: 2026-12-08T08:15:55.406Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -2638,6 +2639,7 @@ POST	/api/agent-teams/:id/handoffs	agent-teams	apps/api/src/routes/agent-team.ts
 GET	/api/agent-teams/:id/inbox	agent-teams	apps/api/src/routes/agent-team.ts	exact
 POST	/api/agent-teams/:id/inbox	agent-teams	apps/api/src/routes/agent-team.ts	exact
 POST	/api/agent-teams/:id/inbox/:entryId/read	agent-teams	apps/api/src/routes/agent-team.ts	exact
+POST	/api/agent-teams/:id/inbox/read-all	agent-teams	apps/api/src/routes/agent-team.ts	exact
 POST	/api/agent-teams/:id/members	agent-teams	apps/api/src/routes/agent-team.ts	exact
 DELETE	/api/agent-teams/:id/members/:memberKind/:memberId	agent-teams	apps/api/src/routes/agent-team.ts	exact
 GET	/api/agent-withdrawal-detail	agent-withdrawal-detail	apps/api/src/routes/index.ts	exact
@@ -4897,6 +4899,7 @@ GET	/api/interactions/comment	interactions	apps/api/src/routes/interactions.ts	e
 POST	/api/interactions/comment	interactions	apps/api/src/routes/interactions.ts	exact
 POST	/api/interactions/follow	interactions	apps/api/src/routes/interactions.ts	exact
 POST	/api/interactions/like	interactions	apps/api/src/routes/interactions.ts	exact
+POST	/api/internal/agent-teams/ops	internal	apps/api/src/routes/agent-teams-internal.ts	exact
 POST	/api/internal/relay/account-pool/credential	internal	apps/api/src/routes/internal-relay-account-pool-credential.ts	exact
 POST	/api/internal/relay/account-pool/raccoon-token	internal	apps/api/src/routes/internal-relay-account-pool-credential.ts	exact
 POST	/api/internal/relay/user-pool/delete	internal	apps/api/src/routes/internal-relay-user-pool.ts	exact
@@ -6681,5 +6684,5 @@ GET	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	
 POST	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	exact
 GET	/ws/live-chat	ws	apps/api/src/routes/ws/live-chat.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-08T07:03:13.473Z'
-export const API_ENDPOINT_LINE_COUNT = 6094
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-08T08:15:55.406Z'
+export const API_ENDPOINT_LINE_COUNT = 6096
