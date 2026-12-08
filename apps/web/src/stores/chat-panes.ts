@@ -16,7 +16,7 @@
  * localStorage key 会互相覆盖快照 —— 单测里有这一格的断言。
  */
 
-import { createChatStore, type ChatState } from './chat'
+import { createChatStore, useChatStore, type ChatState } from './chat'
 import type { StoreApi, UseBoundStore } from 'zustand'
 
 export type ChatStore = UseBoundStore<StoreApi<ChatState>>
@@ -46,6 +46,14 @@ export function getChatStoreForPane(paneId: string): ChatStore {
   const existing = paneStores.get(key)
   if (existing) return existing
   const created = createChatStore(`ihui-chat-pane-${key}`)
+  // 建实例时继承根 store 上一次跨实例交接的草稿:空态按钮的 handoffToAi 只写得到根单例,
+  // 面板内会话区走独立窗格实例,从空状态起就会把预填丢在门外(2026-12-08 浏览器实测)。
+  const root = useChatStore.getState()
+  if (root.draftInput) {
+    created.setState({ draftInput: root.draftInput, draftAutoSend: root.draftAutoSend })
+    // 一次性交接:继承完即清根,否则下一个新建窗格会把同一段提示词再预填一次。
+    useChatStore.setState({ draftInput: '', draftAutoSend: false })
+  }
   paneStores.set(key, created)
   paneIdByStore.set(created, key)
   return created
@@ -71,6 +79,17 @@ export function disposeChatStoreForPane(paneId: string): void {
 export function resetChatPaneStores(): void {
   for (const store of paneStores.values()) paneIdByStore.delete(store)
   paneStores.clear()
+}
+
+/**
+ * 向所有已建窗格实例广播一次状态补丁(2026-12-08 立,跨实例交接用)。
+ * 场景:空态按钮/AI 诊断卡的 handoffToAi 只拿得到根单例,而面板会话区跑独立
+ * 窗格实例(已挂载时不会走建实例继承) —— 不广播就出现「面板开了输入框却空」。
+ */
+export function broadcastToChatPanes(partial: Partial<ChatState>): void {
+  for (const store of paneStores.values()) {
+    store.setState(partial)
+  }
 }
 
 /** 当前窗格实例数(测试断言用,不进生产判定) */
