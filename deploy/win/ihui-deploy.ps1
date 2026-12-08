@@ -2908,9 +2908,9 @@ function Build-Web {
         for ($try = 1; $try -le $MaxTries; $try++) {
             Log "构建尝试 $try/$MaxTries -> .next-$DistDir (源码面=$(if ($SrcWebDir) { '净面:' + $CleanBuildWt } else { '共享工作树' }))"
             Update-DeployLockHeartbeat      # 每次 try 开头续心跳(单次 try 墙钟 30 分钟 < 45 分钟上限)
-            # [2026-12-07] D 盘 unlink 被 Sysdiag 文件过滤拦截：旧 dist 不删，改名让位；
-            # 真目录 + webpack(--webpack) 已在本机实测可完整构建（1034 页 / 15 分钟全绿）。
-            # webpack 走 Node fs，不触发 Turbopack 的 not-a-file；真目录避免 junction 的 ELOOP。
+            # [2026-12-08] D 盘 unlink 被 Sysdiag 文件过滤拦截：旧 dist 不删，改名让位；
+            # Turbopack 完整构建已在本机实测全绿（982 页 / 8 分钟，缓存开关已关），
+            # 真目录构建避免 junction 的 ELOOP；webpack 腿不再作为默认路径。
             $__stage = "$bwd\.next-$DistDir"
             if (Test-Path -LiteralPath $__stage) {
                 $__staleName = "__nextstale-$DistDir-" + (Get-Date -Format 'HHmmssfff')

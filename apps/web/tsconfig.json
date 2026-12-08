@@ -86,6 +86,7 @@
     "src/stories",
     ".storybook",
     "scripts",
-    ".static-excluded"
+    ".static-excluded",
+    "__nextstale-*"
   ]
 }
