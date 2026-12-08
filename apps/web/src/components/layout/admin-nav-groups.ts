@@ -294,11 +294,8 @@ export const ADMIN_NAV: AdminNavItem[] = [
   // 与上方「智能体市场」同址，且该页无 Token 治理功能 ⇒ 删除重复入口，避免同名不同用的两个菜单项。
   // G6 企业治理控制台(2026-10-30 立):组织统账 + 策略编辑/留痕(/api/org/*)
   { href: '/admin/org-governance', labelKey: 'orgGovernance', icon: Building2 },
-  // [2026-10-17 收敛] monitoring-dashboard / backend-health 与 Grafana monitor_health
-  // 重复约 85%(三胞胎:monitor/dashboard、monitoring-dashboard、backend-health),
-  // 观察期隐藏;恢复 = 取消注释。裁决依据:.ihui-agent/tmp/ai-monitor/web-wallboard-brief.md
-  // { href: '/admin/monitoring-dashboard', labelKey: 'monitoringDashboard', icon: MonitorCog },
-  // { href: '/admin/backend-health', labelKey: 'backendHealth', icon: Server },
+  // 2026-12-07 收敛:监控只留 /admin/monitor/wallboard 一张总墙;
+  // 旧的 monitoring-dashboard 已删除并 308 到总墙,backend-health 不再挂导航。
   { href: '/admin/performance-dashboard', labelKey: 'performanceDashboard', icon: Gauge },
   { href: '/admin/error-dashboard', labelKey: 'errorDashboard', icon: AlertTriangle },
   { href: '/admin/database-optimization', labelKey: 'databaseOptimization', icon: Database },
