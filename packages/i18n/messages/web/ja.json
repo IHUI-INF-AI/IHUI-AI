@@ -30459,7 +30459,9 @@
     "searchPlaceholder": "機能を検索",
     "empty": "一致する機能がありません",
     "subItems": "子項目 {count} 件"
-  },
+  ,
+    "quickAccess": "よく使う機能",
+    "recentlyUsed": "最近使った機能"},
   "pwaInstall": {
     "title": "ホーム画面に追加",
     "body": "IHUI AI をホーム画面に追加すると、起動が速くオフラインでも使えます",

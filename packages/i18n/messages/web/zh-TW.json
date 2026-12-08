@@ -30790,7 +30790,9 @@
     "searchPlaceholder": "搜尋功能",
     "empty": "沒有符合的功能",
     "subItems": "共 {count} 個子項"
-  },
+  ,
+    "quickAccess": "常用入口",
+    "recentlyUsed": "最近使用"},
   "pwaInstall": {
     "title": "安裝到桌面",
     "body": "將智匯AI 安裝到桌面，開啟更快，支援離線使用",

@@ -173,6 +173,10 @@ export const vueToNextRedirects = [
   { source: '/models/skills', destination: '/skills/market', permanent: true },
   // 2026-12-08:纯跳转页不再各留一份 page.tsx 在服务端空跑一次 redirect。
   // 这些旧地址仍然可达,统一由 308 配置承接;只保留带参数插值的两条动态壳。
+  // 2026-12-08 修正错误合并目标:处置清单原把 /models/usage 并到 /developer/usage,
+  // 但后者在构建清单里从未存在(线上 404)。用量真页仍是 /models/usage,
+  // 这里把旧目标反向接回真页,避免用户按清单跳转时直接撞死链。
+  { source: '/developer/usage', destination: '/models/usage', permanent: true },
   { source: '/certificate', destination: '/certificate/verify', permanent: true },
   { source: '/developer/keys', destination: '/developer/relay/keys', permanent: true },
   { source: '/download', destination: '/download/desktop', permanent: true },
