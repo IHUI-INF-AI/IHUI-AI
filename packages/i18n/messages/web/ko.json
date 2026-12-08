@@ -18652,7 +18652,14 @@
         "sourceProvider": "소스 프로바이더",
         "success": "대상 프로바이더로 복사됨",
         "targetProvider": "대상 프로바이더",
-        "title": "다른 프로바이더로 모델 복사"
+        "title": "모델 복사",
+        "sourceLabel": "원본 모델",
+        "targetLabel": "복사 대상",
+        "noTarget": "다른 공급자가 없습니다",
+        "fieldsLabel": "복사할 항목",
+        "fieldContextLength": "컨텍스트 길이",
+        "fieldDefaultParams": "기본 파라미터",
+        "fieldIsDefault": "기본 모델"
       },
       "copyToProvider": "다른 프로바이더로 복사",
       "cost30d": "30일 비용",
@@ -30458,10 +30465,10 @@
     "functionCount": "총 {count}개 기능",
     "searchPlaceholder": "기능 검색",
     "empty": "일치하는 기능이 없습니다",
-    "subItems": "하위 항목 {count}개"
-  ,
+    "subItems": "하위 항목 {count}개",
     "quickAccess": "자주 쓰는 기능",
-    "recentlyUsed": "최근 사용"},
+    "recentlyUsed": "최근 사용"
+  },
   "pwaInstall": {
     "title": "홈 화면에 추가",
     "body": "IHUI AI를 홈 화면에 추가하면 더 빠르게 열리고 오프라인에서도 사용할 수 있습니다",
