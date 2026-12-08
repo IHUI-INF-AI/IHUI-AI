@@ -4502,9 +4502,16 @@ function Invoke-RenameFastForward {
     Log "FF-RENAME 工作树对齐:写入 $okCount 个,失败 $failCount 个"
     if ($failCount -gt 0) { return $false }
     $gitDir = (& git -C $Root rev-parse --absolute-git-dir 2>&1 | Out-String).Trim()
+    # 锁残渣绝不留在 refs 命名空间里:refs 下任何文件都会被 git 当成引用,
+    # `.lock.stale-*` 会被读成坏引用并让 fetch 直接失败(2026-12-08 实测:
+    # "bad object refs/heads/main.lock.stale-…" ⇒ 全部来源取源失败)。
+    # 因此统一挪到 .git 下的垃圾目录,且必须在同一盘符内改名(跨盘 Move 是复制+删除,删不掉)。
+    $lockJunk = Join-Path $gitDir 'ihui-lockjunk'
+    if (-not (Test-Path -LiteralPath $lockJunk)) { New-Item -ItemType Directory -Path $lockJunk -Force | Out-Null }
     foreach ($d in @($gitDir, (Join-Path $gitDir 'refs\heads'))) {
         Get-ChildItem -LiteralPath $d -Filter '*.lock' -Force -ErrorAction SilentlyContinue | ForEach-Object {
-            try { [System.IO.File]::Move($_.FullName, $_.FullName + ".stale-$stamp") } catch {}
+            $junkName = ($_.FullName.Replace($gitDir, '').TrimStart('\').Replace('\', '_')) + ".$stamp"
+            try { [System.IO.File]::Move($_.FullName, (Join-Path $lockJunk $junkName)) } catch {}
         }
     }
     & git -C $Root read-tree $Tip 2>&1 | Out-Null
