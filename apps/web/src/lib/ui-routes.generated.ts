@@ -11,8 +11,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/web/scripts/generate-ui-routes.mjs
-// sourceCommit: a63e79d8d64ca4906651f313682328a6a6abff62
-// inputsSha256: c517864bb5095251c8919f77bfd9750f168d0770e064aa0eb2bbfb931b539cd7
+// sourceCommit: 04feca0ec20e824dd9b0ed5d97d7b0b32ea03be4
+// inputsSha256: 18944f80cc40616369eb1f628f14070b1942a3e36fcff21be8672e370fd32043
 // input: apps/web/app/(auth)/apple/callback/page.tsx 89fcde351942f1e6cd19e976c3fec39222e80a77396a1d413d16f450d9f95cd8
 // input: apps/web/app/(auth)/callback/page.tsx 5c520fe4b95ed2f55bc6ec9b171f5cdd1deab6834238931021082337e3fc26dd
 // input: apps/web/app/(auth)/forgot-password/page.tsx ebf3e4b50c09d9871131b9fbdc5cddb79c0f9c73bc5775c5ce56dd08a0fa2443
@@ -67,14 +67,6 @@
 // input: apps/web/app/(main)/admin/channel-quota/page.tsx 7c81ec839aa0765c979646ca90da6bd22c60e001840f38d75844e5227035b29c
 // input: apps/web/app/(main)/admin/circles/dynamics/page.tsx 513fdf2f30ab985db0e9e6ff94315d6723b85aa412e1a7c62dcd0cae1c0e75d0
 // input: apps/web/app/(main)/admin/circles/page.tsx 51562877bf03a1a04df751b0d568afb0a22477cb4b9d3b9229604fa8c12654b9
-// input: apps/web/app/(main)/admin/clawdbot/analytics/page.tsx 02790ac39826322fd21f8df2ac595cba8aa118cb71b1378571f4fee7eebc4018
-// input: apps/web/app/(main)/admin/clawdbot/bots/page.tsx 4cce6322502afb26868109d937c74d6a2c3b7ed663c0c782db437213f711c872
-// input: apps/web/app/(main)/admin/clawdbot/health/page.tsx 9636b0aa774adbe50990fba80844803c25e2b5d29915fa6ba5370bb5c002f469
-// input: apps/web/app/(main)/admin/clawdbot/messages/page.tsx 6a3e62c6a387874c5a52c38edb2f48e8ae8865831d8123dbd3e09479d7f40749
-// input: apps/web/app/(main)/admin/clawdbot/page.tsx 606f5e839eeec27fc43ba564c044ef6349e8f5afeb1a7ba823597c76741de245
-// input: apps/web/app/(main)/admin/clawdbot/permissions/page.tsx 6b52447b2b817348992aa6a47d06e4e1ae24bad06022600cbb25be8d0256e964
-// input: apps/web/app/(main)/admin/clawdbot/sessions/page.tsx de98bb5a1057fd481072fb6664230b80940d8d103790013b21ce755d7f116afe
-// input: apps/web/app/(main)/admin/clawdbot/tools/page.tsx 7e9c4cdbdac9bd54b327935c8c860876de61299aa730a450d07ba1f01ddb4a31
 // input: apps/web/app/(main)/admin/comment-logs/page.tsx f82734a3215cbf4e1a057d2c24a693c967983c5bcd26ac92b97f86892e97ffb7
 // input: apps/web/app/(main)/admin/comments/page.tsx 11fb55dc4fc5dfe9b069bad8e8b6c9693db3410cb4d42c00f2f787621fb68b07
 // input: apps/web/app/(main)/admin/configs-spec/page.tsx df63f63712635ed77b71dfde6211962d02fa9b520a872c7782d3f0361be8e283
@@ -976,7 +968,7 @@
 // input: apps/web/app/sso/wecom/page.tsx 35efcf616fc264c76204fb3d155f464682cd239b37965652b930391e0e7144b6
 // input: apps/web/app/status/page.tsx c842453b730d7f1900cb2723349c0f04f3838277459f95b9269ea2cdfb66111f
 // skipped: excludedTopSegments(sso|h5|api)=9 pages; duplicatePaths(保留先扫描到的)=0
-// generatedAt: 2026-12-08T03:51:56.351Z
+// generatedAt: 2026-12-08T05:38:36.061Z
 // IHUI-GEN-PIN-END
 
 export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
@@ -1031,14 +1023,6 @@ export const UI_ROUTES: { path: string; param: boolean; group: string }[] = [
   { path: '/admin/channel-quota', param: false, group: 'admin' },
   { path: '/admin/circles', param: false, group: 'admin' },
   { path: '/admin/circles/dynamics', param: false, group: 'admin' },
-  { path: '/admin/clawdbot', param: false, group: 'admin' },
-  { path: '/admin/clawdbot/analytics', param: false, group: 'admin' },
-  { path: '/admin/clawdbot/bots', param: false, group: 'admin' },
-  { path: '/admin/clawdbot/health', param: false, group: 'admin' },
-  { path: '/admin/clawdbot/messages', param: false, group: 'admin' },
-  { path: '/admin/clawdbot/permissions', param: false, group: 'admin' },
-  { path: '/admin/clawdbot/sessions', param: false, group: 'admin' },
-  { path: '/admin/clawdbot/tools', param: false, group: 'admin' },
   { path: '/admin/comment-logs', param: false, group: 'admin' },
   { path: '/admin/comments', param: false, group: 'admin' },
   { path: '/admin/configs', param: false, group: 'admin' },
