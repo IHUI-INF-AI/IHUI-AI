@@ -69,10 +69,32 @@ function pickNodeSource() {
   return null
 }
 
+// 2026-12-08 立(与 dd580c2b06 的 clear-dir-by-rename 同型):Windows 上 rmSync 直接删资源目录
+// 会因文件句柄/杀软扫描报 ENOTEMPTY(bundle-cli\dist\messages\cli 实测必现),表现为
+// beforeBuildCommand 中断、桌面端多轮出不了安装包。改为"先改名让开,再尽力删",
+// 残留 .old-* 交清理脚本兜底。
+function clearDir(dir) {
+  try {
+    fs.rmSync(dir, { recursive: true, force: true })
+  } catch (err) {
+    if (err && err.code === 'ENOTEMPTY') {
+      const parked = `${dir}.old-${Date.now()}`
+      fs.renameSync(dir, parked)
+      try {
+        fs.rmSync(parked, { recursive: true, force: true })
+      } catch {
+        // 删不掉就留着,不阻断构建
+      }
+    } else {
+      throw err
+    }
+  }
+}
+
 function installNode(dir) {
   const src = pickNodeSource()
   const exeName = process.platform === 'win32' ? 'node.exe' : 'node'
-  fs.rmSync(dir, { recursive: true, force: true })
+  clearDir(dir)
   if (!src) {
     console.warn('[cli-bundle] ⚠️ 未找到可复制的 Node 二进制(可用 IHUI_BUNDLE_NODE 指定)⇒ 安装包将不含内置 Node')
     return false
@@ -171,7 +193,7 @@ if (build.status !== 0) fail(`build-npm 退出码 ${build.status}`)
 assertBundle(srcDir, 'npm-dist')
 
 // 2) 同步到 tauri 资源目录(全量替换:旧文件不许残留,否则版本对不上)
-fs.rmSync(dstDir, { recursive: true, force: true })
+clearDir(dstDir)
 fs.mkdirSync(dstDir, { recursive: true })
 fs.cpSync(srcDir, dstDir, { recursive: true })
 assertBundle(dstDir, 'bundle')
