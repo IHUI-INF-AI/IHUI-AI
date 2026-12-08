@@ -229,8 +229,9 @@ describe('能力位与额度', () => {
     expect(getRelayAdapter('cursor')).not.toBeNull()
     expect(cursorAdapter.providerCode).toBe('cursor')
     expect(cursorAdapter.quotaSupported).toBe(true)
-    // 续期只有文档、未实测 ⇒ 不得进保活窗口
-    expect(isRefreshableProviderCode('cursor')).toBe(false)
+    // 2026-12-07 实测 refresh_token 换票 200(不轮换 rt)⇒ 可进保活窗口;旧注释
+    // 「只有文档、未实测」已不成立,断言随之翻转。
+    expect(isRefreshableProviderCode('cursor')).toBe(true)
   })
 
   it('getQuota:usagePercent → ratio,套餐/重置时刻透传', async () => {

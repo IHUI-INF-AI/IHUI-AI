@@ -19,7 +19,8 @@ vi.mock('../ws-helpers.js', () => ({
     if (!token || !token.startsWith('u-')) return null
     return token
   }),
-  wsUpgradeRequiresCredential: () => async () => {},
+  wsUpgradeRequiresCredential: () => (_req: unknown, _reply: unknown, done: () => void) =>
+    done(),
   WS_CLOSE: {
     MISSING_TOKEN: 4001,
     RATE_LIMITED: 4002,
@@ -40,11 +41,20 @@ vi.mock('../ws-helpers.js', () => ({
 
 import { wsRemote } from '../ws-remote.js'
 
+/**
+ * 收件箱必须在**构造 WebSocket 后立刻**挂上(2026-12-08):服务端握手首帧(host_ready/
+ * paired)常在客户端 `open` 事件之后紧接着到达,而 `open()` 是 Promise,await 恢复要等
+ * 微任务 —— 若等 open 之后再挂监听,首帧已经 emit 完而被丢掉(本机 Windows 实测 30s
+ * 等不到首帧,重试还会把上一个连接按「同设备接管」踢掉)。这里在 open() 里先建箱挂监听,
+ * collect() 复用它,首帧就有地方落。
+ */
 type Inbox = {
   next: () => Promise<Buffer | string>
 }
 
-function collect(ws: WebSocket): Inbox {
+const inboxes = new WeakMap<WebSocket, Inbox>()
+
+function makeInbox(ws: WebSocket): Inbox {
   const queue: (Buffer | string)[] = []
   const waiters: ((value: Buffer | string) => void)[] = []
   ws.on('message', (data: Buffer, isBinary: boolean) => {
@@ -61,9 +71,18 @@ function collect(ws: WebSocket): Inbox {
   }
 }
 
+function collect(ws: WebSocket): Inbox {
+  const existing = inboxes.get(ws)
+  if (existing) return existing
+  const created = makeInbox(ws)
+  inboxes.set(ws, created)
+  return created
+}
+
 function open(url: string): Promise<WebSocket> {
   return new Promise((resolve, reject) => {
     const ws = new WebSocket(url)
+    inboxes.set(ws, makeInbox(ws))
     ws.once('open', () => resolve(ws))
     ws.once('error', reject)
   })

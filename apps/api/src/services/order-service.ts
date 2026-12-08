@@ -687,6 +687,22 @@ export async function activateOrderSubscription(order: Order): Promise<void> {
       // 否则买 N 份只发 1 期(超收)。历史订单 quantity 有默认值 1。
       quantity: order.quantity ?? 1,
     })
+    // 2026-12-08:赠点收口到激活链路。此前只有 vip.ts 路由在「开发档自动激活」那条腿上发点,
+    // 支付回调 / 主动查单 / 余额支付都只走本函数 ⇒ 付了钱拿不到档位赠点(real-db 用例实证
+    // grant=0)。grantVipIncludedPoints 自身按 `vip:<orderId>` 幂等 + advisory lock,
+    // 路由侧与回调侧同时到达也只会发一次。
+    try {
+      const { grantVipIncludedPoints } = await import('./vip-points-service.js')
+      await grantVipIncludedPoints({
+        userId: order.userId,
+        vipLevelId: order.productId,
+        orderId: order.id,
+        orderNo: order.orderNo,
+      })
+    } catch (e) {
+      // 与配额应用同口径:发点失败不阻塞发卡(卡已落库,补发可由运营脚本重放)
+      logger.warn('vip included points grant failed', { err: e, orderNo: order.orderNo })
+    }
     // P0-2b: 订阅激活后自动应用 VIP 等级配额(upsert aiBudgets)
     try {
       const { applyPlanEntitlements } = await import('./plan-entitlement-service.js')

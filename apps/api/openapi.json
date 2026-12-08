@@ -166112,6 +166112,15 @@
         }
       }
     },
+    "/api/internal/relay/account-pool/raccoon-token": {
+      "post": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/internal/relay/user-pool/delete": {
       "post": {
         "responses": {
@@ -199478,6 +199487,25 @@
         }
       }
     },
+    "/api/terminal/sessions/{id}/rename": {
+      "put": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/terminal/sessions/{id}/resize": {
       "post": {
         "parameters": [
@@ -201675,6 +201703,15 @@
     },
     "/api/vip/benefits": {
       "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/vip/credits/order": {
+      "post": {
         "responses": {
           "200": {
             "description": "Default Response"

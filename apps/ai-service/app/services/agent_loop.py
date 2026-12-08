@@ -58,7 +58,10 @@ def _build_tools_payload(tools: list[str] | None) -> list[dict[str, Any]]:
 
     candidates = [normalize(n) for n in tools]
     gated = set(_approval_gated_names(candidates))
-    available = {t.name: t for t in mcp_server.list_tools(include_hidden_aliases=True)}
+    # 2026-12-08:MCPServer.list_tools 的签名已收敛成 (surface_context),不再收
+    # include_hidden_aliases(该参数在 main 侧已删)—— 传旧参时 mypy [call-arg] 判红,
+    # 运行期则是 TypeError。别名表仍由 _normalize_tool_name 归一,此处只取当前可见集。
+    available = {t.name: t for t in mcp_server.list_tools()}
     payload: list[dict[str, Any]] = []
     seen: set[str] = set()
     for name in candidates:

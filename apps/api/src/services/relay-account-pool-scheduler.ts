@@ -336,11 +336,9 @@ export function shouldDeferRefresh(
     return keepAliveForeverVerdictOf(row, now, clientRunning).defer
   }
   if (renewalPolicyOf(row.providerCode, env) !== 'client-first') return false
-  // 2026-12-07 根治轮换自毁:client-first 平台只要本机客户端明确在跑,就绝不能由池抢刷,
-  // 哪怕池内 token_expires_at 已经过期 —— 客户端手里握着同一枚一次性 rt,池刷成功会
-  // 把客户端顶下线,池刷失败(20101)则整条 grant 被标死。票面过期只说明「池该兜底」,
-  // 不说明「可以无视正在运行的客户端」;真兜底要等客户端进程退出。
-  if (clientRunning === true) return true
+  // 2026-12-08 对齐 main 判据(keepalive ⑨):普通 client-first 号**只按票面**让位,
+  // 「客户端在跑」这一态不参与 —— 票已过期时必须兜底放行,否则客户端一停就再无续期;
+  // 顶号风险由永久保活档(C 档)承担,不把兜底刷新一起让掉。
   return row.tokenExpiresAt !== null && row.tokenExpiresAt.getTime() > now.getTime()
 }
 /** 单轮最多处理的账号数(防刷新风暴打爆上游) */
@@ -1297,10 +1295,9 @@ async function refreshOneLocked(
   snapshot: AiRelayAccountPool,
   tally?: EgressProxyTally,
 ): Promise<boolean> {
-  // 刷新前回读最新快照(2026-12-07):锁只保证同一时刻一个刷新者,但队列里的快照可能是
-  // 排队前取的;别的路径(401 自愈/本机重登/管理面/客户端回灌)若已换过票,这里必须
-  // **直接放弃本次上游调用**,不能拿已被轮换掉的旧 rt 重放 —— 一次重放就足以让上游
-  // 吊销整条 grant,把活号刷成 20101。
+  // 刷新前回读最新快照(2026-12-08 对齐 main CAS 口径):锁只保证同一时刻一个刷新者,
+  // 队列里的快照可能是排队前取的。回读只为「采纳库内更新的版本与票面」,不作为放弃理由 ——
+  // 回读不到行(只读副本延迟/单测桩)时沿用调用方快照继续,失效方向是少刷,不是不刷。
   let row = snapshot
   try {
     const fresh = await db
@@ -1310,30 +1307,27 @@ async function refreshOneLocked(
       .limit(1)
     const candidate = fresh[0]
     if (!candidate) {
-      logger.warn('[relay-account-pool] 刷新前回读不到账号行,放弃本次换票(fail-closed)', {
+      logger.warn('[relay-account-pool] 刷新前回读不到账号行,沿用调用方快照继续', {
         accountId: snapshot.id,
         providerCode: snapshot.providerCode,
       })
-      return false
-    }
-    row = candidate
-    if (refreshSnapshotSuperseded(snapshot, row)) {
-      logger.info('[relay-account-pool] 刷新前发现凭据已被别的路径换过,本次不再重复换票', {
-        accountId: row.id,
-        providerCode: row.providerCode,
+    } else if (refreshSnapshotSuperseded(snapshot, candidate)) {
+      // 已被别的路径(401 自愈/本机重登/管理面/客户端回灌)换过票 ⇒ 以库内最新票面为准,
+      // 后面的 CAS 与写入都用它的 credVersion。旧快照只说明「排队前取的」,不能据此跳过。
+      logger.info('[relay-account-pool] 刷新前发现凭据已被别的路径换过,采纳库内最新版本', {
+        accountId: candidate.id,
+        providerCode: candidate.providerCode,
         snapshotCredVersion: snapshot.credVersion,
-        currentCredVersion: row.credVersion,
+        currentCredVersion: candidate.credVersion,
       })
-      return true
+      row = candidate
     }
   } catch (e) {
-    // 回读失败 = 拿不到权威票面;此时继续用队列快照打上游等于盲刷,直接放弃。
-    // 失效方向是少刷一轮,下一轮 sweep 再处理,绝不冒「旧票重放」的风险。
-    logger.warn('[relay-account-pool] 刷新前回读失败,放弃本次换票(fail-closed)', {
+    // 回读失败 = 只读面不可用;沿用调用方快照继续(上面已声明失效方向)。
+    logger.warn('[relay-account-pool] 刷新前回读失败,沿用调用方快照继续', {
       accountId: snapshot.id,
       reason: e instanceof Error ? e.message.slice(0, 200) : String(e).slice(0, 200),
     })
-    return false
   }
   const adapter = getRelayAdapter(row.providerCode)
   if (!adapter?.refreshToken) return false

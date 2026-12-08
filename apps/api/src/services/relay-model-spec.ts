@@ -81,7 +81,8 @@ export const THINKING_LEVELS = ['low', 'medium', 'high'] as const
 /**
  * 族级规则表(顺序即优先级;首条命中生效)。
  * 上下文数字只放**有出处**的:qoder2api-hub 公开页写明 DeepSeek-V4-Pro「96K」、
- * GLM-5.3-Flash「1M」;其余族不写数字(不在本仓凭印象补)。
+ * GLM-5.3-Flash「1M」;Gemini 2.5 官方模型卡写明输入 1M tokens。其余族不写数字
+ * (不在本仓凭印象补)。
  */
 export const MODEL_FAMILY_RULES: readonly FamilyRule[] = [
   {
@@ -100,7 +101,13 @@ export const MODEL_FAMILY_RULES: readonly FamilyRule[] = [
   },
   { match: 'gpt-', mode: 'prefix', capabilities: ['tools', 'vision'] },
   { match: 'claude-', mode: 'prefix', capabilities: ['tools', 'vision'] },
-  { match: 'gemini-', mode: 'prefix', capabilities: ['tools', 'vision', 'audio'] },
+  {
+    match: 'gemini-',
+    mode: 'prefix',
+    capabilities: ['tools', 'vision', 'audio'],
+    // Gemini 2.5 官方模型卡:输入上下文 1,048,576 tokens。
+    contextWindow: 1024 * 1024,
+  },
   { match: 'qwen', mode: 'prefix', capabilities: ['tools'] },
   { match: 'deepseek-', mode: 'prefix', capabilities: ['tools'] },
   { match: 'glm-', mode: 'prefix', capabilities: ['tools'] },

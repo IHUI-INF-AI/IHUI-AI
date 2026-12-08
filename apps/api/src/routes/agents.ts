@@ -545,6 +545,9 @@ export const agentsRoutes: FastifyPluginAsync = async (server) => {
       sort: body.sort,
       remark: body.remark,
     })
+    // createAgent 的返回在仓储层是可空形状(插入失败/唯一冲突兜底);这里显式收口,
+    // 否则下游 agent.agentId 在 strictNullChecks 下判空失败(TS18048)。
+    if (!agent) return reply.status(500).send(error(500, '创建智能体失败'))
     if (body.skillIds?.length) {
       await db.insert(agentConfigs).values({
         agentId: agent.agentId,

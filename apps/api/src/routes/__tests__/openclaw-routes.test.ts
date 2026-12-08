@@ -17,6 +17,35 @@ vi.mock('../../plugins/auth.js', async (importOriginal) => {
   return { ...actual, authenticate: vi.fn() }
 })
 
+// 偏好存取桩(2026-12-08):connect/disconnect 的落库走 user_preferences,原用例未连库
+// ⇒ findUserPreferences 直接 500。这里按生产语义(按 userId+group 读、按三元组 upsert)
+// 落一份进程内 Map,既保住「结果按 userId 隔离」这条判据,也不碰真实 DB。
+vi.mock('../../db/user-preferences-queries.js', async (importOriginal) => {
+  const actual = (await importOriginal()) as Record<string, unknown>
+  type PrefRow = { userId: string; group: string; key: string; value: string | null }
+  const store = new Map<string, PrefRow>()
+  const idOf = (userId: string, group: string, key: string): string =>
+    `${userId}\u0000${group}\u0000${key}`
+  return {
+    ...actual,
+    findUserPreferences: vi.fn(async (userId: string, group?: string) => {
+      const list = [...store.values()].filter(
+        (r) => r.userId === userId && (group === undefined || r.group === group),
+      )
+      return { list, total: list.length }
+    }),
+    upsertUserPreference: vi.fn(
+      async (userId: string, group: string, key: string, value: string | null) => {
+        const row: PrefRow = { userId, group, key, value }
+        store.set(idOf(userId, group, key), row)
+        return row
+      },
+    ),
+    deleteUserPreference: vi.fn(async () => true),
+    deleteUserPreferencesByGroup: vi.fn(async () => 0),
+  }
+})
+
 import { missingUserRoutes } from '../missing-user-routes.js'
 import { openclawRoutes } from '../openclaw-routes.js'
 import { authenticate } from '../../plugins/auth.js'
