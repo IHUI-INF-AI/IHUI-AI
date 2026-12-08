@@ -5873,15 +5873,26 @@ class AgentLoopV2:
         )
 
     def _take_prefetched(self, tc: ToolCall) -> asyncio.Task[Any] | None:
-        """取走某枚调用的预取任务（每枚只取一次，取不到返回 None）。"""
-        return self._prefetched_tool_results.pop(tc.id, None)
+        """取走某枚调用的预取任务（每枚只取一次，取不到返回 None）。
+
+        2026-12-08：用 getattr 兜底。单测与子类会用 `object.__new__(AgentLoopV2)` 造
+        裸实例（"不碰真实工具"那批接线测试），走不到 `__init__`，直接取表会抛
+        AttributeError，把整批工具调度当场打断。
+        """
+        table = getattr(self, "_prefetched_tool_results", None)
+        if not table:
+            return None
+        return table.pop(tc.id, None)
 
     def _reset_prefetch(self) -> None:
         """清空预取表：未消费的任务取消，避免跨轮残留。"""
-        for task in self._prefetched_tool_results.values():
+        table = getattr(self, "_prefetched_tool_results", None)
+        if not table:
+            return
+        for task in table.values():
             if not task.done():
                 task.cancel()
-        self._prefetched_tool_results.clear()
+        table.clear()
 
     async def _wait_interruptible(
         self, coro: Any, cancel_event: asyncio.Event | None = None

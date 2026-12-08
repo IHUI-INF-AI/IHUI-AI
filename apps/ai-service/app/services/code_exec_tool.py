@@ -40,6 +40,26 @@ DEFAULT_TIMEOUT_S = 30
 MAX_KEEP_FILES = 20
 MAX_KEEP_FILE_BYTES = 128 * 1024
 MAX_FILES = 20
+# PTC 桥（2026-12-07）：代码执行前可预取只读工具结果，作为 IHUI_TOOL_RESULTS
+# 注入脚本。中间结果只进沙箱变量、不进模型上下文；写工具与高危工具一律拒绝。
+MAX_TOOL_CALLS = 20
+TOOL_RESULTS_FILE = "_ihui_tool_results.json"
+MAX_TOOL_RESULT_CHARS = 64 * 1024
+
+_TOOL_PREAMBLE = """# --- IHUI PTC 预取结果（平台注入，非模型代码）---
+import json as _ihui_json
+try:
+    with open(%r, encoding="utf-8") as _ihui_f:
+        IHUI_TOOL_RESULTS = _ihui_json.load(_ihui_f)
+except Exception:
+    IHUI_TOOL_RESULTS = []
+IHUI_TOOL_RESULTS_BY_NAME = {}
+for _ihui_item in IHUI_TOOL_RESULTS:
+    if isinstance(_ihui_item, dict) and _ihui_item.get("name"):
+        IHUI_TOOL_RESULTS_BY_NAME.setdefault(_ihui_item["name"], _ihui_item)
+# --- 预取结果结束 ---
+
+""" % TOOL_RESULTS_FILE
 
 _TOOL_SPEC = {
     "name": TOOL_NAME,
@@ -74,6 +94,24 @@ _TOOL_SPEC = {
                 "type": "array",
                 "items": {"type": "string"},
                 "description": f"执行后要读回内容的文件相对路径，最多 {MAX_KEEP_FILES} 个。",
+            },
+            "tool_calls": {
+                "type": "array",
+                "description": (
+                    "执行代码前先预取的工具结果清单，最多 "
+                    f"{MAX_TOOL_CALLS} 条。只允许只读工具；结果写进脚本变量 "
+                    "IHUI_TOOL_RESULTS（列表）与 IHUI_TOOL_RESULTS_BY_NAME（按工具名索引），"
+                    "不会进入模型上下文。适合“先查 20 条再在代码里汇总成一行”这类任务。"
+                ),
+                "items": {
+                    "type": "object",
+                    "properties": {
+                        "name": {"type": "string", "description": "工具名，必须在只读白名单内。"},
+                        "args": {"type": "object", "description": "该工具的参数对象。"},
+                    },
+                    "required": ["name"],
+                    "additionalProperties": False,
+                },
             },
         },
         "required": ["code"],
@@ -140,6 +178,93 @@ def _coerce_keep(raw: Any) -> list[str]:
     return out
 
 
+def _coerce_tool_calls(raw: Any) -> list[dict[str, Any]]:
+    if raw is None:
+        return []
+    if not isinstance(raw, list):
+        raise ValueError("tool_calls 必须是数组")
+    out: list[dict[str, Any]] = []
+    for item in raw:
+        if not isinstance(item, dict):
+            raise ValueError("tool_calls 每一项必须是 {name, args}")
+        name = item.get("name")
+        if not isinstance(name, str) or not name.strip():
+            raise ValueError("tool_calls 每一项必须有 name")
+        args = item.get("args") or {}
+        if not isinstance(args, dict):
+            raise ValueError(f"tool_calls[{name}].args 必须是对象")
+        out.append({"name": name.strip(), "args": args})
+    if len(out) > MAX_TOOL_CALLS:
+        raise ValueError(f"tool_calls 最多 {MAX_TOOL_CALLS} 条")
+    return out
+
+
+def _cap_tool_result(value: Any) -> Any:
+    """单条结果超过上限就截断，防止把整个沙箱读回模型上下文。"""
+    try:
+        text = json.dumps(value, ensure_ascii=False, default=str)
+    except (TypeError, ValueError):
+        return {"ok": False, "error": "结果无法序列化"}
+    if len(text) <= MAX_TOOL_RESULT_CHARS:
+        return value
+    return {
+        "truncated": True,
+        "chars": len(text),
+        "preview": text[: MAX_TOOL_RESULT_CHARS // 2],
+    }
+
+
+async def _prefetch_tool_results(
+    calls: list[dict[str, Any]],
+    *,
+    user_id: str | None = None,
+    session_id: str | None = None,
+) -> list[dict[str, Any]]:
+    """预取只读工具结果；写工具/高危工具/未知工具一律结构化拒绝。"""
+    if not calls:
+        return []
+    from .mcp_server import mcp_server
+    from .plan_mode import is_readonly_tool
+
+    out: list[dict[str, Any]] = []
+    for call in calls:
+        name = call["name"]
+        if not is_readonly_tool(name):
+            out.append({
+                "name": name,
+                "ok": False,
+                "error": "只允许只读工具；写操作请单独发起并走审批",
+            })
+            continue
+        try:
+            result = await mcp_server.call_tool(
+                name,
+                dict(call.get("args") or {}),
+                user_id=user_id,
+                session_id=session_id,
+            )
+            out.append({"name": name, "ok": True, "result": _cap_tool_result(result)})
+        except Exception as exc:  # noqa: BLE001 - 单条失败不拖垮整批
+            out.append({"name": name, "ok": False, "error": str(exc)[:500]})
+    return out
+
+
+def _inject_preamble(code: str) -> str:
+    """注入预取结果变量；保留脚本开头的 __future__ 导入仍在首部。"""
+    lines = code.splitlines(keepends=True)
+    future: list[str] = []
+    while lines:
+        head = lines[0].lstrip()
+        if head.startswith("from __future__"):
+            future.append(lines.pop(0))
+            continue
+        if not head.strip() or head.startswith("#"):
+            lines.pop(0)
+            continue
+        break
+    return "".join(future) + _TOOL_PREAMBLE + "".join(lines)
+
+
 async def run_python(arguments: dict[str, Any] | None) -> dict[str, Any]:
     """``run_python`` 的唯一实现。入参校验失败只回错误，不抛给调用方。"""
     payload = arguments if isinstance(arguments, dict) else {}
@@ -153,8 +278,26 @@ async def run_python(arguments: dict[str, Any] | None) -> dict[str, Any]:
     try:
         side_files = _coerce_files(payload.get("files"))
         keep_files = _coerce_keep(payload.get("keep_files"))
+        prefetch_calls = _coerce_tool_calls(payload.get("tool_calls"))
     except ValueError as exc:
         return _fail("bad_request", str(exc))
+
+    # PTC 桥：先跑只读预取（不依赖沙箱），把结果作为脚本变量注入。
+    prefetched = await _prefetch_tool_results(
+        prefetch_calls,
+        user_id=payload.get("__user_id") or None,
+        session_id=payload.get("__session_id") or None,
+    )
+    if prefetched:
+        side_files = {
+            **side_files,
+            TOOL_RESULTS_FILE: json.dumps(
+                prefetched, ensure_ascii=False, default=str
+            ),
+        }
+        code = _inject_preamble(code)
+        if len(code.encode("utf-8")) > MAX_CODE_BYTES:
+            return _fail("bad_request", f"code 注入预取变量后超过 {MAX_CODE_BYTES} 字节")
 
     timeout = _coerce_timeout(payload.get("timeout"))
     reuse_id = _as_text(payload.get("sandbox_id")).strip()
@@ -226,6 +369,8 @@ async def run_python(arguments: dict[str, Any] | None) -> dict[str, Any]:
             "stderr": result.get("stderr", ""),
             "timed_out": result.get("timed_out", False),
             "files": kept,
+            "tool_calls_used": len(prefetched),
+            "tool_calls_failed": sum(1 for item in prefetched if not item.get("ok")),
             **_duration(started),
         }
     finally:

@@ -102,7 +102,10 @@ async def test_large_registry_routes_to_tool_search(monkeypatch: Any) -> None:
     names = {t.name for t in tools}
     assert "tool_search" in names
     assert "invoke_tool" in names
-    assert "search_codebase" not in names  # 长尾经检索装载,不常驻
+    # 2026-12-06(A03):search_codebase 已升为核心常驻(最高频探索动作,每轮现查太浪费),
+    # 这里改用真长尾工具钉住"不常驻"这一形态。（2026-12-08：928 wip 覆盖把本段回退成
+    # 旧断言 `search_codebase not in names`，与 `DEFAULT_CORE_TOOLS` 冲突；从 0e8da93c3 恢复。）
+    assert "apply_patch_set" not in names  # 长尾经检索装载,不常驻
     assert len(tools) <= 40
 
 
