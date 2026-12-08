@@ -5920,6 +5920,26 @@
     "expand": "展開步驟",
     "collapse": "收合步驟",
     "loadFailed": "任務列表沒取回來，檢查網路後重試",
-    "locale": "zh"
+    "locale": "zh",
+    "taskCount": "{count} 個任務",
+    "searchPlaceholder": "搜尋任務",
+    "groupBlocked": "等你確認",
+    "groupRunning": "進行中",
+    "groupFailed": "失敗",
+    "groupSucceeded": "已成功",
+    "groupEndedOther": "已取消 / 逾時",
+    "statsRunning": "進行中",
+    "statsBlocked": "等你確認",
+    "statsSucceeded": "已成功",
+    "statsFailed": "失敗",
+    "statsEndedOther": "取消/逾時",
+    "statsTotal": "共",
+    "hierarchyTitle": "總管派發 · 任務分解",
+    "hierarchyClear": "清除紀錄",
+    "clearBusy": "正在清除…",
+    "hierarchyWaiting": "總管任務已建立，等待拆出任務…",
+    "inspect": "詳情",
+    "noMatch": "沒有符合的任務",
+    "stepCount": "已回報 {count} 步"
   }
 }

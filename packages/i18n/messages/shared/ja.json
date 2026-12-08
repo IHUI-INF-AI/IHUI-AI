@@ -5920,6 +5920,26 @@
     "expand": "ステップを展開",
     "collapse": "ステップを閉じる",
     "loadFailed": "タスク一覧を取得できませんでした。通信を確認して再試行してください。",
-    "locale": "en"
+    "locale": "en",
+    "taskCount": "{count} タスク",
+    "searchPlaceholder": "タスクを検索",
+    "groupBlocked": "確認待ち",
+    "groupRunning": "実行中",
+    "groupFailed": "失敗",
+    "groupSucceeded": "成功",
+    "groupEndedOther": "キャンセル / タイムアウト",
+    "statsRunning": "実行中",
+    "statsBlocked": "確認待ち",
+    "statsSucceeded": "成功",
+    "statsFailed": "失敗",
+    "statsEndedOther": "終了",
+    "statsTotal": "合計",
+    "hierarchyTitle": "マスター配分 · タスク分解",
+    "hierarchyClear": "記録を消去",
+    "clearBusy": "消去中…",
+    "hierarchyWaiting": "マスターツールが作成され、タスクの分解を待っています…",
+    "inspect": "詳細",
+    "noMatch": "一致するタスクがありません",
+    "stepCount": "{count} ステップ報告済み"
   }
 }

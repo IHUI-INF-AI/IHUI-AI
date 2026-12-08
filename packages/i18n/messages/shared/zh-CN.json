@@ -5920,6 +5920,26 @@
     "expand": "展开步骤",
     "collapse": "收起步骤",
     "loadFailed": "任务列表没取回来，检查网络后重试",
-    "locale": "zh"
+    "locale": "zh",
+    "taskCount": "{count} 个任务",
+    "searchPlaceholder": "搜索任务",
+    "groupBlocked": "等你确认",
+    "groupRunning": "进行中",
+    "groupFailed": "失败",
+    "groupSucceeded": "已成功",
+    "groupEndedOther": "已取消 / 超时",
+    "statsRunning": "进行中",
+    "statsBlocked": "等你确认",
+    "statsSucceeded": "已成功",
+    "statsFailed": "失败",
+    "statsEndedOther": "取消/超时",
+    "statsTotal": "共",
+    "hierarchyTitle": "总管派发 · 任务分解",
+    "hierarchyClear": "清除记录",
+    "clearBusy": "正在清除…",
+    "hierarchyWaiting": "总管任务已建立，等待拆出任务…",
+    "inspect": "详情",
+    "noMatch": "没有匹配的任务",
+    "stepCount": "已回报 {count} 步"
   }
 }

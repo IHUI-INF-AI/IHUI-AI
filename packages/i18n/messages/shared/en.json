@@ -5920,6 +5920,26 @@
     "expand": "Show steps",
     "collapse": "Hide steps",
     "loadFailed": "Could not load your tasks. Check the network and retry.",
-    "locale": "en"
+    "locale": "en",
+    "taskCount": "{count} tasks",
+    "searchPlaceholder": "Search tasks",
+    "groupBlocked": "Waiting for you",
+    "groupRunning": "In progress",
+    "groupFailed": "Failed",
+    "groupSucceeded": "Succeeded",
+    "groupEndedOther": "Canceled / timed out",
+    "statsRunning": "Running",
+    "statsBlocked": "Waiting",
+    "statsSucceeded": "Done",
+    "statsFailed": "Failed",
+    "statsEndedOther": "Ended",
+    "statsTotal": "Total",
+    "hierarchyTitle": "Master dispatch · task breakdown",
+    "hierarchyClear": "Clear records",
+    "clearBusy": "Clearing…",
+    "hierarchyWaiting": "Master task created, waiting for breakdown…",
+    "inspect": "Details",
+    "noMatch": "No matching tasks",
+    "stepCount": "{count} steps reported"
   }
 }

@@ -1,6 +1,5 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 import { useCallback, useMemo, useState } from 'react'
 import {
@@ -9,16 +8,25 @@ import {
   ScrollView,
   StyleSheet,
   Text,
+  TextInput,
   View,
   type ViewStyle,
 } from 'react-native'
-import { Activity, ChevronDown, ChevronRight, GitBranch, RefreshCw } from 'lucide-react-native'
+import {
+  Activity,
+  ChevronDown,
+  ChevronRight,
+  GitBranch,
+  RefreshCw,
+  Search,
+} from 'lucide-react-native'
 import {
   isMasterRunActive,
   masterStatusLabel,
   masterStatusTone,
   readableAgentName,
   stripInternalIds,
+  type MasterHierarchyView,
   type MasterRunStep,
   type MasterRunView,
   type MasterStatusTone,
@@ -34,15 +42,17 @@ import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 
 /**
- * 「我的任务」共享屏（2026-12-09 立）。
+ * 「我的任务」共享屏（2026-12-09 立，同日扩容）。
  *
- * 动机：总管的任务视图原先只有 Web 一份（`MasterMyTasksPanel` 1368 行，Tailwind + zustand），
- * RN 与小程序打开总管看不到任何"我派出去的事现在怎么样了"。这里把**看**的能力先上收：
- * 列表 + 状态语义色 + 阶段话术 + 按需展开步骤，全部走 `@ihui/shared` 的
- * `MasterRunView` 契约与 `masterStatusTone` 语义档，不引平台件。
+ * 动机：总管的任务视图原先只有 Web 一份（`MasterMyTasksPanel` 1368 行，Tailwind + zustand）；
+ * RN 与小程序打开总管看不到任何"我派出去的事现在怎么样了"。这里把**看**的能力整块上收：
+ * 统计徽章、搜索、五组分区、总管派发层级、步骤按需展开，全部由屏内自算，
+ * 数据与回调由宿主注入，不引任何平台件（Web 侧经 react-native-web 承载）。
  *
- * 操作（暂停/继续/补话）不进本屏：那是宿主的能力，由 `onSelectRun` 交回上层处理。
- * 这样 Web 端的精确控制面板可以原样保留，移动端也不会因为少按钮而出现死控件。
+ * 边界：
+ * - 精确控制（暂停/继续/补话/重试）不进本屏，由 `onSelectRun` 交回宿主；
+ * - 详情弹窗、清除记录确认、派单实况也不进屏，用 `onInspect` / `onClearHierarchy` 交回；
+ * - 所有增强都是可选的：不传就不渲染，窄屏宿主可以只留列表。
  */
 export interface MasterTasksScreenProps {
   t: (key: string, values?: Record<string, unknown>) => string
@@ -58,6 +68,19 @@ export interface MasterTasksScreenProps {
   onSelectRun?: (run: MasterRunView) => void
   /** 展开时才取步骤，避免首屏 N 次请求。 */
   onLoadSteps?: (runId: string) => Promise<MasterRunStep[]>
+  /** 屏内搜索框；窄屏宿主可关。 */
+  searchable?: boolean
+  /** 顶部状态统计（默认开，列表为空时不显示）。 */
+  showStats?: boolean
+  /** 按状态五组分区；关掉则平铺。 */
+  grouped?: boolean
+  /** 总管派发层级：宿主取好父子与步骤后注入；不传不渲染。 */
+  hierarchy?: MasterHierarchyView | null
+  /** 清除这组任务记录；不传则层级区不出口子。 */
+  onClearHierarchy?: () => void
+  clearBusy?: boolean
+  /** 打开任务详情；不传则卡片点按走 onSelectRun / 内联展开。 */
+  onInspect?: (run: MasterRunView) => void
   testID?: string
 }
 
@@ -80,11 +103,11 @@ function toneColor(tk: AppThemeTokens, tone: MasterStatusTone): string {
   }
 }
 
-/** 徽章浅底同样取 token 现成的浅色档,不再手写 rgba。 */
+/** 徽章底一律取中性/语义档,不再使用已退役的浅蓝档。 */
 function toneBg(tk: AppThemeTokens, tone: MasterStatusTone): string {
   switch (tone) {
     case 'active':
-      return tk.brandAccent.light
+      return tk.surface.muted
     case 'success':
       return tk.success.light
     case 'warn':
@@ -124,6 +147,18 @@ function fmtDuration(ms: number | undefined, locale: string): string {
   return locale === 'zh' ? `${min} 分 ${rest} 秒` : `${min}m ${rest}s`
 }
 
+const RUNNING = new Set(['queued', 'running', 'paused'])
+const BLOCKED = 'blocked'
+const ENDED_OTHER = new Set(['canceled', 'timeout'])
+
+/** 任务标题：目标首行、截到 42 字，超出用省略号；短目标原样。 */
+function taskTitle(goal: string, definitionName: string): string {
+  const text = stripInternalIds(goal || definitionName || '').trim()
+  const firstLine = text.split(/\r?\n/)[0] ?? ''
+  if (firstLine.length <= 42) return firstLine
+  return `${firstLine.slice(0, 41)}…`
+}
+
 export function MasterTasksScreen({
   t,
   colorScheme,
@@ -135,6 +170,13 @@ export function MasterTasksScreen({
   onRefresh,
   onSelectRun,
   onLoadSteps,
+  searchable = false,
+  showStats = true,
+  grouped = false,
+  hierarchy = null,
+  onClearHierarchy,
+  clearBusy = false,
+  onInspect,
   testID,
 }: MasterTasksScreenProps) {
   const tk = getTokens(colorScheme)
@@ -142,6 +184,7 @@ export function MasterTasksScreen({
   const [expandedId, setExpandedId] = useState<string | null>(null)
   const [steps, setSteps] = useState<Record<string, MasterRunStep[]>>({})
   const [stepsLoading, setStepsLoading] = useState<string | null>(null)
+  const [query, setQuery] = useState('')
   /** 相对时间只需要区分中英，取词表里有 locale 键就用它，缺省按中文。 */
   const locale = t('masterTasks.locale') === 'en' ? 'en' : 'zh'
 
@@ -157,6 +200,72 @@ export function MasterTasksScreen({
     })
     return list
   }, [runs])
+
+  const stats = useMemo(() => {
+    const count = (predicate: (status: string) => boolean) =>
+      runs.filter((run) => predicate(run.status)).length
+    return {
+      running: count((status) => RUNNING.has(status)),
+      blocked: count((status) => status === BLOCKED),
+      succeeded: count((status) => status === 'succeeded'),
+      failed: count((status) => status === 'failed'),
+      endedOther: count((status) => ENDED_OTHER.has(status)),
+      total: runs.length,
+    }
+  }, [runs])
+
+  const trimmedQuery = query.trim().toLowerCase()
+
+  /** 层级里出现过的 run 不再进普通分区，避免同一棵树被数两遍。 */
+  const hierarchyIds = useMemo(() => {
+    if (!hierarchy) return new Set<string>()
+    const ids = new Set<string>([hierarchy.parent.id])
+    for (const child of hierarchy.children) ids.add(child.run.id)
+    return ids
+  }, [hierarchy])
+
+  const visible = useMemo(() => {
+    const haystackOf = (run: MasterRunView) =>
+      [stripInternalIds(run.goal || ''), run.definitionName, readableAgentName(run.metadata?.leadAgent)]
+        .join(' ')
+        .toLowerCase()
+    return sorted.filter((run) => {
+      if (hierarchyIds.has(run.id)) return false
+      if (!trimmedQuery) return true
+      return haystackOf(run).includes(trimmedQuery)
+    })
+  }, [sorted, hierarchyIds, trimmedQuery])
+
+  const groups = useMemo(
+    () => [
+      {
+        key: 'blocked',
+        title: t('masterTasks.groupBlocked'),
+        runs: visible.filter((run) => run.status === BLOCKED),
+      },
+      {
+        key: 'running',
+        title: t('masterTasks.groupRunning'),
+        runs: visible.filter((run) => RUNNING.has(run.status)),
+      },
+      {
+        key: 'failed',
+        title: t('masterTasks.groupFailed'),
+        runs: visible.filter((run) => run.status === 'failed'),
+      },
+      {
+        key: 'succeeded',
+        title: t('masterTasks.groupSucceeded'),
+        runs: visible.filter((run) => run.status === 'succeeded'),
+      },
+      {
+        key: 'endedOther',
+        title: t('masterTasks.groupEndedOther'),
+        runs: visible.filter((run) => ENDED_OTHER.has(run.status)),
+      },
+    ],
+    [visible, t],
+  )
 
   const toggle = useCallback(
     async (run: MasterRunView) => {
@@ -195,6 +304,202 @@ export function MasterTasksScreen({
     )
   }
 
+  const renderCard = (run: MasterRunView) => {
+    const tone = masterStatusTone(run.status)
+    const expanded = expandedId === run.id
+    const active = isMasterRunActive(run.status)
+    const goal = stripInternalIds(run.goal || run.definitionName || '')
+    const mine = steps[run.id] ?? []
+    return (
+      <Pressable
+        key={run.id}
+        onPress={() => (onSelectRun ? onSelectRun(run) : void toggle(run))}
+        style={styles.card as ViewStyle}
+        accessibilityRole="button"
+      >
+        <View style={styles.cardTop}>
+          <View style={[styles.badge, { backgroundColor: toneBg(tk, tone) }]}>
+            <View style={[styles.dot, { backgroundColor: toneColor(tk, tone) }]} />
+            <Text style={[styles.badgeText, { color: toneColor(tk, tone) }]}>
+              {masterStatusLabel(run.status)}
+            </Text>
+          </View>
+          {active ? <Activity size={13} color={toneColor(tk, tone)} style={styles.pulse} /> : null}
+          <Text style={styles.time}>{shortTime(run.createdAt, locale)}</Text>
+        </View>
+
+        <Text style={styles.goal} numberOfLines={expanded ? undefined : 3}>
+          {goal}
+        </Text>
+
+        <View style={styles.metaRow}>
+          <Text style={styles.metaItem}>
+            {readableAgentName(run.metadata?.leadAgent) || t('masterTasks.agentFallback')}
+          </Text>
+          {run.artifactCount > 0 ? (
+            <Text style={styles.metaItem}>
+              {t('masterTasks.artifacts', { count: run.artifactCount })}
+            </Text>
+          ) : null}
+          {run.metadata?.conversationTaskIndex !== null &&
+          run.metadata?.conversationTaskIndex !== undefined ? (
+            <Text style={styles.metaItem}>#{run.metadata.conversationTaskIndex}</Text>
+          ) : null}
+        </View>
+
+        {run.errorMessage ? (
+          <Text style={styles.errorLine} numberOfLines={2}>
+            {stripInternalIds(run.errorMessage)}
+          </Text>
+        ) : null}
+
+        {expanded ? (
+          <View style={styles.steps}>
+            <View style={styles.stepsHead}>
+              <GitBranch size={12} color={tk.text.secondary} />
+              <Text style={styles.stepsTitle}>{t('masterTasks.steps')}</Text>
+            </View>
+            {stepsLoading === run.id ? (
+              <View style={styles.stepRow}>
+                <ActivityIndicator size="small" color={tk.text.secondary} />
+                <Text style={styles.stepText}>{t('masterTasks.loadingSteps')}</Text>
+              </View>
+            ) : mine.length === 0 ? (
+              <Text style={styles.stepEmpty}>{t('masterTasks.noSteps')}</Text>
+            ) : (
+              mine.slice(0, 24).map((step, idx) => (
+                <View key={`${run.id}-${idx}`} style={styles.stepRow}>
+                  <ChevronRight size={12} color={tk.text.tertiary} />
+                  <Text style={styles.stepText} numberOfLines={1}>
+                    {readableAgentName(step.agent) || t('masterTasks.agentFallback')}
+                  </Text>
+                  {step.status ? (
+                    <Text style={styles.stepStatus}>{masterStatusLabel(step.status)}</Text>
+                  ) : null}
+                  {step.durationMs ? (
+                    <Text style={styles.stepDuration}>{fmtDuration(step.durationMs, locale)}</Text>
+                  ) : null}
+                </View>
+              ))
+            )}
+          </View>
+        ) : null}
+
+        <View style={styles.cardFoot}>
+          {onInspect ? (
+            <Pressable
+              onPress={() => onInspect(run)}
+              style={styles.footAction as ViewStyle}
+              accessibilityRole="button"
+            >
+              <Text style={styles.footActionText}>{t('masterTasks.inspect')}</Text>
+            </Pressable>
+          ) : null}
+          {onSelectRun ? (
+            <Text style={styles.openHint}>{t('masterTasks.open')}</Text>
+          ) : (
+            <Pressable
+              onPress={() => void toggle(run)}
+              style={styles.footAction as ViewStyle}
+              accessibilityRole="button"
+            >
+              <ChevronDown
+                size={13}
+                color={tk.text.secondary}
+                style={expanded ? styles.rotated : undefined}
+              />
+              <Text style={styles.expandText}>
+                {expanded ? t('masterTasks.collapse') : t('masterTasks.expand')}
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </Pressable>
+    )
+  }
+
+  const renderHierarchy = () => {
+    if (!hierarchy) return null
+    const { parent, children } = hierarchy
+    const tone = masterStatusTone(parent.status)
+    return (
+      <View style={styles.hierarchy}>
+        <View style={styles.hierarchyHead}>
+          <GitBranch size={13} color={tk.text.secondary} />
+          <Text style={styles.hierarchyTitle}>{t('masterTasks.hierarchyTitle')}</Text>
+          <Text style={styles.hierarchyMeta}>
+            {t('masterTasks.taskCount', { count: children.length })}
+          </Text>
+          {onClearHierarchy ? (
+            <Pressable
+              onPress={onClearHierarchy}
+              disabled={clearBusy}
+              style={styles.hierarchyClear as ViewStyle}
+              accessibilityRole="button"
+            >
+              <Text style={styles.hierarchyClearText}>
+                {clearBusy ? t('masterTasks.clearBusy') : t('masterTasks.hierarchyClear')}
+              </Text>
+            </Pressable>
+          ) : null}
+        </View>
+
+        <View style={styles.hierarchyParent}>
+          <View style={[styles.badge, { backgroundColor: toneBg(tk, tone) }]}>
+            <View style={[styles.dot, { backgroundColor: toneColor(tk, tone) }]} />
+            <Text style={[styles.badgeText, { color: toneColor(tk, tone) }]}>
+              {masterStatusLabel(parent.status)}
+            </Text>
+          </View>
+          <Text style={styles.hierarchyParentGoal} numberOfLines={2}>
+            {taskTitle(parent.goal, parent.definitionName)}
+          </Text>
+          <Text style={styles.time}>{shortTime(parent.createdAt, locale)}</Text>
+        </View>
+
+        {children.length === 0 ? (
+          <Text style={styles.hierarchyWaiting}>{t('masterTasks.hierarchyWaiting')}</Text>
+        ) : (
+          children.map((child, index) => (
+            <View key={child.run.id} style={styles.hierarchyChild}>
+              <Text style={styles.hierarchyIndex}>
+                {child.run.metadata?.conversationTaskIndex ?? index + 1}
+              </Text>
+              <View style={styles.hierarchyChildBody}>
+                <Text style={styles.hierarchyChildTitle} numberOfLines={1}>
+                  {taskTitle(child.run.goal, child.run.definitionName)}
+                </Text>
+                <View style={styles.metaRow}>
+                  <Text style={styles.metaItem}>
+                    {readableAgentName(child.run.metadata?.leadAgent) ||
+                      t('masterTasks.agentFallback')}
+                  </Text>
+                  {child.steps.length > 0 ? (
+                    <Text style={styles.metaItem}>
+                      {t('masterTasks.stepCount', { count: child.steps.length })}
+                    </Text>
+                  ) : child.stepsError ? (
+                    <Text style={styles.metaItem}>{child.stepsError}</Text>
+                  ) : null}
+                  <Text
+                    style={[
+                      styles.metaItem,
+                      { color: toneColor(tk, masterStatusTone(child.run.status)) },
+                    ]}
+                  >
+                    {masterStatusLabel(child.run.status)}
+                  </Text>
+                </View>
+              </View>
+            </View>
+          ))
+        )}
+      </View>
+    )
+  }
+
+  const empty = sorted.length === 0
+
   return (
     <View style={styles.container} testID={testID}>
       <View style={styles.header}>
@@ -212,7 +517,46 @@ export function MasterTasksScreen({
         ) : null}
       </View>
 
-      {sorted.length === 0 ? (
+      {searchable && !empty ? (
+        <View style={styles.searchBar}>
+          <Search size={13} color={tk.text.tertiary} />
+          <TextInput
+            value={query}
+            onChangeText={setQuery}
+            placeholder={t('masterTasks.searchPlaceholder')}
+            placeholderTextColor={tk.text.tertiary}
+            style={styles.searchInput as never}
+            accessibilityLabel={t('masterTasks.searchPlaceholder')}
+          />
+        </View>
+      ) : null}
+
+      {showStats && !empty ? (
+        <View style={styles.statsRow}>
+          <Text style={styles.statItem}>
+            {t('masterTasks.statsRunning')} {stats.running}
+          </Text>
+          <Text style={styles.statItem}>
+            {t('masterTasks.statsBlocked')} {stats.blocked}
+          </Text>
+          <Text style={styles.statItem}>
+            {t('masterTasks.statsSucceeded')} {stats.succeeded}
+          </Text>
+          <Text style={styles.statItem}>
+            {t('masterTasks.statsFailed')} {stats.failed}
+          </Text>
+          {stats.endedOther > 0 ? (
+            <Text style={styles.statItem}>
+              {t('masterTasks.statsEndedOther')} {stats.endedOther}
+            </Text>
+          ) : null}
+          <Text style={styles.statTotal}>
+            {t('masterTasks.statsTotal')} {stats.total}
+          </Text>
+        </View>
+      ) : null}
+
+      {empty ? (
         <EmptyState
           glyph="◎"
           title={t('masterTasks.empty')}
@@ -221,116 +565,25 @@ export function MasterTasksScreen({
         />
       ) : (
         <ScrollView contentContainerStyle={styles.listContent} style={styles.list}>
-          {sorted.map((run) => {
-            const tone = masterStatusTone(run.status)
-            const expanded = expandedId === run.id
-            const active = isMasterRunActive(run.status)
-            const goal = stripInternalIds(run.goal || run.definitionName || '')
-            const mine = steps[run.id] ?? []
-            return (
-              <Pressable
-                key={run.id}
-                onPress={() => (onSelectRun ? onSelectRun(run) : void toggle(run))}
-                style={styles.card as ViewStyle}
-                accessibilityRole="button"
-              >
-                <View style={styles.cardTop}>
-                  <View style={[styles.badge, { backgroundColor: toneBg(tk, tone) }]}>
-                    <View style={[styles.dot, { backgroundColor: toneColor(tk, tone) }]} />
-                    <Text style={[styles.badgeText, { color: toneColor(tk, tone) }]}>
-                      {masterStatusLabel(run.status)}
-                    </Text>
-                  </View>
-                  {active ? (
-                    <Activity size={13} color={toneColor(tk, tone)} style={styles.pulse} />
-                  ) : null}
-                  <Text style={styles.time}>{shortTime(run.createdAt, locale)}</Text>
-                </View>
+          {renderHierarchy()}
 
-                <Text style={styles.goal} numberOfLines={expanded ? undefined : 3}>
-                  {goal}
-                </Text>
+          {trimmedQuery && visible.length === 0 ? (
+            <Text style={styles.noMatch}>{t('masterTasks.noMatch')}</Text>
+          ) : null}
 
-                <View style={styles.metaRow}>
-                  <Text style={styles.metaItem}>
-                    {readableAgentName(run.metadata?.leadAgent) || t('masterTasks.agentFallback')}
-                  </Text>
-                  {run.artifactCount > 0 ? (
-                    <Text style={styles.metaItem}>
-                      {t('masterTasks.artifacts', { count: run.artifactCount })}
-                    </Text>
-                  ) : null}
-                  {run.metadata?.conversationTaskIndex != null ? (
-                    <Text style={styles.metaItem}>
-                      #{run.metadata.conversationTaskIndex}
-                    </Text>
-                  ) : null}
-                </View>
-
-                {run.errorMessage ? (
-                  <Text style={styles.errorLine} numberOfLines={2}>
-                    {stripInternalIds(run.errorMessage)}
-                  </Text>
-                ) : null}
-
-                {expanded ? (
-                  <View style={styles.steps}>
-                    <View style={styles.stepsHead}>
-                      <GitBranch size={12} color={tk.text.secondary} />
-                      <Text style={styles.stepsTitle}>{t('masterTasks.steps')}</Text>
+          {grouped
+            ? groups.map((group) =>
+                group.runs.length === 0 ? null : (
+                  <View key={group.key} style={styles.group}>
+                    <View style={styles.groupHead}>
+                      <Text style={styles.groupTitle}>{group.title}</Text>
+                      <Text style={styles.groupCount}>{group.runs.length}</Text>
                     </View>
-                    {stepsLoading === run.id ? (
-                      <View style={styles.stepRow}>
-                        <ActivityIndicator size="small" color={tk.text.secondary} />
-                        <Text style={styles.stepText}>{t('masterTasks.loadingSteps')}</Text>
-                      </View>
-                    ) : mine.length === 0 ? (
-                      <Text style={styles.stepEmpty}>{t('masterTasks.noSteps')}</Text>
-                    ) : (
-                      mine.slice(0, 24).map((step, idx) => (
-                        <View key={`${run.id}-${idx}`} style={styles.stepRow}>
-                          <ChevronRight size={12} color={tk.text.tertiary} />
-                          <Text style={styles.stepText} numberOfLines={1}>
-                            {readableAgentName(step.agent) || t('masterTasks.agentFallback')}
-                          </Text>
-                          {step.status ? (
-                            <Text style={styles.stepStatus}>{masterStatusLabel(step.status)}</Text>
-                          ) : null}
-                          {step.durationMs ? (
-                            <Text style={styles.stepDuration}>
-                              {fmtDuration(step.durationMs, locale)}
-                            </Text>
-                          ) : null}
-                        </View>
-                      ))
-                    )}
+                    {group.runs.map(renderCard)}
                   </View>
-                ) : null}
-
-                {onSelectRun ? (
-                  <View style={styles.cardFoot}>
-                    <Text style={styles.openHint}>{t('masterTasks.open')}</Text>
-                    <ChevronRight size={13} color={tk.text.tertiary} />
-                  </View>
-                ) : (
-                  <Pressable
-                    onPress={() => void toggle(run)}
-                    style={styles.expandBtn as ViewStyle}
-                    accessibilityRole="button"
-                  >
-                    <ChevronDown
-                      size={13}
-                      color={tk.text.secondary}
-                      style={expanded ? styles.rotated : undefined}
-                    />
-                    <Text style={styles.expandText}>
-                      {expanded ? t('masterTasks.collapse') : t('masterTasks.expand')}
-                    </Text>
-                  </Pressable>
-                )}
-              </Pressable>
-            )
-          })}
+                ),
+              )
+            : visible.map(renderCard)}
         </ScrollView>
       )}
     </View>
@@ -364,8 +617,104 @@ function createStyles(tk: AppThemeTokens) {
       borderColor: tk.border.light,
     },
     headerActionText: { fontSize: rnType.caption.size, color: tk.text.secondary },
+    searchBar: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginHorizontal: rnSpacing['sm-loose'],
+      marginBottom: rnSpacing.sm,
+      paddingHorizontal: rnSpacing.sm,
+      height: rnControlHeight.mini,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+    },
+    searchInput: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      color: tk.text.primary,
+      padding: 0,
+    },
+    statsRow: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      paddingHorizontal: rnSpacing['sm-loose'],
+      paddingBottom: rnSpacing.sm,
+    },
+    statItem: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    statTotal: { marginLeft: 'auto', fontSize: rnType.badge.size, color: tk.text.tertiary },
     list: { flex: 1 },
     listContent: { paddingHorizontal: rnSpacing.md, paddingBottom: rnSpacing.xl, gap: rnSpacing.sm },
+    group: { gap: rnSpacing.sm },
+    groupHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.xs,
+      marginTop: rnSpacing.sm,
+    },
+    groupTitle: {
+      fontSize: rnType.bodySm.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    groupCount: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    noMatch: {
+      paddingVertical: rnSpacing.lg,
+      textAlign: 'center',
+      fontSize: rnType.caption.size,
+      color: tk.text.tertiary,
+    },
+    hierarchy: {
+      gap: rnSpacing.xs,
+      padding: rnSpacing['sm-loose'],
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
+    },
+    hierarchyHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    hierarchyTitle: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.semibold,
+      color: tk.text.primary,
+    },
+    hierarchyMeta: { fontSize: rnType.badge.size, color: tk.text.tertiary },
+    hierarchyClear: {
+      marginLeft: 'auto',
+      paddingHorizontal: rnSpacing.xs,
+      paddingVertical: rnSpacing['2xs'],
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+    },
+    hierarchyClearText: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    hierarchyParent: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs },
+    hierarchyParentGoal: {
+      flex: 1,
+      fontSize: rnType.caption.size,
+      color: tk.text.primary,
+    },
+    hierarchyWaiting: {
+      fontSize: rnType.badge.size,
+      color: tk.text.tertiary,
+      paddingVertical: rnSpacing.xs,
+    },
+    hierarchyChild: { flexDirection: 'row', alignItems: 'flex-start', gap: rnSpacing.xs },
+    hierarchyIndex: {
+      minWidth: 18,
+      textAlign: 'center',
+      fontSize: rnType.badge.size,
+      color: tk.text.tertiary,
+    },
+    hierarchyChildBody: { flex: 1, gap: 2 },
+    hierarchyChildTitle: {
+      fontSize: rnType.caption.size,
+      fontWeight: FONT_WEIGHTS.medium,
+      color: tk.text.primary,
+    },
     card: {
       backgroundColor: tk.surface.card,
       borderWidth: 1,
@@ -421,21 +770,20 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'flex-end',
-      gap: rnSpacing['2xs'],
+      gap: rnSpacing.sm,
       marginTop: rnSpacing['2xs'],
     },
-    openHint: { fontSize: rnType.badge.size, color: tk.text.tertiary },
-    expandBtn: {
+    footAction: {
       flexDirection: 'row',
       alignItems: 'center',
-      alignSelf: 'flex-start',
       gap: rnSpacing['2xs'],
-      marginTop: rnSpacing['2xs'],
+      paddingVertical: rnSpacing['2xs'],
     },
+    footActionText: { fontSize: rnType.badge.size, color: tk.text.secondary },
+    openHint: { fontSize: rnType.badge.size, color: tk.text.tertiary },
     expandText: { fontSize: rnType.badge.size, color: tk.text.secondary },
     rotated: { transform: [{ rotate: '180deg' }] },
   })
 }
 
 export default MasterTasksScreen
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

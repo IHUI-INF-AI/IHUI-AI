@@ -30,7 +30,7 @@ import { MasterConversationArtifactsPanel } from './MasterConversationArtifactsP
 import { MasterCreatedAgentsPanel } from './MasterCreatedAgentsPanel'
 import { MasterAgentCreateForm, type AgentCreateDraft } from './MasterAgentCreateForm'
 import { MasterIdentityHeader } from './MasterIdentityHeader'
-import { MasterMyTasksPanel } from './MasterMyTasksPanel'
+import { SharedMasterTasksView } from './SharedMasterTasksView'
 import { SharedAgentTeamsPage } from '@/components/shared-agent-teams-page'
 import { masterApi as api } from './master-api'
 import {
@@ -913,7 +913,7 @@ export function MasterRegistryConsole({
               </>
             )}
 
-            {view === 'tasks' && <MasterMyTasksPanel masterName={masterName} />}
+            {view === 'tasks' && <SharedMasterTasksView masterName={masterName} />}
 
             {view === 'registry' && embedded && <MasterCreatedAgentsPanel />}
 

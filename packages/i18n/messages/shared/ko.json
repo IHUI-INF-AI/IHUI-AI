@@ -5920,6 +5920,26 @@
     "expand": "단계 펼치기",
     "collapse": "단계 접기",
     "loadFailed": "작업 목록을 불러오지 못했습니다. 네트워크를 확인한 뒤 다시 시도하세요.",
-    "locale": "en"
+    "locale": "en",
+    "taskCount": "{count}개 작업",
+    "searchPlaceholder": "작업 검색",
+    "groupBlocked": "확인 대기",
+    "groupRunning": "진행 중",
+    "groupFailed": "실패",
+    "groupSucceeded": "성공",
+    "groupEndedOther": "취소 / 시간 초과",
+    "statsRunning": "진행 중",
+    "statsBlocked": "확인 대기",
+    "statsSucceeded": "성공",
+    "statsFailed": "실패",
+    "statsEndedOther": "종료",
+    "statsTotal": "전체",
+    "hierarchyTitle": "총괄 배분 · 작업 분해",
+    "hierarchyClear": "기록 지우기",
+    "clearBusy": "지우는 중…",
+    "hierarchyWaiting": "총괄 작업이 생성되었으며 분해를 기다리는 중…",
+    "inspect": "상세",
+    "noMatch": "일치하는 작업이 없습니다",
+    "stepCount": "{count}단계 보고됨"
   }
 }
