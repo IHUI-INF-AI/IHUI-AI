@@ -591,7 +591,33 @@ desktop 5 条(截屏/剪贴板/活动窗口)需要桌面端在线,web 实例跑�
 
 ### 复测
 
-browser 5/5(含修后的 selfcheck)、media 1/1、全量 55 条读数见 `benchmarks/tool-use/reports/`。
+全量 55 条（默认跳过 5 条 desktop、1 条 edu-leave 环境依赖）：**42 通过 / 13 红 = 76.4%**，
+比第五轮 29 条的 72.4% 高 4.0 个百分点；infra 失败 0、transport 错误 0。
+报告 `benchmarks/tool-use/reports/task-suite-20261208-124901.jsonl` 与同名 `-summary.json`。
+
+13 红按根因归五类，逐条都能在 jsonl 的 `tool_steps` 里查到去向：
+
+| 类 | 用例 | 真相 |
+|---|---|---|
+| 已修已验 | `task-fin-special-deduction` | registry 重导出后 **pass=True**（7 iters / 118.55s），第四轮"审批口径不一致"终于落地 |
+| 已修待复测 | `task-auto-toolpack`、`task-browser-shot-console` | 180s 搜索预算 / current 别名已上，复测超时被工具调用时限切断，未拿到最终读数 |
+| 期望了被覆盖的工具 | `task-tool-invoke-batch` | 期望的 `invoke_tools_batch` 在 HEAD 版 `mcp_server.py` 里**不存在**（0e8 版 5 处、928 版 0 处）；复测实际走到了 `list_files + read_file`，`read_file` 还撞上 docx 的 UTF-8 解码错误 |
+| 迭代用尽 | `task-edu-refunds-records`(8 iter)、`task-hr-org-info`(14 次调用/8 iter) | 大仓搜索 60s 超时把模型逼去 list_files 绕路，180s 已上待跑 |
+| 工具名不在普通 agent 面 | `task-team-inbox`(`read_team_inbox`)、`task-team-roles`(`subagent_roles`)、`task-hr-org-info`(`hr_org_ops`)、`task-office-xlsx-range`/`task-cross-sheet-publish`(`workbook_read_range` 带 doom loop) | 前三个属 `master_tools` 总管工具包，评测走的是 `/api/agents/execute` 普通 agent 入口——不是工具坏了，是用例期望了另一入口的工具；`workbook_read_range` 在工具面存在，doom loop 是重复调用被卡死 |
+
+**预算硬停止**：全量跑完后再单条复测，agent 侧返回"已达硬停止阈值(104.9% ≥ 100%)"，
+`run_task_suite` 把它记成 infra 失败。根因是 `llm_budget_governor` 日 token 上限默认 200 万
+（`LLM_BUDGET_DAILY_TOKEN_LIMIT`），一天密集评测会烧穿；评测服以 2000 万/日、500 万/小时起，
+属"免费模型不花钱、只防滥用"的调大，不改生产默认。
+
+**928 覆盖事故第八处（最深一处）**：`mcp_server.py` 里 6 个工具面符号在 0e8 版有、HEAD 版 0 处——
+`_MODEL_HIDDEN_TOOL_ALIASES`、`_DESCRIPTION_FIRST_LINE_LIMIT`、`_CORE_TOOL_EXAMPLES`、
+`_CORE_OUTPUT_SCHEMAS`、`_drop_null_arguments`、`_normalize_tool_envelope`，外加 `invoke_tools_batch`
+整枚工具。这 7 项让 8 个测试文件在 collection 阶段 ImportError
+（`test_mcp_server.py` / `test_strict_tool_schemas.py` / `test_tool_description_firstline.py` /
+`test_tool_envelope_normalize.py` / `test_tool_input_examples.py` / `test_tool_output_schema.py` /
+`test_tool_surface_budget.py` / `test_tool_surface_gate.py`）。下轮第一件事：从 `0e8da93c3`
+逐符号抠回，不能整件回滚（该文件另有本仓 save_path / current 别名改动）。
 
 ## 复现命令
 
