@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 38bdeefd8e5e0398fa286a62b92ed38c5352e75d
-// inputsSha256: 94955355519f9cb414b23a2ef2ed950733b5ef538c884c23c3a240c4cf5b2398
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d65a9bed487136e646dd10c37e7a098d609daf03006ab16828db70004271bdd3
+// sourceCommit: 9fd06f8d99e4cf94df19811b14eabd293d5e2fef
+// inputsSha256: 1946706a81b0898337da1ce62e2827b346cbbaa7a712de6e359c19b67a2d190d
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 3f65ab46cfbce337726cb31618f7872bed12b132ca2e0c7aff6f2e9a3f80df61
 // input: apps/mobile-rn/src/navigation/linking.ts bad17db2934d177909d0a4145c67224cc39a8bf8c363d829bc7c9c4c0de1a892
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-08T04:22:02.590Z
+// generatedAt: 2026-12-08T08:15:33.209Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 355 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 356 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -346,6 +346,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'AiSkill', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiSkillDetail', tab: false, requiresParams: true, requiredParams: ['id', 'name'] },
   { name: 'Memory', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MemoryDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'AiWorld', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Publish', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ImageGenHistory', tab: false, requiresParams: false, requiredParams: [] },
