@@ -14,7 +14,8 @@
 - 门 337：HEAD 面 `已接 AI=122 白名单=130 非空态=37 未覆盖=0`。
 - 门 334：`ok=23 exempt=8 bad=0 undetermined=0 state=ok`（含本报告）。
 - 单测：`ai-entry-coverage` 7 例、`ai-ask-bridge` 6 例、`prompt-draft-prefill` 5 例，共 18 例全绿。
-- 三边同源：`319baaddba1cd9b99332121dbfe2099359648e91`（本地 HEAD = origin/main = gitee/main），交付提交 `f2e52e7d0` 为两远端祖先。
+- 浏览器二次实测（2026-12-09 凌晨，热更新后）：点「交给 AI 排查」→ 按钮转「已交给 AI」、输入框出现**本次新**提示词（发生时间 `2026-12-08T15:14:43.138Z`）、消息自动发出并进入「AI 正在生成中」；模型侧仍返回失败，已在 `llm_gateway.py` 定位到全局 `LLM_PROXY_URL` 覆盖本地 Ollama 的根因方向。
+- 三边同源：以 `git ls-remote origin refs/heads/main` 现读为准（本轮末次读数 `2898dabd303c6098d208cdfff0d01490bd0ff9b6`），交付提交为两远端祖先。
 
 ## AI 增量
 
@@ -28,7 +29,7 @@ Web 空态/错误态里的「交给 AI 排查」按钮（`AiAssistButton`，渠�
 
 ### 空态与错误态能否交给 AI
 
-能，且本轮修了两个真实故障：一是草稿水合把刚写入的提示词覆盖成空串（抽出纯判据 `shouldKeepPrefill` 拦截，5 例单测）；二是面板会话区跑独立窗格 store，根单例写入流不到（改成三路投递：根单例 / `broadcastToChatPanes` / `setPendingAiPrompt` 一次性交接槽，由输入框首挂载取走并落桶）。同时把点击瞬间的动态 chunk 加载失败降级为「不影响预填」。
+能，且本轮修了三个真实故障：一是草稿水合把刚写入的提示词覆盖成空串（抽出纯判据 `shouldKeepPrefill` 拦截，5 例单测）；二是面板会话区跑独立窗格 store，根单例写入流不到（`handoffToAi` 补 `broadcastToChatPanes` 广播 + `setPendingAiPrompt` 一次性交接槽双保险，输入框首挂载取走并落桶）；三是点击瞬间的动态 chunk 加载失败降级为「不影响预填」（先写交接槽、后懒加载 store）。
 
 ### 后端能力是否可被智能体调用
 
@@ -41,6 +42,12 @@ Web 空态/错误态里的「交给 AI 排查」按钮（`AiAssistButton`，渠�
 ## 后续工作
 
 - 小程序「空态点问 AI 跳 `/pkg-ai/ai/chat?prompt=…`」仍只有静态实现与共享层契约，需开发者工具或真机回归一次。
-- 模型生成侧本轮返回 502（Ollama 上游不可用），属模型服务可用性问题；模型恢复后另做一次端到端对话验收。
+- 模型生成侧本轮仍失败，根因已定位：ai-service 的 `LLM_PROXY_URL=http://127.0.0.1:7897` 把所有出网请求（含本地 Ollama）一并走代理；本机 Ollama 已用静默启动器拉起（模型 `qwen3.5:4b`，`/api/chat` 与 `/v1/chat/completions` 直连均通）。下步在 `llm_gateway.py` 为本地地址补 NO_PROXY 或对 ollama provider 显式绕开代理，重启后复测一次完整对话。
 - RN 端 `ai-ask-pending` 跨屏交接只有单测覆盖，未上真机。
+
+## 环境修复记录（2026-12-09 凌晨）
+
+- lint-staged 由空目录修成可执行实体：解包 `lint-staged@17.3.0` 到 `node_modules/lint-staged`，并按包内依赖把 `picomatch@4.0.5` 放进嵌套 `node_modules`；`node node_modules/lint-staged/bin/lint-staged.js --version` 输出 `17.3.0`，pre-commit 链不再因 `MODULE_NOT_FOUND` 打回。
+- `~/.ssh/config` 首字节带 UTF-8 BOM 导致 `Bad configuration option`：因 `.ssh` 目录 ACL 拒绝原地改写，改为写无 BOM 副本 `D:/DevEnv/secrets/ssh-config-ihui` 并设仓库级 `git config core.sshCommand "ssh -F D:/DevEnv/secrets/ssh-config-ihui"`；`git ls-remote origin refs/heads/main` 已验证成功。
+- 本机 Ollama 服务：`D:\DevEnv\Ollama\ollama.exe serve` 经 `deploy/silent-guard/run-hidden.py` 静默拉起（零控制台窗口），模型目录沿用 `C:\IHUI-AI\.DevEnv\cache\ollama\models`（`qwen3.5:4b`、`qwen2.5:7b-local`、`qwen2.5:3b-local`）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

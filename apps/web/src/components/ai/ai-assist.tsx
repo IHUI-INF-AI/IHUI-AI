@@ -149,11 +149,15 @@ export async function handoffToAi(prompt: string): Promise<boolean> {
   // 面板已挂载时由输入框的订阅者即时消费;两 store 保持动态 import ——
   // 静态引入会把 chat 全套拖进每个页面并与 stores 成环(2026-12-08 实测重渲染掉面板)。
   try {
-    const [{ useChatStore }, { useAiPanelStore }] = await Promise.all([
+    const [{ useChatStore }, { useAiPanelStore }, { broadcastToChatPanes }] = await Promise.all([
       import('@/stores/chat'),
       import('@/stores/ai-panel'),
+      import('@/stores/chat-panes'),
     ])
     useChatStore.setState({ draftInput: prompt, draftAutoSend: sent })
+    // 面板会话区跑独立窗格 store（已挂载时不会走建实例继承）⇒ 必须再广播一次，
+    // 否则根单例写了、面板输入框还是空的（2026-12-08 浏览器实测：pane draftInput=null）。
+    broadcastToChatPanes({ draftInput: prompt, draftAutoSend: sent })
     useAiPanelStore.getState().openPanel()
   } catch {
     /* chunk 不可用(dev 首编译/断网)不阻断:交接槽仍在,面板展开后照样预填 */
