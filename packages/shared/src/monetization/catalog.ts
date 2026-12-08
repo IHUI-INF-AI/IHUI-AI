@@ -19,8 +19,7 @@ export type PointsPeriod = 'month' | 'year' | 'term'
 /** 自助下单 / 人工签约 / 先联系再报价；不能让服务包直接走 VIP 自助支付。 */
 export type PurchaseMode = 'self_serve' | 'manual' | 'contact'
 
-export interface MonetizationProduct {
-  /** 对外稳定 ID，不随价格调整而改名。 */
+export interface MonetizationProduct {  /** 对外稳定 ID，不随价格调整而改名。 */
   id: string
   name: string
   kind: MonetizationProductKind
@@ -367,6 +366,36 @@ export function passesMarginFloor(product: MonetizationProduct): boolean {
   return grossMarginBps(product) >= MIN_GROSS_MARGIN_BPS[product.kind]
 }
 
+/**
+ * 首单与续费折扣判定（纯函数，支付侧与展示侧共用同一口径）。
+ * - 点数包：从未购买过该档 → 首单折扣
+ * - 订阅/服务型长周期：有历史同档订阅 → 续费折扣
+ * - 其余情况不打折，避免折扣外溢。
+ */
+export function resolvePurchaseDiscountBps(input: {
+  kind: MonetizationProductKind
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
+  hasPriorPurchase: boolean
+  isRenewal: boolean
+}): number {
+  if (input.kind === 'credits' && !input.hasPriorPurchase) {
+    return input.firstPurchaseDiscountBps ?? 0
+  }
+  if ((input.kind === 'subscription' || input.kind === 'service') && input.isRenewal) {
+    return input.renewalDiscountBps ?? 0
+  }
+  return 0
+}
+
+/** 按基点折算应付金额，向下取整到分，最低 1 分；上限一万基点（不打折）。 */
+export function applyDiscountCents(priceCents: number, discountBps: number): number {
+  if (priceCents <= 0) return 0
+  if (discountBps <= 0) return priceCents
+  const bps = Math.min(discountBps, 10000)
+  return Math.max(1, Math.floor((priceCents * (10000 - bps)) / 10000))
+}
+
 export interface PublicMonetizationProduct {
   id: string
   name: string
@@ -381,6 +410,8 @@ export interface PublicMonetizationProduct {
   promise: string
   deliverables: string[]
   limits?: Record<string, string | number | boolean>
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
   badge?: string
 }
 
@@ -400,6 +431,8 @@ export function toPublicProduct(product: MonetizationProduct): PublicMonetizatio
     promise: product.promise,
     deliverables: product.deliverables,
     limits: product.limits,
+    firstPurchaseDiscountBps: product.firstPurchaseDiscountBps,
+    renewalDiscountBps: product.renewalDiscountBps,
     badge: product.badge,
   }
 }
