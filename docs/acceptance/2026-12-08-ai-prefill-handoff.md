@@ -74,4 +74,19 @@ Web 空态/错误态里的「交给 AI 排查」按钮（`AiAssistButton`，渠�
 - 公网站点腿未更新：本机 `prodCheckoutRoot` 指向 `C:\IHUI-AI\.DevEnv\ihui-prod\deploy\server-root\downloads\mobile`（不存在），`node scripts/publish-mobile-apk.mjs --apk … --version 1.29.3 --version-code 26160133 --dry-run` 以 exit 2 明确报「站点 CDN 落点不存在」，不静默成功；公网 `https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk` 仍为 1.29.2 旧包，需在生产签出或远程发布腿执行同一条命令更新。
 - 本地注册表已登记：`node scripts/register-app-version-latest.mjs --via db --version 1.29.3 --build-number 26160133 --apply`，写后自证 `db 现读 latest → 1.29.3/26160133 store=null url=https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk`，于是 `/download/android-apk` 详情页的版本号与日期来自注册表而不是构建期内联值。
 - 登录态 UI 结构（本机 dev 现读）：下载入口在侧栏左下角的**头像菜单 →「下载客户端」二级菜单**（8 端列表），折叠条只在 `collapsed` 形态由 `SidebarRailActions` 渲染图标按钮；当前展开态左下角没有独立的「下载」按钮，`aria-label` 全量列表里也没有「下载」。用 Playwright 以密码登录（`POST /api/auth/login` 返回 `auth_token`/`refresh_token`/`ihui_session_hint` 三个 cookie）进入 `/chat` 取到菜单项「下载客户端」「Android APK」，截图 `docs/acceptance/assets/2026-12-09-web-sidebar-user-menu.png`、`2026-12-09-web-chat-authed.png`；二级菜单「Android APK」的实际 href 由 `DOWNLOADS` 单源的 `resolveAndroidHref()` 给出（`/apk/ihui-ai-latest.apk`，已 200），与下载页同源同值。
+
+## 公网下载闭环（2026-12-09 · 极速页改指站点腿）
+
+- 生产站点腿已落新包：把 arm64 包 scp 到生产 Windows 机器的 `D:\DevEnv\ihui-prod\deploy\server-root\downloads\mobile\ihui-ai-1.29.3-26160133.apk`，远端 `certutil -hashfile` 现读 sha256 = `ffaf21ee22d3df4e567782ec7433e1a9353c1bcf30d847b4ee3c7a35361228ad`，与本地一致；旁侧 `ihui-ai-latest.apk.redirect.json` 同步翻到 1.29.3/26160133。
+- 公网站点腿实测：`HEAD https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk` 302 → `…/ihui-ai-1.29.3-26160133.apk`，终态 200、`Content-Length 183,548,549`、`Content-Type application/vnd.android.package-archive`。
+- 极速页（页面「立即下载」的真实目标）原先 302 到 Cloudflare R2 桶的 `ihui-ai-latest.apk`，该对象仍是 1.29.2（107,157,650 字节），是「按钮下到旧包」的唯一断点。本轮用 Cloudflare Zone 的 `http_request_dynamic_redirect` 规则集新增一条最高优先级规则（规则 id `904cc5922eda43639004c4244bf8f08d`，表达式 `apk.aizhs.top` + 路径 `/fast`，302 目标改为站点腿 latest 地址），改前整份规则集已备份到 `.ihui-agent/tmp/cf-redirect-ruleset-backup.json`。
+- 改后实测：`HEAD https://apk.aizhs.top/fast` 302 → `https://www.aizhs.top/downloads/mobile/ihui-ai-latest.apk` → 1.29.3 版本副本，终态 200、183,548,549 字节、正确安卓包 MIME。自此「页面下载按钮 → 极速页 → 站点腿」整条链路只维护站点腿一处，后续发布不再有第二个存储要同步。
+- 生产库已登记：在生产机读 `apps/api/.env` 的 `DATABASE_URL` 后执行 `register-app-version-latest.mjs --via db --apply`，输出 `[verify] db 现读 latest → 1.29.3/26160133`。
+- 仍待观察项（不影响下载）：生产 `/download/android-apk` 详情页 SSR 仍渲染 1.29.2，属 `REVALIDATE_S=600` 缓存窗口未到期；生产 `api.aizhs.top/api/app-version/latest` 本次探测 30 秒超时一次，数据层登记已确认正确，接口响应性需后续单独观察。
+
+## 公网下载闭环小结
+
+- 结论：用户从页面点「立即下载」拿到的已是 1.29.3（183,548,549 字节、sha256 `ffaf21ee…`），与本机构建产物同源。
+- 上一条「公网站点腿未更新」的记录为 2026-12-09 早些时候的状态，已被本段取代。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
