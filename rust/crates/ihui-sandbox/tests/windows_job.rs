@@ -25,6 +25,8 @@ fn spec(argv: &[&str]) -> SandboxSpec {
         cpu_time_limit_ms: None,
         job_memory_limit_bytes: None,
         output_limit_bytes: 256 * 1024,
+        restrict_token: false,
+        lua_token: false,
     }
 }
 

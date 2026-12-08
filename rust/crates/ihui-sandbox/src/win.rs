@@ -22,14 +22,22 @@ use windows_sys::Win32::System::JobObjects::{
     JOB_OBJECT_LIMIT_ACTIVE_PROCESS, JOB_OBJECT_LIMIT_JOB_MEMORY, JOB_OBJECT_LIMIT_KILL_ON_JOB_CLOSE,
     JOB_OBJECT_LIMIT_PROCESS_MEMORY, JOB_OBJECT_LIMIT_PROCESS_TIME,
 };
+use windows_sys::Win32::Security::{
+    CreateRestrictedToken, DuplicateTokenEx, SecurityImpersonation, TokenPrimary,
+    DISABLE_MAX_PRIVILEGE, LUA_TOKEN, TOKEN_ADJUST_DEFAULT, TOKEN_ADJUST_PRIVILEGES, TOKEN_DUPLICATE,
+    TOKEN_QUERY, TOKEN_QUERY_SOURCE,
+};
 use windows_sys::Win32::System::Pipes::CreatePipe;
 use windows_sys::Win32::System::Threading::{
-    CreateProcessW, GetExitCodeProcess, ResumeThread, TerminateProcess, WaitForSingleObject,
+    CreateProcessAsUserW, CreateProcessW, CreateProcessWithTokenW, GetCurrentProcess,
+    GetExitCodeProcess, OpenProcessToken, ResumeThread, TerminateProcess, WaitForSingleObject,
     CREATE_NO_WINDOW, CREATE_SUSPENDED, PROCESS_INFORMATION, STARTF_USESTDHANDLES, STARTUPINFOW,
 };
 
 const INFINITE: u32 = 0xFFFF_FFFF;
 const STILL_ACTIVE: u32 = 259;
+const MAXIMUM_ALLOWED: u32 = 0x0200_0000;
+const ERROR_PRIVILEGE_NOT_HELD: u32 = 1314;
 
 struct OwnedHandle(HANDLE);
 
@@ -55,6 +63,64 @@ fn wide(s: &str) -> Vec<u16> {
 fn last_error(context: &str) -> SandboxError {
     let code = unsafe { GetLastError() };
     SandboxError::Platform(format!("{context} 失败，Win32 错误码 {code}"))
+}
+
+/// 构造受限主令牌：DISABLE_MAX_PRIVILEGE 剥离特权；`lua` 为真时再叠 LUA_TOKEN
+/// 降到标准用户令牌。注意：LUA 令牌在部分宿主（本机实测）会让子进程 0xC0000142
+/// 起不来，故默认关闭、由调用方显式开启；开启后建进程失败一律报错，不回退。
+fn restricted_primary_token(lua: bool) -> Result<OwnedHandle, SandboxError> {
+    let mut base: HANDLE = 0;
+    let access = TOKEN_DUPLICATE
+        | TOKEN_QUERY
+        | TOKEN_QUERY_SOURCE
+        | TOKEN_ADJUST_PRIVILEGES
+        | TOKEN_ADJUST_DEFAULT;
+    let ok = unsafe { OpenProcessToken(GetCurrentProcess(), access, &mut base) };
+    if ok == 0 {
+        return Err(last_error("OpenProcessToken"));
+    }
+    let base = OwnedHandle(base);
+
+    let mut flags = DISABLE_MAX_PRIVILEGE;
+    if lua {
+        flags |= LUA_TOKEN;
+    }
+    let mut restricted: HANDLE = 0;
+    let ok = unsafe {
+        CreateRestrictedToken(
+            base.0,
+            flags,
+            0,
+            ptr::null(),
+            0,
+            ptr::null(),
+            0,
+            ptr::null(),
+            &mut restricted,
+        )
+    };
+    if ok == 0 {
+        return Err(last_error("CreateRestrictedToken"));
+    }
+    let restricted = OwnedHandle(restricted);
+
+    // CreateRestrictedToken 的句柄不能直接给 CreateProcessAsUser，
+    // 必须 DuplicateTokenEx 转成主令牌（Python 侧同口径）。
+    let mut primary: HANDLE = 0;
+    let ok = unsafe {
+        DuplicateTokenEx(
+            restricted.0,
+            MAXIMUM_ALLOWED,
+            ptr::null(),
+            SecurityImpersonation,
+            TokenPrimary,
+            &mut primary,
+        )
+    };
+    if ok == 0 {
+        return Err(last_error("DuplicateTokenEx"));
+    }
+    Ok(OwnedHandle(primary))
 }
 
 fn create_job(spec: &SandboxSpec) -> Result<OwnedHandle, SandboxError> {
@@ -195,21 +261,82 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
     let mut cmdline = wide(&build_command_line(&spec.command));
     let cwd = spec.cwd.as_deref().map(wide);
 
-    let ok = unsafe {
-        CreateProcessW(
-            ptr::null(),
-            cmdline.as_mut_ptr(),
-            ptr::null(),
-            ptr::null(),
-            1, // bInheritHandles
-            CREATE_SUSPENDED | CREATE_NO_WINDOW,
-            ptr::null(),
-            cwd.as_ref().map_or(ptr::null(), |c| c.as_ptr()),
-            &si,
-            &mut pi,
-        )
+    let token = if spec.restrict_token {
+        Some(restricted_primary_token(spec.lua_token)?)
+    } else {
+        None
     };
-    if ok == 0 {
+    let restricted = token.is_some();
+    let desktop = wide("Winsta0\\Default");
+    if restricted {
+        // 受限令牌下必须显式指定窗口站桌面，否则部分命令起不来。
+        si.lpDesktop = desktop.as_ptr() as *mut u16;
+    }
+
+    let creation_flags = CREATE_SUSPENDED | CREATE_NO_WINDOW;
+    let cwd_ptr = cwd.as_ref().map_or(ptr::null(), |c| c.as_ptr());
+    let created = match &token {
+        None => unsafe {
+            CreateProcessW(
+                ptr::null(),
+                cmdline.as_mut_ptr(),
+                ptr::null(),
+                ptr::null(),
+                1, // bInheritHandles
+                creation_flags,
+                ptr::null(),
+                cwd_ptr,
+                &si,
+                &mut pi,
+            )
+        },
+        Some(t) => {
+            let mut ok = unsafe {
+                CreateProcessAsUserW(
+                    t.0,
+                    ptr::null(),
+                    cmdline.as_mut_ptr(),
+                    ptr::null(),
+                    ptr::null(),
+                    1,
+                    creation_flags,
+                    ptr::null(),
+                    cwd_ptr,
+                    &si,
+                    &mut pi,
+                )
+            };
+            let first_error = if ok == 0 {
+                unsafe { GetLastError() }
+            } else {
+                0
+            };
+            if ok == 0 && first_error == ERROR_PRIVILEGE_NOT_HELD {
+                // 服务账号缺 SeAssignPrimaryToken 时改走 CreateProcessWithToken（需要 SeImpersonate）。
+                ok = unsafe {
+                    CreateProcessWithTokenW(
+                        t.0,
+                        0,
+                        ptr::null(),
+                        cmdline.as_mut_ptr(),
+                        creation_flags,
+                        ptr::null(),
+                        cwd_ptr,
+                        &si,
+                        &mut pi,
+                    )
+                };
+            }
+            if ok == 0 {
+                let second = unsafe { GetLastError() };
+                return Err(SandboxError::Platform(format!(
+                    "受限令牌建进程失败（CreateProcessAsUser 错误码 {first_error} / CreateProcessWithToken 错误码 {second}）；拒绝回退为全权执行"
+                )));
+            }
+            ok
+        }
+    };
+    if created == 0 {
         return Err(last_error("CreateProcessW"));
     }
 
@@ -295,7 +422,11 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
         elapsed_ms: 0,
         peak_process_memory_bytes: peak_memory,
         active_process_limit: active,
-        backend: "windows_job".to_string(),
+        backend: if restricted {
+            "windows_job+restricted_token".to_string()
+        } else {
+            "windows_job".to_string()
+        },
     })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -40,6 +40,13 @@ pub struct SandboxSpec {
     pub job_memory_limit_bytes: Option<u64>,
     /// stdout / stderr 各自最多保留的字节数；超出后继续排空但不再落盘。
     pub output_limit_bytes: usize,
+    /// 是否用 CreateRestrictedToken 降权运行子进程（DISABLE_MAX_PRIVILEGE，
+    /// 调用方已提升时追加 LUA_TOKEN）。默认 false，存量语义不变；启用后子进程
+    /// 只剩 SeChangeNotifyPrivilege 等最小特权，且建进程失败绝不静默回退成全权。
+    pub restrict_token: bool,
+    /// 是否在受限令牌上再叠 LUA_TOKEN（降到标准用户）。默认 false：
+    /// 本机实测 LUA 令牌会让子进程 0xC0000142 起不来，需调用方按宿主验证后显式开启。
+    pub lua_token: bool,
 }
 
 impl Default for SandboxSpec {
@@ -53,6 +60,8 @@ impl Default for SandboxSpec {
             cpu_time_limit_ms: None,
             job_memory_limit_bytes: None,
             output_limit_bytes: default_output_limit(),
+            restrict_token: false,
+            lua_token: false,
         }
     }
 }
@@ -96,6 +105,8 @@ impl SandboxSpec {
         spec.job_memory_limit_bytes = opt_u64(obj, "job_memory_limit_bytes")?;
         spec.output_limit_bytes =
             opt_u64(obj, "output_limit_bytes")?.unwrap_or(DEFAULT_OUTPUT_LIMIT as u64) as usize;
+        spec.restrict_token = opt_bool(obj, "restrict_token")?.unwrap_or(false);
+        spec.lua_token = opt_bool(obj, "lua_token")?.unwrap_or(false);
         Ok(spec)
     }
 }
@@ -105,6 +116,14 @@ fn opt_string(obj: &Map<String, Value>, key: &str) -> Result<Option<String>, Str
         None | Some(Value::Null) => Ok(None),
         Some(Value::String(s)) => Ok(Some(s.clone())),
         Some(_) => Err(format!("{key} 必须是字符串")),
+    }
+}
+
+fn opt_bool(obj: &Map<String, Value>, key: &str) -> Result<Option<bool>, String> {
+    match obj.get(key) {
+        None | Some(Value::Null) => Ok(None),
+        Some(Value::Bool(b)) => Ok(Some(*b)),
+        Some(_) => Err(format!("{key} 必须是布尔值")),
     }
 }
 
@@ -205,6 +224,11 @@ fn validate(spec: &SandboxSpec) -> Result<(), SandboxError> {
     if spec.output_limit_bytes == 0 {
         return Err(SandboxError::InvalidSpec(
             "output_limit_bytes 必须大于 0".into(),
+        ));
+    }
+    if spec.lua_token && !spec.restrict_token {
+        return Err(SandboxError::InvalidSpec(
+            "lua_token 只能在 restrict_token=true 时使用".into(),
         ));
     }
     Ok(())
