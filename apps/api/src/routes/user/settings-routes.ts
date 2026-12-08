@@ -50,7 +50,7 @@ function sweepExpiredExportContent(now = Date.now()): void {
 
 /** CSV 单元格转义:逗号/引号/换行必须用双引号包住,内部引号翻倍。 */
 function csvCell(value: unknown): string {
-  const text = value == null ? '' : String(value)
+  const text = value === null || value === undefined ? '' : String(value)
   return /[",\r\n]/.test(text) ? `"${text.replace(/"/g, '""')}"` : text
 }
 
