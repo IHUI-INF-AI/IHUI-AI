@@ -48,6 +48,21 @@ export interface WebPortalSection {
  * 门户分组配置:覆盖移动端未原生实现的全部复杂功能域
  */
 export const WEB_PORTAL_SECTIONS = [
+  // 2026-12-09:「我的公司」是全员级入口(10 部门 / 能力库 / 部门详情)。四端只保留
+  // 一个共享门户入口,移动端不重造部门原生树;标题用「OPC 公司」与既有分销公司区分。
+  {
+    titleKey: 'webViewPortal.sections.company',
+    fallbackLabel: 'OPC 公司',
+    entries: [
+      {
+        key: 'company-opc',
+        titleKey: 'webViewPortal.company',
+        path: '/company',
+        domain: 'company',
+        fallbackLabel: '我的公司',
+      },
+    ],
+  },
   // 2026-12-03:AI 总管是超级 App 的统一管理入口(产物/任务/审批/智能体)。移动端不原生镜像
   // 桌面三栏工作台,统一走移动专用单页 /m/master(对话 + 我的任务 + 交付物),与桌面
   // MasterRegistryConsole 同一后端、同一会话;放在门户首位,保证四端入口可达。

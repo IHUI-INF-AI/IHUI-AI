@@ -20,6 +20,7 @@ const NAVIGATOR = readFileSync(
   resolve(ROOT, 'apps/mobile-rn/src/navigation/RootNavigator.tsx'),
   'utf8',
 )
+const MENU = readFileSync(resolve(ROOT, 'apps/mobile-rn/src/screens/profileMenuData.ts'), 'utf8')
 
 describe('「全部功能」页与路由', () => {
   it('只读 profileMenuData 的菜单全集,并提供搜索与折叠', () => {
@@ -33,6 +34,16 @@ describe('「全部功能」页与路由', () => {
   it('RootStack 注册了 ProfileAllFunctions', () => {
     expect(NAVIGATOR).toMatch(/ProfileAllFunctions: undefined/)
     expect(NAVIGATOR).toMatch(/name="ProfileAllFunctions"/)
+  })
+
+  it('「OPC 公司」入口落到 Web /company，且不与既有「我的公司」撞名', () => {
+    expect(MENU).toMatch(/key: 'CompanyHub'/)
+    expect(MENU).toMatch(/labelText: 'OPC 公司'/)
+    expect(MENU).toMatch(/titleText: '公司'/)
+    expect(SCREEN).toMatch(/key === 'CompanyHub'/)
+    expect(SCREEN).toMatch(/aizhs\.top\/company/)
+    expect(SCREEN).toMatch(/item\.labelText \?\? t\(item\.labelKey\)/)
+    expect(SCREEN).toMatch(/section\.titleText \?\? t\(section\.titleKey\)/)
   })
 })
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
