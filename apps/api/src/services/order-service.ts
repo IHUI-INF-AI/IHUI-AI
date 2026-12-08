@@ -28,6 +28,7 @@ import { bizDayKey } from '../utils/biz-day.js'
 import { writeToOutbox } from '../utils/outbox.js'
 import { rechargeToken, deductToken, refundTokenDeduct } from '../db/commission-queries.js'
 import { revokeOrderEntitlements } from './order-entitlement-revoke.js'
+import { findSeatLimitedProductByOffer } from '@ihui/shared'
 import { db } from '../db/index.js'
 import { recordPayment } from './edu-ledger.js'
 import { eq, and, sql } from 'drizzle-orm'
@@ -942,8 +943,28 @@ export class VipSeatFullError extends Error {
 export async function placeSeatGuardedVipOrder(
   input: PlaceOrderInput,
   operatorId: string | null = null,
-  _seat?: { priceCents: number; durationDays: number },
+  offer?: { priceCents: number; durationDays: number },
 ): Promise<Order> {
-  return placeOrder(input, operatorId)
+  const seatProduct = offer ? findSeatLimitedProductByOffer(offer) : undefined
+  const seats = seatProduct?.limits?.seats
+  if (!seatProduct || typeof seats !== 'number' || !Number.isInteger(seats) || seats <= 0) {
+    return placeOrder(input, operatorId)
+  }
+  if (!input.productId) return placeOrder(input, operatorId)
+  return db.transaction(async (tx) => {
+    await tx.execute(sql`select pg_advisory_xact_lock(hashtext(${`vip-seat:${seatProduct.id}`}))`)
+    const [row] = await tx
+      .select({ count: sql<number>`count(distinct ${orders.userId})::int` })
+      .from(orders)
+      .where(
+        and(
+          eq(orders.productId, input.productId!),
+          eq(orders.orderType, 2),
+          eq(orders.status, 'paid'),
+        ),
+      )
+    if (Number(row?.count ?? 0) >= seats) throw new VipSeatFullError(seats)
+    return placeOrder(input, operatorId, tx)
+  })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
