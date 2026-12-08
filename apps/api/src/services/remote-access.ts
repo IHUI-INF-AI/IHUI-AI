@@ -19,6 +19,7 @@ import { join } from 'node:path'
 
 import {
   deleteUserPreference,
+  findPreferencesByGroupKey,
   findUserPreferences,
   upsertUserPreference,
   USER_PREFERENCE_GROUPS,
@@ -86,6 +87,32 @@ export async function setRemoteAccess(
     JSON.stringify(state),
   )
   return state
+}
+
+/** 已开通账号清单(用户管理页的开关初值)。行坏/解析坏一律跳过 —— 不因脏行误显示"已开通"。 */
+export async function listRemoteAccessGrants(): Promise<
+  Array<{ userId: string; grantedAt: number | null; grantedBy: string | null }>
+> {
+  const rows = await findPreferencesByGroupKey(
+    USER_PREFERENCE_GROUPS.featureFlags,
+    REMOTE_TERMINAL_FLAG_KEY,
+  )
+  const out: Array<{ userId: string; grantedAt: number | null; grantedBy: string | null }> = []
+  for (const r of rows) {
+    if (!r.value) continue
+    try {
+      const parsed = JSON.parse(r.value) as Partial<RemoteAccessState>
+      if (parsed.enabled !== true) continue
+      out.push({
+        userId: r.userId,
+        grantedAt: typeof parsed.grantedAt === 'number' ? parsed.grantedAt : null,
+        grantedBy: typeof parsed.grantedBy === 'string' ? parsed.grantedBy : null,
+      })
+    } catch {
+      continue
+    }
+  }
+  return out
 }
 
 export type RemoteAuditEvent =

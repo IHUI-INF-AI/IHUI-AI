@@ -153,6 +153,21 @@ export async function deleteUserPreference(
   return rows.length > 0
 }
 
+/** 按 (group, key) 列出全表匹配行。只给"已开通账号清单"这类全局管理视图用,不要拿它读业务数据。 */
+export async function findPreferencesByGroupKey(
+  group: string,
+  key: string,
+): Promise<Array<{ userId: string; value: string | null; updatedAt: Date }>> {
+  return db
+    .select({
+      userId: userPreferences.userId,
+      value: userPreferences.value,
+      updatedAt: userPreferences.updatedAt,
+    })
+    .from(userPreferences)
+    .where(and(eq(userPreferences.group, group), eq(userPreferences.key, key)))
+}
+
 /** 按 (userId, group) 删除整组,返回删除条数。 */
 export async function deleteUserPreferencesByGroup(userId: string, group: string): Promise<number> {
   const rows = await db

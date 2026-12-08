@@ -44,6 +44,7 @@ import { error, success } from '../utils/response.js'
 import { registerRemoteTuneupRoutes } from './remote-tuneup.js'
 import {
   appendRemoteAudit,
+  listRemoteAccessGrants,
   readRecentAudit,
   readRemoteAccess,
   setRemoteAccess,
@@ -563,6 +564,13 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
         reason: state.reason,
       }),
     )
+  })
+
+  // GET /remote/access/list — 已开通账号清单(「用户管理」页的开关初值),只管理员
+  server.get('/remote/access/list', async (request, reply) => {
+    await requireAccess(request, reply)
+    if (!request.userId) return
+    return reply.send(success({ granted: await listRemoteAccessGrants() }))
   })
 
   // POST /remote/access/grant — 管理员按账号开通/回收远程终端(默认全关,逐个开)

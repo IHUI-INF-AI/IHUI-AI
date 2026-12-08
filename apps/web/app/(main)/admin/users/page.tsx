@@ -19,6 +19,7 @@ import { ResetPasswordDialog } from './ResetPasswordDialog'
 import { RoleAssignDialog } from './RoleAssignDialog'
 import { DeptTree } from './DeptTree'
 import { UserTable } from './UserTable'
+import { RemoteAccessPanel } from './RemoteAccessPanel'
 import { PAGE_SIZE, fetchDeptList, api, selectClass } from './helpers'
 import { useUserMutations } from './useUserMutations'
 import type { AdminUser, UsersData } from './types'
@@ -291,6 +292,8 @@ export default function AdminUsersPage() {
               <CenteredText>{t('createUser')}</CenteredText>
             </Button>
           </div>
+
+          <RemoteAccessPanel users={users} />
 
           <UserFilter
             search={search}
