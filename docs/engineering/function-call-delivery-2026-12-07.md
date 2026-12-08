@@ -530,7 +530,7 @@ wip/local-dirty-20261207-225357,无删除项")用早于 0e8da93c3 的脏工作�
 `853762ec4`(16 文件 +830/-56),提交正文写明 `intentional-revert:` 依据;该提交随后
 随别人的推送进入 `origin/main` 与 `gitee/main`,双远端同源。
 
-### 评测账:24 条里 18 过,6 条是模型没按期望调用
+### 评测账:21/29 = 72.4%(第五轮数字,归因在第六轮被查穿)
 
 本轮把剩余七域跑了一遍(每条真调云端 nvidia 模型,单条 27-100 秒):
 
@@ -544,18 +544,54 @@ wip/local-dirty-20261207-225357,无删除项")用早于 0e8da93c3 的脏工作�
 | mixed | 2/2 | — |
 | publish | 5/5 | — |
 
-合计 **18/24 = 75%**。
+七域合计 21/29 = **72.4%**。当时文档写成"18/24 = 75%"是算错:分母把 media 的 4 条与 browser 的 5 条里漏记的条数吞掉了,下面表格的数字才是煮数。
 
-`missing` 的语义是"期望的工具**没有被成功调用**"(`run_task_suite.py` 的
-`success_counts[name] < need`),**不是"工具不在会话面"** —— 这点必须说清,否则会被读成
-工具面缺陷。核对 `mcp_server.list_tools()` 返回 165 枚,`read_image` /
-`browser_console_messages` / `browser_selfcheck` / `computer_screenshot_screen` /
-`computer_active_window` 全部在列 ⇒ **工具在面里,是模型没调**。desktop 的 `computer_*`
-属桌面端语义(web 实例里模型可能因为拿到了桌面工具却无真实桌面而避开),其余三条属模型
-选择问题,留给下一轮按 trace 逐条归因,不在本轮下"工具面缺陷"的结论。
+> 2026-12-08 更正:`missing` 的语义是"期望的工具**没有被成功调用**"(`success_counts[name] < need`),**不等于"工具不在会话面",更不等于"模型没调"**。第六轮把 8 份 jsonl 的 `tool_steps` 全部抽出来核对,结论是 **6 条失败里期望工具都调用了且 `status=completed`,但业务返回 `ok: False`** —— 失败在业务侧,不在模型选择侧。逐条归因与修复见下一节。工具面实测 165 枚,`read_image` / `browser_console_messages` / `browser_selfcheck` / `computer_screenshot_screen` / `computer_active_window` 全部在列,工具面不缺工具这一点不变。
 
-之前一度按 `missing` 判成"工具面缺工具",经 `mcp_server.list_tools()` 实测推翻 —— 这是
-"判据必须在真跑它的那一刻才成立"的又一次现行:字段名叫 `missing`,不等于 `not in face`。
+## 第六轮:把失败归因查穿——从"模型没调"到"业务 ok=False"(2026-12-08)
+
+### 六条失败的真相
+
+从 `benchmarks\tool-use\reports\` 的 8 份 jsonl(2026-12-08 11:47-12:16 那批)里把 6 条失败用例的 `tool_steps` 全部抽出来,逐条对:期望工具全部被调用且 `status=completed`,但返回内容里 `ok: False`。
+
+| 用例 | 期望工具轨迹 | 业务失败点 |
+|---|---|---|
+| desktop 5 条 | `computer_screenshot_screen`/`computer_active_window` 都调了 | `桌面端未连接`(web 实例无桌面连接,环境不适用) |
+| `task-media-url-shot-read` | `screenshot_url` 成功(50972 字节)→ `read_image` | `screenshot_url` 没落盘 → `read_image` 报 `FILE_NOT_FOUND` |
+| `task-browser-shot-console` | `browser_navigate`/`browser_screenshot` 成功 | `browser_console_messages` 报 `SESSION_NOT_FOUND` |
+| `task-browser-selfcheck-shot` | `browser_selfcheck` → `browser_screenshot` | selfcheck 截图超时 20 秒 → `ok: False` |
+
+⇒ "模型没调"这个上一轮的结论是错的。模型都调了;失败在工具的业务实现和用例的判据上。
+
+### 修一:`screenshot_url` 补 save_path(测试先立、实现缺席)
+
+`apps/ai-service/tests/test_screenshot_url_save_path.py`(2026-12-06 立,3 条判据:传 save_path 真落盘并回 file_path/bytes、不传保持历史契约、越界 PATH_DENIED)在 `mcp_server.py` 的 `_tool_screenshot_url` 里**没有对应实现**,单测真跑是 2 failed 1 passed。
+
+补实现(8203 起):save_path 传了才落盘(工作区白名单用既有 `_validate_image_save_path`、写盘用既有 `_persist_image_to_disk`、解 base64 写文件),回 `file_path`/`bytes`/`message`(含 `read_image` 指引);不传时行为与历史逐零差异。schema(16378 起)加 `save_path` 参数并写明"再用 read_image / vision_analyze 读取时必传"。
+
+复测:`test_screenshot_url_save_path.py` 3 passed;`task-media-url-shot-read` **pass=True**(模型在新 schema 引导下自己传了 `save_path`,截图落盘、read_image 一次读成)。
+
+### 修二:`tool_search.py` 是 928 覆盖事故的第 17 个文件
+
+恢复 16 文件时漏了 `tool_search.py` 本体(只恢复了 `test_tool_search.py`)。恢复版 `agent_loop_v2.py:3703` 局部 `from .tool_search import has_action_intent`,而 HEAD 版 `tool_search.py` 被 928 换成了精简版、没有 `has_action_intent` ⇒ **每次 `/api/agents/execute` 都报 `cannot import name 'has_action_intent'`**,状态 failed。
+
+处置:`git checkout 0e8da93c3 -- apps/ai-service/app/services/tool_search.py` 整件恢复(928 版的 `_boost_base_tools`/`_rerank_signals` 与 0e8 版 `_BASE_INTENT_BOOSTS`/`_rerank_signals` 是同一功能的两种写法,0e8 版有等价实现)。`test_tool_search.py` **30 passed**。
+
+### 修三:`browser_selfcheck` 20 秒超时的根因是每次新建 Playwright 实例
+
+`app/tools/browser_selfcheck.py` 的 `_sync_capture` 旧写法每次 `sync_playwright().start()` + `chromium.launch()` 起新实例,且跑在 `asyncio.to_thread` 的随机线程上 ⇒ 实测 `[browser_selfcheck] capture_screenshot 超时(20s)`。
+
+改成复用 `screenshot_service` 的单例 Browser(`_get_browser_sync()`)与钉线程 executor(`sync_executor`),与 `screenshot_url` 走同一条已验证过的链路。本地直调 `capture_screenshot("https://example.com")` ⇒ **ok=True、50972 字节**。
+
+### 修四:用例两处判据缺陷
+
+`task-browser-selfcheck-shot` 的 goal 原本是"先做一次浏览器自检,再截一张当前页面图" —— **没有 url**,模型只能传空,`browser_selfcheck` 报"缺少 url 参数"。goal 改为"给 https://example.com 做一次浏览器自检…"。
+
+desktop 5 条(截屏/剪贴板/活动窗口)需要桌面端在线,web 实例跑必然"桌面端未连接"。给用例加 `requires: "desktop"`,套件默认跳过并点名(`[skip-env] 5 条`),桌面端在线时加 `--allow-desktop` 才跑。
+
+### 复测
+
+browser 5/5(含修后的 selfcheck)、media 1/1、全量 55 条读数见 `benchmarks/tool-use/reports/`。
 
 ## 复现命令
 
@@ -565,6 +601,9 @@ wip/local-dirty-20261207-225357,无删除项")用早于 0e8da93c3 的脏工作�
 
 # 执行层按域回归(2026-12-08 加;--case 不支持逗号多值,按域筛最实用)
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --domains finance_hr,code,hr
+
+# 环境依赖用例(desktop 5 条需桌面端在线,web 实例默认跳过;桌面端在线时加 --allow-desktop)
+& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --domains desktop --allow-desktop
 
 # 执行层单条(每条前重启 8819,避免小时额度与进程内预算互相踩)
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --case task-fin-tax-social

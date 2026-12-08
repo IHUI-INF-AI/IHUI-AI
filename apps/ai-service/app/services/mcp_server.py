@@ -8205,6 +8205,10 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
 
     用于 WorkPanel iframe 降级:当目标站点禁止 iframe 嵌入(X-Frame-Options /
     CSP frame-ancestors)时,后端截图返回 base64 给前端展示。
+
+    save_path(2026-12-08 补齐;测试 test_screenshot_url_save_path.py 先立、实现后跟):
+    传了才落盘并回 file_path/bytes,让截图产出能进 read_image / vision_analyze 下游
+    链路;不传时行为与历史逐零差异(只回元数据,不回 file_path)。
     """
     url = arguments.get("url")
     if not url or not isinstance(url, str):
@@ -8215,6 +8219,7 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
     full_page = bool(arguments.get("full_page", False))
     wait_until = str(arguments.get("wait_until", "load"))
     timeout = int(arguments.get("timeout", 15000))
+    save_path_raw = arguments.get("save_path")
 
     try:
         from .screenshot_service import take_screenshot
@@ -8227,7 +8232,7 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
             wait_until=wait_until,
             timeout=timeout,
         )
-        return {
+        out: dict[str, Any] = {
             "tool": "screenshot_url",
             "ok": True,
             "url": result["url"],
@@ -8237,6 +8242,35 @@ async def _tool_screenshot_url(arguments: dict[str, Any]) -> dict[str, Any]:
             "captured_at": result["captured_at"],
             # 注意:不直接返回 base64(可能很大),客户端调 HTTP 端点获取
         }
+        if save_path_raw:
+            ok_path, resolved, err_code = _validate_image_save_path(str(save_path_raw))
+            if not ok_path:
+                code = "PATH_DENIED" if err_code == "PATH_NOT_ALLOWED" else err_code
+                return {
+                    "tool": "screenshot_url",
+                    "ok": False,
+                    "error": f"save_path 不可写: {resolved or save_path_raw}",
+                    "errorCode": code,
+                }
+            import base64
+
+            image_bytes = base64.b64decode(result["screenshot"])
+            ok_write, saved, size, write_err = await _persist_image_to_disk(
+                image_bytes, resolved
+            )
+            if not ok_write:
+                return {
+                    "tool": "screenshot_url",
+                    "ok": False,
+                    "error": "截图落盘失败",
+                    "errorCode": write_err or "WRITE_FAILED",
+                }
+            out["file_path"] = saved
+            out["bytes"] = size
+            out["message"] = (
+                f"截图已落盘到 {saved}({size} 字节),可直接用 read_image 读取该文件"
+            )
+        return out
     except Exception as e:
         err_type = type(e).__name__
         return {
@@ -16379,6 +16413,14 @@ _TOOLS: list[MCPTool] = [
                 "width": {"type": "integer", "description": "视口宽度(默认 1280)", "default": 1280},
                 "height": {"type": "integer", "description": "视口高度(默认 720)", "default": 720},
                 "full_page": {"type": "boolean", "description": "是否全页面截图(默认 false)", "default": False},
+                "save_path": {
+                    "type": "string",
+                    "description": (
+                        "截图落盘路径(工作区内 .png/.jpg/.jpeg/.webp)。"
+                        "要后续用 read_image / vision_analyze 读取这张截图时必传(save_path 传了才落盘并回 file_path);"
+                        "不传则只回元数据,截图不进下游链路。"
+                    ),
+                },
                 "wait_until": {
                     "type": "string",
                     "enum": ["none", "dom", "load", "networkidle"],

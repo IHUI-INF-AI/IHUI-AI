@@ -259,12 +259,31 @@ def main() -> None:
         default=0,
         help="连续 N 条撞预算硬停就提前收工(小时窗口额度耗尽,继续跑是空转)",
     )
+    parser.add_argument(
+        "--allow-desktop",
+        action="store_true",
+        help=(
+            "env:允许跑 requires=desktop 的用例。默认跳过——桌面截屏/剪贴板/活动窗口"
+            "都要桌面端在线,web 实例没有桌面连接,跑了必然 '桌面端未连接'。"
+            "桌面端在线时的真回归再开这个开关。"
+        ),
+    )
     args = parser.parse_args()
     rows = [
         json.loads(line)
         for line in CASES.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
+    # 2026-12-08:环境依赖用例显式点名跳过,不留"必然失败"的噪声行(第五轮 desktop 0/5 的真相是环境不适用,不是功能缺陷)。
+    if not args.allow_desktop:
+        env_rows = [row for row in rows if row.get("requires") == "desktop"]
+        if env_rows:
+            print(
+                f"[skip-env] 跳过 {len(env_rows)} 条环境依赖用例(requires=desktop,需 --allow-desktop): "
+                + ", ".join(row["id"] for row in env_rows),
+                flush=True,
+            )
+        rows = [row for row in rows if row.get("requires") != "desktop"]
     if args.skip_passed:
         passed_ids = set()
         for line in Path(args.skip_passed).read_text(encoding="utf-8").splitlines():
