@@ -240,14 +240,17 @@ export async function completeOrder(
     recordPaymentSample(payChannel, 'success')
     void notifyPaymentSuccessSms(updated)
     // 分销佣金：付款成功后按推广绑定写台账（幂等，重复回调不会多算；失败不阻断支付主流程）
-    await attributeCommissionForOrder({
-      orderId: updated.id,
-      orderNo: updated.orderNo,
-      buyerUserId: updated.userId,
-      paidCents: updated.amount,
-      productId: updated.productId,
-      kind: orderTypeToProductKind(updated.orderType, updated.productId),
-    }).catch(() => null)
+    // userId 在库定义可空，但佣金归属必须有买家；无买家侧账号的订单直接跳过归因。
+    if (updated.userId) {
+      await attributeCommissionForOrder({
+        orderId: updated.id,
+        orderNo: updated.orderNo,
+        buyerUserId: updated.userId,
+        paidCents: updated.amount,
+        productId: updated.productId,
+        kind: orderTypeToProductKind(updated.orderType, updated.productId),
+      }).catch(() => null)
+    }
     // Phase 4: updateOrderStatus 内部已事务同步 eduOrders，无需额外同步
     return { success: true, order: updated }
   }
