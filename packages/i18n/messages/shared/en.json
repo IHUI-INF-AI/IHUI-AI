@@ -196,6 +196,20 @@
         "degraded": "Degraded",
         "down": "Unavailable",
         "unknown": "Unknown"
+      },
+      "copyDialog": {
+        "title": "Copy model",
+        "sourceLabel": "Source model",
+        "targetLabel": "Copy to",
+        "noTarget": "No other provider available",
+        "fieldsLabel": "Fields to copy",
+        "confirm": "Copy",
+        "fieldDisplayName": "Display name",
+        "fieldContextLength": "Context length",
+        "fieldPrice": "Price",
+        "fieldDefaultParams": "Default params",
+        "fieldEnabled": "Enabled state",
+        "fieldIsDefault": "Default model"
       }
     }
   },
