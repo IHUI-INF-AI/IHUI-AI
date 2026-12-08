@@ -68,6 +68,8 @@ from app.core.config import settings
 from app.core.jwt_auth import verify_access_token
 from app.middleware.input_sanitizer import TokenBucket
 
+from .ui_apps import TOOL_UI_MAP
+
 if TYPE_CHECKING:
     from collections.abc import Mapping
 
@@ -688,6 +690,12 @@ RESOURCE_SCOPES: Final[dict[str, str]] = {
     "memory://current": "memory:read",
     "skills://available": "skills:read",
     "config://agent": "connectors:read",
+    # MCP Apps 展示壳(2026-12-08):`ui://` 是静态 HTML 壳 —— 无数据、无工具调用能力,
+    # 读取门槛与"读工具/资源清单"同档(tools:read;`capabilities.json` 里它正是
+    # POST /v1/mcp/resources/read 的登记 scope,且 thirdPartyEligible=true,
+    # 第三方 Host 经 stdio 也能拿到壳)。由 TOOL_UI_MAP 派生:新增 UI 资源自动进表,
+    # 不再出现"工具 `_meta` 广告了资源、resources/list 却列不出"的悬空。
+    **{uri: "tools:read" for uri in TOOL_UI_MAP.values()},
 }
 
 
