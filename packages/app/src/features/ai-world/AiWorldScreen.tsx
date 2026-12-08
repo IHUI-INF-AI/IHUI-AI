@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo } from 'react'
+import { useMemo, type ReactNode } from 'react'
 import {
   FlatList,
   RefreshControl,
@@ -104,8 +104,15 @@ export interface AiWorldScreenProps {
   hasMore: boolean
   loadingMore: boolean
   onEndReached: () => void
-  /** 全球模型榜:移动端原生壳只给入口,细节由 Web 承载 */
+  /** 全球模型榜:未注入 renderBenchmark 时原生壳只给入口,细节由 Web 承载 */
   onPressBenchmark: () => void
+  /**
+   * benchmark tab 的深水区(权威跑分表等)由平台注入:
+   * Web 传 AuthoritativeBenchmark 整块,RN/小程序不传则回落到入口按钮。
+   */
+  renderBenchmark?: () => ReactNode
+  /** Tab 行之上的平台增强区(Web 传热门应用卡;RN/小程序不传则不占位) */
+  renderHeaderExtra?: () => ReactNode
   /** 榜单 pane */
   leaderboards: AiWorldChipOption[]
   activeLeaderboard: string
@@ -174,6 +181,8 @@ export function AiWorldScreen({
   loadingMore,
   onEndReached,
   onPressBenchmark,
+  renderBenchmark,
+  renderHeaderExtra,
   leaderboards,
   activeLeaderboard,
   onSelectLeaderboard,
@@ -231,6 +240,8 @@ export function AiWorldScreen({
     >
       {/* 顶栏:返回 + 标题 + 收藏/浏览历史入口 */}
 
+      {renderHeaderExtra ? <View>{renderHeaderExtra()}</View> : null}
+
       {/* Tab:工具 / 应用 / 资讯 / 论文 / 项目 / 榜单 / 全球模型榜 */}
       <ScrollView
         horizontal
@@ -263,20 +274,24 @@ export function AiWorldScreen({
           colorScheme={colorScheme}
         />
       ) : tab === 'benchmark' ? (
-        <View style={styles.pane}>
-          <View style={styles.benchmarkCard}>
-            <Text style={styles.benchmarkTitle}>{t('aiWorld.benchmark')}</Text>
-            <Text style={styles.benchmarkDesc}>{t('aiWorld.benchmarkHint')}</Text>
-            <TouchableOpacity
-              accessibilityRole="button"
-              style={styles.benchmarkAction}
-              onPress={onPressBenchmark}
-              activeOpacity={0.8}
-            >
-              <Text style={styles.benchmarkActionText}>{t('aiWorld.openBenchmark')}</Text>
-            </TouchableOpacity>
+        renderBenchmark ? (
+          <View style={styles.pane}>{renderBenchmark()}</View>
+        ) : (
+          <View style={styles.pane}>
+            <View style={styles.benchmarkCard}>
+              <Text style={styles.benchmarkTitle}>{t('aiWorld.benchmark')}</Text>
+              <Text style={styles.benchmarkDesc}>{t('aiWorld.benchmarkHint')}</Text>
+              <TouchableOpacity
+                accessibilityRole="button"
+                style={styles.benchmarkAction}
+                onPress={onPressBenchmark}
+                activeOpacity={0.8}
+              >
+                <Text style={styles.benchmarkActionText}>{t('aiWorld.openBenchmark')}</Text>
+              </TouchableOpacity>
+            </View>
           </View>
-        </View>
+        )
       ) : tab === 'rankings' ? (
         <View style={styles.pane}>
           {/* leaderboard 横向 chips */}
