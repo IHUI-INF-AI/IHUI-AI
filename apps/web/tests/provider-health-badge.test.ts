@@ -34,9 +34,13 @@ import {
 // 本文件在 apps/web/tests/ ⇒ 到仓根要退三层(apps/web/tests → apps/web → apps → 仓根)。
 // 写错一层的症状是 ENOENT 把整档判成"没跑到",而不是某条断言红。
 const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '../../..')
-const LLM_DIR = join(REPO_ROOT, 'apps/web/app/(main)/settings/llm')
-const CARD_FILE = join(LLM_DIR, 'ProviderCardV2.tsx')
-const TYPES_FILE = join(LLM_DIR, 'types-v2.ts')
+// 判据对象是**唯一渲染源**(2026-12-09):旧的 apps/web/.../ProviderCardV2.tsx 已删除,
+// 其健康徽章口径整段收编进共享屏 packages/app/.../LlmSettingsScreen.tsx —— Web 与 RN
+// 都渲染这一份,再没有第二处可以各写一套。
+const CARD_FILE = join(REPO_ROOT, 'packages/app/src/features/llm-settings/LlmSettingsScreen.tsx')
+// 类型判据同样指真源:apps/web 的 types-v2.ts 已退化成一行转发壳(实际实现上收 api-client),
+// 判转发壳等于什么都没判 —— 这一条必须盯住字段声明的出处。
+const TYPES_FILE = join(REPO_ROOT, 'packages/api-client/src/endpoints/llm-settings-types-v2.ts')
 const SCHEMA_FILE = join(REPO_ROOT, 'packages/database/src/schema/ai-config.ts')
 
 const LOCALES = ['zh-CN', 'zh-TW', 'en', 'ja', 'ko'] as const
@@ -147,19 +151,21 @@ describe('G-716 渲染口径(源码级反向锁):徽章必须取词表,原始枚
     expect(src).toMatch(/HEALTH_BADGE_CLASS\[healthStatus\]/)
     // 四档都得有字面量键(动态拼 `health.${status}` 会让静态取词扫描看不见这四档)
     for (const status of PROVIDER_HEALTH_STATUSES) {
-      expect(src, `缺 'health.${status}' 字面量键`).toContain(`'health.${status}'`)
+      expect(src, `缺 'llmSettings.v2.health.${status}' 字面量键`).toContain(
+        `'llmSettings.v2.health.${status}'`,
+      )
     }
   })
 
   it('渲染面必须先把 provider.healthStatus 过 toProviderHealthStatus 再取值', () => {
     expect(src).toMatch(
-      /const healthStatus = toProviderHealthStatus\(\s*provider\.healthStatus\s*\)/,
+      /const healthStatus = toProviderHealthStatus\(\s*p\.healthStatus\s*\)/,
     )
   })
 
   it('反向锁:原始枚举不得再直出到 JSX(改回旧写法 ⇒ 本条必红)', () => {
-    // JSX 插值形态 {provider.healthStatus} / { provider.healthStatus }
-    expect(src, '徽章不得直出原始枚举').not.toMatch(/\{\s*provider\.healthStatus\s*\}/)
+    // JSX 插值形态 {p.healthStatus} / { p.healthStatus }
+    expect(src, '徽章不得直出原始枚举').not.toMatch(/\{\s*p\.healthStatus\s*\}/)
     // 三档 if 猜色的旧形态也不得回来(它漏档时静默落进最后一档)
     expect(src, '配色不得再回到三档三元猜').not.toMatch(
       /healthStatus === 'healthy'[\s\S]{0,200}healthStatus === 'degraded'/,
