@@ -879,7 +879,7 @@ def _build_spaced_plan(
             window_end = earliest + timedelta(minutes=max(30.0, 10.0 * len(side_accounts)))
         shuffled = list(side_accounts)
         rng.shuffle(shuffled)
-        for acc, slot in zip(shuffled, _spaced_slot_times(earliest, window_end, len(shuffled), rng)):
+        for acc, slot in zip(shuffled, _spaced_slot_times(earliest, window_end, len(shuffled), rng), strict=False):
             plan[str(acc["id"])] = slot.isoformat()
     return plan
 
@@ -1315,10 +1315,11 @@ class CheckinScheduler:
             eval_now = eval_now.replace(tzinfo=UTC)
         started_at = datetime.now(UTC)
         grace = _startup_compensation_grace_minutes()
+        snapshot: dict[str, Any]
         if self._spaced_active:
             # 分散模式:重启不整批补,只按落盘计划续跑一次 tick(最多 1 个号)。
             # 计划里到点未成的号由后续 tick 逐个接手,天然幂等、天然错峰。
-            snapshot: dict[str, Any] = {
+            snapshot = {
                 "at": started_at.isoformat(),
                 "now": eval_now.isoformat(),
                 "grace_minutes": grace,
@@ -1330,7 +1331,7 @@ class CheckinScheduler:
             await self._spaced_tick()
             return snapshot
         beats = plan_startup_compensation(eval_now, _signing_beats(), grace)
-        snapshot: dict[str, Any] = {
+        snapshot = {
             "at": started_at.isoformat(),
             "now": eval_now.isoformat(),
             "grace_minutes": grace,

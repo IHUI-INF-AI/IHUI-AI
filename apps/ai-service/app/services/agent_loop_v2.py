@@ -8788,6 +8788,7 @@ class AgentLoopV2:
         if not AGENT_TOOL_RESULT_STREAM:
             return
         try:
+            error: str | None
             if isinstance(item, BaseException):
                 status, error = "error", str(item)
                 duration = 0.0

@@ -46750,6 +46750,13 @@
       }
     },
     "/api/agent-teams": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      },
       "post": {
         "responses": {
           "200": {

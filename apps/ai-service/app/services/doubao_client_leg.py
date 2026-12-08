@@ -200,7 +200,7 @@ async def client_checkin(
     try:
         async with _sem():
             data = await asyncio.wait_for(asyncio.to_thread(_do_checkin, cookie_header, scene, proxy, timeout), timeout=timeout + 5)
-    except asyncio.TimeoutError:
+    except TimeoutError:
         return {"code": None, "message": "网页内签到超时", "ok": False, "status": "fail", "action": "checkin"}
     except Exception as e:  # noqa: BLE001
         logger.warning("[doubao-web-leg] 执行失败 key=%s: %s", account_key, e)
