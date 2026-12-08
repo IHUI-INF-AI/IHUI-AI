@@ -127,13 +127,14 @@ _DOMAIN_HINTS: dict[str, tuple[str, ...]] = {
     ),
     "code": (
         "代码", "仓库", "分支", "提交", "函数", "单测", "编译", "终端", "目录",
-        "import", "模块", "符号", "诊断", "pr", "git", "脚本", "接口",
+        "import", "模块", "符号", "诊断", "pr", "git", "脚本", "接口", "变量",
     ),
     "web": ("网页", "网站", "页面", "标签页", "下拉", "浏览器", "抓取", "链接", "url", "控制台", "网络请求"),
     "desktop": ("屏幕", "窗口", "鼠标", "键盘", "剪贴板", "桌面", "坐标", "滚动", "空格", "按键", "回车"),
     "media_meta": (
         "图片", "照片", "语音", "音频", "视频", "文档", "表格", "报告", "图表",
         "pdf", "word", "助手", "智能体", "任务", "待办", "会话", "交付", "截图",
+        "海报", "封面", "名片", "柱状图", "折线图", "饼图",
     ),
 }
 _ACTION_HINTS: dict[str, str] = {
@@ -152,9 +153,11 @@ _ACTION_HINTS: dict[str, str] = {
     "考勤": "attendance", "退款": "refund", "欠费": "arrears",
     "任务": "todo", "待办": "todo", "助手": "agent", "智能体": "agent",
     "照片": "image", "图片": "image", "语音": "tts", "报告": "report", "图表": "chart",
+    "海报": "image", "封面": "image", "柱状图": "chart", "折线图": "chart", "饼图": "chart",
+    "排一个": "schedule", "排个": "schedule", "安排": "schedule", "定时": "schedule",
 }
 _TOOL_READ = ("list", "get", "read", "search", "query", "check", "status", "view", "show", "find", "review", "inspect", "analyze")
-_TOOL_WRITE = ("create", "add", "update", "edit", "delete", "remove", "send", "approve", "reject", "remind", "pay", "submit", "write", "set", "apply", "generate")
+_TOOL_WRITE = ("create", "add", "update", "edit", "delete", "remove", "send", "approve", "reject", "remind", "pay", "submit", "write", "set", "apply", "generate", "calc", "compute")
 _TOOL_EXEC = ("run", "execute", "terminal", "background", "rebuild", "index", "command")
 
 
@@ -186,8 +189,8 @@ def query_signals(text: str) -> tuple[frozenset[str], bool, bool, bool, frozense
     domains = frozenset(
         domain for domain, words in _DOMAIN_HINTS.items() if any(word.lower() in lower for word in words)
     )
-    read = any(word in lower for word in ("看看", "查看", "查一下", "查", "列", "哪些", "读取", "打开", "状态", "进度", "记录", "清单", "有什么", "有没有", "多少", "谁", "哪", "找", "搜索", "解释", "分析", "看懂"))
-    write = any(word in lower for word in ("创建", "新建", "生成", "发起", "添加", "修改", "改成", "更新", "替换", "删除", "删掉", "移除", "驳回", "审批", "批准", "发送", "发给", "提醒", "催缴", "录入", "登记", "提交", "补", "写", "算", "计算", "测算"))
+    read = any(word in lower for word in ("看看", "查看", "查一下", "查", "列", "哪些", "读取", "读", "打开", "状态", "进度", "记录", "清单", "有什么", "有没有", "多少", "谁", "哪", "找", "搜索", "解释", "分析", "看懂", "显示"))
+    write = any(word in lower for word in ("创建", "新建", "生成", "发起", "添加", "修改", "改成", "改", "更新", "替换", "删除", "删掉", "移除", "驳回", "审批", "批准", "发送", "发给", "提醒", "催缴", "录入", "登记", "提交", "补", "写", "算", "计算", "测算"))
     execute = any(word in lower for word in ("运行", "执行", "跑", "后台", "编译", "建索引", "开一个终端"))
     actions = frozenset(token for word, token in _ACTION_HINTS.items() if word in lower)
     return domains, read, write, execute, actions

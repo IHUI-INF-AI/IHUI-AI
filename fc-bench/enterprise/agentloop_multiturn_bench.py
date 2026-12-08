@@ -631,6 +631,7 @@ async def _run_case(case: dict[str, Any], model: str, max_iterations: int) -> di
                 "assertion": reason,
                 "iterations": len(result.iterations or []),
                 "success": bool(result.success),
+                "stopReason": str(getattr(result, "stop_reason", "") or ""),
                 "duration_ms": round((time.time() - started) * 1000),
             }
         )

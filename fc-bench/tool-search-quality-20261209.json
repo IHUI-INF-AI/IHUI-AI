@@ -1,0 +1,504 @@
+{
+  "off": {
+    "mode": "off",
+    "cases": 20,
+    "top1": 12,
+    "top5": 16,
+    "top1Rate": 0.6,
+    "top5Rate": 0.8,
+    "embeddingLoaded": false,
+    "details": [
+      {
+        "query": "帮我画一张柱状图",
+        "expect": "generate_chart",
+        "hits": [
+          "generate_chart",
+          "subagent_tools",
+          "image_batch",
+          "tool_pack",
+          "configure_automation_task"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "读一下仓库根目录的 README 文件",
+        "expect": "read_file",
+        "hits": [
+          "list_symbol_definitions",
+          "render_repo_tree",
+          "find_import_edges",
+          "read_file",
+          "index_codebase"
+        ],
+        "rank": 4
+      },
+      {
+        "query": "在代码库里搜 tool_search 这个关键词",
+        "expect": "search_codebase",
+        "hits": [
+          "search_codebase",
+          "file_search",
+          "investigate_codebase",
+          "search_web",
+          "index_codebase"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "把这段代码里的变量名改掉",
+        "expect": "file_edit",
+        "hits": [
+          "analyze_code",
+          "run_python",
+          "index_codebase",
+          "auto_rebuild_codebase",
+          "audio_transcription"
+        ],
+        "rank": 0
+      },
+      {
+        "query": "生成一张产品海报",
+        "expect": "image_generation",
+        "hits": [
+          "generate_report",
+          "create_artifact",
+          "generate_chart",
+          "generate_content",
+          "generate_test"
+        ],
+        "rank": 0
+      },
+      {
+        "query": "查一下我上个月的报销单",
+        "expect": "ai_reimbursement",
+        "hits": [
+          "ai_reimbursement",
+          "ai_bookkeeping",
+          "finance_tax_ops",
+          "hr_gap_ops",
+          "hr_my_payroll"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "给我排一个明天上午十点的提醒",
+        "expect": "schedule_task",
+        "hits": [
+          "schedule_wakeup",
+          "edu_send_fee_reminder_batch",
+          "edu_send_fee_reminder",
+          "social_insurance_calc",
+          "edu_list_fee_reminders"
+        ],
+        "rank": 0
+      },
+      {
+        "query": "把这段会议录音转成文字",
+        "expect": "audio_transcription",
+        "hits": [
+          "audio_transcription",
+          "generate_report",
+          "create_artifact",
+          "ai_bookkeeping",
+          "subtitle_add"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "看看这个网页的正文内容",
+        "expect": "fetch_readable",
+        "hits": [
+          "fetch_readable",
+          "browser_extract_dom",
+          "review_pr",
+          "read_file",
+          "browser_navigate"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "打开浏览器点击登录按钮",
+        "expect": "browser_click_element",
+        "hits": [
+          "browser_click_element",
+          "browser_selfcheck",
+          "desktop_browser",
+          "list_publish_accounts",
+          "browser_console_messages"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "查一下这个学生还剩多少学费没交",
+        "expect": "edu_list_tuition_fees",
+        "hits": [
+          "edu_my_bills",
+          "edu_list_students",
+          "hr_my_leaves",
+          "edu_list_arrears",
+          "edu_list_tuition_fees"
+        ],
+        "rank": 5
+      },
+      {
+        "query": "算一下我的个税专项附加扣除",
+        "expect": "special_deduction_calc",
+        "hits": [
+          "special_deduction_calc",
+          "hr_my_payroll",
+          "social_insurance_calc",
+          "ai_tax_filing",
+          "ai_payroll_handoff"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "把表格 A1 到 B3 的内容读出来",
+        "expect": "workbook_read_range",
+        "hits": [
+          "voice_tts",
+          "sheet_formula_eval",
+          "workbook_read_range",
+          "sheet_formula_validate",
+          "parse_document"
+        ],
+        "rank": 3
+      },
+      {
+        "query": "给这段视频加上字幕",
+        "expect": "subtitle_add",
+        "hits": [
+          "subtitle_add",
+          "video_edit",
+          "video_generation",
+          "audio_transcription",
+          "subagent_tools"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "在知识库里搜一下差旅制度",
+        "expect": "search_knowledge",
+        "hits": [
+          "search_knowledge",
+          "knowledge_lookup",
+          "ai_reimbursement",
+          "git_operations",
+          "list_symbol_definitions"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "给团队发一条消息",
+        "expect": "send_team_message",
+        "hits": [
+          "send_team_message",
+          "agent_teams",
+          "read_team_inbox",
+          "send_to_session",
+          "team_task"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "创建一个每天九点运行的自动化任务",
+        "expect": "create_automation",
+        "hits": [
+          "configure_automation_task",
+          "create_automation",
+          "run_python",
+          "schedule_task",
+          "run_workflow"
+        ],
+        "rank": 2
+      },
+      {
+        "query": "识别这张图片里有什么",
+        "expect": "vision_analyze",
+        "hits": [
+          "vision_analyze",
+          "image_search",
+          "read_image",
+          "image_batch",
+          "audio_transcription"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "把结果发送到当前会话",
+        "expect": "send_to_session",
+        "hits": [
+          "summarize_artifacts",
+          "create_artifact",
+          "ask_user_question",
+          "create_automation",
+          "send_team_message"
+        ],
+        "rank": 0
+      },
+      {
+        "query": "查看当前激活的窗口标题",
+        "expect": "computer_active_window",
+        "hits": [
+          "computer_active_window",
+          "read_file",
+          "list_publish_tasks",
+          "precheck_content",
+          "desktop_browser"
+        ],
+        "rank": 1
+      }
+    ]
+  },
+  "on": {
+    "mode": "on",
+    "cases": 20,
+    "top1": 16,
+    "top5": 20,
+    "top1Rate": 0.8,
+    "top5Rate": 1.0,
+    "embeddingLoaded": true,
+    "details": [
+      {
+        "query": "帮我画一张柱状图",
+        "expect": "generate_chart",
+        "hits": [
+          "generate_chart",
+          "image_generation",
+          "image_batch",
+          "image_edit",
+          "image_search"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "读一下仓库根目录的 README 文件",
+        "expect": "read_file",
+        "hits": [
+          "read_file",
+          "list_symbol_definitions",
+          "render_repo_tree",
+          "read_project_rule",
+          "list_files"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "在代码库里搜 tool_search 这个关键词",
+        "expect": "search_codebase",
+        "hits": [
+          "search_codebase",
+          "file_search",
+          "index_codebase",
+          "investigate_codebase",
+          "search_web"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "把这段代码里的变量名改掉",
+        "expect": "file_edit",
+        "hits": [
+          "file_edit",
+          "analyze_code",
+          "auto_rebuild_codebase",
+          "index_codebase",
+          "notebook_edit"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "生成一张产品海报",
+        "expect": "image_generation",
+        "hits": [
+          "generate_report",
+          "create_artifact",
+          "generate_chart",
+          "generate_content",
+          "image_generation"
+        ],
+        "rank": 5
+      },
+      {
+        "query": "查一下我上个月的报销单",
+        "expect": "ai_reimbursement",
+        "hits": [
+          "ai_reimbursement",
+          "hr_my_payroll",
+          "ai_bookkeeping",
+          "hr_my_attendance",
+          "hr_gap_ops"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "给我排一个明天上午十点的提醒",
+        "expect": "schedule_task",
+        "hits": [
+          "schedule_wakeup",
+          "create_automation",
+          "edu_send_fee_reminder_batch",
+          "edu_send_fee_reminder",
+          "schedule_task"
+        ],
+        "rank": 5
+      },
+      {
+        "query": "把这段会议录音转成文字",
+        "expect": "audio_transcription",
+        "hits": [
+          "audio_transcription",
+          "voice_tts",
+          "session_search",
+          "generate_report",
+          "create_artifact"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "看看这个网页的正文内容",
+        "expect": "fetch_readable",
+        "hits": [
+          "fetch_readable",
+          "browser_extract_dom",
+          "read_file",
+          "fetch_url",
+          "precheck_content"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "打开浏览器点击登录按钮",
+        "expect": "browser_click_element",
+        "hits": [
+          "browser_click_element",
+          "browser_selfcheck",
+          "desktop_browser",
+          "browser_get_attribute",
+          "browser_navigate"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "查一下这个学生还剩多少学费没交",
+        "expect": "edu_list_tuition_fees",
+        "hits": [
+          "edu_list_students",
+          "edu_list_arrears",
+          "edu_my_bills",
+          "edu_list_tuition_fees",
+          "edu_list_fee_reminders"
+        ],
+        "rank": 4
+      },
+      {
+        "query": "算一下我的个税专项附加扣除",
+        "expect": "special_deduction_calc",
+        "hits": [
+          "special_deduction_calc",
+          "hr_my_payroll",
+          "social_insurance_calc",
+          "ai_tax_filing",
+          "ai_payroll_handoff"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "把表格 A1 到 B3 的内容读出来",
+        "expect": "workbook_read_range",
+        "hits": [
+          "workbook_read_range",
+          "sheet_formula_eval",
+          "document_tables",
+          "sheet_formula_validate",
+          "read_image"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "给这段视频加上字幕",
+        "expect": "subtitle_add",
+        "hits": [
+          "subtitle_add",
+          "video_edit",
+          "video_generation",
+          "audio_transcription",
+          "voice_tts"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "在知识库里搜一下差旅制度",
+        "expect": "search_knowledge",
+        "hits": [
+          "search_knowledge",
+          "knowledge_lookup",
+          "ai_reimbursement",
+          "index_codebase",
+          "search_codebase"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "给团队发一条消息",
+        "expect": "send_team_message",
+        "hits": [
+          "send_team_message",
+          "read_team_inbox",
+          "team_task",
+          "send_to_session",
+          "edu_send_fee_reminder"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "创建一个每天九点运行的自动化任务",
+        "expect": "create_automation",
+        "hits": [
+          "configure_automation_task",
+          "create_automation",
+          "schedule_task",
+          "run_workflow",
+          "schedule_wakeup"
+        ],
+        "rank": 2
+      },
+      {
+        "query": "识别这张图片里有什么",
+        "expect": "vision_analyze",
+        "hits": [
+          "vision_analyze",
+          "image_search",
+          "read_image",
+          "image_generation",
+          "image_batch"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "把结果发送到当前会话",
+        "expect": "send_to_session",
+        "hits": [
+          "send_to_session",
+          "summarize_artifacts",
+          "send_team_message",
+          "create_artifact",
+          "subagent_job"
+        ],
+        "rank": 1
+      },
+      {
+        "query": "查看当前激活的窗口标题",
+        "expect": "computer_active_window",
+        "hits": [
+          "computer_active_window",
+          "read_file",
+          "list_publish_tasks",
+          "precheck_content",
+          "session_search"
+        ],
+        "rank": 1
+      }
+    ]
+  }
+}
