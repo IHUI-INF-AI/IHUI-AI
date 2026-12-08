@@ -517,6 +517,8 @@ class AudioStreamer:
 
     def _run(self) -> None:
         try:
+            # soundcard 走 MediaFoundation，后台线程必须先初始化 COM，否则 0x800401f0
+            ctypes.windll.ole32.CoInitialize(None)
             speaker = _soundcard.default_speaker()
             loop = _soundcard.get_microphone(id=str(speaker.id), include_loopback=True)
             with loop.recorder(samplerate=48000, channels=1, blocksize=AUDIO_BLOCK_IN) as rec:
@@ -527,6 +529,8 @@ class AudioStreamer:
                     self._push(pcm)
         except Exception as exc:  # noqa: BLE001 - 采集失败只丢声音
             print(f"[host] 音频采集失败：{exc}", flush=True)
+        finally:
+            ctypes.windll.ole32.CoUninitialize()
 
 
 class _CursorInfo(ctypes.Structure):

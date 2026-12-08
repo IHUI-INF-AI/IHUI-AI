@@ -74,12 +74,14 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 - 真实采集实测：本机播放 440Hz 正弦（幅度 0.4），3 秒采集 152 帧 145,920 样本，RMS=0.26958、峰值=0.3861，与源信号一致；WAV 落盘 `d:\DevCaches\Temp\ihui-audio-smoke.wav`。
 - 浏览器侧：内置 Chromium 实建 24kHz `AudioContext` 并按 20ms 节奏排 50 包播放，返回 `sampleRate=24000`、无异常（无手势时 state=suspended 属浏览器自动播放策略）。
 - 界面：PC 顶栏「声音」按钮（开=Volume2 / 关=VolumeX），手机悬浮球面板「声音开/关」。
-- 未验证：host→api→viewer 的完整 WS 端到端（本地 dev 服务本轮起不来：Turbopack 卡在等待文件系统稳定与 globals.css；api 因 node_modules 半损坏拉不起来），留待真机复验。
+- 端到端实跑（本地真链路，不接生产）：用 `host.py` 里真实的 `AudioStreamer` 采集本机循环播放的 440Hz 测试音，按生产协议 `{"type":"audio","seq","ts","data":base64}` 推给本地 WS 中继（`/host` 与 `/viewer` 两角色，音频帧原样广播、`audio_start/stop` 反向转发，转发语义与 `apps/api/src/plugins/ws-remote.ts` 第 367 行一致，文本帧保持 `binary:false`），浏览器页面以 `AudioContext({sampleRate:24000})` 逐包解码播放。实测 9 秒收到 540 包、解码 540 包、691,200 字节；延长到 23+ 秒累计 1,403 包全部解码，`ctxState=running`，Analyser 测得输出电平 RMS=0.147。
+- 实跑揪出并修掉的真缺陷：`AudioStreamer._run` 在后台线程直接调 soundcard，线程未初始化 COM，采集立刻报 `Error 0x800401f0`（0x800401f0 = CO_E_NOTINITIALIZED，意思是 COM 没在这个线程里初始化）；已在采集线程入口 `CoInitialize`、出口 `CoUninitialize`，修复后同一条链路稳定出包。
+- 截图：`docs/acceptance/assets/2026-12-08-remote-uu-parity/audio-e2e.png`（534×516，22,108 字节，packets=1403 / decoded=1403 / ctxState=running）。
 - 线上验证（21:19 部署）：生产 HEAD 对齐 `7720168fb`（含 `ce314e859`），部署环 21:15:49 `next build` 成功产出 `.next-staging`，21:19:42 `DEPLOY-DECISION action=pass sha=f2dbb4b2` 后路由切到 green。线上 `https://www.aizhs.top/remote` 的 buildId 为 `MOfObx-3reQ898icVTu41`，远端分片 `/_next/static/chunks/app/(main)/remote/page-498ecfd52d1dd70a.js`（58,177 字节）实测包含 `audio_start`、`audio_stop`、「声音」与 `AudioContext`。
 
 ## 后续工作
 
-- 被控端声音回传（系统音频采集）已在代码层落地并验证采集，端到端待真机。
+- 被控端声音回传已端到端跑通（真实采集 → WS → 浏览器播放），并修掉后台线程 COM 未初始化的采集缺陷；剩余待办是在线上账号下真机点「声音」按钮复验一次。
 - 连接码/免密协助、远程开机 WOL、远程终端、小窗模式、游戏键位与手柄映射仍待补齐。
 - 真实 `host.py` 的剪贴板/文件/多屏链路需在部署后用真机复验（本轮 UI 侧已用协议桩验证，host 侧仅 `py_compile`）。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
