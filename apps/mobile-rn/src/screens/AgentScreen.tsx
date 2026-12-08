@@ -214,6 +214,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   // Drawer 侧滑抽屉
   const [drawerVisible, setDrawerVisible] = useState(false)
   const [drawerConversations, setDrawerConversations] = useState<DrawerConversationItem[]>([])
+  const [drawerHistoryTotal, setDrawerHistoryTotal] = useState(0)
   const [drawerConversationsLoaded, setDrawerConversationsLoaded] = useState(false)
   // 赛道分类弹层(对齐 Uniapp s_t_b 两行并列)
   const [tagWrapVisible, setTagWrapVisible] = useState(false)
@@ -530,13 +531,16 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
           mapConversationToDrawer(c, t('plaza.index.untitledConv')),
         )
         setDrawerConversations(items)
+        setDrawerHistoryTotal(res.data.total ?? items.length)
       } else {
         // 静默失败:不弹错误(对齐 ProfileScreen 写法)
         setDrawerConversations([])
+        setDrawerHistoryTotal(0)
       }
     } catch {
       // 网络/数据异常静默降级,避免 useEffect void 调用产生未捕获 promise 拒绝
       setDrawerConversations([])
+      setDrawerHistoryTotal(0)
     }
     setDrawerConversationsLoaded(true)
   }, [t])
@@ -898,6 +902,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         onClose={closeDrawer}
         user={drawerUser}
         conversations={drawerConversations}
+        historyTotal={drawerHistoryTotal}
         onNavigate={handleDrawerNavigate}
         onNavigateCompany={handleDrawerNavigateCompany}
         onClaimFree={handleDrawerClaimFree}

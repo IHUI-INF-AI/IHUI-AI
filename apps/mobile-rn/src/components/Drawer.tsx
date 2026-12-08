@@ -68,7 +68,6 @@ import {
 } from 'react-native'
 import { appAlert } from './BottomPops'
 import { drawerActionKey } from '@ihui/shared'
-import { publicModelLabel } from '@ihui/shared/model-vendor'
 import { useOrgServerStore, folderNameById } from '@ihui/shared/chat/conversation-org-server'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { useNavigation, useNavigationState } from '@react-navigation/native'
@@ -89,6 +88,7 @@ import {
   type DrawerNavTarget,
 } from '../navigation/drawer-nav'
 import {
+  ArrowUpDown,
   Bell,
   Bot,
   Check,
@@ -105,12 +105,14 @@ import {
   Package,
   PackageOpen,
   Plus,
+  Search,
   Settings,
   Star,
   Sun,
   Trash2,
   User,
   UsersRound,
+  X,
 } from 'lucide-react-native'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { BlurView, useDrawerBlurBackdrop } from '../platform/blur'
@@ -165,6 +167,8 @@ export interface DrawerProps {
   }
   // 历史对话列表
   conversations: DrawerConversationItem[]
+  /** 后端历史总数(web 卡片标题右边的灰徽章);缺省回落到当前已加载条数 */
+  historyTotal?: number
   // 回调
   onNavigate: (tab: DrawerTab) => void
   /** 历史契约保留(可选):调用方可传,web 同构版无扩展菜单入口,不再消费 */
@@ -224,25 +228,16 @@ type LucideGlyph = HubGlyph
 
 // ── 日期分组逻辑 ──
 
-type DateBucket = 'today' | 'yesterday' | 'earlier'
+// 与 web SidebarChatHistory 同源的四档:今天 / 本周 / 本月 / 更早。
+// RN 此前是「模型分组 → 今天/昨天/更早」,模型标题与分组头把首屏撑高,
+// 与 web 的日期单层分组不是同一骨架;2026-12-08 按 Web 生产实测收回单层。
+type DateBucket = 'today' | 'thisWeek' | 'thisMonth' | 'earlier'
 
-const DATE_ORDER: readonly DateBucket[] = ['today', 'yesterday', 'earlier']
-
-/**
- * 「默认模型」哨兵:分组与排序用它,渲染时才翻译(drawer.defaultModel)。
- * 端内不再落中文/英文第二份文案,groupByModelAndDate 保持纯数据。
- */
-const DEFAULT_MODEL_NAME = '__default_model__'
+const DATE_ORDER: readonly DateBucket[] = ['today', 'thisWeek', 'thisMonth', 'earlier']
 
 interface DateGroup {
   bucket: DateBucket
   list: DrawerConversationItem[]
-}
-
-interface ModelGroup {
-  modelName: string
-  modelIcon?: string
-  dateGroups: DateGroup[]
 }
 
 function getStartOfToday(now: number): number {
@@ -251,61 +246,46 @@ function getStartOfToday(now: number): number {
   return d.getTime()
 }
 
-function getDateBucket(createdAt: number, todayStart: number): DateBucket {
+/** 周一为一周起点(周日归上一自然周),与 web conversation-date-group 同口径。 */
+function getStartOfWeek(todayStart: number): number {
+  const day = new Date(todayStart).getDay()
+  const offset = (day + 6) % 7
+  return todayStart - offset * DAY_MS
+}
+
+function getStartOfMonth(now: number): number {
+  const d = new Date(now)
+  d.setHours(0, 0, 0, 0)
+  d.setDate(1)
+  return d.getTime()
+}
+
+function getDateBucket(createdAt: number, now: number): DateBucket {
+  const todayStart = getStartOfToday(now)
   if (createdAt >= todayStart) return 'today'
-  if (createdAt >= todayStart - DAY_MS) return 'yesterday'
+  if (createdAt >= getStartOfWeek(todayStart)) return 'thisWeek'
+  if (createdAt >= getStartOfMonth(now)) return 'thisMonth'
   return 'earlier'
 }
 
-/**
- * 按模型分组 → 每个模型组内按日期分组(今天/昨天/更早)。
- * 组内按 createdAt 降序(最新在前);"默认模型" 排最后(对齐 Uniapp sortedGroupedData)。
- */
-function groupByModelAndDate(conversations: DrawerConversationItem[]): ModelGroup[] {
+/** 单层日期分组:组内按 createdAt 降序,四档按 web 顺序输出。 */
+function groupByDate(conversations: DrawerConversationItem[]): DateGroup[] {
   const now = Date.now()
-  const todayStart = getStartOfToday(now)
-
-  const modelMap = new Map<
-    string,
-    { name: string; icon?: string; items: DrawerConversationItem[] }
-  >()
-  for (const conv of conversations) {
-    const name = publicModelLabel(conv.modelConfig?.name || DEFAULT_MODEL_NAME)
-    const icon = conv.modelConfig?.icon
-    const entry = modelMap.get(name)
-    if (entry) {
-      entry.items.push(conv)
+  const sorted = [...conversations].sort((a, b) => b.createdAt - a.createdAt)
+  const bucketMap = new Map<DateBucket, DrawerConversationItem[]>()
+  for (const item of sorted) {
+    const bucket = getDateBucket(item.createdAt, now)
+    const arr = bucketMap.get(bucket)
+    if (arr) {
+      arr.push(item)
     } else {
-      modelMap.set(name, { name, icon, items: [conv] })
+      bucketMap.set(bucket, [item])
     }
   }
-
-  const groups: ModelGroup[] = []
-  for (const { name, icon, items } of modelMap.values()) {
-    items.sort((a, b) => b.createdAt - a.createdAt)
-    const bucketMap = new Map<DateBucket, DrawerConversationItem[]>()
-    for (const item of items) {
-      const bucket = getDateBucket(item.createdAt, todayStart)
-      const arr = bucketMap.get(bucket)
-      if (arr) {
-        arr.push(item)
-      } else {
-        bucketMap.set(bucket, [item])
-      }
-    }
-    const dateGroups: DateGroup[] = DATE_ORDER.filter((b) => bucketMap.has(b)).map((b) => ({
-      bucket: b,
-      list: bucketMap.get(b) as DrawerConversationItem[],
-    }))
-    groups.push({ modelName: name, modelIcon: icon, dateGroups })
-  }
-
-  groups.sort((a, b) => {
-    if (a.modelName === DEFAULT_MODEL_NAME) return 1
-    if (b.modelName === DEFAULT_MODEL_NAME) return -1
-    return a.modelName.localeCompare(b.modelName, 'zh-CN')
-  })
-  return groups
+  return DATE_ORDER.filter((b) => bucketMap.has(b)).map((b) => ({
+    bucket: b,
+    list: bucketMap.get(b) as DrawerConversationItem[],
+  }))
 }
 
 // ── 左滑删除项(Animated + PanResponder 自定义实现) ──
@@ -341,6 +321,9 @@ function SwipeableConversationItem({
   // 用 ref 跟踪当前 offset / 最后位移,避免读取 Animated.Value 私有字段(_value)
   const offsetRef = useRef(0)
   const lastXRef = useRef(0)
+  // 只有真正左滑/已展开时才铺黄红实底;静止时透明,否则圆角外沿会漏出 1px 粉边
+  // (2026-12-08 Web 并排放大实测:web 历史行是纯文字,任何常驻底色/边线都算不同形)
+  const [dragging, setDragging] = useState(false)
 
   const panResponder = useMemo<PanResponderInstance>(
     () =>
@@ -349,6 +332,7 @@ function SwipeableConversationItem({
           Math.abs(g.dx) > 5 && Math.abs(g.dx) > Math.abs(g.dy),
         onPanResponderGrant: () => {
           lastXRef.current = offsetRef.current
+          setDragging(true)
         },
         onPanResponderMove: (_e, g) => {
           const next = Math.max(-SWIPE_WIDTH, Math.min(0, offsetRef.current + g.dx))
@@ -365,6 +349,7 @@ function SwipeableConversationItem({
             tension: 80,
             friction: 10,
           }).start()
+          setDragging(false)
           if (shouldOpen) onOpen(item.id)
         },
         onPanResponderTerminate: () => {
@@ -372,6 +357,7 @@ function SwipeableConversationItem({
             toValue: offsetRef.current,
             useNativeDriver: true,
           }).start()
+          setDragging(false)
         },
       }),
     [item.id, onOpen, translateX],
@@ -398,14 +384,20 @@ function SwipeableConversationItem({
   return (
     <View
       className="relative overflow-hidden"
-      style={{ backgroundColor: tokens.surface.bg, borderRadius: rnRadiusFor.control }}
+      style={{ backgroundColor: tokens.surface.card, borderRadius: rnRadiusFor.control }}
     >
       {/* 操作按钮(底层,右侧露出:收藏 + 删除) */}
       <View
         className="absolute top-0 bottom-0 right-0 flex-row items-stretch justify-end"
         style={styles.swipeRow}
       >
-        <View className="items-center justify-center" style={styles.swipeFavoriteBtn}>
+        <View
+          className="items-center justify-center"
+          style={[
+            styles.swipeFavoriteBtn,
+            { backgroundColor: isOpen || dragging ? tokens.warning.DEFAULT : 'transparent' },
+          ]}
+        >
           <Pressable
             className="items-center justify-center active:opacity-60"
             style={styles.swipeBtn}
@@ -423,7 +415,13 @@ function SwipeableConversationItem({
             </Text>
           </Pressable>
         </View>
-        <View className="items-center justify-center" style={styles.swipeDeleteBtn}>
+        <View
+          className="items-center justify-center"
+          style={[
+            styles.swipeDeleteBtn,
+            { backgroundColor: isOpen || dragging ? tokens.danger.DEFAULT : 'transparent' },
+          ]}
+        >
           <Pressable
             className="items-center justify-center active:opacity-60"
             style={styles.swipeBtn}
@@ -442,12 +440,14 @@ function SwipeableConversationItem({
         <Pressable
           className="flex-row items-center rounded-md active:opacity-60"
           style={{
-            backgroundColor: selected ? tokens.surface.muted : tokens.surface.bg,
+            backgroundColor: selected ? tokens.surface.muted : tokens.surface.card,
             // 圆角必须与容器同值:NativeWind 的 rounded-md 在 RN 端是 5.25dp,
             // 比容器 6dp 小,底层红/粉删除键的底色就会从四个角漏出来(1.31.0 实拍可见粉边)
             borderRadius: rnRadiusFor.control,
-            paddingHorizontal: 10,
+            paddingLeft: 10,
+            paddingRight: 32,
             paddingVertical: 6,
+            minHeight: 50,
           }}
           onPress={handleSelect}
           onLongPress={onLongPress ? () => onLongPress(item) : undefined}
@@ -458,24 +458,38 @@ function SwipeableConversationItem({
               <Check size={rnGeometry.glyphSm} color={tokens.surface.light} />
             </View>
           ) : null}
-          <Text
-            className="flex-1 font-medium"
-            style={{ color: tokens.text.primary, fontSize: rnType.bodySm.size }}
-            numberOfLines={1}
-          >
-            {item.title}
-          </Text>
-          {folderName ? (
-            <View className="ml-2 flex-row items-center gap-1">
-              <FolderOpen size={rnGeometry.glyphSm} color={tokens.text.medium} />
+          <View style={{ flex: 1, minWidth: 0 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', columnGap: 4 }}>
               <Text
                 numberOfLines={1}
-                style={{ color: tokens.text.medium, fontSize: rnType.caption.size }}
+                style={{
+                  flexShrink: 1,
+                  color: tokens.text.primary,
+                  fontSize: 14,
+                  fontWeight: FONT_WEIGHTS.medium,
+                  includeFontPadding: false,
+                  lineHeight: 21,
+                }}
               >
-                {folderName}
+                {item.title}
               </Text>
+              {folderName ? (
+                <FolderOpen size={rnGeometry.glyphSm} color={tokens.text.medium} />
+              ) : null}
             </View>
-          ) : null}
+            <Text
+              numberOfLines={1}
+              style={{
+                marginTop: 2,
+                color: tokens.text.medium,
+                fontSize: rnType.badge.size,
+                includeFontPadding: false,
+                lineHeight: 15,
+              }}
+            >
+              {item.modelConfig?.name || t('drawer.defaultModel')}
+            </Text>
+          </View>
         </Pressable>
       </Animated.View>
     </View>
@@ -719,6 +733,7 @@ export function Drawer(props: DrawerProps) {
     onClose,
     user,
     conversations,
+    historyTotal,
     onNavigate,
     onCreateNewChat,
     onSelectConversation,
@@ -757,6 +772,12 @@ export function Drawer(props: DrawerProps) {
   // 批量选择面(与 web ConversationBatchBar 同动作集合)
   const [batchMode, setBatchMode] = useState(false)
   const [selectedIds, setSelectedIds] = useState<string[]>([])
+  // 历史卡片的搜索/排序/自定义栏展开态(对齐 web SidebarChatHistory + CustomNavSection)
+  const [historySearchOpen, setHistorySearchOpen] = useState(false)
+  const [historyQuery, setHistoryQuery] = useState('')
+  const [historySearchFocused, setHistorySearchFocused] = useState(false)
+  const [historyNewestFirst, setHistoryNewestFirst] = useState(true)
+  const [customOpen, setCustomOpen] = useState(true)
   const [renameTarget, setRenameTarget] = useState<DrawerConversationItem | null>(null)
   const [renameText, setRenameText] = useState('')
   // TextInput 普查锁(G-978007):value 受控输入必须接 onFocus/focused —— 否则键盘弹起/失焦时
@@ -795,14 +816,23 @@ export function Drawer(props: DrawerProps) {
     outputRange: [0, OVERLAY_OPACITY],
   })
 
-  const modelGroups = useMemo(() => {
-    if (Object.keys(favOverrides).length === 0) return groupByModelAndDate(conversations)
-    // 应用收藏乐观覆盖( favorited = 列表值 ⊕ 本地 override )
-    const patched = conversations.map((c) =>
-      c.id in favOverrides ? { ...c, favorited: favOverrides[c.id] } : c,
+  // 历史卡片:先按标题过滤(搜索态),再按日期单层分组。
+  // 收藏乐观覆盖仍逐条应用,不改变分组口径。
+  const visibleConversations = useMemo(() => {
+    const q = historyQuery.trim().toLowerCase()
+    const patched =
+      Object.keys(favOverrides).length === 0
+        ? conversations
+        : conversations.map((c) =>
+            c.id in favOverrides ? { ...c, favorited: favOverrides[c.id] } : c,
+          )
+    const filtered = q ? patched.filter((c) => c.title.toLowerCase().includes(q)) : patched
+    return [...filtered].sort((a, b) =>
+      historyNewestFirst ? b.createdAt - a.createdAt : a.createdAt - b.createdAt,
     )
-    return groupByModelAndDate(patched)
-  }, [conversations, favOverrides])
+  }, [conversations, favOverrides, historyQuery, historyNewestFirst])
+  const dateGroups = useMemo(() => groupByDate(visibleConversations), [visibleConversations])
+  const historyCount = historyTotal ?? conversations.length
 
   /** 收藏切换(乐观更新,失败回滚;2026-09-05 矩阵① Chat 收藏补齐) */
   const handleToggleFavoriteConversation = useCallback(
@@ -823,6 +853,12 @@ export function Drawer(props: DrawerProps) {
   const handleSwipeOpen = useCallback((id: string) => {
     setOpenSwipeId((prev) => (prev === id ? prev : id))
   }, [])
+
+  /** 自定义栏「+ / 添加常用功能」在 RN 侧落到全部功能索引页(与 web 的能力浏览同义)。 */
+  const openAllFunctions = useCallback(() => {
+    onClose()
+    navigation.navigate('ProfileAllFunctions')
+  }, [navigation, onClose])
 
   const toggleSelected = useCallback((id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]))
@@ -1303,33 +1339,74 @@ export function Drawer(props: DrawerProps) {
                     />
                   </View>
 
-                  {/* 3. 历史对话(模型分组 → 日期分组 → 左滑收藏/删除;机制原样,文案 i18n 化)。
-                    位置对齐 web:快捷区 → 历史对话 → 分组导航 —— 此前 RN 把历史压在
-                    分组之下,是两端观感差异最大的一处 */}
                   {/* 3. 历史对话卡片(web SidebarChatHistory 同构:
-                      rounded-lg + border + bg-card + p-1.5;列表 max-h-44 内部滚动,
-                      不再让长历史把下方主导航整组顶出屏幕) */}
+                      rounded-lg + border + bg-card + p-1.5;标题行 = 任务列表 + 总数 + 搜索/多选/排序,
+                      列表 max-h-44 内部滚动,底部「查看全部 N」。2026-12-08 按 Web 生产
+                      实测收回「模型分组」,改为与 web 同一套日期单层分组。 */}
                   <View style={styles.historyCard}>
                     <View
                       className="flex-row items-center justify-between"
                       style={{ paddingHorizontal: 6, paddingBottom: 4 }}
                     >
                       <Text
+                        numberOfLines={1}
+                        ellipsizeMode="clip"
                         className="font-semibold uppercase tracking-wider"
                         style={{
                           color: tokens.text.secondary,
+                          flexShrink: 1,
+                          minWidth: 0,
                           fontSize: rnType.label.size,
                           opacity: 0.7,
-                          // Web 卡片标题行实测 16px 行高;安卓 Text 默认字体上下留白会多约 2dp,
-                          // 卡片因此比 Web 高 4~5dp、把下面主入口整排推低,这里关掉额外留白并显式钉 16。
                           includeFontPadding: false,
                           lineHeight: 16,
                         }}
                       >
-                        {t('drawer.history')}
+                        {t('drawer.taskList')}
                       </Text>
-                      {isLoggedIn && conversations.length > 0 ? (
-                        <View className="flex-row items-center gap-2">
+                      {isLoggedIn ? (
+                        <View className="flex-row items-center" style={{ columnGap: 4 }}>
+                          {historyCount > 0 ? (
+                            <View
+                              style={{
+                                borderRadius: 6,
+                                backgroundColor: tokens.surface.muted,
+                                paddingHorizontal: 8,
+                                paddingVertical: 3,
+                                justifyContent: 'center',
+                                minHeight: 18,
+                              }}
+                            >
+                              <Text
+                                style={{
+                                  color: tokens.text.secondary,
+                                  fontSize: rnType.badge.size,
+                                  fontWeight: FONT_WEIGHTS.medium,
+                                  fontVariant: ['tabular-nums'],
+                                  includeFontPadding: false,
+                                  lineHeight: 12,
+                                }}
+                              >
+                                {historyCount}
+                              </Text>
+                            </View>
+                          ) : null}
+                          <Pressable
+                            onPress={() => {
+                              setHistorySearchOpen((v) => !v)
+                              if (historySearchOpen) setHistoryQuery('')
+                            }}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('drawer.search')}
+                            accessibilityState={{ expanded: historySearchOpen }}
+                            style={styles.historyHeaderIcon}
+                          >
+                            {historySearchOpen ? (
+                              <X size={12} color={tokens.text.secondary} />
+                            ) : (
+                              <Search size={12} color={tokens.text.secondary} />
+                            )}
+                          </Pressable>
                           <Pressable
                             onPress={() => {
                               setBatchMode((v) => !v)
@@ -1337,17 +1414,49 @@ export function Drawer(props: DrawerProps) {
                             }}
                             accessibilityRole="button"
                             accessibilityLabel={t(drawerActionKey('multiSelect'))}
-                            className="h-7 w-7 items-center justify-center rounded-md active:opacity-60"
-                            style={{ backgroundColor: tokens.surface.muted }}
+                            accessibilityState={{ selected: batchMode }}
+                            style={styles.historyHeaderIcon}
                           >
                             <ListChecks
-                              size={rnGeometry.glyphMd}
-                              color={batchMode ? tokens.brand.DEFAULT : tokens.text.medium}
+                              size={12}
+                              color={batchMode ? tokens.brand.DEFAULT : tokens.text.secondary}
+                            />
+                          </Pressable>
+                          <Pressable
+                            onPress={() => setHistoryNewestFirst((v) => !v)}
+                            accessibilityRole="button"
+                            accessibilityLabel={
+                              historyNewestFirst
+                                ? t('drawer.sortByTime')
+                                : t('drawer.sortPinnedFirst')
+                            }
+                            style={styles.historyHeaderIcon}
+                          >
+                            <ArrowUpDown
+                              size={12}
+                              color={
+                                historyNewestFirst ? tokens.text.secondary : tokens.brand.DEFAULT
+                              }
                             />
                           </Pressable>
                         </View>
                       ) : null}
                     </View>
+
+                    {historySearchOpen ? (
+                      <TextInput
+                        value={historyQuery}
+                        onChangeText={setHistoryQuery}
+                        onFocus={() => setHistorySearchFocused(true)}
+                        onBlur={() => setHistorySearchFocused(false)}
+                        placeholder={t('drawer.search')}
+                        placeholderTextColor={tokens.text.medium}
+                        style={[
+                          styles.historySearchInput,
+                          historySearchFocused ? styles.historySearchInputFocused : null,
+                        ]}
+                      />
+                    ) : null}
 
                     {batchMode ? (
                       <View
@@ -1362,13 +1471,13 @@ export function Drawer(props: DrawerProps) {
                         <View className="mt-2 flex-row flex-wrap items-center gap-2">
                           <BatchAction
                             label={t(drawerActionKey('selectAll'))}
-                            onPress={() => setSelectedIds(conversations.map((c) => c.id))}
+                            onPress={() => setSelectedIds(visibleConversations.map((c) => c.id))}
                           />
                           <BatchAction
                             label={t(drawerActionKey('invertSelection'))}
                             onPress={() =>
                               setSelectedIds(
-                                conversations
+                                visibleConversations
                                   .map((c) => c.id)
                                   .filter((id) => !selectedIds.includes(id)),
                               )
@@ -1402,11 +1511,10 @@ export function Drawer(props: DrawerProps) {
                       nestedScrollEnabled
                       showsVerticalScrollIndicator={false}
                       style={styles.historyList}
+                      contentContainerStyle={{ paddingBottom: 8 }}
                     >
-                      {!isLoggedIn || modelGroups.length === 0 ? (
+                      {!isLoggedIn || visibleConversations.length === 0 ? (
                         // web SidebarChatHistory 空态行同构:px-2 py-3 + gap-1.5 + 12px 灰字。
-                        // 未登录时与 web 一致给「请先登录」并带 LogIn 图标(web !isAuthenticated 分支),
-                        // 已登录无任务才落「暂无任务」,不再用一句「暂无任务」盖住两种语义。
                         <View
                           className="flex-row items-center"
                           style={{ columnGap: 6, paddingHorizontal: 8, paddingVertical: 12 }}
@@ -1428,65 +1536,87 @@ export function Drawer(props: DrawerProps) {
                           </Text>
                         </View>
                       ) : (
-                        modelGroups.map((mg) => (
-                          <View key={mg.modelName} className="mt-2">
-                            {/* 模型标题 */}
-                            <View className="flex-row items-center gap-1.5 px-2.5 py-1">
-                              {mg.modelIcon ? (
-                                <Image source={{ uri: mg.modelIcon }} style={styles.modelIcon} />
-                              ) : (
-                                <View style={[styles.modelIcon, styles.modelIconFallback]}>
-                                  <Bot size={rnGeometry.glyphSm} color={tokens.text.secondary} />
-                                </View>
-                              )}
-                              <Text
-                                numberOfLines={1}
-                                className="flex-1 font-semibold"
-                                style={{
-                                  color: tokens.text.secondary,
-                                  fontSize: rnType.label.size,
-                                }}
-                              >
-                                {mg.modelName === DEFAULT_MODEL_NAME
-                                  ? t('drawer.defaultModel')
-                                  : mg.modelName}
-                              </Text>
-                            </View>
-                            {/* 日期分组(今天/昨天/更早) */}
-                            {mg.dateGroups.map((dg) => (
-                              <View key={dg.bucket}>
-                                <Text
-                                  className="px-2.5 py-1"
-                                  style={{
-                                    color: tokens.text.medium,
-                                    fontSize: rnType.caption.size,
-                                  }}
-                                >
-                                  {t(`drawer.${dg.bucket}`)}
-                                </Text>
-                                {dg.list.map((item) => (
-                                  <SwipeableConversationItem
-                                    key={item.id}
-                                    item={item}
-                                    isOpen={openSwipeId === item.id}
-                                    onOpen={handleSwipeOpen}
-                                    onSelect={handleSelectConversation}
-                                    onDelete={onDeleteConversation}
-                                    onToggleFavorite={handleToggleFavoriteConversation}
-                                    selected={selectedIds.includes(item.id)}
-                                    folderName={
-                                      folderNameById(orgFolders, membership[item.id] ?? null) ??
-                                      undefined
-                                    }
-                                    onLongPress={openRename}
-                                  />
-                                ))}
-                              </View>
+                        dateGroups.map((dg) => (
+                          <View key={dg.bucket}>
+                            <Text
+                              style={{
+                                paddingHorizontal: 8,
+                                paddingVertical: 4,
+                                color: tokens.text.medium,
+                                opacity: 0.6,
+                                letterSpacing: 0.3,
+                                fontSize: rnType.label.size,
+                                fontWeight: FONT_WEIGHTS.medium,
+                                includeFontPadding: false,
+                                lineHeight: 16,
+                              }}
+                            >
+                              {t(`drawer.${dg.bucket}`)}
+                            </Text>
+                            {dg.list.map((item) => (
+                              <SwipeableConversationItem
+                                key={item.id}
+                                item={item}
+                                isOpen={openSwipeId === item.id}
+                                onOpen={handleSwipeOpen}
+                                onSelect={handleSelectConversation}
+                                onDelete={onDeleteConversation}
+                                onToggleFavorite={handleToggleFavoriteConversation}
+                                selected={selectedIds.includes(item.id)}
+                                folderName={
+                                  folderNameById(orgFolders, membership[item.id] ?? null) ??
+                                  undefined
+                                }
+                                onLongPress={openRename}
+                              />
                             ))}
                           </View>
                         ))
                       )}
                     </ScrollView>
+
+                    {isLoggedIn && visibleConversations.length > 0 ? (
+                      <Pressable
+                        onPress={() => {
+                          onClose()
+                          navigation.navigate('ConversationHistory')
+                        }}
+                        accessibilityRole="button"
+                        accessibilityLabel={t('drawer.viewAll')}
+                        style={{
+                          marginTop: 4,
+                          flexDirection: 'row',
+                          alignItems: 'center',
+                          justifyContent: 'center',
+                          columnGap: 4,
+                          paddingHorizontal: 8,
+                          paddingVertical: 4,
+                          borderRadius: rnRadiusFor.control,
+                        }}
+                      >
+                        <Text
+                          style={{
+                            color: tokens.text.medium,
+                            fontSize: rnType.caption.size,
+                            includeFontPadding: false,
+                            lineHeight: 16,
+                          }}
+                        >
+                          {t('drawer.viewAll')}
+                        </Text>
+                        {historyCount > 0 ? (
+                          <Text
+                            style={{
+                              color: tokens.text.medium,
+                              fontSize: rnType.caption.size,
+                              fontVariant: ['tabular-nums'],
+                            }}
+                          >
+                            {historyCount}
+                          </Text>
+                        ) : null}
+                      </Pressable>
+                    ) : null}
                   </View>
 
                   {/* 4. 主导航五入口(web NAV_GROUPS.mainNav 逐项同序):
@@ -1544,6 +1674,84 @@ export function Drawer(props: DrawerProps) {
                       </Text>
                     </Pressable>
                   </View>
+
+                  {/* 4b. 自定义栏(web CustomNavSection 同构):登录态专属,标题行「自定义 +」,
+                      空态「添加常用功能」行。RN 暂无自定义收藏数据面,点击落到「全部功能」索引页;
+                      渲染位置在「更多」之后、「热门」之前,与 web 同序(839 高度下热门自然落到屏外)。 */}
+                  {isLoggedIn ? (
+                    <View style={{ paddingTop: 8 }}>
+                      <View
+                        className="flex-row items-center"
+                        style={{
+                          height: 36,
+                          paddingHorizontal: 10,
+                          columnGap: 6,
+                        }}
+                      >
+                        <Pressable
+                          onPress={() => setCustomOpen((v) => !v)}
+                          accessibilityRole="button"
+                          accessibilityState={{ expanded: customOpen }}
+                          accessibilityLabel={t('drawer.customGroup')}
+                          className="flex-1 flex-row items-center active:opacity-60"
+                          style={{ columnGap: 6 }}
+                        >
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              color: tokens.text.secondary,
+                              fontSize: rnType.bodySm.size,
+                              fontWeight: FONT_WEIGHTS.semibold,
+                              opacity: 0.6,
+                            }}
+                          >
+                            {t('drawer.customGroup')}
+                          </Text>
+                          <View style={{ marginLeft: 'auto' }}>
+                            {customOpen ? (
+                              <ChevronDown size={16} color={tokens.text.medium} />
+                            ) : (
+                              <ChevronRight size={16} color={tokens.text.medium} />
+                            )}
+                          </View>
+                        </Pressable>
+                        <Pressable
+                          onPress={openAllFunctions}
+                          accessibilityRole="button"
+                          accessibilityLabel={t('drawer.customEmptyHint')}
+                          style={styles.historyHeaderIcon}
+                        >
+                          <Plus size={16} color={tokens.text.secondary} />
+                        </Pressable>
+                      </View>
+                      {customOpen ? (
+                        <Pressable
+                          onPress={openAllFunctions}
+                          accessibilityRole="button"
+                          className="flex-row items-center active:opacity-60"
+                          style={{
+                            height: 36,
+                            paddingHorizontal: 10,
+                            columnGap: 10,
+                            borderRadius: rnRadiusFor.control,
+                          }}
+                        >
+                          <Plus size={20} color={tokens.text.secondary} />
+                          <Text
+                            numberOfLines={1}
+                            style={{
+                              color: tokens.text.secondary,
+                              fontSize: rnType.body.size,
+                              fontWeight: FONT_WEIGHTS.medium,
+                              opacity: 0.6,
+                            }}
+                          >
+                            {t('drawer.customEmptyHint')}
+                          </Text>
+                        </Pressable>
+                      ) : null}
+                    </View>
+                  ) : null}
 
                   {/* 5. 竖排导航:折叠组(热门/AI/个人/推广/高级工具/开发者) + 域入口行(教育/内容/交易/社区 → 二级屏) */}
                   {orderedNavSections.map((section) => {
@@ -1765,6 +1973,29 @@ const styles = StyleSheet.create({
   historyList: {
     maxHeight: 176,
     flexGrow: 0,
+  },
+  // web 历史卡标题行右侧三枚 20×20 图标钮(h-5 w-5,12px 图标)
+  historyHeaderIcon: {
+    width: 20,
+    height: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: rnRadiusFor.control,
+  },
+  // web SearchInput size=sm:高 28,边框 1,聚焦换描边色
+  historySearchInput: {
+    height: 28,
+    marginHorizontal: 4,
+    marginBottom: 4,
+    paddingHorizontal: 8,
+    borderRadius: rnRadiusFor.control,
+    borderWidth: 1,
+    borderColor: tokens.border.light,
+    color: tokens.text.primary,
+    fontSize: rnType.caption.size,
+  },
+  historySearchInputFocused: {
+    borderColor: tokens.border.medium,
   },
   // 底部 UserRow 常驻在滚动区外(web 侧栏登录/用户行同构);
   // 预留同高内边距,最后一条导航不被压住。
