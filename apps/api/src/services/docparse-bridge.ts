@@ -52,6 +52,15 @@ interface DocxPayload {
   truncated?: boolean
 }
 
+interface PdfPayload {
+  kind: 'pdf'
+  pages?: string[]
+  text?: string
+  truncated?: boolean
+}
+
+type DocparseKind = 'xlsx' | 'docx' | 'pdf'
+
 function cellText(cell: unknown): string {
   if (cell === null || cell === undefined) return ''
   return String(cell)
@@ -81,7 +90,7 @@ function shadowDiff(baseline: string, rust: string): Record<string, unknown> {
 }
 
 async function runRustDocparse(
-  kind: 'xlsx' | 'docx',
+  kind: DocparseKind,
   buffer: Buffer,
   filename: string,
 ): Promise<string> {
@@ -100,9 +109,9 @@ async function runRustDocparse(
       maxBuffer: MAX_BUFFER,
       windowsHide: true,
     })
-    const payload = JSON.parse(stdout) as XlsxPayload | DocxPayload
+    const payload = JSON.parse(stdout) as XlsxPayload | DocxPayload | PdfPayload
     if (payload.kind === 'xlsx') return xlsxToText(payload)
-    if (payload.kind === 'docx') return payload.text ?? ''
+    if (payload.kind === 'docx' || payload.kind === 'pdf') return payload.text ?? ''
     throw new Error(`未知解析产物 kind=${(payload as { kind?: string }).kind ?? '?'}`)
   } finally {
     await fs.rm(dir, { recursive: true, force: true }).catch(() => undefined)
@@ -115,7 +124,7 @@ async function runRustDocparse(
  * @returns 需要由调用方直接采用的结果；`null` 表示继续走原实现。
  */
 export async function parseWithRustDocparse(opts: {
-  kind: 'xlsx' | 'docx'
+  kind: DocparseKind
   buffer: Buffer
   filename: string
   baseline: () => Promise<string>

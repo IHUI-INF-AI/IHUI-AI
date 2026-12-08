@@ -146,7 +146,39 @@ pub fn parse_docx(path: &Path, max_chars: usize) -> Result<Value, String> {
     }))
 }
 
-/// 按扩展名分派；PDF 在 P1-A4 单独落地。
+/// 解析 PDF：按页抽文字层；无文字层的扫描件返回空文本，由调用方决定是否 OCR。
+pub fn parse_pdf(path: &Path, max_chars: usize) -> Result<Value, String> {
+    let pages =
+        pdf_extract::extract_text_by_pages(path).map_err(|e| format!("解析 PDF 失败: {e}"))?;
+    let mut out: Vec<String> = Vec::with_capacity(pages.len());
+    let mut used = 0usize;
+    let mut truncated = false;
+
+    for page in pages {
+        let mut text = String::new();
+        if !truncated {
+            for ch in page.chars() {
+                if used >= max_chars {
+                    truncated = true;
+                    break;
+                }
+                text.push(ch);
+                used += 1;
+            }
+        }
+        out.push(text);
+    }
+
+    let text = out.join("\n\n");
+    Ok(json!({
+        "kind": "pdf",
+        "pages": out,
+        "text": text,
+        "truncated": truncated,
+    }))
+}
+
+/// 按扩展名分派。
 pub fn parse_path(
     path: &Path,
     max_cells: usize,
@@ -163,7 +195,7 @@ pub fn parse_path(
     match ext.as_str() {
         "xlsx" | "xlsm" | "xls" => parse_xlsx(path, max_cells),
         "docx" => parse_docx(path, max_chars),
-        "pdf" => Err("PDF 解析将在 P1-A4 落地（当前契约已预留 pages 字段）".to_string()),
+        "pdf" => parse_pdf(path, max_chars),
         other => Err(format!("不支持的文档类型: {other:?}")),
     }
 }
@@ -274,6 +306,37 @@ mod tests {
         );
     }
 
+    fn minimal_pdf(path: &Path) {
+        let content = "BT /F1 12 Tf 72 720 Td (Hello PDF) Tj ET";
+        let objects = [
+            "<< /Type /Catalog /Pages 2 0 R >>".to_string(),
+            "<< /Type /Pages /Kids [3 0 R] /Count 1 >>".to_string(),
+            "<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R \
+             /Resources << /Font << /F1 5 0 R >> >> >>"
+                .to_string(),
+            format!("<< /Length {} >>\nstream\n{}\nendstream", content.len(), content),
+            "<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>".to_string(),
+        ];
+
+        let mut out = String::from("%PDF-1.4\n");
+        let mut offsets = vec![0usize];
+        for (index, object) in objects.iter().enumerate() {
+            offsets.push(out.len());
+            out.push_str(&format!("{} 0 obj\n{}\nendobj\n", index + 1, object));
+        }
+        let xref_pos = out.len();
+        out.push_str(&format!("xref\n0 {}\n", objects.len() + 1));
+        out.push_str("0000000000 65535 f \n");
+        for offset in offsets.iter().skip(1) {
+            out.push_str(&format!("{offset:010} 00000 n \n"));
+        }
+        out.push_str(&format!(
+            "trailer\n<< /Size {} /Root 1 0 R >>\nstartxref\n{xref_pos}\n%%EOF\n",
+            objects.len() + 1
+        ));
+        std::fs::write(path, out).unwrap();
+    }
+
     #[test]
     fn parses_xlsx_cells() {
         let dir = fixture_dir("xlsx");
@@ -306,6 +369,31 @@ mod tests {
         let out = parse_docx(&path, DEFAULT_MAX_TEXT_CHARS).expect("docx");
         assert_eq!(out["kind"], "docx");
         assert_eq!(out["text"], "第一段继续\n第二段\n");
+    }
+
+    #[test]
+    fn parses_pdf_pages() {
+        let dir = fixture_dir("pdf");
+        let path = dir.join("sample.pdf");
+        minimal_pdf(&path);
+        let out = parse_pdf(&path, DEFAULT_MAX_TEXT_CHARS).expect("pdf");
+        assert_eq!(out["kind"], "pdf");
+        assert_eq!(out["pages"].as_array().unwrap().len(), 1);
+        assert!(out["text"]
+            .as_str()
+            .unwrap()
+            .contains("Hello PDF"), "text={}", out["text"]);
+        assert_eq!(out["truncated"], false);
+    }
+
+    #[test]
+    fn truncates_pdf_text() {
+        let dir = fixture_dir("pdf-limit");
+        let path = dir.join("sample.pdf");
+        minimal_pdf(&path);
+        let out = parse_pdf(&path, 5).expect("pdf");
+        assert_eq!(out["truncated"], true);
+        assert!(out["text"].as_str().unwrap().chars().count() <= 5);
     }
 
     #[test]

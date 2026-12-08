@@ -330,6 +330,17 @@ export async function parseDocument(opts: {
   // ---- 旧实现 / 非 anydoc 格式 ----
   if (mime === PDF_MIME) {
     // unpdf 接受 Uint8Array,Node Buffer 是其子类,直接传
+    const rustText = await parseWithRustDocparse({
+      kind: 'pdf',
+      buffer,
+      filename,
+      baseline: async () => {
+        const pdf = await getDocumentProxy(new Uint8Array(buffer))
+        const { text } = await extractText(pdf, { mergePages: true })
+        return Array.isArray(text) ? text.join('\n\n') : text
+      },
+    })
+    if (rustText !== null) return rustText
     const pdf = await getDocumentProxy(new Uint8Array(buffer))
     const { text } = await extractText(pdf, { mergePages: true })
     return Array.isArray(text) ? text.join('\n\n') : text

@@ -65,15 +65,16 @@ elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
 cargo run -p ihui-docparse -- <file> [--max-cells N] [--max-text-chars N]
 ```
 
-- 支持 `.xlsx/.xlsm/.xls`（calamine）与 `.docx`（解 OOXML 抽 `w:t`）；`.pdf` 尚未接入（P1-A4）。
+- 支持 `.xlsx/.xlsm/.xls`（calamine）、`.docx`（解 OOXML 抽 `w:t`）、`.pdf`（pdf-extract 按页抽文字层）。
 - stdout 只输出单行 JSON，错误走 stderr + 退出码 2：
   - xlsx：`{"kind":"xlsx","sheets":[{"name","rows":[["值",42]]}],"truncated":false,"cells":2}`
   - docx：`{"kind":"docx","text":"第一段\n","truncated":false}`
+  - pdf：`{"kind":"pdf","pages":["..."],"text":"...","truncated":false}`
 - 默认上限：`--max-cells 200000`、`--max-text-chars 8000000`，超限截断并置 `truncated=true`。
 - Node 旁路：`apps/api/src/services/docparse-bridge.ts`，环境变量
   `IHUI_DOCPARSER_BIN`（二进制绝对路径）+ `IHUI_DOCPARSER_MODE=off|shadow|on`（默认 off）。
   `shadow` 双跑只记差异并返回基线；`on` 以 Rust 为准、失败回落基线。
-- 测试：`cargo test -p ihui-docparse -- --test-threads=1`（7 项，测试内程序化生成最小 OOXML 夹具）。
+- 测试：`cargo test -p ihui-docparse -- --test-threads=1`（9 项，测试内程序化生成最小 OOXML/PDF 夹具）。
 - 内存：40,000 行 × 8 列 xlsx 实测峰值 60.0MB，Node exceljs 基线 264.8MB（22.7%）。
 
 ## 现状与边界
