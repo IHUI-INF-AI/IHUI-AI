@@ -25,7 +25,7 @@ import { and, asc, desc, eq, gte, isNull, lte, sql } from 'drizzle-orm'
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
 import { finClient, finFilingTask, finLedger, finTaxProfile } from '@ihui/database'
-import { FILING_CYCLES, dueDateOf, periodsBetween, type FilingCycle } from './tax-period.js'
+import { FILING_CYCLES, dueDateOfPostponed, periodsBetween, type FilingCycle } from './tax-period.js'
 import { getClient } from './ledger-service.js'
 import { fromCents, toCents } from './money.js'
 
@@ -128,6 +128,7 @@ export async function upsertTaxProfile(clientId: string, input: TaxProfileInput)
         and(
           eq(finTaxProfile.clientId, clientId),
           eq(finTaxProfile.taxType, input.taxType),
+          eq(finTaxProfile.filingCycle, cycle),
           eq(finTaxProfile.status, 'active'),
           isNull(finTaxProfile.deletedAt),
         ),
@@ -265,7 +266,7 @@ export async function ensureFilingCalendar(
       range.toMonth,
     )
     for (const period of periods) {
-      const dueDate = dueDateOf(period, profile.dueDay, profile.dueMonthOffset)
+      const dueDate = dueDateOfPostponed(period, profile.dueDay, profile.dueMonthOffset).date
       const existing = await db
         .select({ id: finFilingTask.id, dueDate: finFilingTask.dueDate })
         .from(finFilingTask)

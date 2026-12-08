@@ -3616,6 +3616,13 @@
       "when": 1796596800000,
       "tag": "20261208120000_chat_skill_category_extension",
       "breakpoints": true
+    },
+    {
+      "version": "7",
+      "idx": 519,
+      "when": 1796720400000,
+      "tag": "20261208170000_fin_tax_profile_cycle_unique",
+      "breakpoints": true
     }
   ]
 }
