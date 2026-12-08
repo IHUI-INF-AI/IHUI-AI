@@ -1031,6 +1031,20 @@ async def create_account(
                         identity_key,
                     )
             if existing is not None:
+                # 设备态合并(2026-12-08):号池每次换票都会整包重推 device_map,
+                # 而号池侧只有扁平 pool_device_id,没有 per-uid 的设备记录。若整包覆盖,
+                # Trae 等按「每号独立设备」隔离过的指纹会被打回共享设备,下一次签到
+                # 又变成「当前设备今日已签到」的假成功。这里保留既有 per-uid 设备记录,
+                # 只让本次推送的扁平字段覆盖同名顶层键;推送若自带同 uid 记录则仍以新值为准。
+                existing_dm = existing["device_map"]
+                if isinstance(existing_dm, str):
+                    try:
+                        existing_dm = json.loads(existing_dm)
+                    except Exception:  # noqa: BLE001 - 坏 JSON 不应阻断换票同步
+                        existing_dm = {}
+                merged_device_map_json = json.dumps(
+                    {**(existing_dm or {}), **device_map}, ensure_ascii=False
+                )
                 # O64 号池同步账号:pool_cred_version 防降级 —— 本地版本 ≥ 推送版本时
                 # 原地返回不更新(幂等重推;旧凭证永不覆盖新凭证,设计 §3 D1)。
                 # 任一侧无版本号(存量用户账号/手工录入)不走此档,行为零变化。
@@ -1068,7 +1082,7 @@ async def create_account(
                         existing["id"],
                         owner_user_id,
                         jwt_enc,
-                        json.dumps(device_map, ensure_ascii=False),
+                        merged_device_map_json,
                         new_name,
                     )
                 except Exception as e:
@@ -1093,7 +1107,7 @@ async def create_account(
                                     existing["id"],
                                     owner_user_id,
                                     jwt_enc,
-                                    json.dumps(device_map, ensure_ascii=False),
+                                    merged_device_map_json,
                                     alias,
                                 )
                                 logger.info(
@@ -1122,7 +1136,7 @@ async def create_account(
                             existing["id"],
                             owner_user_id,
                             jwt_enc,
-                            json.dumps(device_map, ensure_ascii=False),
+                            merged_device_map_json,
                         )
                 logger.info(
                     "[checkin_store] 同账号重复录入,已合并刷新既有行 id=%s platform=%s identity=%s",
