@@ -91,5 +91,32 @@
     "未跑云端免费池对照(OpenRouter free 429 / Agnes 429 / StepFun 402)。",
     "12 场景中 sheet 与 contract 的参数形态失败需靠 schema 强约束(strict/input_examples/类型归一)解决,不是编排层能补的。",
     "守卫对更弱模型(如 qwen2.5:3b)或更长回合链的效果尚未测。"
-  ]
+  ],
+  "expanded20": {
+    "built": "2026-12-09",
+    "cases": 20,
+    "turns": 55,
+    "addedCases": [
+      "mt-schedule-03",
+      "mt-sheet-02",
+      "mt-doc-03",
+      "mt-approval-03",
+      "mt-expense-02",
+      "mt-contract-02",
+      "mt-ticket-02",
+      "mt-cross-02"
+    ],
+    "channel": "agentloop-mt20-all-on.json",
+    "model": "qwen2.5:7b-local",
+    "guard": "on",
+    "result": {
+      "cases": 20,
+      "fullPass": 20,
+      "fullPassRate": 1.0,
+      "turns": 55,
+      "passedTurns": 55,
+      "turnPassRate": 1.0
+    },
+    "note": "扩样只证读数稳定，不代表能力到顶：新增八场景是单实体闭环或明确指定 ID，难度不足以区分模型档位；要测出差距需要跨轮引用（只给标题不给 ID）、撤销/否定、并发干扰这类更难样本。"
+  }
 }
