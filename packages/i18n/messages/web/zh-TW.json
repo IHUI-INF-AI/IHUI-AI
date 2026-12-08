@@ -30518,12 +30518,12 @@
     "deleteKeyDesc": "確定刪除「{name}」?刪除後該密鑰立即失效,且無法恢復。"
   },
   "knowledgeList": {
-    "title": "記憶檢索",
-    "subtitle": "以語義檢索你的歷史記憶，與「知識庫」的文件知識管理分開",
-    "searchPlaceholder": "搜索記憶...",
-    "searchAriaLabel": "搜索記憶",
+    "title": "知識庫",
+    "subtitle": "通過語義搜索檢索記憶庫中的知識內容",
+    "searchPlaceholder": "搜索知識庫...",
+    "searchAriaLabel": "搜索知識庫",
     "empty": "暫無搜索結果",
-    "searchHint": "輸入關鍵詞搜索記憶內容",
+    "searchHint": "輸入關鍵詞搜索知識庫內容",
     "resultCount": "共 {count} 條結果"
   },
   "knowledgeBase": {

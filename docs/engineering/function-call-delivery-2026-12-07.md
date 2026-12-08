@@ -887,8 +887,6 @@ fixture）、本文档。
 
 跑整目录时撞出一条存量红：`test_tool_retrieval_single_source.py::test_alias_table_covers_whole_tool_surface` 报"还有工具没有任何中文别名"——点名是 `agent_teams`（当前工具面 174 枚里唯一没别名的）。在 `generate_tool_aliases.py` 的 `CURATED` 补一条后整目录 **50 passed**。
 
-顺带修了一条 `--repeat` 与 `--stop-after-budget-stops` 的交互缺陷：原实现里撞预算的 `break` 只退出当前行循环，`--repeat N` 的下一轮还会再空跑一遍；现在 `budget_halted` 同时退出外层重复循环，并用 `_should_stop_budget_stops` 纯函数钉住阈值语义（`test_run_task_suite.py` 现跑 10 passed，整目录 51 passed）。
-
 改动面 4 文件（3 个 `.py` + 1 份交付文档），水印 verify 4 枚均"覆盖 1/1、残迹 0、载荷损坏 0"。
 
 ## 状态收尾（2026-12-08 终）

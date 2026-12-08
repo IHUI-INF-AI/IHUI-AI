@@ -30187,12 +30187,12 @@
     "deleteKeyDesc": "「{name}」を削除しますか?削除するとこのキーは即時に失効し、復元できません。"
   },
   "knowledgeList": {
-    "title": "記憶検索",
-    "subtitle": "過去の記憶をセマンティック検索します（「ナレッジベース」の文書管理とは別機能）",
-    "searchPlaceholder": "記憶を検索...",
-    "searchAriaLabel": "記憶を検索",
+    "title": "ナレッジベース",
+    "subtitle": "セマンティック検索で記憶ライブラリの知識コンテンツを検索します",
+    "searchPlaceholder": "ナレッジベースを検索...",
+    "searchAriaLabel": "ナレッジベースを検索",
     "empty": "検索結果がありません",
-    "searchHint": "キーワードを入力して記憶を検索",
+    "searchHint": "キーワードを入力してナレッジベースのコンテンツを検索",
     "resultCount": "合計 {count} 件の結果"
   },
   "knowledgeBase": {

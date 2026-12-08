@@ -99,8 +99,16 @@ engineering gates · CI workflows · i18n parity · app and shared packages · c
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-08**
-- 🚀 Feature/Improvement:连接码免密协助——被控端 8 位码、控制端免登录输码直连 (d60306bce)
+- 🐞 Fix:修 --repeat 与 --stop-after-budget-stops 的交互缺陷 (8ba213dde)
+- 🚀 Feature/Improvement:服务商表单收敛为共享组件,RN 补齐编辑能力 (c27f098b7)
+- 🚀 Feature/Improvement:页面治理 V2 收口——研发临时页生产封禁、技能市场与手机别名归一、记忆检索文案分面 (a148de0c4)
+- ♻️ Refactor:数据层与类型上收到 api-client,Web 侧改零实现转发壳 (82ec07dd8)
+- 🔧 Chore/Other:自动落 1 枚小程序壳承载页(共 1 枚待产) (76d707f8c)
+- 🐞 Fix:补齐 LLM 设置共享屏 8 个缺失键（web+shared 五语言） (94505282c)
+- 🐞 Fix:空态AI交接预填三路投递(输入框落地/窗格继承/一次性槽)+推广中心共享屏空态AI出口(O38实测) (71c40e8c5)
 - 🚀 Feature/Improvement:连接码免密协助 (139e6d1f0)
+- 🚀 Feature/Improvement:新增 ihui-sandbox 进程沙箱内核（Job Object 限额/超时回收/输出捕获，14 项测试全绿） (75558cd95)
+- 🚀 Feature/Improvement:连接码免密协助——被控端 8 位码、控制端免登录输码直连 (d60306bce)
 - 🔧 Chore/Other:根目录白名单登记 rust 工作区（Rust 内核化配套，门44显式审批） (47dea4e83)
 - 🐞 Fix:生产壳改载线上首页 https://aizhs.top/,根治本机服务缺失时顶不出桌面/桥不匹配 (9d68c1f28)
 - 🔧 Chore/Other:--repeat 稳定性语义钉进单测 + agent_teams 别名补洞 (f7db69088)
