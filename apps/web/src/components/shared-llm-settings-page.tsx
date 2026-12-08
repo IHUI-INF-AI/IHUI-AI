@@ -45,15 +45,26 @@ import { confirmDialog } from '@/components/feedback'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { safeDecodeURIComponent } from '@ihui/shared/utils/safe-decode-uri'
 
-import { ProviderFormDialog } from '../../app/(main)/settings/llm/ProviderFormDialog'
-import { ModelFormDialog } from '../../app/(main)/settings/llm/ModelFormDialog'
-import { BulkImportExportDialog } from '../../app/(main)/settings/llm/BulkImportExportDialog'
-import { CompareModelsDialog } from '../../app/(main)/settings/llm/CompareModelsDialog'
+import {
+  LlmProviderFormSheet,
+  type LlmPlatformTemplateView,
+  type LlmProviderFormValues,
+} from '@ihui/rn-app/features/llm-settings/provider-form-sheet'
+import { LlmModelFormSheet, type LlmModelFormValues } from '@ihui/rn-app/features/llm-settings/model-form-sheet'
+import {
+  LlmBulkDialog,
+  type LlmBulkBundle,
+  type LlmBulkImportReport,
+  type LlmBulkProvider,
+} from '@ihui/rn-app/features/llm-settings/bulk-dialog'
+import { LlmCompareDialog } from '@ihui/rn-app/features/llm-settings/compare-dialog'
 import {
   LlmCopyModelDialog,
   type LlmCopyFields,
 } from '@ihui/rn-app/features/llm-settings/copy-model-dialog'
 import {
+  createModelV2,
+  createProviderV2,
   deleteModelV2,
   deleteProviderV2,
   fetchGroupsV2,
@@ -61,9 +72,14 @@ import {
   fetchProvidersV2,
   fetchTemplatesV2,
   fetchUpstreamModelsV2,
+  modelToForm,
+  providerToForm,
   testModelV2,
   testProviderV2,
   toggleProviderV2,
+  updateModelV2,
+  updateProviderV2,
+  type ModelFormState,
 } from '../../app/(main)/settings/llm/helpers-v2'
 import type { PlatformTemplate } from '../../app/(main)/settings/llm/types'
 import type {
@@ -507,31 +523,204 @@ export function SharedLlmSettingsPage() {
 
   /** 屏尾挂载区:全部平台弹窗与首次引导(不包 useCallback,避免长依赖列表漏项) */
   function renderExtraDialogs() {
+    const providerSeed: (Partial<LlmProviderFormValues> & { id?: number | null }) | null = editingProvider
+      ? providerToForm(editingProvider, editingProvider.providerCode)
+      : prefill
+
+    const modelSeed: (Partial<LlmModelFormValues> & { id?: number | null }) | null = editingModel
+      ? ({ ...modelToForm(editingModel), id: editingModel.id } as unknown as Partial<LlmModelFormValues> & {
+          id?: number | null
+        })
+      : null
+
+    const bulkProviders: LlmBulkProvider[] = providersWithModels.map((p) => ({
+      providerCode: p.providerCode,
+      name: p.name,
+      apiFormat: p.apiFormat,
+      baseUrl: p.baseUrl,
+      providerGroup: p.providerGroup,
+      groupLabel: p.groupLabel,
+      description: p.description,
+      enabled: p.enabled,
+      models: (p.models ?? []).map((m) => ({
+        modelId: m.modelId,
+        displayName: m.displayName,
+        contextLength: m.contextLength,
+        inputPricePer1k: m.inputPricePer1k,
+        outputPricePer1k: m.outputPricePer1k,
+        defaultParams: m.defaultParams,
+        enabled: m.enabled,
+        isDefault: m.isDefault,
+      })),
+    }))
+
+    /** 导出的 JSON 交给浏览器下载 */
+    const downloadText = (filename: string, content: string, mime: string) => {
+      const blob = new Blob([content], { type: mime })
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url
+      a.download = filename
+      a.click()
+      URL.revokeObjectURL(url)
+    }
+
+    /** 让用户挑一个本地文件并把文本读回来 */
+    const pickTextFile = () =>
+      new Promise<string | null>((resolve) => {
+        const input = document.createElement('input')
+        input.type = 'file'
+        input.accept = '.json,.env,text/plain'
+        input.onchange = () => {
+          const file = input.files?.[0]
+          if (!file) return resolve(null)
+          const reader = new FileReader()
+          reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null)
+          reader.onerror = () => resolve(null)
+          reader.readAsText(file)
+        }
+        input.click()
+      })
+
+    /** 逐条落库:服务商先建,拿到 id 再建它名下的模型 */
+    const importBundle = async (bundle: LlmBulkBundle): Promise<LlmBulkImportReport> => {
+      const errors: string[] = []
+      let providerCount = 0
+      let modelCount = 0
+      for (const p of bundle.providers) {
+        try {
+          const created = (await createProviderV2({
+            id: null,
+            providerCode: p.providerCode,
+            name: p.name,
+            apiKey: '',
+            baseUrlOverride: p.baseUrl ?? '',
+            apiFormat: (p.apiFormat as ProviderFormState['apiFormat']) ?? 'openai_chat',
+            providerGroup: p.providerGroup ?? 'default',
+            groupLabel: p.groupLabel ?? '',
+            description: p.description ?? '',
+            enabled: false,
+          })) as unknown as { id?: number }
+          providerCount++
+          const pid = created?.id
+          if (!pid) continue
+          for (const m of p.models ?? []) {
+            try {
+              await createModelV2(pid, {
+                id: null,
+                modelId: m.modelId,
+                displayName: m.displayName ?? '',
+                contextLength: m.contextLength,
+                inputPricePer1k: m.inputPricePer1k,
+                outputPricePer1k: m.outputPricePer1k,
+                params: (m.defaultParams ?? {}) as unknown as ModelFormState['params'],
+                advancedJson: '',
+                enabled: false,
+                isDefault: false,
+                sortOrder: 0,
+              })
+              modelCount++
+            } catch (e) {
+              errors.push(`${p.providerCode}/${m.modelId}: ${e instanceof Error ? e.message : String(e)}`)
+            }
+          }
+        } catch (e) {
+          errors.push(`${p.providerCode}: ${e instanceof Error ? e.message : String(e)}`)
+        }
+      }
+      return { providers: providerCount, models: modelCount, errors }
+    }
+
     return (
       <>
-        <ProviderFormDialog
-          open={provDialogOpen}
-          provider={editingProvider}
-          templates={templates}
+        <LlmProviderFormSheet
+          visible={provDialogOpen}
+          t={t}
+          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          layout="dialog"
+          templates={templates as unknown as LlmPlatformTemplateView[]}
           existingGroups={existingGroups}
-          prefill={prefill}
+          seed={providerSeed}
+          onSubmit={(values) => {
+            const body: ProviderFormState = {
+              ...values,
+              id: editingProvider ? editingProvider.id : null,
+            }
+            const run = editingProvider ? updateProviderV2(editingProvider.id, body) : createProviderV2(body)
+            void run
+              .then(() => {
+                setProvDialogOpen(false)
+                setPrefill(null)
+                refreshAll()
+              })
+              .catch(() => {})
+          }}
           onClose={() => {
             setProvDialogOpen(false)
             setPrefill(null)
           }}
-          onSaved={refreshAll}
         />
-        <ModelFormDialog
-          open={modelDialogOpen}
-          provider={modelDialogProvider}
-          model={editingModel}
+        <LlmModelFormSheet
+          visible={modelDialogOpen}
+          t={t}
+          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          layout="dialog"
+          providerName={modelDialogProvider?.name}
+          seed={modelSeed}
+          onSubmit={(values) => {
+            const pid = editingModel ? editingModel.configId : modelDialogProvider?.id
+            if (!pid) return
+            const body = { ...values, id: editingModel ? editingModel.id : null } as unknown as ModelFormState
+            const run = editingModel ? updateModelV2(pid, editingModel.id, body) : createModelV2(pid, body)
+            void run
+              .then(() => {
+                setModelDialogOpen(false)
+                refreshAll()
+              })
+              .catch(() => {})
+          }}
           onClose={() => setModelDialogOpen(false)}
-          onSaved={refreshAll}
         />
-        <BulkImportExportDialog open={bulkOpen} onClose={() => setBulkOpen(false)} />
-        <CompareModelsDialog
-          open={compareOpen}
-          providers={providersWithModels}
+        <LlmBulkDialog
+          visible={bulkOpen}
+          t={t}
+          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          layout="dialog"
+          providers={bulkProviders}
+          onExport={downloadText}
+          onPickFile={pickTextFile}
+          onImport={importBundle}
+          onComplete={() => refreshAll()}
+          onClose={() => setBulkOpen(false)}
+        />
+        <LlmCompareDialog
+          visible={compareOpen}
+          t={t}
+          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          layout="dialog"
+          options={providersWithModels.flatMap((p) =>
+            (p.models ?? []).map((m) => ({
+              model: {
+                id: m.id,
+                modelId: m.modelId,
+                displayName: m.displayName,
+                contextLength: m.contextLength,
+                inputPricePer1k: m.inputPricePer1k,
+                outputPricePer1k: m.outputPricePer1k,
+                usage30dTokens: m.usage30dTokens,
+                usage30dCostCents: m.usage30dCostCents,
+                enabled: m.enabled,
+                isDefault: m.isDefault,
+                defaultParams: m.defaultParams,
+              },
+              provider: {
+                name: p.name,
+                providerCode: p.providerCode,
+                apiFormat: p.apiFormat,
+                healthStatus: p.healthStatus,
+              },
+            })),
+          )}
           initialSelectedIds={compareSelectedIds}
           onClose={() => setCompareOpen(false)}
         />
