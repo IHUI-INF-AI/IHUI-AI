@@ -173,6 +173,7 @@ export default function RemotePage() {
   // 桌面端专属：把本机挂成被控端
   const [desktop, setDesktop] = React.useState(false)
   const [hostState, setHostState] = React.useState<'off' | 'connecting' | 'online'>('off')
+  const [pairCode, setPairCode] = React.useState('')
   const [privacyOn, setPrivacyOn] = React.useState(false)
   // 竖屏锁定兜底：浏览器不给方向锁（iOS/部分 WebView）或锁了不生效时，
   // 把整个控制台旋转 90 度铺满竖屏，手机横过来拿就是正常横屏布局。
@@ -961,6 +962,40 @@ export default function RemotePage() {
     [handleControl, handleVideoBinary],
   )
 
+  // 控制端通用开流：拿到 URL 就建 WS（票据连与连接码连共用同一套收发）
+  const openViewer = React.useCallback(
+    (url: string, failHint: string) => {
+      const ws = new WebSocket(url)
+      ws.binaryType = 'arraybuffer'
+      wsRef.current = ws
+      ws.onopen = () => {
+        setPhase('waiting')
+        startSentAt.current = 0
+        sendStart()
+        // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
+        ws.send(JSON.stringify({ type: 'monitors_get' }))
+        if (pingTimerRef.current) window.clearInterval(pingTimerRef.current)
+        pingTimerRef.current = window.setInterval(() => {
+          const cur = wsRef.current
+          if (cur && cur.readyState === WebSocket.OPEN) {
+            cur.send(JSON.stringify({ type: 'ping', t: performance.now() }))
+          }
+        }, 2000)
+        setLatency(null)
+      }
+      ws.onmessage = onMessage
+      ws.onerror = () => {
+        setMessage(failHint)
+      }
+      ws.onclose = (e) => {
+        if (phaseRef.current === 'idle') return
+        setPhase('error')
+        setMessage((prev) => prev || `连接已关闭（${e.code}）`)
+      }
+    },
+    [onMessage, sendStart],
+  )
+
   const connect = React.useCallback(
     async (targetDeviceId?: string) => {
       teardown()
@@ -974,40 +1009,36 @@ export default function RemotePage() {
           throw new Error(res.error || '换取连接票据失败')
         }
         const pick = targetDeviceId ? `&deviceId=${encodeURIComponent(targetDeviceId)}` : ''
-        const url = `${wsBaseUrl()}/ws/remote?role=viewer&token=${encodeURIComponent(res.data.wsToken)}${pick}`
-        const ws = new WebSocket(url)
-        ws.binaryType = 'arraybuffer'
-        wsRef.current = ws
-        ws.onopen = () => {
-          setPhase('waiting')
-          startSentAt.current = 0
-          sendStart()
-          // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
-          ws.send(JSON.stringify({ type: 'monitors_get' }))
-          if (pingTimerRef.current) window.clearInterval(pingTimerRef.current)
-          pingTimerRef.current = window.setInterval(() => {
-            const cur = wsRef.current
-            if (cur && cur.readyState === WebSocket.OPEN) {
-              cur.send(JSON.stringify({ type: 'ping', t: performance.now() }))
-            }
-          }, 2000)
-          setLatency(null)
-        }
-        ws.onmessage = onMessage
-        ws.onerror = () => {
-          setMessage('连接出错，检查网络或登录态')
-        }
-        ws.onclose = (e) => {
-          if (phaseRef.current === 'idle') return
-          setPhase('error')
-          setMessage((prev) => prev || `连接已关闭（${e.code}）`)
-        }
+        openViewer(
+          `${wsBaseUrl()}/ws/remote?role=viewer&token=${encodeURIComponent(res.data.wsToken)}${pick}`,
+          '连接出错，检查网络或登录态',
+        )
       } catch (e) {
         setPhase('error')
         setMessage(e instanceof Error ? e.message : '连接失败')
       }
     },
-    [onMessage, teardown, sendStart],
+    [openViewer, teardown],
+  )
+
+  // 免密协助：不登录也能连 —— 用对方屏幕上那组 8 位连接码换通道
+  const connectWithCode = React.useCallback(
+    (raw: string) => {
+      const code = raw.trim().toUpperCase()
+      if (!/^[A-Z0-9]{6,10}$/.test(code)) {
+        setPhase('error')
+        setMessage('连接码格式不对，应为 6 到 10 位字母或数字')
+        return
+      }
+      teardown()
+      setPhase('connecting')
+      setMessage('')
+      openViewer(
+        `${wsBaseUrl()}/ws/remote?role=viewer&pair=${encodeURIComponent(code)}`,
+        '连接码无效或已过期，请重新读取对方屏幕上的码',
+      )
+    },
+    [openViewer, teardown],
   )
 
   const disconnect = React.useCallback(() => {
@@ -2110,11 +2141,34 @@ export default function RemotePage() {
       )}
 
       {!showDevicePicker && devicesKnown && (phase === 'idle' || phase === 'error') && (
-        <div className="font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 rounded-lg border border-stroke-subtle px-3 py-2 text-body text-black/60 dark:text-white/60">
-          <span>
-            账号下还没有在线的电脑。在电脑上打开智汇AI 桌面端并登录，这里就会出现一台可点开的设备。
-          </span>
-          <AiAssistButton ctx={{ channel: 'list', errorCode: 'remote.no_devices' }} />
+        <div className="font-[weight:inherit] rounded-lg border border-stroke-subtle px-3 py-2 text-body text-black/60 dark:text-white/60">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span>
+              账号下还没有在线的电脑。在电脑上打开智汇AI 桌面端并登录，这里就会出现一台可点开的设备。
+            </span>
+            <AiAssistButton ctx={{ channel: 'list', errorCode: 'remote.no_devices' }} />
+          </div>
+          <div className="mt-2 flex flex-wrap items-center gap-2">
+            <span>对方屏幕上有连接码时，不登录也能直接连过去：</span>
+            <input
+              value={pairCode}
+              onChange={(e) => setPairCode(e.target.value.toUpperCase())}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') connectWithCode(pairCode)
+              }}
+              placeholder="8 位连接码"
+              maxLength={10}
+              className="h-8 w-36 rounded-md border border-stroke-field bg-transparent px-2 font-mono tracking-widest"
+            />
+            <button
+              type="button"
+              onClick={() => connectWithCode(pairCode)}
+              disabled={!/^[A-Z0-9]{6,10}$/.test(pairCode.trim().toUpperCase())}
+              className="inline-flex h-8 items-center gap-1.5 rounded-md border border-stroke-strong px-3 hover:bg-black/5 dark:hover:bg-white/5 disabled:opacity-50"
+            >
+              用连接码连
+            </button>
+          </div>
         </div>
       )}
 
