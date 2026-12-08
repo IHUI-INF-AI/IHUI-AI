@@ -58,15 +58,6 @@ WebSocket `/ws/remote` 协议新增 `ping/pong`、`monitors_get/monitors`、`cli
 
 部分贯通。设备 `deviceId`、显示器序号与分辨率、延迟毫秒数、画质档位、传输文件名与错误原文都在界面可见并可被 AI 读取；跨页面（例如从通知或任务页跳回远控页）尚未携带这些上下文，属已知缺口。
 
-## 线上部署状态（19:50 复验）
-
-- 生产入口完成蓝绿切流：`IHUI-WEB-ROUTER` 日志记录 19:31:38「active upstream switched」`from: blue:8851` `to: green:8852`。
-- 线上 `https://www.aizhs.top/remote` 返回的 HTML 携带 BUILD_ID `E98mttR2OIjYXi-iXvgpt`，与生产 `apps/web/.next-green/BUILD_ID` 逐字一致。
-- 线上分片 `/_next/static/chunks/3jh7c0kdioxat.js`（50,022 字节）实测包含 `file_begin`、`clipboard_watch`、`monitors_get` 协议字符串，以及「画质 / 原画 / 超清 / 剪贴板 / 传文件 / 隐私屏 / 显示器」中文文案。
-- 真实浏览器打开线上 `/remote`：页面正常渲染「远程控制」与空态文案「账号下还没有在线的电脑…」，无白屏、无报错。
-- 截图：`docs/acceptance/assets/2026-12-08-remote-uu-parity/online-remote-page.png`（1280×960，124,715 字节）。
-- 环境缺口：生产部署环仍每轮 BLOCKED-DIVERGED（主仓工作树 23 个未提交被跟踪文件，本地提交与 origin 分叉），后续自动部署会继续卡住；本轮线上生效依赖 19:28-19:31 那次构建与蓝绿切换，未过部署环审计。
-
 ## 后续工作
 
 - 被控端声音回传（系统音频采集）尚未实现，需确认 `soundcard`/`pyaudio` 可用性后再接。

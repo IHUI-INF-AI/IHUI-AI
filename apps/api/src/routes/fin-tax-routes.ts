@@ -14,7 +14,7 @@ import { z } from 'zod'
 
 import { requirePermission } from '../plugins/require-permission.js'
 import { AppError } from '../errors/AppError.js'
-import { error, success } from '../utils/response.js'
+import { success } from '../utils/response.js'
 import {
   bindLedger,
   deactivateTaxProfile,
@@ -48,7 +48,6 @@ import {
   taskApprovalProgress,
 } from '../services/fin-accounting/filing-return-service.js'
 import { deriveFilingTask, markZeroFiling, markZeroFilingBulk } from '../services/fin-accounting/filing-derive-service.js'
-import { buildIitCsv, iitExportFilename, loadIitExport } from '../services/fin-accounting/iit-export-service.js'
 import { remindFilingDeadlinesNow } from '../services/fin-filing-watch.js'
 
 export const finTaxRoutes: FastifyPluginAsync = async (server) => {
@@ -359,37 +358,6 @@ export const finTaxRoutes: FastifyPluginAsync = async (server) => {
       }),
     )
   })
-
-  server.get(
-    '/filing/iit-export',
-    { preHandler: requirePermission(VIEW) },
-    async (request, reply) => {
-      const q = request.query as { period?: string; format?: string }
-      const period = q.period
-      if (!period || !/^\d{4}-\d{2}$/.test(period)) {
-        return badRequest(reply, 'period 必须是 YYYY-MM')
-      }
-      let payload: Awaited<ReturnType<typeof loadIitExport>>
-      try {
-        payload = await loadIitExport(period)
-      } catch (err) {
-        if (err instanceof AppError) {
-          return reply.status(err.statusCode).send(error(err.statusCode, err.message, err.errorCode))
-        }
-        throw err
-      }
-      if ((q.format ?? 'json').toLowerCase() === 'csv') {
-        const { ascii, utf8 } = iitExportFilename(period)
-        reply.header('Content-Type', 'text/csv; charset=utf-8')
-        reply.header(
-          'Content-Disposition',
-          `attachment; filename="${ascii}"; filename*=UTF-8''${encodeURIComponent(utf8)}`,
-        )
-        return reply.send(buildIitCsv(payload))
-      }
-      return success(payload)
-    },
-  )
 
   server.get(
     '/filing/returns/summary',

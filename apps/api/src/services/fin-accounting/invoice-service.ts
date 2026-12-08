@@ -14,7 +14,7 @@
  * 不再每次现场去税局拉。
  */
 
-import { and, asc, desc, eq, isNull, ne, or, sql } from 'drizzle-orm'
+import { and, asc, desc, eq, isNull, ne, sql } from 'drizzle-orm'
 
 import { db } from '../../db/index.js'
 import { AppError } from '../../errors/AppError.js'
@@ -257,14 +257,7 @@ export async function linkInvoiceToVoucher(id: string, voucherId: string) {
   const [updated] = await db
     .update(finInvoice)
     .set({ ...changed, updatedAt: new Date() })
-    .where(
-      and(
-        eq(finInvoice.id, id),
-        isNull(finInvoice.deletedAt),
-        // voucher_id 为 NULL 时 `NULL <> ?` 恒为 NULL，会导致"凭证已建、发票不回写"。
-        or(isNull(finInvoice.voucherId), ne(finInvoice.voucherId, voucherId)),
-      ),
-    )
+    .where(and(eq(finInvoice.id, id), isNull(finInvoice.deletedAt), ne(finInvoice.voucherId, voucherId)))
     .returning()
   if (!updated) throw new AppError('发票不存在或已删除', 404, 'FIN_INVOICE_NOT_FOUND')
   return updated

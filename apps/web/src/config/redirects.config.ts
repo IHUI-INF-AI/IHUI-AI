@@ -19,7 +19,16 @@ export const vueToNextRedirects = [
   { source: '/admin/refund-audit', destination: '/admin/refund', permanent: true },
   { source: '/admin/course-management', destination: '/admin/edu/course', permanent: true },
   { source: '/admin/agent-management', destination: '/admin/agents', permanent: true },
-  // 2026-12-08:旧 Bot 控制台 8 页已整体下线,不再保留旧品牌书签跳转(统一由 404 收口)。
+  // 2026-12-08:旧 Bot 控制台 8 页无导航入口、能力已由平台自有页面覆盖,
+  // 页面下线并保留旧书签 308 到对应真页,不再维护第二套同质化管理界面。
+  { source: '/admin/clawdbot', destination: '/admin/agents', permanent: true },
+  { source: '/admin/clawdbot/bots', destination: '/admin/agents', permanent: true },
+  { source: '/admin/clawdbot/sessions', destination: '/admin/agent-task', permanent: true },
+  { source: '/admin/clawdbot/messages', destination: '/admin/message-overview', permanent: true },
+  { source: '/admin/clawdbot/permissions', destination: '/admin/permissions', permanent: true },
+  { source: '/admin/clawdbot/tools', destination: '/admin/tool/gen', permanent: true },
+  { source: '/admin/clawdbot/health', destination: '/admin/backend-health', permanent: true },
+  { source: '/admin/clawdbot/analytics', destination: '/admin/behavior-analytics', permanent: true },
   { source: '/admin/payment-management', destination: '/admin/orders', permanent: true },
   { source: '/admin/feedback-management', destination: '/admin/feedbacks', permanent: true },
   { source: '/admin/faq-management', destination: '/admin/help', permanent: true },

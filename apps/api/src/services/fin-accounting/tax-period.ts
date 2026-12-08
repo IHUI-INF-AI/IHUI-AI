@@ -69,8 +69,8 @@ export function dueDateOf(period: string, dueDay: number, dueMonthOffset = 1): s
 }
 
 /**
- * 申报截止日（含周末/法定节假日顺延）。
- * nominal 是自然截止日，date 是实际顺延后的截止日；调用方应将 date 写入任务。
+ * 申报截止日(含周末/法定节假日顺延)。
+ * nominal 是自然截止日,date 是实际顺延后的截止日;调用方应将 date 写入任务。
  */
 export function dueDateOfPostponed(
   period: string,

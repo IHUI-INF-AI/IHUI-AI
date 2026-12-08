@@ -510,10 +510,8 @@ export const finTaxProfile = pgTable(
     deletedAt: timestamp('deleted_at', { withTimezone: true }),
   },
   (t) => ({
-    // 同一税种允许同时存在不同申报周期(如企业所得税季度预缴 + 年度汇算),
-    // 但同一(客户,税种,周期)只能有一条生效核定。
     activeUq: uniqueIndex('uq_fin_tax_profile_active')
-      .on(t.clientId, t.taxType, t.filingCycle)
+      .on(t.clientId, t.taxType)
       .where(sql`${t.deletedAt} IS NULL AND ${t.status} = 'active'`),
     clientIdx: index('ix_fin_tax_profile_client').on(t.clientId, t.status),
   }),
