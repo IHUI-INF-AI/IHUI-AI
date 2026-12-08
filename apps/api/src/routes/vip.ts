@@ -22,7 +22,7 @@ import {
   updateVipLevel,
   VIP_MAX_QUANTITY,
 } from '../db/vip-queries.js'
-import { createOrder, findOrderByNo, updateOrderStatus } from '../db/payment-queries.js'
+import { createOrder, findOrderByNo, hasPaidOrderForProduct, updateOrderStatus } from '../db/payment-queries.js'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
   applyDiscountCents,
@@ -498,10 +498,19 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
     ) {
       return reply.status(404).send(error(404, '算力包不存在或未上架'))
     }
+    const hasPrior = await hasPaidOrderForProduct(request.userId!, product.id)
+    const discountBps = resolvePurchaseDiscountBps({
+      kind: product.kind,
+      firstPurchaseDiscountBps: product.firstPurchaseDiscountBps,
+      renewalDiscountBps: product.renewalDiscountBps,
+      hasPriorPurchase: hasPrior,
+      isRenewal: false,
+    })
+    const payableCents = applyDiscountCents(product.priceCents, discountBps)
     const order = await createOrder(
       {
         userId: request.userId!,
-        amount: product.priceCents,
+        amount: payableCents,
         // 10 = 算力包/点数购买（1 会员 2 token 3 活动 4 身份 5 开发者 6 API 订阅 9 学费）
         orderType: 10,
         productId: product.id,
@@ -517,7 +526,7 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       success({
         orderId: order.id,
         orderNo: order.orderNo,
-        amount: product.priceCents,
+        amount: payableCents,
         productId: product.id,
         payInfo,
       }),

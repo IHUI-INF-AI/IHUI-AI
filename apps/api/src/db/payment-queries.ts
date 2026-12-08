@@ -52,6 +52,22 @@ export interface CreateOrderInput {
 /** 事务句柄（DB-02：让下单/完成订单可加入调用方事务，避免跨事务半提交）。 */
 export type DbTx = Parameters<Parameters<typeof db.transaction>[0]>[0]
 
+/** 用户是否对该商品有过已支付订单（首单折扣判定用，只读一次索引）。 */
+export async function hasPaidOrderForProduct(userId: string, productId: string): Promise<boolean> {
+  const rows = await db
+    .select({ id: orders.id })
+    .from(orders)
+    .where(
+      and(
+        eq(orders.userId, userId),
+        eq(orders.productId, productId),
+        eq(orders.status, 'paid'),
+      ),
+    )
+    .limit(1)
+  return rows.length > 0
+}
+
 export async function createOrder(
   input: CreateOrderInput,
   operatorId: string | null,
