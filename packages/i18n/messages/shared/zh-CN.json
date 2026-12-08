@@ -5716,5 +5716,27 @@
     "groupPost": "帖子",
     "groupComment": "评论",
     "groupOther": "其他"
+  },
+  "eduShop": {
+    "title": "教育商城",
+    "courses": "课程商品",
+    "orders": "我的订单",
+    "free": "免费",
+    "buy": "购买",
+    "lessons": "{n} 课时",
+    "loadMore": "加载更多",
+    "emptyCourses": "暂无在售课程",
+    "emptyOrders": "暂无订单",
+    "cancelOrder": "取消订单",
+    "cancelConfirmTitle": "取消订单",
+    "cancelConfirmDesc": "确定取消该订单吗?",
+    "orderCreated": "订单已创建",
+    "status": {
+      "pending": "待支付",
+      "paid": "已支付",
+      "cancelled": "已取消",
+      "completed": "已完成",
+      "refunded": "已退款"
+    }
   }
 }

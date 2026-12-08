@@ -5716,5 +5716,27 @@
     "groupPost": "게시물",
     "groupComment": "댓글",
     "groupOther": "기타"
+  },
+  "eduShop": {
+    "title": "교육 스토어",
+    "courses": "강좌 상품",
+    "orders": "내 주문",
+    "free": "무료",
+    "buy": "구매",
+    "lessons": "{n}강",
+    "loadMore": "더 불러오기",
+    "emptyCourses": "판매 중인 강좌 없음",
+    "emptyOrders": "주문 없음",
+    "cancelOrder": "주문 취소",
+    "cancelConfirmTitle": "주문 취소",
+    "cancelConfirmDesc": "이 주문을 취소하시겠습니까?",
+    "orderCreated": "주문이 생성되었습니다",
+    "status": {
+      "pending": "결제 대기",
+      "paid": "결제 완료",
+      "cancelled": "취소됨",
+      "completed": "완료",
+      "refunded": "환불됨"
+    }
   }
 }

@@ -5716,5 +5716,27 @@
     "groupPost": "Posts",
     "groupComment": "Comments",
     "groupOther": "Other"
+  },
+  "eduShop": {
+    "title": "Edu Store",
+    "courses": "Courses",
+    "orders": "My Orders",
+    "free": "Free",
+    "buy": "Buy",
+    "lessons": "{n} lessons",
+    "loadMore": "Load more",
+    "emptyCourses": "No courses on sale",
+    "emptyOrders": "No orders yet",
+    "cancelOrder": "Cancel order",
+    "cancelConfirmTitle": "Cancel order",
+    "cancelConfirmDesc": "Cancel this order?",
+    "orderCreated": "Order created",
+    "status": {
+      "pending": "Pending",
+      "paid": "Paid",
+      "cancelled": "Cancelled",
+      "completed": "Completed",
+      "refunded": "Refunded"
+    }
   }
 }

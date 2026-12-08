@@ -1,14 +1,14 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-08T04:08:28.478Z",
+  "generatedAt": "2026-12-08T04:32:59.600Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "redirect": 29,
     "desktop-only": 685,
-    "adopted": 75,
+    "adopted": 76,
     "detail": 59,
     "not-a-screen": 46,
-    "web-richer": 8,
+    "web-richer": 7,
     "marketing": 54,
     "missing": 14,
     "mirror": 26
@@ -3142,8 +3142,11 @@
     },
     {
       "route": "edu/shop",
-      "verdict": "web-richer",
-      "reason": "2026-12-08 复核:共享屏 EduShopScreen 已存在且注释写明「web 基准 = edu/shop/page.tsx」,但屏是单列列表 + loadMore 形态,Web 是三列网格 + 页码翻页;收编会降桌面密度,需先给屏补网格/分页槽,本轮不做"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:屏 EduShopScreen 补四槽(numColumns 网格/hideHeader/renderPager 页码槽/renderTabGate 登录门)+订单卡 renderOrderExtra(待支付「立即支付」),词条 eduShop.* 迁入 shared 五语言;承载器保留取数与六个双 tab 翻页状态",
+      "sharedScreen": "EduShopScreen",
+      "webPage": "apps/web/app/(main)/edu/shop/page.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "en/use-cases/ai-design",
