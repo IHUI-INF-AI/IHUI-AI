@@ -73,6 +73,43 @@ export async function getVipLevels(): Promise<ApiResult<{ items: VipLevel[] }>> 
   return fetchApi<{ items: VipLevel[] }>('/api/vip/levels')
 }
 
+/** 佣金台账一行。金额一律按分存储，展示时再换算。 */
+export interface ReferralCommissionRow {
+  id: string
+  orderNo: string | null
+  productId: string | null
+  paidCents: number
+  commissionCents: number
+  commissionBps: number
+  status: string
+  createdAt: string
+}
+
+/** 佣金三档汇总：待结算、已结算、已冲销。 */
+export interface ReferralSummary {
+  pendingCents: number
+  settledCents: number
+  reversedCents: number
+  pendingCount: number
+  settledCount: number
+  reversedCount: number
+}
+
+/** 推广中心整体视图。 */
+export interface ReferralOverview {
+  code: string
+  summary: ReferralSummary
+  commissions: ReferralCommissionRow[]
+}
+
+/**
+ * GET /api/vip/referral/me —— 推广人自助查询（需登录）。
+ * 返回推广码、佣金汇总与最近明细；首次访问会顺带登记本人的推广码。
+ */
+export async function getMyReferral(): Promise<ApiResult<ReferralOverview>> {
+  return fetchApi<ReferralOverview>('/api/vip/referral/me')
+}
+
 /**
  * GET /api/vip-compare —— 三档 VIP 权益对比行。
  * 后端真身 apps/api/src/routes/vip.ts:250-256:`success(rows)`,rows 为裸数组
