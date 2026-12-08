@@ -20,6 +20,7 @@
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
 import Fastify, { type FastifyInstance } from 'fastify'
+import type * as VipQueries from '../src/db/vip-queries.js'
 
 // vi.hoisted:mock 工厂先于 import 求值,夹具与 spy 需在此提前建好
 const h = vi.hoisted(() => {
@@ -132,7 +133,7 @@ vi.mock('../src/services/order-service.js', () => ({
 
 // 首单折扣会先查历史订单(listUserVips);本用例只钉 quantity,历史固定为空即可。
 vi.mock('../src/db/vip-queries.js', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('../src/db/vip-queries.js')>()
+  const actual = await importOriginal<typeof VipQueries>()
   return { ...actual, listUserVips: vi.fn(async () => ({ items: [], total: 0, page: 1, pageSize: 100 })) }
 })
 

@@ -28,16 +28,16 @@ export async function GET(request: Request): Promise<Response> {
     return new Response('bad file', { status: 400 })
   }
   const root = process.env.IHUI_UPDATE_ASSET_DIR || path.join(process.cwd(), 'updates')
-  const full = path.join(root, file)
+  const full = path.join(/*turbopackIgnore: true*/ root, file)
   let size = 0
   try {
-    const stat = statSync(full)
+    const stat = statSync(/*turbopackIgnore: true*/ full)
     if (!stat.isFile()) throw new Error('not a file')
     size = stat.size
   } catch {
     return new Response('not found', { status: 404 })
   }
-  const stream = Readable.toWeb(createReadStream(full)) as unknown as ReadableStream
+  const stream = Readable.toWeb(createReadStream(/*turbopackIgnore: true*/ full)) as unknown as ReadableStream
   return new Response(stream, {
     headers: {
       'Content-Type': 'application/zip',

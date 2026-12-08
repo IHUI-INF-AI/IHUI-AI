@@ -180,12 +180,10 @@ const nextConfig: NextConfig = {
       // 拖进 web 产物导致构建失败。官方 web 产物 elements.web.js 自带 Svg + 全部形状(纯 DOM,只依赖 web/WebShape),
       // 与 webpack 腿保持同一目标。二维码共享屏的 SVG 渲染走平台注入,不从这里取 SvgXml。
       'react-native-svg': 'react-native-svg/lib/module/elements.web.js',
-      // 2026-12-08:上面那条裸键在 Turbopack 冷缓存下会被 require('react-native-svg')
-      // (AiWorldBrandImage 的原生分支)绕过,解析回 package.json 的 module 字段(lib/module/index.js),
-      // 再拉进 RN 0.86 的 Flow 语法文件(codegenNativeComponent.js)导致全站 500。
-      // 补 $ 精确键 + 文件级键,把两种解析形态都钉到官方 web 产物。
-      'react-native-svg$': 'react-native-svg/lib/module/elements.web.js',
-      'react-native-svg/lib/module/index.js': 'react-native-svg/lib/module/elements.web.js',
+      // 2026-12-08 修正:Turbopack 的 resolveAlias 键是「模块请求名」,既不支持 webpack 的 `$` 后缀,
+      // 也不匹配解析后的文件路径 —— 此前补的两条 `$` / 文件级键实际拦不住 require() 形态(它不过 alias),
+      // 已删。真正的出口是让 web 静态闭包里不出现该包:AiWorldBrandImage 已拆成 .native.tsx(原生用 SvgUri)
+      // + .tsx(web 只走 Image),dashboard 500 由此根治。本条裸键保留给其他直写 import 的消费方。
     },
     resolveExtensions: ['.js', '.jsx', '.ts', '.tsx', '.json', '.mjs'],
   },
@@ -379,9 +377,9 @@ const nextConfig: NextConfig = {
     // (提交上限 ≈39.8GB),这块 SST 写入在提交量压力下必失败。
     // 关掉只失去"跨构建缓存"(本仓本来就每轮从干净净面冷构建,该缓存从来没被复用),换来构建稳定。
     // 编译速度不受影响:实测 Turbopack 全量编译仅 58s。
-    // 不选 `--webpack`:webpack 腿首次构建历史值 50.6min,而 deploy-lock 的 build timeout 是 600s,
-    // 切过去只会把"内存崩"换成"超时崩",且会把本仓 webpack 侧的既有缓存策略一起改写。
-    turbopackFileSystemCacheForBuild: true,
+    // 2026-12-08 生产实测:关闭缓存后 Turbopack 完整构建 8 分钟全绿(982 页),
+    // 且 build 脚本已从 `--webpack` 切回默认 Turbopack;不再用 50 分钟量级的 webpack 腿。
+    turbopackFileSystemCacheForBuild: false,
     // 2026-09-12 路由提速改造(barrel 拆分):
     // dev 下 Turbopack 按需编译,单路由冷编译 2.8~4.2s,是"路由切换卡"的绝对主因
     // (已编译路由只要 0.3~0.5s,差 10 倍)。一个放大器是 barrel 入口把整包模块都拖进

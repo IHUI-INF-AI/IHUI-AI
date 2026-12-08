@@ -21632,6 +21632,28 @@ def _install_master_tools() -> None:
     from .master_tools.teams import (
         agent_teams_tool,
     )
+    # 总管另外两枚（2026-12-08）：`workspace_agents` / `subagent_roles` 的实现、
+    # 单测（test_workspace_agents_tool / test_subagent_roles_tool）、master.md 的调用说明、
+    # subagent_pack 的"总管专属"拒给名单全都在仓里，只有这张注册表没它们 —— 又一处
+    # "造好没装车"。装上之后总管才真能在对话里列/建工作台智能体、建子智能体角色卡。
+    from .master_tools.subagent_roles import (
+        DESCRIPTION as _subagent_roles_desc,
+    )
+    from .master_tools.subagent_roles import (
+        INPUT_SCHEMA as _subagent_roles_schema,
+    )
+    from .master_tools.subagent_roles import (
+        subagent_roles_tool,
+    )
+    from .master_tools.workspace_agents import (
+        DESCRIPTION as _workspace_agents_desc,
+    )
+    from .master_tools.workspace_agents import (
+        INPUT_SCHEMA as _workspace_agents_schema,
+    )
+    from .master_tools.workspace_agents import (
+        workspace_agents_tool,
+    )
 
     def _identity(arguments: dict[str, Any]) -> str:
         """身份只认服务端注入的 __user_id,缺失即拒(与 search_codebase 同一纪律)。"""
@@ -21718,6 +21740,28 @@ def _install_master_tools() -> None:
             return {"ok": False, "tool": "subagent_tools",
                     "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
+    async def _tool_workspace_agents(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "workspace_agents",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await workspace_agents_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "workspace_agents",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
+    async def _tool_subagent_roles(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "subagent_roles",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await subagent_roles_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001
+            return {"ok": False, "tool": "subagent_roles",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
+
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
         (
@@ -21730,6 +21774,18 @@ def _install_master_tools() -> None:
         ("master_memory", _memory_desc, _memory_schema, _tool_master_memory),
         ("tool_pack", _pack_desc, _pack_schema, _tool_master_tool_pack),
         ("subagent_tools", _subagent_desc, _subagent_schema, _tool_subagent_tools),
+        (
+            "workspace_agents",
+            _workspace_agents_desc,
+            _workspace_agents_schema,
+            _tool_workspace_agents,
+        ),
+        (
+            "subagent_roles",
+            _subagent_roles_desc,
+            _subagent_roles_schema,
+            _tool_subagent_roles,
+        ),
     )
     for name, desc, schema, handler in entries:
         if name in _TOOL_HANDLERS:

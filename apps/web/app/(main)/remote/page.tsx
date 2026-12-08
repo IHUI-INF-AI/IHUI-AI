@@ -8,7 +8,28 @@
 'use client'
 
 import * as React from 'react'
-import { Loader2, Maximize2, Minimize2, MonitorPlay, Power, Radio } from 'lucide-react'
+import {
+  AppWindow,
+  Clipboard,
+  FolderUp,
+  Layers,
+  Loader2,
+  Maximize2,
+  Minimize2,
+  MonitorPlay,
+  MonitorSmartphone,
+  MoreHorizontal,
+  Power,
+  Radio,
+  RotateCw,
+  Shield,
+  ShieldOff,
+  SlidersHorizontal,
+  Volume1,
+  Volume2,
+  VolumeX,
+  X,
+} from 'lucide-react'
 import { invoke } from '@tauri-apps/api/core'
 
 import { fetchApi } from '@/lib/api'
@@ -42,6 +63,32 @@ interface OnlineDevice {
   height: number | null
   connectedAt: number
   viewers: number
+}
+
+/** 画质档位：控制端只选一档，具体 fps/码率/编码宽度随 start 传给被控端。 */
+type QualityKey = 'smooth' | 'hd' | 'uhd' | 'origin' | 'custom'
+
+interface QualityPreset {
+  label: string
+  fps: number
+  bitrateMbps: number
+  width: number
+  hint: string
+}
+
+const QUALITY_PRESETS: Record<Exclude<QualityKey, 'custom'>, QualityPreset> = {
+  smooth: { label: '流畅', fps: 30, bitrateMbps: 4, width: 1280, hint: '弱网 / 手机流量' },
+  hd: { label: '高清', fps: 30, bitrateMbps: 8, width: 1920, hint: '日常办公' },
+  uhd: { label: '超清', fps: 60, bitrateMbps: 20, width: 1920, hint: '看代码 / 剪片' },
+  origin: { label: '原画', fps: 60, bitrateMbps: 30, width: 0, hint: '局域网 / 大屏' },
+}
+
+interface MonitorInfo {
+  index: number
+  width: number
+  height: number
+  left: number
+  top: number
 }
 
 const DEVICE_ID_KEY = 'ihui.remote.deviceId'
@@ -95,19 +142,65 @@ function base64ToBytes(value: string): Uint8Array {
   return bytes
 }
 
+/** 上传分块要转 base64：切片后逐块转，避免 String.fromCharCode 一次吃几十万参数爆栈。 */
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = ''
+  const step = 0x8000
+  for (let i = 0; i < bytes.length; i += step) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + step))
+  }
+  return btoa(binary)
+}
+
 export default function RemotePage() {
   const [phase, setPhase] = React.useState<Phase>('idle')
   const [message, setMessage] = React.useState('')
   const [stats, setStats] = React.useState<RemoteStats>({ fps: 0, kbps: 0, width: 0, height: 0 })
+  const [latency, setLatency] = React.useState<number | null>(null)
+  // 画质 / 多屏 / 剪贴板 / 文件传输：入口在会话工具条与悬浮球面板
+  const [quality, setQuality] = React.useState<QualityKey>('uhd')
+  const [monitor, setMonitor] = React.useState(0)
+  const [monitors, setMonitors] = React.useState<MonitorInfo[]>([])
+  const [clipboardOn, setClipboardOn] = React.useState(false)
+  const [transfer, setTransfer] = React.useState<{
+    name: string
+    pct: number
+    note: string
+  } | null>(null)
+  const [sessionMenu, setSessionMenu] = React.useState<'' | 'quality' | 'files' | 'more'>('')
+  const [downloadPath, setDownloadPath] = React.useState('')
   // 桌面端专属：把本机挂成被控端
   const [desktop, setDesktop] = React.useState(false)
   const [hostState, setHostState] = React.useState<'off' | 'connecting' | 'online'>('off')
+  const [privacyOn, setPrivacyOn] = React.useState(false)
+  // 竖屏锁定兜底：浏览器不给方向锁（iOS/部分 WebView）或锁了不生效时，
+  // 把整个控制台旋转 90 度铺满竖屏，手机横过来拿就是正常横屏布局。
+  const [cssRotate, setCssRotate] = React.useState(false)
+  const cssRotateRef = React.useRef(false)
+  React.useEffect(() => {
+    cssRotateRef.current = cssRotate
+  }, [cssRotate])
   const [hostInfo, setHostInfo] = React.useState<HostStatus | null>(null)
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
+  // start 的 fps/码率/宽度、当前显示器、延迟心跳：都是事件回调里要读的最新值
+  const qualityRef = React.useRef({ fps: 60, bitrateMbps: 20, width: 1920 })
+  const monitorRef = React.useRef(0)
+  const pingTimerRef = React.useRef(0)
+  const fileInputRef = React.useRef<HTMLInputElement>(null)
+  const downloadRef = React.useRef<{
+    id: string
+    name: string
+    size: number
+    received: number
+    parts: Uint8Array[]
+  } | null>(null)
   const videoRef = React.useRef<HTMLVideoElement>(null)
   // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
   const surfaceRef = React.useRef<HTMLDivElement>(null)
+  // 手机上手指按下去看不到指针在哪，等于闭着眼点；这里在画面里画一枚本地光标，
+  // 手指/触控板推到哪它就出现在哪，被控端那层系统光标由被控端自己合成。
+  const cursorRef = React.useRef<HTMLDivElement>(null)
   // 手机浏览器里「全屏」必须由用户手势发起，脚本不能自己调，所以挂在触摸落下那一刻。
   // 布局本身已经按 immersive 铺满整屏，全屏 API 只是额外把地址栏也收掉；
   // 拿不到权限时画面照样满屏，不会退回半屏。
@@ -119,17 +212,47 @@ export default function RemotePage() {
     // Chrome 安卓的 ScreenOrientation.lock 属实验能力,TS lib.dom 尚未收录,这里显式补形状
     const so = (typeof screen !== 'undefined' ? screen.orientation : undefined) as
       (ScreenOrientation & { lock?: (orientation: string) => Promise<void> }) | undefined
+    // 只有触摸设备才走 CSS 旋转兜底：桌面浏览器全屏本来就不缺横屏，误转反而毁了布局
+    const touchLike = (() => {
+      try {
+        return window.matchMedia('(pointer: coarse)').matches
+      } catch {
+        return false
+      }
+    })()
+    const fallback = () => {
+      if (touchLike) setCssRotate(true)
+    }
+    // 拿不到方向锁能力（iOS Safari / 部分 WebView）⇒ 直接 CSS 旋转兜底
     if (!so || typeof so.lock !== 'function') {
       dbg('no-orient')
+      fallback()
       return
     }
     try {
       const r = so.lock!('landscape')
       if (r && typeof r.then === 'function') {
-        r.then(() => dbg('land')).catch((err: unknown) => dbg('land-err:' + String(err)))
+        r.then(() => {
+          dbg('land')
+          // 锁成功不等于真的转了：部分 WebView 静默忽略，600ms 后仍是竖屏就转 CSS 兜底
+          window.setTimeout(() => {
+            try {
+              if (window.matchMedia('(orientation: portrait)').matches) {
+                dbg('land-still-portrait')
+                fallback()
+              }
+            } catch {
+              // 忽略
+            }
+          }, 600)
+        }).catch((err: unknown) => {
+          dbg('land-err:' + String(err))
+          fallback()
+        })
       }
     } catch (err) {
       dbg('land-throw:' + String(err))
+      fallback()
     }
   }, [])
   const unlockOrientation = React.useCallback(() => {
@@ -140,6 +263,8 @@ export default function RemotePage() {
     } catch {
       // 忽略
     }
+    // CSS 旋转同样要归位，否则留在旋转态回不到正常界面
+    setCssRotate(false)
   }, [])
   React.useEffect(() => {
     const onChange = () => {
@@ -208,6 +333,45 @@ export default function RemotePage() {
   // 重复发会让被控端重建一次会话，画面上看就是闪一下。
   const startSentAt = React.useRef(0)
 
+  // ── P2P 打洞（2026-12-07）──
+  // 浏览器原生 WebRTC：信令走现有 WS 通道，视频帧与控制事件走 DataChannel（UDP 直连）。
+  // 打洞失败或断开自动回落 WS 中继；只有真连通才把画面/输入的通道切过去。
+  const p2pRef = React.useRef<{
+    pc: RTCPeerConnection
+    video: RTCDataChannel
+    input: RTCDataChannel
+    nonce: string
+    segs: Map<number, { parts: Array<Uint8Array | null>; got: number; at: number }>
+  } | null>(null)
+  const linkRef = React.useRef<'relay' | 'trying' | 'p2p'>('relay')
+  const [link, setLink] = React.useState<'relay' | 'trying' | 'p2p'>('relay')
+  // 最近一次从 DataChannel 收到帧的时刻，供假死看门狗判断
+  const lastDcAtRef = React.useRef(0)
+  const setLinkState = React.useCallback((next: 'relay' | 'trying' | 'p2p') => {
+    linkRef.current = next
+    setLink(next)
+  }, [])
+
+  // P2P 假死看门狗：链路显示连着却 3.5 秒收不到一帧（编码器在持续出帧），
+  // 判定直连已死并回落中继——否则会出现「状态 connected、画面永久冻住」。
+  React.useEffect(() => {
+    const timer = window.setInterval(() => {
+      if (linkRef.current !== 'p2p') return
+      if (Date.now() - lastDcAtRef.current < 3500) return
+      const p2p = p2pRef.current
+      p2pRef.current = null
+      setLinkState('relay')
+      try {
+        p2p?.video.close()
+        p2p?.input.close()
+        p2p?.pc.close()
+      } catch {
+        // 已经关了
+      }
+    }, 1000)
+    return () => window.clearInterval(timer)
+  }, [setLinkState])
+
   React.useEffect(() => {
     phaseRef.current = phase
   }, [phase])
@@ -226,6 +390,25 @@ export default function RemotePage() {
   }, [])
 
   const teardown = React.useCallback(() => {
+    if (pingTimerRef.current) {
+      window.clearInterval(pingTimerRef.current)
+      pingTimerRef.current = 0
+    }
+    setLatency(null)
+    setTransfer(null)
+    downloadRef.current = null
+    const p2p = p2pRef.current
+    p2pRef.current = null
+    if (p2p) {
+      try {
+        p2p.video.close()
+        p2p.input.close()
+        p2p.pc.close()
+      } catch {
+        // 通道已经关掉就忽略
+      }
+    }
+    setLinkState('relay')
     if (wsRef.current) {
       wsRef.current.onclose = null
       wsRef.current.close()
@@ -248,7 +431,7 @@ export default function RemotePage() {
       sbCodecRef.current = ''
       mseQueueRef.current = []
     }
-  }, [])
+  }, [setLinkState])
 
   React.useEffect(() => () => teardown(), [teardown])
 
@@ -384,6 +567,151 @@ export default function RemotePage() {
     framesRef.current += 1
   }, [])
 
+  /** 一帧/一分片进解码面：AVCC 喂 WebCodecs，fMP4 进 MSE 队列（WS 与 P2P 共用）。 */
+  const handleVideoBinary = React.useCallback(
+    (buffer: ArrayBuffer) => {
+      if (transportRef.current === 'fmp4') {
+        // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
+        bytesRef.current += buffer.byteLength
+        mseQueueRef.current.push(buffer)
+        // 最多压 120 片（约 2 秒），再多丢最旧的，防止内存被拖爆
+        if (mseQueueRef.current.length > 120)
+          mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
+        flushMse()
+        framesRef.current += 1
+        return
+      }
+      if (buffer.byteLength < 9) return
+      bytesRef.current += buffer.byteLength
+      const decoder = decoderRef.current
+      if (!decoder || decoder.state !== 'configured') return
+      const view = new DataView(buffer)
+      const flags = view.getUint8(0)
+      const ptsMs = Number(view.getBigUint64(1, true))
+      const data = new Uint8Array(buffer, 9)
+      try {
+        decoder.decode(
+          new EncodedVideoChunk({
+            type: (flags & 1) !== 0 ? 'key' : 'delta',
+            timestamp: ptsMs * 1000,
+            duration: 16_666,
+            data,
+          }),
+        )
+      } catch {
+        // 个别坏帧不打断整条流，等下一个关键帧
+      }
+    },
+    [flushMse],
+  )
+
+  /**
+   * P2P 视频段重组：被控端把一帧切成多段（frameId + segIndex/segCount），
+   * 收齐后拼回完整单元再交给解码面。只保留最近 8 帧，丢段不拖内存。
+   */
+  const onDcUnit = React.useCallback(
+    (buffer: ArrayBuffer) => {
+      const cur = p2pRef.current
+      if (!cur || buffer.byteLength < 8) return
+      lastDcAtRef.current = Date.now()
+      const view = new DataView(buffer)
+      const fid = view.getUint32(0, true)
+      const idx = view.getUint16(4, true)
+      const cnt = view.getUint16(6, true)
+      if (cnt <= 0 || idx >= cnt) return
+      let entry = cur.segs.get(fid)
+      if (!entry) {
+        entry = { parts: new Array(cnt).fill(null), got: 0, at: Date.now() }
+        cur.segs.set(fid, entry)
+        if (cur.segs.size > 8) {
+          const oldest = [...cur.segs.keys()].sort((a, b) => a - b)[0]
+          if (oldest !== undefined && oldest !== fid) cur.segs.delete(oldest)
+        }
+      }
+      if (entry.parts[idx]) return
+      entry.parts[idx] = new Uint8Array(buffer.slice(8))
+      entry.got += 1
+      if (entry.got < cnt) return
+      cur.segs.delete(fid)
+      let total = 0
+      for (const part of entry.parts) total += part?.byteLength ?? 0
+      const out = new Uint8Array(total)
+      let offset = 0
+      for (const part of entry.parts) {
+        if (!part) return
+        out.set(part, offset)
+        offset += part.byteLength
+      }
+      handleVideoBinary(out.buffer as ArrayBuffer)
+    },
+    [handleVideoBinary],
+  )
+
+  /**
+   * 发起 P2P 打洞：两条 DataChannel（video 收帧、input 发事件），offer 走 WS 信令，
+   * 公共免费 STUN 拿公网映射。非 trickle：等候选收集完成（最多 3 秒）再一次性发 SDP。
+   * 任何一步失败都静默回落中继，绝不劣化原路径。
+   */
+  const startP2P = React.useCallback(() => {
+    const ws = wsRef.current
+    if (!ws || ws.readyState !== WebSocket.OPEN) return
+    if (linkRef.current !== 'relay') return
+    if (typeof RTCPeerConnection === 'undefined') return
+    setLinkState('trying')
+    const nonce = Math.random().toString(36).slice(2) + String(Date.now())
+    let pc: RTCPeerConnection
+    try {
+      pc = new RTCPeerConnection({
+        iceServers: [{ urls: ['stun:stun.cloudflare.com:3478', 'stun:stun.l.google.com:19302'] }],
+      })
+    } catch {
+      setLinkState('relay')
+      return
+    }
+    const video = pc.createDataChannel('video', { ordered: true })
+    video.binaryType = 'arraybuffer'
+    video.onmessage = (ev: MessageEvent) => {
+      if (typeof ev.data !== 'string') onDcUnit(ev.data as ArrayBuffer)
+    }
+    const input = pc.createDataChannel('input', { ordered: true })
+    p2pRef.current = { pc, video, input, nonce, segs: new Map() }
+    const fallback = () => {
+      if (p2pRef.current?.pc !== pc) return
+      p2pRef.current = null
+      setLinkState('relay')
+      try {
+        pc.close()
+      } catch {
+        // 已经关了
+      }
+    }
+    pc.onconnectionstatechange = () => {
+      const st = pc.connectionState
+      if (st === 'connected') {
+        // 从连上这一刻重新计时：第一帧还在等关键帧，别让看门狗一上来就判死
+        lastDcAtRef.current = Date.now()
+        setLinkState('p2p')
+      } else if (st === 'failed' || st === 'closed') fallback()
+    }
+    pc.onicecandidate = (ev) => {
+      if (!ev.candidate || ws.readyState !== WebSocket.OPEN) return
+      ws.send(JSON.stringify({ type: 'p2p_ice', nonce, candidate: ev.candidate.toJSON() }))
+    }
+    void (async () => {
+      try {
+        await pc.setLocalDescription(await pc.createOffer())
+        const deadline = Date.now() + 3000
+        while (pc.iceGatheringState !== 'complete' && Date.now() < deadline) {
+          await new Promise((r) => setTimeout(r, 100))
+        }
+        if (ws.readyState !== WebSocket.OPEN) return
+        ws.send(JSON.stringify({ type: 'p2p_offer', nonce, sdp: pc.localDescription?.sdp ?? '' }))
+      } catch {
+        fallback()
+      }
+    })()
+  }, [onDcUnit, setLinkState])
+
   /**
    * 发 start。force=false 时 1.5 秒内只发一次（paired 与 host_online 相邻到达会重复）；
    * force=true 用于"确认被控端已在房间里"的时机，必须真正发出去——
@@ -395,12 +723,16 @@ export default function RemotePage() {
     const now = Date.now()
     if (!force && now - startSentAt.current < 1500) return
     startSentAt.current = now
+    const q = qualityRef.current
     ws.send(
       JSON.stringify({
         type: 'start',
         codec: 'h264',
-        bitrateMbps: 20,
-        fps: 60,
+        bitrateMbps: q.bitrateMbps,
+        fps: q.fps,
+        // 0 = 原画不缩放；其余按宽度等比缩
+        width: q.width,
+        monitor: monitorRef.current,
         // 被控端据此选封装：avcc 出裸 NAL+9 字节头，fmp4 出 moof+mdat 分片
         transport: transportRef.current,
       }),
@@ -454,10 +786,28 @@ export default function RemotePage() {
         return
       }
       if (kind === 'host_online') {
-        // 被控端上线：立刻补发 start，让它开始推流
+        // 被控端上线：立刻补发 start，让它开始推流；同时发起 P2P 打洞
         setMessage('')
         setPhase('waiting')
         sendStart(true)
+        startP2P()
+        return
+      }
+      if (kind === 'p2p_answer') {
+        const cur = p2pRef.current
+        if (!cur || String(msg.nonce ?? '') !== cur.nonce) return
+        void cur.pc
+          .setRemoteDescription({ type: 'answer', sdp: String(msg.sdp ?? '') })
+          .catch(() => {
+            if (p2pRef.current?.pc === cur.pc) {
+              p2pRef.current = null
+              setLinkState('relay')
+            }
+          })
+        return
+      }
+      if (kind === 'p2p_ice') {
+        // 非 trickle 模式（SDP 一次带全候选）用不到；收到直接忽略，向前兼容
         return
       }
       if (kind === 'host_offline') {
@@ -465,11 +815,82 @@ export default function RemotePage() {
         setPhase('waiting')
         return
       }
+      if (kind === 'pong') {
+        const t = Number(msg.t ?? 0)
+        if (t > 0) setLatency(Math.max(0, Math.round(performance.now() - t)))
+        return
+      }
+      if (kind === 'monitors') {
+        const list = Array.isArray(msg.list) ? (msg.list as MonitorInfo[]) : []
+        setMonitors(list)
+        return
+      }
+      if (kind === 'clipboard') {
+        const text = String(msg.text ?? '')
+        if (text) {
+          void navigator.clipboard?.writeText(text).catch(() => {
+            setMessage('浏览器不允许写剪贴板，内容已收到但没写进本机')
+          })
+        }
+        return
+      }
+      if (kind === 'clipboard_ack') {
+        if (!msg.ok) setMessage('被控电脑拒绝了剪贴板写入')
+        return
+      }
+      if (kind === 'file_begin') {
+        const id = String(msg.id ?? '')
+        const name = String(msg.name ?? '下载文件')
+        const size = Number(msg.size ?? 0)
+        downloadRef.current = { id, name, size, received: 0, parts: [] }
+        setTransfer({ name, pct: 0, note: `正在接收 ${(size / 1024 / 1024).toFixed(1)}MB…` })
+        return
+      }
+      if (kind === 'file_chunk') {
+        const cur = downloadRef.current
+        if (!cur) return
+        const chunk = base64ToBytes(String(msg.data ?? ''))
+        cur.parts.push(chunk)
+        cur.received += chunk.length
+        const pct = cur.size > 0 ? Math.min(100, Math.round((cur.received / cur.size) * 100)) : 0
+        setTransfer({ name: cur.name, pct, note: '正在从电脑取回…' })
+        return
+      }
+      if (kind === 'file_end') {
+        const cur = downloadRef.current
+        downloadRef.current = null
+        if (!cur) return
+        const blob = new Blob(cur.parts as BlobPart[], { type: 'application/octet-stream' })
+        const url = URL.createObjectURL(blob)
+        const a = document.createElement('a')
+        a.href = url
+        a.download = cur.name
+        a.click()
+        URL.revokeObjectURL(url)
+        setTransfer({ name: cur.name, pct: 100, note: '已保存到浏览器下载目录' })
+        window.setTimeout(() => setTransfer(null), 4000)
+        return
+      }
+      if (kind === 'file_ack') {
+        const saved = String(msg.path ?? '')
+        setTransfer({
+          name: saved.split(/[\\/]/).pop() || '文件',
+          pct: 100,
+          note: `已存到电脑：${saved}`,
+        })
+        window.setTimeout(() => setTransfer(null), 5000)
+        return
+      }
+      if (kind === 'file_error') {
+        setTransfer(null)
+        setMessage(String(msg.message ?? '文件传输失败'))
+        return
+      }
       if (kind === 'error') {
         setMessage(String(msg.message ?? '被控端报错'))
       }
     },
-    [onFrame, sendStart, setupMse],
+    [onFrame, sendStart, setupMse, setLinkState, startP2P],
   )
 
   const onMessage = React.useCallback(
@@ -483,39 +904,11 @@ export default function RemotePage() {
         return
       }
       const buffer = ev.data as ArrayBuffer
-      if (transportRef.current === 'fmp4') {
-        // fMP4 分片：整块 append 给 SourceBuffer，由 MSE 解码播放
-        bytesRef.current += buffer.byteLength
-        mseQueueRef.current.push(buffer)
-        // 最多压 120 片（约 2 秒），再多丢最旧的，防止内存被拖爆
-        if (mseQueueRef.current.length > 120)
-          mseQueueRef.current.splice(0, mseQueueRef.current.length - 120)
-        flushMse()
-        framesRef.current += 1
-        return
-      }
-      if (buffer.byteLength < 9) return
-      bytesRef.current += buffer.byteLength
-      const decoder = decoderRef.current
-      if (!decoder || decoder.state !== 'configured') return
-      const view = new DataView(buffer)
-      const flags = view.getUint8(0)
-      const ptsMs = Number(view.getBigUint64(1, true))
-      const data = new Uint8Array(buffer, 9)
-      try {
-        decoder.decode(
-          new EncodedVideoChunk({
-            type: (flags & 1) !== 0 ? 'key' : 'delta',
-            timestamp: ptsMs * 1000,
-            duration: 16_666,
-            data,
-          }),
-        )
-      } catch {
-        // 个别坏帧不打断整条流，等下一个关键帧
-      }
+      // P2P 在线时帧只认 DataChannel（WS 上的兜底帧丢掉，避免双解码）
+      if (linkRef.current === 'p2p') return
+      handleVideoBinary(buffer)
     },
-    [handleControl, flushMse],
+    [handleControl, handleVideoBinary],
   )
 
   const connect = React.useCallback(
@@ -539,6 +932,16 @@ export default function RemotePage() {
           setPhase('waiting')
           startSentAt.current = 0
           sendStart()
+          // 连上就问显示器列表，并每 2 秒 ping 一次算往返延迟
+          ws.send(JSON.stringify({ type: 'monitors_get' }))
+          if (pingTimerRef.current) window.clearInterval(pingTimerRef.current)
+          pingTimerRef.current = window.setInterval(() => {
+            const cur = wsRef.current
+            if (cur && cur.readyState === WebSocket.OPEN) {
+              cur.send(JSON.stringify({ type: 'ping', t: performance.now() }))
+            }
+          }, 2000)
+          setLatency(null)
         }
         ws.onmessage = onMessage
         ws.onerror = () => {
@@ -565,14 +968,113 @@ export default function RemotePage() {
     teardown()
     setPhase('idle')
     setMessage('')
+    setCssRotate(false)
   }, [teardown])
 
   const sendInput = React.useCallback((event: unknown) => {
+    // P2P 通了输入走 UDP 直连（延迟从几百毫秒降到几十毫秒），断了自动回落中继
+    const p2p = p2pRef.current
+    if (p2p && p2p.input.readyState === 'open') {
+      try {
+        p2p.input.send(JSON.stringify(event))
+        return
+      } catch {
+        // 发送失败照旧走中继
+      }
+    }
     const ws = wsRef.current
     if (ws && ws.readyState === WebSocket.OPEN) {
       ws.send(JSON.stringify({ type: 'input', event }))
     }
   }, [])
+
+  const sendJson = React.useCallback((payload: unknown) => {
+    const ws = wsRef.current
+    if (ws && ws.readyState === WebSocket.OPEN) ws.send(JSON.stringify(payload))
+  }, [])
+
+  const applyQuality = React.useCallback(
+    (key: QualityKey) => {
+      const preset = QUALITY_PRESETS[key as Exclude<QualityKey, 'custom'>]
+      if (!preset) return
+      qualityRef.current = {
+        fps: preset.fps,
+        bitrateMbps: preset.bitrateMbps,
+        width: preset.width,
+      }
+      setQuality(key)
+      // 档位变了必须重建管线：force=true 跳过 1.5 秒去重
+      sendStart(true)
+    },
+    [sendStart],
+  )
+
+  const applyMonitor = React.useCallback(
+    (index: number) => {
+      monitorRef.current = index
+      setMonitor(index)
+      sendStart(true)
+    },
+    [sendStart],
+  )
+
+  const toggleClipboard = React.useCallback(() => {
+    const next = !clipboardOn
+    setClipboardOn(next)
+    sendJson({ type: 'clipboard_watch', on: next })
+    setMessage(next ? '剪贴板同步已开启：电脑复制的内容会同步到本机' : '')
+  }, [clipboardOn, sendJson])
+
+  const pushClipboard = React.useCallback(async () => {
+    try {
+      const text = await navigator.clipboard.readText()
+      if (!text) {
+        setMessage('本机剪贴板是空的')
+        return
+      }
+      sendJson({ type: 'clipboard_set', text })
+      setMessage('已把本机剪贴板内容粘贴到电脑')
+    } catch {
+      setMessage('浏览器不允许读取剪贴板，请在远端键盘面板里手动输入')
+    }
+  }, [sendJson])
+
+  const uploadFile = React.useCallback(
+    async (file: File) => {
+      if (file.size <= 0) return
+      if (file.size > 200 * 1024 * 1024) {
+        setMessage('文件超过 200MB 上限')
+        return
+      }
+      const id = window.crypto?.randomUUID?.() ?? String(Date.now())
+      setTransfer({ name: file.name, pct: 0, note: '正在传到电脑…' })
+      sendJson({ type: 'file_begin', id, name: file.name, size: file.size })
+      const buffer = new Uint8Array(await file.arrayBuffer())
+      const chunk = 128 * 1024
+      for (let off = 0; off < buffer.length; off += chunk) {
+        sendJson({ type: 'file_chunk', id, data: bytesToBase64(buffer.subarray(off, off + chunk)) })
+        setTransfer({
+          name: file.name,
+          pct: Math.min(99, Math.round(((off + chunk) / buffer.length) * 100)),
+          note: '正在传到电脑…',
+        })
+        // 让出主线程，否则连续 base64 会让画面卡住
+        await new Promise((resolve) => window.setTimeout(resolve, 8))
+      }
+      sendJson({ type: 'file_end', id })
+    },
+    [sendJson],
+  )
+
+  const downloadFile = React.useCallback(() => {
+    const path = downloadPath.trim()
+    if (!path) {
+      setMessage('请输入被控电脑上的文件绝对路径')
+      return
+    }
+    sendJson({ type: 'file_get', id: window.crypto?.randomUUID?.() ?? String(Date.now()), path })
+    setTransfer({ name: path.split(/[\\/]/).pop() || '下载中', pct: 0, note: '正在从电脑取回…' })
+  }, [downloadPath, sendJson])
 
   // 手机/平板没有鼠标指针，手指动作必须翻译成鼠标事件才能操作被控电脑。
   // 手势与 UU 远程（网易）通行手感对齐：
@@ -581,13 +1083,18 @@ export default function RemotePage() {
   //   双指捏合张开 = 画面放大缩小      放大后双指拖动 = 平移画面
   //   长按 = 按住左键不放（拖拽文件/框选），抬手才松开
   //   三指轻点 = 唤起/收起软键盘
-  const [touchMode, setTouchMode] = React.useState<'direct' | 'trackpad'>('direct')
-  const touchModeRef = React.useRef<'direct' | 'trackpad'>('direct')
+  const [touchMode, setTouchMode] = React.useState<'direct' | 'trackpad' | 'vpointer'>('direct')
+  const touchModeRef = React.useRef<'direct' | 'trackpad' | 'vpointer'>('direct')
   const [zoom, setZoom] = React.useState(1)
   const zoomRef = React.useRef(1)
   const [pan, setPan] = React.useState({ x: 0, y: 0 })
   const [keyboardOpen, setKeyboardOpen] = React.useState(false)
   const [compose, setCompose] = React.useState('')
+  // UU 远程同款交互：远控页不常驻工具栏，功能收进可拖动的侧边悬浮球面板。
+  const [panelOpen, setPanelOpen] = React.useState(false)
+  // 悬浮球位置（相对默认右下角锚点的像素偏移），拖动后记住本次会话内位置。
+  const [fabPos, setFabPos] = React.useState<{ x: number; y: number }>({ x: 0, y: 0 })
+  const fabDrag = React.useRef({ dragging: false, sx: 0, sy: 0, ox: 0, oy: 0, moved: 0 })
   React.useEffect(() => {
     touchModeRef.current = touchMode
   }, [touchMode])
@@ -622,6 +1129,35 @@ export default function RemotePage() {
       // 桌面画面按 contain 等比缩放居中，四周会留黑边（竖屏尤其明显）。
       // 拿整个 surface 归一化会把黑边也算进去：竖屏点画面最上边只落到桌面 37% 高度。
       // 这里先求出画面真实绘制矩形，再按该矩形换算，落在黑边上的点夹到边缘。
+      // cssRotate 兜底态下整个控制台被顺时针转了 90 度：
+      // 视口点 (clientX, clientY) 反解回旋转空间 (cx=clientY, cy=视口宽-clientX)，
+      // 画面矩形在旋转空间里按「宽=视口高、高=视口宽」重新 contain。
+      if (cssRotateRef.current) {
+        const CW = window.innerHeight
+        const CH = window.innerWidth
+        const cx = clientY
+        const cy = window.innerWidth - clientX
+        const canvasR = canvasRef.current
+        const videoR = videoRef.current
+        const onVideoR = transportRef.current === 'fmp4' && Boolean(videoR)
+        const vwR = onVideoR && videoR ? videoR.videoWidth : (canvasR?.width ?? 0)
+        const vhR = onVideoR && videoR ? videoR.videoHeight : (canvasR?.height ?? 0)
+        let oxR = 0
+        let oyR = 0
+        let dwR = CW
+        let dhR = CH
+        if (vwR && vhR) {
+          const fitR = Math.min(CW / vwR, CH / vhR)
+          dwR = vwR * fitR
+          dhR = vhR * fitR
+          oxR = (CW - dwR) / 2
+          oyR = (CH - dhR) / 2
+        }
+        return {
+          x: Math.min(1, Math.max(0, (cx - oxR) / Math.max(1, dwR))),
+          y: Math.min(1, Math.max(0, (cy - oyR) / Math.max(1, dhR))),
+        }
+      }
       const canvas = canvasRef.current
       const video = videoRef.current
       // 手机上走 MSE 播在 video 上，桌面有 WebCodecs 才画到 canvas；
@@ -650,8 +1186,64 @@ export default function RemotePage() {
 
     const distOf = (a: Touch, b: Touch) => Math.hypot(a.clientX - b.clientX, a.clientY - b.clientY)
 
+    // 把本地光标摆到画面里的真实位置。用 fixed + 视口坐标：画面被缩放/平移后
+    // getBoundingClientRect 已经是变换后的值，所以跟着走不会偏。
+    const placeCursor = (x: number, y: number) => {
+      const el = cursorRef.current
+      if (!el) return
+      // cssRotate 兜底态：root 带 transform 后 fixed 子元素以 root 为包含块，
+      // 光标直接按旋转空间坐标摆位，再自转 -90 度让箭头始终朝上。
+      if (cssRotateRef.current) {
+        const CWr = window.innerHeight
+        const CHr = window.innerWidth
+        const canvasR2 = canvasRef.current
+        const videoR2 = videoRef.current
+        const onVideoR2 = transportRef.current === 'fmp4' && Boolean(videoR2)
+        const vwR2 = onVideoR2 && videoR2 ? videoR2.videoWidth : (canvasR2?.width ?? 0)
+        const vhR2 = onVideoR2 && videoR2 ? videoR2.videoHeight : (canvasR2?.height ?? 0)
+        let oxR2 = 0
+        let oyR2 = 0
+        let dwR2 = CWr
+        let dhR2 = CHr
+        if (vwR2 && vhR2) {
+          const fitR2 = Math.min(CWr / vwR2, CHr / vhR2)
+          dwR2 = vwR2 * fitR2
+          dhR2 = vhR2 * fitR2
+          oxR2 = (CWr - dwR2) / 2
+          oyR2 = (CHr - dhR2) / 2
+        }
+        const cxr = oxR2 + x * dwR2
+        const cyr = oyR2 + y * dhR2
+        el.style.transform = `translate3d(${Math.round(cxr)}px, ${Math.round(cyr)}px, 0) rotate(-90deg)`
+        el.style.visibility = 'visible'
+        return
+      }
+      const canvas = canvasRef.current
+      const video = videoRef.current
+      const onVideo = transportRef.current === 'fmp4' && Boolean(video)
+      const node: HTMLElement = (onVideo ? video : canvas) ?? surface
+      const rect = node.getBoundingClientRect()
+      const vw = onVideo && video ? video.videoWidth : (canvas?.width ?? 0)
+      const vh = onVideo && video ? video.videoHeight : (canvas?.height ?? 0)
+      let left = rect.left
+      let top = rect.top
+      let w = rect.width
+      let h = rect.height
+      if (vw && vh && rect.width > 0 && rect.height > 0) {
+        const fit = Math.min(rect.width / vw, rect.height / vh)
+        w = vw * fit
+        h = vh * fit
+        left = rect.left + (rect.width - w) / 2
+        top = rect.top + (rect.height - h) / 2
+      }
+      el.style.transform = `translate3d(${Math.round(left + x * w)}px, ${Math.round(top + y * h)}px, 0)`
+      el.style.visibility = 'visible'
+    }
+
     const onStart = (e: TouchEvent) => {
       e.preventDefault()
+      // 手指落回画面 = 收起遥控面板，画面优先
+      setPanelOpen(false)
       if (e.touches.length >= 3) {
         window.clearTimeout(holdTimer)
         moved = true
@@ -685,16 +1277,20 @@ export default function RemotePage() {
       startAt = Date.now()
       moved = false
       holding = false
+      scrollAccum = 0
       // 落指时只记位置、不发移动：否则三指手势的第一指会先把光标拽走
       const p = toNorm(t.clientX, t.clientY)
-      pointer.x = p.x
-      pointer.y = p.y
+      if (touchModeRef.current !== 'vpointer') {
+        pointer.x = p.x
+        pointer.y = p.y
+      }
+      placeCursor(pointer.x, pointer.y)
       // 长按 = 按住左键（配合手指拖动实现拖拽、框选），抬手才松开
       window.clearTimeout(holdTimer)
       holdTimer = window.setTimeout(() => {
         if (moved) return
         holding = true
-        if (touchModeRef.current === 'direct') {
+        if (touchModeRef.current === 'direct' || touchModeRef.current === 'vpointer') {
           sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
         }
         sendInput({ type: 'mouse_button', button: 'left', down: true })
@@ -744,10 +1340,32 @@ export default function RemotePage() {
         window.clearTimeout(holdTimer)
       }
       if (touchModeRef.current === 'direct') {
-        const p = toNorm(t.clientX, t.clientY)
-        pointer.x = p.x
-        pointer.y = p.y
-        sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+        if (holding) {
+          // 长按已按住左键：拖动 = 拖拽（选文件/框选窗口），光标跟着手指走
+          const p = toNorm(t.clientX, t.clientY)
+          pointer.x = p.x
+          pointer.y = p.y
+          placeCursor(pointer.x, pointer.y)
+          sendInput({ type: 'mouse_move', x: p.x, y: p.y })
+        } else {
+          // UU 触控模式手感：单指滑动 = 滚动画面，不再拖着光标走（2026-12-07 对齐）
+          scrollAccum += dy
+          if (Math.abs(scrollAccum) >= 26) {
+            sendInput({ type: 'mouse_wheel', delta: scrollAccum < 0 ? 1 : -1 })
+            scrollAccum = 0
+          }
+        }
+      } else if (touchModeRef.current === 'vpointer') {
+        // 虚拟鼠标：手指位移折算成相对移动，光标停在原地不跟手，适合小屏精点
+        const rect = surface.getBoundingClientRect()
+        const rx = (dx / Math.max(1, rect.width)) * 1.8
+        const ry = (dy / Math.max(1, rect.height)) * 1.8
+        startX = t.clientX
+        startY = t.clientY
+        pointer.x = Math.min(1, Math.max(0, pointer.x + rx))
+        pointer.y = Math.min(1, Math.max(0, pointer.y + ry))
+        placeCursor(pointer.x, pointer.y)
+        sendInput({ type: 'mouse_rel', dx: rx, dy: ry })
       } else {
         // 触控板：手指走一屏 ≈ 光标走一屏；按画布尺寸归一化，被控端分辨率无关
         const rect = surface.getBoundingClientRect()
@@ -755,6 +1373,7 @@ export default function RemotePage() {
         pointer.y = Math.min(1, Math.max(0, pointer.y + dy / Math.max(1, rect.height)))
         startX = t.clientX
         startY = t.clientY
+        placeCursor(pointer.x, pointer.y)
         sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
       }
     }
@@ -781,7 +1400,10 @@ export default function RemotePage() {
       } else if (!moved && dur < 480) {
         // 单指轻点 = 左键单击：先把光标挪到落指处，再点，避免点在旧位置
         if (touchModeRef.current === 'direct') {
+          placeCursor(pointer.x, pointer.y)
           sendInput({ type: 'mouse_move', x: pointer.x, y: pointer.y })
+        } else {
+          placeCursor(pointer.x, pointer.y)
         }
         sendInput({ type: 'mouse_button', button: 'left', down: true })
         sendInput({ type: 'mouse_button', button: 'left', down: false })
@@ -809,6 +1431,27 @@ export default function RemotePage() {
       surface.removeEventListener('touchcancel', onEnd)
     }
   }, [sendInput, enterFullscreen])
+
+  // Win 组合键：手机上没有 Win 键，显示桌面/切换窗口只能给按钮。
+  // 按下 Win 再按目标键，最后倒序松开，和真实键盘顺序一致。
+  const sendCombo = React.useCallback(
+    (code: string) => {
+      sendInput({ type: 'key', code: 'MetaLeft', down: true })
+      sendInput({ type: 'key', code, down: true })
+      sendInput({ type: 'key', code, down: false })
+      sendInput({ type: 'key', code: 'MetaLeft', down: false })
+    },
+    [sendInput],
+  )
+
+  // 音量键是单键，不需要 Win 前缀
+  const sendKey = React.useCallback(
+    (code: string) => {
+      sendInput({ type: 'key', code, down: true })
+      sendInput({ type: 'key', code, down: false })
+    },
+    [sendInput],
+  )
 
   const sendCompose = React.useCallback(() => {
     const text = compose
@@ -954,9 +1597,27 @@ export default function RemotePage() {
   return (
     // 层级取 1005：高于浮层档（--z-overlay:1000，AI 面板用的 z-sticky 是 990），
     // 低于弹窗档（--z-modal:2000），保证登录弹窗/确认框仍能盖在页面上。
+    // cssRotate 时：宽取视口高、高取视口宽，绕左上角顺时针转 90 度后正好铺满竖屏。
     <div
       ref={rootRef}
       data-remote-build="uu-5"
+      style={
+        cssRotate
+          ? {
+              position: 'fixed',
+              left: 0,
+              top: 0,
+              right: 'auto',
+              bottom: 'auto',
+              width: '100vh',
+              height: '100vw',
+              transform: 'rotate(90deg) translateY(-100%)',
+              transformOrigin: 'top left',
+              zIndex: 1005,
+              background: '#000',
+            }
+          : undefined
+      }
       className={
         'mx-auto flex w-full max-w-6xl flex-col gap-4 p-4 ' +
         'max-md:fixed max-md:inset-0 max-md:z-[1005] max-md:mx-0 max-md:max-w-none ' +
@@ -968,7 +1629,9 @@ export default function RemotePage() {
       <div
         className={
           'flex flex-wrap items-center gap-3 ' +
-          (immersive ? 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2' : '')
+          (immersive
+            ? 'absolute inset-x-0 top-0 z-20 flex-nowrap gap-2 bg-black/60 px-3 py-2 max-md:hidden'
+            : 'relative')
         }
       >
         <div
@@ -1009,11 +1672,129 @@ export default function RemotePage() {
             type="button"
             onClick={toggleFullscreen}
             aria-label={fullscreen ? '退出全屏' : '全屏'}
-            className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+            className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
           >
             {fullscreen ? <Minimize2 className="h-4 w-4" /> : <Maximize2 className="h-4 w-4" />}
             <span className="max-md:hidden">{fullscreen ? '退出全屏' : '全屏'}</span>
           </button>
+        )}
+        {/* 手机没有 Win 键，这两个是远程办公最常用的窗口动作，直接给按钮 */}
+        {immersive && phase === 'streaming' && (
+          <>
+            <button
+              type="button"
+              onClick={() => sendCombo('KeyD')}
+              aria-label="显示桌面"
+              className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+            >
+              <AppWindow className="h-4 w-4" />
+              <span className="max-md:hidden">桌面</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => sendCombo('Tab')}
+              aria-label="切换窗口"
+              className="font-[weight:inherit] hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:gap-1.5 max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-body max-md:text-white max-md:hover:bg-white/10"
+            >
+              <Layers className="h-4 w-4" />
+              <span className="max-md:hidden">窗口</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => sendKey('AudioVolumeDown')}
+              aria-label="音量减"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              <Volume1 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => sendKey('AudioVolumeMute')}
+              aria-label="静音"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              <VolumeX className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => sendKey('AudioVolumeUp')}
+              aria-label="音量加"
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              <Volume2 className="h-4 w-4" />
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                const next = !privacyOn
+                setPrivacyOn(next)
+                sendInput({ type: 'privacy', on: next })
+              }}
+              aria-label={privacyOn ? '关闭隐私屏幕' : '开启隐私屏幕'}
+              aria-pressed={privacyOn}
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+            </button>
+            {/* 自动链路没转成（或想转回来）时的手动开关：整页旋转 90 度 */}
+            <button
+              type="button"
+              onClick={() => setCssRotate((v) => !v)}
+              aria-label={cssRotate ? '恢复竖屏方向' : '旋转到横屏'}
+              aria-pressed={cssRotate}
+              className="hidden max-md:inline-flex max-md:h-9 max-md:items-center max-md:rounded-md border-transparent max-md:border max-md:border-white/30 max-md:px-2 max-md:text-white max-md:hover:bg-white/10"
+            >
+              <RotateCw className="h-4 w-4" />
+            </button>
+          </>
+        )}
+        {/* 电脑端会话工具条：对齐 UU 远程 PC 顶栏按钮组，画质/文件/剪贴板/更多随手点 */}
+        {immersive && phase === 'streaming' && (
+          <div className="hidden items-center gap-1 md:flex">
+            <button
+              type="button"
+              onClick={() => setSessionMenu(sessionMenu === 'quality' ? '' : 'quality')}
+              aria-label="画质"
+              aria-expanded={sessionMenu === 'quality'}
+              className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-white/30 px-2.5 text-body text-white hover:bg-white/10"
+            >
+              <SlidersHorizontal className="h-4 w-4" />
+              画质
+            </button>
+            <button
+              type="button"
+              onClick={() => setSessionMenu(sessionMenu === 'files' ? '' : 'files')}
+              aria-label="文件传输"
+              aria-expanded={sessionMenu === 'files'}
+              className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-white/30 px-2.5 text-body text-white hover:bg-white/10"
+            >
+              <FolderUp className="h-4 w-4" />
+              文件
+            </button>
+            <button
+              type="button"
+              onClick={toggleClipboard}
+              aria-label={clipboardOn ? '关闭剪贴板同步' : '开启剪贴板同步'}
+              aria-pressed={clipboardOn}
+              className={
+                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+                (clipboardOn ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
+              }
+            >
+              <Clipboard className="h-4 w-4" />
+              剪贴板
+            </button>
+            <button
+              type="button"
+              onClick={() => setSessionMenu(sessionMenu === 'more' ? '' : 'more')}
+              aria-label="更多"
+              aria-expanded={sessionMenu === 'more'}
+              className="font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border border-white/30 px-2.5 text-body text-white hover:bg-white/10"
+            >
+              <MoreHorizontal className="h-4 w-4" />
+              更多
+            </button>
+          </div>
         )}
         <span
           className={
@@ -1027,7 +1808,8 @@ export default function RemotePage() {
           {phase === 'idle' && '未连接'}
           {phase === 'connecting' && '正在连接…'}
           {phase === 'waiting' && '等待被控端'}
-          {phase === 'streaming' && '画面传输中'}
+          {phase === 'streaming' && link === 'p2p' && '直连传输中'}
+          {phase === 'streaming' && link !== 'p2p' && '画面传输中'}
           {phase === 'error' && '连接异常'}
         </span>
         {stats.width > 0 && (
@@ -1038,8 +1820,173 @@ export default function RemotePage() {
             }
           >
             {stats.width}×{stats.height} · {stats.fps} 帧/秒 · {stats.kbps} kbps
+            {latency !== null ? ` · 延迟 ${latency}ms` : ''}
+            {' · '}
+            {link === 'p2p' ? 'P2P 直连' : '中继'}
           </span>
         )}
+        {/* 会话面板：画质档位 / 文件传输 / 更多设置，挂在顶栏下方 */}
+        {sessionMenu && immersive && phase === 'streaming' && (
+          <div className="absolute right-3 top-full z-30 mt-2 w-[min(92vw,440px)] rounded-lg border border-white/20 bg-black/80 p-3 text-white shadow-xl backdrop-blur">
+            {sessionMenu === 'quality' && (
+              <div className="flex flex-col gap-2">
+                <span className="text-label text-white/70">
+                  画质档位（换档会重启编码管线，画面闪一下）
+                </span>
+                <div className="grid grid-cols-2 gap-2">
+                  {(Object.keys(QUALITY_PRESETS) as Exclude<QualityKey, 'custom'>[]).map((key) => {
+                    const preset = QUALITY_PRESETS[key]
+                    const active = quality === key
+                    return (
+                      <button
+                        key={key}
+                        type="button"
+                        onClick={() => applyQuality(key)}
+                        aria-pressed={active}
+                        className={
+                          'flex flex-col items-start gap-0.5 rounded-md border px-2.5 py-2 text-left text-body hover:bg-white/10 ' +
+                          (active ? 'border-white bg-white/20' : 'border-white/25')
+                        }
+                      >
+                        <span className="font-medium">{preset.label}</span>
+                        <span className="text-label text-white/65">
+                          {preset.fps} 帧 · {preset.bitrateMbps} Mbps
+                        </span>
+                        <span className="text-label text-white/50">{preset.hint}</span>
+                      </button>
+                    )
+                  })}
+                </div>
+                <span className="text-label text-white/55">
+                  当前{' '}
+                  {QUALITY_PRESETS[quality as Exclude<QualityKey, 'custom'>]?.label ?? '自定义'}
+                  {latency !== null ? ` · 延迟 ${latency}ms` : ''}
+                </span>
+              </div>
+            )}
+
+            {sessionMenu === 'files' && (
+              <div className="flex flex-col gap-2">
+                <span className="text-label text-white/70">手机 ↔ 电脑文件</span>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md bg-white px-3 text-body font-medium text-black hover:bg-white/90"
+                >
+                  <FolderUp className="h-4 w-4" />
+                  选文件传到电脑
+                </button>
+                <span className="text-label text-white/50">
+                  传到电脑的 ~/Downloads/IHUI-Remote，单个上限 200MB
+                </span>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-label text-white/70">从电脑取回文件</span>
+                  <div className="flex gap-2">
+                    <input
+                      value={downloadPath}
+                      onChange={(e) => setDownloadPath(e.target.value)}
+                      placeholder="C:/Users/Administrator/Desktop/a.zip"
+                      className="h-9 min-w-0 flex-1 rounded-md border border-white/25 bg-white/10 px-2.5 text-body text-white placeholder:text-white/40 focus:border-white focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      onClick={downloadFile}
+                      className="inline-flex h-9 shrink-0 items-center rounded-md border border-white/30 px-2.5 text-body hover:bg-white/10"
+                    >
+                      取回
+                    </button>
+                  </div>
+                </div>
+                {transfer && (
+                  <div className="flex flex-col gap-1">
+                    <div className="flex items-center justify-between text-label">
+                      <span className="truncate text-white/80">{transfer.name}</span>
+                      <span className="tabular-nums text-white/60">{transfer.pct}%</span>
+                    </div>
+                    <div className="h-1.5 overflow-hidden rounded-full bg-white/15">
+                      <div
+                        className="h-full bg-white transition-all"
+                        style={{ width: `${transfer.pct}%` }}
+                      />
+                    </div>
+                    <span className="text-label text-white/55">{transfer.note}</span>
+                  </div>
+                )}
+              </div>
+            )}
+
+            {sessionMenu === 'more' && (
+              <div className="flex flex-col gap-2">
+                <span className="text-label text-white/70">会话设置</span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !privacyOn
+                    setPrivacyOn(next)
+                    sendInput({ type: 'privacy', on: next })
+                  }}
+                  aria-pressed={privacyOn}
+                  className={
+                    'inline-flex h-9 items-center justify-between gap-2 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+                    (privacyOn ? 'border-white bg-white/20' : 'border-white/25')
+                  }
+                >
+                  <span className="inline-flex items-center gap-2">
+                    {privacyOn ? <ShieldOff className="h-4 w-4" /> : <Shield className="h-4 w-4" />}
+                    隐私屏
+                  </span>
+                  <span className="text-label text-white/60">{privacyOn ? '已开启' : '关闭'}</span>
+                </button>
+                <div className="flex flex-col gap-1.5">
+                  <span className="text-label text-white/70">
+                    显示器（共 {monitors.length || 1} 块）
+                  </span>
+                  <div className="flex flex-wrap gap-1.5">
+                    {monitors.length > 0 ? (
+                      monitors.map((m) => (
+                        <button
+                          key={m.index}
+                          type="button"
+                          onClick={() => applyMonitor(m.index)}
+                          aria-pressed={monitor === m.index}
+                          className={
+                            'inline-flex h-8 items-center gap-1.5 rounded-md border px-2 text-label hover:bg-white/10 ' +
+                            (monitor === m.index ? 'border-white bg-white/20' : 'border-white/25')
+                          }
+                        >
+                          <MonitorSmartphone className="h-3.5 w-3.5" />
+                          {m.index + 1} 号 {m.width}×{m.height}
+                        </button>
+                      ))
+                    ) : (
+                      <span className="text-label text-white/50">
+                        被控端还没回显示器列表（旧版被控端只有主屏）
+                      </span>
+                    )}
+                  </div>
+                </div>
+                <button
+                  type="button"
+                  onClick={pushClipboard}
+                  className="inline-flex h-9 items-center justify-center gap-2 rounded-md border border-white/25 text-body hover:bg-white/10"
+                >
+                  <Clipboard className="h-4 w-4" />
+                  本机剪贴板发到电脑
+                </button>
+              </div>
+            )}
+          </div>
+        )}
+        <input
+          ref={fileInputRef}
+          type="file"
+          className="hidden"
+          onChange={(e) => {
+            const file = e.target.files?.[0]
+            if (file) void uploadFile(file)
+            e.target.value = ''
+          }}
+        />
       </div>
 
       {showDevicePicker && (
@@ -1051,12 +1998,28 @@ export default function RemotePage() {
                 key={d.deviceId}
                 type="button"
                 onClick={() => void connect(d.deviceId)}
-                className="font-[weight:inherit] flex flex-col items-start gap-1 rounded-md border border-stroke-strong px-3 py-2 text-left text-body hover:bg-black/5 dark:hover:bg-white/5"
+                className="font-[weight:inherit] flex min-w-[220px] items-center gap-3 rounded-md border border-stroke-strong p-3 text-left text-body transition-colors hover:bg-black/5 dark:hover:bg-white/5"
               >
-                <span className="font-medium">{d.name}</span>
-                <span className="font-[weight:inherit] text-label text-black/60 dark:text-white/60">
-                  {d.width && d.height ? `${d.width}×${d.height} · ` : ''}
-                  {d.viewers > 0 ? '正在被控制' : '空闲可连'}
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-md bg-black/5 dark:bg-white/10">
+                  <MonitorSmartphone className="h-5 w-5" />
+                </span>
+                <span className="flex min-w-0 flex-col gap-0.5">
+                  <span className="flex items-center gap-1.5 font-medium">
+                    <span
+                      className={
+                        'inline-block h-2 w-2 rounded-full ' +
+                        (d.viewers > 0 ? 'bg-amber-500' : 'bg-emerald-500')
+                      }
+                    />
+                    <span className="truncate">{d.name}</span>
+                  </span>
+                  <span className="font-[weight:inherit] truncate text-label text-black/60 dark:text-white/60">
+                    {d.platform} · {d.width && d.height ? `${d.width}×${d.height} · ` : ''}
+                    {d.viewers > 0 ? '正在被控制' : '空闲可连'}
+                    {d.connectedAt
+                      ? ` · 已在线 ${Math.max(1, Math.round((Date.now() - d.connectedAt) / 60000))} 分钟`
+                      : ''}
+                  </span>
                 </span>
               </button>
             ))}
@@ -1221,80 +2184,85 @@ export default function RemotePage() {
         )}
       </div>
 
-      {/* 手机上没有鼠标，操作方式必须显式告诉人；手感与 UU 远程一致 */}
-      <div
-        className={
-          immersive
-            ? 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85'
-            : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
-        }
-      >
-        <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
-          {(
-            [
-              ['direct', '点按'],
-              ['trackpad', '触控板'],
-            ] as const
-          ).map(([mode, label]) => (
+      {/* 手机上没有鼠标，操作方式必须显式告诉人；手感与 UU 远程一致。
+          没画面时（idle/error）这条操作条是纯噪音，还会让人误以为"控制页跟以前一样"，
+          所以只在已连上（streaming）或正在等画面（waiting）时才出现。 */}
+      {(phase === 'streaming' || phase === 'waiting') && (
+        <div
+          className={
+            immersive
+              ? 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label absolute inset-x-0 bottom-0 z-20 gap-1.5 bg-black/60 px-2 py-2 [&_button]:border-white/25 [&_button]:text-white/85 max-md:hidden'
+              : 'font-[weight:inherit] flex flex-wrap items-center justify-between gap-2 text-label'
+          }
+        >
+          <div className="flex gap-0.5 rounded-md border border-stroke-default p-0.5">
+            {(
+              [
+                ['direct', '屏幕触控'],
+                ['trackpad', '鼠标指针'],
+                ['vpointer', '虚拟鼠标'],
+              ] as const
+            ).map(([mode, label]) => (
+              <button
+                key={mode}
+                type="button"
+                onClick={() => setTouchMode(mode)}
+                className={
+                  'rounded-md px-2 py-1 transition-colors ' +
+                  (touchMode === mode
+                    ? 'bg-cta text-cta-foreground'
+                    : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+                }
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          <div className="flex items-center gap-1">
             <button
-              key={mode}
               type="button"
-              onClick={() => setTouchMode(mode)}
+              onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              缩小
+            </button>
+            <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
+              {Math.round(zoom * 100)}%
+            </span>
+            <button
+              type="button"
+              onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
+              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              放大
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setZoom(1)
+                setPan({ x: 0, y: 0 })
+              }}
+              className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+            >
+              复位
+            </button>
+            <button
+              type="button"
+              onClick={() => setKeyboardOpen((v) => !v)}
               className={
-                'rounded px-2 py-1 transition-colors ' +
-                (touchMode === mode
-                  ? 'bg-cta text-cta-foreground'
-                  : 'text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
+                'rounded-md border px-2 py-1 transition-colors ' +
+                (keyboardOpen
+                  ? 'border-transparent bg-cta text-cta-foreground'
+                  : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
               }
             >
-              {label}
+              键盘
             </button>
-          ))}
+          </div>
         </div>
-        <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-          >
-            缩小
-          </button>
-          <span className="w-12 text-center tabular-nums text-black/50 dark:text-white/50 max-md:text-white/60">
-            {Math.round(zoom * 100)}%
-          </span>
-          <button
-            type="button"
-            onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-          >
-            放大
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              setZoom(1)
-              setPan({ x: 0, y: 0 })
-            }}
-            className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
-          >
-            复位
-          </button>
-          <button
-            type="button"
-            onClick={() => setKeyboardOpen((v) => !v)}
-            className={
-              'rounded border px-2 py-1 transition-colors ' +
-              (keyboardOpen
-                ? 'border-transparent bg-cta text-cta-foreground'
-                : 'border-stroke-default text-black/60 hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10')
-            }
-          >
-            键盘
-          </button>
-        </div>
-      </div>
+      )}
 
-      {keyboardOpen && (
+      {(phase === 'streaming' || phase === 'waiting') && keyboardOpen && (
         <div
           className={
             'flex flex-col gap-2 rounded-md border border-stroke-default p-2 ' +
@@ -1308,13 +2276,13 @@ export default function RemotePage() {
             onChange={(e) => setCompose(e.target.value)}
             rows={2}
             placeholder="在这里输入文字，点「发送」会原样打字到被控电脑"
-            className="font-[weight:inherit] w-full resize-none rounded border border-stroke-default bg-transparent px-2 py-1 text-body outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
+            className="font-[weight:inherit] w-full resize-none rounded-md border border-stroke-default bg-transparent px-2 py-1 text-body outline-none focus:border-stroke-focus max-md:border-white/25 max-md:text-white max-md:placeholder:text-white/40"
           />
           <div className="font-[weight:inherit] flex flex-wrap gap-1 text-label">
             <button
               type="button"
               onClick={sendCompose}
-              className="rounded bg-cta px-3 py-1 text-cta-foreground"
+              className="rounded-md bg-cta px-3 py-1 text-cta-foreground"
             >
               发送
             </button>
@@ -1337,7 +2305,7 @@ export default function RemotePage() {
                   sendInput({ type: 'key', code, down: true })
                   sendInput({ type: 'key', code, down: false })
                 }}
-                className="rounded border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
+                className="rounded-md border border-stroke-default px-2 py-1 text-black/60 transition-colors hover:bg-black/5 dark:text-white/60 dark:hover:bg-white/10"
               >
                 {label}
               </button>
@@ -1353,10 +2321,333 @@ export default function RemotePage() {
             : 'font-[weight:inherit] text-label text-black/50 dark:text-white/50 max-md:hidden'
         }
       >
-        手势和 UU 远程一致：单指轻点=左键、长按=按住左键拖拽、双指轻点=右键、双指上下滑=滚动、
-        双指捏合=放大画面、三指轻点=键盘。画面通过硬件编码实时传输，键盘事件直接送到被控端；
-        浏览器需要支持 WebCodecs（Chrome 94+ / Edge 94+）。
+        手势和 UU 远程一致：触控模式下点哪打哪、单指滑动=滚动、长按=按住左键拖拽、双指轻点=右键、
+        双指上下滑=滚动、双指捏合=放大画面、三指轻点=键盘；触控板/虚拟鼠标模式下滑动=推光标。
+        画面通过硬件编码实时传输，键盘事件直接送到被控端； 浏览器需要支持 WebCodecs（Chrome 94+ /
+        Edge 94+）。
       </p>
+
+      {/* UU 远程同款：侧边悬浮球 + 功能面板。全屏远控时不再常驻工具栏，
+          画面本身占满整屏，键鼠模式、缩放、键盘、系统动作全从球里进。 */}
+      {immersive && (
+        <>
+          <button
+            type="button"
+            aria-label={panelOpen ? '收起遥控面板' : '打开遥控面板'}
+            onPointerDown={(e) => {
+              // 悬浮球与画面是两个兄弟层：这里必须断掉冒泡，
+              // 否则 Android WebView 会把同一次触摸再递给画面手势层，
+              // 表现为「点球开面板的同时被控端鼠标也跳一下」（2026-12-07 模拟器实测）。
+              e.stopPropagation()
+              const d = fabDrag.current
+              d.dragging = true
+              d.moved = 0
+              d.sx = e.clientX
+              d.sy = e.clientY
+              d.ox = fabPos.x
+              d.oy = fabPos.y
+              ;(e.currentTarget as HTMLElement).setPointerCapture(e.pointerId)
+            }}
+            onPointerMove={(e) => {
+              e.stopPropagation()
+              const d = fabDrag.current
+              if (!d.dragging) return
+              const dx = e.clientX - d.sx
+              const dy = e.clientY - d.sy
+              d.moved = Math.max(d.moved, Math.abs(dx) + Math.abs(dy))
+              setFabPos({ x: d.ox + dx, y: d.oy + dy })
+            }}
+            onPointerUp={(e) => {
+              e.stopPropagation()
+              fabDrag.current.dragging = false
+            }}
+            onClick={(e) => {
+              e.stopPropagation()
+              if (fabDrag.current.moved > 8) return
+              setPanelOpen((v) => !v)
+            }}
+            className="absolute z-[80] hidden h-12 w-12 cursor-grab touch-none select-none items-center justify-center rounded-full border border-white/25 bg-black/70 text-white shadow-[0_4px_16px_rgba(0,0,0,0.5)] backdrop-blur active:cursor-grabbing max-md:flex"
+            style={{ right: 14 - fabPos.x, bottom: 88 - fabPos.y }}
+          >
+            {panelOpen ? <X className="h-5 w-5" /> : <MoreHorizontal className="h-5 w-5" />}
+          </button>
+
+          {panelOpen && (
+            <div
+              className="absolute z-[79] hidden w-[min(19rem,calc(100vw-1.5rem))] flex-col gap-2 rounded-2xl border border-white/20 bg-black/85 p-2.5 text-label text-white shadow-2xl backdrop-blur max-md:flex"
+              style={{ right: 12 - fabPos.x, bottom: 150 - fabPos.y }}
+            >
+              <div className="flex items-center justify-between px-0.5">
+                <span className="font-[weight:inherit] text-white/60">鼠标操作</span>
+                <button
+                  type="button"
+                  onClick={() => setPanelOpen(false)}
+                  aria-label="收起面板"
+                  className="rounded-md p-1 text-white/60 hover:bg-white/10"
+                >
+                  <X className="h-4 w-4" />
+                </button>
+              </div>
+              <div className="grid grid-cols-3 gap-1">
+                {(
+                  [
+                    ['direct', '触控'],
+                    ['trackpad', '触控板'],
+                    ['vpointer', '虚拟鼠标'],
+                  ] as const
+                ).map(([mode, label]) => (
+                  <button
+                    key={mode}
+                    type="button"
+                    onClick={() => setTouchMode(mode)}
+                    className={
+                      'rounded-lg border px-2 py-1.5 transition-colors ' +
+                      (touchMode === mode
+                        ? 'border-transparent bg-cta text-cta-foreground'
+                        : 'border-white/20 text-white/85 hover:bg-white/10')
+                    }
+                  >
+                    {label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.max(1, Number((z - 0.5).toFixed(2))))}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  缩小
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setZoom(1)
+                    setPan({ x: 0, y: 0 })
+                  }}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 tabular-nums hover:bg-white/10"
+                >
+                  {Math.round(zoom * 100)}%
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setZoom((z) => Math.min(3, Number((z + 0.5).toFixed(2))))}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  放大
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setKeyboardOpen((v) => !v)}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (keyboardOpen
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  键盘
+                </button>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                <button
+                  type="button"
+                  onClick={toggleFullscreen}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  {fullscreen ? '退出全屏' : '全屏'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendCombo('KeyD')}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  桌面
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendCombo('Tab')}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  窗口
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setCssRotate((v) => !v)}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  {cssRotate ? '竖屏' : '横屏'}
+                </button>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                <button
+                  type="button"
+                  onClick={() => sendKey('AudioVolumeDown')}
+                  aria-label="音量减"
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  音量-
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendKey('AudioVolumeMute')}
+                  aria-label="静音"
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  静音
+                </button>
+                <button
+                  type="button"
+                  onClick={() => sendKey('AudioVolumeUp')}
+                  aria-label="音量加"
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  音量+
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    const next = !privacyOn
+                    setPrivacyOn(next)
+                    sendInput({ type: 'privacy', on: next })
+                  }}
+                  aria-pressed={privacyOn}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (privacyOn
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  隐私屏
+                </button>
+              </div>
+              <div className="grid grid-cols-4 gap-1">
+                {(Object.keys(QUALITY_PRESETS) as Exclude<QualityKey, 'custom'>[]).map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => applyQuality(key)}
+                    aria-pressed={quality === key}
+                    className={
+                      'rounded-lg border px-1 py-1.5 ' +
+                      (quality === key
+                        ? 'border-transparent bg-cta text-cta-foreground'
+                        : 'border-white/20 hover:bg-white/10')
+                    }
+                  >
+                    {QUALITY_PRESETS[key].label}
+                  </button>
+                ))}
+              </div>
+              <div className="grid grid-cols-2 gap-1">
+                <button
+                  type="button"
+                  onClick={toggleClipboard}
+                  aria-pressed={clipboardOn}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (clipboardOn
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  剪贴板同步{clipboardOn ? '开' : '关'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
+                >
+                  传文件到电脑
+                </button>
+              </div>
+              <div className="flex gap-1">
+                <input
+                  value={downloadPath}
+                  onChange={(e) => setDownloadPath(e.target.value)}
+                  placeholder="电脑文件路径"
+                  className="h-8 min-w-0 flex-1 rounded-md border border-white/20 bg-white/10 px-2 text-label text-white placeholder:text-white/40 focus:border-white focus:outline-none"
+                />
+                <button
+                  type="button"
+                  onClick={downloadFile}
+                  className="rounded-md border border-white/20 px-2 text-label hover:bg-white/10"
+                >
+                  取回
+                </button>
+              </div>
+              {monitors.length > 1 && (
+                <div className="flex flex-wrap gap-1">
+                  {monitors.map((m) => (
+                    <button
+                      key={m.index}
+                      type="button"
+                      onClick={() => applyMonitor(m.index)}
+                      aria-pressed={monitor === m.index}
+                      className={
+                        'rounded-md border px-1.5 py-1 text-label ' +
+                        (monitor === m.index
+                          ? 'border-transparent bg-cta text-cta-foreground'
+                          : 'border-white/20 hover:bg-white/10')
+                      }
+                    >
+                      屏 {m.index + 1}
+                    </button>
+                  ))}
+                </div>
+              )}
+              {transfer && (
+                <div className="flex flex-col gap-0.5 px-1">
+                  <div className="flex items-center justify-between text-label text-white/70">
+                    <span className="truncate">{transfer.name}</span>
+                    <span className="tabular-nums">{transfer.pct}%</span>
+                  </div>
+                  <div className="h-1 overflow-hidden rounded-full bg-white/15">
+                    <div
+                      className="h-full bg-white transition-all"
+                      style={{ width: `${transfer.pct}%` }}
+                    />
+                  </div>
+                  <span className="text-label text-white/45">{transfer.note}</span>
+                </div>
+              )}
+              <div className="flex items-center justify-between px-1 text-label text-white/55">
+                <span>延迟 {latency !== null ? `${latency}ms` : '测量中…'}</span>
+                <button type="button" onClick={pushClipboard} className="hover:text-white">
+                  本机剪贴板 → 电脑
+                </button>
+              </div>
+              <button
+                type="button"
+                onClick={disconnect}
+                className="mt-0.5 rounded-lg border border-red-400/40 bg-red-500/15 px-2 py-2 text-red-300 hover:bg-red-500/25"
+              >
+                断开连接
+              </button>
+            </div>
+          )}
+        </>
+      )}
+
+      {/* 本地光标：手指/触控板推到哪它就出现在哪，让「点哪里」看得见。
+          被控端还会再合成一次系统光标，两层叠起来位置一致，不会互相对不上。 */}
+      <div
+        ref={cursorRef}
+        aria-hidden
+        className="pointer-events-none fixed left-0 top-0 z-[70]"
+        style={{ visibility: 'hidden', willChange: 'transform' }}
+      >
+        <svg width="20" height="26" viewBox="0 0 20 26" fill="none" aria-hidden>
+          <path
+            d="M2.5 1.8 L2.5 20.4 L7 15.9 L10.2 23.6 L13.4 22.2 L10.2 14.6 L16.8 14.1 Z"
+            fill="#ffffff"
+            stroke="#111111"
+            strokeWidth="1.4"
+            strokeLinejoin="round"
+          />
+        </svg>
+      </div>
     </div>
   )
 }

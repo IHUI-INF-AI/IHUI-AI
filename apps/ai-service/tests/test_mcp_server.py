@@ -1207,7 +1207,10 @@ def test_render_prompt_default_language():
 # =============================================================================
 
 def test_resources_count_is_3():
-    assert len(_RESOURCES) == 3
+    # 2026-12-08:第八轮把 MCP Apps 的 3 条 `ui://` 资源接进 `_RESOURCES`(共 6 条)。
+    # 这里保留"至少三条 JSON 资源"的下限判据,不再锁死绝对值 —— 锁死会让"加资源"
+    # 变红,而不是让"资源被截断"变红(与 test_tool_contract_registry_sweep 同一条纪律)。
+    assert len(_RESOURCES) >= 3
 
 
 @pytest.mark.parametrize("uri", ["memory://current", "skills://available", "config://agent"])
@@ -1305,7 +1308,9 @@ async def test_server_call_tool_handler_exception_caught():
 
 def test_server_list_resources_returns_3():
     res = mcp_server.list_resources()
-    assert len(res) == 3
+    # 2026-12-08:资源表含 3 条 JSON 资源 + 3 条 MCP Apps `ui://` 壳(第八轮接入);
+    # 断言按 `_RESOURCES` 现读,不锁死 3(锁死会让"加资源"变红而不是"资源被截断"变红)。
+    assert len(res) == len(_RESOURCES)
     assert all(isinstance(r, MCPResource) for r in res)
 
 
@@ -1383,7 +1388,7 @@ def test_server_invoke_prompt_none_arguments():
 def test_server_independent_instance():
     s = MCPServer()
     assert len(s.list_tools()) == _expected_advertised_count()
-    assert len(s.list_resources()) == 3
+    assert len(s.list_resources()) == len(_RESOURCES)
     assert len(s.list_prompts()) == 3
 
 

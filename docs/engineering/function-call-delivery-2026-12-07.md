@@ -732,6 +732,53 @@ scope，`dataClass=compute / risk=low / thirdPartyEligible=true`，第三方 Hos
 三条仍红，无一条由本轮代码引入；本轮代码面证据是上面五个测试文件的 185 / 107 / 7 全绿。
 模型选择面的归因留下一轮（含"补回工具之后模型仍不选它"的新样本）。
 
+## 第九轮（2026-12-08）：总管两枚治理工具装车 + 契约表补洞 + 资源计数断言去绝对值
+
+本轮开在工具面 179 枚（第八轮之后别人又装了 7 枚）。三件事：两枚"造好没装车"的总管治理
+工具、上一轮登记的 7 条存量测试红、`_TOOL_DANGER_LEVELS` 的登记口径。
+
+**装车：`workspace_agents` / `subagent_roles` 从"仓里躺着"到"模型可调"。**两枚的实现文件
+（`master_tools/workspace_agents.py` 四动作 list/create/link/delete、
+`master_tools/subagent_roles.py` 四动作 list/create/update/delete）、单测（两份共 21 条）、
+`master_tools/__init__.py` 的导出、`master.md` 的调用说明、`master_profile.py` 的能力清单、
+`subagent_pack.py` 里"总管专属、子智能体不给"的拒给名单，全都在仓里，唯独
+`_install_master_tools()` 的 `entries` 没有它们 —— 模型永远看不见这两枚工具。装车沿用既有
+装法（import `DESCRIPTION` / `INPUT_SCHEMA` / 实例 → `_tool_xxx` 包装 → 进 `entries`），
+插在 `subagent_tools` 之后，保持"总管治理面一组"的注册顺序。两枚 `handle` 都只要
+`user_id`，包装比 `tool_pack` / `agent_ops` 那几枚更简单。
+
+**danger 档裁决：不登记。**`_TOOL_DANGER_LEVELS` 的口径是"未收录 = 免审批不拦"；表里
+`agent_ops` / `agent_registry` / `agent_teams` 都不在 —— 总管治理面的既有设计是"走
+handler 内置的 role / 归属校验 + 两段式 confirm，不额外弹审批"。`workspace_agents` 的
+delete 带两段式 confirm 且有结算记录拒删，`subagent_roles` 的角色只存当前进程内存、
+重启即失 —— 登记 high 会让"总管干活每次都要点确认"，与 `agent_teams` 同档更一致。
+
+**契约表补洞：`read_douyin_account` 是 184 条里唯一的空壳。**上一轮登记的 4 条 ITCP 红，
+根因不是"工具面加工具"，而是这枚 2026-12-07 进工具面的只读工具从没在
+`apps/ai-service/app/tools/contracts.py` 登记过契约 —— 导出器把它当 `declared=False`、
+无 `dangerLevel`、无 `permission` 的空壳导出，且自述 `declaredTools=183` 与实际 184 条
+不等。补一条 `douyin.account.read` / `riskLevel=read` / `effectScope=network` / 不审批，
+重导后 **184 工具 / 184 带契约 / 0 无契约**（此前 183/1）。这枚工具的 docstring 本来就
+写明"不发布、不进账号池、归属只认 `__user_id`"，定档有据。
+
+**资源计数断言去绝对值：`test_mcp_server.py` 三处写死 3。**第八轮把 `_RESOURCES` 从 3 条
+JSON 资源扩到 6 条（加了 3 枚 `ui://` 壳），但这三处断言（`test_resources_count_is_3` 的
+`== 3`、`test_server_list_resources_returns_3` 的 `== 3`、`test_server_independent_instance`
+里的 `len(s.list_resources()) == 3`）没跟上 —— 这是第八轮自己漏跑该文件留下的红。改法与
+第八轮同一条纪律：改成"至少三条"下限 + `== len(_RESOURCES)` 现读，让"资源被截断"变红，
+而不是"加资源"变红。
+
+**测试读数（现读）**：`test_mcp_server.py` + `test_tool_contract_registry_sweep.py`
+**208 passed**（49.9s）；`test_workspace_agents_tool.py` + `test_subagent_roles_tool.py` +
+`test_tool_surface_consistency.py` + `test_tool_contract.py` +
+`test_mcp_protocol_completeness.py` **120 passed**（22.7s）。工具面三面一致：
+`_TOOLS` 181 / `_TOOL_HANDLERS` 181 / `_DEFERRED_TOOL_SCHEMAS` 181，广告面 174（差 7 =
+`_MODEL_HIDDEN_TOOL_ALIASES` 隐藏旧名族）。
+
+**本轮改动**（4 文件）：`mcp_server.py`（+56，两枚工具 import + 两个包装 + `entries` 两行）、
+`contracts.py`（+15，`read_douyin_account` 契约一条）、`test_mcp_server.py`（三处资源计数
+去绝对值）、`protocol/itcp-registry.json`（重导产物 +29/-11）。
+
 ## 复现命令
 
 ```powershell
@@ -756,6 +803,9 @@ scope，`dataClass=compute / risk=low / thirdPartyEligible=true`，第三方 Hos
 
 # MCP Apps 资源面（第八轮：三腿全接后 7 条全绿）
 & 'apps\ai-service\.venv\Scripts\python.exe' -m pytest 'tests\test_mcp_apps.py' -q
+
+# 契约表导出与自洽（第九轮：184/184/0，--check 不同步即 exit 1）
+node scripts\itcp-export.mjs --check
 
 # 契约层三件套
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\verify_output_schemas.py'

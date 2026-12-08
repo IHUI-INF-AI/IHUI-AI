@@ -36,8 +36,8 @@ vi.mock('@/components/master/MasterTeamRunsPanel', () => ({
   MasterTeamRunsPanel: () => <div data-testid="teams-panel" />,
 }))
 
-vi.mock('@/components/master/MasterTeamsPanel', () => ({
-  MasterTeamsPanel: () => <div data-testid="teams-collab-panel" />,
+vi.mock('@/components/shared-agent-teams-page', () => ({
+  SharedAgentTeamsPage: () => <div data-testid="teams-collab-panel" />,
 }))
 
 import MobileMasterPage from '../page'
