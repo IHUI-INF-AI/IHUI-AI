@@ -129,7 +129,32 @@ const STAMP: FormTemplate = {
   note: '按应税凭证类别分行时,本表只保留合计口径;明细行人工按税目拆分。',
 }
 
-const TEMPLATES: readonly FormTemplate[] = [VAT_GENERAL, VAT_SMALL, SURTAX, CIT_A, STAMP]
+const CIT_ANNUAL: FormTemplate = {
+  code: 'cit_annual',
+  name: '企业所得税年度纳税申报表(A 类)',
+  version: '2021 年版',
+  source: '国家税务总局公告 2021 年第 3 号及后续修订',
+  lines: [
+    { lineNo: '1', name: '营业收入', fill: null },
+    { lineNo: '2', name: '营业成本', fill: null },
+    { lineNo: '3', name: '利润总额', fill: null },
+    { lineNo: '4', name: '纳税调整增加额', fill: null },
+    { lineNo: '5', name: '纳税调整减少额', fill: null },
+    { lineNo: '6', name: '免税收入、减计收入及加计扣除', fill: null },
+    { lineNo: '7', name: '所得减免', fill: null },
+    { lineNo: '8', name: '弥补以前年度亏损', fill: null },
+    { lineNo: '9', name: '应纳税所得额', fill: 'base' },
+    { lineNo: '10', name: '税率(25%)', fill: null },
+    { lineNo: '11', name: '应纳所得税额', fill: null },
+    { lineNo: '12', name: '减免所得税额', fill: null },
+    { lineNo: '13', name: '实际已缴纳所得税额', fill: null },
+    { lineNo: '14', name: '本期应补(退)所得税额', fill: 'tax' },
+  ],
+  note:
+    '年度汇算:第 9 行取应纳税所得额,第 14 行取本期应补(退);纳税调整/亏损弥补等行次须按账表人工复核。',
+}
+
+const TEMPLATES: readonly FormTemplate[] = [VAT_GENERAL, VAT_SMALL, SURTAX, CIT_A, CIT_ANNUAL, STAMP]
 
 /** 按表代号取表样;没有表样返回 null(调用方保持最小两行口径,不硬套) */
 export function templateFor(formCode: string): FormTemplate | null {

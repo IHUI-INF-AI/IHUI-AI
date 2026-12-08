@@ -230,10 +230,11 @@ const nextConfig: NextConfig = {
     // 2026-08-05 根治:双 pagefile(C:32+D:96=128GB)已生效,提交上限 159.8GB,
     // 内存不再是瓶颈 → 恢复 webpack filesystem 缓存,二次构建命中缓存大幅提速
     // (首次 50.6min → 预期 15min 内)。若内存再紧张可重新启用 memory 缓存。
-    if (config.cache && !process.env.NODE_ENV?.includes('dev')) {
-      config.cache = Object.freeze({
-        type: 'filesystem' as const,
-      })
+    if (config.cache && typeof config.cache === 'object' && !process.env.NODE_ENV?.includes('dev')) {
+      // 只改 type,保留 Next 注入的 buildDependencies 等字段。此前整体替换成
+      // `{ type: 'filesystem' }` 会把 buildDependencies 丢掉,webpack 启动时读
+      // `cache.buildDependencies.config.length` 即报 undefined.length(2026-12-08 定位)。
+      config.cache = { ...config.cache, type: 'filesystem' as const }
     }
     // workspace 包(api-client/shared)已构建到 dist/,exports 指向 dist/*.js,
     // .js 扩展名 import 直接解析到实际 .js 文件。extensionAlias 仅作 fallback,

@@ -22,7 +22,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { ChevronLeft, RefreshCw, Send, Users, X } from 'lucide-react-native'
+import { RefreshCw, Send, Users, X } from 'lucide-react-native'
 
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import type { TFunction } from '../../types'
@@ -150,7 +150,6 @@ export function AgentTeamsScreen({
   const [addOpen, setAddOpen] = useState(false)
 
   const selected = teams.find((team) => team.id === selectedTeamId) ?? null
-  const activeMembers = members.filter((member) => !member.isOwner)
   const dispatchTargets = members.filter((member) => member.memberKind === 'agent')
   const effectiveDispatchTo = dispatchTo || dispatchTargets[0]?.memberId || ''
 
@@ -502,7 +501,7 @@ function createStyles(tk: AppThemeTokens) {
     ghostBtn: {
       flexDirection: 'row',
       alignItems: 'center',
-      gap: 4,
+      gap: rnSpacing.xs,
       paddingVertical: rnSpacing.xs,
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
@@ -528,7 +527,7 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
       paddingVertical: rnSpacing.xs,
     },
-    memberMeta: { flex: 1, gap: 2 },
+    memberMeta: { flex: 1, gap: rnSpacing['2xs'] },
     memberName: { fontSize: rnType.bodySm.size, color: tk.text.primary },
     metaText: { fontSize: rnType.label.size, color: tk.text.secondary },
     iconBtn: { padding: rnSpacing.xs },
@@ -537,7 +536,7 @@ function createStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.sm,
       borderRadius: rnRadius.md,
       backgroundColor: tk.surface.light,
-      gap: 4,
+      gap: rnSpacing.xs,
     },
     entryFailed: { backgroundColor: tk.danger.light },
     entryUnread: { borderLeftWidth: 2, borderLeftColor: tk.brandAccent.deep },
@@ -566,7 +565,7 @@ function createStyles(tk: AppThemeTokens) {
       flexDirection: 'row',
       alignItems: 'center',
       justifyContent: 'center',
-      gap: 6,
+      gap: rnSpacing['xs-loose'],
       minHeight: rnControlHeight.touch,
       borderRadius: rnRadius.md,
       backgroundColor: tk.brand.cta,
@@ -576,7 +575,7 @@ function createStyles(tk: AppThemeTokens) {
     btnDisabled: { opacity: 0.5 },
     teamCard: {
       padding: rnSpacing['md-loose'],
-      gap: 4,
+      gap: rnSpacing.xs,
       borderRadius: rnRadius.lg,
       borderWidth: 1,
       borderColor: tk.stroke.subtle,
