@@ -18622,7 +18622,14 @@
         "sourceProvider": "Source provider",
         "success": "Copied to target provider",
         "targetProvider": "Target provider",
-        "title": "Copy Model to Another Provider"
+        "title": "Copy model",
+        "sourceLabel": "Source model",
+        "targetLabel": "Copy to",
+        "noTarget": "No other provider available",
+        "fieldsLabel": "Fields to copy",
+        "fieldContextLength": "Context length",
+        "fieldDefaultParams": "Default params",
+        "fieldIsDefault": "Default model"
       },
       "copyToProvider": "Copy to other provider",
       "cost30d": "30d Cost",
@@ -30638,10 +30645,10 @@
     "functionCount": "{count} features",
     "searchPlaceholder": "Search features",
     "empty": "No matching features",
-    "subItems": "{count} sub-items"
-  ,
+    "subItems": "{count} sub-items",
     "quickAccess": "Quick access",
-    "recentlyUsed": "Recently used"},
+    "recentlyUsed": "Recently used"
+  },
   "pwaInstall": {
     "title": "Install to Home Screen",
     "body": "Install IHUI AI for faster launch and offline access",

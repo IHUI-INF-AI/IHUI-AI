@@ -82,6 +82,20 @@
         "degraded": "性能低下",
         "down": "利用不可",
         "unknown": "不明"
+      },
+      "copyDialog": {
+        "title": "モデルをコピー",
+        "sourceLabel": "コピー元モデル",
+        "targetLabel": "コピー先",
+        "noTarget": "他のプロバイダーがありません",
+        "fieldsLabel": "コピーする項目",
+        "confirm": "コピー",
+        "fieldDisplayName": "表示名",
+        "fieldContextLength": "コンテキスト長",
+        "fieldPrice": "価格",
+        "fieldDefaultParams": "既定パラメータ",
+        "fieldEnabled": "有効状態",
+        "fieldIsDefault": "既定モデル"
       }
     }
   },

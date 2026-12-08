@@ -49,7 +49,10 @@ import { ProviderFormDialog } from '../../app/(main)/settings/llm/ProviderFormDi
 import { ModelFormDialog } from '../../app/(main)/settings/llm/ModelFormDialog'
 import { BulkImportExportDialog } from '../../app/(main)/settings/llm/BulkImportExportDialog'
 import { CompareModelsDialog } from '../../app/(main)/settings/llm/CompareModelsDialog'
-import { CopyModelDialog } from '../../app/(main)/settings/llm/CopyModelDialog'
+import {
+  LlmCopyModelDialog,
+  type LlmCopyFields,
+} from '@ihui/rn-app/features/llm-settings/copy-model-dialog'
 import {
   deleteModelV2,
   deleteProviderV2,
@@ -532,13 +535,46 @@ export function SharedLlmSettingsPage() {
           initialSelectedIds={compareSelectedIds}
           onClose={() => setCompareOpen(false)}
         />
-        <CopyModelDialog
-          open={Boolean(copySource)}
-          sourceProvider={copySource?.prov ?? null}
-          sourceModel={copySource?.m ?? null}
-          allProviders={providersWithModels}
+        <LlmCopyModelDialog
+          visible={Boolean(copySource)}
+          t={t}
+          colorScheme={resolvedTheme === 'dark' ? 'dark' : 'light'}
+          layout="dialog"
+          sourceProviderName={copySource?.prov?.name}
+          sourceModel={
+            copySource?.m
+              ? {
+                  modelId: copySource.m.modelId,
+                  displayName: copySource.m.displayName,
+                  contextLength: copySource.m.contextLength,
+                  inputPricePer1k: copySource.m.inputPricePer1k,
+                  outputPricePer1k: copySource.m.outputPricePer1k,
+                }
+              : null
+          }
+          targets={providersWithModels
+            .filter((p) => p.id !== copySource?.prov?.id)
+            .map((p) => ({ id: p.id, name: p.name, providerCode: p.providerCode ?? undefined }))}
+          onCopy={async (targetId: number | string, fields: LlmCopyFields) => {
+            const m = copySource?.m
+            if (!m) return
+            const form = modelToForm(m)
+            await createModelV2(Number(targetId), {
+              id: null,
+              modelId: `${m.modelId}-copy`,
+              displayName: fields.displayName ? form.displayName || m.modelId : '',
+              contextLength: fields.contextLength ? form.contextLength : 32000,
+              inputPricePer1k: fields.price ? form.inputPricePer1k : '0',
+              outputPricePer1k: fields.price ? form.outputPricePer1k : '0',
+              params: fields.defaultParams ? form.params : {},
+              advancedJson: fields.defaultParams ? form.advancedJson : '',
+              enabled: fields.enabled ? m.enabled : false,
+              isDefault: fields.isDefault ? m.isDefault : false,
+              sortOrder: 0,
+            })
+            refreshAll()
+          }}
           onClose={() => setCopySource(null)}
-          onSaved={refreshAll}
         />
         <Dialog open={mounted && showOnboarding} onOpenChange={(o) => !o && dismissOnboarding()}>
           <DialogContent className="max-w-lg gap-0 p-0 min-[640px]:rounded-lg">

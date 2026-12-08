@@ -18652,7 +18652,14 @@
         "sourceProvider": "ソースプロバイダー",
         "success": "ターゲットプロバイダーにコピーしました",
         "targetProvider": "ターゲットプロバイダー",
-        "title": "他のプロバイダーにモデルをコピー"
+        "title": "モデルをコピー",
+        "sourceLabel": "コピー元モデル",
+        "targetLabel": "コピー先",
+        "noTarget": "他のプロバイダーがありません",
+        "fieldsLabel": "コピーする項目",
+        "fieldContextLength": "コンテキスト長",
+        "fieldDefaultParams": "既定パラメータ",
+        "fieldIsDefault": "既定モデル"
       },
       "copyToProvider": "他のプロバイダーにコピー",
       "cost30d": "30日コスト",
@@ -30458,10 +30465,10 @@
     "functionCount": "全 {count} 機能",
     "searchPlaceholder": "機能を検索",
     "empty": "一致する機能がありません",
-    "subItems": "子項目 {count} 件"
-  ,
+    "subItems": "子項目 {count} 件",
     "quickAccess": "よく使う機能",
-    "recentlyUsed": "最近使った機能"},
+    "recentlyUsed": "最近使った機能"
+  },
   "pwaInstall": {
     "title": "ホーム画面に追加",
     "body": "IHUI AI をホーム画面に追加すると、起動が速くオフラインでも使えます",
