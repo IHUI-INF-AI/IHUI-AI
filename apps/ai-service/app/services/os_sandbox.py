@@ -1739,7 +1739,9 @@ class WinJobBackend:
                 )
                 if wait == WAIT_TIMEOUT:
                     timed_out = True
-                    _kernel32().TerminateProcess(ctypes.c_void_p(proc_handle), 1)
+                    # 超时退出码与 Linux/Rust 后端统一为 124，避免同一次超时在
+                    # Windows 上返回 1、在 Linux 上返回 124，调用方难以判定。
+                    _kernel32().TerminateProcess(ctypes.c_void_p(proc_handle), 124)
                     _kernel32().WaitForSingleObject(ctypes.c_void_p(proc_handle), 5000)
                 exit_code = self._exit_code(proc_handle)
             finally:
