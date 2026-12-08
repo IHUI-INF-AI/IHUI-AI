@@ -1245,6 +1245,12 @@
     "cancelSelection": "Cancel selection",
     "newChat": "New Task",
     "history": "History",
+    "taskList": "Tasks",
+    "thisWeek": "This week",
+    "thisMonth": "This month",
+    "viewAll": "View all",
+    "customGroup": "Custom",
+    "customEmptyHint": "Add shortcuts",
     "noHistory": "No conversations yet",
     "swipeHint": "Swipe left to favorite / delete",
     "collect": "Favorite",
@@ -8223,5 +8229,23 @@
     "notStarted": "Not started",
     "inProgress": "In progress",
     "start": "Start exam"
+  },
+  "memoryDetail": {
+    "title": "Memory detail",
+    "notFound": "Memory entry not found",
+    "source": "Source",
+    "category": "Category",
+    "categoryPlaceholder": "Category name",
+    "content": "Content",
+    "contentPlaceholder": "Memory content",
+    "contentRequired": "Memory content cannot be empty",
+    "createdAt": "Created",
+    "updatedAt": "Updated",
+    "edit": "Edit",
+    "save": "Save",
+    "saving": "Saving…",
+    "cancel": "Cancel",
+    "delete": "Delete",
+    "deleting": "Deleting…"
   }
 }
