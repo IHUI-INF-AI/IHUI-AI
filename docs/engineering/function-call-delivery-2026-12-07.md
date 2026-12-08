@@ -602,8 +602,9 @@ browser 5/5(含修后的 selfcheck)、media 1/1、全量 55 条读数见 `benchm
 # 执行层按域回归(2026-12-08 加;--case 不支持逗号多值,按域筛最实用)
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --domains finance_hr,code,hr
 
-# 环境依赖用例(desktop 5 条需桌面端在线,web 实例默认跳过;桌面端在线时加 --allow-desktop)
-& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --domains desktop --allow-desktop
+# 环境依赖用例(desktop 5 条需桌面端在线、task-edu-leave 需教育/人事后端;默认全部跳过,
+# 点名叫出 requires 值;外部环境在线时加 --allow-env 才跑,旧别名 --allow-desktop)
+& 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --domains desktop --allow-env
 
 # 执行层单条(每条前重启 8819,避免小时额度与进程内预算互相踩)
 & 'apps\ai-service\.venv\Scripts\python.exe' 'benchmarks\tool-use\run_task_suite.py' --case task-fin-tax-social
