@@ -9,6 +9,7 @@ import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-nati
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { InlineAiAsk } from '../../components/InlineAiAsk'
 import { GlassPage } from '../../components/GlassPage'
 
 /** 佣金明细行：金额一律按分，展示时换算。 */
@@ -147,7 +148,14 @@ export function ReferralCenterScreen({
           <View style={styles.card}>
             <Text style={styles.label}>佣金明细</Text>
             {rows.length === 0 ? (
-              <Text style={styles.empty}>还没有佣金记录，先把推广码发出去</Text>
+              <View style={styles.emptyBox}>
+                <Text style={styles.empty}>还没有佣金记录，先把推广码发出去</Text>
+                <InlineAiAsk
+                  prompt="我的推广中心还没有佣金记录，帮我看下怎么把推广码发出去、第一笔分成怎么结算"
+                  label="问 AI"
+                  colorScheme={colorScheme}
+                />
+              </View>
             ) : (
               rows.map((row) => (
                 <View key={row.id} style={styles.row}>
@@ -183,6 +191,7 @@ function createStyles(tk: AppThemeTokens) {
     muted: { fontSize: rnType.body.size, color: tk.text.secondary },
     mutedSmall: { fontSize: rnType.body.size, color: tk.text.secondary },
     empty: { fontSize: rnType.body.size, color: tk.text.secondary, textAlign: 'center', paddingVertical: rnSpacing.lg },
+    emptyBox: { alignItems: 'center', gap: rnSpacing.xs },
     codeRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     code: { fontSize: rnType.body.size, color: tk.text.primary, fontWeight: 700, letterSpacing: 2 },
     copyBtn: {
