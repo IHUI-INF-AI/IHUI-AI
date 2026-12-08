@@ -43843,6 +43843,15 @@
         }
       }
     },
+    "/api/admin/vip/referral/me": {
+      "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
     "/api/admin/vip/users": {
       "get": {
         "responses": {
