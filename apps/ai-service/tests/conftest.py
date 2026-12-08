@@ -17,8 +17,16 @@ from unittest.mock import AsyncMock, MagicMock
 # qoder-rounds 打满到 3,后续补跑用例整批不跑、假红)。统一改道系统临时目录,
 # 由 checkin_scheduler 的 _state_dir() 读取,进程退出不污染仓库。
 os.environ.setdefault(
-    "IHUI_AGENT_STATE_DIR", str(Path(tempfile.gettempdir()) / "ihui-ai-service-test-state")
+    "IHUI_AGENT_STATE_DIR", tempfile.mkdtemp(prefix="ihui-ai-service-test-state-")
 )
+# 探针/积分快照的账号间错峰在单测里归零(不真睡;生产默认 30~90s / 5~15s)
+for _k in (
+    "CHECKIN_PROBE_JITTER_MIN",
+    "CHECKIN_PROBE_JITTER_MAX",
+    "CHECKIN_CREDITS_JITTER_MIN",
+    "CHECKIN_CREDITS_JITTER_MAX",
+):
+    os.environ.setdefault(_k, "0")
 
 # 确保 app 包可导入
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))

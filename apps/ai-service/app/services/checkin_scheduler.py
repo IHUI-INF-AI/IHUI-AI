@@ -756,9 +756,27 @@ _SPACED_SIDE_WINDOW: dict[str, tuple[int, int, int, int]] = {
     "qoder": (10, 15, 23, 0),
     "zcode": (19, 10, 23, 30),
 }
-# 状态探针(只读/幂等 claim)同样不能一秒一串:账号之间默认 30~90 秒
-_PROBE_JITTER_MIN = float(os.environ.get("CHECKIN_PROBE_JITTER_MIN", "30"))
-_PROBE_JITTER_MAX = float(os.environ.get("CHECKIN_PROBE_JITTER_MAX", "90"))
+# 状态探针(只读/幂等 claim)与积分快照(只读)同样不能一秒一串:账号之间默认
+# 30~90 秒 / 5~15 秒(动态读 env,测试面可设 0 不真睡)。
+def _probe_jitter() -> tuple[float, float]:
+    return _env_pair("CHECKIN_PROBE_JITTER_MIN", 30.0, "CHECKIN_PROBE_JITTER_MAX", 90.0)
+
+
+def _credits_jitter() -> tuple[float, float]:
+    return _env_pair("CHECKIN_CREDITS_JITTER_MIN", 5.0, "CHECKIN_CREDITS_JITTER_MAX", 15.0)
+
+
+def _env_pair(lo_key: str, lo_default: float, hi_key: str, hi_default: float) -> tuple[float, float]:
+    """读一组 min/max 环境变量,非法值回落缺省,保证 hi ≥ lo。"""
+    try:
+        lo = max(0.0, float(os.environ.get(lo_key, lo_default)))
+    except ValueError:
+        lo = lo_default
+    try:
+        hi = max(lo, float(os.environ.get(hi_key, hi_default)))
+    except ValueError:
+        hi = max(lo, hi_default)
+    return lo, hi
 
 
 def _spaced_enabled() -> bool:
@@ -2878,7 +2896,7 @@ class CheckinScheduler:
                         "[checkin_scheduler] 探针落记录失败 account=%s: %s", acc["id"], e
                     )
             if len(targets) > 1:
-                await asyncio.sleep(random.uniform(_PROBE_JITTER_MIN, _PROBE_JITTER_MAX))
+                await asyncio.sleep(random.uniform(*_probe_jitter()))
         logger.info(
             "[checkin_scheduler] 06:00 状态探针完成:账号 %d 个,同步「已签到」%d 个",
             len(targets),
@@ -3118,6 +3136,9 @@ class CheckinScheduler:
                     until=cd_end.isoformat(),
                 )
                 continue
+            # 只读快照同样不许一秒一串(2026-12-08):每个号查余额前先随机错峰,
+            # 50 个号铺开 4~12 分钟,机器看到的形态与多个人各自查余额一致。
+            await asyncio.sleep(random.uniform(*_credits_jitter()))
             try:
                 if acc.get("platform") == "qoder":
                     device_map = dict(acc.get("device_map") or {})
