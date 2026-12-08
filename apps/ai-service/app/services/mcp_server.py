@@ -21105,10 +21105,26 @@ def _install_master_tools() -> None:
     from .master_tools.tool_pack import (
         master_tool_pack,
     )
+    # 协作团队工具（2026-12-08）：定义早就写好了（master_tools/teams.py），
+    # 但一直没进这张注册表 —— 造好没装车。这里把它接上，总管才真能在对话里建队/拉人/派单。
+    from .master_tools.teams import (
+        agent_teams_tool,
+    )
 
     def _identity(arguments: dict[str, Any]) -> str:
         """身份只认服务端注入的 __user_id,缺失即拒(与 search_codebase 同一纪律)。"""
         return str(arguments.get("__user_id") or "").strip()
+
+    async def _tool_agent_teams(arguments: dict[str, Any]) -> dict[str, Any]:
+        user_id = _identity(arguments)
+        if not user_id:
+            return {"ok": False, "tool": "agent_teams",
+                    "error": {"code": "IDENTITY_REQUIRED", "message": "缺少服务端注入的调用者身份"}}
+        try:
+            return await agent_teams_tool.handle(arguments, user_id=user_id)
+        except Exception as exc:  # noqa: BLE001 - 工具必须回结构化错误,不向 agent loop 抛裸异常
+            return {"ok": False, "tool": "agent_teams",
+                    "error": {"code": "TOOL_FAILED", "message": str(exc)[:500]}}
 
     async def _tool_agent_registry(arguments: dict[str, Any]) -> dict[str, Any]:
         user_id = _identity(arguments)
@@ -21182,6 +21198,12 @@ def _install_master_tools() -> None:
 
     entries = (
         ("agent_registry", _registry_desc, _registry_schema, _tool_agent_registry),
+        (
+            "agent_teams",
+            agent_teams_tool.description,
+            agent_teams_tool.input_schema,
+            _tool_agent_teams,
+        ),
         ("agent_ops", _ops_desc, _ops_schema, _tool_agent_ops),
         ("master_memory", _memory_desc, _memory_schema, _tool_master_memory),
         ("tool_pack", _pack_desc, _pack_schema, _tool_master_tool_pack),
