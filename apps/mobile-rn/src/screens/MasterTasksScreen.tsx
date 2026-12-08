@@ -68,6 +68,11 @@ export function MasterTasksScreen() {
       runs={runs}
       loading={loading}
       error={error}
+      // 与 Web 宿主对齐：搜索、状态统计、五态分区都是屏内能力，不额外取数。
+      // 移动端此前只传列表，功能面比 Web 少三块；开启后三端是同一套交互。
+      searchable
+      showStats
+      grouped
       onRefresh={() => void load()}
       testID="master-tasks-screen"
     />

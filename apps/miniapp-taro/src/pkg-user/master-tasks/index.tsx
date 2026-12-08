@@ -63,6 +63,10 @@ function MasterTasksShell() {
       runs={runs}
       loading={loading}
       error={error}
+      // 与 Web、RN 对齐：搜索、状态统计、五态分区都是屏内能力，不额外取数。
+      searchable
+      showStats
+      grouped
       onRefresh={() => void load()}
       testID="master-tasks-screen"
     />
