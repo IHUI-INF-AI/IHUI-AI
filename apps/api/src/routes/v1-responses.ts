@@ -362,22 +362,61 @@ async function streamResponses(
    */
   const streamedToolCalls = new Map<
     number,
-    { id: string; name: string; args: string; itemId: string; started: boolean; done: boolean }
+    {
+      id: string
+      name: string
+      args: string
+      itemId: string
+      started: boolean
+      done: boolean
+      outputIndex?: number
+    }
   >()
   const emitToolArgumentsDone = (rec: {
     id: string
     name: string
     args: string
     done: boolean
+    itemId?: string
+    outputIndex?: number
   }): void => {
     if (rec.done) return
     rec.done = true
+    // 2026-12-08 实测:Codex 0.174 靠 `response.function_call_arguments.delta`
+    // 逐片累积工具参数,只发 `.done` 它收不到任何参数 —— 表现为"模型看见了工具、
+    // 却一次都不调用"(豆包/DeepSeek/Step 三个模型全中,连 12,896 词元的轻量档也一样)。
+    // 上游给我们的是整包参数,所以这里一次性把全量当一片 delta 发,再补 `.done`。
+    if (rec.args) {
+      writeEvent('response.function_call_arguments.delta', {
+        type: 'response.function_call_arguments.delta',
+        call_id: rec.id,
+        name: rec.name,
+        delta: rec.args,
+      })
+    }
     writeEvent('response.function_call_arguments.done', {
       type: 'response.function_call_arguments.done',
       call_id: rec.id,
       name: rec.name,
       arguments: rec.args || '{}',
     })
+    // 2026-12-08 第二处缺口:function_call 只发过 `.added` 和参数事件,唯独没发收口帧
+    // `response.output_item.done` —— Codex 靠这一帧把工具调用收进最终 output,缺了它就
+    // 等于"工具调用从未发生"。正文项早就在发这一帧,工具项漏了。
+    if (rec.itemId) {
+      writeEvent('response.output_item.done', {
+        type: 'response.output_item.done',
+        output_index: rec.outputIndex ?? 0,
+        item: {
+          type: 'function_call',
+          id: rec.itemId,
+          status: 'completed',
+          call_id: rec.id,
+          name: rec.name,
+          arguments: rec.args || '{}',
+        },
+      })
+    }
   }
   /** 格②(2026-09-26):首 token 处再取一次样本(原为墙钟 epoch firstTokenTime) */
   const ttftSample: ElapsedSample | null = null
@@ -564,6 +603,7 @@ async function streamResponses(
           itemId: `fc_${randomUUID()}`,
           started: false,
           done: false,
+          outputIndex: idx,
         }
         streamedToolCalls.set(idx, rec)
         writeEvent('response.output_item.added', {

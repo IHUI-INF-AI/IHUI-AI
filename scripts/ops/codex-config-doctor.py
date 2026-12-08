@@ -139,8 +139,22 @@ def checks() -> list[dict]:
         f"32K 档模型只能吞 {DOC_BUDGET} 字节项目指令，给多了正文会被 reasoning 吃空",
     )
 
-    win = cfg.get("windows") or {}
-    add("windows.sandbox", "elevated", win.get("sandbox"), "沙箱档决定能不能写盘", fixable=False)
+    # 沙箱这一项的键名 2026-12-08 实测纠正：Codex 认的是根级 `sandbox_mode`，
+    # 而 `[windows] sandbox` 是另一层实现档（elevated/unelevated），写它不会改变
+    # 启动横幅里的 `sandbox:` 一行。写错的表现是"模型愿意调工具、却被自己的
+    # 沙箱拦住"，日志里是 `Failed to create unified exec process: helper_unknown_error`。
+    add(
+        "sandbox_mode",
+        "danger-full-access",
+        cfg.get("sandbox_mode"),
+        "必须直连档，workspace-write 档在本机会起不来执行器（豆包客户端沙箱拦子进程）",
+    )
+    add(
+        "approval_policy",
+        "never",
+        cfg.get("approval_policy"),
+        "不设它每跑一条命令都要等一次批准，一次真实任务能拖到四分钟",
+    )
 
     proj = (cfg.get("projects") or {}).get(str(REPO).lower()) or {}
     add(
@@ -173,10 +187,25 @@ def toml_literal(v) -> str:
     return json.dumps(str(v), ensure_ascii=False)
 
 
+def set_root_key(text: str, key: str, literal: str) -> str:
+    """在根级（第一个 [table] 之前）设一个键，存在就原位替换，不存在就插在预算键后面。"""
+    line = f"{key} = {literal}"
+    if re.search(rf"^[ \t]*{re.escape(key)}[ \t]*=", text, re.M):
+        return re.sub(
+            rf'^[ \t]*{re.escape(key)}[ \t]*=[^\n]*', line, text, count=1, flags=re.M
+        )
+    anchor = f"project_doc_max_bytes = {DOC_BUDGET}"
+    if anchor in text:
+        return text.replace(anchor, anchor + "\n" + line, 1)
+    return line + "\n" + text
+
+
 def apply_fix(item: dict) -> str:
     key, want = item["key"], item["want"]
     text = CFG.read_text(encoding="utf-8")
-    if key == "model_providers.ihui.base_url":
+    if key in ("sandbox_mode", "approval_policy"):
+        text = set_root_key(text, key, json.dumps(str(want)))
+    elif key == "model_providers.ihui.base_url":
         pat = r'(\[model_providers\.ihui\]\s*\n(?:[^\[].*\n)*?base_url\s*=\s*)"[^"]*"'
         text, n = re.subn(pat, lambda m: m.group(1) + toml_literal(want), text, count=1)
         if not n:
