@@ -32,6 +32,8 @@ import {
   activateOrderSubscription,
   completeOrder,
   placeOrder,
+  placeSeatGuardedVipOrder,
+  VipSeatFullError,
 } from '../services/order-service.js'
 import { grantVipIncludedPoints } from '../services/vip-points-service.js'
 import { findMonetizationProduct } from '@ihui/shared'
