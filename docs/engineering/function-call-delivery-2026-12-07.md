@@ -530,27 +530,32 @@ wip/local-dirty-20261207-225357,无删除项")用早于 0e8da93c3 的脏工作�
 `853762ec4`(16 文件 +830/-56),提交正文写明 `intentional-revert:` 依据;该提交随后
 随别人的推送进入 `origin/main` 与 `gitee/main`,双远端同源。
 
-### 评测账:24 条里 18 过,6 条全因工具面缺工具
+### 评测账:24 条里 18 过,6 条是模型没按期望调用
 
 本轮把剩余七域跑了一遍(每条真调云端 nvidia 模型,单条 27-100 秒):
 
-| 域 | 结果 | 失败原因 |
+| 域 | 结果 | missing 点名的期望工具 |
 |---|---|---|
-| browser | 3/5 | `browser_console_messages`、`browser_selfcheck` 不在工具面 |
-| desktop | 0/5 | `computer_screenshot_screen`、`computer_active_window` 不在工具面 |
+| browser | 3/5 | `browser_console_messages`、`browser_selfcheck` |
+| desktop | 0/5 | `computer_screenshot_screen`、`computer_active_window` |
 | education | 5/5 | — |
-| media | 3/4 | `read_image` 不在工具面 |
+| media | 3/4 | `read_image` |
 | memory | 3/3 | — |
 | mixed | 2/2 | — |
 | publish | 5/5 | — |
 
-合计 **18/24 = 75%**。**6 条失败一条都不是模型规划失败**——全部是"用例期望的工具不在会话工具面",
-`missing` 字段直接点名。评测器按 `_session_face(expected, optional)` 显式把 `expected_tools`
-传给 `/api/agents/execute` 的 `tools` 字段,服务端 `_build_loop_v2_tools` 走
-`_filter_admin_only_tool_defs` + `_supertool_tools_from_pool` 两条过滤,`computer_*` 是桌面端注入、
-web 实例本就没有,属"环境不适用";而 `read_image` 属 media 工具包、`browser_console_messages` /
-`browser_selfcheck` 属 browser 面,这三个在 web 实例上**应当可用**,缺失需要继续追(待查项,
-不是本轮结论)。
+合计 **18/24 = 75%**。
+
+`missing` 的语义是"期望的工具**没有被成功调用**"(`run_task_suite.py` 的
+`success_counts[name] < need`),**不是"工具不在会话面"** —— 这点必须说清,否则会被读成
+工具面缺陷。核对 `mcp_server.list_tools()` 返回 165 枚,`read_image` /
+`browser_console_messages` / `browser_selfcheck` / `computer_screenshot_screen` /
+`computer_active_window` 全部在列 ⇒ **工具在面里,是模型没调**。desktop 的 `computer_*`
+属桌面端语义(web 实例里模型可能因为拿到了桌面工具却无真实桌面而避开),其余三条属模型
+选择问题,留给下一轮按 trace 逐条归因,不在本轮下"工具面缺陷"的结论。
+
+之前一度按 `missing` 判成"工具面缺工具",经 `mcp_server.list_tools()` 实测推翻 —— 这是
+"判据必须在真跑它的那一刻才成立"的又一次现行:字段名叫 `missing`,不等于 `not in face`。
 
 ## 复现命令
 
