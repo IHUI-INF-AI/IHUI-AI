@@ -418,6 +418,60 @@ export function computeCommissionCents(paidCents: number, kind: MonetizationProd
   return Math.floor((paidCents * bps) / 10000)
 }
 
+/** 推广码字符集：去掉 0/O/1/I/L 等易混淆字符，便于用户口述与手输。 */
+export const REFERRAL_CODE_ALPHABET = '23456789ABCDEFGHJKMNPQRSTUVWXYZ'
+
+/** 推广码定长八位，与字符集一起构成校验口径。 */
+export const REFERRAL_CODE_LENGTH = 8
+
+/** 由种子（通常是推广人账号标识）生成确定性推广码，同一输入恒得同一码，方便复现与对账。 */
+export function generateReferralCode(seed: string, length = REFERRAL_CODE_LENGTH): string {
+  if (!seed) throw new Error('推广码种子不能为空')
+  if (length <= 0 || length > 16) throw new Error('推广码长度必须在 1 到 16 之间')
+  let out = ''
+  for (let i = 0; i < length; i += 1) {
+    let h = 0x811c9dc5
+    const chunk = `${seed}:${i}`
+    for (let j = 0; j < chunk.length; j += 1) {
+      h ^= chunk.charCodeAt(j)
+      h = Math.imul(h, 0x01000193)
+    }
+    out += REFERRAL_CODE_ALPHABET[(h >>> 0) % REFERRAL_CODE_ALPHABET.length]
+  }
+  return out
+}
+
+/** 归一化推广码：去空白、转大写；长度或字符越界返回 null。 */
+export function normalizeReferralCode(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  const code = raw.trim().toUpperCase()
+  if (code.length !== REFERRAL_CODE_LENGTH) return null
+  for (const ch of code) {
+    if (!REFERRAL_CODE_ALPHABET.includes(ch)) return null
+  }
+  return code
+}
+
+/** 归因四态：正常归属、自购拒结、非首单拒结、码不合法。 */
+export type ReferralAttribution = 'attributed' | 'self_purchase' | 'not_first_order' | 'invalid_code'
+
+/**
+ * 判定一笔订单能否记归因并产生佣金。自购一律拒结，只在买家首笔付费订单上归属，
+ * 保证推广人不能靠反复给自己下单套利。
+ */
+export function resolveReferralAttribution(params: {
+  buyerUserId: string
+  referrerUserId: string | null | undefined
+  code: string | null | undefined
+  hasPriorPaidOrder: boolean
+}): ReferralAttribution {
+  if (!normalizeReferralCode(params.code)) return 'invalid_code'
+  if (!params.referrerUserId) return 'invalid_code'
+  if (params.referrerUserId === params.buyerUserId) return 'self_purchase'
+  if (params.hasPriorPaidOrder) return 'not_first_order'
+  return 'attributed'
+}
+
 export interface PublicMonetizationProduct {
   id: string
   name: string

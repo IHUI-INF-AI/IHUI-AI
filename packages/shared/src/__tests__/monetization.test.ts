@@ -8,12 +8,17 @@ import {
   DISTRIBUTION_COMMISSION_BPS,
   MIN_GROSS_MARGIN_BPS,
   MONETIZATION_PRODUCTS,
+  REFERRAL_CODE_ALPHABET,
+  REFERRAL_CODE_LENGTH,
   applyDiscountCents,
   computeCommissionCents,
   estimateProductCostCents,
+  generateReferralCode,
   grossMarginBps,
+  normalizeReferralCode,
   passesMarginFloor,
   resolvePurchaseDiscountBps,
+  resolveReferralAttribution,
   toPublicProduct,
 } from '../monetization'
 
@@ -235,5 +240,34 @@ describe('分销佣金口径', () => {
     expect(computeCommissionCents(7120, 'credits')).toBe(712)
     expect(computeCommissionCents(0, 'subscription')).toBe(0)
     expect(computeCommissionCents(9900, 'free')).toBe(0)
+  })
+})
+describe('推广码与归因口径', () => {
+  it('推广码确定且只用无歧义字符集', () => {
+    expect(generateReferralCode('user-abc')).toBe(generateReferralCode('user-abc'))
+    expect(generateReferralCode('user-abc')).not.toBe(generateReferralCode('user-xyz'))
+    const code = generateReferralCode('user-abc')
+    expect(code).toHaveLength(REFERRAL_CODE_LENGTH)
+    for (const ch of code) expect(REFERRAL_CODE_ALPHABET).toContain(ch)
+    expect(() => generateReferralCode('')).toThrow()
+  })
+
+  it('推广码归一化拒绝非法输入', () => {
+    const code = generateReferralCode('u1')
+    expect(normalizeReferralCode(code.toLowerCase())).toBe(code)
+    expect(normalizeReferralCode('  ' + code + ' ')).toBe(code)
+    expect(normalizeReferralCode('')).toBeNull()
+    expect(normalizeReferralCode(null)).toBeNull()
+    expect(normalizeReferralCode('0000OOOO')).toBeNull()
+    expect(normalizeReferralCode(code.slice(1))).toBeNull()
+  })
+
+  it('归因四态:自购与非首单拒结', () => {
+    const code = generateReferralCode('referrer')
+    expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code, hasPriorPaidOrder: false })).toBe('attributed')
+    expect(resolveReferralAttribution({ buyerUserId: 'r', referrerUserId: 'r', code, hasPriorPaidOrder: false })).toBe('self_purchase')
+    expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code, hasPriorPaidOrder: true })).toBe('not_first_order')
+    expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code: 'bad', hasPriorPaidOrder: false })).toBe('invalid_code')
+    expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: null, code, hasPriorPaidOrder: false })).toBe('invalid_code')
   })
 })
