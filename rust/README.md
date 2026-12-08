@@ -8,10 +8,10 @@
 
 重活下沉到 Rust，界面与业务仍留在 TS/Python。当前成员：
 
-| crate | 职责 | 平台 |
-|---|---|---|
-| `crates/ihui-sandbox` | 进程沙箱内核（Job Object 限额 / 超时回收 / 输出捕获 / 受限令牌） | Windows |
-| `crates/ihui-sandbox-linux`（待并入） | Linux 后端（Landlock 文件 ACL + rlimit + 进程组回收） | Linux |
+| crate                                 | 职责                                                             | 平台    |
+| ------------------------------------- | ---------------------------------------------------------------- | ------- |
+| `crates/ihui-sandbox`                 | 进程沙箱内核（Job Object 限额 / 超时回收 / 输出捕获 / 受限令牌） | Windows |
+| `crates/ihui-sandbox-linux`（待并入） | Linux 后端（Landlock 文件 ACL + rlimit + 进程组回收）            | Linux   |
 
 ## 构建与测试（Windows 本机）
 
@@ -46,8 +46,17 @@ elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
 
 ## 现状与边界
 
-- 已生效：Job 内存/进程数/CPU 限额、超时整组回收、双流输出截断、受限令牌。
-- 未生效：Windows 路径 ACL（`per_path_acl` 的 capability SID + DACL 方案）；
-  Linux 后端路径 ACL 已在独立 crate 完成并通过 9 项测试，待并入本工作区。
+- 已生效：Job 内存/进程数/CPU 限额、超时整组回收、双流输出截断、受限令牌
+  （`DISABLE_MAX_PRIVILEGE`，降权后子进程仅剩 `SeChangeNotifyPrivilege`）。
+- 已判死：`WRITE_RESTRICTED` 写限制。实测 restricting list 为 logon+Everyone、
+  +capability SID、+当前用户 SID、以及空 capability 四种组合，子进程一律
+  `0xC0000142`；空 capability 也起不来，说明是该标志本身阻断进程初始化所需的
+  注册表/桌面写入，与 SID 拼装无关。因此“capability SID 授 `(OI)(CI)FILE_ALL_ACCESS`
+  - `WRITE_RESTRICTED`”的路径 ACL 方案在本机提升态服务上下文不可行，代码已回退，
+    不保留半成品。
+- 待设计：Windows 写面收敛改走低完整性标签（Low IL）或 AppContainer；前者改动小、
+  隔离弱于 AppContainer，需先确认宿主账号形态（提升态服务账号 / 普通用户）再定。
+- Linux 后端路径 ACL 已在独立 crate 完成并通过 9 项测试，待并入本工作区。
 - Python 侧尚未接线：计划以 `IHUI_OS_SANDBOX_BACKEND=rust|python` 开关影子双跑后再灰度。
+
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->
