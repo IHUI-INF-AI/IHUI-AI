@@ -61,10 +61,6 @@ foreach ($file in @($baseEnvFile, $envFile)) {
 
 $env:NODE_ENV = 'production'
 $env:ZCODE_RUNTIME_ENV = 'production'
-# 号池巡检唯一主控声明(2026-12-07):多实例同时刷同一枚轮换制 refreshToken 会把它用废
-# (2026-12-04 六个号批量失效事故)。worker 侧用 PostgreSQL advisory lock 做全集群单主控,
-# 只有显式声明 true 的实例才会去抢锁；生产启动器就是唯一声明点。
-$env:RELAY_POOL_WORKER_PRIMARY = 'true'
 # .env 里这一项可能是空值；空字符串会绕过 zod 的默认值，生产档必须在
 # ticket/dual/legacy 中选一个。生产启动器固定落 ticket（与 ai-service 内部票同档）。
 if (-not $env:INTERNAL_SERVICE_AUTH_MODE) {

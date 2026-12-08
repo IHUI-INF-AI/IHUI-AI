@@ -84,7 +84,9 @@ function OAuthCallbackHandlerInner({ provider }: OAuthCallbackHandlerProps) {
   const [errorMsg, setErrorMsg] = React.useState<string>('')
 
   React.useEffect(() => {
-    const code = params.get('code')
+    // 支付宝网页授权回调的参数名是 auth_code（不是 code），只认 code 会让扫码回来
+    // 一律停在「缺少授权码」——2026-12-07 实测确认并修正，两个名字都接。
+    const code = params.get('code') ?? params.get('auth_code')
     const state = params.get('state')
     const platformParam = params.get('platform')
     const redirectTarget = params.get('redirect')

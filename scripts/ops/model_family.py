@@ -97,16 +97,9 @@ def variant_sig(name: str) -> str:
 
 
 def top2_by_family(all_names) -> dict:
-    """全库存 → 每族最新两个版本号(降序)。
-
-    2026-12-07:必须只算**对话候选**(is_chat_candidate)——否则 `gpt-6.2-astra:batch`
-    这类批处理/非实时接口会把 gpt 族的最新代推到 6.2,实测能通的最新对话模型
-    `gpt-5.4-mini` 反被判成"历史代"丢弃,这正是"上游模型获取不全"的一个真因。
-    """
+    """全库存 → 每族最新两个版本号(降序)。"""
     groups = defaultdict(set)
     for n in all_names:
-        if not is_chat_candidate(n):
-            continue
         fam, nums = fam_info(n)
         if nums:
             groups[fam].add(nums)
@@ -131,14 +124,11 @@ def filter_latest_two(candidates, all_names, force_keep=frozenset(FORCE_KEEP)) -
         by_sig = defaultdict(list)
         for v, n in items:
             if not v:
-                # 无版本旧命名:2026-12-07 改 —— 族内只有**一个**世代时,它就是这个族
-                # 初代的另一种命名(thinkingmachines/inkling 与 inkling-2 是同厂两条
-                # 产品线,前者就是初代),按"最新代+前一代"应保留;族内有多代才是
-                # 典型的旧命名残留,淘汰。
-                if len(allowed) <= 1:
-                    by_sig[("", variant_sig(n))].append((v, n))
-                else:
+                # 无版本旧命名:族内有版本号就淘汰;族内无版本则参与别名比较
+                if allowed:
                     drop.append(n)
+                else:
+                    by_sig[("", variant_sig(n))].append((v, n))
                 continue
             if v not in allowed:
                 drop.append(n)

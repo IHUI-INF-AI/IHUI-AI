@@ -92,7 +92,7 @@ export function createMasterStyles(tk: AppThemeTokens) {
       paddingHorizontal: rnSpacing.md,
       paddingTop: rnSpacing.sm,
       paddingBottom: rnSpacing.md,
-      backgroundColor: tk.surface.muted,
+      backgroundColor: tk.surface.bg,
     },
     input: {
       flex: 1,

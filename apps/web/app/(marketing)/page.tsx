@@ -15,8 +15,8 @@ import { useHomeSchema } from '@/hooks/use-home-schema'
 /**
  * 营销首页(/)
  *
- * 2026-07-28 改造:7-section 主体抽到 HomeSections 共享组件,工作区版首页 /home 也复用
- * 同一份内容,保证两处完全一致(分页结构 + 右侧 PageIndicator)。
+ * 2026-07-28 改造:7-section 主体抽到 HomeSections 共享组件。
+ * 2026-12-07 收敛:工作区版 /home 已删除并 301 回 /,首页只保留这一份实现。
  * 2026-08-01 P3-4.3:接入 Server-Driven UI,通过 useHomeSchema 加载后端 schema 配置,
  * section 顺序/显隐可由 admin 在 system_configs(category='home_schema')调整。
  *
@@ -52,9 +52,11 @@ export default function HomePage() {
         <HomeSections schema={schema} />
       </main>
 
-      {/* 2026-12-06:首页常驻入口——直达接入向导(粘贴密钥即可),演示页在向导内可回看 */}
+      {/* 2026-12-06 立;2026-12-07 修死链:原指向 /downloads/start.html —— 该静态页
+          在本仓从未落地(public 下只有 fast.html),首页这颗常驻 CTA 点开就是 404。
+          改指手册第 8 章(创建 Key → 填接口地址与凭证 → curl 自检),是站内真实可达页。 */}
       <a
-        href="/downloads/start.html"
+        href="/docs/manual/developer-access"
         className="fixed bottom-4 left-4 z-sticky inline-flex items-center gap-1.5 rounded-full bg-primary px-4 py-2 text-label font-medium text-primary-foreground shadow-elevation-lg transition-transform hover:scale-[1.03]"
       >
         🔑 1 分钟接入 Codex

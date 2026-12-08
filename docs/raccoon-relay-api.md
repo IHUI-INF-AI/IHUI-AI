@@ -70,6 +70,67 @@
     → 深链 `office-raccoon://auth/callback?code=` → `login_with_authorization_code`）。
 - 设备心跳：`/api/web/auth/v1/devices_current_heartbeat`（存在性实证；IAM 下与续期无关）。
 
+### 2.1 30 天滚动保活（云端无人值守，2026-12-07 真机实证）
+
+- **不需要**密码、短信、扫码，也不依赖 `refresh_token`：任意仍在有效期内的 `xhx_token` 都能作为会话，走桌面授权码链路换一张新的 30 天票。
+- `login_with_authorization_code` 返回的 `data.refresh_token` 与 `data.access_token` **同值**，数据库里的 `refresh_token_enc` 也与 access token 同值；刷新端点只回同票，没有“用 refresh token 绕过浏览器”的捷径。
+- 链路：
+  1. 打开 `/authorize?login_source=desktop&appname=办公小浣熊客户端&desktop_callback=loopback&redirect=http://127.0.0.1:18888/auth/callback&state=<64位hex>`；
+  2. 页面点“确认授权”；若出阿里云滑块，按住拖到最右；
+  3. 浏览器回调本地 `127.0.0.1:18888/auth/callback?code=...`；
+  4. `POST /api/web/auth/v1/login_with_authorization_code`，body `{"authorization_code":"..."}`；
+  5. 响应 `data.access_token` 即新票，`exp` 为自当前时刻起 30 天。
+
+#### 2.1.1 前置条件（旧票必须仍可用）
+
+续期前先用旧票请求 `GET https://xiaohuanxiong.com/api/web/auth/v1/user_info`：
+
+- 200：旧票仍是有效会话，可走授权码换票；
+- 401 `AUTH_AUTHORIZATION_VERIFY_FAILED`：先排除**本地解密引号**问题（`token_enc` 明文是 JSON 字符串，必须 `JSON.parse` 后再用）；排除后仍 401，才说明会话已被上游撤销，**任何本地/云端脚本都无法用这张旧票换新票**，必须重新登录一次，把新 `xhx_token` 写回号池后才能恢复自动保活。
+
+#### 2.1.2 云端续期器
+
+云端目录 `/home/user/raccoon-keepalive/`，与生产数据库隔离：
+
+- `renew.js`：Playwright + Chromium，headless 打开授权页，注入 `xhx_token`、`website-session-present`，点击“确认授权”，拖阿里云滑块，等本地回调，兑换新票，校验 `sub` 与 `exp`，再调用生产写回端点；滑块失败会刷新重试（最多 6 次，46 步拟人拖拽）。
+- `run.sh`：`flock` 防重入，成功/失败写 `logs/run.log`、`logs/last-run.json`、`status.json`；单次手动强制续期用 `./run.sh --force --account='李总-小浣熊'`，`CAPTCHA_MAX_ATTEMPTS` 可控制滑块重试次数。
+- `state.key` + `seed.enc.json` + `state.enc.json`：AES-256-GCM 加密的账号状态，权限 600；`run.sh` 每轮先备份 `state.enc.json.bak`。
+- `.env`：`API_BASE=https://api.aizhs.top`、`KEEPALIVE_SECRET`、`HEADLESS=1`、`CHROMIUM_PATH=/usr/local/bin/chromium`。
+
+云端只写生产 API，不直连数据库；生产 API 的写回端点见 2.1.3。
+
+#### 2.1.3 生产写回端点
+
+`POST /api/internal/relay/account-pool/raccoon-token`
+
+- 请求头：`x-raccoon-keepalive-secret: $RACCOON_KEEPALIVE_SECRET`；请求体：`poolAccountId`、`baseVersion`、`accessToken`、`refreshToken`、`expiresAt`。
+- 服务端校验：JWT 三段式、`sub` 以 `pu-` 开头、`iss` 以 `/iam` 结尾、`exp` 与 `expiresAt` 相差 ≤120 秒且剩余有效期 >60 秒；只允许 `provider_code='raccoon'`；用 `cred_version` 做 CAS，冲突返回 `currentVersion`。
+- 成功后写 `token_enc`、`refresh_token_enc`、`token_expires_at`、`health_status='healthy'`、`refresh_failure_count=0`、`consecutive_failures=0`、`cred_version+1`。
+- 该精确路径已加入 `public-paths.ts`、`csrf.ts`，并在 `server.ts` 的 `/api/internal/` 网络硬化前特判为 `allowExternal:true`、`allowInternal:true`、`denyProxied:false`；不要扩大到其他内部路径。
+
+#### 2.1.4 调度与验收
+
+- 云端 cron：`15 */6 * * * /home/user/raccoon-keepalive/run.sh`，每 6 小时检查；距到期 ≤8 天才执行，成功后滚动到新 30 天。
+- 云端 supervisord：`/home/user/raccoon-keepalive/supervisord.conf` 常驻 `raccoon-loop`，每 6 小时兜底跑一次；`flock` 与 cron 互斥，不会双写。
+- 开机自启：`/etc/rc.local` 启动 cron 与 `boot.sh`；`crontab` 另有 `@reboot` 兜底。
+- 本机旧计划任务 `IHUI-RaccoonKeepalive`、`IHUI-RaccoonKeepalive-Logon` 已停用，避免与云端双写；本机脚本保留作应急手动工具。
+- 2026-12-07 实测：`19944895160` 连续成功（`credVersion=10`，新到期 2027-01-06T10:21:01Z）；`李总-小浣熊` 成功（`credVersion=12`，新到期 2027-01-06T10:20:42Z）；`19390097993` 由 17:14 旧票恢复，云端续期成功（`credVersion=10`，新到期 2027-01-06T09:13:57Z）。云端与公网写回均为真实 `200 applied`。
+
+#### 2.1.5 当前号池状态
+
+2026-12-07 20:06 复核，三号均为 `healthy`、`temp_unschedulable=false`，本机与云端 `user_info` 均 200：
+
+| 账号 | cred_version | 到期（+08） | 状态 |
+| --- | --- | --- | --- |
+| `19390097993` | 10 | 2027-01-06 17:13:57 | healthy，云端自动保活 |
+| `19944895160` | 10 | 2027-01-06 18:21:01 | healthy，云端自动保活 |
+| `李总-小浣熊` | 12 | 2027-01-06 18:20:42 | healthy，云端自动保活 |
+
+- `19390097993` 的恢复路径：17:20 新票被上游拒绝后，从 `D:\DevEnv\ihui-prod\logs\raccoon-keepalive\run.log` 17:14 的密文恢复旧票，云端 `renew.js --force` 换票成功，再经写回端点落库；旧票与更新后的票均已实测 200。
+- 排查注意：`token_enc` 解密后的明文是 **JSON 字符串**（带首尾引号），本地验证必须先 `JSON.parse` 再拼 `Authorization: Bearer`；直接拿解密原文会多出两个引号，得到假 401。这不是上游撤票，也不是出口 IP 粘滞。
+- “永久保活”不靠刷新端点，靠**每 8 天窗口滚动换票**；只要旧票仍有效，云端无需人工。若上游主动撤销全部旧票，任何脚本都无法替代一次新登录，这是唯一的外部依赖。
+
+
 ## 3. 已实证端点（真弹 200）
 
 ### 3.1 账户信息 — 两个面（手机号取全号还是掩码，差别在这里）

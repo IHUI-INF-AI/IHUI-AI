@@ -517,6 +517,5 @@
 ,
 {"version":"7","idx":515,"when":1796472000000,"tag":"20261205120000_douyin_workspace_snapshot","breakpoints":true},
 {"version":"7","idx":516,"when":1796480400000,"tag":"20261206010000_live_demo_cleanup","breakpoints":true},
-{"version":"7","idx":517,"when":1796562300000,"tag":"20261206210500_system_admin_avatar_rotation","breakpoints":true},
-{"version":"7","idx":518,"when":1796578200000,"tag":"20261207013000_subagent_custom_roles","breakpoints":true}
+{"version":"7","idx":517,"when":1796562300000,"tag":"20261206210500_system_admin_avatar_rotation","breakpoints":true}
 ]}

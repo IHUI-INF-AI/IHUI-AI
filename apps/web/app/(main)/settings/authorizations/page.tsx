@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useTranslations } from 'next-intl'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { useAuthStore } from '@/stores/auth'
-import { KeyRound, ChevronLeft, ChevronRight, ShieldCheck, LogOut } from 'lucide-react'
+import { KeyRound, ShieldCheck, LogOut } from 'lucide-react'
 
 import {
   Card,
@@ -28,7 +28,7 @@ import {
   DialogTitle,
   DialogFooter,
 } from '@ihui/ui-react'
-import { AuthGatePrompt, BackButton } from '@/components/common'
+import { AuthGatePrompt, BackButton, ListPager } from '@/components/common'
 import { fetchApi } from '@/lib/api'
 import { buildQs, type PageData } from '@/lib/edu'
 
@@ -248,31 +248,15 @@ export default function AuthorizationsPage() {
           )}
 
           {!loading && !error && sessions.length > 0 && (
-            <div className="mt-4 flex items-center justify-between">
-              <span className="text-label text-muted-foreground">
-                {t('activityPageInfo', { page, totalPages })}
-              </span>
-              <div className="flex gap-2">
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page <= 1}
-                  onClick={() => setPage((p) => Math.max(1, p - 1))}
-                >
-                  <ChevronLeft className="h-4 w-4" />
-                  {t('activityPrev')}
-                </Button>
-                <Button
-                  variant="outline"
-                  size="sm"
-                  disabled={page >= totalPages}
-                  onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                >
-                  {t('activityNext')}
-                  <ChevronRight className="h-4 w-4" />
-                </Button>
-              </div>
-            </div>
+            <ListPager
+              summary={t('activityPageInfo', { page, totalPages })}
+              page={page}
+              totalPages={totalPages}
+              prevLabel={t('activityPrev')}
+              nextLabel={t('activityNext')}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
           )}
         </CardContent>
       </Card>

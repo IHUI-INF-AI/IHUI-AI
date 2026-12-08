@@ -404,10 +404,6 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 2026-12-01 自建号池反代(本机 8812 网关 /v1):缺这条则 _model_to_provider_code
     # 落到默认 'openai',provider 判定错乱(日志里 provider=unknown、降级判定全失效、
     # 埋点也记不到真实来源)。
-    # 2026-12-06 恢复:裸 `ihui/` 前缀(号池对外模型名 ihui/glm-5.3 等)曾被
-    # 03671b692 补进本表,又在 06a863a74 的整表覆盖里被抹掉 —— 缺它则落默认
-    # 'openai',provider 判定/降级/埋点全部错位。
-    "ihui/": "ihui_relay",
     "ihui_relay/": "ihui_relay",
     "qwen": "qwen",
     "qwen-": "qwen",
@@ -446,13 +442,7 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     # 国际原厂
     "groq/": "groq",
     "gemini/": "gemini",
-    # 2026-12-07 修正:`gemini-` 曾映射到 "google" —— 那是 LiteLLM 的 provider 名,不是本库的
-    # provider_code(ai_model_config 里只有 gemini 行,没有 google 行)。后果:裸名 gemini-3.5-flash-lite
-    # 一旦被某个无 key 渠道抢走 DB 归属(回落链走前缀),前缀给出的 google 在库里查不到任何配置行
-    # ⇒ 直接 422 MODEL_NOT_CONFIGURED,而 gemini 渠道明明有可用 key。实测 2026-12-07:
-    # gemini-3.5-flash-lite / gemini-4-hydrogen 就是这样被遮住的。
-    "gemini-": "gemini",
-    "gemma-": "gemini",
+    "gemini-": "google",
     "openrouter/": "openrouter",
     "anthropic/": "anthropic",
     "claude-": "anthropic",
@@ -497,6 +487,7 @@ _PREFIX_TO_PROVIDER_CODE: dict[str, str] = {
     "phi-": "microsoft",
     "nemotron-": "nvidia",
     "llama-": "meta",
+    "gemma-": "gemma",
     "amazon-nova-": "aws",
     "inflection-": "inflection",
     "snowflake-": "snowflake",
@@ -925,7 +916,7 @@ async def _query_provider_ownership(model: str) -> str:
         pool = await _get_pool()
         async with pool.acquire() as conn:
             rows = await conn.fetch(
-                """SELECT c.provider_code, m.model_id, m.last_test_status, m.last_tested_at
+                """SELECT c.provider_code, m.model_id
                    FROM ai_model_config_models m
                    JOIN ai_model_config c ON m.config_id = c.id
                    WHERE m.enabled = true AND c.enabled = true AND c.owner_uuid IS NULL
@@ -939,37 +930,17 @@ async def _query_provider_ownership(model: str) -> str:
         return ""
 
     # 排序键:① 整串精确匹配优先于"去厂商路径后的末段匹配"(用户给的就是整串时不该被别家抢走)
-    #       ② 近期实测 PASS 的渠道优先(2026-12-07 立:同一 model_id 常挂在 7-9 家名下,
-    #          其中若干家密钥是占位符/号池已死。旧排序只看 sort_order,结果"目录里点得开、
-    #          一调就 401/422"——实测 kimi-k3.1-pro 被排到 llm7 死通道,而 moonshot 的
-    #          真 key 明明在库。PASS 是这个渠道"最近真调通过"的唯一库内事实,必须参与排序)
-    #       ③ 可用性(欠费/DOWN 的厂商排后面)
-    #       ④ SQL 已给的 (c.sort_order, m.relay_sort_order) —— 与 /llm/models 同序
-    ranked: list[tuple[int, int, int, int, str]] = []
+    #       ② 可用性(欠费/DOWN 的厂商排后面,同一 model_id 常同时挂在多家名下)
+    #       ③ SQL 已给的 (c.sort_order, m.relay_sort_order) —— 与 /llm/models 同序
+    ranked: list[tuple[int, int, int, str]] = []
     lowered = model.lower()
-    now_ts = time.time()
     for idx, row in enumerate(rows):
         code = str(row["provider_code"] or "")
         if not code:
             continue
         exact = 0 if str(row["model_id"] or "").lower() == lowered else 1
-        # PASS 且 24 小时内才算"近期实证";NULL/FAIL 一律排到 PASS 之后
-        fresh_pass = 0
-        try:
-            status = str(row["last_test_status"] or "")
-            tested = row["last_tested_at"]
-            if status == "PASS" and tested is not None:
-                ts = tested.timestamp() if hasattr(tested, "timestamp") else 0
-                if ts and now_ts - ts < 24 * 3600:
-                    fresh_pass = 0
-                else:
-                    fresh_pass = 1
-            else:
-                fresh_pass = 1
-        except Exception:
-            fresh_pass = 1
-        ranked.append((exact, fresh_pass, 1 if _provider_looks_unavailable(code) else 0, idx, code))
-    return min(ranked)[4] if ranked else ""
+        ranked.append((exact, 1 if _provider_looks_unavailable(code) else 0, idx, code))
+    return min(ranked)[3] if ranked else ""
 
 
 def _cache_provider_ownership(model: str, code: str, now: float) -> None:
@@ -1710,15 +1681,6 @@ _FREE_PROVIDER_ENDPOINT_RESOLVERS: dict[str, tuple[str, str | None, bool, bool]]
 }
 
 
-# 这些厂商的 model_id 本身带 vendor 路径,必须原样下发(去前缀上游直返 404)。
-# 依据是实测而非推断:2026-12-07 用 nvapi- 真 key 打 NVIDIA NIM,
-# `nvidia/nemotron-3.5-bolt-e4b` 200,而裸名 `nemotron-3.5-bolt-e4b` 不存在;
-# Cloudflare 的 `@cf/<vendor>/<model>` 同理(前缀就是 ID 的一部分)。
-_PRESERVE_MODEL_ID_PROVIDERS = frozenset(
-    {"nvidia", "nvidia_nim", "cloudflare", "cloudflare_workers_ai", "github_models", "github"}
-)
-
-
 _PLACEHOLDER_MIN_KEY_LEN = 16
 _PLACEHOLDER_KEY_PATTERNS = (
     "placeholder",
@@ -1769,18 +1731,18 @@ def placeholder_key_reason(api_key: str | None) -> str | None:
         return f"detect_error:{type(e).__name__}"
 
 
-async def _resolve_from_db_by_provider(
+async def _resolve_from_db(
     model: str,
-    provider_code: str,
     owner_uuid: str | None = None,
 ) -> tuple[str | None, str | None, str | None, int | None] | None:
-    """按**指定** provider_code 查 ai_model_config,返回 (api_key, api_base, litellm_model, config_id) 或 None。
+    """从 ai_model_config 表查询配置,返回 (api_key, api_base, litellm_model, config_id) 或 None。
 
     优先 owner_uuid 匹配的用户私有配置,兜底 owner_uuid IS NULL 的全局配置。
     config_id = 命中的那一行 ai_model_config.id(bigint),供 llm_call_logs.config_id
     落库使用(2026-10-23 立,"这次调用用的是哪条 provider 配置"可回溯);
     读的是同一行同一次查询,不另开一条 SQL,取不到就是 None。
     """
+    provider_code = await _resolve_provider_code(model) or "openai"
     try:
         pool = await _get_pool()
         async with pool.acquire() as conn:
@@ -1835,11 +1797,7 @@ async def _resolve_from_db_by_provider(
             return None
         base_url = row["base_url"] or None
         api_format = row["api_format"] or "openai_chat"
-        real_model = (
-            model
-            if (provider_code in _PRESERVE_MODEL_ID_PROVIDERS and "/" in model)
-            else (model.split("/", 1)[1] if "/" in model else model)
-        )
+        real_model = model.split("/", 1)[1] if "/" in model else model
         if api_format == "anthropic_messages":
             litellm_model = model if "/" in model else f"anthropic/{model}"
         elif provider_code == "openrouter":
@@ -1854,37 +1812,6 @@ async def _resolve_from_db_by_provider(
     except Exception as e:
         logger.warning("从 ai_model_config 查询失败(provider=%s): %s", provider_code, e)
         return None
-
-
-async def _resolve_from_db(
-    model: str,
-    owner_uuid: str | None = None,
-) -> tuple[str | None, str | None, str | None, int | None] | None:
-    """从 ai_model_config 表查询配置,返回 (api_key, api_base, litellm_model, config_id) 或 None。
-
-    归属渠道(DB 实证)查不到可用配置时,**按名字前缀的厂商再试一次**(2026-12-07 立)。
-    为什么必须有这条回落:同一 model_id 常同时挂在多个渠道名下,而 DB 实证只挑排序第一的
-    那一行。一个**无 key 的空渠道**(实测 cursor 行 enc_len=0)只要 sort_order 更靠前,就能把
-    grok-4.5 / grok-4.6 / grok-4.7 全部遮住 → _resolve_from_db 返回 None → 上层抛
-    MODEL_NOT_CONFIGURED → 模型在选择器里看得见、一调就 422,而真正的厂商(xai)明明有可用
-    key。归属归因(指标/日志)仍按 DB 实证不变,只有**取 key 这一步**允许回落到前缀厂商,
-    因此不会让归因随 ping 漂移。
-    """
-    provider_code = await _resolve_provider_code(model) or "openai"
-    result = await _resolve_from_db_by_provider(model, provider_code, owner_uuid)
-    if result is not None:
-        return result
-    fallback_code = _explicit_provider_code_of(model)
-    if fallback_code and fallback_code != provider_code:
-        result = await _resolve_from_db_by_provider(model, fallback_code, owner_uuid)
-        if result is not None:
-            logger.info(
-                "[provider-ownership] 归属渠道 %s 无可用配置,回落到前缀厂商 %s(model=%s)",
-                provider_code,
-                fallback_code,
-                model,
-            )
-    return result
 
 
 def trim_messages(
@@ -3017,11 +2944,6 @@ class LLMGateway:
             # 项目自有中转站(账号池):模型串保持 workbuddy/ 前缀,由中转站路由到账号池
             cfg = settings.get_provider_config("workbuddy_relay")
             return cfg.api_key, cfg.api_base, f"openai/{model}"
-        if m.startswith("ihui/"):
-            # 号池对外模型名 `ihui/<真实模型>`(2026-12-01 起):网关按 model 字段精确
-            # 匹配渠道行,**保留**完整串下发(与 ihui_relay/ 去前缀形态相反,别合并)。
-            cfg = settings.get_provider_config("ihui_relay")
-            return cfg.api_key, cfg.api_base, f"openai/{model}"
         if m.startswith("ihui_relay/"):
             # 本机号池反代(2026-12-01 立):`ihui_relay/<真实模型名>` → 去掉前缀发给
             # 本机 API 网关的 /v1(client/model 按 model_id 精确查号池渠道)。
@@ -3277,7 +3199,7 @@ class LLMGateway:
         """可选 token 压缩步骤:trim_messages 之后、litellm.acompletion 之前。
 
         启用条件(全部满足):
-        1. settings.token_compaction_enabled == True(默认 True,getattr 安全读取;显式 false 即回滚)
+        1. settings.token_compaction_enabled == True(默认 False,getattr 安全读取)
         2. messages 总 token 数 > settings.token_compaction_min_tokens(默认 2000)
         3. 非 stub 模式(stub 模式返回模拟响应,无需压缩)
         4. 不含 tools 参数(function calling 对消息结构敏感,压缩可能破坏 tool_calls)
@@ -3846,13 +3768,6 @@ class LLMGateway:
             _http_status = getattr(e, "status_code", None) or getattr(
                 getattr(e, "response", None), "status_code", None
             )
-            # 2026-12-07:状态码归一。litellm 在不同版本里 status_code 可能是 int 也可能
-            # 是字符串 "429";直接拿原值比 (429, 402) 时字符串永远不相等,额度判据整条失效
-            # (实测 /api/llm/complete 对 Google 429 回 502 就是这个原因)。
-            try:
-                _http_status_int = int(str(_http_status)) if _http_status is not None else 0
-            except (TypeError, ValueError):
-                _http_status_int = 0
             logger.warning(
                 "LLM 上游调用失败(model=%s, provider=%s, status=%s, http=%s): %s",
                 used_model,
@@ -3888,16 +3803,7 @@ class LLMGateway:
             # 流水行与后面的 fallback/combo 分支闸门,口径唯一。)
             safe_msg = str(e)
             err_code = "LLM_ERROR"
-            # 2026-12-07:上游 429/402 必须有自己的码,不能混进 LLM_ERROR。
-            # 两个判据缺一不可:
-            #  ① 文案判据(is_quota_exhaustion_error)认得出"exceeded your current quota"等原句;
-            #  ② **状态码判据**兜住 LiteLLM 吞掉原文的情况 —— 实测 Google 429 到这一层
-            #     只剩 "Error code: 429 LiteLLM Retried: 2 times",一句原文都不剩,文案判据
-            #     必然落空。429/402 在 HTTP 语义里就是"可恢复的额度/限流",既不是模型下线
-            #     也不是服务坏了;标成 LLM_ERROR 就会让上层回 502、目录同步标 FAIL。
-            if is_quota_exhaustion_error(e) or _http_status_int in (429, 402):
-                err_code = PROVIDER_QUOTA_EXHAUSTED
-            elif "API key 未配置" in safe_msg or "未配置" in safe_msg:
+            if "API key 未配置" in safe_msg or "未配置" in safe_msg:
                 err_code = "MODEL_NOT_CONFIGURED"
             elif "NotImplemented" in safe_msg:
                 err_code = "PROVIDER_NOT_IMPLEMENTED"
@@ -5330,11 +5236,7 @@ class LLMGateway:
             record_user_request('stream', 'failed')
             safe_msg = str(e)
             err_code = "LLM_ERROR"
-            # 同非流式路径:429/402 是额度用尽,必须回自己的码(否则流式一侧照样被
-            # 上层压成 502,目录/熔断/前端都读不出"会恢复"这层语义)。
-            if is_quota_exhaustion_error(e):
-                err_code = PROVIDER_QUOTA_EXHAUSTED
-            elif "API key 未配置" in safe_msg or "未配置" in safe_msg:
+            if "API key 未配置" in safe_msg or "未配置" in safe_msg:
                 err_code = "MODEL_NOT_CONFIGURED"
             elif "NotImplemented" in safe_msg:
                 err_code = "PROVIDER_NOT_IMPLEMENTED"
@@ -5870,11 +5772,7 @@ class FallbackRouter:
             str(p) for p in config.get("fallbacks", []) if isinstance(p, str)
         ]
         # 2026-12-04 立:专有链为空时接出厂默认链(排除 primary 自身)。
-        # 2026-12-06 修:额度耗尽分支**不接**默认链 —— 欠费时「同模型换厂商」才是第一优先
-        # (能力不变),出厂默认链是「没有专有链」的兜底;抢在额度通道前面等于把模型换掉,
-        # 与批次 60 钉住的顺序(同名其他通道 > 同族替代 > 报错)冲突。
-        quota_hit = is_quota_exhaustion_error(primary_error)
-        if not candidates and self._default_fallbacks and not quota_hit:
+        if not candidates and self._default_fallbacks:
             candidates = [m for m in self._default_fallbacks if m != primary]
             logger.info(
                 "[fallback-default] %s 无专有链,启用出厂默认候选=%s", primary, candidates
@@ -5902,7 +5800,7 @@ class FallbackRouter:
         # 延迟导入避免循环(llm_gateway ↔ model_availability)
         from ..services.model_availability import model_availability
 
-        # quota_hit 已在接默认链之前算过(默认链要用它决定接不接),这里不重复判定。
+        quota_hit = is_quota_exhaustion_error(primary_error)
         blocked_providers: set[str] = set()
         primary_provider = ""
         if quota_hit:

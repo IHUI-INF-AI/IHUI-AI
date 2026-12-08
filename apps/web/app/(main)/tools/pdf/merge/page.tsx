@@ -12,7 +12,7 @@ import {
   UploadArea,
   ProgressBar,
   DownloadLink,
-  NotAvailableAlert,
+  ProcessingFailedAlert,
   useProcessApi,
 } from '../_components/shared'
 
@@ -99,7 +99,7 @@ export default function PdfMergePage() {
         )}
       </div>
       {(loading || progress > 0) && <ProgressBar value={progress} />}
-      {error && <NotAvailableAlert />}
+      {error && <ProcessingFailedAlert />}
       {result && (
         <div className="rounded-lg border bg-card p-3">
           <DownloadLink url={result.url} filename={result.filename} />

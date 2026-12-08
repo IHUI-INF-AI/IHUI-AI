@@ -4,21 +4,12 @@
 
 'use client'
 
-import {
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Edit,
-  Loader2,
-  Newspaper,
-  Plus,
-  Trash2,
-} from 'lucide-react'
+import { Download, Edit, Loader2, Newspaper, Plus, Trash2 } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
 import { Tooltip } from '@/components/feedback'
-import { TruncatedText } from '@/components/common'
+import { TruncatedText, ListPager } from '@/components/common'
 import {
   Button,
   SearchInput,
@@ -258,32 +249,16 @@ export function NewsArticleTable(props: Props) {
         </Table>
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('page', { page, total: totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
     </>
   )
 }

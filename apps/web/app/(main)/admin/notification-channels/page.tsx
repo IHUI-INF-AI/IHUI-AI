@@ -20,7 +20,7 @@ import {
 } from '@ihui/ui-react'
 import { ChannelsTable } from './ChannelsTable'
 import { ChannelDialog } from './ChannelDialog'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import {
   RESOURCE,
@@ -144,29 +144,15 @@ export default function NotificationChannelsPage() {
       />
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">
-            {t('totalInfo', { total, page, totalPages })}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              {t('prevPage')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              {t('nextPage')}
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('totalInfo', { total, page, totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prevPage')}
+          nextLabel={t('nextPage')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <ChannelDialog

@@ -75,7 +75,6 @@ export function MasterAgentEditorSheet({
   const [loading, setLoading] = useState(false)
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState('')
-  const [focusedField, setFocusedField] = useState<string | null>(null)
 
   /**
    * 每次打开都重新取一次：定义可能刚在对话里被总管改过，
@@ -149,11 +148,9 @@ export function MasterAgentEditorSheet({
           >
             <Text style={styles.editorLabel}>显示名</Text>
             <TextInput
-              style={[styles.editorInput, focusedField === 'displayName' && styles.editorInputFocused]}
+              style={styles.editorInput}
               value={form.displayName}
               onChangeText={(text) => patch('displayName', text)}
-              onFocus={() => setFocusedField('displayName')}
-              onBlur={() => setFocusedField(null)}
               placeholder="这个名字会出现在总管和清单里"
               placeholderTextColor={tk.text.secondary}
               accessibilityLabel="显示名"
@@ -161,11 +158,9 @@ export function MasterAgentEditorSheet({
 
             <Text style={styles.editorLabel}>一句话描述</Text>
             <TextInput
-              style={[styles.editorInput, focusedField === 'description' && styles.editorInputFocused]}
+              style={styles.editorInput}
               value={form.description}
               onChangeText={(text) => patch('description', text)}
-              onFocus={() => setFocusedField('description')}
-              onBlur={() => setFocusedField(null)}
               placeholder="它是干什么的（可留空）"
               placeholderTextColor={tk.text.secondary}
               accessibilityLabel="描述"
@@ -173,15 +168,9 @@ export function MasterAgentEditorSheet({
 
             <Text style={styles.editorLabel}>系统提示词</Text>
             <TextInput
-              style={[
-                styles.editorInput,
-                styles.editorPromptInput,
-                focusedField === 'systemPrompt' && styles.editorInputFocused,
-              ]}
+              style={[styles.editorInput, styles.editorPromptInput]}
               value={form.systemPrompt}
               onChangeText={(text) => patch('systemPrompt', text)}
-              onFocus={() => setFocusedField('systemPrompt')}
-              onBlur={() => setFocusedField(null)}
               placeholder="告诉它：你是谁、擅长什么、按什么格式交付"
               placeholderTextColor={tk.text.secondary}
               multiline
@@ -191,11 +180,9 @@ export function MasterAgentEditorSheet({
 
             <Text style={styles.editorLabel}>模型</Text>
             <TextInput
-              style={[styles.editorInput, focusedField === 'model' && styles.editorInputFocused]}
+              style={styles.editorInput}
               value={form.model}
               onChangeText={(text) => patch('model', text)}
-              onFocus={() => setFocusedField('model')}
-              onBlur={() => setFocusedField(null)}
               placeholder="留空用默认模型"
               placeholderTextColor={tk.text.secondary}
               autoCapitalize="none"
@@ -204,11 +191,9 @@ export function MasterAgentEditorSheet({
 
             <Text style={styles.editorLabel}>温度（0 到 2，越大越发散）</Text>
             <TextInput
-              style={[styles.editorInput, focusedField === 'temperature' && styles.editorInputFocused]}
+              style={styles.editorInput}
               value={form.temperature}
               onChangeText={(text) => patch('temperature', text)}
-              onFocus={() => setFocusedField('temperature')}
-              onBlur={() => setFocusedField(null)}
               placeholder="留空用默认值"
               placeholderTextColor={tk.text.secondary}
               keyboardType="decimal-pad"

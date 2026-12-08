@@ -9,13 +9,15 @@
  * - AI 对话的实际承载组件是全局 docked 的 AISidePanel,通过 useAiPanelStore.open 控制
  * - /chat 路由本身只是 AI 面板的快捷入口,不应在主工作区重复渲染"任务列表"等 AI 相关 UI
  *   (用户反馈:右侧"任务列表"几行文字与 AI 面板完全重复,属于冗余)
- * - 已登录时,/chat 复用 /home 的工作区首页内容(已自动打开 AI 面板,体验一致)
+ * - 已登录时,/chat 复用 /dashboard 的真实工作台(已自动打开 AI 面板,体验一致)
  *   保持 /chat URL 仍可访问,导航/书签/SEO 都不破坏
  *
  * 2026-07-31 修复(用户反馈 web 端登录弹窗"乱七八糟"挡住 AI 对话内容):
- * - 未登录时,/chat 路由不再复用 /home(避免 marketing 首页 + AI 面板被弹窗挡的内容混乱)
+ * - 未登录时,/chat 路由不复用营销首页(避免 marketing 首页 + AI 面板被弹窗挡的内容混乱)
  * - 改为显示简洁的"请登录"友好引导 + 自动打开 LoginDialog
- * - 登录后切换为 home 内容(包含 AISidePanel),体验一致
+ * - 登录后切换为 /dashboard 工作台内容(包含 AISidePanel),体验一致
+ * - 2026-12-07 收敛:登录后背景从 /home(营销首页 7 段内容)改为 /dashboard,
+ *   同一份营销内容不再在 /、/home、/chat 三处重复出现。
  * - 不跳独立 /login 路由(用户偏好"弹窗而非独立页",与 user profile 偏好一致)
  */
 import * as React from 'react'
@@ -36,7 +38,7 @@ import { ROOT_PANE_ID, collectPaneLeaves } from '@ihui/shared/chat/multi-pane'
 import { redeemChatSessionHandoff } from '@ihui/api-client'
 import { Button } from '@ihui/ui-react'
 
-import WorkAreaHomePage from '../home/page'
+import DashboardPage from '../dashboard/page'
 
 /**
  * 差距⑤遗留边界2(2026-10-30):深链目标窗格解析 —— 布局树里已有**非根叶**承载该会话
@@ -164,14 +166,15 @@ export default function ChatPage() {
     )
   }
 
-  // 已登录:显示 home 内容(包含 AISidePanel)
+  // 已登录:AI 面板背后承载真实工作台(问候/公告/学习进度/模块);
+  // 2026-12-07 收敛:不再复用营销首页 /home,避免同一份 7 段内容在 /、/home、/chat 三处重复。
   return (
     <>
       {/* 深链同步:/chat?conversationId=xxx 跳转对应会话(useSearchParams 需 Suspense 包裹) */}
       <Suspense fallback={null}>
         <ChatConversationSync />
       </Suspense>
-      <WorkAreaHomePage />
+      <DashboardPage />
     </>
   )
 }

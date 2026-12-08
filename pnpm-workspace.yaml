@@ -79,7 +79,11 @@ nodeLinker: isolated
 #      拖慢全仓构建/typecheck;且路径变更波及脚本/服务/计划任务里的硬编码。
 # 结论:store 与仓库同卷,node_modules 全部变硬链接,重复归零。
 confirmModulesPurge: false
-storeDir: 'C:/IHUI-PNPM-STORE'
+# 2026-12-06 实测回退:C 盘根建目录被 Everyone(DENY)(ADD) 拒绝 ⇒ 一切 install 卡在
+# EPERM mkdir 'C:\IHUI-PNPM-STORE';且仓库已迁 D:\IHUI-AI,上方"store 与仓库同卷"的
+# 前提本身也已反转。store 回到 §26 真身 D:/DevEnv/tools/pnpm/store(与 deploy 的
+# PNPM_HOME 同一份),交互与部署同源,不再另起缓存目录。
+storeDir: 'D:/DevEnv/tools/pnpm/store'
 
 # ============== mobile-rn (Expo + RN) Metro hoist 配置 ==============
 # 解决 pnpm isolated linker 与 Metro bundler 不兼容问题(2026-07-25)
@@ -228,9 +232,6 @@ overrides:
   websocket-driver: 0.8.2
   http-proxy-middleware: 2.0.12
   ws@^6.0.0: 7.5.13
-  # 2026-12-06:G-71 vm2 3.11.6 → 3.12.2(当前审计 4 条通告全部要求 >=3.12.2,
-  # 其中 2 条 critical;仅 Taro 构建期传递依赖,不进运行时代码)。
-  vm2: 3.12.2
   # 2026-09-06 依赖安全审计(PATCH 级低风险修复):
   # fast-uri 3.1.5/4.1.2 → ^3.1.6/^4.1.3(SSRF/IDN 规范化,被 @fastify/ajv-compiler 与 fastify 引用)
   # '@xmldom/xmldom' 0.8.14 → ^0.8.15(XML 片段注入,被 exceljs/@expo/plist 传递引用)

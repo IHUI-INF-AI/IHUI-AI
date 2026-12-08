@@ -8,22 +8,13 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import {
-  MessageSquare,
-  Loader2,
-  Trash2,
-  ChevronLeft,
-  ChevronRight,
-  FileText,
-  Newspaper,
-  BookOpen,
-} from 'lucide-react'
+import { MessageSquare, Loader2, Trash2, FileText, Newspaper, BookOpen } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Button } from '@ihui/ui-react'
 import { ConfirmDialog } from '@/components/feedback'
 import { CommentItem } from '@/components/business'
 import { useAuthStore } from '@/stores/auth'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { BackButton, AuthGatePrompt, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
 interface MyComment {
@@ -176,29 +167,15 @@ export default function MyCommentsPage() {
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                {tc('prev')}
-              </Button>
-              <span className="text-body text-muted-foreground">
-                {tc('page', { page, total: totalPages })}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                {tc('next')}
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
+            <ListPager
+              summary={tc('page', { page, total: totalPages })}
+              page={page}
+              totalPages={totalPages}
+              prevLabel={tc('prev')}
+              nextLabel={tc('next')}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => p + 1)}
+            />
           )}
         </>
       )}

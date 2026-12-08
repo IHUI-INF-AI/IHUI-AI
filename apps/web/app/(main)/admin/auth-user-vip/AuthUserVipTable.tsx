@@ -6,10 +6,11 @@
 
 import { Loader2, Crown } from 'lucide-react'
 import { useTranslations } from 'next-intl'
-import { Button } from '@ihui/ui-react'
+
 import { HasPermi } from '@/components/auth/HasPermi'
 import { th, PERM } from './helpers'
 import type { AuthUserVip } from './types'
+import { ListPager } from '@/components/common'
 
 interface Props {
   list: AuthUserVip[]
@@ -103,27 +104,15 @@ export function AuthUserVipTable({
       </div>
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total, page, totalPages })}</span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => onPageChange(page - 1)}
-            >
-              {t('prev')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => onPageChange(page + 1)}
-            >
-              {t('next')}
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total, page, totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => onPageChange(page - 1)}
+          onNext={() => onPageChange(page + 1)}
+        />
       )}
     </>
   )

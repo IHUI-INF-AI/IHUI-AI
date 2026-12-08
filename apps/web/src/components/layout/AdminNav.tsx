@@ -8,7 +8,7 @@ import * as React from 'react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { useTranslations } from 'next-intl'
-import { LayoutDashboard, ShieldCheck, ChevronDown } from 'lucide-react'
+import { LayoutDashboard, ShieldCheck, ChevronDown, LayoutGrid } from 'lucide-react'
 
 import { cn } from '@/lib/utils'
 import { TruncatedText } from '@/components/common'
@@ -34,7 +34,6 @@ export type { AdminGroupKey, AdminNavGroup, AdminNavItem } from './admin-nav-gro
 /** i18n 静态映射表 — 用于消除 `t(`nav.${labelKey}`)` 动态拼接 */
 const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   dashboard: 'nav.dashboard',
-  financeAi: 'nav.financeAi',
   users: 'nav.users',
   projects: 'nav.projects',
   orders: 'nav.orders',
@@ -134,7 +133,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   authRole: 'nav.authRole',
   authUserVip: 'nav.authUserVip',
   authVeriCodes: 'nav.authVeriCodes',
-  loginLogs: 'nav.loginLogs',
   userCenter: 'nav.userCenter',
   eduOrganization: 'nav.eduOrganization',
   eduPlatform: 'nav.eduPlatform',
@@ -164,7 +162,6 @@ const NAV_LABEL_KEY: Record<AdminNavItem['labelKey'], string> = {
   pluginsStats: 'nav.pluginsStats',
   aiCost: 'nav.aiCost',
   pricing: 'nav.pricing',
-  agentGovernance: 'nav.agentGovernance',
   orgGovernance: 'nav.orgGovernance',
   adminRelayOverview: 'nav.adminRelayOverview',
   adminRelayModels: 'nav.adminRelayModels',
@@ -212,6 +209,17 @@ const NAV_GROUP_KEY: Record<AdminGroupKey, string> = {
 
 const STORAGE_KEY = 'adminNav.collapsed'
 const GROUPED_HREFS = new Set<string>(ADMIN_NAV_GROUPS.flatMap((g) => g.items.map((i) => i.href)))
+/** 2026-12-07:后台天天要点的入口固定在首屏,其余未归组入口收进「更多」。 */
+const PINNED_FLAT_HREFS = new Set([
+  '/admin',
+  '/admin/users',
+  '/admin/members',
+  '/admin/orders',
+  '/admin/refund',
+  '/admin/agents',
+  '/admin/resources',
+  '/admin/configs',
+])
 
 function loadCollapsed(): Set<AdminGroupKey> {
   if (typeof window === 'undefined') return new Set()
@@ -233,6 +241,9 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
   const pathname = usePathname()
   const { list: dynamicList, loaded } = useAdminRouters()
   const [collapsed, setCollapsed] = React.useState<Set<AdminGroupKey>>(() => new Set())
+  // 2026-12-07 收敛:未归组的 130+ 条旧扁平入口默认收起,只留一个「更多功能」。
+  // 此前它们全部铺在 12 个分组上方,后台侧栏首屏就是一条看不到头的链接墙。
+  const [showAllFlat, setShowAllFlat] = React.useState(false)
 
   React.useEffect(() => {
     setCollapsed(loadCollapsed())
@@ -272,6 +283,21 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
     }
     return ADMIN_NAV.filter((n) => !GROUPED_HREFS.has(n.href))
   }, [loaded, dynamicList])
+
+  // 常用入口钉在最上面;其余未归组入口收进「更多」。
+  const pinnedFlatItems = React.useMemo(
+    () => flatItems.filter((i) => PINNED_FLAT_HREFS.has(i.href)),
+    [flatItems],
+  )
+  const moreFlatItems = React.useMemo(
+    () => flatItems.filter((i) => !PINNED_FLAT_HREFS.has(i.href)),
+    [flatItems],
+  )
+
+  // 当前页若在收起区里,自动展开一次,避免「打开了页面但侧栏没有高亮项」。
+  React.useEffect(() => {
+    if (moreFlatItems.some((i) => pathname.startsWith(i.href))) setShowAllFlat(true)
+  }, [moreFlatItems, pathname])
 
   const renderItem = (item: AdminNavItem, active: boolean, compact = false) => {
     const Icon = item.icon
@@ -351,18 +377,74 @@ export function AdminNav({ children }: { children: React.ReactNode }) {
           <span className="text-base font-semibold tracking-tight">{t('title')}</span>
         </div>
         <nav className="space-y-3">
-          <div className="space-y-1">
-            {flatItems.map((item) => renderItem(item, isActive(item.href)))}
-          </div>
+          {pinnedFlatItems.length > 0 && (
+            <div className="space-y-1">
+              {pinnedFlatItems.map((item) => renderItem(item, isActive(item.href)))}
+            </div>
+          )}
+          {moreFlatItems.length > 0 && (
+            <div className="space-y-1">
+              <button
+                type="button"
+                aria-expanded={showAllFlat}
+                aria-controls="admin-nav-more"
+                onClick={() => setShowAllFlat((v) => !v)}
+                className={cn(
+                  'flex w-full items-center gap-2.5 rounded-md px-3 py-2 text-label font-semibold uppercase tracking-wider transition-colors',
+                  showAllFlat
+                    ? 'text-primary'
+                    : 'text-muted-foreground hover:bg-accent hover:text-accent-foreground',
+                )}
+              >
+                <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
+                <span className="min-w-0 flex-1 truncate text-left">{t('common.more')}</span>
+                <span className="text-size-badge tabular-nums text-muted-foreground/70">
+                  {moreFlatItems.length}
+                </span>
+                <ChevronDown
+                  className={cn(
+                    'h-3.5 w-3.5 shrink-0 transition-transform duration-200',
+                    !showAllFlat && '-rotate-90',
+                  )}
+                />
+              </button>
+              {showAllFlat && (
+                <div id="admin-nav-more" className="ml-2 space-y-1 rounded-md bg-muted/30 p-1.5">
+                  {moreFlatItems.map((item) => renderItem(item, isActive(item.href)))}
+                </div>
+              )}
+            </div>
+          )}
           {ADMIN_NAV_GROUPS.map(renderGroup)}
         </nav>
       </aside>
 
       <nav className="flex flex-wrap gap-1 rounded-md bg-muted/40 p-2 pb-2 min-[1024px]:hidden">
-        {flatItems.map((item) => renderItem(item, isActive(item.href), true))}
+        {pinnedFlatItems.map((item) => renderItem(item, isActive(item.href), true))}
         {ADMIN_NAV_GROUPS.flatMap((g) => g.items).map((item) =>
           renderItem(item, isActive(item.href), true),
         )}
+        {moreFlatItems.length > 0 && (
+          <button
+            type="button"
+            aria-expanded={showAllFlat}
+            onClick={() => setShowAllFlat((v) => !v)}
+            className="flex items-center gap-1.5 rounded-md px-3 py-1.5 text-label font-medium text-muted-foreground hover:bg-accent hover:text-accent-foreground"
+          >
+            <LayoutGrid className="h-3.5 w-3.5 shrink-0" />
+            {t('common.more')}
+            <span className="text-size-badge tabular-nums text-muted-foreground/70">
+              {moreFlatItems.length}
+            </span>
+            <ChevronDown
+              className={cn(
+                'h-3.5 w-3.5 shrink-0 transition-transform duration-200',
+                !showAllFlat && '-rotate-90',
+              )}
+            />
+          </button>
+        )}
+        {showAllFlat && moreFlatItems.map((item) => renderItem(item, isActive(item.href), true))}
       </nav>
 
       <div className="min-w-0 flex-1">{children}</div>

@@ -8,8 +8,7 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+
 import { AiModelDialog } from './AiModelDialog'
 import { AiModelsFilter } from './AiModelsFilter'
 import type { PublicFilter, StatusFilter } from './AiModelsFilter'
@@ -27,7 +26,7 @@ import type {
   AiModelGovernance,
   TelemetryWindow,
 } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { AiDiagnosisCard } from '@/components/ai/ai-assist'
 
 export default function AiModelsPage() {
@@ -312,9 +311,12 @@ export default function AiModelsPage() {
         onInspect={setInspectId}
       />
 
-      <div className="flex items-center justify-between">
-        <div className="flex items-center gap-3">
-          <span className="text-body text-muted-foreground">共 {total} 条</span>
+      <ListPager
+        summary={`共 ${total} 条`}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        extraLeft={
           <select
             className="h-8 rounded-md border border-border bg-background px-2 text-label text-foreground"
             value={pageSize}
@@ -329,29 +331,10 @@ export default function AiModelsPage() {
             <option value={50}>50 / 页</option>
             <option value={100}>100 / 页</option>
           </select>
-        </div>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+        }
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       {inspectId !== null && (
         <AiModelDrawer

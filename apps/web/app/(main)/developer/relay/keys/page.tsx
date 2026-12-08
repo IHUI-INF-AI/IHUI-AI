@@ -352,7 +352,7 @@ export default function RelayKeysPage() {
             <p className="text-label text-muted-foreground">
               {t('probeRateTitle', { days: probeStats.days })}
             </p>
-            <p className="text-2xl font-bold tabular-nums">
+            <p className="text-display font-bold tabular-nums">
               {probeStats.rate === null ? '—' : `${probeStats.rate}%`}
             </p>
           </div>
@@ -845,63 +845,15 @@ export default function RelayKeysPage() {
               </code>{' '}
               {t('gatewayHintB')}
             </p>
-            {/* 2026-12-06 精简:一个主按钮按系统自动出包,长命令/通用包/重复说明全部移出弹窗,
-                需要手动配置的用户走接入向导,不再在创建弹窗里堆技术细节 */}
+            {/* 2026-12-07 去假功能:此前的「按系统自动出包」按钮生成的 .cmd/.command 只是
+                再去下载 /downloads/ihui-codex-setup.ps1|sh —— 那两个脚本全仓(含 public)
+                从来不存在,双击必然失败。连带 /downloads/start.html 也从未落地。
+                改为给出已验证可用的东西:完整接入凭证 + 接口地址 + 手册里写明的手工配置步骤。 */}
             <div className="space-y-1.5 rounded-md border border-primary/30 bg-primary/5 p-2.5">
               <p className="text-label font-medium">{t('oneClickSetupLabel')}</p>
               <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
-              <Button
-                size="sm"
-                onClick={() => {
-                  if (!created) return
-                  const credential = `${created.apiKey.key}.${created.secret}`
-                  const isMac = /Mac|iPhone|iPad|iPod/.test(
-                    navigator.platform || navigator.userAgent,
-                  )
-                  const text = isMac
-                    ? [
-                        '#!/bin/bash',
-                        '# IHUI AI - macOS one-click Codex setup (key embedded; right-click > Open on first run)',
-                        'set -e',
-                        `export IHUI_KEY="${credential}"`,
-                        'export IHUI_BASE="https://www.aizhs.top/v1"',
-                        'echo "Installing, please wait (about 1-2 minutes)..."',
-                        'curl -fsSL https://www.aizhs.top/downloads/ihui-codex-setup.sh | bash',
-                        'echo',
-                        'read -n 1 -s -r -p "Press any key to close..."',
-                      ].join('\n')
-                    : [
-                        '@echo off',
-                        'chcp 65001 >nul',
-                        'title IHUI AI - Codex Setup',
-                        `set "IHUI_KEY=${credential}"`,
-                        'set "IHUI_BASE=https://www.aizhs.top/v1"',
-                        'echo.',
-                        'echo   IHUI AI - One-click Codex Setup',
-                        'echo.',
-                        "powershell -NoProfile -ExecutionPolicy Bypass -Command \"try { $p=Join-Path $env:TEMP 'ihui-codex-setup.ps1'; Invoke-WebRequest 'https://www.aizhs.top/downloads/ihui-codex-setup.ps1' -OutFile $p -UseBasicParsing; & $p } catch { Write-Host ('Download failed: ' + $_.Exception.Message) -ForegroundColor Red; pause }\"",
-                        'if errorlevel 1 pause',
-                      ].join('\r\n')
-                  const blob = new Blob([text], {
-                    type: isMac ? 'text/x-shellscript' : 'application/octet-stream',
-                  })
-                  const url = URL.createObjectURL(blob)
-                  const a = document.createElement('a')
-                  a.href = url
-                  a.download = isMac ? 'IHUI-Codex-Setup.command' : 'IHUI-Codex-Setup.cmd'
-                  document.body.appendChild(a)
-                  a.click()
-                  a.remove()
-                  setTimeout(() => URL.revokeObjectURL(url), 10000)
-                }}
-              >
-                ⬇ {t('downloadSetupPackage')}
-              </Button>
-              <p className="text-label text-muted-foreground">{t('oneClickSetupHint')}</p>
               <a
-                href="/downloads/start.html"
-                target="_blank"
-                rel="noopener noreferrer"
+                href="/docs/manual/developer-access#other-clients"
                 className="inline-block text-label text-primary hover:underline"
               >
                 {t('manualSetupLink')}

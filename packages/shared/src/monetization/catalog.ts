@@ -1,0 +1,362 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+/**
+ * 盈利模式单一真相源。
+ *
+ * 约束（改价/加品必须先过这里）：
+ * - 1 积分 = 1 分钱，积分成本按“零售价 / 3”估算；实际模型成本由 llm-points-pricing 兜底。
+ * - 任何在售商品必须有正价、可计算毛利、不得写“无限/不限量”。
+ * - 会员费只买“权益 + 点数”，不买无限算力；点数用完按量续购。
+ * - 永久档不再新增；创始会员是 3 年期限，不是终身。
+ */
+
+export type MonetizationProductKind = 'free' | 'subscription' | 'service' | 'credits' | 'enterprise'
+export type MonetizationProductStatus = 'active' | 'founding' | 'internal' | 'retired'
+export type BillingPeriod = 'once' | 'month' | 'year' | '3year'
+export type PointsPeriod = 'month' | 'year' | 'term'
+/** 自助下单 / 人工签约 / 先联系再报价；不能让服务包直接走 VIP 自助支付。 */
+export type PurchaseMode = 'self_serve' | 'manual' | 'contact'
+
+export interface MonetizationProduct {
+  /** 对外稳定 ID，不随价格调整而改名。 */
+  id: string
+  name: string
+  kind: MonetizationProductKind
+  status: MonetizationProductStatus
+  purchaseMode: PurchaseMode
+  /** 实付价，单位分。 */
+  priceCents: number
+  billingPeriod: BillingPeriod
+  /** 权益有效期；服务包按交付周期。 */
+  durationDays?: number
+  /** 计费月数，用来算点数成本；月付=1，年付=12，三年=36。 */
+  billingMonths?: number
+  /** 本周期随商品发放的积分；服务包/年卡可一次性发放。 */
+  pointsIncluded?: number
+  pointsPeriod?: PointsPeriod
+  /** 人工交付、审核、客服等非 AI 成本，单位分。 */
+  deliveryCostCents?: number
+  /** 一句话卖给谁。 */
+  target: string
+  /** 一句话承诺，必须可验收。 */
+  promise: string
+  deliverables: string[]
+  /** 对外展示的硬限制；不得写“无限”。 */
+  limits?: Record<string, string | number | boolean>
+  badge?: string
+}
+
+/**
+ * 当前在售货架。价格单位全部是分。
+ *
+ * 设计口径：
+ * - 免费版只做体验，不承诺商用交付。
+ * - 创作者版是主力走量款，年付比月付省约 15%。
+ * - 专业版卖给“靠 AI 吃饭”的个人与小团队。
+ * - 操盘手/企业版卖结果与服务，不卖模型调用次数。
+ * - 点数包是续购入口，永远不卖“无限”。
+ */
+export const MONETIZATION_PRODUCTS: readonly MonetizationProduct[] = [
+  {
+    id: 'free',
+    purchaseMode: 'self_serve',
+    name: '免费体验',
+    kind: 'free',
+    status: 'active',
+    priceCents: 0,
+    billingPeriod: 'once',
+    pointsIncluded: 100,
+    pointsPeriod: 'month',
+    target: '第一次接触、只想验证效果的人',
+    promise: '不付费也能跑通一次完整创作',
+    deliverables: ['每日体验点数', '基础模型', '社区支持'],
+    limits: { dailyPoints: 20, customAgents: 1, knowledgeBases: 1 },
+  },
+  {
+    id: 'creator_monthly',
+    purchaseMode: 'self_serve',
+    name: '创作者版 · 月付',
+    kind: 'subscription',
+    status: 'active',
+    priceCents: 6900,
+    billingPeriod: 'month',
+    durationDays: 30,
+    billingMonths: 1,
+    pointsIncluded: 2000,
+    pointsPeriod: 'month',
+    target: '自媒体、口播、短视频、图文创作者',
+    promise: '每月 2,000 点，够稳定产出 30 条口播脚本',
+    deliverables: [
+      '每月 2,000 点数',
+      '20 个自定义智能体',
+      '口播/封面/标题模板库',
+      '去水印导出',
+      '创作者社群',
+    ],
+    limits: { monthlyPoints: 2000, customAgents: 20, concurrency: 3 },
+  },
+  {
+    id: 'creator_annual',
+    purchaseMode: 'self_serve',
+    name: '创作者版 · 年付',
+    kind: 'subscription',
+    status: 'active',
+    priceCents: 69900,
+    billingPeriod: 'year',
+    durationDays: 365,
+    billingMonths: 12,
+    pointsIncluded: 24000,
+    pointsPeriod: 'year',
+    target: '已经稳定更新、要把 AI 当生产工具的人',
+    promise: '全年 24,000 点，折合每月 2,000 点，年付省 15%',
+    deliverables: [
+      '全年 24,000 点数（一次性到账）',
+      '20 个自定义智能体',
+      '模板库全年更新',
+      '去水印导出',
+      '1 次账号诊断',
+    ],
+    limits: { annualPoints: 24000, customAgents: 20, concurrency: 5 },
+    badge: '主力款',
+  },
+  {
+    id: 'pro_monthly',
+    purchaseMode: 'self_serve',
+    name: '专业版 · 月付',
+    kind: 'subscription',
+    status: 'internal',
+    priceCents: 19900,
+    billingPeriod: 'month',
+    durationDays: 30,
+    billingMonths: 1,
+    pointsIncluded: 6000,
+    pointsPeriod: 'month',
+    target: '一人公司、小团队、代运营从业者',
+    promise: '每月 6,000 点，覆盖多账号矩阵的日常产出',
+    deliverables: [
+      '每月 6,000 点数',
+      '50 个自定义智能体',
+      '多账号内容矩阵',
+      '批量导出',
+      '优先客服',
+    ],
+    limits: { monthlyPoints: 6000, customAgents: 50, concurrency: 5 },
+  },
+  {
+    id: 'pro_annual',
+    purchaseMode: 'self_serve',
+    name: '专业版 · 年付',
+    kind: 'subscription',
+    status: 'internal',
+    priceCents: 169900,
+    billingPeriod: 'year',
+    durationDays: 365,
+    billingMonths: 12,
+    pointsIncluded: 72000,
+    pointsPeriod: 'year',
+    target: '把 AI 当生产线的个人与小团队',
+    promise: '全年 72,000 点，比月付省 29%',
+    deliverables: [
+      '全年 72,000 点数（一次性到账）',
+      '50 个自定义智能体',
+      '多账号内容矩阵',
+      '批量导出与团队协作',
+      '2 次深度诊断',
+    ],
+    limits: { annualPoints: 72000, customAgents: 50, concurrency: 8 },
+    badge: '最超值',
+  },
+  {
+    id: 'content_pack',
+    purchaseMode: 'manual',
+    name: '内容代做包',
+    kind: 'service',
+    status: 'active',
+    priceCents: 29900,
+    billingPeriod: 'month',
+    durationDays: 30,
+    pointsIncluded: 5000,
+    pointsPeriod: 'month',
+    deliveryCostCents: 10000,
+    target: '没时间自己写、要先看到结果的老板与商家',
+    promise: '一个月交付 30 条口播脚本、50 张封面、10 条切片',
+    deliverables: [
+      '30 条口播脚本',
+      '50 张封面/配图',
+      '10 条短视频切片',
+      '2 次修改',
+      '每月 1 次选题会',
+    ],
+    limits: { scripts: 30, covers: 50, clips: 10, revisions: 2, slotsPerMonth: 5 },
+    badge: '先看结果',
+  },
+  {
+    id: 'operator_annual',
+    purchaseMode: 'manual',
+    name: '操盘手 · 年付',
+    kind: 'service',
+    status: 'active',
+    priceCents: 398000,
+    billingPeriod: 'year',
+    durationDays: 365,
+    billingMonths: 12,
+    pointsIncluded: 144000,
+    pointsPeriod: 'year',
+    deliveryCostCents: 80000,
+    target: '有项目、有团队、要搭建内容获客系统的操盘手',
+    promise: '12 次周诊断 + 1 个定制智能体 + 分销资格',
+    deliverables: [
+      '全年 144,000 点数',
+      '12 次周诊断',
+      '1 个定制智能体',
+      '分销资格',
+      '小班陪跑',
+    ],
+    limits: { weeklyDiagnostics: 12, customAgents: 1, seatsPerCohort: 10 },
+    badge: '限量 10 席',
+  },
+  {
+    id: 'enterprise_annual',
+    purchaseMode: 'contact',
+    name: '企业版 · 年付',
+    kind: 'enterprise',
+    status: 'active',
+    priceCents: 1980000,
+    billingPeriod: 'year',
+    durationDays: 365,
+    billingMonths: 12,
+    pointsIncluded: 360000,
+    pointsPeriod: 'year',
+    deliveryCostCents: 300000,
+    target: '需要多人协作、私有知识库与交付保障的企业',
+    promise: '5 个席位、私有知识库、专属交付群',
+    deliverables: [
+      '全年 360,000 点数',
+      '5 个席位',
+      '私有知识库',
+      '专属交付群',
+      '季度业务复盘',
+    ],
+    limits: { seats: 5, privateKnowledgeBases: 1, quarterlyReviews: 4 },
+  },
+  {
+    id: 'founder_3y',
+    purchaseMode: 'self_serve',
+    name: '创始会员 · 3 年',
+    kind: 'subscription',
+    status: 'founding',
+    priceCents: 198000,
+    billingPeriod: '3year',
+    durationDays: 1095,
+    billingMonths: 36,
+    pointsIncluded: 54000,
+    pointsPeriod: 'term',
+    target: '愿意长期同行、参与产品共建的早期用户',
+    promise: '3 年权益 + 54,000 点，限 100 席，到期可续',
+    deliverables: [
+      '3 年创作者版权益',
+      '54,000 点数（一次性到账）',
+      '创始会员标识',
+      '产品共建群',
+      '续费同价锁定',
+    ],
+    limits: { seats: 100, termYears: 3 },
+    badge: '限 100 席',
+  },
+  {
+    id: 'credits_1000',
+    purchaseMode: 'self_serve',
+    name: '算力包 · 1,000 点',
+    kind: 'credits',
+    status: 'active',
+    priceCents: 1990,
+    billingPeriod: 'once',
+    pointsIncluded: 1000,
+    pointsPeriod: 'term',
+    target: '会员点数用完、临时加量的人',
+    promise: '1,000 点，按量续购，不过期',
+    deliverables: ['1,000 点数', '所有已开通模型可用', '点数不过期'],
+    limits: { points: 1000 },
+  },
+]
+
+export const ACTIVE_MONETIZATION_PRODUCTS = MONETIZATION_PRODUCTS.filter(
+  (product) => product.status === 'active' || product.status === 'founding',
+)
+
+/** 各品类最低毛利线，单位基点（10000 = 100%）。 */
+export const MIN_GROSS_MARGIN_BPS: Record<MonetizationProductKind, number> = {
+  free: 0,
+  subscription: 6000,
+  service: 4500,
+  credits: 5000,
+  enterprise: 6000,
+}
+
+/**
+ * 估算履约成本（分）。
+ * 点数成本按 3 倍加价反推：1 点零售价 1 分，平台成本约 1/3 分。
+ */
+export function estimateProductCostCents(product: MonetizationProduct): number {
+  const points = product.pointsIncluded ?? 0
+  const months =
+    product.billingMonths ?? (product.durationDays ? Math.max(1, Math.round(product.durationDays / 30)) : 1)
+  const pointCost = Math.ceil((points / 3) * (product.pointsPeriod === 'month' ? months : 1))
+  return pointCost + (product.deliveryCostCents ?? 0)
+}
+
+/** 毛利率，单位基点；价格为 0 时返回 0，不伪造无限毛利。 */
+export function grossMarginBps(product: MonetizationProduct): number {
+  if (product.priceCents <= 0) return 0
+  const cost = estimateProductCostCents(product)
+  return Math.floor(((product.priceCents - cost) / product.priceCents) * 10000)
+}
+
+export function passesMarginFloor(product: MonetizationProduct): boolean {
+  if (product.kind === 'free') return true
+  return grossMarginBps(product) >= MIN_GROSS_MARGIN_BPS[product.kind]
+}
+
+export interface PublicMonetizationProduct {
+  id: string
+  name: string
+  kind: MonetizationProductKind
+  purchaseMode: PurchaseMode
+  priceCents: number
+  billingPeriod: BillingPeriod
+  durationDays?: number
+  pointsIncluded?: number
+  pointsPeriod?: PointsPeriod
+  target: string
+  promise: string
+  deliverables: string[]
+  limits?: Record<string, string | number | boolean>
+  badge?: string
+}
+
+/** 公开面只给用户该看的，不带成本、毛利、交付成本。 */
+export function toPublicProduct(product: MonetizationProduct): PublicMonetizationProduct {
+  return {
+    id: product.id,
+    name: product.name,
+    kind: product.kind,
+    purchaseMode: product.purchaseMode,
+    priceCents: product.priceCents,
+    billingPeriod: product.billingPeriod,
+    durationDays: product.durationDays,
+    pointsIncluded: product.pointsIncluded,
+    pointsPeriod: product.pointsPeriod,
+    target: product.target,
+    promise: product.promise,
+    deliverables: product.deliverables,
+    limits: product.limits,
+    badge: product.badge,
+  }
+}
+
+export function findMonetizationProduct(id: string): MonetizationProduct | undefined {
+  return MONETIZATION_PRODUCTS.find((product) => product.id === id)
+}
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

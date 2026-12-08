@@ -24,6 +24,7 @@ interface VipLevel {
   benefits: string[]
   status: number
   sortOrder: number
+  aiBudgetDefaults?: { includedPoints?: number } | null
 }
 
 interface PayInfo {
@@ -49,6 +50,12 @@ interface PayStatusResult {
 
 const formatCNY = (cents: number) => formatCnyCents(cents, { digits: 2 })
 
+function includedPointsOf(level: VipLevel): number {
+  const raw = level.aiBudgetDefaults?.includedPoints
+  const value = typeof raw === 'number' ? Math.floor(raw) : Number(raw)
+  return Number.isFinite(value) && value > 0 ? value : 0
+}
+
 export default function VipTraderPage() {
   const t = useTranslations('vip')
   const tc = useTranslations('common')
@@ -59,10 +66,9 @@ export default function VipTraderPage() {
   })
 
   const levels = data?.items ?? []
-  let level: VipLevel | undefined
-  for (const l of levels) {
-    if (!level || l.levelValue > level.levelValue) level = l
-  }
+  // 明确选操盘手档(level_value=2 且在售),不按"最大 levelValue"猜:
+  // 生产库存在 level_value=99 的 ¥0.01 测试档(已停售),按最大值会把测试档当操盘手卖。
+  const level: VipLevel | undefined = levels.find((l) => l.levelValue === 2 && l.status === 1)
 
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)
@@ -179,6 +185,7 @@ export default function VipTraderPage() {
   }
 
   const benefits = Array.isArray(level.benefits) ? level.benefits : []
+  const includedPoints = includedPointsOf(level)
 
   return (
     <div className="px-4 py-4 mx-auto w-full max-w-4xl space-y-4">
@@ -212,6 +219,14 @@ export default function VipTraderPage() {
             </span>
           </div>
 
+          {includedPoints > 0 && (
+            <div className="rounded-md border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-body text-amber-700">
+              {t('includedPoints', {
+                points: new Intl.NumberFormat(undefined).format(includedPoints),
+              })}
+            </div>
+          )}
+
           <div>
             <p className="mb-2 text-body font-medium text-muted-foreground">{t('benefits')}</p>
             {benefits.length > 0 ? (
@@ -219,7 +234,7 @@ export default function VipTraderPage() {
                 {benefits.map((b, i) => (
                   <li key={`benefit-${i}`} className="flex items-start gap-2">
                     <Check className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
-                    <span>{b}</span>
+                    <span>{t(`benefitList.${b}`)}</span>
                   </li>
                 ))}
               </ul>

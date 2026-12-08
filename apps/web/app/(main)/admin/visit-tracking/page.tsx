@@ -27,7 +27,7 @@ import {
   TableHeader,
   TableRow,
 } from '@ihui/ui-react'
-import { TruncatedText, BackButton } from '@/components/common'
+import { TruncatedText, BackButton, ListPager } from '@/components/common'
 
 interface VisitStats {
   pv?: number
@@ -474,26 +474,17 @@ export default function VisitTrackingPage() {
             </Table>
           </div>
           {totalPages > 1 && (
-            <div className="mt-3 flex items-center justify-end gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-              >
-                上一页
-              </Button>
-              <span className="text-body text-muted-foreground">
-                {page} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                下一页
-              </Button>
+            <div className="mt-3">
+              <ListPager
+                summary=""
+                page={page}
+                totalPages={totalPages}
+                pageLabel={`${page} / ${totalPages}`}
+                prevLabel="上一页"
+                nextLabel="下一页"
+                onPrev={() => setPage((p) => Math.max(1, p - 1))}
+                onNext={() => setPage((p) => p + 1)}
+              />
             </div>
           )}
         </CardContent>

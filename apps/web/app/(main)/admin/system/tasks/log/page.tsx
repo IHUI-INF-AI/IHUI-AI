@@ -5,92 +5,55 @@
 'use client'
 
 import * as React from 'react'
-import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ScrollText, Trash2, Eraser, Download, ChevronLeft, ChevronRight } from 'lucide-react'
+import { ScrollText, Trash2, Eraser, Download } from 'lucide-react'
 import { useTranslations } from 'next-intl'
 
 import { exportFromApi } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { useBatchMutation } from '@/hooks/use-batch-mutation'
 import { Button } from '@ihui/ui-react'
 
 import { TaskLogFilter } from './TaskLogFilter'
 import { TaskLogTable } from './TaskLogTable'
 import { TaskLogDetailDialog } from './TaskLogDetailDialog'
-import {
-  RESOURCE,
-  PAGE_SIZE,
-  EMPTY_SEARCH,
-  getExportColumns,
-  api,
-  buildQuery,
-  buildExportUrl,
-} from './helpers'
-import type { JobLog, ListResp, SearchState, SortState } from './types'
-import { BackButton } from '@/components/common'
+import { RESOURCE, PAGE_SIZE, EMPTY_SEARCH, getExportColumns, api } from './helpers'
+import type { JobLog, SearchState } from './types'
+import { BackButton, LogPager } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
+import { useLogList } from '@/hooks/use-log-list'
 
 export default function JobLogPage() {
   const t = useTranslations('admin.system')
-  const qc = useQueryClient()
   const { confirm, ConfirmDialogRenderer } = useConfirm()
   const [search, setSearch] = React.useState<SearchState>(EMPTY_SEARCH)
   const [applied, setApplied] = React.useState<SearchState>(EMPTY_SEARCH)
-  const [page, setPage] = React.useState(1)
-  const [sort, setSort] = React.useState<SortState>({ col: 'startTime', dir: 'desc' })
-  const [selected, setSelected] = React.useState<Set<string>>(new Set())
   const [detail, setDetail] = React.useState<JobLog | null>(null)
 
-  const params = React.useMemo(() => buildQuery(page, applied, sort), [page, applied, sort])
-
-  const { data, isLoading } = useQuery({
-    queryKey: ['admin', 'job-logs', params],
-    queryFn: () => api<ListResp>(`${RESOURCE}?${params}`),
-  })
-  const list = data?.list ?? []
-  const total = data?.total ?? 0
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE))
-
-  const delMut = useBatchMutation({
-    endpoint: RESOURCE,
-    method: 'DELETE',
+  // 2026-12-07 P2:容器骨架收敛到 useLogList(与登录日志/操作日志同一份实现)。
+  const log = useLogList<JobLog>({
+    resource: RESOURCE,
     queryKey: ['admin', 'job-logs'],
-    ids: [...selected],
-    successMessage: t('common.deleteSuccess'),
-    onSuccess: () => setSelected(new Set()),
-  })
-  const cleanMut = useMutation({
-    mutationFn: () => api(`${RESOURCE}/clean`, { method: 'DELETE' }),
-    onSuccess: () => {
-      qc.invalidateQueries({ queryKey: ['admin', 'job-logs'] })
-      toast.success(t('common.cleanSuccess'))
-    },
-    onError: (e: Error) => toast.error(e.message),
+    pageSize: PAGE_SIZE,
+    initialSort: { col: 'startTime', dir: 'desc' },
+    applied,
+    fields: ['jobName', 'jobGroup', 'status'],
+    request: api,
+    getId: (row) => (row as JobLog).id,
+    messages: { deleteSuccess: t('common.deleteSuccess'), cleanSuccess: t('common.cleanSuccess') },
   })
 
   const onSearchChange = (patch: Partial<SearchState>) => setSearch((s) => ({ ...s, ...patch }))
   const handleSearch = () => {
-    setPage(1)
+    log.setPage(1)
     setApplied(search)
   }
   const handleReset = () => {
     setSearch(EMPTY_SEARCH)
     setApplied(EMPTY_SEARCH)
-    setPage(1)
+    log.setPage(1)
   }
-  const toggleAll = () =>
-    setSelected(selected.size === list.length ? new Set() : new Set(list.map((l) => l.id)))
-  const toggleOne = (id: string) => {
-    const next = new Set(selected)
-    if (next.has(id)) next.delete(id)
-    else next.add(id)
-    setSelected(next)
-  }
-  const handleSort = (col: string) =>
-    setSort((s) => ({ col, dir: s.col === col && s.dir === 'desc' ? 'asc' : 'desc' }))
   const handleExport = () =>
-    exportFromApi(buildExportUrl(applied), 'job-logs', getExportColumns(t)).then((ok) =>
+    exportFromApi(log.buildExportUrl(), 'job-logs', getExportColumns(t)).then((ok) =>
       ok ? toast.success(t('common.exportSuccess')) : toast.error(t('common.exportFailed')),
     )
 
@@ -114,13 +77,13 @@ export default function JobLogPage() {
           <Button
             size="sm"
             variant="outline"
-            disabled={selected.size === 0 || delMut.isPending}
+            disabled={log.selected.size === 0 || log.delMut.isPending}
             onClick={() => {
               void confirm({
-                title: t('common.confirmDelete', { count: selected.size }),
+                title: t('common.confirmDelete', { count: log.selected.size }),
                 variant: 'destructive',
               }).then((ok) => {
-                if (ok) delMut.mutate()
+                if (ok) log.delMut.mutate()
               })
             }}
           >
@@ -130,11 +93,11 @@ export default function JobLogPage() {
           <Button
             size="sm"
             variant="outline"
-            disabled={cleanMut.isPending}
+            disabled={log.cleanMut.isPending}
             onClick={() => {
               void confirm({ title: t('tasksLog.confirmClean'), variant: 'destructive' }).then(
                 (ok) => {
-                  if (ok) cleanMut.mutate()
+                  if (ok) log.cleanMut.mutate()
                 },
               )
             }}
@@ -152,40 +115,28 @@ export default function JobLogPage() {
       </div>
 
       <TaskLogTable
-        list={list}
-        isLoading={isLoading}
-        selected={selected}
-        sort={sort}
-        onToggleAll={toggleAll}
-        onToggleOne={toggleOne}
-        onSort={handleSort}
+        list={log.list}
+        isLoading={log.isLoading}
+        selected={log.selected}
+        sort={log.sort}
+        onToggleAll={log.toggleAll}
+        onToggleOne={log.toggleOne}
+        onSort={log.handleSort}
         onDetail={setDetail}
       />
 
-      {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">
-            {t('common.total', { total, page, totalPages })}
-          </span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+      {log.total > 0 && (
+        <LogPager
+          summary={t('common.total', {
+            total: log.total,
+            page: log.page,
+            totalPages: log.totalPages,
+          })}
+          page={log.page}
+          totalPages={log.totalPages}
+          onPrev={() => log.setPage((p) => p - 1)}
+          onNext={() => log.setPage((p) => p + 1)}
+        />
       )}
 
       <TaskLogDetailDialog detail={detail} onClose={() => setDetail(null)} />

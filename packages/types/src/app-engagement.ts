@@ -271,9 +271,6 @@ export interface CertificateScreenProps {
   onBack: () => void
   /** 已解析配色方案,驱动 tokens 明暗;默认 'light' */
   colorScheme?: 'light' | 'dark'
-  /** 「问 AI」入口(空态用):宿主注入回调,屏内不造假按钮 */
-  askAiLabel?: string
-  onAskAi?: () => void
 }
 
 /** 反馈详情(平台注入,字段对齐 mobile-rn FeedbackDetailScreen Detail) */

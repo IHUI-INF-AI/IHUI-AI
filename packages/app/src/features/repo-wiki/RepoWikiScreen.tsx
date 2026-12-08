@@ -365,7 +365,7 @@ function createStyles(tk: AppThemeTokens) {
     container: { flex: 1, backgroundColor: tk.surface.bg },
     scroll: { flex: 1 },
     generatorSlot: { marginTop: rnSpacing.md },
-    detailActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+    detailActions: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     body: { padding: rnSpacing.md, gap: rnSpacing.md, paddingBottom: rnSpacing['3xl'] },
     muted: { fontSize: rnType.bodySm.size, color: tk.text.secondary, lineHeight: 19 },
     error: { fontSize: rnType.bodySm.size, color: tk.danger.deepText },

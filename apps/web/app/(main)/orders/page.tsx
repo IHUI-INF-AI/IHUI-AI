@@ -8,11 +8,10 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { ShoppingCart } from 'lucide-react'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { BackButton, AuthGatePrompt, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { OrdersFilter } from './OrdersFilter'
 import { OrdersList } from './OrdersList'
-import { OrdersPagination } from './OrdersPagination'
 import { PAGE_SIZE, fetchOrders } from './helpers'
 
 export default function OrdersPage() {
@@ -66,7 +65,16 @@ export default function OrdersPage() {
         <OrdersList orders={data?.list ?? []} isLoading={isLoading} error={error} view={view} />
       )}
 
-      <OrdersPagination total={total} page={page} totalPages={totalPages} setPage={setPage} />
+      {total > PAGE_SIZE && (
+        <ListPager
+          summary={t('total', { total })}
+          page={page}
+          totalPages={totalPages}
+          pageLabel={`${page} / ${totalPages}`}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
+      )}
     </div>
   )
 }

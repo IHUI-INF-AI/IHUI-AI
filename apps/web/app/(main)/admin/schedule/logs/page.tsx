@@ -24,7 +24,7 @@ import { JobLogsTable } from './JobLogsTable'
 import { JobLogDetailDialog } from './JobLogDetailDialog'
 import { PAGE_SIZE, EMPTY_SEARCH, fetchJobLogs, clearJobLogs, deleteJobLog } from './helpers'
 import type { JobLog, JobLogSearch } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function JobLogsPage() {
   const t = useTranslations('admin.scheduleLogs')
@@ -103,27 +103,15 @@ export default function JobLogsPage() {
       />
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total, page, totalPages })}</span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              {t('prev')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              {t('next')}
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total, page, totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <JobLogDetailDialog open={detail !== null} log={detail} onClose={() => setDetail(null)} />

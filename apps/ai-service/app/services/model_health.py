@@ -103,6 +103,8 @@ _ACCOUNT_LEVEL_STATUS = frozenset({401, 402, 403, 429})
 _STRIP_PREFIXES = (
     "gemini/",
     "agnes/",
+    "nvidia/",
+    "openrouter/",
     "stepfun/",
     "workbuddy/",
     "groq/",
@@ -369,17 +371,8 @@ def _strip_upstream_prefix(model_id: str, provider_code: str) -> str:
     """把网关暴露的模型 id 还原成上游 API 认识的模型名。
 
     Cloudflare 的 "@cf/..." 前缀是上游名字本身的一部分,不能剥。
-    2026-12-07 实测补两条同等性质的例外:
-    - NVIDIA NIM 的上游 id 本身就以 `nvidia/` 开头(nvidia/nemotron-3.5-bolt-e4b),
-      剥掉后变 nemotron-3.5-bolt-e4b,上游回纯文本 404 page not found,
-      健康探测据此把真能跑的模型写成 FAIL,目录同步就把它们全踢出去 ——
-      这是"nvidia 12 条一夜消失"的真凶。
-    - OpenRouter 的 id 是 vendor/model 形态,`openrouter/` 只在极少数自有模型上出现,
-      同样不能按网关前缀处理。
     """
     if provider_code == "cloudflare_workers_ai" or model_id.startswith("@cf/"):
-        return model_id
-    if provider_code in ("nvidia", "nvidia_nim", "openrouter"):
         return model_id
     prefixes = (f"{provider_code}/", *_STRIP_PREFIXES)
     for prefix in prefixes:

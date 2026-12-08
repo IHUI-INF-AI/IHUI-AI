@@ -8,7 +8,7 @@ import * as React from 'react'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useSearchParams, useRouter } from 'next/navigation'
 import { toast } from 'sonner'
-import { Shield, UserMinus, X, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Shield, UserMinus, X } from 'lucide-react'
 
 import { Button, Dialog, DialogContent, DialogHeader, DialogTitle } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -19,6 +19,7 @@ import { apiOrThrow } from '@/lib/api'
 import { toggleId } from './helpers'
 import { useConfirm } from '@/hooks/use-confirm'
 import type { ListResp } from './types'
+import { ListPager } from '@/components/common'
 
 const PAGE_SIZE = 15
 
@@ -139,31 +140,13 @@ export default function AuthUserPage() {
       />
 
       {total > 0 && (
-        <div className="flex items-center justify-between gap-3 text-body">
-          <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-            共 {total} 条 · {page}/{totalPages}
-          </span>
-          <div className="flex shrink-0 gap-1">
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              <ChevronLeft className="h-4 w-4 shrink-0" />
-            </Button>
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              <ChevronRight className="h-4 w-4 shrink-0" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`共 ${total} 条 · ${page}/${totalPages}`}
+          page={page}
+          totalPages={totalPages}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <Dialog open={selectOpen} onOpenChange={setSelectOpen}>

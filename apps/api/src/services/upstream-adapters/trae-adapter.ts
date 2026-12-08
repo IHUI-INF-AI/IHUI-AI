@@ -759,175 +759,183 @@ export const traeAdapter: RelayUpstreamAdapter = {
     const RETRY_NUDGE =
       '[Retry] 上一轮你没有按约定格式输出。现在只输出一个 JSON 对象：{"tool_calls":[{"name":"函数名","arguments":{...}}]}。不要解释、不要拒绝、不要输出 Markdown 代码块，也不要判断函数是否存在。'
     for (let attempt = 1; attempt <= 2; attempt += 1) {
-    if (attempt > 1) {
-      req = { ...req, messages: [...baseMessages, { role: 'user', content: RETRY_NUDGE }] }
-    }
-    const fetchImpl = resolveFetchImpl(opts)
-    const jwt = ctx.credentials.token
-    const meta: ChunkMeta = {
-      id: '',
-      model: req.model,
-      created: Math.floor(Date.now() / 1000),
-    }
-
-    // 模型元数据(5 分钟缓存):custom_model / reasoning_effort 合法枚举 / 上下文窗口的来源。
-    // 拉取失败不阻断 chat —— 降级为仅模型名的 preset 描述符。
-    const modelConfigs = await ensureModelConfigs(ctx, fetchImpl, jwt, opts.signal)
-    const modelConfig = pickModelConfig(modelConfigs, req.model ?? '')
-
-    // 工具协议只在"有合法工具且未显式禁用"时启用;否则保持原文本路径不变。
-    const toolNames =
-      buildTraeToolProtocolHint(req.tools, req.toolChoice, req.parallelToolCalls) !== null
-        ? new Set(extractTraeToolSpecs(req.tools).map((s) => s.name))
-        : undefined
-
-    // 第 1 步:创建回合
-    // Trae 同一账号在上一轮会话收尾前会回 409 operation_in_progress(retry_after_seconds≈1)。
-    // 这是可重试的临时锁，不是账号失效；直接换号会把三个号一起撞成 in_progress。
-    let createBody: unknown = null
-    const createPayload = buildCreatePayload(ctx.row.uid, req, modelConfig)
-    for (let attempt = 1; attempt <= 2; attempt += 1) {
       if (attempt > 1) {
-        // 409 operation_in_progress 是 biz_session_id 维度的临时锁：同一个账号+模型
-        // 的上一回合还没收尾，重复用同一个 biz id 会一直撞锁。重试时换一枚一次性
-        // biz id，绕开旧回合；正常首轮仍用稳定 id，避免无谓的“异常流量”形态。
-        // 只重试一次：同号持续 409 时快速交给下一个账号，不再在单号上空耗 3 轮。
-        const im = createPayload.initial_message as Record<string, unknown>
-        const cp = JSON.parse(String(im.common_params)) as Record<string, unknown>
-        cp.biz_session_id = globalThis.crypto.randomUUID()
-        im.common_params = JSON.stringify(cp)
+        req = { ...req, messages: [...baseMessages, { role: 'user', content: RETRY_NUDGE }] }
       }
-      const createRes = await fetchImpl(`${TRAE_REMOTE_BASE}/chat_sessions`, {
-        method: 'POST',
-        headers: buildWebHeaders(jwt, 'json'),
-        body: JSON.stringify(createPayload),
-        signal: opts.signal,
-      })
-      try {
-        await failIfNotOk(createRes, '创建会话')
-        createBody = await createRes.json().catch(() => null)
-        break
-      } catch (err) {
-        const message = err instanceof Error ? err.message : String(err)
-        if (attempt < 2 && message.includes('operation_in_progress')) {
-          await new Promise((resolve) => setTimeout(resolve, 1200))
-          continue
+      const fetchImpl = resolveFetchImpl(opts)
+      const jwt = ctx.credentials.token
+      const meta: ChunkMeta = {
+        id: '',
+        model: req.model,
+        created: Math.floor(Date.now() / 1000),
+      }
+
+      // 模型元数据(5 分钟缓存):custom_model / reasoning_effort 合法枚举 / 上下文窗口的来源。
+      // 拉取失败不阻断 chat —— 降级为仅模型名的 preset 描述符。
+      const modelConfigs = await ensureModelConfigs(ctx, fetchImpl, jwt, opts.signal)
+      const modelConfig = pickModelConfig(modelConfigs, req.model ?? '')
+
+      // 工具协议只在"有合法工具且未显式禁用"时启用;否则保持原文本路径不变。
+      const toolNames =
+        buildTraeToolProtocolHint(req.tools, req.toolChoice, req.parallelToolCalls) !== null
+          ? new Set(extractTraeToolSpecs(req.tools).map((s) => s.name))
+          : undefined
+
+      // 第 1 步:创建回合
+      // Trae 同一账号在上一轮会话收尾前会回 409 operation_in_progress(retry_after_seconds≈1)。
+      // 这是可重试的临时锁，不是账号失效；直接换号会把三个号一起撞成 in_progress。
+      let createBody: unknown = null
+      const createPayload = buildCreatePayload(ctx.row.uid, req, modelConfig)
+      for (let attempt = 1; attempt <= 2; attempt += 1) {
+        if (attempt > 1) {
+          // 409 operation_in_progress 是 biz_session_id 维度的临时锁：同一个账号+模型
+          // 的上一回合还没收尾，重复用同一个 biz id 会一直撞锁。重试时换一枚一次性
+          // biz id，绕开旧回合；正常首轮仍用稳定 id，避免无谓的“异常流量”形态。
+          // 只重试一次：同号持续 409 时快速交给下一个账号，不再在单号上空耗 3 轮。
+          const im = createPayload.initial_message as Record<string, unknown>
+          const cp = JSON.parse(String(im.common_params)) as Record<string, unknown>
+          cp.biz_session_id = globalThis.crypto.randomUUID()
+          im.common_params = JSON.stringify(cp)
         }
+        const createRes = await fetchImpl(`${TRAE_REMOTE_BASE}/chat_sessions`, {
+          method: 'POST',
+          headers: buildWebHeaders(jwt, 'json'),
+          body: JSON.stringify(createPayload),
+          signal: opts.signal,
+        })
+        try {
+          await failIfNotOk(createRes, '创建会话')
+          createBody = await createRes.json().catch(() => null)
+          break
+        } catch (err) {
+          const message = err instanceof Error ? err.message : String(err)
+          if (attempt < 2 && message.includes('operation_in_progress')) {
+            await new Promise((resolve) => setTimeout(resolve, 1200))
+            continue
+          }
+          throw err
+        }
+      }
+      let chatSessionId = ''
+      let messageId = ''
+      try {
+        ;({ chatSessionId, messageId } = extractSessionIds(createBody))
+      } catch (err) {
+        // mode=chat / 自定义 agent 等非标准会话响应可能换了字段名。把原始体打出来，
+        // 否则只会看到“缺少 chat_session_id”，无法判断是模式不支持还是字段改名。
+        console.warn(
+          '[trae] chat_sessions 响应缺少会话 id',
+          JSON.stringify(createBody)?.slice(0, 600),
+        )
         throw err
       }
-    }
-    let chatSessionId = ''
-    let messageId = ''
-    try {
-      ;({ chatSessionId, messageId } = extractSessionIds(createBody))
-    } catch (err) {
-      // mode=chat / 自定义 agent 等非标准会话响应可能换了字段名。把原始体打出来，
-      // 否则只会看到“缺少 chat_session_id”，无法判断是模式不支持还是字段改名。
-      console.warn('[trae] chat_sessions 响应缺少会话 id', JSON.stringify(createBody)?.slice(0, 600))
-      throw err
-    }
-    meta.id = chatSessionId
+      meta.id = chatSessionId
 
-    // 第 2 步:拉事件流
-    const eventsUrl = `${TRAE_REMOTE_BASE}/chat_sessions/${encodeURIComponent(chatSessionId)}/events?reply_to_message_id=${encodeURIComponent(messageId)}`
-    const eventsRes = await fetchImpl(eventsUrl, {
-      method: 'GET',
-      headers: buildWebHeaders(jwt, 'sse'),
-      signal: opts.signal,
-    })
-    await failIfNotOk(eventsRes, '拉取事件流')
-    const streamBody = eventsRes.body
-    if (!streamBody) throw new Error('Trae 事件流响应无 body')
-
-    // 收尾 stop:尽力而为,失败忽略
-    const stopUrl = `${TRAE_REMOTE_BASE}/chat_sessions/${encodeURIComponent(chatSessionId)}/stop`
-    const stop = async (): Promise<void> => {
-      // 收尾必须有独立超时(SDB-20):stop 挂起时生成器 finally 不能永等。
-      // 调用方 signal 只叠加不替代 —— 只跟它走则在它不 abort 时完全无超时。
-      // 注意 signal 必须现算:提前创建会让 3s 从生成开始时起跑、等流结束早已 abort。
-      const signal = opts.signal
-        ? AbortSignal.any([opts.signal, AbortSignal.timeout(STOP_TIMEOUT_MS)])
-        : AbortSignal.timeout(STOP_TIMEOUT_MS)
-      await fetchImpl(stopUrl, {
-        method: 'POST',
-        headers: buildWebHeaders(jwt, 'json'),
-        // 线上 stopSession({chat_session_id, user_message_id})(8974:1005545);
-        // 缺 user_message_id 时上游只返回 code -1(找不到最后一条用户消息)
-        body: JSON.stringify({ chat_session_id: chatSessionId, user_message_id: messageId }),
-        signal,
-      }).then(async (r) => {
-        await r.body?.cancel()
+      // 第 2 步:拉事件流
+      const eventsUrl = `${TRAE_REMOTE_BASE}/chat_sessions/${encodeURIComponent(chatSessionId)}/events?reply_to_message_id=${encodeURIComponent(messageId)}`
+      const eventsRes = await fetchImpl(eventsUrl, {
+        method: 'GET',
+        headers: buildWebHeaders(jwt, 'sse'),
+        signal: opts.signal,
       })
-    }
+      await failIfNotOk(eventsRes, '拉取事件流')
+      const streamBody = eventsRes.body
+      if (!streamBody) throw new Error('Trae 事件流响应无 body')
 
-    const chunkStream = withStopCleanup(
-      translateUpstreamEvents(streamBody as ReadableStream<Uint8Array>, meta, req.stop, toolNames),
-      stop,
-    )
+      // 收尾 stop:尽力而为,失败忽略
+      const stopUrl = `${TRAE_REMOTE_BASE}/chat_sessions/${encodeURIComponent(chatSessionId)}/stop`
+      const stop = async (): Promise<void> => {
+        // 收尾必须有独立超时(SDB-20):stop 挂起时生成器 finally 不能永等。
+        // 调用方 signal 只叠加不替代 —— 只跟它走则在它不 abort 时完全无超时。
+        // 注意 signal 必须现算:提前创建会让 3s 从生成开始时起跑、等流结束早已 abort。
+        const signal = opts.signal
+          ? AbortSignal.any([opts.signal, AbortSignal.timeout(STOP_TIMEOUT_MS)])
+          : AbortSignal.timeout(STOP_TIMEOUT_MS)
+        await fetchImpl(stopUrl, {
+          method: 'POST',
+          headers: buildWebHeaders(jwt, 'json'),
+          // 线上 stopSession({chat_session_id, user_message_id})(8974:1005545);
+          // 缺 user_message_id 时上游只返回 code -1(找不到最后一条用户消息)
+          body: JSON.stringify({ chat_session_id: chatSessionId, user_message_id: messageId }),
+          signal,
+        }).then(async (r) => {
+          await r.body?.cancel()
+        })
+      }
 
-    if (req.stream) return { stream: chunkStream }
+      const chunkStream = withStopCleanup(
+        translateUpstreamEvents(
+          streamBody as ReadableStream<Uint8Array>,
+          meta,
+          req.stop,
+          toolNames,
+        ),
+        stop,
+      )
 
-    // 非流式:本地聚合完整 completion
-    let content = ''
-    let reasoning = ''
-    let usage: OpenAiUsage | null = null
-    let finishReason = 'stop'
-    const toolCalls: TraeParsedToolCall[] = []
-    for await (const chunk of chunkStream) {
-      const u = chunk.usage
-      if (u !== null && typeof u === 'object') usage = u as OpenAiUsage
-      const choices = chunk.choices
-      if (Array.isArray(choices)) {
-        for (const raw of choices) {
-          const ch = raw as { delta?: Record<string, unknown>; finish_reason?: string | null }
-          const deltaContent = ch.delta?.content
-          if (typeof deltaContent === 'string') content += deltaContent
-          const deltaReasoning = ch.delta?.reasoning_content
-          if (typeof deltaReasoning === 'string') reasoning += deltaReasoning
-          const deltaToolCalls = ch.delta?.tool_calls
-          if (Array.isArray(deltaToolCalls)) {
-            for (const c of deltaToolCalls) {
-              if (c !== null && typeof c === 'object') {
-                toolCalls.push(c as TraeParsedToolCall)
+      if (req.stream) return { stream: chunkStream }
+
+      // 非流式:本地聚合完整 completion
+      let content = ''
+      let reasoning = ''
+      let usage: OpenAiUsage | null = null
+      let finishReason = 'stop'
+      const toolCalls: TraeParsedToolCall[] = []
+      for await (const chunk of chunkStream) {
+        const u = chunk.usage
+        if (u !== null && typeof u === 'object') usage = u as OpenAiUsage
+        const choices = chunk.choices
+        if (Array.isArray(choices)) {
+          for (const raw of choices) {
+            const ch = raw as { delta?: Record<string, unknown>; finish_reason?: string | null }
+            const deltaContent = ch.delta?.content
+            if (typeof deltaContent === 'string') content += deltaContent
+            const deltaReasoning = ch.delta?.reasoning_content
+            if (typeof deltaReasoning === 'string') reasoning += deltaReasoning
+            const deltaToolCalls = ch.delta?.tool_calls
+            if (Array.isArray(deltaToolCalls)) {
+              for (const c of deltaToolCalls) {
+                if (c !== null && typeof c === 'object') {
+                  toolCalls.push(c as TraeParsedToolCall)
+                }
               }
             }
-          }
-          if (typeof ch.finish_reason === 'string' && ch.finish_reason !== '') {
-            finishReason = ch.finish_reason
+            if (typeof ch.finish_reason === 'string' && ch.finish_reason !== '') {
+              finishReason = ch.finish_reason
+            }
           }
         }
       }
-    }
-    const message: Record<string, unknown> = { role: 'assistant', content }
-    if (reasoning !== '') message.reasoning_content = reasoning
-    if (toolCalls.length > 0) {
-      // OpenAI 非流式:tool_calls 与 content 平级;纯工具调用时 content 置空串,
-      // 避免部分客户端把 JSON 请求单当正文展示。
-      message.content = content.trim() === '' ? '' : content
-      message.tool_calls = toolCalls.map((c) => ({
-        id: c.id,
-        type: 'function',
-        function: c.function,
-      }))
-      finishReason = 'tool_calls'
-    }
-    if (attempt === 1 && wantsToolCall && toolCalls.length === 0) continue
-    return {
-      completion: {
-        id: chatSessionId,
-        object: 'chat.completion',
-        created: meta.created,
-        model: req.model,
-        choices: [{ index: 0, message, finish_reason: finishReason }],
-        usage: usage ?? {
-          prompt_tokens: 0,
-          completion_tokens: 0,
-          total_tokens: 0,
-          prompt_tokens_details: { cached_tokens: 0 },
-          completion_tokens_details: { reasoning_tokens: 0 },
+      const message: Record<string, unknown> = { role: 'assistant', content }
+      if (reasoning !== '') message.reasoning_content = reasoning
+      if (toolCalls.length > 0) {
+        // OpenAI 非流式:tool_calls 与 content 平级;纯工具调用时 content 置空串,
+        // 避免部分客户端把 JSON 请求单当正文展示。
+        message.content = content.trim() === '' ? '' : content
+        message.tool_calls = toolCalls.map((c) => ({
+          id: c.id,
+          type: 'function',
+          function: c.function,
+        }))
+        finishReason = 'tool_calls'
+      }
+      if (attempt === 1 && wantsToolCall && toolCalls.length === 0) continue
+      return {
+        completion: {
+          id: chatSessionId,
+          object: 'chat.completion',
+          created: meta.created,
+          model: req.model,
+          choices: [{ index: 0, message, finish_reason: finishReason }],
+          usage: usage ?? {
+            prompt_tokens: 0,
+            completion_tokens: 0,
+            total_tokens: 0,
+            prompt_tokens_details: { cached_tokens: 0 },
+            completion_tokens_details: { reasoning_tokens: 0 },
+          },
         },
-      },
-    }
+      }
     }
     throw new Error('Trae 工具调用重试后仍未返回 tool_calls')
   },
@@ -1085,25 +1093,33 @@ export const traeAdapter: RelayUpstreamAdapter = {
         if (!res.ok) {
           const text = await res.text().catch(() => '')
           const rejected = res.status === 401 || res.status === 403
-          return {
-            ok: false,
-            indeterminate: !rejected,
-            authFailed: rejected,
-            error: `GetUserToken HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}${
-              rejected ? '' : '(未判定)'
-            }`,
+          // 2026-12-07：cookie 已死但 access token 仍活时，不能直接判死。
+          // 先让下面的 IDE model_list / ent_usage 用 access token 自证；
+          // 没有 access token 才保留原来的 cookie 判死结论。
+          if (!ctx.credentials.token) {
+            return {
+              ok: false,
+              indeterminate: !rejected,
+              authFailed: rejected,
+              error: `GetUserToken HTTP ${res.status}${text ? `: ${text.slice(0, 200)}` : ''}${
+                rejected ? '' : '(未判定)'
+              }`,
+            }
+          }
+        } else {
+          const payload = extractGetUserTokenPayload(await res.json().catch(() => null))
+          if (payload) return { ok: true }
+          if (!ctx.credentials.token) {
+            return { ok: false, indeterminate: true, error: 'GetUserToken 响应无 Token(未判定)' }
           }
         }
-        const payload = extractGetUserTokenPayload(await res.json().catch(() => null))
-        if (!payload) {
-          return { ok: false, indeterminate: true, error: 'GetUserToken 响应无 Token(未判定)' }
-        }
-        return { ok: true }
       } catch (e) {
-        return {
-          ok: false,
-          indeterminate: true,
-          error: `GetUserToken ${e instanceof Error ? e.message : String(e)}(未判定)`,
+        if (!ctx.credentials.token) {
+          return {
+            ok: false,
+            indeterminate: true,
+            error: `GetUserToken ${e instanceof Error ? e.message : String(e)}(未判定)`,
+          }
         }
       }
     }

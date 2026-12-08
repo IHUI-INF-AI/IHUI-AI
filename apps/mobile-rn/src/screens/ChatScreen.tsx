@@ -88,7 +88,6 @@ import {
   RefreshCw,
   Search,
   Share2,
-  SlidersHorizontal,
   Star,
   Trash2,
   Video,
@@ -256,7 +255,6 @@ import { useModelConfigStore } from '../stores/model-config-store'
 import { PanelLeftRounded } from '../components/PanelLeftRounded'
 import { NAVBAR_ACTION_GLYPH_PX } from '@ihui/shared/ui/navbar-spec'
 import ModelPickerList, { type ModelListItem } from '../components/ModelPickerList'
-import { AUTO_MODEL_ID, withAutoModel } from '../components/model-picker-auto'
 import type { AgentListItem } from '../components/AgentList'
 import { BottomPops, appAlert } from '../components/BottomPops'
 import { FloatBox, type FloatBoxType } from '../components/FloatBox'
@@ -3737,25 +3735,23 @@ export function ChatScreen() {
   // 字段缺失(老后端/降级 FALLBACK_MODELS)时由共享层兜底为 latest+chat,不会误藏模型。
   const modelPickerItems: ModelListItem[] = useMemo(
     () =>
-      withAutoModel(
-        models.map((m) => ({
-          id: m.id,
-          name: publicModelLabel(m.name),
-          // 模型行不再展示接入平台名；厂商只决定品牌图标，未知厂商由 BrandIcon 用平台纯图标兜底。
-          description: '',
-          icon: Bot,
-          isFree: !m.input_price,
-          category: m.category,
-          modelTier: m.model_tier,
-          vendor:
-            resolveModelVendorAsset({
-              id: m.id,
-              name: publicModelLabel(m.name),
-              provider: m.provider,
-              bareModel: m.bare_model,
-            }) ?? 'platform',
-        })),
-      ),
+      models.map((m) => ({
+        id: m.id,
+        name: publicModelLabel(m.name),
+        // 模型行不再展示接入平台名；厂商只决定品牌图标，未知厂商由 BrandIcon 用平台纯图标兜底。
+        description: '',
+        icon: Bot,
+        isFree: !m.input_price,
+        category: m.category,
+        modelTier: m.model_tier,
+        vendor:
+          resolveModelVendorAsset({
+            id: m.id,
+            name: publicModelLabel(m.name),
+            provider: m.provider,
+            bareModel: m.bare_model,
+          }) ?? 'platform',
+      })),
     [models],
   )
 
@@ -4055,8 +4051,6 @@ export function ChatScreen() {
           onStop={stop}
           modelName={models.find((m) => m.id === model)?.name}
           onShowModelList={showModelList}
-          // 选了具体模型后必须能一键回自动:与 web AUTO_OPTION 同一出口。
-          onClearModel={() => setModel(AUTO_MODEL_ID)}
           onShowModelConfig={showModelConfig}
           onToggleVoiceInput={toggleVoiceInput}
           onRemoveImage={
@@ -4464,28 +4458,13 @@ export function ChatScreen() {
           >
             <View style={styles.listDialogHeader}>
               <Text style={styles.listDialogTitle}>{t('chat.selectModel')}</Text>
-              <View style={styles.listDialogHeaderActions}>
-                <Tappable
-                  hitSlop={8}
-                  onPress={() => {
-                    setModelListVisible(false)
-                    // 两个 Modal 不能同帧一关一开(iOS 会报 presentation in progress)
-                    setTimeout(() => setModelConfigVisible(true), 220)
-                  }}
-                  style={styles.listDialogClose}
-                  accessibilityRole="button"
-                  accessibilityLabel={t('chat.modelConfig')}
-                >
-                  <SlidersHorizontal size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-                </Tappable>
-                <Tappable
-                  hitSlop={8}
-                  onPress={() => setModelListVisible(false)}
-                  style={styles.listDialogClose}
-                >
-                  <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
-                </Tappable>
-              </View>
+              <Tappable
+                hitSlop={8}
+                onPress={() => setModelListVisible(false)}
+                style={styles.listDialogClose}
+              >
+                <X size={rnGeometry.glyphMd} color={tokens.text.secondary} />
+              </Tappable>
             </View>
             {isAdmin ? (
               <View style={styles.modelScopeSwitch}>
@@ -5353,11 +5332,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.lg),
     paddingVertical: rpx(24),
     backgroundColor: tokens.surface.card,
-  },
-  listDialogHeaderActions: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: rpx(8),
   },
   listDialogTitle: {
     fontSize: rnType.strong.size,

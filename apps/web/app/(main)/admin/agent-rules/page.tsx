@@ -16,7 +16,6 @@ import { exportFromApi } from '@/lib/export-utils'
 import { AgentRuleForm } from './AgentRuleForm'
 import { RulesTable } from './RulesTable'
 import { ParamsTable } from './ParamsTable'
-import { Pagination } from './Pagination'
 import {
   PAGE_SIZE,
   EMPTY_FORM,
@@ -27,7 +26,7 @@ import {
   PARAMS_EXPORT_COLS,
 } from './helpers'
 import type { AgentRule, RuleParam, RuleForm } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AgentRulesPage() {
   const t = useTranslations('admin.agentRules')
@@ -210,11 +209,15 @@ export default function AgentRulesPage() {
             onDelete={handleDeleteRule}
             deletePending={deleteRuleMut.isPending}
           />
-          <Pagination
+          <ListPager
+            summary={t('total', { total: rulesTotal })}
             page={currentPage}
             totalPages={rulesTotalPages}
-            total={rulesTotal}
-            setPage={setCurrentPage}
+            pageLabel={t('pageInfo', { page: currentPage, totalPages: rulesTotalPages })}
+            prevLabel={t('prev')}
+            nextLabel={t('next')}
+            onPrev={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            onNext={() => setCurrentPage((p) => p + 1)}
           />
         </TabsContent>
 
@@ -232,11 +235,15 @@ export default function AgentRulesPage() {
             onDelete={handleDeleteParam}
             deletePending={deleteParamMut.isPending}
           />
-          <Pagination
+          <ListPager
+            summary={t('total', { total: paramsTotal })}
             page={currentPage}
             totalPages={paramsTotalPages}
-            total={paramsTotal}
-            setPage={setCurrentPage}
+            pageLabel={t('pageInfo', { page: currentPage, totalPages: paramsTotalPages })}
+            prevLabel={t('prev')}
+            nextLabel={t('next')}
+            onPrev={() => setCurrentPage((p) => Math.max(1, p - 1))}
+            onNext={() => setCurrentPage((p) => p + 1)}
           />
         </TabsContent>
       </Tabs>

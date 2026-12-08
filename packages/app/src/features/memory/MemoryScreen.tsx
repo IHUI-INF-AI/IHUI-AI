@@ -573,8 +573,8 @@ function FilterChip({
  */
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
-    bannerSlot: { paddingHorizontal: 16, paddingTop: 8 },
-    emptyExtra: { marginTop: 8, alignItems: 'center' },
+    bannerSlot: { paddingHorizontal: rnSpacing.lg, paddingTop: rnSpacing.sm },
+    emptyExtra: { marginTop: rnSpacing.sm, alignItems: 'center' },
     container: {
       flex: 1,
       backgroundColor: tk.surface.bg,

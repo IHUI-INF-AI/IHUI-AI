@@ -20,7 +20,7 @@ import { ExamineDialog } from './ExamineDialog'
 import { ExamineChatDialog } from './ExamineChatDialog'
 import { PAGE_SIZE, EMPTY_FORM, EXPORT_COLUMNS, api, formFromItem } from './helpers'
 import type { Examine, ListData, ExamineForm } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AdminExaminePage() {
   const t = useTranslations('admin.agents.examine')
@@ -166,30 +166,16 @@ export default function AdminExaminePage() {
         onChat={openChat}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <ExamineDialog
         open={open}

@@ -31,15 +31,56 @@ import { fileURLToPath, pathToFileURL } from 'node:url'
 import { readLockSnapshot, isPidAlive, isPidStartTimeMismatched } from './lib/guardian-lock.mjs'
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..')
-const STATE_DIR = join(ROOT, '.ihui-agent', 'state')
-// hook-logs 目录仅作文档参考(daemon pid 文件实际在 state 根,见 PID_FILE 注释),故保留常量不引用。
-const _LOG_DIR = join(STATE_DIR, 'hook-logs')
 
-/** daemon PID 文件（git-guardian.mjs 写入: join(dirname(LOG),'git-guardian.pid') = state 根目录；内容 pid=<pid> at=<iso>） */
-const PID_FILE = join(STATE_DIR, 'git-guardian.pid')
-/** 轮级锁（第 88 项:执行体身份的唯一现场 —— 内容 role=`git-guardian:daemon` / `git-guardian:round`,
- *  mtime 即心跳;daemon 常驻持锁,一次性任务只在跑那一轮里持锁） */
-const LOCK_FILE = join(STATE_DIR, 'git-guardian.lock')
+/**
+ * 2026-12-08 立(现读实测,治反复误报):daemon 的**载体**决定它把 state 写在哪个仓。
+ * 本机 IHUI-GIT-GUARD(nssm)跑的是 `D:/DevEnv/ihui-prod/scripts/git-guardian.mjs --daemon`
+ * (实测 pid=29836),它刷新的是**生产签出**的 `.ihui-agent/state`;
+ * 而哨兵钉死 `ROOT/.ihui-agent/state`(= 主仓 D:/IHUI-AI)⇒ 读到的是 3.6h 前的陈旧 tick
+ * 与已死 pid(22680),判 pid-dead ⇒ state=down ⇒ runner 每轮发告警 —— 腿其实活着(生产 tick 36min 前)。
+ * 失效方向纠正:先枚举候选 state 目录,**以"pid 文件里那个进程真的活着"的那个目录为权威**;
+ * 全都不活才退回最新 mtime 的那份,此时 pid-dead 仍如实判 down(真死照报,不因放宽而失声)。
+ */
+function stateDirCandidates() {
+  const list = [join(ROOT, '.ihui-agent', 'state')]
+  for (const p of String(process.env.IHUI_GUARDIAN_STATE_DIRS || '').split(/[;,]/)) {
+    const t = p.trim()
+    if (t) list.push(resolve(t))
+  }
+  // 同盘兄弟签出 + 已知生产签出(存在才加;换机不存在则自动退回主仓,不留硬钉)
+  for (const p of [
+    join(ROOT, '..', 'ihui-prod', '.ihui-agent', 'state'),
+    'D:/DevEnv/ihui-prod/.ihui-agent/state',
+    'D:/IHUI-AI/.ihui-agent/state',
+  ]) {
+    try { if (existsSync(p)) list.push(resolve(p)) } catch {}
+  }
+  return Array.from(new Set(list))
+}
+
+/** 权威 state 目录 = pid 真活者优先;否则最新 mtime。返回 {dir,pid,startedAt,alive,source} */
+function resolveStateDir() {
+  const dirs = stateDirCandidates()
+  let newest = null
+  for (const dir of dirs) {
+    const pidFile = join(dir, 'git-guardian.pid')
+    let pid = null, at = null, mtimeMs = 0
+    try {
+      const txt = readFileSync(pidFile, 'utf8')
+      const m = /pid=(\d+)/.exec(txt)
+      const a = /at=(\S+)/.exec(txt)
+      pid = m ? Number(m[1]) : null
+      at = a ? a[1] : null
+      mtimeMs = statSync(pidFile).mtimeMs
+    } catch {}
+    const alive = pid !== null && isPidAlive(pid)
+    const rec = { dir, pid, startedAt: at, alive, mtimeMs }
+    if (alive) return { ...rec, source: 'live-pid' }
+    if (!newest || mtimeMs > newest.mtimeMs) newest = rec
+  }
+  if (newest) return { ...newest, source: newest.pid !== null ? 'dead-pid' : 'no-pid' }
+  return { dir: join(ROOT, '.ihui-agent', 'state'), pid: null, startedAt: null, alive: false, mtimeMs: 0, source: 'no-pid' }
+}
 /** 锁记录未带 staleMs 时的心跳兜底阈（与默认 5min 回收窗拉开距离:这里问的是"执行体还活着吗",不是"锁能不能抢"） */
 const EXECUTOR_STALE_MS = 30 * 60 * 1000
 /** 三腿 tick 戳（guardian 每轮刷新；mtime 即最后一次落地时间）
@@ -52,17 +93,17 @@ const EXECUTOR_STALE_MS = 30 * 60 * 1000
  */
 const LEG_TICKS = {
   'disk-root-hygiene': {
-    path: join(STATE_DIR, 'disk-root-hygiene-audit-tick.ts'),
+    file: 'disk-root-hygiene-audit-tick.ts',
     staleMs: 30 * 60 * 1000,
     downMs: 24 * 60 * 60 * 1000,
   },
   'temp-scrub': {
-    path: join(STATE_DIR, 'temp-scrub-tick.iso'),
+    file: 'temp-scrub-tick.iso',
     staleMs: 26 * 60 * 60 * 1000, // 24h 节律 + 2h 宽限
     downMs: 7 * 24 * 60 * 60 * 1000,
   },
   'worktree-reap': {
-    path: join(STATE_DIR, 'worktree-reap-tick.iso'),
+    file: 'worktree-reap-tick.iso',
     staleMs: 26 * 60 * 60 * 1000,
     downMs: 7 * 24 * 60 * 60 * 1000,
   },
@@ -74,9 +115,10 @@ function pidAlive(pid) {
   return isPidAlive(pid)
 }
 
-function readDaemonPid() {
-  if (!existsSync(PID_FILE)) return { pid: null, startedAt: null }
-  const txt = readFileSync(PID_FILE, 'utf8')
+function readDaemonPid(dir) {
+  const pidFile = join(dir, 'git-guardian.pid')
+  if (!existsSync(pidFile)) return { pid: null, startedAt: null }
+  const txt = readFileSync(pidFile, 'utf8')
   const pidM = /pid=(\d+)/.exec(txt)
   const atM = /at=(\S+)/.exec(txt)
   return {
@@ -177,14 +219,16 @@ function legAgeMs(p) {
 }
 
 function main() {
-  const { pid, startedAt } = readDaemonPid()
+  const sd = resolveStateDir()
+  const { pid, startedAt } = readDaemonPid(sd.dir)
   const daemonAlive = pid !== null && pidAlive(pid)
 
   const legs = {}
   for (const [name, spec] of Object.entries(LEG_TICKS)) {
-    const age = legAgeMs(spec.path)
+    const tickPath = join(sd.dir, spec.file)
+    const age = legAgeMs(tickPath)
     legs[name] = {
-      path: spec.path,
+      path: tickPath,
       staleMs: spec.staleMs,
       downMs: spec.downMs,
       exists: age !== null,
@@ -206,10 +250,10 @@ function main() {
   const pidSource = pid === null ? 'absent' : daemonAlive ? 'pid-alive' : 'pid-dead'
   const legState = judgeLegHealth(legs)
   // 第 88 项:执行体身份 —— 三腿 tick 只说"有人跑过",锁才说"谁在跑"(daemon 常驻 / 一次性任务)。
-  const executor = describeExecutor(readLockSnapshot(LOCK_FILE))
+  const executor = describeExecutor(readLockSnapshot(join(sd.dir, 'git-guardian.lock')))
   const state = judgeOverallState({ legState, pidSource, executor })
 
-  const summary = { state, legState, daemonAlive, pid, pidSource, startedAt, executor, legs }
+  const summary = { state, legState, daemonAlive, pid, pidSource, startedAt, executor, legs, stateDir: sd.dir, stateDirSource: sd.source }
   if (process.argv.includes('--json')) {
     console.log(JSON.stringify(summary, null, 2))
   } else {

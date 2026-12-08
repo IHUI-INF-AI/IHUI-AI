@@ -65,6 +65,7 @@ from app.services import (
     checkin_workbuddy,
     checkin_workbuddy_local,
     checkin_zcode,
+    minimax_token_broker,
     workbuddy_autopilot,
     workbuddy_tasks,
 )
@@ -180,6 +181,13 @@ _JOB_ID_PROBE = "checkin_daily_status_probe"
 # 本机客户端凭据同步(2026-10-24 立):第三方 access token 由客户端签发并自动刷新;
 # 客户端与 ai-service 同机时,直接取客户端刷新后的凭据写回,客户端登录在 ⇒ 平台侧不过期。
 _JOB_ID_LOCAL_SYNC = "checkin_local_creds_sync"
+# MiniMax 令牌经纪人(2026-12-08):唯一轮换者。半小时一轮,提前 4h 换票。
+_JOB_ID_MINIMAX_BROKER = "checkin_minimax_token_broker"
+# 豆包会话心跳(2026-12-08 立):passport `security_token_beat` 是官方 CLI 常驻时
+# 用的服务端会话续命端点(二进制取证)。sid_guard 本身 30 天 TTL 且页面访问不会
+# 重发,但心跳可让服务端会话持续活跃 ⇒ 无客户端卸载后仍保活。每 1h 一轮。
+_JOB_ID_DOUBAO_BEAT = "checkin_doubao_token_beat"
+_DOUBAO_BEAT_INTERVAL_HOURS = 1
 # O68 WorkBuddy 任务赚积分巡检(2026-10-29 立):四族 growth/travel/activity/blackcat,
 # 双门控 WORKBUDDY_TASKS_ENABLED(节拍开关,默认 off)+ WORKBUDDY_TASKS_LIVE_RUN
 # (写侧开关,默认 off ⇒ 调度轮只 dry-run)。
@@ -299,16 +307,18 @@ def _cron_enabled() -> bool:
 
 
 def _minimax_server_refresh_enabled() -> bool:
-    """签到侧自轮换 MiniMax refreshToken 的总开关(2026-11-12 立,缺省关)。
+    """签到侧自轮换 MiniMax refreshToken —— **永久关闭**(2026-12-08 定案)。
 
-    立因:mcode 的 refresh_token 是**轮换型**,续票单源是号池 `refreshOne`
-    (刷前 pullClientSession + 账号级换票锁 + CAS);签到侧这里再轮换一次 =
-    第二个轮换者,与池并发时旧 rt 重放 ⇒ invalid_grant,连败 3 次还会把号摘了。
-    缺省 false = 不自轮换,auth.json 里的票统一由池续、pushPoolSync 推过来;
-    置 CHECKIN_MINIMAX_SERVER_REFRESH=true 恢复旧行为(生产机本就无 auth.json,
-    走不到该分支,不受此门影响)。
+    立因:mcode 的 refresh_token 是**轮换型、一次性**。续票必须只有一个消费者:
+    号池 `refreshOne`(带账号级换票锁 + CAS)与签到侧/手工脚本各换一次 = 后者拿
+    已被上游消费的旧票重放 ⇒ invalid_grant ⇒ **整条 grant 被吊销**(2026-12-08
+    MiniMax 掉号实证:本地 auth.json 链与号池链同时 401)。
+
+    现在唯一轮换者是 `minimax_token_broker`(提前 4h + token_journal 日志先行),
+    本函数恒 False:任何环境下都不再恢复「签到侧自轮换」这条路,避免第二次上线
+    又变成双消费者。要恢复续票,只改 broker,不要动这里。
     """
-    return os.environ.get("CHECKIN_MINIMAX_SERVER_REFRESH", "false").lower() == "true"
+    return False
 
 
 def _job_cron_expr(trigger: Any) -> str:
@@ -858,6 +868,23 @@ class CheckinScheduler:
             self._sync_local_credentials,
             IntervalTrigger(minutes=15),
             _JOB_ID_LOCAL_SYNC,
+        )
+        # MiniMax 令牌经纪人(2026-12-08):全系统唯一轮换者,提前 4h 换票 + 日志先行。
+        # 与签到主窗口解耦:即便某天签到全挂,票也不会因为「没人调签到」而烂到过期。
+        _add(
+            self._minimax_token_broker_tick,
+            IntervalTrigger(minutes=30),
+            _JOB_ID_MINIMAX_BROKER,
+        )
+        # 豆包会话心跳:每 1h 一次(远小于 30 天 sid_guard TTL),启动后 90s 先补一轮,
+        # 避免部署重启恰好错过 cron 点。心跳失败不影响其它 job。
+        _add(
+            self._doubao_keepalive_tick,
+            IntervalTrigger(hours=_DOUBAO_BEAT_INTERVAL_HOURS),
+            _JOB_ID_DOUBAO_BEAT,
+        )
+        self._doubao_beat_boot_task = asyncio.create_task(
+            self._doubao_keepalive_after_delay(90)
         )
         # O68 WorkBuddy 任务赚积分巡检:独立开关(默认 off),节拍可调;写侧另由
         # WORKBUDDY_TASKS_LIVE_RUN 把关,默认调度轮只 dry-run。
@@ -1702,6 +1729,76 @@ class CheckinScheduler:
             row["id"],
             exp,
         )
+
+    async def _minimax_token_broker_tick(self) -> None:
+        """MiniMax 令牌经纪人(每 30 分钟):**唯一**轮换者,提前换票 + 日志先行。
+
+        2026-12-08 立:此前 MiniMax 有四个轮换入口(号池巡检、签到侧自轮换、两个
+        手工脚本),同一枚一次性 rt 被两个消费者各换一次 ⇒ 重放 ⇒ invalid_grant ⇒
+        整条 grant 被吊销、账号掉线。收成单写者后,配合 token_journal 的
+        「先落盘、后写库」,换票成功的新票不可能再丢。
+        """
+        try:
+            stats = await minimax_token_broker.rotate_due_tokens()
+        except Exception as e:  # noqa: BLE001 — 经纪人不许拖垮其它 job
+            logger.warning("[checkin_scheduler] MiniMax 令牌经纪人本轮异常: %s", e)
+            return
+        if stats.get("rotated") or stats.get("dead") or stats.get("failed"):
+            logger.info(
+                "[checkin_scheduler] MiniMax 令牌经纪人:换票 %s / 跳过 %s / 旧票已死 %s / 未知 %s / 异常 %s",
+                stats.get("rotated"),
+                stats.get("skipped"),
+                stats.get("dead"),
+                stats.get("unknown"),
+                stats.get("failed"),
+            )
+
+    async def _doubao_keepalive_after_delay(self, delay: float) -> None:
+        """启动 90s 后补一轮心跳(部署重启频繁,避免恰好错过 4h 节拍)。"""
+        try:
+            await asyncio.sleep(delay)
+            await self._doubao_keepalive_tick()
+        except asyncio.CancelledError:
+            raise
+        except Exception as e:  # noqa: BLE001 — 心跳永不拖垮主服务
+            logger.warning("[checkin_scheduler] 豆包启动心跳异常: %s", e)
+
+    async def _doubao_keepalive_tick(self) -> None:
+        """豆包服务端会话心跳:无客户端也续期(2026-12-08 立)。
+
+        契约唯一源 = ``checkin_doubao.doubao_security_token_beat``:官方 doubao-cli
+        常驻时就是拿这条 passport 端点保活。对池内每个启用的豆包号(不论 token 是
+        完整 cookie 还是裸 sessionid)发一次心跳;成功不写签到记录、不碰积分。
+        失败只聚合一条 warning,绝不逐号告警(避免误报/重复报)。
+        """
+        if os.environ.get("CHECKIN_DOUBAO_BEAT", "1").strip() == "0":
+            return
+        rows = await checkin_store.list_platform_secrets("doubao")
+        enabled = [r for r in rows if r.get("enabled")]
+        if not enabled:
+            return
+        ok = 0
+        failed: list[str] = []
+        for row in enabled:
+            try:
+                token = checkin_store.decrypt_stored_jwt(row["jwt_enc"])
+            except ValueError:
+                failed.append(f"#{row['id']}(密文解不开)")
+                continue
+            result = await checkin_doubao.doubao_security_token_beat(token, row["device_map"])
+            if result.get("ok"):
+                ok += 1
+            else:
+                failed.append(f"#{row['id']}({result.get('message') or result.get('http_status')})")
+        if failed:
+            logger.warning(
+                "[checkin_scheduler] 豆包会话心跳:成功 %d / 失败 %d [%s]",
+                ok,
+                len(failed),
+                ", ".join(failed)[:300],
+            )
+        else:
+            logger.info("[checkin_scheduler] 豆包会话心跳:成功 %d/%d", ok, len(enabled))
 
     async def _sync_workbuddy_local(self) -> None:
         """WorkBuddy 凭据保活:客户端内存令牌(主)+ 网页会话 cookie(备)。
@@ -2605,6 +2702,37 @@ class CheckinScheduler:
         # 时据此判定是否需要回写号池(CAS 双写不漂移的另一半)
         cred_before = checkin_pool_writeback.cred_fingerprint(device_map)
         platform = account.get("platform")
+        # 豆包网页写腿成功后上游不是幂等：第二次 DailyCheckIn 恒 710010702。
+        # 启动补偿/手动重跑前先看今日已成功记录，避免把已签号写回失败。
+        if platform == "doubao":
+            try:
+                if await checkin_store.has_success_today(account["id"]):
+                    return {
+                        "name": account.get("name"),
+                        "ok": True,
+                        "status": "already",
+                        "action": "skip_already",
+                        "code": 0,
+                        "message": "今日已签到(已有成功记录，跳过重复写)",
+                    }
+            except Exception as e:  # noqa: BLE001 - 判重失败不阻塞签到
+                logger.warning("[checkin_scheduler] 豆包今日成功判重失败(继续): %s", e)
+            # 豆包 24 小时滚动口径（2026-12-08 实测 91/113）：23:39/23:54
+            # 成功的号，次日 00:05 的 detail 仍是未签，但写口恒 710010702；
+            # 满 24 小时才重新可签。零点硬跑只会把成功号连续打成风控失败。
+            try:
+                last_ok = await checkin_store.last_success_at(account["id"])
+                if last_ok is not None and datetime.now(UTC) - last_ok < timedelta(hours=24):
+                    return {
+                        "name": account.get("name"),
+                        "ok": True,
+                        "status": "already",
+                        "action": "skip_already",
+                        "code": 0,
+                        "message": "距上次成功不足 24 小时，按豆包上游 24 小时口径跳过，不重复撞写口",
+                    }
+            except Exception as e:  # noqa: BLE001 - 判重失败不阻塞签到
+                logger.warning("[checkin_scheduler] 豆包上次成功时间读取失败(继续): %s", e)
         # ── Qoder 凭证统一(2026-10-23):relay 池为唯一真源 ──
         # 签到前从 relay 拉最新票覆盖本地(避免用 checkin 侧过期/分叉票);
         # 刷新后统一回写 relay(唯一写点),checkin 侧不再独立轮换 refresh_token。
@@ -2852,3 +2980,4 @@ class CheckinScheduler:
 checkin_scheduler = CheckinScheduler()
 # ⁠[IHUI-AI-PROVENANCE-TAIL]
 # ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

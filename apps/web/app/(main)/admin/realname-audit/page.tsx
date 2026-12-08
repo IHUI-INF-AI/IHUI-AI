@@ -7,10 +7,10 @@
 import * as React from 'react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight, Info, ShieldCheck, Sparkles } from 'lucide-react'
+import { Info, ShieldCheck, Sparkles } from 'lucide-react'
 import { Button } from '@ihui/ui-react'
 import { HasPermi } from '@/components/auth/HasPermi'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { apiOrThrow } from '@/lib/api'
 import {
   AUTO_AUDIT_RESOURCE,
@@ -128,8 +128,7 @@ export default function RealnameAuditPage() {
       <div className="flex items-start gap-2 rounded-lg bg-amber-500/10 px-3 py-2.5 text-label text-amber-800 dark:text-amber-300">
         <Info className="mt-0.5 h-4 w-4 shrink-0" />
         <span>
-          “格式预审”只校验身份证号格式、出生日期和校验位，不连接公安人口库，不能证明姓名与号码属于同一人。国家网络身份认证公共服务（公安联网核验）通道申请已提交，等待平台分配
-          orgID、businessID 与接入证书；接入后会在“来源 / 核验”里单独标注。
+          “格式预审”只校验身份证号格式、出生日期和校验位，不连接公安人口库，不能证明姓名与号码属于同一人。国家网络身份认证公共服务（公安联网核验）接入后，会在“核验方式”里单独标注。
         </span>
       </div>
 
@@ -157,31 +156,15 @@ export default function RealnameAuditPage() {
         }}
       />
 
-      <div className="flex items-center justify-between gap-3 text-body">
-        <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-          共 {total} 条 · 当前 {STATUS_LABEL[status] ?? '全部'} · {page}/{totalPages}
-        </span>
-        <div className="flex shrink-0 items-center gap-1">
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            上一页
-          </Button>
-          <Button
-            size="sm"
-            variant="outline"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={`共 ${total} 条 · 当前 ${STATUS_LABEL[status] ?? '全部'} · ${page}/${totalPages}`}
+        page={page}
+        totalPages={totalPages}
+        prevLabel={'上一页'}
+        nextLabel={'下一页'}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <RealnameRejectDialog
         item={rejectItem}

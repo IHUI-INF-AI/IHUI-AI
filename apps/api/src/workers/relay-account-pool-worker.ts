@@ -25,7 +25,6 @@
 import type { FastifyInstance } from 'fastify'
 import { spawn } from 'node:child_process'
 import { Queue, Worker } from 'bullmq'
-import postgres from 'postgres'
 import { dirname, resolve as resolvePath } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { sweepAccountPool } from '../services/relay-account-pool-scheduler.js'
@@ -360,131 +359,6 @@ export function startRelayAccountPoolWorker(server: FastifyInstance): Worker {
     server.log.warn('relay-account-pool-worker: Redis 不可用,Worker 未启动')
     return {} as Worker
   }
-
-  server.addHook('onClose', async () => {
-    poolShuttingDown = true
-    if (standbyTimer) {
-      clearInterval(standbyTimer)
-      standbyTimer = null
-    }
-    await releasePoolPrimary()
-  })
-
-  // 单主控闸(2026-12-07):号池换票是轮换制 —— 同一枚 refreshToken 被两个进程各用一次,
-  // 后用的必被上游吊销(2026-12-04 六个号批量失效即多实例各跑各轮所致)。Redis 锁只能防
-  // 同轮并发,防不住"多实例各跑各的轮次";这里用 PostgreSQL 会话级 advisory lock 做全集群
-  // 唯一主控:拿到锁的实例才创建 Queue/Worker 与全部定时腿,其余实例打 standby 日志、零副作用。
-  // 锁随连接断开自动释放(崩溃也无需人工清理),另设 60s 重试以便接替崩溃的主控。
-  // 生产档必须显式 RELAY_POOL_WORKER_PRIMARY=true(run-api-prod.ps1 已设);测试端口、
-  // 历史看门狗、任何未声明实例从此不可能悄悄刷号池。
-  if (process.env.RELAY_POOL_WORKER_PRIMARY !== 'true') {
-    server.log.info(
-      'relay-account-pool-worker: 未声明 RELAY_POOL_WORKER_PRIMARY=true,本实例不承担号池巡检(standby)',
-    )
-    return {} as Worker
-  }
-
-  void (async () => {
-    if (await tryBecomePoolPrimary(server)) {
-      server.log.info('relay-account-pool-worker: 主控锁已取得,本实例承担号池巡检')
-      startPoolWorkerInner(server)
-      return
-    }
-    server.log.info('relay-account-pool-worker: 主控锁被其他实例持有,standby(60s 后重试接替)')
-    standbyTimer = setInterval(() => {
-      void (async () => {
-        if (poolShuttingDown || activePoolWorker) return
-        if (await tryBecomePoolPrimary(server)) {
-          if (standbyTimer) {
-            clearInterval(standbyTimer)
-            standbyTimer = null
-          }
-          server.log.info('relay-account-pool-worker: 主控锁接替成功,开始号池巡检')
-          startPoolWorkerInner(server)
-        }
-      })()
-    }, 60_000)
-    standbyTimer.unref?.()
-  })()
-
-  return {} as Worker
-}
-
-// =============================================================================
-// 主控闸实现(与上面的导出函数同文件同族,状态只在本模块)
-// =============================================================================
-
-/** PostgreSQL advisory lock 命名空间(4 字节类目 + 4 字节对象;固定值,换值等于换锁域) */
-const POOL_PRIMARY_LOCK_CLASSID = 20261207
-const POOL_PRIMARY_LOCK_OBJID = 1
-
-let primarySql: ReturnType<typeof postgres> | null = null
-let poolPrimaryHeld = false
-let activePoolWorker: Worker | null = null
-let standbyTimer: NodeJS.Timeout | null = null
-let poolShuttingDown = false
-
-async function tryBecomePoolPrimary(server: FastifyInstance): Promise<boolean> {
-  if (poolPrimaryHeld) return true
-  const url = process.env.DATABASE_URL?.trim()
-  if (!url) {
-    server.log.warn('relay-account-pool-worker: 缺少 DATABASE_URL,主控闸无法判定,按 standby 处理')
-    return false
-  }
-  if (!primarySql) {
-    primarySql = postgres(url, {
-      max: 1,
-      idle_timeout: 0,
-      connect_timeout: 15,
-      onnotice: () => {},
-    })
-  }
-  try {
-    const rows = await primarySql`
-      select pg_try_advisory_lock(${POOL_PRIMARY_LOCK_CLASSID}, ${POOL_PRIMARY_LOCK_OBJID}) as ok
-    `
-    if (rows[0]?.ok === true) {
-      poolPrimaryHeld = true
-      return true
-    }
-    return false
-  } catch (e) {
-    server.log.warn(
-      { err: e },
-      'relay-account-pool-worker: 主控锁获取失败,按 standby 处理(不会降级为无锁运行)',
-    )
-    return false
-  }
-}
-
-async function releasePoolPrimary(): Promise<void> {
-  if (primarySql && poolPrimaryHeld) {
-    try {
-      await primarySql`
-        select pg_advisory_unlock(${POOL_PRIMARY_LOCK_CLASSID}, ${POOL_PRIMARY_LOCK_OBJID})
-      `
-    } catch {
-      /* 连接已断时锁自然释放,无须补救 */
-    }
-  }
-  poolPrimaryHeld = false
-  if (primarySql) {
-    try {
-      await primarySql.end({ timeout: 3 })
-    } catch {
-      /* ignore */
-    }
-    primarySql = null
-  }
-}
-
-function startPoolWorkerInner(server: FastifyInstance): void {
-  if (activePoolWorker || poolShuttingDown) return
-  activePoolWorker = startRelayAccountPoolWorkerInner(server)
-}
-
-function startRelayAccountPoolWorkerInner(server: FastifyInstance): Worker {
-  const connection = server.redisForQueue!
 
   // 队列属于数据库:隔离库实例只能消费自己后缀的队列,否则会跨库抢作业
   // (2026-10-24~10-31 事故:隔离栈继承主库 REDIS_URL,抢走主库 sweep 并在缺列库上全轮失败)

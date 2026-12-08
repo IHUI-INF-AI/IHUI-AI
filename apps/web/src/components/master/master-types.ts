@@ -47,12 +47,11 @@ export interface MasterRunStep {
   runId?: string
 }
 
-/** 运行日志一行。payload 可以是 step 形状，也可能是任意事件载荷，保留索引签名不吞字段。 */
+/** 运行日志一行。 */
 export interface MasterRunLogItem {
   seq?: number
   type: string
-  payload?: MasterRunStep & Record<string, unknown>
-  createdAt?: string
+  payload?: MasterRunStep
 }
 
 /**

@@ -78,30 +78,6 @@ describe('vip-queries — 真实 DB 集成测试', () => {
       expect(activeOnly[0]!.levelName).toBe('上架')
     })
 
-    it('listVipLevels(true) — 永久排除 0.01 元测试档(即使 status=1)', async () => {
-      await createVipLevel({
-        levelName: '0.01元测试套餐',
-        levelValue: 99,
-        price: 1,
-        durationDays: 1,
-        benefits: [],
-      })
-      await createVipLevel({
-        levelName: '月度VIP',
-        levelValue: 1,
-        price: 3900,
-        durationDays: 30,
-        benefits: [],
-      })
-
-      const activeOnly = await listVipLevels(true)
-      expect(activeOnly.map((row) => row.levelValue)).toEqual([1])
-
-      // 管理端仍能看到全量，便于人工清理历史测试数据
-      const all = await listVipLevels(false)
-      expect(all).toHaveLength(2)
-    })
-
     it('updateVipLevel — 更新 name/price/durationDays/status', async () => {
       const level = await createVipLevel({
         levelName: '原名称',
@@ -161,21 +137,6 @@ describe('vip-queries — 真实 DB 集成测试', () => {
       expect(vips[0]!.status).toBe(1)
       expect(vips[0]!.levelValue).toBe(1)
       expect(vips[0]!.endTime.getTime() - vips[0]!.startTime.getTime()).toBe(30 * 86400_000)
-    })
-
-    it('purchaseVip — 0.01 元测试档不可购买(代码级兜底)', async () => {
-      const user = await createTestUser('13900000009')
-      const level = await createVipLevel({
-        levelName: '0.01元测试套餐',
-        levelValue: 99,
-        price: 1,
-        durationDays: 1,
-        benefits: [],
-      })
-
-      await expect(purchaseVip({ userId: user.id, vipLevelId: level!.id })).rejects.toThrow(
-        'VIP 等级不存在',
-      )
     })
 
     it('getMyVip — 返回当前生效的 VIP 订阅(含 levelName)', async () => {

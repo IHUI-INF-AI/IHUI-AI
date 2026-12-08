@@ -178,7 +178,7 @@ const nextConfig: NextConfig = {
       'lucide-react-native': 'lucide-react',
       // 2026-12-04:next build 走 Turbopack 时,react-native-svg 的 native 入口会把 fabric/TurboModuleRegistry
       // 拖进 web 产物导致构建失败。官方 web 产物 elements.web.js 自带 Svg + 全部形状(纯 DOM,只依赖 web/WebShape),
-      // 与 webpack 腿保持同一目标。
+      // 与 webpack 腿保持同一目标。二维码共享屏的 SVG 渲染走平台注入,不从这里取 SvgXml。
       'react-native-svg': 'react-native-svg/lib/module/elements.web.js',
     },
     resolveExtensions: ['.js', '.jsx', '.ts', '.tsx', '.json', '.mjs'],
@@ -334,10 +334,7 @@ const nextConfig: NextConfig = {
     // worker 会丢 React dispatcher,/_global-error 报 useContext null 使整仓构建 exit 1。
     // 实测置 false + cpus=2 后 1024/1024 页预渲染通过(28.6s)。
     // 2026-12-06 提速:20 逻辑核只开 2 个 worker 是编译慢的主因之一;4 个为内存安全上限
-    // 2026-12-07 实测回退:6 个 worker 在「收集页面数据」阶段反复被杀(主进程内存 11.4GB 撞顶,
-    // 连续 3 次构建都在该阶段无输出退出);退回 2 后同一份代码 9.9 分钟一次过(BUILD_ID CJr7E8lCB)。
-    // 提速收益抵不过构建失败,维持 2;要再提必须先在 CI 或云主机上量到稳定峰值。
-    cpus: 2,
+    cpus: 6,
     // 2026-08-04 生产构建排障(核心修复#1):Next.js 构建默认 fork 多个独立 worker
     // 进程(server/edge/client + 静态预渲染),每个进程独立 V8 堆 + SWC 实例,
     // 提交量(commit charge)叠加逼近 Windows 上限(物理31.8GB+pagefile16GB=47.8GB)

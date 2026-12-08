@@ -36,7 +36,7 @@ import {
   INVOICE_TYPE_KEY,
   selectClass,
 } from './types'
-import { Pagination } from './Pagination'
+import { ListPager } from '@/components/common'
 
 const INVOICE_STATUS_TABS: { value: string; labelKey: 'all' | InvoiceAppStatus }[] = [
   { value: 'all', labelKey: 'all' },
@@ -206,7 +206,16 @@ export function InvoicesTab({
         </table>
       </div>
 
-      <Pagination page={page} totalPages={totalPages} total={total} setPage={setPage} t={t} />
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <Dialog open={!!target} onOpenChange={(o) => (!o && !mut.isPending ? close() : null)}>
         <DialogContent>

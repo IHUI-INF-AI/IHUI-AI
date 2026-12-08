@@ -73,11 +73,11 @@ export default function PatrolPage() {
       const res = await listPatrolTasks({ limit: 100 })
       setTasks(res.items.map(toView))
     } catch (e) {
-      setError(e instanceof Error ? e.message : '加载失败')
+      setError(e instanceof Error ? e.message : t('toast.loadFailed'))
     } finally {
       setLoading(false)
     }
-  }, [])
+  }, [t])
 
   React.useEffect(() => {
     void load()

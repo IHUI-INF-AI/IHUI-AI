@@ -18,7 +18,7 @@
   - `01-tasks-with-run.png`：我的任务列表里一条真实 failed run（周报整理员、1 个产物、错误原文、编号）
   - `02-run-detail.png`：任务详情弹窗，「运行日志」折叠区默认收起
   - `03-run-logs-expanded.png`：展开后 8 条事件全在（状态/步骤/工具/备注/错误/状态/产物，含中文类型标签）
-  - `04-agents-with-runs-button.png`：我的智能体卡片新增「记录」按钮，卡片汇总「派过 1 次 · 近 7 天 1 次 · 成功率 0% · 上次没跑成」
+  - `04-agents-with-runs-button.png`：我的智能体卡片新增「记录」按钮，卡片汇总「派过 1 次 · 近 7 天 1 次 · 成功率 0% · 上次没跑成」（历史截图：卡面 `_e2e_del_01fd4e6e` 是当时的数据，17:4x 已清数据并加前端过滤，现网见 `08/09/10`）
   - `05-agent-runs-drawer.png`：点「记录」打开最近运行抽屉，实拉 `/api/agent-registry/definitions/:id/runs?limit=5`，显示状态、目标、时间、耗时、产物数、错误原文，底部链到「我的任务」
   - `06-dispatch-inspector.png`：派单实况抽屉（当前无派单的真实空态：「跟总管说一句要并行做的事，派单后会出现这里」）
   - `07-tasks-empty-handoff.png`：我的任务空态带「去跟总管说一句 →」按钮
@@ -26,6 +26,36 @@
 - 类型：`pnpm --filter @ihui/web exec tsc --noEmit` → 0 错误
 - 生产构建：`deploy/local-prod/build-web-safely.ps1` → `构建结束：码 0，耗时 6.8 分钟`，`BUILD_ID=24AJQIjucTV1MD1g4IZ2s`，原子切换后 8801 `/login` 200、8806 `/login` 200
 - 造数可清理：验收用 definition + run + 8 events 全部由 `seed-log-run.mjs` / `cleanup-log-run.mjs` 固定 uuid 造与删，收尾后复查 `left run=0 def=0`
+
+## 追补：智能体名里的英文机器码（2026-12-07 17:4x）
+
+- 起因：李总在 `04-agents-with-runs-button.png` 里看到卡片名是 `_e2e_del_01fd4e6e`。
+- 根因：12-06 端到端测试在工作台塞过一个同名测试智能体，总管 `linkWorkspaceAgent()` 把它接进派单面时展示名原样照抄（`agent.name.slice(0,100)`），机器名因此进了 `agent_definitions`；前端 `isTestDefinition` 只认 `e2e-` 开头，前导下划线导致漏网。
+- 数据：删掉该定义（`943bd424-…`）与回收站里同批测试残留（`E2E 删除验收 1796537725612`、4 条 `dispatch-check-*` 的「单词闯关游戏」）。复验 `/api/agent-registry/definitions?mine=1` → 200 / 0 条；`/api/agent-registry/unified?mine=1` → 200 / 126 条，纯英文与机器名命中 0。
+- 代码：`readableAgentName` 兜住无中文展示名（回落「未命名智能体」）；`isTestDefinition` 先剥前导下划线再匹配；`stripInternalIds` 用 lookbehind 覆盖 `__e2e_del_*`；`masterApi` 改为先取文本再解析，非 JSON 不再把 `Unexpected token 'I'` 甩给用户（8805 短暂挂掉时出现过），`MasterMyTasksPanel` 的本地请求壳收编到 `masterApi`。
+- 证据：`08-agents-clean.png`（「在用的」tab 空态「还没有你自己的智能体」）、`09-agents-all-clean.png`（「全部（三套）」126 条全中文名）；截图脚本增加机器名扫描，页面可见文本命中 0。
+- 单测：master 四个文件 `Test Files 4 passed (4)`、`Tests 34 passed (34)`；`tsc --noEmit` 0 错误；生产重建 `BUILD_ID=L7zKfG5OLyF7ASL3waOZS`，8801/8806 `/login` 200。
+
+## 第二轮：中文界面不许起英文名（2026-12-07 19:5x）
+
+李总把诉求讲透：「我的意思是不能在中文语言时别起英文名吗，看不懂啊」。所以不只是清一条残留，而是把「展示名必须中文」做成入口处的硬规则，分三层堵：
+
+- **后端服务层**：`agent-registry-service` 新增并导出 `assertDisplayNameReadable`，`/[\u3400-\u9fff]/u` 不含中文即拒，报「展示名请用中文填写，英文内部名请放名称字段」；create 与 update 两处接线，workspace 内部 create/update/clone 走同一服务自动继承。错误码复用既有 `AGENT_SCOPE_INVALID`（新增码要走 ADR，不在本轮范围）。
+- **后端链接层**：`workspace-agents-internal` 的 `linkWorkspaceAgent` 不再 `agent.name.slice(0,100)` 照抄原名，改用 `readableWorkspaceName(name, description)`：名字含中文直接用，否则从描述抓 18 字内中文片段，再没有就叫「待命名智能体」——`_e2e_del_xxx` 这类机器名从此进不了展示位。
+- **前端表单**：`MasterAgentCreateForm` 的 `submit()` 与 `MasterAgentEditor` 的 `save()` 各加一条中文校验，报「名字请用中文，比如「周报整理员」；英文只适合当内部机器名」，用户在国内界面填英文名时当场被拦，不会白建一条看不懂的东西。
+- 单测：新增 `agent-display-name.test.ts` 2 例（纯英文/机器名被拒且文案含「中文」，含中文放行并 trim）；master 单测 18 文件 91 例全绿；api/web typecheck 0 错误。
+- 接口级：在 8807 临时实例上对创建接口发英文名 → `400 展示名请用中文填写，英文内部名请放名称字段`；中文名 → 201。探测产生的 `probe-*` 定义已 SQL 清理，复查残留 0。
+- 数据复查：`agents` 表 126 条工作台智能体名字不动产中文 0 条、纯 ASCII 0 条；`agent_definitions` 当前未删定义 0 条（那条「周报整理员」也已清）。
+- 证据：`10-form-zh-only.png`（真实浏览器、生产构建）：新建表单填 `probe_english_only` 点「创建」，底部红字「名字请用中文，比如「周报整理员」；英文只适合当内部机器名」，**没有创建任何定义**（复查 `probe_english` 定义数 0）；`08/09` 同步重截，页面机器名扫描命中 0。
+- 上线：生产重建 `BUILD_ID=BCq486kUxCVfHvod7sZBL`（19:55 原子切换成功，8801/8806 `/login` 200）。后端 8805 当前仍由高权限旧进程占用（`Stop-Process`/`taskkill`/CIM 全部拒绝访问），服务层中文校验待该进程重启后生效；界面侧已由前端表单拦住，用户正常路径不受影响。
+
+## 第三轮：两处残留显示位 + 构建时序坑（2026-12-07 21:0x）
+
+- 补漏：产物卡「由 xxx 产出」直接渲染 `agent_name`、工作台卡「已接调度 xxx」直接渲染 `definitionName`，两处都改走 `readableAgentName`（无中文分别回落「未命名智能体」「待命名智能体」），提交 `fc7388772`。
+- 构建时序坑（本轮实测）：`IHUI-Web-Prod-Ensure` 守护周期性检查 8801，构建脚本的切换窗口一旦被它抢跑（用旧产物先把 8801 起起来），`.next-prod` 就被占住、rename 失败回滚。20:21 那次构建因此一度失败，21:01:48 才由构建脚本自己完成切换；期间人工介入还遇到 `.next-candidate` 正被构建脚本改名、`BUILD_ID` 读不到的瞬时状态（已按实际日志核对，非数据丢失）。
+- 最终结果：`.next-prod = kfQ8i6f51pFGK5oeSebdv`（含两处兜底 + 表单校验 + 数据兜底），8801/8806 `/login` 均 200。
+- 已知边界：`IHUI-Web-Prod-Ensure` 在本轮排查中被停用（当前会话无权限重新启用，`Enable-ScheduledTask`/`schtasks /Change` 均拒绝访问）；8801 日常自动拉起因此缺失，恢复方式为管理员终端执行 `Enable-ScheduledTask -TaskName 'IHUI-Web-Prod-Ensure'`。
+- 证据：`08/09/10` 在新产物下重截（登录态、空态、126 条全中文名、英文名表单拦截），页面机器名扫描 0 命中。
 
 ## AI 增量
 
@@ -60,7 +90,7 @@
 ## 已知边界（未做与原因）
 
 - **失败重派卡没有真浏览器截图**：派单状态存在 api 进程的内存 Map（`subagent-dispatch-service`），不在 Postgres，服务重启即清；本次没有为了截图去伪造一条假派单（会污染真实派单流），证据以单测 4 例 + 组件代码为准，生产上需要一个真实失败派单才可见。
-- `_e2e_del_01fd4e6e` 是历史端到端测试残留的定义（owner 为当前管理员），本轮未清理，避免误删其他会话正在使用的测试数据。
+- 测试数据为什么会进生产库（`5432/ihui`）：仓库里搜不到 `__e2e_del_` / `e2e-approve` / `ws-` 的固定测试代码，推测是别的会话用临时脚本或手工 API 造的，没有可修的测试清理链路；当前以「数据清干净 + 前端过滤 + 请求层兜底」三道防线为准，`linkWorkspaceAgent` 是否要在后端直接拒收下划线开头的展示名仍待定（历史残留 `_e2e_del_01fd4e6e` 与同批测试定义本轮已清理，见上方「追补」）。
 - `next.config.ts` 的 `cpus` 从 6 回退到 2 并写入注释：6 个 worker 在本机「收集页面数据」阶段连续三次被杀（主进程内存 11.4GB 撞顶），2 个 worker 同一份代码 6.8–9.9 分钟稳定通过；要再提速必须先在 CI 或云主机量到稳定峰值。
 - 组件体量（`MasterMyTasksPanel` 1450 行、`MasterCreatedAgentsPanel` 1441 行、`MasterRegistryConsole` 1299 行）与 `master-ink-faint` 对比度问题本轮明确不做，属结构性重构与三端派生 token 风险，留作独立任务。
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

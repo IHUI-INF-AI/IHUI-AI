@@ -31,14 +31,7 @@ export interface ExamIntroScreenProps {
   stats: ExamIntroStat[]
   participants?: { label: string; value: string; passedLabel: string; passedValue: string } | null
   rules?: { title: string; items: string[] } | null
-  history?: {
-    title: string
-    emptyText: string
-    items: ExamIntroHistoryRow[]
-    /** 空态 AI 出口(可选;接则空态渲染「问 AI」按钮,跳转由宿主注入) */
-    askAiLabel?: string | false
-    onAskAi?: () => void
-  } | null
+  history?: { title: string; emptyText: string; items: ExamIntroHistoryRow[] } | null
   state: 'loading' | 'ready' | 'error'
   loadingText: string
   errorText: string
@@ -152,12 +145,7 @@ export function ExamIntroScreen({
                     </View>
                   ))
                 ) : (
-                  <EmptyState
-                title={history.emptyText}
-                colorScheme={colorScheme}
-                askAiLabel={history.askAiLabel}
-                onAskAi={history.onAskAi}
-              />
+                  <EmptyState title={history.emptyText} colorScheme={colorScheme} />
                 )}
               </View>
             ) : null}

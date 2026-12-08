@@ -12,7 +12,7 @@ import { Eye, Users, Loader2 } from 'lucide-react'
 import { apiOrThrow } from '@/lib/api'
 import { Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
 import { Heatmap } from '@/components/charts/Heatmap'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 interface BehaviorStatistics {
   watchTotal: number
@@ -205,25 +205,16 @@ export default function BehaviorPage() {
           </div>
         )}
         {totalPages > 1 && (
-          <div className="flex items-center justify-end gap-2">
-            <button
-              className="rounded-md border border-input px-3 py-1 text-body disabled:opacity-50"
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-              disabled={page <= 1}
-            >
-              {t('prev')}
-            </button>
-            <span className="text-body text-muted-foreground">
-              {page} / {totalPages}
-            </span>
-            <button
-              className="rounded-md border border-input px-3 py-1 text-body disabled:opacity-50"
-              onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-              disabled={page >= totalPages}
-            >
-              {t('next')}
-            </button>
-          </div>
+          <ListPager
+            summary=""
+            page={page}
+            totalPages={totalPages}
+            pageLabel={`${page} / ${totalPages}`}
+            prevLabel={t('prev')}
+            nextLabel={t('next')}
+            onPrev={() => setPage((p) => Math.max(1, p - 1))}
+            onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+          />
         )}
       </section>
     </div>

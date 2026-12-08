@@ -8,7 +8,7 @@ import * as React from 'react'
 import { confirmDialog } from '@/components/feedback'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
-import { Plus, ChevronLeft, ChevronRight, Download } from 'lucide-react'
+import { Plus, Download } from 'lucide-react'
 
 import { exportToExcel } from '@/lib/export-utils'
 import { HasPermi } from '@/components/auth/HasPermi'
@@ -19,7 +19,7 @@ import { ZhsAgentTable } from './ZhsAgentTable'
 import { ZhsAgentDialog } from './ZhsAgentDialog'
 import { PAGE_SIZE, api, EMPTY_FORM, EXPORT_COLUMNS, zhsAgentToForm } from './helpers'
 import type { ZhsAgent, ZhsAgentForm, ListData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function ZhsAgentPage() {
   const qc = useQueryClient()
@@ -159,34 +159,16 @@ export default function ZhsAgentPage() {
 
       <ZhsAgentTable list={list} isLoading={isLoading} onEdit={openEdit} onDelete={handleDelete} />
 
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="shrink-0 whitespace-nowrap tabular-nums text-body text-muted-foreground">
-          共 {total} 条
-        </span>
-        <div className="flex shrink-0 flex-nowrap items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            <span className="whitespace-nowrap">上一页</span>
-          </Button>
-          <span className="shrink-0 whitespace-nowrap tabular-nums text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            <span className="whitespace-nowrap">下一页</span>
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={`共 ${total} 条`}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel="上一页"
+        nextLabel="下一页"
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <ZhsAgentDialog
         open={open}

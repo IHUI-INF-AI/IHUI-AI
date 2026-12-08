@@ -107,12 +107,12 @@ export function DownloadLink({ url, filename }: { url: string; filename?: string
   )
 }
 
-export function NotAvailableAlert() {
+export function ProcessingFailedAlert() {
   return (
     <Alert
       variant="warning"
-      title="功能开发中"
-      description="该工具的后端服务尚未实现，暂时无法使用，请稍后再试。"
+      title="处理失败"
+      description="服务暂时不可用，或文件格式不符合要求，请稍后重试。"
     />
   )
 }

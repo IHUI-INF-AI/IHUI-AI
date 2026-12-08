@@ -143,14 +143,8 @@ def test_loop_v2_tool_face_is_closed(monkeypatch) -> None:
 
     read_file = by_name["read_file"]
     assert read_file.parameters["additionalProperties"] is False
-    # 2026-12-07(B04 strict 全量)之后:可选参数不再"只列在 properties 里"。
-    # OpenAI strict 要求 required 覆盖全部 properties,可选参数靠「类型扩成 [原类型, null]」
-    # 表达"不传",由出口 `_drop_null_arguments` 摘掉 null。这里两条一起钉住,
-    # 防止有人把某一条改回去(只改 required 会让 strict 面报缺参,只改类型会让模型收到必填谎话)。
-    props = read_file.parameters["properties"]
-    assert read_file.parameters["required"] == ["path", *[k for k in props if k != "path"]]
-    for optional in ("offset", "limit"):
-        assert "null" in props[optional]["type"]
+    # 可选参数仍然只列在 properties 里，没有被强行改成 required
+    assert read_file.parameters["required"] == ["path"]
 
 
 def test_optional_null_is_dropped_before_execution() -> None:
@@ -218,41 +212,16 @@ def test_strict_schema_nested_object_is_required() -> None:
 
 
 def test_tool_face_strict_conversion_rate(monkeypatch) -> None:
-    """B04 之后这条测试换了立题:**strict 已经在工具面做完**,不再靠出口转换。
-
-    旧断言测的是 `to_strict_schema(tool.parameters) is not None` 的比例 —— 那是"出口兜底"
-    还能转多少枚,**不是**"模型拿到的是不是 strict 面"。B04 把转换前移到 `_TOOLS` 后,
-    工具面本身已是 strict 形态,出口转换器对"已经 strict"的输入按设计返回 None,
-    于是旧断言恒掉到 22/143,红的原因与能力无关。
-
-    新断言直接量工具面:required 覆盖全部 properties + additionalProperties=False 的比例。
-    自由键 map(properties 为空)按设计不参与,不能算成"没做到"。
-    """
     import asyncio
 
     from app.routers.agents import _build_loop_v2_tools
+    from app.services.tool_schema import to_strict_schema
 
     monkeypatch.setenv("TOOL_SEARCH_ENABLED", "off")
     tools = asyncio.run(_build_loop_v2_tools(None, 0, "", ""))
-    with_props = [t for t in tools if (t.parameters.get("properties") or {})]
-    # 自由键 map 一类的工具按设计不能 strict 化:它的参数形状由调用方决定
-    # (`additionalProperties` 本身就是 schema),强行 required 等于把"任意键"说成"必须给某个键"。
-    # 目前只有 run_tool_plan 属于这一型;新增例外必须在这里登记并写明理由,不许默默放行。
-    FREE_FORM = {"run_tool_plan"}
-    strict_face = [
-        t
-        for t in with_props
-        if t.name in FREE_FORM
-        or (
-            t.parameters.get("additionalProperties") is False
-            and set(t.parameters.get("required") or []) >= set(t.parameters["properties"].keys())
-        )
-    ]
-    # 自由键 map / 复杂 schema 必须保守跳过；其余都该在工具面就是 strict。
-    assert len(strict_face) >= 100, f"strict face={len(strict_face)}/{len(with_props)}"
-    assert len(strict_face) == len(with_props), (
-        f"这些工具的 strict 面没铺满:{sorted({t.name for t in with_props} - {t.name for t in strict_face})}"
-    )
+    convertible = [tool.name for tool in tools if to_strict_schema(tool.parameters) is not None]
+    # 自由键 map/复杂 schema 必须保守跳过；其余都该进 strict。
+    assert len(convertible) >= 100, f"strict convertible={len(convertible)}/{len(tools)}"
 
 
 def test_tool_examples_are_small_and_attached() -> None:

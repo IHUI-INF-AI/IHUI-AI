@@ -701,7 +701,9 @@ export function MasterChatPanel({
         {historyOpen ? (
           <div className="absolute left-0 top-full z-50 mt-1 max-h-80 w-72 overflow-y-auto rounded-lg border border-stroke-default bg-master-surface p-1 shadow-elevation-lg">
             {sessionsQuery.isPending ? (
-              <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">正在读取…</p>
+              <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
+                正在读取…
+              </p>
             ) : sessionsQuery.isError ? (
               <p className="font-[weight:inherit] px-3 py-6 text-center text-label text-master-ink-muted">
                 会话列表读取失败，稍后再试。

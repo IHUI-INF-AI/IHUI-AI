@@ -20,7 +20,7 @@ import { AuthRoleDialog, AuthRoleDeleteDialog } from './AuthRoleDialog'
 import { RolePermissionDialog } from './RolePermissionDialog'
 import { RESOURCE, PERM, EMPTY, EXPORT_COLS, api } from './helpers'
 import type { AuthRole, AuthRoleForm, ListData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AuthRolePage() {
   const t = useTranslations('adminAuthRole')
@@ -152,27 +152,15 @@ export default function AuthRolePage() {
       />
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total, page, totalPages })}</span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              {t('prev')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              {t('next')}
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total, page, totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <AuthRoleDialog

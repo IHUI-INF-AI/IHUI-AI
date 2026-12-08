@@ -30,8 +30,6 @@ export function CertificateScreen({
   onRefresh,
   onPressItem,
   onBack,
-  askAiLabel,
-  onAskAi,
   colorScheme = 'light',
 }: CertificateScreenProps) {
   const tk = getTokens(colorScheme)
@@ -84,8 +82,6 @@ export function CertificateScreen({
             <EmptyState
               icon={<Award size={26} color={tk.text.secondary} />}
               title={t('certificate.download.noCertificates')}
-              askAiLabel={askAiLabel}
-              onAskAi={onAskAi}
               colorScheme={colorScheme}
             />
           ) : (

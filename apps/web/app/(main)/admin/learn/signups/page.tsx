@@ -9,7 +9,7 @@ import Link from 'next/link'
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
-import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { ChevronLeft } from 'lucide-react'
 
 import { Button } from '@ihui/ui-react'
 import { SignupFilter } from './SignupFilter'
@@ -17,7 +17,7 @@ import { SignupTable } from './SignupTable'
 import { PAGE_SIZE } from './helpers'
 import { apiOrThrow } from '@/lib/api'
 import type { SignupRow, SignupsData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function AdminLearnSignupsPage() {
   const t = useTranslations('admin.learn')
@@ -103,32 +103,16 @@ export default function AdminLearnSignupsPage() {
         t={t}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('signupsTotal', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('page', { page, total: totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('next')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('signupsTotal', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
     </div>
   )
 }

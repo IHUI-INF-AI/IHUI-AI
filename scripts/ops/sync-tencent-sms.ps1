@@ -1,5 +1,4 @@
-﻿#requires -Version 7
-# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+﻿# © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 # Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 # [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
@@ -7,10 +6,9 @@
 # 语义: 查腾讯模板状态 → 仅 StatusCode=0 的自动写两份 .env → 有变化才重启 API → 探活 → 写日志
 # 幂等: 未通过不写、值未变不重启。计划任务每小时跑一次。
 $ErrorActionPreference = 'Stop'
-$repo  = Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
-$node  = 'C:\Program Files\nodejs\node.exe'
-$sync  = Join-Path $PSScriptRoot 'sync-tencent-templates.mjs'
-$log   = Join-Path $repo 'ops\sms-sync\tencent-sync.log'
+$node  = 'D:\DevEnv\runtimes\node22-lts\node.exe'
+$sync  = 'D:\IHUI-AI\scripts\ops\sync-tencent-templates.mjs'
+$log   = 'D:\IHUI-AI\ops\sms-sync\tencent-sync.log'
 $stamp = { (Get-Date -Format 'yyyy-MM-dd HH:mm:ss') }
 
 New-Item -ItemType Directory -Force -Path (Split-Path $log) | Out-Null

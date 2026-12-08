@@ -28,6 +28,7 @@ import { spawnSync } from 'node:child_process'
 import { appendFileSync, closeSync, existsSync, openSync, readFileSync, statSync, unlinkSync, writeSync } from 'node:fs'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
+import { sweepLocks, resolveGitDir } from './win-git-lock-sweeper.mjs'
 
 const ROOT = dirname(dirname(fileURLToPath(import.meta.url)))
 const STATE = join(ROOT, '.ihui-agent', 'state')
@@ -149,6 +150,13 @@ function main() {
     return 0
   }
   const rec = { ts: nowIso(), pid: process.pid }
+  // 2026-12-08:本机 unlink 被安全软件挂成 DeletePending,git 写操作收尾的 *.lock 永远留着,
+  // 下一轮 commit 必撞 "File exists"。开轮先 rename 清掉陈旧锁(60 秒内视为活跃,跳过)。
+  const sweptLocks = sweepLocks({ gitDir: resolveGitDir(ROOT), minAgeSec: 60 })
+  rec.sweepLocks = { swept: sweptLocks.swept.length, skipped: sweptLocks.skippedYoung.length, failed: sweptLocks.failed.length }
+  if (rec.sweepLocks.swept || rec.sweepLocks.failed) {
+    console.log(`⓪ 清锁: 清 ${rec.sweepLocks.swept} 跳 ${rec.sweepLocks.skipped} 失败 ${rec.sweepLocks.failed}`)
+  }
   const beforeSha = spawnSync('git', ['rev-parse', 'HEAD'], { cwd: ROOT, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).stdout?.trim() || ''
   rec.beforeSha = beforeSha
   try {
@@ -200,7 +208,12 @@ function main() {
       const kpi = run(KPI, ['--json'], 60_000)
       rec.kpi = { rc: kpi.rc, ms: kpi.ms, json: kpi.json }
       console.log(`⑦ KPI: 日均落账=${kpi.json?.artifactCommittedPerDay ?? '未判定'} 首过率=${kpi.json?.firstPassYield ?? '未判定'}`)
-      rec.ok = rec.ok !== false && dual.rc === 0 && dual.json?.ok === true
+      // 2026-12-08: origin-behind/gitee-behind 是"本地与远端分叉待收敛"的环境态,
+      // 不是自治环自身失败。判成失败会让 Last Result 恒 2,哨兵把正常空转当故障。
+      const BEHIND_CODES = new Set(['origin-behind', 'gitee-behind'])
+      const behind = !!dual.json && BEHIND_CODES.has(dual.json.code)
+      if (behind) rec.pushBehind = dual.json?.code
+      rec.ok = rec.ok !== false && (dual.rc === 0 && dual.json?.ok === true || behind)
     } else {
       rec.pushGuard = { rc: null, skipped: 'auto-evolve-failed' }
       rec.pushDual = { rc: null, skipped: 'auto-evolve-failed' }

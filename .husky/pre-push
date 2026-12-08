@@ -1,4 +1,21 @@
 #!/bin/sh
+# --- node 解析(2026-12-08 立,治 artifact-commit-failed 真根因)-------------
+# SYSTEM 身份的钩子 PATH 里没有 node,裸 `node` 报 '"node.exe"' 不是内部或外部命令
+# => 钩子 rc=1 => 提交/推送被打回(实测 2026-12-08 03:35 连续 5 次全灭)。
+IHUI_NODE="${IHUI_NODE_BIN:-}"
+if [ -z "${IHUI_NODE}" ]; then
+  IHUI_NODE=$(command -v node 2>/dev/null || true)
+fi
+if [ -z "${IHUI_NODE}" ] && [ -x /d/DevEnv/runtimes/node22-lts/node.exe ]; then
+  IHUI_NODE=/d/DevEnv/runtimes/node22-lts/node.exe
+fi
+if [ -z "${IHUI_NODE}" ] && [ -x /d/DevEnv/runtimes/node/node.exe ]; then
+  IHUI_NODE=/d/DevEnv/runtimes/node/node.exe
+fi
+if [ -z "${IHUI_NODE}" ]; then
+  echo "hook chain: node not found (refuse to pass silently)" >&2
+  exit 1
+fi
 # ─── GIT_DIR 去污(2026-10-01,同 .husky/pre-commit 同款病理根治)───
 unset GIT_DIR GIT_WORK_TREE GIT_INDEX_FILE GIT_OBJECT_DIRECTORY GIT_ALTERNATE_OBJECT_DIRECTORIES GIT_QUARANTINE_PATH
 # ─── 2026-12-03 跨 worktree 共享锁根(单写者收口)───
@@ -48,7 +65,7 @@ fi
 # 存量 worktree 在 scripts/data/worktree-allowlist.json 冻结;新树 clean 即回收,
 # 有未提交内容则阻断并点名。禁止用 worktree 做跨会话隔离。
 if [ -f scripts/check-worktree-runtime.mjs ]; then
-  node scripts/check-worktree-runtime.mjs --reap-clean || exit 1
+  "${IHUI_NODE}" scripts/check-worktree-runtime.mjs --reap-clean || exit 1
 fi
 
 # 仅对 GitHub 的 main 推送做快进前置;推新分支/tag/Gitee 不拦。
@@ -697,7 +714,7 @@ fi
 #      本项拆两维:存量维只报数不阻断;新增维按「本次推送引入的新对象字节」拦(默认 50MB)。
 # 应急:HUSKY_SKIP_REPO_WEIGHT=1(只允许在确认是判据误报时用)。
 if [ -z "$HUSKY_SKIP_REPO_WEIGHT" ]; then
-  node scripts/check-file-size.mjs --weight --budget-mb="${REPO_SIZE_BUDGET_MB:-450}" || exit 1
+  "${IHUI_NODE}" scripts/check-file-size.mjs --weight --budget-mb="${REPO_SIZE_BUDGET_MB:-450}" || exit 1
   _pack_kb=$(git count-objects -v 2>/dev/null | awk '/^size-pack:/ {print $2}')
   if [ -n "$_pack_kb" ]; then
     _pack_mb=$(( _pack_kb / 1024 ))

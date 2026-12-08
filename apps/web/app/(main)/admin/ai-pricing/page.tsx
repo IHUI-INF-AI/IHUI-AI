@@ -9,6 +9,7 @@ import Link from 'next/link'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ArrowLeft, Coins, Loader2, Pencil, Plus, ShieldAlert } from 'lucide-react'
 import { fetchApi } from '@/lib/api'
+import { ListPager } from '@/components/common'
 import {
   Button,
   Card,
@@ -340,27 +341,15 @@ export default function AdminAiPricingPage() {
       </Card>
 
       {data && data.total > PAGE_SIZE && (
-        <div className="flex items-center justify-center gap-3 text-body">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => p - 1)}
-          >
-            上一页
-          </Button>
-          <span className="text-muted-foreground">
-            第 {page} / {totalPages} 页 · 共 {data.total} 条
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-          </Button>
-        </div>
+                <ListPager
+          summary={`第 ${page} / ${totalPages} 页 · 共 ${data.total} 条`}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={"上一页"}
+          nextLabel={"下一页"}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>

@@ -100,7 +100,19 @@ End If
 ' Environment is passed through untouched (never env -i / never cleared).
 raw = shell.Environment("Process").Item("IHUI_NODE_BIN") & ""
 If Len(Trim(raw)) = 0 Then
-  nodeBin = "node.exe"
+  ' 2026-12-08 fix: SYSTEM scheduled tasks have no node in PATH, so the old
+  ' fallback to bare "node.exe" made cmd reply '"node.exe"' is not recognized
+  ' => hook rc=1 => every commit rejected (measured: 5 consecutive failures
+  ' at 03:35 while the model had already written 2 files).
+  ' Order: known absolute runtimes (if present) -> bare node.exe (interactive
+  ' shells normally have it in PATH). ASCII-ONLY: this file is wscript-compiled.
+  If fso.FileExists("D:\DevEnv\runtimes\node22-lts\node.exe") Then
+    nodeBin = "D:\DevEnv\runtimes\node22-lts\node.exe"
+  ElseIf fso.FileExists("D:\DevEnv\runtimes\node\node.exe") Then
+    nodeBin = "D:\DevEnv\runtimes\node\node.exe"
+  Else
+    nodeBin = "node.exe"
+  End If
 Else
   nodeBin = Trim(raw)
 End If

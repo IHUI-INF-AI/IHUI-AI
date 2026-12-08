@@ -16,18 +16,13 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const ROOT = resolve(__dirname, '../../../../../..')
-const PAGE = resolve(ROOT, 'apps/web/app/(main)/admin/finance-ai/page.tsx')
-// 2026-11-17: ADMIN_NAV 数据已迁到纯数据模块(服务端模块不再从 'use client' 组件取数据);
-// NAV_LABEL_KEY 表仍在组件侧,故两处分别取材。
-const ADMIN_NAV = resolve(ROOT, 'apps/web/src/components/layout/admin-nav-groups.ts')
-const ADMIN_NAV_VIEW = resolve(ROOT, 'apps/web/src/components/layout/AdminNav.tsx')
+// 2026-12-07 收敛:财务 AI 只保留 /finance-ai 一套实现;后台旧页仅转发,不再作为取键面。
+const PAGE = resolve(ROOT, 'apps/web/app/(main)/finance-ai/page.tsx')
+const NAV_DATA = resolve(ROOT, 'apps/web/src/components/sidebar/nav-data.ts')
 const LOCALES = ['zh-CN', 'en', 'ja', 'ko', 'zh-TW'] as const
 
 function pageKeys(): string[] {
-  const files = [
-    PAGE,
-    resolve(ROOT, 'apps/web/app/(main)/admin/finance-ai/automation-card.tsx'),
-  ]
+  const files = [PAGE, resolve(ROOT, 'apps/web/app/(main)/finance-ai/automation-card.tsx')]
   const set = new Set<string>()
   for (const f of files) {
     const src = readFileSync(f, 'utf8')
@@ -40,17 +35,13 @@ function pageKeys(): string[] {
 }
 
 function navFinanceLabelKey(): string {
-  const src = readFileSync(ADMIN_NAV, 'utf8')
-  // 侧边栏财务条目必须走 labelKey(禁 dynamicLabel 回潮:dynamicLabel=运行时硬编码中文,
-  // 新加一枚就多吃一次门 70 差值,且五语用户看到的永远是简体字面)
-  const items = src.match(/\{\s*href:\s*'\/admin\/finance-ai'[^\n]*\}/g) ?? []
-  expect(items.length, '/admin/finance-ai 在 ADMIN_NAV 必须恰有一条').toBe(1)
+  const src = readFileSync(NAV_DATA, 'utf8')
+  // 主侧栏财务条目必须走 labelKey(禁 dynamicLabel 回潮:dynamicLabel=运行时硬编码中文)
+  const items = src.match(/\{\s*href:\s*'\/finance-ai'[^}]*\}/g) ?? []
+  expect(items.length, '/finance-ai 在主侧栏必须恰有一条').toBe(1)
   expect(items[0]).toContain("labelKey: 'financeAi'")
   expect(items[0]).not.toContain('dynamicLabel')
-  const map = readFileSync(ADMIN_NAV_VIEW, 'utf8').match(/financeAi:\s*'([^']+)'/)
-  if (!map) throw new Error('NAV_LABEL_KEY 未登记 financeAi')
-  if (!map[1]) throw new Error('NAV_LABEL_KEY.financeAi 值取不到')
-  return map[1]
+  return 'nav.financeAi'
 }
 
 describe('财务部板块 i18n 装配对账', () => {

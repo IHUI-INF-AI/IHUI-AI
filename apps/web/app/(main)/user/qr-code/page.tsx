@@ -10,6 +10,7 @@ import { useTranslations } from 'next-intl'
 import { useRouter } from 'next/navigation'
 
 import { QrCodeScreen } from '@ihui/rn-app/pilot'
+import { QRCodeSVG } from 'qrcode.react'
 
 import { apiOrThrow } from '@/lib/api'
 import { AuthGatePrompt } from '@/components/common'
@@ -24,29 +25,43 @@ interface QrCodeItem {
 }
 
 /**
- * 极简二维码占位(生产可换 qrcode 库渲染 content)。
+ * 真二维码(Web 端自绘图形,经共享屏 renderQr 槽注入)。
  *
- * 这是 Web 端自绘的图形,经共享屏 renderQr 槽注入 —— 移动端没有 DOM,走默认占位。
- * 接口返回的 url 是邀请落地页路径(分享时拼 origin),不是图片地址,所以不能当图片源。
+ * 2026-12-07 修假功能:原实现用 content 的字符和当种子画 13×13 随机点阵,
+ * 肉眼像二维码但任何扫码器都读不出 —— 现改用 qrcode.react 生成可扫描的 SVG。
+ * 接口返回的 url/content 是站内分享路径(/share/xxx),必须补当前站点 origin 才能扫开;
+ * 服务端渲染阶段拿不到 origin,先留同尺寸空框,挂载后再画,避免 hydration 不一致。
  */
 function QrPlaceholder({ content }: { content: string }) {
-  const dots = React.useMemo(() => {
-    const seed = content.split('').reduce((a, c) => a + c.charCodeAt(0), 0)
-    return Array.from({ length: 169 }, (_, i) => {
-      const v = (seed * (i + 7) * 31) % 100
-      return v < 55
-    })
-  }, [content])
+  const [origin, setOrigin] = React.useState('')
+  React.useEffect(() => setOrigin(window.location.origin), [])
+
+  const value = React.useMemo(() => {
+    if (!content) return ''
+    if (/^https?:\/\//i.test(content)) return content
+    if (!origin) return ''
+    return `${origin}${content.startsWith('/') ? '' : '/'}${content}`
+  }, [content, origin])
+
+  if (!value) {
+    return (
+      <div
+        className="mx-auto h-56 w-56 rounded-md border border-border bg-white"
+        aria-hidden="true"
+      />
+    )
+  }
+
   return (
-    <div className="mx-auto grid w-56 grid-cols-[13] gap-0.5 rounded-md border border-border bg-white p-3">
-      {dots.map((on, i) => (
-        <div
-          key={i}
-          className={on ? 'bg-neutral-900' : 'bg-transparent'}
-          style={{ aspectRatio: '1' }}
-        />
-      ))}
-    </div>
+    <QRCodeSVG
+      value={value}
+      size={224}
+      level="M"
+      marginSize={3}
+      bgColor="#ffffff"
+      fgColor="#111111"
+      title="邀请二维码"
+    />
   )
 }
 

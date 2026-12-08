@@ -409,7 +409,7 @@ describe('导出硬校验:复现不了的行必须拒出(绝不静默产出导�
     expect(payload['token']).toBe(jwt)
     expect(payload['expiresAt']).toBe(new Date(1796000000 * 1000).toISOString())
     expect(payload['officeIdentity']).toBe('personal')
-    // 不得凭空长出续期键(重导侧 mapRaccoonImport 恒 null,适配器 refreshTokenSupported=false)
+    // 不得凭空长出续期键(无网页 RT 的行,导出侧不得伪造 refreshToken)
     expect(payload['refreshToken']).toBeUndefined()
   })
 

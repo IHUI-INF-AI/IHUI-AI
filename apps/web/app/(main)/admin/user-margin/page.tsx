@@ -27,7 +27,7 @@ import {
   itemToForm,
 } from './helpers'
 import type { Item, FormState, ListData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function UserMarginPage() {
   const qc = useQueryClient()
@@ -156,31 +156,15 @@ export default function UserMarginPage() {
       />
 
       {total > 0 && (
-        <div className="flex flex-wrap items-center justify-between gap-3 text-body">
-          <span className="shrink-0 whitespace-nowrap tabular-nums text-muted-foreground">
-            共 {total} 条 · {page}/{totalPages}
-          </span>
-          <div className="flex shrink-0 gap-1">
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              上一页
-            </Button>
-            <Button
-              className="shrink-0"
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              下一页
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`共 ${total} 条 · ${page}/${totalPages}`}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={'上一页'}
+          nextLabel={'下一页'}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <UserMarginDialog

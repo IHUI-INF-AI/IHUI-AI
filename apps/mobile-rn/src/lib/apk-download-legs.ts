@@ -43,7 +43,7 @@ export interface ApkLeg {
 export const APK_CN_LEG_TAG = 'mobile-apk-latest'
 export const APK_CN_LEG_ASSET = 'ihui-ai-latest.apk'
 /** 固定 tag 下所有附件共用的直链前缀(单文件腿与多分片清单都挂在它下面)。 */
-const APK_CN_LEG_BASE = `https://gitee.com/JLSLSSZWHYXGS_0/IHUI-AI/releases/download/${APK_CN_LEG_TAG}`
+const APK_CN_LEG_BASE = `https://gitee.com/JLSLSSZWHYXGS_0/ihui-apk-leg/releases/download/${APK_CN_LEG_TAG}`
 export const APK_CN_LEG_URL = `${APK_CN_LEG_BASE}/${APK_CN_LEG_ASSET}`
 /**
  * 多分片清单的固定附件名(2026-11-05 立)。
@@ -82,15 +82,14 @@ export function isAllowedLegUrl(raw: string): boolean {
   }
 }
 
-/** 候选腿:服务端主腿恒在第一位(失败方向),国内腿只在主腿合法且不是它自己时追加。 */
+/**
+ * 候选腿：只有服务端下发的那一条（apk.aizhs.top）。
+ * 2026-12-07 收敛：国内分片腿、站点腿全部退役 —— 对外只保留一个下载地址，
+ * 速度靠同一条地址上的多连接并行拉满，不再让客户端做多腿探测与竞速。
+ */
 export function buildLegCandidates(primaryUrl: string): ApkLeg[] {
   if (!isAllowedLegUrl(primaryUrl)) return []
-  if (String(primaryUrl) === APK_CN_LEG_URL) return [{ id: 'cn', url: APK_CN_LEG_URL }]
-  const legs: ApkLeg[] = [{ id: 'site', url: primaryUrl }]
-  if (isAllowedLegUrl(APK_CN_LEG_URL)) {
-    legs.push({ id: 'cn', url: APK_CN_LEG_URL })
-  }
-  return legs
+  return [{ id: 'site', url: primaryUrl }]
 }
 
 /**

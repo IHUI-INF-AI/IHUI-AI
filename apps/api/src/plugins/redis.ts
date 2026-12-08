@@ -42,6 +42,10 @@ export const FAST_FAIL_REDIS_OPTIONS = {
   maxRetriesPerRequest: 1,
   enableOfflineQueue: false,
   connectTimeout: 2000,
+  // 2026-12-07 立:命令级超时。maxRetriesPerRequest 只管「已断连」,连接半开/服务端卡住时
+  // 命令会无限排队等响应;限流 store 的回调永不触发 ⇒ 全站请求挂死在限流闸上(实测 100s+ 后 CF 524)。
+  // 800ms 足够本机 Redis 正常往返,异常时立刻抛错走本地兜底计数。
+  commandTimeout: 800,
 } as const
 
 /**

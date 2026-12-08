@@ -28,6 +28,11 @@ import {
 import type { Worker } from 'bullmq'
 import type { FastifyInstance, InjectOptions } from 'fastify'
 import { buildServer } from './server.js'
+// 2026-12-08: relay 上游适配器(工具集 trae/workbuddy/cursor/codearts... 的反代实现)
+// 是进程内单例注册表,key 池转发路径 forwardToChannel 每次请求都查它。
+// 此前唯一稳定注册点是 pool worker:纯 API 实例(ENABLE_WORKER=false)一开跑,
+// 任何"适配器型"渠道都会返回「平台 trae 适配器未注册」并回退 ai-service(422)。
+import { registerAllRelayAdapters } from './services/upstream-adapters/index.js'
 import { assertInternalAuthModeAtStartup } from './plugins/internal-service-token.js'
 import { assertInternalSecretAuthModeAtStartup } from './plugins/internal-secret-auth.js'
 import { createShutdownSignalHandler } from './lib/shutdown-signals.js'
@@ -86,6 +91,7 @@ import {
   stopOpsRetentionScheduler,
 } from './jobs/ops-retention-cleanup.js'
 import { startImageTaskWorker, stopImageTaskWorker } from './workers/image-task-worker.js'
+import { startFinInvoiceInboxWorker } from './workers/fin-invoice-inbox-worker.js'
 import { startBackupCronScheduler, stopBackupCronScheduler } from './jobs/backup-jobs-cron.js'
 import { startHrJobsScheduler, stopHrJobsScheduler } from './jobs/hr-jobs-cron.js'
 import { startFinFilingCronScheduler, stopFinFilingCronScheduler } from './jobs/fin-filing-cron.js'
@@ -424,6 +430,12 @@ function startBackgroundSchedulers(server: Awaited<ReturnType<typeof buildServer
   // 启动异步图片任务 worker(每 30 秒扫描 pending,2026-09-17 立)
   startImageTaskWorker()
 
+  // 启动票据收件箱守护(2026-12-08 立):邮箱规则/票夹把 .xml、流水 CSV 落到
+  // FIN_INVOICE_INBOX_DIR,这里每 5 分钟扫一次直接入库;未配置该目录即 no-op。
+  if (startFinInvoiceInboxWorker(server.log)) {
+    server.log.info('fin invoice inbox worker started')
+  }
+
   // 启动 LiteLLM 真网 AI 价表同步(启动 30s 后首跑,之后每 24h 一次,
   // 默认开启,AI_LITELLM_PRICE_SYNC_ENABLED=false 禁用)
   if (process.env.AI_LITELLM_PRICE_SYNC_ENABLED !== 'false') {
@@ -485,6 +497,10 @@ async function start() {
   // 中继出网代理分流:必须早于任何出站 fetch(健康巡检/上游转发都吃全局 dispatcher)。
   // 未配置 RELAY_PROXY_URL 时为 no-op,行为与从前逐字节一致。
   installRelayOutboundProxy()
+
+  // 上游适配器注册:与出网代理同属"上游转发前置件",必须早于任何请求。
+  // 幂等;worker 侧重复注册无害。
+  registerAllRelayAdapters()
 
   // 内部服务鉴权档位守卫(生产 + legacy ⇒ 退出;dual ⇒ 显著告警)
   checkInternalAuthMode()

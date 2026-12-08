@@ -18,7 +18,7 @@ import { PapersTemplateTable } from './PapersTemplateTable'
 import { PapersTemplateDialog } from './PapersTemplateDialog'
 import { EMPTY_FORM, templateToForm } from './helpers'
 import type { Template, PageData, TForm } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function EduExamPapersTemplatePage() {
   const t = useTranslations('admin.edu.exam.papersTemplate')
@@ -130,30 +130,16 @@ export default function EduExamPapersTemplatePage() {
         onDelete={handleDelete}
       />
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('totalItems', { count: total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            {t('prevPage')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('pageInfo', { page, totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            {t('nextPage')}
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('totalItems', { count: total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('pageInfo', { page, totalPages })}
+        prevLabel={t('prevPage')}
+        nextLabel={t('nextPage')}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <PapersTemplateDialog
         open={open}

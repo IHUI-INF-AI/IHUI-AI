@@ -277,19 +277,9 @@ async function forwardAiService(
     const resp = await aiServiceSystemFetch(path, init)
     if (!resp.ok) {
       const txt = await resp.text().catch(() => '')
-      // 2026-12-07:上游语义码必须透传,不能一律压成 503。
-      // ai-service 现在会把"额度用尽"回成 429(见 llm.py 的 status_map),这里再压成
-      // 503 等于白改:目录同步脚本读到 503 就判"上游坏死"标 FAIL,一个当天配额用完、
-      // 次日自动恢复的模型被永久踢出目录 —— 正是"上游没获取全"的另一条暗线。
-      // 只有真正的 5xx 和网络异常才折成 503(那是"服务坏了",调用方该切走)。
-      const passStatus = resp.status >= 400 && resp.status < 500 ? resp.status : 503
-      let body: unknown
-      try {
-        body = JSON.parse(txt)
-      } catch {
-        body = error(passStatus, txt.slice(0, 300) || 'AI service error')
-      }
-      return reply.status(passStatus).send(body)
+      return reply
+        .status(503)
+        .send(error(503, `AI service unavailable (${resp.status}): ${txt.slice(0, 200)}`))
     }
     const data = await resp.json()
     return reply.send(data)

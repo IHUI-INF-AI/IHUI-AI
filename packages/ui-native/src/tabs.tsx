@@ -54,34 +54,28 @@ export function Tabs({ tabs, value, onChange, className, style, ...props }: Tabs
             accessibilityRole="tab"
             accessibilityState={{ selected: active }}
             className="flex-1"
-            style={styles.trigger}
+            style={[
+              styles.trigger,
+              {
+                borderRadius: rnRadius[TABS_TRIGGER_RADIUS_TIER],
+                paddingVertical: TABS_TRIGGER_PADDING_Y_PX,
+              },
+              active && {
+                backgroundColor: scheme === 'dark' ? tk.surface.dark : tk.surface.card,
+              },
+            ]}
           >
-            {/* 选中面层单独用原生 View 承载：className 与 inline style 混在 Pressable 上时，
-                cssInterop 会把数组里的背景色丢掉，真机上两个 tab 看起来一模一样。 */}
-            <View
+            <Text
               style={[
-                styles.triggerFace,
+                styles.label,
                 {
-                  borderRadius: rnRadius[TABS_TRIGGER_RADIUS_TIER],
-                  paddingVertical: TABS_TRIGGER_PADDING_Y_PX,
-                },
-                active && {
-                  backgroundColor: scheme === 'dark' ? tk.surface.dark : tk.surface.card,
+                  fontSize: TABS_TRIGGER_FONT_SIZE_PX,
+                  color: active ? tk.text.primary : tk.text.secondary,
                 },
               ]}
             >
-              <Text
-                style={[
-                  styles.label,
-                  {
-                    fontSize: TABS_TRIGGER_FONT_SIZE_PX,
-                    color: active ? tk.text.primary : tk.text.secondary,
-                  },
-                ]}
-              >
-                {tab.label}
-              </Text>
-            </View>
+              {tab.label}
+            </Text>
           </Pressable>
         )
       })}
@@ -94,9 +88,6 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
   },
   trigger: {
-    flex: 1,
-  },
-  triggerFace: {
     flex: 1,
     alignItems: 'center',
     justifyContent: 'center',

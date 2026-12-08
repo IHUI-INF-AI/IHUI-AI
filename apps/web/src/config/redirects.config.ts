@@ -127,5 +127,31 @@ export const vueToNextRedirects = [
   // 外部老链接 /home /landing 走 301 永久重定向,避免 SEO 流量流失 + 404。
   { source: '/home', destination: '/', permanent: true },
   { source: '/landing', destination: '/', permanent: true },
+  // 2026-12-07 无用功能清理:PDF 转换后端一直未实现,页面长期只显示「功能开发中」。
+  // 入口已从 PDF 工具集移除,旧链接回工具首页,不再给用户一个点进去必然失望的死按钮。
+  { source: '/tools/pdf/convert', destination: '/tools/pdf', permanent: true },
+  // 2026-12-07 重复功能合并(模型域 → 开发者域,后者是真接口实现):
+  // /models/keys 是写死的演示 Key(sk-ihui-prod-… 全部伪造,复制出去也调不通);
+  // /models/api-docs 的示例还是 api.aizhs.top + gpt-4o 的旧口径,与现行 aizhs.top/v1 不符。
+  // 两页都已被真实页取代 —— 前者对应 /developer/relay/keys(真建键/吊销/测连),
+  // 后者对应 /developer/api-docs(与实际网关同步)。
+  { source: '/models/keys', destination: '/developer/relay/keys', permanent: true },
+  { source: '/models/api-docs', destination: '/developer/api-docs', permanent: true },
+  // 2026-12-07 模型域假数据页下线:这 10 页都不发任何请求,数字与名单全是页面里写死的
+  // (总览页的 ¥128.50 余额、1,284 次调用、users 页的 alice@example.com + Math.random() 余额)。
+  // 假数据冒充用户自己的后台,比缺功能更坏 —— 页面统一 308 到同语义的真实现,不留 404。
+  { source: '/models/overview', destination: '/models/usage', permanent: true },
+  { source: '/models/logs', destination: '/developer/logs', permanent: true },
+  { source: '/models/chats', destination: '/chat/history', permanent: true },
+  { source: '/models/billing', destination: '/developer/billing', permanent: true },
+  { source: '/models/users', destination: '/developer/relay', permanent: true },
+  { source: '/models/groups', destination: '/developer/relay', permanent: true },
+  // 兑换/返利两页的落点 2026-12-07 二次校正:兑换的真面是积分商城(/points/mall,
+  // 后端 /points/mall/redeem 有库存/限购/订单与事务测试),返利的真面是 /invitations
+  // (InvitationsScreen + 真实 useQuery);先前指去 /wallet/recharge、/wallet 是落点选低了。
+  { source: '/models/redeem', destination: '/points/mall', permanent: true },
+  { source: '/models/referral', destination: '/invitations', permanent: true },
+  { source: '/models/openclaw', destination: '/models', permanent: true },
+  { source: '/models/skills', destination: '/skills/market', permanent: true },
 ]
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

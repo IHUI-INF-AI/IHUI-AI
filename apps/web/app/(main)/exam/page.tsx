@@ -8,20 +8,11 @@ import * as React from 'react'
 import Link from 'next/link'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
-import {
-  FileCheck,
-  Clock,
-  ListChecks,
-  Target,
-  Loader2,
-  ArrowRight,
-  ChevronLeft,
-  ChevronRight,
-} from 'lucide-react'
+import { FileCheck, Clock, ListChecks, Target, Loader2, ArrowRight } from 'lucide-react'
 
 import { getExams } from '@ihui/api-client'
 import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
-import { AuthGatePrompt } from '@/components/common'
+import { AuthGatePrompt, ListPager } from '@/components/common'
 import { FeaturePageShell } from '@/components/layout'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 
@@ -125,29 +116,13 @@ export default function ExamPage() {
 
       {/* 分页(page 此前写死 1,第 20 份以后的试卷不可见,G-978077) */}
       {data && data.total > PAGE_SIZE && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">
-            {t('pageInfo', { page, total: Math.ceil(data.total / PAGE_SIZE) })}
-          </span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-            </Button>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= Math.ceil(data.total / PAGE_SIZE)}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('pageInfo', { page, total: Math.ceil(data.total / PAGE_SIZE) })}
+          page={page}
+          totalPages={Math.max(1, Math.ceil(data.total / PAGE_SIZE))}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
     </FeaturePageShell>
   )

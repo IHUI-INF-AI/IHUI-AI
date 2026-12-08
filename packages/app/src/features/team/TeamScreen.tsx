@@ -114,8 +114,6 @@ export function TeamScreen({
   footerLoadingText,
   footerNoMoreText,
   emptyText,
-  askAiLabel,
-  onAskAi,
   sortBar,
   dateOptions,
   onSelectDate,
@@ -389,12 +387,7 @@ export function TeamScreen({
         onEndReached={onEndReached}
         onEndReachedThreshold={0.3}
         ListEmptyComponent={
-          <EmptyState
-            title={emptyText ?? t('team.empty')}
-            colorScheme={colorScheme}
-            askAiLabel={askAiLabel}
-            onAskAi={onAskAi}
-          />
+          <EmptyState title={emptyText ?? t('team.empty')} colorScheme={colorScheme} />
         }
         ListFooterComponent={
           loadingMore && footerLoadingText ? (

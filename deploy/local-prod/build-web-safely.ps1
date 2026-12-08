@@ -85,40 +85,6 @@ function Wait-Web8801([int]$Seconds = 40) {
   return $false
 }
 
-# 8806 是当前公网入口，和 8801 共用 .next-prod。切换产物前必须先让它退出，
-# 否则它会把“目录已换名、内存里还是旧 manifest”的半新半旧状态继续对外服务。
-function Stop-Web8806 {
-  $conn = Get-NetTCPConnection -LocalPort 8806 -State Listen -ErrorAction SilentlyContinue
-  foreach ($c in @($conn)) {
-    try { Stop-Process -Id $c.OwningProcess -Force -ErrorAction Stop; Write-Step "停 8806 PID $($c.OwningProcess)" } catch { }
-  }
-  Start-Sleep -Seconds 2
-}
-
-function Start-Web8806 {
-  $pwsh = 'C:\Program Files\PowerShell\7\pwsh.exe'
-  if (-not (Test-Path -LiteralPath $pwsh)) { $pwsh = 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' }
-  $args = @(
-    '-NoLogo', '-NoProfile', '-NonInteractive', '-WindowStyle', 'Hidden',
-    '-ExecutionPolicy', 'Bypass', '-File', (Join-Path $PSScriptRoot 'start-web-8804.ps1'),
-    '-Port', '8806', '-ApiPort', '8805', '-OutLog', 'web-8806.out.log', '-ErrLog', 'web-8806.err.log'
-  )
-  Start-Process -FilePath $pwsh -ArgumentList $args -WindowStyle Hidden | Out-Null
-  Write-Step '已拉起 8806'
-}
-
-function Wait-Web8806([int]$Seconds = 60) {
-  $deadline = (Get-Date).AddSeconds($Seconds)
-  while ((Get-Date) -lt $deadline) {
-    try {
-      $r = Invoke-WebRequest -Uri 'http://127.0.0.1:8806/vip' -UseBasicParsing -TimeoutSec 8
-      if ($r.StatusCode -eq 200) { return $true }
-    } catch { }
-    Start-Sleep -Seconds 1
-  }
-  return $false
-}
-
 Write-Step "开始：root=$Root"
 
 # 一、构建（默认构建到 .next-candidate）
@@ -132,10 +98,6 @@ if (-not $SkipBuild) {
     Write-Step '已清空 .next-candidate'
   }
   $env:IHUI_BUILD_DIST = '.next-candidate'
-  $env:IHUI_API_PORT = '8805'
-  $env:IHUI_API_PROXY_TARGET = 'http://127.0.0.1:8805'
-  $env:NEXT_PUBLIC_API_BASE_URL = ''
-  $env:NEXT_PUBLIC_WS_BASE_URL = ''
   $env:NEXT_TELEMETRY_DISABLED = '1'
   $env:NODE_OPTIONS = '--max-old-space-size=12288'
   # 类型检查交给提交链与 CI；生产打包必须能出完整产物，TS 存量错不该拦住上线。
@@ -166,10 +128,6 @@ Write-Step "候选校验通过：BUILD_ID=$bid"
 # 三、切换
 $prev = Join-Path $Web (".next-prod-prev-{0}" -f $Stamp)
 try {
-  Stop-Web8806
-  if ((Get-NetTCPConnection -LocalPort 8806 -State Listen -ErrorAction SilentlyContinue).Count -gt 0) {
-    throw '8806 仍被占用，拒绝切换 .next-prod'
-  }
   Stop-Web8801
   if (Test-Path -LiteralPath $Live) { Rename-Item -LiteralPath $Live -NewName (Split-Path -Leaf $prev) -ErrorAction Stop; Write-Step "旧产物改名 $(Split-Path -Leaf $prev)" }
   Rename-Item -LiteralPath $Cand -NewName '.next-prod' -ErrorAction Stop
@@ -180,26 +138,21 @@ try {
     Rename-Item -LiteralPath $prev -NewName '.next-prod' -ErrorAction Stop
   }
   Start-Web8801
-  Start-Web8806
   throw
 }
 
 Start-Web8801
-Start-Web8806
 if (-not (Wait-Web8801 40)) {
   Write-Step '新产物起不来，回滚到上一份'
-  Stop-Web8806
   Stop-Web8801
   if (Test-Path -LiteralPath $Live) { Rename-Item -LiteralPath $Live -NewName (".next-failed-{0}" -f $Stamp) }
   if (Test-Path -LiteralPath $prev) { Rename-Item -LiteralPath $prev -NewName '.next-prod' }
   Start-Web8801
-  Start-Web8806
   if (Wait-Web8801 40) { Write-Step '已回滚到上一份产物，8801 可用' }
   throw '新产物 40 秒内没有起来，已回滚'
 }
 
 Write-Step '新产物上线成功（8801 /login 200）'
-if (-not (Wait-Web8806 60)) { Write-Step '警告：8806 60 秒内未就绪，自愈循环将继续拉起' } else { Write-Step '8806 公网入口已就绪' }
 
 # 四、清旧产物，保留最近 KeepCount 份
 if ($KeepPrevious) {

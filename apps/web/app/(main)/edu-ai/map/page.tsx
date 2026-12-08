@@ -12,7 +12,6 @@ import {
   Map as MapIcon,
   Layers,
   Loader2,
-  ChevronLeft,
   ChevronRight,
   Search,
   BookOpen,
@@ -23,7 +22,6 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import {
-  Button,
   Card,
   CardContent,
   CardHeader,
@@ -36,7 +34,7 @@ import {
   DialogDescription,
 } from '@ihui/ui-react'
 
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { formatCny } from '@/lib/display-currency'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -398,34 +396,16 @@ export default function EduAiLearnMapPage() {
         )}
 
         {topicTotal > PAGE_SIZE && (
-          <div className="flex items-center justify-between">
-            <span className="text-body text-muted-foreground">
-              {t('page', { page, total: totalPages })}
-            </span>
-            <div className="flex items-center gap-2">
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page <= 1}
-                onClick={() => setPage((p) => p - 1)}
-              >
-                <ChevronLeft className="h-4 w-4" />
-                {t('prev')}
-              </Button>
-              <span className="text-body text-muted-foreground">
-                {page} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                disabled={page >= totalPages}
-                onClick={() => setPage((p) => p + 1)}
-              >
-                {t('next')}
-                <ChevronRight className="h-4 w-4" />
-              </Button>
-            </div>
-          </div>
+          <ListPager
+            summary={t('page', { page, total: totalPages })}
+            page={page}
+            totalPages={totalPages}
+            pageLabel={`${page} / ${totalPages}`}
+            prevLabel={t('prev')}
+            nextLabel={t('next')}
+            onPrev={() => setPage((p) => Math.max(1, p - 1))}
+            onNext={() => setPage((p) => p + 1)}
+          />
         )}
       </section>
 

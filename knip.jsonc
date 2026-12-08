@@ -116,14 +116,14 @@
       //   · src/services/attendance-sync/index.ts / sync-cursor.ts:同目录的 feishu/dingtalk
       //     provider 与 sync-status **在役**(被 attendance-sync-job.ts 与 routes/hr-attendance.ts
       //     引用),但这两个文件自身零引用 ⇒ index.ts 是没接的 barrel、sync-cursor 是没接的游标模块。
-      //   · src/routes/__tests__/helpers/drizzle-sql-strings.ts:测试辅助函数,全仓零 import,
+      //   · src/routes/__tests__/helpers/drizzle-sql-strings.ts 已于 2026-12-07 删除(验收:全仓零 import);
+//     原文保留备查:测试辅助函数,全仓零 import,
       //     即测试根本没用到它 ⇒ 真残留,到期未接即删(不要继续挂在白名单里)。
       // 到期复核 2027-01-31:路由两个要么挂进 server.ts(并删本条)、要么按产品定档删除;
       // attendance-sync 两个若确认并入 job 流程则删本条;helpers 一件到期直接删文件。
       "ignore": [
         "src/routes/agent-combos.ts",
         "src/routes/hr-salary-config.ts",
-        "src/routes/__tests__/helpers/drizzle-sql-strings.ts",
         "src/services/attendance-sync/index.ts",
         "src/services/attendance-sync/sync-cursor.ts",
       ],
@@ -138,25 +138,6 @@
       //     (2026-10-03 下沉 packages/shared 的收尾):文件不在树里,ignore 条目同笔删掉。
       "ignore": [
         "src/lib/py-line-count.ts",
-        // 2026-11-20(Knip 棘轮 files 维归因,7 件):"先落组件、页面未接"族,与本卷
-        // miniapp/mobile-rn 同批取证(逐文件在 apps/packages 内检索 `from '…/<名>'` 全 0 命中)。
-        // 逐件 ——
-        //   · turn-trace-table —— AI 会话轨迹表,未挂进任何面板
-        //   · capability-app/{app-proposal-card,capability-app-rail} —— 能力应用侧栏/提议卡,
-        //     消费页(app/(main)/admin/capability-apps)尚未接线
-        //   · common/CurrencySwitcher —— 币种切换,未接进任何设置页
-        //   · settings/shortcut-recorder —— 快捷键录制器,未接进设置页
-        //   · sidebar/SidebarScrollFades —— 侧栏滚动渐隐(注:本仓禁 mask-image 渐变遮罩,
-        //     若接线须改用显式 UI 元素,不得带 mask 回潮)
-        //   · hooks/use-textarea-auto-height —— 文本域自适应高度,零消费者
-        // 到期复核 2027-01-31:接线则删本条;确认不做则按 §7 三问删除文件。
-        "src/components/ai/turn-trace-table.tsx",
-        "src/components/capability-app/app-proposal-card.tsx",
-        "src/components/capability-app/capability-app-rail.tsx",
-        "src/components/common/CurrencySwitcher.tsx",
-        "src/components/settings/shortcut-recorder.tsx",
-        "src/components/sidebar/SidebarScrollFades.tsx",
-        "src/hooks/use-textarea-auto-height.ts",
       ],
       // 2026-11-04(假债根因,实测 -599 项):entry 是 **override**,不是 merge ——
       // 只写 page/layout 就把 vitest/playwright 插件推断出的测试入口**全覆盖掉**了,
@@ -217,14 +198,12 @@
     },
     "apps/mobile-rn": {
       "project": ["src/**/*.{ts,tsx}"],
-      // 2026-10-20:功能切片半成品(先落组件、屏幕未接)的静态不可达豁免:
+      // 2026-10-20:功能切片半成品(先落组件、屏幕未接)的静态不可达豁免(2026-12-07 清理:AutomationCard/MetricCard 按"若屏幕确认不做,组件应删除"口径已删,条目同笔摘除):
       // automation/AutomationCard.tsx(automations 屏幕卡片)与
       // dashboard/MetricCard.tsx(看板分区指标卡)均为只读展示组件,
       // 消费屏幕(automations / dashboard)尚在途,knip import 图不可达 ⇒ 误报未引用文件。
       // 到期复核:对应屏幕接入后删本白名单;若屏幕确认不做,组件应删除而非续挂。
       "ignore": [
-        "src/components/automation/AutomationCard.tsx",
-        "src/components/dashboard/MetricCard.tsx",
         // 2026-11-04:Metro 平台后缀(.web.ts/.web.tsx)变体。配对的无后缀文件被真实 import
         // (ModelList.tsx→./brand-icon、App.tsx→./src/lib/wechat 与 ./src/lib/web-shell),
         // web 平台由 metro.config.cjs 的 resolveRequest(经 Expo upstream :186/:459)选中这些变体;
@@ -262,6 +241,9 @@
         "src/platform/**",
         "src/lib/web-stubs/**",
         // 2026-11-20(同批归因,8 件):"先落组件、消费屏幕未接"族 + 1 件历史残留。
+        // 2026-12-07 清理:CommissionFloatingIcon/EarningsStatisticsCard/FloatingActionButton/
+        //   PersonalInformationCard/agent-runtime-panel-labels/NewsCategoryPagedScreen 六件已随文件删除摘除;
+        //   余 use-biometrics/use-push 两件保留(后者被 App.tsx 与 platform/push.ts 引用)。
         // 取证同上(逐文件 0 命中)。逐件 ——
         //   · 组件 4 件:CommissionFloatingIcon / EarningsStatisticsCard / PersonalInformationCard、
         //     agent-runtime-panel-labels(标签字典)
@@ -271,14 +253,8 @@
         //   · 残留 1 件:FloatingActionButton —— 2026-11-04 曾按真死代码删过,现又回到树里,
         //     属回潮件;本条只免 files 维,不改变"该删"的判断(下次清理优先处理它)。
         // 到期复核 2027-01-31:接入导航/屏幕后删本条;FloatingActionButton 到期即删文件。
-        "src/components/CommissionFloatingIcon.tsx",
-        "src/components/EarningsStatisticsCard.tsx",
-        "src/components/FloatingActionButton.tsx",
-        "src/components/PersonalInformationCard.tsx",
-        "src/components/agent-runtime-panel-labels.ts",
         "src/hooks/use-biometrics.ts",
         "src/hooks/use-push.ts",
-        "src/screens/NewsCategoryPagedScreen.tsx",
       ],
       // @lobehub/icons 由 brand-icon.web.tsx 以深路径 default 导入(react-native-web 平台扩展 .web.tsx),
       // knip 静态面不解析 .web.tsx 平台变体,会把这条真实依赖误报为未用;2026-10-17 厂商矢量图标接入(f72e53becd)。

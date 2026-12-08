@@ -8,7 +8,6 @@ import * as React from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { Bell } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
 
 import { NotificationLogFilter } from './NotificationLogFilter'
 import { NotificationLogTable } from './NotificationLogTable'
@@ -16,7 +15,7 @@ import { NotificationLogDetailDialog } from './NotificationLogDetailDialog'
 import { apiOrThrow } from '@/lib/api'
 import { PAGE_SIZE, RESOURCE, EMPTY_SEARCH, buildQueryParams } from './helpers'
 import type { NotificationLog, NotificationLogSearch, ListData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function NotificationLogsPage() {
   const t = useTranslations('admin.notificationLogs')
@@ -63,27 +62,15 @@ export default function NotificationLogsPage() {
       <NotificationLogTable list={list} isLoading={isLoading} onDetail={setDetail} />
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-body">
-          <span className="text-muted-foreground">{t('total', { total, page, totalPages })}</span>
-          <div className="flex gap-1">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              {t('prev')}
-            </Button>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              {t('next')}
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total, page, totalPages })}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={t('prev')}
+          nextLabel={t('next')}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <NotificationLogDetailDialog

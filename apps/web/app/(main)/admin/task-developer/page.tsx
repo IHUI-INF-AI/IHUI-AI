@@ -19,7 +19,7 @@ import { TaskDeveloperTable } from './TaskDeveloperTable'
 import { TaskDeveloperDialog } from './TaskDeveloperDialog'
 import { RESOURCE, PERMS, EMPTY_FORM, EXPORT_COLS } from './helpers'
 import type { TaskDeveloper, TaskDeveloperForm, PageData } from './types'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 export default function TaskDeveloperPage() {
   const qc = useQueryClient()
@@ -194,30 +194,15 @@ export default function TaskDeveloperPage() {
       />
 
       {total > 0 && (
-        <div className="flex items-center justify-between text-body text-muted-foreground">
-          <span>共 {total} 条</span>
-          <div className="flex gap-2">
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page <= 1}
-              onClick={() => setPage(page - 1)}
-            >
-              上一页
-            </Button>
-            <span className="flex items-center px-2">
-              {page} / {totalPages}
-            </span>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={page >= totalPages}
-              onClick={() => setPage(page + 1)}
-            >
-              下一页
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={`${page} / ${totalPages}`}
+          page={page}
+          totalPages={totalPages}
+          prevLabel={'上一页'}
+          nextLabel={'下一页'}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <TaskDeveloperDialog

@@ -4,13 +4,14 @@
 
 'use client'
 
-import { Loader2, ChevronLeft, ChevronRight } from 'lucide-react'
-import { Button } from '@ihui/ui-react'
+import { Loader2 } from 'lucide-react'
+
 import { cn } from '@/lib/utils'
 import type { useTranslations } from 'next-intl'
 import { StatusBadge } from './StatusBadge'
 import { thCls, tdCls } from './helpers'
 import type { Order } from '@ihui/api-client'
+import { ListPager } from '@/components/common'
 
 type Translator = ReturnType<typeof useTranslations<'settings'>>
 
@@ -90,34 +91,16 @@ export function OrdersTab({
           )}
         </tbody>
       </table>
-      <div className="flex items-center justify-between px-1 pt-3">
-        <span className="text-body text-muted-foreground">
-          {t('billingTotal', { count: total })}
-        </span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => onPageChange(Math.max(1, page - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('billingPrev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('billingPageInfo', { page, totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => onPageChange(page + 1)}
-          >
-            {t('billingNext')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('billingTotal', { count: total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('billingPageInfo', { page, totalPages })}
+        prevLabel={t('billingPrev')}
+        nextLabel={t('billingNext')}
+        onPrev={() => onPageChange(Math.max(1, page - 1))}
+        onNext={() => onPageChange(page + 1)}
+      />
     </div>
   )
 }

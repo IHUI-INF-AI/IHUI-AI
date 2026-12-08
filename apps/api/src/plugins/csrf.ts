@@ -150,6 +150,10 @@ const PUBLIC_PREFIXES = [
   '/.well-known/',
   // 服务回调（HMAC/共享密钥，无 JWT）
   '/api/ai/callback',
+  // 小浣熊云主机滚动续期写回(2026-12-07 立):云主机到服务器的机器调用,
+  // 永远不带浏览器 CSRF token;防线是路由自身的 X-Raccoon-Keepalive-Secret 常量时间比较
+  // (未配置 503、错误 401,fail-closed)。只放这一条精确整路径,不放 /api/internal/ 前缀。
+  '/api/internal/relay/account-pool/raccoon-token',
   // 支付服务端回调（P2 修复 2026-08-06:豁免最小化,仅保留纯回调路径,且入口均有签名/密钥验签）:
   // - wechat/notify + wechat/notify/refund:verifyCallbackSignature 微信平台证书验签
   // - alipay/notify:verifyNotify 支付宝 RSA 验签

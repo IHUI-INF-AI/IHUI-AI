@@ -3588,7 +3588,7 @@
     "promoTitle": "享受权益",
     "openNow": "立即开通",
     "expirePrefix": "到期:",
-    "limitedTime": "限时{price}元/",
+    "limitedTime": "¥{price} 起/",
     "yuanUnit": "{price}元"
   },
   "devEnter": {
@@ -3761,7 +3761,7 @@
     "openTrader": "开通操盘手会员",
     "subtitle": "尊享操盘手专属权益",
     "badge": "操盘手专属",
-    "heroDesc": "限时 ¥{price} 开通,赠送 {power} 算力,尊享大额分销与专属定制权益",
+    "heroDesc": "¥{price} 开通年付,赠送 {points} 点算力,尊享大额分销与专属定制权益",
     "entryTeam": "我的团队",
     "entryStats": "收益统计",
     "entryWithdraw": "去提现",
@@ -3783,7 +3783,14 @@
     "myInviteCode": "我的邀请码",
     "invitedTrend": "已邀请 {n} 人",
     "distLevel": "分销等级",
-    "rateTrend": "佣金比例 {n}%"
+    "rateTrend": "佣金比例 {n}%",
+    "pointsIncluded": "赠送 {points} 点算力",
+    "termHint": "有效期 {days} 天",
+    "loginRequired": "请先登录后再开通",
+    "payNotConfigured": "微信支付未配置,请联系客服",
+    "payFallbackAlipay": "微信支付暂不可用,请改用支付宝支付",
+    "payAlipay": "改用支付宝",
+    "payConfirming": "支付结果确认中,请稍后在「我的订单」查看"
   },
   "wallet": {
     "points": "智汇值",

@@ -45,7 +45,16 @@ const PROMPT_REGISTRY_PY = resolve(REPO_ROOT, 'apps/ai-service/app/services/prom
 const MASTER_PROMPT_MD = resolve(REPO_ROOT, 'apps/ai-service/app/agents/master.md')
 
 /** master 的可调用工具面；与 apps/ai-service/app/agents/master_profile.py 同源，种子只做落库。 */
-const MASTER_TOOLS = ['agent_registry', 'agent_ops', 'master_memory', 'create_artifact']
+const MASTER_TOOLS = [
+  'agent_registry',
+  'agent_ops',
+  'workspace_agents',
+  'subagent_roles',
+  'agent_teams',
+  'master_memory',
+  'create_artifact',
+  'tool_pack',
+]
 
 /**
  * 内置 worker 的默认可调用工具。

@@ -29,7 +29,7 @@ import {
   TableRow,
 } from '@ihui/ui-react'
 import { type PageData } from '@ihui/api-client'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 interface MarkRecord {
   id: string
@@ -221,30 +221,16 @@ export default function ExamMarkingPage() {
         </Table>
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">共 {total} 条</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-          >
-            上一页
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => setPage((p) => p + 1)}
-          >
-            下一页
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={`共 ${total} 条`}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={`${page} / ${totalPages}`}
+        prevLabel={'上一页'}
+        nextLabel={'下一页'}
+        onPrev={() => setPage((p) => Math.max(1, p - 1))}
+        onNext={() => setPage((p) => p + 1)}
+      />
 
       <Dialog open={!!gradeId} onOpenChange={(o) => !o && closeDialog()}>
         <DialogContent className="max-w-2xl">

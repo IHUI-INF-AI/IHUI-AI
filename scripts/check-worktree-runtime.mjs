@@ -76,7 +76,6 @@ function git(args, opts = {}) {
     encoding: 'utf8',
     env: gitEnv(),
     stdio: ['ignore', 'pipe', 'pipe'],
-    windowsHide: true,
     ...opts,
   }).trimEnd()
 }

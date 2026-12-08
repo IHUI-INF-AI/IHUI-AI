@@ -5079,12 +5079,14 @@
         "sessionUsage": {
           "promptTokens": "입력 토큰",
           "completionTokens": "출력 토큰",
+          "completionWithReasoning": "출력 토큰(추론 포함)",
           "inputCost": "입력 비용",
           "outputCost": "출력 비용",
           "noPriceHint": "모델 가격 정보 없음",
           "pricingHint": "요금 상세 정보"
         },
         "usageEstimated": "추정 값",
+        "usageCalibrated": "보정됨",
         "messageUsage": {
           "total": "총 비용",
           "ariaLabel": "메시지 사용량 지표"

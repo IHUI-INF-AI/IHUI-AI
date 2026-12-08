@@ -58,6 +58,10 @@ import {
   useSamplingParamsStore,
   type SamplingParamKey,
 } from '@/stores/sampling-params'
+import {
+  SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+  SAMPLING_NUMBER_INPUT_WIDTH_PX,
+} from '@ihui/shared/ui/sampling-params-spec'
 
 /** 数字输入行(受控草稿:输入过程不夹紧,失焦/回车时夹紧到 [min,max] 并回写) */
 function NumberField({
@@ -139,7 +143,11 @@ function NumberField({
                 commit()
               }
             }}
-            className="h-8 w-28 text-label"
+            style={{
+              width: SAMPLING_NUMBER_INPUT_WIDTH_PX,
+              height: SAMPLING_NUMBER_INPUT_HEIGHT_PX,
+            }}
+            className="text-label"
           />
         </div>
       </div>

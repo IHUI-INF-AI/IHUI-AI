@@ -17,7 +17,7 @@ import { Card, CardContent, Button } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
 import { isTopOverlay, popOverlay, pushOverlay } from '@/lib/overlay-stack'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { useConfirm } from '@/hooks/use-confirm'
 import { AiAlert } from '@/components/ai/ai-assist'
 
@@ -343,27 +343,16 @@ export default function ConversationsPage() {
       </Card>
 
       {totalPages > 1 && (
-        <div className="flex items-center justify-center gap-2">
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setPage((p) => Math.max(1, p - 1))}
-            disabled={page <= 1}
-          >
-            上一页
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {page} / {totalPages}
-          </span>
-          <Button
-            size="sm"
-            variant="outline"
-            onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-            disabled={page >= totalPages}
-          >
-            下一页
-          </Button>
-        </div>
+        <ListPager
+          summary=""
+          page={page}
+          totalPages={totalPages}
+          pageLabel={`${page} / ${totalPages}`}
+          prevLabel="上一页"
+          nextLabel="下一页"
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+        />
       )}
       <ConfirmDialogRenderer />
     </div>

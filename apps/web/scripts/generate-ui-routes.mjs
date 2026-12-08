@@ -105,11 +105,9 @@ function sourceCommit() {
 assertConsumerContract()
 
 /**
- * 判定面:`--face=head` 按 **HEAD blob** 生成,`--face=index` 按**索引 blob** 生成 —— 脏工作树下
- * (并发会话改了页面还没提交)也能产出与「将提交的那一面」一致的产物,门 105 的自述钉才不会凭空 stale。
- * 两个显式面都只从 git 读输入,不碰工作树;不带该参数时按工作树(默认口径,与历史行为逐字同形)。
- * 需要 index 面的原因(2026-12-07 实测):pre-commit 的写回腿判的是索引面,而生成器只有工作树/HEAD
- * 两档 ⇒ 只要别人有未提交的页面改动,写回就因「磁盘钉 ≠ 索引面现算」被拒,产物永远追不平。
+ * 判定面:`--face=head` 时按 **HEAD blob** 生成 —— 脏工作树下(并发会话改了页面还没提交)
+ * 也能产出与「将提交的那一面」一致的产物,门 105 的自述钉才不会凭空 stale。
+ * 不带该参数时按工作树(默认口径,与历史行为逐字同形)。
  */
 const FACE = (process.argv.find((a) => a.startsWith('--face=')) ?? '').split('=')[1] || 'worktree'
 
@@ -117,7 +115,6 @@ function gitOut(args) {
   return execFileSync('git', ['-C', repoRoot, ...args], {
     encoding: 'utf8',
     maxBuffer: 64 * 1024 * 1024,
-    windowsHide: true,
   })
 }
 
@@ -130,70 +127,23 @@ function listPageRels() {
       .filter((s) => s.endsWith('/page.tsx'))
       .sort()
   }
-  if (FACE === 'index') {
-    return gitOut(['ls-files', '--cached', '--', 'apps/web/app'])
-      .split('\n')
-      .map((s) => s.trim())
-      .filter((s) => s.endsWith('/page.tsx'))
-      .sort()
-  }
   return collectPageFiles(appDir).map((abs) => path.relative(repoRoot, abs).split(path.sep).join('/'))
 }
 
-/** 读一条输入的正文(head=HEAD blob / index=索引 blob / 否则磁盘) */
+/** 读一条输入的正文(head=git blob,否则磁盘) */
 function readInput(rel) {
   if (FACE === 'head') return gitOut(['show', `HEAD:${rel}`])
-  if (FACE === 'index') return gitOut(['show', `:${rel}`])
   return readFileSync(path.join(repoRoot, rel), 'utf8')
-}
-
-/**
- * 一次 `git cat-file --batch` 问完本面全部输入的正文(2026-12-07 实测:逐份 `git show` 400+ 次
- * 在本机要 290 秒,写回腿 120 秒上限直接被杀 —— 从此只走批量)。索引面里没有 blob 的条目
- * (`git add -N` 的 intent-to-add、未合并冲突)`--batch` 回 `<input> missing`,按 null 剔除。
- */
-function readInputsBatch(rels) {
-  const prefix = FACE === 'head' ? 'HEAD:' : ':'
-  const buf = execFileSync('git', ['-C', repoRoot, 'cat-file', '--batch'], {
-    input: rels.map((r) => `${prefix}${r}`).join('\n') + '\n',
-    maxBuffer: 256 * 1024 * 1024,
-    windowsHide: true,
-  })
-  const map = new Map()
-  let pos = 0
-  for (const rel of rels) {
-    const nl = buf.indexOf(0x0a, pos)
-    if (nl < 0) {
-      map.set(rel, null)
-      continue
-    }
-    const header = buf.subarray(pos, nl).toString('utf8').trim()
-    pos = nl + 1
-    if (!/ blob \d+$/.test(header)) {
-      map.set(rel, null) // missing / ambiguous —— 本面没有这份内容
-      continue
-    }
-    const size = Number(header.split(' ')[2]) // 头形如 `<sha> blob <size>`
-    map.set(rel, buf.subarray(pos, pos + size).toString('utf8'))
-    pos += size + 1 // 内容之后 git 会补一个换行
-  }
-  return map
 }
 
 // 收集并按 path 去重(同一 URL 出现多个 page 属于 Next 不允许的配置,保留先扫描到的)。
 // 排除与重复计数进钉的 skipped 自述行:「哪些没搬进来」由产物自述,不靠人记。
 const pageRels = listPageRels()
-// 显式面(head/index)走一次批量取出;工作树仍逐份读盘。取不到正文的条目在本面不存在 ⇒ 剔除。
-const batched = FACE === 'worktree' ? null : readInputsBatch(pageRels)
-const inputs = pageRels
-  .map((rel) => ({ rel, text: batched ? batched.get(rel) : readInput(rel) }))
-  .filter((x) => x.text !== null && x.text !== undefined)
+const inputs = pageRels.map((rel) => ({ rel, text: readInput(rel) }))
 let excludedTop = 0
 let duplicatePaths = 0
 const routeMap = new Map()
-// 路由集与钉用**同一批**输入算:显式面剔掉的条目(intent-to-add 等无 blob 项)不产生路由,
-// 否则"名集对账"会拿产物里多出来的那条去比源侧派生集。
-for (const { rel } of inputs) {
+for (const rel of pageRels) {
   const route = toRoute(rel.replace(/^apps\/web\/app\//, ''))
   if (!route) {
     excludedTop += 1
@@ -225,7 +175,6 @@ const pinLines = renderStablePin({
 const pinBlock = pinLines.join('\n')
 
 const content = `// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
-// GENERATED FILE — DO NOT EDIT. 由 apps/web/scripts/generate-ui-routes.mjs 生成。
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 

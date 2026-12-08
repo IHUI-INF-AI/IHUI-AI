@@ -124,23 +124,11 @@ const AI_PRE_CONVERGENCE_SNAPSHOT = [
   '/memory',
   '/memory',
   '/models',
-  '/models/api-docs',
-  '/models/billing',
   '/models/channels',
-  '/models/chats',
   '/models/eval',
-  '/models/groups',
-  '/models/keys',
-  '/models/logs',
-  '/models/openclaw',
-  '/models/overview',
   '/models/prompts',
-  '/models/redeem',
-  '/models/referral',
-  '/models/skills',
   '/models/trajectory',
   '/models/usage',
-  '/models/users',
   '/orchestration',
   '/personas',
   '/plan',
@@ -402,7 +390,7 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     // 档位判据在域清单上逐档生效(与侧边栏同一把尺子,只是消费方换成域入口页)
     const relayHidden = sidebarStyleFilter(AI_HUB_ITEMS, false, [], ['relayOps'])
     expect(collectHrefs(relayHidden)).not.toContain('/models/channels')
-    expect(collectHrefs(relayHidden)).toContain('/models/overview')
+    expect(collectHrefs(relayHidden)).toContain('/models/usage')
     const expHidden = sidebarStyleFilter(AI_HUB_ITEMS, false, [], ['experimental'])
     expect(collectHrefs(expHidden)).not.toContain('/repo-wiki')
     expect(collectHrefs(expHidden)).toContain('/knowledge-base')
@@ -412,9 +400,11 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
       [],
       ['developer', 'relayOps', 'advancedAi', 'experimental'],
     )
-    expect(flattenNavItems(allHidden)).toHaveLength(14)
-    // 正向对照:不藏时 56 项全在 —— 否则上面的 not.toContain 会因为"项压根不在"而空过
-    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(56)
+    // 13 = 假数据页下线后仍留在「四档全隐藏」里的非档位项(models/channels、available-channels 等
+    // 档位项已被藏),〔2026-12-07〕原 14 随 /models/overview 下线 -1
+    expect(flattenNavItems(allHidden)).toHaveLength(13)
+    // 正向对照:不藏时 44 项全在 —— 否则上面的 not.toContain 会因为"项压根不在"而空过
+    expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], []))).toHaveLength(44)
     // role 层对两域无差别:admin 与普通用户看到的一样多(permission 层没被拿来当降噪用)
     expect(flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, true, ['*:*:*'], [])).length).toBe(
       flattenNavItems(sidebarStyleFilter(AI_HUB_ITEMS, false, [], [])).length,
@@ -457,9 +447,10 @@ describe('P2 收敛第二批:AI 域 / 个人域结构', () => {
     setPersona({ id: 'u1', roleId: 0, permissions: [] }, ['relayOps', 'advancedAi', 'experimental'])
     const simpleAi = domainHubHrefs(AI_HUB_ITEMS)
     expect(simpleAi.length).toBeLessThan(fullAi.length)
-    // 54 = flatten 56 去重后(两对"父项+子菜单"各少 1);〔2026-10-30〕随 `/account-pool` +1,
-    //      〔2026-11-08〕随 `/sag2`(c20e4a5797)再 +1
-    expect(fullAi).toHaveLength(54)
+    // 42 = flatten 44 去重后(两对"父项+子菜单"各少 1);〔2026-10-30〕随 `/account-pool` +1,
+    //      〔2026-11-08〕随 `/sag2`(c20e4a5797)再 +1;〔2026-12-07〕模型域 12 个假数据页
+    //      308 到真实现后 -12
+    expect(fullAi).toHaveLength(42)
     // 个人域在任何档位组合下都不该掉项(本域一项都没标档)
     setPersona({ id: 'u1', roleId: 0, permissions: [] }, [
       'developer',

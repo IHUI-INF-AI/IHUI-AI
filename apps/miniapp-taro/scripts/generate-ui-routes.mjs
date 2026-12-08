@@ -9,7 +9,7 @@
 // 消费方:src/lib/ui-action-registry.ts —— AI 的 navigate 目标必须命中本清单,否则 ROUTE_NOT_ALLOWED。
 
 import { execFileSync } from 'node:child_process'
-import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { dirname, join, relative, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 
@@ -26,80 +26,6 @@ const consumerFile = join(srcDir, 'lib', 'ui-action-registry.ts')
 
 /** 与 .prettierrc 的 printWidth 对齐,超出则按 prettier 习惯展开成多行(产物需 prettier --check 稳定) */
 const PRINT_WIDTH = 100
-
-/**
- * 判定面(2026-12-07,与 web / RN 生成器同型):`--face=head` 按 HEAD blob、`--face=index` 按索引 blob。
- * 本端与其他两端不同——它的输入不是两份文件,而是「app.config.ts 求值 + 各页 *.config.ts + 全 src 扫描集」,
- * 任何"换掉读文件那一处"的改法都会把目录遍历语义改出漂移。做法因此改成**把被判面的 src 子树落到临时目录**,
- * 其余代码一字不改地按原规则跑:遍历、求值、参数探测全部复用,零语义漂移;产物仍写回真实路径。
- * 不建 worktree、不碰共享索引(清单走 ls-files/ls-tree,正文走一次 cat-file --batch)。
- */
-const FACE = (process.argv.find((a) => a.startsWith('--face=')) ?? '').split('=')[1] || 'worktree'
-
-let inputSrcDir = srcDir
-let faceTmp = null
-
-/** git 可执行文件(2026-12-07):本机 PATH 会在会话之间变化,裸 `git` 在 node 子进程里可能 ENOENT。
- *  先认 PATH,再退到 Windows 两个已知安装位;都找不到就显式失败,绝不静默按工作树跑(那会算出假钉)。 */
-const GIT_BIN = (() => {
-  try {
-    // 这里必须用字面量 'git':GIT_BIN 还没初始化,引用自己是 TDZ 错误(会被 catch 吃掉,永远走兜底)
-    execFileSync('git', ['--version'], { stdio: 'ignore', windowsHide: true })
-    return 'git'
-  } catch {
-    for (const c of ['C:/Program Files/Git/cmd/git.exe', 'C:/Program Files/Git/bin/git.exe']) {
-      if (existsSync(c)) return c
-    }
-    throw new Error('找不到 git 可执行文件(面读必须用 git,拒绝回落到工作树)')
-  }
-})()
-
-function materializeFace() {
-  if (FACE === 'worktree') return
-  const git = (args) =>
-    execFileSync(GIT_BIN, ['-C', repoRoot, ...args], {
-      encoding: 'utf8',
-      maxBuffer: 64 << 20,
-      windowsHide: true,
-    })
-  const names = (
-    FACE === 'head'
-      ? git(['ls-tree', '-r', '--name-only', 'HEAD', '--', 'apps/miniapp-taro/src'])
-      : git(['ls-files', '--cached', '--', 'apps/miniapp-taro/src'])
-  )
-    .split('\n')
-    .map((s) => s.trim())
-    .filter(Boolean)
-  if (names.length === 0) {
-    throw new Error(`--face=${FACE} 在 apps/miniapp-taro/src 下取不到任何文件,拒绝按空面生成`)
-  }
-  const prefix = FACE === 'head' ? 'HEAD:' : ':'
-  const buf = execFileSync(GIT_BIN, ['-C', repoRoot, 'cat-file', '--batch'], {
-    input: names.map((r) => `${prefix}${r}`).join('\n') + '\n',
-    maxBuffer: 512 * 1024 * 1024,
-    windowsHide: true,
-  })
-  faceTmp = join(repoRoot, '.ihui-agent', 'tmp', `gen-taro-face-${process.pid}`)
-  const base = join(faceTmp, 'apps', 'miniapp-taro')
-  let pos = 0
-  for (const rel of names) {
-    const nl = buf.indexOf(0x0a, pos)
-    if (nl < 0) break
-    const header = buf.subarray(pos, nl).toString('utf8').trim()
-    pos = nl + 1
-    if (!/ blob \d+$/.test(header)) continue // missing(intent-to-add 等)—— 本面没有这份内容
-    const size = Number(header.split(' ')[2])
-    const body = buf.subarray(pos, pos + size)
-    pos += size + 1
-    const dest = join(base, rel.slice('apps/miniapp-taro/'.length))
-    mkdirSync(dirname(dest), { recursive: true })
-    writeFileSync(dest, body)
-  }
-  inputSrcDir = join(base, 'src')
-}
-
-materializeFace()
-
 
 /**
  * 把 Taro 配置文件求值成普通对象。
@@ -186,10 +112,10 @@ function detectParamRoutes(routePathSet) {
   const hits = new Set()
   const scanned = []
   const re = /['"`]\/((?:pages|pkg-[a-z0-9-]+)\/[A-Za-z0-9_\-/]+)\?/g
-  for (const file of collectSourceFiles(inputSrcDir, [])) {
+  for (const file of collectSourceFiles(srcDir, [])) {
     const text = readFileSync(file, 'utf8')
     scanned.push({
-      rel: `apps/miniapp-taro/src/${relative(inputSrcDir, file).split('\\').join('/')}`,
+      rel: `apps/miniapp-taro/src/${relative(srcDir, file).split('\\').join('/')}`,
       text,
     })
     const stripped = stripComments(text)
@@ -202,7 +128,7 @@ function detectParamRoutes(routePathSet) {
 }
 
 function buildRoutes() {
-  const appConfigRaw = readFileSync(join(inputSrcDir, 'app.config.ts'), 'utf8')
+  const appConfigRaw = readFileSync(appConfigPath, 'utf8')
   const appConfig = evalConfigText(appConfigRaw)
   const mainPages = appConfig.pages
   const subPackages = appConfig.subPackages ?? []
@@ -233,7 +159,7 @@ function buildRoutes() {
     if (seen.has(path)) throw new Error(`app.config.ts 出现重复页面: ${path}`)
     seen.add(path)
 
-    const configFile = join(inputSrcDir, `${page}.config.ts`)
+    const configFile = join(srcDir, `${page}.config.ts`)
     let title = ''
     if (existsSync(configFile)) {
       const configRaw = readFileSync(configFile, 'utf8')
@@ -336,11 +262,10 @@ function emitFile({ routes, windowTitle, pinLines }) {
 
 /** FIG_VERSION 同型断言(G-816040):消费方契约必须在位,否则产物是孤儿 */
 function assertConsumerContract() {
-  const consumerInFace = join(inputSrcDir, 'lib', 'ui-action-registry.ts')
-  if (!existsSync(consumerInFace)) {
+  if (!existsSync(consumerFile)) {
     throw new Error(`消费方不在位:${consumerFile} —— 拒绝生成无人消费的产物`)
   }
-  if (!readFileSync(consumerInFace, 'utf8').includes('ui-routes.generated')) {
+  if (!readFileSync(consumerFile, 'utf8').includes('ui-routes.generated')) {
     throw new Error(`消费方 ${consumerFile} 已不引用本产物(ui-routes.generated)—— 契约漂移,拒绝生成`)
   }
 }
@@ -349,7 +274,7 @@ function assertConsumerContract() {
 function sourceCommit() {
   try {
     // 2026-10-04:不吃的子进程必须给 stdio,否则本机报 spawnSync EBUSY
-    return execFileSync(GIT_BIN, ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
+    return execFileSync('git', ['rev-parse', 'HEAD'], { cwd: repoRoot, encoding: 'utf8', windowsHide: true, stdio: ['ignore', 'pipe', 'pipe'] }).trim()
   } catch {
     return 'unknown'
   }
@@ -414,18 +339,7 @@ function main() {
     `[gen:ui-routes] 页面 ${routes.length} 条 = 主包 ${mainCount} + 分包 ${subRootCount} 个 root 合计 ${routes.length - mainCount};tabBar ${tabCount} 页;带标题配置 ${withTitle} 页;query 传参页 ${paramRoutes} 页`,
   )
   console.log(`[gen:ui-routes] 已写入 ${outFile}`)
-  // 面读用的临时树用完即毁;失败路径不清理会把 tmp 越堆越大(§ tmp 体积哨兵)。
-  if (faceTmp) {
-    try {
-      rmSync(faceTmp, { recursive: true, force: true })
-    } catch {
-      /* 清理失败不影响产物;tmp 哨兵会报数 */
-    }
-  }
 }
 
 main()
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
-
-
-

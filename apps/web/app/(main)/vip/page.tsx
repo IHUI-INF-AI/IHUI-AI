@@ -230,9 +230,7 @@ export default function VipPage() {
 
                   <div className="mt-auto pt-4">
                     <Button asChild className="w-full" variant={isPopular ? 'default' : 'outline'}>
-                      <Link href={`/vip/details?levelId=${level.id}`}>
-                        {isPermanent ? t('purchaseOnce') : t('subscribe')}
-                      </Link>
+                      <Link href={`/vip/details?levelId=${level.id}`}>{t('subscribe')}</Link>
                     </Button>
                   </div>
                 </CardContent>

@@ -17,11 +17,23 @@ import { WeappTailwindcss } from 'weapp-tailwindcss/webpack'
 import { RnShellReplacePlugin } from './rn-shell-replace-plugin'
 import { ExpoNativeBoundaryPlugin } from './expo-native-boundary-plugin'
 
+// 机主 2026-12-07 强制:小程序端只做同步开发,彻底拦截一切编译,不跑产物验证。
+// 独立成 void 函数:运行时 process.exit(1) 立即终止,类型层不把后续配置判成不可达代码。
+function blockMiniBuild(): void {
+  console.error('[mini-build-policy] 小程序端只做同步开发，彻底拦截编译与产物验证。')
+  console.error('[mini-build-policy] 本仓库不提供编译放行开关；小程序端只同步改代码。')
+  process.exit(1)
+}
+
 export default defineConfig(async (merge) => {
   // Taro CLI 在调用 config 前会用 --type 覆盖 process.env.TARO_ENV(见
   // node_modules/@tarojs/cli/src/cli.ts:66),此处读到的值即真实平台。
   // 显式 fallback 到 'weapp' 防御 shell 注入 TARO_ENV 但 --type 缺失的边界场景。
   const taroEnv = process.env.TARO_ENV || 'weapp'
+  // 机主 2026-12-07 强制:小程序端只做同步开发,彻底拦截一切编译,不跑产物验证。
+  // 任何 Taro 编译入口(weapp/alipay/swan/tt/jd/h5)都会加载本配置,故在此硬拦。
+  // 这是代码层闸门,不是注释约定——脚本/IDE/Agent 调用 Taro 都绕不过。
+  blockMiniBuild()
   // 隔离构建落点(2026-09-26 立):共享 `dist/` 被 .gitignore 忽略、被多会话**共读**,一次"只为量产物"
   // 的取证构建把它换成另一形态(h5 覆盖 weapp 是既发事故,见 check-miniapp-css-landing 的 C1 头注),
   // 别人的读数就失真。设 IHUI_MINIAPP_OUTPUT_ROOT 即把整条产物链(含下方 copy.patterns)改道到私有目录;
@@ -112,27 +124,13 @@ export default defineConfig(async (merge) => {
           from: 'src/static/default-agent.png',
           to: `${outputRoot}/pkg-ai/assets/default-agent.png`,
         },
-        // 2026-09-26 同一票:排除 8 张**守门 105 自己判定"没有任何静态引用"**的 tabbar 图标
-        // (`--worktree` 面 R2 逐条点名 agent/ai/share/square 的 normal+active 共 8 个,合计 15,022 B)。
-        // 为什么是"打包侧排除"而不是删文件:本机 `git-guardian` 的"工作区存续自愈"每 2 分钟把
-        // **未暂存的删除**按设计恢复(实测日志 11:56:08「恢复 9 个被外部删除的跟踪文件」),
-        // 删除只有 `git rm` 才落得住;而本票不得做 git 写操作。源文件因此留在树里(不丢历史),
-        // 只是不再占用主包。持有 `custom-tab-bar` 的人若要把它们清干净,`git rm` 后本条 ignore 即冗余无害。
-        // 注意:`community/home/course/live/user` 那五对**不在**本清单里 —— 它们被停放中的
-        // `src/custom-tab-bar/index.tsx` 引用,归该组件持有人一起处置(上一轮同类排查已记过这条边界)。
+        // 2026-12-07:原 ignore 8 条(agent/ai/share/square 的 normal+active)写的是无前缀名,
+        // 而实际文件是 tab-*.png,glob 从未命中 ⇒ 打包排除一直是空转。本票已把真正零引用的
+        // tab-agent / tab-share 两组 git rm;其余 5 组(tab-market/square/community/news/user)
+        // 被 app.config.ts 的 tabBar 配置引用,应随包分发 ⇒ 整条 ignore 退役。
         {
           from: 'src/assets/tabbar/',
           to: `${outputRoot}/assets/tabbar/`,
-          ignore: [
-            '**/agent.png',
-            '**/agent-active.png',
-            '**/ai.png',
-            '**/ai-active.png',
-            '**/share.png',
-            '**/share-active.png',
-            '**/square.png',
-            '**/square-active.png',
-          ],
         },
         // 2026-09-12 主包体积治理:以下静态图只被对应分包页面用字符串路径引用,
         // 整目录下沉进分包避免占主包(约减 640KB)。default-avatar/default-agent/share

@@ -20,7 +20,7 @@ import {
 
 import { apiOrThrow } from '@/lib/api'
 import { cn } from '@/lib/utils'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 
 import { AiAlert } from '@/components/ai/ai-assist'
 import {
@@ -346,29 +346,15 @@ export default function EduAICoursesPage() {
           <div className="space-y-3">
             {items.map(renderListItem)}
             {total > PAGE_SIZE && (
-              <div className="flex items-center justify-between text-body">
-                <span className="text-muted-foreground">
-                  {t('page', { page, total: totalPages })}
-                </span>
-                <div className="flex gap-1">
-                  <button
-                    type="button"
-                    disabled={page <= 1}
-                    onClick={() => setPage(page - 1)}
-                    className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
-                  >
-                    {t('prev')}
-                  </button>
-                  <button
-                    type="button"
-                    disabled={page >= totalPages}
-                    onClick={() => setPage(page + 1)}
-                    className="rounded-md border border-input px-2 py-1 disabled:opacity-50"
-                  >
-                    {t('next')}
-                  </button>
-                </div>
-              </div>
+              <ListPager
+                summary={t('page', { page, total: totalPages })}
+                page={page}
+                totalPages={totalPages}
+                prevLabel={t('prev')}
+                nextLabel={t('next')}
+                onPrev={() => setPage((p) => Math.max(1, p - 1))}
+                onNext={() => setPage((p) => p + 1)}
+              />
             )}
           </div>
         )}

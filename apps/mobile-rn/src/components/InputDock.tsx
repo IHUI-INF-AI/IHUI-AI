@@ -17,72 +17,33 @@
  * 首页不套本组件：它的停靠区还要承载 TabBar 与玻璃底，属于另一套容器契约；
  * 但卡片本体（InputArea）与这里完全同源。
  */
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useState, type ReactNode } from 'react'
 import { Keyboard, Platform, StyleSheet, View } from 'react-native'
 import { useSafeAreaInsets } from 'react-native-safe-area-context'
 import { tokens } from '../theme/active-tokens'
 import { rpx } from '../utils/rpx'
 
-/**
- * 键盘顶到停靠层时还差多少像素(px)。
- *
- * Android edge-to-edge 下 adjustResize 只让出键盘键区,IME 候选词条是悬浮层;
- * KAV 自算高度也会漏掉它。用停靠层真实底边减键盘顶边,得到仍然重叠的高度,
- * 由停靠层自己做位移补齐。已让开(overlap<=0)时不位移,避免双重上抬。
- */
-export function computeKeyboardLift(dockBottom: number, keyboardTop: number | null): number {
-  if (keyboardTop === null || keyboardTop === undefined || !Number.isFinite(keyboardTop)) return 0
-  const overlap = Math.round(dockBottom - keyboardTop)
-  return overlap > 0 ? overlap : 0
-}
-
 export function InputDock({ children }: { children: ReactNode }) {
   const insets = useSafeAreaInsets()
-  const dockRef = useRef<View>(null)
   const [keyboardVisible, setKeyboardVisible] = useState(false)
-  const [keyboardTop, setKeyboardTop] = useState<number | null>(null)
-  const [lift, setLift] = useState(0)
 
   useEffect(() => {
     // iOS 用 willShow/Hide 才能跟键盘动画同帧,用 didShow 会慢半拍(卡先被键盘顶起再跳)。
     const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow'
     const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide'
-    const show = Keyboard.addListener(showEvent, (e) => {
-      setKeyboardVisible(true)
-      setKeyboardTop(e.endCoordinates.screenY)
-    })
-    const hide = Keyboard.addListener(hideEvent, () => {
-      setKeyboardVisible(false)
-      setKeyboardTop(null)
-      setLift(0)
-    })
+    const show = Keyboard.addListener(showEvent, () => setKeyboardVisible(true))
+    const hide = Keyboard.addListener(hideEvent, () => setKeyboardVisible(false))
     return () => {
       show.remove()
       hide.remove()
     }
   }, [])
 
-  useEffect(() => {
-    if (keyboardTop === null) {
-      setLift(0)
-      return
-    }
-    // didShow 时键盘动画已结束,下一帧量到的就是最终位置;量不到位就保持 0。
-    const frame = requestAnimationFrame(() => {
-      dockRef.current?.measureInWindow?.((_x, y, _width, height) => {
-        setLift(computeKeyboardLift(y + height, keyboardTop))
-      })
-    })
-    return () => cancelAnimationFrame(frame)
-  }, [keyboardTop])
-
   return (
     <View
-      ref={dockRef}
       style={[
         styles.dock,
         { paddingBottom: keyboardVisible ? 0 : Math.max(insets.bottom, rpx(12)) },
-        lift > 0 ? { transform: [{ translateY: -lift }] } : null,
       ]}
     >
       {children}

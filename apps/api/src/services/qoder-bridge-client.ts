@@ -430,9 +430,10 @@ export async function fetchQoderModelsFromBridge(
 /** API 启动时后台预热；不抛、不阻塞主流程 */
 export function startQoderBridge(): void {
   stopped = false
-  // 没装 Qoder CN 的机器不必拉起 Electron(否则要白等 3 轮退避才报错)
-  if (!resolveQoderAppRoot()) {
-    lastError = '未找到 Qoder CN 安装（可用 QODER_APP_DIR 指定）'
+  // 没装 Qoder CN 的机器如果也没便携 SDK,不必拉起 Electron(否则要白等 3 轮退避才报错);
+  // 2026-12-07:生产只装了 .runtime/qoder-sdk 时必须照样预热,否则 API 重启后桥要等首个请求才起。
+  if (!resolveQoderAppRoot() && !resolvePortableSdkDir()) {
+    lastError = '未找到 Qoder CN 安装或便携 SDK（可用 QODER_APP_DIR / QODER_SDK_DIR 指定）'
     return
   }
   void ensureQoderBridge().then((ep) => {

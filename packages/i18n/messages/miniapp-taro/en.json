@@ -2363,7 +2363,7 @@
     "title": "VIP Trader",
     "subtitle": "Exclusive trader benefits",
     "badge": "Trader Exclusive",
-    "heroDesc": "Open for ¥{price} and get {power} computing power, plus exclusive distribution and customization benefits",
+    "heroDesc": "Open annual for ¥{price}, get {points} credits, plus distribution and custom benefits",
     "entryTeam": "My Team",
     "entryStats": "Earnings Stats",
     "entryWithdraw": "Withdraw",

@@ -950,7 +950,6 @@ async function doRefreshRowInPlace(
   const lock = await tryAcquireSharedLock(
     accountRefreshLockName(row.id),
     ACCOUNT_REFRESH_LOCK_TTL_MS,
-    { failClosed: true },
   )
   if (!lock) {
     // 别人正在换票:不重复换(轮换制下重放会把号刷死),回读当前值交给调用方重试。

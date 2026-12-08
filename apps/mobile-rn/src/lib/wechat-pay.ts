@@ -14,7 +14,6 @@
  * react-native-wechat-lib 接受 camelCase(appId/partnerId/prepayId/nonceStr/timeStamp)。
  */
 import {
-  createWechatAppPayment,
   upgradeVip,
   type VipPayInfo,
   type WechatAppPaySignData,
@@ -145,7 +144,8 @@ export async function openWeChatPayment(prepayData: WechatAppPaySignData): Promi
 /**
  * 创建 VIP 支付订单（宿主分流）：
  * - 微信小程序：POST /vip/order，paymentMethod=wechat_jsapi，返回 JSAPI 签名；
- * - RN APP：沿用原 createWechatAppPayment + react-native-wechat-lib 的 APP 支付。
+ * - RN APP：/vip/order + paymentMethod=wechat_android，返回 APP 签名(prepayData)，
+ *   再由 react-native-wechat-lib 调起(金额由服务端按 levelId 定,客户端不再自报)。
  *
  * 注意：小程序端不要调用 /api/payments/wechat/android/create —— 那是 APP 支付签名，
  * wx.requestPayment 消费不了。
@@ -165,21 +165,42 @@ export async function createVipWechatOrder(input: {
     }
   }
 
-  const res = await createWechatAppPayment({
-    amount: input.amount,
-    orderType: 1,
-    description: input.description,
-  })
+  // RN APP(Android/iOS):同样必须走 /vip/order 且带 levelId —— 订单落 productId,
+  // 支付回调 activateOrderSubscription 才会开通会员 + 发点。旧路径
+  // createWechatAppPayment(/payments/wechat/android/create)由客户端自报金额、订单无
+  // productId ⇒ 用户付钱不开通(2026-12-08 修复,资金安全)。
+  const res = await upgradeVip(input.levelId, { paymentMethod: 'wechat_android' })
   if (!res.success || !res.data) return { success: false, error: res.error }
-  const data = res.data
+  const { orderNo, amount, payInfo } = res.data
   return {
     success: true,
     data: {
-      outTradeNo: data.outTradeNo,
-      amount: data.amount,
-      mock: data.mock,
-      prepayData: data.prepayData,
+      outTradeNo: orderNo,
+      amount,
+      mock: payInfo?.mock,
+      payInfo,
+      prepayData: payInfo?.prepayData,
     },
+  }
+}
+
+/**
+ * 创建 VIP 支付宝订单(网页收银台)。
+ * 与微信走同一个 /vip/order 端点,订单同样落 productId ⇒ 支付回调 activateOrderSubscription
+ * 照常开通会员 + 发点;区别只是 payInfo 返回 payUrl(支付宝网关链接),由
+ * openAlipayPayment 用系统浏览器打开完成付款。
+ */
+export async function createVipAlipayOrder(input: {
+  levelId: string
+  amount: number
+  description: string
+}): Promise<VipWechatPaymentResult> {
+  const res = await upgradeVip(input.levelId, { paymentMethod: 'alipay' })
+  if (!res.success || !res.data) return { success: false, error: res.error }
+  const { orderNo, amount, payInfo } = res.data
+  return {
+    success: true,
+    data: { outTradeNo: orderNo, amount, mock: payInfo?.mock, payInfo },
   }
 }
 

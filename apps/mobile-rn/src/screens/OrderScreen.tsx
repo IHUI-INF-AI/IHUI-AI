@@ -206,13 +206,6 @@ export function OrderScreen() {
       onPressItem={onPressItem}
       onPay={onPay}
       onBack={() => navigation.goBack()}
-      askAiLabel="问 AI：订单问题怎么处理"
-      onAskAi={() =>
-        navigation.navigate(
-          'Chat',
-          { autoSendPrompt: '我还没有订单，帮我看看怎么下单，或者订单相关问题怎么处理' } as never,
-        )
-      }
       colorScheme={resolvedTheme}
       onLoadMore={onLoadMore}
       loadingMore={loadingMore}

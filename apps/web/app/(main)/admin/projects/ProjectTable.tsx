@@ -5,11 +5,12 @@
 'use client'
 
 import { useTranslations, useLocale } from 'next-intl'
-import { Loader2, FolderCog, Edit, Trash2, ChevronLeft, ChevronRight } from 'lucide-react'
+import { Loader2, FolderCog, Edit, Trash2 } from 'lucide-react'
 import { Button, Card, CardHeader, CardTitle, CardContent } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
 import { STATUS_BADGE, STATUS_KEY } from './helpers'
 import type { AdminProject } from './types'
+import { ListPager } from '@/components/common'
 
 interface Props {
   list: AdminProject[]
@@ -122,32 +123,16 @@ export function ProjectTable({
         ))}
       </div>
 
-      <div className="flex items-center justify-between">
-        <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-        <div className="flex items-center gap-2">
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page <= 1}
-            onClick={() => onPageChange(Math.max(1, page - 1))}
-          >
-            <ChevronLeft className="h-4 w-4" />
-            {t('prev')}
-          </Button>
-          <span className="text-body text-muted-foreground">
-            {t('page', { page, total: totalPages })}
-          </span>
-          <Button
-            variant="outline"
-            size="sm"
-            disabled={page >= totalPages}
-            onClick={() => onPageChange(page + 1)}
-          >
-            {t('next')}
-            <ChevronRight className="h-4 w-4" />
-          </Button>
-        </div>
-      </div>
+      <ListPager
+        summary={t('total', { total })}
+        page={page}
+        totalPages={totalPages}
+        pageLabel={t('page', { page, total: totalPages })}
+        prevLabel={t('prev')}
+        nextLabel={t('next')}
+        onPrev={() => onPageChange(Math.max(1, page - 1))}
+        onNext={() => onPageChange(page + 1)}
+      />
     </>
   )
 }

@@ -17,7 +17,7 @@ import { pushError } from '@/stores/error-banner'
 import { Button, Card, CardContent } from '@ihui/ui-react'
 import type { ArticleItem, MyArticlesData } from '../../articles/types'
 import { formatDateOnly } from '@/lib/date-utils'
-import { BackButton, AuthGatePrompt } from '@/components/common'
+import { BackButton, AuthGatePrompt, ListPager } from '@/components/common'
 import { useAuthGate } from '@/hooks/use-auth-gate'
 import { AiAssistButton } from '@/components/ai/ai-assist'
 
@@ -172,27 +172,16 @@ export default function MyArticlesPage() {
           </div>
 
           {totalPages > 1 && (
-            <div className="flex items-center justify-center gap-2 pt-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.max(1, p - 1))}
-                disabled={page <= 1}
-              >
-                {t('prevPage')}
-              </Button>
-              <span className="text-body text-muted-foreground">
-                {page} / {totalPages}
-              </span>
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
-                disabled={page >= totalPages}
-              >
-                {t('nextPage')}
-              </Button>
-            </div>
+            <ListPager
+              summary=""
+              page={page}
+              totalPages={totalPages}
+              pageLabel={`${page} / ${totalPages}`}
+              prevLabel={t('prevPage')}
+              nextLabel={t('nextPage')}
+              onPrev={() => setPage((p) => Math.max(1, p - 1))}
+              onNext={() => setPage((p) => Math.min(totalPages, p + 1))}
+            />
           )}
         </>
       )}

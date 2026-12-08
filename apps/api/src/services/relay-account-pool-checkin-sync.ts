@@ -40,7 +40,7 @@ import { resolveAccountProxyUrl } from './relay-proxy-pool.js'
 // =============================================================================
 
 /** 签到平台(与 ai-service internal_checkin_pool._POOL_PLATFORMS 白名单文字一致) */
-export type CheckinPlatform = 'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'doubao' | 'zcode'
+export type CheckinPlatform = 'trae' | 'workbuddy' | 'qoder' | 'minimax' | 'doubao' | 'zcode' | 'raccoon'
 
 const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   trae: 'trae',
@@ -64,9 +64,10 @@ const PROVIDER_TO_CHECKIN: Record<RelayProviderCode, CheckinPlatform | null> = {
   doubao: 'doubao',
   lingma: null,
   grokbot: null,
-  // 2026-11-11:商汤小浣熊(raccoon)只有对话侧协议,无签到引擎 ⇒ null(映射即拦截);
-  // 缺这一行会让 Record<RelayProviderCode,…> 在加平台后静默不完整,tsc 直接报错兜住。
-  raccoon: null,
+  // 2026-12-07:商汤小浣熊(raccoon)签到引擎 checkin_raccoon.py 早已存在，
+  // internal_checkin_pool._POOL_PLATFORMS 也收录；此前映射 null 导致号池 3 个
+  // healthy 号从未进入签到面。映射即同步，不改引擎。
+  raccoon: 'raccoon',
   // 2026-11-14:Cursor 无签到引擎 ⇒ null(映射即拦截;补齐 Record 防漏项)
   cursor: null,
 }

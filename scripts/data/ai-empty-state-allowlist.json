@@ -16,6 +16,11 @@
       "reviewBy": "2027-06-06"
     },
     {
+      "path": "apps/web/app/(main)/models/AiNewsStrip.tsx",
+      "reason": "AI 资讯条兜底卡自带替代内容(6 条真实模型发布卡),非死胡同空态",
+      "reviewBy": "2027-06-06"
+    },
+    {
       "path": "apps/web/app/(main)/boot-status/page.tsx",
       "reason": "「暂无问题,全部检查项正常」是正向健康状态文案,非空态",
       "reviewBy": "2027-06-06"
@@ -34,31 +39,6 @@
       "path": "apps/web/app/(main)/ai-world/PageClient.tsx",
       "reason": "emptyHint 只是传给 ItemList 的文案参数;空态 UI 与 AiAssistButton 的实际渲染点在 ItemList.tsx(已接)",
       "reviewBy": "2027-06-06"
-    },
-    {
-      "path": "apps/miniapp-taro/src/pkg-shop/pay/index.tsx",
-      "reason": "「暂无可用优惠券」是支付链路的瞬时 toast 提示,不是列表空态;在付款页硬塞 AI 入口是噪音且有误点风险(2026-12-07 定)",
-      "reviewBy": "2027-06-07"
-    },
-    {
-      "path": "apps/mobile-rn/src/screens/DistributionScreen.tsx",
-      "reason": "「暂无邀请码」是分享二维码弹层内的瞬时占位,非页面级空态;分销主流程自带邀请动作,弹层里再加 AI 会挡操作(2026-12-07 定)",
-      "reviewBy": "2027-06-07"
-    },
-    {
-      "path": "packages/app/src/features/earn-commission/EarnCommissionScreen.tsx",
-      "reason": "「暂无分佣比例」是数据小节缺失,同屏已给出分佣规则正文;AI 无新增可做的下一步,硬塞按钮是同义反复(2026-12-07 定)",
-      "reviewBy": "2027-06-07"
-    },
-    {
-      "path": "packages/app/src/features/master/MasterScreen.tsx",
-      "reason": "总管屏本身即 AI 对话入口,空态文案就是 ta 对用户说的话;再加「问 AI」按钮属同义反复(2026-12-07 定)",
-      "reviewBy": "2027-06-07"
-    },
-    {
-      "path": "apps/miniapp-taro/src/pkg-learn/live/host/index.tsx",
-      "reason": "「暂无商品」是直播商品绑定端点未接通时的占位(HOST_PRODUCTS 恒空、添加功能待接入);功能未上线处硬塞 AI 是假动作(2026-12-07 定)",
-      "reviewBy": "2027-06-07"
     }
   ]
 }

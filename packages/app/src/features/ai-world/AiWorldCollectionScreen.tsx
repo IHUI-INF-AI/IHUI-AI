@@ -2,7 +2,7 @@
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, type ReactNode } from 'react'
+import { useMemo } from 'react'
 import { Clock, Star } from 'lucide-react-native'
 import {
   FlatList,
@@ -53,8 +53,6 @@ export interface AiWorldCollectionScreenProps {
   items: AiWorldCollectionRow[]
   onPressItem: (id: string) => void
   onRefresh: () => void
-  /** 空态下方自定义区(可选;web 传 AiAssistButton,共享屏不依赖 web 组件) */
-  renderEmptyExtra?: () => ReactNode
 }
 
 function formatDate(iso: string): string {
@@ -91,7 +89,6 @@ export function AiWorldCollectionScreen({
   items,
   onPressItem,
   onRefresh,
-  renderEmptyExtra,
 }: AiWorldCollectionScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createAiWorldCollectionStyles(tk), [tk])
@@ -164,12 +161,7 @@ export function AiWorldCollectionScreen({
             <Text style={styles.heroSubtitle}>{subtitle}</Text>
           </View>
         }
-        ListEmptyComponent={
-          <View style={styles.emptyWrap}>
-            <EmptyState title={emptyText} colorScheme={colorScheme} />
-            {renderEmptyExtra ? renderEmptyExtra() : null}
-          </View>
-        }
+        ListEmptyComponent={<EmptyState title={emptyText} colorScheme={colorScheme} />}
         renderItem={({ item }) => (
           <TouchableOpacity
             style={styles.rowCard}
@@ -212,7 +204,6 @@ function createAiWorldCollectionStyles(tk: AppThemeTokens) {
       flexShrink: 1,
     },
     listContent: { padding: rnSpacing.lg, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.sm },
-    emptyWrap: { alignItems: 'center', paddingTop: rnSpacing.xl },
     hero: { gap: rnSpacing.xs, paddingBottom: rnSpacing.md },
     heroTitleRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
     heroTitle: {

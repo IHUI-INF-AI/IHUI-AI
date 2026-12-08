@@ -2363,7 +2363,7 @@
     "title": "VIP 操盤手",
     "subtitle": "尊享操盤手專屬權益",
     "badge": "操盤手專屬",
-    "heroDesc": "限時 ¥{price} 開通,贈送 {power} 算力,尊享大額分銷與專屬客製權益",
+    "heroDesc": "¥{price} 開通年付,贈送 {points} 點算力,尊享大額分銷與專屬定制權益",
     "entryTeam": "我的團隊",
     "entryStats": "收益統計",
     "entryWithdraw": "去提現",

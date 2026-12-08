@@ -9,18 +9,7 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
 import { useTranslations } from 'next-intl'
 import { toast } from 'sonner'
 import { useConfirm } from '@/hooks/use-confirm'
-import {
-  Search,
-  Star,
-  Loader2,
-  ChevronLeft,
-  ChevronRight,
-  Download,
-  Check,
-  Upload,
-  Bell,
-  BellRing,
-} from 'lucide-react'
+import { Search, Star, Loader2, Download, Check, Upload, Bell, BellRing } from 'lucide-react'
 import {
   Card,
   CardContent,
@@ -33,7 +22,7 @@ import {
   DialogFooter,
 } from '@ihui/ui-react'
 import { cn } from '@/lib/utils'
-import { BackButton } from '@/components/common'
+import { BackButton, ListPager } from '@/components/common'
 import { Tooltip } from '@/components/feedback'
 import type { SkillMarketEntry, SkillNotification } from '@ihui/shared/skills/market'
 import {
@@ -211,32 +200,14 @@ export default function SkillsMarketPage() {
       )}
 
       {!isLoading && items.length > 0 && (
-        <div className="flex items-center justify-between">
-          <span className="text-body text-muted-foreground">{t('total', { total })}</span>
-          <div className="flex items-center gap-2">
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page <= 1}
-              onClick={() => setPage((p) => Math.max(1, p - 1))}
-            >
-              <ChevronLeft className="h-4 w-4" />
-              <span>{t('prev')}</span>
-            </Button>
-            <span className="text-body text-muted-foreground">
-              {t('page', { page, total: totalPages })}
-            </span>
-            <Button
-              variant="outline"
-              size="sm"
-              disabled={page >= totalPages}
-              onClick={() => setPage((p) => p + 1)}
-            >
-              <span>{t('next')}</span>
-              <ChevronRight className="h-4 w-4" />
-            </Button>
-          </div>
-        </div>
+        <ListPager
+          summary={t('total', { total })}
+          page={page}
+          totalPages={totalPages}
+          pageLabel={t('page', { page, total: totalPages })}
+          onPrev={() => setPage((p) => Math.max(1, p - 1))}
+          onNext={() => setPage((p) => p + 1)}
+        />
       )}
 
       <RatingDialog skill={ratingFor} onClose={() => setRatingFor(null)} />

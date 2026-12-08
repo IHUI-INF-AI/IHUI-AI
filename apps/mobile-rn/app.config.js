@@ -81,12 +81,12 @@ function hasLlamaRn() {
  * 号段边界(唯一真相,尾部 module.exports 再导出给守门 96 check-mobile-version-code 读)。
  *
  * FLOOR 的语义在 2026-12-06 从「防退回 vc=1 时代」升级为「**已发布号基线**」:
- * 1.29.2 已发布 26160109,而时间戳公式 YYMMDDHH 在本年度只产出 26,120,7xx ——
+ * 1.29.1 已发布 26160107,而时间戳公式 YYMMDDHH 在本年度只产出 26,120,6xx ——
  * 继续按纯时间戳返回,prebuild 后的 build.gradle 会落后于已装机版本,Android 降级保护
  * 直接拒装(只能全删重装,本地登录态全丢)。**每次发版后把 FLOOR 抬到本次号**;
  * 构建命令仍应显式传 IHUI_VERSION_CODE(gradle 侧 -PversionCode),这里是兜底。
  */
-const VERSION_CODE_FLOOR = 26160109
+const VERSION_CODE_FLOOR = 26160107
 const VERSION_CODE_CEILING = 2100000000
 
 function resolveBuildNumber() {
@@ -330,9 +330,13 @@ module.exports = ({ config }) => {
       './plugins/withAutoInstaller.cjs',
       // 全局统一字体:对齐历史 Uniapp 项目 AlimamaFangYuanTi(2026-08-13 立,H19)
       // 字体文件:assets/fonts/AlimamaFangYuanTiVF-Thin.ttf
-      // 2026-12-07:移除 build-time expo-font 插件。运行时 App.tsx 的 useFonts 已 require
-      // 同一字体资产;插件会再把 7.4MB 字体以 res/DK.ttf 嵌一份,APK 内出现两份完全相同的
-      // 字体(实测 sha256 相同),纯属重复。保留运行时加载即可,字体名仍取 PostScript name。
+      // build-time linking,font-family 名称取字体内部 PostScript name
+      [
+        'expo-font',
+        {
+          fonts: ['./assets/fonts/AlimamaFangYuanTiVF-Thin.ttf'],
+        },
+      ],
       // 端侧小模型(2026-11-28):llama.rn 已安装才挂 plugin;未安装时整段为空,
       // 现有构建面逐字节不变。模型文件与启用步骤见 docs/engineering/on-device-model-rn-2026-11-28.md
       ...(hasLlamaRn()
@@ -355,6 +359,6 @@ module.exports = ({ config }) => {
 // 号段边界随模块导出:守门 scripts/check-mobile-version-code.mjs 与上面的覆盖口检查
 // **同读这两个值**,不写第二份(两处算同一件事必漂移,AGENTS §22c)。 Expo/EAS 只调用
 // 上面的函数,附加属性对它们不可见;本仓守门经 createRequire 以 CJS 载入本模块后读取。
-module.exports.VERSION_CODE_FLOOR = VERSION_CODE_FLOOR // 2026-12-07 起 = 已发布号基线(1.29.2 = 26160109)
+module.exports.VERSION_CODE_FLOOR = VERSION_CODE_FLOOR // 2026-12-06 起 = 已发布号基线(1.29.1 = 26160107)
 module.exports.VERSION_CODE_CEILING = VERSION_CODE_CEILING // Android/Play 的 versionCode 天花板
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

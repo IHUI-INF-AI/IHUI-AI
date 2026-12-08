@@ -3588,7 +3588,7 @@
     "promoTitle": "特典を享受",
     "openNow": "今すぐ有効化",
     "expirePrefix": "期限:",
-    "limitedTime": "期間限定¥{price}/",
+    "limitedTime": "¥{price} から/",
     "yuanUnit": "¥{price}"
   },
   "devEnter": {
@@ -3761,7 +3761,7 @@
     "openTrader": "トレーダー会員を登録",
     "subtitle": "トレーダー専用権益をご利用いただけます",
     "badge": "トレーダー専用",
-    "heroDesc": "期間限定 ¥{price} で開通、{power} の計算力を贈呈、大量売上と専用カスタマイズ権益を楽しめます",
+    "heroDesc": "¥{price} で年間プラン開始、{points} ポイント付与、大型分銷と専用カスタム特典付き",
     "entryTeam": "マイチーム",
     "entryStats": "収益統計",
     "entryWithdraw": "出金する",
@@ -3783,7 +3783,14 @@
     "myInviteCode": "招待コード",
     "invitedTrend": "招待済み {n} 名",
     "distLevel": "代理店ランク",
-    "rateTrend": "歩合 {n}%"
+    "rateTrend": "歩合 {n}%",
+    "pointsIncluded": "{points} ポイント付与",
+    "termHint": "有効期間 {days} 日",
+    "loginRequired": "先にログインしてください",
+    "payNotConfigured": "WeChat Pay が未設定です。サポートまでご連絡ください",
+    "payFallbackAlipay": "WeChat Payを利用できません。Alipayに切り替えますか?",
+    "payAlipay": "Alipayを使う",
+    "payConfirming": "支払い結果を確認中です。「注文」でご確認ください"
   },
   "wallet": {
     "points": "トークン",

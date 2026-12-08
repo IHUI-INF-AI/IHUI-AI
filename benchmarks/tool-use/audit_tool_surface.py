@@ -10,9 +10,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
-import shutil
 import statistics
-import subprocess
 import sys
 from pathlib import Path
 from typing import Any
@@ -43,19 +41,9 @@ def count_tokens(payload: Any) -> int:
 
 
 def strict_compatible(schema: dict[str, Any]) -> bool:
-    """strict 语法合规：闭合对象 ∧ required 覆盖全部属性。
-
-    零参工具（properties 为空）在 strict 语义下本来就合规 —— required 必须是空集，
-    而不是判它「没有属性所以不算」。旧判据用 `bool(props)` 一刀切，把 5 枚零参工具
-    误判成不合规（2026-12-07 收）。
-    """
     props = schema.get("properties") or {}
     required = set(schema.get("required") or [])
-    if schema.get("additionalProperties") is not False:
-        return False
-    if not props:
-        return not required
-    return required == set(props)
+    return bool(props) and schema.get("additionalProperties") is False and required == set(props)
 
 
 def normalize_name(name: str) -> str:
@@ -233,43 +221,6 @@ def compare_baseline(report: dict[str, Any], baseline: dict[str, Any]) -> list[s
     return regressions
 
 
-def inject_watermark(paths: list[Path]) -> None:
-    """写盘后立刻补溯源载荷。
-
-    这里是"生成器"角色:每次重跑都会整份覆写基线,若不紧随注入,载荷就被洗掉,
-    提交链上的水印预检会拒绝落地。之前是每次落地失败后手工补一次,属于典型
-    "生成器漏注"(§5c)。注入幂等,重复调用无副作用。
-    """
-    node = shutil.which("node")
-    if not node:
-        print("[tool-surface] 找不到 node,水印未注入(落地器会拒绝)", file=sys.stderr)
-        return
-    result = subprocess.run(
-        [node, str(REPO_ROOT / "scripts" / "watermark.mjs"), "inject", *map(str, paths)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    # inject 对"已带载荷"的文件按设计走 skip-done 分支,退出码不能当作成败依据
-    # (实测:全部已带载荷时 rc=1,但 verify 判完好)。以 verify 的判定为准。
-    verdict = subprocess.run(
-        [node, str(REPO_ROOT / "scripts" / "watermark.mjs"), "verify", *map(str, paths)],
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        check=False,
-    )
-    if verdict.returncode != 0:
-        print(
-            f"[tool-surface] 水印校验未通过 rc={verdict.returncode} (inject rc={result.returncode}): "
-            f"{verdict.stdout.strip()[-300:]}",
-            file=sys.stderr,
-        )
-
-
 def main() -> int:
     parser = argparse.ArgumentParser()
     parser.add_argument("--json", dest="json_path", default="benchmarks/tool-use/reports/tool-surface-baseline.json")
@@ -293,7 +244,6 @@ def main() -> int:
     json_path.parent.mkdir(parents=True, exist_ok=True)
     json_path.write_text(json.dumps(report, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     md_path.write_text(render_markdown(report), encoding="utf-8")
-    inject_watermark([json_path, md_path])
     if not args.quiet:
         print(render_markdown(report))
 

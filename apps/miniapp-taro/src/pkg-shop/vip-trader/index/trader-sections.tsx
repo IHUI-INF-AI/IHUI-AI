@@ -32,20 +32,17 @@ import { useTt } from '@/i18n'
 import { View, Text } from '@tarojs/components'
 import Taro from '@tarojs/taro'
 import LineIcon, { type IconName } from '@/components/LineIcon'
+import { findMonetizationProduct } from '@ihui/shared'
 
 /**
- * 共享屏 heroDesc 的 {power} 占位值:与 RN 常量逐字同值
- * (packages/app/src/features/vip-trader/VipTraderScreen.tsx:70,消费点 :88 与 :147)。
+ * 赠点取售卖目录真值(2026-12-08):`operator_annual` 生产真值 144,000 点。
  *
- * ⚠️ 取证@2026-10-30(可达性复核):这个数**不来自任何后端权益配置**,只是跨端同一份营销常量——
- * 后端权益目录 apps/api/src/routes/landing.ts:376-392 共 15 个 benefit key,没有任何算力项;
- * 操盘手档的 benefits 实值 packages/database/drizzle/0037_vip_captcha.sql:60 共 10 项,同样没有;
- * 档位配额列只有 aiBudgetDefaults/apiQps/maxConcurrency/modelWhitelist
- * (packages/database/drizzle/20260728120000_vip_levels_quota_fields.sql:25-34)。
- * ⇒ 不得把 1600W 当服务端权益真值消费(要接真值须先由后端立 benefit key);
- *   值本身保持与共享屏同常量,以免镜像对齐面反向漂移。
+ * 历史:此处曾是 `TRADER_POWER='1600W'`,与共享屏同一份营销常量,但**没有任何服务端
+ * 权益键**支撑(后端 10 项 benefits 与配额列都没有算力项),页面却把它当"赠送 1600W
+ * 算力"印出来 —— 与 v2 真值(144,000 点)不符。现改为从目录派生,取不到时退回 0(不猜)。
  */
-const TRADER_POWER = '1600W'
+const TRADER_ANNUAL = findMonetizationProduct('operator_annual')
+const TRADER_POINTS = TRADER_ANNUAL?.pointsIncluded ?? 0
 
 /**
  * 「终身」在后端是**时长档**,不是布尔列:vip_levels 只有 duration_days
@@ -94,8 +91,8 @@ export function TraderHero({ amount, durationDays }: { amount: number; durationD
         <Text className="block mt-[16rpx] text-body-sm leading-[40rpx] text-muted-foreground">
           {tt(
             'vipTrader.heroDesc',
-            '限时 ¥{price} 开通,赠送 {power} 算力,尊享大额分销与专属定制权益',
-            { price, power: TRADER_POWER },
+            '¥{price} 开通年付,赠送 {points} 点算力,尊享大额分销与专属定制权益',
+            { price, points: TRADER_POINTS.toLocaleString() },
           )}
         </Text>
         <Text className="block mt-[12rpx] text-label text-muted-foreground">

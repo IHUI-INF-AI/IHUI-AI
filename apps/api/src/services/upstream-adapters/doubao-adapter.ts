@@ -107,6 +107,8 @@ const DOUBAO_QUOTA_URL = `${DOUBAO_BASE}/api/user/quota`
  * 只校验 cookie 存在性 —— 伪造 32 位 sessionid 照样回 code:0,**不足以判活**,故不作判据。
  */
 const DOUBAO_IM_BATCH_GET_URL = `${DOUBAO_BASE}/im/conversation/batch_get`
+/** passport 账号信息端点:2026-12-07 实证对死票回 error_code=13「会话过期」,用于兜住 IM 游客 id 假阳性 */
+const DOUBAO_ACCOUNT_INFO_URL = `${DOUBAO_BASE}/passport/account/info/v2/`
 
 /**
  * 模型清单端点(2026-11-24 真票实弹打通):GET /chat/models 是豆包 web 的模型选择页,
@@ -246,6 +248,23 @@ export function isTtwidShapedToken(token: string): boolean {
  * token 是 ttwid 形态票时改落 ttwid 键(见 isTtwidShapedToken 头注实证)。
  * 两处皆空 ⇒ 抛错(该账号不可转发)。
  */
+/**
+ * 判断 sid_guard 是否已过期。票形如 `sessionid|issuedAt|ttlSeconds|signature`(URL 编码);
+ * 只读第 2/3 段时间参数,不读/不打印 sessionid 与签名。解析不出时保留,交给上游判。
+ */
+function isExpiredSidGuard(value: string): boolean {
+  try {
+    const parts = decodeURIComponent(value).split('|')
+    if (parts.length < 3) return false
+    const issuedAt = Number(parts[1])
+    const ttl = Number(parts[2])
+    if (!Number.isFinite(issuedAt) || !Number.isFinite(ttl) || ttl <= 0) return false
+    return Date.now() > (issuedAt + ttl) * 1000
+  } catch {
+    return false
+  }
+}
+
 export function buildCookieHeader(ctx: AdapterAccountContext): string {
   const cookies = Array.isArray(ctx.credentials.cookies) ? ctx.credentials.cookies : []
   const pairs: string[] = []
@@ -256,6 +275,9 @@ export function buildCookieHeader(ctx: AdapterAccountContext): string {
     if (typeof name !== 'string' || name === '') continue
     if (typeof value !== 'string' || value === '') continue
     if (!isHeaderSafeToken(name) || !isHeaderSafeToken(value)) continue
+    // 2026-12-07 实证:sid_guard 只是 30 天 guard 签名,account/info 与 IM 都可用
+    // sessionid 单独鉴权;guard 过期后继续发送反而可能被上游按过期拒。到期即剔除。
+    if (name === 'sid_guard' && isExpiredSidGuard(value)) continue
     pairs.push(`${name}=${value}`)
   }
   if (pairs.length > 0) return pairs.join('; ')
@@ -965,6 +987,47 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
     ctx: AdapterAccountContext,
     opts?: AdapterCallOptions,
   ): Promise<{ ok: boolean; error?: string; indeterminate?: boolean; authFailed?: boolean }> {
+    // 2026-12-07:IM batch_get 对过期会话会派游客 id(仍 status_code=0),单靠 IM 会假阳性;
+    // passport account/info/v2 对死票明确回 error_code=13,先做一道账号身份闸门。
+    try {
+      const infoRes = await resolveFetchImpl(opts ?? {})(
+        `${DOUBAO_ACCOUNT_INFO_URL}?${doubaoWebQuery(ctx)}`,
+        { method: 'GET', headers: imRequestHeaders(ctx) },
+      )
+      const infoText = await infoRes.text().catch(() => '')
+      if (infoRes.status === 401 || infoRes.status === 403) {
+        return { ok: false, authFailed: true, error: `account/info HTTP ${infoRes.status}(凭据被拒收)` }
+      }
+      if (infoRes.ok && infoText) {
+        try {
+          const parsed = JSON.parse(infoText) as Record<string, unknown>
+          const data =
+            parsed['data'] && typeof parsed['data'] === 'object'
+              ? (parsed['data'] as Record<string, unknown>)
+              : null
+          const errorCode = typeof data?.['error_code'] === 'number' ? data['error_code'] : 0
+          const infoUserId = data?.['user_id']
+          if (errorCode === 13) {
+            return { ok: false, authFailed: true, error: 'account/info: 会话过期(error_code=13)' }
+          }
+          if (errorCode !== 0) {
+            return {
+              ok: false,
+              indeterminate: true,
+              error: `account/info 业务码 ${errorCode}(未判定)`,
+            }
+          }
+          if (typeof infoUserId === 'number' && infoUserId <= 0) {
+            return { ok: false, authFailed: true, error: 'account/info: user_id=0(未登录)' }
+          }
+        } catch {
+          /* 非 JSON 不在这里判死,继续走 IM 判活 */
+        }
+      }
+    } catch {
+      /* 网络/形状异常不单独判死,继续走 IM 判活;IM 自己会区分 indeterminate/authFailed */
+    }
+
     const url = `${DOUBAO_IM_BATCH_GET_URL}?${doubaoWebQuery(ctx)}`
     let res: Response
     try {
@@ -1042,6 +1105,15 @@ export const doubaoAdapter: RelayUpstreamAdapter = {
         ok: false,
         indeterminate: true,
         error: 'IM 判活 status_code=0 但响应无 user_id(形状不符,未判定)',
+      }
+    }
+    // 2026-12-07 实证:会话过期/无 sessionid 时 IM 仍回 status_code=0,但 user_id="0";
+    // 旧判据只查非空,会把死票判成 healthy,必须把 0 号游客身份视为鉴权失败。
+    if (userId === '0') {
+      return {
+        ok: false,
+        authFailed: true,
+        error: 'IM 判活返回 user_id=0(未登录/会话过期)',
       }
     }
 
