@@ -73,12 +73,16 @@ describe('盈利模式商品目录的硬约束', () => {
     }
   })
 
-  it('企业版与服务包不能误走自助 VIP 支付', () => {
+  it('企业版与服务包的购买方式符合真实交付能力', () => {
     const contentPack = MONETIZATION_PRODUCTS.find((product) => product.id === 'content_pack')
     const operator = MONETIZATION_PRODUCTS.find((product) => product.id === 'operator_annual')
     const enterprise = MONETIZATION_PRODUCTS.find((product) => product.id === 'enterprise_annual')
+    // 内容代做包仍是人工交付:付款即进交付队列,不适合纯自助 VIP 通道
     expect(contentPack?.purchaseMode).toBe('manual')
-    expect(operator?.purchaseMode).toBe('manual')
+    // 2026-12-08 商业决策:操盘手改为自助下单(页面上本就可自助付款),付款后 7 天内首次诊断,
+    // 目录 promise 已写明交付 SLA;此前 manual 与可自助付款并存,收款后无履约口径。
+    expect(operator?.purchaseMode).toBe('self_serve')
+    expect(operator?.promise).toMatch(/7 天内首次/)
     expect(enterprise?.purchaseMode).toBe('contact')
     for (const product of MONETIZATION_PRODUCTS) {
       expect(product.purchaseMode, `${product.name} 未声明购买方式`).toMatch(
@@ -87,10 +91,31 @@ describe('盈利模式商品目录的硬约束', () => {
     }
   })
 
-  it('公开目录不暴露内部档', () => {
+  it('专业版必须上架且毛利达标', () => {
     const publicIds = ACTIVE_MONETIZATION_PRODUCTS.map((product) => product.id)
-    expect(publicIds).not.toContain('pro_monthly')
-    expect(publicIds).not.toContain('pro_annual')
+    expect(publicIds).toContain('pro_monthly')
+    expect(publicIds).toContain('pro_annual')
+    const monthly = MONETIZATION_PRODUCTS.find((product) => product.id === 'pro_monthly')
+    const annual = MONETIZATION_PRODUCTS.find((product) => product.id === 'pro_annual')
+    expect(monthly && annual).toBeTruthy()
+    if (!monthly || !annual) return
+    expect(grossMarginBps(monthly)).toBeGreaterThanOrEqual(MIN_GROSS_MARGIN_BPS.subscription)
+    expect(grossMarginBps(annual)).toBeGreaterThanOrEqual(MIN_GROSS_MARGIN_BPS.subscription)
+    // 年付必须比按月付 12 个月便宜,且不是假折扣(不低于七折)
+    expect(annual.priceCents).toBeLessThan(monthly.priceCents * 12)
+    expect(annual.priceCents / (monthly.priceCents * 12)).toBeGreaterThan(0.7)
+  })
+
+  it('算力包梯度存在且每千点价格随档位递减', () => {
+    const packs = MONETIZATION_PRODUCTS.filter((product) => product.kind === 'credits').sort(
+      (a, b) => (a.pointsIncluded ?? 0) - (b.pointsIncluded ?? 0),
+    )
+    expect(packs.length).toBeGreaterThanOrEqual(4)
+    for (let i = 1; i < packs.length; i += 1) {
+      const prev = packs[i - 1].priceCents / (packs[i - 1].pointsIncluded ?? 1)
+      const cur = packs[i].priceCents / (packs[i].pointsIncluded ?? 1)
+      expect(cur, `${packs[i].name} 每千点价格应低于 ${packs[i - 1].name}`).toBeLessThan(prev)
+    }
   })
 
   it('公开目录不泄露成本字段', () => {
