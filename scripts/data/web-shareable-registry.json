@@ -1,17 +1,17 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-08T06:22:07.738Z",
+  "generatedAt": "2026-12-08T07:04:14.159Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "redirect": 29,
     "desktop-only": 685,
-    "adopted": 81,
+    "adopted": 82,
     "detail": 59,
     "not-a-screen": 46,
     "marketing": 54,
     "missing": 14,
     "mirror": 26,
-    "web-richer": 2
+    "web-richer": 1
   },
   "entries": [
     {
@@ -3742,9 +3742,11 @@
     },
     {
       "route": "memory/[id]",
-      "verdict": "web-richer",
-      "reason": "2026-12-08 穷尽论证后维持:屏 MemoryScreen(822 行)是记忆列表工作台(搜索/筛选/批量操作),与单条记忆详情的数据域和交互完全不同;收编须新建 MemoryDetailScreen 并在 RN/小程序补消费页,属新增屏工程而非收编改造,不在「Web 页复用到共享屏」范畴内;如实登记不承载,留作新屏立项",
-      "gapReason": "既有无单条记忆详情屏,复用 MemoryScreen 会把详情页渲染成列表工作台;需新建详情屏(单独工程)"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:新建共享屏 MemoryDetailScreen(单条记忆详情,约 260 行),渲染类型/作用域/来源徽章行、分类与正文、创建/更新时间、编辑(分类+内容)与删除动作;编辑态与忙碌态在屏内管理,保存/删除由承载器落 API 并回传错误文案。Web 承载器保留 fetchMemory 全量取数后按 id 筛条、delete+create 的重建式保存口径(后端无 PATCH)、formatMemoryTime 与类型/作用域标签映射;shared 五语言新增 memoryDetail.*(16 键)。实拍:偏好/全局/来源 cli 徽章、分类与正文、时间行、编辑态(分类输入+内容多行+取消/保存)全部由屏渲染",
+      "sharedScreen": "MemoryDetailScreen",
+      "webPage": "apps/web/app/(main)/memory/[id]/PageClient.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "memory/new",

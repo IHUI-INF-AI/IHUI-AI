@@ -375,6 +375,7 @@ import { AiSkillScreen } from '../screens/AiSkillScreen'
 import { AiSkillDetailScreen } from '../screens/AiSkillDetailScreen'
 // M3 并行批次(2026-08-26)
 import { MemoryScreen } from '../screens/MemoryScreen'
+import { MemoryDetailScreen } from '../screens/MemoryDetailScreen'
 import { AiWorldScreen } from '../screens/AiWorldScreen'
 import { PublishScreen } from '../screens/PublishScreen'
 // M4(2026-08-26):通用 WebView 承载页
@@ -810,6 +811,7 @@ export type RootStackParamList = {
   SkillMarketPurchases: undefined
   // M3 并行批次(2026-08-26)
   Memory: undefined
+  MemoryDetail: { id: string }
   AiWorld: undefined
   Publish: undefined
   ImageGenHistory: undefined
@@ -1463,6 +1465,7 @@ function RootNavigatorInner() {
             <RootStack.Screen name="AiSkillDetail" component={AiSkillDetailScreen} />
             {/* M3 并行批次(2026-08-26) */}
             <RootStack.Screen name="Memory" component={MemoryScreen} />
+            <RootStack.Screen name="MemoryDetail" component={MemoryDetailScreen} />
             <RootStack.Screen name="AiWorld" component={AiWorldScreen} />
             <RootStack.Screen name="Publish" component={PublishScreen} />
             <RootStack.Screen name="ImageGenHistory" component={ImageGenHistoryScreen} />

@@ -5835,5 +5835,23 @@
     "input": "输入",
     "output": "输出",
     "error": "错误信息"
+  },
+  "memoryDetail": {
+    "title": "记忆详情",
+    "notFound": "记忆条目不存在",
+    "source": "来源",
+    "category": "分类",
+    "categoryPlaceholder": "分类名称",
+    "content": "内容",
+    "contentPlaceholder": "记忆内容",
+    "contentRequired": "记忆内容不能为空",
+    "createdAt": "创建",
+    "updatedAt": "更新",
+    "edit": "编辑",
+    "save": "保存",
+    "saving": "保存中…",
+    "cancel": "取消",
+    "delete": "删除",
+    "deleting": "删除中…"
   }
 }

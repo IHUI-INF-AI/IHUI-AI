@@ -5835,5 +5835,23 @@
     "input": "入力",
     "output": "出力",
     "error": "エラー"
+  },
+  "memoryDetail": {
+    "title": "記憶の詳細",
+    "notFound": "記憶エントリが見つかりません",
+    "source": "ソース",
+    "category": "カテゴリ",
+    "categoryPlaceholder": "カテゴリ名",
+    "content": "内容",
+    "contentPlaceholder": "記憶の内容",
+    "contentRequired": "内容を空にできません",
+    "createdAt": "作成",
+    "updatedAt": "更新",
+    "edit": "編集",
+    "save": "保存",
+    "saving": "保存中…",
+    "cancel": "キャンセル",
+    "delete": "削除",
+    "deleting": "削除中…"
   }
 }
