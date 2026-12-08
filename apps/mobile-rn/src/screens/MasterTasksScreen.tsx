@@ -1,3 +1,7 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
 /**
  * AI 总管 ·「我的任务」(mobile-rn 宿主,2026-12-09 立)。
  *
@@ -12,61 +16,16 @@ import { useCallback, useEffect, useState } from 'react'
 
 import { fetchApi } from '@ihui/api-client'
 import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app'
-// 视图契约住在 @ihui/shared，不随 RN 包根转发（包根只转出屏与 hook）
-import type { MasterRunView } from '@ihui/shared'
+// 视图契约与字段收敛都住在 @ihui/shared（与 Web 宿主同一份映射）
+import { toMasterRunView, type MasterRunView, type RawAgentRunRow } from '@ihui/shared'
 
 import { useTheme } from '../context/ThemeContext'
 import { useI18n } from '../i18n'
 import { WEB_BASE_URL } from '../lib/config'
 
-/** 后端运行账本里移动端用得到的字段（其余记账字段不进列表）。 */
-interface RunRow {
-  id: string
-  definitionName?: string | null
-  goal?: string | null
-  status?: string | null
-  mode?: string | null
-  parentRunId?: string | null
-  createdAt?: string | null
-  startedAt?: string | null
-  endedAt?: string | null
-  artifactCount?: number | null
-  errorMessage?: string | null
-  metadata?: Record<string, unknown> | null
-}
-
 interface RunListPayload {
-  items?: RunRow[]
+  items?: RawAgentRunRow[]
   total?: number
-}
-
-function toRunView(row: RunRow): MasterRunView {
-  const meta = row.metadata ?? null
-  return {
-    id: row.id,
-    definitionName: row.definitionName ?? '',
-    goal: row.goal ?? '',
-    status: row.status ?? 'queued',
-    mode: row.mode ?? 'single',
-    parentRunId: row.parentRunId ?? null,
-    createdAt: row.createdAt ?? '',
-    startedAt: row.startedAt ?? null,
-    endedAt: row.endedAt ?? null,
-    artifactCount: row.artifactCount ?? 0,
-    errorMessage: row.errorMessage ?? null,
-    // 只挑视图契约声明过的键；后端 metadata 还挂着别的私有字段，不整体塞进来。
-    metadata: meta
-      ? {
-          source: meta.source as string | undefined,
-          hierarchy: meta.hierarchy as string | undefined,
-          requestedMode: meta.requestedMode as string | undefined,
-          conversationTaskIndex: meta.conversationTaskIndex as number | undefined,
-          conversationTaskId: meta.conversationTaskId as string | undefined,
-          leadAgent: meta.leadAgent as string | undefined,
-          masterSessionId: meta.masterSessionId as string | undefined,
-        }
-      : null,
-  }
 }
 
 export function MasterTasksScreen() {
@@ -85,7 +44,7 @@ export function MasterTasksScreen() {
       })
       if (!res.success) throw new Error()
       const items = res.data?.items ?? []
-      setRuns(items.map(toRunView))
+      setRuns(items.map(toMasterRunView))
     } catch {
       setError(t('masterTasks.loadFailed'))
     } finally {
@@ -111,3 +70,4 @@ export function MasterTasksScreen() {
     />
   )
 }
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

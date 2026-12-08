@@ -1,17 +1,75 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+
 /**
- * AI 总管 ·「我的任务」小程序页（2026-12-09 立）。
+ * AI 总管 ·「我的任务」小程序页（2026-12-09 立，同日改为端内自宿）。
  *
- * 屏体在 `@ihui/rn-app`（与 RN 同一份），数据与取词都在 RN 壳
- * `apps/mobile-rn/src/screens/MasterTasksScreen.tsx` 里，本页只做两件事：
- * 套 ThemeRoot、把壳挂上来。端内不写布局、不写取数，源头改一笔这里自动跟随。
+ * 屏体在 `@ihui/rn-app`（三端同一份），本页只做宿主该做的事：
+ * 取数 → 用 `@ihui/shared` 的 `toMasterRunView` 收敛成视图契约 → 挂共享屏。
+ * 端内不写布局、不写字段映射，源头改一笔这里自动跟随。
  */
+import { useCallback, useEffect, useState } from 'react'
+
+import { fetchApi } from '@ihui/api-client'
+import { toMasterRunView, type MasterRunView, type RawAgentRunRow } from '@ihui/shared'
+import { MasterTasksScreen as SharedMasterTasksScreen } from '@ihui/rn-app/features/master/MasterTasksScreen'
+
 import ThemeRoot from '@/components/ThemeRoot'
-import { MasterTasksScreen as MasterTasksScreenShell } from '@rn-shells/MasterTasksScreen'
+import { useI18n } from '@/i18n'
+import { useTheme } from '@/rn-compat/theme'
+import { BASE_URL } from '@/utils/api-config'
+
+interface RunListPayload {
+  items?: RawAgentRunRow[]
+  total?: number
+}
+
+function MasterTasksShell() {
+  const { t } = useI18n()
+  const { resolvedTheme } = useTheme()
+  const [runs, setRuns] = useState<MasterRunView[]>([])
+  const [loading, setLoading] = useState(true)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await fetchApi<RunListPayload>(`${BASE_URL}/ai/master/runs`, {
+        params: { limit: 20 },
+      })
+      if (!res.success) throw new Error()
+      setRuns((res.data?.items ?? []).map(toMasterRunView))
+    } catch {
+      setError(t('masterTasks.loadFailed'))
+    } finally {
+      setLoading(false)
+    }
+  }, [t])
+
+  useEffect(() => {
+    void load()
+  }, [load])
+
+  return (
+    <SharedMasterTasksScreen
+      // 共享屏的 values 是 Record<string, unknown>，端内取词只接受标量占位；
+      // 本屏用到的占位只有 {count}，做一次收窄即可，不改端内取词签名。
+      t={(key, values) => t(key, values as Record<string, string | number> | undefined)}
+      colorScheme={resolvedTheme}
+      runs={runs}
+      loading={loading}
+      error={error}
+      onRefresh={() => void load()}
+      testID="master-tasks-screen"
+    />
+  )
+}
 
 export default function MasterTasksPage() {
   return (
     <ThemeRoot>
-      <MasterTasksScreenShell />
+      <MasterTasksShell />
     </ThemeRoot>
   )
 }
