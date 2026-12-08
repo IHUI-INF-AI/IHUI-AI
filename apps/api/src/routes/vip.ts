@@ -49,6 +49,11 @@ import {
   recordFunnelEvent,
 } from '../db/funnel-queries.js'
 import {
+  createEnterpriseLead,
+  listEnterpriseLeads,
+  updateEnterpriseLeadStatus,
+} from '../db/enterprise-lead-queries.js'
+import {
   activateOrderSubscription,
   completeOrder,
   placeSeatGuardedVipOrder,
@@ -252,6 +257,18 @@ const funnelSummaryQuery = z.object({
 const funnelDailyQuery = z.object({
   stage: z.string().min(1).max(16),
   days: z.coerce.number().int().min(1).max(90).optional().default(7),
+})
+const enterpriseLeadBody = z.object({
+  companyName: z.string().min(2).max(120),
+  contactName: z.string().min(1).max(60),
+  contactWay: z.string().min(3).max(120),
+  seats: z.number().int().min(1).max(100000).optional(),
+  needs: z.string().max(2000).optional(),
+  source: z.string().max(32).optional(),
+})
+const enterpriseLeadsQuery = z.object({
+  page: z.coerce.number().int().min(1).optional().default(1),
+  limit: z.coerce.number().int().min(1).max(100).optional().default(20),
 })
 const purchaseBody = z.object({
   vipLevelId: z.string(),
@@ -692,7 +709,22 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
 }
 
 export const adminVipRoutes: FastifyPluginAsync = async (server) => {
+  /**
+   * 用户自助端点与本插件同挂 /vip 前缀，但它们要的是"本人登录"，不是管理员。
+   * 这里按路径显式放行（禁止正则兜底，兜底会把静态子路由一起放出去）。
+   * 不在白名单里的一律继续走管理员校验，新增端点必须手工登记，漏登记即 403，不会静默放行。
+   */
+  const USER_SELF_SERVE_PATHS = [
+    '/vip/referral/me',
+    '/vip/referral/settleable',
+    '/vip/renewal-reminder',
+    '/vip/funnel/track',
+    '/vip/enterprise/lead',
+  ]
+
   server.addHook('preHandler', async (request) => {
+    const path = request.url.split('?')[0] ?? ''
+    if (USER_SELF_SERVE_PATHS.includes(path)) return
     const payload = await authenticate(request)
     if (payload.roleId < ADMIN_ROLE_ID) {
       const err = new Error('需要管理员权限')
@@ -797,6 +829,22 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     return reply.send(success({ reminders }))
   })
 
+  // 企业版询价线索台账（管理员）：企业版卖的是人，销售要看到排在最前的几条
+  server.get('/vip/enterprise/leads', async (request, reply) => {
+    const { page, limit } = enterpriseLeadsQuery.parse(request.query)
+    const result = await listEnterpriseLeads(page, limit)
+    return reply.send(success(result))
+  })
+
+  server.put('/vip/enterprise/leads/:id/status', async (request, reply) => {
+    const { id } = idParam.parse(request.params)
+    const status = z.coerce.number().int().min(0).max(3).parse(
+      (request.body as { status?: unknown } | null)?.status,
+    )
+    const updated = await updateEnterpriseLeadStatus(id, status)
+    return reply.send(success({ updated }))
+  })
+
   // 漏斗采集：曝光允许匿名上报（看得见才有得算），其余层若无登录则记为空用户
   server.post('/vip/funnel/track', async (request, reply) => {
     const body = funnelTrackBody.parse(request.body)
@@ -842,6 +890,27 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     const from = new Date(to.getTime() - days * 24 * 60 * 60 * 1000)
     const points = await getFunnelDaily({ stage: resolved, from, to })
     return reply.send(success({ stage: resolved, points }))
+  })
+
+  // 企业版询价：企业客户未必有账号，允许匿名留资；有登录态就顺带记上 userId
+  server.post('/vip/enterprise/lead', async (request, reply) => {
+    const body = enterpriseLeadBody.parse(request.body)
+    try {
+      await authenticate(request)
+    } catch {
+      // 匿名留资是常态，不阻断
+    }
+    const lead = await createEnterpriseLead({
+      companyName: body.companyName,
+      contactName: body.contactName,
+      contactWay: body.contactWay,
+      seats: body.seats ?? null,
+      needs: body.needs ?? null,
+      source: body.source ?? 'web',
+      userId: request.userId ?? null,
+    })
+    // 不留全量联系方式的副本给回执，只回一句"已收到"和编号，避免回执本身成为泄露面
+    return reply.send(success({ received: true, id: lead.id }))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

@@ -407,6 +407,33 @@ export const funnelEvents = pgTable(
 )
 
 export type FunnelEvent = typeof funnelEvents.$inferSelect
+
+/**
+ * 企业版询价线索。企业版 ¥19,800 卖给的是"人",不是自助结账——
+ * 客户留公司/人数/需求，销售按线索跟进，库表是唯一真相源。
+ * status: 0 待跟进 / 1 已联系 / 2 已签约 / 3 已放弃。
+ */
+export const enterpriseLeads = pgTable(
+  'enterprise_leads',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    companyName: varchar('company_name', { length: 120 }).notNull(),
+    contactName: varchar('contact_name', { length: 60 }).notNull(),
+    contactWay: varchar('contact_way', { length: 120 }).notNull(),
+    seats: integer('seats'),
+    needs: text('needs'),
+    source: varchar('source', { length: 32 }),
+    userId: uuid('user_id'),
+    status: integer('status').default(0).notNull(),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    statusTimeIdx: index('enterprise_leads_status_idx').on(t.status, t.createdAt),
+  }),
+)
+
+export type EnterpriseLead = typeof enterpriseLeads.$inferSelect
+export type NewEnterpriseLead = typeof enterpriseLeads.$inferInsert
 export type NewFunnelEvent = typeof funnelEvents.$inferInsert
 
 export type ApiSubscription = typeof apiSubscriptions.$inferSelect
