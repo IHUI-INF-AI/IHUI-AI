@@ -5756,6 +5756,23 @@
     "notStarted": "시작 전",
     "inProgress": "진행 중",
     "start": "시험 시작"
+  },
+  "circle": {
+    "index": {
+      "goPublish": "작성하기",
+      "followed": "팔로우 중",
+      "loading": "로딩 중...",
+      "retry": "탭하여 재시도"
+    },
+    "empty": "서클 없음"
+  },
+  "circleList": {
+    "members": "{count} 멤버",
+    "posts": "{count} 게시물"
+  },
+  "announcementDetail": {
+    "empty": "공지를 찾을 수 없거나 삭제되었습니다",
+    "loadFailed": "공지 불러오기 실패"
   }
 }
 

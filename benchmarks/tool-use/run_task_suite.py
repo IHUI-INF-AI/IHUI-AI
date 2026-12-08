@@ -268,22 +268,32 @@ def main() -> None:
             "桌面端在线时的真回归再开这个开关。"
         ),
     )
+    parser.add_argument(
+        "--allow-env",
+        action="store_true",
+        help=(
+            "env:放行全部 requires 非空的用例(desktop / edu_hr_backend 等外部环境依赖)。"
+            "默认跳过并逐条点名;--allow-desktop 是它的旧别名。"
+        ),
+    )
     args = parser.parse_args()
     rows = [
         json.loads(line)
         for line in CASES.read_text(encoding="utf-8").splitlines()
         if line.strip()
     ]
-    # 2026-12-08:环境依赖用例显式点名跳过,不留"必然失败"的噪声行(第五轮 desktop 0/5 的真相是环境不适用,不是功能缺陷)。
-    if not args.allow_desktop:
-        env_rows = [row for row in rows if row.get("requires") == "desktop"]
+    # 2026-12-08:环境依赖用例显式点名跳过,不留"必然失败"的噪声行。已知两类:
+    # desktop(桌面端在线才有截屏/剪贴板/活动窗口)与 edu_hr_backend(教育/人事接口要真后端,
+    # 本机评测环境没有,edu_my_bills/hr_my_leaves 恒 NETWORK_ERROR)。
+    if not (args.allow_env or args.allow_desktop):
+        env_rows = [row for row in rows if row.get("requires")]
         if env_rows:
             print(
-                f"[skip-env] 跳过 {len(env_rows)} 条环境依赖用例(requires=desktop,需 --allow-desktop): "
-                + ", ".join(row["id"] for row in env_rows),
+                f"[skip-env] 跳过 {len(env_rows)} 条环境依赖用例(需 --allow-env 或 --allow-desktop): "
+                + ", ".join(f"{row['id']}({row.get('requires')})" for row in env_rows),
                 flush=True,
             )
-        rows = [row for row in rows if row.get("requires") != "desktop"]
+        rows = [row for row in rows if not row.get("requires")]
     if args.skip_passed:
         passed_ids = set()
         for line in Path(args.skip_passed).read_text(encoding="utf-8").splitlines():

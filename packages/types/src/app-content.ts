@@ -267,6 +267,16 @@ export interface AnnouncementDetailScreenProps {
   error: string
   onBack: () => void
   colorScheme?: 'light' | 'dark'
+  /** 标题上方附加内容(Web 的类型徽章 / 置顶标记),RN 不传 */
+  headerExtra?: ReactNode
+  /** 标题行右侧操作(Web 的「标记已读」),RN 不传 */
+  actions?: ReactNode
+  /** 正文渲染器(Web 传 Markdown 渲染结果);不传按纯文本渲染 */
+  renderContent?: () => ReactNode
+  /** 正文下方附加内容(Web 的上一篇/下一篇导航),RN 不传 */
+  footer?: ReactNode
+  /** 隐藏内置页头(外壳已提供返回时用),默认 false */
+  hideHeader?: boolean
 }
 
 /** 搜索结果项(平台注入,字段对齐 mobile-rn SearchScreen) */
@@ -607,6 +617,10 @@ export interface CircleListScreenProps extends ListPaginationProps {
   onBack: () => void
   colorScheme?: 'light' | 'dark'
   hideHeader?: boolean
+  /** 卡片网格列数(Web 桌面 3 列,RN 默认 2);网格由屏自绘,不依赖 FlatList numColumns */
+  numColumns?: number
+  /** 隐藏右下悬浮发帖按钮(Web 已有页头发帖按钮时传 true) */
+  hideFab?: boolean
   contentBottomPadding?: number
   /** 无更多数据(页脚显示"没有更多了") */
   noMore?: boolean

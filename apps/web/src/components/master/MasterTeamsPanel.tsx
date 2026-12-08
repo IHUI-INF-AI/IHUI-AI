@@ -179,6 +179,7 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
 
   async function openTeam(row: AgentTeamListRow) {
     if (row.team.status !== 'active') return
+    // 切团队时上一只看门狗会自然过期（有轮次上限），这里不单独持有它的句柄。
     setSelected(row)
     setMembers([])
     setInbox([])
@@ -230,6 +231,11 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
         setNotice('这条消息刚才已经发过了。')
       } else if (!sent.dispatch) {
         setNotice('已发到团队通讯。')
+      } else if (sent.dispatch.state === 'pending') {
+        // 派单已受理，真实执行在后台跑（2026-12-08 起不再把长任务压在这次请求里）。
+        // 这台开发机的浏览器里组件内定时器不可靠，所以不假装"会自己冒出来"：
+        // 直接把「看回复」按钮留给用户，点一下就取最新时间线。
+        setNotice(`派单已交到「${agentNames[msgPick] || '这个智能体'}」，它正在跑；过一会儿点右边“看回复”就能看到结果。`)
       } else if (sent.dispatch.state === 'completed') {
         setNotice('已交给这个智能体，它的回复已经回到团队通讯里。')
       } else if (sent.dispatch.state === 'failed') {
@@ -510,9 +516,10 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
                 type="button"
                 onClick={() => void refreshInbox(selected.team.id)}
                 aria-label="刷新团队通讯"
-                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-master-ink-muted transition hover:bg-master-soft-4 hover:text-master-ink"
+                className="inline-flex h-7 shrink-0 items-center gap-1.5 rounded-md border border-master-soft-4 px-2 text-size-label text-master-ink transition hover:bg-master-soft-4"
               >
                 <RefreshCw className={`h-3.5 w-3.5 ${inboxLoading ? 'animate-spin' : ''}`} />
+                看回复
               </button>
             </div>
             <p className="mt-1 text-size-body-sm leading-5 text-master-ink-faint">
@@ -523,59 +530,59 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
               (agentMembers.length > 0 ? (
                 <>
                   <div className="mt-2 flex items-center gap-2">
-                  <select
-                    value={msgPick}
-                    onChange={(event) => setMsgPick(event.target.value)}
-                    aria-label="选择消息收件人"
-                    className="h-8 w-28 shrink-0 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition focus:border-stroke-focus"
-                  >
-                    <option value="">发给谁…</option>
-                    {agentMembers.map((member) => (
-                      <option key={member.id} value={member.memberId}>
-                        {memberName(member, selected.team.ownerId, agentNames)}
-                      </option>
-                    ))}
-                  </select>
-                  <input
-                    value={msgText}
-                    onChange={(event) => setMsgText(event.target.value)}
-                    onKeyDown={(event) => {
-                      if (event.key === 'Enter') void sendMessage()
-                    }}
-                    placeholder="写一句话给这个成员…"
-                    aria-label="团队消息内容"
-                    maxLength={4000}
-                    className="h-8 min-w-0 flex-1 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-stroke-focus"
-                  />
-                  <button
-                    type="button"
-                    aria-label="发送团队消息"
-                    disabled={!msgPick || !msgText.trim() || sending}
-                    onClick={() => void sendMessage()}
-                    className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
-                  >
-                    <Send className="h-3.5 w-3.5" />
-                    {sending ? '发送中…' : '发送'}
-                  </button>
-                </div>
-
-                <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-                  <label className="inline-flex cursor-pointer items-center gap-1.5 text-size-body-sm text-master-ink-muted">
+                    <select
+                      value={msgPick}
+                      onChange={(event) => setMsgPick(event.target.value)}
+                      aria-label="选择消息收件人"
+                      className="h-8 w-28 shrink-0 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition focus:border-stroke-focus"
+                    >
+                      <option value="">发给谁…</option>
+                      {agentMembers.map((member) => (
+                        <option key={member.id} value={member.memberId}>
+                          {memberName(member, selected.team.ownerId, agentNames)}
+                        </option>
+                      ))}
+                    </select>
                     <input
-                      type="checkbox"
-                      checked={msgDispatch}
-                      onChange={(event) => setMsgDispatch(event.target.checked)}
-                      className="h-3.5 w-3.5 rounded-xs border border-master-line"
-                      style={{ accentColor: 'var(--color-master-gold)' }}
+                      value={msgText}
+                      onChange={(event) => setMsgText(event.target.value)}
+                      onKeyDown={(event) => {
+                        if (event.key === 'Enter') void sendMessage()
+                      }}
+                      placeholder="写一句话给这个成员…"
+                      aria-label="团队消息内容"
+                      maxLength={4000}
+                      className="h-8 min-w-0 flex-1 rounded-md border border-master-line bg-master-surface px-2 text-size-label text-master-ink outline-none transition placeholder:text-master-ink-faint focus:border-stroke-focus"
                     />
-                    让 TA 立刻执行这句话
-                  </label>
-                  <span className="text-size-body-sm text-master-ink-faint">
-                    {msgDispatch
-                      ? '执行完，回复会以它的名义回到这里；可能花几十秒到几分钟。'
-                      : '只留言不执行，对方不会动。'}
-                  </span>
-                </div>
+                    <button
+                      type="button"
+                      aria-label="发送团队消息"
+                      disabled={!msgPick || !msgText.trim() || sending}
+                      onClick={() => void sendMessage()}
+                      className="inline-flex h-8 shrink-0 items-center gap-1 rounded-md border border-master-line-3 bg-master-canvas px-2.5 text-size-label text-master-ink transition hover:bg-master-soft-2 disabled:opacity-40"
+                    >
+                      <Send className="h-3.5 w-3.5" />
+                      {sending ? '发送中…' : '发送'}
+                    </button>
+                  </div>
+
+                  <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1">
+                    <label className="inline-flex cursor-pointer items-center gap-1.5 text-size-body-sm text-master-ink-muted">
+                      <input
+                        type="checkbox"
+                        checked={msgDispatch}
+                        onChange={(event) => setMsgDispatch(event.target.checked)}
+                        className="h-3.5 w-3.5 rounded-xs border border-master-line"
+                        style={{ accentColor: 'var(--color-master-gold)' }}
+                      />
+                      让 TA 立刻执行这句话
+                    </label>
+                    <span className="text-size-body-sm text-master-ink-faint">
+                      {msgDispatch
+                        ? '执行完，回复会以它的名义回到这里；可能花几十秒到几分钟。'
+                        : '只留言不执行，对方不会动。'}
+                    </span>
+                  </div>
                 </>
               ) : (
                 <p className="mt-2 text-size-body-sm text-master-ink-faint">
@@ -810,3 +817,4 @@ export function MasterTeamsPanel({ className = '' }: { className?: string }) {
   )
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+

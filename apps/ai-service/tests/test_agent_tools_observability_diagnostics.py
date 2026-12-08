@@ -95,6 +95,21 @@ async def test_console_tool_rejects_invisible_session(fake_hub):
     assert result["errorCode"] == "SESSION_NOT_FOUND"
 
 
+async def test_console_tool_accepts_current_alias(fake_hub, monkeypatch):
+    """2026-12-08:"current"/"latest" 走"本人最近会话"出口。
+
+    病灶:任务评测里模型把 session_id 写成 "current"(会话 id 是内部串,
+    模型无从知道),观测工具直接 SESSION_NOT_FOUND ⇒ 期望工具判 missing。
+    该出口只在"只读本人会话"前提生效:跨主体仍不可见(见 invisible 判据)。
+    """
+    session, _ = fake_hub
+    monkeypatch.setattr(bh.hub, "latest_session", lambda owner_user_id=None: session)
+    result = await ms._tool_browser_console_messages({"session_id": "current"})
+    assert result["ok"] is True
+    assert result["sessionId"] == "sess-obs"
+    assert session.console_kwargs["limit"] == 50
+
+
 async def test_console_tool_clamps_limit_and_passes_filters(fake_hub):
     session, calls = fake_hub
     result = await ms._tool_browser_console_messages(

@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 8ca243feffbc860ec44db2d5fca3ab5942bdb963
-// inputsSha256: bf5c17a16eb0926744d1eddab227cc7332338ccccf1679c8331ddeb88489daa8
+// sourceCommit: 306f5e7b8560ee786e1a347fb3fa0a518061d06e
+// inputsSha256: 448992529bee88792a25b1fec0a66c6cfae211d04642efc6c815d582f1e69e97
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -155,7 +155,7 @@
 // input: apps/api/src/routes/agent-reviews.ts 09ab424d4beb6e02eda3027936d1c5f0a4ae00757c7a01e33b539682c1cf55aa
 // input: apps/api/src/routes/agent-runs.ts ccfc96429b1a9dddaf4827c41f96918c48f6be97a995380c9bd8f5cee6a7f07b
 // input: apps/api/src/routes/agent-runtime.ts 27ef60181caf05fe4cd89a0dc52f82466fc2b926c891431b0a4cc1dcbbc02206
-// input: apps/api/src/routes/agent-team.ts f9a7089740f6254b6b1a96deff8cd83719fb7753843925274a27a835616b06e3
+// input: apps/api/src/routes/agent-team.ts c5ffc04c029e6bfc4bcd9c761892fdcc1cb17e806c5d57745c2483f2b6576e20
 // input: apps/api/src/routes/agentic-service.ts 4630e85dc0dfea7220326ef68b1536b1e53f3b86ae9ade5b9a0dd9079758ebd2
 // input: apps/api/src/routes/agents-kanban.ts a0c47969e8a6fb1ebaed6691716fc25e731c8d117f07d7bfba518fd9a4bc8f8a
 // input: apps/api/src/routes/agents.ts ffe96abbfe732198135e3a18a16b41bdf9691da8303ed3aa2cdfdb54dafb4016
@@ -584,7 +584,7 @@
 // input: packages/design-tokens/src/index.ts fd4cbeeb3ab455bdde1b5346000f70dd64c7c77421982231b055f67046c3ca86
 // files: 572
 // endpoints: 6094
-// generatedAt: 2026-12-08T05:37:22.947Z
+// generatedAt: 2026-12-08T07:03:13.473Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -6681,5 +6681,5 @@ GET	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	
 POST	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	exact
 GET	/ws/live-chat	ws	apps/api/src/routes/ws/live-chat.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-08T05:37:22.947Z'
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-08T07:03:13.473Z'
 export const API_ENDPOINT_LINE_COUNT = 6094

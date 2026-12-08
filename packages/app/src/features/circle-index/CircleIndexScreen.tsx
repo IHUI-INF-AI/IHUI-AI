@@ -5,10 +5,10 @@
 import { useMemo } from 'react'
 import {
   ActivityIndicator,
-  FlatList,
   Image,
   Pressable,
   RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   View,
@@ -46,6 +46,8 @@ export function CircleIndexScreen({
   onBack,
   colorScheme = 'light',
   hideHeader = false,
+  numColumns = 2,
+  hideFab = false,
   onEndReached,
   loadingMore = false,
   noMore = false,
@@ -56,12 +58,15 @@ export function CircleIndexScreen({
 
   const showSkeleton = loading && items.length === 0
   const showError = !loading && error.length > 0 && items.length === 0
+  const cols = Math.max(1, numColumns)
+  const cellWidth = cols === 3 ? '32%' : cols === 2 ? '49%' : '100%'
 
-  const renderItem = ({ item }: { item: CircleListItem }) => (
+  const renderCard = (item: CircleListItem) => (
     <Pressable
       onPress={() => onPressItem(item)}
       accessibilityRole="button"
       accessibilityLabel={item.name}
+      style={styles.cellFill}
     >
       {({ pressed }) => (
         <View style={[styles.card, pressed ? styles.cardPressed : null]}>
@@ -93,15 +98,11 @@ export function CircleIndexScreen({
             <View style={styles.stats}>
               <View style={styles.stat}>
                 <Users size={13} color={tk.text.secondary} />
-                <Text style={styles.statText}>
-                  {item.memberCount} {t('circleDetail.members')}
-                </Text>
+                <Text style={styles.statText}>{t('circleList.members', { count: item.memberCount })}</Text>
               </View>
               <View style={styles.stat}>
                 <MessageSquare size={13} color={tk.text.secondary} />
-                <Text style={styles.statText}>
-                  {item.postCount} {t('circleDetail.posts')}
-                </Text>
+                <Text style={styles.statText}>{t('circleList.posts', { count: item.postCount })}</Text>
               </View>
             </View>
           </View>
@@ -132,15 +133,8 @@ export function CircleIndexScreen({
           colorScheme={colorScheme}
         />
       ) : (
-        <FlatList
-          data={items}
-          keyExtractor={(item) => item.id}
-          renderItem={renderItem}
-          numColumns={2}
-          columnWrapperStyle={styles.column}
+        <ScrollView
           contentContainerStyle={[styles.listContent, { paddingBottom: contentBottomPadding }]}
-          onEndReached={onEndReached}
-          onEndReachedThreshold={0.2}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
@@ -148,7 +142,20 @@ export function CircleIndexScreen({
               tintColor={tk.text.secondary}
             />
           }
-          ListEmptyComponent={
+          onScroll={
+            onEndReached
+              ? (e) => {
+                  const { layoutMeasurement, contentOffset, contentSize } = e.nativeEvent
+                  if (loadingMore || noMore) return
+                  if (contentOffset.y + layoutMeasurement.height >= contentSize.height - 48) {
+                    onEndReached()
+                  }
+                }
+              : undefined
+          }
+          scrollEventThrottle={16}
+        >
+          {items.length === 0 ? (
             <EmptyState
               icon={<Users size={36} color={tk.text.secondary} />}
               title={t('circle.empty')}
@@ -156,29 +163,37 @@ export function CircleIndexScreen({
               onAction={onCreatePost}
               colorScheme={colorScheme}
             />
-          }
-          ListFooterComponent={
-            loadingMore ? (
-              <View style={styles.footer}>
-                <ActivityIndicator color={tk.text.secondary} />
-                <Text style={styles.footerText}>{t('circle.index.loading')}</Text>
-              </View>
-            ) : noMore && items.length > 0 ? (
-              <View style={styles.footer}>
-                <Text style={styles.footerText}>{t('common.noMore')}</Text>
-              </View>
-            ) : null
-          }
-        />
+          ) : (
+            <View style={styles.grid}>
+              {items.map((item) => (
+                <View key={item.id} style={[styles.gridCell, { width: cellWidth }]}>
+                  {renderCard(item)}
+                </View>
+              ))}
+            </View>
+          )}
+          {loadingMore ? (
+            <View style={styles.footer}>
+              <ActivityIndicator color={tk.text.secondary} />
+              <Text style={styles.footerText}>{t('circle.index.loading')}</Text>
+            </View>
+          ) : noMore && items.length > 0 ? (
+            <View style={styles.footer}>
+              <Text style={styles.footerText}>{t('common.noMore')}</Text>
+            </View>
+          ) : null}
+        </ScrollView>
       )}
-      <Pressable
-        onPress={onCreatePost}
-        accessibilityRole="button"
-        accessibilityLabel={t('circle.index.goPublish')}
-        style={({ pressed }) => [styles.fab, pressed ? styles.fabPressed : null]}
-      >
-        <Plus size={24} color={tk.brand.ctaForeground} />
-      </Pressable>
+      {hideFab ? null : (
+        <Pressable
+          onPress={onCreatePost}
+          accessibilityRole="button"
+          accessibilityLabel={t('circle.index.goPublish')}
+          style={({ pressed }) => [styles.fab, pressed ? styles.fabPressed : null]}
+        >
+          <Plus size={24} color={tk.brand.ctaForeground} />
+        </Pressable>
+      )}
     </GlassPage>
   )
 }
@@ -199,11 +214,20 @@ function createStyles(tk: AppThemeTokens) {
       paddingTop: rnSpacing.sm,
       flexGrow: 1,
     },
-    column: {
-      gap: rnSpacing.sm,
+    grid: {
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      justifyContent: 'space-between',
+      rowGap: rnSpacing.sm,
+    },
+    gridCell: {
+      // 宽度由 numColumns 内联注入(32%/49%/100%)
+    },
+    cellFill: {
+      width: '100%',
     },
     card: {
-      flex: 1,
+      width: '100%',
       marginBottom: rnSpacing.sm,
       borderRadius: rnRadius.lg,
       backgroundColor: tk.surface.card,

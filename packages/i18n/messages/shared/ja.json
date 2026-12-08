@@ -5756,6 +5756,23 @@
     "notStarted": "未開始",
     "inProgress": "進行中",
     "start": "試験開始"
+  },
+  "circle": {
+    "index": {
+      "goPublish": "投稿する",
+      "followed": "フォロー中",
+      "loading": "読み込み中...",
+      "retry": "タップして再試行"
+    },
+    "empty": "サークルがありません"
+  },
+  "circleList": {
+    "members": "{count} メンバー",
+    "posts": "{count} 投稿"
+  },
+  "announcementDetail": {
+    "empty": "お知らせが見つからないか、削除されました",
+    "loadFailed": "お知らせの読み込みに失敗"
   }
 }
 

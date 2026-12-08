@@ -5756,6 +5756,23 @@
     "notStarted": "未開始",
     "inProgress": "進行中",
     "start": "開始考試"
+  },
+  "circle": {
+    "index": {
+      "goPublish": "去發布",
+      "followed": "已關注",
+      "loading": "載入中...",
+      "retry": "點擊重試"
+    },
+    "empty": "暫無圈子"
+  },
+  "circleList": {
+    "members": "{count} 成員",
+    "posts": "{count} 帖子"
+  },
+  "announcementDetail": {
+    "empty": "公告不存在或已刪除",
+    "loadFailed": "載入公告詳情失敗"
   }
 }
 

@@ -5756,6 +5756,23 @@
     "notStarted": "Not started",
     "inProgress": "In progress",
     "start": "Start exam"
+  },
+  "circle": {
+    "index": {
+      "goPublish": "Publish",
+      "followed": "Followed",
+      "loading": "Loading...",
+      "retry": "Tap to retry"
+    },
+    "empty": "No circles yet"
+  },
+  "circleList": {
+    "members": "{count} members",
+    "posts": "{count} posts"
+  },
+  "announcementDetail": {
+    "empty": "Announcement not found or deleted",
+    "loadFailed": "Failed to load announcement"
   }
 }
 

@@ -15464,8 +15464,8 @@ _TOOLS: list[MCPTool] = [
                 "path": {"type": "string", "description": f"文件绝对或相对路径;{_CONTEXT_URI_HINT}"},
                 "offset": {
                     "type": "integer",
-                    "description": "起始行号(从 1 开始);只在大文件分页时传",
-                    "minimum": 1,
+                    "description": "起始行号(从 1 开始);只在大文件分页时传。传 0 按 1 处理",
+                    "minimum": 0,
                 },
                 "limit": {
                     "type": "integer",
@@ -20052,6 +20052,19 @@ def _browser_observe_target(
             "error": "缺少 session_id(浏览器会话 id)",
             "errorCode": "MISSING_SESSION_ID",
         }
+    if session_id.lower() in ("current", "latest"):
+        # 2026-12-08:观测类工具被模型当成 "current"/"latest" 传是常态 —— 会话 id 是
+        # mcp-browser-<uid> 形式的内部串,模型无从知道。在"只读本人会话"前提下放宽为
+        # "该主体最近一个会话"(latest_session 与 get_session 共用同一条属主判据)。
+        session = hub.latest_session(caller_uid)
+        if session is None:
+            return None, {
+                "tool": tool_name,
+                "ok": False,
+                "error": "当前没有可读的浏览器会话,请先 browser_navigate 建立会话",
+                "errorCode": "SESSION_NOT_FOUND",
+            }
+        return session, None
     session = hub.get_session(session_id, caller_uid)
     if session is None:
         return None, {
