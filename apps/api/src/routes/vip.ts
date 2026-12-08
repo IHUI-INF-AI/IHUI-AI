@@ -26,8 +26,13 @@ import { createOrder, findOrderByNo, hasPaidOrderForProduct, updateOrderStatus }
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
   applyDiscountCents,
+  generateReferralCode,
   resolvePurchaseDiscountBps,
 } from '@ihui/shared'
+import {
+  listReferralCommissions,
+  summarizeReferralCommissions,
+} from '../db/referral-queries.js'
 import {
   activateOrderSubscription,
   completeOrder,
@@ -692,6 +697,18 @@ export const adminVipRoutes: FastifyPluginAsync = async (server) => {
     // F-248:cancelled 由库侧命中数派生 —— 目标不存在 / 已非 status=1 时不得再冒充成功
     const hits = await cancelUserVip(id)
     return reply.send(success({ cancelled: hits > 0 }))
+  })
+
+  // 分销推广码与佣金台账（推广人视角）
+  server.get('/vip/referral/me', async (request, reply) => {
+    await authenticate(request)
+    const userId = request.userId!
+    const code = generateReferralCode(userId)
+    const [commissions, summary] = await Promise.all([
+      listReferralCommissions(userId, 50),
+      summarizeReferralCommissions(userId),
+    ])
+    return reply.send(success({ code, summary, commissions }))
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
