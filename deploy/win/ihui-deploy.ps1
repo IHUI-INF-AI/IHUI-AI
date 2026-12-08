@@ -1400,6 +1400,24 @@ function Invoke-WorktreeAlign {
         Remove-Item $outFile, "$outFile.err" -Force -ErrorAction SilentlyContinue
     }
 }
+function Remove-StaleGitIndexLock {
+    # 本机 unlink 被安全软件挂成 DeletePending:git 自己删 index.lock 删不掉,下一轮必撞
+    # "Unable to create '.../.git/index.lock': File exists"。只按年龄(≥5s)挪走,不碰活锁。
+    try {
+        $gd = (& git -C $Root rev-parse --git-dir 2>$null | Select-Object -First 1)
+        if (-not $gd) { return }
+        $gd = "$gd".Trim()
+        if (-not [IO.Path]::IsPathRooted($gd)) { $gd = Join-Path $Root $gd }
+        $lf = Join-Path $gd 'index.lock'
+        if (-not (Test-Path -LiteralPath $lf)) { return }
+        $age = ((Get-Date) - (Get-Item -LiteralPath $lf).LastWriteTime).TotalSeconds
+        if ($age -lt 5) { return }
+        $junk = 'D:\DevEnv\ihui-refjunk'
+        if (-not (Test-Path -LiteralPath $junk)) { New-Item -ItemType Directory -Path $junk -Force | Out-Null }
+        [IO.File]::Move($lf, (Join-Path $junk ('index.lock-' + [guid]::NewGuid().ToString('N'))))
+        Log '  [git-lock] 已挪走陈旧 index.lock(本机 unlink 不可用)'
+    } catch { Log "WARN  [git-lock] index.lock 处理失败: $($_.Exception.Message)" }
+}
 function Invoke-DriftAlignToRemoteTip {
     # 2026-10-23 加:幻影漂移对齐的**第二条判据**(不依赖旁路落地台账)。
     # 现场:`heal-worktree-tracked.mjs --align-drift` 要先读
@@ -1413,19 +1431,30 @@ function Invoke-DriftAlignToRemoteTip {
     # 只处理未暂存的 ` M` 项:暂存项(`M `/`MM`)说明索引里也有东西,不在本函数职权内,照旧交人工。
     param([string]$Tip)
     if (-not $Tip) { return 0 }
+    Remove-StaleGitIndexLock
     $aligned = 0
     foreach ($entry in (Get-TrackedDirtyEntry)) {
-        if ($entry -notmatch '^ M (.+)$') { continue }
-        $rel = $Matches[1].Trim()
+        if ($entry -notmatch '^( M|MM) (.+)$') { continue }
+        $rel = $Matches[2].Trim()
         if (-not $rel) { continue }
         & git -C $Root diff --quiet $Tip -- $rel 2>&1 | Out-Null
         if ($LASTEXITCODE -ne 0) { continue }   # 与 tip 内容不同 ⇒ 真编辑,绝不动
-        & git -C $Root checkout -- $rel 2>&1 | Out-Null
+        # 2026-12-08 改:本机 `git checkout -- <path>` 对已存在文件恒 File exists(unlink 被挂成
+        # DeletePending)⇒ 上面这条最强判据每轮都"清理失败",部署环永久 BLOCKED-WIP。
+        # 改为把索引项直接指向本轮 tip 的 blob(内容已证明逐字节相同,索引对齐零改盘;
+        # ff 之后工作树仍是同一份字节)。取不到 tip 条目就不动,照旧交人工。
+        $lst = @(& git -C $Root -c core.longpaths=true -c core.quotepath=false ls-tree $Tip -- $rel 2>&1)
+        $mode = $null; $blob = $null
+        foreach ($row in $lst) {
+            if ("$row" -match '^([0-7]{6})\s+\w+\s+([0-9a-f]{40})\t') { $mode = $Matches[1]; $blob = $Matches[2] }
+        }
+        if (-not $mode -or -not $blob) { Log "WARN  [align-tip] 取不到 tip 条目(不动,照旧进 BLOCKED-WIP):$rel"; continue }
+        & git -C $Root update-index --add --cacheinfo "$mode,$blob,$rel" 2>&1 | Out-Null
         if ($LASTEXITCODE -eq 0) {
             $aligned++
-            Log "  [align-tip] 已清标记(内容与本轮 tip 逐字节相同,ff 后仍是同一份):$rel"
+            Log "  [align-tip] 索引已指向本轮 tip(内容逐字节相同,零改盘):$rel"
         } else {
-            Log "WARN  [align-tip] 清理失败(不动,照旧进 BLOCKED-WIP):$rel"
+            Log "WARN  [align-tip] 索引对齐失败(不动,照旧进 BLOCKED-WIP):$rel"
         }
     }
     return $aligned
@@ -2176,7 +2205,7 @@ function Sync-CleanBuildSourceIncremental {
         $expect = @{}
         for ($i = 0; $i -lt $get.Count; $i += 120) {
             $slice = @($get[$i..([Math]::Min($i + 119, $get.Count - 1))])
-            $lst = @(& git @gitFace -C $Root -c core.longpaths=true ls-tree -r $To -- @slice 2>&1)
+            $lst = @(& git @gitFace -C $Root -c core.longpaths=true -c core.quotepath=false ls-tree -r $To -- @slice 2>&1)
             foreach ($row in $lst) {
                 if ("$row" -match '^[0-7]+\s+\w+\s+([0-9a-f]{40})\t(.+)$') { $expect[$Matches[2]] = $Matches[1] }
             }
@@ -4538,6 +4567,7 @@ if ($behind -gt 0) {
         $dirtyAfter = Get-TrackedDirtyEntry
         Log "ff-only 前置:对齐后剩余 $($dirtyAfter.Count) 个未提交被跟踪文件(本轮对齐掉 $($dirtyBefore.Count - $dirtyAfter.Count) 个)"
     }
+    Remove-StaleGitIndexLock
     $mergeOut = (& git -C $Root merge --ff-only $remoteTip 2>&1 | Out-String)
     Write-Host $mergeOut
     $ffRecovered = $false
@@ -4548,7 +4578,7 @@ if ($behind -gt 0) {
     # 出路:改名覆盖(rename 始终可用)把工作树/索引对齐到 tip,再由 git 推进引用。
     # 安全前提:只覆盖"内容已在 # 本仓某段历史中存在"的陈旧副本;查不到的(可能是真人在写)
     # 一律不碰,交回原有 BLOCKED-WIP 判定。
-    if ($ffExit -ne 0 -and $mergeOut -match 'unable to create file') {
+    if ($ffExit -ne 0 -and ($mergeOut -match 'unable to create file' -or $mergeOut -match 'index\.lock')) {
         Log "FF-RENAME 命中:git 建文件报 File exists(本机 unlink 挂起)⇒ 尝试改名覆盖对齐到 $($remoteTip.Substring(0,10))"
         if (Invoke-RenameFastForward -Tip $remoteTip) {
             $headNow = (& git -C $Root rev-parse HEAD 2>&1 | Out-String).Trim()
