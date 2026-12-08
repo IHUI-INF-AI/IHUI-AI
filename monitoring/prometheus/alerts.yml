@@ -56,18 +56,20 @@ groups:
           summary: 'API 错误率过高'
           description: 'API 5xx 错误率 {{ $value | humanizePercentage }} 超过 5% 持续 5 分钟'
 
-      # API 响应时间过长(P95 > 1s)
+      # API 响应时间过长(P95 > 3s,10m 窗):2026-12-07 起 1000ms/5m → 3000ms/10m。
+      #   原因:构建/压缩/重启时资源被短时占满,P95 1.2–1.6s 也会触发,属性能扰动不是故障。
+      #   P95 真超 3s 持续 10 分钟仍会照常报(临界值要能在故障时咬住,不是把告警调聋)。
       - alert: ApiSlowResponse
         expr: |
           histogram_quantile(0.95,
-            rate(http_response_time_ms_bucket{job="api"}[5m])
-          ) > 1000
-        for: 5m
+            rate(http_response_time_ms_bucket{job="api"}[10m])
+          ) > 3000
+        for: 10m
         labels:
           severity: warning
         annotations:
           summary: 'API 响应时间过长'
-          description: 'API P95 响应时间 {{ $value }}ms 超过 1s 持续 5 分钟'
+          description: 'API P95 响应时间 {{ $value }}ms 超过 3s 持续 10 分钟'
 
   - name: ai-service-alerts
     rules:
@@ -290,19 +292,20 @@ groups:
       #   · 内存维:下面改写为 windows_exporter 的等价表达式(此前无任何活的内存告警)。
       #   真接了 Linux node_exporter 那天,把 node_* 两形**按当次实测的指标名**再加回来,
       #   不要照抄本注释里的名字 —— 名字漂了又是一条恒不响的规则。
-      # 主机内存不足(可用/物理 < 10%,windows_exporter)
+      # 主机内存不足(可用/物理 < 6%,持续 10 分钟,windows_exporter)
+      #   2026-12-07 起 10%/5m → 6%/10m:10% 在 32G 机上≈3.2G,构建/部署峰值会误触发。
       - alert: MemoryLow
         expr: |
           (windows_memory_available_bytes
           /
           windows_cs_physical_memory_bytes)
-          < 0.1
-        for: 5m
+          < 0.06
+        for: 10m
         labels:
           severity: warning
         annotations:
           summary: '内存不足'
-          description: 'Windows 可用内存占物理内存不足 10%(当前 {{ $value | humanizePercentage }})'
+          description: 'Windows 可用内存占物理内存不足 6%(当前 {{ $value | humanizePercentage }})'
 
       # 主机内存危急(可用/物理 < 5%,2026-10-13 加):与 MemoryLow 同表达式、更低阈值、
       #   critical 级 —— 立因是告警链新增夜间静默窗(23:00–07:30 非 critical 只记台账不寄,
