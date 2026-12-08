@@ -210,6 +210,28 @@
         "fieldDefaultParams": "預設參數",
         "fieldEnabled": "啟用狀態",
         "fieldIsDefault": "預設模型"
+      },
+      "compareDialog": {
+        "close": "關閉",
+        "colDimension": "維度",
+        "empty": "請勾選至少 2 個模型開始對比",
+        "noModels": "暫無可對比的模型",
+        "noParams": "(無)",
+        "pickHint": "從下方勾選要對比的模型(跨服務商,最多 {max} 個)",
+        "remove": "移除",
+        "rowContext": "Context",
+        "rowCost30d": "30d Cost",
+        "rowDefault": "默認",
+        "rowEnabled": "已啟用",
+        "rowFormat": "協議",
+        "rowHealth": "健康",
+        "rowInputPrice": "Input $/1K",
+        "rowOutputPrice": "Output $/1K",
+        "rowParams": "默認參數",
+        "rowProvider": "服務商",
+        "rowUsage30d": "30d Tokens",
+        "selectedCount": "已選 {count}/{max}",
+        "title": "模型對比"
       }
     }
   },
