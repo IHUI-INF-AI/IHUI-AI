@@ -24,6 +24,16 @@
  * 类型与纯判据已上收到 `@ihui/shared/agent-teams`(2026-12-08):Web / RN / 小程序
  * 共用同一份数据形状与未读归属口径,端内不再各写一份。这里只留 HTTP 调用。
  */
+import type {
+  AgentTeam,
+  AgentTeamInboxEntry,
+  AgentTeamListRow,
+  AgentTeamMember,
+  AgentTeamMemberKind,
+  AgentTeamRole,
+  AgentTeamView,
+} from '@ihui/shared/agent-teams'
+
 export type {
   AgentTeam,
   AgentTeamInboxEntry,
