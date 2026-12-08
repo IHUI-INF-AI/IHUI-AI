@@ -1026,9 +1026,17 @@ class _FakeAsyncIOScheduler:
         self.jobs: dict[str, dict[str, Any]] = {}
 
     def add_job(
-        self, func: Any, *, trigger: Any, id: str, replace_existing: bool = False
+        self,
+        func: Any,
+        *,
+        trigger: Any,
+        id: str,
+        replace_existing: bool = False,
+        **kwargs: Any,
     ) -> None:
-        self.jobs[id] = {"func": func, "trigger": trigger}
+        # 2026-12-08:_add 统一带 misfire_grace_time/coalesce/max_instances(真调度器
+        # 支持这些 kwarg);替身按 Any 吞掉,只关心 func/trigger 的登记语义。
+        self.jobs[id] = {"func": func, "trigger": trigger, "kwargs": kwargs}
 
     def get_job(self, job_id: str) -> Any:
         entry = self.jobs.get(job_id)
