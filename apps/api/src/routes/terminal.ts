@@ -66,6 +66,22 @@ export const terminalRoutes: FastifyPluginAsync = async (server) => {
     cwd: z.string().optional(),
     cols: z.number().int().min(1).max(500).optional(),
     rows: z.number().int().min(1).max(200).optional(),
+    /**
+     * SSH 远端会话(2026-12-08 立)可选。给了 ssh 就起远端 shell,不给就是本机 shell。
+     * 私钥优先走 privateKeyPath(服务端读盘):私钥正文不该进浏览器、不该过网络。
+     */
+    ssh: z
+      .object({
+        host: z.string().min(1).max(255),
+        port: z.number().int().min(1).max(65535).optional(),
+        username: z.string().min(1).max(128),
+        password: z.string().max(8192).optional(),
+        privateKey: z.string().max(65536).optional(),
+        privateKeyPath: z.string().max(1024).optional(),
+        passphrase: z.string().max(8192).optional(),
+        remoteOs: z.enum(['windows', 'linux']).optional(),
+      })
+      .optional(),
   })
 
   const resizeSchema = z.object({

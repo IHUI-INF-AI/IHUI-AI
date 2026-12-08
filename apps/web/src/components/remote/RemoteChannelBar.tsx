@@ -1,0 +1,104 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 远程页的通道状态条与两枚小件(2026-12-09 从 RemoteConsole 拆出)。
+ *
+ * 通道条是这个页面的「健康灯」:用户不看日志,只看这一行是绿是红、点一下能不能自愈。
+ * StatusDot 与 describeAgo 跟着一起搬,是因为它们只有展示语义,不带状态。
+ */
+
+import { Cloud, RefreshCw } from 'lucide-react'
+import { cn } from '@/lib/utils'
+import type { ChannelState } from './remote-types'
+
+export function describeAgo(ts: number): string {
+  const diff = Math.max(0, Date.now() - ts)
+  if (diff < 60_000) return '刚刚连过'
+  if (diff < 3_600_000) return `${Math.floor(diff / 60_000)} 分钟前连过`
+  if (diff < 86_400_000) return `${Math.floor(diff / 3_600_000)} 小时前连过`
+  return `${Math.floor(diff / 86_400_000)} 天前连过`
+}
+
+export function StatusDot({ tone }: { tone: 'online' | 'offline' | 'idle' | 'busy' }) {
+  return (
+    <span
+      className={cn(
+        'inline-block h-1.5 w-1.5 shrink-0 rounded-full',
+        tone === 'online' && 'bg-emerald-500',
+        tone === 'offline' && 'bg-destructive',
+        tone === 'idle' && 'bg-muted-foreground/50',
+        tone === 'busy' && 'animate-pulse bg-amber-500',
+      )}
+    />
+  )
+}
+
+interface Props {
+  channel: ChannelState | null
+  busy: boolean
+  serverBacked: boolean
+  hostsError: string | null
+  onRefresh: () => void
+  onRepair: () => void
+}
+
+export function RemoteChannelBar({
+  channel,
+  busy,
+  serverBacked,
+  hostsError,
+  onRefresh,
+  onRepair,
+}: Props) {
+  const online = channel?.online === true
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-xl border border-stroke-subtle bg-card px-3 py-2">
+      <div className="flex items-center gap-2">
+        <StatusDot tone={busy ? 'busy' : online ? 'online' : 'offline'} />
+        <span className="text-sm text-foreground">
+          {busy ? '正在检测通道…' : online ? '通道在线' : '通道离线'}
+        </span>
+        {online && typeof channel?.latencyMs === 'number' && (
+          <span className="text-xs text-muted-foreground">
+            {channel.latencyMs}ms · 端口 {channel.port}
+          </span>
+        )}
+        {!online && channel?.error && (
+          <span className="text-xs text-destructive">{channel.error}</span>
+        )}
+      </div>
+      <div className="flex items-center gap-1.5">
+        <button
+          type="button"
+          onClick={onRefresh}
+          className="flex items-center gap-1 rounded-md px-2 py-1 text-xs text-muted-foreground hover:bg-accent hover:text-foreground"
+        >
+          <RefreshCw className={cn('h-3.5 w-3.5', busy && 'animate-spin')} />
+          刷新
+        </button>
+        {!online && (
+          <button
+            type="button"
+            onClick={onRepair}
+            disabled={busy}
+            className="flex items-center gap-1 rounded-md bg-cta px-2.5 py-1 text-xs font-medium text-cta-foreground hover:opacity-90 disabled:opacity-60"
+          >
+            一键修复隧道
+          </button>
+        )}
+      </div>
+      <div className="ml-auto flex items-center gap-2 text-xs text-muted-foreground">
+        <Cloud className="h-3.5 w-3.5" />
+        {serverBacked
+          ? '主机库已上云,换设备也能一键连'
+          : hostsError
+            ? '云端不可用,本机仍可连'
+            : '正在同步主机库…'}
+      </div>
+    </div>
+  )
+}

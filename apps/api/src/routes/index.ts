@@ -502,6 +502,9 @@ import { debugRoutes } from './debug.js'
 // P3 深度层 Wave 11:6 大对齐能力(2026-07-22 立)
 // 终端集成(遵循统一工程规范)
 import { terminalRoutes } from './terminal.js'
+// 远程终端控制面(2026-12-09):主机库/常用命令/隧道通道/真连探测。
+// 单独拆文件而不是塞进 terminal.ts —— 这一层管"配置与通道",terminal.ts 管"跑起来的会话"。
+import { remoteConsoleRoutes } from './remote-console.js'
 import { wsTerminal } from '../plugins/terminal-ws.js'
 import terminalCleanup from '../plugins/terminal-cleanup.js'
 // Rules 引擎(文件存储 .ihui-agent/rules/*.md + 热加载 + 4 种匹配)
@@ -1416,6 +1419,7 @@ export function registerRoutes(server: FastifyInstance) {
   // P3 深度层 Wave 11:6 大对齐能力(2026-07-22 立)
   // 终端集成(REST CRUD + WebSocket 双向流 + 进程退出清理)
   server.register(terminalRoutes, { prefix: '/api' })
+  server.register(remoteConsoleRoutes, { prefix: '/api' })
   server.register(wsTerminal)
   server.register(terminalCleanup)
   // Rules 引擎(CRUD + 测试,文件存储 .ihui-agent/rules/*.md)
@@ -1706,7 +1710,7 @@ export function registerRoutes(server: FastifyInstance) {
     server.register(genAppAiRoutes, { prefix: '/api/gen-apps' })
     server.register(genAppDataRoutes, { prefix: '/api/gen-apps' })
     server.register(genAppAssetRoutes, { prefix: '/api/gen-apps' })
-  server.register(genAppCodeRoutes, { prefix: '/api/gen-apps' })
+    server.register(genAppCodeRoutes, { prefix: '/api/gen-apps' })
     server.register(publicGenAppRoutes, { prefix: '/api/public/gen-apps' })
     server.register(publicGenAppAssetRoutes, { prefix: '/api/public/gen-app-assets' })
     server.register(appSquareRoutes, { prefix: '/api/app-square' })

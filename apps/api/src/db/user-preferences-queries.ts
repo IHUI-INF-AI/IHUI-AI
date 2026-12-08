@@ -59,6 +59,14 @@ export const USER_PREFERENCE_GROUPS = {
   // 总管显示名(2026-11-28):key='display_name',value=用户给总智能体起的名字。
   // 只影响界面与自称,不改 master.md 的固定人格与工具边界。
   masterProfile: 'master_profile',
+  // 远程终端主机库(2026-12-09):key=主机 id,value=主机配置 JSON(只存非敏感字段)。
+  // 为什么落这张表:此前主机配置在浏览器 localStorage,换设备/清缓存就丢,
+  // 做不到"配一次、任何设备一键连"。密码与私钥正文仍只留本机浏览器,不入库。
+  remoteHosts: 'remote_hosts',
+  // 远程终端常用命令收藏(2026-12-09):key=命令 id,value={label,command,danger}。
+  // 这些是"用户自己要反复跑的运维动作"(部署/看日志/重启服务),跟着账号走
+  // 才能做到换设备也还是那几条一键按钮;内置命令不入库,由前端常量兜底。
+  remoteCommands: 'remote_commands',
 } as const
 
 export type UserPreferenceGroup =

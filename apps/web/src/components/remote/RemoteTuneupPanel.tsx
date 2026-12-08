@@ -1,0 +1,160 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+'use client'
+
+/**
+ * 被控端体检浮层(2026-12-09 从 RemoteConsole 拆出)。
+ *
+ * 拆出来的理由:RemoteConsole 已经到 1150 行,单文件行数守门阈值 800;
+ * 这个面板是「打开才显示」的独立浮层,与主页面状态耦合只有 7 个值,最划算拆。
+ *
+ * 展示口径:一项一行,绿=不用管、黄=可一键修、红=要人工处理。
+ * 「一键优化」只在存在 fixable 黄项时可用 —— 没有待修项时禁用比允许重复写更诚实。
+ */
+
+import { createPortal } from 'react-dom'
+import { Shield, X } from 'lucide-react'
+import { cn } from '@/lib/utils'
+
+/** 被控端体检项(/remote/tuneup 返回):一项一条结论,前端只负责画颜色 */
+export interface TuneupItem {
+  id: string
+  label: string
+  level: 'ok' | 'warn' | 'bad'
+  detail: string
+  /** 是否在「一键优化」覆盖范围内(只有编码/提示符/快速编辑可自动改) */
+  fixable?: boolean
+}
+
+export interface TuneupState {
+  hostname: string
+  user: string
+  items: TuneupItem[]
+}
+
+interface Props {
+  open: boolean
+  hostname?: string
+  state: TuneupState | null
+  loading: boolean
+  applying: boolean
+  error: string | null
+  onClose: () => void
+  onRefresh: () => void
+  onApply: () => void
+}
+
+export function RemoteTuneupPanel({
+  open,
+  hostname,
+  state,
+  loading,
+  applying,
+  error,
+  onClose,
+  onRefresh,
+  onApply,
+}: Props) {
+  if (!open || typeof document === 'undefined') return null
+
+  const hasFixable = Boolean(state?.items.some((i) => i.fixable && i.level !== 'ok'))
+
+  return createPortal(
+    <>
+      <div className="fixed inset-0 z-40" onClick={onClose} aria-hidden />
+      <div className="fixed right-6 top-[120px] z-50 max-h-[72vh] w-[480px] overflow-y-auto rounded-xl border border-stroke-subtle bg-card p-3 shadow-lg">
+        <div className="mb-1.5 flex items-center justify-between">
+          <span className="flex min-w-0 items-center gap-1.5 text-sm font-medium text-foreground">
+            <Shield className="h-4 w-4 shrink-0 text-muted-foreground" />
+            被控端体检
+            {hostname ? (
+              <span className="truncate text-xs text-muted-foreground">{hostname}</span>
+            ) : null}
+          </span>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex h-6 w-6 items-center justify-center rounded text-muted-foreground hover:bg-accent hover:text-foreground"
+            aria-label="关闭被控端体检"
+          >
+            <X className="h-3.5 w-3.5" />
+          </button>
+        </div>
+        <p className="mb-2 text-[11px] leading-4 text-muted-foreground">
+          检查被连的那台机器是否顺手:编码、提示符、快速编辑、长路径、时间同步、磁盘余量。只读取设置,不改任何东西。
+        </p>
+
+        {error && (
+          <p className="mb-2 rounded-md bg-destructive/10 px-2 py-1.5 text-[11px] text-destructive">
+            {error}
+          </p>
+        )}
+
+        {loading && !state && (
+          <p className="mb-2 rounded-md bg-muted/40 px-2 py-1.5 text-[11px] text-muted-foreground">
+            正在连过去取设置…
+          </p>
+        )}
+
+        {state && (
+          <div className="space-y-1">
+            {state.items.map((it) => (
+              <div
+                key={it.id}
+                className="flex items-start gap-2 rounded-md bg-muted/40 px-2 py-1.5"
+              >
+                <span
+                  className={cn(
+                    'mt-1 h-2 w-2 shrink-0 rounded-full',
+                    it.level === 'ok'
+                      ? 'bg-emerald-500'
+                      : it.level === 'warn'
+                        ? 'bg-amber-500'
+                        : 'bg-destructive',
+                  )}
+                />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 text-xs text-foreground">
+                    {it.label}
+                    {it.fixable && it.level !== 'ok' && (
+                      <span className="rounded bg-amber-500/10 px-1 text-[10px] text-amber-600">
+                        可一键修
+                      </span>
+                    )}
+                  </div>
+                  <p className="text-[11px] leading-4 text-muted-foreground">{it.detail}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
+
+        <div className="mt-2 flex items-center gap-2">
+          <button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            className="rounded-md border border-stroke-default px-2.5 py-1.5 text-xs text-foreground hover:bg-accent disabled:opacity-50"
+          >
+            {loading ? '检查中…' : '重新检查'}
+          </button>
+          <button
+            type="button"
+            onClick={onApply}
+            disabled={applying || !hasFixable}
+            className="flex-1 rounded-md bg-cta px-3 py-1.5 text-xs font-medium text-cta-foreground transition-opacity hover:opacity-90 disabled:opacity-50"
+          >
+            {applying ? '正在写入…' : '一键优化编码 / 提示符 / 快速编辑'}
+          </button>
+        </div>
+        <p className="mt-1.5 text-[10px] leading-4 text-muted-foreground">
+          只改这三项用户级设置,随时能改回;长路径、时间服务、SSH
+          保活属于系统级,需要管理员加重启,不自动改。
+        </p>
+      </div>
+    </>,
+    document.body,
+  )
+}

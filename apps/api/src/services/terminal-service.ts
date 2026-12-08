@@ -25,6 +25,7 @@
 
 import { createRequire } from 'node:module'
 import { randomUUID } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import IORedis from 'ioredis'
 import { config } from '../config/index.js'
 // 工作区登记根判据(与文件桥同一把尺子):终端的 cwd 只认服务端登记的根
@@ -140,6 +141,14 @@ interface PTYEntry {
   shellName: string
   /** scrollback 累积缓冲(flush 周期内合并,减少 Redis 写入次数) */
   scrollbackBuffer: string
+  /**
+   * 进程内最近输出(内存,不是 Redis)。
+   *
+   * 病灶:WS 挂上来之前 shell 已经把横幅和提示符吐完了,而 Redis scrollback 是 500ms
+   * 周期 flush,这个窗口里挂上来的连接读到空数组 ⇒ 首屏永远空白,用户以为没连上。
+   * 内存这份是同步可读的,onData 时直接补发,彻底消掉竞态。
+   */
+  recentOutput: string
   /** scrollback flush 定时器(500ms 周期) */
   scrollbackTimer: ReturnType<typeof setInterval> | null
   /** 已 flush 总字节数(监控用) */
@@ -160,6 +169,13 @@ interface PTYEntry {
 const MAX_SESSIONS_PER_USER = 5
 
 /**
+ * 名额已满时,可以回收那种「多久没有任何输出」的陈旧会话(连接成功即回收闸口)。
+ * 关页面/断网只会断开 WS,会话本身留着以便重连回放,所以名额很容易被这种空闲会话占住。
+ * 90 秒是「人已经离开」的经验线:正在看的会话 lastActivityAt 是秒级新鲜的。
+ */
+const RECLAIM_IDLE_MS = 90_000
+
+/**
  * b76-12f 票3:服务级 disposed 旗标(恢复点复查的对照物)。
  * killAllSessions(进程退出清理)后置位;createSession 在每个 await/恢复点复查,
  * disposed 后一律拒绝再 spawn 新 PTY(否则退出清理后又冒出新进程 = 僵尸温床)。
@@ -173,6 +189,8 @@ const DEFAULT_ROWS = 24
 /** scrollback Redis 配置 */
 const SCROLLBACK_TTL_SECONDS = 7 * 24 * 3600
 const SCROLLBACK_MAX_ENTRIES = 50000
+/** 进程内最近输出上限(字符):只用来补首屏,不需要全量,超了砍一半防无限增长 */
+const RECENT_OUTPUT_LIMIT = 200_000
 /** onData 回放时最多发送的最近条目数(避免 WS 单消息过大) */
 const SCROLLBACK_REPLAY_LIMIT = 2000
 /** scrollback 缓冲 flush 周期(ms) */
@@ -475,6 +493,11 @@ function handlePtyData(entry: PTYEntry, data: string): void {
   // 2. 累积到 scrollback 缓冲,启动定时 flush(避免每条 data 都打 Redis)
   entry.scrollbackBuffer += data
   entry.scrollbackBytes += data.length
+  // 3. 进程内最近输出(同步可读,WS 晚挂上来时用它补首屏)
+  entry.recentOutput += data
+  if (entry.recentOutput.length > RECENT_OUTPUT_LIMIT) {
+    entry.recentOutput = entry.recentOutput.slice(-RECENT_OUTPUT_LIMIT / 2)
+  }
   if (!entry.scrollbackTimer && entry.scrollbackBuffer.length > 0) {
     entry.scrollbackTimer = setInterval(() => {
       flushScrollback(entry)
@@ -561,6 +584,21 @@ export function createSession(
   } = {},
 ): TerminalSession {
   if (countUserSessions(userId) >= MAX_SESSIONS_PER_USER) {
+    // 满额先回收空闲最久的会话(手上有活的会话 lastActivityAt 很新,不会中招),
+    // 回收后仍满才按原口径拒绝 —— 用户不用等 1 小时硬超时才连得上。
+    const idleBefore = Date.now() - RECLAIM_IDLE_MS
+    const idleEntries = [...(userSessions.get(userId) ?? [])]
+      .map((id) => sessions.get(id))
+      .filter(
+        (e): e is PTYEntry => Boolean(e) && e.status === 'active' && e.lastActivityAt <= idleBefore,
+      )
+      .sort((a, b) => a.lastActivityAt - b.lastActivityAt)
+    for (const idle of idleEntries) {
+      closeSession(idle.sessionId, userId)
+      if (countUserSessions(userId) < MAX_SESSIONS_PER_USER) break
+    }
+  }
+  if (countUserSessions(userId) >= MAX_SESSIONS_PER_USER) {
     throw new Error(`超过最大并发终端数(${MAX_SESSIONS_PER_USER})`)
   }
 
@@ -629,6 +667,7 @@ function registerLocalSession(
     kind: 'local',
     shellName: opts.shellName,
     scrollbackBuffer: '',
+    recentOutput: '',
     scrollbackTimer: null,
     scrollbackBytes: 0,
     sessionTimeout: null,
@@ -681,7 +720,8 @@ function registerLocalSession(
  * @throws Error statusCode=400 + errorCode='ssh_auth_missing'
  */
 export function assertSshAuthPresent(ssh: TerminalSshParams): void {
-  if (!ssh.password && !ssh.privateKey) {
+  // privateKeyPath 也算"有凭证":私钥正文不进浏览器,服务端按路径读盘
+  if (!ssh.password && !ssh.privateKey && !ssh.privateKeyPath) {
     const err = new Error('SSH 认证凭证缺失:password 与 privateKey 至少提供其一') as Error & {
       statusCode?: number
       errorCode?: string
@@ -689,6 +729,19 @@ export function assertSshAuthPresent(ssh: TerminalSshParams): void {
     err.statusCode = 400
     err.errorCode = 'ssh_auth_missing'
     throw err
+  }
+}
+
+/**
+ * 读私钥文件(服务端可读路径)。
+ * 读不到就带路径与系统错误码抛出 —— 前端把它翻成人话("服务端读不到私钥文件")。
+ */
+function readPrivateKeyFile(path: string): Buffer {
+  try {
+    return readFileSync(path)
+  } catch (e) {
+    const code = (e as NodeJS.ErrnoException).code ?? 'UNKNOWN'
+    throw new Error(`私钥文件读取失败(${path}):${code}`)
   }
 }
 
@@ -748,6 +801,7 @@ function createSshSession(
     sshClient: client,
     shellName: `ssh ${ssh.username}@${ssh.host}${port === 22 ? '' : `:${port}`}`,
     scrollbackBuffer: '',
+    recentOutput: '',
     scrollbackTimer: null,
     scrollbackBytes: 0,
     sessionTimeout: null,
@@ -758,10 +812,16 @@ function createSshSession(
     host: ssh.host,
     port,
     username: ssh.username,
-    readyTimeout: 15000,
+    // 60s(2026-12-08):经 Cloudflare Access 隧道(cloudflared access tcp 本地端口)时,
+    // 建链 + Access 鉴权 + 到源站 sshd 的 TCP 握手最慢实测 ~16s,
+    // 原 15s 会把隧道冷启动时的正常连接判成 handshake 超时。
+    readyTimeout: 60000,
+    keepaliveInterval: 10000,
   }
   if (ssh.password) connectOpts.password = ssh.password
   if (ssh.privateKey) connectOpts.privateKey = ssh.privateKey
+  // 私钥路径优先:正文不进浏览器、不过网络,由服务端读盘(跨设备一键连靠的就是这条路径)
+  if (ssh.privateKeyPath) connectOpts.privateKey = readPrivateKeyFile(ssh.privateKeyPath)
   if (ssh.passphrase) connectOpts.passphrase = ssh.passphrase
 
   client.on('ready', () => {
@@ -776,8 +836,12 @@ function createSshSession(
         }
         // 把 stream 挂到 wrapper 上(后续 write/resize 直接转发)
         attachSshStream(entry, stream)
+        // 远端 sshd(Windows OpenSSH)按 UTF-8 传数据,数据块可能把多字节中文切成两半。
+        // 用有状态的流式解码器:跨 chunk 拼接后再输出,不出现替换字符,也不做编码猜测
+        // (此前按「有替换字符就回退 GBK」会在一块被切断的 UTF-8 上误判,把整块中文二次破坏)。
+        const decoder = new TextDecoder('utf-8')
         stream.on('data', (buf: Buffer) => {
-          handlePtyData(entry, buf.toString())
+          handlePtyData(entry, decoder.decode(buf, { stream: true }))
         })
         stream.on('close', () => {
           handlePtyExit(entry, { exitCode: 0 })
@@ -971,8 +1035,18 @@ export function onData(sessionId: string, cb: (data: string) => void): (() => vo
   // 已退出/已清理的会话不得复用(不得再挂监听、不得回放),也不得误当成功
   if (!entry || entry.status !== 'active') return null
   entry.dataListeners.add(cb)
-  // 异步回放历史 scrollback(不阻塞 onData 返回)
-  void replayScrollbackToListener(sessionId, cb)
+  // 进程内已有输出同步补发:Redis scrollback 是 500ms 周期 flush,WS 在 flush 前挂上来
+  // 会读到空数组 ⇒ 首屏空白(实测连接后 7 秒屏幕还是空的)。内存这份没有这个窗口。
+  if (entry.recentOutput) {
+    try {
+      cb(entry.recentOutput)
+    } catch {
+      /* 监听器异常不影响会话 */
+    }
+  } else {
+    // 异步回放历史 scrollback(不阻塞 onData 返回)
+    void replayScrollbackToListener(sessionId, cb)
+  }
   // G-998166:dispose 带**对象身份复核** —— 只有表里仍是本 entry 才动它的监听集合;
   // 旧句柄的迟到 dispose 绝不能触碰同 sessionId(理论上不复用)/同槽位的新表项
   return () => {
