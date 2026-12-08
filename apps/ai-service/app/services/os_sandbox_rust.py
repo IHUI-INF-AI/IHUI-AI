@@ -11,15 +11,17 @@
 - ``rust_shadow``：先跑 Python 后端（生产结果不变），再跑 Rust 后端并逐项比对，
   差异只记日志、不改返回，用于灰度取证。
 
-当前只支持 Linux：Rust 契约里的 ``readable_paths/writable_paths/denied_paths/
-env_whitelist`` 与 ``SandboxPolicy`` 一一对应；Windows 版缺 env 白名单与 deny 表达，
-在补齐前一律明确拒绝（``CapabilityMissingError``），不做“看起来接了其实没生效”的假接线。
+当前支持 Linux 与 Windows：Linux 走 Landlock（readable/writable/denied/env 全覆盖）；
+Windows 走 Job Object + 受限令牌 + Low IL（writable_paths 打标签、env_whitelist 收敛环境）。
+Windows 的读面与 deny 由策略层 ``can_read`` 负责，OS 层只能挡写；denied 与可写根重叠时
+无法表达“根内局部禁写”，一律拒绝（``CapabilityMissingError``），不做假边界。
 """
 
 from __future__ import annotations
 
 import json
 import logging
+import ntpath
 import os
 import posixpath
 import subprocess
@@ -41,6 +43,7 @@ from app.services.os_sandbox import (
 logger = logging.getLogger(__name__)
 
 BACKEND_RUST_LINUX = "rust_linux_landlock"
+BACKEND_RUST_WIN = "rust_windows_job"
 
 #: 默认单流输出上限（与 Rust crate 的 DEFAULT_OUTPUT_LIMIT 一致）。
 DEFAULT_OUTPUT_LIMIT = 256 * 1024
@@ -59,11 +62,13 @@ def backend_name() -> str:
     """当前平台的 Rust 后端点名。"""
     if sys.platform.startswith("linux"):
         return BACKEND_RUST_LINUX
-    raise CapabilityMissingError("Rust 沙箱后端当前只支持 Linux（Windows 契约缺 env/deny 表达）")
+    if sys.platform == "win32":
+        return BACKEND_RUST_WIN
+    raise CapabilityMissingError(f"Rust 沙箱后端不支持当前平台: {sys.platform}")
 
 
 def resolve_binary() -> str:
-    """定位 ihui-sandboxd-linux：显式环境变量优先，其次仓库构建产物。"""
+    """定位守护进程：显式环境变量优先，其次仓库构建产物。"""
     explicit = os.environ.get(_ENV_BIN, "").strip()
     if explicit:
         p = Path(explicit)
@@ -72,22 +77,30 @@ def resolve_binary() -> str:
         return str(p)
 
     root = _repo_root() / "rust"
-    candidates = [
-        root / "target" / "release" / "ihui-sandboxd-linux",
-        root / "target" / "debug" / "ihui-sandboxd-linux",
-        Path("/usr/local/bin/ihui-sandboxd-linux"),
-    ]
+    if sys.platform == "win32":
+        names = ["ihui-sandboxd.exe"]
+        system_dirs = []
+    else:
+        names = ["ihui-sandboxd-linux"]
+        system_dirs = [Path("/usr/local/bin")]
+    candidates = [root / "target" / sub / name for name in names for sub in ("release", "debug")]
+    candidates += [d / names[0] for d in system_dirs]
     for candidate in candidates:
         if candidate.is_file():
             return str(candidate)
     raise CapabilityMissingError(
-        "未找到 ihui-sandboxd-linux（可设 IHUI_SANDBOXD_BIN 或先 cargo build -p ihui-sandbox-linux --release）"
+        f"未找到 {names[0]}（可设 IHUI_SANDBOXD_BIN 或先在 rust/ 下 cargo build）"
     )
 
 
 def _abs(path: str, base_dir: str) -> str:
-    """Linux 契约只用 POSIX 路径语义；不能借宿主的 os.path（Windows 会带盘符）。"""
+    """按目标平台语义拼绝对路径；Windows 用 ntpath，Linux 用 posixpath。"""
     raw = os.path.expanduser(path)
+    if sys.platform == "win32":
+        if ntpath.isabs(raw):
+            return ntpath.normpath(raw)
+        base = base_dir or os.environ.get("SYSTEMDRIVE", "C:") + "\\"
+        return ntpath.abspath(ntpath.join(base, raw))
     if posixpath.isabs(raw):
         return raw
     base = base_dir or "/"
@@ -100,11 +113,13 @@ def build_spec(
     cwd: str = ".",
     env: Mapping[str, str] | None = None,
 ) -> dict[str, Any]:
-    """把策略与命令翻译成 Rust JSON 契约（Linux 字段全覆盖）。"""
-    if not sys.platform.startswith("linux"):
-        raise CapabilityMissingError("build_spec 仅实现了 Linux 契约")
+    """把策略与命令翻译成 Rust JSON 契约（Linux/Windows 按平台分流）。"""
     if not argv:
         raise SandboxError("argv 不能为空")
+    if sys.platform == "win32":
+        return _build_spec_windows(policy, argv, cwd)
+    if not sys.platform.startswith("linux"):
+        raise CapabilityMissingError(f"build_spec 不支持当前平台: {sys.platform}")
 
     base = policy.base_dir or "/"
     output_limit = int(os.environ.get(_ENV_OUTPUT_LIMIT, DEFAULT_OUTPUT_LIMIT))
@@ -125,6 +140,43 @@ def build_spec(
         # Rust Linux 后端当前没有网络规则（Landlock ABI<4）；allow_network=False 时
         # 由调用方决定是否接受这一差距，这里显式记录，不假装隔离。
         spec["_network_unsupported"] = True
+    return spec
+
+
+def _build_spec_windows(
+    policy: SandboxPolicy, argv: Sequence[str], cwd: str
+) -> dict[str, Any]:
+    """Windows 契约：Job Object + 受限令牌 + Low IL；局部 deny 不可表达时显式拒绝。"""
+    base = policy.base_dir or os.environ.get("SYSTEMDRIVE", "C:") + "\\"
+    writable = [_abs(p, base) for p in policy.writable_paths]
+    denied = [_abs(p, base) for p in policy.denied_paths]
+    for w in writable:
+        for d in denied:
+            try:
+                common = ntpath.commonpath([w, d])
+            except ValueError:  # 不同盘符，必然不重叠
+                continue
+            if common in (w, d):
+                raise CapabilityMissingError(
+                    "Windows Rust 后端无法表达可写根内的局部禁写，denied 与 writable 重叠"
+                )
+    output_limit = int(os.environ.get(_ENV_OUTPUT_LIMIT, DEFAULT_OUTPUT_LIMIT))
+    spec: dict[str, Any] = {
+        "command": [str(a) for a in argv],
+        "cwd": ntpath.normpath(ntpath.join(base, cwd)) if cwd else ntpath.normpath(base),
+        "timeout_ms": max(1, int(policy.timeout_s * 1000)),
+        "memory_limit_bytes": int(policy.memory_mb) * 1024 * 1024,
+        "active_process_limit": int(policy.max_processes),
+        "cpu_time_limit_ms": max(1, int(policy.cpu_seconds * 1000)),
+        "output_limit_bytes": max(1, output_limit),
+        "restrict_token": True,
+        "low_integrity": bool(writable),
+        "writable_paths": writable,
+        "env_whitelist": list(policy.env_whitelist),
+    }
+    if denied:
+        # 读面/写面都在可写根之外：Low IL 下本来就不允许写，deny 只是策略层语义。
+        spec["_denied_outside_writable"] = True
     return spec
 
 
@@ -162,12 +214,11 @@ def parse_outcome(payload: dict[str, Any]) -> RustRunResult:
 
 
 class RustSandboxBackend:
-    """Linux Rust 后端：子进程调用 ihui-sandboxd-linux。"""
-
-    backend_name = BACKEND_RUST_LINUX
+    """Rust 后端：子进程调用 ihui-sandboxd（Windows 需 ``run`` 子命令，Linux 读 stdin）。"""
 
     def __init__(self, policy: SandboxPolicy) -> None:
         self.policy = policy
+        self.backend_name = backend_name()
 
     @staticmethod
     def check_available() -> None:
@@ -183,6 +234,7 @@ class RustSandboxBackend:
         cmd = [str(a) for a in argv]
         spec = build_spec(self.policy, cmd, cwd=cwd, env=env)
         binary = resolve_binary()
+        invocation = [binary, "run"] if sys.platform == "win32" else [binary]
 
         merged_env = dict(os.environ)
         if env:
@@ -191,7 +243,7 @@ class RustSandboxBackend:
         start = time.monotonic()
         try:
             proc = subprocess.run(
-                [binary],
+                invocation,
                 input=json.dumps(spec).encode("utf-8"),
                 capture_output=True,
                 timeout=self.policy.timeout_s + 10,
@@ -301,6 +353,7 @@ def build_impl(policy: SandboxPolicy, *, shadow: bool) -> Any:
 
 __all__ = [
     "BACKEND_RUST_LINUX",
+    "BACKEND_RUST_WIN",
     "DEFAULT_OUTPUT_LIMIT",
     "RustRunResult",
     "RustSandboxBackend",

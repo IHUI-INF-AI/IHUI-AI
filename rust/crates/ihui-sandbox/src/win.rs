@@ -38,6 +38,9 @@ const INFINITE: u32 = 0xFFFF_FFFF;
 const STILL_ACTIVE: u32 = 259;
 const MAXIMUM_ALLOWED: u32 = 0x0200_0000;
 const ERROR_PRIVILEGE_NOT_HELD: u32 = 1314;
+const CREATE_UNICODE_ENVIRONMENT: u32 = 0x0000_0400;
+/// Windows 环境块上限（字符数）。
+const MAX_ENV_BLOCK_CHARS: usize = 32767;
 
 struct OwnedHandle(HANDLE);
 
@@ -58,6 +61,37 @@ fn wide(s: &str) -> Vec<u16> {
         .encode_wide()
         .chain(std::iter::once(0))
         .collect()
+}
+
+/// 按白名单构造 Unicode 环境块：变量名不区分大小写，只注入父进程确实持有的键。
+/// 返回的缓冲区必须活到 CreateProcess 返回。
+fn build_env_block(keys: &[String]) -> Result<Vec<u16>, SandboxError> {
+    use std::collections::BTreeMap;
+
+    let mut entries: BTreeMap<String, String> = BTreeMap::new();
+    for key in keys {
+        let slot = key.to_ascii_uppercase();
+        if entries.contains_key(&slot) {
+            continue;
+        }
+        if let Ok(value) = std::env::var(key) {
+            entries.insert(slot, format!("{key}={value}"));
+        }
+    }
+
+    let mut block: Vec<u16> = Vec::new();
+    for entry in entries.values() {
+        block.extend(entry.encode_utf16());
+        block.push(0);
+    }
+    block.push(0);
+    if block.len() > MAX_ENV_BLOCK_CHARS {
+        return Err(SandboxError::InvalidSpec(format!(
+            "环境块超过 {MAX_ENV_BLOCK_CHARS} 字符上限（当前 {}）",
+            block.len()
+        )));
+    }
+    Ok(block)
 }
 
 fn last_error(context: &str) -> SandboxError {
@@ -286,7 +320,20 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
         si.lpDesktop = desktop.as_ptr() as *mut u16;
     }
 
-    let creation_flags = CREATE_SUSPENDED | CREATE_NO_WINDOW;
+    let env_block = if spec.env_whitelist.is_empty() {
+        None
+    } else {
+        Some(build_env_block(&spec.env_whitelist)?)
+    };
+    let env_ptr: *const _ = env_block.as_ref().map_or(ptr::null(), |b| b.as_ptr() as *const _);
+
+    let creation_flags = CREATE_SUSPENDED
+        | CREATE_NO_WINDOW
+        | if env_block.is_some() {
+            CREATE_UNICODE_ENVIRONMENT
+        } else {
+            0
+        };
     let cwd_ptr = cwd.as_ref().map_or(ptr::null(), |c| c.as_ptr());
     let created = match &token {
         None => unsafe {
@@ -297,7 +344,7 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
                 ptr::null(),
                 1, // bInheritHandles
                 creation_flags,
-                ptr::null(),
+                env_ptr,
                 cwd_ptr,
                 &si,
                 &mut pi,
@@ -313,7 +360,7 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
                     ptr::null(),
                     1,
                     creation_flags,
-                    ptr::null(),
+                    env_ptr,
                     cwd_ptr,
                     &si,
                     &mut pi,
@@ -333,7 +380,7 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
                         ptr::null(),
                         cmdline.as_mut_ptr(),
                         creation_flags,
-                        ptr::null(),
+                        env_ptr,
                         cwd_ptr,
                         &si,
                         &mut pi,

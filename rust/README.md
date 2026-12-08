@@ -50,6 +50,8 @@ cd rust && cargo test -p ihui-sandbox-linux -- --test-threads=1
 - `writable_paths` / `denied_paths`（绝对路径、必须存在，只在 `low_integrity=true` 时生效）：
   可写目录运行期打 Low 强制标签（OI/CI 继承），结束降回 Medium；与拒绝路径存在包含关系
   直接判非法，不做沉默取舍。
+- `env_whitelist`（变量名数组）：非空时子进程不继承父环境，只注入名单内且父进程确实持有的
+  变量（变量名大小写不敏感，环境块上限 32767 字符）；空 = 保持继承语义。
 
 输出：`exit_code / timed_out / stdout / stderr / stdout_truncated / stderr_truncated /
 elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
@@ -77,7 +79,11 @@ elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
   执行时明确返回“不支持”。
 - Python 侧已接线（影子期）：`apps/ai-service/app/services/os_sandbox_rust.py`，
   开关 `IHUI_OS_SANDBOX_BACKEND=rust|rust_shadow`；影子模式先跑 Python 后端、再跑 Rust
-  并逐项比对，只记日志不改生产结果。当前只接 Linux（Windows 契约缺 env/deny 表达，
-  显式拒绝而不假接线）。
+  并逐项比对，只记日志不改生产结果。Linux/Windows 都已接：Windows 走
+  `ihui-sandboxd run`（Job Object + 受限令牌 + Low IL，可写根全打标签、环境白名单收敛）。
+  本机端到端实测：`backend=windows_job+restricted_token+low_il+path_acl`、根内命令正常、
+  父进程密钥被子进程屏蔽、根外写被 `拒绝访问` 且文件未产生。
+  读面与 deny 由策略层 `can_read` 负责；Windows OS 层无法表达“可写根内局部禁写”，
+  denied 与 writable 重叠时显式拒绝，不假接线。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

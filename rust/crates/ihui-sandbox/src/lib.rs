@@ -56,6 +56,9 @@ pub struct SandboxSpec {
     /// 显式拒绝写入的目录（绝对路径，必须存在）。与可写根存在包含关系时
     /// 直接判非法（fail-closed），不做沉默取舍。
     pub denied_paths: Vec<String>,
+    /// 子进程环境白名单（变量名）。非空时子进程不继承父环境，只注入名单内且
+    /// 父进程确实持有的变量；空 = 保持继承语义。
+    pub env_whitelist: Vec<String>,
 }
 
 impl Default for SandboxSpec {
@@ -74,6 +77,7 @@ impl Default for SandboxSpec {
             low_integrity: false,
             writable_paths: Vec::new(),
             denied_paths: Vec::new(),
+            env_whitelist: Vec::new(),
         }
     }
 }
@@ -122,6 +126,7 @@ impl SandboxSpec {
         spec.low_integrity = opt_bool(obj, "low_integrity")?.unwrap_or(false);
         spec.writable_paths = opt_string_list(obj, "writable_paths")?.unwrap_or_default();
         spec.denied_paths = opt_string_list(obj, "denied_paths")?.unwrap_or_default();
+        spec.env_whitelist = opt_string_list(obj, "env_whitelist")?.unwrap_or_default();
         Ok(spec)
     }
 }
@@ -301,6 +306,13 @@ fn validate(spec: &SandboxSpec) -> Result<(), SandboxError> {
                     "可写根与拒绝路径互相包含，语义冲突: {w} / {d}"
                 )));
             }
+        }
+    }
+    for key in &spec.env_whitelist {
+        if key.is_empty() || key.contains('=') || key.contains('\0') {
+            return Err(SandboxError::InvalidSpec(format!(
+                "env_whitelist 变量名非法: {key:?}"
+            )));
         }
     }
     Ok(())
