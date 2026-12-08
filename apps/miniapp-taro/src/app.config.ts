@@ -127,6 +127,7 @@ export default defineAppConfig({
     {
       root: 'pkg-user',
       pages: [
+        'referral-center/index',
         'user/settings',
         'user/orders',
         'user/profile',
@@ -232,7 +233,6 @@ export default defineAppConfig({
         'models-prompts/index',
         'personal-hub/index',
         'memory-detail/index',
-        'referral-center/index',
       ],
     },
     {
