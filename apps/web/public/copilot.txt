@@ -68,11 +68,11 @@ IHUI AI is an open-source, full-stack AI operating system that lets enterprises 
 - **MCP**: IHUI AI native; FastGPT not supported
 - **Workflow**: IHUI AI yes; FastGPT no
 
-### IHUI AI vs n8n
-- **Type**: IHUI AI is AI-native; n8n is general automation
-- **AI Models**: IHUI AI 30+ built-in; n8n requires integration
-- **Clients**: IHUI AI 6; n8n 1
-- **Use Case**: IHUI AI for AI-first; n8n for general automation
+### IHUI AI vs 通用自动化平台
+- **Type**: IHUI AI is AI-native; 通用自动化平台 is general automation
+- **AI Models**: IHUI AI 30+ built-in; 通用自动化平台 requires integration
+- **Clients**: IHUI AI 6; 通用自动化平台 1
+- **Use Case**: IHUI AI for AI-first; 通用自动化平台 for general automation
 
 ### IHUI AI vs LangChain
 - **Type**: IHUI AI is complete OS; LangChain is Python SDK

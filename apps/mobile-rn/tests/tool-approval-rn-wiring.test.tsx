@@ -348,7 +348,7 @@ describe('D136 ② 三档与 web 逐档同值(禁止移动端偷偷只给两档)
     expect(rendered).toContain(realText('toolApproval.trayTitle'))
     expect(rendered).toContain(realText('toolApproval.rejectedBadge'))
     // 期望缺席串取自真词包(端内在用的终态措辞),不在测试里手抄中文
-    expect(rendered).not.toContain(realText('aiAssistantN8n.planStatusCompleted'))
+    expect(rendered).not.toContain(realText('aiAssistantChat.planStatusCompleted'))
     expect(rendered, '面板已收起,批准按钮不应还挂在屏上').not.toContain(
       realText('toolApproval.approve'),
     )
@@ -497,7 +497,7 @@ describe('D136 ⑥ 决策回传失败必须响,不得静默当"已处理"', () =
     await act(async () => {})
     expect(h.calls).toHaveLength(1)
     expect(text()).toContain(realText('toolApproval.sendFailed'))
-    expect(text()).not.toContain(realText('aiAssistantN8n.planStatusCompleted'))
+    expect(text()).not.toContain(realText('aiAssistantChat.planStatusCompleted'))
     // 仍在待决:收起后入口点名它
     const modal = h.modal as { onRequestClose?: () => void }
     act(() => modal.onRequestClose!())

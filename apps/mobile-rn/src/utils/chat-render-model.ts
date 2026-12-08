@@ -411,7 +411,7 @@ export interface AssistantExecutionViz {
 /**
  * 从服务端权威数组(chat_messages.metadata 或 chat-sync 执行面帧)归一为 RN 渲染快照。
  *
- * 与 N8n 屏的历史回放同一条纪律:逐条守卫,脏条目单条丢弃;结果为空返回 undefined,
+ * 与 AI 助手聊天页的历史回放同一条纪律:逐条守卫,脏条目单条丢弃;结果为空返回 undefined,
  * 不给 TaskStatusBar / ToolCallCard 造空态。工具名兼容 `toolName`(契约)与 `name`(旧 UI 形状)。
  */
 export function buildAssistantExecutionViz(input: {
@@ -427,11 +427,7 @@ export function buildAssistantExecutionViz(input: {
       typeof c.toolName === 'string' ? c.toolName : typeof c.name === 'string' ? c.name : null
     if (!id || !name) return []
     const status: ToolCallStatus =
-      c.status === 'error' || c.error
-        ? 'error'
-        : c.status === 'success'
-          ? 'success'
-          : 'running'
+      c.status === 'error' || c.error ? 'error' : c.status === 'success' ? 'success' : 'running'
     return [
       {
         id,
@@ -483,8 +479,7 @@ export function buildAssistantExecutionViz(input: {
       {
         id: t.id,
         command: t.command,
-        status:
-          t.status === 'completed' || t.status === 'failed' ? t.status : 'running',
+        status: t.status === 'completed' || t.status === 'failed' ? t.status : 'running',
         ...(typeof t.output === 'string' ? { output: t.output } : {}),
         ...(t.truncated === true ? { truncated: true } : {}),
         ...(typeof t.totalChars === 'number' ? { totalChars: t.totalChars } : {}),

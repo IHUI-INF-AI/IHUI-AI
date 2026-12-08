@@ -1067,7 +1067,7 @@
     "filePickFailed": "파일 선택 실패",
     "imagePickFailed": "이미지 선택 실패"
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "title": "AI 어시스턴트",
     "defaultName": "AI 어시스턴트",
     "empty": "사용 가능한 어시스턴트 없음",
@@ -1362,7 +1362,7 @@
     "platformRagDesc": "PDF/Word/Markdown/웹 파싱, 벡터+BM25 하이브리드 검색, 중국어 친화, 지식 그래프.",
     "platformRagTitle": "지식 베이스 RAG",
     "platformTitle": "풀스택 AI 운영 체제",
-    "platformWorkflowDesc": "n8n 스타일 노드 캔버스, 트리거+LLM+도구+조건 분기+휴먼 인 더 루프.",
+    "platformWorkflowDesc": "비주얼 노드 캔버스, 트리거+LLM+도구+조건 분기+휴먼 인 더 루프.",
     "platformWorkflowTitle": "워크플로 오케스트레이션",
     "statAgents": "200+",
     "statAgentsDesc": "Agent 템플릿",
@@ -1642,44 +1642,6 @@
     }
   },
   "devEnter": {
-    "n8nModel": {
-      "createTitle": "에이전트 생성",
-      "avatarLabel": "에이전트 아바타",
-      "avatarPlaceholder": "탭하여 아바타 업로드",
-      "nameLabel": "에이전트 이름",
-      "namePlaceholder": "에이전트 이름 입력",
-      "nameRequired": "에이전트 이름을 입력해 주세요",
-      "descLabel": "에이전트 설명",
-      "descPlaceholder": "에이전트 설명 입력",
-      "descRequired": "에이전트 설명을 입력해 주세요",
-      "n8nFileLabel": "n8n 백업 파일",
-      "n8nFileParseSuccess": "파일 분석 성공",
-      "n8nFileParseFailed": "JSON 파일 형식 오류",
-      "n8nFileReadFailed": "파일 읽기 실패",
-      "n8nFileRemoved": "파일이 삭제되었습니다",
-      "n8nUrlLabel": "n8n 주소",
-      "n8nUrlPlaceholder": "n8n 주소 입력",
-      "inputParamsLabel": "입력 매개변수",
-      "outputParamsLabel": "출력 매개변수",
-      "paramPrefix": "매개",
-      "paramNameLabel": "매개변수 이름",
-      "paramNamePlaceholder": "매개변수 이름 입력",
-      "paramDescLabel": "매개변수 설명",
-      "paramDescPlaceholder": "매개변수 설명 입력",
-      "paramTypeLabel": "값 유형",
-      "paramDefaultLabel": "기본값",
-      "paramDefaultPlaceholder": "기본값 입력",
-      "booleanTrue": "예",
-      "booleanFalse": "아니오",
-      "addParam": "매개변수 추가",
-      "deleteParam": "삭제",
-      "createSuccess": "에이전트가 생성되었습니다",
-      "submitting": "생성 중…",
-      "submit": "에이전트 생성",
-      "fileSizeExceeded": "파일은 10MB를 초과할 수 없습니다",
-      "n8nFilePlaceholder": "n8n 백업 JSON 파일을 클릭하여 업로드",
-      "typeJson": "JSON"
-    },
     "modelEdit": {
       "model": "모델",
       "saleTypeLimited": "기간 한정 무료",
@@ -1703,7 +1665,6 @@
     "renew": "갱신",
     "entryMyAgents": "내 에이전트",
     "entryAgentIncome": "에이전트 수익",
-    "entryN8nModel": "n8n 에이전트",
     "entryBusinessCard": "크리에이터 명함",
     "faqHeading": "개발자에게 자주 있는 질문",
     "faqIncentiveTitle": "개발자 인센티브 프로그램",
@@ -2959,11 +2920,6 @@
     "d8": "서브트랙 3-2",
     "text1": "메인 트랙:",
     "text2": "서브 트랙:"
-  },
-  "deventerN8nmodel": {
-    "d1": "숫자",
-    "d2": "불리언",
-    "d3": "선택"
   },
   "rankingDetail": {
     "d1": "테스트 중",
@@ -5896,16 +5852,6 @@
     },
     "withdrawable": "출금 가능",
     "withdrawn": "출금됨"
-  },
-  "n8nModel": {
-    "actionEdit": "편집",
-    "actionStart": "시작",
-    "actionStop": "중지",
-    "calls": "호출 횟수",
-    "running": "실행 중",
-    "searchPlaceholder": "모델 검색",
-    "stopped": "중지됨",
-    "title": "n8n 모델"
   },
   "orderDetail": {
     "amount": "금액",

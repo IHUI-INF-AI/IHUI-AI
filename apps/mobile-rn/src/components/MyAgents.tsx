@@ -24,7 +24,7 @@ export interface MyAgentItem {
   avatar?: string
   /** 类型(原项目 type 3|5 为付费模型,点击由调用方拦截) */
   type?: string | number
-  /** 来源(原项目 source === 'n8n' 跳 n8n 助手页) */
+  /** 来源(仅展示,不改跳转目标) */
   source?: string
 }
 

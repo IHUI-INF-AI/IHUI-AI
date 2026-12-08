@@ -907,13 +907,11 @@ export const chatStream = async (
     // 账号级回复风格(2026-12-05):与 Web 的 extraBody.systemPrompt 同一个键
     // (网关 chatStreamSchema 已声明并转成 basePrompt)。2026-12-07 起并入用户在模型配置
     // 弹窗里填的自定义系统提示词;两段都空 ⇒ 不写该键,请求体与接线前逐字节一致。
-    systemPrompt: [
-      (options.systemPrompt ?? '').trim(),
-      getAiStyleDirective(options.aiFallbackLocale),
-    ]
-      .map((s) => (s ?? '').trim())
-      .filter((s) => s.length > 0)
-      .join('\n\n') || undefined,
+    systemPrompt:
+      [(options.systemPrompt ?? '').trim(), getAiStyleDirective(options.aiFallbackLocale)]
+        .map((s) => (s ?? '').trim())
+        .filter((s) => s.length > 0)
+        .join('\n\n') || undefined,
     // 采样参数:调用方未传 ⇒ 键缺席(JSON.stringify 省略),后端沿用模型默认;不发裸 0 遮蔽。
     temperature: options.temperature,
     topP: options.topP,
@@ -2041,10 +2039,6 @@ export const subscribeDeveloper = (data: {
   )
 export const getMyDeveloperSubscription = () =>
   get<{ subscription: DeveloperSubscription | null }>('/developer/subscription')
-
-/* ============ N8N 工作流 ============ */
-export const getN8nWorkflows = () => get('/workflows/n8n')
-export const createN8nAgent = (data: unknown) => post('/workflows/n8n/create', data)
 
 /* ============ 名片 ============ */
 export const getBusinessCard = async () => {

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 /**
- * 工具类子路由:Agent(9 端点)+ Bailian(2)+ JiMeng4(1)+ N8N(5)+ Kling(3)。
+ * 工具类子路由:Agent(9 端点)+ Bailian(2)+ JiMeng4(1)+ Kling(3)。
  */
 import { z } from 'zod'
 import { wsUpgradeRequiresCredential } from '../../plugins/ws-helpers.js'
@@ -13,14 +13,6 @@ import { sql } from 'drizzle-orm'
 import { success, error } from '../../utils/response.js'
 import { buildSchema } from '../../utils/swagger.js'
 import { verifyAccessToken } from '@ihui/auth'
-import { generateCompactId } from '../../utils/crypto-random.js'
-// issue #71:n8n **基址**的 env 读取只有一个出口。本子路由历史上读 N8N_BASE_URL,
-// 故以它为主名、N8N_DOMAIN 只作别名兜底(主名优先 ⇒ 主名在位时现网指向不变,详见
-// utils/n8n-env.ts 顶部三条不可漂的写法)。
-// 禁止在本文件再直接写 process.env.N8N_DOMAIN / N8N_BASE_URL。
-import { readN8nBaseUrl, n8nBaseHint } from '../../utils/n8n-env.js'
-// F-117:webhookPath 只允许站内相对路径;构造与复核住在唯一出口,禁止本文件再拼基址。
-import { buildN8nWebhookUrl, isSafeN8nWebhookPath } from '../../utils/n8n-webhook-url.js'
 import { db } from '../../db/index.js'
 import { resolveAiCost, recordAiCost } from '../../plugins/ai-cost.js'
 import { resolveDefaultChatModel } from '../../utils/retired-providers.js'
@@ -50,7 +42,6 @@ import {
   tokenQuery,
   jimengBody,
   taskIdParam,
-  n8nAgentStore,
   genId,
 } from './_shared.js'
 import { MEDIA_BASE64_BODY_LIMIT } from '../../config/body-limits.js'
@@ -126,28 +117,6 @@ const bailianChatBody = z.object({
   bizParams: z.record(z.string(), z.unknown()).optional(),
 })
 
-/** 本子路由的 n8n 基址主名(历史名,保持其优先权;另一名字只作别名,见 utils/n8n-env.ts)。 */
-const N8N_ENV_PRIMARY = 'N8N_BASE_URL' as const
-
-const n8nWorkflowRunBody = z.object({
-  workflowId: z.string().optional(),
-  webhookPath: z
-    .string()
-    .max(2048)
-    .refine(isSafeN8nWebhookPath, 'webhookPath 必须是以 / 开头的站内相对路径')
-    .optional(),
-  inputData: z.record(z.string(), z.unknown()).optional(),
-})
-
-const n8nAddAgentBody = z.object({
-  agentName: z.string().optional(),
-  agentDescription: z.string().optional(),
-  connectorUserId: z.string().optional(),
-  agentVariables: z.record(z.string(), z.unknown()).optional(),
-  agentModel: z.string().optional(),
-  agentAvatar: z.string().optional(),
-})
-
 const agentWorkflowChatBody = z.object({
   text: z.string().min(1),
   sessionId: z.string().optional(),
@@ -170,15 +139,6 @@ const klingTaskCreateBody = z.object({
   voiceSpeed: z.number().optional(),
   voiceVolume: z.number().optional(),
   voiceLanguage: z.string().optional(),
-})
-
-const n8nAddAgentDbBody = z.object({
-  agentName: z.string().min(1),
-  agentDescription: z.string().min(1),
-  connectorUserId: z.string().min(1),
-  agentVariables: z.record(z.string(), z.unknown()).optional(),
-  agentModel: z.string().min(1),
-  agentAvatar: z.string().optional(),
 })
 
 export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
@@ -304,7 +264,9 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
       const query = pageSizeQuery.parse(request.query)
       const data = await callVendor(
         'agent',
-        upstreamApiUrl(`/v1/bots/list?${new URLSearchParams({ page_size: query.page_size ?? '20' })}`),
+        upstreamApiUrl(
+          `/v1/bots/list?${new URLSearchParams({ page_size: query.page_size ?? '20' })}`,
+        ),
         reply,
         { method: 'GET' },
       )
@@ -424,7 +386,9 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
       const query = pageSizeQuery.parse(request.query)
       const data = await callVendor(
         'agent',
-        upstreamApiUrl(`/v1/knowledge/list?${new URLSearchParams({ page_size: query.page_size ?? '20' })}`),
+        upstreamApiUrl(
+          `/v1/knowledge/list?${new URLSearchParams({ page_size: query.page_size ?? '20' })}`,
+        ),
         reply,
         { method: 'GET' },
       )
@@ -887,94 +851,6 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
   )
 
   // ==========================================================================
-  // 10. N8N(工作流平台)— 2 端点(workflows 列表/创建已迁 n8n-proxy,2026-10-02)
-  // ==========================================================================
-
-  // POST /n8n/workflow/run — 运行N8N工作流
-  server.post(
-    '/n8n/workflow/run',
-    {
-      schema: buildSchema({
-        summary: 'N8N 工作流运行',
-        description: '按 workflowId 激活或按 webhookPath 触发 N8N 工作流运行',
-        tags: ['AI', 'N8N'],
-        body: n8nWorkflowRunBody,
-      }),
-    },
-    async (request, reply) => {
-      const body = n8nWorkflowRunBody.parse(request.body)
-      // issue #71:基址经唯一出口读两个名字(N8N_BASE_URL 主名 / N8N_DOMAIN 别名)。
-      // 这一条的 key 走 requireVendorKey(厂商配置),不是 N8N_API_KEY,所以文案只提基址。
-      const base = readN8nBaseUrl(N8N_ENV_PRIMARY)
-      if (!base) return reply.status(503).send(error(503, `${n8nBaseHint(N8N_ENV_PRIMARY)} 未配置`))
-      // origin 已在唯一出口里去过尾斜杠并补好 scheme,这里不得再各自 replace。
-      const key = requireVendorKey('n8n', reply)
-      if (!key) return
-      let url: string
-      try {
-        url = body.workflowId
-          ? `${base.origin}/api/v1/workflows/${encodeURIComponent(body.workflowId)}/activate`
-          : buildN8nWebhookUrl(base.origin, body.webhookPath)
-      } catch (e) {
-        return reply.status(400).send(error(400, (e as Error).message))
-      }
-      try {
-        const resp = await fetchWithTimeout(
-          url,
-          {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', 'X-N8N-API-KEY': key },
-            body: JSON.stringify(body.inputData ?? {}),
-          },
-          120_000,
-        )
-        const data = (await resp.json().catch(() => ({ raw_response: '' }))) as unknown
-        if (!resp.ok) return reply.status(502).send(error(502, `N8N 调用失败: ${resp.status}`))
-        recordUsage(request.userId!, 'n8n')
-        return reply.send(success(data))
-      } catch (e) {
-        const msg = (e as Error).name === 'AbortError' ? '请求超时' : (e as Error).message
-        return reply.status(502).send(error(502, `N8N 调用异常: ${msg}`))
-      }
-    },
-  )
-
-  // POST /n8n/addAgent — 通过N8N新增智能体(内存存储)
-  server.post(
-    '/n8n/addAgent',
-    {
-      schema: buildSchema({
-        summary: 'N8N 新增智能体(内存)',
-        description: '通过 N8N 接口新增智能体并写入内存存储,返回 agent_id',
-        tags: ['AI', 'N8N'],
-        body: n8nAddAgentBody,
-      }),
-    },
-    async (request, reply) => {
-      const body = n8nAddAgentBody.parse(request.body)
-      if (!body.agentName || !body.connectorUserId)
-        return reply.status(400).send(error(400, 'agentName 和 connectorUserId 为必填'))
-      // 2026-07-21 安全审计加固:用 CSPRNG 替换 Math.random 生成 n8n agentId
-      // 风险:Math.random 可预测 → 攻击者可枚举其他用户/工作流 agent ID → 越权访问
-      const agentId = generateCompactId('n8n')
-      n8nAgentStore.set(agentId, {
-        agentId,
-        agentName: body.agentName,
-        agentDescription: body.agentDescription ?? '',
-        connectorUserId: body.connectorUserId,
-        agentVariables: body.agentVariables ?? {},
-        agentModel: body.agentModel ?? '',
-        agentAvatar: body.agentAvatar ?? '',
-        source: 'n8n',
-        publishStatus: 'pending',
-        createdAt: Date.now(),
-      })
-      recordUsage(request.userId!, 'n8n')
-      return reply.send(success({ agent_id: agentId }))
-    },
-  )
-
-  // ==========================================================================
   // 11. Agent workflow + WebSocket 推送 + AI 积分计费
   // ==========================================================================
 
@@ -1342,59 +1218,6 @@ export const toolsVendorRoutes: FastifyPluginAsync = async (server) => {
         return reply.send(success(taskData))
       } catch (e) {
         return reply.status(502).send(error(502, `Kling 查询异常: ${(e as Error).message}`))
-      }
-    },
-  )
-
-  // ==========================================================================
-  // 13. N8N 增强(数据库双表插入;list 已迁 n8n-proxy,2026-10-02)
-  // ==========================================================================
-
-  // POST /n8n/addAgent/db(agents + zhs_agent_examine 双表插入)
-  server.post(
-    '/n8n/addAgent/db',
-    {
-      schema: buildSchema({
-        summary: 'N8N 新增智能体(数据库双表)',
-        description: '通过 N8N 接口新增智能体并写入 agents + zhs_agent_examine 双表,等待审核',
-        tags: ['AI', 'N8N'],
-        body: n8nAddAgentDbBody,
-      }),
-    },
-    async (request, reply) => {
-      const body = n8nAddAgentDbBody.parse(request.body)
-      // 2026-07-21 安全审计加固:用 CSPRNG 替换 Math.random 生成 n8n agentId
-      // 风险:DB 持久化的 agentId 可被枚举 → 越权访问其他用户工作流
-      const agentId = generateCompactId('n8n')
-      const avatar = body.agentAvatar ?? ''
-      const agentVariablesJson = JSON.stringify(body.agentVariables ?? {})
-      try {
-        await db.execute(sql`
-        INSERT INTO agents (agent_id, name, description, bot_id, agent_variables, avatar, status, publish_status, agent_model, created_at, updated_at)
-        VALUES (${agentId}, ${body.agentName}, ${body.agentDescription}, ${agentId}, ${agentVariablesJson}, ${avatar}, 'pending', 'pending', ${body.agentModel}, now(), now())
-        ON CONFLICT DO NOTHING
-      `)
-        let startName = ''
-        try {
-          const userRows = await db.execute(
-            sql`SELECT nickname FROM users WHERE uuid = ${body.connectorUserId} LIMIT 1`,
-          )
-          const userRow = userRows[0] as { nickname?: string } | undefined
-          if (userRow?.nickname) startName = userRow.nickname
-        } catch {
-          /* users 表结构可能不同,忽略 */
-        }
-        await db.execute(sql`
-        INSERT INTO zhs_agent_examine (agent_id, agent_name, agent_avatar, prologue, status, start_time, start_user, start_name, "desc", follow)
-        VALUES (${agentId}, ${body.agentName}, ${avatar}, ${body.agentDescription}, 0, now(), ${body.connectorUserId}, ${startName}, '智能体新增，等待审核', ${`[${new Date().toISOString()}] 智能体通过n8n接口创建，等待审核`})
-        ON CONFLICT DO NOTHING
-      `)
-        recordUsage(request.userId!, 'n8n')
-        return reply.send(success({ agentId }))
-      } catch (e) {
-        // 2026-10-31 安全强化第 15 批:DB 异常原文含表/列/约束名,不再回传客户端
-        request.log.error(e)
-        return reply.status(500).send(error(500, '数据库写入失败,请稍后重试'))
       }
     },
   )

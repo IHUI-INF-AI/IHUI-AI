@@ -40,7 +40,7 @@ import { rnType } from '@ihui/design-tokens'
  * 更不给单端补裸数字:
  *  - 装饰图层:小程序走行内矢量(`IA_ROBOT_ICON_INK_PX`),RN 走 absolute 位图(`IA_ROBOT_DECOR_*`),
  *    而 `robotImage` 这个 prop 在 HEAD 面上**没有任何生产调用方** —— 四处 `<IntelligentAssistant/>`
- *    调用点(AgentScreen / AiAssistantN8nScreen / ChatScreen / HomeScreen)都没传它,只有
+ *    调用点(AgentScreen / ChatScreen / HomeScreen)都没传它,只有
  *    `apps/mobile-rn/tests/intelligent-assistant.test.tsx` 传。RN 那一层在生产里根本不渲染,
  *    把它的数对到小程序侧等于凭空新增一个渲染元素(§24 需用户批准)。
  *  - 充值胶囊(`IA_RECHARGE_CAPSULE_PAD_*`)与值行间距(`IA_RECHARGE_GAP_PX`):小程序的充值是纯文字链、

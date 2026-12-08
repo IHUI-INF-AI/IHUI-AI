@@ -29,7 +29,7 @@ const workflowJsonLd = {
       '@id': 'https://aizhs.top/docs/workflow#article',
       headline: '智汇 AI 工作流编排完整指南',
       description:
-        '智汇 AI 工作流编排:n8n 风格节点画布,触发器 + 条件分支 + 循环 + 并行 + 子流程,Agent 编排可视化。',
+        '智汇 AI 工作流编排:可视化节点画布,触发器 + 条件分支 + 循环 + 并行 + 子流程,Agent 编排可视化。',
       author: { '@id': 'https://aizhs.top/#organization' },
       publisher: { '@id': 'https://aizhs.top/#organization' },
       datePublished: '2024-01-01',
@@ -95,7 +95,7 @@ export default function WorkflowDocsPage() {
           工作流编排完整指南
         </h1>
         <p className="mx-auto max-w-3xl text-base text-muted-foreground min-[768px]:text-lg">
-          n8n 风格节点画布,可视化编排复杂 AI 流程。 触发器 + 条件分支 + 循环 + 并行 +
+          可视化节点画布,可视化编排复杂 AI 流程。 触发器 + 条件分支 + 循环 + 并行 +
           子流程,无需写代码也能搭出企业级 AI Pipeline。
         </p>
       </header>

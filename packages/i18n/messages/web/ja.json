@@ -599,7 +599,7 @@
     "platformRagDesc": "PDF/Word/Markdown/Web 解析、ベクトル+BM25 ハイブリッド検索、中国語対応、ナレッジグラフ。",
     "platformRagTitle": "ナレッジベース RAG",
     "platformTitle": "フルスタック AI オペレーティングシステム",
-    "platformWorkflowDesc": "n8n スタイルのノードキャンバス、トリガー+LLM+ツール+条件分岐+ヒューマンインザループ。",
+    "platformWorkflowDesc": "ビジュアルノードキャンバス、トリガー+LLM+ツール+条件分岐+ヒューマンインザループ。",
     "platformWorkflowTitle": "ワークフローオーケストレーション",
     "statAgents": "200+",
     "statAgentsDesc": "Agent テンプレート",
@@ -17275,9 +17275,7 @@
     },
     "platforms": {
       "agentPlatform": "エージェント",
-      "agent": "Agent",
-      "n8n": "n8n"
-    },
+      "agent": "Agent"    },
     "privacyPolicy": "プライバシーポリシー",
     "promos": {
       "baidu": "Baidu",
@@ -18011,16 +18009,7 @@
       "noWorkspace": "ホストワークスペース未接続",
       "refresh": "更新",
       "title": "ホスト Git",
-      "undetermined": "判定不能:{reason}",
-      "fulltextBuild": "全文インデックス作成",
-      "fulltextSearch": "全文検索",
-      "fulltextSearchPlaceholder": "ワークスペース内を検索…",
-      "fulltextBuildDone": "全文インデックス完了：{total} 件、追加 {added}、更新 {updated}、削除 {removed}",
-      "fulltextBuildFailed": "全文インデックスの作成に失敗：{reason}",
-      "fulltextUndetermined": "全文インデックスは未準備：{reason}",
-      "fulltextHitCount": "{count} 件ヒット（インデックス {total} 件）",
-      "fulltextNoHits": "ヒットなし（インデックス {total} 件）",
-      "fulltextClear": "全文検索結果を閉じる"
+      "undetermined": "判定不能:{reason}"
     }
   },
   "imageGenPage": {
@@ -20467,39 +20456,6 @@
     "deleteConfirm": "Resource？",
     "subtitle": "リソースを管理",
     "title": "マイリソース"
-  },
-  "n8nAgentsPage": {
-    "activeBadge": "{n} 件実行中",
-    "agents": {
-      "alert-notify": {
-        "description": "異常指標を監視し、担当者に自動通知。多段階エスカレーション戦略をサポート。",
-        "name": "アラート通知"
-      },
-      "content-moderation": {
-        "description": "UGCコンテンツを自動モデレーションし、違反テキスト/画像を検出して処理フローをトリガー。",
-        "name": "コンテンツモデレーション"
-      },
-      "customer-service": {
-        "description": "ユーザー問い合わせに自動応答し、ナレッジベースから回答をマッチングし、ヒューマンハンドオフにも対応。",
-        "name": "カスタマーサポートボット"
-      },
-      "data-sync": {
-        "description": "外部データソースをローカルデータベースに定期的に同期し、増分同期と全量同期をサポート。",
-        "name": "データ同期"
-      },
-      "report-generation": {
-        "description": "毎日業務レポートを生成し、指定チャネル(メール、IM、オブジェクトストレージ)にプッシュ。",
-        "name": "レポート生成"
-      }
-    },
-    "cardDescription": "N8N経由でAIエージェントを自動オーケストレーションし、カスタマーサポート、モデレーション、同期、レポート、アラートなどのシナリオを連携してエンドツーエンドの自動化を実現。",
-    "cardTitle": "N8N ワークフロー連携",
-    "createButton": "新規エージェント作成",
-    "lastRunLabel": "最終実行",
-    "metaDescription": "N8N ワークフロー連携：AIエージェントを自動オーケストレーション。カスタマーサポートボット、コンテンツモデレーション、データ同期などに対応。",
-    "runCountLabel": "実行回数",
-    "subtitle": "N8N ワークフロー連携 - N8N経由でAIエージェントを自動オーケストレーション",
-    "totalBadge": "合計 {n} エージェント"
   },
   "cloudRuns": {
     "title": "クラウドエージェント実行",
@@ -26166,7 +26122,7 @@
     "sectionObligations": "ユーザーの義務",
     "sectionObligationsBody": "提出する情報が正確かつ有効であることを保証し、不正行為や他人の権利侵害を行わないでください。"
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "placeholder": "質問を入力して会話を始めます…",
     "streaming": "生成中…"
   },
@@ -27244,19 +27200,6 @@
     "output": "出力",
     "perCall": "呼び出しごと"
   },
-  "n8nModel": {
-    "title": "n8n モデル",
-    "create": "作成",
-    "searchPlaceholder": "ワークフロー名または説明を検索",
-    "empty": "n8n ワークフローはありません",
-    "running": "実行中",
-    "stopped": "停止済み",
-    "calls": "{count} 回呼び出し",
-    "params": "入力 {in} · 出力 {out}",
-    "actionStop": "停止",
-    "actionStart": "開始",
-    "actionEdit": "編集"
-  },
   "notificationSettings": {
     "push": "プッシュ通知",
     "message": "メッセージ通知",
@@ -27969,10 +27912,6 @@
     "title": "MCP プロジェクト",
     "store": "MCP 商店",
     "description": "Model Context Protocol のプロジェクト管理"
-  },
-  "n8nAgents": {
-    "title": "n8n Agent",
-    "description": "n8n ワークフロー自動化 Agent"
   },
   "rules": {
     "totalRulesSorted": "合計 {n} 件のルール、優先度の降順で並べ替え",

@@ -212,7 +212,7 @@ function ToolCallRow({ call }: { call: ToolCallItem }) {
 /**
  * 终端任务行(2026-12-05 从「只有命令+状态」补成可展开输出):
  * 折叠态一行命令 + 状态 + 耗时;展开态显示退出码、等宽 stdout/stderr、
- * 以及后端截断交代。移动端不复制 N8n 屏的 live 增量与键盘输入口 ——
+ * 以及后端截断交代。移动端不复制 AI 助手聊天页的 live 增量与键盘输入口 ——
  * 前者聊天流没有 terminal_delta 缓冲,后者手机没有可靠上行通道,给了也是假入口。
  */
 function TerminalTaskRow({
@@ -225,10 +225,10 @@ function TerminalTaskRow({
   const durationText = formatDurationMs(task.durationMs)
   const statusLabel =
     task.status === 'completed'
-      ? t('aiAssistantN8n.terminalStatusCompleted')
+      ? t('aiAssistantChat.terminalStatusCompleted')
       : task.status === 'failed'
-        ? t('aiAssistantN8n.terminalStatusFailed')
-        : t('aiAssistantN8n.terminalStatusRunning')
+        ? t('aiAssistantChat.terminalStatusFailed')
+        : t('aiAssistantChat.terminalStatusRunning')
   return (
     <View>
       <Tappable
@@ -248,18 +248,18 @@ function TerminalTaskRow({
         <View style={styles.terminalBody}>
           {task.exitCode !== undefined ? (
             <Text style={styles.terminalLabel}>
-              {t('aiAssistantN8n.terminalExitCode')}: {task.exitCode}
+              {t('aiAssistantChat.terminalExitCode')}: {task.exitCode}
             </Text>
           ) : null}
           {task.output ? (
             <>
-              <Text style={styles.terminalLabel}>{t('aiAssistantN8n.terminalOutput')}</Text>
+              <Text style={styles.terminalLabel}>{t('aiAssistantChat.terminalOutput')}</Text>
               <Text style={styles.terminalMono} selectable>
                 {task.output}
               </Text>
               {task.truncated ? (
                 <Text style={styles.terminalLabel}>
-                  {t('aiAssistantN8n.terminalTruncated', {
+                  {t('aiAssistantChat.terminalTruncated', {
                     total: task.totalChars ?? task.output.length,
                   })}
                 </Text>
@@ -283,7 +283,7 @@ interface ToolCallCardProps {
 }
 
 /**
- * 终端任务最小可视态:命令 + 状态 + 耗时(完整终端面板在 N8n 屏,不在此复制)。
+ * 终端任务最小可视态:命令 + 状态 + 耗时(完整终端面板在 AI 助手聊天页,不在此复制)。
  * D113(文件写类工具流中 diff 预览)、D119(并行工具)等后续票面在此组件内演进,
  * 不触碰 renderMessage 主干。无任务 / 失败轮 → 渲染 null,与抽取前一致。
  */

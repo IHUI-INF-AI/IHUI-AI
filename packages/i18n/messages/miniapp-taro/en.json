@@ -1067,7 +1067,7 @@
     "filePickFailed": "Failed to select file",
     "imagePickFailed": "Failed to select image"
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "title": "AI Assistant",
     "defaultName": "AI Assistant",
     "empty": "No assistants available",
@@ -1362,7 +1362,7 @@
     "platformRagDesc": "PDF/Word/Markdown/web parsing, vector + BM25 hybrid retrieval, Chinese-friendly, knowledge graph.",
     "platformRagTitle": "Knowledge-base RAG",
     "platformTitle": "Full-stack AI Operating System",
-    "platformWorkflowDesc": "n8n-style node canvas, triggers + LLM + tools + branches + human-in-the-loop.",
+    "platformWorkflowDesc": "node canvas, triggers + LLM + tools + branches + human-in-the-loop.",
     "platformWorkflowTitle": "Workflow Orchestration",
     "statAgents": "200+",
     "statAgentsDesc": "Agent templates",
@@ -1642,44 +1642,6 @@
     }
   },
   "devEnter": {
-    "n8nModel": {
-      "createTitle": "Create Agent",
-      "avatarLabel": "Agent avatar",
-      "avatarPlaceholder": "Tap to upload avatar",
-      "nameLabel": "Agent name",
-      "namePlaceholder": "Enter agent name",
-      "nameRequired": "Please enter agent name",
-      "descLabel": "Agent description",
-      "descPlaceholder": "Enter agent description",
-      "descRequired": "Please enter agent description",
-      "n8nFileLabel": "n8n backup file",
-      "n8nFileParseSuccess": "File parsed successfully",
-      "n8nFileParseFailed": "Invalid JSON file format",
-      "n8nFileReadFailed": "Failed to read file",
-      "n8nFileRemoved": "File removed",
-      "n8nUrlLabel": "n8n URL",
-      "n8nUrlPlaceholder": "Enter n8n URL",
-      "inputParamsLabel": "Input parameters",
-      "outputParamsLabel": "Output parameters",
-      "paramPrefix": "Param",
-      "paramNameLabel": "Parameter name",
-      "paramNamePlaceholder": "Enter parameter name",
-      "paramDescLabel": "Parameter description",
-      "paramDescPlaceholder": "Enter parameter description",
-      "paramTypeLabel": "Value type",
-      "paramDefaultLabel": "Default value",
-      "paramDefaultPlaceholder": "Enter default value",
-      "booleanTrue": "Yes",
-      "booleanFalse": "No",
-      "addParam": "Add parameter",
-      "deleteParam": "Delete",
-      "createSuccess": "Agent created successfully",
-      "submitting": "Creating…",
-      "submit": "Create Agent",
-      "fileSizeExceeded": "File cannot exceed 10MB",
-      "n8nFilePlaceholder": "Click to upload n8n backup JSON file",
-      "typeJson": "JSON"
-    },
     "modelEdit": {
       "model": "Model",
       "saleTypeLimited": "Limited free",
@@ -1703,7 +1665,6 @@
     "renew": "Renew",
     "entryMyAgents": "My Agents",
     "entryAgentIncome": "Agent Earnings",
-    "entryN8nModel": "n8n Agents",
     "entryBusinessCard": "Creator Card",
     "faqHeading": "Common developer questions",
     "faqIncentiveTitle": "Developer Incentive Program",
@@ -2959,11 +2920,6 @@
     "d8": "Sub-track 3-2",
     "text1": "Main track:",
     "text2": "Sub-track:"
-  },
-  "deventerN8nmodel": {
-    "d1": "Number",
-    "d2": "Boolean",
-    "d3": "Select"
   },
   "rankingDetail": {
     "d1": "Testing",
@@ -5896,16 +5852,6 @@
     },
     "withdrawable": "Withdrawable",
     "withdrawn": "Withdrawn"
-  },
-  "n8nModel": {
-    "actionEdit": "Edit",
-    "actionStart": "Start",
-    "actionStop": "Stop",
-    "calls": "Calls",
-    "running": "Running",
-    "searchPlaceholder": "Search models",
-    "stopped": "Stopped",
-    "title": "n8n Models"
   },
   "orderDetail": {
     "amount": "Amount",

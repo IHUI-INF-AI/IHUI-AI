@@ -1067,7 +1067,7 @@
     "filePickFailed": "文件选择失败",
     "imagePickFailed": "图片选择失败"
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "title": "AI 助手",
     "defaultName": "AI 助手",
     "empty": "暂无可用助手",
@@ -1362,7 +1362,7 @@
     "platformRagDesc": "PDF/Word/Markdown/网页解析,向量+BM25 混合检索,中文友好,知识图谱。",
     "platformRagTitle": "知识库 RAG",
     "platformTitle": "全栈 AI 操作系统",
-    "platformWorkflowDesc": "n8n 风格节点画布,触发器+LLM+工具+条件分支+人机协同。",
+    "platformWorkflowDesc": "可视化节点画布,触发器+LLM+工具+条件分支+人机协同。",
     "platformWorkflowTitle": "工作流编排",
     "statAgents": "200+",
     "statAgentsDesc": "Agent 模板",
@@ -1642,44 +1642,6 @@
     }
   },
   "devEnter": {
-    "n8nModel": {
-      "createTitle": "创建智能体",
-      "avatarLabel": "智能体头像",
-      "avatarPlaceholder": "点击上传头像",
-      "nameLabel": "智能体名称",
-      "namePlaceholder": "请输入智能体名称",
-      "nameRequired": "请输入智能体名称",
-      "descLabel": "智能体描述",
-      "descPlaceholder": "请输入智能体描述",
-      "descRequired": "请输入智能体描述",
-      "n8nFileLabel": "n8n 备份文件",
-      "n8nFileParseSuccess": "文件解析成功",
-      "n8nFileParseFailed": "JSON 文件格式错误",
-      "n8nFileReadFailed": "读取文件失败",
-      "n8nFileRemoved": "已删除文件",
-      "n8nUrlLabel": "n8n 地址",
-      "n8nUrlPlaceholder": "请输入 n8n 地址",
-      "inputParamsLabel": "输入参数",
-      "outputParamsLabel": "输出参数",
-      "paramPrefix": "参数",
-      "paramNameLabel": "参数名称",
-      "paramNamePlaceholder": "请输入参数名称",
-      "paramDescLabel": "参数描述",
-      "paramDescPlaceholder": "请输入参数描述",
-      "paramTypeLabel": "键值类型",
-      "paramDefaultLabel": "默认值",
-      "paramDefaultPlaceholder": "请输入默认值",
-      "booleanTrue": "是",
-      "booleanFalse": "否",
-      "addParam": "添加参数",
-      "deleteParam": "删除",
-      "createSuccess": "智能体创建成功",
-      "submitting": "创建中…",
-      "submit": "创建智能体",
-      "fileSizeExceeded": "文件不能超过10MB",
-      "n8nFilePlaceholder": "点击上传 n8n 备份 JSON 文件",
-      "typeJson": "JSON"
-    },
     "modelEdit": {
       "model": "模型",
       "saleTypeLimited": "限时免费",
@@ -1703,7 +1665,6 @@
     "renew": "续费",
     "entryMyAgents": "我的智能体",
     "entryAgentIncome": "智能体收入",
-    "entryN8nModel": "n8n智能体",
     "entryBusinessCard": "创客名片",
     "faqHeading": "相关开发者的一系列问题解答?",
     "faqIncentiveTitle": "开发者激励计划",
@@ -2959,11 +2920,6 @@
     "d8": "子赛道 3-2",
     "text1": "主赛道:",
     "text2": "子赛道:"
-  },
-  "deventerN8nmodel": {
-    "d1": "数字",
-    "d2": "布尔",
-    "d3": "选择"
   },
   "rankingDetail": {
     "d1": "测试中",
@@ -5899,16 +5855,6 @@
     },
     "withdrawable": "可提现",
     "withdrawn": "已提现"
-  },
-  "n8nModel": {
-    "actionEdit": "编辑",
-    "actionStart": "启动",
-    "actionStop": "停止",
-    "calls": "调用次数",
-    "running": "运行中",
-    "searchPlaceholder": "搜索模型",
-    "stopped": "已停止",
-    "title": "n8n 模型"
   },
   "orderDetail": {
     "amount": "金额",

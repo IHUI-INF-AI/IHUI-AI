@@ -6,7 +6,7 @@
  * model-badge-facts 行为对子 —— 判序的两条(价格优先 → id 回落)各自正反例。
  *
  * 为什么这些断言值得写死:判据此前在 RN 里是**两套互不相等**的实现(AgentScreen 读价格、
- * AiAssistantN8nScreen 读 id 前缀),小程序侧则没有判据(恒真"免费")。收口成一份之后,
+ * 模型列表读 id 前缀),小程序侧则没有判据(恒真"免费")。收口成一份之后,
  * 真正会出错的是"判序被换"和"null 被当成 0"这两型 —— 它们都不会让 typecheck 红
  * (`number | null | undefined` 三种输入在编译期同形),只会在端上把收费模型标成免费
  * 或把 4 个自由网关 provider 全标成收费。所以每条都要有正反两读。
@@ -33,7 +33,7 @@ describe('① 价格字段在场 ⇒ 以价格为准(不走 id 回落)', () => {
 })
 
 describe('② 两个价格字段都缺失 ⇒ 回落 FREE_GATEWAY_ID_RE', () => {
-  it('id 命中自由网关前缀 ⇒ 免费(n8n 目录无价格字段,靠这一档)', () => {
+  it('id 命中自由网关前缀 ⇒ 免费(目录无价格字段,靠这一档)', () => {
     for (const id of [
       '@cf/meta-llama-3',
       'pollinations/flux',

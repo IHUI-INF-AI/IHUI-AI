@@ -8,7 +8,7 @@
  * 从 VoiceInput 组件提取录音/转写核心逻辑(expo-audio 录音 → ai-service
  * /api/voice/stt 转文字),供 InputArea 内嵌麦克风(HomeScreen 大输入框)复用。
  * 2026-12-05:所有 AI 对话页统一走 InputArea 框内麦克风,调用方换成 HomeScreen /
- * AiAssistantN8nScreen / AgentChatScreen 三处;独立 VoiceInput 组件只剩分享页(ShareScreen)
+ * AI 助手聊天页 / AgentChatScreen 三处;独立 VoiceInput 组件只剩分享页(ShareScreen)
  * 一个调用方。
  *
  * 交互契约(对齐 VoiceInput):长按 start → 松开 stop → 转写完成回调 onComplete(text);

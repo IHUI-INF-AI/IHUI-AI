@@ -1067,7 +1067,7 @@
     "filePickFailed": "檔案選擇失敗",
     "imagePickFailed": "圖片選擇失敗"
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "title": "AI 助手",
     "defaultName": "AI 助手",
     "empty": "暫無可用助手",
@@ -1362,7 +1362,7 @@
     "platformRagDesc": "PDF/Word/Markdown/網頁解析,向量+BM25 混合檢索,中文友好,知識圖譜。",
     "platformRagTitle": "知識庫 RAG",
     "platformTitle": "全棧 AI 操作系統",
-    "platformWorkflowDesc": "n8n 風格節點畫布,觸發器+LLM+工具+條件分支+人機協同。",
+    "platformWorkflowDesc": "視覺化節點畫布,觸發器+LLM+工具+條件分支+人機協同。",
     "platformWorkflowTitle": "工作流編排",
     "statAgents": "200+",
     "statAgentsDesc": "Agent 模板",
@@ -1642,44 +1642,6 @@
     }
   },
   "devEnter": {
-    "n8nModel": {
-      "createTitle": "建立智慧體",
-      "avatarLabel": "智慧體頭像",
-      "avatarPlaceholder": "點擊上傳頭像",
-      "nameLabel": "智慧體名稱",
-      "namePlaceholder": "請輸入智慧體名稱",
-      "nameRequired": "請輸入智慧體名稱",
-      "descLabel": "智慧體描述",
-      "descPlaceholder": "請輸入智慧體描述",
-      "descRequired": "請輸入智慧體描述",
-      "n8nFileLabel": "n8n 備份檔案",
-      "n8nFileParseSuccess": "檔案解析成功",
-      "n8nFileParseFailed": "JSON 檔案格式錯誤",
-      "n8nFileReadFailed": "讀取檔案失敗",
-      "n8nFileRemoved": "已刪除檔案",
-      "n8nUrlLabel": "n8n 位址",
-      "n8nUrlPlaceholder": "請輸入 n8n 位址",
-      "inputParamsLabel": "輸入參數",
-      "outputParamsLabel": "輸出參數",
-      "paramPrefix": "參數",
-      "paramNameLabel": "參數名稱",
-      "paramNamePlaceholder": "請輸入參數名稱",
-      "paramDescLabel": "參數描述",
-      "paramDescPlaceholder": "請輸入參數描述",
-      "paramTypeLabel": "鍵值類型",
-      "paramDefaultLabel": "預設值",
-      "paramDefaultPlaceholder": "請輸入預設值",
-      "booleanTrue": "是",
-      "booleanFalse": "否",
-      "addParam": "新增參數",
-      "deleteParam": "刪除",
-      "createSuccess": "智慧體建立成功",
-      "submitting": "建立中…",
-      "submit": "建立智慧體",
-      "fileSizeExceeded": "檔案不能超過10MB",
-      "n8nFilePlaceholder": "點擊上傳 n8n 備份 JSON 檔案",
-      "typeJson": "JSON"
-    },
     "modelEdit": {
       "model": "模型",
       "saleTypeLimited": "限時免費",
@@ -1703,7 +1665,6 @@
     "renew": "續費",
     "entryMyAgents": "我的智能體",
     "entryAgentIncome": "智能體收益",
-    "entryN8nModel": "n8n智能體",
     "entryBusinessCard": "創客名片",
     "faqHeading": "相關開發者的一系列問題解答?",
     "faqIncentiveTitle": "開發者激勵計劃",
@@ -2959,11 +2920,6 @@
     "d8": "子賽道 3-2",
     "text1": "主賽道:",
     "text2": "子賽道:"
-  },
-  "deventerN8nmodel": {
-    "d1": "數字",
-    "d2": "布林",
-    "d3": "選擇"
   },
   "rankingDetail": {
     "d1": "測試中",
@@ -5896,16 +5852,6 @@
     },
     "withdrawable": "可提現",
     "withdrawn": "已提現"
-  },
-  "n8nModel": {
-    "actionEdit": "編輯",
-    "actionStart": "啟動",
-    "actionStop": "停止",
-    "calls": "呼叫次數",
-    "running": "執行中",
-    "searchPlaceholder": "搜尋模型",
-    "stopped": "已停止",
-    "title": "n8n 模型"
   },
   "orderDetail": {
     "amount": "金額",

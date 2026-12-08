@@ -599,7 +599,7 @@
     "platformRagDesc": "PDF/Word/Markdown/网页解析,向量+BM25 混合检索,中文友好,知识图谱。",
     "platformRagTitle": "知识库 RAG",
     "platformTitle": "全栈 AI 操作系统",
-    "platformWorkflowDesc": "n8n 风格节点画布,触发器+LLM+工具+条件分支+人机协同。",
+    "platformWorkflowDesc": "可视化节点画布,触发器+LLM+工具+条件分支+人机协同。",
     "platformWorkflowTitle": "工作流编排",
     "statAgents": "200+",
     "statAgentsDesc": "Agent 模板",
@@ -17255,9 +17255,7 @@
     },
     "platforms": {
       "agentPlatform": "智能体",
-      "agent": "Agent",
-      "n8n": "n8n"
-    },
+      "agent": "Agent"    },
     "privacyPolicy": "隐私政策",
     "promos": {
       "baidu": "百度",
@@ -17757,16 +17755,7 @@
       "indexUndetermined": "索引未知原因: {reason}",
       "indexDelta": "{total} 个条目，变更 +{added} -{removed} ~{changed}",
       "indexFirst": "首次索引：{total} 个条目",
-      "indexSkipped": "已跳过：{symlink} 个符号链接，{nonUtf8} 个非 UTF-8",
-      "fulltextBuild": "建全文索引",
-      "fulltextSearch": "全文搜索",
-      "fulltextSearchPlaceholder": "搜索工作区内容…",
-      "fulltextBuildDone": "全文索引完成：共 {total} 篇，新增 {added}，更新 {updated}，移除 {removed}",
-      "fulltextBuildFailed": "全文索引失败：{reason}",
-      "fulltextUndetermined": "全文索引未就绪：{reason}",
-      "fulltextHitCount": "命中 {count} 条（索引共 {total} 篇）",
-      "fulltextNoHits": "没有命中（索引共 {total} 篇）",
-      "fulltextClear": "收起全文检索结果"
+      "indexSkipped": "已跳过：{symlink} 个符号链接，{nonUtf8} 个非 UTF-8"
     },
     "layout": {
       "agentView": "智能体视图",
@@ -20447,39 +20436,6 @@
     "deleteConfirm": "确定删除此资源？",
     "subtitle": "管理我的资源",
     "title": "我的资源"
-  },
-  "n8nAgentsPage": {
-    "activeBadge": "{n} 运行中",
-    "agents": {
-      "alert-notify": {
-        "description": "监控异常指标并自动通知值班人员,支持多级升级策略。",
-        "name": "告警通知"
-      },
-      "content-moderation": {
-        "description": "自动审核 UGC 内容,识别违规文本/图片并触发处置流程。",
-        "name": "内容审核"
-      },
-      "customer-service": {
-        "description": "自动回复用户咨询,依据知识库匹配答案并支持人工转接。",
-        "name": "客服机器人"
-      },
-      "data-sync": {
-        "description": "定期同步外部数据源至本地数据库,支持增量与全量同步。",
-        "name": "数据同步"
-      },
-      "report-generation": {
-        "description": "每日生成业务报表并推送到指定渠道,含邮件、IM 与对象存储。",
-        "name": "报表生成"
-      }
-    },
-    "cardDescription": "通过 N8N 自动化编排 AI agent,串联客服、审核、同步、报表与告警等场景,实现端到端流程自动化。",
-    "cardTitle": "N8N 工作流集成",
-    "createButton": "创建新 Agent",
-    "lastRunLabel": "最后执行",
-    "metaDescription": "N8N 工作流集成：自动化编排 AI agent，含客服机器人、内容审核、数据同步等。",
-    "runCountLabel": "执行次数",
-    "subtitle": "N8N 工作流集成 - 通过 N8N 自动化编排 AI agent",
-    "totalBadge": "共 {n} 个 Agent"
   },
   "cloudRuns": {
     "title": "云托管 Agent 运行",
@@ -26507,7 +26463,7 @@
     "sectionObligations": "用户义务",
     "sectionObligationsBody": "您应保证所提交信息真实有效，不得利用平台从事违法违规活动，也不得侵犯他人合法权益。"
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "placeholder": "输入问题，开始对话…",
     "streaming": "正在生成…"
   },
@@ -27585,19 +27541,6 @@
     "output": "输出",
     "perCall": "每次调用"
   },
-  "n8nModel": {
-    "title": "n8n 模型",
-    "create": "创建",
-    "searchPlaceholder": "搜索模型",
-    "empty": "暂无模型",
-    "running": "运行中",
-    "stopped": "已停止",
-    "calls": "调用 {count} 次",
-    "params": "入 {in} · 出 {out}",
-    "actionStop": "停止",
-    "actionStart": "启动",
-    "actionEdit": "编辑"
-  },
   "notificationSettings": {
     "push": "推送通知",
     "message": "消息提醒",
@@ -28310,10 +28253,6 @@
     "title": "MCP 项目",
     "store": "MCP 商店",
     "description": "Model Context Protocol 项目管理"
-  },
-  "n8nAgents": {
-    "title": "n8n Agent",
-    "description": "n8n 自动化工作流 Agent"
   },
   "rules": {
     "totalRulesSorted": "共 {n} 条规则,按优先级降序排列",

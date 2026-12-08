@@ -314,7 +314,7 @@ IHUI-AI はいかなる単一プロジェクトを置き換えることが目的
 | ---------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | **AI アプリケーション開発プラットフォーム**    | Dify / FastGPT / Langflow / RAGFlow / Flowise / Agent(智能体)                                                                                                                                                                                                                                                  | 118 モデル LiteLLM ゲートウェイ + LangGraph ワークフロー + ナレッジベース RAG + pgvector ベクトル DB + ナレッジグラフ + Agent Runtime + Persona                                                    |
 | **AI プログラミング CLI / IDE**                | Claude Code / Cursor / Windsurf / GitHub Copilot / Copilot Workspace / Amazon Q Developer / Cody Sourcegraph / Cline / Aider / Devin / Tabnine / GitLab Duo / Gemini CLI / OpenCode / CodeGeeX / Continue / Roo Code / Codeium / JetBrains AI Assistant                                                     | 自社製 CLI 17 コマンド + 13 内蔵ツール + ACP Server(Zed/VSCode/Cursor 埋め込み)+ 6 ソース設定インポート + Skills + CodeGraph + Worktree                                                             |
-| **エンタープライズ AI Agent プラットフォーム** | Google Gemini Enterprise Agent Platform / OpenAI Agents SDK / Microsoft Copilot Studio / IBM watsonx.ai / Salesforce Agentforce / ServiceNow Now Assist / AWS Bedrock Agents / Crew                                                                                                                         | LangGraph + MCP + A2A トリプルスタック + Agent マーケット + デベロッパーセンター + Agent SDK プロキシ + Crew 統合 + N8N プロキシ                                                          |
+| **エンタープライズ AI Agent プラットフォーム** | Google Gemini Enterprise Agent Platform / OpenAI Agents SDK / Microsoft Copilot Studio / IBM watsonx.ai / Salesforce Agentforce / ServiceNow Now Assist / AWS Bedrock Agents / Crew                                                                                                                         | LangGraph + MCP + A2A トリプルスタック + Agent マーケット + デベロッパーセンター + Agent SDK プロキシ + Crew 統合 + 通用自动化平台 プロキシ                                                          |
 | **AI Agent フレームワーク(オープンソース)**    | LangChain / LangGraph / LlamaIndex / AutoGen / CrewAI / AutoGPT / MetaGPT / smol agents / Semantic Kernel / Spring AI / Hugging Face Transformers Agents                                                                                                                                                    | トリプルスタック連携 + 完全な Agent Runtime + Persona レジストリ + Agent マーケット — 単なるフレームワークではなく、製品化された落地方案                                                            |
 | **マルチクライアントフレームワーク**           | Tauri / Electron / Expo / React Native / Taro / WXT / Next.js / Remix / Nuxt / SvelteKit                                                                                                                                                                                                                    | 8 クライアント統一アーキテクチャ + 16 共有パッケージ + クロスクライアント型安全 + 共有 UI(`@ihui/ui-react` / `@ihui/ui-native` / `@ihui/design-tokens`)                                             |
 | **AI 教育 / コンテンツプラットフォーム**       | Khan Academy / Coursera / edX / Google 教育 AI / 智譜清言教育 / 学而思 AI / Jasper / Copy.ai / Rytr / WriteSonic / Notion AI / 蟻客 / 新媒体管家                                                                                                                                                            | AI 教育フルスタック(コース / 問題集 / 試験 / SRS / ライブ / 証明書)+ 38 プラットフォームワンクリック配信 + セルフメディアワークベンチ + AI ニュース + AI 求職 + ショートドラマ + ビジネス名刺       |
@@ -346,7 +346,7 @@ IHUI-AI はいかなる単一プロジェクトを置き換えることが目的
 |                                      | ナレッジベース RAG                         | ドキュメントベクトル化 / セマンティック検索 / 引用トレース / knowledge-base + knowledge-rag                                                                                      |
 |                                      | ナレッジグラフ                             | knowledge-graph schema + ノード-関係グラフ / ドキュメント間エンティティリンク(オープンソース AI プラットフォームで稀少)                                                          |
 |                                      | pgvector ベクトル DB                       | 0123_pgvector_embedding マイグレーション / ネイティブ PostgreSQL ベクトルインデックス / 独立ベクトル DB 不要                                                                     |
-|                                      | ワークフローオーケストレーション           | ビジュアルワークフロー / CrewAI 統合 / N8N プロキシ / workflows                                                                                                                  |
+|                                      | ワークフローオーケストレーション           | ビジュアルワークフロー / CrewAI 統合 / 通用自动化平台 プロキシ / workflows                                                                                                                  |
 |                                      | ベクトルメモリ                             | コサイン類似度セマンティック検索 / セッションを跨ぐ長期記憶 / vector-memory                                                                                                      |
 | **マルチエージェントエコシステム**   | エージェントマーケット                     | 購入 / 審査 / 決済 / 出金 / 分類 / 推薦 / ランキング / ピックアップ                                                                                                              |
 |                                      | デベロッパーセンター                       | API Keys / 呼出ログ / チーム管理 / 収益分析 / 13 サブページ                                                                                                                      |
@@ -826,7 +826,7 @@ LiteLLM ゲートウェイで統一接続、インテリジェントルーティ
 | **デベロッパーセンター**   | API Keys / 呼出ログ / チーム管理 / 収益分析 / デベロッパー認証 / 13 サブページ                                                                                                                                                                                |
 | **Agent SDK プロキシ**      | Bot / 対話 / ワークフロー / データセット / テンプレート / 変数 / ワークスペース / OAuth / agent-test + agent-ecosystem + agent-variables                                                                                                                         |
 | **Crew 統合**              | CrewAI マルチエージェント協調 / crew.ts                                                                                                                                                                                                                       |
-| **N8N プロキシ**           | N8N ワークフロープラットフォームリバースプロキシ / n8n-proxy.ts                                                                                                                                                                                               |
+| **通用自动化平台 プロキシ**           | 通用自动化平台 ワークフロープラットフォームリバースプロキシ / 通用自动化平台-proxy.ts                                                                                                                                                                                               |
 | **Skills システム**        | content_engine(build_gpt56_sol / export_csdn_md / full_audit / publish_pipeline)+ koubo_workflow(10+ ツール含む koubo_quality_gate / koubo_validate / hot_topic_coverage_gate / archive_daily / project_hygiene / pre_publish_check / topic_pool / x_sources) |
 | **MCP 拡張**               | mcp-servers schema + mcp-extended ルート + カスタムツール登録                                                                                                                                                                                                 |
 | **Persona**                | ロール定義レジストリ / personas.py + persona_registry.py                                                                                                                                                                                                      |
@@ -1686,7 +1686,7 @@ pnpm は monorepo シナリオで優位性が顕著:厳密な依存分離(ファ
 - セルフメディアワークベンチ(公衆号記事 + 口播稿デュアルパイプライン)+ Skills システム(content_engine + koubo_workflow)
 - 38 プラットフォームワンクリック自動配信プラットフォーム + 38 adapter + AES-256-GCM 認証情報暗号化
 - AI 教育フルスタック(コース / 問題集 / 試験 / SRS / ライブ / レポート / 証明書 / 講師 / 学生側 12 サブページ)
-- マルチエージェントマーケット + デベロッパーセンター(13 サブページ)+ Agent SDK プロキシ + Crew + N8N
+- マルチエージェントマーケット + デベロッパーセンター(13 サブページ)+ Agent SDK プロキシ + Crew + 通用自动化平台
 - コミュニティインタラクション(サークル / 広場 / DM / フォロー / シェア)
 - 運営グロース(ポイント / チェックイン / ランキング / くじ / ディストリビューション / 招待 / ゲーミフィケーション)
 - 課金取引クローズドループ(VIP / サブスクリプション / ウォレット / ポイント / 返金 / インボイス / 為替レート / 8 決済ゲートウェイ)
@@ -2224,7 +2224,57 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 ## 最近の更新 (自動維持)
 
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
+**2026-12-09**
+- 🐞 修正:未开通账号可读自身开通状态(只读200),前端不再误显通道离线 (d905b0263)
+- 📚 ドキュメント:公网下载闭环——极速页改指站点腿，1.29.3 全链路可下 (0806ea241)
+- 🚀 機能/改善:P4 行级差异+相似度下沉，工作区全文检索装车 (c9d97616c)
+- 📚 ドキュメント:补本地注册表登记与登录态下载入口取证 (3d74c74df)
+- 🚀 機能/改善:我的公司部门能力板块(10部门100能力,0删除0改URL) + 侧栏公司入口 (71dce3909)
+- 🚀 機能/改善:退役浅蓝档,三端容器底色统一为中性令牌 (a5ca51d4d)
+- 🚀 機能/改善:远程终端改为账号级开通(默认全关)+ 开通与会话全链路审计 (54f73a1da)
+- 📚 ドキュメント:补安卓包 1.29.3 出包与下载入口证据（真浏览器截图+HTTP实测） (9e66d7252)
+- 🚀 機能/改善:企业版询价页与漏斗看板,会员页与详情页接曝光/详情埋点 (bec0237e9)
+- 📚 ドキュメント:补生产部署两处阻塞(Next 双模块类型冲突/工作树残留断链)的修复记录 (dfef745bb)
+- 🐞 修正:安卓设备侧空态交AI打通（absolute-form白名单+RN预填保护+判据） (ec7f62ed3)
+- 🚀 機能/改善:企业版询价线索表与端点(补落:前枚被引用位移丢出祖先链) (5316d2a84)
+- 🐞 修正:补齐 SubagentDispatchDetail 路由注册, 修运行期未处理导航 (cc6a65a26)
+- 🚀 機能/改善:P1-B/P1-C/P2 全量落地并补齐沙箱包清单 (4547624af)
+- 🚀 機能/改善:远程控制台收尾——体检腿独立成文件、前端拆成六个组件 (6a1541af5)
+- 📚 ドキュメント:补系统小窗真实可见验收证据（独立置顶窗口 481x323 + 桌面截图） (91aec00a3)
+- 🚀 機能/改善:移动端两处宿主开启搜索/统计/五态分区, 与 Web 功能面对齐 (f2f4c5364)
+- 📚 ドキュメント:验收报告补终端真机修复、部署恢复与 PiP 环境边界 (841225c5d)
+- 🔧 その他:补 Web 宿主「我的任务」三条契约用例 (5d0870935)
+- 🐞 修正:移动端与小程序改走 Node 既有取数面, 不再依赖 ai-service 新端点 (32f10ff7d)
+- 🐞 修正:终端在被控端真实可执行（补 System32 PATH 与 PowerShell 绝对路径），控制端显示失败原因 (ae192307d)
+- 🚀 機能/改善:下单/支付/激活三处漏斗埋点 (dbeac2530)
+- 🔧 その他:多轮集扩到20场景55回合(20/20题、55/55回合)补齐落地 (1743e87c7)
+- 🔧 その他:补四类口语示例+web域词(黄金集1.00/留出0.80)并补工具面量具与读数(174→43枚省82.3%) (399c2f218)
+- 🐞 修正:影子差异日志只留长度与公共前缀 (6e3995cc8)
+- 🚀 機能/改善:补齐 PDF 按页解析与 Node 旁路 (7d99c628b)
+- 🚀 機能/改善:漏斗采集端点与三端共用漏斗契约(补落:前枚被引用位移丢出祖先链) (08f46ee96)
+- 🚀 機能/改善:小窗升级系统级画中画并保留页面内回退；手柄/游戏键位/远程开机真机复验取证 (309cb5cb8)
+- 🔧 その他:vitest 补 react-native 三条别名, 与生产构建同源 (34fc943df)
+- 🚀 機能/改善:P1-A 文档解析 Rust worker 与 Node 影子旁路 (6d096c345)
+- 🐞 修正:三端任务屏补依赖修正, 移动端与小程序复用共享字段映射 (96259c047)
+- 🚀 機能/改善:任务视图三端收编到一份屏, Web 切共享屏并补宿主 (f33396335)
+- 🚀 機能/改善:Windows 根内局部禁写落地，影子对拍 97/97 一致 (ca3dc145e)
+- 🔧 その他:口语词典补齐读/视觉/写意图,检索 top1 0.65→0.80 top5 1.00 (04418103a)
+- 🔧 その他:Windows 影子对拍 95/95 一致，超时退出码统一 124 (b54332f50)
+- 🚀 機能/改善:总管任务视图上收共享屏并打通三端 + 新增 runs 列表端点 (78ad10a39)
+- 🔧 その他:入参归一补两条保守纠偏,基准侧补字段示例 (d8c3addff)
+- 🚀 機能/改善:Windows 后端补齐环境白名单并开放 Python 影子接线 (4a3372e2c)
+- 🚀 機能/改善:转化漏斗事件表进 schema (bfadc4a5c)
+- 🐞 修正:抽屉宽度真取屏宽66%(去160dp封顶)并移除右侧模糊层,只保留0.4压暗 (ace8751ab)
+- 🔧 その他:AgentLoop 多轮基准补齐十二场景并修协议/字段两处自伤 (ebd50e737)
+- 🚀 機能/改善:转化漏斗五层归一进共享层 (89251d563)
+- 🔧 その他:派生产物按 HEAD 面重生成并落地(检出档)—— 补 G5 在工作树滞后那一格的重跑出路 (d3e2fc728)
+- 🚀 機能/改善:Rust 沙箱后端影子接线（Linux，开关 rust|rust_shadow） (44501a1c0)
+- 🚀 機能/改善:并入 Linux Landlock 后端（独立 crate + 9 项测试） (193a6f823)
+- 🚀 機能/改善:Low IL 写面收敛（令牌降级 + 可写根标签 + 越界写拦截） (55368d071)
+
 **2026-12-08**
+- 📚 ドキュメント:记录 WRITE_RESTRICTED 实测判死与写面收敛下一步 (181278457)
+- 🚀 機能/改善:沙箱内核接入受限令牌（DISABLE_MAX_PRIVILEGE，LUA 显式开关），17 项测试全绿 (3d51f8f8c)
 - 🚀 機能/改善:域入口增加常用与最近使用并修正用量页跳转 (63988474f4)
 - 🚀 機能/改善:接入 2027 新版增值税及附加税费申报表主表(0A00/0B20/0D01 行次) (6974a96d87)
 - 🚀 機能/改善:被控端系统声音回传与声音开关 (ce314e859d)
@@ -4692,7 +4742,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🔧 その他:任务级评测支持限流退避重试 (d869bd5a4)
 
 **2026-11-29**
-- 🐞 修正:端侧断网兜底接入 N8n/AgentChat 并补分享脱敏 (57855d562)
+- 🐞 修正:端侧断网兜底接入 通用自动化平台/AgentChat 并补分享脱敏 (57855d562)
 - 🐞 修正:修复API冷启动悬空导入并校准任务级内层工具名 (b744d31f5)
 - 🐞 修正:dev 产物验签异常不阻断上传，细节转 annotation (d3b06d9d8)
 - 🐞 修正:OTA 改由 JS 首屏后检查，原生启动不再抢先下载 (bbd279485)
@@ -4741,7 +4791,7 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - 🐞 修正:postinstall 移除 RN gradle-plugin 的 Foojay 插件依赖 (e4a07acd8)
 - 🔧 その他:record successful education e2e run (dc07841ea)
 - 🐞 修正:迁移 journal idx 归位为 0-based，修复 CI 结构门 (ca7b40e89)
-- 🐞 修正:端侧断网兜底接入 N8n/AgentChat 并补分享脱敏 (a90364242)
+- 🐞 修正:端侧断网兜底接入 通用自动化平台/AgentChat 并补分享脱敏 (a90364242)
 - 🔧 その他:record real e2e execute evidence (be620cc9f)
 - 🐞 修正:pass jwt user_id into inner tool execution (5e095a0d1)
 - 🔧 その他:收敛冷启动深链兜底与 linking 生成物 (3bd105eb0)
@@ -5818,88 +5868,6 @@ IHUI-AI の誕生は以下のオープンソースプロジェクトのインス
 - ♻️ リファクタ:候选池排序与反自批抽为纯核并补 7 例回归(真库验证暴露的两处缺口) (bb1189a6)
 - 📚 ドキュメント:更正五程序取证报告4.3落地状态——2项FULLY_WIRED+3项按fail-closed设计的能力层交付,补4.4四路接线审计 (e4603505)
 - 🐞 修正:report-repo-size.git()补显式stdio(ignore/pipe/pipe),消门193 EBUSY真实红(全局blocking门红会阻塞所有席位推送);仅补属性名,判据/脚本行为不变 (7b592ba4)
-
-**2026-11-24**
-- 🚀 機能/改善:人工节点通道——Browser Hub phase 多观众广播，浮窗消费 waiting/error（71+27 测试） (acf10c1d)
-- 🔧 その他:命令关键词 keywords 归一为数组(代码 t.raw as string[]) —— 键路径消失0行、元素集合等价,仅恢复祖先 00aff360c 的数组形态;陈旧守卫显式放行;重量门为存量债,本票新增仅两文件形态归一 (28ec1787)
-- 🐞 修正:--quiet 档(自动化链)锚点自检失败降级 warn 不中断 install;手动跑/--verify 仍 exit 2。根因:生产 root-install 因 C:\IHUI-AI 不存在 三连 exit 2,带出'api 可能滞留旧 dist'告警 (477c5e19)
-- 📚 ドキュメント:同步四语最近更新至 fc6fc179 (d09d4514)
-- 🐞 修正:browser-pip-monitor 测试里 FakeWebSocket.instances[0] 加非空断言(TS18048 'ws' is possibly 'undefined' 四处)——净面构建 23:35/23:37 唯一类型错,阻断生产切流 (a09c8955)
-- 🚀 機能/改善:双端首页横向边线统一并收口全仓 token；同批办公会话收尾 (fc6fc179)
-- 🐞 修正:补齐 finance:ledger:view|manage 权限点(真库 0 行导致任何角色都授不出,仅管理员 bypass 可用) (16738e1f)
-- 🐞 修正:报销审批人候选池财务优先排序,默认选中人与展示顺序一致 (d75671ce)
-- 🐞 修正:my-expense 页补 AuthGatePrompt message(TS2741;净面构建唯一类型错) —— 直接基于 origin/main 建树,避开 README 自动段两侧冲突 (857e8dd0)
-- 📚 ドキュメント:三语最近更新补回浏览器画中画监看条目（19198ba7） (25a999ed)
-- 🐞 修正:门327接判面层单一真相源——git调用从裸spawnSync收敛到face-reader.gitRaw(绝对路径/windowsHide/有界timeout/读动词重试),消门312 R1新增未覆盖;判据语义不变(索引blob vs HEAD祖先),自测3/3+成对测试7/7+门312工作树档覆盖295->296全绿 (f7c7d7df)
-- 🔧 その他:v3 快照二进制本体(prod-foreign-v3.zip 103103B)强制入库——.gitignore 的 *.zip 会静默吞掉它,漏了等于只有清单没有快照 (2f1080e8)
-- 🔧 その他:prod 外来改动 v3 快照入库(9 文件 zip 103103B + MANIFEST 逐条 sha256;2GB .git-broken/退役回滚目录/两枚凭据探测脚本按体积与敏感性移存仓外 D:\DevEnv\ihui-prod-orphans-20261124c) (b3ea0ff2)
-- 📚 ドキュメント:刷新最近更新，收录浏览器画中画监看（19198ba7）四语文同步 (0cf09298)
-- 🔧 その他:恢复 a8845a4aca 误删的 23728 个文件(索引未 checkout 导致整树清空),并带上 workspace-anchor 的净面/服务账户修正;恢复面 = f42867da24 原树 + 该文件改动 (e4a946b4)
-- 🐞 修正:导出面/服务账户不再把锚点安装判死 —— 非 git 工作树直接跳过(exit 0),缺 Startup 目录跳过而非 fail;--verify 仍 exit 2 未判定。根因:净面 postinstall 链尾调用本脚本在 SYSTEM 下 exit 2 ⇒ 净面 install 失败 ⇒ 部署回退共享工作树 ⇒ type check 撞在飞代码(2026-11-24 实测) (a8845a4a)
-- 🚀 機能/改善:浏览器画中画监看——只读浮窗+独立收帧+一键接管,后端多观众帧/导航 fan-out (19198ba7)
-- 🔧 その他:prod 外来改动 v3 快照入库(9 文件 zip 103103B + MANIFEST 逐条 sha256;2GB .git-broken/退役回滚目录/两枚凭据探测脚本按体积与敏感性移存仓外 D:\DevEnv\ihui-prod-orphans-20261124c) (b3ea0ff2af)
-- 🔧 その他:恢复 a8845a4aca 误删的 23728 个文件(索引未 checkout 导致整树清空),并带上 workspace-anchor 的净面/服务账户修正;恢复面 = f42867da24 原树 + 该文件改动 (e4a946b41a)
-- 🐞 修正:导出面/服务账户不再把锚点安装判死 —— 非 git 工作树直接跳过(exit 0),缺 Startup 目录跳过而非 fail;--verify 仍 exit 2 未判定。根因:净面 postinstall 链尾调用本脚本在 SYSTEM 下 exit 2 ⇒ 净面 install 失败 ⇒ 部署回退共享工作树 ⇒ type check 撞在飞代码(2026-11-24 实测) (a8845a4aca)
-- 🐞 修正:用户OAuth回调地址按平台解析——凭据extra→平台env→通用env→站点默认;修生产未配FEISHU_REDIRECT_URI致authorize恒400;authorize/callback同源防拒换code;+4测试(27全绿)+两处变异验证 (a8896c2903)
-- 🚀 機能/改善:把本机五程序取证结论转成五项可验证强化 (e0a23e0309)
-- 🐞 修正:/UPDATE 硬闸覆盖 .bak/.tmp/launcher 标记，E2E 清理句柄 (eba918dac5)
-- 🐞 修正:号池/直连双引擎所有权仲裁,禁止 Python 引擎删除 relay 自动登记模型 (5f060ea9bd)
-- 🐞 修正:报销审批人池剔除本人 + 票据上传返回形状对齐 (1650611e80)
-- 🐞 修正:报销审批人池剔除本人 + 票据上传返回形状对齐 (87fa9140fd)
-- 🐞 修正:lessons_difficulty 迁移补真水印载荷(clean+inject:PLACEHOLDER 残迹->可解码载荷,sha 5b972273),语义按远端版保留 COMMENT ON COLUMN;账本 hash 同步为该值 (2364914c28)
-- 🔧 その他:构建前强制校验 NSIS 模板/补丁一致性 (c8a342e32f)
-- 🐞 修正:WebView2 失败路径静默退出 6，交互只提示一次 (4cdc0eb545)
-- 🔧 その他:v2 版本语义/300MB 上限/URL/签名结构判据 (d929ade27e)
-- 🐞 修正:安装/卸载绝不 KillProcess，静默退出码 5 (f241c495f4)
-- 🐞 修正:修正钉钉userAccessToken注入header为x-acs-dingtalk-access-token (ecbdec2f4d)
-- 🚀 機能/改善:补齐 codex/doubao/minimax 三平台模型清单自动发现 (13f8e979b6)
-- 🔧 その他:v2 版本语义/300MB 上限/URL/签名结构判据 (0811a2a83e)
-- 🐞 修正:同版本重装保留旧 previous，旧 state 落 .bak (42c5f5a829)
-- 📚 ドキュメント:补齐本机五程序 deep 取证 (4723500e3b)
-- 🔧 その他:发布构建后强制跑安装器 /UPDATE 零弹窗真机回归 (2d537385f0)
-- 🔧 その他:安装器 /UPDATE 零弹窗真机回归 + feed v2 字段上限对齐 (9430b0ff49)
-- 🐞 修正:/UPDATE 硬闸覆盖 /D 目标 + state.json 原子替换 + 回归门禁 (4926b30438)
-- 🚀 機能/改善:员工报销自助端补齐(审批链自动解析+票据上传+我的单据进度) (e6bd4427b3)
-- 🚀 機能/改善:报销自助页词条(hrGap 31 键 + nav 3 键 × 5 语言) (d047dfb537)
-- 🚀 機能/改善:loomy 上游模型清单自动发现——真票实弹取证 + listModelsDetailed (acaf971c24)
-- 🚀 機能/改善:worktree回收租约带owner/heldForMs诊断——对标Cursor WorktreeCleanupMainService lease id/owner=window:1/heldForMs;原孤儿腿锁是空文件冲突只报'另一进程持有锁'无归属无时长,长持堵safe-commit/push时靠人肉stat判死活;升级为JSON租约{lease,owner:{pid,ppid,cmd},sinceMs,reason},冲突报owner+heldForMs+reason;兼容旧纯pid/空锁格式;修owner对象拼接变[object Object]的真bug;6例成对测试含变异验证(改回[object Object]即红)+24/24全绿+守门316绿+水印OK (6ad233403b)
-- 📚 ドキュメント:302p 门剩余三维红的逐处 file:line 证据清单——交跨端对齐线 owner 收口，不刷新基线不改生产代码 (13f9b7c0b8)
-- 🐞 修正:旧更新链 /UPDATE 全面静默，任何模式零弹窗、退出码 2 (6d46eca1e8)
-- 🚀 機能/改善:WS看门狗判死留结构化诊断——对标Cursor RendererPing stacks=true(判死必留证据);原判死只静默close上层只见普通onClose无法区分假死与正常断线,新增onLivenessTimeout(代际/距末pong毫秒/阈值/readyState);绝不携带URL/token防凭据泄漏+每次连接只报一次闩锁+回调异常不阻断重连+未传时零行为变化;6例成对测试含变异验证(移除诊断5/6红)/typecheck/796测试/lint/水印全绿 (adec731ebf)
-- 🐞 修正:补齐审计 P2——默认目录写探针、自启/状态写入告警、静默 /UPDATE 快速失败 (a0f63de5e9)
-- 🐞 修正:按 302p 门明示合法通道收口 web-unmapped 0→2 与自述计数腐烂 0→1——两页 HR 自助面登记 gap + admin 自述 343→345 (6ac405ff82)
-- 🐞 修正:补齐审计 P2——默认目录写探针、自启/状态写入告警、静默 /UPDATE 快速失败 (6e214b3584)
-- 🐞 修正:修 5 处类型错(员工自助端两页 AuthGatePrompt message/OAuth 回调 params/expense·perf mutation 泛型) (e7475fd75c)
-- 📚 ドキュメント:craft deep rizin 静态复评四件未判定原生件——aiep_sbox/sandbox_ffi/tsbx/keytar/AoqClientSdk 推进到函数级观察 (dceb2b416e)
-- 📚 ドキュメント:Loomy 正文数改为现场快照 (ddcadb2e3e)
-- 🐞 修正:补全模型自动同步遗漏——qoder 能力门/吞错返空/环境变量/红测 (c9f0c932ac)
-- 🔧 その他:v2 签名 zip/feed 随 Release 自动上传并校验资产落地 (a3b1cfc799)
-- 🚀 機能/改善:三处"证据不足"边界做实——disabled 执行层拒执门 + 报告映射漂移标注 + UI 前置拦截 (0d4c6453fe)
-- 🐞 修正:闭环 v2 更新审计 P0/P1——回滚落盘/清单复验/父进程存活/feed 校验/安装器状态保留 (540935c209)
-- 📚 ドキュメント:测试命令对齐 13 个脚本文件 (e43d8d5162)
-- 🚀 機能/改善:员工自助端补全——/my/perf+/my/training 两页两路由,顺手根治他席已入库面的 i18n 裸键真 bug (6241328b42)
-- 🐞 修正:镜像消息按真实角色落库(user 取请求体 / assistant 取 LLM 回复) (44a5c52f72)
-- 🚀 機能/改善:镜像会话补写首条消息 + 本票四条迁移 idx 让位重排 (3919e321e1)
-- 🚀 機能/改善:RN 抽屉补异端来源徽章 + 七处会话映射透传 source (62719a7d5f)
-- 🚀 機能/改善:三端会话统一入库并标注录入端 (c19e006b54)
-- 🐞 修正:knowledge_lookup 默认继承工作区根访问闸 (5a01828582)
-- 🚀 機能/改善:ALPC 通道抽象层 + Job 判活谓词（P3-01/P3-04 fail-closed） (390022b993)
-- 🔧 その他:T24 出处面改成动态探测 —— 固定 sha 会把脆弱性钉进测试 (1dd6ba71d8)
-- 🐞 修正:knowledge_lookup 旧索引出口按 cursorignore 再过滤 (5beb5f52a5)
-- 🚀 機能/改善:顶栏同步透明底与圆角控件片 (7c84094337)
-- 🚀 機能/改善:支持 OCR 桥切换会话（chat.switch） (2405327051)
-- 🔧 その他:NavBar radius 额度 1→2 按实测重锚（+ baseline radiusCounts 同步） (c8be4c2923)
-- 🐞 修正:非长度档记账前移到键过滤之前（C15 真因，覆盖面口径归位） (553a961801)
-- 🐞 修正:.cursorignore 检索面旧索引与预览泄露收口 (9c2edf794d)
-- 🚀 機能/改善:一键接入后自动连通性自检 (404be4bd70)
-- 🐞 修正:非长度档记账提到键过滤之前 —— C15/C16 的真因（口径裁决：颜色≠解不出） (74f7d0a9ee)
-- 🚀 機能/改善:统一透明顶栏与圆角控件底片 (13cf7545cd)
-- 🔧 その他:C6 反向锁改成"两格都在 + 允许额外格"（本票自引入） (a66e68fb2f)
-- 🔧 その他:feat(cli)+docs: 注册表接入 serve 单例预检（6 例）+ Qoder/DSH 深读证据 (5d4423feef)
-- 🐞 修正:托管保存来源标记与租户停用态现读修复 (1eaee6905e)
-- 🚀 機能/改善:影子工作区事务写 + goal 六态/延后 + cursorignore 访问面 (1f5951390b)
-- 🔧 その他:三条存量红清零 —— T23 锁搬家 / T24 出处面重锚 / T47 按实测收桶 (7541e307ae)
-- 📚 ドキュメント:记入五程序原生深水「明确不做」一行结论与理由 (84eb8faf63)
 
 - 🐞 修正:收窄运营内容工具名单 includes 的入参类型，修复 Web 构建 TS2345 (7f72e52fe)
 - 🔧 その他:隐藏集复验推翻别名 100% 结论；中英词典只改文档把 Top-5 做到 93.5% (5b5c139bd)

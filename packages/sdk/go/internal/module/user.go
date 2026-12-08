@@ -76,15 +76,6 @@ func (a *UserApi) RunAgentWorkflow(ctx context.Context, req *model.RunAgentWorkf
 	return out, nil
 }
 
-// RunN8nWorkflow POST /v1/workflows/n8n/run(n8n 工作流)。
-func (a *UserApi) RunN8nWorkflow(ctx context.Context, req *model.RunN8nWorkflowRequest) (*model.RunN8nWorkflowResponse, error) {
-	out := &model.RunN8nWorkflowResponse{}
-	if err := a.client.Request(ctx, "POST", "/workflows/n8n/run", req, out); err != nil {
-		return nil, err
-	}
-	return out, nil
-}
-
 // GetUsage GET /v1/usage(用量统计)。
 func (a *UserApi) GetUsage(ctx context.Context) (*model.UsageResponse, error) {
 	out := &model.UsageResponse{}

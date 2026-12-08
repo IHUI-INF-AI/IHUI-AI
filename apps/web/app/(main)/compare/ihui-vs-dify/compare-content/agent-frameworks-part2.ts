@@ -158,7 +158,7 @@ export const agentFrameworksCompetitorsPart2: Partial<
       },
       {
         dimension: '工作流',
-        ihui: 'n8n 风格画布 + 触发器',
+        ihui: '节点画布画布 + 触发器',
         competitor: 'LangChain 拖拽',
         ihuiDetail: '业务人员可上手',
         competitorDetail: '需懂 LangChain',

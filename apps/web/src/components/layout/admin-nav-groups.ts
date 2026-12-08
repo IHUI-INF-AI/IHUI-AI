@@ -5,7 +5,7 @@
 // 纯数据模块(无 "use client"):ADMIN 导航分组清单与类型。
 // 拆出原因(2026-11-17):原定义住在 AdminNav.tsx('use client'),服务端(nav-data.ts → 页面)
 // 导入它时拿到的是 client reference,运行期 `ADMIN_NAV_GROUPS.map is not a function`,
-// 使 /n8n-agents 等页面在 "collect page data" 阶段构建失败。数据与组件分层后两侧都能拿到真实值。
+// 使页面数据收集阶段的构建失败可被定位。数据与组件分层后两侧都能拿到真实值。
 
 import type * as React from 'react'
 import {

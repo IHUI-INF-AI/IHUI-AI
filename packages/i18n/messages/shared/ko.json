@@ -2291,30 +2291,6 @@
       "message": "「{name}」의 전체 사양과 가격 보기"
     }
   },
-  "n8nModel": {
-    "title": "n8n 모델 관리",
-    "create": "+ 신규",
-    "searchPlaceholder": "워크플로우 이름 또는 설명 검색",
-    "tabAll": "전체",
-    "tabRunning": "실행 중",
-    "tabStopped": "중지됨",
-    "loadFailed": "로드 실패",
-    "empty": "n8n 워크플로우 없음",
-    "running": "실행 중",
-    "stopped": "중지됨",
-    "calls": "호출 {count}",
-    "params": "입력 {in} · 출력 {out}",
-    "actionStart": "시작",
-    "actionStop": "중지",
-    "actionEdit": "편집",
-    "toggle": {
-      "stopTitle": "워크플로우 중지",
-      "startTitle": "워크플로우 시작",
-      "stopMessage": "「{name}」을(를) 중지하시겠습니까?",
-      "startMessage": "「{name}」을(를) 시작하시겠습니까?",
-      "success": "작업 성공"
-    }
-  },
   "modelEdit": {
     "headerTitle": "에이전트 설정",
     "labelCategory": "콘텐츠 유형(다중 선택)",
@@ -5909,6 +5885,10 @@
   "masterTasks": {
     "title": "내 작업",
     "refresh": "새로고침",
+    "pause": "일시 중지",
+    "resume": "계속",
+    "stop": "중지",
+    "controlFailed": "작업이 실패했습니다. 잠시 후 다시 시도하세요.",
     "empty": "아직 배포된 작업이 없습니다",
     "emptyHint": "마스터 에이전트에게 일을 맡기면 실행 과정이 여기에 표시됩니다",
     "steps": "실행 단계",
@@ -5941,5 +5921,23 @@
     "inspect": "상세",
     "noMatch": "일치하는 작업이 없습니다",
     "stepCount": "{count}단계 보고됨"
+  },
+  "masterApprovals": {
+    "title": "확인 대기",
+    "refresh": "새로고침",
+    "locale": "en",
+    "empty": "확인할 항목이 없습니다",
+    "emptyHint": "마스터가 에이전트를 건드리기 전에 여기에서 확인을 기다립니다. 만료되면 자동으로 사라집니다.",
+    "deleteTitle": "“{name}” 삭제",
+    "review": "확인하기",
+    "confirmHint": "“{name}”을(를) 입력해 확인",
+    "mismatch": "이름이 일치하지 않습니다",
+    "approve": "삭제 승인",
+    "reject": "그만두기",
+    "busy": "제출 중…",
+    "failed": "작업이 완료되지 않았습니다. 다시 시도해 주세요.",
+    "approveReason": "모바일에서 확인",
+    "rejectReason": "모바일에서 취소",
+    "reasonLabel": "이유: "
   }
 }

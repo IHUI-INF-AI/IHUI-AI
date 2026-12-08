@@ -21,7 +21,7 @@ export interface MyAgent {
   agentAvatar: string
   /** 可选:智能体类型 3/5 为付费模型,点击时跳过跳转 */
   type?: number
-  /** 可选:来源标识,如 'n8n' 跳转专用页面 */
+  /** 可选:来源标识(仅展示,不改变跳转目标) */
   source?: string
   agentId?: string
 }
@@ -48,8 +48,7 @@ export default function MyAgents({ myAgents }: MyAgentsProps) {
     if (agent.type === 3 || agent.type === 5) {
       return
     }
-    const targetUrl =
-      agent.source === 'n8n' ? '/pkg-ai/ai-assistant-n8n/index' : '/pkg-ai/ai-assistant/index'
+    const targetUrl = '/pkg-ai/ai-assistant/index'
     const agentId = agent.agentId || agent.id
     Taro.navigateTo({
       url: `${targetUrl}?modelNamea=${encodeURIComponent(agent.agentName)}&pitcha=${idx}&agentId=${encodeURIComponent(agentId)}&type=${agent.type ?? ''}`,

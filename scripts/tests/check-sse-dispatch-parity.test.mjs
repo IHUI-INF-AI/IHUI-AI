@@ -266,7 +266,6 @@ test('⑤b 暂存区口径实跑:budget 一族的端内接线 + 台账一起进�
     'apps/cli/src/commands/agent.ts',
     'apps/cli/src/commands/repl.ts',
     'apps/mobile-rn/src/utils/budget-note.ts',
-    'apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx',
   ]
   const idxDir = mkScratch('ihui-sse-idx-')
   const tmpIndex = join(idxDir, 'index')

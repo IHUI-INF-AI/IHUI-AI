@@ -84,7 +84,7 @@
  * 52. GET    /v1/workflows/:id                      — 工作流详情(workflows:read)
  * 53. POST   /v1/workflows/instances                — 运行工作流(workflows:write)
  * 54. POST   /v1/workflows/agent/run                 — Agent 工作流(workflows:write)
- * 55. POST   /v1/workflows/n8n/run                  — n8n 工作流(workflows:write)
+ * 55. GET    /v1/usage                              — 用量统计
  * 56. GET    /v1/usage                              — 用量统计(stats:read)
  * 57. GET    /v1/usage/:vendor                       — 厂商用量(stats:read)
  */
@@ -369,11 +369,6 @@ const runWorkflowSchema = z.object({
 const runAgentWorkflowSchema = z.object({
   workflowId: z.string().min(1),
   parameters: z.record(z.string(), z.unknown()),
-})
-
-const runN8nWorkflowSchema = z.object({
-  workflowId: z.string().min(1),
-  data: z.record(z.string(), z.unknown()).optional(),
 })
 
 // =============================================================================
@@ -3383,41 +3378,7 @@ const v1KnowledgeToolsRoutes: FastifyPluginAsync = async (server) => {
     },
   )
 
-  // ===== 55. POST /workflows/n8n/run — n8n 工作流 =====
-  server.post(
-    '/workflows/n8n/run',
-    {
-      schema: {
-        description: 'n8n 工作流运行',
-        tags: ['Workflows'],
-        body: {
-          type: 'object',
-          properties: {
-            workflowId: { type: 'string' },
-            data: { type: 'object' },
-          },
-          required: ['workflowId'],
-        },
-        response: {
-          200: { type: 'object' },
-          400: errorResponseSchema,
-          401: errorResponseSchema,
-        },
-      },
-      preHandler: [requireApiKeyAuth, requireCapability('workflows:write'), requireApiKeyQuota()],
-    },
-    async (request, reply) => {
-      const userId = getUserId(request, reply)
-      if (!userId) return
-      const parsed = runN8nWorkflowSchema.safeParse(request.body)
-      if (!parsed.success) {
-        return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
-      }
-      return forwardInternal(reply, '/api/ai/n8n/workflow/run', jsonInit(parsed.data), userId)
-    },
-  )
-
-  // ===== 56. GET /usage — 用量统计 =====
+  // ===== 55. GET /usage — 用量统计 =====
   server.get(
     '/usage',
     {

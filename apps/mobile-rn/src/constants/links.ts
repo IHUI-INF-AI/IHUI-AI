@@ -5,7 +5,7 @@
 /**
  * mobile-rn 端共享外链常量(单一真源)。
  *
- * 收敛前 FREE_RESOURCE_URL 在 8 个屏幕各自重复定义(AgentScreen / AiAssistantN8nScreen /
+ * 收敛前 FREE_RESOURCE_URL 在 8 个屏幕各自重复定义(AgentScreen / AI 助手聊天页 /
  * NewsScreen / PlazaScreen / ProfileScreen / RankingDetailScreen / ShareScreen /
  * StudyIndexScreen),值完全一致。统一到此文件后各屏只 import,避免多处改动遗漏。
  *

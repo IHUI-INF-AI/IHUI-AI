@@ -52,11 +52,8 @@ export type Qr = {
 // 必须显式 loading='lazy' 才能退出 SSR 自动 preload。
 export const IMG_LAZY = { loading: 'lazy', decoding: 'async' } as const
 
-// 生态:支持的接入平台
-// n8n 图标纯白 + 透明 → 标 mono 让 SiteFooter/BrandMarquee 应用 invert filter
-export const SUPPORTED: readonly Icon[] = [
-  { nameKey: 'platforms.n8n', src: '/footer/awsp/n8n.png', mono: true },
-]
+// 生态:支持的接入平台(当前无可展示平台;保留类型占位避免页脚分组漂移)
+export const SUPPORTED: readonly Icon[] = []
 
 // 模型(8 大主流) — Claude 3x.png 纯白 + 透明 → mono
 // 注:MODELS 数组原样保留,BrandMarquee.tsx 用 MARQUEE_BRANDS = [...MODELS, ...PROMOTIONS] 依赖此导出。
@@ -196,7 +193,7 @@ export const SCHOOL_BRANDS: readonly {
   mono?: boolean
   darkInvert?: boolean
 }[] = [
-    { nameKey: 'bbxLogo', src: '/brands/bbx.svg' },
+  { nameKey: 'bbxLogo', src: '/brands/bbx.svg' },
   // brand4.svg 在架构变更中丢失,跳过
   { nameKey: 'zhipu', src: '/brands/zhipu.png' },
   { nameKey: 'brand8', src: '/brands/brand8.png' },

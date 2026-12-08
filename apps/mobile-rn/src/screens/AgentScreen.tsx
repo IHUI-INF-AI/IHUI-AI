@@ -429,10 +429,10 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
     return id
   }, [selectedModelIds, modelGroups])
 
-  /** 开始对话(对齐 handleItemClick 跳 AiAssistantN8n,仅带模型名进入对话页) */
+  /** 开始对话(选中模型后进入通用聊天页,仅带模型名) */
   const handleStartModelChat = useCallback((): void => {
     if (selectedModelIds.length === 0) return
-    onNavigate('AiAssistantN8n', { title: selectedModelName })
+    onNavigate('Chat', { modelName: selectedModelName })
   }, [onNavigate, selectedModelIds.length, selectedModelName])
 
   const handleToastHide = useCallback((): void => {
@@ -460,17 +460,17 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
         return
       }
       const agent = items.find((a) => a.id === id)
-      // 完整智能体详情(取绑定模型,补全跳转参数;对齐 Uniapp handleAgentPitch 带 modelNamea/type)
+      // 完整智能体详情(取绑定模型,补全跳转参数)
       const full = agents.find((a) => a.agentId === id)
-      onNavigate('AiAssistantN8n', {
+      onNavigate('AgentChat', {
         agentId: id,
-        title: agent?.name ?? full?.name,
+        name: agent?.name ?? full?.name ?? '',
       })
     },
     [token, t, onNavigate, items, agents, navigation],
   )
 
-  // ── MyAgents 我的AI APP 点击(对齐 Uniapp MyAgents.vue navigateTo → ai_assistant/ai_assistant_n8n) ──
+  // ── MyAgents 我的AI APP 点击(对齐 Uniapp MyAgents.vue navigateTo → AI 助手) ──
   const handleMyAgentPress = useCallback(
     (item: MyAgentItem): void => {
       if (!token) {
@@ -482,7 +482,7 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
       }
       const id = item.agentId ?? item.id
       if (!id) return
-      onNavigate('AiAssistantN8n', { agentId: id, title: item.agentName ?? item.name })
+      onNavigate('AgentChat', { agentId: id, name: item.agentName ?? item.name })
     },
     [token, t, onNavigate, navigation],
   )
@@ -587,14 +587,14 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
   }, [showToast, t])
   const handleDrawerCreateNewChat = useCallback((): void => {
     setDrawerVisible(false)
-    // 对齐 Uniapp addNewChat → ai_index2/ai_assistant 对话页;带默认标题进入全新对话
-    navigation.navigate('AiAssistantN8n', { title: t('aiAssistantN8n.title') })
+    // 新建对话进入通用聊天页;带默认标题进入全新对话
+    navigation.navigate('Chat', { title: t('aiAssistant.title') })
   }, [navigation, t])
   const handleDrawerSelectConversation = useCallback(
     (id: string): void => {
       setDrawerVisible(false)
       const conv = drawerConversations.find((c) => c.id === id)
-      navigation.navigate('AiAssistantN8n', { agentId: id, title: conv?.title })
+      navigation.navigate('AgentChat', { agentId: id, name: conv?.title ?? '' })
     },
     [navigation, drawerConversations],
   )
@@ -753,9 +753,9 @@ export function AgentScreen({ showTabBar = true }: { showTabBar?: boolean } = {}
                     ])
                     return
                   }
-                  onNavigate('AiAssistantN8n', {
+                  onNavigate('AgentChat', {
                     agentId: item.link,
-                    title: item.title,
+                    name: item.title,
                   })
                 }}
               />

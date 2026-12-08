@@ -12,7 +12,6 @@
  * - GET  /v1/workflows/:id(工作流详情)
  * - POST /v1/workflows/instances(运行工作流)
  * - POST /v1/workflows/agent/run(Agent 工作流)
- * - POST /v1/workflows/n8n/run(n8n 工作流)
  * - GET  /v1/usage(用量统计)
  * - GET  /v1/usage/:vendor(厂商用量)
  */
@@ -26,16 +25,12 @@ import type {
   V1RunWorkflowRequest,
   V1RunWorkflowResponse,
   V1RunAgentWorkflowRequest,
-  V1RunN8nWorkflowRequest,
   V1UsageResponse,
   V1VendorUsageResponse,
 } from '@ihui/types'
 
 /** Agent 工作流运行响应(透传上游)。 */
 export type V1RunAgentWorkflowResponse = Record<string, unknown>
-
-/** n8n 工作流运行响应(透传上游)。 */
-export type V1RunN8nWorkflowResponse = Record<string, unknown>
 
 export interface UserModule {
   /** GET /v1/me(当前用户信息 + 配额)。 */
@@ -50,8 +45,6 @@ export interface UserModule {
   runWorkflow(req: V1RunWorkflowRequest): Promise<V1RunWorkflowResponse>
   /** POST /v1/workflows/agent/run(Agent 工作流)。 */
   runAgentWorkflow(req: V1RunAgentWorkflowRequest): Promise<V1RunAgentWorkflowResponse>
-  /** POST /v1/workflows/n8n/run(n8n 工作流)。 */
-  runN8nWorkflow(req: V1RunN8nWorkflowRequest): Promise<V1RunN8nWorkflowResponse>
   /** GET /v1/usage(用量统计)。 */
   getUsage(): Promise<V1UsageResponse>
   /** GET /v1/usage/:vendor(厂商用量)。 */
@@ -73,8 +66,6 @@ export function createUserModule(client: BaseClient): UserModule {
       client.request<V1RunWorkflowResponse>('POST', '/workflows/instances', req),
     runAgentWorkflow: (req) =>
       client.request<V1RunAgentWorkflowResponse>('POST', '/workflows/agent/run', req),
-    runN8nWorkflow: (req) =>
-      client.request<V1RunN8nWorkflowResponse>('POST', '/workflows/n8n/run', req),
     getUsage: () => client.request<V1UsageResponse>('GET', '/usage'),
     getVendorUsage: (vendor) =>
       client.request<V1VendorUsageResponse>('GET', `/usage/${encodeURIComponent(vendor)}`),

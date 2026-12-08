@@ -9,7 +9,7 @@
  * - 初始加载(getAgents + getAiModels + getAgentCategories 并行)
  * - API 失败时错误状态设置
  * - 未登录点击智能体 → 登录弹窗提示
- * - 已登录点击智能体 → navigate 到 AiAssistantN8n
+ * - 已登录点击智能体 → navigate 到 AgentChat
  * - 赛道分类 API 成功/失败 fallback
  */
 import { describe, it, expect, beforeEach, vi } from 'vitest'
@@ -286,10 +286,10 @@ describe('AgentScreen 智能体广场', () => {
     })
     // token 为 null，handleItemClick 应调用 Alert.alert
     // 由于 Alert 未被 mock，测试验证 navigate 未被调用（登录跳转未发生）
-    expect(apiMocks.navigate).not.toHaveBeenCalledWith('AiAssistantN8n', expect.anything())
+    expect(apiMocks.navigate).not.toHaveBeenCalledWith('AgentChat', expect.anything())
   })
 
-  it('已登录时点击智能体导航到 AiAssistantN8n', async () => {
+  it('已登录时点击智能体导航到 AgentChat', async () => {
     authUser = { token: 'test-token', user: { id: 'u1' } }
     render(<AgentScreen />)
     await waitFor(() => {

@@ -240,16 +240,12 @@ export type {
   LivePreviewScreenProps,
   LivePlaybackScreenItem,
   LivePlaybackScreenProps,
-  /** 批次 18(2026-07-29):模型/AIGC 屏(模型广场/n8n 模型管理/模型编辑/AIGC 作品列表) */
+  /** 批次 18(2026-07-29):模型/AIGC 屏(模型广场/模型编辑/AIGC 作品列表) */
   ModelPlazaModelType,
   ModelPlazaTypeFilter,
   ModelPlazaProvider,
   ModelPlazaItem,
   ModelPlazaScreenProps,
-  N8nModelStatus,
-  N8nModelTab,
-  N8nModelItem,
-  N8nModelScreenProps,
   ModelEditSaleType,
   ModelEditPayCycle,
   ModelEditAudience,
@@ -497,9 +493,6 @@ export type {
   StudyModelPreview,
   StudyIndexScreenProps,
 } from '@ihui/types'
-
-/** 批次 39(2026-08-15):AI 助手 N8n(props 类型单一来源 @ihui/types) */
-export type { N8nMessage, AiAssistantN8nScreenProps } from '@ihui/types'
 
 /** 批次(2026-10-29 P0 跨端对齐):Agent 编辑屏 web→RN(props 类型单一来源 @ihui/types) */
 export type { AgentEditForm, AgentEditCategory, AgentEditScreenProps } from '@ihui/types'

@@ -3,7 +3,7 @@
 // [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
 // D111 / D49① 接线取证(mobile-rn):
-//  ① PermissionTierRow —— ChatScreen 与 N8n 屏共用的权限档交代行(档名 + 后果),
+//  ① PermissionTierRow —— ChatScreen 的权限档交代行(档名 + 后果),
 //     mode 缺失必须整行隐藏(取数失败 ≠ 知道是默认档);
 //  ② ToolApprovalRow —— 审批三键把决策回传到 @ihui/api-client 的既有通道
 //     sendToolApprovalResponse(web 审批弹窗同一函数),拒绝一律不带 scope(不落授权)。
@@ -152,7 +152,6 @@ describe('ToolApprovalRow(D111 残余:审批三键动作落点)', () => {
 describe('屏侧接线自证(源码级)', () => {
   const read = (rel: string): string => readFileSync(join(__dirname, '..', rel), 'utf8')
   const chatSrc = read('src/screens/ChatScreen.tsx')
-  const n8nSrc = read('src/screens/AiAssistantN8nScreen.tsx')
   // 2026-10-19:D99/T1 拆分后,消息操作区(点赞/点踩钮、flagButtons、档位行)的单一实现
   // 落在共享 ChatMessageList,屏侧只保留网络出口 rateMessage 并经 prop 装车。
   const listSrc = read('src/components/chat/ChatMessageList.tsx')
@@ -174,13 +173,10 @@ describe('屏侧接线自证(源码级)', () => {
     expect(chatSrc).toContain('rateMessage={rateMessage}')
   })
 
-  it('档位行两屏同一实现:D111 要求 ChatScreen 接上,且 N8n 不再留第二套文案', () => {
+  it('档位行单一实现:D111 要求 ChatScreen 接上共享列表的档位行', () => {
     expect(listSrc).toContain(
       '<PermissionTierRow key="permission-tier-row" mode={workspaceTier} />',
     )
-    expect(n8nSrc).toContain('<PermissionTierRow mode={stampedTier ?? workspaceTier} />')
-    // 原 N8n 内联 IIFE(第二份取词)必须消失,否则两屏会各自漂移
-    expect(n8nSrc).not.toContain("t('permissionTier.label')")
   })
 
   it('本端不新增中文字面量文案(守门 70 棘轮),全部走 t() 既有键', () => {

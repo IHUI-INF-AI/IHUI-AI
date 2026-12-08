@@ -60,7 +60,7 @@ export const aiCodingAssistantsCompetitors: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: false,
-        ihuiDetail: 'n8n 风格节点画布 + 触发器 + 条件分支',
+        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支',
         competitorDetail: '无工作流编排能力',
       },
       {
@@ -154,7 +154,7 @@ export const aiCodingAssistantsCompetitors: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: false,
-        ihuiDetail: 'n8n 风格节点画布 + 触发器 + 条件分支',
+        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支',
         competitorDetail: '无工作流编排能力',
       },
       {
@@ -248,7 +248,7 @@ export const aiCodingAssistantsCompetitors: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: false,
-        ihuiDetail: 'n8n 风格节点画布 + 触发器 + 条件分支',
+        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支',
         competitorDetail: '无工作流编排能力',
       },
       {
@@ -342,7 +342,7 @@ export const aiCodingAssistantsCompetitors: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: false,
-        ihuiDetail: 'n8n 风格节点画布 + 触发器 + 条件分支',
+        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支',
         competitorDetail: '无工作流编排能力',
       },
       {
@@ -436,7 +436,7 @@ export const aiCodingAssistantsCompetitors: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: false,
-        ihuiDetail: 'n8n 风格节点画布 + 触发器 + 条件分支',
+        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支',
         competitorDetail: '无工作流编排能力',
       },
       {
@@ -530,7 +530,7 @@ export const aiCodingAssistantsCompetitors: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: false,
-        ihuiDetail: 'n8n 风格节点画布 + 触发器 + 条件分支',
+        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支',
         competitorDetail: '无工作流编排能力',
       },
       {
@@ -624,7 +624,7 @@ export const aiCodingAssistantsCompetitors: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: false,
-        ihuiDetail: 'n8n 风格节点画布 + 触发器 + 条件分支',
+        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支',
         competitorDetail: '无工作流编排能力',
       },
       {
@@ -718,7 +718,7 @@ export const aiCodingAssistantsCompetitors: Partial<
         dimension: '工作流编排',
         ihui: true,
         competitor: false,
-        ihuiDetail: 'n8n 风格节点画布 + 触发器 + 条件分支',
+        ihuiDetail: '节点画布节点画布 + 触发器 + 条件分支',
         competitorDetail: '无工作流编排能力',
       },
       {

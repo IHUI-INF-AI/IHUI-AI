@@ -174,7 +174,6 @@ export const LINKING_SCREENS: Record<string, string | { path: string; alias?: st
   MyLessons: 'student/my-lessons',
   MyPapers: 'student/papers',
   MyResources: 'student/my-resources',
-  N8nModel: 'n8n-agents',
   NewsArticle: 'news/:id',
   NewsCategory: 'news/category/:id',
   NoteList: { path: 'edu/notes', alias: ['student/notes'] },

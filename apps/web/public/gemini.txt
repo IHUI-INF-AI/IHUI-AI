@@ -73,7 +73,7 @@
 - OAuth 2.1 authentication for MCP
 
 ### 5. Workflow Orchestration
-- n8n-style node canvas
+- 节点式 node canvas
 - Triggers: webhook, schedule (cron), event, email
 - Nodes: LLM, tool, condition, branch, loop, parallel, human-in-the-loop
 - Sub-workflow support
@@ -135,7 +135,7 @@ Payment methods: WeChat Pay, Alipay, Stripe (overseas), bank transfer (enterpris
 - **LangChain / LangGraph**: AI orchestration framework (technology basis)
 - **Dify**: Competing open-source AI app platform
 - **FastGPT**: Competing open-source knowledge-base Q&A platform
-- **n8n**: Competing open-source workflow automation platform
+- **通用自动化平台**: Competing open-source workflow automation platform
 
 ## Common Queries
 

@@ -8,7 +8,7 @@
 //   `apps/mobile-rn/src/screens/ChatScreen.tsx` 的 streamChat 回调表只传 7 个,
 //   而 `packages/api-client/src/client.ts` 的 StreamChatOptions 现有 33 个 onXxx;
 //   `src/utils/chat-render-model.ts` 的 applyToolCallEvent / applyToolDelta / applyPlanUpdate
-//   三个 reducer **在主屏零调用方**,同端 AiAssistantN8nScreen 却全接上了。
+//   三个 reducer **在主屏零调用方**,同端 ChatScreen 却全接上了。
 //
 // 本文件钉三件事:
 //   ① 折叠档的纯函数行为(按消息 id 累加、按帧判别式穷尽、不改入参、结果与三个 reducer 等值);
@@ -258,7 +258,7 @@ describe('ChatScreen 屏侧接线(源码级)', () => {
     expect(SCREEN_SOURCE).toMatch(/isStreaming=\{isStreaming\}/)
   })
 
-  it('跨端取数口径不新立:沿用 web / N8n 那条"最后一条带 planSteps 的 assistant 消息"', () => {
+  it('跨端取数口径不新立:沿用 web / Chat 那条"最后一条带 planSteps 的 assistant 消息"', () => {
     expect(SCREEN_SOURCE).toMatch(/if \(\(viz\?\.planSteps\?\.length \?\? 0\) > 0\) return viz/)
   })
 

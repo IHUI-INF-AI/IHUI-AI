@@ -473,7 +473,6 @@ import { createCommandAckRoutes } from './command-acks.js'
 import { createKvFromRedis } from '../services/run-idempotency.js'
 
 // R81 补建：D 盘 旧平台_zhs_py 代理类路由
-import { n8nProxyRoutes } from './n8n-proxy.js'
 import { tencentHunyuan3dRoutes } from './tencent-hunyuan-3d.js'
 
 // P1-3/P1-4 补建：智能体分类字典缓存 + 分类同步 API（迁移自 旧平台_zhs_py/api/agent_category_cache_api.py + category_sync_api.py）
@@ -1365,8 +1364,6 @@ export function registerRoutes(server: FastifyInstance) {
   server.register(agentRuntimeRoutes, { prefix: '/api/agent-runtime' })
 
   // ===== R81 补建: D 盘 旧平台_zhs_py 代理类路由 =====
-  // n8n 代理(D 盘 旧平台_zhs_py/api/n8n_proxy.py):workflows 透传 + addAgent 真实写库
-  server.register(n8nProxyRoutes, { prefix: '/api' })
   // 腾讯混元 3D(D 盘 旧平台_zhs_py/api/tencent_hunyuan_3d.py):submit/query/job/admin + video_generation_tasks 落库
   server.register(tencentHunyuan3dRoutes, { prefix: '/api' })
 

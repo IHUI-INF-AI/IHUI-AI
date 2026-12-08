@@ -599,7 +599,7 @@
     "platformRagDesc": "PDF/Word/Markdown/web parsing, vector + BM25 hybrid retrieval, Chinese-friendly, knowledge graph.",
     "platformRagTitle": "Knowledge-base RAG",
     "platformTitle": "Full-stack AI Operating System",
-    "platformWorkflowDesc": "n8n-style node canvas, triggers + LLM + tools + branches + human-in-the-loop.",
+    "platformWorkflowDesc": "node canvas, triggers + LLM + tools + branches + human-in-the-loop.",
     "platformWorkflowTitle": "Workflow Orchestration",
     "statAgents": "200+",
     "statAgentsDesc": "Agent templates",
@@ -17245,9 +17245,7 @@
     },
     "platforms": {
       "agentPlatform": "Agents",
-      "agent": "Agent",
-      "n8n": "n8n"
-    },
+      "agent": "Agent"    },
     "privacyPolicy": "Privacy Policy",
     "promos": {
       "baidu": "Baidu",
@@ -17747,16 +17745,7 @@
       "indexUndetermined": "Index undetermined: {reason}",
       "indexDelta": "{total} entries, {added} added, {removed} removed, {changed} changed",
       "indexFirst": "First index: {total} entries",
-      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8",
-      "fulltextBuild": "Build full-text index",
-      "fulltextSearch": "Full-text search",
-      "fulltextSearchPlaceholder": "Search workspace contents…",
-      "fulltextBuildDone": "Full-text index built: {total} documents, {added} added, {updated} updated, {removed} removed",
-      "fulltextBuildFailed": "Full-text indexing failed: {reason}",
-      "fulltextUndetermined": "Full-text index not ready: {reason}",
-      "fulltextHitCount": "{count} hits ({total} documents indexed)",
-      "fulltextNoHits": "No hits ({total} documents indexed)",
-      "fulltextClear": "Hide full-text search results"
+      "indexSkipped": "Skipped: {symlink} symlinks, {nonUtf8} non-UTF-8"
     },
     "layout": {
       "agentView": "Agent View",
@@ -20437,39 +20426,6 @@
     "deleteConfirm": "Are you sure to delete this resource?",
     "subtitle": "Manage my resources",
     "title": "My Resources"
-  },
-  "n8nAgentsPage": {
-    "activeBadge": "{n} running",
-    "agents": {
-      "alert-notify": {
-        "description": "Monitors abnormal metrics and auto-notifies on-call personnel, supporting multi-level escalation strategies.",
-        "name": "Alert Notification"
-      },
-      "content-moderation": {
-        "description": "Automatically moderates UGC content, detects inappropriate text/images, and triggers handling workflows.",
-        "name": "Content Moderation"
-      },
-      "customer-service": {
-        "description": "Automatically replies to user inquiries, matches answers based on knowledge base, and supports human handoff.",
-        "name": "Customer Service Bot"
-      },
-      "data-sync": {
-        "description": "Periodically syncs external data sources to local database, supporting incremental and full sync.",
-        "name": "Data Sync"
-      },
-      "report-generation": {
-        "description": "Generates daily business reports and pushes to specified channels, including email, IM, and object storage.",
-        "name": "Report Generation"
-      }
-    },
-    "cardDescription": "Orchestrate AI agents automatically via N8N, connecting customer service, moderation, sync, reporting, and alerting scenarios to achieve end-to-end workflow automation.",
-    "cardTitle": "N8N Workflow Integration",
-    "createButton": "Create new Agent",
-    "lastRunLabel": "Last run",
-    "metaDescription": "N8N workflow integration: orchestrate AI agents automatically, including customer service bot, content moderation, data sync, etc.",
-    "runCountLabel": "Run count",
-    "subtitle": "N8N workflow integration - orchestrate AI agents automatically via N8N",
-    "totalBadge": "{n} Agents total"
   },
   "cloudRuns": {
     "title": "Cloud Agent Runs",
@@ -26346,7 +26302,7 @@
     "sectionObligations": "User obligations",
     "sectionObligationsBody": "You must ensure the information you submit is true and valid, and must not use the platform for illegal activities or infringe on others' rights."
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "placeholder": "Type a question to start chatting…",
     "streaming": "Generating…"
   },
@@ -27424,19 +27380,6 @@
     "output": "Output",
     "perCall": "per call"
   },
-  "n8nModel": {
-    "title": "n8n Models",
-    "create": "Create",
-    "searchPlaceholder": "Search models",
-    "empty": "No models",
-    "running": "Running",
-    "stopped": "Stopped",
-    "calls": "Called {count} times",
-    "params": "In {in} · Out {out}",
-    "actionStop": "Stop",
-    "actionStart": "Start",
-    "actionEdit": "Edit"
-  },
   "notificationSettings": {
     "push": "Push notifications",
     "message": "Message alerts",
@@ -28149,10 +28092,6 @@
     "title": "MCP Projects",
     "store": "MCP Store",
     "description": "Model Context Protocol project management"
-  },
-  "n8nAgents": {
-    "title": "n8n Agent",
-    "description": "n8n automated workflow Agent"
   },
   "rules": {
     "totalRulesSorted": "Total {n} rules, sorted by priority descending",

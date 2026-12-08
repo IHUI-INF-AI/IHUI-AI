@@ -2405,30 +2405,6 @@
       "message": "檢視「{name}」完整參數與定價"
     }
   },
-  "n8nModel": {
-    "title": "n8n 模型管理",
-    "create": "+ 新建",
-    "searchPlaceholder": "搜尋工作流程名稱或描述",
-    "tabAll": "全部",
-    "tabRunning": "執行中",
-    "tabStopped": "已停止",
-    "loadFailed": "載入失敗",
-    "empty": "暫無 n8n 工作流程",
-    "running": "執行中",
-    "stopped": "已停止",
-    "calls": "呼叫 {count}",
-    "params": "入參 {in} · 出參 {out}",
-    "actionStart": "啟動",
-    "actionStop": "停止",
-    "actionEdit": "編輯",
-    "toggle": {
-      "stopTitle": "停止工作流程",
-      "startTitle": "啟動工作流程",
-      "stopMessage": "確定停止「{name}」嗎?",
-      "startMessage": "確定啟動「{name}」嗎?",
-      "success": "操作成功"
-    }
-  },
   "modelEdit": {
     "headerTitle": "設定智慧代理人",
     "labelCategory": "內容種類(多選)",
@@ -5909,6 +5885,10 @@
   "masterTasks": {
     "title": "我的任務",
     "refresh": "重新整理",
+    "pause": "暫停",
+    "resume": "繼續",
+    "stop": "停止",
+    "controlFailed": "操作沒有成功，稍後再試",
     "empty": "還沒有派出去的任務",
     "emptyHint": "在總管對話裡交代一件事，這裡就會出現它的執行過程",
     "steps": "執行步驟",
@@ -5941,5 +5921,23 @@
     "inspect": "詳情",
     "noMatch": "沒有符合的任務",
     "stepCount": "已回報 {count} 步"
+  },
+  "masterApprovals": {
+    "title": "待你確認",
+    "refresh": "重新整理",
+    "locale": "zh",
+    "empty": "沒有待確認",
+    "emptyHint": "總管要動你的智能體之前，會先在這裡等你點頭；過期會自動收起。",
+    "deleteTitle": "刪除「{name}」",
+    "review": "去確認",
+    "confirmHint": "輸入「{name}」確認",
+    "mismatch": "名字不一致，還不能批准",
+    "approve": "批准刪除",
+    "reject": "不刪了",
+    "busy": "正在提交…",
+    "failed": "操作沒成功，稍後再試",
+    "approveReason": "行動端確認",
+    "rejectReason": "行動端取消",
+    "reasonLabel": "原因："
   }
 }

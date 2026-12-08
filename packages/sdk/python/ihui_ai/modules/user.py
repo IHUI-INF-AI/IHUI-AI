@@ -11,7 +11,6 @@
 - GET  /v1/workflows/:id(工作流详情)
 - POST /v1/workflows/instances(运行工作流)
 - POST /v1/workflows/agent/run(Agent 工作流)
-- POST /v1/workflows/n8n/run(n8n 工作流)
 - GET  /v1/usage(用量统计)
 - GET  /v1/usage/:vendor(厂商用量)
 """
@@ -27,8 +26,6 @@ from ..types import (
     V1ProjectsResponse,
     V1RunAgentWorkflowRequest,
     V1RunAgentWorkflowResponse,
-    V1RunN8nWorkflowRequest,
-    V1RunN8nWorkflowResponse,
     V1RunWorkflowRequest,
     V1RunWorkflowResponse,
     V1UsageResponse,
@@ -68,10 +65,6 @@ class UserApi:
         """POST /v1/workflows/agent/run(Agent 工作流)。"""
         return self._client.request("POST", "/workflows/agent/run", req)
 
-    def run_n8n_workflow(self, req: V1RunN8nWorkflowRequest) -> V1RunN8nWorkflowResponse:
-        """POST /v1/workflows/n8n/run(n8n 工作流)。"""
-        return self._client.request("POST", "/workflows/n8n/run", req)
-
     def get_usage(self) -> V1UsageResponse:
         """GET /v1/usage(用量统计)。"""
         return self._client.request("GET", "/usage")
@@ -110,10 +103,6 @@ class AsyncUserApi:
     async def run_agent_workflow(self, req: V1RunAgentWorkflowRequest) -> V1RunAgentWorkflowResponse:
         """POST /v1/workflows/agent/run(Agent 工作流)。"""
         return await self._client.request("POST", "/workflows/agent/run", req)
-
-    async def run_n8n_workflow(self, req: V1RunN8nWorkflowRequest) -> V1RunN8nWorkflowResponse:
-        """POST /v1/workflows/n8n/run(n8n 工作流)。"""
-        return await self._client.request("POST", "/workflows/n8n/run", req)
 
     async def get_usage(self) -> V1UsageResponse:
         """GET /v1/usage(用量统计)。"""

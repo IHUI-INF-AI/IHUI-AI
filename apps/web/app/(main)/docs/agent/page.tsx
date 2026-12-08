@@ -92,7 +92,7 @@ export default function AgentDocsPage() {
               <strong>Tools(工具)</strong>:MCP Server + 内置工具(搜索/代码执行/文件读写)
             </li>
             <li>
-              <strong>Workflow(工作流)</strong>:n8n 风格节点编排(可选,复杂场景)
+              <strong>Workflow(工作流)</strong>:可视化节点编排(可选,复杂场景)
             </li>
             <li>
               <strong>Memory(记忆)</strong>:短期(会话内)+ 长期(跨会话用户画像)

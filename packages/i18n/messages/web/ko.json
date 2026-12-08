@@ -599,7 +599,7 @@
     "platformRagDesc": "PDF/Word/Markdown/웹 파싱, 벡터+BM25 하이브리드 검색, 중국어 친화, 지식 그래프.",
     "platformRagTitle": "지식 베이스 RAG",
     "platformTitle": "풀스택 AI 운영 체제",
-    "platformWorkflowDesc": "n8n 스타일 노드 캔버스, 트리거+LLM+도구+조건 분기+휴먼 인 더 루프.",
+    "platformWorkflowDesc": "비주얼 노드 캔버스, 트리거+LLM+도구+조건 분기+휴먼 인 더 루프.",
     "platformWorkflowTitle": "워크플로 오케스트레이션",
     "statAgents": "200+",
     "statAgentsDesc": "Agent 템플릿",
@@ -17275,9 +17275,7 @@
     },
     "platforms": {
       "agentPlatform": "에이전트",
-      "agent": "Agent",
-      "n8n": "n8n"
-    },
+      "agent": "Agent"    },
     "privacyPolicy": "개인정보처리방침",
     "promos": {
       "baidu": "Baidu",
@@ -18011,16 +18009,7 @@
       "noWorkspace": "호스트 작업 공간이 연결되지 않았습니다",
       "refresh": "새로고침",
       "title": "호스트 Git",
-      "undetermined": "판정 불가:{reason}",
-      "fulltextBuild": "전체 텍스트 인덱스 생성",
-      "fulltextSearch": "전체 텍스트 검색",
-      "fulltextSearchPlaceholder": "작업 공간 내용 검색…",
-      "fulltextBuildDone": "전체 텍스트 인덱스 완료: 총 {total}개, 추가 {added}, 업데이트 {updated}, 삭제 {removed}",
-      "fulltextBuildFailed": "전체 텍스트 인덱스 생성 실패: {reason}",
-      "fulltextUndetermined": "전체 텍스트 인덱스가 준비되지 않음: {reason}",
-      "fulltextHitCount": "{count}건 일치 (인덱스 {total}개)",
-      "fulltextNoHits": "일치 항목 없음 (인덱스 {total}개)",
-      "fulltextClear": "전체 텍스트 검색 결과 닫기"
+      "undetermined": "판정 불가:{reason}"
     }
   },
   "imageGenPage": {
@@ -20467,39 +20456,6 @@
     "deleteConfirm": "확인삭제Resource？",
     "subtitle": "내 자원 관리",
     "title": "내 자원"
-  },
-  "n8nAgentsPage": {
-    "activeBadge": "{n}개 실행 중",
-    "agents": {
-      "alert-notify": {
-        "description": "이상 지표를 모니터링하고 당직 인원에게 자동 알림을 전송하며, 다단계 에스컬레이션 전략을 지원합니다.",
-        "name": "알림 통지"
-      },
-      "content-moderation": {
-        "description": "UGC 콘텐츠를 자동 검열하여 위반 텍스트/이미지를 식별하고 처리 플로우를 트리거합니다.",
-        "name": "콘텐츠 검열"
-      },
-      "customer-service": {
-        "description": "사용자 문의에 자동 응답하고, 지식 베이스를 기반으로 답변을 매칭하며, 상담원 전환을 지원합니다.",
-        "name": "고객 지원 봇"
-      },
-      "data-sync": {
-        "description": "외부 데이터 소스를 로컬 데이터베이스로 정기적으로 동기화하며, 증분 및 전체 동기화를 지원합니다.",
-        "name": "데이터 동기화"
-      },
-      "report-generation": {
-        "description": "매일 비즈니스 보고서를 생성하여 지정된 채널(이메일, IM, 객체 스토리지)로 푸시합니다.",
-        "name": "보고서 생성"
-      }
-    },
-    "cardDescription": "N8N을 통해 AI 에이전트를 자동 오케스트레이션하고, 고객 지원, 검열, 동기화, 보고서, 알림 등의 시나리오를 연결하여 엔드투엔드 자동화를 구현합니다.",
-    "cardTitle": "N8N 워크플로 연동",
-    "createButton": "새 에이전트 만들기",
-    "lastRunLabel": "마지막 실행",
-    "metaDescription": "N8N 워크플로 연동: AI 에이전트 자동 오케스트레이션. 고객 지원 봇, 콘텐츠 검열, 데이터 동기화 등 포함.",
-    "runCountLabel": "실행 횟수",
-    "subtitle": "N8N 워크플로 연동 - N8N을 통해 AI 에이전트 자동 오케스트레이션",
-    "totalBadge": "총 {n}개 에이전트"
   },
   "cloudRuns": {
     "title": "클라우드 에이전트 실행",
@@ -26166,7 +26122,7 @@
     "sectionObligations": "사용자 의무",
     "sectionObligationsBody": "제출하는 정보가 정확하고 유효함을 보장해야 하며, 불법 활동이나 타인의 권리 침해를 해서는 안 됩니다."
   },
-  "aiAssistantN8n": {
+  "aiAssistantChat": {
     "placeholder": "질문을 입력하여 대화를 시작하세요…",
     "streaming": "생성 중…"
   },
@@ -27244,19 +27200,6 @@
     "output": "출력",
     "perCall": "(건당 과금)"
   },
-  "n8nModel": {
-    "title": "n8n 모델",
-    "create": "생성",
-    "searchPlaceholder": "워크플로우 이름 또는 설명 검색",
-    "empty": "n8n 워크플로우 없음",
-    "running": "실행 중",
-    "stopped": "중지됨",
-    "calls": "{count}회 호출",
-    "params": "입력 {in} · 출력 {out}",
-    "actionStop": "중지",
-    "actionStart": "시작",
-    "actionEdit": "편집"
-  },
   "notificationSettings": {
     "push": "푸시 알림",
     "message": "메시지 알림",
@@ -27969,10 +27912,6 @@
     "title": "MCP 프로젝트",
     "store": "MCP 스토어",
     "description": "모델 컨텍스트 프로토콜 프로젝트 관리"
-  },
-  "n8nAgents": {
-    "title": "n8n Agent",
-    "description": "n8n 자동화된 워크플로 에이전트"
   },
   "rules": {
     "totalRulesSorted": "총 {n}개 규칙, 우선순위 내림차순 정렬",

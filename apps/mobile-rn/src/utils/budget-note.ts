@@ -7,9 +7,9 @@
  *
  * 装配规则(哪些字段缺就不说 / 分隔符 / token 计数)在 `@ihui/shared/chat` 的
  * `formatBudgetNote`,本文件只贴本端键名(AGENTS §3 共享层优先:两屏共用一份,
- * 不在 ChatScreen 与 AiAssistantN8nScreen 各抄一遍)。
+ * 不在 ChatScreen 与 AI 助手聊天页 各抄一遍)。
  *
- * 键挂在 `common.*`:RN 两个聊天面(`ChatScreen` 主聊天 / `AiAssistantN8nScreen` 助手)
+ * 键挂在 `common.*`:RN 两个聊天面(`ChatScreen` 主聊天 / `AI 助手聊天页` 助手)
  * 都要用同一句话,而本端取词是全包扁平命名空间 —— 挂任一屏的命名空间都会逼另一屏跨引。
  */
 import type { BudgetEvent } from '@ihui/api-client'

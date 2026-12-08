@@ -18,7 +18,7 @@ const compareJsonLd = {
       url: 'https://aizhs.top/compare',
       name: 'IHUI AI 产品对比 — 主流 AI 平台深度对比',
       description:
-        'IHUI AI 与主流 AI 平台的深度对比:Dify、FastGPT、n8n。从客户端、Agent、RAG、模型、MCP、私有化、定价等 11 个维度逐一分析。',
+        'IHUI AI 与主流 AI 平台的深度对比:Dify、FastGPT。从客户端、Agent、RAG、模型、MCP、私有化、定价等 11 个维度逐一分析。',
       inLanguage: ['zh-CN', 'zh-TW', 'en', 'ko', 'ja'],
       isPartOf: { '@id': 'https://aizhs.top/#website' },
       about: { '@id': 'https://aizhs.top/#organization' },
@@ -35,13 +35,13 @@ const compareJsonLd = {
 }
 
 export const metadata: Metadata = {
-  title: 'IHUI AI 产品对比 — Dify / FastGPT / n8n 深度对比 | 2026',
+  title: 'IHUI AI 产品对比 — Dify / FastGPT 深度对比 | 2026',
   description:
     'IHUI AI 与主流 AI 平台的深度对比。从客户端、Agent、RAG、模型、MCP、私有化、定价等 11 个维度分析,帮你选择最适合的 AI 平台。',
   alternates: { canonical: '/compare' },
   openGraph: {
     title: 'IHUI AI 产品对比 — 主流 AI 平台深度分析',
-    description: 'IHUI AI vs Dify / FastGPT / n8n 11 维度对比',
+    description: 'IHUI AI vs Dify / FastGPT 11 维度对比',
     url: 'https://aizhs.top/compare',
     type: 'website',
   },
@@ -64,17 +64,6 @@ const COMPARISONS = [
     competitor: 'FastGPT',
     tagline: 'IHUI AI 全栈 AI 操作系统 vs FastGPT 知识库 Q&A 工具',
     keyPoints: ['Agent 市场 vs 无', '六端 vs Web only', 'MCP vs 不支持', '团队协作 vs 基础多用户'],
-  },
-  {
-    slug: 'ihui-vs-n8n',
-    competitor: 'n8n',
-    tagline: 'IHUI AI AI 优先全栈 vs n8n 通用工作流自动化',
-    keyPoints: [
-      'AI 一等公民 vs 节点',
-      '内置 RAG vs 外部集成',
-      'Agent 编排 vs 无 Agent',
-      'Apache 2.0 vs SUL',
-    ],
   },
 ]
 
@@ -251,7 +240,7 @@ const TABLE_ROWS: [
 const ALL_COMPARISONS = [
   { group: 'AI 应用平台', items: ['dify', 'fastgpt', 'flowise', 'typebot', 'stack-ai'] },
   { group: 'AI 编排框架', items: ['langchain', 'llamaindex', 'crewai', 'autogen', 'openai-agent'] },
-  { group: '自动化工具', items: ['n8n', 'make', 'zapier-ai', 'wordware', 'spark', 'relevance-ai'] },
+  { group: '自动化工具', items: ['make', 'zapier-ai', 'wordware', 'spark', 'relevance-ai'] },
   {
     group: 'AI 编程助手',
     items: [
@@ -282,7 +271,7 @@ const ALL_COMPARISONS = [
   { group: '企业级', items: ['copilot-studio', 'voiceflow'] },
 ]
 
-// 顶部三张精选卡已经直达 Dify / FastGPT / n8n，下方索引不再重复列同一地址。
+// 顶部两张精选卡已经直达 Dify / FastGPT，下方索引不再重复列同一地址。
 const FEATURED_SLUGS = new Set(COMPARISONS.map(({ slug }) => slug.replace(/^ihui-vs-/, '')))
 const MORE_COMPARISONS = ALL_COMPARISONS.map(({ group, items }) => ({
   group,
@@ -301,7 +290,6 @@ const LABELS: Record<string, string> = {
   crewai: 'CrewAI',
   autogen: 'AutoGen',
   'openai-agent': 'OpenAI Agent',
-  n8n: 'n8n',
   make: 'Make',
   'zapier-ai': 'Zapier AI',
   wordware: 'Wordware',
@@ -426,7 +414,7 @@ export default function CompareIndexPage() {
           </div>
         </section>
 
-        {/* 其余 32 个深度对比（顶部已展示 Dify / FastGPT / n8n） */}
+        {/* 其余 31 个深度对比（顶部已展示 Dify / FastGPT） */}
         <section className="mt-12">
           <h2 className="text-heading font-bold tracking-tight min-[768px]:text-display">
             更多深度对比

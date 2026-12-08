@@ -33,15 +33,6 @@
     "reason": "共享屏 307 行 vs 端内页 577 行（占 53%），端内页 60 个业务文案键在共享屏无对应（ai.agentList.categories.office, aiAgent.d1, aiAgent.d2, messageInput.document …）；端内数据腿 [key, list, keyword, loading, activeType, activeCategory, showConfig, sortKey] ⇒ 补全 AgentScreen，props 需在现有腿之外补这些数据/回调；RN 同名壳已存在，补全后两端同时受益"
   },
   {
-    "route": "pkg-ai/ai-assistant-n8n/index",
-    "spec": "packages/app/src/features/ai-assistant-n8n/AiAssistantN8nScreen.tsx",
-    "kind": "D_undetermined",
-    "taroApis": ["Taro.navigateTo", "Taro.showToast"],
-    "hooks": ["useDidShow"],
-    "lines": 165,
-    "reason": "依赖不清：共享屏 AiAssistantN8nScreen 403 行两端都无人渲染 —— RN 壳 AiAssistantN8nScreen.tsx 2481 行自建流式会话，@ihui/rn-app 仅出现在注释(:30)，未 import 共享屏；端内页 165 行也自写。转壳前须先定「哪一端是这一屏的真相源」"
-  },
-  {
     "route": "pkg-ai/ai-assistant/index",
     "spec": "packages/app/src/features/ai-assistant/AiAssistantScreen.tsx",
     "kind": "A_thin",
@@ -477,20 +468,6 @@
     "hooks": ["usePullDownRefresh", "useReachBottom"],
     "lines": 356,
     "reason": "共享屏 441 行已覆盖端内页 356 行内容面（端内多出业务键 16 个）；端内独有符号 [@/api, useReachBottom] 全为取数/跳转/提示/常量/组件类，不含宿主独有能力，薄壳可直接承接 ⇒ 页面改为渲染 <ModelPlazaScreen/>（约 20 行），保留 index.config.ts 与分享/导航钩子；该 16 个键与共享屏键集重叠 2（命名空间差异，非能力缺口，转壳前只复核词包映射）"
-  },
-  {
-    "route": "pkg-ai/dev-enter/n8n-model/index",
-    "spec": "packages/app/src/features/n8n-model/N8nModelScreen.tsx",
-    "kind": "B_new_screen",
-    "taroApis": [
-      "Taro.chooseMessageFile",
-      "Taro.getFileSystemManager",
-      "Taro.navigateTo",
-      "Taro.showToast"
-    ],
-    "hooks": ["useDidShow"],
-    "lines": 571,
-    "reason": "共享屏 310 行 vs 端内页 571 行（占 54%），端内页 45 个业务文案键在共享屏无对应（aigc.list.catText, deventerN8nmodel.d1, deventerN8nmodel.d2, search.tabs.files …）；端内数据腿 [view, list, loading, avatar, name, description, n8nFileName, n8nFileData] ⇒ 补全 N8nModelScreen，props 需在现有腿之外补这些数据/回调；RN 同名壳已存在，补全后两端同时受益"
   },
   {
     "route": "pages/setting/notification",

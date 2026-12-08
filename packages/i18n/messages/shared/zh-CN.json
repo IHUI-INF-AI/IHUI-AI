@@ -2405,30 +2405,6 @@
       "message": "查看「{name}」完整参数与定价"
     }
   },
-  "n8nModel": {
-    "title": "n8n 模型管理",
-    "create": "+ 新建",
-    "searchPlaceholder": "搜索工作流名称或描述",
-    "tabAll": "全部",
-    "tabRunning": "运行中",
-    "tabStopped": "已停止",
-    "loadFailed": "加载失败",
-    "empty": "暂无 n8n 工作流",
-    "running": "运行中",
-    "stopped": "已停止",
-    "calls": "调用 {count}",
-    "params": "入参 {in} · 出参 {out}",
-    "actionStart": "启动",
-    "actionStop": "停止",
-    "actionEdit": "编辑",
-    "toggle": {
-      "stopTitle": "停止工作流",
-      "startTitle": "启动工作流",
-      "stopMessage": "确定停止「{name}」吗?",
-      "startMessage": "确定启动「{name}」吗?",
-      "success": "操作成功"
-    }
-  },
   "modelEdit": {
     "headerTitle": "设置智能体",
     "labelCategory": "内容种类(多选)",
@@ -5909,6 +5885,10 @@
   "masterTasks": {
     "title": "我的任务",
     "refresh": "刷新",
+    "pause": "暂停",
+    "resume": "继续",
+    "stop": "停止",
+    "controlFailed": "操作没成功，稍后再试",
     "empty": "还没有派出去的任务",
     "emptyHint": "在总管对话里交代一件事，这里就会出现它的执行过程",
     "steps": "执行步骤",
@@ -5941,5 +5921,23 @@
     "inspect": "详情",
     "noMatch": "没有匹配的任务",
     "stepCount": "已回报 {count} 步"
+  },
+  "masterApprovals": {
+    "title": "待你确认",
+    "refresh": "刷新",
+    "locale": "zh",
+    "empty": "没有待确认",
+    "emptyHint": "总管要动你的智能体之前，会先在这里等你点头；过期会自动收起。",
+    "deleteTitle": "删除「{name}」",
+    "review": "去确认",
+    "confirmHint": "输入「{name}」确认",
+    "mismatch": "名字不一致，还不能批准",
+    "approve": "批准删除",
+    "reject": "不删了",
+    "busy": "正在提交…",
+    "failed": "操作没成功，稍后再试",
+    "approveReason": "移动端确认",
+    "rejectReason": "移动端取消",
+    "reasonLabel": "原因："
   }
 }

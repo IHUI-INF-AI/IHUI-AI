@@ -8,12 +8,12 @@
 // 改路由请改 RootNavigator.tsx 后重新生成。
 // IHUI-GEN-PIN-BEGIN
 // generator: apps/mobile-rn/scripts/generate-ui-routes.mjs
-// sourceCommit: 38bdeefd8e5e0398fa286a62b92ed38c5352e75d
-// inputsSha256: 94955355519f9cb414b23a2ef2ed950733b5ef538c884c23c3a240c4cf5b2398
-// input: apps/mobile-rn/src/navigation/RootNavigator.tsx d65a9bed487136e646dd10c37e7a098d609daf03006ab16828db70004271bdd3
+// sourceCommit: e6c55d951e8f1ca9d5ec035042685d76ab3fdec2
+// inputsSha256: 5758f4a34f176d72f5561d5280af04e7e1945cea5425602ac5ed4c16bf666a99
+// input: apps/mobile-rn/src/navigation/RootNavigator.tsx 62cc73b0434c1c6e2b99a46c7b756b91b9e0cb5a9e7cc52b232fc129fc172156
 // input: apps/mobile-rn/src/navigation/linking.ts bad17db2934d177909d0a4145c67224cc39a8bf8c363d829bc7c9c4c0de1a892
 // skipped: unauthedBranchScreens=8(未登录分支 Screen 不入白名单,桥接挂载时不存在)
-// generatedAt: 2026-12-08T04:22:02.590Z
+// generatedAt: 2026-12-08T21:08:57.630Z
 // IHUI-GEN-PIN-END
 
 /** AI 可导航 Screen 条目:name 是 react-navigation 的 screen name(不是 URL 路径) */
@@ -28,7 +28,7 @@ export interface RnUiRouteEntry {
   requiredParams: string[]
 }
 
-/** 全量白名单:前 355 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
+/** 全量白名单:前 358 条是已登录分支 RootStack.Screen,后 5 条是 Main Tab */
 export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Main', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Login', tab: false, requiresParams: false, requiredParams: [] },
@@ -40,6 +40,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'OrderRefund', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Payment', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Vip', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'ReferralCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AIMultimodal', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'CourseEnroll', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'LivePlayback', tab: false, requiresParams: false, requiredParams: [] },
@@ -71,6 +72,8 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'PersonalHub', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MyAgents', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Master', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterTasks', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MasterApprovals', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EduDashboard', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'SecurityCenter', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ApiKeys', tab: false, requiresParams: false, requiredParams: [] },
@@ -315,7 +318,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'Recruitment', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'VipTrader', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DevEnter', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'N8nModel', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ModelIncome', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiCareer', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Assistant', tab: false, requiresParams: false, requiredParams: [] },
@@ -333,7 +335,6 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'DistributionOrderList', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'EarnCommission', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'StudyPublish', tab: false, requiresParams: false, requiredParams: [] },
-  { name: 'AiAssistantN8n', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'MoreCourse', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'DevEnterCover', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'PlazaCover', tab: false, requiresParams: false, requiredParams: [] },
@@ -346,6 +347,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'AiSkill', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'AiSkillDetail', tab: false, requiresParams: true, requiredParams: ['id', 'name'] },
   { name: 'Memory', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'MemoryDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'AiWorld', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Publish', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'ImageGenHistory', tab: false, requiresParams: false, requiredParams: [] },
@@ -361,6 +363,7 @@ export const RN_UI_ROUTES: readonly RnUiRouteEntry[] = [
   { name: 'KnowledgeRag', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Sag2', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Subagents', tab: false, requiresParams: false, requiredParams: [] },
+  { name: 'SubagentDispatchDetail', tab: false, requiresParams: true, requiredParams: ['id'] },
   { name: 'McpStore', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'Connectors', tab: false, requiresParams: false, requiredParams: [] },
   { name: 'RepoWiki', tab: false, requiresParams: false, requiredParams: [] },

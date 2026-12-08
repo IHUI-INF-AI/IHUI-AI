@@ -180,15 +180,6 @@ export const PROJECT_PLUGINS: ProjectPlugin[] = [
     category: 'ide',
   },
   {
-    id: 'n8n-agents',
-    name: 'n8n Agents',
-    description: 'n8n 工作流 Agent 集成,可视化编排 + AI 节点 + 自动化触发',
-    href: '/n8n-agents',
-    icon: Workflow,
-    tags: ['n8n', '自动化'],
-    category: 'workflow',
-  },
-  {
     id: 'dashboard',
     name: '数据看板',
     description: '平台运营数据看板,用户 / 收入 / 调用量 / 模型分布实时可视化',

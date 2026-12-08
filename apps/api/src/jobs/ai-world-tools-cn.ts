@@ -174,7 +174,7 @@ export const AI_TOOLS_DOMESTIC: AiWorldCatalogEntry[] = [
     stars: 19275,
     region: 'cn',
     content:
-      'LangBot 是开源的多平台智能机器人框架，仓库为 langbot-app/LangBot。\n\n支持企业微信、公众号、飞书、钉钉、QQ、Discord、Slack、Telegram 等渠道，接入 ChatGPT、DeepSeek、Dify、n8n、Coze 等模型或工作流，适合做客服和社群机器人。\n\n主语言 Python，协议 Apache-2.0；各平台配置以仓库文档为准。',
+      'LangBot 是开源的多平台智能机器人框架，仓库为 langbot-app/LangBot。\n\n支持企业微信、公众号、飞书、钉钉、QQ、Discord、Slack、Telegram 等渠道，接入 ChatGPT、DeepSeek、Dify、Coze 等模型或工作流，适合做客服和社群机器人。\n\n主语言 Python，协议 Apache-2.0；各平台配置以仓库文档为准。',
   },
   {
     source: 'coze-studio',

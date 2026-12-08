@@ -51,7 +51,7 @@ describe('mergeSettingsMetadata', () => {
 
   it('出站 Webhook 留空是清除，填内网地址直接 400', () => {
     const cleared = mergeSettingsMetadata(
-      { ...base, outboundWebhookUrl: 'https://n8n.example.com/hook' },
+      { ...base, outboundWebhookUrl: 'https://example.com/hook' },
       { outboundWebhookUrl: '' },
     )
     expect('outboundWebhookUrl' in cleared).toBe(false)

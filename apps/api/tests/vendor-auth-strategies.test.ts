@@ -6,7 +6,7 @@
  * 鉴权策略单元测试（R4 重构产物）。
  *
  * 重点验证：
- * - BearerAuthStrategy: 标准 Authorization / x-goog-api-key / X-N8N-API-KEY 三种 header 变体
+ * - BearerAuthStrategy: 标准 Authorization / x-goog-api-key 两种 header 变体
  * - TencentTc3AuthStrategy: TC3-HMAC-SHA256 签名符合腾讯云规范（不变量：headers 包含 X-TC-Action/Timestamp/Region/Version/Authorization）
  * - VolcengineV4AuthStrategy: V4 签名包含 X-Date/X-Content-Sha256/Authorization
  * - AuthStrategyFactory: register/get/has 行为
@@ -56,14 +56,6 @@ describe('BearerAuthStrategy', () => {
     )
     expect(result.headers['x-goog-api-key']).toBe('gemini-key')
     expect(result.headers.Authorization).toBeUndefined()
-  })
-
-  it('N8N 使用 X-N8N-API-KEY header', () => {
-    const result = strategy.buildHeaders(
-      { key: 'n8n-key' },
-      { method: 'POST', url: '/workflow', config: { headerName: 'X-N8N-API-KEY' } },
-    )
-    expect(result.headers['X-N8N-API-KEY']).toBe('n8n-key')
   })
 
   it('凭据缺失时抛错', () => {

@@ -23,7 +23,7 @@ export function detectCommunityRoutes(src: string): string[] {
   const missing: string[] = []
   if (src.includes("'/pages/tools/")) missing.push('legacy /pages/tools route')
   if (!src.includes("'/pkg-ai/ai-assistant/index'")) missing.push('assistant route')
-  if (!src.includes("'/pkg-ai/ai-assistant-n8n/index'")) missing.push('n8n assistant route')
+  if (src.includes('/pkg-ai/ai-assistant-n8n/')) missing.push('legacy n8n route')
   return missing
 }
 
@@ -35,7 +35,7 @@ export function detectGroupRoute(src: string): string[] {
 }
 
 describe('XUI-018 社区入口路由必须命中在册页面', () => {
-  it('MyAgents:助手/n8n 路由已迁到 pkg-ai,且无旧 /pages/tools', () => {
+  it('MyAgents:助手路由已迁到 pkg-ai,无旧 /pages/tools 与 n8n 路由', () => {
     expect(detectCommunityRoutes(MY_AGENTS)).toEqual([])
   })
 
@@ -56,15 +56,17 @@ describe('XUI-018 社区入口路由必须命中在册页面', () => {
     const oldImpl = `
 function goToTeam() { Taro.navigateTo({ url: '/pages/tools/ai_group/index' }) }
 const targetUrl = agent.source === 'n8n' ? '/pages/tools/ai_assistant_n8n' : '/pages/tools/ai_assistant'
+const n8nUrl = '/pkg-ai/ai-assistant-n8n/index'
 `
     expect(detectCommunityRoutes(oldImpl)).toContain('legacy /pages/tools route')
     expect(detectCommunityRoutes(oldImpl)).toContain('assistant route')
+    expect(detectCommunityRoutes(oldImpl)).toContain('legacy n8n route')
     expect(detectGroupRoute(oldImpl)).toEqual(['legacy group route', 'group route'])
   })
 
   it('这些页面确实注册在 app.config.ts', () => {
     expect(APP_CONFIG).toContain("'ai-assistant/index'")
-    expect(APP_CONFIG).toContain("'ai-assistant-n8n/index'")
+    expect(APP_CONFIG).not.toContain('ai-assistant-n8n')
     expect(APP_CONFIG).toContain("'ai-group/index'")
   })
 })

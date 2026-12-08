@@ -697,14 +697,6 @@ export const AI_TOOLS: AiWorldCatalogEntry[] = [
     repo: { owner: 'langgenius', repo: 'dify' },
   },
   {
-    source: 'n8n',
-    name: 'n8n',
-    url: 'https://github.com/n8n-io/n8n',
-    category: 'framework',
-    logo: '/brands/ai-world/tools/n8n.svg',
-    repo: { owner: 'n8n-io', repo: 'n8n' },
-  },
-  {
     source: 'flowise',
     name: 'Flowise',
     url: 'https://github.com/FlowiseAI/Flowise',

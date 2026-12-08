@@ -13,9 +13,8 @@ import { describe, expect, it } from 'vitest'
  * 判据与 apps/web/src/components/chat/__tests__/voice-note-mount.test.tsx 同尺:
  * 注释式提及不算;「摘掉挂载必红」有阳性对照。RN 侧宿主现为四处 ——
  * HomeScreen 大输入框(InputArea.voiceNoteNode 槽)、ChatScreen 会话屏
- * (ChatInputBar.voiceNoteNode 槽)、AiAssistantN8nScreen(AI 助手小方,
- * 2026-12-07 补齐:此前漏传,工具条少一枚声波入口)、AgentChatScreen
- * (智能体会话,同一张 InputArea 卡,一并补齐)。
+ * (ChatInputBar.voiceNoteNode 槽)、AgentChatScreen
+ * (智能体会话,同一张 InputArea 卡)。
  * 另锁 i18n:组件用到的 chat.voiceNote.* 键必须在 mobile-rn 五语包逐包存在,
  * 且 12 相标签全量齐(缺键时 translate 原样吐键名 = 界面漏裸键)。
  */
@@ -41,7 +40,6 @@ function stripComments(src: string): string {
 const HOSTS = [
   { rel: '../src/screens/HomeScreen.tsx', label: 'HomeScreen(大输入框)' },
   { rel: '../src/screens/ChatScreen.tsx', label: 'ChatScreen(会话屏)' },
-  { rel: '../src/screens/AiAssistantN8nScreen.tsx', label: 'AiAssistantN8nScreen(AI 助手小方)' },
   { rel: '../src/screens/AgentChatScreen.tsx', label: 'AgentChatScreen(智能体会话)' },
 ] as const
 

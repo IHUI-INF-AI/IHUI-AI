@@ -474,7 +474,6 @@
 {"web":"compare/ihui-vs-make","webPath":"/compare/ihui-vs-make","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-manus","webPath":"/compare/ihui-vs-manus","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-minimax","webPath":"/compare/ihui-vs-minimax","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
-{"web":"compare/ihui-vs-n8n","webPath":"/compare/ihui-vs-n8n","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-openai-agent","webPath":"/compare/ihui-vs-openai-agent","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-qwen-platform","webPath":"/compare/ihui-vs-qwen-platform","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
 {"web":"compare/ihui-vs-relevance-ai","webPath":"/compare/ihui-vs-relevance-ai","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（段级豁免前缀命中）"}
@@ -750,7 +749,6 @@
 {"web":"models/trajectory","webPath":"/models/trajectory","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：463 行 agent trace(/api/agent/traces)调试查看器,开发者工具"}
 {"web":"models/usage","webPath":"/models/usage","category":"mini-native","rn":"apps/mobile-rn/src/screens/UsageScreen.tsx","shared":"packages/app/src/features/usage/UsageScreen.tsx","mini":["pkg-mirror3/usage/index"],"reason":"共享屏壳承载"}
 {"web":"models/users","webPath":"/models/users","category":"web-only","rn":null,"shared":null,"mini":[],"reason":"Web 独立页（excluded）：139 行用户管理静态页,运营后台能力"}
-{"web":"n8n-agents","webPath":"/n8n-agents","category":"mini-native","rn":"apps/mobile-rn/src/screens/N8nModelScreen.tsx","shared":"packages/app/src/features/n8n-model/N8nModelScreen.tsx","mini":["pkg-ai/dev-enter/n8n-model/index"],"reason":"共享屏壳承载"}
 {"web":"news","webPath":"/news","category":"mini-native","rn":"apps/mobile-rn/src/screens/NewsScreen.tsx","shared":"packages/app/src/features/article-list/ArticleListScreen.tsx","mini":["pkg-content/news/list","pkg-user/square/index"],"reason":"共享屏壳承载"}
 {"web":"news/[id]","webPath":"/news/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/NewsArticleScreen.tsx","shared":"packages/app/src/features/news/NewsArticleScreen.tsx","mini":["pkg-content/news-article/index"],"reason":"共享屏壳承载"}
 {"web":"news/category/[id]","webPath":"/news/category/[id]","category":"mini-native","rn":"apps/mobile-rn/src/screens/NewsCategoryScreen.tsx","shared":"packages/app/src/features/news/NewsCategoryScreen.tsx","mini":["pkg-content/news-category/index"],"reason":"共享屏壳承载"}

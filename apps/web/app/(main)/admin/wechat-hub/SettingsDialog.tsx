@@ -111,7 +111,7 @@ export default function SettingsDialog({
           <DialogTitle>发送策略 · {account?.label}</DialogTitle>
           <DialogDescription>
             白名单开启后只允许向清单内目标发送；敏感词命中直接本地拒绝；限流按分钟计数。 出站
-            Webhook 可把每条入站消息转发给 n8n / Dify / 自建系统。
+            Webhook 可把每条入站消息转发给 Dify / 自建系统。
           </DialogDescription>
         </DialogHeader>
         {error ? (
@@ -175,7 +175,7 @@ export default function SettingsDialog({
                 id="wechat-settings-webhook"
                 value={outboundWebhookUrl}
                 onChange={(e) => setOutboundWebhookUrl(e.target.value)}
-                placeholder="https://n8n.example.com/webhook/wechat"
+                placeholder="https://example.com/webhook/wechat"
                 className="flex-1"
               />
               <Button

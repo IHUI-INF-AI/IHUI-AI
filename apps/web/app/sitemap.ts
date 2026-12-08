@@ -84,7 +84,6 @@ const PAGES: Array<{
   // 资源/工具
   { path: '/plugins', changeFrequency: 'weekly', priority: 0.7 },
   { path: '/tools', changeFrequency: 'weekly', priority: 0.6 },
-  { path: '/n8n-agents', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/subagents', changeFrequency: 'weekly', priority: 0.6 },
   { path: '/hooks', changeFrequency: 'weekly', priority: 0.5 },
   { path: '/registry', changeFrequency: 'weekly', priority: 0.5 },
@@ -111,7 +110,6 @@ const PAGES: Array<{
   { path: '/compare', changeFrequency: 'monthly', priority: 0.9 },
   { path: '/compare/ihui-vs-dify', changeFrequency: 'monthly', priority: 0.85 },
   { path: '/compare/ihui-vs-fastgpt', changeFrequency: 'monthly', priority: 0.85 },
-  { path: '/compare/ihui-vs-n8n', changeFrequency: 'monthly', priority: 0.85 },
   // 2026-07-26 阶段 4 新增 3 个高频对比
   { path: '/compare/ihui-vs-openai-agent', changeFrequency: 'monthly', priority: 0.85 },
   { path: '/compare/ihui-vs-langchain', changeFrequency: 'monthly', priority: 0.85 },

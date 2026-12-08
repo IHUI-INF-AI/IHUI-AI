@@ -2291,30 +2291,6 @@
       "message": "「{name}」の完全な仕様と価格を見る"
     }
   },
-  "n8nModel": {
-    "title": "n8n モデル管理",
-    "create": "+ 新規",
-    "searchPlaceholder": "ワークフロー名または説明を検索",
-    "tabAll": "すべて",
-    "tabRunning": "実行中",
-    "tabStopped": "停止済み",
-    "loadFailed": "読み込み失敗",
-    "empty": "n8n ワークフローはありません",
-    "running": "実行中",
-    "stopped": "停止済み",
-    "calls": "呼び出し {count}",
-    "params": "入力 {in} · 出力 {out}",
-    "actionStart": "開始",
-    "actionStop": "停止",
-    "actionEdit": "編集",
-    "toggle": {
-      "stopTitle": "ワークフローを停止",
-      "startTitle": "ワークフローを開始",
-      "stopMessage": "「{name}」を停止しますか?",
-      "startMessage": "「{name}」を開始しますか?",
-      "success": "操作成功"
-    }
-  },
   "modelEdit": {
     "headerTitle": "エージェント設定",
     "labelCategory": "コンテンツ種別(複数選択)",
@@ -5909,6 +5885,10 @@
   "masterTasks": {
     "title": "マイタスク",
     "refresh": "更新",
+    "pause": "一時停止",
+    "resume": "再開",
+    "stop": "停止",
+    "controlFailed": "操作できませんでした。少ししてから再試行してください。",
     "empty": "まだ配信されたタスクはありません",
     "emptyHint": "マスターエージェントに依頼すると、実行の流れがここに表示されます",
     "steps": "実行ステップ",
@@ -5941,5 +5921,23 @@
     "inspect": "詳細",
     "noMatch": "一致するタスクがありません",
     "stepCount": "{count} ステップ報告済み"
+  },
+  "masterApprovals": {
+    "title": "確認待ち",
+    "refresh": "更新",
+    "locale": "en",
+    "empty": "確認待ちはありません",
+    "emptyHint": "マスターがエージェントを操作する前にここで確認を待ちます。期限切れは自動で消えます。",
+    "deleteTitle": "「{name}」を削除",
+    "review": "確認する",
+    "confirmHint": "「{name}」と入力して確認",
+    "mismatch": "名前が一致していません",
+    "approve": "削除を承認",
+    "reject": "やめる",
+    "busy": "送信中…",
+    "failed": "操作に失敗しました。もう一度お試しください。",
+    "approveReason": "モバイルで確認",
+    "rejectReason": "モバイルで取消",
+    "reasonLabel": "理由："
   }
 }

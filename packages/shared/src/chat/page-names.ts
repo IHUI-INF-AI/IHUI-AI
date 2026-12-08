@@ -361,7 +361,6 @@ export const PAGE_NAMES: Record<string, string> = {
   '/agent-runtime': '智能体运行时',
   '/ai-skills': 'AI 技能',
   '/ai-world': 'AI 世界',
-  '/n8n-agents': 'n8n 智能体',
   '/subagents': '子智能体',
   '/super-agent': '超级智能体',
   '/orchestration': '编排',

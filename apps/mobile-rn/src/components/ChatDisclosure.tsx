@@ -6,10 +6,10 @@ import { FONT_WEIGHTS, rnRadius, rnType, taroSpacing } from '@ihui/design-tokens
 
 // 对话流交代区(RN 端共享组件):引用来源 + 本轮上下文注入。
 //
-// 为什么单独成文件:`CitationList` / `InjectionDisclosure` 最早是 `AiAssistantN8nScreen.tsx`
+// 为什么单独成文件:`CitationList` / `InjectionDisclosure` 最早是 `AI 助手聊天页.tsx`
 // 里的局部函数,`ChatScreen` 要接同一批 SSE 帧时只有两条路 —— 再抄一份(违 §3 共享层优先,
-// 且两处措辞/样式必然漂移)或抽成组件。这里选后者,并让取词键也从 `aiAssistantN8n.*`
-// 抬到 `chatDisclosure.*`(交代区不再是 N8n 屏专属,命名空间跟着归属走)。
+// 且两处措辞/样式必然漂移)或抽成组件。这里选后者,并让取词键也从 `aiAssistantChat.*`
+// 抬到 `chatDisclosure.*`(交代区不再是 AI 助手聊天页专属,命名空间跟着归属走)。
 import { useState } from 'react'
 import { Linking, StyleSheet, Text, View } from 'react-native'
 import { ChevronDown, ChevronRight, Zap } from 'lucide-react-native'
@@ -303,7 +303,11 @@ const disclosureStyles = StyleSheet.create({
     paddingHorizontal: rpx(taroSpacing.sm),
     paddingVertical: rpx(6),
   },
-  tierLabel: { fontSize: rnType.caption.size, fontWeight: FONT_WEIGHTS.semibold, color: tokens.text.medium },
+  tierLabel: {
+    fontSize: rnType.caption.size,
+    fontWeight: FONT_WEIGHTS.semibold,
+    color: tokens.text.medium,
+  },
   tierTitle: { fontSize: rnType.caption.size, color: tokens.text.secondary },
   tierDesc: { fontSize: rnType.caption.size, color: tokens.text.medium },
   approvalRow: {

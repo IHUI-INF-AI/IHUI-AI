@@ -6,11 +6,11 @@
  * 小程序兼容路由空桩真实化测试(2026-08-31)
  *
  * 覆盖剩余空桩端点的实装验证:
- *  - 内部转发类(/model/chat POST、/ai/kling/image、/workflows/n8n/create):
+ *  - 内部转发类(/model/chat POST、/ai/kling/image):
  *    通过注册"标记型假主路由"验证兼容桩确实转发到主路由路径,而非返回空结构
  *  - 真实表操作类(/model/chat/:id DELETE、/aigc/publish):mock db 验证真实写入/删除
- *  - 无真实实现类(/distribution/wx-code、/settings/cache/*、/agent/creation/share、
- *    /workflows/n8n GET 未配置):验证响应带 notAvailable: true 标记
+ *  - 无真实实现类(/distribution/wx-code、/settings/cache/*、/agent/creation/share):
+ *    验证响应带 notAvailable: true 标记
  *  - 鉴权对齐:全部写操作/需登录端点无 token 返回 401
  */
 import { describe, it, expect, beforeAll, afterAll, beforeEach, vi } from 'vitest'
@@ -116,8 +116,6 @@ function mockDeleteReturning(rows: unknown[]): void {
 
 describe('小程序兼容路由空桩真实化(2026-08-31)', () => {
   const server = Fastify({ logger: false })
-  let savedN8nDomain: string | undefined
-  let savedN8nKey: string | undefined
 
   // 注册"标记型假主路由":若兼容桩内部转发正确,响应 data.from 会带对应标记,
   // 以此证明响应来自主路由 handler 而非空结构
@@ -131,26 +129,13 @@ describe('小程序兼容路由空桩真实化(2026-08-31)', () => {
     message: 'ok',
     data: { from: 'kling-image-main-route', taskId: 'task-1' },
   }))
-  server.post('/agentZhsApi/n8n/addAgent', async () => ({
-    code: 0,
-    message: 'ok',
-    data: { from: 'n8n-addAgent-main-route', agent_id: 'n8n_x', examine_id: 'e1' },
-  }))
   server.register(miniappCompatRoutes, { prefix: '/api' })
 
   beforeAll(async () => {
-    savedN8nDomain = process.env.N8N_DOMAIN
-    savedN8nKey = process.env.N8N_API_KEY
-    delete process.env.N8N_DOMAIN
-    delete process.env.N8N_API_KEY
     await server.ready()
   })
 
   afterAll(async () => {
-    if (savedN8nDomain !== undefined) process.env.N8N_DOMAIN = savedN8nDomain
-    else delete process.env.N8N_DOMAIN
-    if (savedN8nKey !== undefined) process.env.N8N_API_KEY = savedN8nKey
-    else delete process.env.N8N_API_KEY
     await server.close()
   })
 
@@ -169,12 +154,6 @@ describe('小程序兼容路由空桩真实化(2026-08-31)', () => {
       url: string
       payload?: Record<string, unknown>
     }> = [
-      { method: 'GET', url: '/api/workflows/n8n' },
-      {
-        method: 'POST',
-        url: '/api/workflows/n8n/create',
-        payload: { name: 'a', description: 'b' },
-      },
       { method: 'POST', url: '/api/model/chat', payload: { configId: 'c1', messages: [] } },
       { method: 'DELETE', url: '/api/model/chat/00000000-0000-4000-8000-000000000001' },
       { method: 'POST', url: '/api/aigc/publish', payload: { title: 't' } },
@@ -295,30 +274,6 @@ describe('小程序兼容路由空桩真实化(2026-08-31)', () => {
       expect(body.data.from).toBe('kling-image-main-route')
       expect(body.data.taskId).toBe('task-1')
     })
-
-    it('POST /api/workflows/n8n/create 转发到 /agentZhsApi/n8n/addAgent 主路由', async () => {
-      const res = await server.inject({
-        method: 'POST',
-        url: '/api/workflows/n8n/create',
-        headers: AUTH_HEADERS,
-        payload: { name: '测试工作流', description: '测试描述' },
-      })
-      expect(res.statusCode).toBe(200)
-      const body = res.json()
-      expect(body.data.from).toBe('n8n-addAgent-main-route')
-      expect(body.data.agent_id).toBe('n8n_x')
-    })
-
-    it('POST /api/workflows/n8n/create 缺 name/description 返回 400', async () => {
-      const res = await server.inject({
-        method: 'POST',
-        url: '/api/workflows/n8n/create',
-        headers: AUTH_HEADERS,
-        payload: {},
-      })
-      expect(res.statusCode).toBe(400)
-      expect(res.json().code).toBe(400)
-    })
   })
 
   // ==========================================================================
@@ -394,22 +349,6 @@ describe('小程序兼容路由空桩真实化(2026-08-31)', () => {
   // 无真实实现类:notAvailable 标记
   // ==========================================================================
   describe('无真实实现 → notAvailable 标记', () => {
-    it('GET /api/workflows/n8n 未配置 n8n 环境变量 → notAvailable:true', async () => {
-      const res = await server.inject({
-        method: 'GET',
-        url: '/api/workflows/n8n',
-        headers: AUTH_HEADERS,
-      })
-      expect(res.statusCode).toBe(200)
-      const body = res.json()
-      expect(body.code).toBe(0)
-      expect(body.data.notAvailable).toBe(true)
-      expect(body.data.list).toEqual([])
-      expect(body.data.total).toBe(0)
-      expect(body.data.source).toBe('unconfigured')
-      expect(typeof body.data.reason).toBe('string')
-    })
-
     it('GET /api/distribution/wx-code → notAvailable:true(微信 API 未接入)', async () => {
       const res = await server.inject({
         method: 'GET',

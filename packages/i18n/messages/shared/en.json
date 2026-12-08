@@ -2405,30 +2405,6 @@
       "message": "View full specs and pricing for \"{name}\""
     }
   },
-  "n8nModel": {
-    "title": "n8n Model Management",
-    "create": "+ New",
-    "searchPlaceholder": "Search workflow name or description",
-    "tabAll": "All",
-    "tabRunning": "Running",
-    "tabStopped": "Stopped",
-    "loadFailed": "Load failed",
-    "empty": "No n8n workflows",
-    "running": "Running",
-    "stopped": "Stopped",
-    "calls": "Calls {count}",
-    "params": "In {in} · Out {out}",
-    "actionStart": "Start",
-    "actionStop": "Stop",
-    "actionEdit": "Edit",
-    "toggle": {
-      "stopTitle": "Stop Workflow",
-      "startTitle": "Start Workflow",
-      "stopMessage": "Are you sure you want to stop \"{name}\"?",
-      "startMessage": "Are you sure you want to start \"{name}\"?",
-      "success": "Operation successful"
-    }
-  },
   "modelEdit": {
     "headerTitle": "Configure Agent",
     "labelCategory": "Content categories (multi)",
@@ -5909,6 +5885,10 @@
   "masterTasks": {
     "title": "My tasks",
     "refresh": "Refresh",
+    "pause": "Pause",
+    "resume": "Resume",
+    "stop": "Stop",
+    "controlFailed": "That didn't work. Try again in a moment.",
     "empty": "No dispatched tasks yet",
     "emptyHint": "Tell the master agent something in chat and its execution shows up here",
     "steps": "Steps",
@@ -5941,5 +5921,23 @@
     "inspect": "Details",
     "noMatch": "No matching tasks",
     "stepCount": "{count} steps reported"
+  },
+  "masterApprovals": {
+    "title": "Waiting for you",
+    "refresh": "Refresh",
+    "locale": "en",
+    "empty": "Nothing waiting",
+    "emptyHint": "Approvals appear here before the master touches your agents; expired ones drop off.",
+    "deleteTitle": "Delete “{name}”",
+    "review": "Review",
+    "confirmHint": "Type “{name}” to confirm",
+    "mismatch": "Name does not match yet",
+    "approve": "Approve delete",
+    "reject": "Keep it",
+    "busy": "Submitting…",
+    "failed": "That did not go through. Try again.",
+    "approveReason": "Confirmed on mobile",
+    "rejectReason": "Cancelled on mobile",
+    "reasonLabel": "Reason: "
   }
 }

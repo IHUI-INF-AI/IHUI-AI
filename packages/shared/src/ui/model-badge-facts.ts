@@ -14,8 +14,8 @@
  *  - `apps/mobile-rn/src/screens/AgentScreen.tsx` 的 `toModelListItem()`:
  *    `isFree: inputPrice === 0 && outputPrice === 0`(读的是 `AiModel.inputPrice/outputPrice`,
  *    缺失时先 `?? 0` 再比,即"价格在场以价格为准");
- *  - `apps/mobile-rn/src/screens/AiAssistantN8nScreen.tsx` 的 `modelListItems`:
- *    `isFree: /^@cf\/|^pollinations\/|^llm7\/|^aihorde\//.test(m.id)`(n8n 目录**不带价格字段**,
+ *  - 模型列表的 `modelListItems`:
+ *    `isFree: /^@cf\/|^pollinations\/|^llm7\/|^aihorde\//.test(m.id)`(目录**不带价格字段**,
  *    只能按 zero_cost provider 前缀判,注释自述"与后端 free_provider_registry 对齐")。
  * 小程序侧则两条都没有:徽章**恒真**地渲染「免费」,对付费模型也说"免费" —— 那是假陈述,
  * 不是"少一个徽章"。本票把判据收成这一份,第三个端不得再抄第三种写法。
@@ -26,7 +26,7 @@
  *     `?? 0` 与 AgentScreen 同形 —— 缺 output_price 不等于收费(`packages/api-client` 的
  *     `LlmModel` 就只有 `input_price` 没有 output_price,小程序吃的正是这张契约)。
  *  2. **两个字段都缺失(null 亦视同缺失)⇒ 回落 `FREE_GATEWAY_ID_RE.test(id)`**。
- *     回落档是必需的,不是兜底装饰:n8n 目录(`AiAssistantN8nScreen`)根本没有价格字段,
+ *     回落档是必需的,不是兜底装饰:目录中的部分 provider 根本没有价格字段,
  *     没有这一档就只有两种错法 —— 把"无价格"当成"免费"(与 AgentScreen 那套合不起来),
  *     或当成"付费"(把 4 个自由网关 provider 全标成收费)。
  *
@@ -35,7 +35,7 @@
 
 /**
  * 自由网关 provider 的 id 前缀(仅在价格字段完全缺失时使用)。
- * 逐字取自 RN `AiAssistantN8nScreen.tsx` 的现网判据,其后端对照物是 `free_provider_registry`;
+ * 逐字取自 RN 模型列表的现网判据,其后端对照物是 `free_provider_registry`;
  * 换 provider 改这一处,两端跟随。不得在任何端再抄一份同义正则(那正是本模块存在的理由)。
  */
 export const FREE_GATEWAY_ID_RE = /^@cf\/|^pollinations\/|^llm7\/|^aihorde\//

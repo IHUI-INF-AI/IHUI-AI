@@ -14,7 +14,6 @@ namespace aizhs.top;
 ///   <item>GET  /v1/workflows/:id(工作流详情)</item>
 ///   <item>POST /v1/workflows/instances(运行工作流)</item>
 ///   <item>POST /v1/workflows/agent/run(Agent 工作流)</item>
-///   <item>POST /v1/workflows/n8n/run(n8n 工作流)</item>
 ///   <item>GET  /v1/usage(用量统计)</item>
 ///   <item>GET  /v1/usage/:vendor(厂商用量)</item>
 /// </list>
@@ -64,13 +63,6 @@ public sealed class UserApi
     /// <returns>运行结果(JsonElement,透传上游 Agent 响应)</returns>
     public Task<JsonElement?> RunAgentWorkflowAsync(WorkflowRequest req, CancellationToken cancellationToken = default)
         => _client.RequestAsync<JsonElement>("POST", "/workflows/agent/run", req, cancellationToken);
-
-    /// <summary>POST /v1/workflows/n8n/run(n8n 工作流)。</summary>
-    /// <param name="req">工作流运行请求</param>
-    /// <param name="cancellationToken">取消令牌</param>
-    /// <returns>运行结果(JsonElement,透传上游 n8n 响应)</returns>
-    public Task<JsonElement?> RunN8nWorkflowAsync(WorkflowRequest req, CancellationToken cancellationToken = default)
-        => _client.RequestAsync<JsonElement>("POST", "/workflows/n8n/run", req, cancellationToken);
 
     /// <summary>GET /v1/usage(用量统计)。</summary>
     /// <param name="cancellationToken">取消令牌</param>

@@ -12,7 +12,7 @@
  * 并通过 AuthStrategyFactory 注册，无需修改 routes 路由文件。
  *
  * 鉴权类型（与 ai_vendor_configs.authType 字段对应）：
- * - bearer          大多数厂商（Dashscope/Doubao/Suno/Sora2/Agent/Bailian/N8N）
+ * - bearer          大多数厂商（Dashscope/Doubao/Suno/Sora2/Agent/Bailian）
  * - tencent_tc3     腾讯云 TC3-HMAC-SHA256 签名（Tencent 混元 / ARC）
  * - volcengine_v4   火山引擎 HMAC-SHA256 V4 签名（即梦 / 字节豆包企业版）
  * - custom_headers  通用自定义头兜底（Hume/Inworld/Gladia/Bria/Freepik 等，复用 V1 VENDORS.authHeader）
@@ -57,7 +57,7 @@ export interface AuthStrategy {
 
 /**
  * Bearer Token 鉴权策略。
- * 适用于：Dashscope / Doubao / Suno / Sora2 / Agent / Bailian / N8N
+ * 适用于：Dashscope / Doubao / Suno / Sora2 / Agent / Bailian
  * 特殊变体（Gemini 用 x-goog-api-key header）由 buildHeaders 通过 ctx.config 区分。
  */
 export class BearerAuthStrategy implements AuthStrategy {
@@ -70,10 +70,6 @@ export class BearerAuthStrategy implements AuthStrategy {
     // Gemini 使用 x-goog-api-key 而非 Authorization
     if (ctx.config?.headerName === 'x-goog-api-key') {
       return { headers: { 'x-goog-api-key': credentials.key } }
-    }
-    // N8N 使用 X-N8N-API-KEY
-    if (ctx.config?.headerName === 'X-N8N-API-KEY') {
-      return { headers: { 'X-N8N-API-KEY': credentials.key } }
     }
     return { headers: { Authorization: `Bearer ${credentials.key}` } }
   }
@@ -208,7 +204,7 @@ export class VolcengineV4AuthStrategy implements AuthStrategy {
 
 /**
  * 自定义头鉴权策略（通用兜底，authType: custom_headers）。
- * 适用于：Hume(X-Hume-Api-Key) / Inworld(Basic) / Gladia / Bria / Freepik / N8N / Gemini 等非标准 Bearer 厂商。
+ * 适用于：Hume(X-Hume-Api-Key) / Inworld(Basic) / Gladia / Bria / Freepik / Gemini 等非标准 Bearer 厂商。
  * 实现：直接复用 V1 VENDORS 注册表的 authHeader(key) 产出鉴权头，新增厂商零维护。
  * 前提：调用方（vendor-caller-service）在 ctx.config 中注入 vendorCode。
  */

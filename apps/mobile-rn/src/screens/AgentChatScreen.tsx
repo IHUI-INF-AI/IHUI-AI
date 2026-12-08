@@ -115,7 +115,7 @@ export function AgentChatScreen() {
   )
 
   // 2026-12-05:onSend 收 raw 文本 —— 输入卡自己 trim 后回传,避免"点了发送但读的是
-  // 上一帧 state"造成的丢字(与 AiAssistantN8nScreen 同一签名)。
+  // 上一帧 state"造成的丢字(与 AI 助手聊天页 同一签名)。
   const onSend = (raw?: string) => {
     const text = (raw ?? input).trim()
     if (!text || sending) return

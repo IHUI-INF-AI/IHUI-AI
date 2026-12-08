@@ -93,7 +93,7 @@ const FEATURES: Feature[] = [
   {
     icon: Workflow,
     title: 'Workflow Orchestration',
-    desc: 'n8n-style visual node canvas. Drag-and-drop AI automation with branching, loops, and human-in-the-loop steps.',
+    desc: 'Visual node canvas. Drag-and-drop AI automation with branching, loops, and human-in-the-loop steps.',
   },
 ]
 
