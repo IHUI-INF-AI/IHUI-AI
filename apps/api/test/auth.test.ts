@@ -649,14 +649,14 @@ describe('auth routes', () => {
       expect(mockRevokeRefreshToken).not.toHaveBeenCalled()
     })
 
-    it('超过宽限期(31s)的已吊销 token 重放仍触发家族吊销', async () => {
+    it('超过宽限期(121s)的已吊销 token 重放仍触发家族吊销', async () => {
       mockVerifyRefreshToken.mockResolvedValueOnce({
         userId: 'user-001',
         familyId: 'fam-1',
       })
-      // 吊销时间 = 31s 前(> 30s 宽限期)
+      // 吊销时间 = 121s 前(> 120s 宽限期,2026-12-08 由 30s 上调)
       mockFindRefreshToken.mockResolvedValueOnce({
-        revokedAt: new Date(Date.now() - 31_000),
+        revokedAt: new Date(Date.now() - 121_000),
       })
       mockRevokeRefreshTokenFamily.mockResolvedValueOnce(2)
       const res = await app.inject({
