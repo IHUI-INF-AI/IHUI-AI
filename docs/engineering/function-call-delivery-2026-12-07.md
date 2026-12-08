@@ -530,12 +530,27 @@ wip/local-dirty-20261207-225357,无删除项")用早于 0e8da93c3 的脏工作�
 `853762ec4`(16 文件 +830/-56),提交正文写明 `intentional-revert:` 依据;该提交随后
 随别人的推送进入 `origin/main` 与 `gitee/main`,双远端同源。
 
-### 评测:desktop 域在 web 服务上不适用
+### 评测账:24 条里 18 过,6 条全因工具面缺工具
 
-`--domains desktop` 5 条全 FAIL,missing 全是 `computer_screenshot_screen` /
-`computer_active_window`。这两个工具在服务端代码里有引用(`llm.py`/`tool_pack.py`/
-`agent_loop_v2.py`),但 8819 这个 web 实例的工具面裁掉了桌面专属工具 ⇒ 属"环境不
-适用",不是改动缺陷。desktop 域需要在桌面客户端语境下跑。
+本轮把剩余七域跑了一遍(每条真调云端 nvidia 模型,单条 27-100 秒):
+
+| 域 | 结果 | 失败原因 |
+|---|---|---|
+| browser | 3/5 | `browser_console_messages`、`browser_selfcheck` 不在工具面 |
+| desktop | 0/5 | `computer_screenshot_screen`、`computer_active_window` 不在工具面 |
+| education | 5/5 | — |
+| media | 3/4 | `read_image` 不在工具面 |
+| memory | 3/3 | — |
+| mixed | 2/2 | — |
+| publish | 5/5 | — |
+
+合计 **18/24 = 75%**。**6 条失败一条都不是模型规划失败**——全部是"用例期望的工具不在会话工具面",
+`missing` 字段直接点名。评测器按 `_session_face(expected, optional)` 显式把 `expected_tools`
+传给 `/api/agents/execute` 的 `tools` 字段,服务端 `_build_loop_v2_tools` 走
+`_filter_admin_only_tool_defs` + `_supertool_tools_from_pool` 两条过滤,`computer_*` 是桌面端注入、
+web 实例本就没有,属"环境不适用";而 `read_image` 属 media 工具包、`browser_console_messages` /
+`browser_selfcheck` 属 browser 面,这三个在 web 实例上**应当可用**,缺失需要继续追(待查项,
+不是本轮结论)。
 
 ## 复现命令
 
