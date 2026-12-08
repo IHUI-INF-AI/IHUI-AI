@@ -301,9 +301,9 @@ fn validate(spec: &SandboxSpec) -> Result<(), SandboxError> {
     }
     for w in &spec.writable_paths {
         for d in &spec.denied_paths {
-            if path_contains(w, d) || path_contains(d, w) {
+            if path_contains(d, w) {
                 return Err(SandboxError::InvalidSpec(format!(
-                    "可写根与拒绝路径互相包含，语义冲突: {w} / {d}"
+                    "拒绝路径包含可写根，语义冲突: {d} 覆盖 {w}"
                 )));
             }
         }
@@ -491,7 +491,7 @@ mod tests {
     }
 
     #[test]
-    fn rejects_contained_writable_and_denied() {
+    fn allows_denied_inside_writable() {
         let base = std::env::temp_dir().join("ihui-lowil-unit");
         std::fs::create_dir_all(base.join("sub")).ok();
         let root = base.to_string_lossy().to_string();
@@ -505,8 +505,23 @@ mod tests {
         };
         assert!(path_contains(&root, &format!("{root}\\sub")));
         assert!(!path_contains(&root, "C:\\Windows"));
+        validate(&spec).expect("根内局部禁写应被接受");
+    }
+
+    #[test]
+    fn rejects_denied_containing_writable_root() {
+        let base = std::env::temp_dir().join("ihui-lowil-unit2");
+        std::fs::create_dir_all(base.join("sub")).ok();
+        let spec = SandboxSpec {
+            command: vec!["cmd.exe".into()],
+            low_integrity: true,
+            restrict_token: true,
+            writable_paths: vec![base.join("sub").to_string_lossy().to_string()],
+            denied_paths: vec![base.to_string_lossy().to_string()],
+            ..Default::default()
+        };
         let err = validate(&spec).unwrap_err();
-        assert!(err.to_string().contains("包含"), "err={err}");
+        assert!(err.to_string().contains("覆盖"), "err={err}");
     }
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

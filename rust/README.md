@@ -83,13 +83,13 @@ elapsed_ms / peak_process_memory_bytes / active_process_limit / backend`。
   `ihui-sandboxd run`（Job Object + 受限令牌 + Low IL，可写根全打标签、环境白名单收敛）。
   本机端到端实测：`backend=windows_job+restricted_token+low_il+path_acl`、根内命令正常、
   父进程密钥被子进程屏蔽、根外写被 `拒绝访问` 且文件未产生。
-  读面与 deny 由策略层 `can_read` 负责；Windows OS 层无法表达“可写根内局部禁写”，
-  denied 与 writable 重叠时显式拒绝，不假接线。
+  读面由策略层 `can_read` 负责；根内局部禁写（denied 落在可写根内）用 Medium 强制标签
+  抬升实现，低完整性令牌写不进、宿主不受影响，`backend` 追加 `+deny_label`。
 - 影子对拍（Windows）：`apps/ai-service/scripts/rust_shadow_parity.py` 用专用探针
   `rust/crates/ihui-sandbox/examples/parity_probe.rs`（echo/stderr/exit/env/cwd/
-  根内写/根外写/sleep/中文输出）逐条比较 Python WinJob 与 Rust 后端，避免 PowerShell
-  的语言模式、编码与启动抖动污染结论。本机 95/95 全字段一致（exit/stdout/stderr/
-  timed_out/根外写全拒），单次约 95 秒；两个失败点已修：根外写改由环境变量传路径
+  根内写/根外写/根内禁写/sleep/中文输出）逐条比较 Python WinJob 与 Rust 后端，避免 PowerShell
+  的语言模式、编码与启动抖动污染结论。本机 97/97 全字段一致（exit/stdout/stderr/
+  timed_out/根外写/根内禁写全拒），单次约 76 秒；两个失败点已修：根外写改由环境变量传路径
   （Python 命令路径校验会先挡绝对路径参数）、Python 超时退出码由 1 统一为 124。
 
 <!-- ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠ -->

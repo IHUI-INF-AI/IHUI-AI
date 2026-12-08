@@ -146,20 +146,10 @@ def build_spec(
 def _build_spec_windows(
     policy: SandboxPolicy, argv: Sequence[str], cwd: str
 ) -> dict[str, Any]:
-    """Windows 契约：Job Object + 受限令牌 + Low IL；局部 deny 不可表达时显式拒绝。"""
+    """Windows 契约：Job Object + 受限令牌 + Low IL；根内 deny 用 Medium 标签抬升。"""
     base = policy.base_dir or os.environ.get("SYSTEMDRIVE", "C:") + "\\"
     writable = [_abs(p, base) for p in policy.writable_paths]
     denied = [_abs(p, base) for p in policy.denied_paths]
-    for w in writable:
-        for d in denied:
-            try:
-                common = ntpath.commonpath([w, d])
-            except ValueError:  # 不同盘符，必然不重叠
-                continue
-            if common in (w, d):
-                raise CapabilityMissingError(
-                    "Windows Rust 后端无法表达可写根内的局部禁写，denied 与 writable 重叠"
-                )
     output_limit = int(os.environ.get(_ENV_OUTPUT_LIMIT, DEFAULT_OUTPUT_LIMIT))
     spec: dict[str, Any] = {
         "command": [str(a) for a in argv],
@@ -172,11 +162,9 @@ def _build_spec_windows(
         "restrict_token": True,
         "low_integrity": bool(writable),
         "writable_paths": writable,
+        "denied_paths": denied,
         "env_whitelist": list(policy.env_whitelist),
     }
-    if denied:
-        # 读面/写面都在可写根之外：Low IL 下本来就不允许写，deny 只是策略层语义。
-        spec["_denied_outside_writable"] = True
     return spec
 
 

@@ -85,6 +85,41 @@ fn set_integrity(path: &str, level: &str) -> Result<(), String> {
     Ok(())
 }
 
+/// 读取对象当前强制标签等级（L/M/H/S）；解析失败按 M 处理。
+fn current_integrity(path: &str) -> String {
+    let Ok(out) = Command::new("icacls.exe").arg(path).output() else {
+        return "M".to_string();
+    };
+    let text = String::from_utf8_lossy(&out.stdout);
+    for line in text.lines() {
+        let lower = line.to_ascii_lowercase();
+        if lower.contains("mandatory label") {
+            if lower.contains("low mandatory") {
+                return "L".to_string();
+            }
+            if lower.contains("high mandatory") {
+                return "H".to_string();
+            }
+            if lower.contains("system mandatory") {
+                return "S".to_string();
+            }
+        }
+    }
+    "M".to_string()
+}
+
+fn is_dir(path: &str) -> bool {
+    std::fs::metadata(path).map(|m| m.is_dir()).unwrap_or(false)
+}
+
+fn level_spec(level: &str, dir: bool) -> String {
+    if dir {
+        format!("(OI)(CI){level}")
+    } else {
+        level.to_string()
+    }
+}
+
 /// 一个目录的 Low 标签守卫；Drop 时把标签降回 Medium。
 pub struct LabelGuard {
     path: String,
@@ -107,6 +142,37 @@ impl Drop for LabelGuard {
         // 还原失败不能静默：至少留痕，避免让人误以为标签已回收。
         if let Err(e) = set_integrity(&self.path, "(OI)(CI)M") {
             eprintln!("[ihui-sandbox] 还原完整性标签失败: {e}");
+        }
+    }
+}
+
+/// 可写根内的局部禁写守卫：把子路径显式抬到 Medium，低完整性令牌对该对象
+/// 失去写权限（no-write-up），宿主进程不受影响；Drop 时还原原等级。
+pub struct DenyGuard {
+    path: String,
+    restore_level: String,
+    dir: bool,
+}
+
+unsafe impl Send for DenyGuard {}
+
+impl DenyGuard {
+    pub fn apply(path: &str) -> Result<Self, String> {
+        let dir = is_dir(path);
+        let restore_level = current_integrity(path);
+        set_integrity(path, &level_spec("M", dir))?;
+        Ok(DenyGuard {
+            path: path.to_string(),
+            restore_level,
+            dir,
+        })
+    }
+}
+
+impl Drop for DenyGuard {
+    fn drop(&mut self) {
+        if let Err(e) = set_integrity(&self.path, &level_spec(&self.restore_level, self.dir)) {
+            eprintln!("[ihui-sandbox] 还原局部禁写标签失败: {e}");
         }
     }
 }

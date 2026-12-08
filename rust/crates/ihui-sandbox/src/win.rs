@@ -309,9 +309,14 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
     }
     // 打 Low 标签必须在建进程之前完成；守卫随本函数结束统一还原。
     let mut _labels = Vec::new();
+    let mut _denies = Vec::new();
     if spec.low_integrity {
         for path in &spec.writable_paths {
             _labels.push(crate::low_il::LabelGuard::apply(path).map_err(SandboxError::Platform)?);
+        }
+        // 根内局部禁写：把这些子路径显式抬到 Medium，低令牌写不进去。
+        for path in &spec.denied_paths {
+            _denies.push(crate::low_il::DenyGuard::apply(path).map_err(SandboxError::Platform)?);
         }
     }
     let desktop = wide("Winsta0\\Default");
@@ -493,6 +498,9 @@ pub fn run(spec: &SandboxSpec) -> Result<SandboxOutcome, SandboxError> {
             }
             if spec.low_integrity && !spec.writable_paths.is_empty() {
                 b.push_str("+path_acl");
+            }
+            if spec.low_integrity && !spec.denied_paths.is_empty() {
+                b.push_str("+deny_label");
             }
             b
         },

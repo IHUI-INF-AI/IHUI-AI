@@ -75,22 +75,23 @@ def test_build_spec_maps_windows_contract(monkeypatch):
     assert spec["writable_paths"] == [r"C:\Temp\ihui"]
     assert spec["env_whitelist"] == ["PATH", "SystemRoot"]
     assert "readable_paths" not in spec
-    assert "denied_paths" not in spec
+    assert spec["denied_paths"] == []
 
 
-def test_build_spec_rejects_denied_inside_writable(monkeypatch):
+def test_build_spec_maps_denied_inside_writable(monkeypatch):
     monkeypatch.setattr(rs.sys, "platform", "win32")
     policy = _win_policy(denied_paths=[r"C:\Temp\ihui\locked"])
-    with pytest.raises(sb.CapabilityMissingError):
-        rs.build_spec(policy, ["cmd.exe"])
+    spec = rs.build_spec(policy, ["cmd.exe"])
+    assert spec["denied_paths"] == [r"C:\Temp\ihui\locked"]
+    assert spec["low_integrity"] is True
 
 
-def test_build_spec_allows_denied_outside_writable(monkeypatch):
+def test_build_spec_maps_denied_outside_writable(monkeypatch):
     monkeypatch.setattr(rs.sys, "platform", "win32")
     policy = _win_policy(denied_paths=[r"C:\Temp\secret"])
     spec = rs.build_spec(policy, ["cmd.exe"])
-    assert spec["_denied_outside_writable"] is True
-    assert spec["low_integrity"] is True
+    assert spec["denied_paths"] == [r"C:\Temp\secret"]
+    assert "denied_paths" in spec
 
 
 def test_windows_backend_uses_run_subcommand(monkeypatch):

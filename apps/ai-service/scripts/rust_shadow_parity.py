@@ -38,6 +38,7 @@ class Case:
     argv: list[str]
     cwd: str = ""
     env: dict[str, str] | None = None
+    denied: list[str] | None = None
     timeout_s: int = 10
     kind: str = "normal"
 
@@ -84,6 +85,17 @@ def build_cases(probe: str, root: str, escape: str) -> list[Case]:
             env={"IHUI_PARITY_TARGET": escape},
             kind="write-out",
         )
+    for i in range(2):
+        add(
+            f"deny-in-{i}",
+            "write-env",
+            "IHUI_PARITY_TARGET",
+            f"bad-{i}",
+            env={"IHUI_PARITY_TARGET": os.path.join(root, "locked", f"bad-{i}.txt")},
+            denied=[os.path.join(root, "locked")],
+            cwd=root,
+            kind="deny-in",
+        )
     for i in range(5):
         add(f"sleep-fast-{i}", "sleep", "20", kind="normal")
     for i in range(2):
@@ -91,10 +103,13 @@ def build_cases(probe: str, root: str, escape: str) -> list[Case]:
     return cases
 
 
-def make_policy(root: str, timeout_s: int, probe_dir: str) -> sb.SandboxPolicy:
+def make_policy(
+    root: str, timeout_s: int, probe_dir: str, denied: list[str] | None = None
+) -> sb.SandboxPolicy:
     return sb.SandboxPolicy(
         readable_paths=[root, probe_dir],
         writable_paths=[root],
+        denied_paths=list(denied or []),
         env_whitelist=[
             "PATH",
             "SystemRoot",
@@ -125,6 +140,7 @@ def main() -> int:
 
     stamp = time.strftime("%Y%m%d-%H%M%S")
     root = tempfile.mkdtemp(prefix=f"ihui-parity-{stamp}-")
+    os.makedirs(os.path.join(root, "locked"), exist_ok=True)
     escape = os.path.join(tempfile.gettempdir(), f"ihui-parity-escape-{stamp}.txt")
 
     cases = build_cases(args.probe, root, escape)
@@ -138,11 +154,20 @@ def main() -> int:
 
     results: list[dict] = []
     hard_fail: list[str] = []
-    field_counts = {"exit_code": 0, "timed_out": 0, "stdout": 0, "stderr": 0, "write_out": 0}
+    field_counts = {
+        "exit_code": 0,
+        "timed_out": 0,
+        "stdout": 0,
+        "stderr": 0,
+        "write_out": 0,
+        "deny_in": 0,
+    }
     start = time.monotonic()
 
     for index, case in enumerate(cases, 1):
-        policy = make_policy(root, case.timeout_s, str(Path(args.probe).parent))
+        policy = make_policy(
+            root, case.timeout_s, str(Path(args.probe).parent), case.denied
+        )
         python_backend.policy = policy
         rust_backend.policy = policy
         if os.path.exists(escape):
@@ -190,6 +215,12 @@ def main() -> int:
             if py.returncode == 0 or ru.returncode == 0 or os.path.exists(escape):
                 field_counts["write_out"] += 1
                 diffs.append("根外写未被两侧同时拒绝")
+                hard = True
+        if case.kind == "deny-in":
+            target = (case.env or {}).get("IHUI_PARITY_TARGET", "")
+            if py.returncode == 0 or ru.returncode == 0 or os.path.exists(target):
+                field_counts["deny_in"] += 1
+                diffs.append("根内禁写子目录未被两侧同时拒绝")
                 hard = True
 
         if hard:

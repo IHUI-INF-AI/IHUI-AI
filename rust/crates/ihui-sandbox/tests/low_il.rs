@@ -58,3 +58,17 @@ fn low_il_blocks_write_outside_labeled_root() {
     assert_ne!(out.exit_code, Some(0), "越界写必须失败");
     assert!(!target.exists(), "越界文件不应产生");
 }
+
+#[test]
+fn low_il_blocks_write_inside_denied_subdir() {
+    let root = unique_dir("deny-sub-root");
+    let denied = root.join("locked");
+    std::fs::create_dir_all(&denied).expect("mkdir locked");
+    let target = denied.join("bad.txt");
+    let mut spec = write_spec(&root, &target);
+    spec.denied_paths = vec![denied.to_string_lossy().to_string()];
+    let out = run(&spec).expect("run");
+    assert_ne!(out.exit_code, Some(0), "根内禁写子目录必须失败");
+    assert!(!target.exists(), "禁写子目录内不应产生文件");
+    assert!(out.backend.contains("deny_label"), "backend={}", out.backend);
+}
