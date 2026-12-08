@@ -167,8 +167,6 @@ const ROUTE_ROOT_BG: Record<string, (t: RnThemeTokens, dark: boolean) => string>
   StudyIndex: (t) => t.surface.bg,
   StudyPublish: (t) => t.surface.bg,
   Subagents: (t) => t.surface.bg,
-  // 2026-12-07 派单详情屏与 Subagents 同壳(屏内 NavBar + NavChrome),按同档补登。
-  SubagentDispatchDetail: (t) => t.surface.bg,
   McpStore: (t) => t.surface.bg,
   Connectors: (t) => t.surface.bg,
   RepoWiki: (t) => t.surface.bg,

@@ -118,6 +118,8 @@ function PipelineResultView({
 
 export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: SpecOpsPanelProps) {
   const [tool, setTool] = useState<OpsTool>('pipeline')
+  // 聚焦态:描边换墨档,几何不变(守门 102 要求有 JSX 站点就带 onFocus/focused)。
+  const [focusedField, setFocusedField] = useState<string | null>(null)
   const [autoCommit, setAutoCommit] = useState(false)
   const [pipelineConfirm, setPipelineConfirm] = useState(false)
   const [pipelineBusy, setPipelineBusy] = useState(false)
@@ -484,6 +486,9 @@ export function SpecOpsPanel({ t, workspacePath, scope, spec, onSpecChange }: Sp
                 autoCorrect={false}
                 placeholder={t('spec.pipelineStatusPlaceholder')}
                 placeholderTextColor={tokens.text.secondary}
+                onFocus={() => setFocusedField('statusId')}
+                onBlur={() => setFocusedField(null)}
+                style={focusedField === 'statusId' ? { borderColor: tokens.text.primary } : undefined}
                 className="mr-2 flex-1 rounded-lg border border-neutral-200 bg-white px-3 py-2 text-xs text-neutral-900 dark:border-neutral-700 dark:bg-neutral-900 dark:text-neutral-100"
               />
               <Pressable

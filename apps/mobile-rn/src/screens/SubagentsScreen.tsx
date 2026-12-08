@@ -312,11 +312,11 @@ export function SubagentsScreen() {
                 </View>
               ) : (
                 dispatches.map((d) => (
-                  <TouchableOpacity
+                  // 2026-12-08:详情屏从未落地(路由表里只有 Subagents),原先的 navigate
+                  // 指向一枚不存在的路由 ⇒ typecheck 恒红。改成纯展示卡片,等真屏再加回点击。
+                  <View
                     key={d.id}
-                    activeOpacity={0.7}
                     className={`mb-3 rounded-lg border p-4 ${cardClass}`}
-                    onPress={() => navigation.navigate('SubagentDispatchDetail', { id: d.id })}
                   >
                     <View className="flex-row items-center justify-between">
                       <Text
@@ -354,7 +354,7 @@ export function SubagentsScreen() {
                         </Text>
                       </TouchableOpacity>
                     </View>
-                  </TouchableOpacity>
+                  </View>
                 ))
               )}
             </>

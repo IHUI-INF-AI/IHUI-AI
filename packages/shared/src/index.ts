@@ -89,6 +89,10 @@ export * from './constants'
 export * from './navigation/sidebar-nav'
 export * from './navigation/drawer-ui-contract'
 export * from './pay'
+// 2026-12-08:盈利目录(monetization)的根入口一直缺席 —— apps/api 的 vip/landing/积分服务、
+// 小程序 trader-sections 与 RN VipTraderScreen 都按 `@ihui/shared` 根入口取
+// findMonetizationProduct / vipBenefitLabel, 缺这行就 TS2305。补一行即三端同名可达。
+export * from './monetization'
 export * from './share'
 export * from './seo'
 export * from './sse'

@@ -120,6 +120,7 @@ export function FollowScreen() {
       }}
       colorScheme={resolvedTheme}
       onNavigate={onNavigate}
+      onToast={onToast}
     />
   )
 }
