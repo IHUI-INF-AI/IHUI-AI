@@ -867,6 +867,14 @@ fixture）、本文档。
 
 为什么必须三方比较而不是只看看快照自己的 diff：快照分支的 diff 只能证明"快照相对它那代 main 改了什么"，证明不了"当前 main 之后有没有人动过同一批文件"；后者只有 merge-base 三面比较能看见。
 
+## 第十三轮（2026-12-08）：评测稳定性标记（--repeat N）
+
+第八轮 `task-auto-toolpack` 报 failed、第十轮复测直接 pass，单次结果无法区分"真修好了"与"环境恰好这次好"。本轮给评测框架加稳定性维度：`run_task_suite.py` 新增 `--repeat N`，同一用例连跑 N 次，每条结果带 `repeat_index` 字段，汇总输出 per-case `stability`（`runs` / `passes` / `stable`），两次都过才算稳定转绿；infra 失败（预算熔断、传输错）不计入 `runs`，不冒充判过。
+
+复测 `task-auto-toolpack --repeat 2` 两轮均 `infra=True`、`status=failed`、`error=已达硬停止阈值(122.2% ≥ 100%)` —— 今日模型额度已熔断，两轮各在 1 秒内被拒。这同时修正了此前的一个归因：第八轮那次 failed 的成因**不是模型/服务版本变化**，同一现象现读是额度熔断；第十轮那次 pass 发生在额度可用时段。
+
+机制本身已验证：两轮标签（`r1/2`、`r2/2`）、`repeat_index` 字段、`stability` 聚合、`runs=0 ⇒ stable=false` 都按设计输出。"两次都 pass 的绿路径"待额度恢复后补一次实测。
+
 ## 复现命令
 
 ```powershell
