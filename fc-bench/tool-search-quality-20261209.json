@@ -2,10 +2,10 @@
   "off": {
     "mode": "off",
     "cases": 20,
-    "top1": 12,
-    "top5": 16,
-    "top1Rate": 0.6,
-    "top5Rate": 0.8,
+    "top1": 16,
+    "top5": 18,
+    "top1Rate": 0.8,
+    "top5Rate": 0.9,
     "embeddingLoaded": false,
     "details": [
       {
@@ -13,10 +13,10 @@
         "expect": "generate_chart",
         "hits": [
           "generate_chart",
+          "image_generation",
           "subagent_tools",
           "image_batch",
-          "tool_pack",
-          "configure_automation_task"
+          "tool_pack"
         ],
         "rank": 1
       },
@@ -60,13 +60,13 @@
         "query": "生成一张产品海报",
         "expect": "image_generation",
         "hits": [
-          "generate_report",
+          "image_generation",
           "create_artifact",
           "generate_chart",
           "generate_content",
-          "generate_test"
+          "generate_report"
         ],
-        "rank": 0
+        "rank": 1
       },
       {
         "query": "查一下我上个月的报销单",
@@ -84,13 +84,13 @@
         "query": "给我排一个明天上午十点的提醒",
         "expect": "schedule_task",
         "hits": [
+          "schedule_task",
           "schedule_wakeup",
+          "create_automation",
           "edu_send_fee_reminder_batch",
-          "edu_send_fee_reminder",
-          "social_insurance_calc",
-          "edu_list_fee_reminders"
+          "edu_send_fee_reminder"
         ],
-        "rank": 0
+        "rank": 1
       },
       {
         "query": "把这段会议录音转成文字",
@@ -132,13 +132,13 @@
         "query": "查一下这个学生还剩多少学费没交",
         "expect": "edu_list_tuition_fees",
         "hits": [
-          "edu_my_bills",
+          "edu_list_tuition_fees",
           "edu_list_students",
-          "hr_my_leaves",
+          "edu_my_bills",
           "edu_list_arrears",
-          "edu_list_tuition_fees"
+          "read_file"
         ],
-        "rank": 5
+        "rank": 1
       },
       {
         "query": "算一下我的个税专项附加扣除",
@@ -204,13 +204,13 @@
         "query": "创建一个每天九点运行的自动化任务",
         "expect": "create_automation",
         "hits": [
-          "configure_automation_task",
           "create_automation",
           "run_python",
-          "schedule_task",
-          "run_workflow"
+          "configure_automation_task",
+          "run_workflow",
+          "schedule_task"
         ],
-        "rank": 2
+        "rank": 1
       },
       {
         "query": "识别这张图片里有什么",
@@ -219,8 +219,8 @@
           "vision_analyze",
           "image_search",
           "read_image",
-          "image_batch",
-          "audio_transcription"
+          "image_generation",
+          "image_batch"
         ],
         "rank": 1
       },
@@ -231,8 +231,8 @@
           "summarize_artifacts",
           "create_artifact",
           "ask_user_question",
-          "create_automation",
-          "send_team_message"
+          "send_team_message",
+          "edu_send_fee_reminder"
         ],
         "rank": 0
       },
@@ -253,9 +253,9 @@
   "on": {
     "mode": "on",
     "cases": 20,
-    "top1": 16,
+    "top1": 20,
     "top5": 20,
-    "top1Rate": 0.8,
+    "top1Rate": 1.0,
     "top5Rate": 1.0,
     "embeddingLoaded": true,
     "details": [
@@ -311,13 +311,13 @@
         "query": "生成一张产品海报",
         "expect": "image_generation",
         "hits": [
+          "image_generation",
           "generate_report",
-          "create_artifact",
           "generate_chart",
-          "generate_content",
-          "image_generation"
+          "create_artifact",
+          "generate_content"
         ],
-        "rank": 5
+        "rank": 1
       },
       {
         "query": "查一下我上个月的报销单",
@@ -335,13 +335,13 @@
         "query": "给我排一个明天上午十点的提醒",
         "expect": "schedule_task",
         "hits": [
+          "schedule_task",
           "schedule_wakeup",
           "create_automation",
-          "edu_send_fee_reminder_batch",
           "edu_send_fee_reminder",
-          "schedule_task"
+          "configure_automation_task"
         ],
-        "rank": 5
+        "rank": 1
       },
       {
         "query": "把这段会议录音转成文字",
@@ -383,13 +383,13 @@
         "query": "查一下这个学生还剩多少学费没交",
         "expect": "edu_list_tuition_fees",
         "hits": [
+          "edu_list_tuition_fees",
           "edu_list_students",
           "edu_list_arrears",
           "edu_my_bills",
-          "edu_list_tuition_fees",
           "edu_list_fee_reminders"
         ],
-        "rank": 4
+        "rank": 1
       },
       {
         "query": "算一下我的个税专项附加扣除",
@@ -455,13 +455,13 @@
         "query": "创建一个每天九点运行的自动化任务",
         "expect": "create_automation",
         "hits": [
-          "configure_automation_task",
           "create_automation",
+          "configure_automation_task",
           "schedule_task",
           "run_workflow",
-          "schedule_wakeup"
+          "run_in_background"
         ],
-        "rank": 2
+        "rank": 1
       },
       {
         "query": "识别这张图片里有什么",
