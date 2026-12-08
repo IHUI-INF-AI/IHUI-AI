@@ -285,7 +285,6 @@ export const ADMIN_NAV: AdminNavItem[] = [
   { href: '/admin/agents/categories', labelKey: 'agentCategories', icon: Tag },
   { href: '/admin/agents/examine', labelKey: 'agentExamine', icon: ShieldCheck },
   { href: '/admin/agents/settlement', labelKey: 'agentSettlement', icon: Wallet },
-  { href: '/admin/agent-rules', labelKey: 'agentRules', icon: Shield },
   { href: '/admin/demand-square', labelKey: 'demandSquare', icon: LayoutGrid },
   // R6: 运维监控
   { href: '/admin/ai-cost', labelKey: 'aiCost', icon: Coins },

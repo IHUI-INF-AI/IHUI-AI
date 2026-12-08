@@ -111,11 +111,13 @@ describe('ADMIN_NAV 标签键完整性(2026-10-19 根治)', () => {
     // (否则将来真恢复时会立刻坏掉,而那天没人记得补词条)。
     // 2026-12-08:agentRule 是 /admin/agent-rule 旧页的扁平菜单项；该页已 308 到
     // /admin/agent-rules(带「规则/参数」双页签),菜单行删除,词条保留以便需要时回滚。
+    // agentRules 同理:规则页只保留「AI 智能体」分组内一个入口,市场分组不再重复挂。
     const OBSERVATION_HIDDEN = [
       'backendHealth',
       'monitoringDashboard',
       'monitorDashboard',
       'agentRule',
+      'agentRules',
     ]
 
     const orphans = TABLE.filter(
