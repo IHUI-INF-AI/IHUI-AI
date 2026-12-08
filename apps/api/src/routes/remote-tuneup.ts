@@ -17,9 +17,41 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify'
 import { readFileSync } from 'node:fs'
-import { Client as SshClient } from 'ssh2'
 import { z } from 'zod'
 import { error, success } from '../utils/response.js'
+
+/**
+ * ssh2 可选依赖懒加载(2026-12-09 P0):顶层 `import ... from 'ssh2'` 会让**未装该包**的
+ * 生产实例整进程起不来(蓝 8842 反复重启 → router 转发到死实例 → /api/auth/refresh 超时
+ * → 全员掉登录)。改成用到时才动态加载:缺包时只有远程体检这一条腿回中文 501,其余路由零影响。
+ */
+interface TuneupStreamLike {
+  on(event: 'data', cb: (chunk: Buffer) => void): void
+  on(event: 'close', cb: () => void): void
+}
+interface TuneupClientLike {
+  on(event: 'ready', cb: () => void): void
+  on(event: 'error', cb: (e: Error) => void): void
+  exec(cmd: string, cb: (err: Error | undefined, stream: TuneupStreamLike) => void): void
+  connect(opts: Record<string, unknown>): void
+  end(): void
+}
+type TuneupClientCtor = new () => TuneupClientLike
+
+let tuneupClientCtor: TuneupClientCtor | null | undefined
+async function loadTuneupClientCtor(): Promise<TuneupClientCtor | null> {
+  if (tuneupClientCtor !== undefined) return tuneupClientCtor
+  try {
+    const mod = (await import('ssh2')) as unknown as {
+      Client?: TuneupClientCtor
+      default?: { Client?: TuneupClientCtor }
+    }
+    tuneupClientCtor = mod.Client ?? mod.default?.Client ?? null
+  } catch {
+    tuneupClientCtor = null
+  }
+  return tuneupClientCtor
+}
 
 type RequireAccess = (request: FastifyRequest, reply: FastifyReply) => Promise<void>
 
@@ -56,13 +88,17 @@ function loadPrivateKey(path: string | undefined): Buffer | string | undefined {
  *
  * 脚本一律走 `powershell -EncodedCommand`(UTF-16LE base64),避免引号/中文在远端 cmd 里被拆坏。
  */
-function sshExec(
+async function sshExec(
   input: TuneupInput,
   command: string,
   timeoutMs = 20000,
 ): Promise<{ ok: boolean; stdout: string; error?: string }> {
+  const Ctor = await loadTuneupClientCtor()
+  if (!Ctor) {
+    return { ok: false, stdout: '', error: '远程控制台组件未安装(ssh2),该能力暂不可用' }
+  }
   return new Promise((resolve) => {
-    const client = new SshClient()
+    const client = new Ctor()
     let settled = false
     const timer = setTimeout(
       () => finish({ ok: false, stdout: '', error: '远端命令超时' }),
