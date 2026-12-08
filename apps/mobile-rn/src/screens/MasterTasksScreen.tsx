@@ -39,8 +39,11 @@ export function MasterTasksScreen() {
     setLoading(true)
     setError(null)
     try {
-      const res = await fetchApi<RunListPayload>(`${WEB_BASE_URL}/api/v1/ai/master/runs`, {
-        params: { limit: 20 },
+      // 走 Node 既有的运行账本端点(与 Web 同一条数据面)。ai-service 的
+      // /api/v1/ai/master/runs 在生产 Node 层没有转发腿,真机装起来会 404;
+      // /api/agent-registry/runs 生产在册(实测 401 鉴权失败而非 404 路由缺失)。
+      const res = await fetchApi<RunListPayload>(`${WEB_BASE_URL}/api/agent-registry/runs`, {
+        params: { limit: 20, excludeHidden: 1 },
       })
       if (!res.success) throw new Error()
       const items = res.data?.items ?? []
