@@ -196,6 +196,20 @@
         "degraded": "降级",
         "down": "不可用",
         "unknown": "未知"
+      },
+      "copyDialog": {
+        "title": "复制模型",
+        "sourceLabel": "源模型",
+        "targetLabel": "复制到",
+        "noTarget": "没有其它服务商可复制",
+        "fieldsLabel": "复制哪些字段",
+        "confirm": "复制",
+        "fieldDisplayName": "显示名称",
+        "fieldContextLength": "上下文长度",
+        "fieldPrice": "价格",
+        "fieldDefaultParams": "默认参数",
+        "fieldEnabled": "启用状态",
+        "fieldIsDefault": "默认模型"
       }
     }
   },
