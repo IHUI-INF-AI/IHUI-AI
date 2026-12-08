@@ -28,6 +28,8 @@ interface VipLevel {
   benefits: string[]
   status: number
   sortOrder: number
+  firstPurchaseDiscountBps?: number
+  renewalDiscountBps?: number
 }
 
 interface MyVip {
@@ -238,6 +240,16 @@ export default function VipPage() {
                         {savePercent > 0 ? `，比月付省 ${savePercent}%` : ''}
                       </span>
                     )}
+                    {level.firstPurchaseDiscountBps ? (
+                      <Badge variant="primary" className="ml-1">
+                        首单 {((10000 - level.firstPurchaseDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                      </Badge>
+                    ) : null}
+                    {level.renewalDiscountBps ? (
+                      <span className="text-label text-amber-600">
+                        续费 {((10000 - level.renewalDiscountBps) / 1000).toFixed(1).replace('.0', '')} 折
+                      </span>
+                    ) : null}
                   </div>
 
                   {benefits.length > 0 && (
