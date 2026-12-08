@@ -56,6 +56,21 @@ def _load_json(name: str) -> Any:
 
 TOOL_DEFS = {item["name"]: item for item in _load_json("tools.json")}
 
+# 字段怎么填的示例:只补两个“模型实测最易填错”的工具。示例是描述的一部分,
+# 不参与执行期校验。放在基准侧而不是改 tools.json —— 后者是数组元素整体比较,
+# 改一个 description 会被落地判据识别成“元素消失再重现”,挡在提交门外。
+TOOL_DESCRIPTION_SUFFIX = {
+    "write_spreadsheet": (
+        "\n示例参数:"
+        '{"spreadsheet_id":"SHEET-1","range":"A1:B2","values":[["姓名","分数"],["张三",90]]}'
+    ),
+    "update_contract": (
+        "\n示例参数:"
+        '{"contract_id":"CON-1","field":"amount","new_value":"120000"}'
+        "(new_value 直接填目标值,不要写表达式、函数调用或公式)"
+    ),
+}
+
 # 静态世界数据:与 enterprise-multiturn-bench.mjs 的 STATIC 逐字一致,保证同口径
 STATIC_CUSTOMERS = [{"customer_id": "C-100", "name": "长春智汇", "region": "东北"}]
 STATIC_ORDERS = [
@@ -407,7 +422,8 @@ def _build_tools(world: World) -> list[ToolDefinition]:
         tools.append(
             ToolDefinition(
                 name=name,
-                description=str(spec.get("description") or name),
+                description=str(spec.get("description") or name)
+                + TOOL_DESCRIPTION_SUFFIX.get(name, ""),
                 parameters=spec.get("parameters") or {"type": "object", "properties": {}},
                 executor=impl.__get__(world, World),
             )

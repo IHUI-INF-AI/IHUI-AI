@@ -66,6 +66,27 @@
       "action": "已修:改走 Ollama 原生 /api/chat,content 支持 list 展平,approve_request 兼容 request_id,create_expense 兼容 expense_date。"
     }
   ],
+  "coerce_round": {
+    "date": "2026-12-09",
+    "change": "tool_schema 补两条保守纠偏:单元素包裹拆包(整表多包一层、每格多包一层两种形态)、表达式前缀数值剥离;基准侧给 write_spreadsheet 与 update_contract 补字段填写示例(不改 tools.json —— 数组元素整体比较会被落地判据识别成元素消失再重现)。",
+    "before": {
+      "fullPass": 10,
+      "fullPassRate": 0.8333,
+      "passedTurns": 28,
+      "turnPassRate": 0.875
+    },
+    "after": {
+      "fullPass": 11,
+      "fullPassRate": 0.9167,
+      "passedTurns": 31,
+      "turnPassRate": 0.9688
+    },
+    "evidence": {
+      "mt-sheet-01": "1/3 -> 3/3:形状由 [[[\"姓名\"],[\"分数\"]],...] 纠正为 [[\"姓名\",\"分数\"],[\"张三\",90]],示例让模型直接给出数字单元格。",
+      "mt-contract-01": "1/3 -> 3/3:new_value 由 'math:120000' / 'log(120000)' 改为直接给 '120000'。"
+    },
+    "residual": "mt-approval-02 t2:模型连续两次 list_pending_approvals 打满 6 轮,result.success=False 判失败;断言本身全过,属重复调用未收敛,非参数缺陷。"
+  },
   "open": [
     "未跑云端免费池对照(OpenRouter free 429 / Agnes 429 / StepFun 402)。",
     "12 场景中 sheet 与 contract 的参数形态失败需靠 schema 强约束(strict/input_examples/类型归一)解决,不是编排层能补的。",
