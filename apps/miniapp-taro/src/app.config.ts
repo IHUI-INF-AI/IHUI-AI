@@ -232,6 +232,7 @@ export default defineAppConfig({
         'models-prompts/index',
         'personal-hub/index',
         'memory-detail/index',
+        'referral-center/index',
       ],
     },
     {

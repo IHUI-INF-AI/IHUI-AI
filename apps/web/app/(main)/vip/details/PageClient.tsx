@@ -19,7 +19,7 @@ import {
   postWebviewBridgeEvent,
 } from '@ihui/shared/constants/webview-bridge'
 import { useAnalytics } from '@/hooks/use-analytics'
-import { Button, Card, CardContent, CardHeader, CardTitle } from '@ihui/ui-react'
+import { Button, Card, CardContent, CardHeader, CardTitle, Input } from '@ihui/ui-react'
 import { isPermanentVipDuration } from '@ihui/shared'
 import { cn } from '@/lib/utils'
 import { formatCnyCents } from '@/lib/display-currency'
@@ -73,6 +73,7 @@ function DetailsContent() {
   const [method, setMethod] = React.useState<PaymentMethod>('wechat')
   const [order, setOrder] = React.useState<OrderResult | null>(null)
   const [paid, setPaid] = React.useState(false)
+  const [referralCode, setReferralCode] = React.useState('')
   const paidNotified = React.useRef(false)
   const { track } = useAnalytics()
 
@@ -97,6 +98,8 @@ function DetailsContent() {
         body: JSON.stringify({
           vipLevelId,
           paymentMethod: method === 'alipay' ? 'alipay' : 'wechat_native',
+          // 推广码：选填，有值才带上去，服务端据此建立分销绑定
+          ...(referralCode.trim() ? { referralCode: referralCode.trim() } : {}),
         }),
       }),
     onSuccess: (data) => {
@@ -338,6 +341,20 @@ function DetailsContent() {
                   />
                 </label>
               ))}
+
+              <div className="pt-3">
+                <label htmlFor="referral-code" className="text-sm text-muted-foreground">
+                  推广码（选填，填了能把佣金算给推荐你的人）
+                </label>
+                <Input
+                  id="referral-code"
+                  className="mt-1"
+                  placeholder="八位推广码"
+                  maxLength={8}
+                  value={referralCode}
+                  onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+                />
+              </div>
 
               {orderMut.isError ? (
                 <p className="pt-2 text-body text-destructive">
