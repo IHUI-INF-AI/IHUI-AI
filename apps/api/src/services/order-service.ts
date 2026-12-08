@@ -21,6 +21,7 @@ import {
 } from '../db/payment-queries.js'
 import type { Order } from '@ihui/database'
 import { attributeCommissionForOrder } from '../db/referral-queries.js'
+import { recordFunnelEvent } from '../db/funnel-queries.js'
 import type { MonetizationProductKind } from '@ihui/shared'
 import type { FastifyInstance } from 'fastify'
 import { executeSaga, type SagaResult } from './distributed-transaction.js'
@@ -250,6 +251,14 @@ export async function completeOrder(
         kind: orderTypeToProductKind(updated.orderType, updated.productId),
       }).catch(() => null)
     }
+    // 转化漏斗：真实发生的那一次 pending→paid 之后落一条 paid（失败不阻断支付主流程）
+    void recordFunnelEvent({
+      userId: updated.userId ?? null,
+      stage: 'paid',
+      productId: updated.productId ?? null,
+      orderNo: updated.orderNo,
+      amountCents: updated.amount,
+    }).catch(() => null)
     // Phase 4: updateOrderStatus 内部已事务同步 eduOrders，无需额外同步
     return { success: true, order: updated }
   }
@@ -807,6 +816,14 @@ export async function activateOrderSubscription(order: Order): Promise<void> {
       throw new Error(`API 订阅激活失败: ${result.reason ?? 'unknown'}`)
     }
   }
+  // 转化漏斗：权益真正激活之后记一条 activated（走到这里说明履约已完成，失败不阻断）
+  void recordFunnelEvent({
+    userId: order.userId ?? null,
+    stage: 'activated',
+    productId: order.productId ?? null,
+    orderNo: order.orderNo,
+    amountCents: order.amount,
+  }).catch(() => null)
 }
 
 /**

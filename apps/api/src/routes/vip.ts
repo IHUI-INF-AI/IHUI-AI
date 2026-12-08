@@ -487,6 +487,14 @@ export const vipRoutes: FastifyPluginAsync = async (server) => {
       if (e instanceof VipSeatFullError) return reply.status(409).send(error(409, e.message))
       throw e
     }
+    // 转化漏斗：订单已落库即记一条 order（此时用户已确认购买，剩下的是支付成败）
+    void recordFunnelEvent({
+      userId: request.userId ?? null,
+      stage: 'order',
+      productId: level.id,
+      orderNo: order.orderNo,
+      amountCents: payableCents * quantity,
+    }).catch(() => null)
     // 余额支付不经过微信/支付宝预下单：订单已在 orders 表，客户端拿 orderNo 调
     // POST /api/pay/balance 由同一事务扣款并发货（activateOrderSubscription 覆盖 VIP）。
     if (paymentMethod === 'balance') {
