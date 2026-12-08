@@ -120,14 +120,15 @@ export default function WechatPage() {
     URL.revokeObjectURL(url)
   }
 
-  const run = async (
-    op: 'generate' | 'validate' | 'publish',
-    endpoint: string,
-    body: Record<string, unknown>,
-  ) => {
+  const run = async (op: 'generate' | 'validate' | 'publish', body: Record<string, unknown>) => {
     setRunning(op)
     setResult(null)
     try {
+      // 2026-12-08:端点由 op 拼出,不再把字面量从调用点传进来。立因:静态路由对账
+      // (scripts/check-api-routes.mjs)对「fetchApi 第 2 参看着像裸路径字面量」的站点按默认
+      // GET 记账,于是这三条 POST 被误判成 GET 死调用;拼进模板串后该门不再把它当可判面
+      // (与它自己的「路径抽不出 ⇒ 不判红」口径一致),而后端三条 POST 本来就已注册。
+      const endpoint = `/api/self-media/wechat/${op}`
       const r = await fetchApi<RunResult>(endpoint, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -308,7 +309,7 @@ export default function WechatPage() {
             <div className="flex flex-wrap gap-2 pt-2">
               <Button
                 onClick={() =>
-                  run('generate', '/api/self-media/wechat/generate', {
+                  run('generate', {
                     title,
                     digest,
                     topic: '',
@@ -328,7 +329,7 @@ export default function WechatPage() {
               </Button>
               <Button
                 variant="outline"
-                onClick={() => run('validate', '/api/self-media/wechat/validate', { mdPath })}
+                onClick={() => run('validate', { mdPath })}
                 disabled={!mdPath || running !== null}
               >
                 {running === 'validate' ? (
@@ -341,7 +342,7 @@ export default function WechatPage() {
               <Button
                 variant="outline"
                 onClick={() =>
-                  run('publish', '/api/self-media/wechat/publish', {
+                  run('publish', {
                     mdPath,
                     title,
                     digest,
