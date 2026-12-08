@@ -151,7 +151,6 @@
         "apps/miniapp-taro/src/pkg-share/share/components/ShareCard.tsx"
       ],
       "apps/mobile-rn/src/components/UserCard.tsx": ["apps/mobile-rn/src/components/UserCard.tsx"],
-      ],
       "apps/mobile-rn/src/lib/agent-protocol.ts": ["apps/mobile-rn/src/lib/agent-protocol.ts"],
       "apps/web/scripts/gen-ui-preview.ts": ["apps/web/scripts/gen-ui-preview.ts"],
       "apps/web/src/hooks/use-agent-task-attention.ts": [

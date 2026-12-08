@@ -3894,6 +3894,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -3912,6 +3916,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -3930,6 +3938,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -3948,6 +3960,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -3966,6 +3982,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -3984,6 +4004,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4099,6 +4123,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4117,6 +4145,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4135,6 +4167,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4153,6 +4189,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4171,6 +4211,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4286,6 +4330,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4304,6 +4352,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4322,6 +4374,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4340,6 +4396,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4358,6 +4418,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4473,6 +4537,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4491,6 +4559,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4509,6 +4581,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4624,6 +4700,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4642,6 +4722,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4660,6 +4744,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4827,6 +4915,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4845,6 +4937,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4863,6 +4959,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4941,6 +5041,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4959,6 +5063,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -4977,6 +5085,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -7474,6 +7586,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -7492,6 +7608,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -7510,6 +7630,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -11274,6 +11398,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -11476,6 +11604,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -11494,6 +11626,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -11552,6 +11688,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -11570,6 +11710,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -11639,6 +11783,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -11657,6 +11805,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -11675,6 +11827,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -29499,6 +29655,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -29517,6 +29677,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -29535,6 +29699,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -29653,6 +29821,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -29671,6 +29843,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -29689,6 +29865,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -30789,6 +30969,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -30933,6 +31117,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -30951,6 +31139,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -31009,6 +31201,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -31027,6 +31223,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -31096,6 +31296,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -31114,6 +31318,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -32240,6 +32448,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -32258,6 +32470,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -32276,6 +32492,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -37951,6 +38171,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -37969,6 +38193,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -38073,6 +38301,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -38091,6 +38323,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -38151,6 +38387,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -38169,6 +38409,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -38229,6 +38473,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -38247,6 +38495,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -38307,6 +38559,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -38325,6 +38581,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39455,6 +39715,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39589,6 +39853,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39607,6 +39875,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39665,6 +39937,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39683,6 +39959,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39787,6 +40067,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39805,6 +40089,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39823,6 +40111,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39900,6 +40192,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -39918,6 +40214,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41216,6 +41516,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41286,6 +41590,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41422,6 +41730,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41440,6 +41752,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41498,6 +41814,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41516,6 +41836,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41599,6 +41923,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41617,6 +41945,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41751,6 +42083,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41910,6 +42246,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41928,6 +42268,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -41988,6 +42332,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42006,6 +42354,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42064,6 +42416,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42082,6 +42438,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42164,6 +42524,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42182,6 +42546,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42242,6 +42610,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42260,6 +42632,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42450,6 +42826,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42468,6 +42848,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42486,6 +42870,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42562,6 +42950,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42580,6 +42972,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42692,6 +43088,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42710,6 +43110,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -42728,6 +43132,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -43031,6 +43439,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -43049,6 +43461,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -43067,6 +43483,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -43085,6 +43505,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -43170,6 +43594,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -43188,6 +43616,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -43206,6 +43638,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -43224,6 +43660,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -46838,6 +47278,25 @@
           }
         }
       },
+      "post": {
+        "parameters": [
+          {
+            "schema": {
+              "type": "string"
+            },
+            "in": "path",
+            "name": "id",
+            "required": true
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/agent-teams/{id}/inbox/read-all": {
       "post": {
         "parameters": [
           {
@@ -116016,6 +116475,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -116034,6 +116497,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -116976,6 +117443,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -116994,6 +117465,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -117012,6 +117487,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -117030,6 +117509,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -117235,6 +117718,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -117253,6 +117740,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -117271,6 +117762,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -117289,6 +117784,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -118459,6 +118958,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -118972,6 +119475,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -118990,6 +119497,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -119095,6 +119606,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -119227,6 +119742,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -119245,6 +119764,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -119263,6 +119786,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122339,6 +122866,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122357,6 +122888,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122546,6 +123081,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122607,6 +123146,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122625,6 +123168,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122675,6 +123222,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122739,6 +123290,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122757,6 +123312,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122775,6 +123334,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122836,6 +123399,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122854,6 +123421,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122913,6 +123484,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122931,6 +123506,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -122949,6 +123528,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123560,6 +124143,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123578,6 +124165,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123596,6 +124187,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123614,6 +124209,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123766,6 +124365,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123784,6 +124387,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123802,6 +124409,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123820,6 +124431,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -123995,6 +124610,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124013,6 +124632,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124031,6 +124654,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124049,6 +124676,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124120,6 +124751,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124138,6 +124773,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124156,6 +124795,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124174,6 +124817,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124192,6 +124839,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124785,6 +125436,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -124803,6 +125458,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -125046,6 +125705,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -125064,6 +125727,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -125808,6 +126475,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -125826,6 +126497,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -125844,6 +126519,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -125862,6 +126541,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -126659,6 +127342,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -126677,6 +127364,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -126871,6 +127562,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -127468,6 +128163,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -127486,6 +128185,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -127704,6 +128407,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -127722,6 +128429,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -129534,6 +130245,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -129582,6 +130297,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -129600,6 +130319,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -131720,6 +132443,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -137407,6 +138134,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -137425,6 +138156,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -137827,6 +138562,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -137845,6 +138584,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -137863,6 +138606,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -142436,6 +143183,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -142454,6 +143205,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -142472,6 +143227,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -151855,6 +152614,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -165556,6 +166319,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -165606,6 +166373,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -165666,6 +166437,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -165684,6 +166459,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -165702,6 +166481,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -165752,6 +166535,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -165770,6 +166557,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -166094,6 +166885,15 @@
     },
     "/api/internal/agent-registry/snapshot": {
       "get": {
+        "responses": {
+          "200": {
+            "description": "Default Response"
+          }
+        }
+      }
+    },
+    "/api/internal/agent-teams/ops": {
+      "post": {
         "responses": {
           "200": {
             "description": "Default Response"
@@ -169123,6 +169923,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -176636,6 +177440,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -176770,6 +177578,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -176788,6 +177600,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -176934,6 +177750,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -176985,6 +177805,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -177003,6 +177827,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -177109,6 +177937,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -177127,6 +177959,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -177145,6 +177981,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -177242,6 +178082,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -177260,6 +178104,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -177278,6 +178126,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -179814,6 +180666,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -179832,6 +180688,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -179930,6 +180790,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -179948,6 +180812,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -179966,6 +180834,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -180027,6 +180899,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -180088,6 +180964,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -180235,6 +181115,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -180384,6 +181268,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -186366,6 +187254,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -186660,6 +187552,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -186678,6 +187574,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -186943,6 +187843,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -187067,6 +187971,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -187085,6 +187993,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -187235,6 +188147,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -187253,6 +188169,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -192373,6 +193293,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -192654,6 +193578,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -192672,6 +193600,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -192690,6 +193622,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -192708,6 +193644,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193150,6 +194090,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193210,6 +194154,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193228,6 +194176,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193319,6 +194271,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193379,6 +194335,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193397,6 +194357,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193629,6 +194593,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193647,6 +194615,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193718,6 +194690,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193736,6 +194712,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193935,6 +194915,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -193953,6 +194937,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -194898,6 +195886,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -195326,6 +196318,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -198710,6 +199706,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -198947,6 +199947,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -198965,6 +199969,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -198983,6 +199991,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -201970,6 +202982,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -201988,6 +203004,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202036,6 +203056,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202054,6 +203078,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202114,6 +203142,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202132,6 +203164,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202150,6 +203186,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202208,6 +203248,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202226,6 +203270,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202244,6 +203292,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202304,6 +203356,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202322,6 +203378,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -202340,6 +203400,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -204576,6 +205640,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -204594,6 +205662,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -205587,6 +206659,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -205605,6 +206681,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -205623,6 +206703,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
@@ -206608,6 +207692,10 @@
                     },
                     "message": {
                       "type": "string"
+                    },
+                    "errorCode": {
+                      "type": "string",
+                      "description": "机器可读错误码(如 REFRESH_TOKEN_REUSED)"
                     }
                   }
                 }
