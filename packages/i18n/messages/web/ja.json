@@ -25845,6 +25845,7 @@
       "triggerType": "トリガータイプ"
     },
     "detail": {
+      "editSteps": "ステップを編集",
       "activate": "有効化",
       "cancel": "キャンセル",
       "completedAt": "完了日時",

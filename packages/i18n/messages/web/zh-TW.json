@@ -26176,6 +26176,7 @@
       "triggerType": "觸發類型"
     },
     "detail": {
+      "editSteps": "編輯步驟",
       "activate": "啟用",
       "cancel": "取消",
       "completedAt": "完成時間",

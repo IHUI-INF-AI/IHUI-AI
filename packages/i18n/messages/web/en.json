@@ -26025,6 +26025,7 @@
       "triggerType": "Trigger Type"
     },
     "detail": {
+      "editSteps": "Edit Steps",
       "activate": "Activate",
       "cancel": "Cancel",
       "completedAt": "Completed",

@@ -26186,6 +26186,7 @@
       "triggerType": "触发类型"
     },
     "detail": {
+      "editSteps": "编辑步骤",
       "activate": "启用",
       "cancel": "取消",
       "completedAt": "完成时间",

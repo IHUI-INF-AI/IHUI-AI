@@ -25845,6 +25845,7 @@
       "triggerType": "트리거 유형"
     },
     "detail": {
+      "editSteps": "단계 편집",
       "activate": "활성화",
       "cancel": "취소",
       "completedAt": "완료",
