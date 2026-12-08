@@ -12,6 +12,8 @@ export {
 } from './features/referral-center/ReferralCenterScreen'
 // AI 总管共享屏(2026-12-04):RN 与小程序同一个屏,数据由各宿主注入
 export { MasterScreen } from './features/master/MasterScreen'
+export { MasterTasksScreen } from './features/master/MasterTasksScreen'
+export type { MasterTasksScreenProps } from './features/master/MasterTasksScreen'
 export type {
   MasterAgentSummary,
   MasterChatMessage,
