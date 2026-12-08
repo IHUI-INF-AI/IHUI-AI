@@ -59,6 +59,38 @@ const VAT_GENERAL: FormTemplate = {
     '销项/进项/留抵等行次需按附表核对后人工补录,系统不代填。',
 }
 
+const VAT_2027: FormTemplate = {
+  code: 'vat_2027',
+  name: '增值税及附加税费申报表主表(2027 新版)',
+  version: '2027-01-01 起施行(国家税务总局公告 2026 年第 24 号)',
+  source: '国家税务总局公告 2026 年第 24 号附件 1',
+  lines: [
+    { lineNo: '0A00', name: '全部销售额', fill: 'base' },
+    { lineNo: '0A00a', name: '其中:线上交易销售额', fill: null },
+    { lineNo: '0B01', name: '销项税额', fill: 'tax' },
+    { lineNo: '0B02', name: '进项税额', fill: null },
+    { lineNo: '0B03', name: '上期留抵税额', fill: null },
+    { lineNo: '0B04', name: '进项税额转出', fill: null },
+    { lineNo: '0B05', name: '应抵扣税额合计(0B05=0B02+0B03-0B04)', fill: null },
+    { lineNo: '0B06', name: '实际抵扣税额', fill: null },
+    { lineNo: '0B07', name: '按一般计税方法计算的应纳税额(0B07=0B01-0B06)', fill: null },
+    { lineNo: '0B08', name: '期末留抵税额(0B08=0B05-0B06)', fill: null },
+    { lineNo: '0B09', name: '加计抵减额', fill: null },
+    { lineNo: '0B10', name: '按简易计税方法计算的应纳税额', fill: null },
+    { lineNo: '0B11', name: '应纳税额减征额', fill: null },
+    { lineNo: '0B20', name: '应纳税额合计(0B20=0B07-0B09+0B10-0B11)', fill: 'tax' },
+    { lineNo: '0C01', name: '本期抵减预缴税额(0C01≤0B20)', fill: null },
+    { lineNo: '0C02', name: '本期应补(退)税额(0C02=0B20-0C01)', fill: 'tax' },
+    { lineNo: '0D01', name: '城市维护建设税本期应补(退)税额', fill: 'surtax_city' },
+    { lineNo: '0D02', name: '教育费附加本期应补(退)费额', fill: 'surtax_edu' },
+    { lineNo: '0D03', name: '地方教育附加本期应补(退)费额', fill: 'surtax_local' },
+  ],
+  note:
+    '2027 新版主表:0A00 取销售额,0B01/0B20/0C02 取本期应纳税额,' +
+    '0D01-0D03 按增值税税额 7%/3%/2% 减半自动计算;' +
+    '附列资料(一)(二)(三)与业务信息表按新版表样另行生成复核,不能只拿主表报。',
+}
+
 const VAT_SMALL: FormTemplate = {
   code: 'vat_small',
   name: '增值税及附加税费申报表(小规模纳税人适用)',
@@ -175,7 +207,15 @@ const CIT_ANNUAL: FormTemplate = {
     '年度汇算:第 9 行取应纳税所得额,第 14 行取本期应补(退);纳税调整/亏损弥补等行次须按账表人工复核。',
 }
 
-const TEMPLATES: readonly FormTemplate[] = [VAT_GENERAL, VAT_SMALL, SURTAX, CIT_A, CIT_ANNUAL, STAMP]
+const TEMPLATES: readonly FormTemplate[] = [
+  VAT_GENERAL,
+  VAT_SMALL,
+  VAT_2027,
+  SURTAX,
+  CIT_A,
+  CIT_ANNUAL,
+  STAMP,
+]
 
 /** 按表代号取表样;没有表样返回 null(调用方保持最小两行口径,不硬套) */
 export function templateFor(formCode: string): FormTemplate | null {
