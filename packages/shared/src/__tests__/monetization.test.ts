@@ -24,6 +24,7 @@ import {
   resolvePurchaseDiscountBps,
   resolveReferralAttribution,
   resolveRenewalReminder,
+  resolveFunnelStage,
   toPublicProduct,
 } from '../monetization'
 
@@ -340,5 +341,19 @@ describe('续费提醒口径', () => {
 
   it('没登记续费折扣的档不凭空造优惠', () => {
     expect(resolveRenewalReminder({ expiresAt: shifted(2), now: new Date() }).discountBps).toBe(0)
+  })
+})
+
+describe('转化漏斗层归一', () => {
+  it('五层原名与别名都归一,大小写与空白不影响', () => {
+    expect(resolveFunnelStage('exposure')).toBe('exposure')
+    expect(resolveFunnelStage('  VIP_ORDER ')).toBe('order')
+    expect(resolveFunnelStage('payment_success')).toBe('paid')
+    expect(resolveFunnelStage('activate')).toBe('activated')
+  })
+
+  it('认不出的事件返回 null,绝不静默归到某一层', () => {
+    expect(resolveFunnelStage('unknown_event')).toBeNull()
+    expect(resolveFunnelStage('')).toBeNull()
   })
 })

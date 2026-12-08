@@ -609,4 +609,33 @@ export function resolveRenewalReminder(input: {
     discountBps,
   }
 }
+
+/** 转化漏斗五层，顺序即漏斗顺序：曝光 → 详情 → 下单 → 支付成功 → 权益激活。 */
+export const FUNNEL_STAGES = ['exposure', 'detail', 'order', 'paid', 'activated'] as const
+
+export type FunnelStage = (typeof FUNNEL_STAGES)[number]
+
+export function isFunnelStage(value: string): value is FunnelStage {
+  return (FUNNEL_STAGES as readonly string[]).includes(value)
+}
+
+const FUNNEL_STAGE_ALIASES: Record<string, FunnelStage> = {
+  impression: 'exposure',
+  view: 'exposure',
+  vip_view: 'exposure',
+  vip_detail: 'detail',
+  vip_order: 'order',
+  payment_success: 'paid',
+  activate: 'activated',
+}
+
+/**
+ * 把来源事件名归一到五层。认不出的一律返回 null 由调用方拒收，
+ * 绝不静默塞进某一层——归错层比不收更糟，它会让漏斗数据说谎。
+ */
+export function resolveFunnelStage(raw: string): FunnelStage | null {
+  const key = raw.trim().toLowerCase()
+  if (isFunnelStage(key)) return key
+  return FUNNEL_STAGE_ALIASES[key] ?? null
+}
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
