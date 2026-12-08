@@ -66,6 +66,7 @@ CURATED: dict[str, list[str]] = {
     "agent_ops": ["智能体操作", "创建智能体", "管理 agent", "配置智能体"],
     "orchestrate_agents": ["多智能体协作", "编排", "调度子智能体", "派给几个 agent"],
     "agent_registry": ["智能体注册表", "agent 清单", "有哪些智能体"],
+    "agent_teams": ["智能体团队", "团队列表", "有哪些团队", "多智能体团队"],
     "workspace_agents": ["工作区智能体", "有哪些 agent", "工作区里的智能体"],
     "generate_content": ["生成内容", "写文章", "出文案", "写一段内容"],
     "generate_report": ["生成报告", "出报告", "周报", "写总结报告"],

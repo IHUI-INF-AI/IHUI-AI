@@ -875,6 +875,20 @@ fixture）、本文档。
 
 机制本身已验证：两轮标签（`r1/2`、`r2/2`）、`repeat_index` 字段、`stability` 聚合、`runs=0 ⇒ stable=false` 都按设计输出。"两次都 pass 的绿路径"待额度恢复后补一次实测。
 
+## 第十四轮（2026-12-08）：`--repeat` 语义钉进单测
+
+上一轮把 `--repeat N` 装进 `run_task_suite.py`，但 `tests/test_run_task_suite.py` 原本只有两条预算硬停分类的测试，稳定性聚合是 `main()` 里的内联代码，改坏没有测试拦。本轮把两个纯函数抽出来，用单测钉住语义边界。
+
+`_repeat_total(value)`：`--repeat 0` 或负数退化为 1，不因误传 0 而空跑；`--repeat 1` 保持旧行为。
+
+`_aggregate_stability(results)`：runs / passes 只计有效结果，`infra_error` 与 `transport_error` 都不计 runs；`stable = runs > 0 且 passes == runs`。这条边界的意义是——额度熔断时全部结果都是 `infra=True`，runs=0 ⇒ stable=False，绝不会把"从没跑成"标成"稳定"。
+
+新增 7 条测试：两轮全过 / 一过一败 / 两轮全 infra 失败（runs=0 不 stable）/ transport 失败（runs=0）/ 单次跑保持旧语义 / 多 case 独立聚合 / repeat 归一化（0、负数、1、2、5）。`test_run_task_suite.py` 现跑 **9 passed**（原 2 + 新 7）。
+
+跑整目录时撞出一条存量红：`test_tool_retrieval_single_source.py::test_alias_table_covers_whole_tool_surface` 报"还有工具没有任何中文别名"——点名是 `agent_teams`（当前工具面 174 枚里唯一没别名的）。在 `generate_tool_aliases.py` 的 `CURATED` 补一条后整目录 **50 passed**。
+
+改动面 4 文件（3 个 `.py` + 1 份交付文档），水印 verify 4 枚均"覆盖 1/1、残迹 0、载荷损坏 0"。
+
 ## 状态收尾（2026-12-08 终）
 
 **已收口（可复现）**

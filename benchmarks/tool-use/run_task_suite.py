@@ -259,6 +259,30 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
     return out
 
 
+def _repeat_total(value: int) -> int:
+    """--repeat 的归一化：0/负数退化为 1（保持旧行为，不因误传 0 而空跑）。"""
+    return max(1, value)
+
+
+def _aggregate_stability(results: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """per-case 稳定性聚合：runs/passes 只计有效结果，stable = runs>0 且全过。
+
+    transport_error / infra_error 不计 runs——否则"从没跑成"会被错标成"不稳定"，
+    语义上更接近"未判定"。单次跑也输出（runs=1、stable=pass），不改变旧读者的
+    字段语义。
+    """
+    stability: dict[str, dict[str, Any]] = {}
+    for result in results:
+        stat = stability.setdefault(str(result["id"]), {"runs": 0, "passes": 0})
+        if result.get("transport_error") or result.get("infra_error"):
+            continue
+        stat["runs"] += 1
+        stat["passes"] += int(bool(result["task_pass"]))
+    for stat in stability.values():
+        stat["stable"] = stat["runs"] > 0 and stat["passes"] == stat["runs"]
+    return stability
+
+
 def main() -> None:
     parser = argparse.ArgumentParser()
     parser.add_argument("--limit", type=int, default=0)
@@ -360,7 +384,7 @@ def main() -> None:
     summary_path = REPORTS / f"task-suite-{stamp}-summary.json"
     results: list[dict[str, Any]] = []
     consecutive_budget_stops = 0
-    repeat_total = max(1, args.repeat)
+    repeat_total = _repeat_total(args.repeat)
     with jsonl_path.open("w", encoding="utf-8") as fh:
         grand_total = len(rows) * repeat_total
         run_no = 0
@@ -450,19 +474,9 @@ def main() -> None:
         stat["total"] += 1
         stat["passed"] += int(bool(result["task_pass"]))
     summary["by_domain"] = domains
-    # 2026-12-08(第十二轮续):per-case 稳定性聚合。--repeat N 时同一 id 有 N 条结果,
-    # runs/passes 只计有效结果(transport/infra 不算),stable = runs>0 且全过。
-    # 单次跑也输出(每 case runs=1、stable=pass 值),不改变旧读者的字段语义。
-    stability: dict[str, dict[str, Any]] = {}
-    for result in results:
-        stat = stability.setdefault(str(result["id"]), {"runs": 0, "passes": 0})
-        if result.get("transport_error") or result.get("infra_error"):
-            continue
-        stat["runs"] += 1
-        stat["passes"] += int(bool(result["task_pass"]))
-    for stat in stability.values():
-        stat["stable"] = stat["runs"] > 0 and stat["passes"] == stat["runs"]
-    summary["stability"] = stability
+    # 2026-12-08(第十二轮续):per-case 稳定性聚合,抽出 _aggregate_stability 以便单测
+    # 钉住语义边界(infra/transport 不算 runs、runs=0 ⇒ stable=False、单次跑也输出)。
+    summary["stability"] = _aggregate_stability(results)
     summary_path.write_text(
         json.dumps(summary, ensure_ascii=False, indent=2), encoding="utf-8"
     )
