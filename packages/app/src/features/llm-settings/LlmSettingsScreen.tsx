@@ -1,10 +1,49 @@
 // © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
 // Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
-// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌‌​‌‌‌‍‍​‌​​‌​​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌‌​‍‍​​‌‌‌​​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
 
-import { useMemo, useState } from 'react'
-import { ActivityIndicator, Modal, ScrollView, StyleSheet, Text, View } from 'react-native'
-import { Check, KeyRound, X } from 'lucide-react-native'
+/**
+ * LLM 供应商与模型配置(BYOK)共享屏 —— 三端渲染唯一真相源。
+ *
+ * 分工:
+ *  - 本屏只画界面、只发事件;取数、鉴权、请求、弹窗表单全部在平台薄壳。
+ *  - **能力探测式渲染**:每个操作只在其回调被传入时才出现。RN 薄壳只传
+ *    `providers` + BYOK 四步回调即可跑简版;Web 薄壳传全量模型树与全部操作回调,
+ *    同一张屏立刻呈现与 Web 基准一致的完整能力。这样不会出现"点了没反应"的死按钮,
+ *    也不需要在屏内判断平台。
+ *
+ * 平台注入点(Web 用它们挂自己的深水区,RN 不传则不占位):
+ *  - `renderHeaderActions` 顶部工具栏(批量导入导出 / 导入 CLI 配置 / 新建供应商)
+ *  - `renderEmptyExtra`    空态附加内容(模板快捷开始 / AI 助手)
+ *  - `renderExtraDialogs`  屏尾挂载区(供应商表单、模型表单、批量、对比、复制、新手引导)
+ *
+ * 响应式:用 `useWindowDimensions` 决定卡片列数(≥1024 两列),不写平台分支。
+ */
+import { useMemo, useState, type ReactNode } from 'react'
+import {
+  ActivityIndicator,
+  Modal,
+  ScrollView,
+  StyleSheet,
+  Switch,
+  Text,
+  View,
+  useWindowDimensions,
+} from 'react-native'
+import {
+  ArrowLeftRight,
+  Check,
+  Copy,
+  Edit3,
+  KeyRound,
+  Plus,
+  ShieldCheck,
+  Sparkles,
+  Star,
+  Trash2,
+  X,
+  Zap,
+} from 'lucide-react-native'
 import { semanticIconComponent } from '../../lib/generated/semantic-icons'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { FONT_WEIGHTS, rnRadius, rnSpacing, rnType, rnControlHeight } from '@ihui/design-tokens'
@@ -17,22 +56,47 @@ import { GlassPage } from '../../components/GlassPage'
 /** BYOK 向导入口:与 web 基准端 settings/llm 同为 aiMagic 语义 */
 const MagicIcon = semanticIconComponent('aiMagic')
 
-/**
- * LLM 供应商设置(BYOK)共享屏 —— 渲染真相源(web 基准 = settings/llm:MVP 范围)。
- *
- * MVP = 供应商列表 + BYOK 四步向导(① 选厂商 → ② 填 Key → ③ 验证 → ④ 激活抽成);
- * 模型管理/分组/对比/批量导入(web 全家桶)排后续轮次扩展,不在本屏首版。
- *
- * 平台侧注入取数与副作用:GET /api/v2/user/llm-providers、POST /api/llm/verify-key、
- * POST /api/v2/user/llm-providers 全留在薄壳;本屏纯 UI + 四步状态机展示。
- * 厂商清单(10 家)由薄壳透传(web 基准 byok-wizard 的 PROVIDERS 常量)。
- */
+/** 健康档封闭联合,与 `@ihui/types` PROVIDER_HEALTH_STATUSES 同值域 */
+export type LlmHealthStatus = 'healthy' | 'degraded' | 'down' | 'unknown'
+
+export interface LlmModelView {
+  id: number | string
+  modelId: string
+  displayName?: string | null
+  contextLength?: number
+  enabled?: boolean
+  isDefault?: boolean
+}
+
 export interface LlmProviderRowView {
   id: number | string
   name: string
   baseUrl: string
   enabled: boolean
+  /** 简版薄壳只给模型数;给了 `models` 则以 `models` 为准 */
   modelCount?: number
+  providerCode?: string
+  apiFormat?: string
+  hasApiKey?: boolean
+  healthStatus?: LlmHealthStatus
+  lastTestStatus?: 'success' | 'failed' | null
+  lastTestResponseMs?: number | null
+  lastTestError?: string | null
+  usage30dTokens?: number
+  usage30dCostCents?: number
+  models?: LlmModelView[]
+}
+
+export interface LlmGroupView {
+  group: string
+  groupLabel: string
+  /** 该分组下供应商数;不传则不显示计数 */
+  count?: number
+}
+
+export interface LlmUpstreamModelView {
+  id: string
+  contextLength?: number | null
 }
 
 export interface ByokProviderOption {
@@ -44,6 +108,12 @@ export interface ByokProviderOption {
 
 export type ByokVerifyState = 'idle' | 'verifying' | 'success' | 'failed' | 'unavailable'
 
+/**
+ * 操作进行中标记。键形如 `toggle:3` / `test:3` / `fetch:3` / `del-provider:3` /
+ * `test-model:3:7` / `del-model:3:7`,按 provider / model 精确到条目,多卡片可并行转圈。
+ */
+export type LlmPendingKey = string
+
 export interface LlmSettingsScreenProps {
   t: (key: string, params?: Record<string, string | number>) => string
   colorScheme?: 'light' | 'dark'
@@ -51,6 +121,53 @@ export interface LlmSettingsScreenProps {
   loading: boolean
   error: string | null
   providers: LlmProviderRowView[]
+
+  /** 分组导航;不传则整段不渲染 */
+  groups?: LlmGroupView[]
+  activeGroup?: string
+  onSelectGroup?: (group: string) => void
+
+  /** 分组筛选的"全部 / 未分组"两个伪分组文案(由平台按自己的词表传入,屏内不持有文案) */
+  groupAllLabel?: string
+  groupUngroupedLabel?: string
+
+  /**
+   * 是否显示"共 N 个 · 已启用 M"统计行。
+   * 词条在 `llmSettings.v2.listCount`,只存在于 Web 词表;RN 简版不传即不显示,
+   * 避免移动端把裸键名渲染出来。
+   */
+  showCountLine?: boolean
+
+  /** 操作进行中标记集合 */
+  pending?: Record<LlmPendingKey, boolean>
+
+  // —— provider 级操作(不传则对应按钮不渲染) ——
+  onToggleProvider?: (provider: LlmProviderRowView, enabled: boolean) => void
+  onTestProvider?: (provider: LlmProviderRowView) => void
+  onFetchUpstream?: (provider: LlmProviderRowView) => void
+  onDeleteProvider?: (provider: LlmProviderRowView) => void
+  onEditProvider?: (provider: LlmProviderRowView) => void
+  onAddModel?: (provider: LlmProviderRowView) => void
+
+  /** 已拉取的上游模型表,键为 provider id(字符串化);有值才展开面板 */
+  upstreamByProvider?: Record<string, LlmUpstreamModelView[]>
+
+  // —— model 级操作(不传则对应图标不渲染) ——
+  onTestModel?: (provider: LlmProviderRowView, model: LlmModelView) => void
+  onCompareModel?: (provider: LlmProviderRowView, model: LlmModelView) => void
+  onCopyModel?: (provider: LlmProviderRowView, model: LlmModelView) => void
+  onEditModel?: (provider: LlmProviderRowView, model: LlmModelView) => void
+  onDeleteModel?: (provider: LlmProviderRowView, model: LlmModelView) => void
+
+  /** 平台注入点 */
+  renderHeaderActions?: () => ReactNode
+  renderEmptyExtra?: () => ReactNode
+  renderExtraDialogs?: () => ReactNode
+
+  /** 屏尾安全提示;不传则不占位 */
+  securityNote?: string
+
+  // —— BYOK 四步向导 ——
   wizardProviders: ByokProviderOption[]
   wizardOpen: boolean
   wizardStep: 0 | 1 | 2 | 3
@@ -76,6 +193,29 @@ export function LlmSettingsScreen({
   loading,
   error,
   providers,
+  groups,
+  activeGroup,
+  onSelectGroup,
+  groupAllLabel,
+  groupUngroupedLabel,
+  showCountLine,
+  pending,
+  onToggleProvider,
+  onTestProvider,
+  onFetchUpstream,
+  onDeleteProvider,
+  onEditProvider,
+  onAddModel,
+  upstreamByProvider,
+  onTestModel,
+  onCompareModel,
+  onCopyModel,
+  onEditModel,
+  onDeleteModel,
+  renderHeaderActions,
+  renderEmptyExtra,
+  renderExtraDialogs,
+  securityNote,
   wizardProviders,
   wizardOpen,
   wizardStep,
@@ -97,6 +237,20 @@ export function LlmSettingsScreen({
   const styles = useMemo(() => createStyles(tk), [tk])
   const [keyVisible, setKeyVisible] = useState(false)
   const selected = wizardProviders.find((p) => p.code === selectedCode) ?? null
+  const { width } = useWindowDimensions()
+  const twoColumns = width >= 1024
+
+  const enabledCount = providers.filter((p) => p.enabled).length
+  const isPend = (key: LlmPendingKey) => Boolean(pending?.[key])
+
+  /** 有任一 provider 级操作能力才显示卡片底部操作栏 */
+  const hasProviderActions = Boolean(
+    onTestProvider || onFetchUpstream || onEditProvider || onDeleteProvider,
+  )
+  /** 有任一 model 级操作能力才显示模型行图标组 */
+  const hasModelActions = Boolean(
+    onTestModel || onCompareModel || onCopyModel || onEditModel || onDeleteModel,
+  )
 
   return (
     <GlassPage
@@ -105,19 +259,74 @@ export function LlmSettingsScreen({
         <GlassPage.Header>
           <BackChevron onPress={onBack} label={t('common.back')} colorScheme={colorScheme} />
           <Text style={styles.title}>{t('llmSettings.title')}</Text>
-          <Tappable
-            onPress={onWizardOpen}
-            style={styles.fab}
-            pressedStyle={styles.btnPressed}
-            accessibilityRole="button"
-          >
-            <MagicIcon size={16} color={tk.brand.ctaForeground} />
-            <Text style={styles.fabText}>{t('byok.fab')}</Text>
-          </Tappable>
+          {/* BYOK 向导入口按厂商清单存在与否决定:Web 端不用四步向导(用表单弹窗),
+              传空清单 ⇒ 此处不渲染,避免出现点了没反应的入口 */}
+          {wizardProviders.length > 0 ? (
+            <Tappable
+              onPress={onWizardOpen}
+              style={styles.fab}
+              pressedStyle={styles.btnPressed}
+              accessibilityRole="button"
+            >
+              <MagicIcon size={16} color={tk.brand.ctaForeground} />
+              <Text style={styles.fabText}>{t('byok.fab')}</Text>
+            </Tappable>
+          ) : null}
         </GlassPage.Header>
       }
     >
       <ScrollView contentContainerStyle={styles.body}>
+        {renderHeaderActions ? <View style={styles.toolbar}>{renderHeaderActions()}</View> : null}
+
+        {groups && groups.length > 0 && onSelectGroup ? (
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={styles.chipRow}
+          >
+            <Tappable
+              onPress={() => onSelectGroup('__all__')}
+              style={[styles.chip, (activeGroup ?? '__all__') === '__all__' && styles.chipOn]}
+              pressedStyle={styles.btnPressed}
+              accessibilityRole="button"
+            >
+              <Text
+                style={
+                  (activeGroup ?? '__all__') === '__all__' ? styles.chipOnText : styles.chipText
+                }
+              >
+                {groupAllLabel ?? t('llmSettings.v2.groupSidebar.all')}
+              </Text>
+            </Tappable>
+            <Tappable
+              onPress={() => onSelectGroup('__ungrouped__')}
+              style={[styles.chip, activeGroup === '__ungrouped__' && styles.chipOn]}
+              pressedStyle={styles.btnPressed}
+              accessibilityRole="button"
+            >
+              <Text
+                style={activeGroup === '__ungrouped__' ? styles.chipOnText : styles.chipText}
+              >
+                {groupUngroupedLabel ?? t('llmSettings.v2.groupSidebar.ungrouped')}
+              </Text>
+            </Tappable>
+            {groups.map((g) => (
+              <Tappable
+                key={g.group}
+                onPress={() => onSelectGroup(g.group)}
+                style={[styles.chip, activeGroup === g.group && styles.chipOn]}
+                pressedStyle={styles.btnPressed}
+                accessibilityRole="button"
+              >
+                <Text style={activeGroup === g.group ? styles.chipOnText : styles.chipText}>
+                  {g.groupLabel}
+                  {typeof g.count === 'number' ? ` ${g.count}` : ''}
+                </Text>
+              </Tappable>
+            ))}
+          </ScrollView>
+        ) : null}
+
         {loading ? (
           <View style={styles.center}>
             <ActivityIndicator color={tk.brand.cta} />
@@ -130,28 +339,374 @@ export function LlmSettingsScreen({
             colorScheme={colorScheme}
           />
         ) : providers.length === 0 ? (
-          <EmptyState
-            icon={<KeyRound size={26} color={tk.text.secondary} />}
-            title={t('llmSettings.empty')}
-            desc={t('llmSettings.emptyDesc')}
-            colorScheme={colorScheme}
-          />
+          <View style={styles.emptyWrap}>
+            <EmptyState
+              icon={<KeyRound size={26} color={tk.text.secondary} />}
+              title={t('llmSettings.empty')}
+              desc={t('llmSettings.emptyDesc')}
+              colorScheme={colorScheme}
+            />
+            {renderEmptyExtra ? <View style={styles.emptyExtra}>{renderEmptyExtra()}</View> : null}
+          </View>
         ) : (
           <View style={styles.list}>
-            {providers.map((p) => (
-              <View key={String(p.id)} style={styles.card}>
-                <View style={styles.cardHead}>
-                  <Text style={styles.cardName}>{p.name}</Text>
-                  <Text style={p.enabled ? styles.badgeOn : styles.badgeOff}>
-                    {p.enabled ? t('llmSettings.enabled') : t('llmSettings.disabled')}
-                  </Text>
-                </View>
-                <Text style={styles.cardUrl}>{p.baseUrl}</Text>
-              </View>
-            ))}
+            {showCountLine && providers.length > 0 ? (
+              <Text style={styles.countLine}>
+                {t('llmSettings.v2.listCount', {
+                  total: providers.length,
+                  enabledCount: enabledCount,
+                })}
+              </Text>
+            ) : null}
+
+            <View style={styles.grid}>
+              {providers.map((p) => {
+                const models = p.models ?? []
+                const modelCount = p.models ? models.length : (p.modelCount ?? 0)
+                const upstream = upstreamByProvider?.[String(p.id)]
+                const health = p.healthStatus ?? 'unknown'
+
+                return (
+                  <View
+                    key={String(p.id)}
+                    style={[
+                      styles.card,
+                      twoColumns && styles.cardHalf,
+                      !p.enabled && styles.cardOff,
+                    ]}
+                  >
+                    {/* 卡片头:名称 + 状态徽章 + 开关 */}
+                    <View style={styles.cardHead}>
+                      <View style={styles.cardHeadMain}>
+                        <Text style={styles.cardName} numberOfLines={1}>
+                          {p.name}
+                        </Text>
+                        <View style={styles.badgeRow}>
+                          <Text style={p.enabled ? styles.badgeOn : styles.badgeOff}>
+                            {p.enabled ? t('llmSettings.enabled') : t('llmSettings.disabled')}
+                          </Text>
+                          {p.hasApiKey === false ? (
+                            <Text style={styles.badgeWarn}>{t('llmSettings.v2.noKey')}</Text>
+                          ) : null}
+                          {p.healthStatus ? (
+                            <Text
+                              style={[
+                                styles.badgeHealth,
+                                health === 'healthy'
+                                  ? styles.badgeHealthOk
+                                  : health === 'degraded'
+                                    ? styles.badgeHealthWarn
+                                    : health === 'down'
+                                      ? styles.badgeHealthDown
+                                      : styles.badgeHealthUnknown,
+                              ]}
+                            >
+                              {t(`llmSettings.v2.health.${health}`)}
+                            </Text>
+                          ) : null}
+                        </View>
+                      </View>
+                      {onToggleProvider ? (
+                        <Switch
+                          value={p.enabled}
+                          onValueChange={(v) => onToggleProvider(p, v)}
+                          disabled={isPend(`toggle:${p.id}`)}
+                        />
+                      ) : null}
+                    </View>
+
+                    {/* 副行:模板 · 协议 · baseUrl */}
+                    <Text style={styles.cardSub} numberOfLines={1}>
+                      {p.providerCode ? `${p.providerCode} · ` : ''}
+                      {p.apiFormat ?? 'openai_chat'}
+                    </Text>
+                    <Text style={styles.cardUrl} numberOfLines={1}>
+                      {p.baseUrl}
+                    </Text>
+
+                    {/* 测试状态 / 用量 */}
+                    {p.lastTestStatus !== undefined || p.lastTestError ? (
+                      <Text
+                        style={[
+                          styles.cardMeta,
+                          p.lastTestStatus === 'success'
+                            ? styles.metaOk
+                            : p.lastTestStatus === 'failed'
+                              ? styles.metaBad
+                              : undefined,
+                        ]}
+                        numberOfLines={2}
+                      >
+                        {p.lastTestStatus === 'success'
+                          ? t('llmSettings.v2.testSuccessWithTime', {
+                              ms: p.lastTestResponseMs ?? 0,
+                              date: '—',
+                            })
+                          : p.lastTestStatus === 'failed'
+                            ? t('llmSettings.v2.testFailed')
+                            : t('llmSettings.v2.untested')}
+                        {typeof p.usage30dTokens === 'number' && p.usage30dTokens > 0
+                          ? `  ·  ${(p.usage30dTokens / 1000).toFixed(1)}K tokens`
+                          : ''}
+                        {typeof p.usage30dCostCents === 'number' && p.usage30dCostCents > 0
+                          ? `  ·  $${(p.usage30dCostCents / 100).toFixed(2)}`
+                          : ''}
+                      </Text>
+                    ) : null}
+
+                    {p.lastTestStatus === 'failed' && p.lastTestError ? (
+                      <Text style={styles.errLine} numberOfLines={3}>
+                        {p.lastTestError}
+                      </Text>
+                    ) : null}
+
+                    {/* 模型区 */}
+                    <View style={styles.modelsHead}>
+                      <Text style={styles.modelsTitle}>
+                        {t('llmSettings.v2.modelsCount', { count: modelCount })}
+                      </Text>
+                      {onAddModel ? (
+                        <Tappable
+                          onPress={() => onAddModel(p)}
+                          style={styles.linkBtn}
+                          pressedStyle={styles.btnPressed}
+                          accessibilityRole="button"
+                        >
+                          <Plus size={12} color={tk.brand.cta} />
+                          <Text style={styles.linkText}>{t('llmSettings.v2.addModel')}</Text>
+                        </Tappable>
+                      ) : null}
+                    </View>
+
+                    {p.models ? (
+                      models.length === 0 ? (
+                        <View style={styles.modelEmpty}>
+                          <Text style={styles.modelEmptyText}>{t('llmSettings.v2.noModels')}</Text>
+                          {onAddModel ? (
+                            <Tappable
+                              onPress={() => onAddModel(p)}
+                              style={styles.linkBtn}
+                              pressedStyle={styles.btnPressed}
+                              accessibilityRole="button"
+                            >
+                              <Text style={styles.linkText}>
+                                {t('llmSettings.v2.addFirstModel')}
+                              </Text>
+                            </Tappable>
+                          ) : null}
+                        </View>
+                      ) : (
+                        <View style={styles.modelList}>
+                          {models.map((m) => (
+                            <View
+                              key={String(m.id)}
+                              style={[styles.modelRow, m.enabled === false && styles.modelRowOff]}
+                            >
+                              <View style={styles.modelMain}>
+                                {m.isDefault ? (
+                                  <Star size={12} color={tk.vip.goldText} fill={tk.vip.goldText} />
+                                ) : null}
+                                <Text style={styles.modelName} numberOfLines={1}>
+                                  {m.displayName || m.modelId}
+                                </Text>
+                                {typeof m.contextLength === 'number' && m.contextLength > 0 ? (
+                                  <Text style={styles.modelCtx}>
+                                    {Math.round(m.contextLength / 1000)}K
+                                  </Text>
+                                ) : null}
+                              </View>
+
+                              {hasModelActions ? (
+                                <View style={styles.modelOps}>
+                                  {onTestModel ? (
+                                    <Tappable
+                                      onPress={() => onTestModel(p, m)}
+                                      style={styles.iconBtn}
+                                      pressedStyle={styles.btnPressed}
+                                      disabled={
+                                        isPend(`test-model:${p.id}:${m.id}`) || p.hasApiKey === false
+                                      }
+                                      accessibilityRole="button"
+                                      accessibilityLabel={t('llmSettings.v2.test')}
+                                    >
+                                      {isPend(`test-model:${p.id}:${m.id}`) ? (
+                                        <ActivityIndicator size="small" color={tk.text.secondary} />
+                                      ) : (
+                                        <Zap size={13} color={tk.text.medium} />
+                                      )}
+                                    </Tappable>
+                                  ) : null}
+                                  {onCompareModel ? (
+                                    <Tappable
+                                      onPress={() => onCompareModel(p, m)}
+                                      style={styles.iconBtn}
+                                      pressedStyle={styles.btnPressed}
+                                      accessibilityRole="button"
+                                      accessibilityLabel={t('llmSettings.v2.compare')}
+                                    >
+                                      <ArrowLeftRight size={13} color={tk.text.medium} />
+                                    </Tappable>
+                                  ) : null}
+                                  {onCopyModel ? (
+                                    <Tappable
+                                      onPress={() => onCopyModel(p, m)}
+                                      style={styles.iconBtn}
+                                      pressedStyle={styles.btnPressed}
+                                      accessibilityRole="button"
+                                      accessibilityLabel={t('llmSettings.v2.copyToProvider')}
+                                    >
+                                      <Copy size={13} color={tk.text.medium} />
+                                    </Tappable>
+                                  ) : null}
+                                  {onEditModel ? (
+                                    <Tappable
+                                      onPress={() => onEditModel(p, m)}
+                                      style={styles.iconBtn}
+                                      pressedStyle={styles.btnPressed}
+                                      accessibilityRole="button"
+                                      accessibilityLabel={t('llmSettings.v2.edit')}
+                                    >
+                                      <Edit3 size={13} color={tk.text.medium} />
+                                    </Tappable>
+                                  ) : null}
+                                  {onDeleteModel ? (
+                                    <Tappable
+                                      onPress={() => onDeleteModel(p, m)}
+                                      style={styles.iconBtn}
+                                      pressedStyle={styles.btnPressed}
+                                      disabled={isPend(`del-model:${p.id}:${m.id}`)}
+                                      accessibilityRole="button"
+                                      accessibilityLabel={t('llmSettings.v2.delete')}
+                                    >
+                                      {isPend(`del-model:${p.id}:${m.id}`) ? (
+                                        <ActivityIndicator size="small" color={tk.text.secondary} />
+                                      ) : (
+                                        <Trash2 size={13} color={tk.text.secondary} />
+                                      )}
+                                    </Tappable>
+                                  ) : null}
+                                </View>
+                              ) : null}
+                            </View>
+                          ))}
+                        </View>
+                      )
+                    ) : null}
+
+                    {/* 上游模型面板 */}
+                    {upstream ? (
+                      <View style={styles.upstreamBox}>
+                        {upstream.length === 0 ? (
+                          <Text style={styles.upstreamEmpty}>
+                            {t('llmSettings.v2.noModelsReturned')}
+                          </Text>
+                        ) : (
+                          <View style={styles.upstreamList}>
+                            {upstream.slice(0, 30).map((u) => (
+                              <View key={u.id} style={styles.upstreamRow}>
+                                <Text style={styles.upstreamName} numberOfLines={1}>
+                                  {u.id}
+                                </Text>
+                                {typeof u.contextLength === 'number' && u.contextLength > 0 ? (
+                                  <Text style={styles.upstreamCtx}>
+                                    {Math.round(u.contextLength / 1000)}K
+                                  </Text>
+                                ) : null}
+                              </View>
+                            ))}
+                            {upstream.length > 30 ? (
+                              <Text style={styles.upstreamEmpty}>
+                                {t('llmSettings.v2.more', { total: upstream.length })}
+                              </Text>
+                            ) : null}
+                          </View>
+                        )}
+                      </View>
+                    ) : null}
+
+                    {/* 卡片底部操作 */}
+                    {hasProviderActions ? (
+                      <View style={styles.cardActions}>
+                        <View style={styles.cardActionsLeft}>
+                          {onTestProvider ? (
+                            <Tappable
+                              onPress={() => onTestProvider(p)}
+                              style={styles.minorBtn}
+                              pressedStyle={styles.btnPressed}
+                              disabled={isPend(`test:${p.id}`) || p.hasApiKey === false}
+                              accessibilityRole="button"
+                            >
+                              {isPend(`test:${p.id}`) ? (
+                                <ActivityIndicator size="small" color={tk.text.medium} />
+                              ) : (
+                                <ShieldCheck size={12} color={tk.text.medium} />
+                              )}
+                              <Text style={styles.minorBtnText}>
+                                {t('llmSettings.v2.test')}
+                              </Text>
+                            </Tappable>
+                          ) : null}
+                          {onFetchUpstream ? (
+                            <Tappable
+                              onPress={() => onFetchUpstream(p)}
+                              style={styles.minorBtn}
+                              pressedStyle={styles.btnPressed}
+                              disabled={isPend(`fetch:${p.id}`)}
+                              accessibilityRole="button"
+                            >
+                              {isPend(`fetch:${p.id}`) ? (
+                                <ActivityIndicator size="small" color={tk.text.medium} />
+                              ) : (
+                                <Sparkles size={12} color={tk.text.medium} />
+                              )}
+                              <Text style={styles.minorBtnText}>
+                                {t('llmSettings.v2.fetchModels')}
+                              </Text>
+                            </Tappable>
+                          ) : null}
+                          {onEditProvider ? (
+                            <Tappable
+                              onPress={() => onEditProvider(p)}
+                              style={styles.minorBtn}
+                              pressedStyle={styles.btnPressed}
+                              accessibilityRole="button"
+                            >
+                              <Edit3 size={12} color={tk.text.medium} />
+                              <Text style={styles.minorBtnText}>
+                                {t('llmSettings.v2.edit')}
+                              </Text>
+                            </Tappable>
+                          ) : null}
+                        </View>
+                        {onDeleteProvider ? (
+                          <Tappable
+                            onPress={() => onDeleteProvider(p)}
+                            style={styles.iconBtn}
+                            pressedStyle={styles.btnPressed}
+                            disabled={isPend(`del-provider:${p.id}`)}
+                            accessibilityRole="button"
+                            accessibilityLabel={t('llmSettings.v2.delete')}
+                          >
+                            {isPend(`del-provider:${p.id}`) ? (
+                              <ActivityIndicator size="small" color={tk.text.secondary} />
+                            ) : (
+                              <Trash2 size={13} color={tk.text.secondary} />
+                            )}
+                          </Tappable>
+                        ) : null}
+                      </View>
+                    ) : null}
+                  </View>
+                )
+              })}
+            </View>
           </View>
         )}
+
+        {securityNote ? <Text style={styles.securityNote}>{securityNote}</Text> : null}
       </ScrollView>
+
+      {renderExtraDialogs ? renderExtraDialogs() : null}
 
       <Modal visible={wizardOpen} animationType="slide" onRequestClose={onWizardClose}>
         <View
@@ -175,7 +730,10 @@ export function LlmSettingsScreen({
               <View key={i} style={[styles.stepDot, i <= wizardStep && styles.stepDotOn]} />
             ))}
           </View>
-          <ScrollView contentContainerStyle={styles.wizardBody} keyboardShouldPersistTaps="handled">
+          <ScrollView
+            contentContainerStyle={styles.wizardBody}
+            keyboardShouldPersistTaps="handled"
+          >
             <Text style={styles.stepTitle}>{t(`byok.step${wizardStep + 1}Title`)}</Text>
 
             {wizardStep === 0 ? (
@@ -184,7 +742,8 @@ export function LlmSettingsScreen({
                   <Tappable
                     key={p.code}
                     onPress={() => onSelectProvider(p.code)}
-                    style={[styles.chip, selectedCode === p.code && styles.chipOn]}
+                    style={[styles.wchip, selectedCode === p.code && styles.chipOn]}
+                    pressedStyle={styles.btnPressed}
                     accessibilityRole="button"
                   >
                     <Text style={selectedCode === p.code ? styles.chipOnText : styles.chipText}>
@@ -328,26 +887,197 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.brand.ctaForeground,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    body: { padding: rnSpacing.lg },
+    body: { padding: rnSpacing.lg, gap: rnSpacing.md },
+    toolbar: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
     center: { alignItems: 'center', justifyContent: 'center', paddingVertical: rnSpacing['3xl'] },
-    list: { gap: rnSpacing.md },
+    emptyWrap: { gap: rnSpacing.md },
+    emptyExtra: { gap: rnSpacing.sm },
+
+    chipRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingVertical: rnSpacing.xs },
+    chip: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+    },
+    chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
+    chipText: { fontSize: rnType.label.size, color: tk.text.secondary },
+    chipOnText: {
+      fontSize: rnType.label.size,
+      color: tk.brand.ctaForeground,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    wchip: {
+      paddingHorizontal: rnSpacing.md,
+      paddingVertical: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+    },
+
+    list: { gap: rnSpacing.sm },
+    countLine: { fontSize: rnType.label.size, color: tk.text.secondary },
+    grid: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.md },
     card: {
+      width: '100%',
       borderRadius: rnRadius.lg,
       borderWidth: 1,
-      borderColor: 'transparent',
-      backgroundColor: tk.surface.light,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.card,
       padding: rnSpacing.lg,
       gap: rnSpacing.xs,
     },
-    cardHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    cardHalf: { width: '48%' },
+    cardOff: { opacity: 0.6 },
+    cardHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
+    cardHeadMain: { flex: 1, minWidth: 0, gap: 2 },
     cardName: { ...rnType.title, color: tk.text.primary },
-    cardUrl: { fontSize: rnType.label.size, color: tk.text.medium },
+    badgeRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
     badgeOn: {
       fontSize: rnType.label.size,
       color: tk.success.deepText,
       fontWeight: FONT_WEIGHTS.semibold,
     },
-    badgeOff: { fontSize: rnType.label.size, color: tk.text.medium },
+    badgeOff: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    badgeWarn: { fontSize: rnType.label.size, color: tk.warning.amberText },
+    badgeHealth: {
+      fontSize: rnType.label.size,
+      paddingHorizontal: rnSpacing.xs,
+      paddingVertical: 1,
+      borderRadius: rnRadius.xs,
+      overflow: 'hidden',
+    },
+    badgeHealthOk: { color: tk.success.deepText, backgroundColor: tk.success.lightest },
+    badgeHealthWarn: { color: tk.warning.amberText, backgroundColor: tk.warning.amberLight },
+    badgeHealthDown: { color: tk.danger.deepText, backgroundColor: tk.danger.light },
+    badgeHealthUnknown: { color: tk.text.secondary, backgroundColor: tk.surface.muted },
+    cardSub: { fontSize: rnType.label.size, color: tk.text.medium },
+    cardUrl: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    cardMeta: { fontSize: rnType.label.size, color: tk.text.secondary, lineHeight: 16 },
+    metaOk: { color: tk.success.deepText },
+    metaBad: { color: tk.danger.deepText },
+    errLine: {
+      fontSize: rnType.label.size,
+      color: tk.danger.deepText,
+      backgroundColor: tk.danger.light,
+      borderRadius: rnRadius.xs,
+      padding: rnSpacing.xs,
+    },
+
+    modelsHead: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      marginTop: rnSpacing.xs,
+    },
+    modelsTitle: {
+      fontSize: rnType.label.size,
+      color: tk.text.secondary,
+      fontWeight: FONT_WEIGHTS.medium,
+    },
+    modelList: { gap: rnSpacing.xs },
+    modelRow: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      gap: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+      backgroundColor: tk.surface.muted,
+      paddingHorizontal: rnSpacing.sm,
+      paddingVertical: rnSpacing.xs,
+    },
+    modelRowOff: { opacity: 0.5 },
+    modelMain: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.xs, flex: 1, minWidth: 0 },
+    modelName: {
+      fontSize: rnType.label.size,
+      color: tk.text.primary,
+      fontFamily: 'monospace',
+      flexShrink: 1,
+    },
+    modelCtx: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    modelOps: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    modelEmpty: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: rnSpacing.xs,
+      borderRadius: rnRadius.md,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: tk.border.light,
+      paddingVertical: rnSpacing.md,
+    },
+    modelEmptyText: { fontSize: rnType.label.size, color: tk.text.tertiary },
+
+    upstreamBox: {
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+      padding: rnSpacing.sm,
+    },
+    upstreamList: { gap: 2 },
+    upstreamRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+    upstreamName: {
+      fontSize: rnType.label.size,
+      color: tk.text.primary,
+      fontFamily: 'monospace',
+      flex: 1,
+      minWidth: 0,
+    },
+    upstreamCtx: { fontSize: rnType.label.size, color: tk.text.tertiary },
+    upstreamEmpty: {
+      fontSize: rnType.label.size,
+      color: tk.text.tertiary,
+      textAlign: 'center',
+      paddingVertical: rnSpacing.xs,
+    },
+
+    cardActions: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'space-between',
+      gap: rnSpacing.sm,
+      marginTop: rnSpacing.xs,
+      paddingTop: rnSpacing.sm,
+      borderTopWidth: 1,
+      borderTopColor: tk.border.light,
+    },
+    cardActionsLeft: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.xs, flex: 1 },
+    minorBtn: {
+      flexDirection: 'row',
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: rnSpacing.xs,
+      minHeight: rnControlHeight.compact,
+      paddingHorizontal: rnSpacing.sm,
+      borderRadius: rnRadius.md,
+      backgroundColor: tk.surface.muted,
+      borderWidth: 1,
+      borderColor: tk.border.light,
+    },
+    minorBtnText: { fontSize: rnType.label.size, color: tk.text.medium },
+    iconBtn: {
+      width: 28,
+      height: 28,
+      alignItems: 'center',
+      justifyContent: 'center',
+      borderRadius: rnRadius.md,
+    },
+    linkBtn: { flexDirection: 'row', alignItems: 'center', gap: 2 },
+    linkText: {
+      fontSize: rnType.label.size,
+      color: tk.brand.cta,
+      fontWeight: FONT_WEIGHTS.semibold,
+    },
+    securityNote: {
+      fontSize: rnType.label.size,
+      color: tk.text.tertiary,
+      paddingVertical: rnSpacing.md,
+    },
+
     wizardContainer: { flex: 1, backgroundColor: tk.surface.bg, paddingTop: rnSpacing.xl },
     stepRow: { flexDirection: 'row', gap: rnSpacing.sm, paddingHorizontal: rnSpacing.lg },
     stepDot: { flex: 1, height: 4, borderRadius: rnRadius.xs, backgroundColor: tk.surface.muted },
@@ -366,37 +1096,8 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
-    linkBtn: { alignSelf: 'flex-end' },
-    linkText: {
-      fontSize: rnType.label.size,
-      color: tk.brand.cta,
-      fontWeight: FONT_WEIGHTS.semibold,
-    },
     chipWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: rnSpacing.sm },
-    chip: {
-      paddingHorizontal: rnSpacing.md,
-      paddingVertical: rnSpacing.sm,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
-    chipOn: { backgroundColor: tk.brand.cta, borderColor: tk.brand.cta },
-    chipText: { fontSize: rnType.body.size, color: tk.text.secondary },
-    chipOnText: { fontSize: rnType.body.size, color: tk.brand.ctaForeground },
     centerRow: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    minorBtn: {
-      flexDirection: 'row',
-      alignItems: 'center',
-      justifyContent: 'center',
-      gap: rnSpacing.xs,
-      height: rnControlHeight.regular,
-      paddingHorizontal: rnSpacing.md,
-      borderRadius: rnRadius.md,
-      backgroundColor: tk.surface.muted,
-      borderWidth: 1,
-      borderColor: tk.border.light,
-    },
     primaryBtn: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -416,4 +1117,4 @@ function createStyles(tk: AppThemeTokens) {
     btnPressed: { opacity: 0.8 },
   })
 }
-// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+// ⁠​‌​​‌​​‌​‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‍​‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍‌‌​‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​​‌​‍​​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌‌​‍‍​​‌‌‌​​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍​​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

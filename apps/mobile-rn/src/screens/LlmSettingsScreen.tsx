@@ -18,90 +18,16 @@ import { useNavigation, type NavigationProp } from '@react-navigation/native'
 import { createUserLlmProvider, listUserLlmProviders, verifyLlmKey } from '@ihui/api-client'
 import {
   LlmSettingsScreen as SharedLlmSettingsScreen,
-  type ByokProviderOption,
   type ByokVerifyState,
   type LlmProviderRowView,
 } from '@ihui/rn-app'
+import { BYOK_PROVIDERS } from '@ihui/rn-app/features/llm-settings/byok-providers'
 import { appAlert } from '../components/BottomPops'
 import { useI18n } from '../i18n'
 import { useTheme } from '../context/ThemeContext'
 import type { RootStackParamList } from '../navigation/RootNavigator'
 import { toFriendlyOr } from '@ihui/shared/utils'
 
-const WIZARD_PROVIDERS: readonly (ByokProviderOption & {
-  apiFormat: 'openai_chat' | 'anthropic_messages'
-})[] = [
-  {
-    code: 'openai',
-    name: 'OpenAI',
-    baseUrl: 'https://api.openai.com/v1',
-    defaultModelId: 'gpt-4o-mini',
-    apiFormat: 'openai_chat',
-  },
-  {
-    code: 'anthropic',
-    name: 'Anthropic',
-    baseUrl: 'https://api.anthropic.com',
-    defaultModelId: 'claude-3-5-sonnet-20241022',
-    apiFormat: 'anthropic_messages',
-  },
-  {
-    code: 'deepseek',
-    name: 'DeepSeek',
-    baseUrl: 'https://api.deepseek.com/v1',
-    defaultModelId: 'deepseek-chat',
-    apiFormat: 'openai_chat',
-  },
-  {
-    code: 'zhipu',
-    name: 'Zhipu AI',
-    baseUrl: 'https://open.bigmodel.cn/api/paas/v4',
-    defaultModelId: 'glm-4-flash',
-    apiFormat: 'openai_chat',
-  },
-  {
-    code: 'stepfun',
-    name: 'StepFun',
-    baseUrl: 'https://api.stepfun.com/v1',
-    defaultModelId: 'step-1-flash',
-    apiFormat: 'openai_chat',
-  },
-  {
-    code: 'groq',
-    name: 'Groq',
-    baseUrl: 'https://api.groq.com/openai/v1',
-    defaultModelId: 'llama-3.1-8b-instant',
-    apiFormat: 'openai_chat',
-  },
-  {
-    code: 'siliconflow',
-    name: 'SiliconFlow',
-    baseUrl: 'https://api.siliconflow.cn/v1',
-    defaultModelId: 'Qwen/Qwen2.5-7B-Instruct',
-    apiFormat: 'openai_chat',
-  },
-  {
-    code: 'agnes',
-    name: 'Agnes',
-    baseUrl: 'https://api.agnes-ai.cn/v1',
-    defaultModelId: 'agnes-2.5-flash',
-    apiFormat: 'openai_chat',
-  },
-  {
-    code: 'cloudflare',
-    name: 'Cloudflare Workers AI',
-    baseUrl: 'https://api.cloudflare.com/client/v4/accounts',
-    defaultModelId: '@cf/meta/llama-3.1-8b-instruct',
-    apiFormat: 'openai_chat',
-  },
-  {
-    code: 'github',
-    name: 'GitHub Models',
-    baseUrl: 'https://models.inference.ai.azure.com',
-    defaultModelId: 'gpt-4o-mini',
-    apiFormat: 'openai_chat',
-  },
-]
 
 interface UserLlmProvider {
   id: number
@@ -156,7 +82,7 @@ function LlmSettingsScreen() {
       setStep(1)
       return
     }
-    const selected = WIZARD_PROVIDERS.find((p) => p.code === selectedCode)
+    const selected = BYOK_PROVIDERS.find((p) => p.code === selectedCode)
     if (!selected || !apiKey.trim()) return
     setActionPending(true)
     setVerifyState('verifying')
@@ -188,7 +114,7 @@ function LlmSettingsScreen() {
   }, [step, selectedCode, apiKey])
 
   const onActivate = useCallback(async () => {
-    const selected = WIZARD_PROVIDERS.find((p) => p.code === selectedCode)
+    const selected = BYOK_PROVIDERS.find((p) => p.code === selectedCode)
     if (!selected) return
     setActionPending(true)
     try {
@@ -228,7 +154,7 @@ function LlmSettingsScreen() {
       loading={loading}
       error={error}
       providers={providers}
-      wizardProviders={WIZARD_PROVIDERS.map(({ code, name, baseUrl, defaultModelId }) => ({
+      wizardProviders={BYOK_PROVIDERS.map(({ code, name, baseUrl, defaultModelId }) => ({
         code,
         name,
         baseUrl,
