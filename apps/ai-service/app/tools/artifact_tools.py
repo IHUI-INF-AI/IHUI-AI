@@ -209,6 +209,10 @@ async def create_artifact(arguments: dict[str, Any]) -> dict[str, Any]:
             return _fail(tool_name, "MISSING_TITLE", "title 必填且不能为空")
         title = title.strip()
         content = arguments.get("content")
+        # 2026-12-08:slides/sheet 的正文在描述里本就是 JSON —— 模型直传数组/对象
+        # 比传 JSON 字符串自然得多,这里当场序列化,避免"描述说什么·声明挡什么"。
+        if isinstance(content, (list, dict)):
+            content = json.dumps(content, ensure_ascii=False)
         if not isinstance(content, str) or not content.strip():
             return _fail(tool_name, "MISSING_CONTENT", "content 必填且不能为空")
         message_id = arguments.get("message_id")

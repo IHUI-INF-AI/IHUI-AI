@@ -211,8 +211,11 @@ async def generate_report(arguments: dict[str, Any]) -> dict[str, Any]:
             return _fail(
                 tool_name, "INVALID_TITLE", f"title 超长(最多 {_MAX_TITLE_LEN} 字)"
             )
+        # 2026-12-08:同 generate_chart.data —— 模型常直传数组,旧实现只收 JSON 字符串。
+        if isinstance(sections_raw, list):
+            sections_raw = json.dumps(sections_raw, ensure_ascii=False)
         if not isinstance(sections_raw, str) or not sections_raw.strip():
-            return _fail(tool_name, "MISSING_SECTIONS", "sections 必填(JSON 字符串)")
+            return _fail(tool_name, "MISSING_SECTIONS", "sections 必填(数组或 JSON 字符串)")
         if output_dir is not None and not isinstance(output_dir, str):
             return _fail(tool_name, "INVALID_OUTPUT_DIR", "output_dir 必须为字符串")
         for key, val in (("period", period), ("summary", summary)):
