@@ -4,6 +4,7 @@
 
 'use client'
 
+// ai-entry-exempt: 空态由 AiWorldCollectionScreen 的 EmptyState 渲染,AI 出口在该组件 until 2027-03-08
 import { useCallback, useMemo } from 'react'
 import { useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
