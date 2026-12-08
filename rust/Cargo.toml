@@ -11,6 +11,7 @@ members = [
     "crates/ihui-hash",
     "crates/ihui-index",
     "crates/ihui-sse",
+    "crates/ihui-diff",
 ]
 
 [workspace.package]
