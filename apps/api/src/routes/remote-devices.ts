@@ -9,14 +9,47 @@
  */
 import type { FastifyPluginAsync } from 'fastify'
 import { authenticate } from '../plugins/auth.js'
-import { success } from '../utils/response.js'
-import { listOnlineDevices } from '../plugins/ws-remote.js'
+import { success, error } from '../utils/response.js'
+import { listOnlineDevices, requestWake } from '../plugins/ws-remote.js'
 
 export const remoteDevicesRoutes: FastifyPluginAsync = async (server) => {
   server.get('/remote/devices', async (request, reply) => {
     await authenticate(request)
     const userId = request.userId!
     return reply.send(success(listOnlineDevices(userId)))
+  })
+
+  // 远程开机（WOL）：关机的电脑只有同网段的网卡听得见，所以由同账号另一台在线设备代发魔术包。
+  server.post('/remote/wake', async (request, reply) => {
+    await authenticate(request)
+    const body = (request.body ?? {}) as { deviceId?: unknown }
+    const deviceId = typeof body.deviceId === 'string' ? body.deviceId.trim() : ''
+    if (!deviceId) return reply.code(400).send(error(400, '缺少设备编号'))
+    const result = requestWake(request.userId!, deviceId)
+    if (result.ok)
+      return reply.send(
+        success({ via: result.via, mac: result.mac, online: result.online === true }),
+      )
+    if (result.reason === 'no_mac') {
+      return reply
+        .code(409)
+        .send(
+          error(
+            409,
+            '这台设备还没上报过网卡地址：先让它上线一次（登录被控端），之后关机也能在这里唤醒',
+            'remote.wake.no_mac',
+          ),
+        )
+    }
+    return reply
+      .code(409)
+      .send(
+        error(
+          409,
+          '远程开机要借一台同网段的在线设备代发唤醒包：先开另一台电脑并登录被控端',
+          'remote.wake.no_proxy',
+        ),
+      )
   })
 }
 // ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

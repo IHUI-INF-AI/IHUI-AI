@@ -5905,5 +5905,20 @@
     "cancel": "取消",
     "delete": "刪除",
     "deleting": "刪除中…"
+  },
+  "masterTasks": {
+    "title": "我的任務",
+    "refresh": "重新整理",
+    "empty": "還沒有派出去的任務",
+    "emptyHint": "在總管對話裡交代一件事，這裡就會出現它的執行過程",
+    "steps": "執行步驟",
+    "noSteps": "這一步還沒有紀錄",
+    "loadingSteps": "正在讀取步驟…",
+    "agentFallback": "未署名",
+    "artifacts": "產物 {count}",
+    "open": "查看詳情",
+    "expand": "展開步驟",
+    "collapse": "收合步驟",
+    "locale": "zh"
   }
 }

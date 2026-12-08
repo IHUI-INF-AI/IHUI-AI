@@ -5905,5 +5905,20 @@
     "cancel": "Cancel",
     "delete": "Delete",
     "deleting": "Deleting…"
+  },
+  "masterTasks": {
+    "title": "My tasks",
+    "refresh": "Refresh",
+    "empty": "No dispatched tasks yet",
+    "emptyHint": "Tell the master agent something in chat and its execution shows up here",
+    "steps": "Steps",
+    "noSteps": "No record for this step yet",
+    "loadingSteps": "Loading steps…",
+    "agentFallback": "Unassigned",
+    "artifacts": "Artifacts {count}",
+    "open": "Open",
+    "expand": "Show steps",
+    "collapse": "Hide steps",
+    "locale": "en"
   }
 }

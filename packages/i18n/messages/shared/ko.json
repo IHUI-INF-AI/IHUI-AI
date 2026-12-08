@@ -5905,5 +5905,20 @@
     "cancel": "취소",
     "delete": "삭제",
     "deleting": "삭제 중…"
+  },
+  "masterTasks": {
+    "title": "내 작업",
+    "refresh": "새로고침",
+    "empty": "아직 배포된 작업이 없습니다",
+    "emptyHint": "마스터 에이전트에게 일을 맡기면 실행 과정이 여기에 표시됩니다",
+    "steps": "실행 단계",
+    "noSteps": "이 단계에는 아직 기록이 없습니다",
+    "loadingSteps": "단계를 불러오는 중…",
+    "agentFallback": "미지정",
+    "artifacts": "산출물 {count}",
+    "open": "상세 보기",
+    "expand": "단계 펼치기",
+    "collapse": "단계 접기",
+    "locale": "en"
   }
 }

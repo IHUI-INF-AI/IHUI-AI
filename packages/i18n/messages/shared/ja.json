@@ -5905,5 +5905,20 @@
     "cancel": "キャンセル",
     "delete": "削除",
     "deleting": "削除中…"
+  },
+  "masterTasks": {
+    "title": "マイタスク",
+    "refresh": "更新",
+    "empty": "まだ配信されたタスクはありません",
+    "emptyHint": "マスターエージェントに依頼すると、実行の流れがここに表示されます",
+    "steps": "実行ステップ",
+    "noSteps": "このステップの記録はまだありません",
+    "loadingSteps": "ステップを読み込み中…",
+    "agentFallback": "未署名",
+    "artifacts": "成果物 {count}",
+    "open": "詳細を見る",
+    "expand": "ステップを展開",
+    "collapse": "ステップを閉じる",
+    "locale": "en"
   }
 }
