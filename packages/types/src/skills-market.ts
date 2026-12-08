@@ -20,6 +20,7 @@
  * 故本文件的视图形状按**防御性归一后的目标态**声明:`name` / `description` 为必填,
  * 其余由宿主归一(缺失即 0 / 空数组 / 空串),共享屏只读视图,不再做二次容错。
  */
+import type { ReactNode } from 'react'
 import type { TFunction } from './app-shared.js'
 
 /**
@@ -44,6 +45,8 @@ export interface SkillMarketEntryView {
   rating: number
   /** 评分条数(0 时列表显示「暂无评分」而不是「0 条评分」) */
   ratingCount: number
+  /** 售价(分)。>0 时列表与详情显示价格；缺省/0 视为免费，RN 不传则不渲染该行 */
+  priceCents?: number
   /** 更新时间 ISO 串(缺失则不渲染该行) */
   updatedAt?: string | null
 }
@@ -82,6 +85,17 @@ export interface SkillMarketListScreenProps {
   onSelect: (item: SkillMarketEntryView) => void
   /** 打开“我的购买”；未传则不渲染入口（保持既有调用方零改动） */
   onOpenPurchases?: () => void
+  /**
+   * 网格列数(默认 1)。Web 传 3 复刻原 grid-cols-3；
+   * RN/小程序不传 ⇒ 单列，与收编前完全一致。
+   */
+  numColumns?: number
+  /**
+   * 卡片底部操作区(可选)。Web 用它挂「一键安装 / 启用 / 停用」三个写动作
+   * (要 `/api/skills/enabled` + `POST /api/skills/:name/{install,enable,disable}` 三条额外端点,
+   * 属另一条写链路)；不传 ⇒ 保持只读浏览，RN/小程序零改动。
+   */
+  renderCardActions?: (item: SkillMarketEntryView) => ReactNode
   /** 顶部返回 */
   onBack: () => void
   /** 错误态重试 / 空态重新拉取 */

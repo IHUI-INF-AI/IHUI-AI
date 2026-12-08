@@ -10,6 +10,8 @@ import type { AppThemeTokens } from '../../theme/tokens'
 export function createToolsStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    /* 宿主自带底色时透出宿主底(Web 承载器白底,2026-12-07 逐像素收尾) */
+    bgTransparent: { backgroundColor: 'transparent' },
     header: {
       flexDirection: 'row',
       alignItems: 'center',
@@ -19,22 +21,33 @@ export function createToolsStyles(tk: AppThemeTokens) {
     },
     headerTitle: { fontSize: rnType.subtitle.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     scroll: { padding: rnSpacing.md, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.lg },
+    /* 宿主已提供四周内衬时不叠第二层(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾) */
+    scrollFlush: { padding: 0, paddingBottom: rnSpacing['3xl'], gap: rnSpacing.lg },
     hero: { gap: rnSpacing.xs },
     heroTitle: { fontSize: rnType.heading.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     heroSubtitle: { fontSize: rnType.label.size, color: tk.text.secondary },
-    section: { gap: rnSpacing['sm-loose'] },
+    section: { gap: rnSpacing.md },
     sectionHead: { flexDirection: 'row', alignItems: 'center', gap: rnSpacing.sm },
-    sectionTitle: { fontSize: rnType.title.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
+    sectionTitle: {
+      fontSize: rnType.title.size,
+      lineHeight: 28,
+      fontWeight: FONT_WEIGHTS.bold,
+      color: tk.text.primary,
+    },
     emptyBox: {
       borderWidth: StyleSheet.hairlineWidth,
       borderStyle: 'dashed',
       borderColor: tk.border.light,
       borderRadius: rnRadius.lg,
-      paddingVertical: rnSpacing['2xl'],
+      paddingVertical: rnSpacing['3xl'],
       alignItems: 'center',
     },
-    emptyText: { fontSize: rnType.bodySm.size, color: tk.text.medium },
+    /* 空态正文:对齐 web 原版 text-body(14px/20px,2026-12-07 逐像素收尾) */
+    emptyText: { fontSize: rnType.body.size, lineHeight: 20, color: tk.text.medium },
     cardGrid: { gap: rnSpacing['sm-loose'] },
+    cardRow: { flexDirection: 'row', gap: rnSpacing['sm-loose'] },
+    cardInRow: { flex: 1 },
+    cardPlaceholder: { flex: 1 },
     card: {
       flexDirection: 'row',
       alignItems: 'center',

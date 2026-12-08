@@ -1,12 +1,12 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-08T03:29:50.939Z",
+  "generatedAt": "2026-12-08T04:05:34.472Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "redirect": 29,
     "desktop-only": 687,
-    "adopted": 74,
-    "detail": 65,
+    "adopted": 75,
+    "detail": 64,
     "not-a-screen": 46,
     "marketing": 54,
     "missing": 14,
@@ -4550,8 +4550,11 @@
     },
     {
       "route": "teams/[id]",
-      "verdict": "detail",
-      "reason": "规则定性[dynamic]:动态段详情页,结构跟随其列表页裁决"
+      "verdict": "adopted",
+      "reason": "团队详情(信息卡+成员/邀请/设置三tab)改由 TeamWorkspaceScreen 承载:props 与屏一一对齐(信息卡/成员/邀请/设置表单+角色变更+移除邀请+撤销邀请+改名+删除),屏注释即写明对齐本页;取数、mutation、确认弹窗与日期格式化留端内;1440 实拍验证信息卡/三tab/成员行为屏渲染",
+      "sharedScreen": "TeamWorkspaceScreen",
+      "webPage": "apps/web/app/(main)/teams/[id]/PageClient.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "teams",

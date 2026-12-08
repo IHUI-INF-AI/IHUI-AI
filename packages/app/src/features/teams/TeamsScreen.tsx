@@ -12,6 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
+import { Users } from 'lucide-react-native'
 import type { TFunction } from '../../types'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 
@@ -53,6 +54,17 @@ export interface TeamsScreenProps {
   formError?: string | null
   creating?: boolean
   onCreate: () => void
+  /**
+   * 卡片列数。移动端不传（1 列单排）；
+   * Web 端传 3 对齐原页面的 sm:2 / lg:3 网格。
+   */
+  numColumns?: number
+  /** Web 承载器自带页头时置真,屏不画返回键与标题(2026-12-07 收编)。 */
+  hideHeader?: boolean
+  /** Web 承载器自带页面底色时置真:屏不铺 surface.bg,让宿主白底透出来(2026-12-07 逐像素收尾)。 */
+  hideBackground?: boolean
+  /** Web 承载器把「新建团队」按钮画在页头右侧时置真,屏内不再渲染 actionRow(2026-12-07 逐像素收尾)。 */
+  hideActionRow?: boolean
 }
 
 /**
@@ -78,30 +90,37 @@ export function TeamsScreen({
   formError = null,
   creating = false,
   onCreate,
+  numColumns = 1,
   colorScheme = 'light',
+  hideHeader = false,
+  hideBackground = false,
+  hideActionRow = false,
 }: TeamsScreenProps) {
   const tk = getTokens(colorScheme)
   const styles = useMemo(() => createStyles(tk), [tk])
 
   return (
     <GlassPage
-      style={styles.container}
+      style={[styles.container, hideBackground && styles.bgTransparent]}
+      hideHeader={hideHeader}
       title={t('teamsPage.title')}
       onBack={onBack}
       subtitle={t('teamsPage.subtitle')}
       backLabel={t('common.back')}
       colorScheme={colorScheme}
     >
-      <View style={styles.actionRow}>
-        <TouchableOpacity
-          style={styles.newBtn}
-          activeOpacity={0.85}
-          accessibilityRole="button"
-          onPress={() => onCreateOpenChange(!createOpen)}
-        >
-          <Text style={styles.newBtnText}>{t('teamsPage.newTeam')}</Text>
-        </TouchableOpacity>
-      </View>
+      {hideActionRow ? null : (
+        <View style={styles.actionRow}>
+          <TouchableOpacity
+            style={styles.newBtn}
+            activeOpacity={0.85}
+            accessibilityRole="button"
+            onPress={() => onCreateOpenChange(!createOpen)}
+          >
+            <Text style={styles.newBtnText}>{t('teamsPage.newTeam')}</Text>
+          </TouchableOpacity>
+        </View>
+      )}
 
       {createOpen ? (
         <View style={styles.formCard}>
@@ -176,9 +195,12 @@ export function TeamsScreen({
         </View>
       ) : (
         <FlatList<TeamCardItem>
+          key={`teams-cols-${numColumns}`}
           data={teams}
+          numColumns={numColumns}
+          columnWrapperStyle={numColumns > 1 ? styles.columnWrapper : undefined}
           keyExtractor={(item) => item.id}
-          contentContainerStyle={styles.listBody}
+          contentContainerStyle={hideBackground ? styles.listBodyFlush : styles.listBody}
           ItemSeparatorComponent={() => <View style={styles.separator} />}
           refreshControl={
             <RefreshControl
@@ -189,13 +211,14 @@ export function TeamsScreen({
           }
           ListEmptyComponent={
             !loading ? (
-              <View style={styles.center}>
+              <View style={styles.emptyBox}>
+                <Users size={32} color={tk.text.secondary} strokeWidth={2} />
                 <Text style={styles.emptyText}>{t('teamsPage.empty')}</Text>
               </View>
             ) : null
           }
           renderItem={({ item }) => (
-            <View style={styles.card}>
+            <View style={[styles.card, numColumns > 1 ? styles.cardInRow : null]}>
               <Text style={styles.cardTitle} numberOfLines={1}>
                 {item.name}
               </Text>
@@ -229,6 +252,8 @@ export function TeamsScreen({
 function createStyles(tk: AppThemeTokens) {
   return StyleSheet.create({
     container: { flex: 1, backgroundColor: tk.surface.bg },
+    /* 宿主自带底色时透出宿主底(Web 承载器白底,2026-12-07 逐像素收尾) */
+    bgTransparent: { backgroundColor: 'transparent' },
     title: { fontSize: rnType.display.size, fontWeight: FONT_WEIGHTS.bold, color: tk.text.primary },
     subtitle: { marginTop: rnSpacing.sm, fontSize: rnType.body.size, color: tk.text.secondary },
     actionRow: { paddingHorizontal: rnSpacing['sm-loose'], paddingBottom: rnSpacing.sm },
@@ -318,12 +343,30 @@ function createStyles(tk: AppThemeTokens) {
       gap: rnSpacing.sm,
     },
     emptyText: { fontSize: rnType.body.size, color: tk.text.medium },
+    /* 空态:对齐 web 原版虚线框 + 32px 图标 + 14px 文(2026-12-07 逐像素收尾) */
+    emptyBox: {
+      alignItems: 'center',
+      justifyContent: 'center',
+      gap: rnSpacing.sm,
+      paddingVertical: rnSpacing['3xl'],
+      borderRadius: rnRadius.lg,
+      borderWidth: 1,
+      borderStyle: 'dashed',
+      borderColor: tk.border.light,
+    },
     listBody: {
       padding: rnSpacing['md-loose'],
       paddingTop: rnSpacing.none,
       paddingBottom: rnSpacing['3xl'],
     },
+    /* 宿主已提供四周内衬时归零(Web 承载器 px-4 py-4,2026-12-07 逐像素收尾) */
+    listBodyFlush: {
+      paddingTop: rnSpacing.none,
+      paddingBottom: rnSpacing['3xl'],
+    },
     separator: { height: 8 },
+    columnWrapper: { gap: rnSpacing.md },
+    cardInRow: { flex: 1 },
     card: {
       padding: rnSpacing['md-loose'],
       gap: rnSpacing['xs-loose'],
