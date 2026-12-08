@@ -42,6 +42,12 @@ import { authenticate } from '../plugins/auth.js'
 import { requireAdmin } from '../plugins/require-permission.js'
 import { error, success } from '../utils/response.js'
 import { registerRemoteTuneupRoutes } from './remote-tuneup.js'
+import {
+  appendRemoteAudit,
+  readRecentAudit,
+  readRemoteAccess,
+  setRemoteAccess,
+} from '../services/remote-access.js'
 
 /** 常驻隧道在本机监听的端口(与 D:\DevEnv\secrets\cf-ssh-tcp-tunnel.ps1 的 --url 对齐) */
 const TUNNEL_PORT = Number(process.env.IHUI_REMOTE_TUNNEL_PORT || 2222)
@@ -516,6 +522,65 @@ export const remoteConsoleRoutes: FastifyPluginAsync = async (server) => {
 
     const result = await probeSsh(parsed.data)
     return reply.send(success(result))
+  })
+
+  // GET /remote/access — 当前账号的远程终端开通状态(前端据此提示"联系管理员"而不是白跑一遍)
+  server.get('/remote/access', async (request, reply) => {
+    await requireAccess(request, reply)
+    if (!request.userId) return
+
+    const admin = (request.jwtPayload?.roleId ?? 0) >= 1
+    const state = await readRemoteAccess(request.userId)
+    return reply.send(
+      success({
+        admin,
+        enabled: admin || state.enabled,
+        grantedBy: state.grantedBy,
+        grantedAt: state.grantedAt,
+        reason: state.reason,
+      }),
+    )
+  })
+
+  // POST /remote/access/grant — 管理员按账号开通/回收远程终端(默认全关,逐个开)
+  server.post('/remote/access/grant', async (request, reply) => {
+    await requireAccess(request, reply)
+    if (!request.userId) return
+
+    const parsed = z
+      .object({
+        userId: z.string().min(1).max(64),
+        enabled: z.boolean(),
+        reason: z.string().max(200).optional(),
+      })
+      .safeParse(request.body)
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数不合法'))
+    }
+    const state = await setRemoteAccess(
+      parsed.data.userId,
+      request.userId,
+      parsed.data.enabled,
+      parsed.data.reason ?? null,
+    )
+    appendRemoteAudit({
+      type: 'access.grant',
+      userId: parsed.data.userId,
+      actorId: request.userId,
+      enabled: parsed.data.enabled,
+      reason: parsed.data.reason ?? null,
+    })
+    return reply.send(success(state))
+  })
+
+  // GET /remote/audit — 最近会话与授权记录(谁连了哪台、谁给谁开的),只管理员可读
+  server.get('/remote/audit', async (request, reply) => {
+    await requireAccess(request, reply)
+    if (!request.userId) return
+
+    const raw = Number((request.query as { limit?: string } | undefined)?.limit ?? 50)
+    const limit = Number.isFinite(raw) ? Math.max(1, Math.min(200, raw)) : 50
+    return reply.send(success({ events: readRecentAudit(limit) }))
   })
 
   registerRemoteTuneupRoutes(server, requireAccess)
