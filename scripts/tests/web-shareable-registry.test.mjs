@@ -21,6 +21,11 @@ const VERDICTS = new Set([
   'missing',
   'not-a-screen',
   'needs-review',
+  // detail:动态段详情页,结构跟随其列表页裁决(2026-12-07 定档 66 条;列表页收编后随列表页一并改判,
+  // 如 tags/[slug] 2026-12-08 随 tags 一起 adopted)。值域扩充必须同笔进本集合,否则结构测试整批红。
+  'detail',
+  // mirror:该路由是共享屏在小程序端的镜像落点(不是 web 收编面),2026-12-07 定档 26 条。
+  'mirror',
 ])
 
 const read = () => JSON.parse(readFileSync(REG, 'utf8'))
@@ -35,18 +40,29 @@ function hasSharedImport(text) {
   return false
 }
 
-function pageDirOf(route) {
-  const out = execFileSync('git', ['ls-files', '--', `apps/web/app/**/${route}/page.tsx`], {
+/**
+ * 2026-12-08 修判据 bug:原写法把 route 直接拼进 git pathspec,而 pathspec 按 glob 解释 ——
+ * `ai-world/[id]` 的方括号是字符类(匹配 i 或 d 单字符),动态段路由一律被误判「目录不存在」。
+ * 改为一次拉全量已跟踪列表、在 JS 里按字面过滤(动态段与中文路由都按字面比对)。
+ */
+let webAppPagesCache = null
+const webAppPages = () => {
+  if (webAppPagesCache) return webAppPagesCache
+  const out = execFileSync('git', ['ls-files', '--', 'apps/web/app'], {
     cwd: ROOT,
     encoding: 'utf8',
     // git ls-files 不喂 stdin；显式 ignore 避免 Node 交互会话下建 stdin 管道 EBUSY
     stdio: ['ignore', 'pipe', 'pipe'],
   })
-  const hits = out
+  webAppPagesCache = out
     .split('\n')
     .map((s) => s.trim())
     .filter(Boolean)
-    .filter((f) => f.endsWith(`/${route}/page.tsx`))
+  return webAppPagesCache
+}
+
+function pageDirOf(route) {
+  const hits = webAppPages().filter((f) => f.endsWith(`/${route}/page.tsx`))
   // 同末段会有 admin 下的同名页(如 admin/live);优先精确 (main) 路径,其次非 admin
   const pick =
     hits.find((f) => f === `apps/web/app/(main)/${route}/page.tsx`) ||

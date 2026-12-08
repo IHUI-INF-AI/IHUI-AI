@@ -4813,8 +4813,20 @@
       "title": "画像生成",
       "tryThese": "これらを試す",
       "vertical": "縦 1024×1792",
-      "examples": ["可愛い猫", "夕日の山風景", "未来都市", "抽象芸術"],
-      "styles": ["リアル", "アニメ", "油絵", "水彩", "3D", "ピクセル"]
+      "examples": [
+        "可愛い猫",
+        "夕日の山風景",
+        "未来都市",
+        "抽象芸術"
+      ],
+      "styles": [
+        "リアル",
+        "アニメ",
+        "油絵",
+        "水彩",
+        "3D",
+        "ピクセル"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "長押しで話す",
@@ -5684,5 +5696,25 @@
     "creditsHeatmapLegendHigh": "高",
     "creditsHeatmapDay": "{date}：{count} 回",
     "creditsHeatmapSessionsEmpty": "セッション明細なし"
+  },
+  "tagsPage": {
+    "title": "タグ",
+    "subtitle": "すべてのタグを見る",
+    "empty": "タグがありません",
+    "popular": "人気タグ",
+    "usageCount": "{count} 回使用",
+    "fetchFailed": "タグの読み込みに失敗しました",
+    "refresh": "更新",
+    "notFound": "タグが見つかりません",
+    "backToList": "タグ一覧に戻る",
+    "resourceCount": "{count} 件のリソース",
+    "resourcesTitle": "関連リソース",
+    "emptyResources": "関連リソースがありません",
+    "groupProject": "プロジェクト",
+    "groupFile": "ファイル",
+    "groupDoc": "ドキュメント",
+    "groupPost": "投稿",
+    "groupComment": "コメント",
+    "groupOther": "その他"
   }
 }

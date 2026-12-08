@@ -4813,8 +4813,20 @@
       "title": "이미지 생성",
       "tryThese": "이것들 시도",
       "vertical": "세로 1024×1792",
-      "examples": ["귀여운 고양이", "일몰 산 풍경", "미래 도시", "추상 예술"],
-      "styles": ["실사", "애니메이션", "유화", "수채화", "3D", "픽셀"]
+      "examples": [
+        "귀여운 고양이",
+        "일몰 산 풍경",
+        "미래 도시",
+        "추상 예술"
+      ],
+      "styles": [
+        "실사",
+        "애니메이션",
+        "유화",
+        "수채화",
+        "3D",
+        "픽셀"
+      ]
     },
     "inputArea": {
       "holdToSpeak": "누르고 말하기",
@@ -5684,5 +5696,25 @@
     "creditsHeatmapLegendHigh": "높음",
     "creditsHeatmapDay": "{date}: {count}회",
     "creditsHeatmapSessionsEmpty": "세션 상세 없음"
+  },
+  "tagsPage": {
+    "title": "태그",
+    "subtitle": "모든 태그 보기",
+    "empty": "태그가 없습니다",
+    "popular": "인기 태그",
+    "usageCount": "{count}회 사용",
+    "fetchFailed": "태그 로드 실패",
+    "refresh": "새로고침",
+    "notFound": "태그를 찾을 수 없음",
+    "backToList": "태그 목록으로 돌아가기",
+    "resourceCount": "{count}개 리소스",
+    "resourcesTitle": "관련 리소스",
+    "emptyResources": "관련 리소스 없음",
+    "groupProject": "프로젝트",
+    "groupFile": "파일",
+    "groupDoc": "문서",
+    "groupPost": "게시물",
+    "groupComment": "댓글",
+    "groupOther": "기타"
   }
 }

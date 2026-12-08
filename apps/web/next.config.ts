@@ -180,6 +180,12 @@ const nextConfig: NextConfig = {
       // 拖进 web 产物导致构建失败。官方 web 产物 elements.web.js 自带 Svg + 全部形状(纯 DOM,只依赖 web/WebShape),
       // 与 webpack 腿保持同一目标。二维码共享屏的 SVG 渲染走平台注入,不从这里取 SvgXml。
       'react-native-svg': 'react-native-svg/lib/module/elements.web.js',
+      // 2026-12-08:上面那条裸键在 Turbopack 冷缓存下会被 require('react-native-svg')
+      // (AiWorldBrandImage 的原生分支)绕过,解析回 package.json 的 module 字段(lib/module/index.js),
+      // 再拉进 RN 0.86 的 Flow 语法文件(codegenNativeComponent.js)导致全站 500。
+      // 补 $ 精确键 + 文件级键,把两种解析形态都钉到官方 web 产物。
+      'react-native-svg$': 'react-native-svg/lib/module/elements.web.js',
+      'react-native-svg/lib/module/index.js': 'react-native-svg/lib/module/elements.web.js',
     },
     resolveExtensions: ['.js', '.jsx', '.ts', '.tsx', '.json', '.mjs'],
   },
