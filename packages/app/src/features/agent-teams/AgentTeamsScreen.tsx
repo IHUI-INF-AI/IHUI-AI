@@ -148,6 +148,8 @@ export function AgentTeamsScreen({
   const [dispatchText, setDispatchText] = useState('')
   const [dispatchTo, setDispatchTo] = useState('')
   const [addOpen, setAddOpen] = useState(false)
+  // 两处裸 TextInput 的聚焦描边(G-978007 普查锁):只换边框颜色,几何不变。
+  const [focusedInput, setFocusedInput] = useState<'create' | 'dispatch' | null>(null)
 
   const selected = teams.find((team) => team.id === selectedTeamId) ?? null
   const dispatchTargets = members.filter((member) => member.memberKind === 'agent')
@@ -349,10 +351,12 @@ export function AgentTeamsScreen({
                 <TextInput
                   value={dispatchText}
                   onChangeText={setDispatchText}
+                  onFocus={() => setFocusedInput('dispatch')}
+                  onBlur={() => setFocusedInput(null)}
                   placeholder={t('agentTeamBoard.dispatchPlaceholder')}
                   placeholderTextColor={tk.text.secondary}
                   multiline
-                  style={styles.dispatchInput}
+                  style={[styles.dispatchInput, focusedInput === 'dispatch' && styles.inputFocused]}
                   maxLength={4000}
                 />
                 <TouchableOpacity
@@ -389,9 +393,11 @@ export function AgentTeamsScreen({
             <TextInput
               value={createName}
               onChangeText={setCreateName}
+              onFocus={() => setFocusedInput('create')}
+              onBlur={() => setFocusedInput(null)}
               placeholder={t('agentTeamBoard.namePlaceholder')}
               placeholderTextColor={tk.text.secondary}
-              style={styles.createInput}
+              style={[styles.createInput, focusedInput === 'create' && styles.inputFocused]}
               maxLength={128}
             />
             <TouchableOpacity
@@ -561,6 +567,7 @@ function createStyles(tk: AppThemeTokens) {
       fontSize: rnType.body.size,
       color: tk.text.primary,
     },
+    inputFocused: { borderColor: tk.brand.cta },
     primaryBtn: {
       flexDirection: 'row',
       alignItems: 'center',
