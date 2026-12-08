@@ -261,6 +261,11 @@ const ALLOWED_DIRS = new Set([
   'config',
   'reports',
   'sdks',
+  // 2026-12-08 显式审批:多语言内核工作区(机主指令「Rust 内核化」落地)。
+  // 现有 apps/desktop/src-tauri、apps/desktop/wfp-netfilter 各自独立 crate 且不在本目录,
+  // rust/ 只承载跨应用共享的原生 crate(Git 提交 8c95a27a 首枚 ihui-sandbox),
+  // 不是临时产物、不是仓库副本;子目录 members 见 rust/Cargo.toml。
+  'rust',
   // 2026-09-03 显式审批:评测基准套件(run.mjs/gen.mjs/tasks/reports),长期存在的合法一级目录
   'benchmarks',
   'cert',
