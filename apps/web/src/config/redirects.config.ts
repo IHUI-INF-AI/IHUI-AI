@@ -22,6 +22,8 @@ export const vueToNextRedirects = [
   { source: '/admin/payment-management', destination: '/admin/orders', permanent: true },
   { source: '/admin/feedback-management', destination: '/admin/feedbacks', permanent: true },
   { source: '/admin/faq-management', destination: '/admin/help', permanent: true },
+  // 2026-12-08:后台财务 AI 只是用户页的兼容转发,不再保留第二份渲染入口。
+  { source: '/admin/finance-ai', destination: '/finance-ai', permanent: true },
   { source: '/admin/fund-management', destination: '/admin/user-margin', permanent: true },
   { source: '/admin/errors', destination: '/admin/error-dashboard', permanent: true },
   // 目的地必须是有 page.tsx 的route:`/admin/monitor` 这一级只有 alerts/dashboard/funnel/wallboard
