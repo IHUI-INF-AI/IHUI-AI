@@ -384,6 +384,31 @@ export const referralCodes = pgTable(
 export type ReferralCode = typeof referralCodes.$inferSelect
 export type NewReferralCode = typeof referralCodes.$inferInsert
 
+/**
+ * 转化漏斗事件。stage 取五层标准值（曝光/详情/下单/支付/激活），
+ * 归一由共享层 resolveFunnelStage 负责，库里只存归一后的标准值。
+ */
+export const funnelEvents = pgTable(
+  'funnel_events',
+  {
+    id: uuid('id').defaultRandom().primaryKey(),
+    userId: uuid('user_id'),
+    stage: varchar('stage', { length: 16 }).notNull(),
+    productId: varchar('product_id', { length: 64 }),
+    channel: varchar('channel', { length: 32 }),
+    orderNo: varchar('order_no', { length: 64 }),
+    amountCents: integer('amount_cents'),
+    createdAt: timestamp('created_at', { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => ({
+    stageTimeIdx: index('funnel_events_stage_time_idx').on(t.stage, t.createdAt),
+    userIdx: index('funnel_events_user_idx').on(t.userId),
+  }),
+)
+
+export type FunnelEvent = typeof funnelEvents.$inferSelect
+export type NewFunnelEvent = typeof funnelEvents.$inferInsert
+
 export type ApiSubscription = typeof apiSubscriptions.$inferSelect
 export type NewApiSubscription = typeof apiSubscriptions.$inferInsert
 export type ApiSubscriptionWindowUsage = typeof apiSubscriptionWindowUsage.$inferSelect
