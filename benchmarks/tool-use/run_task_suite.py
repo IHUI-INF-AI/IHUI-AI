@@ -259,6 +259,11 @@ def _run_case(row: dict[str, Any], base: str, token: str) -> dict[str, Any]:
     return out
 
 
+def _should_stop_budget_stops(consecutive_budget_stops: int, limit: int) -> bool:
+    """连续撞预算硬停是否已到提前收工阈值（limit<=0 = 关闭该开关）。"""
+    return limit > 0 and consecutive_budget_stops >= limit
+
+
 def _repeat_total(value: int) -> int:
     """--repeat 的归一化：0/负数退化为 1（保持旧行为，不因误传 0 而空跑）。"""
     return max(1, value)
@@ -388,6 +393,7 @@ def main() -> None:
     with jsonl_path.open("w", encoding="utf-8") as fh:
         grand_total = len(rows) * repeat_total
         run_no = 0
+        budget_halted = False
         for repeat_index in range(repeat_total):
             for row in rows:
                 run_no += 1
@@ -420,17 +426,21 @@ def main() -> None:
                     consecutive_budget_stops += 1
                 else:
                     consecutive_budget_stops = 0
-                if (
-                    args.stop_after_budget_stops
-                    and consecutive_budget_stops >= args.stop_after_budget_stops
+                if _should_stop_budget_stops(
+                    consecutive_budget_stops, args.stop_after_budget_stops
                 ):
                     print(
                         f"[stop] 连续 {consecutive_budget_stops} 条撞预算硬停,"
                         "当前小时窗口额度已尽,提前收工(下个整点再跑)",
                         flush=True,
                     )
+                    # 2026-12-08：--repeat N 时这里必须同时退出外层重复循环，
+                    # 否则第一轮撞预算后第二轮还会空跑一遍（纯烧额度、日志翻倍）。
+                    budget_halted = True
                     break
                 time.sleep(2)
+            if budget_halted:
+                break
     total = len(results)
     valid_results = [
         result

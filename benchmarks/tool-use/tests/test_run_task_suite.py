@@ -99,3 +99,12 @@ def test_repeat_total_normalization() -> None:
     assert run_task_suite._repeat_total(1) == 1
     assert run_task_suite._repeat_total(2) == 2
     assert run_task_suite._repeat_total(5) == 5
+
+
+def test_should_stop_budget_stops() -> None:
+    # 阈值开关:0/负数 = 关;达到阈值即停;未达不停
+    assert run_task_suite._should_stop_budget_stops(3, 0) is False
+    assert run_task_suite._should_stop_budget_stops(3, -1) is False
+    assert run_task_suite._should_stop_budget_stops(2, 3) is False
+    assert run_task_suite._should_stop_budget_stops(3, 3) is True
+    assert run_task_suite._should_stop_budget_stops(4, 3) is True
