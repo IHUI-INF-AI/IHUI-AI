@@ -20,7 +20,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, HTTPException, Query, Request
 from pydantic import BaseModel, Field
 
 from ...core.jwt_auth import DEV_ANONYMOUS_PRINCIPAL, require_request_user_id
@@ -58,6 +58,40 @@ async def _handle_run_action(
     if not result.get("ok"):
         error = result.get("error") if isinstance(result.get("error"), dict) else {}
         code = str(error.get("code") or "AGENT_RUN_CONTROL_FAILED")
+        raise HTTPException(
+            status_code=_status_for_error(code),
+            detail={"code": code, "message": str(error.get("message") or code)},
+        )
+    return {"code": 0, "message": "ok", "data": result.get("data")}
+
+
+@router.get("/runs")
+async def list_runs(
+    request: Request,
+    limit: int = Query(20, ge=1, le=100),
+    offset: int = Query(0, ge=0, le=10000),
+    status: str | None = Query(None, max_length=16),
+    session_id: str | None = Query(None, alias="sessionId", max_length=64),
+) -> dict[str, Any]:
+    """列出当前账号派出去的任务。
+
+    为什么要有这条：移动端（RN / 小程序）的任务屏只关心"我派出去的事现在怎么样了"，
+    但它拿不到 definitionId —— 那是注册表控制台的口径。Web 的「我的任务」原先由
+    `MasterMyTasksPanel` 内部按会话拼路径去取，没有独立端点，移动端照猜拼一个就是假数据。
+    这里把口径固定下来：不传 definitionId 一律按 owner 列，读的是同一本运行账本，
+    与 Web 看到的是同一批记录，不产生第二套数据源。
+    """
+    principal = await require_request_user_id(request)
+    user_id = "" if principal == DEV_ANONYMOUS_PRINCIPAL else principal
+    arguments: dict[str, Any] = {"action": "run_list", "limit": limit, "offset": offset}
+    if status:
+        arguments["runStatus"] = status
+    if session_id:
+        arguments["sessionId"] = session_id
+    result = await agent_ops_tool.handle(arguments, user_id=user_id)
+    if not result.get("ok"):
+        error = result.get("error") if isinstance(result.get("error"), dict) else {}
+        code = str(error.get("code") or "AGENT_RUN_LIST_FAILED")
         raise HTTPException(
             status_code=_status_for_error(code),
             detail={"code": code, "message": str(error.get("message") or code)},

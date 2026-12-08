@@ -98,6 +98,7 @@ export function MasterScreen() {
       onDeleteDefinition={(id) => void agents.removeDefinition(id)}
       definitionDeleteBusyId={agents.definitionDeletingId}
       definitionDeleteError={agents.definitionDeleteError}
+      onOpenTasks={() => navigation.navigate('MasterTasks')}
     />
   )
 }

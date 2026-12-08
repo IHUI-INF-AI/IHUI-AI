@@ -5919,6 +5919,7 @@
     "open": "查看详情",
     "expand": "展开步骤",
     "collapse": "收起步骤",
+    "loadFailed": "任务列表没取回来，检查网络后重试",
     "locale": "zh"
   }
 }

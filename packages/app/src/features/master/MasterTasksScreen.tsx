@@ -61,33 +61,40 @@ export interface MasterTasksScreenProps {
   testID?: string
 }
 
-const STATUS_DOT: Record<MasterStatusTone, string> = {
-  active: '#2563eb',
-  success: '#16a34a',
-  warn: '#d97706',
-  danger: '#dc2626',
-  muted: '#94a3b8',
-  neutral: '#64748b',
-}
-
+/** 状态语义色一律取主题 token:强调蓝走 brandAccent,成功/警告/危险走对应语义档,中性走文本层级。 */
 function toneColor(tk: AppThemeTokens, tone: MasterStatusTone): string {
-  if (tone === 'muted') return tk.text.tertiary
-  if (tone === 'neutral') return tk.text.secondary
-  return STATUS_DOT[tone]
-}
-
-function toneBg(tone: MasterStatusTone): string {
   switch (tone) {
     case 'active':
-      return 'rgba(37,99,235,0.12)'
+      return tk.brandAccent.deep
     case 'success':
-      return 'rgba(22,163,74,0.12)'
+      return tk.success.deepText
     case 'warn':
-      return 'rgba(217,119,6,0.14)'
+      return tk.warning.amberText
     case 'danger':
-      return 'rgba(220,38,38,0.12)'
+      return tk.danger.deepText
+    case 'muted':
+      return tk.text.tertiary
+    case 'neutral':
     default:
-      return 'rgba(100,116,139,0.12)'
+      return tk.text.secondary
+  }
+}
+
+/** 徽章浅底同样取 token 现成的浅色档,不再手写 rgba。 */
+function toneBg(tk: AppThemeTokens, tone: MasterStatusTone): string {
+  switch (tone) {
+    case 'active':
+      return tk.brandAccent.light
+    case 'success':
+      return tk.success.light
+    case 'warn':
+      return tk.warning.amberLight
+    case 'danger':
+      return tk.danger.light
+    case 'muted':
+    case 'neutral':
+    default:
+      return tk.surface.muted
   }
 }
 
@@ -228,7 +235,7 @@ export function MasterTasksScreen({
                 accessibilityRole="button"
               >
                 <View style={styles.cardTop}>
-                  <View style={[styles.badge, { backgroundColor: toneBg(tone) }]}>
+                  <View style={[styles.badge, { backgroundColor: toneBg(tk, tone) }]}>
                     <View style={[styles.dot, { backgroundColor: toneColor(tk, tone) }]} />
                     <Text style={[styles.badgeText, { color: toneColor(tk, tone) }]}>
                       {masterStatusLabel(run.status)}
@@ -373,7 +380,7 @@ function createStyles(tk: AppThemeTokens) {
       alignItems: 'center',
       gap: rnSpacing['2xs'],
       paddingHorizontal: rnSpacing.xs,
-      paddingVertical: 2,
+      paddingVertical: rnSpacing['2xs'],
       borderRadius: rnRadius.md,
     },
     dot: { width: 6, height: 6, borderRadius: 3 },
@@ -387,7 +394,7 @@ function createStyles(tk: AppThemeTokens) {
     },
     metaRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: rnSpacing.xs },
     metaItem: { fontSize: rnType.caption.size, color: tk.text.tertiary },
-    errorLine: { fontSize: rnType.caption.size, color: '#dc2626' },
+    errorLine: { fontSize: rnType.caption.size, color: tk.danger.deepText },
     steps: {
       marginTop: rnSpacing.xs,
       paddingTop: rnSpacing.xs,
@@ -431,3 +438,4 @@ function createStyles(tk: AppThemeTokens) {
 }
 
 export default MasterTasksScreen
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠

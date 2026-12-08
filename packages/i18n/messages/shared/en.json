@@ -5919,6 +5919,7 @@
     "open": "Open",
     "expand": "Show steps",
     "collapse": "Hide steps",
+    "loadFailed": "Could not load your tasks. Check the network and retry.",
     "locale": "en"
   }
 }

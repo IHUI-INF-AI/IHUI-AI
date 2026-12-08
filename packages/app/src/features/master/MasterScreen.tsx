@@ -12,7 +12,7 @@ import {
   TouchableOpacity,
   View,
 } from 'react-native'
-import { History, LoaderCircle, Pencil, Plus, Send, Sparkles, Trash2, X } from 'lucide-react-native'
+import { History, ListTodo, LoaderCircle, Pencil, Plus, Send, Sparkles, Trash2, X } from 'lucide-react-native'
 import { buildPageAssistPrompt } from '@ihui/shared/chat/page-assist'
 import { BackChevron } from '../../components/BackChevron'
 import { InlineAiAsk } from '../../components/InlineAiAsk'
@@ -142,6 +142,12 @@ export interface SharedMasterScreenProps {
   /** 定义删除失败的回执（与工作台删除共用抽屉里的错误条） */
   definitionDeleteError?: string
   agentsLabel?: string
+  /**
+   * 打开「我的任务」（2026-12-09）：总管派出去的 run 列表。
+   * 不注入就不出这个按钮 —— 小程序若还没接任务屏，这里不会多一个点不动的入口。
+   */
+  onOpenTasks?: () => void
+  tasksLabel?: string
 }
 
 /** 删除动作的统一红(与 Web 面板同色);tokens 没有 danger 档,不在这里新造语义 */
@@ -217,6 +223,8 @@ export function MasterScreen({
   definitionDeleteBusyId = null,
   definitionDeleteError = '',
   agentsLabel = '智能体',
+  onOpenTasks,
+  tasksLabel = '任务',
 }: SharedMasterScreenProps) {
   const mode = colorScheme ?? 'light'
   const tk = useMemo(() => getTokens(mode), [mode])
@@ -466,6 +474,17 @@ export function MasterScreen({
             >
               <Sparkles size={14} color={tk.text.secondary} />
               <Text style={styles.headerActionText}>{agentsLabel}</Text>
+            </TouchableOpacity>
+          ) : null}
+          {onOpenTasks ? (
+            <TouchableOpacity
+              style={styles.headerAction}
+              onPress={onOpenTasks}
+              accessibilityRole="button"
+              accessibilityLabel={tasksLabel}
+            >
+              <ListTodo size={14} color={tk.text.secondary} />
+              <Text style={styles.headerActionText}>{tasksLabel}</Text>
             </TouchableOpacity>
           ) : null}
           {onRefreshSessions ? (

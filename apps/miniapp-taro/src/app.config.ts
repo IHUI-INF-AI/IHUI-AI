@@ -162,6 +162,7 @@ export default defineAppConfig({
         'account-pool/index',
         'check-in/index',
         'task-center/index',
+        'master-tasks/index',
         'bill/index',
         'agent-create/index',
         'agent-review-list/index',
