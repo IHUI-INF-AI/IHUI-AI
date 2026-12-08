@@ -5,32 +5,26 @@
 'use client'
 
 import Link from 'next/link'
-import { useParams } from 'next/navigation'
-import Image from 'next/image'
+import { useParams, useRouter } from 'next/navigation'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslations, useLocale } from 'next-intl'
-import { PlayCircle, Eye, Loader2, ArrowLeft, Radio, Calendar } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 
 import { apiOrThrow } from '@/lib/api'
-import { cn } from '@/lib/utils'
-import { Card, CardContent } from '@ihui/ui-react'
 import { LiveStreamPlayer } from '@/components/media'
+import { LiveDetailScreen } from '@ihui/rn-app'
 
 interface ChannelDetail {
   id: string
   title: string
   coverImage: string | null
   intro: string | null
-  categoryId: string | null
-  lecturerId: string | null
   lecturerName: string | null
   playUrl: string | null
   startTime: string | null
   endTime: string | null
   isLive: boolean
-  isPublished: boolean
   viewCount: number
-  status: number
 }
 interface ChannelResp {
   channel: ChannelDetail | null
@@ -38,10 +32,12 @@ interface ChannelResp {
 
 export default function LiveDetailPage() {
   const { id } = useParams<{ id: string }>()
-  const t = useTranslations('live')
+  const router = useRouter()
+  const t = useTranslations()
+  const tLive = useTranslations('live')
   const locale = useLocale()
 
-  const { data, isLoading, error } = useQuery({
+  const { data, isLoading, error, refetch } = useQuery({
     queryKey: ['live', 'channel', id, 'detail'],
     queryFn: () => apiOrThrow<ChannelResp>(`/api/live/channels/${id}`),
   })
@@ -61,136 +57,91 @@ export default function LiveDetailPage() {
     return Number.isNaN(d.getTime()) ? '-' : dateFmt.format(d)
   }
 
-  const backLink = (
-    <Link
-      href="/live"
-      className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
-    >
-      <ArrowLeft className="h-4 w-4" />
-      {t('detailBack')}
-    </Link>
-  )
-
-  if (isLoading)
-    return (
-      <div className="mx-auto w-full max-w-6xl space-y-4">
-        {backLink}
-        <div className="flex items-center justify-center py-8 text-muted-foreground">
-          <Loader2 className="mr-2 h-5 w-5 animate-spin" />
-          {t('loading')}
-        </div>
-      </div>
-    )
-
-  const errMsg = (error as Error | null)?.message ?? ''
-  const isNotFound = !channel || /不存在|not found|404/i.test(errMsg)
-
-  if (error || !channel)
-    return (
-      <div className="mx-auto w-full max-w-6xl space-y-4">
-        {backLink}
-        {isNotFound ? (
-          <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed py-8">
-            <Radio className="h-8 w-8 text-muted-foreground" />
-            <p className="text-body text-muted-foreground">{t('notFound')}</p>
-          </div>
-        ) : (
-          <div className="rounded-lg border border-destructive/50 bg-destructive/10 p-3 text-body text-destructive">
-            {errMsg}
-          </div>
-        )}
-      </div>
-    )
-
-  const renderBadge = () => {
-    const now = Date.now()
-    const startMs = channel.startTime ? new Date(channel.startTime).getTime() : NaN
-    const endMs = channel.endTime ? new Date(channel.endTime).getTime() : NaN
-    if (channel.isLive) {
-      return (
-        <span className="flex items-center gap-1 ui-chip rounded-md bg-red-500 px-2.5 py-0.5 text-label font-medium text-white">
-          <span className="h-1.5 w-1.5 animate-pulse rounded-full bg-white" />
-          {t('liveNow')}
-        </span>
-      )
-    }
-    if (!Number.isNaN(endMs) && now > endMs) {
-      return (
-        <span className="ui-chip rounded-md bg-muted px-2.5 py-0.5 text-label font-medium text-muted-foreground">
-          {t('ended')}
-        </span>
-      )
-    }
-    if (!Number.isNaN(startMs) && now < startMs) {
-      return (
-        <span className="ui-chip rounded-md bg-primary/10 px-2.5 py-0.5 text-label font-medium text-primary">
-          {t('upcoming')}
-        </span>
-      )
-    }
-    return null
-  }
-
   return (
-    <div className="px-4 py-4 mx-auto w-full max-w-6xl space-y-4">
-      {backLink}
+    <div className="mx-auto w-full max-w-6xl space-y-3 px-4 py-4">
+      <Link
+        href="/live"
+        className="inline-flex items-center gap-1 text-body text-muted-foreground transition-colors hover:text-foreground"
+      >
+        <ArrowLeft className="h-4 w-4" />
+        {tLive('detailBack')}
+      </Link>
 
-      <Card className="overflow-hidden">
-        {channel.playUrl ? (
-          <div className="relative aspect-video bg-black">
+      <LiveDetailScreen
+        t={t}
+        live={
+          channel
+            ? {
+                id: channel.id,
+                title: channel.title,
+                isLive: channel.isLive,
+                lecturerName: channel.lecturerName ?? undefined,
+                viewCount: channel.viewCount,
+                playUrl: channel.playUrl,
+                intro: channel.intro,
+                startTime: channel.startTime ?? undefined,
+                coverUrl: channel.coverImage ?? undefined,
+              }
+            : null
+        }
+        loading={isLoading}
+        error={
+          error
+            ? String((error as Error).message)
+            : !isLoading && !channel
+              ? tLive('notFound')
+              : ''
+        }
+        subscribed={false}
+        subscribing={false}
+        messages={[]}
+        input=""
+        chatStatus="closed"
+        chatError=""
+        onInputChange={() => {}}
+        onSend={() => {}}
+        onSubscribe={() => {}}
+        onBack={() => router.push('/live')}
+        onRetry={() => refetch()}
+        title={channel?.title}
+        hideChat
+        hideSubscribe
+        renderExtraMeta={
+          channel ? (
+            <>
+              <span className="ui-chip rounded-md bg-muted px-2.5 py-0.5 text-label text-muted-foreground">
+                {tLive('startTime')}：{fmt(channel.startTime)}
+              </span>
+              <span className="ui-chip rounded-md bg-muted px-2.5 py-0.5 text-label text-muted-foreground">
+                {tLive('endTime')}：{fmt(channel.endTime)}
+              </span>
+            </>
+          ) : null
+        }
+        renderVideo={(item) =>
+          item.playUrl ? (
             <LiveStreamPlayer
-              src={channel.playUrl}
-              poster={channel.coverImage ?? undefined}
-              autoPlay={channel.isLive}
-              muted={channel.isLive}
+              src={item.playUrl}
+              poster={item.coverUrl}
+              autoPlay={item.isLive}
+              muted={item.isLive}
               className="h-full w-full"
             />
-            <div className="absolute left-3 top-3 z-10">{renderBadge()}</div>
-          </div>
-        ) : (
-          <div className="relative flex h-56 items-center justify-center bg-gradient-to-br from-primary/10 to-primary/5">
-            {channel.coverImage ? (
-              <Image
-                fill
-                src={channel.coverImage}
-                alt={channel.title}
-                className="absolute inset-0 h-full w-full object-cover"
-              />
-            ) : null}
-            {channel.coverImage ? <div className="absolute inset-0 bg-black/25" /> : null}
-            <PlayCircle
-              className={cn(
-                'relative h-14 w-14 drop-shadow',
-                channel.coverImage ? 'text-white/90' : 'text-primary/40',
-              )}
-            />
-            <div className="absolute left-3 top-3">{renderBadge()}</div>
-          </div>
-        )}
-        <CardContent className="min-[640px]:p-3 space-y-4 p-3">
-          <h1 className="text-display font-bold tracking-tight">{channel.title}</h1>
-          <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-body text-muted-foreground">
-            <span>{channel.lecturerName ?? t('unknownLecturer')}</span>
-            <span className="flex items-center gap-1">
-              <Eye className="h-3.5 w-3.5" />
-              {t('viewCount', { count: channel.viewCount })}
-            </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5" />
-              {t('startTime')}: {fmt(channel.startTime)}
-            </span>
-            <span className="flex items-center gap-1">
-              <Calendar className="h-3.5 w-3.5" />
-              {t('endTime')}: {fmt(channel.endTime)}
-            </span>
-          </div>
-          {channel.intro ? (
-            <p className="whitespace-pre-line text-body leading-6 text-foreground/90">
-              {channel.intro}
-            </p>
-          ) : null}
-        </CardContent>
-      </Card>
+          ) : (
+            <div className="relative flex h-full w-full items-center justify-center">
+              {item.coverUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={item.coverUrl}
+                  alt=""
+                  className="absolute inset-0 h-full w-full object-cover"
+                />
+              ) : null}
+              {item.coverUrl ? <div className="absolute inset-0 bg-black/25" /> : null}
+            </div>
+          )
+        }
+      />
     </div>
   )
 }
