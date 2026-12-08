@@ -8206,5 +8206,22 @@
   },
   "settingsHub": {
     "title": "設定"
+  },
+  "examList": {
+    "title": "試験",
+    "subtitle": "試験で学び、学習成果を確認",
+    "empty": "試験がありません",
+    "duration": "所要時間",
+    "totalScore": "総得点",
+    "passScore": "合格点",
+    "questionCountLabel": "問題数",
+    "attempts": "受験回数",
+    "startExam": "試験を開始",
+    "end": "終了時間",
+    "retry": "再試行",
+    "ended": "終了",
+    "notStarted": "未開始",
+    "inProgress": "進行中",
+    "start": "試験開始"
   }
 }

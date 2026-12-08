@@ -8206,5 +8206,22 @@
   },
   "settingsHub": {
     "title": "设置中心"
+  },
+  "examList": {
+    "title": "考试",
+    "subtitle": "以考促学,检验学习成果",
+    "empty": "暂无考试",
+    "duration": "考试时长",
+    "totalScore": "总分",
+    "passScore": "及格分",
+    "questionCountLabel": "题目数",
+    "attempts": "考试次数",
+    "startExam": "开始考试",
+    "end": "结束时间",
+    "retry": "重试",
+    "ended": "已结束",
+    "notStarted": "未开始",
+    "inProgress": "进行中",
+    "start": "开始考试"
   }
 }

@@ -5738,5 +5738,22 @@
       "completed": "Completed",
       "refunded": "Refunded"
     }
+  },
+  "examList": {
+    "title": "Exam",
+    "subtitle": "Test yourself and track your learning",
+    "empty": "No exams",
+    "duration": "Duration",
+    "totalScore": "Total score",
+    "passScore": "Pass score",
+    "questionCountLabel": "Questions",
+    "attempts": "Attempts",
+    "startExam": "Start Exam",
+    "end": "Ends",
+    "retry": "Retry",
+    "ended": "Ended",
+    "notStarted": "Not started",
+    "inProgress": "In progress",
+    "start": "Start exam"
   }
 }

@@ -5738,5 +5738,22 @@
       "completed": "已完成",
       "refunded": "已退款"
     }
+  },
+  "examList": {
+    "title": "考試",
+    "subtitle": "以考促學,檢驗學習成果",
+    "empty": "暫無考試",
+    "duration": "考試時長",
+    "totalScore": "總分",
+    "passScore": "及格分",
+    "questionCountLabel": "題目數",
+    "attempts": "考試次數",
+    "startExam": "開始考試",
+    "end": "結束時間",
+    "retry": "重試",
+    "ended": "已結束",
+    "notStarted": "未開始",
+    "inProgress": "進行中",
+    "start": "開始考試"
   }
 }

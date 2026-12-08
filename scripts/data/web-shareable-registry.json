@@ -1,14 +1,14 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-08T04:32:59.600Z",
+  "generatedAt": "2026-12-08T04:59:34.795Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "redirect": 29,
     "desktop-only": 685,
-    "adopted": 76,
+    "adopted": 77,
     "detail": 59,
     "not-a-screen": 46,
-    "web-richer": 7,
+    "web-richer": 6,
     "marketing": 54,
     "missing": 14,
     "mirror": 26
@@ -3195,8 +3195,11 @@
     },
     {
       "route": "exam",
-      "verdict": "web-richer",
-      "reason": "2026-12-08 复核:exam/[id](ExamIntroScreen)、exam/[id]/result(ExamResultReviewList+ExamResultStats)、exam/wrong-questions(ExamWrongQuestionsScreen 等)三处已收编,但列表页 exam/page.tsx 仍是自写版(用 ListPager 分页、Card 列表),共享屏 ExamScreen 未接——列表页留待下一批补收编。"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:屏 ExamScreen 补三槽(hideHeader/numColumns 网格/renderPager 页码槽),网格改自绘(FlatList 的 numColumns 在 RN Web 渲染下第三张卡溢出容器,实测两次复现,改为 ScrollView+flexWrap+32% 卡宽),词条 examList.* 迁入 shared 五语言;承载器保留 getExams 取数与分页",
+      "sharedScreen": "ExamScreen",
+      "webPage": "apps/web/app/(main)/exam/page.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "exam/wrong-questions",
