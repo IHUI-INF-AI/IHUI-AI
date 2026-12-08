@@ -1,17 +1,17 @@
 {
   "$schema": "ihui.web-shareable-registry/v2",
-  "generatedAt": "2026-12-08T04:59:34.795Z",
+  "generatedAt": "2026-12-08T05:45:18.331Z",
   "note": "每个同名共享屏候选页的裁决(源: packages/app/src/features 下带 *Screen.tsx 的目录名 × apps/web/app 路由末段)。verdict: adopted=已收编 / web-richer=Web 功能更全,需先补共享屏槽位 / desktop-only=桌面专属布局 / marketing=营销页 / redirect=重定向 / missing=路径不存在 / not-a-screen=同名不同页 / needs-review=待核",
   "counts": {
     "redirect": 29,
     "desktop-only": 685,
-    "adopted": 77,
+    "adopted": 79,
     "detail": 59,
     "not-a-screen": 46,
-    "web-richer": 6,
     "marketing": 54,
     "missing": 14,
-    "mirror": 26
+    "mirror": 26,
+    "web-richer": 4
   },
   "entries": [
     {
@@ -2017,8 +2017,11 @@
     },
     {
       "route": "announcements/[id]",
-      "verdict": "web-richer",
-      "reason": "2026-12-08 复核:共享屏 AnnouncementDetailScreen 只渲染纯文本(作者/时间/正文),Web 详情页是 Markdown 正文(react-markdown) + 类型徽章/置顶 + 「标记已读」mutation + 上一篇/下一篇导航;收编需补渲染/操作/导航三组槽,等于重做详情屏,本轮不做"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:屏 AnnouncementDetailScreen 补四槽(headerExtra 类型徽章/置顶、actions 标记已读、renderContent Markdown 渲染器、footer 上一篇/下一篇导航),词条 announcementDetail 从 mobile-rn 搬进 shared 五语言;承载器保留两个 useQuery+已读 mutation+置顶排序定位",
+      "sharedScreen": "AnnouncementDetailScreen",
+      "webPage": "apps/web/app/(main)/announcements/[id]/PageClient.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "announcements",
@@ -2272,8 +2275,11 @@
     },
     {
       "route": "circles",
-      "verdict": "web-richer",
-      "reason": "2026-12-08 复核更正:原判 desktop-only 是页目录统计把发帖子页(circles/post,含上传)算进了列表页;列表页实为 189 行广场网格。共享屏 CircleIndexScreen 已存在且注释写明对齐本页,但屏固定 numColumns=2(Web 桌面 3 列)且 circleDetail.members 词条两端插值形态不同(Web \"{count} 位成员\" vs RN \"成员\"),收编需先统一词条契约并补 columns/hideFab 两槽,本轮不做"
+      "verdict": "adopted",
+      "reason": "2026-12-08 收编:屏 CircleIndexScreen 补两槽(numColumns 网格列数/hideFab 隐藏悬浮发帖钮),网格由 FlatList numColumns 改自绘(ScrollView+flexWrap+固定卡宽,规避 RN Web 下第三张卡溢出),词条 circle.index.*/circle.empty 从 mobile-rn 搬进 shared 五语言并新增 circleList.members/posts 插值键(原 circleDetail 两端插值形态不同);承载器保留 /api/circles 取数与「发帖」入口",
+      "sharedScreen": "CircleIndexScreen",
+      "webPage": "apps/web/app/(main)/circles/PageClient.tsx",
+      "adoptedAt": "2026-12-08"
     },
     {
       "route": "circles/post",
