@@ -8,8 +8,8 @@
  */
 // IHUI-GEN-PIN-BEGIN
 // generator: scripts/scan-api-routes.mjs
-// sourceCommit: 8629489cd71a8b803143748d8bb3bee4a8ae310e
-// inputsSha256: d97f4fc5efc99048fd33e6554c985b7badde23bc0a9509b8e9a316ba211c1d89
+// sourceCommit: e3ac086e2a396ccdb415562d326e97b7d202846e
+// inputsSha256: 5745ea2bc73b7bf8c3c381285216c221c1e4936f7932061d6b5755b742904046
 // input: apps/api/src/plugins/terminal-cleanup.ts c561f522419123bcf264e279c6aa5f9e5bf66b1d07fbe983bb0e6e6298f7f61a
 // input: apps/api/src/plugins/terminal-ws.ts 0de7893a231fa3964ac2ea8122feeb9546980a0f6925e869dba7e5cbfb4de465
 // input: apps/api/src/routes/ab-testing.ts 18d5edae3f025b98897bc36989f48373956aaffcdb010ebfe97060b8d537a2ec
@@ -560,7 +560,7 @@
 // input: apps/api/src/routes/v1-realtime.ts 244f7b8b1dd833dc45edb73e3df15fc99b0fd42ff33c7b8e1a02507a570d5738
 // input: apps/api/src/routes/v1-rerank-moderations.ts 6f3c8f04aaeea9d983d5473d05057778584666b0b9ede91cd7838206b891942d
 // input: apps/api/src/routes/v1-responses.ts ef12a0f78b567a39657c13b004a6e407f6bef957c6e971d578b716d932563f8f
-// input: apps/api/src/routes/vip.ts d8bae6f1dfb76f5a1c850d608e209799cfb46a9c0d6eed38f568dab8ec1751c7
+// input: apps/api/src/routes/vip.ts 060d6f9548df25489d16627f444e9a3a198f692761457cd8521a524392bf2068
 // input: apps/api/src/routes/visit-tracking.ts 1f117c7b0fa7a41d1e211f27e6aab70e7bf6cd866aa92b0c0e4755cad7c2963b
 // input: apps/api/src/routes/voice-notes.ts bb77f9699c589f1c4872377e5d5e2c2e2864681696a6b8dbe359dc648238693c
 // input: apps/api/src/routes/wallet.ts 8a3f3d95d718bbb6c1d1b5434f154b41b66896e586e3d516a43295f177299107
@@ -584,8 +584,8 @@
 // input: apps/api/src/routes/zhs-organization.ts e59e6576a310c14c2a917b15e81a418b2d1510edd45c8339b1907b6ad8dd6738
 // input: packages/design-tokens/src/index.ts fd4cbeeb3ab455bdde1b5346000f70dd64c7c77421982231b055f67046c3ca86
 // files: 573
-// endpoints: 6096
-// generatedAt: 2026-12-08T09:40:21.970Z
+// endpoints: 6098
+// generatedAt: 2026-12-08T10:02:23.073Z
 // IHUI-GEN-PIN-END
 export const API_ENDPOINTS_RAW = `GET	/.well-known/apple-app-site-association	.well-known	apps/api/src/routes/apple-app-site-association.ts	exact
 GET	/.well-known/oauth-authorization-server	.well-known	apps/api/src/routes/oauth-authorization-server.ts	exact
@@ -2412,6 +2412,7 @@ POST	/api/admin/vip/order	admin	apps/api/src/routes/vip.ts	exact
 GET	/api/admin/vip/order/:orderNo/payinfo	admin	apps/api/src/routes/vip.ts	exact
 GET	/api/admin/vip/products	admin	apps/api/src/routes/vip.ts	exact
 POST	/api/admin/vip/purchase	admin	apps/api/src/routes/vip.ts	exact
+GET	/api/admin/vip/referral/me	admin	apps/api/src/routes/vip.ts	exact
 GET	/api/admin/vip/testimonials	admin	apps/api/src/routes/vip.ts	exact
 GET	/api/admin/vip/users	admin	apps/api/src/routes/vip.ts	exact
 PUT	/api/admin/vip/users/:id/cancel	admin	apps/api/src/routes/vip.ts	exact
@@ -6535,6 +6536,7 @@ POST	/api/vip/order	vip	apps/api/src/routes/vip.ts	exact
 GET	/api/vip/order/:orderNo/payinfo	vip	apps/api/src/routes/vip.ts	exact
 GET	/api/vip/products	vip	apps/api/src/routes/vip.ts	exact
 POST	/api/vip/purchase	vip	apps/api/src/routes/vip.ts	exact
+GET	/api/vip/referral/me	vip	apps/api/src/routes/vip.ts	exact
 GET	/api/vip/testimonials	vip	apps/api/src/routes/vip.ts	exact
 GET	/api/vip/users	vip	apps/api/src/routes/vip.ts	exact
 PUT	/api/vip/users/:id/cancel	vip	apps/api/src/routes/vip.ts	exact
@@ -6684,5 +6686,5 @@ GET	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	
 POST	/api/wrong-questions	wrong-questions	apps/api/src/routes/wrong-questions.ts	exact
 GET	/ws/live-chat	ws	apps/api/src/routes/ws/live-chat.ts	exact
 `
-export const API_ENDPOINTS_GENERATED_AT = '2026-12-08T09:40:21.970Z'
-export const API_ENDPOINT_LINE_COUNT = 6096
+export const API_ENDPOINTS_GENERATED_AT = '2026-12-08T10:02:23.073Z'
+export const API_ENDPOINT_LINE_COUNT = 6098
