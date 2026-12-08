@@ -162,6 +162,7 @@ export default function RemotePage() {
   const [monitor, setMonitor] = React.useState(0)
   const [monitors, setMonitors] = React.useState<MonitorInfo[]>([])
   const [clipboardOn, setClipboardOn] = React.useState(false)
+  const [audioOn, setAudioOn] = React.useState(false)
   const [transfer, setTransfer] = React.useState<{
     name: string
     pct: number
@@ -180,6 +181,9 @@ export default function RemotePage() {
   React.useEffect(() => {
     cssRotateRef.current = cssRotate
   }, [cssRotate])
+  React.useEffect(() => {
+    audioOnRef.current = audioOn
+  }, [audioOn])
   const [hostInfo, setHostInfo] = React.useState<HostStatus | null>(null)
 
   const canvasRef = React.useRef<HTMLCanvasElement>(null)
@@ -195,6 +199,10 @@ export default function RemotePage() {
     received: number
     parts: Uint8Array[]
   } | null>(null)
+  // 声音回传：AudioContext 按 24kHz 建（被控端采样后就是 24kHz 单声道），游标记录下一包播放时刻
+  const audioCtxRef = React.useRef<AudioContext | null>(null)
+  const audioCursorRef = React.useRef(0)
+  const audioOnRef = React.useRef(false)
   const videoRef = React.useRef<HTMLVideoElement>(null)
   // 触摸/鼠标坐标统一相对外层画面容器算：canvas 与 video 两种渲染面共用一套手势
   const surfaceRef = React.useRef<HTMLDivElement>(null)
@@ -397,6 +405,10 @@ export default function RemotePage() {
     setLatency(null)
     setTransfer(null)
     downloadRef.current = null
+    const audio = audioCtxRef.current
+    audioCtxRef.current = null
+    audioCursorRef.current = 0
+    if (audio) void audio.close().catch(() => undefined)
     const p2p = p2pRef.current
     p2pRef.current = null
     if (p2p) {
@@ -739,6 +751,34 @@ export default function RemotePage() {
     )
   }, [])
 
+  /** 播放一包系统声音：被控端已降到 24kHz 单声道 s16le，按游标顺序排进 AudioContext。 */
+  const playAudioChunk = React.useCallback((b64: string) => {
+    if (!audioOnRef.current) return
+    let ctx = audioCtxRef.current
+    if (!ctx) {
+      ctx = new AudioContext({ sampleRate: 24000 })
+      audioCtxRef.current = ctx
+      audioCursorRef.current = 0
+    }
+    if (ctx.state === 'suspended') void ctx.resume()
+    const bytes = base64ToBytes(b64)
+    const count = Math.floor(bytes.length / 2)
+    if (count <= 0) return
+    const buffer = ctx.createBuffer(1, count, 24000)
+    const out = buffer.getChannelData(0)
+    const view = new DataView(bytes.buffer, bytes.byteOffset, bytes.length)
+    for (let i = 0; i < count; i += 1) out[i] = view.getInt16(i * 2, true) / 32768
+    const source = ctx.createBufferSource()
+    source.buffer = buffer
+    source.connect(ctx.destination)
+    const now = ctx.currentTime
+    // 正常按游标续播；落后太多（切后台回来）或积压超过 0.9 秒就跳回近实时
+    let at = audioCursorRef.current
+    if (at < now + 0.02 || at > now + 0.9) at = now + 0.06
+    source.start(at)
+    audioCursorRef.current = at + buffer.duration
+  }, [])
+
   const handleControl = React.useCallback(
     (msg: Record<string, unknown>) => {
       const kind = String(msg.type ?? '')
@@ -838,6 +878,16 @@ export default function RemotePage() {
         if (!msg.ok) setMessage('被控电脑拒绝了剪贴板写入')
         return
       }
+      if (kind === 'audio') {
+        playAudioChunk(String(msg.data ?? ''))
+        return
+      }
+      if (kind === 'audio_error') {
+        setAudioOn(false)
+        audioOnRef.current = false
+        setMessage(String(msg.message ?? '被控端声音不可用'))
+        return
+      }
       if (kind === 'file_begin') {
         const id = String(msg.id ?? '')
         const name = String(msg.name ?? '下载文件')
@@ -890,7 +940,7 @@ export default function RemotePage() {
         setMessage(String(msg.message ?? '被控端报错'))
       }
     },
-    [onFrame, sendStart, setupMse, setLinkState, startP2P],
+    [onFrame, playAudioChunk, sendStart, setupMse, setLinkState, startP2P],
   )
 
   const onMessage = React.useCallback(
@@ -1017,6 +1067,25 @@ export default function RemotePage() {
     },
     [sendStart],
   )
+
+  const toggleAudio = React.useCallback(() => {
+    const next = !audioOn
+    setAudioOn(next)
+    audioOnRef.current = next
+    sendJson({ type: next ? 'audio_start' : 'audio_stop' })
+    if (next) {
+      // 必须在用户手势里建/恢复 AudioContext，否则浏览器会挂起播放
+      const ctx = audioCtxRef.current
+      if (!ctx) {
+        audioCtxRef.current = new AudioContext({ sampleRate: 24000 })
+      } else if (ctx.state === 'suspended') {
+        void ctx.resume()
+      }
+      setMessage('声音已打开：可以听到被控电脑的系统声音')
+    } else {
+      setMessage('')
+    }
+  }, [audioOn, sendJson])
 
   const toggleClipboard = React.useCallback(() => {
     const next = !clipboardOn
@@ -1786,6 +1855,19 @@ export default function RemotePage() {
             </button>
             <button
               type="button"
+              onClick={toggleAudio}
+              aria-label={audioOn ? '关闭声音' : '开启声音'}
+              aria-pressed={audioOn}
+              className={
+                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+                (audioOn ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
+              }
+            >
+              {audioOn ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
+              声音
+            </button>
+            <button
+              type="button"
               onClick={() => setSessionMenu(sessionMenu === 'more' ? '' : 'more')}
               aria-label="更多"
               aria-expanded={sessionMenu === 'more'}
@@ -2540,7 +2622,7 @@ export default function RemotePage() {
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-2 gap-1">
+              <div className="grid grid-cols-3 gap-1">
                 <button
                   type="button"
                   onClick={toggleClipboard}
@@ -2552,14 +2634,27 @@ export default function RemotePage() {
                       : 'border-white/20 hover:bg-white/10')
                   }
                 >
-                  剪贴板同步{clipboardOn ? '开' : '关'}
+                  剪贴板{clipboardOn ? '开' : '关'}
+                </button>
+                <button
+                  type="button"
+                  onClick={toggleAudio}
+                  aria-pressed={audioOn}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (audioOn
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  声音{audioOn ? '开' : '关'}
                 </button>
                 <button
                   type="button"
                   onClick={() => fileInputRef.current?.click()}
                   className="rounded-lg border border-white/20 px-1 py-1.5 hover:bg-white/10"
                 >
-                  传文件到电脑
+                  传文件
                 </button>
               </div>
               <div className="flex gap-1">

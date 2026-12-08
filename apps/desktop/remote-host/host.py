@@ -38,6 +38,12 @@ import av
 import dxcam
 import numpy as np
 
+# 系统声音回采（WASAPI loopback）：缺库或非 Windows 时音频能力静默降级，不阻断远控。
+try:
+    import soundcard as _soundcard
+except Exception:  # noqa: BLE001 - 没有 soundcard 只是没有声音
+    _soundcard = None
+
 # ────────────────────────── 输入注入（SendInput） ──────────────────────────
 
 user32 = ctypes.WinDLL("user32", use_last_error=True)
@@ -474,6 +480,53 @@ def make_encoder(width: int, height: int, fps: int, bitrate_mbps: float):
 # alpha 混合进帧里再编码；光标句柄不变就复用已解析的 RGBA，不重复解析也不重复缩放。
 
 _CURSOR_SHOWING = 0x0001
+
+
+AUDIO_OUT_RATE = 24000
+AUDIO_BLOCK_IN = 960  # 48kHz 下 20ms
+AUDIO_OUT_BLOCK = 480  # 降采样到 24kHz 后 20ms
+
+
+class AudioStreamer:
+    """系统声音回采（WASAPI loopback）。
+
+    以 48kHz 采集，2:1 抽样降到 24kHz 单声道 s16le，每 20ms 一包交给回调推送。
+    采集线程与 asyncio 主循环通过队列解耦，采集异常只丢声音、不掐远控画面。
+    """
+
+    def __init__(self, push) -> None:
+        self._push = push
+        self._stop = threading.Event()
+        self._thread: threading.Thread | None = None
+
+    def start(self) -> None:
+        if _soundcard is None or sys.platform != "win32":
+            return
+        if self._thread is not None and self._thread.is_alive():
+            return
+        self._stop.clear()
+        self._thread = threading.Thread(target=self._run, name="ihui-audio", daemon=True)
+        self._thread.start()
+
+    def stop(self) -> None:
+        self._stop.set()
+        thread = self._thread
+        if thread is not None:
+            thread.join(timeout=2)
+        self._thread = None
+
+    def _run(self) -> None:
+        try:
+            speaker = _soundcard.default_speaker()
+            loop = _soundcard.get_microphone(id=str(speaker.id), include_loopback=True)
+            with loop.recorder(samplerate=48000, channels=1, blocksize=AUDIO_BLOCK_IN) as rec:
+                while not self._stop.is_set():
+                    chunk = rec.record(numframes=AUDIO_BLOCK_IN)
+                    mono = np.asarray(chunk, dtype=np.float32).reshape(-1)[::2]
+                    pcm = (np.clip(mono, -1.0, 1.0) * 32767).astype(np.int16).tobytes()
+                    self._push(pcm)
+        except Exception as exc:  # noqa: BLE001 - 采集失败只丢声音
+            print(f"[host] 音频采集失败：{exc}", flush=True)
 
 
 class _CursorInfo(ctypes.Structure):
@@ -1743,6 +1796,36 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
             except Exception:  # noqa: BLE001
                 pass
 
+    audio_queue: queue.Queue = queue.Queue(maxsize=48)
+    audio_state = {"on": False, "streamer": None}
+
+    async def audio_loop() -> None:
+        """把采集线程塞进来的 20ms PCM 包转成 JSON 推给控制端。"""
+        seq = 0
+        while True:
+            try:
+                pcm = audio_queue.get_nowait()
+            except queue.Empty:
+                await asyncio.sleep(0.01)
+                continue
+            seq += 1
+            try:
+                await main_ws.send(
+                    json.dumps(
+                        {
+                            "type": "audio",
+                            "seq": seq,
+                            "ts": int(time.time() * 1000),
+                            "data": base64.b64encode(pcm).decode(),
+                        },
+                        separators=(",", ":"),
+                    )
+                )
+            except Exception:  # noqa: BLE001 - 连接坏了交给外层重连
+                return
+
+    audio_task = asyncio.create_task(audio_loop())
+
     clipboard_task = asyncio.create_task(clipboard_loop())
 
     try:
@@ -1854,6 +1937,30 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                     pipeline.stop()
                     pipeline = None
                 print("[host] 停止推流", flush=True)
+            elif kind == "audio_start":
+                if _soundcard is None:
+                    await main_ws.send(
+                        json.dumps({"type": "audio_error", "message": "被控端缺少 soundcard，声音不可用"})
+                    )
+                else:
+                    if audio_state["streamer"] is None:
+                        audio_state["streamer"] = AudioStreamer(
+                            lambda pcm: audio_queue.put_nowait(pcm) if not audio_queue.full() else None
+                        )
+                    # 丢弃开启前的陈旧积压，避免一开声先放一段过期音频
+                    while not audio_queue.empty():
+                        try:
+                            audio_queue.get_nowait()
+                        except queue.Empty:
+                            break
+                    audio_state["streamer"].start()
+                    audio_state["on"] = True
+                    print("[host] 声音回传已开启", flush=True)
+            elif kind == "audio_stop":
+                if audio_state["streamer"] is not None:
+                    audio_state["streamer"].stop()
+                audio_state["on"] = False
+                print("[host] 声音回传已关闭", flush=True)
             elif kind == "privacy":
                 set_privacy(bool(event.get("on")))
             elif kind == "viewer_left":
@@ -1880,6 +1987,9 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
         pump.cancel()
         stats_task.cancel()
         clipboard_task.cancel()
+        audio_task.cancel()
+        if audio_state["streamer"] is not None:
+            audio_state["streamer"].stop()
         for item in uploads.values():
             try:
                 item["fh"].close()
