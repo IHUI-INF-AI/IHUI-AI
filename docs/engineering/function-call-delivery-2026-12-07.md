@@ -887,13 +887,21 @@ fixture）、本文档。
 
 跑整目录时撞出一条存量红：`test_tool_retrieval_single_source.py::test_alias_table_covers_whole_tool_surface` 报"还有工具没有任何中文别名"——点名是 `agent_teams`（当前工具面 174 枚里唯一没别名的）。在 `generate_tool_aliases.py` 的 `CURATED` 补一条后整目录 **50 passed**。
 
+<<<<<<< 0d2020d6a9c81b59734f8a941319104dc67f5c89
 <<<<<<< origin/main
+=======
+<<<<<<< f8faedc0b7af0ffeb0b2379bb7c78c9845cc7b2b
+>>>>>>> 2f447c739b1862f70fd604caa39f9b6b4f6b5397
 =======
 顺带修了一条 `--repeat` 与 `--stop-after-budget-stops` 的交互缺陷：原实现里撞预算的 `break` 只退出当前行循环，`--repeat N` 的下一轮还会再空跑一遍；现在 `budget_halted` 同时退出外层重复循环，并用 `_should_stop_budget_stops` 纯函数钉住阈值语义（`test_run_task_suite.py` 现跑 10 passed，整目录 51 passed）。
 
 已知问题（登记不修）：`git-sync-converge.mjs` 对"反斜杠重复条目"会假阳性报"合并树吞掉本侧内容"——它把 `apps\api\src\routes\v1-responses.ts`（与正常路径同一 blob 的重复坏条目）误判为丢失，拒绝推进 HEAD。本轮人工出口是 `git merge-tree --write-tree` 算合并树 + 递归 `mktree` 剔除坏条目（`d03147aa97`，27586 条目、0 反斜杠）再造 merge commit（`a8ce04dfa`）。修收敛器本体风险高于收益（它是 2967 行的核心同步工具，且并发会话同时在用），留作已知问题。
 
+<<<<<<< 0d2020d6a9c81b59734f8a941319104dc67f5c89
 >>>>>>> HEAD
+=======
+>>>>>>> 129728ceb6cbac32190fe5852f0edb7804de4ebc
+>>>>>>> 2f447c739b1862f70fd604caa39f9b6b4f6b5397
 改动面 4 文件（3 个 `.py` + 1 份交付文档），水印 verify 4 枚均"覆盖 1/1、残迹 0、载荷损坏 0"。
 
 ## 状态收尾（2026-12-08 终）
