@@ -40,9 +40,22 @@ export function normalizeHeaderStrict(
 /**
  * 从 URL 中剥离 querystring，返回纯 path。
  * `/api/users?id=1` → `/api/users`
+ *
+ * RFC 7230 §5.3.2:请求行允许 absolute-form(`http://host/path`)。实测 RN/okhttp
+ * 在部分链路(直连局域网地址)会把整条 URL 当请求目标发出来;不剥 scheme+authority
+ * 时,CSRF/租户/日志等所有基于前缀白名单的判定都会落空(表现为登录 403
+ * 「CSRF 令牌缺失或无效」而同一路径经回环访问却正常)。
  */
 export function parsePath(url: string): string {
-  return url.split('?')[0] ?? ''
+  const withoutQuery = url.split('?')[0] ?? ''
+  if (/^[a-z][a-z0-9+.-]*:\/\//i.test(withoutQuery)) {
+    try {
+      return new URL(withoutQuery).pathname || '/'
+    } catch {
+      return withoutQuery
+    }
+  }
+  return withoutQuery
 }
 
 /**

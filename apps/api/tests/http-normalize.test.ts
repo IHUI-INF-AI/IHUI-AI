@@ -88,6 +88,18 @@ describe('parsePath', () => {
   it('多个 ? → 仅剥离首个之后', () => {
     expect(parsePath('/api/users?a=1?b=2')).toBe('/api/users')
   })
+
+  it('absolute-form(http://host:port/path)→ 只留 pathname（RN/okhttp 实测形态）', () => {
+    expect(parsePath('http://192.168.1.244:8802/api/auth/login')).toBe('/api/auth/login')
+  })
+
+  it('absolute-form + querystring → 留 pathname', () => {
+    expect(parsePath('https://api.aizhs.top/api/users?page=1')).toBe('/api/users')
+  })
+
+  it('absolute-form 无路径 → /', () => {
+    expect(parsePath('http://host')).toBe('/')
+  })
 })
 
 describe('matchesPrefix', () => {

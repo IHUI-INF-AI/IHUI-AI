@@ -36,6 +36,11 @@ export function useChatDraftSync(input: {
   const valueRef = useRef(value)
   const hydratedRef = useRef(false)
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  // 2026-12-09:识别「会话切换」与「首次挂载」。首次挂载时输入框可能已被
+  // 共享屏「问 AI」预填(见 ChatScreen 的 takePendingAskPrompt),水合不得把它清掉;
+  // 会话切换才需要清空旧稿避免串会话。此前一律 setValue('') 会覆盖预填,
+  // 与 Web 端「草稿水合覆盖预填」同源故障。
+  const prevConversationRef = useRef<string | null | undefined>(undefined)
   useEffect(() => {
     valueRef.current = value
   }, [value])
@@ -43,6 +48,9 @@ export function useChatDraftSync(input: {
   useEffect(() => {
     let cancelled = false
     hydratedRef.current = false
+    const isConversationSwitch =
+      prevConversationRef.current !== undefined && prevConversationRef.current !== conversationId
+    prevConversationRef.current = conversationId
     const local = localKey(conversationId)
     const remoteKey = serverKey(conversationId)
 
@@ -50,13 +58,30 @@ export function useChatDraftSync(input: {
       .then(async (text) => {
         if (cancelled) return
         const localText = text ?? ''
-        if (localText) setValue(localText)
-        else setValue('')
+        const current = valueRef.current
+        const hasCurrent = current.trim().length > 0
+        if (localText.trim()) {
+          if (hasCurrent && localText.trim() !== current.trim()) {
+            // 当前输入(预填或用户已键入)优先于旧草稿,并把当前值写回本端
+            void AsyncStorage.setItem(local, current).catch(() => undefined)
+          } else {
+            setValue(localText)
+          }
+        } else if (isConversationSwitch || !hasCurrent) {
+          setValue('')
+        }
         try {
           const res = await getChatDraft(remoteKey)
           if (cancelled) return
           const remote = res.success ? (res.data?.draft.text ?? '') : ''
-          if (!localText.trim() && remote.trim()) {
+          if (hasCurrent && remote.trim() !== current.trim()) {
+            // 预填/当前输入优先:直接覆盖远端旧稿
+            void saveChatDraft({
+              ...remoteKey,
+              text: current,
+              source: 'rn',
+            }).catch(() => undefined)
+          } else if (!localText.trim() && remote.trim()) {
             setValue(remote)
             void AsyncStorage.setItem(local, remote).catch(() => undefined)
           } else if (localText.trim() && remote.trim() !== localText.trim()) {
