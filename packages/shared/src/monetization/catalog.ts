@@ -454,7 +454,6 @@ export function normalizeReferralCode(raw: string | null | undefined): string | 
 
 /** 归因四态：正常归属、自购拒结、非首单拒结、码不合法。 */
 export type ReferralAttribution = 'attributed' | 'self_purchase' | 'not_first_order' | 'invalid_code'
-
 /**
  * 判定一笔订单能否记归因并产生佣金。自购一律拒结，只在买家首笔付费订单上归属，
  * 保证推广人不能靠反复给自己下单套利。
@@ -470,6 +469,41 @@ export function resolveReferralAttribution(params: {
   if (params.referrerUserId === params.buyerUserId) return 'self_purchase'
   if (params.hasPriorPaidOrder) return 'not_first_order'
   return 'attributed'
+}
+
+/** 佣金结算周期：付款满七天且未退款才可结算，给退款留出窗口。 */
+export const COMMISSION_SETTLE_DAYS = 7
+
+/** 最低结算门槛：满一百元才发起结算，低于门槛累计到下期。 */
+export const COMMISSION_MIN_PAYOUT_CENTS = 10000
+
+/** 判定某笔佣金是否已过结算等待期。 */
+export function isCommissionMature(
+  createdAt: Date,
+  now: Date = new Date(),
+  days: number = COMMISSION_SETTLE_DAYS,
+): boolean {
+  if (days < 0) return false
+  const ms = days * 24 * 60 * 60 * 1000
+  return now.getTime() - createdAt.getTime() >= ms
+}
+
+/**
+ * 可结算金额：只算「待结算且已过等待期」的佣金，合计不足门槛则返回 0（累计到下期）。
+ * 已结算与已冲销的不参与，避免重复结算或把冲销的钱算进来。
+ */
+export function computeSettleableCents(
+  rows: Array<{ status: string; commissionCents: number; createdAt: Date }>,
+  now: Date = new Date(),
+): number {
+  let total = 0
+  for (const row of rows) {
+    if (row.status !== 'pending') continue
+    if (!isCommissionMature(row.createdAt, now)) continue
+    if (row.commissionCents <= 0) continue
+    total += row.commissionCents
+  }
+  return total >= COMMISSION_MIN_PAYOUT_CENTS ? total : 0
 }
 
 export interface PublicMonetizationProduct {

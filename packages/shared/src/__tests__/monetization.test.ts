@@ -5,6 +5,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   ACTIVE_MONETIZATION_PRODUCTS,
+  COMMISSION_MIN_PAYOUT_CENTS,
+  COMMISSION_SETTLE_DAYS,
   DISTRIBUTION_COMMISSION_BPS,
   MIN_GROSS_MARGIN_BPS,
   MONETIZATION_PRODUCTS,
@@ -12,9 +14,11 @@ import {
   REFERRAL_CODE_LENGTH,
   applyDiscountCents,
   computeCommissionCents,
+  computeSettleableCents,
   estimateProductCostCents,
   generateReferralCode,
   grossMarginBps,
+  isCommissionMature,
   normalizeReferralCode,
   passesMarginFloor,
   resolvePurchaseDiscountBps,
@@ -269,5 +273,44 @@ describe('推广码与归因口径', () => {
     expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code, hasPriorPaidOrder: true })).toBe('not_first_order')
     expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: 'r', code: 'bad', hasPriorPaidOrder: false })).toBe('invalid_code')
     expect(resolveReferralAttribution({ buyerUserId: 'b', referrerUserId: null, code, hasPriorPaidOrder: false })).toBe('invalid_code')
+  })
+})
+describe('佣金结算口径', () => {
+  it('满七天等待期才算到期', () => {
+    const base = new Date('2026-12-01T00:00:00Z')
+    expect(COMMISSION_SETTLE_DAYS).toBe(7)
+    expect(isCommissionMature(base, new Date('2026-12-07T23:00:00Z'))).toBe(false)
+    expect(isCommissionMature(base, new Date('2026-12-08T00:00:00Z'))).toBe(true)
+  })
+
+  it('可结算金额只算到期待结,不足百元累计到下期', () => {
+    const now = new Date('2026-12-20T00:00:00Z')
+    const old = new Date('2026-12-01T00:00:00Z')
+    const fresh = new Date('2026-12-19T00:00:00Z')
+    expect(COMMISSION_MIN_PAYOUT_CENTS).toBe(10000)
+    // 两笔到期待结共 10350 分 >= 10000 ⇒ 全额可结
+    expect(
+      computeSettleableCents(
+        [
+          { status: 'pending', commissionCents: 1035, createdAt: old },
+          { status: 'pending', commissionCents: 9315, createdAt: old },
+        ],
+        now,
+      ),
+    ).toBe(10350)
+    // 未到期的不算
+    expect(computeSettleableCents([{ status: 'pending', commissionCents: 20000, createdAt: fresh }], now)).toBe(0)
+    // 已结算/已冲销不参与
+    expect(
+      computeSettleableCents(
+        [
+          { status: 'settled', commissionCents: 20000, createdAt: old },
+          { status: 'reversed', commissionCents: 20000, createdAt: old },
+        ],
+        now,
+      ),
+    ).toBe(0)
+    // 到期但不足门槛 ⇒ 0
+    expect(computeSettleableCents([{ status: 'pending', commissionCents: 5000, createdAt: old }], now)).toBe(0)
   })
 })
