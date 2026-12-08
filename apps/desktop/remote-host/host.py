@@ -491,6 +491,51 @@ def _new_pair_code(length: int = 8) -> str:
     return "".join(secrets.choice(_PAIR_CODE_ALPHABET) for _ in range(length))
 
 
+# ────────────────────────── 远程终端（对齐 UU 远程「远程终端」） ──────────────────────────
+# 单条命令执行，不启交互式 PTY：Windows 管道下的交互式 shell 会改走非交互输出、
+# 阻塞读取和编码都不可靠。默认关闭 —— 只有被控端自己允许，控制端才能在本机执行命令。
+TERM_TIMEOUT_SEC = 30
+TERM_MAX_CHARS = 6000
+ALLOW_TERMINAL = os.environ.get("IHUI_REMOTE_ALLOW_TERMINAL", "0").strip() == "1"
+
+
+def _decode_console(raw: bytes) -> str:
+    """PowerShell 在中文系统上按 GBK 写管道，这里两种编码都试一遍。"""
+    if not raw:
+        return ""
+    for enc in ("utf-8", "gbk"):
+        try:
+            return raw.decode(enc)
+        except UnicodeDecodeError:
+            continue
+    return raw.decode("utf-8", "replace")
+
+
+def run_terminal_command(command: str) -> dict:
+    text = (command or "").strip()
+    if not text:
+        return {"ok": False, "message": "命令为空"}
+    started = time.time()
+    try:
+        proc = subprocess.run(
+            ["powershell.exe", "-NoLogo", "-NoProfile", "-Command", text],
+            capture_output=True,
+            timeout=TERM_TIMEOUT_SEC,
+            creationflags=getattr(subprocess, "CREATE_NO_WINDOW", 0),
+        )
+    except subprocess.TimeoutExpired:
+        return {"ok": False, "message": f"命令超过 {TERM_TIMEOUT_SEC} 秒未结束，已终止"}
+    except Exception as exc:  # noqa: BLE001 - 执行失败原样告诉控制端
+        return {"ok": False, "message": f"命令执行失败：{exc}"}
+    return {
+        "ok": True,
+        "code": int(proc.returncode),
+        "stdout": _decode_console(proc.stdout)[-TERM_MAX_CHARS:],
+        "stderr": _decode_console(proc.stderr)[-TERM_MAX_CHARS:],
+        "ms": int((time.time() - started) * 1000),
+    }
+
+
 AUDIO_OUT_RATE = 24000
 AUDIO_BLOCK_IN = 960  # 48kHz 下 20ms
 AUDIO_OUT_BLOCK = 480  # 降采样到 24kHz 后 20ms
@@ -2001,6 +2046,21 @@ async def run(conn_urls: list[str], fps: int, bitrate_mbps: float, lanes: int) -
                 print("[host] 声音回传已关闭", flush=True)
             elif kind == "privacy":
                 set_privacy(bool(event.get("on")))
+            elif kind == "term_run":
+                if not ALLOW_TERMINAL:
+                    await main_ws.send(
+                        json.dumps(
+                            {
+                                "type": "term_error",
+                                "message": "被控端未开启远程终端：在被控电脑设环境变量 IHUI_REMOTE_ALLOW_TERMINAL=1 后重启被控端即可",
+                            }
+                        )
+                    )
+                else:
+                    result = await asyncio.to_thread(
+                        run_terminal_command, str(event.get("command") or "")
+                    )
+                    await main_ws.send(json.dumps({"type": "term_output", **result}))
             elif kind == "viewer_left":
                 if pipeline:
                     pipeline.stop()

@@ -25,6 +25,7 @@ import {
   Shield,
   ShieldOff,
   SlidersHorizontal,
+  SquareTerminal,
   Volume1,
   Volume2,
   VolumeX,
@@ -175,6 +176,13 @@ export default function RemotePage() {
   const [hostState, setHostState] = React.useState<'off' | 'connecting' | 'online'>('off')
   const [pairCode, setPairCode] = React.useState('')
   const [privacyOn, setPrivacyOn] = React.useState(false)
+  // 远程终端：对齐 UU 远程的「远程终端」，在被控电脑上逐条执行命令
+  const [termOpen, setTermOpen] = React.useState(false)
+  const [termLines, setTermLines] = React.useState<
+    { id: number; kind: 'cmd' | 'out' | 'err'; text: string }[]
+  >([])
+  const [termInput, setTermInput] = React.useState('')
+  const termSeqRef = React.useRef(1)
   // 竖屏锁定兜底：浏览器不给方向锁（iOS/部分 WebView）或锁了不生效时，
   // 把整个控制台旋转 90 度铺满竖屏，手机横过来拿就是正常横屏布局。
   const [cssRotate, setCssRotate] = React.useState(false)
@@ -889,6 +897,29 @@ export default function RemotePage() {
         setMessage(String(msg.message ?? '被控端声音不可用'))
         return
       }
+      if (kind === 'term_output' || kind === 'term_error') {
+        const failed = kind === 'term_error' || !Boolean(msg.ok)
+        const body =
+          kind === 'term_error'
+            ? String(msg.message ?? '命令没能执行')
+            : [String(msg.stdout ?? ''), String(msg.stderr ?? '')]
+                .filter((s) => s.trim())
+                .join('\n')
+                .trim() || '（没有输出）'
+        const tail =
+          kind === 'term_output' && Boolean(msg.ok)
+            ? `\n[退出码 ${Number(msg.code ?? 0)} · ${Number(msg.ms ?? 0)}ms]`
+            : ''
+        setTermLines((prev) => [
+          ...prev.slice(-200),
+          {
+            id: termSeqRef.current++,
+            kind: failed ? ('err' as const) : ('out' as const),
+            text: body + tail,
+          },
+        ])
+        return
+      }
       if (kind === 'file_begin') {
         const id = String(msg.id ?? '')
         const name = String(msg.name ?? '下载文件')
@@ -1124,6 +1155,18 @@ export default function RemotePage() {
     sendJson({ type: 'clipboard_watch', on: next })
     setMessage(next ? '剪贴板同步已开启：电脑复制的内容会同步到本机' : '')
   }, [clipboardOn, sendJson])
+
+  // 远程终端：命令先乐观上屏，被控端执行完再把输出追加进来
+  const runTerm = React.useCallback(() => {
+    const command = termInput.trim()
+    if (!command) return
+    setTermLines((prev) => [
+      ...prev.slice(-200),
+      { id: termSeqRef.current++, kind: 'cmd', text: command },
+    ])
+    setTermInput('')
+    sendJson({ type: 'term_run', command })
+  }, [termInput, sendJson])
 
   const pushClipboard = React.useCallback(async () => {
     try {
@@ -1899,6 +1942,19 @@ export default function RemotePage() {
             </button>
             <button
               type="button"
+              onClick={() => setTermOpen((v) => !v)}
+              aria-label={termOpen ? '关闭远程终端' : '打开远程终端'}
+              aria-pressed={termOpen}
+              className={
+                'font-[weight:inherit] inline-flex h-9 items-center gap-1.5 rounded-md border px-2.5 text-body hover:bg-white/10 ' +
+                (termOpen ? 'border-white bg-white/20 text-white' : 'border-white/30 text-white')
+              }
+            >
+              <SquareTerminal className="h-4 w-4" />
+              终端
+            </button>
+            <button
+              type="button"
               onClick={() => setSessionMenu(sessionMenu === 'more' ? '' : 'more')}
               aria-label="更多"
               aria-expanded={sessionMenu === 'more'}
@@ -1937,6 +1993,73 @@ export default function RemotePage() {
             {' · '}
             {link === 'p2p' ? 'P2P 直连' : '中继'}
           </span>
+        )}
+        {/* 远程终端：对齐 UU 远程的终端窗口，固定右下角，命令在被控电脑上执行 */}
+        {termOpen && immersive && phase === 'streaming' && (
+          <div className="absolute bottom-3 right-3 z-40 flex h-[min(56vh,420px)] w-[min(92vw,560px)] flex-col overflow-hidden rounded-lg border border-white/20 bg-black/85 text-white shadow-xl backdrop-blur">
+            <div className="flex items-center justify-between px-3 py-2">
+              <span className="inline-flex items-center gap-1.5 text-body text-white/90">
+                <SquareTerminal className="h-4 w-4" />
+                远程终端
+              </span>
+              <button
+                type="button"
+                onClick={() => setTermOpen(false)}
+                aria-label="关闭终端"
+                className="inline-flex h-7 w-7 items-center justify-center rounded-md text-white/70 hover:bg-white/10 hover:text-white"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto bg-black/40 px-3 py-2 font-mono text-label leading-relaxed">
+              {termLines.length === 0 ? (
+                <p className="text-white/50">
+                  在下面输入命令，回车就在被控电脑上执行。被控端需开启远程终端（环境变量
+                  IHUI_REMOTE_ALLOW_TERMINAL=1）。
+                </p>
+              ) : (
+                termLines.map((line) => (
+                  <pre
+                    key={line.id}
+                    className={
+                      'whitespace-pre-wrap break-words ' +
+                      (line.kind === 'cmd'
+                        ? 'text-white'
+                        : line.kind === 'err'
+                          ? 'text-red-400'
+                          : 'text-white/80')
+                    }
+                  >
+                    {line.kind === 'cmd' ? `$ ${line.text}` : line.text}
+                  </pre>
+                ))
+              )}
+            </div>
+            <form
+              onSubmit={(e) => {
+                e.preventDefault()
+                runTerm()
+              }}
+              className="flex items-center gap-2 bg-black/50 px-3 py-2"
+            >
+              <input
+                value={termInput}
+                onChange={(e) => setTermInput(e.target.value)}
+                placeholder="输入命令，回车执行"
+                aria-label="远程命令"
+                autoComplete="off"
+                spellCheck={false}
+                className="h-8 flex-1 rounded-md border border-white/25 bg-white/5 px-2 font-mono text-label text-white outline-none placeholder:text-white/40 focus:border-white/60"
+              />
+              <button
+                type="submit"
+                disabled={!termInput.trim()}
+                className="inline-flex h-8 items-center rounded-md border border-white/30 px-2.5 text-label text-white hover:bg-white/10 disabled:opacity-40"
+              >
+                执行
+              </button>
+            </form>
+          </div>
         )}
         {/* 会话面板：画质档位 / 文件传输 / 更多设置，挂在顶栏下方 */}
         {sessionMenu && immersive && phase === 'streaming' && (
@@ -2676,7 +2799,7 @@ export default function RemotePage() {
                   </button>
                 ))}
               </div>
-              <div className="grid grid-cols-3 gap-1">
+              <div className="grid grid-cols-4 gap-1">
                 <button
                   type="button"
                   onClick={toggleClipboard}
@@ -2702,6 +2825,19 @@ export default function RemotePage() {
                   }
                 >
                   声音{audioOn ? '开' : '关'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setTermOpen((v) => !v)}
+                  aria-pressed={termOpen}
+                  className={
+                    'rounded-lg border px-1 py-1.5 ' +
+                    (termOpen
+                      ? 'border-transparent bg-cta text-cta-foreground'
+                      : 'border-white/20 hover:bg-white/10')
+                  }
+                >
+                  终端
                 </button>
                 <button
                   type="button"
