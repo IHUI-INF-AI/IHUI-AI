@@ -138,6 +138,11 @@ interface PTYEntry {
   sshClient?: { end(): void }
   /** shell 或 ssh 别名(展示 + Redis 元数据) */
   shellName: string
+  /**
+   * 会话自定义名称(2026-12-08 补:PUT /terminal/sessions/:id/rename 写入)。
+   * 只活在服务端内存,随会话回收消失 —— 与 packages/types 里 TerminalSession.name 的注释一致。
+   */
+  name?: string
   /** scrollback 累积缓冲(flush 周期内合并,减少 Redis 写入次数) */
   scrollbackBuffer: string
   /** scrollback flush 定时器(500ms 周期) */
@@ -429,6 +434,7 @@ function toSession(entry: PTYEntry): TerminalSession {
     sshHost: entry.sshHost,
     sshUser: entry.sshUser,
     shell: entry.shellName,
+    name: entry.name,
   }
 }
 
@@ -919,6 +925,26 @@ export function resizeSession(
   } catch {
     return false
   }
+}
+
+/**
+ * 重命名会话(2026-12-08 补齐 PUT /terminal/sessions/:id/rename 的落地实现)。
+ *
+ * 名称只写服务端内存:不落 Redis、不进 scrollback 元数据 —— 会话被回收即消失,
+ * 前端 "Terminal N" 兜底逻辑照旧生效。校验归属与 active 态,失败返 null 由路由翻 404。
+ */
+export function renameSession(
+  sessionId: string,
+  userId: string,
+  name: string,
+): TerminalSession | null {
+  const trimmed = name.trim()
+  if (!trimmed) return null
+  const entry = getSession(sessionId, userId)
+  if (!entry || entry.status !== 'active') return null
+  entry.name = trimmed
+  entry.lastActivityAt = Date.now()
+  return toSession(entry)
 }
 
 /** 关闭/杀死 PTY/SSH 会话(清理 SSH client + flush scrollback) */

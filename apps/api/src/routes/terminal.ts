@@ -9,6 +9,7 @@
  *   GET    /terminal/sessions           — 列出当前用户的 session
  *   POST   /terminal/sessions           — 创建新 session(spawn PTY)
  *   POST   /terminal/sessions/:id/resize — 调整 PTY 大小
+ *   PUT    /terminal/sessions/:id/rename — 重命名会话(仅服务端内存,随会话回收消失)
  *   DELETE /terminal/sessions/:id        — 关闭/杀死 session
  *   GET    /terminal/sessions/history   — 列出最近 7 天历史会话(Redis terminal:session:*)
  *   GET    /terminal/sessions/:id/scrollback — 读取会话 scrollback 历史(Redis terminal:scrollback:*)
@@ -29,6 +30,7 @@ import {
   closeSession,
   listHistorySessions,
   getScrollback,
+  renameSession,
   TERMINAL_HISTORY_PAGE_MAX,
 } from '../services/terminal-service.js'
 // L01 统一权限决策:入口准入走同一出口(参数级判据仍由终端 ACL 与 requireTerminalAccess 管)
@@ -71,6 +73,11 @@ export const terminalRoutes: FastifyPluginAsync = async (server) => {
   const resizeSchema = z.object({
     cols: z.number().int().min(1).max(500),
     rows: z.number().int().min(1).max(200),
+  })
+
+  // 重命名入参:去空白后 1..80 字符。上限对齐前端输入框(80)与 TerminalSession.name 的展示语义。
+  const renameSchema = z.object({
+    name: z.string().trim().min(1).max(80),
   })
 
   // F-52:历史列表分页入参。limit 上限硬性拒绝(不静默截断),cursor 为不透明偏移串。
@@ -123,6 +130,26 @@ export const terminalRoutes: FastifyPluginAsync = async (server) => {
       }
       return reply.status(400).send(error(400, msg))
     }
+  })
+
+  // PUT /terminal/sessions/:id/rename — 重命名会话(2026-12-08 补:前端 use-terminal-session
+  // 自 2026-07 起就在打这条 REST,但后端从未注册,静态对账一直把它算成死调用。名称只存
+  // 服务端内存,响应回整条 session 以便前端以服务端返回为准做乐观更新收敛。)
+  server.put('/terminal/sessions/:id/rename', async (request, reply) => {
+    await requireAuth(request, reply)
+    if (!request.userId) return
+
+    const { id } = request.params as { id: string }
+    const parsed = renameSchema.safeParse(request.body ?? {})
+    if (!parsed.success) {
+      return reply.status(400).send(error(400, parsed.error.issues[0]?.message ?? '参数错误'))
+    }
+
+    const session = renameSession(id, request.userId, parsed.data.name)
+    if (!session) {
+      return reply.status(404).send(error(404, '终端会话不存在或已关闭'))
+    }
+    return reply.send(success({ session }))
   })
 
   // POST /terminal/sessions/:id/resize — 调整 PTY 大小
