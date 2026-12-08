@@ -31,6 +31,14 @@ const dstDir = path.join(root, 'apps', 'desktop', 'src-tauri', 'bundle-cli')
 const nodeDstDir = path.join(root, 'apps', 'desktop', 'src-tauri', 'bundle-node')
 const checkOnly = process.argv.includes('--check')
 
+// 2026-12-09:本机 `apps/cli/npm-dist` 会被常驻设备守护(device start)长期持有句柄,
+// 重建时的 rmdir 必抛 ENOTEMPTY(Windows 删不掉被打开的文件),整条 beforeBuildCommand 连坐失败。
+// 允许显式跳过重建:沿用已存在的 bundle-cli 产物(--check 仍可单独校验)。
+if (process.env.IHUI_SKIP_CLI_BUNDLE === '1' && !checkOnly) {
+  console.log('[cli-bundle] 已按 IHUI_SKIP_CLI_BUNDLE=1 跳过重建,沿用已有 bundle-cli 产物')
+  process.exit(0)
+}
+
 /**
  * 内置 Node 源:显式 env 优先 → 运行本脚本的 node → PATH 上的 node → 常见安装位。
  * **必须排除 agent 沙箱里的 node**(`sandbox_runtime` 下那份是宿主工具链,不是可分发运行时,
