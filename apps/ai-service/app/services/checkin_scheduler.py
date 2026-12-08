@@ -162,13 +162,6 @@ _JOB_ID_QODER = "checkin_daily_qoder"
 # 结论:Qoder 腿需要「只补今日还没有确定结果的号」的补跑轮,时刻由
 # CHECKIN_QODER_RETRY_TIMES 给(默认 11:00 / 12:30)。
 _JOB_ID_QODER_RETRY = "checkin_daily_qoder_retry"
-# Trae 独立窗口(2026-12-08 立,实证):Trae 的每日额度在**北京时间 10:00**才重置,
-# 不是 00:00。08:05/00:05 主批次跑在重置之前,平台把「昨日已签」当今日状态返回
-# `9095 当前设备今日已经签到`,被记成 skip_already 假成功;10:00 后再查
-# `checked_in=false`,当天额度实际没领。故 Trae 从主批次拆出,固定 10:30 跑
-# (避开 10:05 Qoder 批次的批互斥窗口);13:30 再补跑一轮(只重查,已领的号 status 直接 skip,不会重复领)。
-_JOB_ID_TRAE = "checkin_daily_trae"
-_JOB_ID_TRAE_RETRY = "checkin_daily_trae_retry"
 # 补跑时刻默认值:11:00 覆盖"下发比 10:05 晚一小时"的常见情形;12:30 覆盖
 # 2026-11-01 那种"12:53 才可领"的晚下发,同时仍在当日(不跨天、不占用次日额度)。
 _QODER_RETRY_DEFAULT_TIMES = "11:00,12:30"
@@ -210,6 +203,11 @@ _MINIMAX_TOKEN_URL = "https://account.minimax.cn/oauth2/token"
 # 加到触发时刻,每天起批时间在窗口内随机(08:05~08:12 / 10:05~10:10 / 08:10~08:15),
 # 消除「每天同一秒起批」的机器信号(env CHECKIN_CRON_JITTER 可调,0 关闭)。
 _CRON_JITTER = int(os.environ.get("CHECKIN_CRON_JITTER", "420"))
+
+# 错过宽限(2026-12-08 立):APScheduler 默认 misfire_grace_time=1 秒,事件循环
+# 被同步 DB/平台请求占住数秒时该轮 job 会被静默跳过并顺延到次日(当日 Qoder
+# 10:05 窗口实测整轮丢失)。放宽到 1 小时,错过只在容差内补一次(coalesce)。
+_MISFIRE_GRACE_SECONDS = int(os.environ.get("CHECKIN_MISFIRE_GRACE_SECONDS", "3600"))
 
 # 启动补偿(2026-11-04 立):进程内 cron 轮次会被重启从中间切断(实测 08:05 主窗口
 # 跑到 08:06:58,08:06:59 进程被优雅关闭,本轮总结行未打出、当天不再有人管)。
@@ -599,7 +597,7 @@ class _SigningBeat:
     job_id: str
     hour: int
     minute: int
-    side: Literal["main", "qoder", "zcode", "trae"]
+    side: Literal["main", "qoder", "zcode"]
 
     def scheduled_today(self, day: date) -> datetime:
         return datetime.combine(day, time(self.hour, self.minute), tzinfo=_CN_TZ)
@@ -618,8 +616,6 @@ def _signing_beats() -> list[_SigningBeat]:
         _SigningBeat("零点窗口", _JOB_ID_MIDNIGHT, 0, 5, "main"),
         _SigningBeat("主窗口", _JOB_ID, 8, 5, "main"),
         _SigningBeat("Qoder窗口", _JOB_ID_QODER, 10, 5, "qoder"),
-        _SigningBeat("Trae窗口", _JOB_ID_TRAE, 10, 30, "trae"),
-        _SigningBeat("Trae补跑", _JOB_ID_TRAE_RETRY, 13, 30, "trae"),
         _SigningBeat("ZCode窗口", _JOB_ID_ZCODE, 19, 5, "zcode"),
     ]
     for retry_hour, retry_minute in _qoder_retry_times():
@@ -808,8 +804,23 @@ class CheckinScheduler:
         registered: list[str] = []
 
         def _add(func: Any, trigger: Any, job_id: str) -> None:
-            """注册一个 job 并记账(启动日志用;不依赖具体 scheduler 的 get_jobs)。"""
-            scheduler.add_job(func, trigger=trigger, id=job_id, replace_existing=True)
+            """注册一个 job 并记账(启动日志用;不依赖具体 scheduler 的 get_jobs)。
+
+            2026-12-08 实测:APScheduler 的 misfire_grace_time 默认 1 秒,而本进程
+            的签到链路(同步 DB + 平台请求)常把事件循环占住数秒,触发点落在忙时
+            那轮 job 就被静默跳过、直接顺延到第二天(当日实测 Qoder 10:05 窗口
+            即因此整轮丢失,next_run 停在过去时刻)。统一放宽到 1 小时 + coalesce,
+            错过只在容差内补跑一次,不堆叠。
+            """
+            scheduler.add_job(
+                func,
+                trigger=trigger,
+                id=job_id,
+                replace_existing=True,
+                misfire_grace_time=_MISFIRE_GRACE_SECONDS,
+                coalesce=True,
+                max_instances=1,
+            )
             registered.append(f"{job_id}={_job_cron_expr(trigger)}")
 
         _add(
@@ -841,17 +852,6 @@ class CheckinScheduler:
                 ),
                 _qoder_retry_job_id(retry_hour, retry_minute),
             )
-        # Trae 独立窗口(2026-12-08):每日 10:00 才重置,10:30 主窗 + 13:30 补跑。
-        _add(
-            self._daily_run_trae,
-            CronTrigger(hour=10, minute=30, timezone=_CN_TZ, jitter=_CRON_JITTER),
-            _JOB_ID_TRAE,
-        )
-        _add(
-            self._daily_run_trae_retry,
-            CronTrigger(hour=13, minute=30, timezone=_CN_TZ, jitter=_CRON_JITTER),
-            _JOB_ID_TRAE_RETRY,
-        )
         # ZCode 波谷额度窗口(2026-11-12,第七平台):官方 19:00(UTC+8)开放领取,
         # 固定 19:05 主窗 + CHECKIN_ZCODE_RETRY_TIMES(默认 20:30/22:00)补跑轮,
         # 纪律与 Qoder 窗口/补跑完全同款(只补今日无确定结果的号,风控零放宽)。
@@ -1109,18 +1109,7 @@ class CheckinScheduler:
                 continue
             accounts, cooldowns = loaded
             main_side, qoder_side = partition_platforms(accounts)
-            if beat.side == "qoder":
-                side_accounts = [a for a in qoder_side if not is_zcode_account(a)]
-            elif beat.side == "zcode":
-                side_accounts = [a for a in qoder_side if is_zcode_account(a)]
-            elif beat.side == "trae":
-                side_accounts = [
-                    a for a in main_side if str(a.get("platform") or "trae") == "trae"
-                ]
-            else:
-                side_accounts = [
-                    a for a in main_side if str(a.get("platform") or "trae") != "trae"
-                ]
+            side_accounts = qoder_side if beat.side == "qoder" else main_side
             entry["accounts"] = len(side_accounts)
             if not side_accounts:
                 logger.info(
@@ -2324,11 +2313,6 @@ class CheckinScheduler:
         if loaded is None:
             return
         main_side, _ = partition_platforms(loaded[0])
-        # Trae 每日 10:00 才重置,零点/08:05 跑只会拿到昨日状态被记成假
-        # skip_already;Trae 固定由 10:30/13:30 的独立窗口处理。
-        main_side = [
-            a for a in main_side if str(a.get("platform") or "trae") != "trae"
-        ]
         await self._run_batch(main_side, loaded[1], label)
 
     async def _daily_run_midnight(self) -> None:
@@ -2363,11 +2347,7 @@ class CheckinScheduler:
         if loaded is None:
             return
         accounts, cooldowns = loaded
-        # Trae 每日 10:00 才重置,06:00 探针拿到的仍是昨日状态,落 skip_already
-        # 会在 UI 上伪装成「今日已签」;Trae 交给 10:30 独立窗口真查真领。
-        targets = [
-            a for a in accounts if str(a.get("platform") or "trae") != "trae"
-        ]
+        targets = list(accounts)
         if not targets:
             return
         now = datetime.now(UTC)
@@ -2429,36 +2409,6 @@ class CheckinScheduler:
         _, qoder_side = partition_platforms(loaded[0])
         qoder_only = [a for a in qoder_side if not is_zcode_account(a)]
         await self._run_batch(qoder_only, loaded[1], "Qoder窗口")
-
-    async def _daily_run_trae(self) -> None:
-        """10:30 Trae 窗口:Trae 每日 10:00(北京时间)才重置当日额度。
-
-        主批次(00:05/08:05)跑在重置前,平台返回的是昨日已签状态,
-        `9095 当前设备今日已经签到` 被记成 skip_already 假成功;10:00 后
-        真实状态才变 false。故 Trae 单独在 10:30 跑,并在 13:30 补跑一轮。
-        """
-        loaded = await self._load_accounts_and_cooldowns("Trae窗口")
-        if loaded is None:
-            return
-        main_side, _ = partition_platforms(loaded[0])
-        trae_only = [
-            a for a in main_side if str(a.get("platform") or "trae") == "trae"
-        ]
-        await self._run_batch(trae_only, loaded[1], "Trae窗口")
-
-    async def _daily_run_trae_retry(self) -> None:
-        """13:30 Trae 补跑:重查一遍,已领的号 status 直接 skip,未领的补上。
-
-        与 10:30 同一批账号;迟到号不会因为 10:30 一次失败就整天空手。
-        """
-        loaded = await self._load_accounts_and_cooldowns("Trae补跑")
-        if loaded is None:
-            return
-        main_side, _ = partition_platforms(loaded[0])
-        trae_only = [
-            a for a in main_side if str(a.get("platform") or "trae") == "trae"
-        ]
-        await self._run_batch(trae_only, loaded[1], "Trae补跑")
 
     async def _daily_run_qoder_retry(self) -> None:
         """Qoder 补跑轮(默认 11:00 / 12:30,CHECKIN_QODER_RETRY_TIMES 可调)。

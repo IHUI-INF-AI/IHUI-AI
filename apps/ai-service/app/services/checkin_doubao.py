@@ -36,9 +36,10 @@ biz_error)⇒ 归 BusinessError 冷却 21600s,每日巡检自然节拍重试,不
 而是缺字节前端签名 —— 客户端页面抓包显示对 campaign 的每个请求都带
 `msToken` + `a_bogus`(按 query/body/UA 现算),纯 HTTP 与裸页面 fetch 都不带
 ⇒ 读接口(detail / landing/get)全通、写接口(checkin / reward claim)恒 710010702。
-出处对照:SignDock 纯 HTTP 方案在当前客户端 2.36.8 已不成立;doubao2api 用「真实
-浏览器页面内执行」让字节 JS 自动补签名,是唯一不需要自己实现 a_bogus 的路。
-⇒ 纯 HTTP 腿只用于**读**(资格/签到态/额度);写必须由客户端自己的请求层发起。
+2026-12-08 起写侧改由 `doubao_client_leg.py` 的独立无头 Chromium 页面发起:
+不启动、不读取、不修改豆包桌面客户端;页面请求层负责补签名。该腿成功与否
+以页面返回 code 为准,710010702 仍按平台拒绝处理,绝不改写为成功。
+⇒ 纯 HTTP 腿只用于**读**(资格/签到态/额度);写侧只走独立浏览器页面。
 结构化 dict 契约与 checkin_engine / minimax / qoder 完全一致。
 """
 
@@ -447,6 +448,22 @@ async def doubao_checkin_account(
     )
     result["http_status"] = s_status if s_status > 0 else None
     parsed = parse_detail(s_body if isinstance(s_body, dict) else None)
+    scene = SCENE
+    # 2026-12-08: v3 只对部分账号下发;v2 账号在 v3 读面会 code=2。
+    # 不能把 v2 账号直接判失败,退到 v2 读面;v2 没有 daily_signin 时明确报“未下发”而非假失败。
+    if parsed["code"] == _CODE_CAMPAIGN_NOT_FOUND:
+        s_status, s_body = await _db_request(
+            PATH_DETAIL,
+            token,
+            {"campaign_group_code": "pc_incentive_task_mvp_v2"},
+            timeout=timeout,
+            client=client,
+            query=_client_query(device_map),
+            use_client_fingerprint=True,
+        )
+        parsed = parse_detail(s_body if isinstance(s_body, dict) else None)
+        scene = "pc_incentive_task_mvp_v2"
+        result["http_status"] = s_status if s_status > 0 else None
     result["code"] = parsed["code"]
     if s_status in (0, -1):
         result["message"] = "网络异常"
@@ -471,7 +488,7 @@ async def doubao_checkin_account(
     c_status, c_body = await _db_request(
         PATH_CHECKIN,
         token,
-        {"scene": SCENE},
+        {"scene": scene},
         timeout=timeout,
         client=client,
         query=_client_query(device_map),
@@ -509,6 +526,7 @@ async def doubao_checkin_account(
             name,
             normalize_cookie_header(token),
             proxy=str((device_map or {}).get("proxy") or ""),
+            scene=scene,
         )
         if leg.get("ok"):
             result.update(
