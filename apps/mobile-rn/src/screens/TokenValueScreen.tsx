@@ -16,7 +16,7 @@ import {
   type TopUpOrder,
 } from '@ihui/api-client'
 import {
-  CategoryInlineBar,
+  CategoryMenu,
   TokenValueScreen as SharedTokenValueScreen,
   type TokenRecordType,
   type TokenValueBalance,
@@ -238,12 +238,12 @@ export default function TokenValueScreen() {
     <View style={styles.container}>
       {/* 记录时间范围切换 + 自定义 from/to(对齐 web TokenValueFilters) */}
       <View style={styles.studyBarWrap}>
-        <CategoryInlineBar
+        <CategoryMenu
           items={RANGE_ITEMS.map((item) => ({ id: item.key, label: t(item.labelKey) }))}
           selectedId={range}
           onSelect={(id) => setRange(id as RangeKey)}
           colorScheme={resolvedTheme}
-          contentPaddingHorizontal={0}
+
         />
         {range === 'custom' ? (
           <View style={styles.customRangeRow}>

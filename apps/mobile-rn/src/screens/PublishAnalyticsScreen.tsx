@@ -139,7 +139,7 @@ export default function PublishAnalyticsScreen() {
           selectedId={period}
           onSelect={(id) => setPeriod(id as Period)}
           colorScheme={resolvedTheme}
-          contentPaddingHorizontal={0}
+
           testID="publish-analytics-period-bar"
         />
 

@@ -297,9 +297,9 @@ export default function PublishNewScreen() {
                 selectedId={format}
                 onSelect={(id) => setFormat(id as Format)}
                 colorScheme={resolvedTheme}
-                contentPaddingHorizontal={0}
-                itemGap={rnSpacing['xs-loose']}
-                wrap
+
+
+
                 testID="publish-new-format-bar"
               />
 
@@ -384,9 +384,9 @@ export default function PublishNewScreen() {
                   else quickSchedule(1)
                 }}
                 colorScheme={resolvedTheme}
-                contentPaddingHorizontal={0}
-                itemGap={rnSpacing['xs-loose']}
-                wrap
+
+
+
                 testID="publish-new-schedule-bar"
               />
               {scheduleAt ? (

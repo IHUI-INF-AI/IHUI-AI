@@ -189,8 +189,8 @@ export default function AiWorldCreateScreen() {
                   selectedId={categoryId}
                   onSelect={setCategoryId}
                   colorScheme={resolvedTheme}
-                  contentPaddingHorizontal={0}
-                  wrap
+
+
                   testID="ai-world-create-category-bar"
                 />
                 {categories.length === 0 ? (
