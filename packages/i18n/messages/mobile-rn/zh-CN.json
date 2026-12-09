@@ -3665,6 +3665,12 @@
     "callFail": "无法拨号，请检查设备"
   },
   "vip": {
+    "enterprise": {
+      "title": "企业版 · 团队 / 席位方案",
+      "desc": "免费企业诊断（30 分钟线上）｜私有知识库 + 专属交付",
+      "points": "年费方案与席位报价按团队规模定，支持私有化部署",
+      "action": "了解企业方案"
+    },
     "benefitList": {
       "unlimitedChat": "无限对话",
       "exclusiveModel": "专属模型",
@@ -5971,7 +5977,6 @@
       "execPolicyApproved": "执行策略放行",
       "autoSkipApproval": "自动批准(免审批)",
       "autoReviewAllow": "自动审查放行",
-      "networkApproved": "网络访问已批准",
       "skillGrantSkipApproval": "技能授权放行(免审批)",
       "hookAllowSkipApproval": "钩子放行(免审批)",
       "hookAskRequireApproval": "钩子要求人工确认",
@@ -8201,4 +8206,3 @@
     "deleting": "删除中…"
   }
 }
-

@@ -7,7 +7,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { useNavigation, useRoute, type RouteProp } from '@react-navigation/native'
 import type { NativeStackNavigationProp } from '@react-navigation/native-stack'
-import { Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
+import { Linking, Pressable, StyleSheet, Text, View, type TextStyle, type ViewStyle } from 'react-native'
 import { QrCode } from 'lucide-react-native'
 import { tokens } from '../theme/active-tokens'
 import {
@@ -760,6 +760,9 @@ export function VipScreen() {
         viewBenefits={{
           label: tt('vip.viewAllBenefits', '查看全部权益'),
           onPress: () => onNavigate('VipBenefit'),
+        }}
+        onOpenEnterprise={() => {
+          void Linking.openURL('https://www.aizhs.top/vip/enterprise')
         }}
       >
         {extraSections}

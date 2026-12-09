@@ -405,6 +405,11 @@ export interface VipScreenProps {
   buyBar?: VipBuyBar
   /** 统一弹层;缺省/null 则不渲染 */
   overlay?: VipOverlay | null
+  /**
+   * 企业版询价入口（可选）。传了才渲染「企业版 · 团队/席位方案」卡片，
+   * 点击交给宿主打开企业版页；缺省 ⇒ 小程序/RN 现有布局零变化。
+   */
+  onOpenEnterprise?: () => void
 }
 
 /** 积分记录项(对齐 mobile-rn PointsRecordScreen PointsRecord) */

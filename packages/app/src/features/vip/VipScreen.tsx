@@ -30,8 +30,10 @@ import { BackChevron } from '../../components/BackChevron'
 import { ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
 import { VipLevelsSection } from './VipLevelsSection'
 import { VipBenefitsSection, VipPlansSection } from './VipSections'
+import { VipEnterpriseEntry } from './VipEnterpriseEntry'
 import { assertRequiredPort } from '../../host/ports'
 import { GlassPage } from '../../components/GlassPage'
+import { ErrorToast } from '../../components/ErrorToast'
 
 /** 特权 id → 图标(平台无关数据只带 id,图标由共享屏兜底) */
 const FEATURE_ICONS: Record<string, AppIcon> = {
@@ -83,6 +85,7 @@ export function VipScreen({
   plans,
   buyBar,
   overlay,
+  onOpenEnterprise,
   children,
 }: VipScreenProps & { onRetry?: () => void; children?: ReactNode }) {
   assertRequiredPort('onToast', onToast)
@@ -126,11 +129,7 @@ export function VipScreen({
       >
         {children}
 
-        {error ? (
-          <View style={styles.errorBar}>
-            <Text style={styles.errorText}>{error}</Text>
-          </View>
-        ) : null}
+        <ErrorToast message={error} />
 
         {toast ? (
           <View style={styles.toastBar}>
@@ -211,6 +210,14 @@ export function VipScreen({
         />
 
         <VipPlansSection plans={plans} colorScheme={colorScheme} />
+
+        {onOpenEnterprise ? (
+          <VipEnterpriseEntry
+            t={t}
+            onPress={onOpenEnterprise}
+            colorScheme={colorScheme}
+          />
+        ) : null}
       </ScrollView>
 
       {buyBar ? (
