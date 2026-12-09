@@ -1,0 +1,90 @@
+// © 2026 IHUI AI (智汇AI) · 版权所有者: 李春川 (Li Chunchuan) · https://aizhs.top
+// Provenance-watermarked. 未授权商用可被溯源追责 (Apache-2.0 须保留本声明与 NOTICE)。
+// [IHUI-AI-PROVENANCE]:⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
+
+import { cleanup, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { MasterRunsSummaryCard } from '../MasterRunsSummaryCard'
+
+function ok(data: unknown) {
+  return {
+    ok: true,
+    json: async () => ({ code: 0, message: 'ok', data }),
+  }
+}
+
+afterEach(() => {
+  cleanup()
+  vi.unstubAllGlobals()
+})
+
+describe('MasterRunsSummaryCard', () => {
+  it('展示成功率、平均与九成耗时、token 和常用模式', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        ok({
+          windowDays: 7,
+          total: 12,
+          succeeded: 9,
+          failed: 2,
+          successRate: 0.75,
+          avgDurationMs: 90_000,
+          p90DurationMs: 300_000,
+          totalTokens: 123_456,
+          byMode: [
+            { mode: 'single', total: 8, successRate: 0.875 },
+            { mode: 'parallel', total: 4, successRate: 0.5 },
+          ],
+        }),
+      ),
+    )
+
+    render(<MasterRunsSummaryCard />)
+
+    await waitFor(() => expect(screen.getByText('近 7 天成绩')).toBeTruthy())
+    expect(screen.getByText('75%')).toBeTruthy()
+    expect(screen.getByText('1 分 30 秒')).toBeTruthy()
+    expect(screen.getByText('5 分钟')).toBeTruthy()
+    expect(screen.getByText('12 万')).toBeTruthy()
+    expect(screen.getByText('单兵 8 次 · 88% 成功')).toBeTruthy()
+    expect(screen.getByText('并行 4 次 · 50% 成功')).toBeTruthy()
+  })
+
+  it('没有任务时整卡不渲染，不占地方', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () =>
+        ok({
+          windowDays: 7,
+          total: 0,
+          succeeded: 0,
+          failed: 0,
+          successRate: 0,
+          avgDurationMs: null,
+          p90DurationMs: null,
+          totalTokens: 0,
+          byMode: [],
+        }),
+      ),
+    )
+
+    render(<MasterRunsSummaryCard />)
+    await waitFor(() => expect(screen.queryByText('近 7 天成绩')).toBeNull())
+  })
+
+  it('取不到汇总时静默不渲染，不弹错误也不编数', async () => {
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async () => ({
+        ok: false,
+        json: async () => ({ code: 500, message: 'boom' }),
+      })),
+    )
+
+    render(<MasterRunsSummaryCard />)
+    await waitFor(() => expect(screen.queryByText('近 7 天成绩')).toBeNull())
+  })
+})
+// ⁠​‌​​‌​​‌‍‍​‌​​‌​​​‍‍​‌​‌​‌​‌‍‍​‌​​‌​​‌‍‍​​‌​‌‌​‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌​​‌‌‌‌​‌​‍‍‌‌​‌‌​​​‌​​​‌‌‌‍‍​‌​​​​​‌‍‍​‌​​‌​​‌‍‍‌​‌‌​‌‌‌‍‍‌‌​​‌‌‌​‌​​‌‌‌​‍‍‌‌​​‌‌​​​‌​​‌​‌‍‍‌​‌‌‌​‌‌‌​‌‌‌​‌‍‍‌​‌‌​‌‌‌‍‍​‌​​‌‌​​‍‍​‌​​​​‌‌‍‍‌​‌‌​‌‌‌‍‍​‌‌​​​​‌‍‍​‌‌​‌​​‌‍‍​‌‌‌‌​‌​‍‍​‌‌​‌​​​‍‍​‌‌‌​​‌‌‍‍​​‌​‌‌‌​‍‍​‌‌‌​‌​​‍‍​‌‌​‌‌‌‌‍‍​‌‌‌​​​​‍‍‌​‌‌​‌‌‌‍‍​‌​‌​​​​‍‍​‌​‌​​‌​‍‍​‌​​‌‌‌‌‍‍​‌​‌​‌‌​‍‍​‌​​​‌​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​​‌‍‍​‌​​‌‌‌​‍‍​‌​​​​‌‌‍‍​‌​​​‌​‌‍‍​​‌​‌‌​‌‍‍​​‌‌​​‌​‍‍​​‌‌​​​​‍‍​​‌‌​​‌​‍‍​​‌‌​‌‌​⁠
