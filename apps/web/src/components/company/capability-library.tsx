@@ -26,10 +26,16 @@ import {
   COMPANY_TOTAL_CAPABILITIES,
   type CompanyCapability,
 } from '@/data/company/departments'
+import {
+  COMPANY_ADMIN_PAGE_TOTAL,
+  COMPANY_USER_PAGE_TOTAL,
+  companyDeptRouteCount,
+} from '@/data/company/route-catalog'
 import { readCapabilityQueryFromHash } from '@/lib/company-search'
 
 import { CapabilityCard } from './capability-card'
 import { CompanyAiButton } from './company-ai-button'
+import { CompanyPageCatalog } from './company-page-catalog'
 import { useCompanyAccess } from './company-access'
 
 interface Entry {
@@ -58,10 +64,18 @@ export function CapabilityLibrary() {
   const access = useCompanyAccess()
   const [query, setQuery] = useState('')
   const [deptId, setDeptId] = useState<string>('all')
+  const [view, setView] = useState<'capabilities' | 'pages'>('capabilities')
 
   useEffect(() => {
     const initialQuery = readCapabilityQueryFromHash(window.location.hash)
     if (initialQuery) setQuery(initialQuery)
+
+    const params = new URLSearchParams(window.location.search)
+    if (params.get('tab') === 'pages') setView('pages')
+    const initialDept = params.get('dept')
+    if (initialDept && COMPANY_DEPARTMENTS.some((dept) => dept.id === initialDept)) {
+      setDeptId(initialDept)
+    }
   }, [])
 
   const entries: Entry[] = COMPANY_DEPARTMENTS.flatMap((dept) =>
@@ -121,6 +135,41 @@ export function CapabilityLibrary() {
         </div>
       </section>
 
+      <div
+        role="tablist"
+        aria-label="能力库视图"
+        className="flex w-fit gap-1 rounded-lg border border-stroke-default bg-card p-1"
+      >
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'capabilities'}
+          onClick={() => setView('capabilities')}
+          className={`rounded-md px-3 py-1.5 text-label transition-colors ${
+            view === 'capabilities'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          按能力
+          <span className="ml-1 tabular-nums opacity-80">{COMPANY_TOTAL_CAPABILITIES}</span>
+        </button>
+        <button
+          type="button"
+          role="tab"
+          aria-selected={view === 'pages'}
+          onClick={() => setView('pages')}
+          className={`rounded-md px-3 py-1.5 text-label transition-colors ${
+            view === 'pages'
+              ? 'bg-primary text-primary-foreground'
+              : 'text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          全部页面
+          <span className="ml-1 tabular-nums opacity-80">{COMPANY_USER_PAGE_TOTAL}</span>
+        </button>
+      </div>
+
       <section aria-label="按部门筛选能力" className="flex gap-2 overflow-x-auto pb-1">
         <button
           type="button"
@@ -133,10 +182,15 @@ export function CapabilityLibrary() {
           }`}
         >
           <span>全部部门</span>
-          <span className="tabular-nums opacity-80">{accessible.length}</span>
+          <span className="tabular-nums opacity-80">
+            {view === 'pages' ? COMPANY_USER_PAGE_TOTAL : accessible.length}
+          </span>
         </button>
         {COMPANY_DEPARTMENTS.map((dept) => {
-          const count = accessible.filter((entry) => entry.dept.id === dept.id).length
+          const count =
+            view === 'pages'
+              ? companyDeptRouteCount(dept.id)
+              : accessible.filter((entry) => entry.dept.id === dept.id).length
           const active = deptId === dept.id
           return (
             <button
@@ -157,7 +211,9 @@ export function CapabilityLibrary() {
         })}
       </section>
 
-      {groups.length > 0 ? (
+      {view === 'pages' ? (
+        <CompanyPageCatalog deptId={deptId} query={query} />
+      ) : groups.length > 0 ? (
         groups.map((group) => (
           <section key={group.dept.id} className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -224,7 +280,9 @@ export function CapabilityLibrary() {
         <p className="text-label leading-relaxed text-muted-foreground">
           能力库是索引，不是另一套页面：点「进入主页面」到该能力的主入口，点「另有 N
           个页面」展开保留页面。 全站 {COMPANY_ROUTE_TOTAL} 页均有原入口；本库归口{' '}
-          {COMPANY_TOTAL_CAPABILITIES} 项能力、{COMPANY_REGISTERED_PAGES} 个关键入口，未列出的页面沿原入口进入。
+          {COMPANY_TOTAL_CAPABILITIES} 项能力、{COMPANY_REGISTERED_PAGES} 个关键入口。
+          「全部页面」已逐项收录 {COMPANY_USER_PAGE_TOTAL} 个用户页面；{COMPANY_ADMIN_PAGE_TOTAL}{' '}
+          个后台页面由管理后台页面索引单独承载。
         </p>
         <Link
           href="/all"

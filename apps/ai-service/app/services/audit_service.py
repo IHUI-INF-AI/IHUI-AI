@@ -19,12 +19,42 @@
 import asyncio
 import json
 import logging
+import uuid as _uuid
 from datetime import UTC, datetime
 from typing import Any
 
 from app.middleware.trace_context import current_trace_id
 
 logger = logging.getLogger(__name__)
+
+# audit_logs.user_id 是 uuid 列(FK ON DELETE SET NULL)。apps/api 的系统令牌 sub 是
+# 固定字符串 `system-worker`(还有 dev-anonymous 之类的内部身份),直接当 UUID 传会
+# 触发 asyncpg `invalid UUID` ⇒ 整条审计落库失败、悄悄降级成内存记录(实测 1300+ 条)。
+# 这里统一在写入前归一:真 UUID 原样写;内部系统身份映射到 settings.system_owner_uuid;
+# 其余非 UUID 主体一律写 NULL(不伪造 UUID,也不让一行坏参数拖垮审计落库)。
+_SYSTEM_IDENTITIES = {"system-worker", "system", "dev-anonymous", "anonymous", "internal"}
+
+
+def _audit_user_uuid(value: str | None) -> str | None:
+    """把审计主体归一成 uuid 形态;取不到合法 UUID 时返回 None。"""
+    if not value:
+        return None
+    raw = str(value).strip()
+    if not raw:
+        return None
+    try:
+        return str(_uuid.UUID(raw))
+    except (ValueError, AttributeError, TypeError):
+        pass
+    if raw.lower() in _SYSTEM_IDENTITIES:
+        from app.core.config import settings
+
+        fallback = str(getattr(settings, "system_owner_uuid", "") or "").strip()
+        try:
+            return str(_uuid.UUID(fallback))
+        except (ValueError, AttributeError, TypeError):
+            return None
+    return None
 
 # L5-5:持有 fire-and-forget 落库 task 引用,防止 GC 在 task 完成前回收(与 agent_loop_v2 同模式)
 _pending_persist_tasks: set[asyncio.Task[Any]] = set()
@@ -229,7 +259,9 @@ class AuditService:
                 ts = datetime.now(UTC)
 
             pool = await get_db_pool()
+            user_uuid = _audit_user_uuid(entry.user_id)
             async with pool.acquire() as conn:
+
                 await conn.execute(
                     """
                     INSERT INTO audit_logs
@@ -241,9 +273,10 @@ class AuditService:
                     entry.trace_id[:64] if entry.trace_id else None,
                     json.dumps(entry.details, ensure_ascii=False),
                     ts,
-                    entry.user_id,
+                    user_uuid,
                 )
         except Exception as e:
+
             logger.warning("audit persist to db failed(降级,内存保留): %s", e)
 
 

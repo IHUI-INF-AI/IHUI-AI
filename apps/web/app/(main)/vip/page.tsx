@@ -151,18 +151,18 @@ export default function VipPage() {
           <div className="flex flex-wrap items-center gap-2 text-body">
             <Clock className="h-4 w-4 shrink-0 text-amber-500" />
             <span className="font-medium">
-              {locale === 'zh'
+              {locale.startsWith('zh')
                 ? `${renewalDue.levelName ?? '会员'}还有 ${renewalDue.daysLeft} 天到期`
                 : `${renewalDue.levelName ?? 'Membership'} expires in ${renewalDue.daysLeft} days`}
             </span>
             {renewalDue.discountBps > 0 && (
               <span className="text-muted-foreground">
-                {locale === 'zh' ? `现在续费 ${renewalOff} 折` : `${renewalOff}0% off renewal`}
+                {locale.startsWith('zh') ? `现在续费 ${renewalOff} 折` : `${renewalOff}0% off renewal`}
               </span>
             )}
           </div>
           <Button asChild className="shrink-0">
-            <Link href="/vip/details">{locale === 'zh' ? '立即续费' : 'Renew now'}</Link>
+            <Link href="/vip/details">{locale.startsWith('zh') ? '立即续费' : 'Renew now'}</Link>
           </Button>
         </div>
       )}
@@ -198,22 +198,22 @@ export default function VipPage() {
       {!myVip && paidDailyPoints > 0 && (
         <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1 rounded-lg border border-stroke-subtle bg-muted/30 p-3 text-body">
           <span className="text-muted-foreground">
-            {locale === 'zh' ? '免费版' : 'Free'}{' '}
+            {locale.startsWith('zh') ? '免费版' : 'Free'}{' '}
             <span className="font-semibold text-foreground">
-              {locale === 'zh' ? `每天 ${freeDailyPoints} 点` : `${freeDailyPoints} pts/day`}
+              {locale.startsWith('zh') ? `每天 ${freeDailyPoints} 点` : `${freeDailyPoints} pts/day`}
             </span>
           </span>
           <span className="text-muted-foreground">→</span>
           <span>
-            {locale === 'zh' ? '会员' : 'VIP'}{' '}
+            {locale.startsWith('zh') ? '会员' : 'VIP'}{' '}
             <span className="font-semibold text-emerald-600">
-              {locale === 'zh'
+              {locale.startsWith('zh')
                 ? `每天 ${paidDailyPoints} 点起${quotaMultiple > 1 ? `（${quotaMultiple} 倍）` : ''}`
                 : `from ${paidDailyPoints} pts/day${quotaMultiple > 1 ? ` (${quotaMultiple}x)` : ''}`}
             </span>
             {paidMonthlyPoints > 0 ? (
               <span className="text-muted-foreground">
-                {locale === 'zh'
+                {locale.startsWith('zh')
                   ? `，每月再送 ${paidMonthlyPoints.toLocaleString('zh-CN')} 点起`
                   : `, plus ${paidMonthlyPoints.toLocaleString()} pts/month`}
               </span>
@@ -375,7 +375,7 @@ export default function VipPage() {
           href="/vip/referral"
           className="text-body text-primary transition-opacity hover:opacity-80"
         >
-          {locale === 'zh' ? '推广赚佣金' : 'Refer & Earn'}
+          {locale.startsWith('zh') ? '推广赚佣金' : 'Refer & Earn'}
         </Link>
       </div>
       <div className="text-center">
@@ -383,7 +383,7 @@ export default function VipPage() {
           href="/vip/enterprise"
           className="text-body text-primary transition-opacity hover:opacity-80"
         >
-          {locale === 'zh' ? '企业版询价（团队 / 席位方案）' : 'Enterprise quote'}
+          {locale.startsWith('zh') ? '企业版询价（团队 / 席位方案）' : 'Enterprise quote'}
         </Link>
       </div>
       <div className="text-center">

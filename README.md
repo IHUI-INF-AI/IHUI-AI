@@ -87,6 +87,7 @@ Wip snapshot restores are guarded by [`scripts/check-wip-snapshot-merge.mjs`](./
 ## Recent updates (auto-maintained)
 <!-- BEGIN RECENT UPDATES (auto-maintained; do not hand-edit between markers) -->
 **2026-12-09**
+- 🐞 修复:选腿加"肯动手"证据 —— 只读班次降权、真写过文件的腿加分 (4a0d1f6e91)
 - 🐞 修复:号池现读现选/多腿兜底 + 收场审查取样面 30→200 + 票类连败口径修正 (f4fde438d0)
 - 🐞 修复:合并上游后保持门户链接去重口径，补构建轮转残留忽略 (5cf1d49be6)
 - 🔧 工程/其他:摘除原子写临时件出索引并忽略（SYSTEM 上下文补提交） (3d443ad894)

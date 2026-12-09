@@ -91,7 +91,11 @@ RATE_LIMIT_BACKOFF_S = 900
 QUOTA_BLOCK_TRUST_S = REFRESH_INTERVAL_S
 
 # zero_cost provider 集合(无需 key 即可调用,与 free_provider_registry._ZERO_COST_CODES 对齐)
-_ZERO_COST_CODES: set[str] = {"pollinations", "llm7", "aihorde", "opencode_zen"}
+_ZERO_COST_CODES: set[str] = {"pollinations", "llm7", "opencode_zen"}
+# 2026-12-09:aihorde 已退役(上游端点常驻 404,`aihorde/` 前缀进了
+# RETIRED_MODEL_PREFIXES)。此前它仍在 zero_cost 名单里被每 5 分钟 ping 一次,
+# 每轮往日志刷一条 `[availability] DOWN(1): aihorde[unknown: HTTP 404]` —— 纯噪音。
+# 已从名单摘除:不 ping、不进面板、不再制造误报。
 
 
 # ============================================================================

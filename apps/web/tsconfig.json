@@ -75,7 +75,9 @@
     ".next-shot/types/**/*.ts",
     ".next-shot/dev/types/**/*.ts",
     ".next-e2e-8877-prod/types/**/*.ts",
-    ".next-e2e-8877-prod/dev/types/**/*.ts"
+    ".next-e2e-8877-prod/dev/types/**/*.ts",
+    ".next-deploy/types/**/*.ts",
+    ".next-deploy/dev/types/**/*.ts"
   ],
   "exclude": [
     "**/node_modules.*",

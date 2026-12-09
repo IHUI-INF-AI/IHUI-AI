@@ -35,6 +35,7 @@ import {
 import { FONT_WEIGHTS, rnControlHeight, rnRadius, rnSpacing, rnType } from '@ihui/design-tokens'
 import { getTokens, type AppThemeTokens } from '../../theme/tokens'
 import { EmptyState, ErrorState, ScreenSkeleton } from '../../components/ScreenStates'
+import { BackChevron } from '../../components/BackChevron'
 
 /**
  * 「我的任务」共享屏（2026-12-09 立，同日扩容）。
@@ -59,6 +60,8 @@ export interface MasterTasksScreenProps {
   emptyHint?: string
   title?: string
   onRefresh?: () => void
+  /** 页头返回键；导航栈 headerShown:false 时必须给，否则等于没有返回入口。 */
+  onBack?: () => void
   /** 点某条任务：宿主决定打开抽屉还是跳详情。不传则只做内联展开。 */
   onSelectRun?: (run: MasterRunView) => void
   /** 展开时才取步骤，避免首屏 N 次请求。 */
@@ -169,6 +172,7 @@ export function MasterTasksScreen({
   emptyHint,
   title,
   onRefresh,
+  onBack,
   onSelectRun,
   onLoadSteps,
   searchable = false,
@@ -187,6 +191,8 @@ export function MasterTasksScreen({
   const [steps, setSteps] = useState<Record<string, MasterRunStep[]>>({})
   const [stepsLoading, setStepsLoading] = useState<string | null>(null)
   const [query, setQuery] = useState('')
+  // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):聚焦时搜索栏换品牌色描边。
+  const [searchFocused, setSearchFocused] = useState(false)
   const [controlBusy, setControlBusy] = useState('')
   const [controlError, setControlError] = useState<{ runId: string; message: string } | null>(null)
   /** 相对时间只需要区分中英，取词表里有 locale 键就用它，缺省按中文。 */
@@ -561,6 +567,7 @@ export function MasterTasksScreen({
   return (
     <View style={styles.container} testID={testID}>
       <View style={styles.header}>
+        {onBack ? <BackChevron colorScheme={colorScheme} onPress={onBack} /> : null}
         <Text style={styles.headerTitle}>{title ?? t('masterTasks.title')}</Text>
         {onRefresh ? (
           <Pressable
@@ -575,11 +582,13 @@ export function MasterTasksScreen({
         ) : null}
       </View>
       {searchable && !empty ? (
-        <View style={styles.searchBar}>
+        <View style={[styles.searchBar, searchFocused ? styles.searchBarFocused : null]}>
           <Search size={13} color={tk.text.tertiary} />
           <TextInput
             value={query}
             onChangeText={setQuery}
+            onFocus={() => setSearchFocused(true)}
+            onBlur={() => setSearchFocused(false)}
             placeholder={t('masterTasks.searchPlaceholder')}
             placeholderTextColor={tk.text.tertiary}
             style={styles.searchInput as never}
@@ -693,6 +702,7 @@ function createStyles(tk: AppThemeTokens) {
       color: tk.text.primary,
       padding: 0,
     },
+    searchBarFocused: { borderColor: tk.brand.cta },
     statsRow: {
       flexDirection: 'row',
       flexWrap: 'wrap',

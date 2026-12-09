@@ -30,6 +30,7 @@ mcp_server 工具注册表 —— LLM 可经既有 call_tool 路径直接调用�
 
 from __future__ import annotations
 
+import json
 import logging
 import os
 import re
@@ -135,20 +136,80 @@ async def fetch_openapi_spec(force: bool = False) -> dict[str, Any]:
     if not force and _SPEC_CACHE is not None and (now - _SPEC_FETCHED_AT) < _SPEC_TTL_SECONDS:
         return _SPEC_CACHE
     base = api_base_url()
-    headers = internal_headers("")  # 仅带令牌;/docs/json 为公开端点,带令牌亦兼容
-    async with httpx.AsyncClient(timeout=_HANDLER_TIMEOUT) as client:
-        resp = await client.get(f"{base}/docs/json", headers=headers)
-        if resp.status_code == 404:
-            resp = await client.get(f"{base}/openapi.json", headers=headers)
-        resp.raise_for_status()
-        raw_spec: Any = resp.json()
-        spec: dict[str, Any] = raw_spec if isinstance(raw_spec, dict) else {}
+    # 2026-12-09:apps/api 的 /docs/json 走全局鉴权层(实测空凭据请求恒 401,日志里
+    # 反复刷 "[api_bridge] API 文档注册失败(降级): 401"),而 spec 又刻意不对外公开
+    # (审计口径:spec 就是 SWAGGER_API_KEY 要守的东西)。这里改成:HTTP 拉取失败时
+    # 直接读仓内导出的 apps/api/openapi.json(export-openapi.ts 进程内产出),既不
+    # 放宽 apps/api 的鉴权,也不再每轮刷 401。
+    try:
+        from app.core.config import settings as _settings
+
+        _sys_id = str(getattr(_settings, "system_owner_uuid", "") or "").strip()
+    except Exception:
+        _sys_id = ""
+    headers = internal_headers(_sys_id) if _sys_id else internal_headers("")
+    spec: dict[str, Any] | None = None
+    try:
+        async with httpx.AsyncClient(timeout=_HANDLER_TIMEOUT) as client:
+            resp = await client.get(f"{base}/docs/json", headers=headers)
+            if resp.status_code == 404:
+                resp = await client.get(f"{base}/openapi.json", headers=headers)
+            if resp.status_code == 200:
+                raw_spec: Any = resp.json()
+                spec = raw_spec if isinstance(raw_spec, dict) else {}
+            else:
+                logger.info(
+                    "[api_bridge] /docs/json 需鉴权(%s),改读本地 openapi.json",
+                    resp.status_code,
+                )
+    except Exception as exc:  # 网络/解析异常同样降级到本地文件
+        logger.info("[api_bridge] HTTP 拉取 spec 失败(%s),改读本地 openapi.json", exc)
+
+    if spec is None:
+        spec = _read_local_openapi_spec()
+    if spec is None:
+        raise RuntimeError("既拉不到 /docs/json,也读不到本地 openapi.json")
+
     _SPEC_CACHE = spec
     _SPEC_FETCHED_AT = now
     logger.info(
         "[api_bridge] 已拉取 OpenAPI spec: %s (paths=%d)", base, len(spec.get("paths") or {})
     )
     return spec
+
+
+def _local_spec_candidates() -> list[str]:
+    """本地 OpenAPI 导出的候选路径(env 优先,其次按仓库/生产布局猜)。"""
+    out: list[str] = []
+    env_path = os.environ.get("API_OPENAPI_SPEC_FILE", "").strip()
+    if env_path:
+        out.append(env_path)
+    here = os.path.abspath(os.path.join(os.path.dirname(__file__), "..", "..", ".."))
+    out.extend(
+        [
+            os.path.join(here, "api", "openapi.json"),
+            os.path.join(here, "apps", "api", "openapi.json"),
+            r"D:\IHUI-AI\apps\api\openapi.json",
+            r"D:\DevEnv\ihui-prod\apps\api\openapi.json",
+        ]
+    )
+    return out
+
+
+def _read_local_openapi_spec() -> dict[str, Any] | None:
+    """读本地导出的 openapi.json;读不到/结构不对返回 None。"""
+    for path in _local_spec_candidates():
+        try:
+            if not path or not os.path.exists(path):
+                continue
+            with open(path, "r", encoding="utf-8") as fh:
+                raw: Any = json.load(fh)
+            if isinstance(raw, dict) and raw.get("paths"):
+                logger.info("[api_bridge] 从本地文件读 OpenAPI spec: %s", path)
+                return raw
+        except Exception as exc:
+            logger.info("[api_bridge] 本地 spec 读取失败 %s: %s", path, exc)
+    return None
 
 
 # ---------------------------------------------------------------------------
@@ -645,3 +706,4 @@ async def refresh_api_tools_bridge() -> tuple[int, str]:
         return await setup_api_tools_bridge(), ""
     except Exception as e:  # pragma: no cover - setup 内部已兜底
         return 0, str(e)
+

@@ -83,6 +83,8 @@ export function MasterAgentCreateSheet({
   const styles = useMemo(() => createMasterStyles(tk), [tk])
   const [form, setForm] = useState<CreateForm>(EMPTY_FORM)
   const [localError, setLocalError] = useState('')
+  // 裸 TextInput 必须给出可见聚焦反馈(G-978007 普查锁):记录当前聚焦字段,换品牌色描边。
+  const [focusedField, setFocusedField] = useState<string | null>(null)
 
   if (!visible) return null
 
@@ -129,9 +131,11 @@ export function MasterAgentCreateSheet({
         >
           <Text style={styles.editorLabel}>显示名</Text>
           <TextInput
-            style={styles.editorInput}
+            style={[styles.editorInput, focusedField === 'displayName' ? styles.inputFocused : null]}
             value={form.displayName}
             onChangeText={(text) => patch('displayName', text)}
+            onFocus={() => setFocusedField('displayName')}
+            onBlur={() => setFocusedField(null)}
             placeholder="比如「周报助手」——这个名字会出现在总管和清单里"
             placeholderTextColor={tk.text.secondary}
             accessibilityLabel="显示名"
@@ -139,9 +143,11 @@ export function MasterAgentCreateSheet({
 
           <Text style={styles.editorLabel}>一句话描述</Text>
           <TextInput
-            style={styles.editorInput}
+            style={[styles.editorInput, focusedField === 'description' ? styles.inputFocused : null]}
             value={form.description}
             onChangeText={(text) => patch('description', text)}
+            onFocus={() => setFocusedField('description')}
+            onBlur={() => setFocusedField(null)}
             placeholder="它是干什么的（总管按这句话找人，可留空）"
             placeholderTextColor={tk.text.secondary}
             accessibilityLabel="描述"
@@ -149,9 +155,15 @@ export function MasterAgentCreateSheet({
 
           <Text style={styles.editorLabel}>系统提示词</Text>
           <TextInput
-            style={[styles.editorInput, styles.editorPromptInput]}
+            style={[
+              styles.editorInput,
+              styles.editorPromptInput,
+              focusedField === 'systemPrompt' ? styles.inputFocused : null,
+            ]}
             value={form.systemPrompt}
             onChangeText={(text) => patch('systemPrompt', text)}
+            onFocus={() => setFocusedField('systemPrompt')}
+            onBlur={() => setFocusedField(null)}
             placeholder="告诉它：你是谁、擅长什么、按什么格式交付（可留空）"
             placeholderTextColor={tk.text.secondary}
             multiline
@@ -161,9 +173,11 @@ export function MasterAgentCreateSheet({
 
           <Text style={styles.editorLabel}>模型</Text>
           <TextInput
-            style={styles.editorInput}
+            style={[styles.editorInput, focusedField === 'model' ? styles.inputFocused : null]}
             value={form.model}
             onChangeText={(text) => patch('model', text)}
+            onFocus={() => setFocusedField('model')}
+            onBlur={() => setFocusedField(null)}
             placeholder="留空用默认模型"
             placeholderTextColor={tk.text.secondary}
             autoCapitalize="none"
@@ -172,9 +186,11 @@ export function MasterAgentCreateSheet({
 
           <Text style={styles.editorLabel}>工具（逗号分隔，可留空）</Text>
           <TextInput
-            style={styles.editorInput}
+            style={[styles.editorInput, focusedField === 'tools' ? styles.inputFocused : null]}
             value={form.tools}
             onChangeText={(text) => patch('tools', text)}
+            onFocus={() => setFocusedField('tools')}
+            onBlur={() => setFocusedField(null)}
             placeholder="比如 read_file, write_file"
             placeholderTextColor={tk.text.secondary}
             autoCapitalize="none"
@@ -183,9 +199,11 @@ export function MasterAgentCreateSheet({
 
           <Text style={styles.editorLabel}>技能（逗号分隔，可留空）</Text>
           <TextInput
-            style={styles.editorInput}
+            style={[styles.editorInput, focusedField === 'skills' ? styles.inputFocused : null]}
             value={form.skills}
             onChangeText={(text) => patch('skills', text)}
+            onFocus={() => setFocusedField('skills')}
+            onBlur={() => setFocusedField(null)}
             placeholder="比如 周报, 摘要"
             placeholderTextColor={tk.text.secondary}
             accessibilityLabel="技能"
